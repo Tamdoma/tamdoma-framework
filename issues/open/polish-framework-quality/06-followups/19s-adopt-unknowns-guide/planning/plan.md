@@ -69,42 +69,61 @@ The field-guide article text (operator-pasted, 2026-07-05); the operator's phras
 - The grill gate's existing five-surface scan is a known-unknowns instrument: it finds ambiguity in what the brief says. The blindspot pass is the complementary unknown-unknowns instrument: it hunts what the brief omits, and is only as good as the codebase grounding that precedes it — which the gate's trigger position already mandates, so no new grounding machinery is needed.
 - The gate text already forbids new subheadings and per-question loops; every addition in this leaf fits inside existing bold-led paragraphs of the gate section, which keeps the mirror diff small and the role-swap normalization trivial (the additions contain no role-specific vocabulary except where the tool name already appears).
 - The beginner-first sentence landed 2026-07-05 is the binding phrasing standard for all new question surfaces this leaf adds; it was applied byte-identically to both mirrors and verified with a normalized diff.
-- These SKILL.md files are the same files leaf 17 (`polish-issue-lifecycle`) audits and polishes; running both leaves concurrently would make leaf 17's mirror-parity audit a moving target. Hence sequential mode and the dependency barrier on leaf 17's merge.
+- These SKILL.md files are the same files leaf 17 (`polish-issue-lifecycle`) audits and polishes; running both leaves concurrently would make leaf 17's mirror-parity audit a moving target. Hence sequential mode and the dependency barrier on leaf 17's merge. The barrier is satisfied: the control-root series state shows `polish-issue-lifecycle` at `D-merge` (verified 2026-07-05), so the pre-flight item is a cheap confirmation, not a blocker.
+- The landed beginner-first sentence was re-verified byte-identical at line 208 of both mirrors during planning (2026-07-05), with the surrounding paragraph differing only by the documented `AskUserQuestion`↔`request_user_input` role swap.
+- implement-issue already carries deviation machinery: its `## Editing Standard` records material deviations as a short sentence in the implementation `plan.md`, and its Start Gate and Execution Workflow treat recent `## Addendum Log` entries as contract amendments. Item 8 is a reshaping of that existing hook, not a new rule.
+- broadcast-issue is a small mechanical surface: a sub-200-character `summary` plus a `whats_new` bullet list governed by `## Message Rules`. Item 11 fits as one content-guidance sentence there.
 - No payload or repo-script surface is involved: the grill gate, quality bar, synthesis rules, deviation log, and quiz mode are all global SKILL.md prose. This leaf needs no sync lane, no self-tests, and cannot regress lifecycle behavior.
 
 ## Recommended Direction
 
-Land the techniques as small in-place prose additions, mirror-paired, in dependency order: consult-issue first (items 1, 2, 4, 5 in the gate; 6, 7, 10 in their host sections), then implement-issue (8), then explain-issue (9), then broadcast-issue (11) or its deferral. Edit the `.claude` copy, apply the role-swapped edit to `.codex`, diff-verify per skill. Every new question surface conforms to the beginner-first ruling. Nothing changes for an operator who invokes no new mode: the gate stays default-off, the quiz is opt-in, the deviation log fires only on actual deviations.
+Land all eleven techniques as small in-place prose additions, mirror-paired, in dependency order: consult-issue first (items 1, 2, 4, 5 in the gate; 6, 7, 10 in their host sections), then implement-issue (8), then explain-issue (9), then broadcast-issue (11). Edit the `.claude` copy, apply the role-swapped edit to `.codex`, diff-verify per skill. Every new question surface conforms to the beginner-first ruling. Nothing changes for an operator who invokes no new mode: the gate stays default-off, the quiz is opt-in, the deviation log fires only on actual deviations.
+
+Merged execution shaping (binding on implementation):
+
+- **Gate additions land as one coherent rewrite.** Items 1, 2, 4, 5 all touch the gate's question-authoring and termination prose, which is already dense. Draft them together as one integrated edit of the affected paragraphs — not four independent sentence insertions — read the resulting gate section end-to-end for beginner-first conformance, then role-swap-apply to `.codex`. The batching/delivery sentences stay untouched.
+- **Blindspot pass carries a live-surface fence.** Each candidate unknown must name the live codebase surface that makes it real; ungroundable hunches are dropped before they reach the operator question lane. Only material candidates enter the category-batched delivery.
+- **Item 8 reshapes in place, preserving the existing obligation.** Refine implement-issue's existing `## Editing Standard` deviation sentence into the tagged convention (conservative choice, one tagged `## Addendum Log` line, check-phase consumption). The current "record when material to later review" duty survives inside the new wording, strengthened — never weakened, never duplicated as a second rule.
+- **Quiz mode is an operator self-check, not an enforced gate.** No lifecycle state backs merge gating; the skill text presents the quiz as a self-check before approval, opt-in and output-only.
+- **Item 11 lands with a hard size fence.** One content-guidance sentence in broadcast-issue's `## Message Rules` (lead with the outcome and the unknowns found-and-resolved); no new section, no payload fields, no extra logging. Deferral fires only if drafting proves it cannot stay one sentence.
+- **Assumption-ledger tags are stated exactly once**, in the section that binds all planning briefs the skill writes or rewrites (the plan-editing/synthesis rule area), with at most a cross-referencing clause elsewhere; the synthesis rule notes that unresolved or single-read claims become named residual risk for the check phase.
+- **Field-guide quadrant terms stay internal.** They may label scanning steps in the skill text, but operator-facing questions stay in plain consequence language per the beginner-first ruling.
+
+## Judge Synthesis
+
+Both consultants adopted the brief and converged on execution shaping; the rebuttal round plus one operator-requested deeper round closed every fork with no operator decision required. Claude's congestion analysis (one coherent gate rewrite) and blindspot live-surface fence were accepted by Codex as host-fit improvements. Codex's DRY constraint on item 8 and opt-in/no-lifecycle framing for the quiz were held by both sides independently — treated as settled by convergence. On the only real fork, item 11, Codex reversed its defer-by-default after Claude verified the live `## Message Rules` host, and contributed the hard size fence that makes the landing checkable; the merged ruling adopts both halves. Codex's placement argument for the assumption ledger (bind rewrites, not just new briefs) won over the brief's original seeding-text suggestion, with Claude's single-statement guard attached. Items 1–10 are all approved scope per the operator's nothing-skipped instruction; Codex's "mandatory" list omitting 8 and 9 was a wording gap, not a scope position — its own checklist carries both.
+
+## Decision
+
+Approved direction: land items 1–11 in both mirrors per the merged execution shaping above — consult-issue gate items as one coherent rewrite with the live-surface fence and quadrant-aware termination, singles (6, 7, 10) in their host sections with the ledger stated once in the binding-rule area, item 8 as an in-place reshaping of the existing deviation sentence, item 9 as an opt-in self-check quiz, item 11 as one fenced `## Message Rules` sentence. Sequencing barrier on leaf 17 is satisfied (D-merge). No open forks remain; the phase awaits operator approval to advance to implementation planning.
 
 ## Decision Framing
 
-- Whether broadcast-issue enrichment (11) lands or defers — recommend deciding by size after items 1–10 are in; it is the only optional item.
-- Whether the assumption-ledger tags (6) live as a convention sentence in consult-issue's plan-editing guidance or as part of the `## Decision Framing` seeding text — recommend the smallest wording that makes the three tags and the "nothing unverified reaches synthesis" rule explicit.
+- Broadcast-issue enrichment (11): resolved — lands as one `## Message Rules` content-guidance sentence under the hard size fence; deferral only if drafting proves one sentence is impossible.
+- Assumption-ledger placement (6): resolved — one statement in the section binding all rewritten planning briefs, cross-reference at most elsewhere.
 - Inherited operator-locked rulings (beginner-first phrasing, no self-rating, no per-question loops, additive-only) are settled and not re-opened.
 
 ## Detailed Checklist
 
 Workstream A — consult-issue (both mirrors):
-- [ ] Verify the landed beginner-first sentence is still mirror-parity-clean (normalized diff) before adding anything.
-- [ ] Gate, "What the gate does": add the architecture-weighted ordering rule (plan-shaping answers first, wording-tuning last).
-- [ ] Gate, "What the gate does": add the blindspot pass — post-fuzz-scan unknown-unknowns generation grounded in the codebase scan, delivered as its own category in the same batches, phrased beginner-first.
-- [ ] Gate, "What the gate does": add reference-anchored options for taste/standards questions.
-- [ ] Gate, "Termination": add the four-quadrant attempt test including the "what would surprise the operator at check time" pass; keep zero-question termination valid.
-- [ ] Plan-editing/decision-framing guidance: add the three assumption tags and the "nothing unverified reaches synthesis" rule.
+- [ ] Pre-flight: confirm leaf 17 remains at D-merge in the control-root state; verify the landed beginner-first sentence is still mirror-parity-clean (normalized diff) before adding anything.
+- [ ] Gate items 1, 2, 4, 5 drafted as ONE coherent rewrite of the question-authoring and termination prose (not four insertions): architecture-weighted ordering (plan-shaping answers first, wording-tuning last), blindspot pass (post-fuzz-scan unknown-unknowns generation with the live-surface fence — every candidate names the live surface that makes it real, ungroundable candidates dropped; delivered as its own category in the same batches, phrased beginner-first), reference-anchored options for taste/standards questions, and the four-quadrant termination test including the "what would surprise the operator at check time" pass with zero-question termination kept valid.
+- [ ] Read the rewritten gate section end-to-end for beginner-first conformance before role-swapping; batching/delivery sentences byte-untouched.
+- [ ] Binding-rule area (plan-editing/synthesis rules): add the three assumption tags (settled, operator-question, unverified-against-live-surface) and the "nothing unverified reaches synthesis" rule — stated exactly once, cross-reference at most elsewhere.
 - [ ] `## Checklist Quality Bar`: add the volatile-decisions-first ordering line for implementation briefs.
 - [ ] Synthesis rules: add the quadrant-residue framing for residual risks.
 - [ ] Role-swap-normalized diff of the pair shows only documented swaps.
 
 Workstream B — implement-issue (both mirrors):
-- [ ] Add the deviation-log rule: conservative option, one tagged `## Addendum Log` line, keep going; note check-issue consumes the deviation entries.
+- [ ] Reshape the existing `## Editing Standard` material-deviation sentence in place into the tagged convention: conservative option, one tagged `## Addendum Log` line, keep going; note check-issue consumes the deviation entries. The existing recording obligation survives strengthened — no second parallel deviation rule anywhere.
 - [ ] Normalized pair diff clean.
 
 Workstream C — explain-issue (both mirrors):
-- [ ] Add the opt-in quiz mode with its trigger phrasing, beginner-first question standard, and the merge-gating intended use; default behavior untouched.
+- [ ] Add the opt-in quiz mode with its trigger phrasing and beginner-first question standard, framed as an operator self-check before merge approval (no enforced gate — no lifecycle state backs it); default behavior untouched.
 - [ ] Normalized pair diff clean.
 
 Workstream D — broadcast-issue decision plus verification:
-- [ ] Land item 11 or record its deferral with the reason.
+- [ ] Land item 11 as one content-guidance sentence in `## Message Rules` (lead with the outcome and the unknowns found-and-resolved): no new section, no payload fields, no extra logging. Record a deferral only if drafting proves one sentence is impossible.
 - [ ] Full normalized mirror diff across all four edited skill pairs shows only documented role swaps.
 - [ ] Confirm no locked template, forbidden-term list, footer/label format, or consequence-surfaces list was touched.
 - [ ] Confirm the gate remains default-off and batched; confirm no new subheading was introduced by gate edits.
@@ -112,9 +131,9 @@ Workstream D — broadcast-issue decision plus verification:
 
 ## Acceptance Criteria
 
-All approved techniques (1–10) present in both mirrors with only documented role swaps; item 11 landed or explicitly deferred; default workflow unchanged when no new mode is invoked; every new question surface conforms to the beginner-first ruling.
+All approved techniques (1–10) present in both mirrors with only documented role swaps; item 11 landed as one `## Message Rules` sentence (deferral only on proven impossibility); default workflow unchanged when no new mode is invoked; every new question surface conforms to the beginner-first ruling.
 
-Individually checkable: (1) normalized mirror diff empty for consult/implement/explain/broadcast pairs (documented swaps excepted); (2) the gate text contains the ordering rule, blindspot pass, reference-anchoring, and quadrant termination inside existing paragraphs with no new subheadings; (3) the beginner-first sentence appears unmodified and every added question-surface sentence honors it; (4) no per-question-loop or self-rating language anywhere; (5) locked templates, forbidden-term list, and consequence surfaces byte-unchanged; (6) implement-issue carries the deviation-log rule and explain-issue the opt-in quiz; (7) deferred findings recorded.
+Individually checkable: (1) normalized mirror diff empty for consult/implement/explain/broadcast pairs (documented swaps excepted); (2) the gate text contains the ordering rule, blindspot pass with the live-surface fence, reference-anchoring, and quadrant termination inside existing paragraphs with no new subheadings; (3) the beginner-first sentence appears unmodified and every added question-surface sentence honors it; (4) no per-question-loop or self-rating language anywhere; (5) locked templates, forbidden-term list, and consequence surfaces byte-unchanged; (6) implement-issue's existing deviation sentence is reshaped in place (exactly one deviation rule exists) and explain-issue carries the opt-in self-check quiz with no gate claim; (7) item 11 is one sentence inside `## Message Rules` with no new section or fields; (8) assumption-ledger tags appear exactly once; (9) deferred findings recorded.
 
 ## Constraints And Exclusions
 
@@ -140,3 +159,4 @@ An operator running the grill gets plan-shaping questions first, sees blindspot 
 ## Addendum Log
 
 - Materialized 2026-07-05 as an operator-instructed follow-up leaf (19s, phase 06-followups) from the Fable field-guide review ("A Field Guide to Fable: Finding Your Unknowns", Thariq Shihipar); not part of the parent seed's original breakdown. Binding operator rulings captured: minimal-knowledge assumption always (no self-rating), beginner-first phrasing for all question surfaces, additive-only integration, batched delivery frozen. The beginner-first grill sentence was already applied live to both mirrors the same day and is inherited as landed.
+- Planning synthesis 2026-07-05 from both independent positions, both rebuttal addendums, and one operator-requested deeper debate round: all forks resolved without an operator call — item 11 lands with a hard one-sentence size fence, gate items land as one coherent rewrite with the blindspot live-surface fence, item 8 reshapes the existing implement-issue deviation sentence in place, quiz framed as operator self-check, assumption ledger stated once in the binding-rule area. Leaf-17 barrier confirmed satisfied (D-merge).

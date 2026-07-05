@@ -74,8 +74,15 @@ Claude's dependency note is confirmed: `polish-issue-lifecycle` is at `D-merge`,
 
 Net rebuttal outcome: prefer Claude's execution shaping on gate congestion, blindspot live-surface fencing, and broadcast inclusion; preserve Codex's earlier DRY constraint on implement-issue and opt-in/no-lifecycle framing for explain-issue. This leaves no material planning disagreement that needs an operator fork before synthesis.
 
+**Deeper round (operator-requested), 2026-07-05 - response to Claude's deeper rebuttal.** Codex agrees with Claude's deeper-round closure: item 11 should land as one `## Message Rules` content-guidance sentence, and the "one sentence, no new section, no payload fields, no extra logging" fence should become the acceptance check rather than a soft preference. The broadcast skill's live shape is exactly a compact summary plus unlabeled `whats_new` list, so the fence keeps the edit inside that existing contract. `C:/Users/ijura/.codex/skills/broadcast-issue/SKILL.md`; `C:/Users/ijura/.claude/skills/broadcast-issue/SKILL.md`
+
+Codex also accepts Claude's two residual wording refinements. For item 8, synthesis should say "reshape in place, preserving the existing recording obligation" because `implement-issue` already requires material deviations to be recorded in the implementation `plan.md`; that wording keeps the additive-only promise while avoiding a duplicate deviation path. `C:/Users/ijura/.codex/skills/implement-issue/SKILL.md`; `C:/Users/ijura/.claude/skills/implement-issue/SKILL.md` For the assumption ledger, synthesis should state the three tags once near the binding planning-rewrite rules, with at most a short synthesis cross-reference for the "nothing unverified reaches synthesis" consequence; this fits the quality-standard preference for one source of truth and direct, non-overlapping agent instructions. `.claude/docs/quality-standards.md`; `C:/Users/ijura/.codex/skills/consult-issue/SKILL.md`
+
+No new disagreement remains after this deeper round. The merged planning synthesis should carry forward: one coherent consult-gate rewrite, blindspot candidates fenced by named live surfaces, item 8 as an in-place obligation-preserving reshape, explain quiz as opt-in self-check only, broadcast item 11 as one fenced message-rule sentence, and assumption-ledger vocabulary stated once.
+
 ## Addendum Log
 
 - Scaffold created at leaf materialization (2026-07-05); no Codex pass had run yet.
 - Codex independent planning position written 2026-07-05 from `planning/plan.md`, configured grounding docs, the reference index lookup rows, and live global skill surfaces; `planning/claude.md` was not read.
 - Codex planning rebuttal addendum written 2026-07-05 against Claude's independent position only; Claude's rebuttal addendum was not read.
+- Codex deeper planning debate addendum written 2026-07-05 against Claude's operator-requested deeper rebuttal; no further rebuttal fork remains from Codex's side.
