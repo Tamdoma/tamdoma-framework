@@ -77,7 +77,39 @@ Both implementation consultants converged on the execution shape: four sibling m
 
 ## Review Addendum
 
-None yet.
+### Review - Claude
+
+- Last review date: 2026-07-05
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5, Claude Code CLI session)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Deliverables 1-4 fully comply with the execution contract — the branch change set is exactly the nine plan-scoped files, all recorded decision items and deviations match the code, 32/32 tests pass, and `hooks:typecheck` plus `hooks:verify` were re-run green during this review. Re-check 2026-07-05: Deliverable 5 live smoke completed with operator confirmation and recorded in `implementation/evidence/live-smoke.md`; the mockup-host absent→set lane could not be exercised live (partner value pre-existed) and stays unit-test-covered; a swapped-env incident exposed the project key in error text — `rotate-key` recommended before buildout.
+
+#### Fix Checklist
+- [x] Deliverable 5 / Done Means: produce live smoke evidence per Rollout Notes (each write with one operator `--confirmed-by-user true`) and record non-secret evidence in this issue, then re-check.
+  - [x] `ensure-project --name <name>` — create once (key revealed once, project id pasted into root `.env`), then run twice more asserting no-op.
+  - [x] `ensure-mockup-host --host <host>` — absent → set; second run → non-mutating report. (Live: value pre-existed, so both runs exercised the never-overwrite guard; set lane covered by unit tests — see evidence note.)
+  - [x] `ensure-domain` — run twice; second run must succeed via `DOMAIN_EXISTS`.
+  - [x] `ensure-review-link --start-url <url>` — run twice; second run must reuse the active link.
+
+Report-only observations (no fix required): the test file's `createContext` fixture `config.commands` still lists six commands — stale but inert, nothing reads it; `LensReviewLink` is interface-only with no parser because the wire shape is already camelCase; `ensure-domain`'s 409-recovery domain-list call slightly exceeds the plan's literal step wording but is required by "artifact records domain id/host/mode" and is covered by its `domains.read` scope (already recorded in Addendum Log).
+
+### Review - Codex
+
+- Last review date: 2026-07-05
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5-based session)
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The code, docs, registration, and local tests satisfy the command contract, but production smoke evidence remains absent while the plan still makes it a deliverable and Done Means requirement.
+
+#### Fix Checklist
+- [x] Production smoke evidence is missing for Deliverable 5 / Done Means.
+  - [x] Run the Rollout Notes smoke sequence against production Lens with operator confirmation for each write, or record the already-run evidence if it exists.
+  - [x] Persist non-secret evidence in this plan or linked artifacts: command names, date, project/domain/review-link identifiers, artifact paths, and confirmation that no one-time plaintext key was persisted.
 
 ## Regression Checklist
 
@@ -131,3 +163,6 @@ All four provisioning commands run against production Lens idempotently and guar
 - 2026-07-02: Scaffold created during wire-lens-review series materialization.
 - 2026-07-05: Implementation synthesis written from both independent implementation positions and both rebuttal addendums against the approved planning synthesis; four forks resolved (ensure-domain host sourcing merged with a recorded `partner.read` scope deviation; env-only project id; no mockup-host overwrite lane; typed status-aware error), Codex's error-context helper and no-dormant-flag positions adopted, Claude's single-id-authority and command-owned host sourcing adopted; no user choice outstanding.
 - 2026-07-05: Implementation complete with QA pass; pre-work openapi gate re-confirmed the pinned `/v1` shapes with no drift. Two recorded implementation notes: `export` was added to the existing `getProjectIdEnvName` in `shared.ts` so `ensure-project` prints the paste-into-`.env` line without a duplicate env-name resolver, and `ensure-domain`'s 409 `DOMAIN_EXISTS` path additionally lists domains to recover the existing domain id for the artifact (covered by its `domains.read` scope). Live smoke (Deliverable 5 / Rollout Notes) remains for the operator by design — every production write requires one operator confirmation.
+- 2026-07-05: Review by Codex (Checker LLM: Codex (GPT-5-based session)) found local implementation and tests clean, but kept the issue in repair because production smoke evidence is still missing from the active artifact trail.
+- 2026-07-05: Review by Claude (Checker LLM: Claude Fable 5, claude-fable-5) confirmed Deliverables 1-4 contract-compliant with exactly the nine plan-scoped files changed, re-ran tests (32/32), `hooks:typecheck`, and `hooks:verify` green, and reconciled the stale worktree plan.md snapshot from the control-root copy before reviewing; composed with Codex's open item, the issue moves C-ready -> C-fix on the missing Deliverable 5 live smoke evidence.
+- 2026-07-05: Re-check by Claude (Checker LLM: Claude Fable 5, claude-fable-5) after the operator-confirmed live smoke: all four Rollout Notes legs verified against production Lens (project d7e54204 create-then-no-op x2, mockup-host never-overwrite guard x2 with the set lane pre-satisfied, domain register-then-DOMAIN_EXISTS, review-link create-then-reuse), non-secret evidence persisted in `implementation/evidence/live-smoke.md`, both reviewer fix checklists verified-and-checked; one incident recorded (swapped `.env` values echoed the project key into one error message; `rotate-key` recommended) and the temporary worktree `.env` copy flagged for deletion before merge. Composed result merge-ready; issue moves C-fix -> C-ready.
