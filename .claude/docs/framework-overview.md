@@ -427,7 +427,7 @@ Skills are found through **direct invocation** (you name the command or skill) a
 
 ## The Full Picture — Everything Together
 
-In the full flow, phase-to-skill execution moves through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) before a skill writes deliverables and logs.
+In the full flow, phase-to-skill execution moves through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose) before a skill writes deliverables and logs.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐

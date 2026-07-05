@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/polish-framework-quality/05-closeout/18s-verify-series-closeout/`
-Status: synthesized execution brief; awaiting operator approval to advance to I-ready.
+Status: approved execution brief; execution is next.
 
 ## Inherited Intent Snapshot
 
@@ -82,15 +82,15 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] Phase 1: fresh control-root `state.yaml` read; barrier confirmed (leaves 1–17 `D-merge`, leaf 19 outside claim); closeout wording fixed; inventory derived live at a recorded commit, umbrellas expanded transitively, every lane classified; matrix persisted before any run.
-- [ ] Phase 2: baseline matrix + three identity contracts on the untouched tree; per-lane execution facts recorded; inherited reds logged with disposition, none silently fixed.
-- [ ] Phase 3a: real ref-range drift audit run and dispositioned per row verdict; rerun until clean or justified; manual purpose sweep done.
-- [ ] Phase 3b: exclusion filter built and sources persisted before any terminology edit; sweep behind the filter; excluded surfaces untouched.
-- [ ] Phase 3c: per-site reachability evidence across ~25 spawn-lane sites; forbidden-phrases and normalize-canonicalization tests green immediately after edits; outcome recorded.
-- [ ] Phase 3d: deterministic sample drawn and persisted before review; per-file dispositions; >3-findings flag applied.
-- [ ] Phase 3e: ledger quotes every source plan's own wording with paths; grouped into future-issue candidates.
-- [ ] Phase 4: inventory re-derived and diffed; matrix + identity contracts re-run; every red classified inherited (report) or self-inflicted (fix/revert); final record green or fully dispositioned.
-- [ ] Phase 5: CLOSEOUT.md complete with all sections; per-leaf broadcast confirmation sourced only from addendum logs/merge records, unverifiable reported as such; broadcast dry-run, wording live-checked, sent after operator has the report; no webhook values exposed anywhere.
+- [x] Phase 1: fresh control-root `state.yaml` read; barrier confirmed (leaves 1–17 `D-merge`, leaf 19 outside claim); closeout wording fixed; inventory derived live at a recorded commit, umbrellas expanded transitively, every lane classified; matrix persisted before any run.
+- [x] Phase 2: baseline matrix + three identity contracts on the untouched tree; per-lane execution facts recorded; inherited reds logged with disposition, none silently fixed.
+- [x] Phase 3a: real ref-range drift audit run and dispositioned per row verdict; rerun until clean or justified; manual purpose sweep done.
+- [x] Phase 3b: exclusion filter built and sources persisted before any terminology edit; sweep behind the filter; excluded surfaces untouched.
+- [x] Phase 3c: per-site reachability evidence across ~25 spawn-lane sites (27 verified live; delta from the leaf-13/14 estimate documented in `evidence/spawn-lane-disposition.md`); forbidden-phrases and normalize-canonicalization tests green immediately after edits; outcome recorded.
+- [x] Phase 3d: deterministic sample drawn and persisted before review; per-file dispositions; >3-findings flag applied.
+- [x] Phase 3e: ledger quotes every source plan's own wording with paths; grouped into future-issue candidates.
+- [x] Phase 4: inventory re-derived and diffed; matrix + identity contracts re-run; every red classified inherited (report) or self-inflicted (fix/revert); final record green or fully dispositioned.
+- [x] Phase 5: CLOSEOUT.md complete with all sections; per-leaf broadcast confirmation sourced only from addendum logs/merge records, unverifiable reported as such; broadcast dry-run, wording live-checked, sent after operator has the report (broadcast dry-run recorded in `evidence/broadcast-dryrun.md`; send held for operator); no webhook values exposed anywhere.
 
 ## Rollout Notes
 
@@ -123,3 +123,4 @@ CLOSEOUT.md exists at the series root composed from persisted evidence, the fina
 
 - Scaffold created at series materialization.
 - Implementation synthesis (2026-07-05): merged both independent positions plus one rebuttal round each. Adopted Claude's five-phase baseline→writes→re-verify→report structure, two-run attribution model, and leaf-local `implementation/evidence/` capture (Codex's rebuttal concurred on all three); adopted Codex's Stage 0 dependency-barrier confirmation, browser-core separate-lane framing, and authority-per-surface execution-location phrasing; both static gate lists superseded by live derivation with transitive umbrella expansion after the `framework:verify` drift finding. No fork escalated; awaiting operator approval.
+- Implementation execution (2026-07-05, Claude): all five phases run in the primary checkout per the plan's execution-location rule — no managed worktree was created, so the generic worktree finalize lane (`auto-commit-if-dirty.ts <worktree>`) is replaced by a direct control-root finalize commit; the identity contracts and both matrix runs measured the real tree and real `~/.claude`/`~/.codex` mirrors as required. The operator descope option (skip Phase 2) was NOT taken — both matrix runs executed. Notable deviations inside the contract: `issues:pull-init-payload` byte-identity verified read-only (`cmp` three-way) because the npm lane is a payload→repo write, not a verification; `integration` reclassified excluded-action (parameterized runner, usage-exits-1 with no args; gate form `integrations:verify` is umbrella-covered); spot-check fix policy log-only (every candidate one-liner adjoined a frozen surface). Mid-leaf HEAD drift (`1f49871e`→`a85da1d8`, nine `issues/**`-only commits) re-derived and dispositioned as zero inventory drift. Writes: `patterns.md` terminology one-liner, `framework-overview.md` spawn-lane short-form reduction, `reference-index.md` +2 coverage rows, browser-core EOL normalization to committed bytes (git-invisible), six evidence files, `CLOSEOUT.md`. Broadcast: dry-run only; send held until the operator has this report.

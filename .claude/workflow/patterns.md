@@ -62,7 +62,7 @@ Budgets are **diagnostic guardrails**, not hard caps:
 
 Single task on existing framework project:
 1. Parse user request
-2. Identify skill via semantic search
+2. Identify skill via the catalog registry (no semantic search layer)
 3. Spawn orchestrator with skill
 4. Update state minimally
 5. Report result
