@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: Synthesized; awaiting operator approval to advance to I-ready.
+Status: Implementation complete with QA pass (2026-07-05); all workstream and regression checks verified.
 
 ## Inherited Intent Snapshot
 
@@ -49,29 +49,29 @@ No `.spec/` write happens during implementation. `.spec/shared/infrastructure/pa
 
 Create `.claude/skills/admin-activate-partner/SKILL.md`:
 
-- [ ] Frontmatter: copy the `admin-activate-workspace` envelope verbatim (`name`, `version: "1.0.0"`, `_schema_version: "3.0.0"`, `description`, `model: sonnet`, `tools`, `output-type: log`, `workspace: admin`, `context: fork`, `allowed-tools: [Read, Write, Glob, Grep]`, `disable-model-invocation: true`, `user-invocable: true`), then edit only `name: admin-activate-partner` and a fresh `description`; omit `aliases` (`.claude/skills/admin-activate-workspace/SKILL.md`).
-- [ ] Sections in sibling order with one addition: Purpose, Ownership, When To Use, Input, Input Validation (BLOCKING), Process, Consumer Contract, Must Not, Output, Acceptance Criteria.
-- [ ] `## Purpose`: record the install's unique partner identity as minimal global `.spec` state; one partner per install; no Lens API calls.
-- [ ] `## Ownership`: owns `.spec/shared/infrastructure/partner.yaml` only; must not touch workspace state, `.spec/orchestrator/state.md`, Lens credentials/env vars, Lens APIs, or `deploy-accounts.yaml`.
-- [ ] `## Input Validation (BLOCKING)`: trim → enforce `/^[a-z0-9][a-z0-9-]{1,39}$/` → reject the reserved identifier `master`; state that the value is the Lens partner `id` (the lowercase-slug tenant identifier used for login and `/v1/partners/{partnerId}` addressing), not the Lens display `name` (`tamdoma-lens/workers/api/src/handlers/partners.ts:18`).
-- [ ] `## Process` as explicit lanes in check order: (a) YAML absent → interview → validate → write → report path and recorded name; (b) present + same or no supplied name → reuse-and-report, no write; (c) present + different supplied name without explicit correction intent → HALT reporting existing path and recorded value; (d) explicit correction request → warn that the value is a durable identity possibly already consumed by Lens provisioning → require confirmation → rewrite the single field through the same validation. Codex's five-bullet phrasing (splitting lane b into value-matches and no-value-supplied bullets) is acceptable; the guard sentence "a supplied different name alone is never correction intent" is mandatory.
-- [ ] `## Consumer Contract` (dedicated section — the single stable heading leaf 04 cites by name): canonical path; schema block (`_schema_version: "1.0.0"`, `name`); the `name` ↔ Lens `partners.id` mapping sentence; the read-and-HALT convention with both codes and final message wording per planning decision 5 (`MISSING_PARTNER_IDENTITY: Run /admin-activate-partner to record the partner name before this workflow continues.` / `INVALID_PARTNER_IDENTITY: .spec/shared/infrastructure/partner.yaml must contain _schema_version: "1.0.0" and a single name field.`).
-- [ ] `## Must Not`: no Lens API calls, no extra YAML fields, no template or `.spec-template/` entry, no writes outside the owned file, no rename without the explicit warn-confirm lane, never store secrets or env-var values.
-- [ ] `## Output` / `## Acceptance Criteria`: mirror the sibling's log-report style; report written-vs-reused and the recorded name.
+- [x] Frontmatter: copy the `admin-activate-workspace` envelope verbatim (`name`, `version: "1.0.0"`, `_schema_version: "3.0.0"`, `description`, `model: sonnet`, `tools`, `output-type: log`, `workspace: admin`, `context: fork`, `allowed-tools: [Read, Write, Glob, Grep]`, `disable-model-invocation: true`, `user-invocable: true`), then edit only `name: admin-activate-partner` and a fresh `description`; omit `aliases` (`.claude/skills/admin-activate-workspace/SKILL.md`).
+- [x] Sections in sibling order with one addition: Purpose, Ownership, When To Use, Input, Input Validation (BLOCKING), Process, Consumer Contract, Must Not, Output, Acceptance Criteria.
+- [x] `## Purpose`: record the install's unique partner identity as minimal global `.spec` state; one partner per install; no Lens API calls.
+- [x] `## Ownership`: owns `.spec/shared/infrastructure/partner.yaml` only; must not touch workspace state, `.spec/orchestrator/state.md`, Lens credentials/env vars, Lens APIs, or `deploy-accounts.yaml`.
+- [x] `## Input Validation (BLOCKING)`: trim → enforce `/^[a-z0-9][a-z0-9-]{1,39}$/` → reject the reserved identifier `master`; state that the value is the Lens partner `id` (the lowercase-slug tenant identifier used for login and `/v1/partners/{partnerId}` addressing), not the Lens display `name` (`tamdoma-lens/workers/api/src/handlers/partners.ts:18`).
+- [x] `## Process` as explicit lanes in check order: (a) YAML absent → interview → validate → write → report path and recorded name; (b) present + same or no supplied name → reuse-and-report, no write; (c) present + different supplied name without explicit correction intent → HALT reporting existing path and recorded value; (d) explicit correction request → warn that the value is a durable identity possibly already consumed by Lens provisioning → require confirmation → rewrite the single field through the same validation. Codex's five-bullet phrasing (splitting lane b into value-matches and no-value-supplied bullets) is acceptable; the guard sentence "a supplied different name alone is never correction intent" is mandatory.
+- [x] `## Consumer Contract` (dedicated section — the single stable heading leaf 04 cites by name): canonical path; schema block (`_schema_version: "1.0.0"`, `name`); the `name` ↔ Lens `partners.id` mapping sentence; the read-and-HALT convention with both codes and final message wording per planning decision 5 (`MISSING_PARTNER_IDENTITY: Run /admin-activate-partner to record the partner name before this workflow continues.` / `INVALID_PARTNER_IDENTITY: .spec/shared/infrastructure/partner.yaml must contain _schema_version: "1.0.0" and a single name field.`).
+- [x] `## Must Not`: no Lens API calls, no extra YAML fields, no template or `.spec-template/` entry, no writes outside the owned file, no rename without the explicit warn-confirm lane, never store secrets or env-var values.
+- [x] `## Output` / `## Acceptance Criteria`: mirror the sibling's log-report style; report written-vs-reused and the recorded name.
 
 ### Workstream 2 — docs rows
 
-- [ ] `.claude/docs/commands.md`: one Command Overview row directly beside `/admin-activate-workspace` (`.claude/docs/commands.md:10`), in that table's `What It Does`/`When to Use` voice — records the install's unique partner identity (Lens partner id) in global `.spec` state; once per install, before Lens workflows.
-- [ ] `.claude/workflow/orchestrator.md`: one Commands-table row in the same relative position (`.claude/workflow/orchestrator.md:117`), in that table's `Purpose` voice.
+- [x] `.claude/docs/commands.md`: one Command Overview row directly beside `/admin-activate-workspace` (`.claude/docs/commands.md:10`), in that table's `What It Does`/`When to Use` voice — records the install's unique partner identity (Lens partner id) in global `.spec` state; once per install, before Lens workflows.
+- [x] `.claude/workflow/orchestrator.md`: one Commands-table row in the same relative position (`.claude/workflow/orchestrator.md:117`), in that table's `Purpose` voice.
 
 ### Workstream 3 — verification
 
-- [ ] `bun run hooks:typecheck` passes.
-- [ ] `bun run skills:scan` passes — the shape scanner is the surface that judges the new skill file (`.claude/hooks/scripts/scan-skill-shape.ts` via `package.json:16`).
-- [ ] `bun run hooks:verify` passes — mandatory, per planning acceptance criterion 6; not conditional on the implementation window.
-- [ ] Manually eyeball both docs rows — `docs:audit-drift` as wired runs the drift auditor in `--self-test` mode (`package.json:12`) and does not audit this diff's rows; running it is harmless but substitutes for nothing.
-- [ ] Four-lane read-through against planning acceptance criteria 1–4 (first-run write; reuse; mismatch-HALT; warn-confirm-rewrite) — prompt-native behavior, so this is a text audit, not a script fixture.
-- [ ] Diff check: exactly three files changed; nothing under `.spec/`, `.spec-template/`, `.claude/workflow/templates/`, `.claude/hooks/`, or `.claude/skills/admin-activate-workspace/`.
+- [x] `bun run hooks:typecheck` passes.
+- [x] `bun run skills:scan` passes — the shape scanner is the surface that judges the new skill file (`.claude/hooks/scripts/scan-skill-shape.ts` via `package.json:16`).
+- [x] `bun run hooks:verify` passes — mandatory, per planning acceptance criterion 6; not conditional on the implementation window.
+- [x] Manually eyeball both docs rows — `docs:audit-drift` as wired runs the drift auditor in `--self-test` mode (`package.json:12`) and does not audit this diff's rows; running it is harmless but substitutes for nothing.
+- [x] Four-lane read-through against planning acceptance criteria 1–4 (first-run write; reuse; mismatch-HALT; warn-confirm-rewrite) — prompt-native behavior, so this is a text audit, not a script fixture.
+- [x] Diff check: exactly three files changed; nothing under `.spec/`, `.spec-template/`, `.claude/workflow/templates/`, `.claude/hooks/`, or `.claude/skills/admin-activate-workspace/`.
 
 ## Review Addendum
 
@@ -79,11 +79,11 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] `admin-activate-workspace/SKILL.md` byte-identical to pre-diff.
-- [ ] `deploy-accounts.yaml` and its consumer (`.claude/skills/dev-cf-workers-setup/subroutines/phases/doctor.md`) untouched.
-- [ ] `ensure-spec-exists.ts` and `.spec` bootstrap behavior untouched.
-- [ ] No new entries under `.spec-template/`, `.claude/workflow/templates/`, or `.claude/skills/_shared/`.
-- [ ] Both host tables render correctly (no broken markdown table rows).
+- [x] `admin-activate-workspace/SKILL.md` byte-identical to pre-diff.
+- [x] `deploy-accounts.yaml` and its consumer (`.claude/skills/dev-cf-workers-setup/subroutines/phases/doctor.md`) untouched.
+- [x] `ensure-spec-exists.ts` and `.spec` bootstrap behavior untouched.
+- [x] No new entries under `.spec-template/`, `.claude/workflow/templates/`, or `.claude/skills/_shared/`.
+- [x] Both host tables render correctly (no broken markdown table rows).
 
 ## Rollout Notes
 
@@ -108,8 +108,11 @@ The three-file diff exists, `hooks:typecheck` / `skills:scan` / `hooks:verify` a
 ## Doc/Code Tensions
 
 - Codex's verification claim that `docs:audit-drift` checks the command docs diverged on verification: `package.json:12` wires it as `bun issues/.scripts/audit-reference-index-drift.ts --self-test`, which validates the auditor itself, not this diff's docs rows. Resolved in Workstream 3: the rows are eyeballed manually; `hooks:verify` remains the mandatory gate per planning acceptance criterion 6.
+- The implement-issue skill's anchor-capture rule mandates a `reference-index.md` row in the same pass a new `.claude/skills/` file lands, but this plan's Non-Goals (per planning decision 7) explicitly defer that row to merge-time doc maintenance. Resolved in favor of the operator-approved plan: no reference-index edit in this diff; the row lands at merge time.
+- The "exactly three files changed" diff check collides with `hooks:verify` itself: its context-loading scan regenerates `.claude/hooks/tests/context-loading-coverage.md` and appends the `admin-activate-partner` row. Resolved as a scanner-generated byproduct of the mandatory verification gate, not an authored change; the row is kept so the coverage table matches the scanner.
 
 ## Addendum Log
 
 - 2026-07-02: Scaffold created during wire-lens-review series materialization.
 - 2026-07-05: Implementation synthesis from both independent positions and both rebuttal addendums; no forks required an operator call — merged the verbatim frontmatter clone, the dedicated `## Consumer Contract` section, the correction-intent guard sentence, and the corrected verification set (`skills:scan` added, `hooks:verify` mandatory, `docs:audit-drift` self-test coverage recorded).
+- 2026-07-05: QA reviewer pass — verdict pass, no defects. Frontmatter verified field-by-field against the sibling envelope (verbatim clone, `aliases` omitted, only `name`/`description` fresh); section order, validation chain, five-lane Process with the mandatory guard sentence, and both HALT messages verified character-exact against planning decision 5. Docs rows confirmed in host-table voice beside `/admin-activate-workspace`; both tables render with correct column counts. Verification independently re-run: `hooks:typecheck`, `skills:scan` (admin-activate-partner COMPLIANT, 68 compliant / 0 failures), `hooks:verify` (32/32, context-loading scan 73 skills, all fixture suites green). Regression sweep clean: sibling skill, `deploy-accounts.yaml`, `doctor.md`, `ensure-spec-exists.ts` untouched; no new `.spec-template/`, `.claude/workflow/templates/`, or `_shared/` entries; only extra diff surface is the scanner-regenerated `context-loading-coverage.md` row already recorded in Doc/Code Tensions. All Workstream 1/2/3 and Regression Checklist items checked off.
