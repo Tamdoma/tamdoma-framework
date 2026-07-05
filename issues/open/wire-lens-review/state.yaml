@@ -6,7 +6,7 @@ leaves:
     phase: I-ready
     created: '2026-07-03T08:55:01+02:00'
   lens-runner-commands:
-    phase: P-synth
+    phase: I-draft
     created: '2026-07-03T08:55:01+02:00'
   mockup-refine-mode:
     phase: I-draft
