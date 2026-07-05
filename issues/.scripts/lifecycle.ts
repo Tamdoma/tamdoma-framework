@@ -740,9 +740,10 @@ function assertThrows(callback: () => void, expectedMessage: string): void {
 }
 
 export function auditLiveSeries(execRoot: string): void {
-  const liveConfig = readConfig(execRoot);
-  for (const liveState of discoverSeriesStates(execRoot, liveConfig)) {
-    assertSeriesMatchesPhysical(execRoot, liveConfig, liveState);
+  const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
+  const liveConfig = readConfig(controlRoot);
+  for (const liveState of discoverSeriesStates(controlRoot, liveConfig)) {
+    assertSeriesMatchesPhysical(controlRoot, liveConfig, liveState);
   }
 }
 
@@ -891,6 +892,20 @@ function runSelfTest(): void {
   assert(publicWorktreeState.leaves.sample.phase === 'C-ready', 'expected single-ledger advance to leave the worktree copy untouched');
   assertThrows(() => runCli(['advance', 'series', 'folder', 'D-merge'], publicApprovalFixture.root), 'Illegal series transition');
   assert(execGitText(publicApprovalFixture.root, ['status', '--short', '--', 'issues/open/series/02-folder/02p-folder']).length === 0, 'expected illegal approval target not to write folder artifact');
+
+  const auditWorktreeFixture = createFixtureRepo();
+  execGit(auditWorktreeFixture.root, ['worktree', 'add', '-b', 'worktree-audit', 'issues/worktrees/audit', 'HEAD']);
+  const auditWorktreeRoot = path.join(auditWorktreeFixture.root, 'issues', 'worktrees', 'audit');
+  const auditWorktreeStatePath = path.join(auditWorktreeRoot, 'issues', 'open', 'series', 'state.yaml');
+  const auditWorktreeState = parseSeriesState(fs.readFileSync(auditWorktreeStatePath, 'utf8'), 'issues/open/series/state.yaml');
+  writeYaml(auditWorktreeStatePath, seriesStateToYamlMap({
+    ...auditWorktreeState,
+    leaves: {
+      ...auditWorktreeState.leaves,
+      sample: { ...auditWorktreeState.leaves.sample, created: '1999-01-01T00:00:00+00:00' }
+    }
+  }));
+  auditLiveSeries(auditWorktreeRoot);
 
   const transitionFixture = createFixtureRepo();
   execGit(transitionFixture.root, ['worktree', 'add', '-b', 'worktree-transition', 'issues/worktrees/transition', 'HEAD']);
