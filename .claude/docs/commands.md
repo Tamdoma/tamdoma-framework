@@ -52,10 +52,10 @@ The low-level merge step. Fetches and merges upstream framework changes from the
 behind the reconciliation gate.
 
 The command:
-1. Ensures the `tamdomasource` remote exists.
+1. Repairs remotes to the canonical shape: `tamdomasource` is the pull-only framework remote, and an `origin` pointing at the canonical framework repo is renamed or removed.
 2. Fetches from `tamdomasource`.
 3. Merges `tamdomasource/main`.
-4. Prefers the canonical upstream framework version on conflicts.
+4. Prefers the canonical upstream framework version on conflicts, except under `.spec/**`, which always keeps the local consumer version.
 
 ## Deprecated Commands
 
