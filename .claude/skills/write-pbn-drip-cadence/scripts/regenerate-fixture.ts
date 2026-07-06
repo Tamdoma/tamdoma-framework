@@ -6,9 +6,9 @@ import { dirname, resolve } from "path";
 
 type JsonValue = null | boolean | number | string | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 
-const fixtureRoot = ".spec/workspaces/seo/fixtures/satellite-network/drip-cadence-fixture";
+const fixtureRoot = ".claude/skills/write-pbn-drip-cadence/test/fixtures/satellite-network/drip-cadence-fixture";
 const absoluteFixtureRoot = resolve(fixtureRoot);
-const expectedRoot = resolve(".spec/workspaces/seo/fixtures/satellite-network");
+const expectedRoot = resolve(".claude/skills/write-pbn-drip-cadence/test/fixtures/satellite-network");
 
 if (!absoluteFixtureRoot.startsWith(expectedRoot)) {
   throw new Error(`fixture root escaped expected directory: ${absoluteFixtureRoot}`);

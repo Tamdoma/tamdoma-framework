@@ -14,11 +14,11 @@ import { SatelliteNetworkOrchestratorWrapper, StatusDebouncer } from '../../work
 import { forceResetSite } from '../../skills/admin-pbn-resume/scripts/force-reset';
 import { approvePbnGate } from '../../skills/admin-pbn-approve/scripts/resolve-gate';
 import { rejectPbnGate } from '../../skills/admin-pbn-reject/scripts/resolve-gate';
-import { buildFixtureSite } from '../../../.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/stubs/fixture-astro-builder';
-import { fixtureBrowserSnapshot } from '../../../.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/stubs/fixture-browser-core';
-import { FixtureClock } from '../../../.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/stubs/fixture-clock';
-import { recordDeploy } from '../../../.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/stubs/fixture-deployer';
-import { recordPurchase } from '../../../.spec/workspaces/seo/fixtures/satellite-network/blueprint-integration-fixture/stubs/fixture-domain-purchaser';
+import { buildFixtureSite } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-astro-builder';
+import { fixtureBrowserSnapshot } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-browser-core';
+import { FixtureClock } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-clock';
+import { recordDeploy } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-deployer';
+import { recordPurchase } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-domain-purchaser';
 
 interface Result {
   name: string;
@@ -168,7 +168,7 @@ function validateLedgerStateBehavior(): boolean {
 
 function validateConfigFieldBehavior(): boolean {
   const fixture = readJson<{ strategy: { audit_evidence_ttl_days: number }; network_concurrency_cap: number }>(
-    join('.spec', 'workspaces', 'seo', 'fixtures', 'satellite-network', 'blueprint-integration-fixture', 'network-config.network-mode.json')
+    join('.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixtures', 'blueprint-integration-fixture', 'network-config.network-mode.json')
   );
   return Number.isInteger(fixture.strategy.audit_evidence_ttl_days)
     && fixture.strategy.audit_evidence_ttl_days > 0
@@ -221,7 +221,7 @@ function validateBlueprint(): Result {
 
 function validateHandoff(): Result {
   const handoff = readJson<{ inputs: { phases: string[]; checkpoints: string[] } }>(
-    join('.spec', 'orchestrator', 'handoffs', 'satellite-network-blueprint-handoff.json')
+    join('.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixtures', 'satellite-network-blueprint-handoff.json')
   );
   const phaseNames = expectedPhases.map((phase) => phase.name);
   const valid = JSON.stringify(handoff.inputs.phases) === JSON.stringify(phaseNames)
@@ -284,7 +284,7 @@ function validateNoParallelArtifacts(): Result {
 }
 
 function parseRegistryRows(): RegistryRow[] {
-  const registryPath = join('.spec', 'workspaces', 'seo', 'fixtures', 'satellite-network', 'blueprint-integration-fixture', 'coordination-ask-registry.md');
+  const registryPath = join('.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixtures', 'blueprint-integration-fixture', 'coordination-ask-registry.md');
   const lines = readText(registryPath).split(/\r?\n/);
   const headerIndex = lines.findIndex((line) => line.trim() === '| # | source_leaf | target_leaf | target_artifact | asked_change | verification_probe |');
   if (headerIndex < 0) throw new Error(`Coordination Ask Registry header missing: ${registryPath}`);
@@ -385,7 +385,7 @@ async function validateCoordinationRegistry(): Promise<Result> {
 }
 
 function validateFixture(): Result {
-  const root = join('.spec', 'workspaces', 'seo', 'fixtures', 'satellite-network', 'blueprint-integration-fixture');
+  const root = join('.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixtures', 'blueprint-integration-fixture');
   const stubs = readdirSync(join(root, 'stubs')).filter((entry) => entry.endsWith('.ts')).sort();
   const expected = [
     'fixture-astro-builder.ts',
@@ -415,7 +415,7 @@ interface FixtureRun {
 
 function setUpFixtureRun(): FixtureRun {
   const networkId = 'blueprint-integration-fixture-test';
-  const root = join('.spec', 'workspaces', 'seo', 'fixtures', 'satellite-network', 'blueprint-integration-fixture');
+  const root = join('.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixtures', 'blueprint-integration-fixture');
   const networkRoot = join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
   const networkConfig = readJson<FixtureNetworkConfig>(join(root, 'network-config.network-mode.json'));
   const siteModeConfig = readJson<{ strategy: { approval_mode: string } }>(join(root, 'network-config.site-mode.json'));

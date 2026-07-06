@@ -1,0 +1,18 @@
+{
+  "_schema_version": "1.0.0",
+  "prompt_template": "outbound-authority-linking",
+  "prompt_hash": "46f615577f217a39c39e1f302c4f488ccf47f1c100c86cff8e0e5ccbc967aa72",
+  "model_used": "fixture-replay",
+  "suggestions": [
+    {
+      "idea_id": "fixture-authority-1",
+      "source_page_id": "home",
+      "target_url": "https://energy.gov/example",
+      "target_domain": "energy.gov",
+      "anchor_text_options": [
+        "home energy guidance"
+      ],
+      "authority_rationale": "Uses a curated external authority source."
+    }
+  ]
+}

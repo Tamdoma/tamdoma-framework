@@ -5,8 +5,8 @@ import { existsSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "fs"
 import { join } from "path";
 import { spawnSync } from "bun";
 
-const root = ".spec/workspaces/seo/fixtures/satellite-network/drip-cadence-fixture/network";
-const fixtureRoot = ".spec/workspaces/seo/fixtures/satellite-network/drip-cadence-fixture";
+const root = ".claude/skills/write-pbn-drip-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network";
+const fixtureRoot = ".claude/skills/write-pbn-drip-cadence/test/fixtures/satellite-network/drip-cadence-fixture";
 const ledgerPath = join(root, "ledger.json");
 type PromptTemplateName = "new-article" | "refresh-without-rewrite" | "internal-linking" | "outbound-authority-linking" | "dilutor-refresh";
 type TypedEmptyBundle = {

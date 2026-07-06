@@ -15,8 +15,8 @@ interface CaseResult {
 
 type TestRun = () => Promise<void>;
 
-const fixtureSource = path.resolve(".spec", "workspaces", "seo", "fixtures", "satellite-network", "teardown-fixture");
-const peerMockRoot = path.resolve(".spec", "workspaces", "seo", "fixtures", "peer-skill-mocks");
+const fixtureSource = path.resolve(".claude", "skills", "admin-pbn-network-teardown", "test", "fixtures", "teardown-fixture");
+const peerMockRoot = path.resolve(".claude", "skills", "admin-pbn-network-teardown", "test", "fixtures", "peer-skill-mocks");
 const tempRoot = path.resolve(".temp", "admin-pbn-network-teardown");
 const fixtureNow = "2026-05-09T12:00:00.000Z";
 const fixtureLater = "2026-06-10T12:00:00.000Z";

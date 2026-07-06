@@ -346,6 +346,6 @@ One output handoff per canon deliverable, in canon order. The set mirrors the 20
 
 `deriveSharedDeliverableRoots` slices only the first two segments after `deliverables/` (`const [category, name] = segments`) and writes the `promoted-to.txt` marker at the name level; `promoteSharedDeliverableForHandoff` then short-circuits as `alreadyPromoted` once that name-level marker matches or the shared root exists (`.claude/hooks/infrastructure/shared-promotion.ts`). Consequence: infrastructure promotion fires once per deliverable name (`audit/journey-strategy`), so a second client run never re-promotes through the infrastructure path. This is correct and safe for the single reference client (10s). Any future per-client shared promotion needs a bespoke skill-owned `finalize/promote-deliverable` subroutine (the backlink skill's pattern), not the infrastructure path.
 
-### Gitignore Exception (10s contract note)
+### Reference Pack Home (10s contract note)
 
-The single reference client's promoted pack needs a narrow `.gitignore` `!` exception scoped to the reference client slug under `.spec/shared/deliverables/audit/journey-strategy/`, mirroring the `!.spec/shared/infrastructure/deploy-accounts.yaml` idiom, not a blanket `!.spec/shared/deliverables/audit/`. This exception is designed here and applied in 10s; it is not edited in this leaf.
+The single reference client's promoted pack ships by relocating a copy into the engine-owned reference-pack home `.claude/workspaces/strategy/reference-packs/journey-strategy-audit/<client-slug>/` (the 7r-audit pack's home). The framework repo tracks nothing under `.spec/`, so `.gitignore` `!` exceptions are no longer a shipping mechanism. This relocation is designed here and applied in 10s; it is not edited in this leaf.

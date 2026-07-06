@@ -1,0 +1,30 @@
+{
+  "_schema_version": "1.0.0",
+  "prompt_template": "dilutor-refresh",
+  "prompt_hash": "aa5afa64a41a76f1f7c0285e45f7029dbe3936c104d3f865d7cebe0e1e031c67",
+  "model_used": "fixture-replay",
+  "suggestions": [
+    {
+      "idea_id": "fixture-dilutor-1",
+      "replace_url": "https://old-dilutor.example/resource",
+      "candidates": [
+        {
+          "url": "https://weather.gov/example",
+          "title": "Weather guidance",
+          "verified": false
+        },
+        {
+          "url": "https://epa.gov/example",
+          "title": "Indoor air quality",
+          "verified": false
+        },
+        {
+          "url": "https://energy.gov/other",
+          "title": "Energy savings",
+          "verified": false
+        }
+      ],
+      "rationale": "Refreshes an older neutral citation with curated alternatives."
+    }
+  ]
+}
