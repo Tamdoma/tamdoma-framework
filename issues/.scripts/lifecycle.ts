@@ -508,6 +508,7 @@ export function readIssuePhase(execRoot: string, slug: string): IssuePhaseRead {
   const controlConfig = readConfig(controlRoot);
   const stateFilePath = path.join(controlRoot, issueDir(controlConfig, slug), 'state.yaml');
   const stateFileRepoPath = normalizeRepoPath(path.relative(controlRoot, stateFilePath));
+  if (!fs.existsSync(stateFilePath)) throw new Error(`Expected issue state ${stateFileRepoPath}`);
   const state = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
   return { target: 'issue', slug, phase: state.phase, stateFilePath: stateFileRepoPath };
 }
@@ -517,10 +518,41 @@ export function readSeriesLeafPhase(execRoot: string, series: string, leaf: stri
   const controlConfig = readConfig(controlRoot);
   const stateFilePath = path.join(controlRoot, seriesDir(controlConfig, series), 'state.yaml');
   const stateFileRepoPath = normalizeRepoPath(path.relative(controlRoot, stateFilePath));
+  if (!fs.existsSync(stateFilePath)) throw new Error(`Expected series state ${stateFileRepoPath}`);
   const state = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
   const current = state.leaves[leaf];
   if (current === undefined) throw new Error(`Expected ${series}:${leaf} in ${stateFileRepoPath}`);
   return { target: 'series', series, leaf, phase: current.phase, stateFilePath: stateFileRepoPath };
+}
+
+type SlugCandidate = { target: 'issue'; slug: string } | { target: 'series'; series: string; leaf: string };
+
+export function resolveSlug(execRoot: string, slug: string): IssuePhaseRead | SeriesLeafPhaseRead {
+  const inputSlug = slug;
+  const lookupSlug = /^\d{2}[ps]-.+$/.test(inputSlug) ? markerSlugToLeaf(inputSlug) : inputSlug;
+  const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
+  const controlConfig = readConfig(controlRoot);
+  const standaloneStatePath = path.join(controlRoot, issueDir(controlConfig, lookupSlug), 'state.yaml');
+  const candidates: SlugCandidate[] = [
+    ...(fs.existsSync(standaloneStatePath) ? [{ target: 'issue', slug: lookupSlug } as const] : []),
+    ...discoverSeriesStates(controlRoot, controlConfig)
+      .filter((seriesState) => seriesState.leaves[lookupSlug] !== undefined)
+      .map((seriesState) => ({ target: 'series', series: seriesState.series, leaf: lookupSlug } as const))
+  ];
+  const inputNote = inputSlug === lookupSlug ? '' : ` (input ${inputSlug})`;
+  if (candidates.length === 0) {
+    throw new Error(`Expected ${lookupSlug}${inputNote} at ${normalizeRepoPath(path.relative(controlRoot, standaloneStatePath))} or as a leaf in a series state under ${normalizeRepoPath(activeIssuesRoot(controlConfig))}`);
+  }
+  if (candidates.length > 1) {
+    const retryCommands = candidates
+      .map((candidate) => candidate.target === 'issue' ? `phase issue ${candidate.slug}` : `phase series ${candidate.series} ${candidate.leaf}`)
+      .join(', ');
+    throw new Error(`Expected exactly one candidate for ${lookupSlug}${inputNote}, got ${candidates.length}; retry with ${retryCommands}`);
+  }
+  const candidate = candidates[0];
+  return candidate.target === 'issue'
+    ? readIssuePhase(execRoot, candidate.slug)
+    : readSeriesLeafPhase(execRoot, candidate.series, candidate.leaf);
 }
 
 export function transitionSeriesLeaf(execRoot: string, config: IssuesConfig, series: string, leaf: string, to: IssuePhase): void {
@@ -953,6 +985,28 @@ function runSelfTest(): void {
   const createdSeededSeries = parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'seeded-series', 'state.yaml'), 'utf8'), 'issues/open/seeded-series/state.yaml');
   assert(createdSeededSeries.seed_path === 'issues/open/seeded-series.md', 'expected createSeriesState to write seed_path');
 
+  const resolveFixture = createFixtureRepo();
+  assert(JSON.stringify(resolveSlug(resolveFixture.root, 'folder')) === JSON.stringify(readSeriesLeafPhase(resolveFixture.root, 'series', 'folder')), 'expected resolve to match explicit series leaf read');
+  assert(JSON.stringify(resolveSlug(resolveFixture.root, 'folder')) === JSON.stringify({ target: 'series', series: 'series', leaf: 'folder', phase: 'P-draft', stateFilePath: 'issues/open/series/state.yaml' }), 'expected resolve series leaf read shape');
+  assert(JSON.stringify(resolveSlug(resolveFixture.root, '02p-folder')) === JSON.stringify(resolveSlug(resolveFixture.root, 'folder')), 'expected marker-form resolve to match plain-form resolve');
+  createIssueState(resolveFixture.root, 'resolver-standalone', resolveFixture.created);
+  assert(JSON.stringify(resolveSlug(resolveFixture.root, 'resolver-standalone')) === JSON.stringify(readIssuePhase(resolveFixture.root, 'resolver-standalone')), 'expected resolve to match explicit issue read');
+  assertThrows(() => resolveSlug(resolveFixture.root, 'sample'), 'phase issue sample');
+  assertThrows(() => resolveSlug(resolveFixture.root, 'sample'), 'phase series series sample');
+  writeFixtureFile(resolveFixture.root, 'issues/open/second-series/state.yaml', `series: second-series\ncreated: '${resolveFixture.created}'\nleaves:\n  folder: { phase: P-draft, created: '${resolveFixture.created}' }\n`);
+  assertThrows(() => resolveSlug(resolveFixture.root, 'folder'), 'got 2');
+  assertThrows(() => resolveSlug(resolveFixture.root, 'folder'), 'phase series series folder');
+  assertThrows(() => resolveSlug(resolveFixture.root, 'folder'), 'phase series second-series folder');
+  assertThrows(() => resolveSlug(resolveFixture.root, 'missing-slug'), 'Expected missing-slug at issues/open/missing-slug/state.yaml or as a leaf in a series state under issues/open');
+  assertThrows(() => resolveSlug(resolveFixture.root, '01s-missing-slug'), 'Expected missing-slug (input 01s-missing-slug) at issues/open/missing-slug/state.yaml');
+  assertThrows(() => runCli(['resolve'], resolveFixture.root), 'Usage: lifecycle.ts resolve <slug>');
+  assertThrows(() => runCli(['resolve', 'a', 'b'], resolveFixture.root), 'Usage: lifecycle.ts resolve <slug>');
+  assertThrows(() => readIssuePhase(resolveFixture.root, 'never-created'), 'Expected issue state issues/open/never-created/state.yaml');
+  assertThrows(() => readSeriesLeafPhase(resolveFixture.root, 'never-series', 'leaf'), 'Expected series state issues/open/never-series/state.yaml');
+  let resolveCliOutput = '';
+  runCli(['resolve', 'resolver-standalone'], resolveFixture.root, (message) => { resolveCliOutput = message; });
+  assert(resolveCliOutput === JSON.stringify({ target: 'issue', slug: 'resolver-standalone', phase: 'P-draft', stateFilePath: 'issues/open/resolver-standalone/state.yaml' }), 'expected resolve CLI to emit the issue phase read JSON');
+
   console.log('issues lifecycle: self-test ok');
 }
 
@@ -985,6 +1039,14 @@ function runCli(args = process.argv.slice(2), execRoot = defaultRoot(), log: (me
       return;
     }
     throw new Error('Usage: lifecycle.ts phase issue <slug> OR lifecycle.ts phase series <series> <leaf>');
+  }
+  if (args[0] === 'resolve') {
+    const [, slug, extra] = args;
+    if (slug === undefined || extra !== undefined) {
+      throw new Error('Usage: lifecycle.ts resolve <slug>');
+    }
+    log(JSON.stringify(resolveSlug(execRoot, slug)));
+    return;
   }
   if (args[0] === 'advance') {
     const [, series, leaf, toRaw] = args;
@@ -1027,7 +1089,7 @@ function runCli(args = process.argv.slice(2), execRoot = defaultRoot(), log: (me
     }
     throw new Error('Usage: lifecycle.ts transition issue <slug> <to-phase> --message <message> OR lifecycle.ts transition series <series> <leaf> <to-phase> --message <message>');
   }
-  log('issues lifecycle module is inert; run with --self-test, --audit-bridge, phase, transition, or advance <series> <leaf> <to-phase>');
+  log('issues lifecycle module is inert; run with --self-test, --audit-bridge, phase, resolve, transition, or advance <series> <leaf> <to-phase>');
 }
 
 function parseMessage(args: string[], usage: string): string {
