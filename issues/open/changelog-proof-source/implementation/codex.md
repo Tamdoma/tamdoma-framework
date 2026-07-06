@@ -78,9 +78,24 @@ If implementation synthesis decides the byte-identical-internals constraint is i
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent implementation position.
+Claude is right on two implementation-level corrections and the synthesis should adopt both plainly.
+
+First, `outputs.log_path` should be normalized in `parseHandoff`, not in `parseInputs`, because the schema places `log_path` under `outputs` and `parseHandoff` currently passes `record.outputs` through after `parseInputs(record.inputs)`. `.claude/skills/cast-draft-changelog/data/handoff.schema.json`; `.claude/skills/cast-draft-changelog/scripts/lib/types.ts`.
+
+Second, the committed-range diff pattern is no longer a residual risk: the existing delta scanner really does use `git diff <pre> <post> --name-only`, so the implementation can mirror that shape with `git -C <workspaceRoot>` and normal repo-path normalization. `.claude/skills/admin-factory-update/scripts/run-delta-scan.ts`; `.claude/skills/cast-draft-changelog/scripts/reconcile.ts`.
+
+I disagree with Claude's proposed runner shape where the new runner calls `reconcileProof(handoff)` once for log metadata and then calls `runDryRun` or `atomicWrite`, because both of those paths already call `reconcileProof` internally; `runDryRun` reconciles proof before validation, and `atomicWrite` calls `runDryRun`. `.claude/skills/cast-draft-changelog/scripts/run-dry-run.ts`; `.claude/skills/cast-draft-changelog/scripts/atomic-write.ts`; `.claude/skills/cast-draft-changelog/scripts/reconcile.ts`.
+
+That double-observation is not just aesthetic duplication. In `git-workspace` and `provided-file-list` mode, `reconcileProof` observes live working-tree state through `git status --porcelain --untracked-files=all` plus `git diff --name-only`; a runner-level proof call can therefore log one file set while the later dry-run or write path validates a different file set if the workspace changes between calls. `.claude/skills/cast-draft-changelog/scripts/reconcile.ts`.
+
+The better compromise is to preserve public behavior and signatures, not freeze implementation internals. Add a shared internal pipeline function that performs preflight, proof reconciliation, render, source assertion, link checks, and humanizer once, returning `{ changelog, proof }`; keep `runDryRun(handoff): RenderedChangelog` delegating to it, and let `atomicWrite` or the new runner use that same single result without changing their public return shapes. `.claude/skills/cast-draft-changelog/scripts/run-dry-run.ts`; `.claude/skills/cast-draft-changelog/scripts/atomic-write.ts`; `.claude/skills/cast-draft-changelog/scripts/lib/types.ts`.
+
+If synthesis insists that `run-dry-run.ts` and `atomic-write.ts` must remain byte-identical, Claude's runner-only design is the smallest possible implementation, but the implementation plan should name the accepted risk: the execution log can drift from the proof set that actually guarded the markdown. I do not think that risk fits the issue's intent, because the planning contract exists to keep the anti-fabrication proof trail knowable and recorded. `.claude/skills/cast-draft-changelog/SKILL.md`; `.claude/skills/cast-draft-changelog/kit/quickref.md`; `.claude/skills/cast-draft-changelog/subroutines/prep/gather-change-proof.md`.
+
+On log-on-halt, Claude's caution is useful but should not expand this issue. The current pipeline halts by throwing `ChangelogHalt`, and no existing script writes success-shaped artifacts after a halt; the new log should stamp completed dry-run/write executions unless synthesis explicitly broadens the contract. `.claude/skills/cast-draft-changelog/scripts/lib/halt-codes.ts`; `.claude/skills/cast-draft-changelog/scripts/run-dry-run.ts`; `.claude/skills/cast-draft-changelog/scripts/atomic-write.ts`.
 
 ## Addendum Log
 
 - 2026-07-06: Scaffold created at issue import.
 - 2026-07-06: Codex independent implementation position written from the synthesized planning decision and live code grounding.
+- 2026-07-06: Codex rebuttal addendum written against Claude's independent implementation position.
