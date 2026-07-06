@@ -17,7 +17,12 @@ export type ChangelogMode = 'write' | 'dry-run';
 
 export type ProofSource =
   | { type: 'git-workspace' }
-  | { type: 'provided-file-list'; files: string[] };
+  | { type: 'provided-file-list'; files: string[] }
+  | { type: 'committed-range'; pre_ref: string; post_ref: string }
+  | { type: 'attested-file-list'; files: string[]; lookback_commits: number }
+  | { type: 'trusted-claim-set'; files: string[] };
+
+export type EvidenceTier = 'working-tree' | 'git-verified-range' | 'attested-list' | 'trusted-claim-set';
 
 export interface ChangelogInputs {
   workspace_root: string;
@@ -31,12 +36,13 @@ export interface ChangelogInputs {
 }
 
 export interface ChangelogOutputs {
-  log_path?: string;
+  log_path: string;
 }
 
 export interface ProofResult {
   workspaceRoot: string;
   changedFiles: string[];
+  evidenceTier: EvidenceTier;
 }
 
 export interface ChangeClaim {
@@ -62,13 +68,24 @@ interface ValidatedHandoffEnvelope {
   $schema: 'handoff-v1';
   objective?: string;
   inputs: ValidatedChangelogInputs;
-  outputs?: ChangelogOutputs;
+  outputs?: ValidatedChangelogOutputs;
 }
+
+interface ValidatedChangelogOutputs {
+  log_path?: string;
+}
+
+type ValidatedProofSource =
+  | { type: 'git-workspace' }
+  | { type: 'provided-file-list'; files: string[] }
+  | { type: 'committed-range'; pre_ref: string; post_ref?: string }
+  | { type: 'attested-file-list'; files: string[]; lookback_commits?: number }
+  | { type: 'trusted-claim-set'; files: string[] };
 
 interface ValidatedChangelogInputs {
   workspace_root: string;
   change_narrative?: string;
-  proof_source: ProofSource;
+  proof_source: ValidatedProofSource;
   canonical_domain?: string;
   link_overrides?: Record<string, string>;
   mode?: ChangelogMode;
@@ -92,7 +109,7 @@ export function parseHandoff(value: object, source: string): HandoffEnvelope {
     $schema: 'handoff-v1',
     ...(record.objective === undefined ? {} : { objective: record.objective }),
     inputs,
-    outputs: record.outputs === undefined ? {} : record.outputs
+    outputs: { log_path: record.outputs?.log_path || '.spec/broadcasting/logs/client-changelog/run.json' }
   };
 }
 
@@ -120,10 +137,24 @@ function normalizeAbsolute(value: string): string {
   return resolve(value).replace(/\\/g, '/').replace(/\/$/, '');
 }
 
+function parseProofSource(source: ValidatedProofSource): ProofSource {
+  switch (source.type) {
+    case 'git-workspace':
+      return { type: 'git-workspace' };
+    case 'provided-file-list':
+      return { type: 'provided-file-list', files: source.files.map(normalizeRepoPath) };
+    case 'committed-range':
+      return { type: 'committed-range', pre_ref: source.pre_ref, post_ref: source.post_ref === undefined ? 'HEAD' : source.post_ref };
+    case 'attested-file-list':
+      return { type: 'attested-file-list', files: source.files.map(normalizeRepoPath), lookback_commits: source.lookback_commits === undefined ? 50 : source.lookback_commits };
+    case 'trusted-claim-set':
+      return { type: 'trusted-claim-set', files: source.files.map(normalizeRepoPath) };
+  }
+  return source satisfies never;
+}
+
 function parseInputs(record: ValidatedChangelogInputs): ChangelogInputs {
-  const proofSource = record.proof_source.type === 'provided-file-list'
-    ? { type: 'provided-file-list' as const, files: record.proof_source.files.map(normalizeRepoPath) }
-    : { type: 'git-workspace' as const };
+  const proofSource = parseProofSource(record.proof_source);
   return {
     workspace_root: record.workspace_root,
     ...(record.change_narrative === undefined ? {} : { change_narrative: record.change_narrative }),

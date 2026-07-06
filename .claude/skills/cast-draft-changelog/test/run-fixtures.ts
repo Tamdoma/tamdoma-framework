@@ -1,9 +1,11 @@
 #!/usr/bin/env bun
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { atomicWrite } from '../scripts/atomic-write';
+import { runChangelog } from '../scripts/run-changelog';
 import { runDryRun } from '../scripts/run-dry-run';
 import { humanizerEnvelope } from '../scripts/humanizer-wrapper';
 import { ChangelogHalt } from '../scripts/lib/halt-codes';
@@ -48,6 +50,11 @@ function change(root: string, file: string, value: string): void {
   writeText(join(root, file), value);
 }
 
+function commit(root: string, message: string): void {
+  execFileSync('git', ['-C', root, 'add', '.'], { stdio: 'ignore' });
+  execFileSync('git', ['-C', root, 'commit', '-m', message], { stdio: 'ignore' });
+}
+
 function handoff(root: string, narrative: string, overrides: Partial<HandoffEnvelope['inputs']> = {}): HandoffEnvelope {
   return {
     $schema: 'handoff-v1',
@@ -60,7 +67,7 @@ function handoff(root: string, narrative: string, overrides: Partial<HandoffEnve
       proof_source: { type: 'git-workspace' },
       ...overrides
     },
-    outputs: {}
+    outputs: { log_path: '.spec/broadcasting/logs/client-changelog/run.json' }
   };
 }
 
@@ -218,6 +225,174 @@ function run(): CaseResult[] {
         outputs: { output_path: 'outside.md' }
       }, 'fixture-output-path');
     }));
+  }
+
+  {
+    const root = workspace('committed-range-pass');
+    change(root, 'src/lib/pricing.ts', 'export const price = 6;\n');
+    commit(root, 'update pricing');
+    const narrative = '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]';
+    const rangeInputs = { proof_source: { type: 'committed-range' as const, pre_ref: 'HEAD~1', post_ref: 'HEAD' } };
+    const changelog = runDryRun(handoff(root, narrative, rangeInputs));
+    const log = runChangelog(handoff(root, narrative, rangeInputs));
+    const logWritten = existsSync(join(root, '.spec', 'broadcasting', 'logs', 'client-changelog', 'run.json'));
+    results.push({ name: 'COMMITTED_RANGE_PASS', status: log.evidence_tier === 'git-verified-range' && log.proof_source_type === 'committed-range' && log.proof_files.includes('src/lib/pricing.ts') && logWritten ? 'pass' : 'fail' });
+    results.push({ name: 'NO_TIER_TEXT_IN_DELIVERABLE', status: changelog.bodyMarkdown.includes('git-verified-range') || changelog.bodyMarkdown.includes('evidence') ? 'fail' : 'pass' });
+    const writeLog = runChangelog(handoff(root, narrative, { ...rangeInputs, mode: 'write' }));
+    results.push({ name: 'COMMITTED_RANGE_WRITE_LOG', status: writeLog.mode === 'write' && writeLog.written && writeLog.renderer_content_hash.length === 64 ? 'pass' : 'fail' });
+  }
+
+  {
+    const root = workspace('committed-range-bad-ref');
+    results.push(expectHalt('COMMITTED_RANGE_BAD_REF_FAIL', 'GIT_REF_INVALID', () => {
+      runDryRun(handoff(root, '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]', {
+        proof_source: { type: 'committed-range', pre_ref: 'no-such-ref', post_ref: 'HEAD' }
+      }));
+    }));
+  }
+
+  {
+    const root = workspace('committed-range-empty');
+    results.push(expectHalt('COMMITTED_RANGE_EMPTY_FAIL', 'COMMITTED_RANGE_EMPTY', () => {
+      runDryRun(handoff(root, '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]', {
+        proof_source: { type: 'committed-range', pre_ref: 'HEAD', post_ref: 'HEAD' }
+      }));
+    }));
+  }
+
+  {
+    const root = workspace('committed-range-mixed-state');
+    change(root, 'src/lib/pricing.ts', 'export const price = 8;\n');
+    commit(root, 'update pricing');
+    change(root, 'src/pages/checkout.astro', '<h1>Dirty uncommitted edit</h1>\n');
+    const log = runChangelog(handoff(root, '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]', {
+      proof_source: { type: 'committed-range', pre_ref: 'HEAD~1', post_ref: 'HEAD' }
+    }));
+    results.push({ name: 'COMMITTED_RANGE_MIXED_STATE_IGNORED', status: log.proof_files.includes('src/lib/pricing.ts') && !log.proof_files.includes('src/pages/checkout.astro') ? 'pass' : 'fail' });
+  }
+
+  {
+    const root = workspace('committed-range-deleted-file');
+    rmSync(join(root, 'src', 'lib', 'pricing.ts'));
+    commit(root, 'remove pricing');
+    const changelog = runDryRun(handoff(root, '- Legacy pricing rules were retired. [area:Pricing] [source:src/lib/pricing.ts]', {
+      proof_source: { type: 'committed-range', pre_ref: 'HEAD~1', post_ref: 'HEAD' }
+    }));
+    results.push({ name: 'COMMITTED_RANGE_DELETED_FILE_PASS', status: changelog.bodyMarkdown.includes('Legacy pricing rules') ? 'pass' : 'fail' });
+  }
+
+  {
+    const root = workspace('committed-range-rename');
+    execFileSync('git', ['-C', root, 'mv', 'src/pages/checkout.astro', 'src/pages/checkout-page.astro'], { stdio: 'ignore' });
+    commit(root, 'rename checkout page');
+    const log = runChangelog(handoff(root, '- Checkout guidance moved to a clearer page. [area:Checkout] [source:src/pages/checkout-page.astro]', {
+      proof_source: { type: 'committed-range', pre_ref: 'HEAD~1', post_ref: 'HEAD' }
+    }));
+    results.push({ name: 'COMMITTED_RANGE_RENAME_PASS', status: log.proof_files.includes('src/pages/checkout-page.astro') ? 'pass' : 'fail' });
+  }
+
+  {
+    const root = workspace('attested-pass');
+    change(root, 'src/lib/pricing.ts', 'export const price = 9;\n');
+    commit(root, 'update pricing');
+    const log = runChangelog(handoff(root, '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]', {
+      proof_source: { type: 'attested-file-list', files: ['src/lib/pricing.ts'], lookback_commits: 5 }
+    }));
+    results.push({ name: 'ATTESTED_PASS', status: log.evidence_tier === 'attested-list' && log.proof_source_type === 'attested-file-list' && log.proof_files.includes('src/lib/pricing.ts') ? 'pass' : 'fail' });
+  }
+
+  {
+    const root = workspace('attested-missing-file');
+    results.push(expectHalt('ATTESTED_MISSING_FILE_FAIL', 'CLAIMED_FILE_MISSING', () => {
+      runDryRun(handoff(root, '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/missing.ts]', {
+        proof_source: { type: 'attested-file-list', files: ['src/lib/missing.ts'], lookback_commits: 50 }
+      }));
+    }));
+  }
+
+  {
+    const root = workspace('attested-lookback-miss');
+    change(root, 'src/pages/checkout.astro', '<h1>Checkout is clearer</h1>\n');
+    commit(root, 'update checkout');
+    results.push(expectHalt('ATTESTED_LOOKBACK_MISS_FAIL', 'ATTESTED_FILE_NOT_IN_LOOKBACK', () => {
+      runDryRun(handoff(root, '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]', {
+        proof_source: { type: 'attested-file-list', files: ['src/lib/pricing.ts'], lookback_commits: 1 }
+      }));
+    }));
+  }
+
+  {
+    const root = mkdtempSync(join(tmpdir(), 'cast-changelog-nongit-'));
+    try {
+      writeText(join(root, 'src', 'lib', 'pricing.ts'), 'export const price = 1;\n');
+      results.push(expectHalt('ATTESTED_NON_GIT_FAIL', 'NOT_GIT_WORKSPACE', () => {
+        runDryRun(handoff(root, '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]', {
+          proof_source: { type: 'attested-file-list', files: ['src/lib/pricing.ts'], lookback_commits: 50 }
+        }));
+      }));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  {
+    const root = workspace('trusted-claim-set-pass');
+    const log = runChangelog(handoff(root, '- Checkout guidance is clearer. [area:Checkout] [source:src/pages/checkout.astro]', {
+      proof_source: { type: 'trusted-claim-set', files: ['src/pages/checkout.astro'] }
+    }));
+    results.push({ name: 'TRUSTED_CLAIM_SET_PASS', status: log.evidence_tier === 'trusted-claim-set' && log.proof_source_type === 'trusted-claim-set' && log.proof_files.includes('src/pages/checkout.astro') ? 'pass' : 'fail' });
+  }
+
+  {
+    const root = workspace('trusted-claim-set-phantom');
+    results.push(expectHalt('TRUSTED_CLAIM_SET_PHANTOM_FAIL', 'CLAIMED_FILE_MISSING', () => {
+      runDryRun(handoff(root, '- Checkout guidance is clearer. [area:Checkout] [source:src/pages/phantom.astro]', {
+        proof_source: { type: 'trusted-claim-set', files: ['src/pages/phantom.astro'] }
+      }));
+    }));
+  }
+
+  {
+    const root = workspace('schema-defaults');
+    const parsed = parseHandoff({
+      $schema: 'handoff-v1',
+      inputs: {
+        workspace_root: resolve(root),
+        mode: 'dry-run',
+        change_narrative: '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]',
+        proof_source: { type: 'committed-range', pre_ref: 'HEAD~1' }
+      }
+    }, 'fixture-schema-defaults');
+    const attested = parseHandoff({
+      $schema: 'handoff-v1',
+      inputs: {
+        workspace_root: resolve(root),
+        proof_source: { type: 'attested-file-list', files: ['src\\lib\\pricing.ts'] }
+      }
+    }, 'fixture-schema-defaults-attested');
+    const rangeDefaulted = parsed.inputs.proof_source.type === 'committed-range' && parsed.inputs.proof_source.post_ref === 'HEAD';
+    const attestedDefaulted = attested.inputs.proof_source.type === 'attested-file-list' && attested.inputs.proof_source.lookback_commits === 50 && attested.inputs.proof_source.files[0] === 'src/lib/pricing.ts';
+    const logPathDefaulted = parsed.outputs.log_path === '.spec/broadcasting/logs/client-changelog/run.json';
+    results.push({ name: 'SCHEMA_DEFAULTS_NORMALIZED', status: rangeDefaulted && attestedDefaulted && logPathDefaulted ? 'pass' : 'fail' });
+    results.push(expectHalt('SCHEMA_REJECTS_UNKNOWN_PROOF_TYPE', 'INVALID_HANDOFF', () => {
+      parseHandoff({
+        $schema: 'handoff-v1',
+        inputs: {
+          workspace_root: resolve(root),
+          proof_source: { type: 'not-a-mode' }
+        }
+      }, 'fixture-unknown-proof-type');
+    }));
+  }
+
+  {
+    const root = workspace('working-tree-tier');
+    change(root, 'src/lib/pricing.ts', 'export const price = 10;\n');
+    const gitLog = runChangelog(handoff(root, '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]'));
+    const listLog = runChangelog(handoff(root, '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]', {
+      proof_source: { type: 'provided-file-list', files: ['src/lib/pricing.ts'] }
+    }));
+    results.push({ name: 'WORKING_TREE_TIER_LOG', status: gitLog.evidence_tier === 'working-tree' && gitLog.proof_source_type === 'git-workspace' && listLog.evidence_tier === 'working-tree' && listLog.proof_source_type === 'provided-file-list' ? 'pass' : 'fail' });
   }
 
   return results;

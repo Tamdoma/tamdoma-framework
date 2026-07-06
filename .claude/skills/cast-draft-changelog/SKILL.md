@@ -48,7 +48,12 @@ This skill authors one unpublished client changelog markdown artifact under `/.s
 
 Required handoff inputs:
 - `workspace_root`
-- `proof_source`: `{ "type": "git-workspace" }` or `{ "type": "provided-file-list", "files": [...] }`
+- `proof_source`, one of:
+  - `{ "type": "git-workspace" }` — observe live working-tree changes (default posture)
+  - `{ "type": "provided-file-list", "files": [...] }` — listed files must exist and be working-tree changed
+  - `{ "type": "committed-range", "pre_ref": "...", "post_ref": "..." }` — proof is the two-tree diff between commits; `post_ref` defaults to `HEAD`; git-required
+  - `{ "type": "attested-file-list", "files": [...], "lookback_commits": 50 }` — listed files must exist and appear in the last `lookback_commits` commits; git-required
+  - `{ "type": "trusted-claim-set", "files": [...] }` — existence floor only; the change claim is trusted, and the mode never reads `change_narrative`
 
 Narrative input:
 - Direct/operator invocation captures the live-session narrative at the invocation boundary.
@@ -79,7 +84,7 @@ Multiple sources use comma-separated paths inside one `[source:...]` token.
 4. Run `scripts/link-check.ts` when links are present.
 5. Run `scripts/humanizer-wrapper.ts` through the shared validator CLI.
 6. In write mode, run `scripts/atomic-write.ts`.
-7. Write the execution log and return `DONE`.
+7. Write the execution log and return `DONE`. `scripts/run-changelog.ts` composes steps 1-6 and stamps `proof_source_type`, `evidence_tier`, the proof file list, run mode, and the write result into the JSON log at `outputs.log_path` (default `.spec/broadcasting/logs/client-changelog/run.json`). Only completed runs log; a halted run throws its halt code and writes nothing.
 
 ## Validation Checklist
 
@@ -87,6 +92,11 @@ Multiple sources use comma-separated paths inside one `[source:...]` token.
 - [ ] `change_narrative` or a captured live-session narrative exists before rendering.
 - [ ] Every rendered claim has at least one changed source file.
 - [ ] `provided-file-list` paths exist and, in git workspaces, are actually changed.
+- [ ] `committed-range` refs resolve to commits, the range diff is non-empty, and the working tree is never consulted.
+- [ ] `attested-file-list` paths exist and each appears within the committed-history lookback window.
+- [ ] `trusted-claim-set` paths exist on disk.
+- [ ] Git-backed proof modes halt with `NOT_GIT_WORKSPACE` on non-git roots.
+- [ ] Every completed run stamps its proof mode and evidence tier into the execution log; no tier text lands in the client deliverable.
 - [ ] Cited links are well-formed, canonical-domain scoped, and mapped to changed page files.
 - [ ] Humanizer validator is invoked via its existing CLI and exit `1`/`2` blocks output.
 - [ ] Write mode emits only after validation succeeds.

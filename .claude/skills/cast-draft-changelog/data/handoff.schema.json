@@ -36,6 +36,43 @@
                   "items": { "type": "string", "minLength": 1 }
                 }
               }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "pre_ref"],
+              "properties": {
+                "type": { "const": "committed-range" },
+                "pre_ref": { "type": "string", "minLength": 1 },
+                "post_ref": { "type": "string", "minLength": 1 }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "files"],
+              "properties": {
+                "type": { "const": "attested-file-list" },
+                "files": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "lookback_commits": { "type": "integer", "minimum": 1 }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "files"],
+              "properties": {
+                "type": { "const": "trusted-claim-set" },
+                "files": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "type": "string", "minLength": 1 }
+                }
+              }
             }
           ]
         },
