@@ -86,20 +86,20 @@ No fork requires operator choice.
 
 ### Workstream C — Self-tests (fresh fixture repo appended to `runSelfTest`)
 
-- [ ] (a) `resolveSlug(root, 'folder')` JSON-identical to `readSeriesLeafPhase(root, 'series', 'folder')` (mirrors the shape assertion at `:859`).
-- [ ] (b) `resolveSlug(root, '02p-folder')` returns the same output as (a).
-- [ ] (c) Standalone hit via a slug created with `createIssueState` that exists only standalone (mirrors `:836-840`).
-- [ ] (d) `resolveSlug(root, 'sample')` throws the ambiguity error enumerating both candidates (built-in fixture overlap, `:703-704`).
-- [ ] (e) Second series state written top-level via `writeFixtureFile` carrying leaf `folder`; `resolveSlug(root, 'folder')` throws the ambiguity error enumerating exactly two series candidates.
-- [ ] (f) Not-found throws the single-sentence error (no ENOENT); marker-form not-found names both `inputSlug` and `lookupSlug`.
-- [ ] (g) `runCli(['resolve'])` and `runCli(['resolve','a','b'])` throw the `Usage:` error via `assertThrows` (mirrors `:929`).
-- [ ] (h) Guarded readers: `readIssuePhase` / `readSeriesLeafPhase` on a missing state file throw the one-sentence error, not ENOENT.
-- [ ] (i) CLI output capture for `resolve` via the log-callback pattern (`:923-925`).
-- [ ] (j) Existing `phase issue` / `phase series` shape assertions (`:840`, `:859`, `:922-925`) stay untouched and green.
+- [x] (a) `resolveSlug(root, 'folder')` JSON-identical to `readSeriesLeafPhase(root, 'series', 'folder')` (mirrors the shape assertion at `:859`).
+- [x] (b) `resolveSlug(root, '02p-folder')` returns the same output as (a).
+- [x] (c) Standalone hit via a slug created with `createIssueState` that exists only standalone (mirrors `:836-840`).
+- [x] (d) `resolveSlug(root, 'sample')` throws the ambiguity error enumerating both candidates (built-in fixture overlap, `:703-704`).
+- [x] (e) Second series state written top-level via `writeFixtureFile` carrying leaf `folder`; `resolveSlug(root, 'folder')` throws the ambiguity error enumerating exactly two series candidates.
+- [x] (f) Not-found throws the single-sentence error (no ENOENT); marker-form not-found names both `inputSlug` and `lookupSlug`.
+- [x] (g) `runCli(['resolve'])` and `runCli(['resolve','a','b'])` throw the `Usage:` error via `assertThrows` (mirrors `:929`).
+- [x] (h) Guarded readers: `readIssuePhase` / `readSeriesLeafPhase` on a missing state file throw the one-sentence error, not ENOENT.
+- [x] (i) CLI output capture for `resolve` via the log-callback pattern (`:923-925`).
+- [x] (j) Existing `phase issue` / `phase series` shape assertions (`:840`, `:859`, `:922-925`) stay untouched and green.
 
 ### Workstream D — Skill texts (after Workstreams A-C are green)
 
-- [ ] Update the fresh-read mandate to name `resolve <slug>` as the canonical slug-only fresh phase read (explicit `phase issue` / `phase series` retained for qualified targets) in:
+- [x] Update the fresh-read mandate to name `resolve <slug>` as the canonical slug-only fresh phase read (explicit `phase issue` / `phase series` retained for qualified targets) in:
   - `~/.claude/skills/merge-issue/SKILL.md`
   - `~/.claude/skills/check-issue/SKILL.md`
   - `~/.claude/skills/implement-issue/SKILL.md`
@@ -110,8 +110,8 @@ No fork requires operator choice.
   - `~/.codex/skills/implement-issue/SKILL.md`
   - `~/.codex/skills/consult-issue/SKILL.md`
   - `~/.codex/skills/explain-issue/SKILL.md`
-- [ ] Per-file read confirming each edited file names `resolve <slug>` for slug-only reads.
-- [ ] Final gate: diff all five Claude↔Codex mirror pairs; only pre-existing role swaps may differ.
+- [x] Per-file read confirming each edited file names `resolve <slug>` for slug-only reads.
+- [x] Final gate: diff all five Claude↔Codex mirror pairs; only pre-existing role swaps may differ.
 
 ## Risks
 
@@ -127,12 +127,12 @@ Pending.
 
 ## Regression Checklist
 
-- [ ] Existing `phase issue` / `phase series` output shapes byte-stable (self-test cases at `:840`, `:859`, `:922-925` green).
-- [ ] `transition` / `advance` behavior untouched.
-- [ ] `--self-test`, `--audit-bridge`, and inert-module invocations still work; help line now includes `resolve`.
-- [ ] Payload origin and repo copy hash-identical after sync.
-- [ ] `bun run hooks:typecheck` green.
-- [ ] Mirror pairs differ only by role swaps.
+- [x] Existing `phase issue` / `phase series` output shapes byte-stable (self-test cases at `:840`, `:859`, `:922-925` green).
+- [x] `transition` / `advance` behavior untouched.
+- [x] `--self-test`, `--audit-bridge`, and inert-module invocations still work; help line now includes `resolve`.
+- [x] Payload origin and repo copy hash-identical after sync.
+- [x] `bun run hooks:typecheck` green.
+- [x] Mirror pairs differ only by role swaps.
 
 ## Rollout Notes
 
