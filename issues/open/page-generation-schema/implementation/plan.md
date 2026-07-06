@@ -110,7 +110,33 @@ Codex's rebuttal also confirmed Claude's R1 resolution against the same surfaces
 
 ## Review Addendum
 
-Pending — populated at check phase.
+### Review - Claude
+
+- Last review date: 2026-07-06
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5, Claude Code session)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: All four workstreams verified against the contract on the live worktree diff (23 files, +688/−19); suites re-run green independently; three-place purity-rule drift diff (planning R3) clean; the one recorded deviation (`blocks[].content` declared in `section-intro`/`client-gallery` `fields`) is judged correct — the plan's registry and its own load-time assertion were contradictory, and the conservative resolution preserves seed-proven coverage without touching `required_fields`.
+
+#### Fix Checklist
+
+No required fixes. Residual risk, not blocking: `framework:verify` fails at `test:mockup-refine` (sha-pinned fixture mismatch, reproduced identically on untouched main — environment/CRLF, unrelated to this issue), so the plan's "Full framework:verify green" regression item stays honestly unchecked; and the accepted phrase-set false-negative posture from `## Risks` stands. Reconciled in this pass: implementation bookkeeping had been written to the control-root plan.md only, leaving the worktree copy stale — worktree copy synced forward before this review was persisted.
+
+### Review - Codex
+
+- Last review date: 2026-07-06
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5, Codex session)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No contract findings. The worktree diff satisfies the four workstreams, keeps the TS lane boundary documented, and the independently re-run targeted gates are green; only the already-recorded unrelated `framework:verify`/`test:mockup-refine` gap remains.
+
+#### Fix Checklist
+
+No required fixes. Residual risk, not blocking: this pass did not re-run full `framework:verify` because the plan already records an unrelated `test:mockup-refine` failure reproduced on main; I re-ran the issue-owned gates directly (`test:section-content-purity`, `test:section-required-fields`, `hooks:typecheck`, `docs:audit-drift`) and inspected the changed verifier, schema, docs, fixtures, package wiring, and reference-index rows.
 
 ## Regression Checklist
 
@@ -148,7 +174,7 @@ The framework repo contains contract text, checklist entries, and a passing bloc
 ## Doc/Code Tensions
 
 - Planning R1 (composition-prop H1 reachability, *unverified-against-live-surface* at planning synthesis) — resolved: `content-extraction.md` step 3b merges composition `props` onto the structured entry before data-file write; both consultants confirmed independently against the live doc. *(confirmed)*
-- `verification-gates.json` composition-coverage description mentions enriched-`props` script enforcement as a follow-up; adding these checks without refreshing it would leave the gate registry stale — refresh is in scope (Workstream D). *(diverged, resolution scheduled)*
+- `verification-gates.json` composition-coverage description mentions enriched-`props` script enforcement as a follow-up; adding these checks without refreshing it would leave the gate registry stale — refresh is in scope (Workstream D). *(diverged, resolution scheduled)* — resolved at check: description refreshed in this issue's diff and confirmed against the live worktree surface, alongside the matching `validation.md` refresh. *(resolved)*
 - Vocabulary `fields` arrays are not a narrative taxonomy: they include non-narrative paths (`images[].media_path`, `items[].href`, `blocks[].shape`), which is why narrative classification lives in the helper registry, not the loader. *(confirmed, drives fork-1 merge)*
 
 ## Addendum Log
@@ -158,3 +184,5 @@ The framework repo contains contract text, checklist entries, and a passing bloc
 - 2026-07-06 — Implementation synthesis: loader reshape trimmed to fields-capture + load-time consistency assertion; H1 predicate gains non-empty-remainder rule + equality pass fixture; `DISCLAIMER_PHRASES` exported with test-time no-single-token guard; fixture corpus united with per-check template coverage; paragraph-role verdict (do-not-add) settled. No user fork remains; R1 resolved.
 - 2026-07-06 — `framework:verify` fails at `test:mockup-refine` (variant-source sha256 mismatch in `design-create-mockup/test/refine-fixtures/two-round-baseline`) — pre-existing environment failure, reproduced identically on the untouched main checkout; unrelated to this issue. Every suite before it in the chain passed in the worktree, including `test:section-content-purity` and `test:section-required-fields`; `test:lens-connector` (sequenced after the failing step) passed when run directly.
 - 2026-07-06 — [deviation] The plan's registered narrative paths and its load-time consistency assertion contradict each other on the live vocabulary: `section-intro` and `client-gallery` did not declare `blocks[].content` in `fields`, so registering that path (Workstream C step 1) would throw the Workstream C assertion at load time. Conservative resolution: declared `blocks[].content` in those two roles' `fields` (ts + md mirror; truthful — structured entries carry paragraph blocks, and `blocks` is already a declared component prop) rather than dropping the path from the registry, which would have gutted coverage of the seed-proven client-gallery defect. `required_fields` and gate behavior unaffected.
+- 2026-07-06 — Review cycle (agent: Claude, LLM: Claude Fable 5, claude-fable-5): contract review clean, no required fixes; suites re-run independently (`test:section-content-purity`, `test:section-required-fields`, `hooks:typecheck` all green); three-place purity-rule statements diffed and consistent (planning R3 closed); deviation accepted; worktree plan.md synced forward from control root before persisting. Verdict: merge-ready, awaiting operator approval. Phase held at `C-ready` (no transition).
+- 2026-07-06 — Review cycle (agent: Codex, LLM: Codex GPT-5): contract review clean, no required fixes; independently verified worktree diff against the implementation brief and re-ran `test:section-content-purity`, `test:section-required-fields`, `hooks:typecheck`, and `docs:audit-drift` green. Verdict: merge-ready, awaiting operator approval. Phase held at `C-ready` (no transition).
