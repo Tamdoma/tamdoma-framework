@@ -114,11 +114,11 @@ Pending — populated at check phase.
 
 ## Regression Checklist
 
-- [ ] Existing required-fields fixtures pass unchanged; `bun run test:section-required-fields` green.
-- [ ] No section role's `required_fields` changes.
-- [ ] No change to the TS-heuristic lane's current behavior or output.
-- [ ] `verify-h1-meta-content.js` untouched (rendered-H1 count/emptiness remains its sole owner).
-- [ ] `bun run hooks:typecheck` passes.
+- [x] Existing required-fields fixtures pass unchanged; `bun run test:section-required-fields` green.
+- [x] No section role's `required_fields` changes.
+- [x] No change to the TS-heuristic lane's current behavior or output.
+- [x] `verify-h1-meta-content.js` untouched (rendered-H1 count/emptiness remains its sole owner).
+- [x] `bun run hooks:typecheck` passes.
 - [ ] Full `framework:verify` green.
 
 ## Rollout Notes
@@ -156,3 +156,5 @@ The framework repo contains contract text, checklist entries, and a passing bloc
 - 2026-07-06 — Scaffold created at issue import; awaiting planning approval.
 - 2026-07-06 — Both independent implementation positions and both rebuttal addendums written; near-total convergence on the execution skeleton.
 - 2026-07-06 — Implementation synthesis: loader reshape trimmed to fields-capture + load-time consistency assertion; H1 predicate gains non-empty-remainder rule + equality pass fixture; `DISCLAIMER_PHRASES` exported with test-time no-single-token guard; fixture corpus united with per-check template coverage; paragraph-role verdict (do-not-add) settled. No user fork remains; R1 resolved.
+- 2026-07-06 — `framework:verify` fails at `test:mockup-refine` (variant-source sha256 mismatch in `design-create-mockup/test/refine-fixtures/two-round-baseline`) — pre-existing environment failure, reproduced identically on the untouched main checkout; unrelated to this issue. Every suite before it in the chain passed in the worktree, including `test:section-content-purity` and `test:section-required-fields`; `test:lens-connector` (sequenced after the failing step) passed when run directly.
+- 2026-07-06 — [deviation] The plan's registered narrative paths and its load-time consistency assertion contradict each other on the live vocabulary: `section-intro` and `client-gallery` did not declare `blocks[].content` in `fields`, so registering that path (Workstream C step 1) would throw the Workstream C assertion at load time. Conservative resolution: declared `blocks[].content` in those two roles' `fields` (ts + md mirror; truthful — structured entries carry paragraph blocks, and `blocks` is already a declared component prop) rather than dropping the path from the registry, which would have gutted coverage of the seed-proven client-gallery defect. `required_fields` and gate behavior unaffected.
