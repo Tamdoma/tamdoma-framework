@@ -76,7 +76,23 @@ Run inside the managed issue worktree; consult artifacts stay in the primary che
 
 ## Review Addendum
 
-None yet.
+### Review - Claude
+
+- Last review date: 2026-07-06
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: All six workstreams verified against the plan contract in the worktree; every verification gate re-run green in this review pass (35 lens tests, `integrations:verify`, `skills:scan` 0 findings, `test:lens-connector` 21/21, grep gate, `hooks:typecheck`). No required fixes.
+
+#### Fix Checklist
+
+No required fixes. Review notes (non-blocking):
+
+- Plan-copy drift: the worktree `implementation/plan.md` was a stale pre-implementation snapshot while the control-root copy carried the QA bookkeeping; reconciled during this review by syncing the control-root content into the worktree before writing this addendum. Root cause is `auto-commit-if-dirty` skipping issue-folder paths — expected behavior, noted for the merge pass.
+- The plan `Status:` line still reads "awaiting operator approval to execute"; cosmetic staleness, superseded by the lifecycle state and this addendum.
+- Live-verification deferrals stand as named in `## Rollout Notes`: re-resolve idempotency classification (resolve.md Step 3 states the expected classification), Mockups Worker 404 identity header, upload lane end-to-end (leaf 06).
 
 ## Regression Checklist
 
@@ -128,3 +144,4 @@ The skill folder and the `partner` command exist with all registrations, every s
 - 2026-07-05: DEVIATION (implementation) — frontmatter convention survey (all 8 current `dev-*` skills): `model: opus` (6/8), `output-type: artifact` (7/8), `workspace: development`, allowed-tools without WebFetch (probe/identity fetches run through the skill's own Bun scripts). Adopted `model: opus`, `output-type: artifact`. `user-invocable: true` kept per the plan's cross-cutting contract even though current `dev-*` skills omit it.
 - 2026-07-06: QA reviewer pass (agent) — verdict merge-ready with two LOW findings, both fixed: (1) publish Step 1's session-seed fallback via `.temp` `.latest.json` artifacts removed — publish now seeds from the same-invocation provision report (refreshing `mockup_host` via a fresh `partner` dispatch) and HALTs `LENS_RUNNER_COMMAND_FAILED` naming `connectors/provision` when no session source exists; provision Step 6 writes `session.json` whenever `deliverable_dir` is present; (2) the probe's deliberate connection-refused→`dns` classification (Bun-on-Windows NXDOMAIN folding) documented in the script. Post-fix: `test:lens-connector` 21/21, `skills:scan` clean. QA accepted `hooks:verify` and the spawn-lane dispatch simulation from the implementation run's evidence.
 - 2026-07-05: Implementation executed in worktree `lens-connector-skill` — W1 five-touch `partner` command (35 lens tests pass, `integrations:verify` ok), W2-W4 skill scaffold + scripts + five subroutine docs (`skills:scan` clean: catalog/surjection/plural/singular/leaf-static all ok), W5 21/21 fixture cases pass incl. the eight halt paths, grep gate clean, `hooks:typecheck` + `hooks:verify` pass, spawn-lane dispatch simulated with the fixture handoff (exact ordered trio dispatch confirmed; invalid handoff halts `INVALID_HANDOFF`), W6 reference-index rows (7 skill rows + `partner.ts` row) and `domain-routing.md` Development row staged as added rows only.
+- 2026-07-06: check-issue contract review (agent: Claude, LLM: Claude Fable 5) — clean, no findings. Changed-file inventory matches the deliverable list exactly (32 files, additive-only docs rows); all five W1 registration touches confirmed in the diff; W4 contracts spot-verified against planning §§1-6 (doctor two-tier liveness + DNS wait state, provision id-paste HALT/wait, publish upload composition point + identity round-trip + no-`.temp`-session-seed, pull byte-identical copy, resolve one-confirmation/N-dispatch continue-then-HALT); all three implementation deviations judged defensible against host conventions. Gates re-run this pass: 35/35 lens tests, `integrations:verify` ok, `skills:scan` 0 findings, `test:lens-connector` 21/21, grep gate clean (only pre-existing test-mock name strings), `hooks:typecheck` clean. Verdict: merge-ready, awaiting operator approval; phase held at C-ready (no transition). Worktree plan.md synced from the control-root copy to reconcile snapshot drift before this write.
