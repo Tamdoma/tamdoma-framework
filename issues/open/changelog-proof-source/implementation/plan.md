@@ -54,51 +54,51 @@ Interfaces first, mechanical steps last.
 
 ### Workstream 1 — Contract (`lib/types.ts` + `data/handoff.schema.json`)
 
-- [ ] Extend `ProofSource` (`types.ts:18`) with the three decided variants: `{ type: 'committed-range'; pre_ref: string; post_ref?: string }`, `{ type: 'attested-file-list'; files: string[]; lookback_commits?: number }`, `{ type: 'trusted-claim-set'; files: string[] }`.
-- [ ] Add `type EvidenceTier = 'working-tree' | 'git-verified-range' | 'attested-list' | 'trusted-claim-set'` and `evidenceTier: EvidenceTier` on `ProofResult` (`types.ts:37`). Additive: `assertClaimsSourced` and `applyAndCheckLinks` read only `changedFiles`/`workspaceRoot`.
-- [ ] `parseInputs`: replace the two-arm ternary (`types.ts:124`) with an exhaustive per-type mapping (a `never` exhaustiveness check, no runtime default arm — schema rejects unknown types); normalize every file array via `normalizeRepoPath`; default `post_ref → 'HEAD'`, `lookback_commits → 50`.
-- [ ] `parseHandoff`: default `outputs.log_path → '.spec/broadcasting/logs/client-changelog/run.json'` in the outputs normalization (`types.ts:95`); normalized `ChangelogOutputs.log_path: string` required, validated shape stays optional.
-- [ ] Schema: three additive `oneOf` branches, `additionalProperties: false`, matching existing branch style; `pre_ref` required `minLength: 1`; `post_ref` optional string; `lookback_commits` optional integer `minimum: 1`; both `files` arrays `minItems: 1`; `$schema` const stays `handoff-v1`; existing branches untouched.
+- [x] Extend `ProofSource` (`types.ts:18`) with the three decided variants: `{ type: 'committed-range'; pre_ref: string; post_ref?: string }`, `{ type: 'attested-file-list'; files: string[]; lookback_commits?: number }`, `{ type: 'trusted-claim-set'; files: string[] }`.
+- [x] Add `type EvidenceTier = 'working-tree' | 'git-verified-range' | 'attested-list' | 'trusted-claim-set'` and `evidenceTier: EvidenceTier` on `ProofResult` (`types.ts:37`). Additive: `assertClaimsSourced` and `applyAndCheckLinks` read only `changedFiles`/`workspaceRoot`.
+- [x] `parseInputs`: replace the two-arm ternary (`types.ts:124`) with an exhaustive per-type mapping (a `never` exhaustiveness check, no runtime default arm — schema rejects unknown types); normalize every file array via `normalizeRepoPath`; default `post_ref → 'HEAD'`, `lookback_commits → 50`.
+- [x] `parseHandoff`: default `outputs.log_path → '.spec/broadcasting/logs/client-changelog/run.json'` in the outputs normalization (`types.ts:95`); normalized `ChangelogOutputs.log_path: string` required, validated shape stays optional.
+- [x] Schema: three additive `oneOf` branches, `additionalProperties: false`, matching existing branch style; `pre_ref` required `minLength: 1`; `post_ref` optional string; `lookback_commits` optional integer `minimum: 1`; both `files` arrays `minItems: 1`; `$schema` const stays `handoff-v1`; existing branches untouched.
 
 ### Workstream 2 — Reconcile dispatch (`reconcile.ts` + `lib/halt-codes.ts`)
 
-- [ ] `halt-codes.ts`: add `gitRefInvalid: 'GIT_REF_INVALID'`, `committedRangeEmpty: 'COMMITTED_RANGE_EMPTY'`, `attestedFileNotInLookback: 'ATTESTED_FILE_NOT_IN_LOOKBACK'`, `notGitWorkspace: 'NOT_GIT_WORKSPACE'`; existing codes untouched.
-- [ ] Move the unconditional `observeChangedFiles` call (`reconcile.ts:10`) inside the two existing branches — behavior-preserving (same call, same point relative to their checks); pinned by `PROVIDED_FILE_LIST_UNCHANGED_FAIL` (`test/run-fixtures.ts:200`). Existing branches return tier `'working-tree'` and change nothing else.
-- [ ] Git gate for both git-backed modes: `if (!isGitWorkspace(workspaceRoot)) throw new ChangelogHalt(haltCodes.notGitWorkspace, workspaceRoot)`.
-- [ ] `committed-range`: validate each endpoint with `git -C <root> rev-parse --verify --quiet <ref>^{commit}` (halt `GIT_REF_INVALID` naming the ref); observe via `git -C <root> diff <pre_ref> <post_ref> --name-only`; halt `COMMITTED_RANGE_EMPTY` on empty output; no working-tree consult, no existence checks (deletions are legitimate range content); return `uniqueSorted` repo paths, tier `'git-verified-range'`.
-- [ ] `attested-file-list`: existence per file reusing `CLAIMED_FILE_MISSING` (same loop shape as `reconcile.ts:16`); lookback membership via one `git -C <root> log -n <lookback_commits> --name-only --pretty=format:` collected into a `Set`; halt `ATTESTED_FILE_NOT_IN_LOOKBACK` naming the file; never degrade to existence-only; tier `'attested-list'`.
-- [ ] `trusted-claim-set`: existence floor only (`CLAIMED_FILE_MISSING`), `uniqueSorted` dedupe, tier `'trusted-claim-set'`; never reads `change_narrative`.
+- [x] `halt-codes.ts`: add `gitRefInvalid: 'GIT_REF_INVALID'`, `committedRangeEmpty: 'COMMITTED_RANGE_EMPTY'`, `attestedFileNotInLookback: 'ATTESTED_FILE_NOT_IN_LOOKBACK'`, `notGitWorkspace: 'NOT_GIT_WORKSPACE'`; existing codes untouched.
+- [x] Move the unconditional `observeChangedFiles` call (`reconcile.ts:10`) inside the two existing branches — behavior-preserving (same call, same point relative to their checks); pinned by `PROVIDED_FILE_LIST_UNCHANGED_FAIL` (`test/run-fixtures.ts:200`). Existing branches return tier `'working-tree'` and change nothing else.
+- [x] Git gate for both git-backed modes: `if (!isGitWorkspace(workspaceRoot)) throw new ChangelogHalt(haltCodes.notGitWorkspace, workspaceRoot)`.
+- [x] `committed-range`: validate each endpoint with `git -C <root> rev-parse --verify --quiet <ref>^{commit}` (halt `GIT_REF_INVALID` naming the ref); observe via `git -C <root> diff <pre_ref> <post_ref> --name-only`; halt `COMMITTED_RANGE_EMPTY` on empty output; no working-tree consult, no existence checks (deletions are legitimate range content); return `uniqueSorted` repo paths, tier `'git-verified-range'`.
+- [x] `attested-file-list`: existence per file reusing `CLAIMED_FILE_MISSING` (same loop shape as `reconcile.ts:16`); lookback membership via one `git -C <root> log -n <lookback_commits> --name-only --pretty=format:` collected into a `Set`; halt `ATTESTED_FILE_NOT_IN_LOOKBACK` naming the file; never degrade to existence-only; tier `'attested-list'`.
+- [x] `trusted-claim-set`: existence floor only (`CLAIMED_FILE_MISSING`), `uniqueSorted` dedupe, tier `'trusted-claim-set'`; never reads `change_narrative`.
 
 ### Workstream 3 — Runner + execution log (new `scripts/run-changelog.ts`)
 
-- [ ] Export `runChangelog(handoff): ExecutionLog`: call `reconcileProof(handoff)` for proof + tier; dispatch `handoff.inputs.mode` to `runDryRun` or `atomicWrite`; write the typed log JSON to `log_path` resolved against `workspace_root` (same `join` convention as `defaultOutputPath`, `preflight.ts:20`); return the log object. CLI footer via `if (import.meta.main)` mirroring sibling scripts.
-- [ ] Log fields: `proof_source_type`, `evidence_tier`, `proof_files`, `mode`, and for write runs the `WriteResult` fields (`written`, `output_path`, `reason`, `renderer_content_hash`). Plain `mkdirSync` + `writeFileSync`; the atomic temp-rename dance stays exclusive to `atomicWrite`.
-- [ ] Halt semantics: log written only after the pipeline succeeds; halted runs throw `ChangelogHalt` unchanged and write no log.
-- [ ] Verify zero hunks in `run-dry-run.ts` and `atomic-write.ts` via `git --no-pager diff`.
+- [x] Export `runChangelog(handoff): ExecutionLog`: call `reconcileProof(handoff)` for proof + tier; dispatch `handoff.inputs.mode` to `runDryRun` or `atomicWrite`; write the typed log JSON to `log_path` resolved against `workspace_root` (same `join` convention as `defaultOutputPath`, `preflight.ts:20`); return the log object. CLI footer via `if (import.meta.main)` mirroring sibling scripts.
+- [x] Log fields: `proof_source_type`, `evidence_tier`, `proof_files`, `mode`, and for write runs the `WriteResult` fields (`written`, `output_path`, `reason`, `renderer_content_hash`). Plain `mkdirSync` + `writeFileSync`; the atomic temp-rename dance stays exclusive to `atomicWrite`.
+- [x] Halt semantics: log written only after the pipeline succeeds; halted runs throw `ChangelogHalt` unchanged and write no log.
+- [x] Verify zero hunks in `run-dry-run.ts` and `atomic-write.ts` via `git --no-pager diff`.
 
 ### Workstream 4 — Docs
 
-- [ ] `gather-change-proof.md`: per-mode contract with the four-tier ranking; commit-count lookback's merge-topology and rename caveats; git-required halt for both git-backed modes.
-- [ ] `SKILL.md`: inputs rows, narrative-lane note for `trusted-claim-set`, validation checklist rows, log step.
-- [ ] `kit/quickref.md`: example handoffs per new mode plus the now-real log file.
-- [ ] Log docs carry the accepted working-tree drift caveat from Judge Synthesis §3.
+- [x] `gather-change-proof.md`: per-mode contract with the four-tier ranking; commit-count lookback's merge-topology and rename caveats; git-required halt for both git-backed modes.
+- [x] `SKILL.md`: inputs rows, narrative-lane note for `trusted-claim-set`, validation checklist rows, log step.
+- [x] `kit/quickref.md`: example handoffs per new mode plus the now-real log file.
+- [x] Log docs carry the accepted working-tree drift caveat from Judge Synthesis §3.
 
 ### Workstream 5 — Tests (`test/run-fixtures.ts`)
 
-- [ ] Add `commit(root, message)` helper beside `workspace`/`change` (`run-fixtures.ts:25`); fixture workspaces already `git init` + base-commit, so ranges come free.
-- [ ] Committed-range: pass, bad-ref halt, empty-range halt, mixed-state-ignored (dirty tree ignored under range proof), deleted-file-in-range, rename case.
-- [ ] Attested-list: pass, missing-file halt, lookback-miss halt, non-git halt.
-- [ ] Trusted-claim-set: pass, phantom-path halt.
-- [ ] Per-mode evidence-tier assertion via `runChangelog`'s returned log.
-- [ ] Bad-ref halt fixture runs on Windows (pins `^{commit}` peel through `execFileSync` argv).
+- [x] Add `commit(root, message)` helper beside `workspace`/`change` (`run-fixtures.ts:25`); fixture workspaces already `git init` + base-commit, so ranges come free.
+- [x] Committed-range: pass, bad-ref halt, empty-range halt, mixed-state-ignored (dirty tree ignored under range proof), deleted-file-in-range, rename case.
+- [x] Attested-list: pass, missing-file halt, lookback-miss halt, non-git halt.
+- [x] Trusted-claim-set: pass, phantom-path halt.
+- [x] Per-mode evidence-tier assertion via `runChangelog`'s returned log.
+- [x] Bad-ref halt fixture runs on Windows (pins `^{commit}` peel through `execFileSync` argv).
 
 ## Regression Checklist
 
-- [ ] `PROVIDED_FILE_LIST_UNCHANGED_FAIL`, `UNSOURCED_CLAIM_FAIL`, link-check, humanizer, `UNPUBLISHED_DEPLOY_GATE_OUTPUT` (atomic no-op), `OUTPUT_PATH_REJECTED_BY_SCHEMA`, and dry-run no-write fixtures all pass unchanged.
-- [ ] `git-workspace` and `provided-file-list` outputs byte-identical; `git-workspace` remains the default proof source.
-- [ ] `NO_CHANGED_FILES`, `CLAIMED_FILE_MISSING`, `CLAIMED_FILE_UNCHANGED`, `UNSOURCED_CLAIM` behavior for existing modes exact.
-- [ ] No evidence-tier text in any rendered changelog markdown.
-- [ ] `bun run test:cast-draft-changelog` and `bun run hooks:typecheck` green.
+- [x] `PROVIDED_FILE_LIST_UNCHANGED_FAIL`, `UNSOURCED_CLAIM_FAIL`, link-check, humanizer, `UNPUBLISHED_DEPLOY_GATE_OUTPUT` (atomic no-op), `OUTPUT_PATH_REJECTED_BY_SCHEMA`, and dry-run no-write fixtures all pass unchanged.
+- [x] `git-workspace` and `provided-file-list` outputs byte-identical; `git-workspace` remains the default proof source.
+- [x] `NO_CHANGED_FILES`, `CLAIMED_FILE_MISSING`, `CLAIMED_FILE_UNCHANGED`, `UNSOURCED_CLAIM` behavior for existing modes exact.
+- [x] No evidence-tier text in any rendered changelog markdown.
+- [x] `bun run test:cast-draft-changelog` and `bun run hooks:typecheck` green.
 
 ## Risks
 
@@ -141,3 +141,5 @@ All five workstreams landed; both locked files show zero diff hunks; full fixtur
 
 - 2026-07-06: Scaffold created at issue import.
 - 2026-07-06: Implementation synthesis — both positions and rebuttals judged; shared-pipeline fork ruled for the runner-recompute shape honoring the Fork E byte-identical lock; `log_path` boundary correction and `isGitWorkspace` reuse settled; runner named `run-changelog.ts`; log-on-success-only semantics fixed.
+- 2026-07-06: [deviation] Execution: the plan wrote the new `ProofSource` variants with optional `post_ref?`/`lookback_commits?` while also placing their defaults in `parseInputs`; implemented as a split mirroring the settled `mode`/`log_path` pattern — internal `ValidatedProofSource` keeps the fields optional, public normalized `ProofSource` requires them, so no consumer re-defaults downstream. Exhaustiveness enforced via `satisfies never` after full-switch dispatch in both `parseProofSource` and `reconcileProof`.
+- 2026-07-06: QA reviewer pass — contract, locks, and conventions verified; 32/32 fixtures green; findings were verification-hygiene only. Post-QA repairs: added `SCHEMA_DEFAULTS_NORMALIZED` + `SCHEMA_REJECTS_UNKNOWN_PROOF_TYPE` fixtures routing raw handoffs through `parseHandoff` (closes the untested-defaults gap; suite now 34/34); reference-index rows for `run-changelog.ts` and the five-variant schema added per the grounding-index maintenance rule (host convention, outside the plan's scope list). Note for check phase: `hooks:typecheck` does not cover `.claude/skills/`; real type verification ran via `tsconfig.skills.json` (zero cast-draft-changelog errors).
