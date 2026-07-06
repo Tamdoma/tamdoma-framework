@@ -1,3 +1,4 @@
+import { existsSync } from "fs";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import { dump, load } from "js-yaml";
@@ -73,6 +74,13 @@ const writeYaml = async <T>(filePath: string, value: T, schema: object): Promise
   assertValidSchema(schema, value, filePath);
   await mkdir(path.dirname(filePath), { recursive: true });
   await writeFile(filePath, dump(value, { lineWidth: 120, noRefs: true }));
+};
+
+const readRegistry = async (registryPath: string, phase: string): Promise<DeployAccountsRegistry> => {
+  if (!existsSync(registryPath)) {
+    halt("INVALID_CONFIG", `deploy account registry missing at ${registryPath}: run setup_action repair_registry with inputs.account to bootstrap it`, phase, { registry_path: registryPath });
+  }
+  return readYaml<DeployAccountsRegistry>(registryPath, deployAccountsSchema);
 };
 
 const parseHandoff = async (handoffPath: string): Promise<SetupHandoff> => {
@@ -463,7 +471,7 @@ export const buildReadiness = async (
   smoke: SmokeProjectInput | undefined = undefined,
   ghApi: GhApiRunner = defaultGhApi,
 ): Promise<SetupReadiness> => {
-  const registry = await readYaml<DeployAccountsRegistry>(registryPath, deployAccountsSchema);
+  const registry = await readRegistry(registryPath, "phases/doctor");
   const probeItems = await Promise.all(registry.accounts.map(async (account) => {
     const accountId = readSecret(account.cf_account_id_env);
     const apiToken = readSecret(account.cf_api_token_env);
@@ -538,7 +546,9 @@ const upsertAccount = (registry: DeployAccountsRegistry, account: DeployAccountI
 
 const runRegistryRepair = async (handoff: SetupHandoff, envTemplatePath: string): Promise<string[]> => {
   if (handoff.inputs.account === undefined) halt("INVALID_HANDOFF", "repair_registry requires inputs.account", "prep/registry-repair");
-  const registry = await readYaml<DeployAccountsRegistry>(handoff.inputs.registry_path, deployAccountsSchema);
+  const registry = existsSync(handoff.inputs.registry_path)
+    ? await readYaml<DeployAccountsRegistry>(handoff.inputs.registry_path, deployAccountsSchema)
+    : { _schema_version: "1.0.0" as const, accounts: [] };
   const repaired = upsertAccount(registry, handoff.inputs.account);
   await writeYaml(handoff.inputs.registry_path, repaired, deployAccountsSchema);
   await writeEnvTemplate(repaired, envTemplatePath);
@@ -641,7 +651,7 @@ const runSmokeHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
 const runProvisionHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
   if (handoff.inputs.provision === undefined) halt("INVALID_HANDOFF", "provision_handoff requires inputs.provision", "prep/provision-handoff");
   const provision = handoff.inputs.provision;
-  const registry = await readYaml<DeployAccountsRegistry>(handoff.inputs.registry_path, deployAccountsSchema);
+  const registry = await readRegistry(handoff.inputs.registry_path, "prep/provision-handoff");
   const account = registry.accounts.find((entry) => entry.label === provision.account_label) ?? halt("INVALID_CONFIG", "account_label not found in deploy registry", "prep/provision-handoff", { account_label: provision.account_label });
   const githubToken = resolveGithubToken(account);
   const repoId = githubToken === null
@@ -692,7 +702,7 @@ export const runSetup = async (handoffPath: string): Promise<void> => {
   try {
     if (handoff.inputs.setup_action === "doctor") {
       const readiness = await buildReadiness(handoff.inputs.registry_path, dryRun, handoff.inputs.smoke);
-      const registry = await readYaml<DeployAccountsRegistry>(handoff.inputs.registry_path, deployAccountsSchema);
+      const registry = await readRegistry(handoff.inputs.registry_path, "phases/doctor");
       await writeJsonAtomic(readinessPath, readiness, setupReadinessSchema);
       await writeEnvTemplate(registry, envTemplatePath);
       await writeOperatorGuidance(operatorGuidancePath, readiness, envTemplatePath);

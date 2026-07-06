@@ -86,7 +86,7 @@ function collectBrowserPackSecretEnvNames(repoRoot: string): Set<string> {
 }
 
 function readDeployAccounts(repoRoot: string): DeployAccountsYaml {
-  const registryPath = path.join(repoRoot, ".spec", "shared", "infrastructure", "deploy-accounts.yaml");
+  const registryPath = path.join(repoRoot, ".claude", "skills", "dev-cf-workers-deploy", "data", "deploy-accounts.example.yaml");
   const schemaPath = path.join(repoRoot, ".claude", "skills", "dev-cf-workers-deploy", "data", "deploy-accounts.schema.json");
   const parsed = yaml.load(fs.readFileSync(registryPath, "utf8"));
   const schema = JSON.parse(fs.readFileSync(schemaPath, "utf8"));

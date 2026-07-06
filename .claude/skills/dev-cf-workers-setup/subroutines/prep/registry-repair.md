@@ -5,7 +5,7 @@ Write only non-secret account identity fields to `.spec/shared/infrastructure/de
 ## Procedure
 
 1. Require `inputs.account`; reject handoffs that do not name the replacement account record.
-2. Validate the existing registry against `deploy-accounts.schema.json`.
+2. When the registry exists, validate it against `deploy-accounts.schema.json`. When it is absent, bootstrap from an empty registry (`_schema_version: "1.0.0"`, no accounts) — this is the only absence-tolerant registry read; `doctor` and `provision_handoff` halt on a missing registry and point here.
 3. Upsert the account by `label`, replacing placeholder or stale non-secret identity fields.
 4. Validate the repaired registry before writing.
 5. Write the blank env template from repaired env-var names and log Bun visibility by name only.

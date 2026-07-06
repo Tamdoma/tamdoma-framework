@@ -3,7 +3,7 @@
 ## Actions
 
 - `doctor`: read-only readiness report for Cloudflare, GitHub, env visibility, doc anchors, zone discovery, and smoke prerequisites.
-- `repair_registry`: write non-secret account identity fields to `.spec/shared/infrastructure/deploy-accounts.yaml`.
+- `repair_registry`: write non-secret account identity fields to `.spec/shared/infrastructure/deploy-accounts.yaml`, bootstrapping the registry when it does not exist yet.
 - `smoke_handoff`: generate schema-valid deploy project config plus `prep` and `bring_up` handoffs.
 - `provision_handoff`: resolve the GitHub repo, or explicitly create/push it through the deploy-owned provisioning primitive, and generate a production `prep` handoff with the numeric `repo_id`.
 - `guarded_smoke`: dispatch only deploy `prep` or `bring_up`; refuse `go_live`.
