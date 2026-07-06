@@ -212,6 +212,21 @@ function run(): CaseResult[] {
   }
 
   {
+    const root = workspace('runner-missing-narrative');
+    results.push(expectHalt('RUNNER_MISSING_NARRATIVE_PRECEDENCE', 'MISSING_NARRATIVE', () => {
+      runChangelog({
+        $schema: 'handoff-v1',
+        inputs: {
+          workspace_root: resolve(root),
+          mode: 'dry-run',
+          proof_source: { type: 'git-workspace' }
+        },
+        outputs: { log_path: '.spec/broadcasting/logs/client-changelog/run.json' }
+      });
+    }));
+  }
+
+  {
     const root = workspace('rejected-output-path');
     results.push(expectHalt('OUTPUT_PATH_REJECTED_BY_SCHEMA', 'INVALID_HANDOFF', () => {
       parseHandoff({

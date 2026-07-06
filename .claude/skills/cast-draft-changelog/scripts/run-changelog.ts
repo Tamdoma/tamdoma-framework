@@ -3,6 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { atomicWrite } from './atomic-write';
+import { preflight } from './preflight';
 import { reconcileProof } from './reconcile';
 import { runDryRun } from './run-dry-run';
 import { readHandoff, resolveWorkspaceRoot, type EvidenceTier, type HandoffEnvelope, type ProofResult, type ProofSource } from './lib/types';
@@ -18,6 +19,7 @@ export type ExecutionLog =
   | (ExecutionLogBase & { mode: 'write'; written: boolean; output_path: string; reason: string; renderer_content_hash: string });
 
 export function runChangelog(handoff: HandoffEnvelope): ExecutionLog {
+  preflight(handoff);
   const proof = reconcileProof(handoff);
   const log = executePipeline(handoff, proof);
   const logPath = join(resolveWorkspaceRoot(handoff.inputs.workspace_root), handoff.outputs.log_path);
