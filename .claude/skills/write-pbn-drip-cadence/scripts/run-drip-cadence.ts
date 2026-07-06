@@ -230,6 +230,13 @@ const parseArgs = (argv: readonly string[]): Args => {
   };
 };
 
+const runTimestamp = (): string => {
+  const fixtureNow = process.env.DRIP_CADENCE_FIXTURE_NOW;
+  const value = fixtureNow === undefined ? new Date().toISOString() : fixtureNow;
+  if (Number.isNaN(Date.parse(value))) throw new DripCadenceError("INVALID_INPUT", `DRIP_CADENCE_FIXTURE_NOW ${value}`);
+  return value;
+};
+
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
 const readRequiredJson = <T>(path: string, label: string): T => {
   assert(existsSync(path), "MISSING_INPUT", `${label}: ${path}`);
@@ -576,7 +583,7 @@ const validatePostSuggest = (bundle: SuggestionBundle, config: Config, bannedDom
 const main = (): void => {
   const args = parseArgs(process.argv.slice(2));
   const networkRoot = resolveFromCwd(args.networkRoot);
-  const startedAt = new Date().toISOString();
+  const startedAt = runTimestamp();
   const config = readRequiredJson<Config>(resolve(networkRoot, "network-config.json"), "network config");
   const ledgerPath = resolve(networkRoot, "ledger.json");
   const ledger = readRequiredJson<Ledger>(ledgerPath, "ledger");

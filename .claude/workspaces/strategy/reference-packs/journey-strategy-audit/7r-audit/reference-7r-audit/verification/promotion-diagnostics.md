@@ -4,7 +4,7 @@
 
 - handoffs/2026-06-20T00-21-00Z__promote.json
 - .spec/workspaces/strategy/deliverables/audit/7r-audit/promoted-to.txt
-- .spec/shared/deliverables/audit/7r-audit/promotion.yaml
+- .claude/workspaces/strategy/reference-packs/journey-strategy-audit/7r-audit/promotion.yaml
 
 ## Method Sources
 
@@ -14,10 +14,10 @@
 ## Findings
 
 - Ownership resolver emitted: `Resolved handoff output ownership as shared from subroutine`.
-- Shared promotion emitted: `Promoted shared deliverable .spec/workspaces/strategy/deliverables/audit/7r-audit -> .spec/shared/deliverables/audit/7r-audit`.
+- Reference-pack relocation retained the promoted deliverable under `.claude/workspaces/strategy/reference-packs/journey-strategy-audit/7r-audit/`.
 - Promotion result returned `attempted: true`, `promoted: true`, and `alreadyPromoted: false`.
-- The workspace forwarding marker points to `.spec/shared/deliverables/audit/7r-audit/`.
-- `git ls-files .spec/shared/deliverables/audit/7r-audit/reference-7r-audit` returned a non-empty tracked file list.
+- The workspace forwarding marker points to `.claude/workspaces/strategy/reference-packs/journey-strategy-audit/7r-audit/`.
+- `git ls-files .claude/workspaces/strategy/reference-packs/journey-strategy-audit/7r-audit/reference-7r-audit` returned a non-empty tracked file list.
 
 ## Evidence Gaps
 

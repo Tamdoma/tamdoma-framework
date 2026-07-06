@@ -8,6 +8,7 @@ import { spawnSync } from "bun";
 const root = ".claude/skills/write-pbn-drip-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network";
 const fixtureRoot = ".claude/skills/write-pbn-drip-cadence/test/fixtures/satellite-network/drip-cadence-fixture";
 const ledgerPath = join(root, "ledger.json");
+const fixtureEnv = { ...process.env, DRIP_CADENCE_FIXTURE_NOW: "2026-05-20T00:00:00.000Z" };
 type PromptTemplateName = "new-article" | "refresh-without-rewrite" | "internal-linking" | "outbound-authority-linking" | "dilutor-refresh";
 type TypedEmptyBundle = {
   readonly model_used: string;
@@ -23,7 +24,7 @@ type AuditLogEntry = {
 };
 
 const run = (args: readonly string[]): string => {
-  const result = spawnSync(["bun", ...args], { stdout: "pipe", stderr: "pipe" });
+  const result = spawnSync(["bun", ...args], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
   if (result.exitCode !== 0) {
     throw new Error(`${args.join(" ")} failed\n${result.stdout.toString()}\n${result.stderr.toString()}`);
   }
@@ -31,7 +32,7 @@ const run = (args: readonly string[]): string => {
 };
 
 const runExpectFailure = (args: readonly string[], expectedCode: string): void => {
-  const result = spawnSync(["bun", ...args], { stdout: "pipe", stderr: "pipe" });
+  const result = spawnSync(["bun", ...args], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
   if (result.exitCode === 0) {
     throw new Error(`${args.join(" ")} unexpectedly passed\n${result.stdout.toString()}`);
   }
@@ -53,7 +54,7 @@ const replaceCannedSuggestions = (template: PromptTemplateName, suggestions: rea
   const canned = readJson<Record<string, unknown>>(path);
   writeJson(path, { ...canned, suggestions });
 };
-const assert = (condition: boolean, message: string): void => {
+const assert: (condition: boolean, message: string) => asserts condition = (condition, message) => {
   if (!condition) throw new Error(message);
 };
 const regenerate = (): void => {
@@ -77,8 +78,8 @@ const suggestionCounts = (bundle: {
   bundle.dilutor_refreshes.length
 ];
 const runConcurrentWet = async (): Promise<void> => {
-  const first = Bun.spawn(["bun", ".claude/skills/write-pbn-drip-cadence/scripts/run-drip-cadence.ts", "--network-root", root], { stdout: "pipe", stderr: "pipe" });
-  const second = Bun.spawn(["bun", ".claude/skills/write-pbn-drip-cadence/scripts/run-drip-cadence.ts", "--network-root", root], { stdout: "pipe", stderr: "pipe" });
+  const first = Bun.spawn(["bun", ".claude/skills/write-pbn-drip-cadence/scripts/run-drip-cadence.ts", "--network-root", root], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
+  const second = Bun.spawn(["bun", ".claude/skills/write-pbn-drip-cadence/scripts/run-drip-cadence.ts", "--network-root", root], { stdout: "pipe", stderr: "pipe", env: fixtureEnv });
   const exitCodes = await Promise.all([first.exited, second.exited]);
   if (exitCodes.some((exitCode) => exitCode !== 0)) {
     throw new Error(`concurrent wet run failed: ${exitCodes.join(",")}`);
@@ -253,6 +254,7 @@ runExpectFailure([".claude/skills/write-pbn-drip-cadence/scripts/run-drip-cadenc
 regenerate();
 unlinkSync(site1PersonaPath);
 runExpectFailure([".claude/skills/write-pbn-drip-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "MISSING_INPUT");
+regenerate();
 
 rmSync(".temp-drip-dryrun.txt", { force: true });
 console.log("drip fixture smoke: ok");
