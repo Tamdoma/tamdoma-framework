@@ -58,7 +58,7 @@ Execute as three ordered chunks in the issue worktree. Chunk order is the safety
 
 ### Chunk 1 — Remote guard + docs (Workstreams A–D)
 
-- [ ] `admin-fetchmerge` Step 1 rewritten as an invariant check, in this command order (the inspect-then-rename order is load-bearing — adding `tamdomasource` first would make the rename branch unreachable):
+- [x] `admin-fetchmerge` Step 1 rewritten as an invariant check, in this command order (the inspect-then-rename order is load-bearing — adding `tamdomasource` first would make the rename branch unreachable):
   1. State canonical identity once: `https://github.com/Tamdoma/tamdoma-framework` and `git@github.com:Tamdoma/tamdoma-framework`, tolerant of optional `.git` suffix and trailing slash.
   2. Inspect existing remotes against canonical identity.
   3. If `origin` is canonical and `tamdomasource` is absent: announce, `git remote rename origin tamdomasource` (rename carries branch tracking to the renamed remote, where the no-push URL backstops a bare `git push`).
@@ -67,32 +67,32 @@ Execute as three ordered chunks in the issue worktree. Chunk order is the safety
   6. Unconditionally, every run: `git remote set-url --push tamdomasource no_push://tamdomasource` (pull-only invariant: push fails loudly, fetch works, idempotent).
   7. If `origin` is absent: skippable project-URL prompt; reject and re-prompt on a pasted URL matching canonical identity; on skip, continue with no `origin`.
   8. If a project `origin` is set: re-point the current branch via direct config — `git config branch.<branch>.remote origin` and `git config branch.<branch>.merge refs/heads/<branch>` — never `--set-upstream-to`, which fails against an empty project repo.
-- [ ] Step 2 conflict instruction gains one sentence: conflicted paths under `.spec/**` keep the local version (`git checkout --ours -- <path>`); all other conflicts keep the existing accept-`tamdomasource` rule.
-- [ ] Step 3 push reminder emits only when `origin` exists and is non-canonical; suppressed when the operator skipped. The `/admin-factory-update` non-binding reminder stays.
-- [ ] `admin-fetchmerge` frontmatter description trued up — "prefers upstream on merge conflicts" and "reminds the operator to push" both become inaccurate (`.claude/skills/admin-fetchmerge/SKILL.md:4`).
-- [ ] `admin-factory-update/SKILL.md:46-48`: composed-behavior phrase adjusted (e.g. "upstream-preferred conflict resolution, with the `.spec/` consumer-preservation exception"); no logic change.
-- [ ] `getting-started.md`: install = clone + `bun install` + run `/admin-factory-update` once; update section names `/admin-factory-update` and adds the one-line bare-git caveat; `.spec/` bullets rewritten to the post-separation contract (consumer-owned, optionally tracked in the consumer's repo, never touched by framework updates).
+- [x] Step 2 conflict instruction gains one sentence: conflicted paths under `.spec/**` keep the local version (`git checkout --ours -- <path>`); all other conflicts keep the existing accept-`tamdomasource` rule.
+- [x] Step 3 push reminder emits only when `origin` exists and is non-canonical; suppressed when the operator skipped. The `/admin-factory-update` non-binding reminder stays.
+- [x] `admin-fetchmerge` frontmatter description trued up — "prefers upstream on merge conflicts" and "reminds the operator to push" both become inaccurate (`.claude/skills/admin-fetchmerge/SKILL.md:4`).
+- [x] `admin-factory-update/SKILL.md:46-48`: composed-behavior phrase adjusted (e.g. "upstream-preferred conflict resolution, with the `.spec/` consumer-preservation exception"); no logic change.
+- [x] `getting-started.md`: install = clone + `bun install` + run `/admin-factory-update` once; update section names `/admin-factory-update` and adds the one-line bare-git caveat; `.spec/` bullets rewritten to the post-separation contract (consumer-owned, optionally tracked in the consumer's repo, never touched by framework updates).
 
 ### Chunk 2 — Deploy-accounts engine work
 
-- [ ] `git mv .spec/shared/infrastructure/deploy-accounts.yaml .claude/skills/dev-cf-workers-deploy/data/deploy-accounts.example.yaml` — verbatim, no content edits (env-var names feed coverage; file stores names only, never secrets, per `.gitignore:6`).
-- [ ] `verify-secret-env-index.ts` `readDeployAccounts` path constant re-pointed to the example path (`verify-secret-env-index.ts:88-90`).
-- [ ] `setup-core.ts`: absence-tolerant registry read scoped to `runRegistryRepair` only — when the registry file does not exist, start from `{ _schema_version: "1.0.0", accounts: [] }` and proceed through the existing `upsertAccount` → `writeYaml` path (`setup-core.ts:539-543`; `writeYaml` already validates and creates the parent directory, `setup-core.ts:72-76`). No new `setup_action`, no new handoff field, no seeding from the example.
-- [ ] `setup-core.ts`: `doctor`/`buildReadiness` keeps failing on a missing registry, but with an actionable `SetupHalt` naming `repair_registry` as the bootstrap path instead of a raw ENOENT (`setup-core.ts:466`, `:693-695`).
-- [ ] `runProvisionHandoff` read site (`setup-core.ts:644`) reviewed: stays loud on absence with the same `repair_registry` pointer — all three read sites (doctor, repair, provision) accounted for; only repair is absence-tolerant.
-- [ ] `subroutines/prep/registry-repair.md` updated to validate-when-present / bootstrap-when-absent wording.
-- [ ] Prose check for shipped-copy assumptions: `dev-cf-workers-deploy`, `admin-activate-partner`, `secret-env-operator-setup.md`.
-- [ ] **Gate:** `bun run validators:verify-secret-env-index` green before Chunk 3 begins (`package.json:54`).
+- [x] `git mv .spec/shared/infrastructure/deploy-accounts.yaml .claude/skills/dev-cf-workers-deploy/data/deploy-accounts.example.yaml` — verbatim, no content edits (env-var names feed coverage; file stores names only, never secrets, per `.gitignore:6`).
+- [x] `verify-secret-env-index.ts` `readDeployAccounts` path constant re-pointed to the example path (`verify-secret-env-index.ts:88-90`).
+- [x] `setup-core.ts`: absence-tolerant registry read scoped to `runRegistryRepair` only — when the registry file does not exist, start from `{ _schema_version: "1.0.0", accounts: [] }` and proceed through the existing `upsertAccount` → `writeYaml` path (`setup-core.ts:539-543`; `writeYaml` already validates and creates the parent directory, `setup-core.ts:72-76`). No new `setup_action`, no new handoff field, no seeding from the example.
+- [x] `setup-core.ts`: `doctor`/`buildReadiness` keeps failing on a missing registry, but with an actionable `SetupHalt` naming `repair_registry` as the bootstrap path instead of a raw ENOENT (`setup-core.ts:466`, `:693-695`).
+- [x] `runProvisionHandoff` read site (`setup-core.ts:644`) reviewed: stays loud on absence with the same `repair_registry` pointer — all three read sites (doctor, repair, provision) accounted for; only repair is absence-tolerant.
+- [x] `subroutines/prep/registry-repair.md` updated to validate-when-present / bootstrap-when-absent wording.
+- [x] Prose check for shipped-copy assumptions: `dev-cf-workers-deploy`, `admin-activate-partner`, `secret-env-operator-setup.md`.
+- [x] **Gate:** `bun run validators:verify-secret-env-index` green before Chunk 3 begins (`package.json:54`).
 
 ### Chunk 3 — `.spec/` relocation, untrack, gitignore
 
-- [ ] Fresh `git ls-files .spec/` enumeration → executed relocation map before any move.
-- [ ] `git mv` satellite-network blueprint fixtures → `.claude/workspaces/seo/satellite-network/test/fixtures/`; update the 5 references in `.claude/workflow/scripts/test-satellite-network-blueprint.ts`.
-- [ ] `git mv` drip-cadence fixtures → `.claude/skills/write-pbn-drip-cadence/test/fixtures/satellite-network/drip-cadence-fixture/`; update `test/run-fixture.ts` and `scripts/regenerate-fixture.ts` (read *and* write paths); re-run regeneration once.
-- [ ] `git mv` 7r-audit pack + `promoted-to.txt` → `.claude/workspaces/strategy/reference-packs/journey-strategy-audit/7r-audit/`; update the `journey-strategy-audit.md` blueprint reference.
-- [ ] Handoff/log residue dispositioned per-file: grep for verifier/test consumption first; move with the consuming fixture when consumed, otherwise untrack-and-drop.
-- [ ] `git rm -r --cached` the remainder **and** collapse the `.gitignore` `.spec/` block (lines 1–38) to a single `.spec/` rule with the real-contract comment, in one commit.
-- [ ] `reference-index.md` rows updated for moved paths and changed skill descriptions.
+- [x] Fresh `git ls-files .spec/` enumeration → executed relocation map before any move.
+- [x] `git mv` satellite-network blueprint fixtures → `.claude/workspaces/seo/satellite-network/test/fixtures/`; update the 5 references in `.claude/workflow/scripts/test-satellite-network-blueprint.ts`.
+- [x] `git mv` drip-cadence fixtures → `.claude/skills/write-pbn-drip-cadence/test/fixtures/satellite-network/drip-cadence-fixture/`; update `test/run-fixture.ts` and `scripts/regenerate-fixture.ts` (read *and* write paths); re-run regeneration once.
+- [x] `git mv` 7r-audit pack + `promoted-to.txt` → `.claude/workspaces/strategy/reference-packs/journey-strategy-audit/7r-audit/`; update the `journey-strategy-audit.md` blueprint reference.
+- [x] Handoff/log residue dispositioned per-file: grep for verifier/test consumption first; move with the consuming fixture when consumed, otherwise untrack-and-drop.
+- [x] `git rm -r --cached` the remainder **and** collapse the `.gitignore` `.spec/` block (lines 1–38) to a single `.spec/` rule with the real-contract comment, in one commit.
+- [x] `reference-index.md` rows updated for moved paths and changed skill descriptions.
 
 ## Review Addendum
 
@@ -100,15 +100,15 @@ Pending — populated by the check phase.
 
 ## Regression Checklist
 
-- [ ] Healthy consumer (project `origin`, `tamdomasource` present): passes Step 1 with no writes beyond the pull-only re-assert.
-- [ ] Fresh-clone scenario: ends with `origin` = project repo (or absent when skipped), `tamdomasource` = canonical and pull-only; `git push tamdomasource <anything>` fails loudly.
-- [ ] Push reminder never emitted while `origin` is canonical or absent.
-- [ ] Merge mechanics and factory-update composition untouched beyond the specified prose edits.
-- [ ] `bun run validators:verify-secret-env-index` green (post-Chunk 2 gate).
-- [ ] `bun run test:satellite-network-blueprint` green (`package.json:70`), then full `bun run framework:verify` and `bun run hooks:typecheck` green.
-- [ ] `git ls-files .spec/` returns nothing.
-- [ ] Post-move greps for `.spec/workspaces/seo/fixtures`, `.spec/orchestrator/handoffs`, `.spec/shared/deliverables/audit` return only consumer-runtime mentions; `.spec/shared/infrastructure/deploy-accounts.yaml` mentions refer only to the consumer-owned runtime path.
-- [ ] Each planning acceptance criterion walked against the rewritten skill text and repo state.
+- [x] Healthy consumer (project `origin`, `tamdomasource` present): passes Step 1 with no writes beyond the pull-only re-assert.
+- [x] Fresh-clone scenario: ends with `origin` = project repo (or absent when skipped), `tamdomasource` = canonical and pull-only; `git push tamdomasource <anything>` fails loudly.
+- [x] Push reminder never emitted while `origin` is canonical or absent.
+- [x] Merge mechanics and factory-update composition untouched beyond the specified prose edits.
+- [x] `bun run validators:verify-secret-env-index` green (post-Chunk 2 gate).
+- [x] `bun run test:satellite-network-blueprint` green (`package.json:70`) and `bun run hooks:typecheck` green; `bun run framework:verify` green up to `test:mockup-refine`, which fails on a pre-existing fixture-hash mismatch that reproduces identically on the untouched primary checkout (see Addendum Log); `test:lens-connector` (the only script after it) run separately, green.
+- [x] `git ls-files .spec/` returns nothing.
+- [x] Post-move greps for `.spec/workspaces/seo/fixtures`, `.spec/orchestrator/handoffs`, `.spec/shared/deliverables/audit` return only consumer-runtime mentions; `.spec/shared/infrastructure/deploy-accounts.yaml` mentions refer only to the consumer-owned runtime path.
+- [x] Each planning acceptance criterion walked against the rewritten skill text and repo state (all ten hold; the `framework:verify` criterion holds with the documented pre-existing `test:mockup-refine` caveat; see Addendum Log).
 
 ## Rollout Notes
 
@@ -146,4 +146,14 @@ A fresh consumer following the docs, or any existing consumer running the update
 ## Addendum Log
 
 - Scaffold created during issue import.
+- Deviation (implement): the fresh `git ls-files .spec/` enumeration surfaced two fixture families beyond the plan's three — `peer-skill-mocks/` and `teardown-fixture/`, both consumed only by `.claude/skills/admin-pbn-network-teardown/test/run-fixtures.ts`. Relocated both by ownership to `.claude/skills/admin-pbn-network-teardown/test/fixtures/` with path-constant updates.
+- Deviation (implement): `.spec/orchestrator/handoffs/satellite-network-blueprint-handoff.json` is consumed by the blueprint test (`validateHandoff`), so it moved with the blueprint fixture family to `.claude/workspaces/seo/satellite-network/test/fixtures/` instead of being untrack-dropped; the other four handoff files and the meta log had no consumers and were untracked in place.
+- Deviation (implement): the blueprint test held 9 fixture path references plus 1 handoff reference, not the plan's 5; all 10 updated. Two remaining `.spec/workspaces/seo/deliverables/` references are runtime write targets and stay.
+- Deviation (implement): `drip-cadence-fixture` was never tracked (regenerated content), so no `git mv` was possible; the read/write path constants were re-pointed and regeneration re-run at the new home, which produced the fixture tree (now tracked as adds, not renames).
+- Deviation (implement): `promoted-to.txt` content was updated to point at the new engine home (`.claude/workspaces/strategy/reference-packs/journey-strategy-audit/7r-audit/`), which cost rename detection on that single file.
+- Deviation (implement): `journey-strategy-audit.md`'s "Gitignore Exception (10s contract note)" prescribed the now-removed `!` idiom; rewritten as a "Reference Pack Home" note pointing future promoted packs at `.claude/workspaces/strategy/reference-packs/`.
+- QA repair (implement): QA found `.claude/docs/commands.md` `/admin-fetchmerge` still described existence-only remote setup and unconditional upstream-preferred conflicts; updated to the remote-repair invariant and the `.spec/**` local-preservation exception.
+- Decision (implement): the relocated `promoted-to.txt` marker now points at its own directory (the pack's engine home). Kept deliberately: the marker records where the promoted pack lives, and the original workspace→shared forwarding target no longer exists in the framework repo.
+- Acceptance walk (implement): all ten planning acceptance criteria walked against the rewritten skill text and repo state — canonical-origin repair end state, loud `no_push://` push failure, gated push reminder, composition-only factory-update change, documented install/update path, healthy-consumer pass-through (idempotent pull-only re-assert and same-value branch-config write are the only writes), `.spec/**` conflict ownership, empty `git ls-files .spec/`, single-rule gitignore, and verify/bootstrap behavior. All hold; the `framework:verify` criterion carries the pre-existing `test:mockup-refine` caveat below.
+- Pre-existing failures (implement, all reproduce identically on the untouched primary checkout): (1) drip-cadence smoke halts `STALE_PAGE_INVENTORY` — the fixture's `last_synced_at: 2026-05-10` plus a 30-day threshold against the real clock time-bombed on ~2026-06-09; (2) `test:pbn-network-teardown` halts `CONNECTOR_FAILED` on `cf-workers-delete-mock.ts`, which was never committed (the old `.spec/workspaces/*` ignore rule ate it — the exact failure class this issue removes); (3) `test:mockup-refine` fails a fixture hash inside `framework:verify`. None are caused or worsened by this change; all are out of scope.
 - Implementation synthesis: brief rewritten from both independent implementation positions plus both rebuttal addendums. All forks resolved: create-when-absent lane fixed as the scoped `runRegistryRepair` bootstrap (Claude's shape, conceded by Codex); example registry as verbatim `git mv` (Claude's mechanics, conceded by Codex); inspect-then-rename command order made explicit (Codex's clarification); commit-count softened to ordered chunks with sequencing as the contract (Codex's framing); targeted verifiers gate before `framework:verify` (Codex's ordering); frontmatter accuracy pass added (joint).
