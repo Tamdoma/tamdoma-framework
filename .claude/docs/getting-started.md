@@ -17,15 +17,18 @@ cd tamdoma-framework
 bun install
 ```
 
+A fresh clone starts with `origin` pointing at the canonical framework repo. Repair that immediately after installing by running `/admin-factory-update` once inside Claude Code (first command below): it renames the framework remote to the pull-only `tamdomasource` and asks for your project repo URL (skippable), so project work can never be pushed to the framework repo.
+
 ## Start Claude Code
 
 ```bash
 claude
 ```
 
-Then initialize the framework:
+Repair remotes, then initialize the framework:
 
 ```text
+/admin-factory-update
 /admin-project-init
 ```
 
@@ -61,7 +64,8 @@ The framework separates root control-plane state from workspace runtime state.
 
 Important:
 - `/.spec/` is mutable runtime state
-- `/.spec/` is gitignored in this repo
+- `/.spec/` is consumer-owned: the framework repo tracks nothing under it, and framework updates never write into or delete from it
+- you may commit `/.spec/` to your own project repo if you want it versioned
 - workspace runtime state belongs under `/.spec/workspaces/<name>/`
 
 Real artifact code still lives in the workspace folder itself, for example `website/src/`.
@@ -84,19 +88,27 @@ bun run browser-core:install-verify
 
 ## Updating The Framework
 
-Before updating, check whether you have local framework edits:
+Update the framework with:
+
+```text
+/admin-factory-update
+```
+
+It fetch/merges the latest framework from the pull-only `tamdomasource` remote, repairs remotes when needed, scans the exact merge delta, and reconciles workspace runtime state when contracts changed.
+
+Before updating, you can check whether you have local framework edits:
 
 ```text
 /admin-pre-update-check
 ```
 
-Then update the framework as needed and reinstall dependencies:
+After updating, reinstall dependencies:
 
 ```bash
 bun install
 ```
 
-Your `/.spec/` runtime state remains local and gitignored.
+Your `/.spec/` runtime state is consumer-owned; framework updates never write into it. Updating with raw git instead of `/admin-factory-update` skips the remote repair and the `.spec/` conflict protection — prefer the command.
 
 ## Common Commands
 

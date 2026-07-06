@@ -43,9 +43,10 @@ it does not gate the merge.
 
 ### 3. Fetch and merge (unmodified)
 
-Run `admin-fetchmerge` exactly as it stands — remote setup, upstream-preferred
-conflict resolution, and changed-file reporting are unchanged. Do not extract or
-re-implement its merge logic here.
+Run `admin-fetchmerge` exactly as it stands — remote repair, upstream-preferred
+conflict resolution with the `.spec/` consumer-preservation exception, and
+changed-file reporting are unchanged. Do not extract or re-implement its merge
+logic here.
 
 After it returns, record the post-merge ref:
 
