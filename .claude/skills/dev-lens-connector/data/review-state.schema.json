@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-lens-connector/review-state.schema.json",
+  "type": "object",
+  "required": ["$schema", "project_id", "client_slug", "mockup_host", "active_round", "rounds"],
+  "properties": {
+    "$schema": { "const": "lens-review-state-v1" },
+    "project_id": { "type": "string", "minLength": 1 },
+    "client_slug": { "type": "string", "minLength": 1 },
+    "mockup_host": { "type": "string", "minLength": 1 },
+    "review_link": {
+      "type": "object",
+      "required": ["id", "url", "start_url"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "minLength": 1 },
+        "start_url": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "active_round": { "type": "integer", "minimum": 0 },
+    "applied_annotations_path": { "type": "string", "minLength": 1 },
+    "rounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["round", "status"],
+        "properties": {
+          "round": { "type": "integer", "minimum": 1 },
+          "status": { "enum": ["complete", "incomplete"] },
+          "publish_path": { "type": "string", "minLength": 1 },
+          "annotations_path": { "type": "string", "minLength": 1 },
+          "resolve_path": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

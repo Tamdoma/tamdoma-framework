@@ -11,6 +11,7 @@ import ensureMockupHost from '../lens/commands/ensure-mockup-host';
 import ensureProject from '../lens/commands/ensure-project';
 import ensureReviewLink from '../lens/commands/ensure-review-link';
 import mintKey from '../lens/commands/mint-key';
+import partner from '../lens/commands/partner';
 import project from '../lens/commands/project';
 import pull from '../lens/commands/pull';
 import resolve from '../lens/commands/resolve';
@@ -432,6 +433,7 @@ describe('lens mint-key', () => {
       'ensure-project',
       'ensure-review-link',
       'mint-key',
+      'partner',
       'project',
       'pull',
       'resolve',
@@ -451,7 +453,8 @@ describe('lens mint-key', () => {
       'ensure-project',
       'ensure-domain',
       'ensure-mockup-host',
-      'ensure-review-link'
+      'ensure-review-link',
+      'partner'
     ]);
     expect(lens.artifactScopedCommands).toEqual(['pull']);
   });
@@ -868,6 +871,70 @@ describe('lens ensure-domain', () => {
     expect(thrown!.message).toContain('SCOPE_FORBIDDEN');
     expect(thrown!.message).toContain('POST');
     expect(thrown!.message).toContain('/projects/proj_123/domains');
+  });
+});
+
+describe('lens partner', () => {
+  test('reads the partner record with only partner.read and never mutates', async () => {
+    const requests = mockLensFetch((url, init) => {
+      if (url.endsWith('/v1/partner') && (init?.method ?? 'GET') === 'GET') {
+        return new Response(JSON.stringify({ partner: partnerFixture }), { status: 200 });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    const ctx = createBootstrapContext();
+    const result = await partner(ctx);
+
+    expect(result).toMatchObject({
+      ok: true,
+      action: 'partner',
+      partner: { id: 'demo-partner', name: 'Demo Partner', mockupHost: 'mockups.example.com' }
+    });
+
+    const exchange = requests.find((request) => request.url.endsWith('/v1/auth/token'));
+    expect(JSON.parse(exchange!.body!).requestedScopes).toEqual(['partner.read']);
+    const partnerRequests = requests.filter((request) => request.url.endsWith('/v1/partner'));
+    expect(partnerRequests).toEqual([{ url: 'https://lens.example.com/v1/partner', method: 'GET', body: undefined }]);
+    expect(requests.filter((request) => request.method !== 'GET' && !request.url.endsWith('/v1/auth/token'))).toHaveLength(0);
+
+    const artifactPath = path.join(ctx.artifactDir, 'partner.latest.json');
+    expect(result.artifact).toBe(artifactPath);
+    expect(JSON.parse(fs.readFileSync(artifactPath, 'utf8'))).toMatchObject({
+      action: 'partner',
+      partner: { mockupHost: 'mockups.example.com' }
+    });
+  });
+
+  test('dispatches through the runner without LENS_PROJECT_API_KEY_PROD or a write guard', async () => {
+    globalThis.fetch = mock(() => {
+      throw new Error('Unexpected request');
+    }) as typeof fetch;
+
+    await expect(runIntegrationCli(['lens', 'partner'], { cwd: process.cwd(), ambientEnv: {} })).rejects.toThrow(
+      'Missing required Lens partner key env var: LENS_PARTNER_API_KEY_PROD'
+    );
+  });
+
+  test('propagates typed LensHttpError context on failure', async () => {
+    mockLensFetch((url) => {
+      if (url.endsWith('/v1/partner')) {
+        return lensErrorResponse(403, 'SCOPE_FORBIDDEN', 'missing partner.read');
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    let thrown: Error | null = null;
+    try {
+      await partner(createBootstrapContext());
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).not.toBeNull();
+    expect(thrown!.name).toBe('LensHttpError');
+    expect(thrown!.message).toContain('SCOPE_FORBIDDEN');
+    expect(thrown!.message).toContain('GET');
+    expect(thrown!.message).toContain('/partner');
   });
 });
 

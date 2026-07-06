@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-lens-connector/lens-connector-handoff.schema.json",
+  "type": "object",
+  "required": ["$schema", "outputs", "inputs"],
+  "properties": {
+    "$schema": { "const": "handoff-v1" },
+    "objective": { "type": "string" },
+    "mode": { "type": "string" },
+    "subroutines": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "connectors/doctor",
+          "connectors/provision",
+          "connectors/publish",
+          "connectors/pull",
+          "connectors/resolve"
+        ]
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "required": ["log_path"],
+      "properties": {
+        "log_path": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "project_name": { "type": "string", "minLength": 1 },
+        "mockup_host": { "type": "string", "minLength": 1 },
+        "variants_dir": { "type": "string", "minLength": 1 },
+        "deliverable_dir": { "type": "string", "minLength": 1 },
+        "gallery_title": { "type": "string", "minLength": 1 },
+        "applied_annotations_path": { "type": "string", "minLength": 1 },
+        "resolve_confirmed": { "type": "boolean" },
+        "confirmed_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/provision" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["project_name", "mockup_host"] } }
+      }
+    },
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/publish" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["variants_dir", "deliverable_dir"] } }
+      }
+    },
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/pull" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["deliverable_dir"] } }
+      }
+    },
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/resolve" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["deliverable_dir", "applied_annotations_path"] } }
+      }
+    }
+  ],
+  "additionalProperties": false
+}

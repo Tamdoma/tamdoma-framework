@@ -1,0 +1,8 @@
+{
+  "confirmed_ids": ["ann_applied_1", "ann_applied_2", "ann_applied_3"],
+  "outcomes": [
+    { "id": "ann_applied_1", "outcome": "resolved" },
+    { "id": "ann_applied_2", "outcome": "failed", "status": 502, "code": null, "message": "upstream error" },
+    { "id": "ann_applied_3", "outcome": "resolved" }
+  ]
+}

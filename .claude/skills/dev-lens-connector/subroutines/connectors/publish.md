@@ -1,0 +1,87 @@
+---
+name: connectors/publish
+parent_skill: dev-lens-connector
+version: "1.0.0"
+description: |
+  Generate the deterministic gallery index, compose the upload of gallery plus
+  variants (or the refined canon on loop rounds), ensure one review link
+  starting at the gallery, verify identity round-trip, and write round state.
+inputs:
+  required:
+    - key: variants_dir
+      type: path
+      description: "Directory holding the audited variant HTML files (round 1) or the refined canon (loop rounds)."
+    - key: deliverable_dir
+      type: path
+      description: "Mockup deliverable folder owning `_lens-review/` state."
+  optional:
+    - key: gallery_title
+      type: string
+      description: "Human title for the generated gallery index; defaults to the project name from review state."
+outputs:
+  - key: review_url
+    type: string
+    description: "The shareable review-link URL reported to the operator."
+  - key: publish_state
+    type: path
+    description: "`_lens-review/round-NNN/publish.json` plus the session/review-link writes."
+---
+
+# Subroutine: connectors/publish
+
+## Purpose
+
+Publish the review surface: a deterministic gallery index linking every variant, the uploaded content under `/<client_slug>/` on the mockup host, and exactly one review link whose `start_url` is the gallery. Round 1 publishes gallery plus all audited variants; loop rounds publish the refined canon (`final.html`). This is a leaf-static executable subroutine.
+
+## Process
+
+### Step 1: Resolve Session Facts
+
+Read `<deliverable_dir>/_lens-review/session.json` via `scripts/libraries/review-state.ts`. Required facts: `project_id`, `client_slug`, `mockup_host` (seeded by `connectors/provision`). When the session file is absent, seed it from the same-invocation `connectors/provision` report (the ordered client-review trio runs provision immediately before publish), refreshing `mockup_host` with a fresh `bun run integration lens partner` dispatch when needed. When no provision ran in this invocation either, `HALT: LENS_RUNNER_COMMAND_FAILED` naming `connectors/provision` as the session producer — never read `.temp/` `.latest.json` artifacts as a session source; they are the integration's scratch surface and can be stale or belong to a different project. Determine the round number: highest scanned round plus one (round scan reports incomplete rounds — a `round-NNN/` folder without `publish.json` — as typed status; report them to the operator and continue with the next number, never repair or reuse a partial folder).
+
+### Step 2: Generate The Gallery Index (Deterministic)
+
+```bash
+bun .claude/skills/dev-lens-connector/scripts/generate-gallery.ts --variants-dir "<variants_dir>" --title "<gallery_title>"
+```
+
+The generator is fixture-tested and deterministic: it links every variant HTML file with relative hrefs sorted by filename and emits zero widget markup and zero CSP meta tags — the Mockups Worker injects the Lens widget at serve time, and CSP for mockup-host serving is the Lens origin's own concern. Never hand-edit the generated index.
+
+### Step 3: Upload Composition Point (Leaf 06 Interface)
+
+Upload the gallery plus variant files (round 1) or the refined canon (loop rounds) into `/<client_slug>/` on the mockup host through the leaf 06 upload command.
+
+**Inherited contract — re-verification owned by leaf 06.** The upload command's live shape is declared by `issues/open/wire-lens-review/04-upload-integration/06s-lens-upload-command/`; until it lands on the integration surface, check the declared `commands` list in `integrations/lens/config.yaml` for the upload command. When it is absent: `HALT: UPLOAD_COMMAND_UNAVAILABLE`, reporting the generated gallery path and the exact file set that is ready to upload. Never mock upload success, never fall back to any other transport, never fetch Lens directly.
+
+### Step 4: Ensure Review Link
+
+```bash
+bun run integration lens ensure-review-link --start-url "https://<mockup_host>/<client_slug>/" --confirmed-by-user true
+```
+
+The gallery index residence under `/<client_slug>/` satisfies the partner mockup-host `start_url` requirement by construction. Reuse-or-create is the command's own semantics; one review link per project. A `START_URL_NOT_ALLOWED` failure propagates as `HALT: LENS_RUNNER_COMMAND_FAILED` naming `ensure-mockup-host`/`ensure-domain` as prerequisites.
+
+### Step 5: Identity Round-Trip (BLOCKING)
+
+Fetch one just-uploaded URL (the gallery index) and confirm content round-trip — the served bytes contain the gallery title and variant links generated in Step 2. This is the identity tier of the two-tier liveness contract: a root 404 before upload proves reachability only, never Worker identity; only a served known-content path proves the host is the Mockups Worker fronting this upload. A round-trip mismatch is `HALT: MOCKUP_HOST_UNREACHABLE` with cause `other` and the mismatch detail.
+
+### Step 6: Review-State Write
+
+Through `scripts/libraries/review-state.ts`, this subroutine writes the facts it owns:
+
+- `round-NNN/publish.json`: the published set (relative paths + SHA-256 hashes), the gallery path, the round number, and the review-link URL.
+- `review-link.latest.json`: `{ id, url, start_url }`.
+- `session.json`: `review_link`, `active_round`, and the round row (`status: complete` once `publish.json` is written).
+
+Atomic whole-file rewrites; no secret values in any artifact.
+
+### Final Step: Operator Report
+
+Report the shareable review URL plainly — the operator shares it with the client; this skill never sends client-facing notifications.
+
+## Return
+
+```
+DONE
+Log: [handoff.outputs.log_path]
+```

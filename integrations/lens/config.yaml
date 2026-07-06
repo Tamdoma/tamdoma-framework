@@ -25,6 +25,7 @@ commands:
   - ensure-project
   - ensure-review-link
   - mint-key
+  - partner
   - project
   - pull
   - resolve

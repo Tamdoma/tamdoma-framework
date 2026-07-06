@@ -1,0 +1,150 @@
+---
+name: dev-lens-connector
+version: "1.0.0"
+_schema_version: "3.0.0"
+description: |
+  Consumes the Lens annotation integration through partitioned connector subroutines: doctor (identity + liveness), provision (project/host/domain/key), publish (gallery + upload composition + review link), pull (durable annotation snapshots), and resolve (confirmed batch resolution). Every Lens byte flows through the integration runner (`bun run integration lens ...`); the skill owns operator gates, durable `_lens-review/` round artifacts, and typed halt codes.
+model: opus
+output-type: artifact
+workspace: development
+context: fork
+allowed-tools: [Read, Write, Glob, Grep, Bash]
+disable-model-invocation: true
+user-invocable: true
+argument-hint: "[handoff-json-path]"
+inputs:
+  optional:
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly."
+  variants:
+    - when:
+        target: connectors/doctor
+      required: []
+    - when:
+        target: connectors/provision
+      required:
+        - key: project_name
+          type: string
+          description: "Lens project name for ensure-project (matched by name or client_slug)."
+        - key: mockup_host
+          type: string
+          description: "Mockup host for ensure-mockup-host --host; a no-op when the partner record already carries one."
+    - when:
+        target: connectors/publish
+      required:
+        - key: variants_dir
+          type: path
+          description: "Directory holding the audited variant HTML files (round 1) or the refined canon (loop rounds)."
+        - key: deliverable_dir
+          type: path
+          description: "Mockup deliverable folder owning `_lens-review/` state."
+      optional:
+        - key: gallery_title
+          type: string
+          description: "Human title for the generated gallery index; defaults to the project name from review state."
+    - when:
+        target: connectors/pull
+      required:
+        - key: deliverable_dir
+          type: path
+          description: "Mockup deliverable folder owning `_lens-review/` state."
+    - when:
+        target: connectors/resolve
+      required:
+        - key: deliverable_dir
+          type: path
+          description: "Mockup deliverable folder owning `_lens-review/` state."
+        - key: applied_annotations_path
+          type: path
+          description: "Leaf 03's `_applied-annotations.json` manifest; read-only input."
+      optional:
+        - key: resolve_confirmed
+          type: boolean
+          description: "Explicit operator confirmation covering the enumerated id set. Absent or false halts RESOLVE_CONFIRMATION_REQUIRED."
+        - key: confirmed_ids
+          type: array
+          description: "The id set the operator confirmed; must equal the manifest-enumerated set when present."
+kit: {}
+libraries:
+  required: []
+---
+
+# Lens Connector
+
+## Purpose
+
+Take a buildout from audited mockup variants to a client-ready Lens review link, keep the annotation loop moving with durable round artifacts, and close it with a confirmed batch resolve. The skill consumes the Lens integration exclusively through `bun run integration lens <command>`; it never fetches a Lens API URL directly, never injects widget markup or CSP meta tags (the Mockups Worker injects at serve time), never automates DNS, and never sends client-facing notifications — the operator shares the review link.
+
+## Subroutines
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `connectors/doctor` | Verify partner identity (YAML gate + read-only `partner` record), runner health, and mockup-host reachability; prompt exact DNS records and wait when the host is dead. | Before provisioning or any review round. | yes | partner YAML | doctor report or typed halt |
+| `connectors/provision` | Ensure project → operator id-paste pause → mockup host → domain → project key; idempotent across re-runs. | The Lens project surface for a client is not fully provisioned. | yes | project_name, mockup_host | provisioned project + review-state write |
+| `connectors/publish` | Generate the deterministic gallery, compose the upload (leaf 06), ensure one review link starting at the gallery, verify identity round-trip, write round state. | Variants (round 1) or the refined canon (loop rounds) are ready for client review. | yes | variants_dir, deliverable_dir | shareable review URL + `round-NNN/publish.json` |
+| `connectors/pull` | Run the integration pull and copy the snapshot byte-identically into `_lens-review/round-NNN/annotations.json`; report that path for refine's `annotations_path`. | The client has annotated and refine needs a fresh snapshot. | yes | deliverable_dir | durable snapshot path + freshness state |
+| `connectors/resolve` | Consume leaf 03's `_applied-annotations.json`, collect one batch confirmation, dispatch N single-id guarded resolves, record per-id outcomes, continue-then-HALT on partial failure. | A refine round is applied and its annotations should close in Lens. | yes | applied_annotations_path, resolve_confirmed | per-id outcomes in `round-NNN/resolve.json` |
+
+When `handoff.subroutines` is omitted or empty, plan locally from `handoff.objective` plus resolved `handoff.inputs.*`: a client-review-shaped objective (take variants to a client-ready review link) maps to the ordered trio `connectors/doctor` → `connectors/provision` → `connectors/publish`; a snapshot-shaped objective maps to `connectors/pull`; a close-out-shaped objective maps to `connectors/resolve`. Record the chosen plan and rationale in the execution log. Halt with `INVALID_HANDOFF` when no safe mapping exists or required inputs for the planned targets are missing.
+
+## Dispatch
+
+Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order; never reorder, skip, substitute, or use a singular target field. Omitted targets delegate local planning to this skill body per the block above. Each selected `subroutines/connectors/<name>.md` file is read and executed inline within this single invocation.
+
+## Startup
+
+1. Read handoff JSON from `$ARGUMENTS`. If `$ARGUMENTS` is empty: `HALT: INVALID_HANDOFF`.
+2. Require `$schema: handoff-v1` (schema: `data/lens-connector-handoff.schema.json`).
+3. Resolve `handoff.outputs.log_path` (required).
+4. Resolve the per-target required inputs listed in frontmatter for every target that will run. Never invent defaults for missing inputs.
+5. Halt with `INVALID_HANDOFF` before any runner dispatch if any required field is missing.
+
+## Halt Codes
+
+The inventory lives in `scripts/libraries/connector-halt-codes.ts`; prose and code must never diverge. Every halt report carries: the runner command that failed (when one was involved), sanitized args (no key material), status/error output when available, and the next operator action. Runner failures propagate `LensHttpError` context (status, code, route, method) verbatim — never wrapped success-shaped.
+
+| code | meaning | next operator action |
+|---|---|---|
+| `INVALID_HANDOFF` | Handoff missing/malformed, required inputs absent, or no safe local plan. | Fix the handoff and re-invoke. |
+| `MISSING_PARTNER_IDENTITY` | `.spec/shared/infrastructure/partner.yaml` is absent. | Run `/admin-activate-partner`. |
+| `INVALID_PARTNER_IDENTITY` | Partner YAML present but fails its schema (`_schema_version`, non-empty `name`). | Repair via `/admin-activate-partner`. |
+| `LENS_DOCTOR_FAILED` | `bun run integration lens doctor` reported failing steps (pre-provisioning, a missing project credential is informational when the objective is provisioning — see `connectors/doctor` Step 2). | Fix the named step (config/env/schema/session) and re-run doctor. |
+| `MOCKUP_HOST_UNREACHABLE` | HTTPS probe of the partner `mockup_host` failed at the DNS/TLS/HTTP layer. | Apply the exact DNS records printed in the prompt; re-run doctor after propagation. Wait state — no DNS automation. |
+| `UPLOAD_COMMAND_UNAVAILABLE` | The leaf 06 upload command is not present on the integration surface. | Wait for the upload command to land; publish cannot mock upload success. |
+| `MISSING_APPLIED_ANNOTATIONS` | `applied_annotations_path` is absent or unreadable. | Run the refine round first (design-create-mockup `phases/whole-skill-mockup-refine`). |
+| `RESOLVE_CONFIRMATION_REQUIRED` | No explicit operator confirmation covering the enumerated id set. | Review the enumerated ids and re-invoke with `resolve_confirmed: true`. |
+| `LENS_RUNNER_COMMAND_FAILED` | A dispatched runner command failed (env precondition, HTTP error, partial batch failure). | Follow the propagated error context; for partial resolve failures re-run with the same manifest — already-resolved ids are idempotent. |
+
+## Review State
+
+Durable state lives in `<deliverable_dir>/_lens-review/`: `session.json` (schema: `data/review-state.schema.json`), `round-NNN/{publish,annotations,resolve}.json`, and `review-link.latest.json`. Each fact is written by the subroutine that owns it through `scripts/libraries/review-state.ts` (atomic temp-file + rename, whole-file rewrite). A round folder without `publish.json` is reported as a typed incomplete status — never silently repaired. The session file references leaf 03's `_applied-annotations.json` and never duplicates its dispositions. `.temp/integrations/lens/` remains the integration's own scratch surface; nothing durable lives there.
+
+## Invariants
+
+- Every Lens byte flows through `bun run integration lens ...`. No file in this skill carries a Lens API URL; the grep gate over the repo proves no Lens API URL exists outside `integrations/lens/`.
+- Write commands are always dispatched with `--confirmed-by-user true`; `resolve` takes exactly one `--id` per dispatch. Batch resolution is one operator confirmation followed by N single-id dispatches with per-id outcome recording.
+- One review link per project; its `start_url` lives under `/<client_slug>/` (the gallery index satisfies this by construction). Prod-only Lens.
+- The generated gallery links every variant and contains zero widget markup and zero CSP meta tags.
+- Two-tier liveness: doctor asserts reachability only (HTTPS succeeds at the TLS/HTTP layer, any status — a root 404 proves reachability, never Worker identity); publish asserts identity by fetching one uploaded URL post-upload and confirming content round-trip.
+- Provisioning models the operator id-paste pause explicitly: after `ensure-project` creates a project, the subroutine reports the id and HALTs to wait for `LENS_PROJECT_ID_PROD` — it never pretends provisioning is one uninterrupted pass.
+- No secret values (API keys, tokens, reveal blocks) in any `_lens-review/` artifact, fixture, or log.
+- Scripts own deterministic transforms only; subroutine markdown owns sequencing, HALT/wait contracts, and operator interaction points. No script sequences subroutines.
+
+## Validation Checklist
+
+- [ ] Handoff loaded and schema-validated before dispatch.
+- [ ] Non-empty `handoff.subroutines` executed exactly in order; omitted targets local-planned with logged rationale.
+- [ ] Every runner dispatch used `bun run integration lens ...`; no direct Lens fetch.
+- [ ] Review-state writes went through `scripts/libraries/review-state.ts`; partial rounds reported, not repaired.
+- [ ] Halts carried the runner command, sanitized args, error context, and next operator action.
+- [ ] Execution log written to `handoff.outputs.log_path`.
+
+## Handoff Requirements
+
+Return only:
+
+```text
+DONE
+Log: [handoff.outputs.log_path]
+```

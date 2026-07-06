@@ -1,0 +1,6 @@
+{
+  "$schema": "handoff-v1",
+  "objective": "Outputs object lacks log_path.",
+  "inputs": {},
+  "outputs": {}
+}
