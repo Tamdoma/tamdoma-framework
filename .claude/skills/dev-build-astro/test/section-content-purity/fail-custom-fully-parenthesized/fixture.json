@@ -1,0 +1,39 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "fail",
+  "expectIncludes": [
+    "SECTION_DISCLAIMER_IN_NARRATIVE:homepage/overview:body-prose:blocks[].content"
+  ],
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-body-prose",
+        "shape": "body-prose",
+        "content_source": "overview"
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "overview": {
+        "sectionId": "overview",
+        "parseStatus": "structured",
+        "component": "comp-body-prose",
+        "blocks": [
+          {
+            "shape": "paragraphs",
+            "content": "(All project photos are shared only after the client signs off.)"
+          }
+        ]
+      }
+    }
+  }
+}

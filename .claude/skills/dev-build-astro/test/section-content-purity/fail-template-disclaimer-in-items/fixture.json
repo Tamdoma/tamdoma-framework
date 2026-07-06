@@ -1,0 +1,41 @@
+{
+  "kind": "template",
+  "templateType": "service",
+  "slug": "plumbing",
+  "expectStatus": "fail",
+  "expectIncludes": [
+    "SECTION_DISCLAIMER_IN_NARRATIVE:service/plumbing/listing:child-listing:items[].description"
+  ],
+  "composition": {
+    "$schema": "template-composition-v1",
+    "templateType": "service",
+    "contentArea": {
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-child-listing",
+          "shape": "child-listing",
+          "content_mapping": "listing"
+        }
+      ]
+    }
+  },
+  "data": {
+    "meta": {
+      "title": "Service"
+    },
+    "listing": {
+      "sectionId": "listing",
+      "parseStatus": "structured",
+      "component": "comp-child-listing",
+      "items": [
+        {
+          "title": "Drain Repair",
+          "href": "/services/plumbing/drain-repair/",
+          "description": "Contact us in writing to opt out of project photography."
+        }
+      ],
+      "blocks": []
+    }
+  }
+}

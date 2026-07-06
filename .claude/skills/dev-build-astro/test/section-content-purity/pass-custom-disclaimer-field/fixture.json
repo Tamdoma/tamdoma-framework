@@ -1,0 +1,37 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "pass",
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-client-gallery",
+        "shape": "client-gallery",
+        "content_source": "gallery"
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "gallery": {
+        "sectionId": "gallery",
+        "parseStatus": "structured",
+        "component": "comp-client-gallery",
+        "disclaimer": "All photos are published with written permission; clients can opt out and we never share personal information (see our privacy policy).",
+        "blocks": [
+          {
+            "shape": "paragraphs",
+            "content": "A look at recent commercial cleaning projects across Long Island."
+          }
+        ]
+      }
+    }
+  }
+}

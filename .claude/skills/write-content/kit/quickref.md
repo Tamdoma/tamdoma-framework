@@ -146,6 +146,8 @@ These rules are extracted from `libraries/seo-conversion-blueprint.md` and MUST 
 | Citation Nugget | Exactly 1 per page | Add or remove as needed |
 | CTA vectorized | Contains service + location | Rewrite with specifics |
 | No placeholder text | Zero `[TODO]` patterns | Replace all placeholders |
+| No disclaimer copy in narrative | Legal/privacy text only in a `disclaimer` field | See `kit/contracts.md` § Render-Ready Field Contract (disclaimer placement) |
+| H1 is bare title | No category/eyebrow/label prefix on the H1 | See `kit/contracts.md` § Render-Ready Field Contract (H1 hygiene) |
 
 ### Paragraph Structure Rules
 

@@ -32,7 +32,7 @@ export const SECTION_SHAPE_VOCABULARY = [
   {
     role: 'section-intro',
     shape_kind: 'paragraphs',
-    fields: ['heading', 'body', 'blocks[].shape'],
+    fields: ['heading', 'body', 'blocks[].content', 'blocks[].shape'],
     required_fields: [],
     writer_pattern: 'H3 plus short introductory paragraphs',
     extractor_projection: 'Project intro copy into heading and body fields.',
@@ -92,21 +92,21 @@ export const SECTION_SHAPE_VOCABULARY = [
   {
     role: 'child-listing',
     shape_kind: 'card-grid',
-    fields: ['items[].title', 'items[].href', 'items[].description', 'blocks[].shape'],
+    fields: ['items[].title', 'items[].href', 'items[].description', 'disclaimer', 'blocks[].shape'],
     required_fields: ['items'],
     writer_pattern: 'markdown table or repeated card-shaped H3 groups',
     extractor_projection: 'Project child page rows into listing cards.',
-    component_props: ['items', 'blocks'],
+    component_props: ['items', 'disclaimer', 'blocks'],
     allows_absent_when: 'conditional composition section is absent'
   },
   {
     role: 'client-gallery',
     shape_kind: 'cards',
-    fields: ['images[].slot', 'images[].media_path', 'blocks[].shape'],
+    fields: ['images[].slot', 'images[].media_path', 'blocks[].content', 'disclaimer', 'blocks[].shape'],
     required_fields: [],
     writer_pattern: 'H3 plus card-shaped project summaries',
     extractor_projection: 'Project gallery framing and composition images into gallery cards.',
-    component_props: ['images', 'items', 'blocks'],
+    component_props: ['images', 'items', 'disclaimer', 'blocks'],
     allows_absent_when: 'mediaSource manifest resolves empty only when the section is conditional and absent'
   },
   {

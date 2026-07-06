@@ -413,7 +413,7 @@ Use `<!-- section: {id} -->` markers with kebab-case IDs from the wireframe. Pla
 Section IDs are defined by the wireframe deliverable. See `/.claude/skills/_shared/constants/section-markers.json` for the formal specification.
 
 ### Heading Hierarchy
-- **H1** — Page title (in hero section)
+- **H1** — Page title (in hero section); the bare canonical title only, never label-prefixed, and disclaimer copy never in narrative sections — self-audit per `kit/contracts.md` § Render-Ready Field Contract (H1 hygiene, disclaimer placement)
 - **H2** — Section heading (one per section marker)
 - **H3** — Content subheading blocks (as many as content needs)
 - **H4** — Sub-points within H3 blocks

@@ -46,11 +46,12 @@ function stringArrayValue(node) {
   return values;
 }
 
-function loadSectionRequiredFields(root) {
+function loadSectionShapeContract(root) {
   const contractPath = path.join(root, '.claude', 'skills', '_shared', 'schemas', 'section-shape-contract.ts');
   const source = fs.readFileSync(contractPath, 'utf8');
   const ast = babelParser.parse(source, { sourceType: 'module', plugins: ['typescript'] });
   const requiredFieldsByRole = new Map();
+  const fieldsByRole = new Map();
 
   traverse(ast, {
     VariableDeclarator(variablePath) {
@@ -63,9 +64,12 @@ function loadSectionRequiredFields(root) {
         if (!entry || entry.type !== 'ObjectExpression') continue;
         const roleProperty = objectProperty(entry, 'role');
         const requiredFieldsProperty = objectProperty(entry, 'required_fields');
+        const fieldsProperty = objectProperty(entry, 'fields');
         const role = roleProperty ? stringValue(roleProperty.value) : null;
         const requiredFields = requiredFieldsProperty ? stringArrayValue(requiredFieldsProperty.value) : null;
+        const fields = fieldsProperty ? stringArrayValue(fieldsProperty.value) : null;
         if (role && requiredFields) requiredFieldsByRole.set(role, requiredFields);
+        if (role && fields) fieldsByRole.set(role, fields);
       }
     }
   });
@@ -74,10 +78,37 @@ function loadSectionRequiredFields(root) {
     throw new Error(`No section-shape required_fields entries found in ${contractPath}`);
   }
 
-  return requiredFieldsByRole;
+  return { requiredFieldsByRole, fieldsByRole };
 }
 
-const SECTION_REQUIRED_FIELDS_BY_ROLE = loadSectionRequiredFields(repoRoot);
+const { requiredFieldsByRole: SECTION_REQUIRED_FIELDS_BY_ROLE, fieldsByRole: SECTION_FIELDS_BY_ROLE } = loadSectionShapeContract(repoRoot);
+
+// Framework-owned multi-word disclaimer markers (operator lock: no single-token entries;
+// the fixture runner asserts every entry contains whitespace).
+const DISCLAIMER_PHRASES = ['privacy policy', 'opt out', 'personal information', 'written permission'];
+
+// Narrative string paths the purity walk inspects, per role. Role-local by design:
+// vocabulary `fields` arrays include non-narrative paths (slugs, hrefs, shape enums),
+// so classification lives here while the vocabulary owns path existence. New narrative
+// roles must register their paths here (see section-shape-contract.md § Field-Type Purity).
+const NARRATIVE_FIELD_PATHS_BY_ROLE = {
+  'body-prose': ['blocks[].content'],
+  'section-intro': ['body', 'blocks[].content'],
+  'client-gallery': ['blocks[].content'],
+  'child-listing': ['items[].description']
+};
+
+for (const [role, narrativePaths] of Object.entries(NARRATIVE_FIELD_PATHS_BY_ROLE)) {
+  const declaredFields = SECTION_FIELDS_BY_ROLE.get(role);
+  if (!declaredFields) {
+    throw new Error(`NARRATIVE_FIELD_PATHS_BY_ROLE registers unknown role "${role}" absent from the section-shape vocabulary`);
+  }
+  for (const fieldPath of narrativePaths) {
+    if (!declaredFields.includes(fieldPath)) {
+      throw new Error(`NARRATIVE_FIELD_PATHS_BY_ROLE registers path "${fieldPath}" for role "${role}" but the vocabulary does not declare it in fields[]`);
+    }
+  }
+}
 
 function recordMessage(message, strict, violations, warnings) {
   if (strict) violations.push(message);
@@ -111,4 +142,105 @@ function validateRequiredSectionFields({ scope, page, sectionId, section, entry,
   }
 }
 
-module.exports = { recordMessage, declaredSectionRoles, validateRequiredSectionFields };
+function narrativeValuesAtPath(entry, fieldPath) {
+  let current = [entry];
+  for (const segment of fieldPath.split('.')) {
+    const isArraySegment = segment.endsWith('[]');
+    const key = isArraySegment ? segment.slice(0, -2) : segment;
+    const next = [];
+    for (const value of current) {
+      if (value == null || typeof value !== 'object') continue;
+      const child = value[key];
+      if (isArraySegment) {
+        if (Array.isArray(child)) next.push(...child);
+      } else {
+        next.push(child);
+      }
+    }
+    current = next;
+  }
+  return current.filter((value) => typeof value === 'string');
+}
+
+function isFullyParenthesized(value) {
+  const trimmed = value.trim();
+  return trimmed.length > 2 && trimmed.startsWith('(') && trimmed.endsWith(')');
+}
+
+function containsDisclaimerPhrase(value) {
+  const lower = value.toLowerCase();
+  return DISCLAIMER_PHRASES.some((phrase) => lower.includes(phrase));
+}
+
+const H1_LABEL_FIELDS = ['eyebrow', 'category', 'serviceCategory'];
+const H1_SEPARATOR_PATTERN = /^[\s:|\-–—]+/;
+
+function normalizeComparisonText(value) {
+  return value.toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function heroHeadingCandidates(entry) {
+  const candidates = [];
+  if (typeof entry.heading === 'string') {
+    candidates.push({ fieldPath: 'heading', value: entry.heading });
+  }
+  if (typeof entry.headingLine1 === 'string') {
+    candidates.push({ fieldPath: 'headingLine1', value: entry.headingLine1 });
+    if (typeof entry.headingLine2 === 'string') {
+      candidates.push({ fieldPath: 'headingLine1+headingLine2', value: `${entry.headingLine1} ${entry.headingLine2}` });
+    }
+  }
+  return candidates;
+}
+
+// Prefix-duplication predicate: label + separator boundary + NON-EMPTY remainder.
+// An H1 exactly equal to its label is equality, not prefix-duplication, and passes.
+function hasLabelPrefixWithRemainder(candidate, label) {
+  if (!candidate.startsWith(label)) return false;
+  const rest = candidate.slice(label.length);
+  const separatorMatch = rest.match(H1_SEPARATOR_PATTERN);
+  if (!separatorMatch) return false;
+  return rest.slice(separatorMatch[0].length).length > 0;
+}
+
+function validateSectionContentPurity({ scope, page, sectionId, section, entry, strict, violations, warnings }) {
+  const roles = declaredSectionRoles(section);
+  for (const role of roles) {
+    const narrativePaths = NARRATIVE_FIELD_PATHS_BY_ROLE[role] || [];
+    for (const fieldPath of narrativePaths) {
+      for (const value of narrativeValuesAtPath(entry, fieldPath)) {
+        if (isFullyParenthesized(value) || containsDisclaimerPhrase(value)) {
+          recordMessage(
+            `${scope}: SECTION_DISCLAIMER_IN_NARRATIVE:${page}/${sectionId}:${role}:${fieldPath} — disclaimer/legal copy in a narrative field; move it to the section's "disclaimer" field (section-shape-contract.md § Field-Type Purity) or de-parenthesize genuine narrative`,
+            strict, violations, warnings
+          );
+        }
+      }
+    }
+  }
+  if (roles.includes('hero')) {
+    const labels = H1_LABEL_FIELDS
+      .map((field) => ({ field, value: typeof entry[field] === 'string' ? normalizeComparisonText(entry[field]) : '' }))
+      .filter((label) => label.value.length > 0);
+    for (const candidate of heroHeadingCandidates(entry)) {
+      const normalizedCandidate = normalizeComparisonText(candidate.value);
+      for (const label of labels) {
+        if (hasLabelPrefixWithRemainder(normalizedCandidate, label.value)) {
+          recordMessage(
+            `${scope}: HERO_H1_EYEBROW_DUPLICATION:${page}/${sectionId}:${candidate.fieldPath} — H1 duplicates the "${label.field}" label as a prefix; the H1 must be the bare canonical title`,
+            strict, violations, warnings
+          );
+        }
+      }
+    }
+  }
+}
+
+module.exports = {
+  recordMessage,
+  declaredSectionRoles,
+  validateRequiredSectionFields,
+  validateSectionContentPurity,
+  DISCLAIMER_PHRASES,
+  NARRATIVE_FIELD_PATHS_BY_ROLE
+};

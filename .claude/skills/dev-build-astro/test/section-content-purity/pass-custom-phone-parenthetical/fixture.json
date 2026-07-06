@@ -1,0 +1,36 @@
+{
+  "kind": "custom",
+  "slug": "homepage",
+  "expectStatus": "pass",
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-body-prose",
+        "shape": "body-prose",
+        "content_source": "overview"
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "Home"
+    },
+    "sections": {
+      "overview": {
+        "sectionId": "overview",
+        "parseStatus": "structured",
+        "component": "comp-body-prose",
+        "blocks": [
+          {
+            "shape": "paragraphs",
+            "content": "(516) 517-4741 reaches a live person around the clock, so urgent cleanups never wait for a callback."
+          }
+        ]
+      }
+    }
+  }
+}

@@ -16,6 +16,12 @@
  *    and declared canonical datasets are consumed by at least one current composition section
  * 10. Image-prop wiring coverage: required image variants receive SectionImage[] data,
  *    singular image aliases are derived correctly, and public image assets exist
+ * 11. Section content purity: registered narrative fields on JSON data entries carry no
+ *    disclaimer/legal copy (SECTION_DISCLAIMER_IN_NARRATIVE), and hero H1 values are not
+ *    label-prefixed duplications of same-entry eyebrow/category labels
+ *    (HERO_H1_EYEBROW_DUPLICATION). JSON data paths (custom + template) only — the
+ *    TS-heuristic extraction lane cannot present entry strings deterministically and is
+ *    not covered by these checks.
  *
  * Emits a machine-readable render-coverage report (.render-coverage-report.json) for
  * downstream consumption by verify-astro-architecture.js.
@@ -47,6 +53,7 @@ const {
   recordMessage,
   declaredSectionRoles,
   validateRequiredSectionFields,
+  validateSectionContentPurity,
 } = require('./lib/composition/section-contract.js');
 const {
   isMetadataSectionId,
@@ -582,6 +589,16 @@ function main() {
                     violations,
                     warnings
                   });
+                  validateSectionContentPurity({
+                    scope: `custom/${slug}: sections["${expectedKey}"]`,
+                    page: slug,
+                    sectionId: expectedKey,
+                    section,
+                    entry,
+                    strict,
+                    violations,
+                    warnings
+                  });
                 }
               }
             }
@@ -859,6 +876,16 @@ function main() {
                   else warnings.push(msg);
                 }
                 validateRequiredSectionFields({
+                  scope: `template/${templateType}: Data file ${fname} key "${expected.key}"`,
+                  page: `${templateType}/${path.basename(fname, '.json')}`,
+                  sectionId: expected.key,
+                  section: expected.section,
+                  entry,
+                  strict,
+                  violations,
+                  warnings
+                });
+                validateSectionContentPurity({
                   scope: `template/${templateType}: Data file ${fname} key "${expected.key}"`,
                   page: `${templateType}/${path.basename(fname, '.json')}`,
                   sectionId: expected.key,
