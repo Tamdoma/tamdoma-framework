@@ -75,9 +75,24 @@ If synthesis chooses the simpler alternative anyway, it should explicitly remove
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent planning position.
+Claude's independent position improves the plan on the most important unresolved point: the `.spec` rollout cannot rely on "untrack and move" alone. Codex agrees that `admin-fetchmerge` needs a narrow Step 2 carve-out where conflicted `.spec/**` paths keep the local consumer version while framework paths continue to prefer upstream. That is the smallest mechanism that actually preserves the user's stated outcome for existing consumers, because the current merge skill accepts `tamdomasource` for every conflict and justifies that only because framework files should match upstream. `.claude/skills/admin-fetchmerge/SKILL.md`
+
+That carve-out should become the planning synthesis default, not merely one possible mitigation, unless the synthesis explicitly downgrades the acceptance criteria to future-only protection. The guard must land in the same upstream revision as, or before, the `.spec` untrack commit; otherwise a consumer running the old conflict instruction against the separating history can still lose a modified `.spec/shared/infrastructure/deploy-accounts.yaml`. `.claude/skills/admin-fetchmerge/SKILL.md`; `.gitignore`
+
+Codex also accepts Claude's correction that `admin-factory-update` may need a small wording update beyond remote setup. It composes `admin-fetchmerge` unmodified, but its Step 3 currently describes the invoked unit as keeping "upstream-preferred conflict resolution" unchanged. If `admin-fetchmerge` gains the `.spec/**` local-preservation carve-out, that line should be adjusted so the factory skill still describes the composed behavior accurately while adding no duplicate merge logic. `.claude/skills/admin-factory-update/SKILL.md`
+
+Where Codex still disagrees is relocation placement. Claude's `.claude/workspaces/seo/fixtures/` target is tidy, but it flattens ownership more than the live code suggests. The satellite-network blueprint verification imports stubs and fixture files for the satellite-network package, whose actual engine home is `.claude/workspaces/seo/satellite-network/`; placing those under `.claude/workspaces/seo/satellite-network/test/fixtures/` keeps them beside the schemas, scripts, and wrapper they verify instead of creating a broad SEO-level fixture bucket. `.claude/workflow/scripts/test-satellite-network-blueprint.ts`; `.claude/docs/reference-index.md`
+
+The `write-pbn-drip-cadence` fixture should stay even closer to its only live consumer: the skill's own test/regeneration lane. Claude groups those files with the SEO fixtures, but the live paths are skill-local test and script files, so `.claude/skills/write-pbn-drip-cadence/test/fixtures/satellite-network/drip-cadence-fixture/` remains the better fit unless synthesis finds a second consumer. `.claude/skills/write-pbn-drip-cadence/test/run-fixture.ts`; `.claude/skills/write-pbn-drip-cadence/scripts/regenerate-fixture.ts`
+
+For the 7R/journey reference pack, Claude's `.claude/shared/reference-deliverables/` target is plausible but not yet proven by reuse. The strongest live owner is the strategy workspace blueprint that names the Journey Strategy audit and reference-deliverable context, so Codex still prefers a strategy-workspace reference-pack home unless synthesis confirms multiple engine consumers that justify a shared bucket. `.claude/workspaces/strategy/blueprints/journey-strategy-audit.md`; `.claude/docs/reference-index.md`
+
+On `deploy-accounts.yaml`, Claude is right not to relocate the runtime file. Codex would sharpen that into an explicit implementation requirement: both doctor and repair flows currently read the registry path, and `runRegistryRepair` reads the existing YAML before upserting. Removing the framework-shipped file therefore requires a create-missing or seed-from-engine-example lane, plus changing framework verification away from the live `.spec` registry to an engine-owned example. `.claude/skills/dev-cf-workers-setup/subroutines/phases/doctor.md`; `.claude/skills/dev-cf-workers-setup/subroutines/prep/registry-repair.md`; `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts`; `.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts`
+
+Finally, the disabled push URL should be specified by behavior rather than by the literal token `DISABLED`. The requirement is that `git push tamdomasource ...` fails loudly while fetch still works; implementation should choose a deliberately non-pushable URL and verify that behavior. A value such as `no_push://tamdomasource` better communicates that contract than a bare local-path-looking token.
 
 ## Addendum Log
 
 - Scaffold created during issue import.
 - Codex independent planning position written from `planning/plan.md` and grounded live repo surfaces without reading `planning/claude.md`.
+- Codex planning rebuttal written against Claude's independent planning position without reading Claude's rebuttal addendum.
