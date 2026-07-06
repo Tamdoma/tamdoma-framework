@@ -1,41 +1,6 @@
 # Framework state
-# .spec/ is tracked in consumer projects - ignored here because framework has no deployed state
+# .spec/ is consumer-owned runtime state: the framework repo tracks nothing under it and framework updates never write into or delete from it.
 .spec/
-!.spec/
-.spec/*
-# Track the Workers deploy account registry: it stores env var names only, never secret values.
-!.spec/shared/
-.spec/shared/*
-!.spec/shared/infrastructure/
-!.spec/shared/infrastructure/deploy-accounts.yaml
-!.spec/shared/deliverables/
-.spec/shared/deliverables/*
-!.spec/shared/deliverables/audit/
-.spec/shared/deliverables/audit/*
-# Historical reference pack promoted before the Journey Strategy rename; stays at the old path.
-!.spec/shared/deliverables/audit/7r-audit/
-.spec/shared/deliverables/audit/7r-audit/*
-!.spec/shared/deliverables/audit/7r-audit/promotion.yaml
-!.spec/shared/deliverables/audit/7r-audit/reference-7r-audit/
-!.spec/shared/deliverables/audit/7r-audit/reference-7r-audit/**
-!.spec/shared/deliverables/audit/journey-strategy/
-.spec/shared/deliverables/audit/journey-strategy/*
-!.spec/shared/deliverables/audit/journey-strategy/promotion.yaml
-!.spec/workspaces/
-.spec/workspaces/*
-!.spec/workspaces/strategy/
-.spec/workspaces/strategy/*
-!.spec/workspaces/strategy/deliverables/
-.spec/workspaces/strategy/deliverables/*
-!.spec/workspaces/strategy/deliverables/audit/
-.spec/workspaces/strategy/deliverables/audit/*
-# Historical pre-rename run path; keeps the tracked promoted-to.txt marker visible.
-!.spec/workspaces/strategy/deliverables/audit/7r-audit/
-.spec/workspaces/strategy/deliverables/audit/7r-audit/*
-!.spec/workspaces/strategy/deliverables/audit/7r-audit/promoted-to.txt
-!.spec/workspaces/strategy/deliverables/audit/journey-strategy/
-.spec/workspaces/strategy/deliverables/audit/journey-strategy/*
-!.spec/workspaces/strategy/deliverables/audit/journey-strategy/promoted-to.txt
 .temp/
 #issues/
 
