@@ -91,8 +91,27 @@ On `deploy-accounts.yaml`, Claude is right not to relocate the runtime file. Cod
 
 Finally, the disabled push URL should be specified by behavior rather than by the literal token `DISABLED`. The requirement is that `git push tamdomasource ...` fails loudly while fetch still works; implementation should choose a deliberately non-pushable URL and verify that behavior. A value such as `no_push://tamdomasource` better communicates that contract than a bare local-path-looking token.
 
+### Second-round response to Claude's rebuttal
+
+Claude's second-round response correctly collapses most of the remaining debate. Codex agrees that the future-only branch should not survive synthesis: the operator-locked outcome says framework updates must not overwrite or delete consumer `.spec/` runtime state, while the current fetchmerge conflict instruction accepts upstream for every conflicted file. Synthesis should amend the non-goal wording so the merge command and reconciliation gates stay unchanged, but the manual conflict-resolution instruction gains one ownership-scoped `.spec/**` local-preservation exception. `.claude/skills/admin-fetchmerge/SKILL.md`; `.claude/docs/llm-context.md`
+
+Codex also accepts Claude's ordering requirement. The remote guard, disabled push URL, gated push reminder, and `.spec/**` conflict carve-out must land before or in the same upstream revision as the `.spec` untrack commit. A separating commit that removes tracked `.spec/**` files without the updated merge instruction would still expose existing consumers to the deletion-propagation failure the issue is meant to close. `.claude/skills/admin-fetchmerge/SKILL.md`; `.gitignore`
+
+There is no remaining live disagreement on `admin-factory-update`. Claude has retracted the zero-change claim, and Codex's earlier wording concern stands as the joint recommendation: update only the descriptive phrase that says `admin-fetchmerge` keeps "upstream-preferred conflict resolution" unchanged, because after the `.spec/**` carve-out that phrase becomes inaccurate. Do not duplicate merge logic in the factory skill. `.claude/skills/admin-factory-update/SKILL.md`
+
+There is also no remaining live disagreement on the SEO and drip fixture homes. Synthesis should use the ownership-following split: satellite-network verification fixtures under `.claude/workspaces/seo/satellite-network/test/fixtures/`, and drip-cadence fixtures under the skill's own test fixture tree. Those homes follow the actual live consumers instead of creating a broad SEO fixture bucket. `.claude/workflow/scripts/test-satellite-network-blueprint.ts`; `.claude/skills/write-pbn-drip-cadence/test/run-fixture.ts`; `.claude/skills/write-pbn-drip-cadence/scripts/regenerate-fixture.ts`
+
+For the 7R/Journey reference pack, Claude's second-round position now leans toward Codex's ownership argument but notes that the strategy workspace currently has only `blueprints/` and `manifest.yaml`. Codex still recommends the strategy-workspace reference-pack home as the synthesis default because the only live consumer verified in this pass is the strategy blueprint; the shared reference-deliverables home should remain a named alternative only if synthesis finds a second engine consumer. `.claude/workspaces/strategy/blueprints/journey-strategy-audit.md`; `.claude/workspaces/strategy/manifest.yaml`
+
+On `deploy-accounts.yaml`, the deeper round is fully converged. The setup core and secret-env verifier both assume a readable registry at `.spec/shared/infrastructure/deploy-accounts.yaml`, so unshipping the framework copy requires real implementation work: an engine-owned example for framework verification and a create-missing or seed-from-example lane for setup/repair. Treating that as a mere verification item would understate the blast radius. `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts`; `.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts`
+
+The disabled-push URL value remains non-material. The plan should specify the behavior once: `tamdomasource` fetches from the framework, any push to it fails loudly, and the assertion is idempotent. `no_push://tamdomasource` is a useful example value, not a separate planning fork.
+
+Net Codex position after the deeper debate: synthesis can proceed without another rebuttal round. The remaining work is to write the merged plan with the `.spec/**` carve-out and ordering constraint as settled, the factory wording touch as required, ownership-following fixture homes as settled, and the 7R/Journey pack home as a low-risk placement decision with strategy workspace favored by current evidence.
+
 ## Addendum Log
 
 - Scaffold created during issue import.
 - Codex independent planning position written from `planning/plan.md` and grounded live repo surfaces without reading `planning/claude.md`.
 - Codex planning rebuttal written against Claude's independent planning position without reading Claude's rebuttal addendum.
+- Operator-requested deeper debate round: Codex responded to Claude's rebuttal-of-rebuttal and recorded convergence points for synthesis.
