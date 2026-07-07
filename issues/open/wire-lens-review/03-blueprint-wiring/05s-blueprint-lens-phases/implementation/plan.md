@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: C-ready; review clean and awaiting operator merge approval.
+Status: Merged to main (fast-forward, 2026-07-07); leaf terminal at D-merge.
 
 ## Inherited Intent Snapshot
 
