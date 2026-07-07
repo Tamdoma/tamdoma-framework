@@ -85,6 +85,7 @@ Scope dispatch map: `intake -> r0/record-intake`; `harvest -> r0/harvest-surface
 | `phases/build-reliance` | Build the R6 reliance audit part. | `scope=reliance`. | ordered-only | client_slug, run_path | reliance.md |
 | `r0/extract-keywords` | Extract keyword and demand signals for R0. | `scope=keywords`. | ordered-only | client_slug, run_path | keywords.md |
 | `r0/harvest-surfaces` | Harvest owned surfaces and prior assets for R0. | `scope=harvest`. | ordered-only | client_slug, run_path | harvest.md |
+| `r0/pull-ahrefs-data` | Pull real Ahrefs authority or keyword data for R0 via the shared Ahrefs client. | Ahrefs-mode step inside `r0/sweep-signals` or `r0/extract-keywords`, or direct `handoff.subroutines` targeting. Refuses without an ahrefs source choice. | ordered-only | operation, client_slug, run_path | ahrefs/authority-snapshot.json or ahrefs/keyword-surfaces.json + pull-log.json |
 | `r0/record-intake` | Record the client brief in Journey Strategy intake form. | `scope=intake`. | ordered-only | client_slug, client_brief_path, run_path | intake.md |
 | `r0/recon-category` | Gather competitive and category context. | `scope=recon`. | ordered-only | client_slug, run_path | recon.md |
 | `r0/sweep-signals` | Sweep gathered sources for marketing-health signals. | `scope=sweep`. | ordered-only | client_slug, run_path | sweep.md |

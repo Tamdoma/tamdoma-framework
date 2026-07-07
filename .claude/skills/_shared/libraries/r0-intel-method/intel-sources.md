@@ -51,8 +51,9 @@ The source runtime and this portable method deliberately diverge on absent Ahref
 
 - **Source runtime (breaker):** the live intel-sweep / intel-keywords skills treat Ahrefs as a hard requirement — a missing key **hard-blocks** the phase and it cannot proceed on estimates.
 - **Portable method (doctrine):** this method does **not** hard-block. Ahrefs absence degrades to a clearly-labelled estimate (the non-substitution doctrine above), halting only when *no* source at all is present.
+- **Operator source gate (deliberate choice):** the Journey Strategy audit's R0 runs behind an operator source gate — the orchestrator probes key presence, the operator records `ahrefs` or `web-search` in `source-choice.json` before the first R0 producer runs, and producers fail closed on a missing record instead of guessing. Ahrefs mode pulls direct data through the skill's pull leaf; web-search mode follows the labelled-estimate doctrine above. Degradation still happens, but as a recorded up-front decision, never a silent fallback (normative gate contract: `.claude/workspaces/strategy/blueprints/journey-strategy-audit.md`, R0 Source Gate).
 
-Both are valid in their context: the runtime enforces a paid-data quality bar; the portable method preserves the analyst's ability to produce a labelled-estimate snapshot anywhere. (The runtime's enforcement mechanics are out of scope for this method; only the behavioral split is recorded.)
+Each is valid in its context: the runtime enforces a paid-data quality bar; the portable method preserves the analyst's ability to produce a labelled-estimate snapshot anywhere; the gate makes the degradation an operator decision recorded with provenance. (The runtime's enforcement mechanics are out of scope for this method; only the behavioral split is recorded.)
 
 ## Snapshot structure (per-row provenance)
 

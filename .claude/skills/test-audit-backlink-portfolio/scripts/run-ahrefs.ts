@@ -3,7 +3,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { DEFAULT_COMPETITOR_PULL_CAP, DISCOVERY_CANDIDATE_CAP, ProjectedPull, PullBoundHit, PullScope, projectAhrefsRunCost } from "./libraries/ahrefs-cost";
-import { AhrefsHalt, AhrefsRestClient, AhrefsRow, AhrefsResult, createAhrefsRestClient, JsonValue } from "./libraries/ahrefs-rest";
+import { AhrefsHalt, AhrefsRow, JsonValue } from "../../_shared/libraries/ahrefs-client";
+import { AhrefsRestClient, AhrefsResult, createAhrefsRestClient } from "./libraries/ahrefs-pull";
 
 type Operation =
   | "credentials-doctor"

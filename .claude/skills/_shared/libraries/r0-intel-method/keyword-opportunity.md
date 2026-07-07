@@ -51,7 +51,7 @@ This score is **analyst judgement, not a measured metric** — the volume and KD
 Authority-data calls are expensive — each Ahrefs call costs at least 50 units. Keep cost sane:
 
 - Keep the result `limit` tight; dedupe **before** the overview step.
-- Prefer matching-terms (broad ideas) first, then run keyword-overview only on the shortlist.
+- Prefer matching-terms (broad ideas) first; run keyword-overview only for fields matching-terms lacks.
 - Top ~5 rivals for the gap.
 - One pass per locale.
 
