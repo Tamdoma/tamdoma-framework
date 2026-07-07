@@ -94,8 +94,13 @@ Claude is also right that the README correction should be factual, not theatrica
 
 Net: converge on Claude's mirror-publish shape, with Codex's before/after reconciliation evidence and final equality check retained as acceptance-critical. No operator choice is needed for planning synthesis.
 
+Second round, responding to Claude's rebuttal-of-rebuttal: Claude's extra delete-set clarification is correct and should be pinned in synthesis. Compute `toDelete` from `remoteBefore - localSet`, upload the full local set, delete those pre-existing remote-only paths, then perform one final `GET` and require exact equality with the local set; if the final set differs, fail loudly rather than entering a second reconciliation loop. This preserves the command's deterministic mirror semantics, keeps the destructive delete set traceable to the captured before-state, and lets final equality catch races, failed deletes, or unexpected server drift. `../tamdoma-lens/workers/api/src/handlers/mockups.ts`; `../tamdoma-lens/docs/api.md`; `Live production contract: GET /v1/openapi.json`
+
+Nothing in Claude's second rebuttal reopens the planning fork. It confirms the same synthesis direction Codex had already accepted: mirror publish over `GET`/`POST`/`DELETE`, project-key `mockups.read`/`mockups.write` scopes, all-or-nothing local prevalidation bounded to the pinned contract, `--dir`, README upload/no-R2 documentation with stale-text removal treated as no-op when absent, and before/after artifact evidence. Planning remains synthesis-ready with no operator ruling required. `integrations/lens/config.yaml`; `integrations/lens/README.md`; `../tamdoma-lens/docs/operations.md`
+
 ## Addendum Log
 
 - 2026-07-05: Scaffold created during the operator-directed series restructure that split the upload command out of leaf 02.
 - 2026-07-07: Codex wrote the independent planning position after verifying that production OpenAPI now exposes `GET/POST/DELETE /v1/projects/{projectId}/mockups`.
 - 2026-07-07: Codex wrote the rebuttal addendum, converging on mirror publish over the landed route family while retaining before/after reconciliation evidence.
+- 2026-07-07: Codex wrote the operator-requested second rebuttal round, adopting Claude's remote-before delete-set clarification and confirming no remaining planning fork.
