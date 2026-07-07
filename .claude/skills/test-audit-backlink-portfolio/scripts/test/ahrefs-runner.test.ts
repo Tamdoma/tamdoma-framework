@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_COMPETITOR_PULL_CAP, projectAhrefsRunCost } from "../libraries/ahrefs-cost";
-import { createAhrefsRestClient } from "../libraries/ahrefs-rest";
+import { createAhrefsRestClient } from "../libraries/ahrefs-pull";
 import { runOperation } from "../run-ahrefs";
 import { installAhrefsFetchMock, jsonResponse, RecordedRequest } from "./_helpers/ahrefs-rest-mock";
 

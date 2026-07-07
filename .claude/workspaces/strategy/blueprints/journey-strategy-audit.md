@@ -137,6 +137,22 @@ report-review        checkpoint  (manual, actor: user)        <- commercial clos
 promote (post-approval shared promotion)
 ```
 
+## R0 Source Gate
+
+This section is the normative home of the R0 intelligence-source gate.
+
+At R0 entry — before the first R0 producer spawn — the orchestrator probes `readSecret("AHREFS_API_KEY", ".env").ok` from the shared secret-env library (key presence only; the probe never surfaces the value and never checks quota) and asks the operator once which intelligence source this run uses, offering Ahrefs first when the key resolves and web-search estimation otherwise. The recorded answer is written to `<run_path>/source-choice.json` with exactly these fields:
+
+- `selected_source` — `ahrefs` or `web-search`.
+- `selected_at` — ISO timestamp of the operator decision.
+- `ahrefs_key_status` — `present` or `absent` from the probe (a status, never a value).
+- `reason` — the operator's stated reason, or the probe-derived default.
+- `capabilities_line` — the `## Capabilities` line R0 producers stamp into their outputs (intel-sources snapshot convention).
+
+Resumed runs reuse the existing `source-choice.json` without re-asking unless the operator deliberately re-gates. R0 producers (`sweep-signals`, `extract-keywords`, `synthesize-substrate`) read the artifact fail-closed: a missing artifact is `SOURCE_CHOICE_MISSING`, never a silent estimate. In Ahrefs mode the only Ahrefs surface is the `r0/pull-ahrefs-data` runner; producers never embed API calls. In web-search mode the pull leaf does not run and producers follow the labelled-estimate doctrine in `intel-sources.md`.
+
+This gate is an operator interaction under the generic Pre-Phase Validation protocol (`.claude/workflow/orchestrator/interaction-checkpoints.md`); it adds no phase and no checkpoint, and the R0 phase list stays autonomous (`checkpoint: false`).
+
 ## Phase Intent
 
 All `test-audit-journey-strategy` reach phases write under `.spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/`. The two `test-verify` phases grade the lossy transforms (substrate synthesis and report render) before their checkpoints. Stage methods follow the landed Journey Strategy canon (`.claude/skills/_shared/libraries/journey-strategy-canon.md`, `.claude/skills/_shared/libraries/journey-strategy-methodology.md`).
