@@ -96,7 +96,31 @@ Each step leaves the tree green.
 
 ## Review Addendum
 
-None yet.
+### Review - Claude
+
+- Last review date: 2026-07-07
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent contract re-verification in the worktree found no findings. Witness diff is exactly one import line with the lane green (25/25, zero assertion edits); all six named gates re-run green; reference-index rows for added/removed files confirmed; no residual `ahrefs-rest` reference beyond the intentionally-untouched mock helper; no silent-degradation path. Residual risk: new v3 select field names are unverifiable offline — the first live pull is the real gate, and failures are loud (strict parsing + HALT), not silent.
+
+#### Fix Checklist
+- [x] No required fixes; independent gate re-run and contract check found no blocking or advisory defects.
+
+### Review - Codex
+
+- Last review date: 2026-07-07
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No contract findings. Claude's implementation matches the synthesized plan across the shared client, backlink migration, Journey Strategy runner, source gate docs, index updates, and required verification lane.
+
+#### Fix Checklist
+- [x] No required fixes; contract review found no blocking or advisory implementation defects.
 
 ## Regression Checklist
 
@@ -144,4 +168,6 @@ Any credentialed skill can pull real Ahrefs data through its own subroutine via 
 ## Addendum Log
 
 - 2026-07-07: Scaffold created at issue import; awaiting planning approval.
+- 2026-07-07: Review - Codex; checked by Codex; Checker LLM: Codex (GPT-5); clean contract review, merge-ready awaiting operator approval.
 - 2026-07-07: Implementation synthesis — both independent positions and both rebuttals merged; six-step execution structure adopted (Codex's extract-then-migrate ordering, Claude's `ahrefs-pull.ts` composition home, additive flatten, `readSecret` probe); Codex's two tightening demands settled (producer-invoked pull steps; blueprint R0 prose as gate home after reading `interaction-checkpoints.md` live). Awaiting operator approval for execution readiness.
+- 2026-07-07: Review - Claude; checked by Claude; Checker LLM: Claude Fable 5 (claude-fable-5); clean contract review with independent gate re-run in the worktree; execution and regression checkboxes reconciled from the QA-verified primary-copy state; merge-ready, awaiting operator approval.
