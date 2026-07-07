@@ -1,16 +1,139 @@
 # Implementation Plan
 
-Pending. To be written after planning approval, from the landed Lens-side upload route contract pinned via `GET /v1/openapi.json`.
+Parent seed: `issues/open/wire-lens-review.md`
+Series: `issues/open/wire-lens-review/`
+Phase: `04-upload-integration`
+Issue root: `issues/open/wire-lens-review/04-upload-integration/06s-lens-upload-command/`
 
 ## Inherited Intent Snapshot
 
-- Requested change: guarded `bun run integration lens upload` command over the Lens `/v1` upload route.
-- Execution outcome sought: full publish path live-verified end to end.
-- Why this implementation matters now: last blocked segment of wire-lens-review.
-- Constraints and exclusions: no R2 credentials in the framework `.env`; no Lens-side implementation; stale-file prevention per the planning brief.
+- Requested change: guarded `bun run integration lens upload --dir <folder> --confirmed-by-user true` command over the Lens `/v1` mockups route family.
+- Execution outcome sought: the full publish path (provision → publish → review link) live-verified end to end, with machine-checked proof that a republish serves no stale files.
+- Why this implementation matters now: last blocked segment of wire-lens-review; every other leaf is at D-merge.
+- Constraints and exclusions: no R2 credentials in the framework `.env`; uploads only via the `/v1` route; plaintext credentials never land in artifacts or logs; prod-only single profile; no Lens-side implementation; the upload command never writes `_lens-review/` state; no partner-auth or R2 fallback if the project key cannot receive the new scopes.
 - Complexity posture: Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
-- Execution trigger: planning approved and the Lens-side route deployed.
+- Execution trigger: planning approved, the Lens-side route deployed, and this synthesis approved to `I-ready`.
+
+## Implementation Scope
+
+- `integrations/lens/shared.ts` — one multipart request helper plus pure enumeration/validation/batch/diff helpers and pinned contract constants.
+- `integrations/lens/commands/upload.ts` — new command module (mirror publish).
+- `integrations/lens/index.ts` — command registration; `writeCommands` append.
+- `integrations/lens/config.yaml` — `upload` command entry; `mockups.read` and `mockups.write` in `auth.required_scopes`.
+- `integrations/lens/README.md` — command row, scope rows, mirror-semantics paragraph, no-R2-caller sentence.
+- `integrations/tests/lens.test.ts` — test extensions per the matrix below.
+- `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts` — the `upload-unavailable` fixture case must stop reading the live config (see Doc/Code Tensions; this surface was not listed in the planning brief's `## Scope Of The Leaf` and is named here so the diff is not read as scope creep).
+- Live verification of the leaf 04 publish lane.
+
+## Non-Goals
+
+- No Lens-side changes; the route contract is authored and deployed in tamdoma-lens.
+- No R2 credential handling of any kind.
+- No changes to the four ensure commands shipped by leaf 02.
+- No deletion or diffing logic beyond the route's own list/delete surface.
+- No retry mechanism for rate-limit or transient failures — the mirror is idempotent; a rerun converges.
+- No generic HTTP client abstraction: the multipart helper stays purpose-sized for the POST batch body and shares only the existing error-envelope machinery.
+- No `_lens-review/` writes; `.temp/integrations/lens/` is the integration artifact surface.
+
+## Deliverables
+
+- The `upload` command, registered and write-guarded, implementing mirror publish with reconciliation evidence.
+- `lensRequestMultipart` transport helper plus pure exported helpers (`enumerateLocalMockupFiles`, `validateMockupFiles`, `splitUploadBatches`, `diffMockupSets`) and pinned contract constants in `shared.ts`.
+- Updated fixture runner (inline no-upload config for the negative case; live config asserted available).
+- README and test updates.
+- Recorded live end-to-end publish verification.
+
+## Complexity Posture
+
+Lowest-net-complexity mapping onto existing seams: the runner-level session exchange supplies auth (`ctx.agentToken`) with zero new auth code — the entire auth change is two scope lines in `config.yaml` (`integrations/_runner.ts:151-165`). The command module follows the existing `IntegrationCommand` shape, artifact writing reuses `writeLensCommandArtifact` (payload `projectId` yields `.temp/integrations/lens/<project-id>/upload.latest.json`), and the write guard is the existing `assertWriteGuard`. The single new primitive is the multipart helper, justified because both existing request helpers hardcode JSON bodies and a JSON content-type (`integrations/lens/shared.ts`).
+
+## Risks
+
+1. **Cross-command scope broadening (top risk).** The runner requests the full `config.auth.required_scopes` list on every non-credential-tolerant exchange, so adding `mockups.*` changes the exchange for `pull`, `project`, and `resolve` at the same moment it enables `upload` (`integrations/_runner.ts:151-165`). A ceiling rejection would break previously green commands. Mitigation: pre-work gate 2 runs a live exchange with the new scope list before any code lands; on rejection, halt and surface the key/permission mismatch — no partner-auth or R2 fallback.
+2. **Prune deletes are live destructive operations.** A direct caller passing a partial folder would delete the gallery and prior variants. Mitigations: write guard, empty-set refusal, README mirror-semantics documentation; the only in-framework caller (`connectors/publish`) composes the complete round set.
+3. **Rate limit (60/min shared POST+DELETE) on prune-heavy rounds.** Posture: fail loudly with the envelope error, no retry loop; rerun converges. Stated in the README paragraph.
+4. **Windows path normalization.** The framework runs on Windows; `node:path` walks yield backslashed relatives the route rejects. `enumerateLocalMockupFiles` owns POSIX normalization and a unit test pins it.
+5. **`written` union is evidence, not verdict.** The remote-after GET with exact set equality is the only pass/fail authority; the implementation must not short-circuit it because every batch returned 201.
+6. **Fixture gate blind spot.** `verify-connector-fixtures.ts` only checks config registration; a registered-but-broken command passes it. The behavior tests and the live lane are the real proof and are mandatory checklist items.
+
+## Ordered Execution Structure
+
+All code edits happen in the issue worktree during implement-issue; consult artifacts stay in the primary checkout.
+
+1. **Pre-work gates (both must pass before any code lands)**
+   - [ ] Re-fetch production `GET /v1/openapi.json`; diff the three `/projects/{projectId}/mockups` operations (auth scopes, limits, extension allowlist, error codes) against the contract pinned in `planning/plan.md` `## Findings`; record the diff result in this file's Addendum Log.
+   - [ ] Live-verify the production project key exchanges cleanly with `mockups.read`/`mockups.write` added to the scope list; on ceiling mismatch, halt and surface the key/permission report — do not proceed to implementation.
+2. **Shared helpers (`integrations/lens/shared.ts`)**
+   - [ ] `lensRequestMultipart<T>(ctx, route, form: FormData)` beside `lensProvisioningRequestJson`: bearer header from `ctx.agentToken`, no manual `content-type` (fetch owns the multipart boundary), non-ok responses routed through the existing private `readLensErrorEnvelope` into `LensHttpError`. `LensHttpError.requestBody` carries a compact paths-only descriptor (`{ paths: [...] }`, the batch's field names) — never file bytes.
+   - [ ] Pinned contract constants from the pre-work re-diff: `LENS_MOCKUP_EXTENSIONS`, `LENS_MOCKUP_MAX_FILE_BYTES` (10 MiB), `LENS_MOCKUP_MAX_BATCH_FILES` (200), `LENS_MOCKUP_MAX_BATCH_BYTES` (50 MiB). Local validation is a fast-fail courtesy; the server response stays the runtime authority when they disagree.
+   - [ ] Pure exported helpers (data in, data out, no mutation):
+     - `enumerateLocalMockupFiles(dir)` → sorted `[{ path, bytes, absPath }]`, POSIX-normalized relative paths (backslash → `/`).
+     - `validateMockupFiles(files)` → complete violation list covering: unsupported extension, empty file, over 10 MiB, and the full path-rule matrix — no `..` segment, no encoded separators, no backslashes, no trailing slash.
+     - `splitUploadBatches(files, maxFiles, maxBytes)` → deterministic batch arrays honoring both limits.
+     - `diffMockupSets(local, remote)` → `{ toDelete, missingRemotely, extraRemotely }`, feeding both the prune set and the final equality verdict so the two cannot drift.
+3. **Command (`integrations/lens/commands/upload.ts`)**
+   - [ ] Existing command-module shape: `IntegrationCommand`, `typeof ctx.args.dir === 'string'` flag extraction, thrown `Error` with usage text on a missing flag, `writeLensCommandArtifact` then `return { ...result, artifact: jsonPath }`.
+   - [ ] Sequence: resolve `--dir` and `projectId` via `getLensProjectId` → enumerate → refuse an empty set (a mirror of an empty folder is a full remote wipe) → all-or-nothing validation naming every violator before any network call → `GET` remote-before via `lensProvisioningRequestJson` on `lensProjectRoute(projectId, '/mockups')` → sequential batched `POST`s (`FormData` appending `Bun.file(absPath)` under the relative-path field name; union the `written` arrays) → sequential `DELETE ?path=` for each `toDelete` path from `diffMockupSets(local, remoteBefore)` → `GET` remote-after → fail loudly unless remote-after exactly equals the local path set, naming `missingRemotely` and `extraRemotely`.
+   - [ ] Prune never runs after a failed upload; every failure propagates as its typed error with method, route, status, code, and body — no try/catch in the command.
+   - [ ] Artifact payload: `ok`, `action: 'upload'`, `projectId`, `sourceDir`, `written: [{ path, bytes }]`, `deleted`, `remoteBefore`, `remoteAfter`, `batches`, `totalBytes`; no secret-bearing fields.
+4. **Registration**
+   - [ ] `integrations/lens/index.ts`: import + commands-map entry; append to `writeCommands`; `credentialTolerantCommands` and `artifactScopedCommands` untouched.
+   - [ ] `integrations/lens/config.yaml`: `upload` in the alphabetized `commands` list; `mockups.read` and `mockups.write` appended to `auth.required_scopes`.
+5. **Fixture runner (`.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts`)**
+   - [ ] Point the `upload-unavailable` case at an inline config without `upload` (the adjacent positive case already uses the inline pattern) instead of the live `integrations/lens/config.yaml`; without this edit, `expectHalt` fails loudly ("expected halt UPLOAD_COMMAND_UNAVAILABLE but the gate passed") the moment `upload` registers, turning `test:lens-connector` red.
+   - [ ] Assert the live config now passes the availability gate.
+6. **Docs**
+   - [ ] README: command row, two scope rows, mirror-semantics paragraph ("callers pass the complete intended serving set; anything absent locally is pruned remotely"; note the no-retry rate-limit posture), plus the additive no-R2-caller sentence (the stale-text correction is a recorded no-op — the text is absent from the live README).
+7. **Tests (`integrations/tests/lens.test.ts`)** — extend the existing harness (module-level `globalThis.fetch = mock(...)` with `originalFetch` restore, the `mockLensFetch` recorder, the write-guard refusal loop):
+   - [ ] Pure-helper units: validation matrix (extension, empty file, oversize, all four path rules), Windows backslash → POSIX normalization, batch-split boundaries at 200 files / 50 MiB, set-diff cases.
+   - [ ] Registration; guard refusal via the existing loop plus `upload`.
+   - [ ] Happy-path mirror: written + deleted + verified, artifact shape including `remoteBefore`/`remoteAfter`.
+   - [ ] Multipart request shape: field name = relative path, no manually set `content-type`.
+   - [ ] Every pre-validation failure (bad extension, oversize, empty file, invalid path, empty set) makes zero fetch calls.
+   - [ ] Prune skipped after a failed POST; equality failure fails loudly; error text plaintext-free and file-byte-free.
+
+## Regression Checklist
+
+- [ ] `bun test integrations/tests/lens.test.ts` green.
+- [ ] `bun run integrations:verify` green.
+- [ ] `bun run test:lens-connector` green (with the fixture-runner edit landed).
+- [ ] `bun run hooks:typecheck` clean.
+- [ ] Existing lens commands byte-stable except the intended `index.ts`/`config.yaml` registration lines.
+- [ ] `pull`, `project`, and `resolve` still exchange and run green after the scope broadening (cross-command regression from risk 1).
+
+## Rollout Notes
+
+- The scope broadening lands with the command in one change; pre-work gate 2 is the rollback-avoidance mechanism — a ceiling rejection is discovered as a pre-work halt, not a mid-implementation rollback.
+- Live smoke after merge to the worktree lane: upload a fixture folder; files served by the Mockups Worker at the partner `mockup_host` under `/<client_slug>/`; republish with one file removed leaves no stale residue.
+- Live leaf 04 lane: `connectors/provision` → `connectors/publish` round 1 (variants + gallery) → loop-round canon republish → review link opens over the gallery; the `UPLOAD_COMMAND_UNAVAILABLE` halt is retired.
+
+## Review Addendum
+
+None yet — populated during check/fix if findings arise.
+
+## Done Means
+
+A partner's mockup folder can be published and republished entirely through `bun run integration lens upload`, with machine-checked proof (remote-after set equality plus before/after artifact evidence) that the served set exactly matches the local set, and the full wire-lens-review publish path is live-verified end to end.
+
+## Grounding Anchors
+
+- `integrations/_runner.ts`
+- `integrations/lens/shared.ts`
+- `integrations/lens/index.ts`
+- `integrations/lens/config.yaml`
+- `integrations/lens/commands/resolve.ts`
+- `integrations/lens/commands/ensure-mockup-host.ts`
+- `integrations/lens/README.md`
+- `integrations/tests/lens.test.ts`
+- `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts`
+- `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md`
+
+## Doc/Code Tensions
+
+- The planning brief's `## Scope Of The Leaf` does not list `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts`, but its `upload-unavailable` case reads the live `integrations/lens/config.yaml` (line 285), so registering `upload` breaks that assertion. This plan adds the file to the implementation scope explicitly; the failure mechanism is a loud `expectHalt` red, not a vacuous pass.
+- None otherwise observed during the implementation grounding passes; the runner exchange, helper shapes, artifact nesting, and fixture-runner behavior all matched the consultants' cited contracts.
 
 ## Addendum Log
 
+- 2026-07-07: Implementation synthesis by Claude. Merged both independent positions and both rebuttal addendums: converged mirror-publish build on the runner's existing seams; adopted Codex's fixture-runner edit (with the corrected loud-failure mechanism) and full path-rule matrix; retained both pre-work gates, the shared `diffMockupSets` helper, the paths-only multipart error descriptor, and the Windows normalization test; named the fixture-runner script as an explicit scope addition. No open forks.
 - 2026-07-05: Scaffold created during the operator-directed series restructure that split the upload command out of leaf 02.
