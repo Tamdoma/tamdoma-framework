@@ -45,7 +45,7 @@ Implement the approved producer-home model in framework documentation and consum
 1. FCB producer contract in recon: named report-consumable fields for quadrant occupants, owned quadrant/gap, persuasion order, evidence basis, and confidence/honesty label.
 2. Diffusion producer contract in substrate: named report-consumable fields for category stage, differentiated-offer stage, bridge mechanism, locale/segment sequencing, evidence basis, and honesty label.
 3. Report sections 9/10 rewritten as distillation instructions from those named fields.
-4. Report-build source mapping updated so sections 9/10 read recon and substrate outputs.
+4. Report-build wiring updated so sections 9/10 read recon and substrate outputs. This is two concrete edits, not one: (a) ADD two rows to `report-build-method.md`'s "Inputs → sections (synthesis map)" table (FCB grid → recon fields; market & chasm → substrate fields) — the table has no §9/§10 row today, so this is an addition; (b) ADD `recon.md` to `build-report.md`'s step-1 validated/read inputs — it validates `substrate.md` and the R1-R7 parts but not `recon.md`, so §9's recon source is currently unreadable by the builder.
 5. Doctrine ownership statement in `three-brain-blueprint.md`, with at most one INDEX pointer.
 6. Consuming subroutines updated so run outputs actually land the named fields in `recon.md`, `substrate.md`, and `report.md`.
 7. `report-coverage` blueprint intent extended to fail missing source parts or drift in sections 9/10.
@@ -59,10 +59,15 @@ This is a documentation-contract implementation, not a runtime build. Keep edits
 - **Duplicate authority risk:** Repeating lens ownership in `INDEX.md` could drift from `three-brain-blueprint.md`; keep INDEX as a pointer only.
 - **Verifier overreach risk:** Adding fixture or subroutine machinery would contradict the blueprint's current prompt-native verifier posture.
 - **Report demotion incompleteness risk:** If report sections 9/10 are softened without producer named fields, report-coverage still cannot check fidelity.
+- **Field-name drift risk:** The named fields are asserted on four surfaces (method library, subroutine verification, report-structure distillation instruction, report-build synthesis map + verifier intent). If the strings diverge, the prompt-native "named field present" check silently binds to nothing. Mitigation: lock the strings once in Step 1/2 and grep every edited surface in Step 6.
+- **Build-report input-gap risk:** If `recon.md` is not added to `build-report.md`'s validated inputs, §9 distillation points at a part the builder never reads — a checking-phase failure that looks like a report defect but is a wiring defect.
+- **Synthesis-map omission risk:** If the two `report-build-method.md` rows are not added, the method layer still originates §9/§10 even after the report-structure prose is softened.
 - **Forward-compatibility risk:** Diffusion wording must leave a clean upgrade hook for leaf 04 without prebuilding measured-curve mechanics.
 - **Encoding churn risk:** Existing docs contain non-ASCII punctuation; keep edits minimal and avoid broad formatting rewrites.
 
 ## Ordered Execution Structure
+
+Field-name discipline binds every step: the exact FCB and diffusion field strings are locked once when Step 1/Step 2 first author them, then reused verbatim across the producer methods, the subroutine `## Verification` blocks, the `report-structure.md` demotion, the `report-build-method.md` synthesis-map rows, and the `report-coverage` intent. Field-name drift across those surfaces is the highest-probability silent defect (a prompt-native "named field present" check binds to nothing if a string diverges), so Step 6 greps the locked names across all edited surfaces.
 
 ### Step 1 - Recon FCB ownership
 
@@ -88,8 +93,8 @@ This is a documentation-contract implementation, not a runtime build. Keep edits
 - [ ] Rewrite section 9 to distill the FCB fields from `recon.md`, not to place the brand/rivals directly at render time.
 - [ ] Rewrite section 10 to distill the diffusion fields from `substrate.md`, not to place category/offer directly at render time.
 - [ ] Keep section order, labels, and honesty wording intact.
-- [ ] Edit `.claude/skills/_shared/libraries/report-build-method.md` so sections 8/9/10 source mappings include the recon/substrate fields needed by report-build.
-- [ ] Edit `.claude/skills/test-audit-journey-strategy/subroutines/report/build-report.md` so report generation explicitly reads sections 9/10 from the named upstream fields and does not change upstream findings.
+- [ ] Edit `.claude/skills/_shared/libraries/report-build-method.md`: ADD two rows to the "Inputs → sections (synthesis map)" table — FCB grid → recon named fields, and market & chasm → substrate named fields. The table currently stops at "One next step" with no §9/§10 row, so this is an addition; editing only `report-structure.md` prose without these rows leaves the method layer still originating §9/§10.
+- [ ] Edit `.claude/skills/test-audit-journey-strategy/subroutines/report/build-report.md`: ADD `recon.md` to the step-1 validated/read input list (it currently lists `substrate.md` through `reality-audit.md`, with `recon.md` absent), and add a procedure line that §9/§10 read the named upstream fields from recon/substrate without changing upstream findings. Without the recon.md input, §9's named source field points at a part the builder never reads.
 
 ### Step 4 - Doctrine ownership
 
@@ -108,6 +113,9 @@ This is a documentation-contract implementation, not a runtime build. Keep edits
 
 ### Step 6 - Regression and proof
 
+- [ ] Grep the locked FCB and diffusion field names across every edited surface (producer methods, subroutine verification, report-structure, report-build-method synthesis map, report-coverage intent) and confirm the strings are identical everywhere.
+- [ ] Confirm `recon.md` is present in `build-report.md`'s step-1 validated/read input list.
+- [ ] Confirm the two new synthesis-map rows exist in `report-build-method.md` (FCB grid → recon; market & chasm → substrate).
 - [ ] Run a targeted placeholder scan across edited docs for leftover "place the brand" / "place the category" render-time instructions in report-owned surfaces.
 - [ ] Run `git --no-pager diff --check -- <edited files>`.
 - [ ] Run the narrow existing verification lane that covers framework docs/contracts if available from `package.json`; otherwise record why no deterministic lane exists for prompt-native report-coverage.
@@ -165,3 +173,4 @@ The implementation plan is complete when the framework docs and subroutine contr
 
 - 2026-07-07 - Scaffold created during series materialization.
 - 2026-07-07 - Codex hydrated the implementation brief from the approved planning synthesis after the leaf entered `I-draft`.
+- 2026-07-07 - Implementation synthesis: both consultants converged with no directional fork. Folded Claude's two live-surface wiring wrinkles into the brief as explicit edits (add two `report-build-method.md` synthesis-map rows; add `recon.md` to `build-report.md` validated inputs — both confirmed live), made the field-name-lock-once-and-grep invariant a binding preamble to the ordered structure, and added the field-drift / build-report-input-gap / synthesis-map-omission risks and their regression checks. Codex accepted both wrinkles and rejected the substrate-reroute alternative on evidence-locality grounds; no user choice remains.
