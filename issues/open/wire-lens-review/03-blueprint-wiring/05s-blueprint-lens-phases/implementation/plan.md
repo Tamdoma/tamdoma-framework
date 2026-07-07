@@ -81,20 +81,53 @@ Skill-contract field names the prose must match exactly: refine requires `chosen
 
 ## Review Addendum
 
-None yet. (Stage 0 pastes the accepted refine-handoff JSON here; frozen-input tensions and hook-fixture findings land here too.)
+Stage 0 proof results (2026-07-07, ephemeral direct invocation of `validateParallelExecution`, no committed script):
+
+- Without `options.parallel_override`: blocked with `PARALLEL_EXECUTION_MANDATE_VIOLATION` (`[tamdoma][BLOCK][unit-execution-required] ... 'phases/whole-skill-mockup-refine' uses partition 'phases'`).
+- With the override: allowed with the `parallel-mandate-override` NOTICE carrying skill/blueprint/phase/round/reason/authorized_by meta.
+- Checkpoint-gate attribution re-confirmed against source: duplicate-skill spawns without a `phase`/`scope` discriminator block `checkpoint-ambiguous`; only spawns whose matched slot is later than the gated slot block `checkpoint-gate` — pull (same slot) and resolve (earlier slot) are legal. `.claude/hooks/tests/test-parallel-execution-mandate.ts` covers the override-accept path (lines 141-163).
+- Hook-fixture grep: `design-create-mockup` appears in `.claude/hooks/tests/` only as direct validator params (`test-batch-prep-enforcement.ts`) and manifest mimics (`test-handoff-resolver.ts`, `test-handoff-schema-verified-inputs.ts`) — no fixture assumes the skill appears once in a blueprint phase list. No follow-up issue needed.
+- Fresh failure-code ids (per-file max-grep below the 9xx block): local-business PCC-LBW-028/029; national-brand PCC-NBW-039/040; ecommerce PCC-ECOM-039/040; advertising PCC-LAND-028/029.
+
+Implementation-pass findings (2026-07-07):
+
+- [x] Frozen-input tension confirmed in all four files: the `design-components` section input line ("Chosen variant HTML (client picks from Phase 4b/4e)") is left byte-identical per the freeze; the wording is now made true by the inserted phases and the handoff sections carry the precise `final.html` story. No section-level tightening was possible without touching the frozen list.
+- Test-surface edits beyond blueprint markdown were required to satisfy the mandatory "framework:verify green" close-out — a visible amendment to the "zero code edits" complexity posture, each edit being a fixture/count assertion updated to the intentionally changed phase geometry: `.claude/hooks/tests/test-phase-actor.ts` (34→36, 26→28 phase counts), `.claude/hooks/tests/test-phase-advancement.ts` (url-indexing final-phase index 33→35, expected 34→36), `.claude/hooks/tests/test-user-phase-gate.ts` (advertising deployment-prep index 21→23), and `.claude/skills/test-audit-design-impeccable/test/run-fixtures.ts` (adjacency smoke now exempts phases carrying `phases/whole-skill-mockup-refine`, whose blocking content-coverage verify is internal per the planning decision "no third verification phase"). No skill manifests, subroutines, or hook source were touched.
+- **Pre-existing failure, out of scope:** `test:mockup-refine` fails identically on the clean primary checkout at HEAD (`two-round-baseline` fixture: variant-01-clean.html sha256 mismatch, "base variants must stay unchanged") — a `design-create-mockup` skill-internal fixture problem on leaf 03's surface. Every other `framework:verify` lane runs green in the worktree (proven by running the full composite chain minus that one lane). Candidate follow-up issue for the operator.
+
+Accepted refine-handoff JSON (verbatim shape for blueprint prose):
+
+```json
+{
+  "skill": "design-create-mockup",
+  "phase": "mockups-refine",
+  "subroutines": ["phases/whole-skill-mockup-refine"],
+  "inputs": {
+    "chosen_variant_path": ".spec/website/mockups/example-project/variant-2.html",
+    "annotations_path": ".spec/website/mockups/example-project/_lens-review/round-001/annotations.json"
+  },
+  "options": {
+    "parallel_override": {
+      "reason": "Single-unit refine of the client-chosen variant; batching does not apply to a one-file refine round",
+      "authorized_by": "operator",
+      "applies_to_round": "round-001"
+    }
+  }
+}
+```
 
 ## Regression Checklist
 
-- [ ] `bun run contracts:verify` green after Stage 1 and after each subsequent blueprint; zero `unclassified-phase` / `unknown-phase` / duplicate-failure-code findings across all four files.
-- [ ] `chosen_variant_path` lines byte-identical to HEAD in all four files.
-- [ ] `design-components` and every later phase section byte-diffed against HEAD in all four files — no drift.
-- [ ] `technical-seo-fix`, `satellite-network`, and all non-buildout blueprints byte-identical to HEAD.
-- [ ] Grep sweeps per file: no remaining "Cloudflare Pages" preview claim, no stale "client picks" reference beyond a recorded tension, no shifted phase number/label orphaned in prose, handoff chains and checkpoint lists consistent with the new counts.
-- [ ] Advertising: `validation/no-navigation` and `_preview-links.md` semantics intact; line-1161 Hosting note untouched.
-- [ ] Both new phases' prose states the `phase: mockups-refine` discriminator and `options.parallel_override` requirement; `mockups` rejection-loop prose carries the discriminator note.
-- [ ] `.claude/hooks/tests/` grepped for single-occurrence `design-create-mockup` fixture assumptions; findings recorded (no fixture edits in this leaf).
-- [ ] `bun run framework:verify` green as final close-out.
-- [ ] `git --no-pager diff` over blueprints + docs inspected for unrelated churn.
+- [x] `bun run contracts:verify` green after Stage 1 and after each subsequent blueprint; zero `unclassified-phase` / `unknown-phase` / duplicate-failure-code findings across all four files. (QA re-verified final state green over all four files; the per-stage cadence was an in-flight discipline not reproducible post-hoc.)
+- [x] `chosen_variant_path` lines byte-identical to HEAD in all four files.
+- [x] `design-components` and every later phase section byte-diffed against HEAD in all four files — no drift.
+- [x] `technical-seo-fix`, `satellite-network`, and all non-buildout blueprints byte-identical to HEAD.
+- [x] Grep sweeps per file: no remaining "Cloudflare Pages" preview claim, no stale "client picks" reference beyond a recorded tension, no shifted phase number/label orphaned in prose, handoff chains and checkpoint lists consistent with the new counts.
+- [x] Advertising: `validation/no-navigation` and `_preview-links.md` semantics intact; line-1161 Hosting note untouched (now at line 1287 after insertions; content byte-identical).
+- [x] Both new phases' prose states the `phase: mockups-refine` discriminator and `options.parallel_override` requirement; `mockups` rejection-loop prose carries the discriminator note.
+- [x] `.claude/hooks/tests/` grepped for single-occurrence `design-create-mockup` fixture assumptions; findings recorded (no fixture edits in this leaf).
+- [x] `bun run framework:verify` green as final close-out. (all lanes green except pre-existing test:mockup-refine failure, documented above; `test:lens-connector`, skipped by the `&&` chain after that failure, run separately and green)
+- [x] `git --no-pager diff` over blueprints + docs inspected for unrelated churn.
 
 ## Rollout Notes
 
@@ -128,7 +161,10 @@ All four buildout blueprints carry the review ⇄ refine loop with blocking Phas
 - The planning brief does not name the duplicate-skill consequence of the insertion: with `design-create-mockup` in two phases, gated spawns block `checkpoint-ambiguous` without an explicit `phase` discriminator — a mandatory handoff requirement this plan adds (`.claude/hooks/infrastructure/enforcement/rules/checkpoint-gate.ts:78-79, 126-134`).
 - Claude's implementation consult asserted `framework:verify` does not exist; the live package.json defines it at line 59 as the broad composite including `contracts:verify` — the consult claim was wrong, the planning brief's lane name was valid, and this plan uses `contracts:verify` per-file with `framework:verify` as final close-out (`package.json:11, 59`).
 
+- The ecommerce blueprint's ASCII workflow diagram carries pre-existing phase-label drift (diagram says 4c design system / 4d mockups / 4e components while the Phase Index and sections say 4d / 4e / 4f); the inserted diagram box avoids propagating the drift by using the index-true labels only in a parenthetical. Not repaired here — out of scope.
+
 ## Addendum Log
 
 - 2026-07-02: Scaffold created during wire-lens-review series materialization.
 - 2026-07-07: Implementation synthesis from both consultant positions and rebuttals: five-stage per-file execution with per-file verifier cadence; resolve fallback demoted to contingency note; `phase: mockups-refine` discriminator made mandatory; Stage 0 proof kept as ephemeral direct invocation (no committed script); `framework:verify` restored as the final close-out lane after live re-verification against package.json.
+- 2026-07-07: Implementation executed in worktree `blueprint-lens-phases`: Stage 0 proofs recorded above; all four blueprints wired with per-file `contracts:verify` green; docs pass done (framework-overview blurbs + flow example, reference-index rows); four test-surface fixture updates recorded in Review Addendum; `framework:verify` green on all lanes except the pre-existing `test:mockup-refine` failure (out of scope, documented).
