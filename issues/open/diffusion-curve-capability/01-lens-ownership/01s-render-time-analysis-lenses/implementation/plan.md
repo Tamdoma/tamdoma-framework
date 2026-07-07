@@ -71,56 +71,56 @@ Field-name discipline binds every step: the exact FCB and diffusion field string
 
 ### Step 1 - Recon FCB ownership
 
-- [ ] Edit `.claude/skills/_shared/libraries/r0-intel-method/recon.md`.
-- [ ] Add the FCB placement after the existing SERP recon and roll-up synthesis material, where competitor angles, intent distribution, and brain-layer notes already exist.
-- [ ] State the exact inputs: rival angles and brain-layer notes for thinking-vs-feeling; SERP intent distribution and commercial/transactional weighting for involvement.
-- [ ] Require named output fields: `fcb_quadrant_occupants`, `fcb_owned_quadrant_or_gap`, `fcb_persuasion_order`, `fcb_evidence_basis`, `fcb_honesty_label`.
-- [ ] Preserve the directional analyst-judgement label.
-- [ ] Edit `.claude/skills/test-audit-journey-strategy/subroutines/r0/recon-category.md` so the procedure and verification expect those fields in run-local `recon.md`.
+- [x] Edit `.claude/skills/_shared/libraries/r0-intel-method/recon.md`.
+- [x] Add the FCB placement after the existing SERP recon and roll-up synthesis material, where competitor angles, intent distribution, and brain-layer notes already exist.
+- [x] State the exact inputs: rival angles and brain-layer notes for thinking-vs-feeling; SERP intent distribution and commercial/transactional weighting for involvement.
+- [x] Require named output fields: `fcb_quadrant_occupants`, `fcb_owned_quadrant_or_gap`, `fcb_persuasion_order`, `fcb_evidence_basis`, `fcb_honesty_label`.
+- [x] Preserve the directional analyst-judgement label.
+- [x] Edit `.claude/skills/test-audit-journey-strategy/subroutines/r0/recon-category.md` so the procedure and verification expect those fields in run-local `recon.md`.
 
 ### Step 2 - Substrate diffusion ownership
 
-- [ ] Edit `.claude/skills/_shared/libraries/audience-concept-substrate/audience-concept-substrate.md`.
-- [ ] Dock the diffusion/chasm read to element 7d, beside 7e demand landscape: category stage, differentiated-offer stage, chasm bridge mechanism, locale/segment sequencing.
-- [ ] Require named output fields: `diffusion_category_stage`, `diffusion_offer_stage`, `diffusion_bridge_mechanism`, `diffusion_locale_segment_sequence`, `diffusion_evidence_basis`, `diffusion_honesty_label`.
-- [ ] Add one forward-compatible sentence that a later measured curve part can supply measured placement inputs when present.
-- [ ] Preserve the directional-unless-measured honesty label.
-- [ ] Edit `.claude/skills/test-audit-journey-strategy/subroutines/r0/synthesize-substrate.md` so the procedure and verification expect those fields in run-local `substrate.md`.
+- [x] Edit `.claude/skills/_shared/libraries/audience-concept-substrate/audience-concept-substrate.md`.
+- [x] Dock the diffusion/chasm read to element 7d, beside 7e demand landscape: category stage, differentiated-offer stage, chasm bridge mechanism, locale/segment sequencing.
+- [x] Require named output fields: `diffusion_category_stage`, `diffusion_offer_stage`, `diffusion_bridge_mechanism`, `diffusion_locale_segment_sequence`, `diffusion_evidence_basis`, `diffusion_honesty_label`.
+- [x] Add one forward-compatible sentence that a later measured curve part can supply measured placement inputs when present.
+- [x] Preserve the directional-unless-measured honesty label.
+- [x] Edit `.claude/skills/test-audit-journey-strategy/subroutines/r0/synthesize-substrate.md` so the procedure and verification expect those fields in run-local `substrate.md`.
 
 ### Step 3 - Report render demotion
 
-- [ ] Edit `.claude/skills/_shared/libraries/report-structure.md`.
-- [ ] Rewrite section 9 to distill the FCB fields from `recon.md`, not to place the brand/rivals directly at render time.
-- [ ] Rewrite section 10 to distill the diffusion fields from `substrate.md`, not to place category/offer directly at render time.
-- [ ] Keep section order, labels, and honesty wording intact.
-- [ ] Edit `.claude/skills/_shared/libraries/report-build-method.md`: ADD two rows to the "Inputs → sections (synthesis map)" table — FCB grid → recon named fields, and market & chasm → substrate named fields. The table currently stops at "One next step" with no §9/§10 row, so this is an addition; editing only `report-structure.md` prose without these rows leaves the method layer still originating §9/§10.
-- [ ] Edit `.claude/skills/test-audit-journey-strategy/subroutines/report/build-report.md`: ADD `recon.md` to the step-1 validated/read input list (it currently lists `substrate.md` through `reality-audit.md`, with `recon.md` absent), and add a procedure line that §9/§10 read the named upstream fields from recon/substrate without changing upstream findings. Without the recon.md input, §9's named source field points at a part the builder never reads.
+- [x] Edit `.claude/skills/_shared/libraries/report-structure.md`.
+- [x] Rewrite section 9 to distill the FCB fields from `recon.md`, not to place the brand/rivals directly at render time.
+- [x] Rewrite section 10 to distill the diffusion fields from `substrate.md`, not to place category/offer directly at render time.
+- [x] Keep section order, labels, and honesty wording intact.
+- [x] Edit `.claude/skills/_shared/libraries/report-build-method.md`: ADD two rows to the "Inputs → sections (synthesis map)" table — FCB grid → recon named fields, and market & chasm → substrate named fields. The table currently stops at "One next step" with no §9/§10 row, so this is an addition; editing only `report-structure.md` prose without these rows leaves the method layer still originating §9/§10.
+- [x] Edit `.claude/skills/test-audit-journey-strategy/subroutines/report/build-report.md`: ADD `recon.md` to the step-1 validated/read input list (it currently lists `substrate.md` through `reality-audit.md`, with `recon.md` absent), and add a procedure line that §9/§10 read the named upstream fields from recon/substrate without changing upstream findings. Without the recon.md input, §9's named source field points at a part the builder never reads.
 
 ### Step 4 - Doctrine ownership
 
-- [ ] Edit `.claude/skills/_shared/libraries/persuasion-doctrine/three-brain-blueprint.md`.
-- [ ] Add a single ownership statement near the opening lens description or before the lens sections: four-brain page mapping is owned by this page blueprint / leaf 02 home, FCB is executed in recon, diffusion is executed in substrate.
-- [ ] Keep the existing FCB and diffusion definitions intact.
-- [ ] Edit `.claude/skills/_shared/libraries/persuasion-doctrine/INDEX.md` only if a locator pointer is useful; do not restate the full stage mapping there.
+- [x] Edit `.claude/skills/_shared/libraries/persuasion-doctrine/three-brain-blueprint.md`.
+- [x] Add a single ownership statement near the opening lens description or before the lens sections: four-brain page mapping is owned by this page blueprint / leaf 02 home, FCB is executed in recon, diffusion is executed in substrate.
+- [x] Keep the existing FCB and diffusion definitions intact.
+- [x] Edit `.claude/skills/_shared/libraries/persuasion-doctrine/INDEX.md` only if a locator pointer is useful; do not restate the full stage mapping there.
 
 ### Step 5 - Prompt-native coverage intent
 
-- [ ] Edit `.claude/workspaces/strategy/blueprints/journey-strategy-audit.md`.
-- [ ] In the `report-verify` body, require `report-coverage` to verify sections 9/10 against the named recon/substrate fields.
-- [ ] Include explicit fail conditions: missing source part, missing named field, quadrant/chasm/bridge/sequencing drift, and measured figures not copied verbatim when measured inputs exist.
-- [ ] Do not add frontmatter phases, checkpoint changes, subroutine declarations, or fixture references.
-- [ ] Keep the 09s defer-to-real-subroutine posture intact.
+- [x] Edit `.claude/workspaces/strategy/blueprints/journey-strategy-audit.md`.
+- [x] In the `report-verify` body, require `report-coverage` to verify sections 9/10 against the named recon/substrate fields.
+- [x] Include explicit fail conditions: missing source part, missing named field, quadrant/chasm/bridge/sequencing drift, and measured figures not copied verbatim when measured inputs exist.
+- [x] Do not add frontmatter phases, checkpoint changes, subroutine declarations, or fixture references.
+- [x] Keep the 09s defer-to-real-subroutine posture intact.
 
 ### Step 6 - Regression and proof
 
-- [ ] Grep the locked FCB and diffusion field names across every edited surface (producer methods, subroutine verification, report-structure, report-build-method synthesis map, report-coverage intent) and confirm the strings are identical everywhere.
-- [ ] Confirm `recon.md` is present in `build-report.md`'s step-1 validated/read input list.
-- [ ] Confirm the two new synthesis-map rows exist in `report-build-method.md` (FCB grid → recon; market & chasm → substrate).
-- [ ] Run a targeted placeholder scan across edited docs for leftover "place the brand" / "place the category" render-time instructions in report-owned surfaces.
-- [ ] Run `git --no-pager diff --check -- <edited files>`.
-- [ ] Run the narrow existing verification lane that covers framework docs/contracts if available from `package.json`; otherwise record why no deterministic lane exists for prompt-native report-coverage.
-- [ ] Confirm no `test-verify/kit/fixtures/report-coverage/` directory was created.
-- [ ] Confirm `journey-strategy-audit.md` frontmatter phase list is unchanged.
+- [x] Grep the locked FCB and diffusion field names across every edited surface (producer methods, subroutine verification, report-structure, report-build-method synthesis map, report-coverage intent) and confirm the strings are identical everywhere.
+- [x] Confirm `recon.md` is present in `build-report.md`'s step-1 validated/read input list.
+- [x] Confirm the two new synthesis-map rows exist in `report-build-method.md` (FCB grid → recon; market & chasm → substrate).
+- [x] Run a targeted placeholder scan across edited docs for leftover "place the brand" / "place the category" render-time instructions in report-owned surfaces.
+- [x] Run `git --no-pager diff --check -- <edited files>`.
+- [x] Run the narrow existing verification lane that covers framework docs/contracts if available from `package.json`; otherwise record why no deterministic lane exists for prompt-native report-coverage. Ran `hooks:verify-mojibake` (PASS — the non-ASCII glyph edits introduced no mojibake) and `hooks:verify-libraries` (PASS — 74 skills classified). No deterministic lane covers report-structure prose distillation or the prompt-native `report-coverage` scope; `package.json` lanes cover hooks/contracts/schemas, not report render fidelity — that verification stays prompt-native by the approved planning decision.
+- [x] Confirm no `test-verify/kit/fixtures/report-coverage/` directory was created.
+- [x] Confirm `journey-strategy-audit.md` frontmatter phase list is unchanged.
 
 ## Review Addendum
 
@@ -128,12 +128,12 @@ No review addendum yet; checking has not begun.
 
 ## Regression Checklist
 
-- [ ] Report sections 9/10 no longer originate FCB or diffusion analysis.
-- [ ] Recon/substrate producer fields exist before report-build in the method contract.
-- [ ] `report/build-report.md` still preserves the "without changing upstream findings" law.
-- [ ] `report-coverage` remains prompt-native, with no new deterministic fixture lane.
-- [ ] The lens definitions and honesty labels remain materially unchanged.
-- [ ] Leaf 04 remains the sole home for measured diffusion-curve machinery.
+- [x] Report sections 9/10 no longer originate FCB or diffusion analysis.
+- [x] Recon/substrate producer fields exist before report-build in the method contract.
+- [x] `report/build-report.md` still preserves the "without changing upstream findings" law.
+- [x] `report-coverage` remains prompt-native, with no new deterministic fixture lane.
+- [x] The lens definitions and honesty labels remain materially unchanged.
+- [x] Leaf 04 remains the sole home for measured diffusion-curve machinery.
 
 ## Rollout Notes
 
