@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: Synthesized; awaiting operator approval to advance to I-ready.
+Status: C-ready; review clean and awaiting operator merge approval.
 
 ## Inherited Intent Snapshot
 
@@ -36,7 +36,7 @@ Inherited unchanged from `planning/plan.md` `## Non-Goals`: no non-buildout blue
 - Updated Phase Index, ASCII flow, phase counts, handoff chain, and checkpoints list per file; Cloudflare-Pages preview story replaced everywhere by the one shared Lens-lane sentence.
 - The exact accepted refine-handoff JSON captured verbatim in this plan's Review Addendum after the Stage 0 proof (copy-paste-correct shape for blueprint prose).
 - Docs alignment: `framework-overview.md` blurbs + affected flow example; reference-index rows staged.
-- Verification green: `bun run contracts:verify` after the first blueprint and after all four; `bun run framework:verify` as final close-out.
+- Verification record: `bun run contracts:verify` after the first blueprint and after all four; `bun run framework:verify` rerun as final close-out evidence, with any pre-existing out-of-scope lane failure recorded explicitly instead of reported as green.
 
 ## Mandatory Handoff Contract (proven against live hooks)
 
@@ -77,7 +77,7 @@ Skill-contract field names the prose must match exactly: refine requires `chosen
 
 **Stage 4 — docs.** `framework-overview.md` blueprint blurbs; update any flow example that names the audit→components adjacency, nothing more; stage reference-index rows for the four changed files per the merge-time convention.
 
-**Stage 5 — full verification.** See Regression Checklist. Close out with `bun run framework:verify` (the composite lane at package.json:59, which includes `contracts:verify`, `hooks:verify`, `test:mockup-refine`, and `test:lens-connector`), then `git --no-pager diff -- .claude/workspaces/website/blueprints .claude/workspaces/landing-pages/blueprints .claude/docs` inspected for unrelated churn.
+**Stage 5 — full verification.** See Regression Checklist. Close out with `bun run framework:verify` (the composite lane at package.json:59, which includes `contracts:verify`, `hooks:verify`, `test:mockup-refine`, and `test:lens-connector`), record the exact pass/fail outcome rather than summarizing a partial green as full success, then inspect `git --no-pager diff -- .claude/workspaces/website/blueprints .claude/workspaces/landing-pages/blueprints .claude/docs` for unrelated churn.
 
 ## Review Addendum
 
@@ -92,8 +92,8 @@ Stage 0 proof results (2026-07-07, ephemeral direct invocation of `validateParal
 Implementation-pass findings (2026-07-07):
 
 - [x] Frozen-input tension confirmed in all four files: the `design-components` section input line ("Chosen variant HTML (client picks from Phase 4b/4e)") is left byte-identical per the freeze; the wording is now made true by the inserted phases and the handoff sections carry the precise `final.html` story. No section-level tightening was possible without touching the frozen list.
-- Test-surface edits beyond blueprint markdown were required to satisfy the mandatory "framework:verify green" close-out — a visible amendment to the "zero code edits" complexity posture, each edit being a fixture/count assertion updated to the intentionally changed phase geometry: `.claude/hooks/tests/test-phase-actor.ts` (34→36, 26→28 phase counts), `.claude/hooks/tests/test-phase-advancement.ts` (url-indexing final-phase index 33→35, expected 34→36), `.claude/hooks/tests/test-user-phase-gate.ts` (advertising deployment-prep index 21→23), and `.claude/skills/test-audit-design-impeccable/test/run-fixtures.ts` (adjacency smoke now exempts phases carrying `phases/whole-skill-mockup-refine`, whose blocking content-coverage verify is internal per the planning decision "no third verification phase"). No skill manifests, subroutines, or hook source were touched.
-- **Pre-existing failure, out of scope:** `test:mockup-refine` fails identically on the clean primary checkout at HEAD (`two-round-baseline` fixture: variant-01-clean.html sha256 mismatch, "base variants must stay unchanged") — a `design-create-mockup` skill-internal fixture problem on leaf 03's surface. Every other `framework:verify` lane runs green in the worktree (proven by running the full composite chain minus that one lane). Candidate follow-up issue for the operator.
+- Test-surface edits beyond blueprint markdown are an operator-approved scope amendment for this repair pass, retained because they update fixture/count assertions to the intentionally changed phase geometry: `.claude/hooks/tests/test-phase-actor.ts` (34→36, 26→28 phase counts), `.claude/hooks/tests/test-phase-advancement.ts` (url-indexing final-phase index 33→35, expected 34→36), `.claude/hooks/tests/test-user-phase-gate.ts` (advertising deployment-prep index 21→23), and `.claude/skills/test-audit-design-impeccable/test/run-fixtures.ts` (adjacency smoke now exempts phases carrying `phases/whole-skill-mockup-refine`, whose blocking content-coverage verify is internal per the planning decision "no third verification phase"). No skill manifests, subroutines, or hook source were touched.
+- **Pre-existing failure, out of scope:** `test:mockup-refine` fails identically on the clean primary checkout at HEAD (`two-round-baseline` fixture: variant-01-clean.html sha256 mismatch, "base variants must stay unchanged") — a `design-create-mockup` skill-internal fixture problem on leaf 03's surface. This means `bun run framework:verify` is not a green lane for this issue until that separate fixture problem is repaired; this issue records the rerun outcome instead of claiming full framework green. Candidate follow-up issue for the operator.
 
 Accepted refine-handoff JSON (verbatim shape for blueprint prose):
 
@@ -129,6 +129,19 @@ Accepted refine-handoff JSON (verbatim shape for blueprint prose):
 #### Fix Checklist
 - [x] No required-fix items. Non-blocking observations: (1) the plan's line-3 `Status:` header still reads "Synthesized; awaiting operator approval to advance to I-ready" — stale prose, lifecycle authority is the control-root `state.yaml` (C-ready); smallest fix is a one-line status update at merge or next repair pass. (2) The pre-existing `test:mockup-refine` failure (leaf 03 surface) remains the documented residual risk and candidate follow-up issue. (3) The worktree's stale copy of this plan was synced from the primary checkout during this review to remove drift.
 
+### Review - Codex
+
+- Last review date: 2026-07-07
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (current session)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check found no remaining contract misses, regressions, overscope, or open required-fix items. The issue stays C-ready: targeted verification is green, and the only red lane is the already-documented pre-existing `test:mockup-refine` fixture mismatch that reproduces in the primary checkout.
+
+#### Fix Checklist
+- [x] No required-fix items. Fresh review checks: `bun run contracts:verify` passed with existing backlink-portfolio warnings; `bun .claude/hooks/tests/test-phase-actor.ts`, `bun .claude/hooks/tests/test-phase-advancement.ts`, and `bun .claude/hooks/tests/test-user-phase-gate.ts` passed when run sequentially; `bun run test:audit-design-impeccable` passed; `bun run test:lens-connector` passed 21/21; `bun run test:mockup-refine` fails on the documented `two-round-baseline` sha256 mismatch in both the active worktree and the primary checkout.
+
 ## Regression Checklist
 
 - [x] `bun run contracts:verify` green after Stage 1 and after each subsequent blueprint; zero `unclassified-phase` / `unknown-phase` / duplicate-failure-code findings across all four files. (QA re-verified final state green over all four files; the per-stage cadence was an in-flight discipline not reproducible post-hoc.)
@@ -139,7 +152,7 @@ Accepted refine-handoff JSON (verbatim shape for blueprint prose):
 - [x] Advertising: `validation/no-navigation` and `_preview-links.md` semantics intact; line-1161 Hosting note untouched (now at line 1287 after insertions; content byte-identical).
 - [x] Both new phases' prose states the `phase: mockups-refine` discriminator and `options.parallel_override` requirement; `mockups` rejection-loop prose carries the discriminator note.
 - [x] `.claude/hooks/tests/` grepped for single-occurrence `design-create-mockup` fixture assumptions; findings recorded (no fixture edits in this leaf).
-- [x] `bun run framework:verify` green as final close-out. (all lanes green except pre-existing test:mockup-refine failure, documented above; `test:lens-connector`, skipped by the `&&` chain after that failure, run separately and green)
+- [x] `bun run framework:verify` rerun and recorded as non-green final close-out evidence: it exits 1 at the pre-existing `test:mockup-refine` `two-round-baseline` `variant-01-clean.html` sha256 mismatch documented above; preceding lanes reached and passed through `test:satellite-network-blueprint`, and `test:lens-connector`, skipped by the `&&` chain after that failure, was run separately and passed 21/21.
 - [x] `git --no-pager diff` over blueprints + docs inspected for unrelated churn.
 
 ## Rollout Notes
@@ -148,7 +161,7 @@ No runtime rollout: the change is blueprint markdown plus docs. The wired phases
 
 ## Done Means
 
-All four buildout blueprints carry the review ⇄ refine loop with blocking Phase Contracts coverage, `contracts:verify` and `framework:verify` are green, downstream inputs are byte-stable, and a dry walk-through reads mockups → content-verify → impeccable-audit → lens-client-review ⇄ mockups-refine → design-components with exit only at the refine checkpoint.
+All four buildout blueprints carry the review ⇄ refine loop with blocking Phase Contracts coverage, `contracts:verify` is green, the non-green `framework:verify` outcome is recorded against the pre-existing out-of-scope `test:mockup-refine` fixture failure instead of reported as green, downstream inputs are byte-stable, and a dry walk-through reads mockups → content-verify → impeccable-audit → lens-client-review ⇄ mockups-refine → design-components with exit only at the refine checkpoint.
 
 ## Grounding Anchors
 
@@ -180,5 +193,8 @@ All four buildout blueprints carry the review ⇄ refine loop with blocking Phas
 
 - 2026-07-02: Scaffold created during wire-lens-review series materialization.
 - 2026-07-07: Implementation synthesis from both consultant positions and rebuttals: five-stage per-file execution with per-file verifier cadence; resolve fallback demoted to contingency note; `phase: mockups-refine` discriminator made mandatory; Stage 0 proof kept as ephemeral direct invocation (no committed script); `framework:verify` restored as the final close-out lane after live re-verification against package.json.
-- 2026-07-07: Implementation executed in worktree `blueprint-lens-phases`: Stage 0 proofs recorded above; all four blueprints wired with per-file `contracts:verify` green; docs pass done (framework-overview blurbs + flow example, reference-index rows); four test-surface fixture updates recorded in Review Addendum; `framework:verify` green on all lanes except the pre-existing `test:mockup-refine` failure (out of scope, documented).
+- 2026-07-07: Implementation executed in worktree `blueprint-lens-phases`: Stage 0 proofs recorded above; all four blueprints wired with per-file `contracts:verify` green; docs pass done (framework-overview blurbs + flow example, reference-index rows); four test-surface fixture updates recorded in Review Addendum; `framework:verify` rerun exits 1 at the pre-existing `test:mockup-refine` failure (out of scope, documented).
 - 2026-07-07: Contract review by Claude (Checked by agent: Claude; Checker LLM: Claude Fable 5, claude-fable-5): clean, no required fixes; merge-ready, awaiting operator approval; issue held at C-ready. Worktree plan.md copy synced from primary to remove drift.
+- 2026-07-07: Review - Codex (GPT-5 Codex current session) marked the issue not yet merge-ready: `framework:verify` currently exits non-zero, and the code/test edit scope needs explicit reconciliation before merge approval.
+- 2026-07-07: Repair QA by Codex (GPT-5 Codex current session) verified the C-fix repair bookkeeping: the plan no longer claims a full `framework:verify` green lane, the rerun and separate `test:lens-connector` pass are recorded, and the four test-surface edits are explicitly scoped to the operator-approved repair amendment.
+- 2026-07-07: Review - Codex (GPT-5 Codex current session) re-checked the repaired worktree and found no remaining required-fix blockers; lifecycle state remains C-ready and merge-ready, awaiting operator approval. Fresh targeted verification passed except for the documented pre-existing `test:mockup-refine` fixture mismatch, which reproduces in the primary checkout.
