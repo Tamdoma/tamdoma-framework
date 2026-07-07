@@ -1,27 +1,75 @@
 # Position
 
-Pending independent implementation position for this leaf.
+Codex's implementation position is that this leaf should be executed as scoped blueprint surgery plus narrow framework-doc alignment, not as a skill/runtime implementation. The current `implementation/plan.md` is still a placeholder, so implementation synthesis must first rewrite it from the approved planning decision before any `implement-issue` pass treats it as executable. The inherited decision already names the real edit surface: four buildout blueprints, their frontmatter phase arrays, phase indexes, ASCII flows, per-phase prose, and `## Phase Contracts` rows, with downstream `chosen_variant_path` left unchanged. `.claude/docs/llm-context.md`; `.claude/docs/framework-overview.md`; `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`
+
+The safest implementation path is manual, file-aware editing with repeated verifier checkpoints rather than introducing a generator. There are only four target blueprint files, but each file has family-specific phase numbering, prose, Phase Contracts ids, and in the landing-page case `validation/no-navigation` and `_preview-links.md` behavior. A generator would mostly encode one-off markdown surgery and create another surface to review; the repo already has the validation primitives needed to catch structural mistakes after small edits. `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`; `.claude/hooks/infrastructure/phase-contracts-coverage.ts`; `.claude/workflow/scripts/contracts-verify.ts`; `package.json`
+
+The implementation plan should lock the sequence as: update one blueprint completely, run the targeted contract verifier, inspect the diff for downstream preservation, then repeat for the remaining three files before the final full framework verification. This keeps each family fit visible and makes the stale-row retargeting auditable. The coverage checker confirms known phase names and one classification per phase, while `contracts-verify.ts` adds evidence, failure-code, artifact-pair, and duplicate-code checks; neither replaces a semantic diff review of the retargeted rows. `.claude/hooks/infrastructure/phase-contracts-coverage.ts`; `.claude/workflow/scripts/contracts-verify.ts`
 
 # Recommended Direction
 
-Pending independent implementation position.
+First, rewrite `implementation/plan.md` during implementation synthesis so it stops saying "to be written from the approved planning synthesis" and becomes the execution contract. That rewrite should inherit the planning decision verbatim where it is already settled: two mandatory phases after `mockups-impeccable-audit`, no extension lane, no skill-internal edits, no schema fields, no third verification phase, structural acceptance in this leaf, and live publish acceptance deferred to leaf 06 because `connectors/publish` still halts with `UPLOAD_COMMAND_UNAVAILABLE`. `.claude/skills/dev-lens-connector/SKILL.md`
+
+Second, implement the four blueprint files in the smallest safe order:
+
+1. `local-business-website.md` as the template pass because the planning synthesis cites its rows and verification-pattern prose as the clearest exemplar. `.claude/workspaces/website/blueprints/local-business-website.md`
+2. `national-brand-website.md` and `ecommerce-website.md` as same-family adaptations, preserving their local ids, phase labels, and downstream phase sections. `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`
+3. `advertising-landing-page.md` last as a fit pass, not a paste, because its phase numbers, conversion validation, `_preview-links.md`, and `validation/no-navigation` semantics differ from the website-family blueprints. `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`
+
+For every file, insert `lens-client-review` and `mockups-refine` in frontmatter immediately after `mockups-impeccable-audit`; update the Phase Index, ASCII flow, phase-count prose, and phase sections; replace only the mockup-preview Cloudflare story with the Lens-lane sentence; and leave `design-components` inputs plus `chosen_variant_path` byte-stable. The existing blueprints already jump directly from `mockups-impeccable-audit` to `design-components`, and each target file already consumes `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/final.html`. `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`
+
+For the handoff contract, document exact ordered `subroutines` arrays in the phase prose and keep the `mockups-refine` spawn legal with handoff-level `options.parallel_override`. `design-create-mockup` is `parallelizable: true` with `unit_execution.batching`, and the validator rejects non-batch `phases/*` targets without a valid override carrying non-empty `reason`, `authorized_by`, and `applies_to_round`. `.claude/skills/design-create-mockup/SKILL.md`; `.claude/workflow/skill-shape-contract.md`; `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/hooks/validation/validate-parallel-execution.ts`
+
+For loop semantics, keep the review/refine cycle at the phase level. The state machine allows returning to a previous phase, and checkpoint gates block later-phase skill invocations until explicit approval; that supports review -> pull -> refine -> either loop back to review or approve and resolve. The implementation plan should explicitly test or inspect the pretool attribution behavior for the current-phase `connectors/pull` and the refine-gate `connectors/resolve` dispatch before treating the resolve path as settled prose. `.claude/workflow/state-machine.json`; `.claude/workflow/orchestrator/interaction-checkpoints.md`; `.claude/skills/dev-lens-connector/SKILL.md`
 
 # Risks
 
-Pending independent implementation position.
+Highest risk: editing the blueprint rows so that `contracts:verify` passes while the prose is semantically wrong. The coverage checker does not prove adjacency intent, so implementation must diff the retargeted audit-to-review, refine-to-components, page-assembly fidelity-source, and parallel-spawn rows by meaning, not only by verifier output. `.claude/hooks/infrastructure/phase-contracts-coverage.ts`; `.claude/workflow/scripts/contracts-verify.ts`
+
+Second risk: accidentally changing the downstream `design-components` contract while trying to fix the stale "client picks" wording. The accepted plan freezes `chosen_variant_path`; if wording cannot be tightened without touching a frozen input list, leave it and record the tension in the implementation synthesis or review addendum. `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`
+
+Third risk: treating Lens publish as fully live-runnable. The connector skill owns durable `_lens-review/` state and the ordered connector targets, but publish still depends on the upload command from leaf 06 and halts `UPLOAD_COMMAND_UNAVAILABLE` today. `.claude/skills/dev-lens-connector/SKILL.md`
+
+Fourth risk: paste-drifting the landing-page blueprint. It uses a different workspace family and has conversion-specific validation, including `validation/no-navigation`; implementation should preserve those constraints and avoid importing website-family assumptions. `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`
 
 # Simpler Alternative
 
-Pending independent implementation position.
+The tempting simpler alternative is to add only the two frontmatter phases and enough Phase Contracts rows to satisfy verifier coverage, then leave old Cloudflare preview prose and downstream handoff prose mostly untouched. I do not recommend it. The planning synthesis identified those stale prose and Phase Contracts references as the actual integration bug: the blueprint walk would still tell the orchestrator and operator the wrong story about where client choice, annotation pull, `final.html`, and downstream component extraction happen. `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workflow/scripts/contracts-verify.ts`
+
+A smaller acceptable variant is to postpone only broader overview-doc embellishment, while still updating any reference-index or framework-overview rows needed to keep changed blueprint purposes discoverable. The implementation should not expand into unrelated documentation cleanup. `.claude/docs/reference-index.md`; `.claude/docs/framework-overview.md`
 
 # Checklist
 
-Pending independent implementation position.
+- [ ] Rewrite `implementation/plan.md` in synthesis before execution so the plan is not a scaffold.
+- [ ] For each target blueprint, insert `lens-client-review` and `mockups-refine` after `mockups-impeccable-audit` in frontmatter with exact skill, checkpoint, and `subroutines` fields.
+- [ ] Add per-phase prose for `lens-client-review`: `connectors/doctor`, `connectors/provision`, `connectors/publish`, review link output, `_lens-review/round-NNN/publish.json`, operator relay of chosen variant plus edits-done, and current-phase `connectors/pull`.
+- [ ] Add per-phase prose for `mockups-refine`: `phases/whole-skill-mockup-refine`, `chosen_variant_path`, `annotations_path`, `options.parallel_override`, `final.html`, `_applied-annotations.json`, internal content coverage rerun, loop-back versus approval, and resolve close-out.
+- [ ] Retarget stale Phase Contracts rows in place where their id and evidence owner survive; add only genuinely new boundary rows with fresh sequential ids.
+- [ ] Replace mockup-preview Cloudflare prose in the four blueprint files with the Lens-lane sentence, without changing deployment hosting prose that is not about mockup preview.
+- [ ] Preserve `design-components` inputs and every `chosen_variant_path` line byte-for-byte.
+- [ ] Preserve non-buildout blueprints, especially `technical-seo-fix` and `satellite-network`, byte-for-byte.
+- [ ] Verify `options.parallel_override` with the parallel-execution validator behavior, including the invalid no-override case and valid override notice path.
+- [ ] Verify current-phase pull and refine-gate resolve attribution against checkpoint enforcement; if resolve is blocked as a later-phase dispatch, route close-out through `lens-client-review` re-entry with `connectors/resolve`.
+- [ ] Run `bun run contracts:verify` after the first blueprint and after all four blueprints.
+- [ ] Run `bun run framework:verify` before declaring implementation complete.
+- [ ] Run `git --no-pager diff -- .claude/workspaces/website/blueprints .claude/workspaces/landing-pages/blueprints .claude/docs package.json` and inspect for unrelated churn.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent implementation position.
+Claude's implementation position is mostly right and improves one important edge I left as a verification obligation: once `mockups-refine` is inserted, `design-create-mockup` appears twice in the same blueprint, and the checkpoint gate treats duplicate-skill spawns as ambiguous unless the handoff carries an explicit `phase` or `scope` discriminator. The implementation synthesis should adopt this as a mandatory handoff requirement: every refine spawn carries `phase: mockups-refine` in addition to `subroutines: ["phases/whole-skill-mockup-refine"]` and `options.parallel_override`. `.claude/hooks/infrastructure/enforcement/rules/checkpoint-gate.ts`; `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/skills/design-create-mockup/SKILL.md`
+
+That finding should refine, not overturn, the scoped blueprint-only path. I agree with Claude that the pull and resolve attribution concern now resolves cleanly against the live checkpoint gate: a `dev-lens-connector` pull during the `lens-client-review` checkpoint is same-phase, and a resolve during the `mockups-refine` checkpoint is an earlier-phase connector spawn, so neither should need the re-entry fallback when the handoff is explicit. The implementation plan should drop the fallback as a primary execution route and keep only a short contingency note for unexpected hook divergence during verification. `.claude/hooks/infrastructure/enforcement/rules/checkpoint-gate.ts`; `.claude/workflow/orchestrator/interaction-checkpoints.md`; `.claude/skills/dev-lens-connector/SKILL.md`
+
+I do not agree that a throwaway proof script must be Stage 0 before touching blueprints. The live code is already the contract surface, and this issue changes markdown blueprints rather than hook behavior; the execution plan should require a targeted verification of the actual handoff shapes, but it can use existing hook test lanes or a documented direct validator invocation without adding and deleting a temporary product-adjacent script. If implementation discovers an uncovered hook case, then the durable home is the hook regression suite, not an ephemeral script. `.claude/hooks/tests/test-parallel-execution-mandate.ts`; `.claude/hooks/tests/`; `.claude/hooks/validation/validate-parallel-execution.ts`; `.claude/hooks/infrastructure/enforcement/rules/checkpoint-gate.ts`
+
+Claude's per-file map is useful and should be folded into synthesis: local-business first, national-brand and ecommerce as fitted adaptations, advertising landing-page last because its in-phase Cloudflare review action must be rewritten while its final static-hosting line must stay. The named stale Phase Contracts ids are also useful execution detail, but the plan should still say "verify the next free ids per file before assigning new rows" rather than lock only the currently observed numbers as if no parallel edits could have landed. `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`
+
+One correction: the "verifier lane misname" criticism is overstated. `package.json` defines both `contracts:verify` and `framework:verify`, and `framework:verify` includes `contracts:verify`; the right synthesis is not to call `framework:verify` nonexistent, but to use `bun run contracts:verify` as the fast per-blueprint checkpoint and `bun run framework:verify` as the final broader close-out. `package.json`; `.claude/workflow/scripts/contracts-verify.ts`
+
+Net: merge Claude's discriminator requirement and per-file drift map into the execution plan, demote the resolve fallback, keep the implementation as four blueprint edits plus narrow docs alignment, and avoid adding permanent code or temporary scripts unless a verifier gap is actually proven during implementation. `.claude/docs/llm-context.md`; `.claude/docs/framework-overview.md`
 
 ## Addendum Log
 
 - 2026-07-02: Scaffold created during wire-lens-review series materialization.
+- 2026-07-07: Codex independent implementation position written from the implementation scaffold plus the approved planning synthesis.
+- 2026-07-07: Codex rebuttal addendum written against Claude's independent implementation position; accepted the duplicate-skill phase discriminator requirement, corrected the verifier-lane framing, and kept the implementation path scoped to blueprint/docs edits.
