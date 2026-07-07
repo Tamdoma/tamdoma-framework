@@ -16,6 +16,15 @@ import project from '../lens/commands/project';
 import pull from '../lens/commands/pull';
 import resolve from '../lens/commands/resolve';
 import rotateKey from '../lens/commands/rotate-key';
+import upload from '../lens/commands/upload';
+import {
+  LENS_MOCKUP_MAX_FILE_BYTES,
+  diffMockupSets,
+  enumerateLocalMockupFiles,
+  splitUploadBatches,
+  validateMockupFiles
+} from '../lens/shared';
+import type { LensMockupFile } from '../lens/shared';
 
 const originalFetch = globalThis.fetch;
 const tempDirs: string[] = [];
@@ -437,7 +446,8 @@ describe('lens mint-key', () => {
       'project',
       'pull',
       'resolve',
-      'rotate-key'
+      'rotate-key',
+      'upload'
     ]);
     expect(lens.writeCommands).toEqual([
       'resolve',
@@ -445,7 +455,8 @@ describe('lens mint-key', () => {
       'ensure-project',
       'ensure-domain',
       'ensure-mockup-host',
-      'ensure-review-link'
+      'ensure-review-link',
+      'upload'
     ]);
     expect(lens.credentialTolerantCommands).toEqual([
       'mint-key',
@@ -1096,5 +1107,328 @@ describe('lens ensure-review-link', () => {
     expect(thrown!.message).toContain('START_URL_NOT_ALLOWED');
     expect(thrown!.message).toContain('ensure-mockup-host');
     expect(thrown!.message).toContain('ensure-domain');
+  });
+});
+
+function mockupFile(filePath: string, bytes: number): LensMockupFile {
+  return { path: filePath, bytes, absPath: `/abs/${filePath}` };
+}
+
+describe('lens upload pure helpers', () => {
+  test('validateMockupFiles reports the full violation matrix', () => {
+    const violations = validateMockupFiles([
+      mockupFile('report.exe', 10),
+      mockupFile('noextension', 10),
+      mockupFile('empty.html', 0),
+      mockupFile('huge.png', LENS_MOCKUP_MAX_FILE_BYTES + 1),
+      mockupFile('../escape.html', 10),
+      mockupFile('nested/../escape.html', 10),
+      mockupFile('encoded%2Fslash.html', 10),
+      mockupFile('encoded%5Cbackslash.html', 10),
+      mockupFile('back\\slash.html', 10),
+      mockupFile('trailing.html/', 10)
+    ]);
+    const reasonsByPath = new Map<string, string[]>();
+    for (const violation of violations) {
+      reasonsByPath.set(violation.path, [...(reasonsByPath.get(violation.path) ?? []), violation.reason]);
+    }
+    expect(reasonsByPath.get('report.exe')).toEqual(['unsupported extension ".exe"']);
+    expect(reasonsByPath.get('noextension')).toEqual(['unsupported extension "(none)"']);
+    expect(reasonsByPath.get('empty.html')).toEqual(['empty file']);
+    expect(reasonsByPath.get('huge.png')![0]).toContain('per-file limit');
+    expect(reasonsByPath.get('../escape.html')).toEqual(['path contains a ".." segment']);
+    expect(reasonsByPath.get('nested/../escape.html')).toEqual(['path contains a ".." segment']);
+    expect(reasonsByPath.get('encoded%2Fslash.html')).toEqual(['path contains an encoded separator']);
+    expect(reasonsByPath.get('encoded%5Cbackslash.html')).toEqual(['path contains an encoded separator']);
+    expect(reasonsByPath.get('back\\slash.html')).toEqual(['path contains a backslash']);
+    expect(reasonsByPath.get('trailing.html/')).toContain('path ends with a slash');
+  });
+
+  test('validateMockupFiles passes a clean set', () => {
+    expect(
+      validateMockupFiles([
+        mockupFile('index.html', 20),
+        mockupFile('assets/style.css', 6),
+        mockupFile('assets/logo.svg', 100),
+        mockupFile('fonts/brand.woff2', 4000)
+      ])
+    ).toEqual([]);
+  });
+
+  test('enumerateLocalMockupFiles walks recursively into sorted POSIX-relative paths', async () => {
+    const dir = makeTempDir();
+    fs.mkdirSync(path.join(dir, 'assets', 'img'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.html'), '<html></html>');
+    fs.writeFileSync(path.join(dir, 'assets', 'style.css'), 'body{}');
+    fs.writeFileSync(path.join(dir, 'assets', 'img', 'logo.svg'), '<svg/>');
+
+    const files = await enumerateLocalMockupFiles(dir);
+    expect(files.map((file) => file.path)).toEqual(['assets/img/logo.svg', 'assets/style.css', 'index.html']);
+    expect(files.every((file) => !file.path.includes('\\'))).toBe(true);
+    expect(files.find((file) => file.path === 'assets/style.css')?.bytes).toBe(6);
+    expect(fs.existsSync(files[0]!.absPath)).toBe(true);
+  });
+
+  test('splitUploadBatches honors the file-count boundary', () => {
+    const files = [1, 2, 3, 4, 5].map((n) => mockupFile(`f${n}.html`, 10));
+    const batches = splitUploadBatches(files, 2, 1000);
+    expect(batches.map((batch) => batch.length)).toEqual([2, 2, 1]);
+    expect(batches.flat()).toEqual(files);
+  });
+
+  test('splitUploadBatches honors the byte boundary without splitting an exact fit', () => {
+    const exactFit = splitUploadBatches([mockupFile('a.html', 4), mockupFile('b.html', 4)], 200, 8);
+    expect(exactFit.map((batch) => batch.length)).toEqual([2]);
+
+    const overflow = splitUploadBatches(
+      [mockupFile('a.html', 4), mockupFile('b.html', 4), mockupFile('c.html', 4)],
+      200,
+      8
+    );
+    expect(overflow.map((batch) => batch.map((file) => file.path))).toEqual([['a.html', 'b.html'], ['c.html']]);
+  });
+
+  test('diffMockupSets feeds both the prune set and the equality verdict', () => {
+    const diff = diffMockupSets(['index.html', 'new.css'], ['index.html', 'stale.html']);
+    expect(diff.toDelete).toEqual(['stale.html']);
+    expect(diff.missingRemotely).toEqual(['new.css']);
+    expect(diff.extraRemotely).toEqual(['stale.html']);
+
+    const equal = diffMockupSets(['a.html'], ['a.html']);
+    expect(equal).toEqual({ toDelete: [], missingRemotely: [], extraRemotely: [] });
+  });
+});
+
+interface RecordedUploadRequest {
+  url: string;
+  method: string;
+  form: FormData | null;
+  contentType: string | null;
+}
+
+function mockMockupsFetch(
+  handler: (url: string, init?: RequestInit) => Response | Promise<Response>
+): RecordedUploadRequest[] {
+  const requests: RecordedUploadRequest[] = [];
+  globalThis.fetch = mock(async (input: string | URL | Request, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    requests.push({
+      url,
+      method: init?.method ?? 'GET',
+      form: init?.body instanceof FormData ? init.body : null,
+      contentType: new Headers(init?.headers).get('content-type')
+    });
+    return handler(url, init);
+  }) as typeof fetch;
+  return requests;
+}
+
+function mockNoNetwork(): () => number {
+  let calls = 0;
+  globalThis.fetch = mock(() => {
+    calls += 1;
+    throw new Error('Unexpected network call during pre-validation');
+  }) as typeof fetch;
+  return () => calls;
+}
+
+function writeUploadFixture(dir: string): void {
+  fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'index.html'), '<html>gallery</html>');
+  fs.writeFileSync(path.join(dir, 'assets', 'style.css'), 'body{}');
+}
+
+function mirrorHandler(remote: Set<string>): (url: string, init?: RequestInit) => Response {
+  return (url, init) => {
+    const method = init?.method ?? 'GET';
+    if (url.includes('/v1/projects/proj_123/mockups')) {
+      if (method === 'GET') {
+        return new Response(
+          JSON.stringify({ files: [...remote].sort().map((remotePath) => ({ path: remotePath })) }),
+          { status: 200 }
+        );
+      }
+      if (method === 'POST') {
+        const written = [...(init!.body as FormData).keys()].sort();
+        for (const writtenPath of written) remote.add(writtenPath);
+        return new Response(JSON.stringify({ written }), { status: 201 });
+      }
+      if (method === 'DELETE') {
+        const deletePath = new URL(url).searchParams.get('path')!;
+        remote.delete(deletePath);
+        return new Response(JSON.stringify({ ok: true, path: deletePath }), { status: 200 });
+      }
+    }
+    throw new Error(`Unexpected request: ${method} ${url}`);
+  };
+}
+
+describe('lens upload', () => {
+  test('requires --dir with zero network calls', async () => {
+    const calls = mockNoNetwork();
+    await expect(upload(createContext())).rejects.toThrow('--dir');
+    expect(calls()).toBe(0);
+  });
+
+  test('runner refuses upload without explicit confirmation', async () => {
+    await expect(
+      runIntegrationCli(['lens', 'upload'], {
+        cwd: process.cwd(),
+        ambientEnv: { LENS_PROJECT_API_KEY_PROD: 'fake-key' }
+      })
+    ).rejects.toThrow('Command "upload" requires --confirmed-by-user true');
+  });
+
+  test('mirrors the local folder: upload, prune, verify, artifact with before/after evidence', async () => {
+    const dir = makeTempDir();
+    writeUploadFixture(dir);
+    const remote = new Set(['stale.html', 'index.html']);
+    const requests = mockMockupsFetch(mirrorHandler(remote));
+
+    const ctx = createContext({ args: { dir, 'confirmed-by-user': 'true' } });
+    const result = await upload(ctx);
+
+    expect(result).toMatchObject({
+      ok: true,
+      action: 'upload',
+      projectId: 'proj_123',
+      sourceDir: dir,
+      deleted: ['stale.html'],
+      remoteBefore: ['index.html', 'stale.html'],
+      remoteAfter: ['assets/style.css', 'index.html'],
+      batches: 1,
+      totalBytes: 26
+    });
+    expect(result.written).toEqual([
+      { path: 'assets/style.css', bytes: 6 },
+      { path: 'index.html', bytes: 20 }
+    ]);
+
+    expect(requests.map((request) => request.method)).toEqual(['GET', 'POST', 'DELETE', 'GET']);
+    expect(requests[2]!.url).toContain('path=stale.html');
+
+    const artifactPath = path.join(ctx.artifactDir, 'proj_123', 'upload.latest.json');
+    expect(result.artifact).toBe(artifactPath);
+    expect(JSON.parse(fs.readFileSync(artifactPath, 'utf8'))).toMatchObject({
+      remoteBefore: ['index.html', 'stale.html'],
+      remoteAfter: ['assets/style.css', 'index.html'],
+      deleted: ['stale.html']
+    });
+  });
+
+  test('multipart request uses relative paths as field names and never sets content-type manually', async () => {
+    const dir = makeTempDir();
+    writeUploadFixture(dir);
+    const requests = mockMockupsFetch(mirrorHandler(new Set()));
+
+    await upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }));
+
+    const post = requests.find((request) => request.method === 'POST')!;
+    expect(post.form).not.toBeNull();
+    expect([...post.form!.keys()].sort()).toEqual(['assets/style.css', 'index.html']);
+    expect(post.contentType).toBeNull();
+  });
+
+  test('refuses to mirror an empty folder with zero network calls', async () => {
+    const dir = makeTempDir();
+    const calls = mockNoNetwork();
+    await expect(upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }))).rejects.toThrow(
+      'wipe the remote mockup set'
+    );
+    expect(calls()).toBe(0);
+  });
+
+  test('pre-validation failures name every violator and make zero network calls', async () => {
+    const dir = makeTempDir();
+    fs.writeFileSync(path.join(dir, 'report.exe'), 'binary');
+    fs.writeFileSync(path.join(dir, 'empty.html'), '');
+    fs.writeFileSync(path.join(dir, 'encoded%2Fname.html'), '<html></html>');
+    const calls = mockNoNetwork();
+
+    let thrown: Error | null = null;
+    try {
+      await upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }));
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).not.toBeNull();
+    expect(thrown!.message).toContain('3 violation(s)');
+    expect(thrown!.message).toContain('report.exe: unsupported extension ".exe"');
+    expect(thrown!.message).toContain('empty.html: empty file');
+    expect(thrown!.message).toContain('encoded%2Fname.html: path contains an encoded separator');
+    expect(calls()).toBe(0);
+  });
+
+  test('oversize file fails pre-validation with zero network calls', async () => {
+    const dir = makeTempDir();
+    fs.writeFileSync(path.join(dir, 'huge.png'), Buffer.alloc(LENS_MOCKUP_MAX_FILE_BYTES + 1));
+    const calls = mockNoNetwork();
+    await expect(upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }))).rejects.toThrow(
+      'per-file limit'
+    );
+    expect(calls()).toBe(0);
+  });
+
+  test('prune never runs after a failed upload and the error carries a paths-only descriptor', async () => {
+    const dir = makeTempDir();
+    writeUploadFixture(dir);
+    const requests = mockMockupsFetch((url, init) => {
+      const method = init?.method ?? 'GET';
+      if (method === 'GET') {
+        return new Response(JSON.stringify({ files: [{ path: 'stale.html' }] }), { status: 200 });
+      }
+      if (method === 'POST') {
+        return lensErrorResponse(413, 'UPLOAD_TOO_LARGE', 'batch exceeds the upload limits');
+      }
+      throw new Error(`Unexpected request: ${method} ${url}`);
+    });
+
+    let thrown: Error | null = null;
+    try {
+      await upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }));
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).not.toBeNull();
+    expect(thrown!.name).toBe('LensHttpError');
+    expect(thrown!.message).toContain('UPLOAD_TOO_LARGE');
+    expect(thrown!.message).toContain('POST');
+    expect(thrown!.message).toContain('/projects/proj_123/mockups');
+    expect(thrown!.message).toContain('assets/style.css');
+    expect(thrown!.message).not.toContain('<html>gallery</html>');
+    expect(thrown!.message).not.toContain('body{}');
+    expect(requests.filter((request) => request.method === 'DELETE')).toHaveLength(0);
+  });
+
+  test('fails loudly when the remote-after set does not equal the local set', async () => {
+    const dir = makeTempDir();
+    writeUploadFixture(dir);
+    mockMockupsFetch((url, init) => {
+      const method = init?.method ?? 'GET';
+      if (method === 'GET') {
+        return new Response(
+          JSON.stringify({ files: [{ path: 'assets/style.css' }, { path: 'ghost.html' }, { path: 'index.html' }] }),
+          { status: 200 }
+        );
+      }
+      if (method === 'POST') {
+        return new Response(JSON.stringify({ written: [...(init!.body as FormData).keys()].sort() }), { status: 201 });
+      }
+      if (method === 'DELETE') {
+        const deletePath = new URL(url).searchParams.get('path')!;
+        return new Response(JSON.stringify({ ok: true, path: deletePath }), { status: 200 });
+      }
+      throw new Error(`Unexpected request: ${method} ${url}`);
+    });
+
+    let thrown: Error | null = null;
+    try {
+      await upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }));
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).not.toBeNull();
+    expect(thrown!.message).toContain('Upload mirror verification failed');
+    expect(thrown!.message).toContain('extra remotely: [ghost.html]');
   });
 });

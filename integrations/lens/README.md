@@ -15,6 +15,7 @@
 - `bun run integration lens pull`
 - `bun run integration lens resolve --id <annotation-id> --confirmed-by-user true`
 - `bun run integration lens rotate-key --confirmed-by-user true`
+- `bun run integration lens upload --dir <folder> --confirmed-by-user true`
 
 The integration declares a single `prod` profile — the framework always talks to production Lens, and the runner defaults to an integration's sole declared profile, so no `--profile` flag is needed.
 
@@ -66,6 +67,8 @@ Scopes the runner commands need:
 - `projects.read` — `GET /v1/projects/{projectId}`
 - `annotations.read` — `GET /v1/projects/{projectId}/annotations`
 - `annotations.resolve` — `PATCH /v1/projects/{projectId}/annotations/{annotationId}`
+- `mockups.read` — `GET /v1/projects/{projectId}/mockups`
+- `mockups.write` — `POST /v1/projects/{projectId}/mockups`, `DELETE /v1/projects/{projectId}/mockups?path=`
 
 `mint-key`, `rotate-key`, `partner`, and the four `ensure-*` commands skip the runner-managed exchange and exchange the partner key command-locally instead, each with its minimal scope set:
 
@@ -118,6 +121,14 @@ The four `ensure-*` commands take a partner from "project doesn't exist" to "cli
 
 Each command writes its machine-readable result to `.temp/integrations/lens/<project-id>/<command>.latest.json` (unscoped under `.temp/integrations/lens/` for partner-level results without a project id).
 
+## Publishing Mockups
+
+`bun run integration lens upload --dir <folder>` mirrors one local folder to the project's mockup root: it uploads the complete local file set (multipart batches over `POST /v1/projects/{projectId}/mockups`, each form field name the relative path), prunes every remote path absent locally (`DELETE ?path=`), then re-lists and fails loudly unless the remote set exactly equals the local set. **Callers pass the complete intended serving set — anything absent locally is pruned remotely.** An empty local folder is refused outright, since mirroring it would wipe the remote set. Files are served by the Mockups Worker at the partner `mockup_host` under `/<client_slug>/`; the slug derives server-side from the project row, so the caller never supplies it. Framework callers publish exclusively through this `/v1` route and never hold R2 credentials.
+
+Local pre-validation fails all-or-nothing before any network call: allowed extensions `.html .css .js .mjs .json .svg .png .jpg .jpeg .webp .gif .ico .woff .woff2 .ttf`, 10 MiB per file, no empty files, and POSIX-relative paths (no `..` segments, encoded separators, backslashes, or trailing slashes). Batches split at 200 files / 50 MiB. POST and DELETE share a 60/min rate limit; there is no retry loop — a rate-limited or failed run fails loudly, and because the mirror is idempotent, rerunning the same folder converges. The prune never runs after a failed upload.
+
+The artifact at `.temp/integrations/lens/<project-id>/upload.latest.json` records `written` (paths with byte counts), `deleted`, `remoteBefore`/`remoteAfter` path sets, `batches`, and `totalBytes`. The command never writes `_lens-review/` state — durable review state belongs to `dev-lens-connector`.
+
 ## Old `/agent/*` → `/v1` Mapping
 
 Historical reference only — the `/agent/*` surface is retired and no framework code calls it.
@@ -147,7 +158,7 @@ The Markdown artifact is human-readable and groups annotations by page URL. The 
 
 ## Write Guard
 
-`resolve`, `rotate-key`, and the four `ensure-*` commands are the write commands. The runner refuses to dispatch any of them without `--confirmed-by-user true`; `resolve` additionally requires one explicit `--id`.
+`resolve`, `rotate-key`, `upload`, and the four `ensure-*` commands are the write commands. The runner refuses to dispatch any of them without `--confirmed-by-user true`; `resolve` additionally requires one explicit `--id`, and `upload` one explicit `--dir`.
 
 ## CSP Requirements
 

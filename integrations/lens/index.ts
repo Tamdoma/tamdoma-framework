@@ -10,6 +10,7 @@ import project from './commands/project';
 import pull from './commands/pull';
 import resolve from './commands/resolve';
 import rotateKey from './commands/rotate-key';
+import upload from './commands/upload';
 import { buildLensExchangePayload, resolveLensArtifactId } from './shared';
 
 const lens: IntegrationModule = {
@@ -25,9 +26,10 @@ const lens: IntegrationModule = {
     project,
     pull,
     resolve,
-    'rotate-key': rotateKey
+    'rotate-key': rotateKey,
+    upload
   },
-  writeCommands: ['resolve', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link'],
+  writeCommands: ['resolve', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link', 'upload'],
   artifactScopedCommands: ['pull'],
   credentialTolerantCommands: ['mint-key', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link', 'partner'],
   buildExchangePayload: buildLensExchangePayload,

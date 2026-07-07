@@ -281,9 +281,12 @@ async function run(): Promise<void> {
   // 4. Unprovisioned project
   record('unprovisioned-project', expectHalt(requireProjectId({}), 'LENS_RUNNER_COMMAND_FAILED', ['LENS_PROJECT_ID_PROD', 'ensure-project']));
 
-  // 5. Upload unavailable against the live integration config
-  record('upload-unavailable', expectHalt(uploadGate(readFileSync('integrations/lens/config.yaml', 'utf8')), 'UPLOAD_COMMAND_UNAVAILABLE', ['upload']));
+  // 5. Upload availability: the halt fires only when the config declares no upload command
+  record('upload-unavailable', expectHalt(uploadGate('commands:\n  - doctor\n  - pull\n'), 'UPLOAD_COMMAND_UNAVAILABLE', ['upload']));
   record('upload-available-when-declared', uploadGate('commands:\n  - upload\n').ok ? [] : ['declared upload command was not recognized']);
+  record('upload-available-live-config', uploadGate(readFileSync('integrations/lens/config.yaml', 'utf8')).ok
+    ? []
+    : ['the live integrations/lens/config.yaml does not declare the upload command']);
 
   // 6. Missing manifest
   record('missing-manifest', expectHalt(enumerateResolvableIds(null), 'MISSING_APPLIED_ANNOTATIONS', ['refine']));

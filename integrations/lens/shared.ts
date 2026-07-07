@@ -461,6 +461,149 @@ export async function lensProvisioningRequestJson<T>(
   return response.json() as Promise<T>;
 }
 
+export async function lensRequestMultipart<T>(
+  ctx: Pick<IntegrationContext, 'baseUrl' | 'basePath' | 'agentToken'>,
+  route: string,
+  form: FormData
+): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (ctx.agentToken) {
+    headers.authorization = `Bearer ${ctx.agentToken}`;
+  }
+
+  const response = await fetch(`${ctx.baseUrl}${normalizePath(ctx.basePath!, route)}`, {
+    method: 'POST',
+    headers,
+    body: form
+  });
+
+  if (!response.ok) {
+    const { code, message } = await readLensErrorEnvelope(response);
+    throw new LensHttpError({
+      status: response.status,
+      code,
+      message,
+      route,
+      method: 'POST',
+      requestBody: { paths: Array.from(form.keys()) }
+    });
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export const LENS_MOCKUP_EXTENSIONS: readonly string[] = [
+  '.html', '.css', '.js', '.mjs', '.json', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf'
+];
+export const LENS_MOCKUP_MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const LENS_MOCKUP_MAX_BATCH_FILES = 200;
+export const LENS_MOCKUP_MAX_BATCH_BYTES = 50 * 1024 * 1024;
+
+export interface LensMockupFile {
+  path: string;
+  bytes: number;
+  absPath: string;
+}
+
+export async function enumerateLocalMockupFiles(dir: string): Promise<LensMockupFile[]> {
+  const files: LensMockupFile[] = [];
+
+  async function walk(current: string): Promise<void> {
+    const entries = await fs.readdir(current, { withFileTypes: true });
+    for (const entry of entries) {
+      const absPath = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        await walk(absPath);
+      } else if (entry.isFile()) {
+        const stats = await fs.stat(absPath);
+        files.push({
+          path: path.relative(dir, absPath).replace(/\\/g, '/'),
+          bytes: stats.size,
+          absPath
+        });
+      }
+    }
+  }
+
+  await walk(dir);
+  return files.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
+}
+
+export interface LensMockupViolation {
+  path: string;
+  reason: string;
+}
+
+export function validateMockupFiles(files: readonly LensMockupFile[]): LensMockupViolation[] {
+  return files.flatMap((file) => {
+    const reasons: string[] = [];
+    const dotIndex = file.path.lastIndexOf('.');
+    const extension = dotIndex >= 0 ? file.path.slice(dotIndex).toLowerCase() : '';
+    if (!LENS_MOCKUP_EXTENSIONS.includes(extension)) {
+      reasons.push(`unsupported extension "${extension || '(none)'}"`);
+    }
+    if (file.bytes === 0) {
+      reasons.push('empty file');
+    }
+    if (file.bytes > LENS_MOCKUP_MAX_FILE_BYTES) {
+      reasons.push(`file is ${file.bytes} bytes, over the ${LENS_MOCKUP_MAX_FILE_BYTES}-byte per-file limit`);
+    }
+    if (file.path.split('/').includes('..')) {
+      reasons.push('path contains a ".." segment');
+    }
+    if (/%2f|%5c/i.test(file.path)) {
+      reasons.push('path contains an encoded separator');
+    }
+    if (file.path.includes('\\')) {
+      reasons.push('path contains a backslash');
+    }
+    if (file.path.endsWith('/')) {
+      reasons.push('path ends with a slash');
+    }
+    return reasons.map((reason) => ({ path: file.path, reason }));
+  });
+}
+
+export function splitUploadBatches(
+  files: readonly LensMockupFile[],
+  maxFiles: number,
+  maxBytes: number
+): LensMockupFile[][] {
+  const batches: LensMockupFile[][] = [];
+  let current: LensMockupFile[] = [];
+  let currentBytes = 0;
+  for (const file of files) {
+    if (current.length > 0 && (current.length >= maxFiles || currentBytes + file.bytes > maxBytes)) {
+      batches.push(current);
+      current = [];
+      currentBytes = 0;
+    }
+    current.push(file);
+    currentBytes += file.bytes;
+  }
+  if (current.length > 0) {
+    batches.push(current);
+  }
+  return batches;
+}
+
+export interface LensMockupSetDiff {
+  toDelete: string[];
+  missingRemotely: string[];
+  extraRemotely: string[];
+}
+
+export function diffMockupSets(local: readonly string[], remote: readonly string[]): LensMockupSetDiff {
+  const localSet = new Set(local);
+  const remoteSet = new Set(remote);
+  const remoteOnly = remote.filter((remotePath) => !localSet.has(remotePath));
+  return {
+    toDelete: remoteOnly,
+    missingRemotely: local.filter((localPath) => !remoteSet.has(localPath)),
+    extraRemotely: [...remoteOnly]
+  };
+}
+
 export async function writeLensCommandArtifact(
   artifactDir: string,
   command: string,
