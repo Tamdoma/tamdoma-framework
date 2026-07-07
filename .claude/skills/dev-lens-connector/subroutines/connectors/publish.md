@@ -47,11 +47,15 @@ bun .claude/skills/dev-lens-connector/scripts/generate-gallery.ts --variants-dir
 
 The generator is fixture-tested and deterministic: it links every variant HTML file with relative hrefs sorted by filename and emits zero widget markup and zero CSP meta tags — the Mockups Worker injects the Lens widget at serve time, and CSP for mockup-host serving is the Lens origin's own concern. Never hand-edit the generated index.
 
-### Step 3: Upload Composition Point (Leaf 06 Interface)
+### Step 3: Upload Composition Point
 
-Upload the gallery plus variant files (round 1) or the refined canon (loop rounds) into `/<client_slug>/` on the mockup host through the leaf 06 upload command.
+Upload the gallery plus variant files (round 1) or the refined canon (loop rounds) into `/<client_slug>/` on the mockup host through the upload command:
 
-**Inherited contract — re-verification owned by leaf 06.** The upload command's live shape is declared by `issues/open/wire-lens-review/04-upload-integration/06s-lens-upload-command/`; until it lands on the integration surface, check the declared `commands` list in `integrations/lens/config.yaml` for the upload command. When it is absent: `HALT: UPLOAD_COMMAND_UNAVAILABLE`, reporting the generated gallery path and the exact file set that is ready to upload. Never mock upload success, never fall back to any other transport, never fetch Lens directly.
+```bash
+bun run integration lens upload --dir "<publish_dir>" --confirmed-by-user true
+```
+
+The command mirrors the folder: callers pass the complete intended serving set, anything absent locally is pruned remotely, and a final remote-set equality check is the pass/fail authority (see `integrations/lens/README.md`). Availability gate: check the declared `commands` list in `integrations/lens/config.yaml` for the upload command. When it is absent: `HALT: UPLOAD_COMMAND_UNAVAILABLE`, reporting the generated gallery path and the exact file set that is ready to upload. Never mock upload success, never fall back to any other transport, never fetch Lens directly.
 
 ### Step 4: Ensure Review Link
 

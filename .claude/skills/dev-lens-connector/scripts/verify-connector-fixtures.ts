@@ -149,7 +149,7 @@ export function uploadGate(configYaml: string): GateResult {
     ok: false,
     halt: {
       code: 'UPLOAD_COMMAND_UNAVAILABLE',
-      message: 'the lens integration declares no upload command; publish halts at the upload composition point (leaf 06)'
+      message: 'the lens integration declares no upload command; publish halts at the upload composition point'
     }
   };
 }
