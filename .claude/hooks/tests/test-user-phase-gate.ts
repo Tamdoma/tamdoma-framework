@@ -132,7 +132,7 @@ test('detects skill phase in advertising-landing-page deployment prep', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: advertising-landing-page
-current_phase_index: 21
+current_phase_index: 23
 phase: deployment-prep
 ---
 `);

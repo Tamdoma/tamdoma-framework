@@ -164,18 +164,20 @@ start to finish.
 │   │  National Brand  │  │  Local Business │                     │
 │   │  Website         │  │  Website        │                     │
 │   │                  │  │                 │                     │
-│   │  13 phases       │  │  13 phases      │                     │
+│   │  36 phases       │  │  36 phases      │                     │
 │   │  Full branding   │  │  SEO-focused    │                     │
 │   │  + SEO + content │  │  + maps + local │                     │
+│   │  + client review │  │  + client review│                     │
 │   └─────────────────┘  └─────────────────┘                      │
 │                                                                 │
 │   ┌─────────────────┐  ┌─────────────────┐                      │
 │   │  E-commerce      │  │  Advertising    │                     │
 │   │  Website         │  │  Landing Page   │                     │
 │   │                  │  │                 │                     │
-│   │  Product catalog │  │  9 phases       │                     │
+│   │  Product catalog │  │  25 phases      │                     │
 │   │  + payments      │  │  Quick, focused │                     │
 │   │  + checkout      │  │  conversion page│                     │
+│   │  + client review │  │  + client review│                     │
 │   └─────────────────┘  └─────────────────┘                      │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
@@ -217,14 +219,19 @@ Here's what a typical National Brand Website blueprint looks like:
 
  PHASE 9         PHASE 10         PHASE 11        PHASE 12+
 ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
-│ Mockups  │───>│ Design   │───>│ Compo-   │───>│ Dev,     │
-│          │    │Components│    │ sition   │    │ QA,      │
-│          │    │          │    │ Maps     │    │ Deploy   │
-│ (skill)  │    │ (skill)  │    │ (skill)  │    │ (skill)  │
+│ Mockups  │───>│ Client   │───>│ Design   │───>│ Compo-   │
+│          │    │ Review ⇄ │    │Components│    │ sitions, │
+│          │    │ Refine   │    │          │    │ Dev, QA, │
+│ (skill)  │    │ (skills) │    │ (skill)  │    │ Deploy   │
 └──────────┘    └──────────┘    └──────────┘    └──────────┘
-  STOP ◆          STOP ◆
+  STOP ◆          STOP ◆          STOP ◆
 
 ◆ = Checkpoint: you review and approve before moving on
+
+The Client Review ⇄ Refine pair is a loop: the client annotates
+the published mockup (via the partner mockup host, Lens), the
+refine phase applies the edits into the canonical homepage file,
+and the loop repeats until you approve the result.
 ```
 
 **Analogy:** Phases are like stations on an assembly line.

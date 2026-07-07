@@ -235,7 +235,7 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: url-indexing
-current_phase_index: 33
+current_phase_index: 35
 active_skill: dev-index-urls
 blocked: false`);
 
@@ -245,7 +245,7 @@ blocked: false`);
     assertEqual(result.to, 'completed', 'to phase');
 
     const fm = readFrontmatter();
-    assertEqual(getIntField(fm, 'current_phase_index'), 34, 'current_phase_index');
+    assertEqual(getIntField(fm, 'current_phase_index'), 36, 'current_phase_index');
     assertEqual(getStringField(fm, 'phase'), 'completed', 'phase');
   });
 

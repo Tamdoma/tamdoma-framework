@@ -80,6 +80,18 @@ phases:
     checkpoint: false
     subroutines:
       - validation/anti-ai-design-smell
+  - name: lens-client-review
+    skill: dev-lens-connector
+    checkpoint: true
+    subroutines:
+      - connectors/doctor
+      - connectors/provision
+      - connectors/publish
+  - name: mockups-refine
+    skill: design-create-mockup
+    checkpoint: true
+    subroutines:
+      - phases/whole-skill-mockup-refine
   - name: design-components
     skill: design-create-components
     checkpoint: true
@@ -224,7 +236,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 ## Metadata
 - **Name:** local-business-website
 - **Version:** 5.0.0
-- **Complexity:** 34 phases (3 phase groups with explicit verification sub-phases, 2 parallel cohorts, optional SEO excursion tail, and terminal URL indexing)
+- **Complexity:** 36 phases (3 phase groups with explicit verification sub-phases, a client review ⇄ refine loop, 2 parallel cohorts, optional SEO excursion tail, and terminal URL indexing)
 - **Business Types:** PLB (Physical Location Business), SAB (Service Area Business)
 
 ## Workflow Diagram
@@ -303,9 +315,22 @@ End-to-end workflow for creating a website for a local business with physical lo
 │                     PHASE 4b: MOCKUPS                            │
 │  • Skill: design-create-mockup                                  │
 │  • Creates 7-10 homepage variant mockups for client choice       │
-│  • Deploys to Cloudflare Pages for client preview                │
+│  • Client preview and annotation happen in lens-client-review    │
+│    via the partner mockup host (Lens); no separate deploy        │
 │  • CHECKPOINT: User picks preferred variant                      │
 │  • Then: content coverage verify + impeccable audit              │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│      PHASE 4b-r: LENS CLIENT REVIEW ⇄ PHASE 4b-f: MOCKUPS        │
+│                           REFINE                                 │
+│  • Skills: dev-lens-connector / design-create-mockup             │
+│  • Publish audited variants (or refined canon) to Lens;          │
+│    client annotates in the browser                               │
+│  • Refine the chosen variant into final.html + content sync      │
+│  • CHECKPOINTS: operator relays client pick + edits-done;        │
+│    loop repeats until operator approves the refined canon        │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -422,26 +447,28 @@ content-writing-execution (no checkpoint)
 | 11 | `mockups` | design-create-mockup | skill | Yes |
 | 12 | `mockups-content-verify` | test-verify | verification | No |
 | 13 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 14 | `design-components` | design-create-components | skill | Yes |
-| 15 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 16 | `composition-maps` | design-create-compositions | skill | No |
-| 17 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 18 | `analytics-config` | arch-create-analytics-config | plan | No |
-| 19 | `development-data-extraction` | dev-build-astro | data-extraction | No |
-| 20 | `development-component-build` | dev-build-astro | component-build | No |
-| 21 | `development-foundation-verify` | test-verify | verification | No |
-| 22 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
-| 23 | `development-render-verify` | test-verify | verification | No |
-| 24 | `seo-validation` | test-audit-technical-seo | validation | Yes |
-| 25 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
-| 26 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | Yes |
-| 27 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 28 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
-| 29 | `deployment-go-live` | dev-cf-workers-deploy | go_live | Yes |
-| 30 | `seo-audit-offer` | manual | user | Yes |
-| 31 | `seo-audit-call` | manual | system | No |
-| 32 | `seo-fix-call` | manual | system | Yes |
-| 33 | `url-indexing` | dev-index-urls | skill | Yes |
+| 14 | `lens-client-review` | dev-lens-connector | skill | Yes |
+| 15 | `mockups-refine` | design-create-mockup | skill | Yes |
+| 16 | `design-components` | design-create-components | skill | Yes |
+| 17 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 18 | `composition-maps` | design-create-compositions | skill | No |
+| 19 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 20 | `analytics-config` | arch-create-analytics-config | plan | No |
+| 21 | `development-data-extraction` | dev-build-astro | data-extraction | No |
+| 22 | `development-component-build` | dev-build-astro | component-build | No |
+| 23 | `development-foundation-verify` | test-verify | verification | No |
+| 24 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
+| 25 | `development-render-verify` | test-verify | verification | No |
+| 26 | `seo-validation` | test-audit-technical-seo | validation | Yes |
+| 27 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
+| 28 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | Yes |
+| 29 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| 30 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
+| 31 | `deployment-go-live` | dev-cf-workers-deploy | go_live | Yes |
+| 32 | `seo-audit-offer` | manual | user | Yes |
+| 33 | `seo-audit-call` | manual | system | No |
+| 34 | `seo-fix-call` | manual | system | Yes |
+| 35 | `url-indexing` | dev-index-urls | skill | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering`. When the operator selects it, the full gated Journey Strategy audit (five operator gates) plus a distill phase run between `info-gathering` and `information-architecture`, making phase 1→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
@@ -673,7 +700,9 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
   - `_mockup-notes.md`
 
 **Deployment:**
-- Variants deployed to Cloudflare Pages for client preview
+- Client preview and annotation happen in the `lens-client-review` phase via the partner mockup host (Lens); variants are not deployed separately for preview
+
+**Re-run note:** `design-create-mockup` now appears in two phases of this blueprint (`mockups`, `mockups-refine`). Any re-run of this phase while a checkpoint gate is pending (for example after a variant-set rejection) must carry an explicit `phase: mockups` discriminator in the handoff — a duplicate-skill spawn without a `phase` (or `scope`) discriminator is blocked with `checkpoint-ambiguous`.
 
 ---
 
@@ -685,6 +714,77 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
 
 **Subroutines:**
 - `verify/mockup-content-coverage`
+
+---
+
+### Phase 4b-r: Lens Client Review
+- **Skill:** dev-lens-connector
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Publish the audited variant set (round 1) or the refined canon (loop rounds) to the partner mockup host (Lens) for client annotation, and carry the client's decisions back into the walk
+
+**Subroutines (ordered):**
+- `connectors/doctor`
+- `connectors/provision`
+- `connectors/publish`
+
+**Input:**
+- `variants_dir`: audited variants directory (round 1) or the directory holding the refined canon (loop rounds)
+- `deliverable_dir`: the mockups deliverable directory (owns `_lens-review/` round state)
+- Partner identity at `.spec/shared/infrastructure/partner.yaml` (doctor halts `MISSING_PARTNER_IDENTITY` without it)
+
+**Output:**
+- Shareable client review link (reported to the operator)
+- `_lens-review/round-NNN/publish.json` round state
+
+**Checkpoint contract:** The checkpoint presents the review link and waits. The operator relays (a) the client's chosen variant and (b) edits-done. The orchestrator then dispatches `dev-lens-connector` with `subroutines: [connectors/pull]` — a same-phase dispatch, legal while this gate is pending — which copies the annotation snapshot to `_lens-review/round-NNN/annotations.json` and reports that path. The checkpoint resolves and `mockups-refine` spawns with `chosen_variant_path` (the relayed variant on round 1, `final.html` on round N) and `annotations_path` (pull's reported path).
+
+**Loop re-entry:** A loop round re-enters this whole phase — doctor and provision are idempotent, and publish takes the refined canon as its input. Never hand-pick individual subroutines on re-entry.
+
+**Dependency:** `connectors/publish` halts typed with `UPLOAD_COMMAND_UNAVAILABLE` until the Lens upload command ships; there is no fallback transport. The phase is wired structurally now; a live publish walk is gated on that command.
+
+---
+
+### Phase 4b-f: Mockups Refine
+- **Skill:** design-create-mockup (`phases/whole-skill-mockup-refine`)
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Apply the client's Lens annotations to the chosen variant, producing the `final.html` canon plus page-scoped content write-back
+
+**Input:**
+- `chosen_variant_path`: the relayed client-chosen variant (round 1) or the prior `final.html` (round N)
+- `annotations_path`: the pulled Lens annotation snapshot reported by `connectors/pull`
+- `content_path`, `design_system_path`, `output_path`: today's mockup content/design-system/output paths
+
+**Handoff requirements (both mandatory):** `design-create-mockup` appears in two phases of this blueprint, so the spawn must carry an explicit `phase: mockups-refine` discriminator — without it a gated spawn is blocked with `checkpoint-ambiguous`. And because the skill is a batching parallelizable skill, the handoff must carry `options.parallel_override` with non-empty `reason`, `authorized_by`, and `applies_to_round` — without it the spawn is blocked with `PARALLEL_EXECUTION_MANDATE_VIOLATION`; with it the spawn is allowed with a `parallel-mandate-override` NOTICE. Accepted handoff shape:
+
+```json
+{
+  "skill": "design-create-mockup",
+  "phase": "mockups-refine",
+  "subroutines": ["phases/whole-skill-mockup-refine"],
+  "inputs": {
+    "chosen_variant_path": ".spec/website/mockups/example-project/variant-2.html",
+    "annotations_path": ".spec/website/mockups/example-project/_lens-review/round-001/annotations.json"
+  },
+  "options": {
+    "parallel_override": {
+      "reason": "Single-unit refine of the client-chosen variant; batching does not apply to a one-file refine round",
+      "authorized_by": "operator",
+      "applies_to_round": "round-001"
+    }
+  }
+}
+```
+
+**Output:**
+- `final.html` written into the directory of `chosen_variant_path` — the exact path downstream phases consume
+- Page-scoped content write-back into the writer deliverable
+- One appended round block in `_applied-annotations.json` beside `final.html`
+
+**Verification:** The subroutine re-runs `verify/mockup-content-coverage` as an internal BLOCKING step; no separate verification phase follows.
+
+**Checkpoint contract (the loop decision point):** The operator either sends the walk backward to `lens-client-review` for another round (state-machine-sanctioned return to previous phase) or approves the refined canon. On approval the orchestrator collects one batch confirmation and dispatches `dev-lens-connector` with `subroutines: [connectors/resolve]`, `applied_annotations_path`, and `resolve_confirmed: true` — an earlier-phase dispatch, legal while this gate is pending — then advances to `design-components`. The loop exits only here, on operator say-so; a client-confirmation republish is an ordinary loop round whose refine pass records all-`already_applied` dispositions.
 
 ---
 
@@ -948,6 +1048,8 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
 | 4b-v | test-verify | log | /.spec/workspaces/[workspace]/logs/ |
 | 4b-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
+| 4b-r | dev-lens-connector | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/_lens-review/ |
+| 4b-f | design-create-mockup (refine) | artifact | final.html + _applied-annotations.json beside the chosen variant |
 | 4c | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
 | 4c-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4d | design-create-compositions | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
@@ -1059,9 +1161,38 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 
 **Failure action:** retry
 
-### Phase 4b → mockups-content-verify → mockups-impeccable-audit → Phase 4c (Design Components)
+### Phase 4b → mockups-content-verify → mockups-impeccable-audit → Phase 4b-r (Lens Client Review)
 **Context to pass:**
-- Chosen variant HTML path (client-selected from variant set in Phase 4b)
+- `variants_dir`: audited variants directory from Phase 4b
+- `deliverable_dir`: the mockups deliverable directory
+
+**Validation criteria:**
+- At least one variant HTML exists
+- Mockup content coverage passed
+- Mockup impeccable audit passed
+- Partner identity exists at `.spec/shared/infrastructure/partner.yaml`
+
+**Failure action:** retry
+
+### Phase 4b-r → Phase 4b-f (Mockups Refine)
+**Context to pass:**
+- `chosen_variant_path`: the relayed client-chosen variant (round 1) or the prior `final.html` (round N)
+- `annotations_path`: the snapshot path reported by `connectors/pull`
+- `content_path`, `design_system_path`, `output_path`
+- Explicit `phase: mockups-refine` discriminator
+- `options.parallel_override` with non-empty `reason`, `authorized_by`, `applies_to_round`
+
+**Validation criteria:**
+- Annotation snapshot exists at `annotations_path`
+- Chosen variant HTML exists at `chosen_variant_path`
+- Handoff carries the `phase` discriminator (else blocked `checkpoint-ambiguous`)
+- Handoff carries `options.parallel_override` (else blocked `PARALLEL_EXECUTION_MANDATE_VIOLATION`)
+
+**Failure action:** retry
+
+### Phase 4b-f → Phase 4c (Design Components)
+**Context to pass:**
+- Chosen variant HTML path (`final.html`, the operator-approved refined canon from Phase 4b-f)
 - Design system tokens
 - Content object
 - Page list from IA
@@ -1070,10 +1201,8 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - `industry` from shared business data
 
 **Validation criteria:**
-- At least one variant HTML exists
-- Client has selected a variant
-- Mockup content coverage passed
-- Mockup impeccable audit passed
+- `final.html` exists at the `chosen_variant_path` the blueprint consumes
+- Refine checkpoint approved (operator approval given; batch resolve dispatched)
 - tokens.yaml exists
 
 **Failure action:** retry
@@ -1215,7 +1344,9 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-011 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-mockups-content-verify-handoff` | mockups | mockups-content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-012 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-mockups-audit-handoff` | mockups-content-verify | mockups-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-013 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-mockup-audit-components-handoff` | mockups-impeccable-audit | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-014 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-mockup-audit-components-handoff` | mockups-impeccable-audit | lens-client-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-014 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-lens-review-refine-handoff` | lens-client-review | mockups-refine | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-028 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-refine-components-handoff` | mockups-refine | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-029 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-015 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-016 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-017 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1225,7 +1356,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-020 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-021 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-page-assembly-fidelity-source` | mockups-impeccable-audit | development-page-assembly | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-LBW-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
+| `local-business-page-assembly-fidelity-source` | mockups-refine | development-page-assembly | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-LBW-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
 | `local-business-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-024 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-seo-deployment-handoff` | seo-validation | deployment-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-025 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1251,7 +1382,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `local-business-canonical-section-coverage` | design-components | composition-maps | - | - | skill-gate-script | skill-gate-script | design-components | PCC-LBW-910 | .claude/skills/design-create-components/scripts/verify-local-business-coverage.ts |
 | `section-shape-alignment` | composition-maps | development-data-extraction | - | - | framework-verify | framework-verify-script | framework:verify | SCA-LBW-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
-| `local-business-parallelizable-skill-spawn-handoff` | mockups-impeccable-audit | design-components | - | - | hook | hook | validate-parallel-execution | PXM-LBW-001 | .claude/hooks/validation/validate-parallel-execution.ts |
+| `local-business-parallelizable-skill-spawn-handoff` | mockups-refine | design-components | - | - | hook | hook | validate-parallel-execution | PXM-LBW-001 | .claude/hooks/validation/validate-parallel-execution.ts |
 | `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 | `local-business-section-markdown-piping` | development-page-assembly | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
 
@@ -1279,14 +1410,16 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 4. **After Phase 3c (Content Quality Check):** Review content-quality report before design begins
 5. **After Phase 4a (Design System):** Approve colors, typography, visual direction
 6. **After Phase 4b (Mockups):** Pick preferred variant from 7-10 options
-7. **After Phase 4c (Design Components):** Approve component library before composition maps
-8. **After Phase 5c (Development Page Assembly):** Built site ready for SEO validation
-9. **After Phase 5d (SEO Validation):** Review audit findings, ready for deployment
-10. **After Phase 6-bringup:** Confirm the verified `workers.dev` URL for analytics apply.
-11. **After Phase 6b (Analytics Apply Execute):** Review created GTM/GA4 resources and verify tag firing
-12. **After Phase 30 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
-13. **After Phase 32 (SEO Fix Return):** Review applied/deferred fixes and consumer record
-14. **After Phase 33 (URL Indexing):** Review accepted URL submissions, rejected URLs, tracking IDs, and remaining indexer credits
+7. **After Phase 4b-r (Lens Client Review):** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot
+8. **After Phase 4b-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
+9. **After Phase 4c (Design Components):** Approve component library before composition maps
+10. **After Phase 5c (Development Page Assembly):** Built site ready for SEO validation
+11. **After Phase 5d (SEO Validation):** Review audit findings, ready for deployment
+12. **After Phase 6-bringup:** Confirm the verified `workers.dev` URL for analytics apply.
+13. **After Phase 6b (Analytics Apply Execute):** Review created GTM/GA4 resources and verify tag firing
+14. **After Phase 32 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
+15. **After Phase 34 (SEO Fix Return):** Review applied/deferred fixes and consumer record
+16. **After Phase 35 (URL Indexing):** Review accepted URL submissions, rejected URLs, tracking IDs, and remaining indexer credits
 
 **Note:** Phase 2c (SEO Planning), Phase 3a (Content Writing Prep), Phase 3b (Content Writing Execution), Phase 4d (Composition Maps), Phase 4e (Analytics Configuration), Phase 5a/5b (Development Data Extraction/Component Build), and Phase 6a (Analytics Apply Preflight) have no user checkpoints - these are intermediate sub-phases or technical artifacts for downstream phases.
 
@@ -1313,6 +1446,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 | write-content | Exists | writing | `/.claude/write-content/` |
 | design-create-design-system | Exists | design | `/.claude/design-create-design-system/` |
 | design-create-mockup | Exists | design | `/.claude/design-create-mockup/` |
+| dev-lens-connector | Exists | development | `/.claude/dev-lens-connector/` |
 | design-create-components | Exists | design | `/.claude/design-create-components/` |
 | design-create-compositions | Exists | design | `/.claude/design-create-compositions/` |
 | dev-build-astro | Exists | development | `/.claude/dev-build-astro/` |
@@ -1345,10 +1479,10 @@ This blueprint covers the local business website workflow through deployment and
 2. **Wireframing before SEO and content** - Section structure from wireframes feeds into content writing and downstream phases
 3. **SEO planning before content** - Meta mapping informs content structure and title alignment
 4. **Content writing is a 2-sub-phase group** - Prep (plan + batch assignments) then parallelizable execution
-5. **Four design phases** - Design system → homepage mockup variants → component extraction → composition maps
+5. **Design phase lane** - Design system → homepage mockup variants → Lens client review ⇄ mockups refine → component extraction → composition maps
 6. **Simplified wireframes define section structure; composition maps assign components to those sections** - Per-page JSON files map written content to design components with section order, rationale, and image assignments
 7. **Mockups use real content** - No lorem ipsum; writer delivers before mockups
-8. **Client preview via Cloudflare Pages** - Mockups deployable for easy review
+8. **Client preview via Lens** - Client preview and annotation happen in the `lens-client-review` phase via the partner mockup host (Lens); variants are not deployed separately for preview. The `mockups-refine` phase turns annotations into the `final.html` canon; the loop repeats until the operator approves
 9. **Development is a 3-sub-phase group** - Data extraction and component build run in parallel, then page assembly after barrier
 10. **SEO validation gates deployment** - Site must pass technical SEO audit before going live
 11. **Meta mapping carries through** - Generated in Phase 2c, implemented in Phase 5, verified in Phase 5d

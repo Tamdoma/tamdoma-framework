@@ -222,7 +222,10 @@ function runBlueprintSmoke(smoke: BlueprintSmoke, rules: ContractRule[]): CaseRe
   const phases = readBlueprintPhases(smoke.path);
   const designIndexes = phases
     .map((phase, index) => ({ phase, index }))
-    .filter(({ phase }) => phase.skill.startsWith('design-'));
+    .filter(({ phase }) => phase.skill.startsWith('design-'))
+    // whole-skill-mockup-refine runs verify/mockup-content-coverage as an internal
+    // BLOCKING step, so the refine phase carries no adjacent verify/audit phases.
+    .filter(({ phase }) => !phase.subroutines?.includes('phases/whole-skill-mockup-refine'));
   const adjacency = designIndexes.every(({ phase, index }) => {
     const auditIndex = phase.skill === 'design-create-mockup' ? index + 2 : index + 1;
     const contentVerify = phases[index + 1];

@@ -153,7 +153,7 @@ test('parses local-business-website blueprint', () => {
   assertNotNull(phases, 'Should parse real blueprint');
   if (!phases) throw new Error('unreachable');
 
-  assertEqual(phases.length, 34, 'Phase count');
+  assertEqual(phases.length, 36, 'Phase count');
   assertEqual(phases[0].name, 'project-init', 'Phase 0 name');
   assertEqual(phases[0].skill, 'manual', 'Phase 0 skill');
   assertEqual(phases[0].checkpoint, false, 'Phase 0 checkpoint');
@@ -206,7 +206,7 @@ test('parses advertising-landing-page blueprint', () => {
   assertNotNull(phases, 'Should parse real blueprint');
   if (!phases) throw new Error('unreachable');
 
-  assertEqual(phases.length, 26, 'Phase count');
+  assertEqual(phases.length, 28, 'Phase count');
 
   const deploymentPrep = phases.find(p => p.name === 'deployment-prep');
   assertNotNull(deploymentPrep, 'Deployment prep phase exists');
