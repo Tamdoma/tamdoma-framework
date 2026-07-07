@@ -103,20 +103,30 @@ A partner's mockup folder can be published and republished entirely through `bun
 
 ## Grounding Anchors
 
+- `.claude/docs/reference-index.md`
+- `.claude/docs/llm-context.md`
+- `.claude/docs/framework-overview.md`
+- `.claude/skills/dev-lens-connector/SKILL.md`
+- `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md`
+- `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts`
 - `integrations/_runner.ts`
 - `integrations/lens/index.ts`
 - `integrations/lens/config.yaml`
 - `integrations/lens/shared.ts`
 - `integrations/lens/README.md`
 - `integrations/tests/lens.test.ts`
+- Sibling repo: `tamdoma-lens/workers/api/src/handlers/mockups.ts`, `tamdoma-lens/docs/api.md`, `tamdoma-lens/docs/operations.md`, `tamdoma-lens/workers/mockups/src/index.ts`
 - Sibling repo: `tamdoma-lens/workers/api/src/v1Routes.ts`, `tamdoma-lens/workers/mockups`, `tamdoma-lens/docs/architecture.md`
 - Live production contract: `GET /v1/schema` → `GET /v1/openapi.json`
 
 ## Doc/Code Tensions
 
 - The parent seed cites companion seed `tamdoma-lens/issues/open/add-mockup-upload.md`; no such issue exists in the pushed Lens repo — the operator holds it locally on another machine. The stale-file-prevention requirement from the leaf 02 synthesis must be carried into that issue before it merges.
+- 2026-07-07 Codex planning grounding: production `GET /v1/openapi.json` now exposes `GET`, `POST`, and `DELETE /v1/projects/{projectId}/mockups`, diverging from the 2026-07-05 route-absent blocker. The landed contract provides list, multipart publish, and per-path delete rather than a single bulk folder-replacement route; planning synthesis must resolve stale-file acceptance against that live contract.
 - No upload route exists in `tamdoma-lens/workers/api/src/v1Routes.ts` or the production openapi as of 2026-07-05; every contract detail in this brief marked "per landed contract" is deliberately unpinned until then.
 
 ## Addendum Log
+
+- 2026-07-07: Codex independent planning pass captured that the production Lens OpenAPI now exposes the mockups route family; no decision/status rewrite was made in this addendum.
 
 - 2026-07-05: Leaf created by operator-directed series restructure — the `upload` command was split out of leaf 02 (`lens-runner-commands`) into this trailing sequential leaf so the rest of the series can proceed while the Lens-side upload route issue is finished on the operator's home machine.
