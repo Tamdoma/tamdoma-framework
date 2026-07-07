@@ -59,6 +59,8 @@ Per the framework's intel-sources doctrine, when the Ahrefs source exists the R0
 
 - Seed report `issues/open/shared-ahrefs-capability.md` (imported; also recorded as `seed_path` in `state.yaml`).
 - Grounding pass over the seed's anchors and configured docs (see `## Grounding Anchors`).
+- Both consultant independent positions plus both rebuttal addendums (`planning/claude.md`, `planning/codex.md`) — synthesis inputs.
+- `package.json` scripts block — confirms `skills:scan`, `docs:audit-drift`, `test:ahrefs-env-runner`, and `validators:verify-secret-env-index` all exist as named.
 
 ## Findings
 
@@ -79,9 +81,17 @@ Promote the Ahrefs client core to a general shared library consumed through thin
 - Observed live costs: ~33 units/row matching-terms; flat 50 units per site-explorer/domain-rating call; doctor call free. Budget preflight belongs in the data-pull leaf's procedure.
 - Empty result sets for a pre-launch domain are **measured zeros**, not gaps; the leaf's output contract carries them as direct signal.
 
+## Judge Synthesis
+
+Both consultants endorse the brief's settled forks in full; the debate produced no operator-level disagreement, only consultant-level refinements. Codex contributed the three-layer decomposition (shared client / backlink migration / Journey Strategy capability), the concrete `source-choice.json` field contract, the structured HALT code taxonomy, and the explicit producer inventory — all adopted. Claude contributed the single-runner-with-named-operations leaf shape (which Codex's rebuttal endorsed as the host idiom mirrored from `run-ahrefs.ts`), and its rebuttal struck three soft spots in Codex's checklist: the compatibility-wrapper escape hatch (rejected — `ahrefs-rest.ts` is deleted outright), the option to relocate the backlink REST tests (rejected — the untouched offline lane is the migration's regression witness), and the conditional SKILL.md dispatch update (made unconditional). Codex's rebuttal won the two forks it contested: the gate-time credential probe is key-presence-only through the secret-env boundary (the existing doctor operation mixes in quota thresholds and belongs to the leaf preflight), and KD normalization lives in the Journey Strategy leaf's output contract rather than the shared client, keeping the client a reusable API surface instead of a methodology adapter. Claude's verify-then-adopt caution on Codex's verification rows is resolved: all four named scripts exist in `package.json`. No fork remains open.
+
+## Decision
+
+Promote the Ahrefs transport core to `_shared/libraries/ahrefs-client/` and delete `ahrefs-rest.ts` after repointing (no compatibility wrapper); extend the client with the six R0 surfaces returning raw typed endpoint fields; give `test-audit-journey-strategy` one advertised Ahrefs-only leaf (`r0/pull-ahrefs-data`) backed by one skill-local runner exposing `authority-snapshot` and `keyword-surfaces` operations, whose output contract normalizes KD to a single `kd` field with the raw name preserved; gate the run at R0 entry via an orchestrator-written `source-choice.json` that producers read fail-closed; enforce the settled HALT posture through the structured code taxonomy; migrate the backlink skill with its offline test lane untouched as the regression witness; land both method-doc edits and all five verification gates. The phase awaits operator approval to advance to implementation planning.
+
 ## Decision Framing
 
-All planning forks were resolved with the operator during the 2026-07-07 grill pass; they are settled and are not re-opened:
+Forks 1–10 were resolved with the operator during the 2026-07-07 grill pass; forks 11–16 were resolved at consultant synthesis. All are settled and are not re-opened:
 
 1. **Source-gate mechanism (settled).** The orchestrator asks the operator once at R0 entry, before spawning the first R0 producer, and writes the choice into a run-level source-choice artifact under the run path; every R0 producer handoff reads it. No blueprint phase-list change, no mid-spawn interaction.
 2. **Consumer wiring depth (settled).** All R0 authority-data touchpoints: R0 starts after client info exists (intake from the shared business folder), and every R0 producer whose method names Ahrefs figures consumes the pull outputs (or the recorded web-search choice) and stamps per-row provenance.
@@ -92,61 +102,71 @@ All planning forks were resolved with the operator during the 2026-07-07 grill p
 7. **Method-doc edits (settled).** Both in scope: `keyword-opportunity.md` cost guidance becomes "run keyword-overview only for fields matching-terms lacks"; `intel-sources.md` names the operator source gate as a deliberate doctrine branch.
 8. **Test lane (settled).** Full offline lane: fetch-swap mock tests for every new client surface (matching-terms, overview, organic-keywords, organic-competitors, authority snapshot, limits-and-usage flattening) plus the leaf's output contract including measured zeros.
 9. **Backlink migration timing (settled by seed acceptance).** Same issue — the backlink skill's operations and offline tests must pass unchanged against the shared core.
-10. **Shared library shape (consultant-settled, low consequence).** Follow the secret-env precedent: a folder under `_shared/libraries/` with an `index.ts` core and colocated offline tests; exact folder name is a consultant-level naming decision, not an operator fork.
+10. **Shared library shape (settled).** Follow the secret-env precedent: `_shared/libraries/ahrefs-client/` with an `index.ts` core and colocated offline tests. Both consultants converged on this name independently.
+11. **Legacy client disposition (synthesis-settled).** After all backlink import sites (`run-ahrefs.ts`, `ahrefs-cost.ts`, test helpers) are repointed, `ahrefs-rest.ts` is deleted. No compatibility wrapper or re-export — a wrapper preserves exactly the stale skill-`scripts/` import surface the issue exists to remove. The skill-owned type coupling (`PullEndpoint`, `PullScope`, `QueryProfile`, `queryProfilesFor`) is removed from the shared core by replacing it with generic request helpers plus endpoint-specific methods; backlink policy types stay with `ahrefs-cost.ts`.
+12. **KD normalization home (synthesis-settled).** The shared client returns raw typed endpoint fields (`keyword_difficulty` from site-explorer, `difficulty` from keywords-explorer), documented on the method contracts. The Journey Strategy leaf's output contract collapses both to one domain-level `kd` field with the raw field name preserved alongside. The client stays a reusable API surface; the drift risk is closed at the leaf boundary where the two names would otherwise meet.
+13. **Gate-time credential probe (synthesis-settled).** The orchestrator's gate probes key presence only, through the secret-env resolution boundary — never the value, never quota. Budget adequacy belongs exclusively to the leaf's limits-and-usage preflight; the gate must not mix "key present" with "quota sufficient."
+14. **Source-choice artifact contract (synthesis-settled).** `source-choice.json` under the run path with fields `selected_source`, `selected_at`, `ahrefs_key_status`, `reason`, and `capabilities_line` (the exact `## Capabilities` line producers mirror). Producers that need the gate fail closed with `SOURCE_CHOICE_MISSING` when the artifact is absent. Resumed runs reuse the existing artifact without re-asking unless the operator deliberately re-gates.
+15. **Leaf shape (synthesis-settled).** One advertised subroutine `r0/pull-ahrefs-data` backed by one skill-local Bun runner exposing two named operations — `authority-snapshot` and `keyword-surfaces` — mirroring how `run-ahrefs.ts` fronts the client. The SKILL.md subroutine table and dispatch update is unconditional per the skill-shape contract.
+16. **Test placement (synthesis-settled).** The backlink offline lane (`ahrefs-runner.test.ts`) stays in place untouched and must pass unchanged against the shared core — it is the migration's regression witness. New shared-client surfaces get new colocated tests under `_shared/libraries/ahrefs-client/` per the secret-env shape.
 
 ## Detailed Checklist
 
 ### Workstream A — Shared client promotion
 
-- [ ] Create `_shared/libraries/ahrefs-client/` (name confirmed at grill) hosting the endpoint-agnostic core: request machinery, bearer auth via secret-env, redaction, retry, quota-cost capture, full-error-body halts.
+- [ ] Create `_shared/libraries/ahrefs-client/` with `index.ts` hosting the endpoint-agnostic core: request machinery, bearer auth via secret-env, redaction, retry, quota-cost capture, full-error-body halts.
 - [ ] Keep `AhrefsHalt` codes and result shape (`rows`, `costUnits`, `costWarning`, bound-hit reporting hooks) source-compatible for the backlink layer.
 - [ ] Preserve the global-fetch testability seam (fetch-swap) in the shared core.
+- [ ] Remove the skill-owned type coupling: replace `PullEndpoint`/`PullScope`/`QueryProfile`/`queryProfilesFor` imports with generic request helpers plus endpoint-specific methods; the shared core never imports from a skill's `scripts/`.
 - [ ] Leave `ahrefs-cost.ts` (query profiles, cost projection, caps) in the backlink skill, importing shared types as needed.
+- [ ] New colocated offline tests under `_shared/libraries/ahrefs-client/` (secret-env shape); the backlink test lane is not moved.
 
 ### Workstream B — R0 endpoint surfaces
 
 - [ ] keywords-explorer: `matching-terms` (volume, difficulty, cpc, traffic_potential, parent_topic) and `overview` (shortlist-only fields).
 - [ ] site-explorer: `organic-keywords`, `organic-competitors` (gap computed from these two, not a separate endpoint call), authority snapshot (Domain Rating, referring domains, organic-keyword count, traffic value).
-- [ ] `subscription-info/limits-and-usage` with one-level flattening exposing `units_limit_*`/`units_usage_*`.
-- [ ] Handle the KD field-name asymmetry (`keyword_difficulty` vs `difficulty`) explicitly in the client method contracts or output normalization — settled in planning.
+- [ ] `subscription-info/limits-and-usage` with one-level flattening exposing `units_limit_*`/`units_usage_*` (dedicated parser for this endpoint only; other endpoints keep strict scalar parsing).
+- [ ] Client methods return raw typed endpoint fields with the KD field-name asymmetry (`keyword_difficulty` vs `difficulty`) documented on the method contracts; normalization happens in the leaf output contract (Decision Framing 12).
 - [ ] Offline tests for each new surface via the fetch-swap seam.
 
 ### Workstream C — Journey-strategy data-pull leaf
 
-- [ ] New executable leaf subroutine (partition/name settled in consultant planning) with script, credential boundary, and declared outputs under the run path.
-- [ ] Two-invocation contract: authority-snapshot pull early (before sweep); keyword-surfaces pull at the keywords phase, seeded from harvest/VOC vocabulary.
+- [ ] New advertised leaf subroutine `r0/pull-ahrefs-data.md` backed by one skill-local Bun runner exposing `authority-snapshot` and `keyword-surfaces` operations, with credential boundary and declared outputs under the run path.
+- [ ] Two-invocation contract: `authority-snapshot` pull early (before sweep); `keyword-surfaces` pull at the keywords phase, seeded from harvest/VOC vocabulary.
 - [ ] Budget preflight via limits-and-usage before each pull; projected-vs-actual unit spend recorded in the leaf's log.
-- [ ] Insufficient projected units or mid-pull Ahrefs halt → structured HALT for operator decision; no silent degradation to estimates.
-- [ ] Output contract carries measured zeros as direct signal with provenance rows.
+- [ ] Structured HALT codes: `MISSING_ENV` (key unresolvable in Ahrefs mode, from secret-env), `AHREFS_QUOTA_BELOW_PROJECTED_NEED` (preflight shortfall), existing `AhrefsHalt` codes (transport/API failures mid-pull) — each a HALT for operator decision; no silent degradation to estimates.
+- [ ] Output contract carries measured zeros as direct signal with provenance rows, and normalizes KD to one `kd` field with the raw endpoint field name preserved.
 - [ ] Leaf is Ahrefs-only: it does not run in web-search mode.
-- [ ] SKILL.md subroutine table and dispatch updated per the skill-shape contract.
+- [ ] SKILL.md subroutine table and dispatch updated per the skill-shape contract (unconditional).
 
 ### Workstream D — Operator source gate
 
-- [ ] Orchestrator asks the source question once at R0 entry, before the first R0 producer spawn; Ahrefs offered first/preferred when the credential resolves.
-- [ ] The choice is written to a run-level source-choice artifact under the run path; every R0 producer handoff reads it.
+- [ ] Orchestrator asks the source question once at R0 entry, before the first R0 producer spawn; Ahrefs offered first/preferred when the credential resolves via key-presence probe through the secret-env boundary (never the value, never quota — Decision Framing 13).
+- [ ] The choice is written to `source-choice.json` under the run path (`selected_source`, `selected_at`, `ahrefs_key_status`, `reason`, `capabilities_line`); every R0 producer handoff reads it.
+- [ ] Producers fail closed with `SOURCE_CHOICE_MISSING` when the artifact is absent; resumed runs reuse the existing artifact without re-asking unless the operator deliberately re-gates.
 - [ ] Web-search mode fully functional without the key (pure methodology; leaf skipped).
 - [ ] A resolvable key + operator web-search choice is valid; a missing key silently pretending to pull is impossible by construction.
 
 ### Workstream E — R0 producer provenance wiring
 
-- [ ] Update every R0 producer subroutine whose method names Ahrefs authority/demand figures to read the pull outputs (or the recorded web-search choice) and stamp per-row provenance.
+- [ ] Update every R0 producer subroutine whose method names Ahrefs authority/demand figures — at minimum `r0/sweep-signals.md`, `r0/extract-keywords.md`, and `r0/synthesize-substrate.md` — to read the pull outputs (or the recorded web-search choice) and stamp per-row provenance; producers never embed API calls themselves.
 - [ ] Verify `keywords.md` and the marketing-health snapshot carry per-row `kind`/`source`/`date` and the `## Capabilities` gate record per intel-sources.md.
 
 ### Workstream F — Backlink skill migration
 
-- [ ] Repoint `run-ahrefs.ts` and `ahrefs-cost.ts` imports at the shared core.
-- [ ] `ahrefs-runner.test.ts` offline lane passes unchanged (fetch-swap seam preserved).
-- [ ] No operational behavior change to the backlink leaves.
+- [ ] Repoint `run-ahrefs.ts`, `ahrefs-cost.ts`, and test-helper imports at the shared core.
+- [ ] Delete `ahrefs-rest.ts` after all import sites are repointed; no compatibility wrapper or re-export remains (Decision Framing 11).
+- [ ] `ahrefs-runner.test.ts` offline lane passes unchanged in place (fetch-swap seam preserved) — the migration's regression witness.
+- [ ] No operational behavior change to the backlink leaves: operation names, manifest shape, CSV headers, cost reconciliation, and competitor-discovery behavior preserved.
 
 ### Workstream G — Index, docs, verification
 
 - [ ] `reference-index.md` rows updated for the moved client, the new shared library, and the new leaf.
 - [ ] `intel-sources.md` edited to name the operator source gate as a deliberate third doctrine branch (existing `kind`/`source`/`date` vocabulary retained).
 - [ ] `keyword-opportunity.md` cost guidance edited to "run keyword-overview only for fields matching-terms lacks".
-- [ ] Full offline test lane: fetch-swap mocks for every new client surface plus the leaf's output contract (including measured zeros and HALT paths).
-- [ ] Secret-env index verifier still passes; no secret value in any log or artifact.
-- [ ] `bun run hooks:typecheck` clean.
+- [ ] Full offline test lane: fetch-swap mocks for every new client surface plus the leaf's output contract (including measured zeros, `SOURCE_CHOICE_MISSING` fail-closed behavior, and HALT paths).
+- [ ] Verification gates (all confirmed present in `package.json`): `bun run test:ahrefs-env-runner`, `bun run validators:verify-secret-env-index` (with `AHREFS_API_KEY` still indexed), `bun run hooks:typecheck`, `bun run skills:scan` (new advertised subroutine), and `bun run docs:audit-drift` after reference-index updates.
+- [ ] No secret value in any log or artifact; logs carry env var names and redacted API bodies only.
 
 ## Acceptance Criteria
 
@@ -186,6 +206,7 @@ Any credentialed skill can pull real Ahrefs data through its own subroutine via 
 - .claude/skills/_shared/libraries/secret-env/index.ts
 - .claude/docs/secret-env-operator-setup.md
 - .claude/workspaces/strategy/blueprints/journey-strategy-audit.md
+- package.json (scripts block, verification-gate confirmation at synthesis)
 
 ## Doc/Code Tensions
 
@@ -200,3 +221,4 @@ Any credentialed skill can pull real Ahrefs data through its own subroutine via 
 - 2026-07-07: Issue imported from seed `issues/open/shared-ahrefs-capability.md`; planning brief seeded; grill pass requested by operator in the same invocation.
 - 2026-07-07: Grill round 1 — operator settled gate mechanism (orchestrator at R0 entry), wiring depth (all R0 touchpoints), provenance vocabulary (extend existing columns), keyless mode (pure methodology).
 - 2026-07-07: Grill round 2 — operator settled pull cardinality (two pulls, quality over marginal cost), budget/API failure posture (structured HALT), method-doc edits (both in scope), test lane (full offline).
+- 2026-07-07: Planning synthesis — both positions and rebuttals merged; consultant forks 11–16 settled (delete legacy client, KD at leaf boundary, key-presence-only gate probe, source-choice.json contract, advertised leaf with two-operation runner, backlink tests stay put); verification scripts confirmed in package.json. Awaiting operator approval to advance.
