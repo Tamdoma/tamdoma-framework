@@ -76,38 +76,66 @@ Named surfaces:
 
 FCB placement joins the competitive-teardown method; the diffusion read joins the audience-concept substrate; report specs reference the owning parts; the coverage verifier checks fidelity.
 
-Reasoning the grounding supports: recon already builds the rival set and reads winners' strategy-in-use, so quadrant placement belongs where the rival evidence is born; the substrate already synthesizes demand asymmetry and audience psychology, so adoption-stage placement belongs where that evidence lives. Demoting §9/§10 to distillation restores the report-build law ("without altering upstream findings") to full force, and the verifier extension reuses the back-fill's claim-by-claim mapping shape. The lenses' honesty law stays load-bearing: placements remain analyst judgement / directional — the fix moves where the judgement happens (behind gates), not its epistemic status. Leaf 04 then upgrades the diffusion read's epistemic status separately.
+Reasoning the grounding supports: recon already builds the rival set and reads winners' strategy-in-use, so quadrant placement belongs where the rival evidence is born; the substrate already synthesizes demand asymmetry and audience psychology (the diffusion read docks to element 7d's per-segment staged model beside 7e's demand landscape), so adoption-stage placement belongs where that evidence lives. Demoting §9/§10 to distillation restores the report-build law ("without altering upstream findings") to full force, and the verifier extension reuses the back-fill's claim-by-claim mapping shape. The lenses' honesty law stays load-bearing: placements remain analyst judgement / directional — the fix moves where the judgement happens (behind gates), not its epistemic status. Leaf 04 then upgrades the diffusion read's epistemic status separately.
+
+The binding mechanism that makes the demotion checkable: each producer method must emit **named report-consumable fields**, not just prose. A prompt-native `report-coverage` check can only assert "quadrant occupants match the source part" if recon commits to named FCB fields (quadrant occupants, owned quadrant/gap, persuasion order, evidence basis, honesty label) and substrate commits to named diffusion fields (category stage, offer stage, bridge mechanism, sequencing, evidence basis, honesty label) that the report distills and the verifier reads. Changing report prose from "place the brand" to "summarize the brand" is not enough on its own — the named output fields are what let the render become a checkable lossy transform.
+
+## Judge Synthesis
+
+Both consultants converged on the entire load-bearing structure — FCB → recon, diffusion → substrate, §9/§10 demoted to distillation, doctrine ownership primary in `three-brain-blueprint.md`, no new blueprint phase or verifier subroutine — so there is no directional fork for the user to resolve. The synthesis adopts the stronger material from each side:
+
+- **Codex's named report-consumable field contract** is adopted as the binding demotion mechanism (folded into Recommended Direction and Workstreams A/B/C). It is the missing half of the fidelity-check argument: the verifier can only check §9/§10 against a source part if the producer method commits to named fields.
+- **Claude's substrate 7d docking** is adopted (Workstream B): the adoption-stage read docks to element 7d's per-segment staged model beside 7e's demand landscape, a tighter home than "demand-landscape input" alone.
+- **Doctrine ownership** resolves to `three-brain-blueprint.md` at the lens-definition site with at most one INDEX pointer — both consultants landed here; INDEX is a pure locator and a second contract there is drift risk.
+- **The verifier fork resolves against host-codebase evidence, not authorship.** The blueprint deliberately keeps its verify phases prompt-native and records that adding real verifier subroutines is a 09s decision (`journey-strategy-audit.md` line 341). The prompt-native `report-coverage` intent extension is therefore the load-bearing deliverable and ships in this leaf; a deterministic fixture is **out of scope** here because it would be the first-ever `report-coverage` fixture and would quietly overturn that documented posture. Claude's concern that the fixture question not "default to silence" is honored by recording it as an explicit cross-leaf coordination item rather than dropping it: leaf 02 and this leaf both touch the `report-coverage` scope, so whether that scope ever gains a fixture is decided once — against line 341 and leaf 02's actual synthesized outcome — not unilaterally in either leaf. Since leaf 02 is still at `P-draft`, its fixture is not a settled fact this leaf must match.
+- **Citation correction (both conclusions reinforced):** Codex grounded part of the verifier discussion on `.../reference-7r-audit/verification/report-coverage.md`. Verified live, that file is a run-output PASS artifact (it records fan-in file coverage and 17-section spine presence for one completed run), not a verifier spec — and its checks are exactly the ones that let the seed's §9/§10 gap pass, which is why the prompt-native intent extension is needed.
+
+## Decision
+
+Proceed with the producer-home model exactly as the checklist now states:
+
+1. FCB placement joins `recon.md` as an extension of the existing teardown pass, emitting named fields.
+2. The diffusion/adoption-stage read joins `audience-concept-substrate.md` docked to element 7d, emitting named fields, with one upgrade-ready sentence for leaf 04.
+3. `report-structure.md` §9/§10 demote to distillation-from-named-part; `build-report.md` reads those fields.
+4. One doctrine ownership statement per analysis lens at the definition site in `three-brain-blueprint.md`, at most one INDEX pointer.
+5. `report-coverage` gains prompt-native §9/§10 claim-fidelity intent; **no deterministic fixture in this leaf**, with the cross-leaf fixture question recorded for a single coordinated decision.
+
+No residual fork requires a user choice. The phase is ready for approval to move to implementation planning.
 
 ## Decision Framing
 
-1. **Which part owns the FCB placement — recon corpus vs a reach/relevance consumer?** Seed recommends recon (where the rival set is built); the run back-fill confirmed it lands naturally there. Treat as settled unless the consultant round surfaces a stronger home.
-2. **Doctrine ownership statement location — `three-brain-blueprint.md` body vs `persuasion-doctrine/INDEX.md`?** Open; both satisfy "the doctrine names where each lens executes." Consultants should weigh which surface the ownership-seam law (`journey-strategy-methodology.md`) points at.
-3. **Verifier depth — prompt-native intent only vs intent + deterministic fixture?** Leaf 02's grilled brief locked intent + thin fixture for the social layer using the existing `test-verify` fixture pattern; parity argues the same shape here. Open for the consultant round.
+1. **Which part owns the FCB placement — recon corpus vs a reach/relevance consumer?** Resolved: recon. Both consultants and the run back-fill confirm the placement lands naturally where the rival set is built.
+2. **Doctrine ownership statement location — `three-brain-blueprint.md` body vs `persuasion-doctrine/INDEX.md`?** Resolved: primary statement at the lens-definition site in `three-brain-blueprint.md`, with at most one INDEX pointer. INDEX is a pure locator; a restated stage mapping there is drift risk.
+3. **Verifier depth — prompt-native intent only vs intent + deterministic fixture?** Resolved: prompt-native intent ships now (load-bearing); the deterministic fixture is out of scope for this leaf per the blueprint's line-341 defer-to-09s posture, and the cross-leaf fixture question is recorded as an explicit coordination item rather than settled unilaterally.
 4. Inherited settled decisions (not re-opened): no new blueprint phase in this leaf; lens honesty posture unchanged; back-fill out of scope.
 
 ## Detailed Checklist
 
 ### Workstream A — FCB lens home (recon)
 - [ ] `r0-intel-method/recon.md`: add the FCB placement step after the SERP/strategic-group teardown — plot brand + 3–4 rivals on thinking↔feeling × high↔low involvement, shade/name the owned quadrant, derive the learn/feel/do persuasion order; label directional.
-- [ ] State the evidence inputs (rival angles, winners' brain-layer notes, intent distribution) so the placement consumes only corpus material.
+- [ ] State the evidence inputs so the placement consumes only corpus material: rival angles (SERP winners' "strategy-in-use") + brain-layer notes → thinking↔feeling; intent distribution from the serp-map roll-up + commercial/transactional weighting → high↔low involvement.
+- [ ] Emit the FCB output as **named report-consumable fields** the report distills and the verifier reads: quadrant occupants (names drawn from the rival matrix), owned quadrant/gap, persuasion order, evidence basis, confidence/honesty label.
 - [ ] `test-audit-journey-strategy/subroutines/r0/recon-category.md`: instruct execution of the FCB step and its landing place in the recon part.
 
 ### Workstream B — Diffusion lens home (substrate)
-- [ ] `audience-concept-substrate/audience-concept-substrate.md`: add the adoption-stage read next to the demand-landscape input — place the category, place the differentiated offer, name the bridge mechanism, derive locale/segment sequencing; label directional unless hard adoption data exists.
+- [ ] `audience-concept-substrate/audience-concept-substrate.md`: add the adoption-stage read docked to element 7d (awareness & decision journey, the per-segment staged model) beside element 7e (demand landscape) — place the category, place the differentiated offer, name the bridge mechanism, derive locale/segment sequencing across 7d's segment axis fed by 7e's demand shape; label directional unless hard adoption data exists.
+- [ ] Emit the diffusion output as **named report-consumable fields**: category stage, differentiated-offer stage, bridge mechanism, locale/segment sequencing, evidence basis, honesty label.
 - [ ] Write the hook sentence leaf 04 upgrades: the read consumes measured placement inputs when a curve part exists (forward-compatible wording, no leaf-04 mechanics).
 - [ ] `test-audit-journey-strategy/subroutines/r0/synthesize-substrate.md`: instruct execution of the diffusion step and its landing place in the substrate part.
 
 ### Workstream C — Report spec demotion
-- [ ] `report-structure.md` §9: "distill the FCB placement from the recon part" — name the part, keep the directional label, render-only narrative additions.
-- [ ] `report-structure.md` §10: "distill the diffusion/chasm read from the substrate part" — same shape.
-- [ ] `report/build-report.md`: procedure references the owning parts for §9/§10.
+- [ ] `report-structure.md` §9: "distill the FCB placement from the recon part" — name the part, name the fields it reads (quadrant occupants, owned quadrant, persuasion order), keep the directional label, render-only narrative additions.
+- [ ] `report-structure.md` §10: "distill the diffusion/chasm read from the substrate part" — name the fields (category stage, offer stage, bridge mechanism, sequencing), same shape.
+- [ ] `report/build-report.md`: procedure reads the named recon/substrate fields for §9/§10 and references the owning parts.
 
 ### Workstream D — Doctrine ownership statement
-- [ ] `three-brain-blueprint.md` (or `persuasion-doctrine/INDEX.md`, per fork 2): one statement per analysis lens naming its executing stage (four-brain mapping → leaf-02 home; FCB → recon; diffusion → substrate).
+- [ ] `three-brain-blueprint.md`, at the lens-definition site: one statement per analysis lens naming its executing stage (four-brain mapping → leaf-02 home; FCB → recon; diffusion → substrate). This is the primary owner (mirrors how the blueprint already names "Builds on `resonance-model.md`").
+- [ ] `persuasion-doctrine/INDEX.md`: at most one pointer summarizing the blueprint's ownership statement — no restated stage mapping (INDEX is a pure locator; a second contract there is drift risk).
 
 ### Workstream E — Verifier extension
-- [ ] `report-coverage` verify intent: §9/§10 claim-fidelity against owning parts — quadrant occupants, chasm position, bridge mechanism, measured figures verbatim; fail on drift and on missing source part.
-- [ ] Reuse the back-fill's claim-by-claim mapping shape; if fork 3 lands on a deterministic fixture, mirror the `test-verify` `kit/fixtures/<scope>/{pass,fail}/case.json` pattern.
+- [ ] `report-coverage` verify intent (prompt-native, in the blueprint's `report-verify` body): §9/§10 claim-fidelity against owning parts — quadrant occupants, chasm position, bridge mechanism, measured figures verbatim; fail on drift and on missing source part. This is the load-bearing, non-optional deliverable.
+- [ ] Reuse the back-fill's claim-by-claim mapping shape as the prose intent's check structure.
+- [ ] Deterministic `test-verify` fixture: **out of scope for this leaf** — do not add `kit/fixtures/report-coverage/`. The blueprint deliberately keeps its verify phases prompt-native and defers real verifier subroutines to a 09s decision (`journey-strategy-audit.md` line 341); a fixture here would be the first-ever `report-coverage` fixture scope and would quietly overturn that posture. Recorded as an explicit cross-leaf coordination item (see Decision), not a silent deferral.
 
 ### Cross-cutting / regression
 - [ ] No blueprint phase-list change (verify `journey-strategy-audit.md` frontmatter untouched by this leaf).
@@ -157,8 +185,11 @@ Both positioning lenses are executed inside gated producer parts, the report onl
 - `three-brain-blueprint.md` names the FCB grid and diffusion curve "analysis lenses that justify" the page blueprint, yet no analysis-stage method executes them — the only executable statement of either lens is the report section spec. (confirmed live: report-structure.md §9/§10 carry the full instruction.)
 - `journey-strategy-audit.md` describes `report-verify` as grading "the lossy transforms (substrate synthesis and report render)", but §9/§10 are net-new generation the verifier structurally cannot grade. (confirmed live in the blueprint's Phase Intent.)
 - `build-report.md` step 3 mandates building the report "without changing upstream findings"; sections with no upstream findings satisfy the letter while inverting the intent. (confirmed live.)
+- `report-coverage` has no `test-verify` fixture scope: live `kit/fixtures/` carries only `invariant-adherence` and `proper-noun-consistency`, and the blueprint records that no journey-strategy-specific verifier subroutines are claimed — verify phases carry `scope:` only with intent in the body, and real subroutines are deferred to a 09s decision (`journey-strategy-audit.md` line 341). (confirmed live during synthesis.)
+- The reference-pack `.../reference-7r-audit/verification/report-coverage.md` is a run-output PASS artifact (records fan-in file coverage and 17-section spine presence for one completed run), not a verifier spec; the verifier's intent lives in the blueprint body. Its checks are exactly the ones that let the seed's §9/§10 gap pass. (confirmed live during synthesis.)
 - Series-internal tension: this leaf's "no blueprint phase change" constraint vs leaf 04's new curve phase — resolved by scope boundary: the exclusion binds this leaf only.
 
 ## Addendum Log
 
 - 2026-07-07 — Materialized into series `diffusion-curve-capability` from leaf seed `issues/open/render-time-analysis-lenses.md` per parent seed `issues/open/diffusion-curve-capability.md`; no grill round ran.
+- 2026-07-07 — Planning synthesis: merged both consultant positions into one decision brief. Adopted Codex's named report-consumable field contract and Claude's substrate 7d docking; resolved doctrine ownership to `three-brain-blueprint.md` (definition site) with at most an INDEX pointer; resolved verifier fork to prompt-native intent now with the deterministic fixture out of scope per blueprint line 341 and recorded as a cross-leaf coordination item; corrected the reference-pack `report-coverage.md` citation to a run-output PASS artifact. No residual user-choice fork; phase awaiting approval to implementation planning.
