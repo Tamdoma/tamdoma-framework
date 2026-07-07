@@ -99,7 +99,7 @@ All code edits happen in the issue worktree during implement-issue; consult arti
 - [x] `bun run test:lens-connector` green (with the fixture-runner edit landed).
 - [x] `bun run hooks:typecheck` clean.
 - [x] Existing lens commands byte-stable except the intended `index.ts`/`config.yaml` registration lines.
-- [ ] `pull`, `project`, and `resolve` still exchange and run green after the scope broadening (cross-command regression from risk 1).
+- [x] `pull`, `project`, and `resolve` still exchange and run green after the scope broadening (cross-command regression from risk 1).
 
 ## Rollout Notes
 
@@ -109,7 +109,23 @@ All code edits happen in the issue worktree during implement-issue; consult arti
 
 ## Review Addendum
 
-None yet — populated during check/fix if findings arise.
+### Review - Claude
+
+- Last review date: 2026-07-07
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5, Claude Code)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: All contract items verified against the worktree diff (8 files, +595); all four verification lanes independently re-run green (50/50 lens tests, integrations:verify ok, 22/22 connector fixtures, hooks:typecheck clean). Operator flagged missing live upload verification evidence (C-fix); the live smoke then ran against production and passed — see the checked fix item. Only the served-at-`mockup_host` check and the leaf 04 publish lane remain, gated on operator infrastructure (`ensure-mockup-host`, `/admin-activate-partner`), not on this leaf's code.
+
+#### Fix Checklist
+
+- [x] Live upload verification evidence (operator C-fix, 2026-07-07): produce a real production run of the mirror publish.
+  - [x] Run 1: three-file fixture (`index.html`, `assets/style.css`, `extra.css`) mirrored to project `012e1556-e25e-45c8-8630-233b30214988` — one batch, 86 bytes, `remoteAfter` exactly equals the local set, artifact written with before/after evidence.
+  - [x] Run 2: `extra.css` removed locally, republished — prune deleted exactly `extra.css`, `remoteAfter` equals the two-file local set, no stale residue.
+  - [x] Live cross-command regression after scope broadening: `lens project` and `lens pull` ran green through the runner-managed five-scope exchange; `resolve` shares that identical exchange path and was not dispatch-run because the verification project has zero annotations to resolve.
+  - Note: the served-at-`mockup_host` spot check is not possible yet — partner `mockup_host` is null; it belongs to the leaf 04 lane behind `ensure-mockup-host` and `/admin-activate-partner`, not to this fix item.
 
 ## Done Means
 
@@ -135,6 +151,8 @@ A partner's mockup folder can be published and republished entirely through `bun
 
 ## Addendum Log
 
+- 2026-07-07: Live upload smoke passed against production (Claude, check-issue; checker LLM Claude Fable 5 / claude-fable-5). Operator transitioned the leaf to C-fix (commit `0ece73b1`, "review found missing live upload verification evidence") and requested a real test. Executed via a temporary driver calling the worktree `runIntegrationCli` with `cwd` = worktree (worktree code) from the control root (sanctioned `.env` auto-load): run 1 mirrored a three-file fixture to project `012e1556-e25e-45c8-8630-233b30214988` (one batch, 86 bytes, `remoteAfter` = local set exactly, artifact with before/after evidence); run 2 removed `extra.css` and republished — prune deleted exactly `extra.css`, no residue, final set `assets/style.css` + `index.html`. Cross-command regression: `lens project` and `lens pull` ran green live through the broadened five-scope runner exchange (`resolve` shares that exchange path; zero annotations exist to dispatch it against), so the regression-checklist item is now checked. Remaining live gap is unchanged and outside this leaf's code: serving at `mockup_host` and the leaf 04 lane await `ensure-mockup-host` and `/admin-activate-partner`. Transitioned C-fix -> C-ready.
+- 2026-07-07: Contract review clean (Claude, check-issue; checker LLM Claude Fable 5 / claude-fable-5). Fresh phase derivation via `lifecycle.ts phase series` returned C-ready. Full worktree diff inspected against the ordered execution structure: shared multipart helper with paths-only error descriptor, pinned constants, four pure helpers, mirror-sequence command with no try/catch, registration in `index.ts`/`config.yaml` (credential-tolerant and artifact-scoped lists untouched), fixture-runner three-case rewrite, README publishing section, reference-index row, and the full test matrix. All four verification lanes independently re-run green in the worktree. Verdict: merge-ready, awaiting operator approval; phase held at C-ready. Reconciled plan.md drift: the worktree copy was stale behind the control-root copy (implementation-pass edits); synced worktree from control root before writing this review, then mirrored the reviewed plan back so both checkouts match. Residual risk unchanged: the three live lanes stay unchecked pending operator infrastructure.
 - 2026-07-07: Implementation completed with QA pass (Claude, implement-issue). All code landed in the `lens-upload-command` worktree; 50/50 lens tests, `integrations:verify`, 22/22 connector fixtures, and `hooks:typecheck` green; QA reviewer confirmed contract compliance with zero fixes needed. Two recorded deviations: the upload guard-refusal test is a dedicated test rather than an append to the four-ensure-commands loop (behaviorally identical assertion through `runIntegrationCli`), and `.claude/docs/reference-index.md` gained a row for `integrations/lens/commands/upload.ts` per the reference-index bookkeeping convention. Still open: the live cross-command regression run, the live upload smoke, and the leaf 04 publish lane — pending operator infrastructure (partner `mockup_host` is null; `.spec/shared/infrastructure/partner.yaml` absent, so `/admin-activate-partner` and `ensure-mockup-host` must run first).
 - 2026-07-07: Pre-work gates passed (Claude, implement-issue). Gate 1: production `GET /v1/openapi.json` re-fetched; the three `/projects/{projectId}/mockups` operations match the pinned contract exactly — multipart field-name-as-relative-path POST returning `201 { written }`, GET returning `{ files: [{ path }] }` sorted, DELETE `?path=` returning `{ ok, path }` with `404 MOCKUP_NOT_FOUND`; limits 10 MB/file, 200 files and 50 MB/batch, shared 60/min `mockups` rate bucket; scopes `mockups.read` (GET) / `mockups.write` (POST+DELETE); error codes `VALIDATION`, `MOCKUP_SLUG_REQUIRED`, `UPLOAD_TOO_LARGE`, `MOCKUP_NOT_FOUND`. The openapi prose says "10MB/50MB" without enumerating the extension allowlist; the pinned MiB values and the `mockupPath.ts` allowlist stand, with the server as runtime authority. Gate 2: operator bootstrapped fresh credentials (partner `tamdoma`; project `Lens Upload Verification`, id `012e1556-e25e-45c8-8630-233b30214988`, slug `lens-upload-verification`); live `POST /v1/auth/token` with the broadened five-scope list returned kind `project` granting all five requested scopes, including `mockups.read` and `mockups.write`. No ceiling mismatch; implementation may proceed. Note for the live lane: partner `mockup_host` is currently null — `ensure-mockup-host` (operator-supplied host) and `/admin-activate-partner` (partner.yaml absent) are prerequisites for the leaf 04 publish-lane verification.
 - 2026-07-07: Implementation synthesis by Claude. Merged both independent positions and both rebuttal addendums: converged mirror-publish build on the runner's existing seams; adopted Codex's fixture-runner edit (with the corrected loud-failure mechanism) and full path-rule matrix; retained both pre-work gates, the shared `diffMockupSets` helper, the paths-only multipart error descriptor, and the Windows normalization test; named the fixture-runner script as an explicit scope addition. No open forks.
