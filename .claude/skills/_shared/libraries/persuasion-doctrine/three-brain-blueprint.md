@@ -8,6 +8,8 @@ timestamp: 2026-06-18
 
 The persuasion architecture under every page we design, plus the three analysis lenses that justify it (the four-brain-region mapping, the FCB grid, and the diffusion curve) and the six-part copy blueprint. Academically grounded but written for an average brand owner: cite the model, then a plain-language "so what". Builds on `resonance-model.md` (old→limbic→new).
 
+**Executing-stage ownership.** These are analysis lenses with named producer homes: the four-brain page mapping is owned here at the doctrine / page-blueprint site, the **FCB grid is executed in recon** (`../r0-intel-method/recon.md`, emitting the `fcb_*` fields), and the **diffusion / chasm read is executed in substrate** (`../audience-concept-substrate/audience-concept-substrate.md`, emitting the `diffusion_*` fields). The report distills those upstream fields; it does not run the lenses at render time.
+
 ## The model (more complete than Sinek)
 
 Six-part sequence, four brain systems, ordered the way the brain itself decides:

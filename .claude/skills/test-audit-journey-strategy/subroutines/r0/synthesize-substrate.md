@@ -36,12 +36,14 @@ outputs:
 2. Read `libraries/run-spine.md`, `input-distillation.md`, and `audience-concept-substrate.md`.
 3. Read `<run_path>/source-choice.json`; HALT `SOURCE_CHOICE_MISSING` when it is absent, and carry the upstream `kind`/`source`/`date` provenance and the `## Capabilities` record from `sweep.md` and `keywords.md` into the substrate outputs unchanged.
 4. Synthesize the 16 audience/concept inputs — jtbd with the circumstance clause mandatory (Christensen et al., *HBR*, 2016), one evidence-justified dominant archetype held consistently (Mark & Pearson, *The Hero and the Outlaw*, 2001) — OCEAN application notes, the awareness stage led by each segment's modal Schwartz stage (Schwartz, *Breakthrough Advertising*, 1966), and 7R feed.
-5. Write `substrate.md` under `run_path`.
-6. Log substrate coverage and handoff readiness for substrate verification.
+5. Read the diffusion/chasm staged-market synthesis from the 7d awareness distribution and 7e demand landscape, and record the named fields `diffusion_category_stage`, `diffusion_offer_stage`, `diffusion_bridge_mechanism`, `diffusion_locale_segment_sequence`, `diffusion_evidence_basis`, `diffusion_honesty_label` (directional unless measured adoption data exists).
+6. Write `substrate.md` under `run_path`.
+7. Log substrate coverage and handoff readiness for substrate verification.
 
 ## Verification
 
 - [ ] `substrate.md` exists under the client run path.
 - [ ] The upstream `kind`/`source`/`date` provenance and `## Capabilities` record are carried into the substrate outputs.
 - [ ] The 16 input slots are represented or explicitly gap-labeled.
+- [ ] The diffusion named fields (`diffusion_category_stage`, `diffusion_offer_stage`, `diffusion_bridge_mechanism`, `diffusion_locale_segment_sequence`, `diffusion_evidence_basis`, `diffusion_honesty_label`) are present in `substrate.md` and labeled directional unless measured.
 - [ ] The output is ready for `test-verify` with `scope=substrate-coverage`.

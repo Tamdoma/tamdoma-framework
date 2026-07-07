@@ -69,6 +69,19 @@ These are the gaps I'd fill so the concept is generative, not decorative:
 | **7g. Trust/objection ledger** (old-brain) | The concrete fears, risks, and objections to neutralize. | Old-brain trust is the first gate; this is the proof backlog. | R2 proof, R5/R7 trust |
 | **7h. Values & worldview** | What the audience and brand believe; the shared worldview. | The fuel of R4 resonance — belief, not features. | R4 manifesto |
 
+### D. Diffusion & chasm read (staged-market synthesis, docked to 7d/7e)
+
+Element 7d (awareness & decision journey) and 7e (demand landscape) already model where each segment sits and where demand exists; the diffusion/chasm read is the staged-market synthesis that **consumes** those two inputs — substrate is the producer home for the report's market-and-chasm section, not a render-time step. From the awareness-stage distribution (7d) and the demand shape (7e), read the category's position on Rogers' diffusion curve (1962) and the differentiated offer's position relative to Moore's chasm (1991), and name the mechanism that bridges the chasm (usually the fear-killing reassurance content that converts the cautious majority). The lens definition lives in [`../persuasion-doctrine/three-brain-blueprint.md`](../persuasion-doctrine/three-brain-blueprint.md); substrate executes it here. Emit these named report-consumable fields into the substrate:
+
+- `diffusion_category_stage` — where the category sits on the adoption curve.
+- `diffusion_offer_stage` — where the differentiated offer sits relative to the chasm.
+- `diffusion_bridge_mechanism` — the concrete mechanism that bridges the chasm.
+- `diffusion_locale_segment_sequence` — the locale/segment order in which adoption is pursued.
+- `diffusion_evidence_basis` — the 7d/7e signal each placement rests on.
+- `diffusion_honesty_label` — placement is directional unless measured adoption data exists.
+
+A later measured diffusion-curve part can supply measured placement inputs when present; until then these fields stay directional and must not prebuild the measured curve.
+
 ---
 
 ## 2. KONSEKVENTNO — dependency graph (what causes what)

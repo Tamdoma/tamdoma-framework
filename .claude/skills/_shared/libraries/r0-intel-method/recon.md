@@ -68,6 +68,21 @@ Beyond the per-term analysis, synthesise a roll-up across all terms:
 - **Intent distribution** — the informational / commercial / local mix.
 - **Top opportunities (ranked)** — the prioritised list of where to win.
 
+## FCB grid placement (positioning lens)
+
+Place the brand and its close rivals on the Foote-Cone-Belding grid (thinking↔feeling × high↔low involvement; Vaughn, 1980) from the recon evidence already gathered — recon is the producer home for the report's positioning-grid section, not a render-time step. Derive the two axes from signal recon already owns:
+
+- **thinking↔feeling** — from the rival angles (their strategy-in-use) and the winners' dominant brain-layer notes: feature/spec/price-led angles read thinking; identity/emotion/aspiration-led angles read feeling.
+- **high↔low involvement** — from the SERP intent distribution and the commercial/transactional weighting: heavy commercial-investigational / considered intent reads high involvement; habitual / impulse / low-consideration transactional reads low.
+
+Name the quadrant occupants, the quadrant the brand owns or the open gap, and the persuasion order that quadrant implies (e.g. Affective ⇒ feel→learn→do). The lens definition lives in [`../persuasion-doctrine/three-brain-blueprint.md`](../persuasion-doctrine/three-brain-blueprint.md); recon executes it here. Emit these named report-consumable fields into the recon record:
+
+- `fcb_quadrant_occupants` — the brand and named rivals mapped to quadrants.
+- `fcb_owned_quadrant_or_gap` — the quadrant the brand owns, or the ownable gap.
+- `fcb_persuasion_order` — the learn/feel/do order the owned quadrant implies.
+- `fcb_evidence_basis` — the recon signal each placement rests on.
+- `fcb_honesty_label` — placement is analyst judgement; label directional unless measured involvement/affect data exists.
+
 ## Discipline
 
 Real captured text with provenance only; inferred lines are labelled hypotheses, never fake quotes. Always tag intent and the winners' dominant brain layer — that is what makes recon fuel for resonance, not just SEO.

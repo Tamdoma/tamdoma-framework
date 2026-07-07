@@ -32,11 +32,12 @@ outputs:
 
 ## Procedure
 
-1. Validate `client_slug`, `run_path`, and upstream `substrate.md`, `reach.md`, `relevance.md`, `relatability.md`, `manifesto.md`, `identity.md`, `nurture.md`, `crm.md`, `reliance.md`, `reality-pr.md`, and `reality-audit.md`.
+1. Validate `client_slug`, `run_path`, and upstream `recon.md`, `substrate.md`, `reach.md`, `relevance.md`, `relatability.md`, `manifesto.md`, `identity.md`, `nurture.md`, `crm.md`, `reliance.md`, `reality-pr.md`, and `reality-audit.md`.
 2. Read `libraries/run-spine.md`, `report-build-method.md`, and `report-structure.md`.
 3. Build the client report from the audit parts without changing upstream findings; lead each section with its conclusion and stack the part evidence beneath it (Minto, *The Pyramid Principle*).
-4. Write `report.md` under `run_path`.
-5. Log report coverage and handoff readiness for report verification.
+4. Sections 9 (FCB grid) and 10 (market & chasm) distill the named `fcb_*` fields from `recon.md` and the named `diffusion_*` fields from `substrate.md` respectively, without changing those upstream findings.
+5. Write `report.md` under `run_path`.
+6. Log report coverage and handoff readiness for report verification.
 
 ## Verification
 

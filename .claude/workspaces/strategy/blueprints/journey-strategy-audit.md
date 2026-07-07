@@ -213,6 +213,7 @@ All `test-audit-journey-strategy` reach phases write under `.spec/workspaces/str
 
 ### report-verify
 - `test-verify` with `scope: report-coverage`. Verifies report coverage against the produced deliverables. This is the lossy render verifier; it carries no checkpoint because the human commercial close sits on `report-review`.
+- Report sections 9 (FCB grid) and 10 (market & chasm) are distillations of named upstream fields, so `report-coverage` verifies them against source parts, not as render-time analysis. Fail the coverage check when: the source part is missing (`recon.md` for §9, `substrate.md` for §10); a named field is absent (`fcb_quadrant_occupants`, `fcb_owned_quadrant_or_gap`, `fcb_persuasion_order`, `fcb_evidence_basis`, `fcb_honesty_label`; `diffusion_category_stage`, `diffusion_offer_stage`, `diffusion_bridge_mechanism`, `diffusion_locale_segment_sequence`, `diffusion_evidence_basis`, `diffusion_honesty_label`); the rendered quadrant, chasm placement, bridge mechanism, or locale/segment sequence drifts from its upstream field; or measured figures are not copied verbatim when measured inputs exist. This stays prompt-native verification intent — no fixture lane and no new verifier subroutine (see Skill Gap Analysis).
 
 ### report-review
 - `skill: manual`, `actor: user`. The operator reviews and approves the client-facing report. Commercial-close checkpoint.

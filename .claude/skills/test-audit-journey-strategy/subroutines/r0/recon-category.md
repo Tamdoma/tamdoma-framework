@@ -35,11 +35,13 @@ outputs:
 1. Validate `client_slug`, `run_path`, and upstream `harvest.md`.
 2. Read `libraries/run-spine.md`, `recon.md`, and `intel-sources.md`.
 3. Record category themes, competitors with the angle each leads with as its strategy-in-use (Porter, *Competitive Strategy*, 1980), search context with the SERP feature mix as intent evidence (cf. Google, *Search Quality Evaluator Guidelines*), intent classified from what actually ranks rather than query phrasing alone (Broder, 2002; Moz, Search Intent Guide), valence, and brain-layer signals.
-4. Write `recon.md` under `run_path`.
-5. Log category coverage and handoff readiness for `sweep`.
+4. Place the brand and rivals on the FCB grid from the rival angles, brain-layer notes, and SERP intent distribution, and record the named fields `fcb_quadrant_occupants`, `fcb_owned_quadrant_or_gap`, `fcb_persuasion_order`, `fcb_evidence_basis`, `fcb_honesty_label` (directional analyst judgement).
+5. Write `recon.md` under `run_path`.
+6. Log category coverage and handoff readiness for `sweep`.
 
 ## Verification
 
 - [ ] `recon.md` exists under the client run path.
 - [ ] Competitor and category observations remain evidence-bound.
 - [ ] Search and native-context signals are not collapsed into one undifferentiated list.
+- [ ] The FCB named fields (`fcb_quadrant_occupants`, `fcb_owned_quadrant_or_gap`, `fcb_persuasion_order`, `fcb_evidence_basis`, `fcb_honesty_label`) are present in `recon.md` and labeled directional.
