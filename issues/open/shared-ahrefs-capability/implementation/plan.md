@@ -48,51 +48,51 @@ Each step leaves the tree green.
 
 ### Step 1 — Shared client core
 
-- [ ] Create `_shared/libraries/ahrefs-client/index.ts`: move `AhrefsHalt` + codes, `JsonScalar`/`JsonValue`/`AhrefsRow` types, request machinery (bearer auth via `resolveSecret("AHREFS_API_KEY", ".env")`, `redact`, 429/5xx retry with Retry-After cap, `x-api-units-cost-total-actual` capture, full-error-body halts, bare-`fetch` swap seam), `parseJsonBody`, `toRows`/`toScalarRecord`, `parseCostUnits`.
-- [ ] Shared `AhrefsResult<T>` = `{ rows, costUnits, costWarning? }` — no `boundHits`/`PullBoundHit` (backlink policy; the backlink layer extends the result type locally).
-- [ ] Export generic `get(path, params, opts?)` with optional `validateRows`/`extractRows` hooks (the current private `request` signature, made public). Factory `createAhrefsClient(retries = 2)`.
-- [ ] No import from any skill's `scripts/` — `PullEndpoint`/`PullScope`/`QueryProfile`/`queryProfilesFor` coupling removed.
-- [ ] Colocated `test/ahrefs-client.test.ts` with its own small fetch-mock fixture covering transport: auth header, retry, invalid-key halt, error-body redaction, cost capture. The backlink `_helpers/ahrefs-rest-mock.ts` stays untouched (the witness's helper is part of the witness).
+- [x] Create `_shared/libraries/ahrefs-client/index.ts`: move `AhrefsHalt` + codes, `JsonScalar`/`JsonValue`/`AhrefsRow` types, request machinery (bearer auth via `resolveSecret("AHREFS_API_KEY", ".env")`, `redact`, 429/5xx retry with Retry-After cap, `x-api-units-cost-total-actual` capture, full-error-body halts, bare-`fetch` swap seam), `parseJsonBody`, `toRows`/`toScalarRecord`, `parseCostUnits`.
+- [x] Shared `AhrefsResult<T>` = `{ rows, costUnits, costWarning? }` — no `boundHits`/`PullBoundHit` (backlink policy; the backlink layer extends the result type locally).
+- [x] Export generic `get(path, params, opts?)` with optional `validateRows`/`extractRows` hooks (the current private `request` signature, made public). Factory `createAhrefsClient(retries = 2)`.
+- [x] No import from any skill's `scripts/` — `PullEndpoint`/`PullScope`/`QueryProfile`/`queryProfilesFor` coupling removed.
+- [x] Colocated `test/ahrefs-client.test.ts` with its own small fetch-mock fixture covering transport: auth header, retry, invalid-key halt, error-body redaction, cost capture. The backlink `_helpers/ahrefs-rest-mock.ts` stays untouched (the witness's helper is part of the witness).
 
 ### Step 2 — Backlink migration (proves the core)
 
-- [ ] New `test-audit-backlink-portfolio/scripts/libraries/ahrefs-pull.ts`: composed `AhrefsRestClient` on top of shared `get` — `limitsAndUsage` passthrough, `anchors`/`backlinks`/`referringDomains` via `queryProfilesFor` iteration + `boundHits` + `dedupeBacklinkRows`, `serpOverview` with the organic-position extractor. Factory name `createAhrefsRestClient` preserved.
-- [ ] Repoint import specifiers in `run-ahrefs.ts`, `ahrefs-cost.ts` (if it imports client types), `ahrefs-runner.test.ts`, and `test/_helpers/*`.
-- [ ] Delete `scripts/libraries/ahrefs-rest.ts`; no re-export anywhere.
-- [ ] Gate: `git --no-pager diff` on `ahrefs-runner.test.ts` shows import lines only; `bun run test:ahrefs-env-runner` green with zero assertion edits.
+- [x] New `test-audit-backlink-portfolio/scripts/libraries/ahrefs-pull.ts`: composed `AhrefsRestClient` on top of shared `get` — `limitsAndUsage` passthrough, `anchors`/`backlinks`/`referringDomains` via `queryProfilesFor` iteration + `boundHits` + `dedupeBacklinkRows`, `serpOverview` with the organic-position extractor. Factory name `createAhrefsRestClient` preserved.
+- [x] Repoint import specifiers in `run-ahrefs.ts`, `ahrefs-cost.ts` (if it imports client types), `ahrefs-runner.test.ts`, and `test/_helpers/*`.
+- [x] Delete `scripts/libraries/ahrefs-rest.ts`; no re-export anywhere.
+- [x] Gate: `git --no-pager diff` on `ahrefs-runner.test.ts` shows import lines only; `bun run test:ahrefs-env-runner` green with zero assertion edits.
 
 ### Step 3 — R0 endpoint methods
 
-- [ ] Six typed methods on the shared client returning raw endpoint fields: `siteExplorerOrganicKeywords`, `siteExplorerOrganicCompetitors`, `siteExplorerAuthoritySnapshot` (Domain Rating, referring domains, organic-keyword count, traffic value), `keywordsExplorerMatchingTerms`, `keywordsExplorerOverview`, `limitsAndUsage`.
-- [ ] `limitsAndUsage` uses the dedicated additive flatten: scalar passthrough identical to `toScalarRecord` today, plus `units_limit_*`/`units_usage_*` from one-level nesting. Other endpoints keep strict scalar parsing.
-- [ ] KD field-name asymmetry (`keyword_difficulty` site-explorer vs `difficulty` keywords-explorer) documented on the method contracts; returned raw (normalization is the leaf's job).
-- [ ] Extend the shared test lane: one fixture-backed test per method, including a flatten test with both scalar and nested keys asserting both survive.
+- [x] Six typed methods on the shared client returning raw endpoint fields: `siteExplorerOrganicKeywords`, `siteExplorerOrganicCompetitors`, `siteExplorerAuthoritySnapshot` (Domain Rating, referring domains, organic-keyword count, traffic value), `keywordsExplorerMatchingTerms`, `keywordsExplorerOverview`, `limitsAndUsage`.
+- [x] `limitsAndUsage` uses the dedicated additive flatten: scalar passthrough identical to `toScalarRecord` today, plus `units_limit_*`/`units_usage_*` from one-level nesting. Other endpoints keep strict scalar parsing.
+- [x] KD field-name asymmetry (`keyword_difficulty` site-explorer vs `difficulty` keywords-explorer) documented on the method contracts; returned raw (normalization is the leaf's job).
+- [x] Extend the shared test lane: one fixture-backed test per method, including a flatten test with both scalar and nested keys asserting both survive.
 
 ### Step 4 — Journey-strategy leaf
 
-- [ ] Runner `test-audit-journey-strategy/scripts/run-ahrefs-pull.ts` mirroring the `run-ahrefs.ts` idiom (operation-first argv, `--flag value` parsing, `RunnerHalt`, atomic temp-file-rename writes): operations `authority-snapshot`, `keyword-surfaces`.
-- [ ] Each operation: refuse when `<run_path>/source-choice.json` is absent (`SOURCE_CHOICE_MISSING`) or records web-search; `limitsAndUsage` preflight projecting units for the planned pull, HALT `AHREFS_QUOTA_BELOW_PROJECTED_NEED` on shortfall; execute; write `<run_path>/ahrefs/authority-snapshot.json` / `<run_path>/ahrefs/keyword-surfaces.json` plus appended `<run_path>/ahrefs/pull-log.json` (projected-vs-actual units per pull).
-- [ ] Output rows: `kind`/`source`/`date` provenance, measured zeros as direct signal, one normalized `kd` with `kd_source_field` preserved.
-- [ ] HALT passthrough: `MISSING_ENV` from secret-env; `AhrefsHalt` codes as HALTs.
-- [ ] Leaf doc `subroutines/r0/pull-ahrefs-data.md` with frontmatter declaring required inputs incl. `operation`, `client_slug`, `run_path`; declared outputs under the run path; Ahrefs-only note (does not run in web-search mode).
-- [ ] SKILL.md Subroutines table row added; handoff input contract and scope dispatch map unchanged.
-- [ ] Offline tests for the runner contract: `SOURCE_CHOICE_MISSING` fail-closed, web-search refusal, preflight shortfall HALT, measured-zero rows, `kd` normalization, pull-log append.
+- [x] Runner `test-audit-journey-strategy/scripts/run-ahrefs-pull.ts` mirroring the `run-ahrefs.ts` idiom (operation-first argv, `--flag value` parsing, `RunnerHalt`, atomic temp-file-rename writes): operations `authority-snapshot`, `keyword-surfaces`.
+- [x] Each operation: refuse when `<run_path>/source-choice.json` is absent (`SOURCE_CHOICE_MISSING`) or records web-search; `limitsAndUsage` preflight projecting units for the planned pull, HALT `AHREFS_QUOTA_BELOW_PROJECTED_NEED` on shortfall; execute; write `<run_path>/ahrefs/authority-snapshot.json` / `<run_path>/ahrefs/keyword-surfaces.json` plus appended `<run_path>/ahrefs/pull-log.json` (projected-vs-actual units per pull).
+- [x] Output rows: `kind`/`source`/`date` provenance, measured zeros as direct signal, one normalized `kd` with `kd_source_field` preserved.
+- [x] HALT passthrough: `MISSING_ENV` from secret-env; `AhrefsHalt` codes as HALTs.
+- [x] Leaf doc `subroutines/r0/pull-ahrefs-data.md` with frontmatter declaring required inputs incl. `operation`, `client_slug`, `run_path`; declared outputs under the run path; Ahrefs-only note (does not run in web-search mode).
+- [x] SKILL.md Subroutines table row added; handoff input contract and scope dispatch map unchanged.
+- [x] Offline tests for the runner contract: `SOURCE_CHOICE_MISSING` fail-closed, web-search refusal, preflight shortfall HALT, measured-zero rows, `kd` normalization, pull-log append.
 
 ### Step 5 — Source gate + producer wiring
 
-- [ ] Blueprint `journey-strategy-audit.md` R0 body prose gains the gate section (normative home): at R0 entry, before the first R0 producer spawn, the orchestrator probes `readSecret("AHREFS_API_KEY", ".env").ok` (key presence only — never the value, never quota), asks the operator once (Ahrefs offered first when the key resolves), and writes `<run_path>/source-choice.json` with `selected_source`, `selected_at`, `ahrefs_key_status`, `reason`, `capabilities_line`. Resumed runs reuse the artifact without re-asking unless the operator deliberately re-gates. Phase list untouched; `interaction-checkpoints.md` not edited (its generic Pre-Phase Validation already authorizes the interaction).
-- [ ] `r0/sweep-signals.md`: read `source-choice.json` fail-closed (`SOURCE_CHOICE_MISSING`); in Ahrefs mode run the `authority-snapshot` operation before sweep analysis and consume its output; in web-search mode run the doctrine estimate path; stamp per-row `kind`/`source`/`date` and the `## Capabilities` line from `capabilities_line`.
-- [ ] `r0/extract-keywords.md`: same gate read; in Ahrefs mode run `keyword-surfaces` seeded from harvest/VOC vocabulary and consume its output; provenance stamping as above.
-- [ ] `r0/synthesize-substrate.md`: consume upstream provenance; carry `kind`/`source`/`date` and the `## Capabilities` record into the substrate outputs; fail closed on missing source choice.
-- [ ] Producers never embed API calls themselves; the runner is the only Ahrefs surface.
+- [x] Blueprint `journey-strategy-audit.md` R0 body prose gains the gate section (normative home): at R0 entry, before the first R0 producer spawn, the orchestrator probes `readSecret("AHREFS_API_KEY", ".env").ok` (key presence only — never the value, never quota), asks the operator once (Ahrefs offered first when the key resolves), and writes `<run_path>/source-choice.json` with `selected_source`, `selected_at`, `ahrefs_key_status`, `reason`, `capabilities_line`. Resumed runs reuse the artifact without re-asking unless the operator deliberately re-gates. Phase list untouched; `interaction-checkpoints.md` not edited (its generic Pre-Phase Validation already authorizes the interaction).
+- [x] `r0/sweep-signals.md`: read `source-choice.json` fail-closed (`SOURCE_CHOICE_MISSING`); in Ahrefs mode run the `authority-snapshot` operation before sweep analysis and consume its output; in web-search mode run the doctrine estimate path; stamp per-row `kind`/`source`/`date` and the `## Capabilities` line from `capabilities_line`.
+- [x] `r0/extract-keywords.md`: same gate read; in Ahrefs mode run `keyword-surfaces` seeded from harvest/VOC vocabulary and consume its output; provenance stamping as above.
+- [x] `r0/synthesize-substrate.md`: consume upstream provenance; carry `kind`/`source`/`date` and the `## Capabilities` record into the substrate outputs; fail closed on missing source choice.
+- [x] Producers never embed API calls themselves; the runner is the only Ahrefs surface.
 
 ### Step 6 — Docs, index, verification
 
-- [ ] `intel-sources.md`: name the operator source gate as the deliberate third doctrine branch (existing `kind`/`source`/`date` vocabulary retained).
-- [ ] `keyword-opportunity.md`: cost guidance becomes "run keyword-overview only for fields matching-terms lacks".
-- [ ] `reference-index.md`: rows for the moved client, `ahrefs-pull.ts`, the new leaf, and the new runner.
-- [ ] `package.json`: add `test:ahrefs-client` (naming after `test:ahrefs-env-runner`).
-- [ ] Full gate sweep in order: `bun run hooks:typecheck`, `bun run test:ahrefs-env-runner`, `bun run test:ahrefs-client`, `bun run validators:verify-secret-env-index`, `bun run skills:scan`, `bun run docs:audit-drift`.
+- [x] `intel-sources.md`: name the operator source gate as the deliberate third doctrine branch (existing `kind`/`source`/`date` vocabulary retained).
+- [x] `keyword-opportunity.md`: cost guidance becomes "run keyword-overview only for fields matching-terms lacks".
+- [x] `reference-index.md`: rows for the moved client, `ahrefs-pull.ts`, the new leaf, and the new runner.
+- [x] `package.json`: add `test:ahrefs-client` (naming after `test:ahrefs-env-runner`).
+- [x] Full gate sweep in order: `bun run hooks:typecheck`, `bun run test:ahrefs-env-runner`, `bun run test:ahrefs-client`, `bun run validators:verify-secret-env-index`, `bun run skills:scan`, `bun run docs:audit-drift`.
 
 ## Review Addendum
 
@@ -100,14 +100,14 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] Backlink offline lane (`ahrefs-runner.test.ts`) passes with assertions untouched; file diff is import lines only.
-- [ ] Backlink operation names, manifest shape, CSV headers, cost reconciliation, and competitor-discovery behavior unchanged.
-- [ ] `credentials-doctor` still reports remaining units (additive flatten preserves the `/remaining/i`-matched keys).
-- [ ] Secret-env index verifier passes with `AHREFS_API_KEY` still indexed.
-- [ ] `bun run hooks:typecheck` clean.
-- [ ] `bun run skills:scan` passes with the new advertised subroutine.
-- [ ] `bun run docs:audit-drift` passes after reference-index updates.
-- [ ] No secret value in any new artifact (`source-choice.json`, `pull-log.json`, pull outputs) or log; API bodies redacted.
+- [x] Backlink offline lane (`ahrefs-runner.test.ts`) passes with assertions untouched; file diff is import lines only.
+- [x] Backlink operation names, manifest shape, CSV headers, cost reconciliation, and competitor-discovery behavior unchanged.
+- [x] `credentials-doctor` still reports remaining units (additive flatten preserves the `/remaining/i`-matched keys).
+- [x] Secret-env index verifier passes with `AHREFS_API_KEY` still indexed.
+- [x] `bun run hooks:typecheck` clean.
+- [x] `bun run skills:scan` passes with the new advertised subroutine.
+- [x] `bun run docs:audit-drift` passes after reference-index updates.
+- [x] No secret value in any new artifact (`source-choice.json`, `pull-log.json`, pull outputs) or log; API bodies redacted.
 
 ## Rollout Notes
 
