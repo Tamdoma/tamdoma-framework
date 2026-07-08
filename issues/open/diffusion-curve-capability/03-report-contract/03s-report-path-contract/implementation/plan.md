@@ -108,19 +108,37 @@ Each step leaves the tree green before the next starts.
 
 ## Review Addendum
 
-Pending.
+QA reviewer pass completed 2026-07-08.
+
+Findings:
+
+- No blocking contract, regression, duplication, or convention-drift findings in the reviewed worktree diff.
+- Bounded backlink audit recorded: `bun run contracts:verify` still warns on `test-audit-backlink-portfolio` `outputs_written` rows lacking the expected path + description shape. This issue records those backlink warnings but does not repair backlink surfaces.
+- Ambiguous checklist item left open: "All 20 existing PCC-JSA transitions still validate" does not map to a named transition validator in the inspected plan, package scripts, or test names. The narrower claims around that item were checked: no new hook was introduced, no schema version bump was visible, and the blueprint/contract/hook verification passed.
+
+Verified:
+
+- [x] Contract compliance for extracted registry helpers, shape-aware parity comparison, registered-skill gate, explicit-target-only parity, and promotion fallback preservation.
+- [x] Design surfaces align to `[client_slug]`, root `report.md`, promote `report_path` with `source: deliverable`, and explicit report/promote blueprint `subroutines:` rows.
+- [x] Regression commands completed: subroutine contract tests, handoff invariant tests, shared-promotion automation, blueprint variant test, `contracts:verify`, `hooks:typecheck`, and `hooks:verify`.
+- [x] Catalog sweep confirms no residual `<client-slug>` under the Journey Strategy skill/blueprint surfaces and only promote's `outputs_written` row is directory-shaped.
+- [x] Git status after verification shows no `.spec` run artifact changes and no extra files outside the implementation diff set.
+
+Unresolved or Ambiguous:
+
+- [ ] Exact "All 20 existing PCC-JSA transitions still validate" claim remains unchecked pending a concrete transition fixture/command.
 
 ## Regression Checklist
 
-- [ ] `bun .claude/hooks/tests/test-handoff-schema-subroutine-contracts.ts` — including the five new parity cases.
-- [ ] `bun .claude/hooks/tests/test-validate-handoff-schema-invariants.ts` — hook ownership/schema-version invariants unchanged.
-- [ ] `bun .claude/hooks/tests/test-shared-promotion-automation.ts` — promoted-root derivation for the tamdoma layout unchanged after extraction AND after placeholder normalization.
-- [ ] `bun .claude/hooks/tests/test-handoff-schema-blueprint-variant.ts` — blueprint rows parse and carry.
-- [ ] `bun run contracts:verify` — blueprint phase rows changed.
-- [ ] `bun run hooks:typecheck` and `bun run hooks:verify` after TypeScript edits.
+- [x] `bun .claude/hooks/tests/test-handoff-schema-subroutine-contracts.ts` — including the five new parity cases.
+- [x] `bun .claude/hooks/tests/test-validate-handoff-schema-invariants.ts` — hook ownership/schema-version invariants unchanged.
+- [x] `bun .claude/hooks/tests/test-shared-promotion-automation.ts` — promoted-root derivation for the tamdoma layout unchanged after extraction AND after placeholder normalization.
+- [x] `bun .claude/hooks/tests/test-handoff-schema-blueprint-variant.ts` — blueprint rows parse and carry.
+- [x] `bun run contracts:verify` — blueprint phase rows changed. Passed with recorded pre-existing backlink `outputs_written` warnings.
+- [x] `bun run hooks:typecheck` and `bun run hooks:verify` after TypeScript edits.
 - [ ] All 20 existing PCC-JSA transitions still validate; no new hook; no schema version bump.
-- [ ] Completed run artifacts unmoved; no retroactive HALT against the promoted layout.
-- [ ] Unregistered-skill fixtures still pass plural-subroutine structure without manifests (registered-skill gate honored).
+- [x] Completed run artifacts unmoved; no retroactive HALT against the promoted layout.
+- [x] Unregistered-skill fixtures still pass plural-subroutine structure without manifests (registered-skill gate honored).
 
 ## Rollout Notes
 
@@ -152,3 +170,4 @@ The report path has one authority at the run root, a drifted handoff fails dispa
 - 2026-07-07 — Scaffold created during series materialization.
 - 2026-07-08 — Implementation synthesis: merged both independent positions and both rebuttal addendums into this execution brief. Adopted Codex's parse-failure-is-not-empty-contract correction and shape-aware comparison; adopted Claude's `report_path` `source: deliverable` mechanism, extraction-first ordering, pre-normalization shape detection, and fixture-sweep requirement. No fork required operator escalation.
 - 2026-07-08 — Operator approved the execution brief; leaf transitioned to `I-ready`.
+- 2026-07-08 — QA reviewer pass recorded no blocking implementation findings, checked verified regression items, recorded bounded backlink `outputs_written` warnings as out of scope, and left the ambiguous PCC-JSA transition-count item unchecked pending a concrete validator.
