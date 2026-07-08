@@ -43,4 +43,5 @@ outputs:
 
 - [ ] `report.md` exists under the client run path.
 - [ ] Every R0-R7 producer part is represented or explicitly gap-labeled — stated gaps over fabricated numbers (Fogg, *Stanford Web Credibility Project*).
+- [ ] Sections 9/10 preserve the named upstream `fcb_*` fields from `recon.md` and `diffusion_*` fields from `substrate.md` without changing upstream findings.
 - [ ] The output is ready for `test-verify` with `scope=report-coverage`.
