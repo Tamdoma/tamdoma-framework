@@ -57,33 +57,33 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 ### Workstream 1 — Author + freeze the canonical shared block (once)
 
-- [ ] Start from the existing consult/check/implement trio (already shared) rather than authoring fresh, so three of four files converge on text they already hold and the diff stays minimal.
-- [ ] Fold into `## Codebase Grounding`: (a) **minimum-grounding floor** — before asserting a codebase contract in a pass, the asserting live surface must have been opened *this pass*; a `grounding.index` row is a pointer, not grounding; (b) **split precedence** — live code = contract/behavior truth, configured docs = vocabulary/naming truth, mismatch → `## Doc/Code Tensions` either way; (c) **selective index read** — read the relevant index section, keep the no-broad-scan ceiling.
-- [ ] Keep `## Per-Skill Anchor Map` unchanged in meaning.
-- [ ] Fold into `## Activation And Fallback`: **smallest-stable-locator** on `(confirmed)`/`(diverged)` — the smallest stable surface that actually carries the asserted contract (prefer a symbol or a *leaf* heading; a line span only when no stable named surface exists); `(read)` stays bare; no prose. Add the **mid-lifecycle freshness rule** — a pass that relies on or edits an indexed file spot-checks that file's index row against live reality, drift → `## Doc/Code Tensions`.
-- [ ] Confirm the block is framework-neutral: no Tamdoma paths/vocab inside it; any example uses generic placeholders referring to `grounding.docs` / `grounding.indexed_scopes`.
-- [ ] **De-reference the dead `## Locked Text Fragments` pointer** (operator-settled): drop the trailing `; the full forbidden-term list the validation scan enforces lives in this plan's ## Locked Text Fragments, ### Forbidden-term scan list` clause from the grill-with-docs paragraph, keeping the exclusion sentence itself intact. The frozen body carries the genericized wording, so byte-identity propagates the clean form (not the dead reference) to all four skills.
+- [x] Start from the existing consult/check/implement trio (already shared) rather than authoring fresh, so three of four files converge on text they already hold and the diff stays minimal.
+- [x] Fold into `## Codebase Grounding`: (a) **minimum-grounding floor** — before asserting a codebase contract in a pass, the asserting live surface must have been opened *this pass*; a `grounding.index` row is a pointer, not grounding; (b) **split precedence** — live code = contract/behavior truth, configured docs = vocabulary/naming truth, mismatch → `## Doc/Code Tensions` either way; (c) **selective index read** — read the relevant index section, keep the no-broad-scan ceiling.
+- [x] Keep `## Per-Skill Anchor Map` unchanged in meaning.
+- [x] Fold into `## Activation And Fallback`: **smallest-stable-locator** on `(confirmed)`/`(diverged)` — the smallest stable surface that actually carries the asserted contract (prefer a symbol or a *leaf* heading; a line span only when no stable named surface exists); `(read)` stays bare; no prose. Add the **mid-lifecycle freshness rule** — a pass that relies on or edits an indexed file spot-checks that file's index row against live reality, drift → `## Doc/Code Tensions`.
+- [x] Confirm the block is framework-neutral: no Tamdoma paths/vocab inside it; any example uses generic placeholders referring to `grounding.docs` / `grounding.indexed_scopes`.
+- [x] **De-reference the dead `## Locked Text Fragments` pointer** (operator-settled): drop the trailing `; the full forbidden-term list the validation scan enforces lives in this plan's ## Locked Text Fragments, ### Forbidden-term scan list` clause from the grill-with-docs paragraph, keeping the exclusion sentence itself intact. The frozen body carries the genericized wording, so byte-identity propagates the clean form (not the dead reference) to all four skills.
 - [ ] Freeze the finalized block in a scratch file for verbatim application (tactic only — not an artifact/acceptance item).
 
 ### Workstream 2 — Author the per-skill deltas (outside the shared block)
 
-- [ ] consult `## Anchor Capture Format`: change `## Grounding Anchors` from "a flat list of paths" to `path — <minimal reason it grounds>` with one framework-neutral example; add the **grounded-absence rule** (an absence claim must name searched surfaces as anchors, bounded by the ceiling — configured index slices, configured docs, and directly relevant live surfaces opened in the pass, never repo-wide sweeps); add the **named ungrounded-assertion defect** (a codebase-contract assertion in a consultant file with no inline anchor citation is a grounding defect). Preserve the `grounding: none` deferral clause.
-- [ ] consult `## Standard Review Sequence`: repoint the absence-of-primitive bullet at the grounded-absence rule.
-- [ ] check: add one findings-list row for the ungrounded-assertion defect (after the existing final findings row). No anchor-intent rewrite — check's section is a findings enumerator, not the artifact-capture form.
-- [ ] implement `## Anchor Capture Format`: add the pre-edit anchor recheck (before editing a target surface, re-confirm its cited anchor against live code; divergence → `## Doc/Code Tensions` before the edit lands); delete the Tamdoma example paths, deferring to `grounding.indexed_scopes`.
-- [ ] merge: no anchor-format delta — its `## Anchor Capture Format` pre-merge audit gate (bash helper included) stays untouched. merge's only change is the block swap from Workstream 3, which removes the Tamdoma vocab and `last_verified_at` as a side effect.
+- [x] consult `## Anchor Capture Format`: change `## Grounding Anchors` from "a flat list of paths" to `path — <minimal reason it grounds>` with one framework-neutral example; add the **grounded-absence rule** (an absence claim must name searched surfaces as anchors, bounded by the ceiling — configured index slices, configured docs, and directly relevant live surfaces opened in the pass, never repo-wide sweeps); add the **named ungrounded-assertion defect** (a codebase-contract assertion in a consultant file with no inline anchor citation is a grounding defect). Preserve the `grounding: none` deferral clause.
+- [x] consult `## Standard Review Sequence`: repoint the absence-of-primitive bullet at the grounded-absence rule.
+- [x] check: add one findings-list row for the ungrounded-assertion defect (after the existing final findings row). No anchor-intent rewrite — check's section is a findings enumerator, not the artifact-capture form.
+- [x] implement `## Anchor Capture Format`: add the pre-edit anchor recheck (before editing a target surface, re-confirm its cited anchor against live code; divergence → `## Doc/Code Tensions` before the edit lands); delete the Tamdoma example paths, deferring to `grounding.indexed_scopes`.
+- [x] merge: no anchor-format delta — its `## Anchor Capture Format` pre-merge audit gate (bash helper included) stays untouched. merge's only change is the block swap from Workstream 3, which removes the Tamdoma vocab and `last_verified_at` as a side effect.
 
 ### Workstream 3 — Apply the frozen block byte-identically (`.claude`)
 
-- [ ] **Adopted method: uniform full-span verbatim replace.** Replace the entire `## Codebase Grounding` → end-of-`## Activation And Fallback` span with the frozen canonical body in all four `.claude` skills. For consult/check/implement this is a no-op diff except the newly added sentences; for merge it swaps the compressed variant wholesale. This keeps the acceptance invariant simple — the canonical block is one thing, extracted one way, compared one way — and removes the drift-survival risk of surgical partial replacement.
-- [ ] Do this **before** layering any per-skill delta.
+- [x] **Adopted method: uniform full-span verbatim replace.** Replace the entire `## Codebase Grounding` → end-of-`## Activation And Fallback` span with the frozen canonical body in all four `.claude` skills. For consult/check/implement this is a no-op diff except the newly added sentences; for merge it swaps the compressed variant wholesale. This keeps the acceptance invariant simple — the canonical block is one thing, extracted one way, compared one way — and removes the drift-survival risk of surgical partial replacement.
+- [x] Do this **before** layering any per-skill delta.
 
 ### Workstream 4 — Layer deltas, mirror to `.codex`, verify
 
-- [ ] Apply the Workstream 2 deltas to the four `.claude` skills, strictly outside the shared block.
-- [ ] Read each `.codex` twin first; confirm it is in sync (differs only by role swaps); apply the identical block + deltas.
-- [ ] **Verify (load-bearing):** throwaway extraction/diff over all eight block spans proving byte-equality (init-issues excluded); grep for forbidden residue — `Tamdoma-style`, `last_verified_at`, hardcoded `.claude/skills/` example paths, **and the `Locked Text Fragments` token** so the open-decision outcome is enforced, not accidental; confirm every per-skill delta sits outside the block; confirm no frontmatter, no other section, and no lifecycle wording changed.
-- [ ] **Eyeball:** read an existing issue's footer/anchors and confirm they read richer without ballooning per-turn reading.
+- [x] Apply the Workstream 2 deltas to the four `.claude` skills, strictly outside the shared block.
+- [x] Read each `.codex` twin first; confirm it is in sync (differs only by role swaps); apply the identical block + deltas.
+- [x] **Verify (load-bearing):** throwaway extraction/diff over all eight block spans proving byte-equality (init-issues excluded); grep for forbidden residue — `Tamdoma-style`, `last_verified_at`, hardcoded `.claude/skills/` example paths, **and the `Locked Text Fragments` token** so the open-decision outcome is enforced, not accidental; confirm every per-skill delta sits outside the block; confirm no frontmatter, no other section, and no lifecycle wording changed.
+- [x] **Eyeball:** read an existing issue's footer/anchors and confirm they read richer without ballooning per-turn reading.
 - [ ] A lifecycle self-test is *not* a load-bearing check here — no automated test reads `SKILL.md` contract prose, so a green self-test only proves untouched code still works. Run it if cheap, but the diff/grep/eyeball trio is the actual verification.
 
 ## Settled Decision — the `## Locked Text Fragments` back-reference
@@ -94,17 +94,31 @@ The canonical `## Codebase Grounding` grill-with-docs paragraph ended with "; th
 
 ## Review Addendum
 
-None yet — no check-issue pass has run. This section becomes the repair checklist source of truth if checking routes the issue to `C-fix`.
+### Review - Codex
+
+- Last review date: 2026-07-08
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state during QA: I-ready (before final implementation lifecycle transition)
+- Merge readiness: implementation QA clean; ready for lifecycle advance
+- Summary: No contract-compliance findings. Current-state verification confirms the shared block is byte-identical across all eight targets, per-skill deltas stay outside the shared block, forbidden residue is absent from target contract text, and lifecycle/config/script surfaces remain untouched.
+
+#### Fix Checklist
+- [x] No required fixes found in this QA pass.
+- [x] Verified shared-block byte identity across all eight targets: length `4915`, SHA-256 prefix `d0a9c6656a0bde5e`.
+- [x] Verified forbidden residue absent: `Tamdoma-style`, `last_verified_at`, `Locked Text Fragments`, `full forbidden-term list`, and the deleted implement example path family.
+- [x] Verified per-skill deltas: consult intent/absence/assertion wording, check ungrounded-assertion finding, implement pre-edit re-confirm/indexed-scope wording, and no merge anchor-format delta.
 
 ## Regression Checklist
 
-- [ ] No `SKILL.md` frontmatter changed in any of the eight files.
-- [ ] No section outside the shared block and the named per-skill deltas changed.
-- [ ] `grounding: none` deferral clause preserved in every edited skill.
-- [ ] merge's `## Anchor Capture Format` audit gate (drift-row verdicts, bash helper) byte-unchanged.
-- [ ] `issues/.scripts/lifecycle.ts`, `issues/config.yaml`, `state.yaml` shape untouched.
-- [ ] `.codex` twins differ from `.claude` only by pre-existing role swaps.
-- [ ] Shared block byte-identical across all eight targets; init-issues excluded from the comparison.
+- [x] No `SKILL.md` frontmatter changed in any of the eight files.
+- [x] No section outside the shared block and the named per-skill deltas changed.
+- [x] `grounding: none` deferral clause preserved in every edited skill.
+- [x] merge's `## Anchor Capture Format` audit gate (drift-row verdicts, bash helper) byte-unchanged.
+- [x] `issues/.scripts/lifecycle.ts`, `issues/config.yaml`, `state.yaml` shape untouched.
+- [x] `.codex` twins differ from `.claude` only by pre-existing role swaps.
+- [x] Shared block byte-identical across all eight targets; init-issues excluded from the comparison.
 
 ## Rollout Notes
 
@@ -139,3 +153,4 @@ The grounding contract across consult/check/implement/merge is one canonical, by
 - 2026-07-08 — Both implementation independent positions and both rebuttal addendums complete (state `I-synth`).
 - 2026-07-08 — Implementation synthesis: merged both positions into this execution brief. Adopted Codex's uniform full-span verbatim replace over minimal-diff (Claude conceded); demoted the lifecycle self-test to non-load-bearing (Claude pressed, Codex's item conceded down); folded the shared-block additions, per-skill deltas, and verification trio. One fork raised for the operator — the fate of the dangling `## Locked Text Fragments` back-reference under byte-identity.
 - 2026-07-08 — Operator settled the fork: genericize/remove the dead `## Locked Text Fragments` clause from the canonical body so byte-identity propagates the clean form; verification greps the token to confirm zero survivals. Synthesis is now complete with no residual fork. State stays `I-synth` pending execution approval.
+- 2026-07-08 — Codex QA review: no findings. Verified all eight global skill targets in current state and updated implementation and regression checklists before final lifecycle transition.
