@@ -121,17 +121,31 @@ Synthesis merged both consultant positions and both rebuttal addendums. No compe
 5. **Scope discipline on verifier wiring (Codex):** wire only the new runner; do not opportunistically repair `test:proper-noun-consistency`. Recorded as a non-goal.
 6. **Blueprint Gap-Notes tension (Claude, this synthesis verified and reframed):** the blueprint documents `report-coverage`'s fixture/subroutine absence as intentional (line 216) and defers real verifier subroutines to "a 09s decision" (line 358). Verified live. Reframed: the `09s`/`10s` markers belong to a *different* series (the strategy-workspace build), and the blueprint's "test-audit-journey-strategy does not exist yet; built in 09s" framing (lines 101/357) is **stale** — the skill, `test-verify`, and the `scope=report-coverage` handoff are all live now. The operator's locked planning decision (register-then-populate here) therefore does not collide with pending live `09s` work; it reconciles the framework to reality the blueprint has not caught up with. No user fork: the decision is operator-locked and the deferral is stale. The only consequence is a bounded two-line documentation reconciliation, carried as Deliverable 9 and surfaced here for operator awareness at the approval gate because the blueprint was not on the planning-approved surface list.
 
+### Review - Codex
+
+- Last review date: 2026-07-08
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5)
+- Addendum authored by: Codex
+- Issue state: I-ready (control-root phase at implementation QA)
+- Merge readiness: not yet merge-ready; implementation QA found no required fixes, with verification gaps remaining below
+- Summary: Contract review found the requested owner-first social-brain parity cascade, verifier wiring, bounded blueprint reconciliation, and no three-brain-blueprint or consumer-run amendment. Remaining gaps are verification-only: aggregate `framework:verify` is blocked by the reported unrelated `test:mockup-refine` fixture hash mismatch, and no fresh Journey Strategy run was performed.
+
+#### Fix Checklist
+
+- [x] No required implementation fixes found in this Codex QA pass.
+
 ## Regression Checklist
 
 - [ ] `bun run framework:verify` passes end-to-end, including the newly-wired `test:report-coverage`.
-- [ ] `bun run test:report-coverage` alone: fail-fixture fails, pass and pass-vacuous fixtures pass.
-- [ ] `bun run hooks:typecheck` passes (new `.ts` runner type-checks).
-- [ ] Deterministic banned-word lint still passes on every edited doc.
-- [ ] DRY guard: grep confirms exactly one definition of the `social` layer (in `resonance-model.md`); every other occurrence references it.
-- [ ] Collision guard: grep confirms every new `social` tag is qualified where the bare word would read as the media channel or JTBD job.
-- [ ] §11/§15 re-read: consumption unchanged; no prescriptive-side behavior regressed.
-- [ ] Existing `test-verify` scopes (`invariant-adherence`, `proper-noun-consistency`) still resolve and their fixtures still pass — the new route added nothing that breaks the table.
-- [ ] Existing runs' promoted deliverables are not retroactively invalidated.
+- [x] `bun run test:report-coverage` alone: fail-fixture fails, pass and pass-vacuous fixtures pass.
+- [x] `bun run hooks:typecheck` passes (new `.ts` runner type-checks).
+- [x] Deterministic banned-word lint still passes on every edited doc.
+- [x] DRY guard: grep confirms exactly one definition of the `social` layer (in `resonance-model.md`); every other occurrence references it.
+- [x] Collision guard: grep confirms every new `social` tag is qualified where the bare word would read as the media channel or JTBD job.
+- [x] §11/§15 re-read: consumption unchanged; no prescriptive-side behavior regressed.
+- [x] Existing `test-verify` scopes (`invariant-adherence`, `proper-noun-consistency`) still resolve and their fixtures still pass — the new route added nothing that breaks the table.
+- [x] Existing runs' promoted deliverables are not retroactively invalidated.
 
 ## Rollout Notes
 
@@ -175,3 +189,4 @@ Any future Journey Strategy run mines and carries personal-trust demand as its o
 
 - 2026-07-07 — Scaffold created during seed import.
 - 2026-07-08 — Implementation synthesis: rewrote this scaffold into the execution-grade brief. Merged both independent implementation positions and both rebuttal addendums; no competing plan. Folded in the `framework:verify` wiring deliverable, verifier-before-executor ordering, the subroutine/runner two-encoding discipline, the verifier-wiring scope-discipline non-goal, and the vacuous-pass fixture. Verified live: skill exists, `build-report.md:47` handoff, package.json:29/60 wiring gap, and blueprint lines 216/358/101/357 — reframed the blueprint tension as a stale-deferral documentation reconciliation (Deliverable 9), not a user fork. Phase advanced I-draft → I-synth (awaiting operator approval to execute).
+- 2026-07-08 — Review - Codex (Codex, Codex (GPT-5)): implementation QA found no required implementation fixes. Verified `test:report-coverage`, `hooks:typecheck`, `test:proper-noun-consistency`, `verify-invariant-adherence-fixtures`, deterministic banned-word lint across edited markdown, DRY/collision greps, unchanged §11/§15 consumption, no `three-brain-blueprint.md` diff, bounded blueprint reconciliation, and no consumer-run amendment. Left unchecked: aggregate `framework:verify` due reported unrelated `test:mockup-refine` hash mismatch and fresh Journey Strategy run proof.
