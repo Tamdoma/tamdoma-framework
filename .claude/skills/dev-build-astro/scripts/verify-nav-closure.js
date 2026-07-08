@@ -239,6 +239,7 @@ function selfTest() {
     ['trailing-slash', 0],
     ['stale-exclusion', 1, 'NAV_CLOSURE_INTENT_STALE:/old:nav-resident'],
     ['malformed-manifest', 1, 'NAV_CLOSURE_INTENT_MALFORMED'],
+    ['malformed-spec', 1, 'NAV_CLOSURE_SPEC_INVALID'],
     ['root-route', 0],
     ['spec-absent', 0, null, 'closure not asserted']
   ];

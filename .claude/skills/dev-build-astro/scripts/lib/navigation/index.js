@@ -152,6 +152,7 @@ function invalidNavigationItem(item, index) {
 }
 
 function invalidNavigationSpec(spec) {
+  if (spec === null || typeof spec !== 'object' || Array.isArray(spec)) return 'navigation spec must be an object';
   if (spec.$schema !== 'navigation-spec-v1') return '$schema must be navigation-spec-v1';
   if (spec.logo !== undefined && (spec.logo === null || typeof spec.logo !== 'object')) return 'logo must be an object';
   if (spec.logo?.href !== undefined && typeof spec.logo.href !== 'string') return 'logo.href must be a string';
