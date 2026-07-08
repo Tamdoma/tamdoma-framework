@@ -14,7 +14,7 @@ inputs:
       type: "path"
       description: "Journey Strategy audit run directory containing reliance.md."
 outputs_written:
-  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/reality-pr.md"
+  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/reality-pr.md"
     description: "R7 reality PR audit part for the client audit run."
 outputs:
   - key: "reality_pr_path"

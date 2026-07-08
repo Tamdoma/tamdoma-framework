@@ -21,7 +21,18 @@ import {
 import { normalizeRepoRelativePath, validateOutputPathPolicy, validatePathSecurity } from '../infrastructure/path-security';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { resolveEffectiveOwnership } from '../infrastructure/shared-promotion';
-import { getCanonicalSubroutines, loadSubroutineInputs, resolveSubroutinePath, subroutineFileExists } from '../infrastructure/subroutine-registry';
+import {
+  declaredOutputShape,
+  getCanonicalSubroutines,
+  loadSubroutineInputs,
+  loadSubroutineOutputsWrittenResult,
+  normalizeDeclaredOutputPath,
+  outputPathSatisfiesDeclaredPath,
+  resolveSubroutinePath,
+  subroutineFileExists,
+  substituteTemplateSegments
+} from '../infrastructure/subroutine-registry';
+import type { DeclaredOutputShape } from '../infrastructure/subroutine-registry';
 import {
   activeApplicableRefs,
   invalidSupersessionRefs,
@@ -39,6 +50,14 @@ interface HandoffValidationResult {
 
 interface HandoffValidationContext {
   invariantDeclarationsByWorkspace: Map<string, OperatorInvariantDeclaration[]>;
+}
+
+interface SubroutineOutputCandidate {
+  subroutine: string;
+  rawPath: string;
+  substitutedPath: string;
+  normalizedPath: string;
+  shape: DeclaredOutputShape;
 }
 
 function createHandoffValidationContext(): HandoffValidationContext {
@@ -172,6 +191,101 @@ function validateBlueprintContinuity(h: HandoffObject, entries: string[], errors
       errors.push(`subroutines[${index}] mismatch: blueprint phase has ${phaseEntries[index]}, handoff has ${entries[index]}`);
     }
   }
+}
+
+function unresolvedTemplateKeys(outputPath: string): string[] {
+  const keys = new Set<string>();
+  const matches = outputPath.matchAll(/\[([^\]]+)\]/g);
+  for (const match of matches) {
+    const key = match[1].trim();
+    if (key !== '') {
+      keys.add(key);
+    }
+  }
+  return Array.from(keys);
+}
+
+function validateSubroutineOutputParity(h: HandoffObject, entries: string[], errors: string[]): void {
+  if (entries.length === 0 || !h.skill || !getSkillByName(h.skill)) {
+    return;
+  }
+
+  const candidates: SubroutineOutputCandidate[] = [];
+  let hasUnresolvedPlaceholder = false;
+
+  for (const entry of entries) {
+    const result = loadSubroutineOutputsWrittenResult(h.skill, entry);
+
+    if (result.status === 'file-missing') {
+      continue;
+    }
+
+    if (result.status === 'frontmatter-unparseable') {
+      errors.push(`subroutine-outputs-written-unparseable: ${h.skill}/${entry} could not load outputs_written from ${result.path}: ${result.error}`);
+      continue;
+    }
+
+    if (result.status === 'absent') {
+      continue;
+    }
+
+    for (let index = 0; index < result.entries.length; index++) {
+      const declared = result.entries[index];
+      if (typeof declared.path !== 'string' || declared.path.trim() === '') {
+        errors.push(`subroutine-output-invalid: ${h.skill}/${entry} outputs_written[${index}].path must be a non-empty string`);
+        continue;
+      }
+
+      const substitutedPath = substituteTemplateSegments(declared.path, h.inputs);
+      const unresolvedKeys = unresolvedTemplateKeys(substitutedPath);
+      if (unresolvedKeys.length > 0) {
+        hasUnresolvedPlaceholder = true;
+        for (const key of unresolvedKeys) {
+          errors.push(`subroutine-output-placeholder-unresolved: ${h.skill}/${entry} outputs_written path ${declared.path} still contains unresolved [${key}]`);
+        }
+        continue;
+      }
+
+      candidates.push({
+        subroutine: entry,
+        rawPath: declared.path,
+        substitutedPath,
+        normalizedPath: normalizeDeclaredOutputPath(substitutedPath),
+        shape: declaredOutputShape(declared.path)
+      });
+    }
+  }
+
+  if (hasUnresolvedPlaceholder || candidates.length === 0) {
+    return;
+  }
+
+  const output =
+    typeof h.outputs?.deliverable_path === 'string'
+      ? { key: 'deliverable_path', value: h.outputs.deliverable_path }
+      : typeof h.outputs?.deliverable_dir === 'string'
+        ? { key: 'deliverable_dir', value: h.outputs.deliverable_dir }
+        : null;
+
+  if (!output) {
+    return;
+  }
+
+  const satisfiesCandidate = candidates.some((candidate) =>
+    !(output.key === 'deliverable_dir' && candidate.shape === 'file') &&
+    outputPathSatisfiesDeclaredPath(candidate.substitutedPath, candidate.shape, output.value)
+  );
+
+  if (satisfiesCandidate) {
+    return;
+  }
+
+  const candidateSummary = candidates
+    .map((candidate) => `${h.skill}/${candidate.subroutine} ${candidate.shape} ${candidate.normalizedPath} (from ${candidate.rawPath})`)
+    .join('; ');
+  errors.push(
+    `subroutine-output-parity-mismatch: outputs.${output.key} ${normalizeDeclaredOutputPath(output.value)} does not satisfy selected subroutine outputs_written candidates: ${candidateSummary}`
+  );
 }
 
 // ============================================================================
@@ -958,6 +1072,7 @@ function validateHandoffSchema(
   errors.push(...canonicalSubroutines.errors);
   validateSubroutineEntries(h, canonicalSubroutines.entries, errors);
   validateBlueprintContinuity(h, canonicalSubroutines.entries, errors);
+  validateSubroutineOutputParity(h, canonicalSubroutines.entries, errors);
   if (canonicalSubroutines.entries.length > 1 && h.skill) {
     // HandoffObject and ParsedHandoff disagree on inputs value types; ownership
     // resolution only reads structural fields, so the bridge cast is safe here.

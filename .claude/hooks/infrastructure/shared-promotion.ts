@@ -2,29 +2,28 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { emit } from './hook-logger';
-import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import {
   activeWorkspace,
   normalizePath,
   repoRoot,
-  resolveInClaude,
   resolveInRepo,
   sharedDeliverablePath,
   workspaceSpecRelative
 } from './paths';
 import { parseHandoffFile } from './handoff';
 import { getSkillByName } from './skill-registry';
-import { getCanonicalSubroutines } from './subroutine-registry';
+import {
+  declaredOutputShape,
+  getCanonicalSubroutines,
+  loadSubroutineOutputsWritten,
+  outputPathSatisfiesDeclaredPath,
+  substituteTemplateSegments
+} from './subroutine-registry';
+import type { OutputsWrittenEntry } from './subroutine-registry';
 import type { ParsedHandoff } from '../types';
 
 export type OutputOwnership = 'workspace' | 'shared';
 export type OwnershipSource = 'subroutine' | 'subroutine-conflict' | 'skill' | 'skill-manifest' | 'default';
-
-interface OutputsWrittenEntry {
-  path?: unknown;
-  ownership?: unknown;
-  description?: unknown;
-}
 
 interface OwnershipResolution {
   ownership: OutputOwnership;
@@ -64,48 +63,20 @@ function getPrimaryDeliverablePath(handoff: ParsedHandoff | null | undefined): s
   return null;
 }
 
-function substituteTemplateSegments(templatePath: string, handoff: ParsedHandoff): string {
-  return templatePath.replace(/\[([^\]]+)\]/g, (match: string, rawKey: string) => {
-    const key = rawKey.trim();
-    const value = handoff.inputs?.[key];
-    return typeof value === 'string' && value.trim() !== '' ? value : match;
-  });
-}
-
-function loadSubroutineOutputsWritten(skillName: string, subroutineId: string): OutputsWrittenEntry[] {
-  const subroutinePath = resolveInClaude('skills', skillName, 'subroutines', `${subroutineId}.md`);
-  if (!fs.existsSync(subroutinePath)) {
-    return [];
-  }
-
-  try {
-    const content = fs.readFileSync(subroutinePath, 'utf8');
-    const fm = extractFrontmatter(content);
-    if (!fm || isFrontmatterError(fm)) {
-      return [];
-    }
-    return Array.isArray(fm.outputs_written) ? fm.outputs_written as OutputsWrittenEntry[] : [];
-  } catch {
-    return [];
-  }
-}
-
 function matchSubroutineOwnership(handoff: ParsedHandoff, outputsWritten: OutputsWrittenEntry[]): OutputOwnership | null {
   const targetPath = getPrimaryDeliverablePath(handoff);
   if (!targetPath || outputsWritten.length === 0) {
     return null;
   }
 
-  const normalizedTarget = normalizePath(targetPath).replace(/\/+$/, '');
   const ownedEntries = outputsWritten.filter((entry) => normalizeOwnership(entry.ownership) !== null);
 
   for (const entry of ownedEntries) {
     if (typeof entry.path !== 'string' || entry.path.trim() === '') continue;
-    const resolvedTemplate = substituteTemplateSegments(entry.path, handoff);
-    const normalizedTemplate = normalizePath(resolvedTemplate).replace(/\/+$/, '');
-    if (!normalizedTemplate) continue;
+    const resolvedTemplate = substituteTemplateSegments(entry.path, handoff.inputs);
+    const shape = declaredOutputShape(entry.path);
 
-    if (normalizedTarget === normalizedTemplate || normalizedTarget.startsWith(`${normalizedTemplate}/`)) {
+    if (outputPathSatisfiesDeclaredPath(resolvedTemplate, shape, targetPath)) {
       return normalizeOwnership(entry.ownership);
     }
   }

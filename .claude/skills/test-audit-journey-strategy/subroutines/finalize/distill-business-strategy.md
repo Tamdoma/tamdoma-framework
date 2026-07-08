@@ -13,7 +13,7 @@ inputs:
   optional:
     - key: "run_path"
       type: "path"
-      description: "Completed Journey Strategy audit run directory. Defaults to .spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/ when omitted."
+      description: "Completed Journey Strategy audit run directory. Defaults to .spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/ when omitted."
     - key: "strategy_output_path"
       type: "path"
       description: "Target folder for the consumables. Defaults to .spec/shared/business/strategy/ when omitted."
@@ -40,7 +40,7 @@ outputs:
 
 ## Procedure
 
-1. Validate `client_slug`; resolve `run_path` from the handoff or the default run-path rule (`.spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/`); resolve `strategy_output_path` or default it to `.spec/shared/business/strategy/`. HALT `MISSING_INPUT` on any miss.
+1. Validate `client_slug`; resolve `run_path` from the handoff or the default run-path rule (`.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/`); resolve `strategy_output_path` or default it to `.spec/shared/business/strategy/`. HALT `MISSING_INPUT` on any miss.
 2. Verify every source artifact in the extraction table exists under `run_path`. HALT `MISSING_INPUT` naming the missing artifact; never distill from a partial run.
 3. Extract each consumable from its source artifacts per the extraction table, carrying the run's conclusions verbatim in condensed, purpose-named form:
 

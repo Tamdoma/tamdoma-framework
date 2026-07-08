@@ -17,7 +17,7 @@ inputs:
       type: "path"
       description: "Journey Strategy audit run directory."
 outputs_written:
-  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/intake.md"
+  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/intake.md"
     description: "R0 intake record for the client audit run."
 outputs:
   - key: "intake_path"

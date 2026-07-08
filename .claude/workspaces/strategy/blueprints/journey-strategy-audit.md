@@ -79,6 +79,7 @@ phases:
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: report
+    subroutines: ["report/build-report"]
   - name: report-verify
     skill: test-verify
     checkpoint: false
@@ -92,6 +93,7 @@ phases:
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: promote
+    subroutines: ["finalize/promote-deliverable"]
 ---
 
 # Journey Strategy Audit
@@ -155,7 +157,7 @@ This gate is an operator interaction under the generic Pre-Phase Validation prot
 
 ## Phase Intent
 
-All `test-audit-journey-strategy` reach phases write under `.spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/`. The two `test-verify` phases grade the lossy transforms (substrate synthesis and report render) before their checkpoints. Stage methods follow the landed Journey Strategy canon (`.claude/skills/_shared/libraries/journey-strategy-canon.md`, `.claude/skills/_shared/libraries/journey-strategy-methodology.md`).
+All `test-audit-journey-strategy` reach phases write under `.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/`. The two `test-verify` phases grade the lossy transforms (substrate synthesis and report render) before their checkpoints. Stage methods follow the landed Journey Strategy canon (`.claude/skills/_shared/libraries/journey-strategy-canon.md`, `.claude/skills/_shared/libraries/journey-strategy-methodology.md`).
 
 ### r0-intake-brief
 - `test-audit-journey-strategy` with `scope: intake`. Records the client brief that seeds all of R0. Autonomous (no checkpoint).
@@ -357,7 +359,7 @@ One output handoff per canon deliverable, in canon order. The set mirrors the 20
 - `test-audit-journey-strategy` does not exist yet; it is built in 09s. This blueprint references it as the contract 09s fulfils. Every R-identity phase shares the skill and is disambiguated by its `scope:`.
 - `test-verify` exists. `report-coverage` now has a real registered verifier subroutine and fixtures for the WHO/Personal Trust parity rule; `substrate-coverage` remains scope-described verification intent. Additional journey-strategy-specific verifier subroutines beyond this parity rule remain a 09s decision.
 - `manual` exists by actor convention; `report-review` uses `actor: user`.
-- Promotion is executed by `test-audit-journey-strategy` in 09s, not by this blueprint. The promoting subroutine must declare an `outputs_written[]` entry with `ownership: shared` whose `path` lands under `.spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/` (`.claude/hooks/infrastructure/shared-promotion.ts`).
+- Promotion is executed by `test-audit-journey-strategy` in 09s, not by this blueprint. The promoting subroutine must declare an `outputs_written[]` entry with `ownership: shared` whose `path` lands under `.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/` (`.claude/hooks/infrastructure/shared-promotion.ts`).
 
 ### Promotion Granularity (09s contract note)
 
@@ -365,4 +367,4 @@ One output handoff per canon deliverable, in canon order. The set mirrors the 20
 
 ### Reference Pack Home (10s contract note)
 
-The single reference client's promoted pack ships by relocating a copy into the engine-owned reference-pack home `.claude/workspaces/strategy/reference-packs/journey-strategy-audit/<client-slug>/` (the 7r-audit pack's home). The framework repo tracks nothing under `.spec/`, so `.gitignore` `!` exceptions are no longer a shipping mechanism. This relocation is designed here and applied in 10s; it is not edited in this leaf.
+The single reference client's promoted pack ships by relocating a copy into the engine-owned reference-pack home `.claude/workspaces/strategy/reference-packs/journey-strategy-audit/[client_slug]/` (the 7r-audit pack's home). The framework repo tracks nothing under `.spec/`, so `.gitignore` `!` exceptions are no longer a shipping mechanism. This relocation is designed here and applied in 10s; it is not edited in this leaf.

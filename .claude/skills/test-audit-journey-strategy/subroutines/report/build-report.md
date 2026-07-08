@@ -14,7 +14,7 @@ inputs:
       type: "path"
       description: "Journey Strategy audit run directory containing all producer parts."
 outputs_written:
-  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/report.md"
+  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/report.md"
     description: "Client-facing Journey Strategy audit report for the client audit run."
 outputs:
   - key: "report_path"
@@ -37,12 +37,12 @@ outputs:
 3. Build the client report from the audit parts without changing upstream findings; lead each section with its conclusion and stack the part evidence beneath it (Minto, *The Pyramid Principle*).
 4. Sections 3 and 4 render the audience-side `social brain / Personal Trust / WHO` layer from substrate/recon evidence whenever sections 11 or 15 render WHO/Personal Trust.
 5. Sections 9 (FCB grid) and 10 (market & chasm) distill the named `fcb_*` fields from `recon.md` and the named `diffusion_*` fields from `substrate.md` respectively, without changing those upstream findings.
-6. Write `report.md` under `run_path`.
+6. Write `report.md` at the root of `run_path`.
 7. Log report coverage and handoff readiness for report verification.
 
 ## Verification
 
-- [ ] `report.md` exists under the client run path.
+- [ ] `report.md` exists at the root of the client run path.
 - [ ] Every R0-R7 producer part is represented or explicitly gap-labeled — stated gaps over fabricated numbers (Fogg, *Stanford Web Credibility Project*).
 - [ ] Sections 3/4 carry the social audience-analysis layer whenever sections 11/15 render WHO/Personal Trust.
 - [ ] Sections 9/10 preserve the named upstream `fcb_*` fields from `recon.md` and `diffusion_*` fields from `substrate.md` without changing upstream findings.

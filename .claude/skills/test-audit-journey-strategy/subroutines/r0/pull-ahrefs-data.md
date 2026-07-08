@@ -18,11 +18,11 @@ inputs:
       type: "path"
       description: "Journey Strategy audit run directory containing source-choice.json."
 outputs_written:
-  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/ahrefs/authority-snapshot.json"
+  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/ahrefs/authority-snapshot.json"
     description: "Provenance-stamped authority pull (operation=authority-snapshot)."
-  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/ahrefs/keyword-surfaces.json"
+  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/ahrefs/keyword-surfaces.json"
     description: "Provenance-stamped keyword pull (operation=keyword-surfaces)."
-  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/ahrefs/pull-log.json"
+  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/ahrefs/pull-log.json"
     description: "Appended projected-versus-actual unit ledger, one entry per pull."
 outputs:
   - key: "pull_output_path"
