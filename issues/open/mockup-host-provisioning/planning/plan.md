@@ -37,8 +37,8 @@ Framework-owned Lens bridge surfaces that encode "provision `mockup_host` by PAT
 
 ## Deliverables
 
-1. Reshaped `ensure-mockup-host` command: PUT the hostname through the lifecycle, report `dns_target` + status, exit (no blocking poll); safe re-PUT of the same host; report-and-exit when a serving `mockup_host` is already active.
-2. New `refresh-mockup-host` command (agent-run): POST refresh, report whether promotion wrote `mockup_host`, surface `status`/`hostname_status`/`ssl_status`/`last_error`.
+1. Reshaped `ensure-mockup-host` command: read lifecycle state, then the Fork C three-way branch — report-and-exit when a serving `mockup_host` is active; safe re-PUT for absent or same-host pending state (report `dns_target` + status, no blocking poll); explicit typed command error on a differing pending host (never framework-driven replacement).
+2. New `refresh-mockup-host` command (agent-run, guarded write): POST refresh; success `promoted: false` on `setup_needed`/`dns_pending`/`cert_pending`, success `promoted: true` on `active`, non-zero command failure on `status: "failed"` (propagated as `LENS_RUNNER_COMMAND_FAILED`); surface `status`/`hostname_status`/`ssl_status`/`last_error`/`dns_target`.
 3. Shared parse helpers for the `MockupHostname` lifecycle response in `integrations/lens/shared.ts`.
 4. Registry + config wiring for both commands (guards, credential-tolerance, `commands:` list).
 5. Updated `ensure-domain` prerequisite hint text.
@@ -86,11 +86,15 @@ Resolved by the operator grill (this pass) — carried as settled, not re-opened
 - **Refresh surface:** A dedicated `refresh-mockup-host` command wraps `POST .../refresh`; it is **agent-run** (the agent drives provision → prompt operator for CNAME → refresh until promotion), not an operator-only step.
 - **Write scope:** Provision when there is no serving host; safe re-PUT when the pending row already holds the same requested hostname; report-and-exit when a serving `mockup_host` is already active; never replace an active or differing host.
 
-Open forks for the consultants to resolve:
+## Judge Synthesis
 
-1. **Fork A — `refresh-mockup-host` write guard.** Refresh mutates server state (persists CF status; can promote `mockup_host`), so it fits the `writeCommands` `--confirmed-by-user true` guard family. But the agent may need to poll it repeatedly under the 10/min limit, and a guard on every poll is friction. Option space: (a) add it to `writeCommands` (guarded, agent passes the flag each call); (b) treat it as a read-shaped status advance and leave it unguarded like `partner`. Weigh against the framework's write-guard convention (`index.ts:32`) and the "any mutation is guarded" posture.
-2. **Fork B — reporting of a non-promoting refresh.** When refresh returns `dns_pending`/`cert_pending`/`failed` (no promotion), decide the command's exit contract: plain success reporting the live status (agent decides whether to re-run), vs. a distinct non-zero/typed signal for `failed` so an orchestrating subroutine can HALT. Ground against the connector halt-code vocabulary (`scripts/libraries/connector-halt-codes.ts`, `MOCKUP_HOST_UNREACHABLE`).
-3. **Fork C — how `ensure-mockup-host` handles an existing pending-but-not-promoted row.** Re-PUT same host (safe no-op status report) vs. GET-only status report. Both avoid a Cloudflare call server-side; decide which is the command's single-purpose contract so it never silently drifts toward multi-mode behavior.
+Both consultants converged on the same shape (repoint in place, one agent-run `refresh-mockup-host`, shared `parseLensMockupHostname` boundary, `ensure-domain` untouched as a distinct surface) and, after one rebuttal round plus an operator-requested deeper debate, on identical resolutions to all three forks. There is no residual decision fork for the operator. The three forks resolve as follows:
+
+- **Fork A — `refresh-mockup-host` write guard → guarded write command.** Refresh persists Cloudflare status and can promote `partners.mockup_host` (`partnerMockupHostname.ts:277-302`), so it is a mutation. The framework's convention is that every mutation is a guarded write command (`index.ts:32`), and the agent passes `--confirmed-by-user true` programmatically, so the guard costs no real friction against the 10/min budget. Add it to `writeCommands` (and `credentialTolerantCommands`, `commands:`). Consistency with the write-guard family beats a read-shaped exemption.
+- **Fork B — non-promoting refresh → mixed exit contract.** `setup_needed`/`dns_pending`/`cert_pending` are successful wait-state results carrying `promoted: false`, `status`, `hostname_status`, `ssl_status`, `last_error`, `dns_target`; the agent decides whether to re-run. `active` with non-null `mockup_host` is success with `promoted: true`. `status: "failed"` is a **command-level failure** — an HTTP 200 refresh whose parsed lifecycle status is `failed` becomes a non-zero command failure carrying full lifecycle context (`status`/`hostname`/`hostname_status`/`ssl_status`/`last_error` + the refresh route), never an `{ ok: true, status: "failed" }` artifact the subroutine must reinterpret. The connector propagates the existing `LENS_RUNNER_COMMAND_FAILED` halt code (`scripts/libraries/connector-halt-codes.ts`) — no new halt code, and `MOCKUP_HOST_UNREACHABLE` stays reserved for the later HTTPS reachability/identity probe. HTTP envelopes (`404 HOSTNAME_NOT_FOUND`, `429 RATE_LIMITED`, `502 CLOUDFLARE_ERROR`) keep flowing through `LensHttpError`. The dividing line is convergence: pending states can still converge after operator DNS action or cert propagation; `failed` is a terminal Cloudflare condition that continuing the loop would only hide.
+- **Fork C — existing pending-but-not-promoted row → three-way branch (not "always PUT").** `ensure-mockup-host` reads lifecycle state first (`GET /partner/mockup-hostname`), then: report-and-exit when a serving `mockup_host` is already active; safe re-PUT only when no lifecycle row exists **or** the pending row's `hostname` equals `--host` (server returns `statusJson` with no Cloudflare call when `existing.hostname === hostname`, `partnerMockupHostname.ts:139-140`); fail with an explicit typed command error naming both hostnames and the dashboard/operator replacement path when a pending row holds a **different** hostname. The rejected "always PUT" path would issue a blind PUT against a differing pending host, which the Lens server honors by creating a new custom hostname and deleting the superseded one — exactly the framework-driven replacement this issue lists as a non-goal. The mandatory GET-before-decide is a single-purpose guard ("ensure this host is the provisioned one, or refuse"), not multi-mode behavior.
+
+Transient-state consumption (the piece neither rebuttal pinned, settled here): the wait between provisioning and promotion is modeled as the subroutine's own first-class HALT/WAIT step, mirroring the existing operator id-paste pause (`provision.md:51-65`), **not** as a status-branch inside a command. The new `provision.md` step reads: `ensure-mockup-host` reports the CNAME target and exits success → the subroutine HALTs in a WAIT state telling the operator to add the CNAME and re-invoke → the re-invoked run calls `refresh-mockup-host`, which exits success on a pending status (agent may re-run within the 10/min budget) and fails hard only on `failed`. This keeps both pending-wait and failure ergonomics in the subroutine's existing vocabulary rather than inventing a status-branching control path in the command.
 
 ## Detailed Checklist
 
@@ -105,17 +109,20 @@ Open forks for the consultants to resolve:
 
 - [ ] Keep the `--host` requirement and the `partner.read`/`partner.write` exchange.
 - [ ] Read current lifecycle via `GET /partner/mockup-hostname` (not `GET /partner`).
-- [ ] If `mockup_host` is already set (serving/active) → report-and-exit, `updated: false` (preserve the existing idempotent no-op posture; drop the retired "authorized PATCH /v1/partner" correction guidance from the log at `ensure-mockup-host.ts:24`).
-- [ ] Else `PUT /partner/mockup-hostname { hostname }`; on the same-host pending row this is a safe no-op status report (Fork C).
+- [ ] Read lifecycle state first, then branch (Fork C three-way):
+  - [ ] `mockup_host` already set (serving/active) → report-and-exit, `updated: false` (preserve the existing idempotent no-op posture; drop the retired "authorized PATCH /v1/partner" correction guidance from the log at `ensure-mockup-host.ts:24`).
+  - [ ] No lifecycle row, or a pending row whose `hostname` equals `--host` → `PUT /partner/mockup-hostname { hostname }` (safe no-op status report on the same-host pending row).
+  - [ ] Pending row holds a **different** hostname → fail with an explicit typed command error naming both hostnames and the dashboard/operator replacement path; do **not** PUT (a blind PUT triggers framework-driven replacement, a non-goal).
 - [ ] Print `dns_target` (the CNAME target) and the returned `status`; artifact records `hostname`, `dns_target`, `status`, `hostname_status`, `ssl_status`.
 - [ ] Map `400 HOSTNAME_INVALID` / `409 HOSTNAME_TAKEN` to their propagated typed `LensHttpError` (no swallow).
 
 ### Workstream 3 — New `refresh-mockup-host` (`commands/refresh-mockup-host.ts`)
 
 - [ ] Exchange `partner.write`; `POST /partner/mockup-hostname/refresh`.
-- [ ] Report `status`, whether `mockup_host` is now set (promotion happened), `hostname_status`, `ssl_status`, `last_error`.
-- [ ] Handle `404 HOSTNAME_NOT_FOUND` (no host provisioned yet — name `ensure-mockup-host`) and `429 RATE_LIMITED` (surface the 10/min bucket) as typed errors.
-- [ ] Resolve Fork A (guard) and Fork B (non-promoting exit contract) per synthesis.
+- [ ] `setup_needed`/`dns_pending`/`cert_pending` → success with `promoted: false`, reporting `status`, `hostname_status`, `ssl_status`, `last_error`, `dns_target` (Fork B wait states).
+- [ ] `active` with non-null `mockup_host` → success with `promoted: true`.
+- [ ] `status: "failed"` (parsed from an HTTP 200 refresh) → non-zero command failure carrying full lifecycle context, so the connector propagates `LENS_RUNNER_COMMAND_FAILED` (no new halt code; `MOCKUP_HOST_UNREACHABLE` stays reserved for the HTTPS probe).
+- [ ] Handle `404 HOSTNAME_NOT_FOUND` (no host provisioned yet — name `ensure-mockup-host`), `429 RATE_LIMITED` (surface the 10/min bucket), and `502 CLOUDFLARE_ERROR` as typed `LensHttpError`.
 
 ### Workstream 4 — Registry + config wiring
 
@@ -126,7 +133,7 @@ Open forks for the consultants to resolve:
 
 - [ ] `ensure-domain.ts:50-53`: update the null-host error to name the lifecycle provision → CNAME → refresh flow.
 - [ ] `README.md`: rewrite the bootstrap order (`ensure-project` → paste id → `ensure-mockup-host` (PUT, get CNAME) → operator adds CNAME → `refresh-mockup-host` until active → `ensure-domain` → `ensure-review-link`); update the `ensure-mockup-host` command doc; add `refresh-mockup-host`; add both to the scope table; remove the retired `PATCH /v1/partner` mockup_host references (lines ~79, 113, 117; the Old-mapping table's PATCH note if present).
-- [ ] `provision.md`: rewrite Step 3, the env-precondition table, and add the refresh/CNAME operator-wait step.
+- [ ] `provision.md`: rewrite Step 3 and the env-precondition table; model the CNAME wait as a first-class subroutine HALT/WAIT step mirroring the Step-2 operator id-paste pause (`provision.md:51-65`) — `ensure-mockup-host` reports the CNAME target and exits → HALT/WAIT for the operator to add the CNAME and re-invoke → the re-run calls `refresh-mockup-host` until promotion, HALTing `LENS_RUNNER_COMMAND_FAILED` only on `failed`. Do not add a status-branching control path inside a command, and do not promise timer-based polling of refresh.
 - [ ] `doctor.md`: update the `mockupHost === null` next-step hint to the new flow.
 - [ ] `publish.md`: update the `START_URL_NOT_ALLOWED` prerequisite hint.
 - [ ] `SKILL.md`: update the provision-row input description and the `MOCKUP_HOST_UNREACHABLE` guidance if it names the retired write.
@@ -134,7 +141,8 @@ Open forks for the consultants to resolve:
 ### Workstream 6 — Tests (`integrations/tests/lens.test.ts`)
 
 - [ ] Rewrite the `ensure-mockup-host` describe block: assert PUT to `/v1/partner/mockup-hostname` (not PATCH `/v1/partner`), `dns_target` reporting, already-active report-and-exit, same-host safe re-PUT.
-- [ ] Add a `refresh-mockup-host` describe block: promotion path (`active` → `mockup_host` set), non-promoting path (`dns_pending`), `404`/`429` typed errors.
+- [ ] Add a `refresh-mockup-host` describe block: promotion path (`active` → `mockup_host` set, `promoted: true`), non-promoting wait path (`dns_pending` → success `promoted: false`), `failed` → non-zero command failure, `404`/`429`/`502` typed errors.
+- [ ] Cover the `ensure-mockup-host` differing-pending-host branch: assert a typed command error and no PUT when the pending `hostname` differs from `--host`.
 - [ ] Update the registry test (`module registers all commands`) and the four-write-command guard test for the new command per Fork A.
 - [ ] Run `bun test integrations/tests/lens.test.ts` green; run `bun run hooks:typecheck`.
 
@@ -188,3 +196,4 @@ The connector takes a host-less partner from "no mockup host" to "host set and s
 ## Addendum Log
 
 - Imported from `issues/open/mockup-host-provisioning.md`; ran an operator planning-grill pass (one round, four command-shape forks) and sharpened scope, deliverables, decision framing, and acceptance against the pinned production contract.
+- Planning synthesis: both consultants (plus one rebuttal round and an operator-requested rebuttal-of-rebuttal) converged with no residual fork. Folded Fork A (guarded write), Fork B (mixed exit; `failed` → `LENS_RUNNER_COMMAND_FAILED`), and Fork C (three-way branch, replacing the flagged "else PUT" gap) into Decision Framing, added `## Judge Synthesis`, and pinned transient-state consumption to a Step-2-style subroutine HALT/WAIT in `provision.md`.
