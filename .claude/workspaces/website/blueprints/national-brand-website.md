@@ -1457,6 +1457,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `national-brand-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-NBW-030 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `national-brand-image-slot-coverage` | development-page-assembly | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-NBW-033 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
 | `national-brand-nav-render-coverage` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-NBW-031 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
+| `national-brand-nav-closure` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | nav-closure | NVC-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-nav-closure.js |
 | `national-brand-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
 | `national-brand-meta-slice-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-NBW-032 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
 | `section-shape-alignment` | composition-maps | development-data-extraction | - | - | framework-verify | framework-verify-script | framework:verify | SCA-NBW-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
@@ -1465,7 +1466,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `national-brand-section-markdown-piping` | development-page-assembly | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-NBW-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
 
 Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
-Upkeep owner for the canonical data-source, nav render coverage, and image coverage rows: `meta-update-skill-subroutines`.
+Upkeep owner for the canonical data-source, nav render coverage, nav closure, and image coverage rows: `meta-update-skill-subroutines`.
 Upkeep owner for the parallelizable skill spawn handoff row: `meta-update-skill-subroutines`.
 Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 

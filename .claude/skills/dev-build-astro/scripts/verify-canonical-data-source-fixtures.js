@@ -4,6 +4,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const {
+  normalizeRouteHref,
+  projectRelatedPageRoutes
+} = require('./lib/navigation');
 
 const repoRoot = path.resolve(__dirname, '..', '..', '..', '..');
 const fixtureRoot = path.join(__dirname, '..', 'test', 'canonical-data-source-fixtures');
@@ -69,52 +73,6 @@ function projectCountyGroupedCities(navigationSpec) {
       county: column.heading,
       cities: column.links
     }));
-}
-
-function normalizeRouteHref(href) {
-  const noFragment = href.split('#')[0].trim().toLowerCase();
-  if (noFragment === '/') return '/';
-  return noFragment.endsWith('/') ? noFragment.slice(0, -1) : noFragment;
-}
-
-function pageRouteSlug(href) {
-  const normalized = normalizeRouteHref(href);
-  if (normalized === '/') return 'home';
-  return normalized.split('/').filter(Boolean).join('-');
-}
-
-// Reference implementation for the related-page-routes Step 2.6 projection:
-// resolve the consuming page's navigation container in dropdown groups ->
-// mega-menu categories -> footer columns order, then emit the container's
-// sibling links with exact normalized-href self-exclusion. Returns null when
-// the page is not navigation-resident (CANONICAL_VARIANT_UNKNOWN) and an
-// empty array for a family of one (CANONICAL_DATASET_EMPTY).
-function projectRelatedPageRoutes(navigationSpec, pageHref) {
-  const target = normalizeRouteHref(pageHref);
-  const items = navigationSpec.desktop.items;
-  const containers = [
-    ...items
-      .filter((item) => item.type === 'dropdown' && Array.isArray(item.groups))
-      .flatMap((item) => item.groups.map((group) => group.items)),
-    ...items
-      .filter((item) => item.type === 'mega-menu' && Array.isArray(item.categories))
-      .flatMap((item) => item.categories.map((category) => category.items)),
-    ...navigationSpec.footer.columns.map((column) => column.links)
-  ].filter((links) => Array.isArray(links));
-  const container = containers.find((links) => links.some((link) => normalizeRouteHref(link.href) === target));
-  if (!container) return null;
-  return container
-    .filter((link) => normalizeRouteHref(link.href) !== target)
-    .map((link) => {
-      const segments = normalizeRouteHref(link.href).split('/').filter(Boolean);
-      return {
-        id: pageRouteSlug(link.href),
-        slug: segments.length > 0 ? segments[segments.length - 1] : 'home',
-        label: link.label,
-        href: link.href,
-        ...(link.isFeatured === undefined ? {} : { isFeatured: link.isFeatured })
-      };
-    });
 }
 
 function assertNoPropsMismatch(componentSource, projectionName) {

@@ -141,6 +141,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
    - `h1-meta-content` finds exactly one non-empty H1 in each built HTML route
    - `sitemap-shape` finds one flat `dist/sitemap.xml` for below-limit builds, structural sitemap sanity, indexable-route parity, and no duplicate, relative, mixed-host, or `noindex`-listed `<loc>` entries
    - `archetype-intent` verifies every route in `.indexability-intent.json` was built and carries robots `noindex`
+   - `nav-closure` verifies every indexable built route is navigation-resident or declared in `.navigation-closure-intent.json`, and every internal navigation href resolves to a built route
    - `consent-lifecycle` finds no analytics Consent Mode lifecycle that can
      never open, using the shipped `dist/**/*.html` output and
      `analytics_config_path`
@@ -192,6 +193,9 @@ bun .claude/skills/dev-build-astro/scripts/verify-sitemap.js <project-path>
 
 bun .claude/skills/dev-build-astro/scripts/verify-archetype-intent.js <project-path> --indexability-intent-path .indexability-intent.json
 # Expect: exit 0 - manifest-listed archetype routes exist in dist and carry robots noindex
+
+bun .claude/skills/dev-build-astro/scripts/verify-nav-closure.js <project-path> --composition-maps-path <composition-path> --navigation-closure-intent-path .navigation-closure-intent.json
+# Expect: exit 0 - all indexable built routes are navigation-resident or declared, and all internal navigation hrefs build
 
 bun .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js <project-path> --analytics-config-path <analytics-config-path>
 # Expect: exit 0 - analytics output has a closed consent lifecycle, or no analytics output exists
@@ -289,7 +293,8 @@ Verification gates are enforced by the posttool-skill hook via `verification-gat
 - **`phases` array matching**: Gates use `"phases": ["development"]` (array) instead of the legacy `"phase"` string. The hook supports both formats for backward compatibility.
 - **Fail-closed**: Missing scripts and malformed JSON set a pending gate (block), rather than silently skipping.
 - **Evidence gates**: In addition to `type: "script"` (default), the hook supports `type: "evidence"` for non-script BLOCKING checks using required evidence assertions from files/logs.
-- **Architecture markdown, font, layout CSS, sitemap, archetype-intent, consent, and schema checks**: `verify-astro-architecture.js` Check 13 and checks 20-22 plus the head-slot carrier check are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `sitemap-shape`, `archetype-intent`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
+- **Architecture markdown, font, layout CSS, sitemap, archetype-intent, nav-closure, consent, and schema checks**: `verify-astro-architecture.js` Check 13 and checks 20-22 plus the head-slot carrier check are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `sitemap-shape`, `archetype-intent`, `nav-closure`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
+- **Navigation closure**: `nav-closure` is a co-equal built-output gate. Missing `_navigation-spec.json` produces a vacuous pass with a printed notice; present-but-invalid specs, orphaned indexable routes, dangling internal nav hrefs, and stale `.navigation-closure-intent.json` rows block.
 
 **TypeScript composition binding (composition-coverage gate):**
 

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "routes": [
+    {
+      "route": "/hidden",
+      "reason": "Campaign page"
+    }
+  ]
+}
