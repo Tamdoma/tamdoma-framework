@@ -124,7 +124,38 @@ Field-name discipline binds every step: the exact FCB and diffusion field string
 
 ## Review Addendum
 
-No review addendum yet; checking has not begun.
+### Review - Claude
+
+- Last review date: 2026-07-08
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (1M context)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Producer-home model is implemented faithfully across all 10 surfaces (FCB→recon, diffusion→substrate, §9/§10 demoted to distillation, field names byte-identical, no fixture, frontmatter phases unchanged); two low-severity report-consumer-edge gaps remain, independently confirmed and concurring with Codex.
+
+#### Fix Checklist
+
+- [x] §9/§10 render contract drops the evidence-basis fields the synthesis map feeds them.
+  - [x] `report-structure.md` §9 renders `fcb_quadrant_occupants`/`fcb_owned_quadrant_or_gap`/`fcb_persuasion_order` + carries `fcb_honesty_label` but omits `fcb_evidence_basis`; §10 omits `diffusion_evidence_basis` — yet `report-build-method.md` synthesis-map rows list both evidence-basis fields as §9/§10 inputs. Render the evidence-basis field in each section (or reconcile the map), keeping order/labels/honesty wording intact.
+- [x] Consumer subroutine lacks the field-fidelity verification its producer siblings have.
+  - [x] `build-report.md` `## Verification` has no §9/§10 check, while `recon-category.md` and `synthesize-substrate.md` each gained a named-field-presence item. Add a `## Verification` item asserting §9/§10 preserve the named `fcb_*`/`diffusion_*` fields from `recon.md`/`substrate.md` without changing upstream findings.
+
+### Review - Codex
+
+- Last review date: 2026-07-08
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (current Codex session)
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Core producer ownership is implemented, but the report-consumer verification/render edge is still under-specified for the newly report-consumable evidence fields.
+
+#### Fix Checklist
+
+- [x] Tighten the report-consumer contract for sections 9/10.
+  - [x] Update `.claude/skills/_shared/libraries/report-structure.md` sections 9/10 so the report explicitly distills the evidence-basis fields (`fcb_evidence_basis`, `diffusion_evidence_basis`) alongside the placement fields and honesty labels.
+  - [x] Update `.claude/skills/test-audit-journey-strategy/subroutines/report/build-report.md` `## Verification` so it checks that sections 9/10 preserve the named upstream `fcb_*` and `diffusion_*` fields from `recon.md` and `substrate.md` without changing upstream findings.
 
 ## Regression Checklist
 
@@ -164,13 +195,15 @@ The implementation plan is complete when the framework docs and subroutine contr
 
 ## Doc/Code Tensions
 
-- `report-structure.md` sections 9/10 currently carry executable lens instructions, while the producer methods do not yet emit the lens outputs they should distill.
-- `journey-strategy-audit.md` describes `report-verify` as verifying the lossy report render, but without source fields for sections 9/10 the verifier cannot check those claims against producer parts.
-- `three-brain-blueprint.md` defines the FCB and diffusion lenses but does not currently name their executing producer stages.
-- `test-verify/kit/fixtures/` has no `report-coverage` fixture lane; this confirms the planning decision to keep the leaf prompt-native rather than create the first fixture scope here.
+- `recon.md` and `audience-concept-substrate.md` now provide the named producer fields for sections 9/10, and `three-brain-blueprint.md` now names the executing producer homes.
+- `report-build-method.md` and `journey-strategy-audit.md` now wire sections 9/10 to upstream fields and keep `report-coverage` prompt-native; no `test-verify/kit/fixtures/report-coverage/` lane exists or should be added in this leaf.
+- Repair pass resolved the report-consumer tension: `report-structure.md` now explicitly preserves the evidence-basis fields, and `report/build-report.md` verifies the `fcb_*` / `diffusion_*` section fidelity without changing upstream findings.
 
 ## Addendum Log
 
+- 2026-07-08 - Review by Claude using Claude Opus 4.8 (1M context): independently verified all 10 implementation surfaces against the plan (producer homes, §9/§10 distillation, byte-identical field names, no fixture lane, frontmatter phases unchanged, upstream-findings law intact). Confirmed both Codex findings as real low-severity report-consumer-edge gaps (evidence-basis fields omitted from §9/§10 render despite being synthesis-map inputs; `build-report.md` `## Verification` lacks the §9/§10 field-fidelity check its producer siblings have). Composed state `C-fix`; wrote `### Review - Claude` and held merge approval.
+- 2026-07-08 - Review by Codex using GPT-5 Codex (current Codex session): found the implementation direction correct but moved the issue to `C-fix` for report-consumer verification/render tightening around sections 9/10 evidence-basis and named-field fidelity.
+- 2026-07-08 - Repair by Codex using GPT-5 Codex (current Codex session): fixed both report-consumer addendum findings, verified the narrow framework lanes, and received a clean QA reviewer pass.
 - 2026-07-07 - Scaffold created during series materialization.
 - 2026-07-07 - Codex hydrated the implementation brief from the approved planning synthesis after the leaf entered `I-draft`.
 - 2026-07-07 - Implementation synthesis: both consultants converged with no directional fork. Folded Claude's two live-surface wiring wrinkles into the brief as explicit edits (add two `report-build-method.md` synthesis-map rows; add `recon.md` to `build-report.md` validated inputs — both confirmed live), made the field-name-lock-once-and-grep invariant a binding preamble to the ordered structure, and added the field-drift / build-report-input-gap / synthesis-map-omission risks and their regression checks. Codex accepted both wrinkles and rejected the substrate-reroute alternative on evidence-locality grounds; no user choice remains.
