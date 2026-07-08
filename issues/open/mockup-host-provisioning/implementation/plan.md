@@ -76,69 +76,76 @@ No residual decision fork remains for the operator.
 
 ### Step 1 — `shared.ts` lifecycle parse family
 
-- [ ] Add next to `parseLensPartner`/`parseLensDomain` (`integrations/lens/shared.ts:340-358`):
-  - [ ] `MockupHostnameStatus` union: `'none' | 'setup_needed' | 'dns_pending' | 'cert_pending' | 'active' | 'failed'`.
-  - [ ] `LensMockupHostnameResponse` (bare snake_case wire object, all eight fields: `status`, `hostname`, `dns_target`, `mockup_host`, `hostname_status`, `ssl_status`, `last_checked_at`, `last_error`).
-  - [ ] `LensMockupHostname` (parsed camelCase).
-  - [ ] `parseLensMockupHostname(raw)`: validate `status` against the union and throw on an unrecognized value (mirror `parseLensApiKeyReveal`, `shared.ts:145-174`); field-map the other seven fields trustingly (nullable via `?? null`, matching `parseLensPartner`). Validation lives only here; commands trust the parsed union.
-- [ ] Reuse `lensProvisioningRequestJson` + `LensHttpError` for typed error context (`shared.ts:429-462`); add no parallel request helper.
+- [x] Add next to `parseLensPartner`/`parseLensDomain` (`integrations/lens/shared.ts:340-358`):
+  - [x] `MockupHostnameStatus` union: `'none' | 'setup_needed' | 'dns_pending' | 'cert_pending' | 'active' | 'failed'`.
+  - [x] `LensMockupHostnameResponse` (bare snake_case wire object, all eight fields: `status`, `hostname`, `dns_target`, `mockup_host`, `hostname_status`, `ssl_status`, `last_checked_at`, `last_error`).
+  - [x] `LensMockupHostname` (parsed camelCase).
+  - [x] `parseLensMockupHostname(raw)`: validate `status` against the union and throw on an unrecognized value (mirror `parseLensApiKeyReveal`, `shared.ts:145-174`); field-map the other seven fields trustingly (nullable via `?? null`, matching `parseLensPartner`). Validation lives only here; commands trust the parsed union.
+- [x] Reuse `lensProvisioningRequestJson` + `LensHttpError` for typed error context (`shared.ts:429-462`); add no parallel request helper.
 
 ### Step 2 — repoint `ensure-mockup-host` (`integrations/lens/commands/ensure-mockup-host.ts`)
 
-- [ ] Keep the `--host` trim/guard (`ensure-mockup-host.ts:11-14`) and the `['partner.read', 'partner.write']` exchange (`:16`) — scopes already match the lifecycle exactly.
-- [ ] Replace the body with `GET /partner/mockup-hostname` → `parseLensMockupHostname`.
-- [ ] Fork C three-way branch (read lifecycle state, then branch before any PUT):
-  - [ ] `mockupHost !== null` (serving/active) → report-and-exit `updated: false` (preserve the never-overwrite posture at `:22-29`); **delete the "authorized PATCH /v1/partner" line at `:24`**.
-  - [ ] Row absent (`status === 'none'` / `hostname === null`) **or** `hostname === host` → `PUT /partner/mockup-hostname { hostname: host }` (server returns `statusJson` with no Cloudflare call on same-host, `partnerMockupHostname.ts:139-140`); print `dns_target` + `status`.
-  - [ ] `hostname` present and `!== host` → `throw new Error(...)` naming both the existing pending hostname and the requested `--host` plus the dashboard/operator replacement path; do **not** PUT.
-- [ ] Artifact records `hostname`, `dns_target`, `status`, `hostname_status`, `ssl_status`, `updated`.
-- [ ] Let `400 HOSTNAME_INVALID` / `409 HOSTNAME_TAKEN` propagate as the `LensHttpError` the request helper already throws (`shared.ts:449-459`); no catch.
+- [x] Keep the `--host` trim/guard (`ensure-mockup-host.ts:11-14`) and the `['partner.read', 'partner.write']` exchange (`:16`) — scopes already match the lifecycle exactly.
+- [x] Replace the body with `GET /partner/mockup-hostname` → `parseLensMockupHostname`.
+- [x] Fork C three-way branch (read lifecycle state, then branch before any PUT):
+  - [x] `mockupHost !== null` (serving/active) → report-and-exit `updated: false` (preserve the never-overwrite posture at `:22-29`); **delete the "authorized PATCH /v1/partner" line at `:24`**.
+  - [x] Row absent (`status === 'none'` / `hostname === null`) **or** `hostname === host` → `PUT /partner/mockup-hostname { hostname: host }` (server returns `statusJson` with no Cloudflare call on same-host, `partnerMockupHostname.ts:139-140`); print `dns_target` + `status`.
+  - [x] `hostname` present and `!== host` → `throw new Error(...)` naming both the existing pending hostname and the requested `--host` plus the dashboard/operator replacement path; do **not** PUT.
+- [x] Artifact records `hostname`, `dns_target`, `status`, `hostname_status`, `ssl_status`, `updated`.
+- [x] Let `400 HOSTNAME_INVALID` / `409 HOSTNAME_TAKEN` propagate as the `LensHttpError` the request helper already throws (`shared.ts:449-459`); no catch.
 
 ### Step 3 — new `refresh-mockup-host` (`integrations/lens/commands/refresh-mockup-host.ts`)
 
-- [ ] Mirror the sibling command shape (session exchange → request → artifact → return). Exchange `['partner.write']`; `POST /partner/mockup-hostname/refresh`; `parseLensMockupHostname`.
-- [ ] Branch on parsed `status`:
-  - [ ] `active` with non-null `mockupHost` → success `promoted: true`.
-  - [ ] `setup_needed` / `dns_pending` / `cert_pending` → success `promoted: false` (wait states), reporting `status`, `hostnameStatus`, `sslStatus`, `lastError`, `dnsTarget`.
-  - [ ] `failed` → `throw new Error(...)` carrying `status`, `hostname`, `hostnameStatus`, `sslStatus`, `lastError`, and the refresh route, so the runner surfaces a command failure the subroutine maps to `LENS_RUNNER_COMMAND_FAILED`. No new halt code, no `{ ok: true, status: 'failed' }` artifact.
-- [ ] `404 HOSTNAME_NOT_FOUND` / `429 RATE_LIMITED` / `502 CLOUDFLARE_ERROR` propagate literally as `LensHttpError` — no catch-and-rewrite. The "run `ensure-mockup-host` first" prerequisite guidance lives in the subroutine/doc/halt-report layer, not the exception string.
+- [x] Mirror the sibling command shape (session exchange → request → artifact → return). Exchange `['partner.write']`; `POST /partner/mockup-hostname/refresh`; `parseLensMockupHostname`.
+- [x] Branch on parsed `status`:
+  - [x] `active` with non-null `mockupHost` → success `promoted: true`.
+  - [x] `setup_needed` / `dns_pending` / `cert_pending` → success `promoted: false` (wait states), reporting `status`, `hostnameStatus`, `sslStatus`, `lastError`, `dnsTarget`.
+  - [x] `failed` → `throw new Error(...)` carrying `status`, `hostname`, `hostnameStatus`, `sslStatus`, `lastError`, and the refresh route, so the runner surfaces a command failure the subroutine maps to `LENS_RUNNER_COMMAND_FAILED`. No new halt code, no `{ ok: true, status: 'failed' }` artifact.
+- [x] `404 HOSTNAME_NOT_FOUND` / `429 RATE_LIMITED` / `502 CLOUDFLARE_ERROR` propagate literally as `LensHttpError` — no catch-and-rewrite. The "run `ensure-mockup-host` first" prerequisite guidance lives in the subroutine/doc/halt-report layer, not the exception string.
 
 ### Step 4 — registry + config wiring
 
-- [ ] `integrations/lens/index.ts`: import and register `refresh-mockup-host` in `commands` (sorts between `pull` and `resolve` for the keys test); append to `writeCommands` (`:32`, per Fork A) and `credentialTolerantCommands` (`:34`).
-- [ ] `integrations/lens/config.yaml`: add `refresh-mockup-host` to `commands:` (`config.yaml:23-35`).
+- [x] `integrations/lens/index.ts`: import and register `refresh-mockup-host` in `commands` (sorts between `pull` and `resolve` for the keys test); append to `writeCommands` (`:32`, per Fork A) and `credentialTolerantCommands` (`:34`).
+- [x] `integrations/lens/config.yaml`: add `refresh-mockup-host` to `commands:` (`config.yaml:23-35`).
 
 ### Step 5 — prerequisite/doc surfaces
 
-- [ ] `ensure-domain.ts:50-53`: update the null-host error to name the lifecycle provision → CNAME → refresh flow; guard logic unchanged.
-- [ ] `README.md`: rewrite the bootstrap order (`ensure-project` → paste id → `ensure-mockup-host` (PUT, get CNAME) → operator adds CNAME → `refresh-mockup-host` until active → `ensure-domain` → `ensure-review-link`); update the `ensure-mockup-host` command doc; add `refresh-mockup-host`; add both to the scope table; remove the retired `PATCH /v1/partner` mockup_host references.
-- [ ] `provision.md`: rewrite Step 3 and the env-precondition table; model the CNAME wait as a first-class subroutine HALT/WAIT mirroring the Step-2 operator id-paste pause (`provision.md:51-65`) — `ensure-mockup-host` reports the CNAME and exits → HALT/WAIT for the operator to add the CNAME and re-invoke → the re-run drives `refresh-mockup-host` until promotion, HALTing `LENS_RUNNER_COMMAND_FAILED` only on `failed`. No status-branching control path inside a command; no timer-based polling promise.
-- [ ] `doctor.md`: update the `mockupHost === null` next-step hint to the new flow.
-- [ ] `publish.md`: update the `START_URL_NOT_ALLOWED` prerequisite hint.
-- [ ] `SKILL.md`: update the provision-row input description and the `MOCKUP_HOST_UNREACHABLE` guidance where it names the retired write; keep `MOCKUP_HOST_UNREACHABLE` reserved for the HTTPS probe.
+- [x] `ensure-domain.ts:50-53`: update the null-host error to name the lifecycle provision → CNAME → refresh flow; guard logic unchanged.
+- [x] `README.md`: rewrite the bootstrap order (`ensure-project` → paste id → `ensure-mockup-host` (PUT, get CNAME) → operator adds CNAME → `refresh-mockup-host` until active → `ensure-domain` → `ensure-review-link`); update the `ensure-mockup-host` command doc; add `refresh-mockup-host`; add both to the scope table; remove the retired `PATCH /v1/partner` mockup_host references.
+- [x] `provision.md`: rewrite Step 3 and the env-precondition table; model the CNAME wait as a first-class subroutine HALT/WAIT mirroring the Step-2 operator id-paste pause (`provision.md:51-65`) — `ensure-mockup-host` reports the CNAME and exits → HALT/WAIT for the operator to add the CNAME and re-invoke → the re-run drives `refresh-mockup-host` until promotion, HALTing `LENS_RUNNER_COMMAND_FAILED` only on `failed`. No status-branching control path inside a command; no timer-based polling promise.
+- [x] `doctor.md`: update the `mockupHost === null` next-step hint to the new flow.
+- [x] `publish.md`: update the `START_URL_NOT_ALLOWED` prerequisite hint.
+- [x] `SKILL.md`: update the provision-row input description and the `MOCKUP_HOST_UNREACHABLE` guidance where it names the retired write; keep `MOCKUP_HOST_UNREACHABLE` reserved for the HTTPS probe.
 
 ### Step 6 — tests (`integrations/tests/lens.test.ts`)
 
-- [ ] Rewrite the `ensure-mockup-host` describe block (`lens.test.ts:952-1003`): assert PUT to `/v1/partner/mockup-hostname` (not PATCH `/v1/partner`), `dns_target` reporting, already-active report-and-exit, same-host safe re-PUT, and the differing-pending-host throw-with-no-PUT.
-- [ ] Add a `refresh-mockup-host` describe block: promotion (`active` → `mockup_host` set, `promoted: true`), wait (`dns_pending` → `promoted: false`), `failed` → non-zero command failure, `404`/`429`/`502` typed `LensHttpError`.
-- [ ] Fixtures use the bare-object lifecycle response shape (no `{ mockup_hostname: {...} }` wrapper).
-- [ ] Update the three registry assertions (`lens.test.ts:437-471`) for the new command, and extend the confirmation-guard test (`lens.test.ts:701-707`) to cover `refresh-mockup-host` (rename off "four ensure commands" since refresh is not an ensure verb).
-- [ ] Run `bun test integrations/tests/lens.test.ts` green; run `bun run hooks:typecheck` clean.
+- [x] Rewrite the `ensure-mockup-host` describe block (`lens.test.ts:952-1003`): assert PUT to `/v1/partner/mockup-hostname` (not PATCH `/v1/partner`), `dns_target` reporting, already-active report-and-exit, same-host safe re-PUT, and the differing-pending-host throw-with-no-PUT.
+- [x] Add a `refresh-mockup-host` describe block: promotion (`active` → `mockup_host` set, `promoted: true`), wait (`dns_pending` → `promoted: false`), `failed` → non-zero command failure, `404`/`429`/`502` typed `LensHttpError`.
+- [x] Fixtures use the bare-object lifecycle response shape (no `{ mockup_hostname: {...} }` wrapper).
+- [x] Update the three registry assertions (`lens.test.ts:437-471`) for the new command, and extend the confirmation-guard test (`lens.test.ts:701-707`) to cover `refresh-mockup-host` (rename off "four ensure commands" since refresh is not an ensure verb).
+- [x] Run `bun test integrations/tests/lens.test.ts` green; run `bun run hooks:typecheck` clean.
 
 ## Review Addendum
 
-Pending — populated during check/fix if the review surfaces repairs.
+QA reviewer pass completed against the active worktree `issues/worktrees/mockup-host-provisioning`.
+
+- [x] Contract compliance reviewed against the implementation brief and changed files.
+- [x] No blocking findings found.
+- [x] `ensure-review-link.ts` change reviewed as an in-place prerequisite-hint refresh for `START_URL_NOT_ALLOWED`, not a new control path.
+- [x] Verification rerun: `bun test integrations/tests/lens.test.ts` passed with 56 pass / 0 fail.
+- [x] Verification rerun: `bun run hooks:typecheck` passed.
+- [x] Retired direct-write grep rerun; no `PATCH /v1/partner` / `mockup_host` direct-write guidance remains under `integrations` or `.claude/skills/dev-lens-connector`.
 
 ## Regression Checklist
 
-- [ ] Idempotent no-op when a serving host is already active (never overwrite).
-- [ ] Plaintext-free artifacts/logs (no secret material in the new artifacts).
-- [ ] `partner.read`/`partner.write` scope minimalism per command (no scope creep).
-- [ ] `ensure-domain`'s existing `mode: exact` domain-allowlist behavior and its `409 DOMAIN_EXISTS` idempotency preserved.
-- [ ] The generic `_internal` request/auth layer and other integrations stay untouched.
-- [ ] No framework surface still instructs or performs a direct `mockup_host` write through `PATCH /v1/partner`.
-- [ ] `MOCKUP_HOST_UNREACHABLE` not overloaded onto lifecycle refresh failure.
-- [ ] Whole lens suite green; `hooks:typecheck` clean.
+- [x] Idempotent no-op when a serving host is already active (never overwrite).
+- [x] Plaintext-free artifacts/logs (no secret material in the new artifacts).
+- [x] `partner.read`/`partner.write` scope minimalism per command (no scope creep).
+- [x] `ensure-domain`'s existing `mode: exact` domain-allowlist behavior and its `409 DOMAIN_EXISTS` idempotency preserved.
+- [x] The generic `_internal` request/auth layer and other integrations stay untouched.
+- [x] No framework surface still instructs or performs a direct `mockup_host` write through `PATCH /v1/partner`.
+- [x] `MOCKUP_HOST_UNREACHABLE` not overloaded onto lifecycle refresh failure.
+- [x] Whole lens suite green; `hooks:typecheck` clean.
 
 ## Rollout Notes
 
@@ -175,3 +182,4 @@ The connector takes a host-less partner from "no mockup host" to "host set and s
 
 - Placeholder file created during import of `issues/open/mockup-host-provisioning.md`.
 - Implementation synthesis: both consultants converged on the same six-step spine against the approved planning brief. Folded in two settled refinements (bare-object response envelope, confirmed against the live handler; validate `status` at the parser boundary only, commands trust the parsed union) and resolved one micro-fork toward Codex on evidence (`refresh-mockup-host`'s `404` propagates `LensHttpError` literally with no catch-and-rewrite; prerequisite guidance lives in the subroutine/doc/halt-report layer). No residual fork for the operator. Rewrote `implementation/plan.md` from the placeholder into the execution brief.
+- QA reviewer pass: reviewed the worktree implementation against the brief, found no blocking findings, marked completed implementation/regression checklist items, and recorded green `bun test integrations/tests/lens.test.ts`, `bun run hooks:typecheck`, and retired-PATCH grep verification.
