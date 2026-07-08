@@ -130,9 +130,9 @@ Field-name discipline binds every step: the exact FCB and diffusion field string
 - Checked by agent: Claude
 - Checker LLM: Claude Opus 4.8 (1M context)
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Producer-home model is implemented faithfully across all 10 surfaces (FCB→recon, diffusion→substrate, §9/§10 demoted to distillation, field names byte-identical, no fixture, frontmatter phases unchanged); two low-severity report-consumer-edge gaps remain, independently confirmed and concurring with Codex.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check confirms Codex's repair landed both report-consumer findings: `report-structure.md` §9/§10 now render `fcb_evidence_basis`/`diffusion_evidence_basis` alongside the placement fields and honesty labels, and `build-report.md` gained `recon.md` as a validated input plus a `## Verification` item asserting §9/§10 preserve the named `fcb_*`/`diffusion_*` fields without changing upstream findings. All 10 surfaces remain faithful; both fix items verified real and left checked. No open findings.
 
 #### Fix Checklist
 
@@ -147,9 +147,9 @@ Field-name discipline binds every step: the exact FCB and diffusion field string
 - Checked by agent: Codex
 - Checker LLM: GPT-5 Codex (current Codex session)
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Core producer ownership is implemented, but the report-consumer verification/render edge is still under-specified for the newly report-consumable evidence fields.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check verified both report-consumer repair items. Sections 9/10 now preserve evidence-basis fields, `build-report.md` verifies named-field fidelity, and the issue is clean for merge approval.
 
 #### Fix Checklist
 
@@ -201,6 +201,8 @@ The implementation plan is complete when the framework docs and subroutine contr
 
 ## Addendum Log
 
+- 2026-07-08 - Review by Codex using GPT-5 Codex (current Codex session): re-checked the repaired worktree, verified both prior required fixes are complete, reran the narrow framework verification lanes, and composed state `C-ready` / merge-ready awaiting operator approval.
+- 2026-07-08 - Re-check by Claude using Claude Opus 4.8 (1M context): independently verified Codex's repair landed both report-consumer findings. `report-structure.md` §9/§10 now render the evidence-basis fields (`fcb_evidence_basis`, `diffusion_evidence_basis`) with the placement fields and honesty labels; `build-report.md` adds `recon.md` to step-1 validation, a §9/§10 distillation procedure line, and a `## Verification` field-fidelity item — the "without changing upstream findings" law intact. Evidence-basis field names bind byte-identically across all 5 surfaces each; no fixture lane; frontmatter phases unchanged. Both Claude and Codex fix-checklists fully checked and confirmed real. Composed target merge-ready over both present-and-clean subsections; phase already `C-ready`, so recorded `merge-ready, awaiting operator approval` and held without transition (normal review never advances to D-merge).
 - 2026-07-08 - Review by Claude using Claude Opus 4.8 (1M context): independently verified all 10 implementation surfaces against the plan (producer homes, §9/§10 distillation, byte-identical field names, no fixture lane, frontmatter phases unchanged, upstream-findings law intact). Confirmed both Codex findings as real low-severity report-consumer-edge gaps (evidence-basis fields omitted from §9/§10 render despite being synthesis-map inputs; `build-report.md` `## Verification` lacks the §9/§10 field-fidelity check its producer siblings have). Composed state `C-fix`; wrote `### Review - Claude` and held merge approval.
 - 2026-07-08 - Review by Codex using GPT-5 Codex (current Codex session): found the implementation direction correct but moved the issue to `C-fix` for report-consumer verification/render tightening around sections 9/10 evidence-basis and named-field fidelity.
 - 2026-07-08 - Repair by Codex using GPT-5 Codex (current Codex session): fixed both report-consumer addendum findings, verified the narrow framework lanes, and received a clean QA reviewer pass.
