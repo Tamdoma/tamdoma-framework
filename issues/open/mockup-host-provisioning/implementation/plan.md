@@ -127,14 +127,30 @@ No residual decision fork remains for the operator.
 
 ## Review Addendum
 
-QA reviewer pass completed against the active worktree `issues/worktrees/mockup-host-provisioning`.
+### Review - Claude
 
-- [x] Contract compliance reviewed against the implementation brief and changed files.
-- [x] No blocking findings found.
-- [x] `ensure-review-link.ts` change reviewed as an in-place prerequisite-hint refresh for `START_URL_NOT_ALLOWED`, not a new control path.
-- [x] Verification rerun: `bun test integrations/tests/lens.test.ts` passed with 56 pass / 0 fail.
-- [x] Verification rerun: `bun run hooks:typecheck` passed.
-- [x] Retired direct-write grep rerun; no `PATCH /v1/partner` / `mockup_host` direct-write guidance remains under `integrations` or `.claude/skills/dev-lens-connector`.
+- Last review date: 2026-07-08
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (1M context)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Codex's implementation matches every plan step against the worktree diff; no contract miss, regression, overscope, or verification gap. Tests 56 pass / 0 fail and `hooks:typecheck` clean, both rerun this pass.
+
+#### Fix Checklist
+
+No required fixes. Contract-coverage confirmed against the worktree `issues/worktrees/mockup-host-provisioning`:
+
+- [x] `shared.ts` parse family: `MockupHostnameStatus` union, `LensMockupHostnameResponse` (bare snake_case, 8 fields), `LensMockupHostname`, and `parseLensMockupHostname` validating only `status` against the union and field-mapping the rest — matches Step 1 and the "validate at the parser boundary only" synthesis decision.
+- [x] `ensure-mockup-host` Fork C three-way branch verified: active `mockupHost` reports `updated:false` and the retired "authorized PATCH /v1/partner" line is deleted; absent-or-same-host issues `PUT /partner/mockup-hostname { hostname }`; differing pending hostname throws before any PUT.
+- [x] `refresh-mockup-host` verified: `partner.write` exchange, `POST .../refresh`, `active`→`promoted:true`, transient→`promoted:false`, parsed `failed`→thrown command failure with route/status/hostname/last_error, and `404`/`429`/`502` propagate `LensHttpError` literally (no catch-and-rewrite) — confirmed by the parametric test asserting `LensHttpError` name + `POST` + route in the message.
+- [x] Registry/config wiring: `refresh-mockup-host` in `commands` (sorted between `pull` and `resolve`), `writeCommands`, `credentialTolerantCommands`, and `config.yaml`; keys/guard tests updated and green.
+- [x] `provision.md` models the CNAME wait as a first-class HALT/WAIT (Step 4) between provision and refresh, and reserves `MOCKUP_HOST_UNREACHABLE` for the HTTPS probe rather than lifecycle refresh failure.
+- [x] `ensure-review-link.ts` START_URL_NOT_ALLOWED hint reviewed as an in-place prerequisite-text refresh (now names `refresh-mockup-host`), not a new control path — a defensible surface for the doc sweep though not enumerated in the Implementation Scope list.
+- [x] Verification rerun this pass: `bun test integrations/tests/lens.test.ts` → 56 pass / 0 fail; `bun run hooks:typecheck` → clean.
+- [x] Retired direct-write sweep rerun: no `PATCH /v1/partner { mockup_host }` write guidance remains under `integrations` or `.claude/skills/dev-lens-connector` (residual `mockup_host` hits are field names and active-host prose only).
+
+Residual risk: no live-integration test against production `/v1`; coverage is fixture-based against the bare-object lifecycle shape confirmed from the live handler during synthesis.
 
 ## Regression Checklist
 
@@ -183,3 +199,4 @@ The connector takes a host-less partner from "no mockup host" to "host set and s
 - Placeholder file created during import of `issues/open/mockup-host-provisioning.md`.
 - Implementation synthesis: both consultants converged on the same six-step spine against the approved planning brief. Folded in two settled refinements (bare-object response envelope, confirmed against the live handler; validate `status` at the parser boundary only, commands trust the parsed union) and resolved one micro-fork toward Codex on evidence (`refresh-mockup-host`'s `404` propagates `LensHttpError` literally with no catch-and-rewrite; prerequisite guidance lives in the subroutine/doc/halt-report layer). No residual fork for the operator. Rewrote `implementation/plan.md` from the placeholder into the execution brief.
 - QA reviewer pass: reviewed the worktree implementation against the brief, found no blocking findings, marked completed implementation/regression checklist items, and recorded green `bun test integrations/tests/lens.test.ts`, `bun run hooks:typecheck`, and retired-PATCH grep verification.
+- 2026-07-08 — Review - Claude (Claude Opus 4.8, 1M context): contract review of Codex's implementation against the worktree diff (`main...HEAD`). No required fixes; every plan step confirmed present and correct. Reran `bun test integrations/tests/lens.test.ts` (56 pass / 0 fail) and `bun run hooks:typecheck` (clean), and reran the retired-write sweep (clean). Restructured `## Review Addendum` into the reviewer-subsection format and added `### Review - Claude`. Held at `C-ready`; merge-ready, awaiting operator approval.
