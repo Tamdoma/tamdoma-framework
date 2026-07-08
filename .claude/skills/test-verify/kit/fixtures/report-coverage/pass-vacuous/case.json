@@ -1,0 +1,7 @@
+{
+  "name": "WHO not rendered does not require audience social layer",
+  "prescriptive_who_sections": [],
+  "audience_social_sections": [],
+  "expect": "PASS",
+  "expect_code": "WHO_GATE_SILENT"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "WHO rendered with audience social layer",
+  "prescriptive_who_sections": ["11", "15"],
+  "audience_social_sections": ["3", "4"],
+  "expect": "PASS"
+}

@@ -36,6 +36,7 @@ Read the pack in the order the methodology runs, lens first:
 Each idea has exactly one owner; every other doc references it rather than restating it.
 
 - **Brain-layer model + valence taxonomy** — owned by `persuasion-doctrine/resonance-model.md`. The journey canon and every R0 component apply it by link, never redefine it.
+- **Social brain / Personal Trust / WHO layer** — owned by `persuasion-doctrine/resonance-model.md` as the audience-analysis counterpart to the page model's WHO gate. Downstream docs reference that owner instead of redefining the layer.
 - **OCEAN measurement primitive** — owned by `ocean/ocean.md`. The substrate (§1) and `r0-intel-method/input-distillation.md` apply it; they do not transcribe the lexicon or scoring math.
 - **7R × prescription × channel table** — the canonical owner is `audience-concept-substrate/audience-concept-substrate.md` §7. `report-structure.md` carries an abbreviated report-render **projection**, and `r1-r7-execution-method.md` Law 2 restates it for execution convenience; both defer to §7, which is authoritative on any disagreement.
 - **Report document-craft** (17-section spine, headlines, branding, `.foryou`, charts, pricing, HTML contract, report-QA) — owned by `report-structure.md` + `report-build-method.md`. `r1-r7-execution-method.md` owns only the four fan-in laws and cross-references the craft docs for the rest.
@@ -49,7 +50,7 @@ The pack is self-similar at two altitudes:
 - **Macro — the 7R journey.** R1 Reach → R7 Reality runs the old→limbic→new ordering across the whole customer relationship: open the old-brain trust gate and limbic resonance first (R1–R4), let the neocortex justify afterward (R5–R7 proof, reliance, reality).
 - **Micro — the six-part page.** A single page in `persuasion-doctrine/three-brain-blueprint.md` (Headline → WHAT → HOW → WHY → WHO → TRUST+CTA) runs the same ordering on one screen: lead emotional, justify rational.
 
-The whole journey and the single page are the same shape at different scale. The report makes both visible: `report-structure.md` §11 renders the three-brain method and §15 renders the six-part page blueprint, with §12 carrying the 7R playbook.
+The whole journey and the single page are the same shape at different scale. The report makes both visible: `report-structure.md` §11 renders the three-brain method and §15 renders the six-part page blueprint, with §12 carrying the 7R playbook. When §11/§15 render the WHO/Personal Trust gate, §3/§4 must carry the audience-side social layer that produces it.
 
 ## Substrate → 7R feed
 
@@ -61,7 +62,7 @@ The pack-wide spellings. Any doc using a different label for one of these concep
 
 | Concept | Canonical form |
 |---|---|
-| Brain layers | **old / limbic / new** (anatomical glosses: reptilian / emotional / neocortex); ordering law `old → limbic → new` |
+| Brain layers | **old / limbic / new / social** (anatomical glosses: reptilian / emotional / neocortex / social brain); ordering law remains `old → limbic → new`, with `social` treated as the Personal Trust / WHO analysis layer |
 | Four-brain page model | frontal/prefrontal · limbic · old brain · social brain (the six-part page blueprint; distinct from the three-layer ordering law) |
 | Valence pairs | `pain · fear` / `desire · aspiration` / `trust · distrust` / `delight · pride` |
 | R-stages | `R0`–`R7` (uppercase label); `R1 Reach`, `R2 Relevance`, `R3 Relatability`, `R4 Resonance`, `R5 Relationship`, `R6 Reliance`, `R7 Reality`; lowercase `r0-…` only as a phase-slug/filename |

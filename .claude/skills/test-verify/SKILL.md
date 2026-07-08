@@ -102,6 +102,7 @@ FAIL
 | `verify/mockup-content-coverage` | Verifies every writer paragraph appears in the produced mockup HTML files. | A design-create-mockup phase has produced variant or page mockup HTML and content completeness must be confirmed against the writer deliverable. | yes | phase_handoff_path | verdict |
 | `verify/nav-render-coverage` | Checks typed navigation panels in built HTML against `_navigation-spec.json`. | Render verification must prove dropdown and mega-menu markup survived the Astro build. | yes | phase_handoff_path, previous_phase_handoff_path | verdict |
 | `verify/proper-noun-consistency` | Checks person, credential, and affiliation surfaces across writing and upstream artifacts against evidence-derived source-record keys. | Use after writing phases that must not invent proper nouns. | yes | phase_handoff_path, previous_phase_handoff_path, proper_noun_evidence_path | verdict |
+| `verify/report-coverage` | Checks Journey Strategy report analysis coverage for render-demanded WHO/Personal Trust gates. | Use when a report renders WHO/Personal Trust in sections 11/15 and must prove sections 3/4 carry the social audience-analysis layer. | yes | phase_handoff_path, previous_phase_handoff_path | verdict |
 | `verify/remediation-coverage` |  |  | yes | phase_handoff_path, execution_plan_path, affected_files |  |
 | `verify/render-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path |  |
 

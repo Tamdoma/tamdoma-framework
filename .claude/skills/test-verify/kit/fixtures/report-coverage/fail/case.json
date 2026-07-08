@@ -1,0 +1,7 @@
+{
+  "name": "WHO rendered without audience social layer",
+  "prescriptive_who_sections": ["11", "15"],
+  "audience_social_sections": [],
+  "expect": "FAIL",
+  "expect_code": "SOCIAL_LAYER_MISSING"
+}

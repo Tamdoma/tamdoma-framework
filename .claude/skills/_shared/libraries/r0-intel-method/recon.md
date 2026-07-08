@@ -38,7 +38,7 @@ For each core / seed term (and its top variants from autocomplete / related), ob
 - **Content-type that wins** — the format Google rewards here (long-form guide, gallery / showcase, product page, listicle, video, local profile…).
 - **PAA tree** — the chained questions in demand-side language; **expand 1–2 levels**.
 - **Gap / opportunity** — weak / outdated results, unclaimed featured snippet, missing format, intent mismatch, thin local presence. **Every gap pairs with a concrete opportunity.**
-- **Brain-layer note** — what the winning results lead with (old trust / limbic identity / new feature; brain-layer model in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md)).
+- **Brain-layer note** — what the winning results lead with (old trust / limbic identity / new feature / `social brain / Personal Trust / WHO`; brain-layer model in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md)).
 
 When a SERP can't be fully read, mark that row `estimate`.
 
@@ -49,7 +49,7 @@ Tag every collected record on four axes:
 - **theme** — the topic cluster.
 - **intent** — info / commercial / nav / local.
 - **valence** — one of the four valence pairs below.
-- **brain layer** — old (trust / safety) · limbic (identity / emotion) · new (logic / feature).
+- **brain layer** — old (trust / safety) · limbic (identity / emotion) · new (logic / feature) · social (`social brain / Personal Trust / WHO`).
 
 ### Valence taxonomy
 - **pain · fear**
@@ -57,7 +57,7 @@ Tag every collected record on four axes:
 - **trust · distrust**
 - **delight · pride**
 
-Cluster records into themes and **rank by frequency × intensity**, surfacing old + limbic material as primary.
+Cluster records into themes and **rank by frequency × intensity**, surfacing old + limbic material as primary and carrying the social layer whenever WHO-shaped evidence appears.
 
 ## serp-map roll-up synthesis
 

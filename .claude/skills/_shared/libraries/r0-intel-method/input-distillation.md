@@ -17,7 +17,7 @@ Tag each corpus signal with the input it feeds.
 ### Audience
 1. **geography** — where demand originates: regions, locales, languages, seasonality, local anchors (from locale mix in reviews, geotags, SERP-by-locale, trends).
 2. **culture** — shared codes: register, idioms, references, humour, taboos, rituals, holidays (from in-language reviews / social / forums).
-3. **psychology** — emotional drivers, anxieties (old-brain), aspirations (limbic), decision criteria (new); plus the audience OCEAN (below).
+3. **psychology** — emotional drivers, anxieties (old-brain), aspirations (limbic), decision criteria (new), and `social brain / Personal Trust / WHO` evidence as defined in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md); plus the audience OCEAN (below).
 4. **jtbd** — functional + emotional + social jobs (Christensen et al., "Know Your Customers' 'Jobs to Be Done'", *HBR*, 2016) as "when… I want… so I can…" — the circumstance clause is mandatory, since the job only exists in a circumstance (from "we used it to…" and "best X for Y" intent).
 
 ### Concept
@@ -30,7 +30,7 @@ Tag each corpus signal with the input it feeds.
 10. **awareness** — Schwartz stage spread per segment (below); conditions message depth + channel.
 11. **demand** — search + social + seasonal shape; where to *meet* vs *create* demand.
 12. **channel-presence** — the platform × format × moment the audience actually uses.
-13. **trust-ledger** — concrete fears, risks, objections to neutralise (the old-brain proof backlog), from negative reviews + "is X safe / legit" + refund / cancel threads.
+13. **trust-ledger** — concrete fears, risks, objections to neutralise, split between the old-brain proof backlog and WHO-shaped `social brain / Personal Trust / WHO` objections, from negative reviews + "is X safe / legit" + refund / cancel threads + founder/team/accountability checks.
 14. **values** — beliefs the audience and brand share (R4 resonance fuel), from high-affect VOC.
 
 ## OCEAN application
@@ -56,5 +56,5 @@ Read the audience's awareness-stage spread per segment along the Schwartz ladder
 ## Output discipline
 
 - Real quotes with source tags; inferences labelled `(hypothesis)` and confidence-tagged. Thin coverage is stated, never padded.
-- Order the psychological material **old → limbic → new**, surfacing old + limbic as the primary fuel; mirror the audience's exact verbatim phrasing for the relatability fuel (brain-layer model in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md), relatability model in [`../persuasion-doctrine/relatability-model.md`](../persuasion-doctrine/relatability-model.md)).
+- Order the psychological material **old → limbic → new**, surfacing old + limbic as the primary fuel; capture the `social brain / Personal Trust / WHO` layer whenever WHO-shaped evidence exists; mirror the audience's exact verbatim phrasing for the relatability fuel (brain-layer model in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md), relatability model in [`../persuasion-doctrine/relatability-model.md`](../persuasion-doctrine/relatability-model.md)).
 - **Each input ends with a one-line prescription seed**: what this input implies the brand should *do* (the later 7R / channel work picks it up).

@@ -40,11 +40,13 @@ When framing context or opening any message, prime the old brain first:
 ## Tagging rubric (for organizing a recon corpus)
 
 Tag each record on:
-- **brain layer** it speaks to: `old` | `limbic` | `new`
+- **brain layer** it speaks to: `old` | `limbic` | `new` | `social`
 - **emotional valence**: `pain·fear` | `desire·aspiration` | `trust·distrust` | `delight·pride`
 - whether it is a **trust signal**, an **identity/belonging signal**, or a **rational/feature signal**
 
-Surface `old` + `limbic` material as PRIMARY fuel; keep `new` material as supporting.
+`social` means `social brain / Personal Trust / WHO`: the render-fourth trust gate from the page model. It captures WHO-shaped evidence such as named people, accountable operators, founder or analyst identity, "who will work on this?" demand, and reputation-check demand. It is not a fourth ordering stage; the `old -> limbic -> new` ordering law remains unchanged.
+
+Surface `old` + `limbic` material as PRIMARY fuel; keep `new` material as supporting. Capture `social` whenever WHO-shaped evidence exists; it does not displace the primary old/limbic fuel.
 
 ## How downstream phases use this
 

@@ -36,9 +36,9 @@ Classify each keyword's intent (taxonomy after Broder, "A Taxonomy of Web Search
 | Informational | "how to", "what is", "best …", questions | new / limbic | content pillars (R3) |
 | Commercial | "best X for Y", "X vs Y", "reviews" | limbic → new | comparison / landing (R2) |
 | Transactional | "buy", "rent", "near me", "price", brand+city | old (act) | money pages, ads (R1 / R2) |
-| Navigational | brand / competitor names | — | defend / own |
+| Navigational | brand / competitor names, founder-name searches, "who runs X", reputation checks | social (`social brain / Personal Trust / WHO`) when the query checks people or accountability; otherwise old/new by SERP evidence | defend / own |
 
-Lead the read with **demand framed emotionally (old / limbic / new)**, not a raw keyword dump.
+Lead the read with **demand framed emotionally (old / limbic / new)** plus the `social brain / Personal Trust / WHO` layer where navigational demand checks people, accountability, or reputation, not a raw keyword dump.
 
 ## Opportunity score (analyst judgement — label it)
 

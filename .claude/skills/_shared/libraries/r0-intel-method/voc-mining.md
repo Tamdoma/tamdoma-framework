@@ -25,13 +25,14 @@ Different sources reveal different layers of the customer's voice; choose the so
 | SERP People-Also-Ask + autocomplete | demand-side phrasing of problems |
 | **Competitor reviews (especially 3★)** | **unmet needs and switching triggers** |
 | Support / sales notes (if in the brief) | real objections and decision criteria |
-| Social comments | emotional register, in-group language |
+| Social comments | emotional register, in-group language, account/person trust signals |
 
 ## What to extract
 
 - **Pains** — the problems in the customer's own words.
 - **Desired outcomes** — the "better state" they describe; where the phrasing allows, capture it as a directional outcome statement (minimize / increase + what + in which circumstance), not a vague benefit (Ulwick, *Jobs to Be Done*, 2016).
 - **Objections / hesitations** — why they don't buy or switch.
+- **Social-trust vocabulary** — WHO-shaped phrasing such as who works on the account, founder or analyst checking, account-layer complaints, faceless-vendor fear, and reputation-check language.
 - **Trigger moments** — what makes them start looking: the struggling moment plus the push / pull forces that start a switch, not just the calendar event (Moesta, *Demand-Side Sales 101*, 2020).
 - **Vocabulary** — the exact nouns / verbs they use, not the brand's jargon.
 - **Emotional register** — frustration, aspiration, fear, pride.

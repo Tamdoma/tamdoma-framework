@@ -42,7 +42,7 @@ The overhaul flips the entry point:
 |---|---------|------------|------------|
 | 1 | **Geography** | Where demand physically originates: regions, locales, languages, seasonality, local anchors (landmarks, events). | R1 reach (geo/locale), R3 place-as-character |
 | 2 | **Culture** | Shared codes of the audience: language register, idioms, references, humor, status markers, taboos, rituals, holidays. | R3 relatability, R4 resonance |
-| 3 | **Psychology** | The audience's emotional drivers, anxieties (old-brain fears), aspirations (limbic), decision criteria (neocortex). Includes the **audience's** OCEAN profile — scored per [`../ocean/ocean.md`](../ocean/ocean.md). | R2 message-map, R3, R4 |
+| 3 | **Psychology** | The audience's emotional drivers, anxieties (old-brain fears), aspirations (limbic), decision criteria (neocortex), and the audience-side `social brain / Personal Trust / WHO` layer defined in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md). Includes the **audience's** OCEAN profile — scored per [`../ocean/ocean.md`](../ocean/ocean.md). | R2 message-map, R3, R4 |
 | 4 | **Jobs To Be Done** | The progress the customer is trying to make — functional + emotional + social jobs; the "hiring/firing" criteria. | R2 relevance, brand-job (concept) |
 
 ### B. KONCEPT (Concept) — what the brand IS and DOES for them
@@ -66,7 +66,7 @@ These are the gaps I'd fill so the concept is generative, not decorative:
 | **7d. Awareness & decision journey** (Schwartz) | Per segment: unaware → problem → solution → product → most-aware. | Conditions message *depth* and channel per stage; stops one-size content. | R1–R5 channel depth |
 | **7e. Demand landscape** | Shape of demand: search + social + seasonal + by-locale. | Tells us where to *meet* demand vs. where to *create* it. | R1 reach, media plan |
 | **7f. Channel-presence map** | Where the audience actually congregates: platform × format × moment. | Prevents prescribing channels the audience isn't on. | All R channel mapping |
-| **7g. Trust/objection ledger** (old-brain) | The concrete fears, risks, and objections to neutralize. | Old-brain trust is the first gate; this is the proof backlog. | R2 proof, R5/R7 trust |
+| **7g. Trust/objection ledger** (old-brain + Personal Trust) | The concrete fears, risks, and objections to neutralize, split between old-brain safety objections and WHO-shaped `social brain / Personal Trust / WHO` objections. | Old-brain trust is the first gate; Personal Trust is the accountable-who gate; this is the proof backlog. | R2 proof, R5/R7 trust |
 | **7h. Values & worldview** | What the audience and brand believe; the shared worldview. | The fuel of R4 resonance — belief, not features. | R4 manifesto |
 
 ### D. Diffusion & chasm read (staged-market synthesis, docked to 7d/7e)
@@ -127,7 +127,7 @@ SCRAPED CORPUS (VOC + sentiment + cultural + competitive + demand)
 
 1. **HARVEST** — broad intelligent scrape (sources in §6). Store with provenance + timestamp.
 2. **DISTILL VOC** — clean, dedupe, language-tag; extract quotes, pains, desires, objections, jobs.
-3. **SENTIMENT & THEME** — classify emotion/valence; cluster themes; tag by brain layer (old/limbic/new).
+3. **SENTIMENT & THEME** — classify emotion/valence; cluster themes; tag by brain layer (old/limbic/new/social, where `social` references the `social brain / Personal Trust / WHO` owner in `resonance-model.md`).
 4. **BUILD AUDIENCE MODEL** — geography → culture → psychology → JTBD (each grounded in corpus).
 5. **BUILD CONCEPT** — brand-job → tone → OCEAN+archetype → whitespace/codes → values.
 6. **DERIVE 7R PRESCRIPTION** — for each R, what the brand must DO, grounded in audience+concept.
@@ -179,7 +179,7 @@ SERP + People-Also-Ask + autocomplete · Google Reviews / Business Profile · Tr
 |---|---|---|---|
 | **1. Geography** | Trends-by-region, locale traffic mix, review-language distribution, tourism-board arrivals, seasonality curves, local landmarks/events | Demand origin, languages, seasonality, geo-anchors | Geo-SERP queries, Trends geo, review-language tagging, stats portals |
 | **2. Culture** | In-language social/forum posts, native reviews, memes, idioms, holidays, influencer content, subreddit norms | Cultural codes, in-group language, humor register, taboos, status markers | Per-locale social/forum scrape + topic modeling + native-text reading |
-| **3. Psychology** | Review/forum/Reddit/Quora text; complaint sites; comment sections | Emotional drivers, fears (old-brain), aspirations (limbic), decision criteria, audience OCEAN | Sentiment + emotion classification, motivation/fear/desire mining |
+| **3. Psychology** | Review/forum/Reddit/Quora text; complaint sites; comment sections; founder/team/accountability checks | Emotional drivers, fears (old-brain), aspirations (limbic), decision criteria, audience OCEAN, Personal Trust demand | Sentiment + emotion classification, motivation/fear/desire mining, WHO-shaped trust-signal extraction |
 | **4. JTBD** | Reviews ("we used it to…"), "best X for Y" + "how do I" queries, comparison content, PAA | Functional/emotional/social jobs, hiring/firing criteria | JTBD pattern extraction, query-intent clustering |
 | **Brand-job** | Own reviews (transformation language), competitor promises, aspirational category content | The unique before→after the brand enables | Synthesis from VOC + positioning gap |
 | **5. Tone** | Own + top-engagement content, audience's own register, competitor tone | Vocabulary, rhythm, formality, sensory density; what *engages* | Voice analysis of high-engagement content + audience mirroring |
@@ -190,7 +190,7 @@ SERP + People-Also-Ask + autocomplete · Google Reviews / Business Profile · Tr
 | **7d. Awareness journey** | Query intent spread, funnel-stage content, "vs/alternative/best" searches | Stage distribution per segment | Intent classification of demand corpus |
 | **7e. Demand landscape** | Search volumes, Trends seasonality, social volume/hashtags, OTA demand | Where demand exists vs. must be created; seasonal shape | Demand aggregation across search + social |
 | **7f. Channel-presence** | Where the brand/competitors get engagement; platform follower/engagement mix | Which platforms × formats × moments the audience uses | Cross-platform presence + engagement audit |
-| **7g. Trust/objection ledger** | Negative reviews, "is X safe/legit", refund/cancellation threads, Q&A | Concrete fears, risks, objections to neutralize | Negative-sentiment + objection mining |
+| **7g. Trust/objection ledger** | Negative reviews, "is X safe/legit", refund/cancellation threads, Q&A, founder/team/reputation checks | Concrete old-brain fears and WHO-shaped Personal Trust objections to neutralize | Negative-sentiment + objection mining plus social-trust signal naming |
 | **7h. Values/worldview** | What audience celebrates/criticizes, cause/affinity signals, manifesto-style competitor content | Shared beliefs to build resonance on | Values extraction from high-affect VOC |
 
 ---
@@ -231,7 +231,7 @@ The substrate is built from a harvested corpus of provenance-bearing documents. 
 
 `RawDoc { url, source, lang, fetchedAt, text, meta, confidence }`
 
-**Per-document enrichment** — after distillation, each document additionally carries `method` (how it was retrieved) plus the distillation tags `theme`, `valence`, `brain-layer`, `which-input-it-feeds`, and `confidence`.
+**Per-document enrichment** — after distillation, each document additionally carries `method` (how it was retrieved) plus the distillation tags `theme`, `valence`, `brain-layer`, `which-input-it-feeds`, and `confidence`. `brain-layer` admits `social` by reference to the `social brain / Personal Trust / WHO` owner in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md).
 
 Together these are the single fuel store every downstream input reads: per document — `source`, `url`, `lang`, `fetchedAt`, `method`, raw `text`, and the distillation tags.
 

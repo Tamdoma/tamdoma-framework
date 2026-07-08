@@ -40,7 +40,7 @@ Saturation is reached when a fresh batch of documents stops adding new signal �
 ## Provenance and the SERP map
 
 - **Every captured document carries provenance**: its URL, source class, capture method, and capture date. Cleaned text is language-tagged and deduped so re-harvesting only adds new material.
-- Write a **structured SERP map** — per core term × locale: the ranking competitors, SERP features, intent, the winning content-type, the PAA tree, and the gaps. **Tag each winner's dominant brain layer** (old / limbic / new — see [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md)). This keyless native intel carries the reach load when Ahrefs / GSC are absent.
+- Write a **structured SERP map** — per core term × locale: the ranking competitors, SERP features, intent, the winning content-type, the PAA tree, and the gaps. **Tag each winner's dominant brain layer** (old / limbic / new / social, where `social` references the `social brain / Personal Trust / WHO` owner in [`../persuasion-doctrine/resonance-model.md`](../persuasion-doctrine/resonance-model.md)). This keyless native intel carries the reach load when Ahrefs / GSC are absent.
 
 ## Honesty: depth of research is itself a trust signal
 
