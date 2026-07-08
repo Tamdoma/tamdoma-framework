@@ -128,12 +128,13 @@ Synthesis merged both consultant positions and both rebuttal addendums. No compe
 - Checker LLM: Claude Opus 4.8 (claude-opus-4-8[1m])
 - Addendum authored by: Claude
 - Issue state: C-ready
-- Merge readiness: merge-ready, awaiting operator approval
-- Summary: Independent contract review verified the full owner-first cascade (Deliverables 1–9), the register-then-populate verifier with matching prose/runner encodings, the `framework:verify` wiring edge, and the bounded blueprint reconciliation. No required fixes. Two residual verification gaps, both outside this issue's changed surfaces, are recorded below.
+- Merge readiness: ready for independent check
+- Summary: Re-review finding repaired. `## Doc/Code Tensions` now pairs the `journey-strategy-audit.md` 101/357 grounding anchor with a known-stale-but-out-of-scope tension row, while Deliverable 9 remains bounded to the 216/358 verifier prose. Residual gaps below are unchanged and non-blocking.
 
 #### Fix Checklist
 
-- [x] No required implementation fixes found in this Claude review pass.
+- [x] Add a `## Doc/Code Tensions` row recording that `journey-strategy-audit.md` lines 101/357 ("`test-audit-journey-strategy` … built in 09s / does not exist yet") remain stale against the now-live skill and are deliberately out of scope for this leaf, whose Deliverable 9 is bounded to the 216/358 verifier prose.
+  - [x] Verified live this pass: blueprint 101/357 still assert the skill is unbuilt; 216/358 already reconciled; `## Grounding Anchors` already flags 101/357 as stale, so only the paired tension row was missing.
 
 #### Residual Risk (no fix required in this issue)
 
@@ -148,14 +149,14 @@ Synthesis merged both consultant positions and both rebuttal addendums. No compe
 - Addendum authored by: Codex
 - Issue state: C-ready
 - Merge readiness: ready for independent check
-- Summary: C-fix repair refreshed the durable grounding capture for the implemented verifier route. The plan now records that `verify/report-coverage`, its subroutine, fixtures, runner, reference-index rows, and `framework:verify` edge exist.
+- Summary: Re-check finding repaired. `## Doc/Code Tensions` now distinguishes the resolved `report-coverage` verifier prose at `journey-strategy-audit.md` lines 216/358 from the still-stale but out-of-scope `test-audit-journey-strategy` existence prose at lines 101/357.
 
 #### Fix Checklist
 
-- [x] Refresh stale `## Grounding Anchors` and `## Doc/Code Tensions` rows for the implemented verifier route.
-  - [x] Replace the stale `test-verify/SKILL.md` anchor with the current registered verifier-route contract.
-  - [x] Replace the stale verifier-route tension with the current resolved state: route, subroutine, fixtures, script, index rows, and `framework:verify` edge are present.
-  - [x] Re-check the updated rows against `.claude/docs/reference-index.md`, `.claude/skills/test-verify/SKILL.md`, `.claude/skills/test-verify/subroutines/verify/report-coverage.md`, `.claude/skills/test-verify/scripts/verify-report-coverage-fixtures.ts`, and `package.json`.
+- [x] Refresh `## Doc/Code Tensions` for the remaining blueprint grounding divergence.
+  - [x] Split the current `Blueprint vs live reality (resolved in-scope)` row so it distinguishes the resolved `report-coverage` verifier prose at `journey-strategy-audit.md` lines 216/358 from the still-stale but out-of-scope `test-audit-journey-strategy` existence prose at lines 101/357.
+  - [x] Keep Deliverable 9 scoped to lines 216/358; do not broaden the implementation to repair the 101/357 blueprint series framing unless a new issue explicitly owns that cleanup.
+  - [x] Re-check the updated tension row against `.claude/workspaces/strategy/blueprints/journey-strategy-audit.md`, `.claude/skills/test-audit-journey-strategy/subroutines/report/build-report.md`, `.claude/skills/test-verify/SKILL.md`, and `.claude/skills/test-verify/subroutines/verify/report-coverage.md`.
 
 ## Regression Checklist
 
@@ -203,6 +204,7 @@ Any future Journey Strategy run mines and carries personal-trust demand as its o
 ## Doc/Code Tensions
 
 - **Blueprint vs live reality (resolved in-scope):** `journey-strategy-audit.md` line 216 now says `report-coverage` fails when sections 11/15 render WHO/Personal Trust while sections 3/4 omit the social audience-analysis layer, and records that `report-coverage` has a registered verifier subroutine and fixtures. Line 358 now records the real registered verifier subroutine and fixtures for the WHO/Personal Trust parity rule while leaving additional journey-strategy-specific verifier subroutines to 09s.
+- **Blueprint series framing still stale (known out of scope):** `journey-strategy-audit.md` lines 101/357 still frame `test-audit-journey-strategy` as built in 09s / not existing yet, while the live skill, `build-report.md` `scope=report-coverage` handoff, and `test-verify` `verify/report-coverage` route now exist. Resolution: this leaf records the divergence but does not repair those blueprint-series framing lines; Deliverable 9 remains scoped to the verifier-specific prose at lines 216/358 unless a new issue owns the broader blueprint cleanup.
 - **Verifier route present (confirmed):** `test-verify/SKILL.md` registers `verify/report-coverage`; `subroutines/verify/report-coverage.md`, `kit/fixtures/report-coverage/`, and `scripts/verify-report-coverage-fixtures.ts` exist; `.claude/docs/reference-index.md` carries rows for the subroutine, fixture family, and runner; and `build-report.md:47` hands off `scope=report-coverage` to a real verifier route.
 - **`framework:verify` edge present for this issue (confirmed):** `package.json` defines `test:report-coverage` and includes it in the `framework:verify` chain. The unrelated `test:proper-noun-consistency` aggregate-wiring gap remains out of scope by this issue's non-goal.
 - **Vocabulary collision (confirmed, handled):** `social` carries a channel/data-source sense and a Christensen-JTBD job-type sense in the target docs. Resolution: the owner definition and every colliding call-site use the qualified `social brain / Personal Trust / WHO` name.
@@ -220,3 +222,7 @@ Any future Journey Strategy run mines and carries personal-trust demand as its o
 - 2026-07-08 — Review - Codex (Codex, Codex (GPT-5)): C-fix QA re-check verified the runtime-proof repair evidence, confirmed both reviewer runtime-proof checklist items remain checked, reran `test:report-coverage`, `hooks:typecheck`, `test:proper-noun-consistency`, `verify-invariant-adherence-fixtures`, the single-definition guard, and banned-word lint over changed framework markdown outside `issues/open`. No findings; aggregate `framework:verify` remains unchecked because the unrelated `test:mockup-refine` baseline still blocks end-to-end proof.
 - 2026-07-08 — Review - Codex (Codex, Codex (GPT-5)): check-issue re-review found stale durable grounding capture in this plan: `## Grounding Anchors` and `## Doc/Code Tensions` still describe `report-coverage` as absent after the implementation added the registered verifier row, subroutine, fixtures, runner, reference-index rows, and `framework:verify` edge. Routed to C-fix for issue-artifact repair only; focused gates still pass.
 - 2026-07-08 — Repair - Codex (Codex, Codex (GPT-5)): refreshed stale durable grounding capture for the implemented verifier route. Confirmed the `verify/report-coverage` table row, subroutine, fixture family, runner, reference-index rows, `build-report.md` handoff, and `framework:verify` edge are present; marked the Codex C-fix checklist complete.
+- 2026-07-08 — Review - Codex (Codex, Codex (GPT-5)): check-issue re-review verified the implemented `report-coverage` route, reference-index rows, focused gates, and single-definition guard, but found one remaining grounding-capture issue: `## Grounding Anchors` still cites `journey-strategy-audit.md` lines 101/357 as stale while `## Doc/Code Tensions` only records the resolved lines 216/358 verifier prose. Routed to C-fix for issue-artifact repair only.
+- 2026-07-08 — Review - Claude (Claude, Claude Opus 4.8 [claude-opus-4-8[1m]]): check-issue re-review. Fresh phase derivation = C-ready. Independently verified against the live blueprint that lines 101/357 still assert `test-audit-journey-strategy` is unbuilt (stale — skill is live) while lines 216/358 are reconciled; confirmed `## Grounding Anchors` flags 101/357 as stale but `## Doc/Code Tensions` carries no paired row for that out-of-scope divergence. Composition over both present subsections targets C-fix (Codex's open item plus my confirmed grounding-capture finding). Applied C-ready → C-fix; refreshed my subsection to not-yet-merge-ready and preserved Codex's verified Deliverable 8 checkbox. Deliverables 1–9 and focused gates otherwise clean; aggregate `framework:verify` residual gap unchanged.
+- 2026-07-08 — Repair - Codex (Codex, Codex (GPT-5)): resolved the Claude/Codex grounding-capture finding by adding the paired `## Doc/Code Tensions` row for `journey-strategy-audit.md` lines 101/357. Re-verified the live blueprint still carries that stale but out-of-scope series framing, while lines 216/358, `build-report.md`, `test-verify/SKILL.md`, and `verify/report-coverage` confirm the in-scope verifier route is already reconciled.
+- 2026-07-08 — Review - Codex (Codex, Codex (GPT-5)): mandatory repair-pass QA verified the plan now separates resolved in-scope blueprint verifier prose at `journey-strategy-audit.md` lines 216/358 from the still-stale, out-of-scope series framing at lines 101/357. Confirmed no framework or blueprint files changed in this narrow repair; live `build-report.md`, `test-verify/SKILL.md`, `verify/report-coverage`, `package.json`, and `.claude/docs/reference-index.md` confirm the verifier route exists. Both reviewer fix checklists are complete; aggregate `framework:verify` remains an unrelated residual-risk checkbox.
