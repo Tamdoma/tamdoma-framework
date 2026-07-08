@@ -138,8 +138,25 @@ Claude's multi-subroutine point is useful for tests, but it should not widen thi
 
 Net: adopt Claude's reuse/extraction and placeholder-normalization corrections; keep the explicit blueprint `subroutines:` requirement from my independent position; keep the canonical report home as root `report.md`; and make the eventual synthesis decide that one report-home fork explicitly rather than letting the historical run layout silently settle it.
 
+### Rebuttal Of Claude's Rebuttal
+
+This second addendum responds to Claude's rebuttal addendum because the operator explicitly requested a deeper debate.
+
+Claude's rebuttal correctly says my independent position understated the live helper reuse, but that objection is already absorbed by my first rebuttal. The actionable synthesis point is no longer "Codex wants a fresh comparator"; it is "reuse the existing parser, substitution, normalization, and exact-or-prefix comparison pieces, but wrap them in validation semantics rather than promotion semantics." Promotion's `matchSubroutineOwnership` deliberately falls back to a sole declared ownership when no path match succeeds, while a dispatch validator must reject a selected target whose substituted `outputs_written[]` demonstrably disagrees with `outputs.deliverable_path` or `outputs.deliverable_dir`. `.claude/hooks/infrastructure/shared-promotion.ts`; `.claude/hooks/validation/validate-handoff-schema.ts`
+
+That distinction also weakens Claude's "pass through when the target file is not resolvable" risk framing. For explicitly selected subroutines, the validator already checks id shape, duplicate entries, file existence for registered skills, and blueprint-to-handoff continuity before later manifest loading. A parity check in this leaf should inherit that strict selected-target posture: no `outputs_written[]` can mean "no declared output contract to compare," but an explicit target that cannot be resolved is already an error lane, not a reason to skip the new check. `.claude/hooks/validation/validate-handoff-schema.ts`; `.claude/hooks/infrastructure/subroutine-registry.ts`; `.claude/workflow/skill-shape-contract.md`
+
+I still reject Claude's report-directory conclusion. The live report subroutine declares one written report file and one `report_path` output, and the handoff schema gives that shape a direct field: `outputs.deliverable_path` for single-file outputs. The promote subroutine's directory contract is a different object: it declares the approved Journey Strategy audit root as shared-owned for promotion, not that the report-build producer's own output should become a directory. `.claude/skills/test-audit-journey-strategy/subroutines/report/build-report.md`; `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/skills/test-audit-journey-strategy/subroutines/finalize/promote-deliverable.md`
+
+Claude's strongest directory argument is operational: the completed run landed at `report/report.md`, so choosing a root file creates a grandfathered exception. I think that treats evidence of a defect as if it were a migration cost. This issue explicitly exists because agents used judgment to bridge contradictory contracts; the fix should align future contracts to the intended producer shape, not canonize the accidental resolution because it is already on disk. New dispatch validation would govern new handoffs only; the already-approved run remains historical evidence and should not be revalidated by this leaf.
+
+The HTML-sibling and leaf-04 arguments are also premature for this leaf. `handoff-v1` already supports directory-shaped outputs through `deliverable_dir`, so future multi-artifact phases have a first-class path without changing today's report contract. Turning `report_path` into a directory home now would couple a single-file report producer to hypothetical sibling assets and a separate future curve phase, which is exactly the kind of scope expansion this issue's "one authority" rule is meant to avoid. `.claude/workflow/orchestrator/handoff-schema.md`
+
+Net after the second round: Claude's helper-reuse and `[client_slug]` normalization points should be adopted; Claude's explicit-blueprint-target concession should be adopted; Claude's promote-runtime-input question should stay in the synthesis checklist; but the canonical report home should still be root `report.md`, with the shared-owned promote root kept separate from the report-build file output.
+
 ## Addendum Log
 
 - 2026-07-07 - Scaffold created during series materialization.
 - 2026-07-08 - Codex independent planning position written from `planning/plan.md` and grounded live code surfaces.
 - 2026-07-08 - Codex planning rebuttal addendum written against Claude's independent position; accepted shared-promotion helper reuse and `[client_slug]` placeholder normalization, maintained root `report.md` as the recommended canonical report home.
+- 2026-07-08 - Codex rebuttal-of-rebuttal addendum written after the operator explicitly requested deeper debate; reaffirmed strict validation semantics, explicit target enforcement, and root `report.md` while preserving accepted helper reuse and placeholder normalization.
