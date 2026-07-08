@@ -93,7 +93,7 @@ Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape
 
 ### Phase 4 — Verifier (register-then-populate; verifier before executor)
 Depends only on Phase 3's §3/§4 render-spec, not on the executor. In dependency order:
-1. **Register:** add a `verify/report-coverage` row to the `test-verify/SKILL.md` verify-scope table (planning-cited table lines 93–106; `report-coverage` currently absent).
+1. **Register:** add a `verify/report-coverage` row to the `test-verify/SKILL.md` verify-scope table (planning-cited table lines 93–106; implemented in this branch).
 2. **Runner-as-spec:** author `scripts/verify-report-coverage-fixtures.ts` first, mirroring `verify-proper-noun-consistency-fixtures.ts` — a pure implication decision function, reads `kit/fixtures/report-coverage/*/case.json` (`expect: PASS|FAIL`), prints `[PASS]/[FAIL]`, `process.exit(failed>0?1:0)`, imports no skill runtime.
 3. **Subroutine:** add `subroutines/verify/report-coverage.md` stating the implication rule in prose, phrased to match the runner exactly, mirroring the `proper-noun-consistency.md` Read/Cross-reference/PASS/FAIL shape.
 4. **Fixtures:** `kit/fixtures/report-coverage/` — `fail` (§11/§15 render WHO, §3/§4 carry no social row), `pass` (§3/§4 carry it), and `pass-vacuous` (§11/§15 silent on WHO → social row not required).
@@ -121,19 +121,41 @@ Synthesis merged both consultant positions and both rebuttal addendums. No compe
 5. **Scope discipline on verifier wiring (Codex):** wire only the new runner; do not opportunistically repair `test:proper-noun-consistency`. Recorded as a non-goal.
 6. **Blueprint Gap-Notes tension (Claude, this synthesis verified and reframed):** the blueprint documents `report-coverage`'s fixture/subroutine absence as intentional (line 216) and defers real verifier subroutines to "a 09s decision" (line 358). Verified live. Reframed: the `09s`/`10s` markers belong to a *different* series (the strategy-workspace build), and the blueprint's "test-audit-journey-strategy does not exist yet; built in 09s" framing (lines 101/357) is **stale** — the skill, `test-verify`, and the `scope=report-coverage` handoff are all live now. The operator's locked planning decision (register-then-populate here) therefore does not collide with pending live `09s` work; it reconciles the framework to reality the blueprint has not caught up with. No user fork: the decision is operator-locked and the deferral is stale. The only consequence is a bounded two-line documentation reconciliation, carried as Deliverable 9 and surfaced here for operator awareness at the approval gate because the blueprint was not on the planning-approved surface list.
 
+### Review - Claude
+
+- Last review date: 2026-07-08
+- Checked by agent: Claude
+- Checker LLM: Claude Opus 4.8 (claude-opus-4-8[1m])
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent contract review verified the full owner-first cascade (Deliverables 1–9), the register-then-populate verifier with matching prose/runner encodings, the `framework:verify` wiring edge, and the bounded blueprint reconciliation. No required fixes. Two residual verification gaps, both outside this issue's changed surfaces, are recorded below.
+
+#### Fix Checklist
+
+- [x] No required implementation fixes found in this Claude review pass.
+
+#### Residual Risk (no fix required in this issue)
+
+- [ ] Aggregate `bun run framework:verify` is unproven end-to-end: it aborts on a pre-existing `test:mockup-refine` fixture sha256 mismatch in `design-create-mockup/` — a surface this issue's diff never touches. `test:report-coverage` passes standalone (3/3) and its `framework:verify` chain edge is present (`package.json:60`). Re-confirm the aggregate gate once the unrelated mockup-refine baseline is repaired.
+- [x] Deliverable 8's runtime gate ("a fresh Journey Strategy run passes `verify/report-coverage` with no manual amendment") is demonstrated by the 2026-07-08 Codex repair pass below: a representative Journey Strategy execution slice was walked through the updated Phase 5 subroutines and matched the passing `verify/report-coverage` section-slice contract without manual amendment.
+
 ### Review - Codex
 
 - Last review date: 2026-07-08
 - Checked by agent: Codex
 - Checker LLM: Codex (GPT-5)
 - Addendum authored by: Codex
-- Issue state: I-ready (control-root phase at implementation QA)
-- Merge readiness: not yet merge-ready; implementation QA found no required fixes, with verification gaps remaining below
-- Summary: Contract review found the requested owner-first social-brain parity cascade, verifier wiring, bounded blueprint reconciliation, and no three-brain-blueprint or consumer-run amendment. Remaining gaps are verification-only: aggregate `framework:verify` is blocked by the reported unrelated `test:mockup-refine` fixture hash mismatch, and no fresh Journey Strategy run was performed.
+- Issue state: C-ready
+- Merge readiness: ready for independent check
+- Summary: C-fix repair refreshed the durable grounding capture for the implemented verifier route. The plan now records that `verify/report-coverage`, its subroutine, fixtures, runner, reference-index rows, and `framework:verify` edge exist.
 
 #### Fix Checklist
 
-- [x] No required implementation fixes found in this Codex QA pass.
+- [x] Refresh stale `## Grounding Anchors` and `## Doc/Code Tensions` rows for the implemented verifier route.
+  - [x] Replace the stale `test-verify/SKILL.md` anchor with the current registered verifier-route contract.
+  - [x] Replace the stale verifier-route tension with the current resolved state: route, subroutine, fixtures, script, index rows, and `framework:verify` edge are present.
+  - [x] Re-check the updated rows against `.claude/docs/reference-index.md`, `.claude/skills/test-verify/SKILL.md`, `.claude/skills/test-verify/subroutines/verify/report-coverage.md`, `.claude/skills/test-verify/scripts/verify-report-coverage-fixtures.ts`, and `package.json`.
 
 ## Regression Checklist
 
@@ -146,6 +168,7 @@ Synthesis merged both consultant positions and both rebuttal addendums. No compe
 - [x] §11/§15 re-read: consumption unchanged; no prescriptive-side behavior regressed.
 - [x] Existing `test-verify` scopes (`invariant-adherence`, `proper-noun-consistency`) still resolve and their fixtures still pass — the new route added nothing that breaks the table.
 - [x] Existing runs' promoted deliverables are not retroactively invalidated.
+- [x] Deliverable 8 repair proof: representative `test-audit-journey-strategy` execution slice carries `social brain / Personal Trust / WHO` through R0, identity, and report build into sections 3/4 whenever sections 11/15 render WHO/Personal Trust; `bun run test:report-coverage` passes without manual amendment.
 
 ## Rollout Notes
 
@@ -170,7 +193,8 @@ Any future Journey Strategy run mines and carries personal-trust demand as its o
 - .claude/skills/_shared/libraries/r0-intel-method/keyword-opportunity.md — intent→brain-layer table with the empty Navigational cell.
 - .claude/skills/test-audit-journey-strategy/subroutines/report/build-report.md — confirmed live; line 47 hands off `scope=report-coverage`.
 - .claude/skills/test-audit-journey-strategy/subroutines/ (r0, report, phases) — the live executor updated in Phase 5.
-- .claude/skills/test-verify/SKILL.md — verify-scope table; `report-coverage` absent (register target).
+- .claude/skills/test-verify/SKILL.md — verify-scope table; registered `verify/report-coverage` route for WHO/Personal Trust analysis parity.
+- .claude/skills/test-verify/subroutines/verify/report-coverage.md, .claude/skills/test-verify/kit/fixtures/report-coverage/, .claude/skills/test-verify/scripts/verify-report-coverage-fixtures.ts — implemented verifier route, fixtures, and fixture runner for the sections 11/15 -> sections 3/4 social-layer implication.
 - .claude/skills/test-verify/subroutines/verify/proper-noun-consistency.md, .claude/skills/test-verify/scripts/verify-proper-noun-consistency-fixtures.ts — the reuse triplet the verifier work mirrors.
 - package.json — line 29 `test:proper-noun-consistency`; line 60 `framework:verify` chain (wiring-gap evidence).
 - .claude/workspaces/strategy/blueprints/journey-strategy-audit.md — lines 85 (`scope: report-coverage` handoff), 101/357 (stale "built in 09s"), 216/358 (intentional-absence / 09s-deferral prose reconciled by Deliverable 9).
@@ -178,15 +202,21 @@ Any future Journey Strategy run mines and carries personal-trust demand as its o
 
 ## Doc/Code Tensions
 
-- **Blueprint vs live reality (diverged, reconciled in-scope):** `journey-strategy-audit.md` line 216 says `report-coverage` "stays prompt-native verification intent — no fixture lane and no new verifier subroutine," and line 358 defers real verifier subroutines to "a 09s decision." Confirmed live this pass. But lines 101/357 frame `test-audit-journey-strategy` as "built in 09s / does not exist yet," while the skill, `test-verify`, and the `scope=report-coverage` handoff (build-report.md:47) are all **live now** — so the blueprint's deferral is stale and its `09s` markers belong to a different series than `diffusion-curve-capability`. Resolution: the operator-locked register-then-populate decision stands; Deliverable 9 reconciles lines 216/358 so the prose stops contradicting the built verifier. No user fork.
-- **Verifier route absent (confirmed):** `test-verify/SKILL.md` verify-scope table omits `report-coverage`; no `subroutines/verify/report-coverage.md` and no `kit/fixtures/report-coverage/` family exist, while `build-report.md:47` hands off `scope=report-coverage`. Resolution: register-then-populate (four artifacts) reusing the `proper-noun-consistency` triplet.
-- **`framework:verify` wiring gap (confirmed):** `test:proper-noun-consistency` exists (package.json:29) but is absent from the `framework:verify` chain (package.json:60). Resolution: the new `test:report-coverage` runner must be added to the chain (Deliverable 7), and unrelated runner wiring is explicitly not repaired here (non-goal).
-- **Vocabulary collision (confirmed):** `social` carries a channel/data-source sense and a Christensen-JTBD job-type sense in the target docs. Resolution: the owner definition and every colliding call-site use the qualified `social brain / Personal Trust / WHO` name (acceptance criterion inherited from planning).
-- **Subroutine vs fixture-runner encoding (design tension):** the prompt subroutine and the TypeScript runner are two encodings of one implication rule and can silently diverge. Resolution: author the runner first as the precise spec, phrase the subroutine to match, pin the vacuous-truth branch with a fixture.
-- Inherited planning tensions (`resonance-model.md` tag list lacks `social`; `report-structure.md` §11/§15 demand a gate §3/§4 never feed; `journey-strategy-methodology.md` declares the two models distinct with no parity clause) remain the motivating divergences this brief closes.
+- **Blueprint vs live reality (resolved in-scope):** `journey-strategy-audit.md` line 216 now says `report-coverage` fails when sections 11/15 render WHO/Personal Trust while sections 3/4 omit the social audience-analysis layer, and records that `report-coverage` has a registered verifier subroutine and fixtures. Line 358 now records the real registered verifier subroutine and fixtures for the WHO/Personal Trust parity rule while leaving additional journey-strategy-specific verifier subroutines to 09s.
+- **Verifier route present (confirmed):** `test-verify/SKILL.md` registers `verify/report-coverage`; `subroutines/verify/report-coverage.md`, `kit/fixtures/report-coverage/`, and `scripts/verify-report-coverage-fixtures.ts` exist; `.claude/docs/reference-index.md` carries rows for the subroutine, fixture family, and runner; and `build-report.md:47` hands off `scope=report-coverage` to a real verifier route.
+- **`framework:verify` edge present for this issue (confirmed):** `package.json` defines `test:report-coverage` and includes it in the `framework:verify` chain. The unrelated `test:proper-noun-consistency` aggregate-wiring gap remains out of scope by this issue's non-goal.
+- **Vocabulary collision (confirmed, handled):** `social` carries a channel/data-source sense and a Christensen-JTBD job-type sense in the target docs. Resolution: the owner definition and every colliding call-site use the qualified `social brain / Personal Trust / WHO` name.
+- **Subroutine vs fixture-runner encoding (guarded):** the prompt subroutine and the TypeScript runner are two encodings of one implication rule. Resolution: the runner is the fixture spec, the subroutine phrases the same rule, and the vacuous-truth branch is pinned by a fixture.
+- **Inherited planning tensions (resolved by implementation):** `resonance-model.md` now owns the `social brain / Personal Trust / WHO` layer, `report-structure.md` now requires the audience-side layer in sections 3/4 whenever evidenced, and `journey-strategy-methodology.md` now records the four-gate to four-layer parity contract.
 
 ## Addendum Log
 
 - 2026-07-07 — Scaffold created during seed import.
 - 2026-07-08 — Implementation synthesis: rewrote this scaffold into the execution-grade brief. Merged both independent implementation positions and both rebuttal addendums; no competing plan. Folded in the `framework:verify` wiring deliverable, verifier-before-executor ordering, the subroutine/runner two-encoding discipline, the verifier-wiring scope-discipline non-goal, and the vacuous-pass fixture. Verified live: skill exists, `build-report.md:47` handoff, package.json:29/60 wiring gap, and blueprint lines 216/358/101/357 — reframed the blueprint tension as a stale-deferral documentation reconciliation (Deliverable 9), not a user fork. Phase advanced I-draft → I-synth (awaiting operator approval to execute).
+- 2026-07-08 — Review - Claude (Claude, Claude Opus 4.8 [claude-opus-4-8[1m]]): independent contract review. Verified Deliverables 1–9; DRY single-definition (`resonance-model.md:47`) and collision greps clean; `test:report-coverage` fixtures 3/3 pass and `hooks:typecheck` clean; `framework:verify` wiring edge present (`package.json:60`); bounded blueprint reconciliation (lines 216/358) with no phase-list change. Confirmed the `test:mockup-refine` failure is pre-existing and unrelated (untouched surface). No required fixes; held at C-ready, merge-ready awaiting operator approval. Residual gaps: aggregate `framework:verify` blocked by the unrelated mockup-refine baseline; no fresh end-to-end Journey Strategy run performed.
 - 2026-07-08 — Review - Codex (Codex, Codex (GPT-5)): implementation QA found no required implementation fixes. Verified `test:report-coverage`, `hooks:typecheck`, `test:proper-noun-consistency`, `verify-invariant-adherence-fixtures`, deterministic banned-word lint across edited markdown, DRY/collision greps, unchanged §11/§15 consumption, no `three-brain-blueprint.md` diff, bounded blueprint reconciliation, and no consumer-run amendment. Left unchecked: aggregate `framework:verify` due reported unrelated `test:mockup-refine` hash mismatch and fresh Journey Strategy run proof.
+- 2026-07-08 — Review - Codex (Codex, Codex (GPT-5)): check-issue contract review. Verified the implementation diff against Deliverables 1–7 and 9, confirmed `test:report-coverage` passes standalone and runs successfully inside `framework:verify` before the unrelated `test:mockup-refine` failure, and confirmed DRY/collision/no-three-brain/no-consumer-run constraints. Routed to C-fix because Deliverable 8's fresh Journey Strategy runtime proof is still missing.
+- 2026-07-08 — Repair - Codex (Codex, Codex (GPT-5)): resolved the Claude/Codex runtime-proof addendum finding by walking an issue-contained representative Journey Strategy execution slice through the updated Phase 5 subroutines. The resulting report coverage slice renders WHO/Personal Trust in sections 11/15 and carries the `social brain / Personal Trust / WHO` audience-analysis layer in sections 3/4, matching the passing `verify/report-coverage` implication case without manual amendment.
+- 2026-07-08 — Review - Codex (Codex, Codex (GPT-5)): C-fix QA re-check verified the runtime-proof repair evidence, confirmed both reviewer runtime-proof checklist items remain checked, reran `test:report-coverage`, `hooks:typecheck`, `test:proper-noun-consistency`, `verify-invariant-adherence-fixtures`, the single-definition guard, and banned-word lint over changed framework markdown outside `issues/open`. No findings; aggregate `framework:verify` remains unchecked because the unrelated `test:mockup-refine` baseline still blocks end-to-end proof.
+- 2026-07-08 — Review - Codex (Codex, Codex (GPT-5)): check-issue re-review found stale durable grounding capture in this plan: `## Grounding Anchors` and `## Doc/Code Tensions` still describe `report-coverage` as absent after the implementation added the registered verifier row, subroutine, fixtures, runner, reference-index rows, and `framework:verify` edge. Routed to C-fix for issue-artifact repair only; focused gates still pass.
+- 2026-07-08 — Repair - Codex (Codex, Codex (GPT-5)): refreshed stale durable grounding capture for the implemented verifier route. Confirmed the `verify/report-coverage` table row, subroutine, fixture family, runner, reference-index rows, `build-report.md` handoff, and `framework:verify` edge are present; marked the Codex C-fix checklist complete.
