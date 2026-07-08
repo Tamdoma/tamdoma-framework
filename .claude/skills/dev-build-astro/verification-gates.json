@@ -75,6 +75,15 @@
       "timeout_ms": 15000
     },
     {
+      "id": "nav-closure",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-nav-closure.js",
+      "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--navigation-closure-intent-path", ".navigation-closure-intent.json"],
+      "description": "Verifies every indexable built route is resident in the canonical navigation inventory or declared in .navigation-closure-intent.json, and every internal navigation href resolves to a built route.",
+      "timeout_ms": 15000
+    },
+    {
       "id": "consent-lifecycle",
       "phases": ["development"],
       "blocking": true,

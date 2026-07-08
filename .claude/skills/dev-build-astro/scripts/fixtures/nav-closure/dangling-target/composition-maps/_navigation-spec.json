@@ -1,0 +1,15 @@
+{
+  "$schema": "navigation-spec-v1",
+  "desktop": {
+    "items": [
+      {
+        "type": "link",
+        "label": "Missing",
+        "href": "/missing"
+      }
+    ]
+  },
+  "footer": {
+    "columns": []
+  }
+}

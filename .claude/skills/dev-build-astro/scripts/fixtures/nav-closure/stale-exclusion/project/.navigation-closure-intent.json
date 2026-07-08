@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "routes": [
+    {
+      "route": "/old",
+      "reason": "Formerly hidden"
+    }
+  ]
+}

@@ -28,6 +28,10 @@ Sections must declare exactly one content authority:
 
 `dataSource` is for structured inventories. It is not a fallback when writer content is missing.
 
+## Navigation Closure
+
+`_navigation-spec.json` is also the canonical navigation inventory for build closure. The `nav-closure` development gate verifies that every built indexable route is either resident in that inventory or declared in `.navigation-closure-intent.json`, and that every internal navigation href points at a built route. Routes in `.navigation-closure-intent.json` require `schemaVersion: 1` and `routes: [{ "route": string, "reason": string }]`; the manifest is for deliberately non-navigable indexable routes, not for noindex pages or stale navigation residents.
+
 ## Production Projections
 
 | Projection | Variant | Canonical source | Input slice | Output file | Output shape |
@@ -69,7 +73,7 @@ Unknown production projection names HALT. Unknown production variants HALT with 
 
 The executable fixture harness verifies canonical `dataSource` fixtures. Nine fixtures invoke the production coverage script through subprocesses: `pass-county-grouped`, `variant-default-positive`, `variant-service-slug-positive`, `variant-unknown-negative`, `variant-mandatory-negative`, `fail-missing-dataset`, `fail-empty-dataset`, `fail-orphan-dataset`, and `fail-props-owned-links`.
 
-Seven fixtures are agent-mediated contract checks: `pass-flat-link-list`, `pass-related-page-routes`, `fail-empty-source`, `fail-props-mismatch`, `fail-writer-enumeration`, `fail-related-page-routes-family-of-one`, and `fail-related-page-routes-non-resident`. For those seven, the fixture harness exercises an inline reference implementation, not the production Gate 8, Step 2.6, or Step 2.6b agent procedure.
+Seven fixtures are agent-mediated contract checks: `pass-flat-link-list`, `pass-related-page-routes`, `fail-empty-source`, `fail-props-mismatch`, `fail-writer-enumeration`, `fail-related-page-routes-family-of-one`, and `fail-related-page-routes-non-resident`. For those seven, the fixture harness exercises the shared `scripts/lib/navigation/` projection helper, not the production Gate 8, Step 2.6, or Step 2.6b agent procedure.
 
 ## Migration
 

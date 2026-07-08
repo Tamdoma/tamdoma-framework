@@ -1,0 +1,15 @@
+{
+  "$schema": "navigation-spec-v1",
+  "desktop": {
+    "items": [
+      {
+        "type": "link",
+        "label": "Plumbing",
+        "href": "/services/plumbing/"
+      }
+    ]
+  },
+  "footer": {
+    "columns": []
+  }
+}
