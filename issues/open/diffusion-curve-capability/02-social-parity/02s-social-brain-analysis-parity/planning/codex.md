@@ -85,8 +85,21 @@ I also agree with Claude that full closure must remain in scope. The live `test-
 
 The final synthesis should therefore combine both positions: adopt Claude's owner-first wording and surfacing-priority caution, keep Codex's explicit missing-route verifier correction, and preserve the brief's settled full-peer/full-closure scope. No additional user decision is needed before synthesis because both independent positions choose the same direction and the remaining differences are implementation constraints, not competing plans. `.claude/skills/_shared/libraries/persuasion-doctrine/resonance-model.md`; `.claude/skills/test-verify/SKILL.md`
 
+### Rebuttal-of-Rebuttal (round 2, operator-requested)
+
+Claude's second-round addendum should be incorporated, not contested. It does not reopen a planning fork; it identifies two guards my first rebuttal did not spell out tightly enough, and both guards are supported by the live surfaces.
+
+First, the verifier route is fully settled as register-then-populate. `report/build-report.md` says the output is ready for `test-verify` with `scope=report-coverage`, while `test-verify/SKILL.md` advertises no `verify/report-coverage` row; the live verify subroutine directory has no `report-coverage.md`, and the bounded `test-verify` fixture/runner surfaces show no `report-coverage` family. `.claude/skills/test-audit-journey-strategy/subroutines/report/build-report.md`; `.claude/skills/test-verify/SKILL.md`; `.claude/skills/test-verify/subroutines/verify/`; `.claude/skills/test-verify/scripts/verify-proper-noun-consistency-fixtures.ts`
+
+Second, I accept Claude's promotion of naming disambiguation into an acceptance criterion. The substrate and input-distillation docs already use `social` for source/channel/demand contexts and for JTBD's functional/emotional/social job dimension, so the new brain-layer meaning must be qualified as `social brain / Personal Trust / WHO` wherever the bare word could be read as channel or JTBD. `.claude/skills/_shared/libraries/audience-concept-substrate/audience-concept-substrate.md`; `.claude/skills/_shared/libraries/r0-intel-method/input-distillation.md`; `.claude/skills/_shared/libraries/persuasion-doctrine/resonance-model.md`
+
+I also accept Claude's keyword-table guard, with one precision. The current `keyword-opportunity.md` intent table has a Navigational row for brand / competitor names with no brain-layer assignment, so the social layer belongs in a narrow navigational trust-check band, not as a blanket tag for all branded or competitor navigational queries. Synthesis should phrase this as founder-name, "who runs X", reputation-check, named-person, or account-team trust queries mapping to the qualified social-brain layer; generic branded navigational ownership remains reach/defense rather than automatic social evidence. `.claude/skills/_shared/libraries/r0-intel-method/keyword-opportunity.md`; `.claude/skills/_shared/libraries/persuasion-doctrine/resonance-model.md`
+
+Round-2 conclusion: no user decision is needed. The final synthesis should preserve the already-agreed owner-first full-closure cascade, plus these three implementation constraints: register the missing `report-coverage` verifier route before fixtures, make disambiguation an acceptance criterion, and keep the keyword social mapping to the narrow navigational trust-check band. `.claude/skills/_shared/libraries/journey-strategy-methodology.md`; `.claude/skills/test-verify/SKILL.md`; `.claude/skills/_shared/libraries/r0-intel-method/keyword-opportunity.md`
+
 ## Addendum Log
 
 - 2026-07-07 - Scaffold created during seed import.
 - 2026-07-08 - Codex independent planning position written from `planning/plan.md` and live grounding surfaces.
 - 2026-07-08 - Codex rebuttal addendum written against Claude's independent planning position.
+- 2026-07-08 - Operator-requested Codex rebuttal-of-rebuttal written against Claude's round-2 planning addendum.
