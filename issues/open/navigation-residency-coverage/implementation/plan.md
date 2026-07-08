@@ -59,53 +59,67 @@ All planning decisions carry forward unchanged. The consultant round settled thr
 Regression-first: the seven existing fixtures must be green through the promoted helper before any closure behavior exists.
 
 ### Step 1 — Shared helper `scripts/lib/navigation/index.js`
-- [ ] `normalizeRouteHref(href)` moved byte-for-byte from `verify-canonical-data-source-fixtures.js` under its existing name.
-- [ ] `projectRelatedPageRoutes(navigationSpec, pageHref)` moved byte-for-byte with internal `pageRouteSlug`; three-container order (dropdown `groups[]` → mega-menu `categories[]` → `footer.columns[]`), normalized self-exclusion, family-of-one empty array, non-resident `null` all preserved.
-- [ ] `collectNavigationClosureHrefs(navigationSpec)` returning `{href, label, container, source}` entries for: `logo.href ?? "/"` (`source: "logo"`), top-level `link` and `cta` hrefs, dropdown trigger hrefs (`item.href` present), dropdown group `headerHref` where `headerClickable`, dropdown group items, mega-menu trigger hrefs, mega-menu category items, `footer.columns[].links`.
-- [ ] Separate internal-vs-skip classification function (internal = path-style starting `/`, not `//`; skip absolute URLs, fragments, `tel:`, `mailto:`) — not inside `normalizeRouteHref`.
-- [ ] `loadNavigationSpec(specPath)`: parse + `$schema === "navigation-spec-v1"` + `desktop.items` array structural check; typed error result the gate maps to `NAV_CLOSURE_SPEC_INVALID`.
+- [x] `normalizeRouteHref(href)` moved byte-for-byte from `verify-canonical-data-source-fixtures.js` under its existing name.
+- [x] `projectRelatedPageRoutes(navigationSpec, pageHref)` moved byte-for-byte with internal `pageRouteSlug`; three-container order (dropdown `groups[]` → mega-menu `categories[]` → `footer.columns[]`), normalized self-exclusion, family-of-one empty array, non-resident `null` all preserved.
+- [x] `collectNavigationClosureHrefs(navigationSpec)` returning `{href, label, container, source}` entries for: `logo.href ?? "/"` (`source: "logo"`), top-level `link` and `cta` hrefs, dropdown trigger hrefs (`item.href` present), dropdown group `headerHref` where `headerClickable`, dropdown group items, mega-menu trigger hrefs, mega-menu category items, `footer.columns[].links`.
+- [x] Separate internal-vs-skip classification function (internal = path-style starting `/`, not `//`; skip absolute URLs, fragments, `tel:`, `mailto:`) — not inside `normalizeRouteHref`.
+- [x] `loadNavigationSpec(specPath)`: parse + `$schema === "navigation-spec-v1"` + `desktop.items` array structural check; typed error result the gate maps to `NAV_CLOSURE_SPEC_INVALID`.
 
 ### Step 2 — Fixture-runner import (regression gate)
-- [ ] `verify-canonical-data-source-fixtures.js` requires the helper; inline `normalizeRouteHref`/`pageRouteSlug`/`projectRelatedPageRoutes` deleted (including the runner's direct normalizer assertion calls now hitting the import).
-- [ ] `bun run test:canonical-data-sources` — all seven existing fixtures pass unchanged before proceeding.
+- [x] `verify-canonical-data-source-fixtures.js` requires the helper; inline `normalizeRouteHref`/`pageRouteSlug`/`projectRelatedPageRoutes` deleted (including the runner's direct normalizer assertion calls now hitting the import).
+- [x] `bun run test:canonical-data-sources` — all seven existing fixtures pass unchanged before proceeding.
 
 ### Step 3 — Gate `scripts/verify-nav-closure.js`
-- [ ] Archetype-intent skeleton: `parseArgs`, manifest reader, `verifyProject`, `reportFindings` (findings to stderr, count summary, exit 1), `--self-test`.
-- [ ] Inputs: `<project-path>`, `--composition-maps-path`, `--navigation-closure-intent-path`.
-- [ ] Manifest load: absent → empty exclusion set; malformed JSON → `NAV_CLOSURE_INTENT_MALFORMED:<detail>`; wrong `schemaVersion` → `NAV_CLOSURE_INTENT_SCHEMA_MISMATCH:<version>`; missing route/reason strings → malformed.
-- [ ] Spec load from composition maps path: absent → vacuous pass printing `nav-closure: no _navigation-spec.json at <path>; closure not asserted`; invalid → `NAV_CLOSURE_SPEC_INVALID:<detail>`.
-- [ ] Routes: `extractMetaSlice(path.join(projectPath, "dist"))` → `expectedRoutes(records)` → `{expected, noindex}`; route equality via `normalizePathname` output lowercased gate-side.
-- [ ] Resident set: `collectNavigationClosureHrefs` filtered to internal hrefs, normalized via `normalizeRouteHref`.
-- [ ] Orphan pass: each route in `expected` not in resident set and not in manifest routes → `NAV_CLOSURE_ORPHAN_PAGE:<route>` (no `/` special case — residency arrives via the logo/default href).
-- [ ] Dangling pass: each internal closure href not in expected ∪ noindex → `NAV_CLOSURE_DANGLING_TARGET:<href>` (original href reported).
-- [ ] Stale-manifest pass: declared route not built, nav-resident, or noindex → `NAV_CLOSURE_INTENT_STALE:<route>:<not-built|nav-resident|noindex>`.
-- [ ] Success output names every applied exclusion with route + reason.
+- [x] Archetype-intent skeleton: `parseArgs`, manifest reader, `verifyProject`, `reportFindings` (findings to stderr, count summary, exit 1), `--self-test`.
+- [x] Inputs: `<project-path>`, `--composition-maps-path`, `--navigation-closure-intent-path`.
+- [x] Manifest load: absent → empty exclusion set; malformed JSON → `NAV_CLOSURE_INTENT_MALFORMED:<detail>`; wrong `schemaVersion` → `NAV_CLOSURE_INTENT_SCHEMA_MISMATCH:<version>`; missing route/reason strings → malformed.
+- [x] Spec load from composition maps path: absent → vacuous pass printing `nav-closure: no _navigation-spec.json at <path>; closure not asserted`; invalid → `NAV_CLOSURE_SPEC_INVALID:<detail>`.
+- [x] Routes: `extractMetaSlice(path.join(projectPath, "dist"))` → `expectedRoutes(records)` → `{expected, noindex}`; route equality via `normalizePathname` output lowercased gate-side.
+- [x] Resident set: `collectNavigationClosureHrefs` filtered to internal hrefs, normalized via `normalizeRouteHref`.
+- [x] Orphan pass: each route in `expected` not in resident set and not in manifest routes → `NAV_CLOSURE_ORPHAN_PAGE:<route>` (no `/` special case — residency arrives via the logo/default href).
+- [x] Dangling pass: each internal closure href not in expected ∪ noindex → `NAV_CLOSURE_DANGLING_TARGET:<href>` (original href reported).
+- [x] Stale-manifest pass: declared route not built, nav-resident, or noindex → `NAV_CLOSURE_INTENT_STALE:<route>:<not-built|nav-resident|noindex>`.
+- [x] Success output names every applied exclusion with route + reason.
 
 ### Step 4 — Registration and package wiring
-- [ ] `verification-gates.json`: `nav-closure`, `blocking: true`, `phases: ["development"]`, `script: "scripts/verify-nav-closure.js"`, `args: ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--navigation-closure-intent-path", ".navigation-closure-intent.json"]`, `timeout_ms: 15000`, description.
-- [ ] `package.json`: `test:nav-closure` running the gate self-test; chained into `framework:verify` beside the other dev-build-astro gate fixtures.
+- [x] `verification-gates.json`: `nav-closure`, `blocking: true`, `phases: ["development"]`, `script: "scripts/verify-nav-closure.js"`, `args: ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--navigation-closure-intent-path", ".navigation-closure-intent.json"]`, `timeout_ms: 15000`, description.
+- [x] `package.json`: `test:nav-closure` running the gate self-test; chained into `framework:verify` beside the other dev-build-astro gate fixtures.
 
 ### Step 5 — Fixtures (`scripts/fixtures/nav-closure/`, ten cases)
-- [ ] `orphan-page` HALT; `dangling-target` HALT; `declared-exclusion` pass (exclusion named in output); `closed-graph` pass; `noindex-auto-exempt` pass (includes a nav href to a noindex route pinning the ∪ target set); `trailing-slash` normalization pass (includes a mixed-case route variant pinning gate-side lowercasing); `stale-exclusion` HALT; `malformed-manifest` HALT; `root-route` pass (resident via logo/default href; explicit `/` href dangling-checked); `spec-absent` vacuous pass (pins the notice line).
+- [x] `orphan-page` HALT; `dangling-target` HALT; `declared-exclusion` pass (exclusion named in output); `closed-graph` pass (including a non-clickable dropdown parent with `href: null`); `noindex-auto-exempt` pass (includes a nav href to a noindex route pinning the ∪ target set); `trailing-slash` normalization pass (includes a mixed-case route variant pinning gate-side lowercasing); `stale-exclusion` HALT; `malformed-manifest` HALT; `root-route` pass (resident via logo/default href); `spec-absent` vacuous pass (pins the notice line).
 
 ### Step 6 — Docs
-- [ ] `.claude/docs/validation.md`: `NAV_CLOSURE_ORPHAN_PAGE`, `NAV_CLOSURE_DANGLING_TARGET`, `NAV_CLOSURE_INTENT_MALFORMED`, `NAV_CLOSURE_INTENT_SCHEMA_MISMATCH`, `NAV_CLOSURE_INTENT_STALE`, `NAV_CLOSURE_SPEC_INVALID`, plus the logo-source residency note.
-- [ ] `.claude/docs/canonical-data-sources.md`: global closure documented as a blocking build contract; the "fixtures exercise an inline reference implementation" sentence rewritten to reflect the shared-helper import.
-- [ ] `.claude/skills/dev-build-astro/subroutines/phases/verification-gates.md`: `nav-closure` row.
-- [ ] Blueprint `## Phase Contracts`: blocking row with `enforced_by: skill-gate-script`.
-- [ ] `.claude/docs/reference-index.md` rows for the new script, helper, fixtures, and changed docs at merge time.
+- [x] `.claude/docs/validation.md`: `NAV_CLOSURE_ORPHAN_PAGE`, `NAV_CLOSURE_DANGLING_TARGET`, `NAV_CLOSURE_INTENT_MALFORMED`, `NAV_CLOSURE_INTENT_SCHEMA_MISMATCH`, `NAV_CLOSURE_INTENT_STALE`, `NAV_CLOSURE_SPEC_INVALID`, plus the logo-source residency note.
+- [x] `.claude/docs/canonical-data-sources.md`: global closure documented as a blocking build contract; the "fixtures exercise an inline reference implementation" sentence rewritten to reflect the shared-helper import.
+- [x] `.claude/skills/dev-build-astro/subroutines/phases/verification-gates.md`: `nav-closure` row.
+- [x] Blueprint `## Phase Contracts`: blocking row with `enforced_by: skill-gate-script`.
+- [x] `.claude/docs/reference-index.md` rows for the new script, helper, fixtures, and changed docs at merge time.
 
 ## Review Addendum
 
-Pending.
+### Review - Codex
+
+- Last review date: 2026-07-08
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: not yet merge-ready
+- Summary: Implementation matched the plan after QA fixes for valid non-clickable panel parent `href: null` specs and default-logo root residency fixture coverage.
+
+#### Fix Checklist
+- [x] `loadNavigationSpec` must accept the documented `navigation-spec-v1` non-clickable parent shape where dropdown and mega-menu `href` is `null` or omitted, while still collecting only string trigger hrefs.
+  - [x] Add or update a nav-closure fixture with a dropdown or mega-menu parent `href: null` and a built child route that should pass.
+  - [x] Verify `bun run test:nav-closure` after the fixture and loader fix.
+- [x] Strengthen the `root-route` fixture so default logo residency is uniquely exercised instead of being satisfied by an explicit top-level Home link.
 
 ## Regression Checklist
 
-- [ ] Seven existing canonical-data-source fixtures pass unchanged through the imported helper (`bun run test:canonical-data-sources`).
-- [ ] `bun run test:sitemap-shape` green (shared `sitemap-slice.js` untouched).
+- [x] Seven existing canonical-data-source fixtures pass unchanged through the imported helper (`bun run test:canonical-data-sources`).
+- [x] `bun run test:sitemap-shape` green (shared `sitemap-slice.js` untouched).
 - [ ] `composition-coverage` and `archetype-intent` self-tests green (no coupling introduced).
-- [ ] `bun run test:nav-closure` green across all ten fixtures.
-- [ ] `bun run hooks:typecheck` green.
+- [x] `bun run test:nav-closure` green across all ten fixtures.
+- [x] `bun run hooks:typecheck` green.
 - [ ] `framework:verify` chain green end-to-end with the new script included.
 
 ## Rollout Notes
@@ -145,3 +159,5 @@ A framework build with an unreachable shipped page or a dead navigation entry HA
 
 - 2026-07-08: Scaffold created at issue import; awaited planning approval.
 - 2026-07-08: Implementation synthesis — both independent positions and both rebuttals merged. Crossed root-route concessions resolved for the logo/default-href evidence model; absent-spec vacuous pass grounded in the nav-render-coverage precedent (flag-conditioning rejected as not gate-readable); three-input registration, untouched-normalizer promotion, expected ∪ noindex dangling target set, and `test:nav-closure` wiring adopted; fixture corpus fixed at ten cases.
+- 2026-07-08: Review - Codex (GPT-5 Codex) — implementation QA found the loader rejects valid dropdown/mega-menu parent `href: null` specs and the root-route fixture does not uniquely prove default-logo residency. Verified `test:canonical-data-sources`, `test:sitemap-shape`, `test:nav-closure`, `hooks:typecheck`, `contracts:verify`, and `docs:audit-drift`; `framework:verify` remains blocked later by the unrelated `test:mockup-refine` baseline mismatch reported by the implementer.
+- 2026-07-08: Codex fixed QA findings by accepting null panel-parent hrefs in the nav spec loader, updating the closed-graph fixture to cover `href: null`, and strengthening the root-route fixture to rely on default logo residency; reran `test:nav-closure` and `test:canonical-data-sources`.
