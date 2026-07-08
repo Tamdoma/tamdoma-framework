@@ -150,4 +150,5 @@ The report path has one authority at the run root, a drifted handoff fails dispa
 ## Addendum Log
 
 - 2026-07-07 — Scaffold created during series materialization.
-- 2026-07-08 — Implementation synthesis: merged both independent positions and both rebuttal addendums into this execution brief. Adopted Codex's parse-failure-is-not-empty-contract correction and shape-aware comparison; adopted Claude's `report_path` `source: deliverable` mechanism, extraction-first ordering, pre-normalization shape detection, and fixture-sweep requirement. No fork required operator escalation. Awaiting approval to mark `I-ready`.
+- 2026-07-08 — Implementation synthesis: merged both independent positions and both rebuttal addendums into this execution brief. Adopted Codex's parse-failure-is-not-empty-contract correction and shape-aware comparison; adopted Claude's `report_path` `source: deliverable` mechanism, extraction-first ordering, pre-normalization shape detection, and fixture-sweep requirement. No fork required operator escalation.
+- 2026-07-08 — Operator approved the execution brief; leaf transitioned to `I-ready`.
