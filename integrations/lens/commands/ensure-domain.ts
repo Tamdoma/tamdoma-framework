@@ -49,7 +49,7 @@ const ensureDomain: IntegrationCommand = async (ctx) => {
   const partner = parseLensPartner(partnerPayload.partner);
   if (!partner.mockupHost) {
     throw new Error(
-      'Lens partner has no mockup_host set; run ensure-mockup-host first, then re-run ensure-domain'
+      'Lens partner has no active mockup_host; run ensure-mockup-host, add the reported CNAME, then run refresh-mockup-host until it is active before re-running ensure-domain'
     );
   }
 

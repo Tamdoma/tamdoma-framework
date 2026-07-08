@@ -8,6 +8,7 @@ import mintKey from './commands/mint-key';
 import partner from './commands/partner';
 import project from './commands/project';
 import pull from './commands/pull';
+import refreshMockupHost from './commands/refresh-mockup-host';
 import resolve from './commands/resolve';
 import rotateKey from './commands/rotate-key';
 import upload from './commands/upload';
@@ -25,13 +26,14 @@ const lens: IntegrationModule = {
     partner,
     project,
     pull,
+    'refresh-mockup-host': refreshMockupHost,
     resolve,
     'rotate-key': rotateKey,
     upload
   },
-  writeCommands: ['resolve', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link', 'upload'],
+  writeCommands: ['resolve', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link', 'upload', 'refresh-mockup-host'],
   artifactScopedCommands: ['pull'],
-  credentialTolerantCommands: ['mint-key', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link', 'partner'],
+  credentialTolerantCommands: ['mint-key', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link', 'partner', 'refresh-mockup-host'],
   buildExchangePayload: buildLensExchangePayload,
   resolveArtifactId: resolveLensArtifactId
 };

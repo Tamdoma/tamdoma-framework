@@ -64,7 +64,7 @@ const ensureReviewLink: IntegrationCommand = async (ctx) => {
   } catch (error) {
     if (error instanceof LensHttpError && error.code === 'START_URL_NOT_ALLOWED') {
       throw new Error(
-        `${error.message} — the start URL must live inside one of the project's allowed hosts; run ensure-mockup-host and ensure-domain first`
+        `${error.message} — the start URL must live inside one of the project's allowed hosts; run ensure-mockup-host, refresh-mockup-host, and ensure-domain first`
       );
     }
     throw error;

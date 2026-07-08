@@ -357,6 +357,57 @@ export function parseLensPartner(raw: LensPartnerResponse): LensPartner {
   };
 }
 
+export type MockupHostnameStatus = 'none' | 'setup_needed' | 'dns_pending' | 'cert_pending' | 'active' | 'failed';
+
+const MOCKUP_HOSTNAME_STATUSES: readonly MockupHostnameStatus[] = [
+  'none',
+  'setup_needed',
+  'dns_pending',
+  'cert_pending',
+  'active',
+  'failed'
+];
+
+export interface LensMockupHostnameResponse {
+  status: string;
+  hostname: string | null;
+  dns_target: string | null;
+  mockup_host: string | null;
+  hostname_status: string | null;
+  ssl_status: string | null;
+  last_checked_at: number | null;
+  last_error: string | null;
+}
+
+export interface LensMockupHostname {
+  status: MockupHostnameStatus;
+  hostname: string | null;
+  dnsTarget: string | null;
+  mockupHost: string | null;
+  hostnameStatus: string | null;
+  sslStatus: string | null;
+  lastCheckedAt: number | null;
+  lastError: string | null;
+}
+
+export function parseLensMockupHostname(raw: LensMockupHostnameResponse, route: string): LensMockupHostname {
+  const status = raw.status;
+  if (!MOCKUP_HOSTNAME_STATUSES.includes(status as MockupHostnameStatus)) {
+    throw new Error(`Lens mockup-hostname response for ${route} is invalid: unexpected status ${JSON.stringify(status)}`);
+  }
+
+  return {
+    status: status as MockupHostnameStatus,
+    hostname: raw.hostname ?? null,
+    dnsTarget: raw.dns_target ?? null,
+    mockupHost: raw.mockup_host ?? null,
+    hostnameStatus: raw.hostname_status ?? null,
+    sslStatus: raw.ssl_status ?? null,
+    lastCheckedAt: raw.last_checked_at ?? null,
+    lastError: raw.last_error ?? null
+  };
+}
+
 export interface LensReviewLink {
   id: string;
   label: string | null;

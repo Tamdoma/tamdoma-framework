@@ -29,7 +29,7 @@ inputs:
           description: "Lens project name for ensure-project (matched by name or client_slug)."
         - key: mockup_host
           type: string
-          description: "Mockup host for ensure-mockup-host --host; a no-op when the partner record already carries one."
+          description: "Mockup host for ensure-mockup-host --host; provisioning reports a CNAME, then refresh-mockup-host promotes it after DNS is in place."
     - when:
         target: connectors/publish
       required:
@@ -81,7 +81,7 @@ Take a buildout from audited mockup variants to a client-ready Lens review link,
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `connectors/doctor` | Verify partner identity (YAML gate + read-only `partner` record), runner health, and mockup-host reachability; prompt exact DNS records and wait when the host is dead. | Before provisioning or any review round. | yes | partner YAML | doctor report or typed halt |
-| `connectors/provision` | Ensure project → operator id-paste pause → mockup host → domain → project key; idempotent across re-runs. | The Lens project surface for a client is not fully provisioned. | yes | project_name, mockup_host | provisioned project + review-state write |
+| `connectors/provision` | Ensure project → operator id-paste pause → mockup host → CNAME wait → refresh → domain → project key; idempotent across re-runs. | The Lens project surface for a client is not fully provisioned. | yes | project_name, mockup_host | provisioned project + review-state write |
 | `connectors/publish` | Generate the deterministic gallery, compose the upload, ensure one review link starting at the gallery, verify identity round-trip, write round state. | Variants (round 1) or the refined canon (loop rounds) are ready for client review. | yes | variants_dir, deliverable_dir | shareable review URL + `round-NNN/publish.json` |
 | `connectors/pull` | Run the integration pull and copy the snapshot byte-identically into `_lens-review/round-NNN/annotations.json`; report that path for refine's `annotations_path`. | The client has annotated and refine needs a fresh snapshot. | yes | deliverable_dir | durable snapshot path + freshness state |
 | `connectors/resolve` | Consume leaf 03's `_applied-annotations.json`, collect one batch confirmation, dispatch N single-id guarded resolves, record per-id outcomes, continue-then-HALT on partial failure. | A refine round is applied and its annotations should close in Lens. | yes | applied_annotations_path, resolve_confirmed | per-id outcomes in `round-NNN/resolve.json` |
@@ -110,7 +110,7 @@ The inventory lives in `scripts/libraries/connector-halt-codes.ts`; prose and co
 | `MISSING_PARTNER_IDENTITY` | `.spec/shared/infrastructure/partner.yaml` is absent. | Run `/admin-activate-partner`. |
 | `INVALID_PARTNER_IDENTITY` | Partner YAML present but fails its schema (`_schema_version`, non-empty `name`). | Repair via `/admin-activate-partner`. |
 | `LENS_DOCTOR_FAILED` | `bun run integration lens doctor` reported failing steps (pre-provisioning, a missing project credential is informational when the objective is provisioning — see `connectors/doctor` Step 2). | Fix the named step (config/env/schema/session) and re-run doctor. |
-| `MOCKUP_HOST_UNREACHABLE` | HTTPS probe of the partner `mockup_host` failed at the DNS/TLS/HTTP layer. | Apply the exact DNS records printed in the prompt; re-run doctor after propagation. Wait state — no DNS automation. |
+| `MOCKUP_HOST_UNREACHABLE` | HTTPS probe of the active partner `mockup_host` failed at the DNS/TLS/HTTP layer. It is not used for lifecycle refresh failures. | Apply the exact DNS records printed in the prompt; re-run doctor after propagation. Wait state — no DNS automation. |
 | `UPLOAD_COMMAND_UNAVAILABLE` | The upload command is not declared in `integrations/lens/config.yaml`. | Restore `upload` in the config's `commands` list; publish cannot mock upload success. |
 | `MISSING_APPLIED_ANNOTATIONS` | `applied_annotations_path` is absent or unreadable. | Run the refine round first (design-create-mockup `phases/whole-skill-mockup-refine`). |
 | `RESOLVE_CONFIRMATION_REQUIRED` | No explicit operator confirmation covering the enumerated id set. | Review the enumerated ids and re-invoke with `resolve_confirmed: true`. |
@@ -127,7 +127,7 @@ Durable state lives in `<deliverable_dir>/_lens-review/`: `session.json` (schema
 - One review link per project; its `start_url` lives under `/<client_slug>/` (the gallery index satisfies this by construction). Prod-only Lens.
 - The generated gallery links every variant and contains zero widget markup and zero CSP meta tags.
 - Two-tier liveness: doctor asserts reachability only (HTTPS succeeds at the TLS/HTTP layer, any status — a root 404 proves reachability, never Worker identity); publish asserts identity by fetching one uploaded URL post-upload and confirming content round-trip.
-- Provisioning models the operator id-paste pause explicitly: after `ensure-project` creates a project, the subroutine reports the id and HALTs to wait for `LENS_PROJECT_ID_PROD` — it never pretends provisioning is one uninterrupted pass.
+- Provisioning models the operator id-paste pause and the DNS CNAME pause explicitly: after `ensure-project` creates a project, the subroutine waits for `LENS_PROJECT_ID_PROD`; after `ensure-mockup-host` reports `dns_target`, it waits for the operator CNAME before running `refresh-mockup-host`.
 - No secret values (API keys, tokens, reveal blocks) in any `_lens-review/` artifact, fixture, or log.
 - Scripts own deterministic transforms only; subroutine markdown owns sequencing, HALT/wait contracts, and operator interaction points. No script sequences subroutines.
 

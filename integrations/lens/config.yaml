@@ -30,6 +30,7 @@ commands:
   - partner
   - project
   - pull
+  - refresh-mockup-host
   - resolve
   - rotate-key
   - upload

@@ -13,6 +13,7 @@
 - `bun run integration lens partner`
 - `bun run integration lens project`
 - `bun run integration lens pull`
+- `bun run integration lens refresh-mockup-host --confirmed-by-user true`
 - `bun run integration lens resolve --id <annotation-id> --confirmed-by-user true`
 - `bun run integration lens rotate-key --confirmed-by-user true`
 - `bun run integration lens upload --dir <folder> --confirmed-by-user true`
@@ -36,11 +37,11 @@ Project set — consumed by the runner commands. Project API keys start with `le
 - `LENS_PROJECT_API_KEY_PROD`
 - `LENS_PROJECT_ID_PROD`
 
-Partner set — bootstrap/automation credential consumed command-locally by `mint-key`, `rotate-key`, `partner`, and the four `ensure-*` provisioning commands (declared as `profiles.prod.credentials.partner_api_key_env`; profile resolution itself never reads it). Partner API keys start with `lenspp_`:
+Partner set — bootstrap/automation credential consumed command-locally by `mint-key`, `rotate-key`, `partner`, the four `ensure-*` provisioning commands, and `refresh-mockup-host` (declared as `profiles.prod.credentials.partner_api_key_env`; profile resolution itself never reads it). Partner API keys start with `lenspp_`:
 
 - `LENS_PARTNER_API_KEY_PROD`
 
-`mint-key`, `rotate-key`, `partner`, and the four `ensure-*` commands are credential-tolerant: they run without `LENS_PROJECT_API_KEY_PROD` because they run before it exists (or produce it).
+`mint-key`, `rotate-key`, `partner`, the four `ensure-*` commands, and `refresh-mockup-host` are credential-tolerant: they run without `LENS_PROJECT_API_KEY_PROD` because they run before it exists (or produce it).
 
 ## How Agents Reach Lens
 
@@ -80,6 +81,7 @@ Scopes the runner commands need:
 | `ensure-project` | `projects.read`, `projects.write` |
 | `ensure-domain` | `partner.read`, `domains.read`, `domains.write` (`partner.read` because the command sources the host from the partner record) |
 | `ensure-mockup-host` | `partner.read`, `partner.write` |
+| `refresh-mockup-host` | `partner.write` |
 | `ensure-review-link` | `review-links.read`, `review-links.write` |
 
 Errors are machine-readable `{ "error": { "code", "message" } }` envelopes with proper HTTP status codes.
@@ -113,11 +115,12 @@ Requested scopes at `POST /v1/auth/token` are granted subject to the partner key
 The four `ensure-*` commands take a partner from "project doesn't exist" to "client-ready review link" idempotently. All four are guarded writes (`--confirmed-by-user true`) and exchange the partner key command-locally.
 
 - `ensure-project --name <project-name>` — lists the tenancy's projects and matches by name or `client_slug`; a match is a no-op that reports the existing ids. When absent it `POST /v1/projects { name }` (Lens derives `client_slug` server-side): the new project's API key plaintext prints once in the standard reveal block, and one plain line instructs pasting the project id into the root `.env` as `LENS_PROJECT_ID_PROD`. The command never reads or writes `.env`, and the JSON result/artifact carry only masked key metadata (`keyPrefix`, `keyLast4`).
-- `ensure-mockup-host --host <mockup-host>` — sets the partner's `mockup_host` only when it is currently unset. When a value exists the command reports it and exits without mutating; a wrong or migrated value is corrected in the Lens UI or via a direct authorized `PATCH /v1/partner` outside the runner.
-- `ensure-domain` — takes no data flags: it reads the partner's `mockup_host` and registers it as an allowed host on the configured project with `mode: exact`. When the partner has no `mockup_host` it fails naming `ensure-mockup-host` as the prerequisite. A 409 `DOMAIN_EXISTS` response is idempotent success.
+- `ensure-mockup-host --host <mockup-host>` — reads `GET /v1/partner/mockup-hostname`, then provisions with `PUT /v1/partner/mockup-hostname { "hostname": "<mockup-host>" }` only when no active host exists and there is no different pending hostname. It reports the CNAME target (`dns_target`) and lifecycle status. When an active `mockup_host` exists, it reports it and exits without mutating; a wrong active or different pending hostname is corrected in the Lens dashboard.
+- `refresh-mockup-host` — runs one guarded `POST /v1/partner/mockup-hostname/refresh`. Pending DNS/certificate states return success with `promoted: false`; an active hostname returns `promoted: true`; a parsed `failed` lifecycle status throws a command failure. HTTP errors such as `HOSTNAME_NOT_FOUND`, `RATE_LIMITED`, and `CLOUDFLARE_ERROR` propagate with their `LensHttpError` context.
+- `ensure-domain` — takes no data flags: it reads the active partner `mockup_host` and registers it as an allowed host on the configured project with `mode: exact`. When the partner has no active `mockup_host` it fails naming the provision → CNAME → refresh flow as the prerequisite. A 409 `DOMAIN_EXISTS` response is idempotent success.
 - `ensure-review-link --start-url <url> [--label <label>]` — reuses an active review link whose normalized `startUrl` matches, else creates one. A 400 `START_URL_NOT_ALLOWED` error propagates naming the prerequisite commands.
 
-`ensure-domain` and `ensure-review-link` resolve the project id from `LENS_PROJECT_ID_PROD` (like `mint-key`); `ensure-project` and `ensure-mockup-host` run before that env var exists. Bootstrap order: `ensure-project` → paste id → `ensure-mockup-host` → `ensure-domain` → `ensure-review-link`.
+`ensure-domain` and `ensure-review-link` resolve the project id from `LENS_PROJECT_ID_PROD` (like `mint-key`); `ensure-project`, `ensure-mockup-host`, and `refresh-mockup-host` run before that env var exists. Bootstrap order: `ensure-project` → paste id → `ensure-mockup-host` → operator adds the reported CNAME → `refresh-mockup-host` until `promoted: true` → `ensure-domain` → `ensure-review-link`.
 
 Each command writes its machine-readable result to `.temp/integrations/lens/<project-id>/<command>.latest.json` (unscoped under `.temp/integrations/lens/` for partner-level results without a project id).
 
@@ -158,7 +161,7 @@ The Markdown artifact is human-readable and groups annotations by page URL. The 
 
 ## Write Guard
 
-`resolve`, `rotate-key`, `upload`, and the four `ensure-*` commands are the write commands. The runner refuses to dispatch any of them without `--confirmed-by-user true`; `resolve` additionally requires one explicit `--id`, and `upload` one explicit `--dir`.
+`resolve`, `rotate-key`, `upload`, the four `ensure-*` commands, and `refresh-mockup-host` are the write commands. The runner refuses to dispatch any of them without `--confirmed-by-user true`; `resolve` additionally requires one explicit `--id`, and `upload` one explicit `--dir`.
 
 ## CSP Requirements
 
