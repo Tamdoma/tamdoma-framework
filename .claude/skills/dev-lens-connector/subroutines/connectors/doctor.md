@@ -54,7 +54,7 @@ It exchanges the partner key command-locally with scope `partner.read`, performs
 
 From the partner record's `mockupHost`:
 
-- When `mockupHost` is `null`, report that the mockup host is not yet set and name `connectors/provision` (`ensure-mockup-host`) as the next step. This is a report, not a halt — a fresh install legitimately has no host yet.
+- When `mockupHost` is `null`, report that no active mockup host is promoted yet and name `connectors/provision` (`ensure-mockup-host` → operator CNAME → `refresh-mockup-host`) as the next step. This is a report, not a halt — a fresh install or pending DNS setup legitimately has no active host yet.
 - When set, run:
 
 ```bash

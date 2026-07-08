@@ -4,7 +4,8 @@ parent_skill: dev-lens-connector
 version: "1.0.0"
 description: |
   Provision the Lens project surface for a client: ensure-project, the
-  operator id-paste pause, ensure-mockup-host, ensure-domain, and mint-key —
+  operator id-paste pause, ensure-mockup-host, operator CNAME pause,
+  refresh-mockup-host, ensure-domain, and mint-key —
   idempotent across re-runs.
 inputs:
   required:
@@ -13,7 +14,7 @@ inputs:
       description: "Lens project name; ensure-project matches by name or client_slug."
     - key: mockup_host
       type: string
-      description: "Host for ensure-mockup-host --host; a no-op when the partner record already carries one."
+      description: "Host for ensure-mockup-host --host; provisioning reports the CNAME target before refresh promotes it."
 outputs:
   - key: provision_report
     type: log
@@ -24,7 +25,7 @@ outputs:
 
 ## Purpose
 
-Take the partner from "project doesn't exist" to "key minted and domain registered" through the guarded `ensure-*` lane, modeling the operator id-paste pause explicitly instead of pretending provisioning is one uninterrupted pass. Idempotent: every command in the lane is safe to re-run. This is a leaf-static executable subroutine.
+Take the partner from "project doesn't exist" to "key minted and domain registered" through the guarded provisioning lane, modeling the operator id-paste and CNAME pauses explicitly instead of pretending provisioning is one uninterrupted pass. Idempotent: every command in the lane is safe to re-run. This is a leaf-static executable subroutine.
 
 ## Env Preconditions Per Command
 
@@ -32,6 +33,7 @@ Take the partner from "project doesn't exist" to "key minted and domain register
 |---|---|---|---|
 | `ensure-project` | yes | no (runs before it exists) | no |
 | `ensure-mockup-host` | yes | no | no |
+| `refresh-mockup-host` | yes | no | no |
 | `ensure-domain` | yes | yes | no |
 | `mint-key` | yes | yes | no (produces it) |
 
@@ -70,17 +72,40 @@ Re-invoke connectors/provision when both are saved; completed steps are idempote
 bun run integration lens ensure-mockup-host --host "<mockup_host>" --confirmed-by-user true
 ```
 
-When the partner record already carries a `mockup_host`, the command reports it and exits without mutating (it never overwrites). A reported value that differs from `handoff.inputs.mockup_host` is surfaced in the log verbatim with the command's own correction guidance; it is not a halt.
+The command reports the lifecycle `status`, requested `hostname`, and `dnsTarget`. When an active `mockup_host` already exists, it exits without mutating. When a different pending hostname exists, propagate the command failure as `HALT: LENS_RUNNER_COMMAND_FAILED`; replacement is an operator/dashboard action.
 
-### Step 4: Ensure Domain
+### Step 4: Operator CNAME Pause (HALT/WAIT)
+
+When Step 3 reports a pending hostname, report the exact CNAME and HALT in a wait state:
+
+```text
+Lens mockup host <mockup_host> is provisioned but not active yet.
+Add this DNS record at your DNS provider:
+
+  <mockup_host>.  300  IN  CNAME  <dnsTarget>
+
+Re-invoke connectors/provision after DNS is saved; completed steps are idempotent no-ops.
+```
+
+This pause is a first-class contract step. The subroutine never automates DNS and never retries on a timer.
+
+### Step 5: Refresh Mockup Host
+
+```bash
+bun run integration lens refresh-mockup-host --confirmed-by-user true
+```
+
+When the command returns `promoted: false`, report the lifecycle status and HALT/WAIT for DNS or certificate propagation before re-invocation. When it returns `promoted: true`, continue. When it throws for parsed lifecycle `failed` or propagates a `LensHttpError`, surface it as `HALT: LENS_RUNNER_COMMAND_FAILED` with the route/status/code context. Do not map refresh failure to `MOCKUP_HOST_UNREACHABLE`; that code is reserved for the HTTPS probe.
+
+### Step 6: Ensure Domain
 
 ```bash
 bun run integration lens ensure-domain --confirmed-by-user true
 ```
 
-Reads the partner's `mockup_host` and registers it on the configured project with `mode: exact`. A 409 `DOMAIN_EXISTS` is idempotent success. A failure naming `ensure-mockup-host` means Step 3 has not landed; propagate as `HALT: LENS_RUNNER_COMMAND_FAILED` with that prerequisite named.
+Reads the active partner `mockup_host` and registers it on the configured project with `mode: exact`. A 409 `DOMAIN_EXISTS` is idempotent success. A failure naming the provision → CNAME → refresh prerequisite means Step 5 has not promoted the host; propagate as `HALT: LENS_RUNNER_COMMAND_FAILED`.
 
-### Step 5: Mint Project Key
+### Step 7: Mint Project Key
 
 ```bash
 bun run integration lens mint-key
@@ -89,7 +114,7 @@ bun run integration lens mint-key
 - Fresh mint → the plaintext prints once; instruct the operator to store it as `LENS_PROJECT_API_KEY_PROD` in the root `.env`. Never copy the reveal into any artifact or log.
 - Already-active key → masked metadata only; if the operator has lost the plaintext, name `rotate-key --confirmed-by-user true` as the remedy without dispatching it.
 
-### Step 6: Review-State Write
+### Step 8: Review-State Write
 
 Record the provisioned facts this subroutine owns through `scripts/libraries/review-state.ts`: `project_id`, `client_slug`, `mockup_host` into `<deliverable_dir>/_lens-review/session.json` whenever `handoff.inputs.deliverable_dir` is present (it always is in the ordered client-review trio); when it is absent, report the values in the execution log — publish will seed the session from this same-invocation report, never from `.temp/` artifacts. Atomic whole-file rewrite; no secret values.
 

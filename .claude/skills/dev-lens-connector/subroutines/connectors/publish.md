@@ -63,7 +63,7 @@ The command mirrors the folder: callers pass the complete intended serving set, 
 bun run integration lens ensure-review-link --start-url "https://<mockup_host>/<client_slug>/" --confirmed-by-user true
 ```
 
-The gallery index residence under `/<client_slug>/` satisfies the partner mockup-host `start_url` requirement by construction. Reuse-or-create is the command's own semantics; one review link per project. A `START_URL_NOT_ALLOWED` failure propagates as `HALT: LENS_RUNNER_COMMAND_FAILED` naming `ensure-mockup-host`/`ensure-domain` as prerequisites.
+The gallery index residence under `/<client_slug>/` satisfies the partner mockup-host `start_url` requirement by construction. Reuse-or-create is the command's own semantics; one review link per project. A `START_URL_NOT_ALLOWED` failure propagates as `HALT: LENS_RUNNER_COMMAND_FAILED` naming `ensure-mockup-host`, `refresh-mockup-host`, and `ensure-domain` as prerequisites.
 
 ### Step 5: Identity Round-Trip (BLOCKING)
 
