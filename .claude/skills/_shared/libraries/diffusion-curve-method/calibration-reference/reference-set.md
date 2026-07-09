@@ -29,11 +29,11 @@ The check is DIRECTIONAL, not absolute — trustworthy at n=3 where absolute cal
 
 ## Tracked snapshot and ledger
 
-- `calibration-snapshot.json` — the calibration-authoritative dataset: per category and market, the recorded classified corpus rows, volumes, and supply anchors the scorer calibrates and normalizes against. The scorer reads this tracked file; an absent snapshot is a calibration fail.
+- `calibration-snapshot.json` — the calibration-authoritative dataset: per category and market, the recorded classified corpus rows, volumes, and supply anchors the scorer calibrates and normalizes against. The scorer reads this tracked file; an absent snapshot or a `seed` snapshot is not eligible for the modeled label and demotes to `analyst/directional`.
 - `ledger.md` — one row per snapshot content change: version, market, language, source, date, cost.
 
 ## Refresh rule
 
 - **Staleness.** A snapshot market slice older than 12 months is stale: the calibration verdict still computes, but the bundle carries the staleness warning for the operator to weigh at the gate.
-- **Mandatory promotion step.** Refreshing a market slice means: pull the reference categories' live query volumes and supply observations for that market (staged under the run's `.spec/` path), re-classify with the current codebook, verify rank-order correctness, then PROMOTE the refreshed slice into `calibration-snapshot.json` with a ledger row in the same change. Promotion is not optional: an unpromoted refresh evaporates on the next checkout and every later run re-pays the pulls, which the budget law forbids — calibration pulls are paid once and reused across clients. `.spec/` holds only pre-promotion staging and per-run client pulls.
+- **Mandatory promotion step.** Refreshing a market slice means: pull the reference categories' live query volumes and supply observations for that market (staged under the run's `.spec/` path), re-classify with the current codebook, verify rank-order correctness, then PROMOTE the refreshed slice into `calibration-snapshot.json` by setting `snapshot_status: promoted` with a ledger row in the same change. Promotion is not optional: an unpromoted refresh evaporates on the next checkout and every later run re-pays the pulls, which the budget law forbids — calibration pulls are paid once and reused across clients. `.spec/` holds only pre-promotion staging and per-run client pulls.
 - A codebook version bump always re-runs the check against the current snapshot (no new pulls required).

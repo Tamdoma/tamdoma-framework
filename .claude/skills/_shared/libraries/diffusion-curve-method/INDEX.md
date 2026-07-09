@@ -18,17 +18,17 @@ The measured adoption-curve placement method: per client-declared market, two cu
 - `supply-signal.md` — market saturation: distinct ranking domains plus ads-libraries-first advertiser density, normalized against the calibration reference anchors.
 - `geo-emulation.md` — per-market observation dressing: `gl`/`hl` (+`uule`) parameters plus CDP locale/timezone/geolocation overrides, with the real-IP bias stated.
 - `tribe-codebook.md` — the adopter-segment fingerprints (versioned), the ambiguous head-term rule, and the per-language adaptation and contribution-back rule.
-- `calibration-reference/` — the shipped reference set (2–3 categories with known curve positions), the tracked promoted calibration snapshot, its ledger, and the refresh rule with the mandatory promotion step.
+- `calibration-reference/` — the shipped reference set (2–3 categories with known curve positions), the tracked calibration snapshot, its ledger, and the refresh rule with the mandatory promotion step; seed snapshots are not eligible for the modeled label.
 
 ## Provenance label — `modeled (semantic-mix)` (owning definition)
 
 This pack owns the provenance label `modeled (semantic-mix)`. It sits between `measured` and `directional` in the report honesty vocabulary:
 
 - `measured` — the figure is a direct instrument reading (e.g. Ahrefs volume rows).
-- `modeled (semantic-mix)` — the placement is computed by the deterministic scorer from measured query volumes classified through the calibrated tribe codebook. It is honest exactly when all three of the acceptance bar hold: **reproducibility** (same recorded corpus + codebook version → same band, proven by the scorer), **calibration pass** (rank-order correctness against the tracked calibration snapshot), and **operator sign-off** at the `r0-diffusion-curve` ◆ gate against the verification bundle.
+- `modeled (semantic-mix)` — the placement is computed by the deterministic scorer from measured query volumes classified through the calibrated tribe codebook. It is honest exactly when all three of the acceptance bar hold: **reproducibility** (same recorded corpus + codebook version → same band, proven by the scorer), **calibration pass** (rank-order correctness against a promoted tracked calibration snapshot), and **operator sign-off** at the `r0-diffusion-curve` ◆ gate against the verification bundle.
 - `directional` — analyst judgment; today's report §10 posture.
 
-**Demote rule.** If any leg of the acceptance bar is missing — calibration cannot run, calibration fails, or the tracked snapshot is absent — the placement auto-demotes to `analyst/directional` and downstream consumers fall back to the substrate's directional `diffusion_category_stage`/`diffusion_offer_stage` fields. A hard budget-ceiling breach is stricter than demotion: the scorer refuses to score (`BUDGET_CEILING_EXCEEDED`), so no bundle and no label ship at all. The demotion stamp is emitted only by the deterministic scorer (typed output states `calibrated-pass` / `calibrated-fail` / `demoted`), never by producer prose. Demotion is not a dead end: it is a fallback to the substrate posture, which still renders.
+**Demote rule.** If any leg of the acceptance bar is missing — calibration cannot run, calibration fails, the tracked snapshot is absent, or the tracked snapshot is still `seed` instead of `promoted` — the placement auto-demotes to `analyst/directional` and downstream consumers fall back to the substrate's directional `diffusion_category_stage`/`diffusion_offer_stage` fields. A hard budget-ceiling breach is stricter than demotion: the scorer refuses to score (`BUDGET_CEILING_EXCEEDED`), so no bundle and no label ship at all. The demotion stamp is emitted only by the deterministic scorer (typed output states `calibrated-pass` / `calibrated-fail` / `demoted`), never by producer prose. Demotion is not a dead end: it is a fallback to the substrate posture, which still renders.
 
 Report and part surfaces (`report-structure.md` §10/§12, `audience-concept-substrate.md` §D, `report-build-method.md`) reference this definition; they do not redefine it.
 

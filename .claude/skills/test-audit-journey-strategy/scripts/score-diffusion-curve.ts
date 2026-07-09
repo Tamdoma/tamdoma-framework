@@ -163,6 +163,17 @@ export const reproducibilityHash = (artifacts: RecordedArtifacts, snapshotVersio
 const includedRows = (corpus: ClassifiedRow[]): Array<ClassifiedRow & { tribe: Tribe }> =>
   corpus.filter((row): row is ClassifiedRow & { tribe: Tribe } => row.tribe !== "excluded");
 
+const requireCompleteCurveSet = (curves: CurveInput[]): void => {
+  const mechanismCount = curves.filter((curve) => curve.curve === "mechanism").length;
+  const offerCount = curves.filter((curve) => curve.curve === "offer").length;
+  if (curves.length !== 2 || mechanismCount !== 1 || offerCount !== 1) {
+    throw new ScorerHalt(
+      "CURVE_SUBJECT_CONTRACT",
+      `expected exactly one mechanism curve and one offer curve; received mechanism=${mechanismCount}, offer=${offerCount}, total=${curves.length}`,
+    );
+  }
+};
+
 export const centerOfMass = (corpus: ClassifiedRow[]): { dot: number; spread: number } => {
   const rows = includedRows(corpus);
   const totalVolume = rows.reduce((sum, row) => sum + row.volume, 0);
@@ -333,13 +344,13 @@ export const scoreDiffusionCurve = (
       `actual_units=${artifacts.budget.actual_units} exceeds the hard per-run ceiling ${HARD_CEILING_UNITS}`,
     );
   }
-  if (artifacts.curves.length === 0) {
-    throw new ScorerHalt("EMPTY_CORPUS", "no curve inputs supplied");
-  }
+  requireCompleteCurveSet(artifacts.curves);
   const references = snapshot === null ? null : marketReferences(snapshot, artifacts.market);
   const calibration: CalibrationVerdict = snapshot === null
     ? { verdict: "not-run", reason: "calibration snapshot absent" }
-    : references === null
+    : snapshot.snapshot_status === "seed"
+      ? { verdict: "not-run", reason: "calibration snapshot is seed; promote snapshot before modeled placement" }
+      : references === null
       ? { verdict: "not-run", reason: `snapshot has no reference slice for market=${artifacts.market}` }
       : calibrationCheck(references);
   const outcome: ScorerOutcome = calibration.verdict === "pass"
