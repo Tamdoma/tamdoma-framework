@@ -68,8 +68,21 @@ Codex's independent position and mine converged on every structural call: the en
 
 Net: adopt Codex's Skill-adapter routing, fail-closed enforcement posture, manifest-carve-out removal, narrower Playwright allow, dual MCP CLI patterns, and stronger fixture bar; retain Task in `appliesTo` and the Bash-hook timeout raise from my position.
 
+**Round 2 — response to Codex's rebuttal (operator-requested deeper debate).** Codex's rebuttal adopted the timeout raise and narrowed four things; the round-2 verdicts:
+
+**Accepted — module name and shape.** `browser-policy.ts` over `browser-policy-registry.ts`: the module carries classifiers and command predicates, not just enumerated carve-out data, so Codex's name states the responsibility more honestly. The shape constraint — extract only pure cross-layer classification and carve-out logic, leave filesystem gathering and JSON boundary parsing in `default-browser-policy.ts` — was already my position's split; no disagreement remains. One naming note for synthesis: `browser-policy.ts` sits one word away from the sibling `default-browser-policy.ts`, a minor confusability cost that synthesis may resolve either way.
+
+**Accepted — Task as defense-in-depth, not acceptance.** Codex's reframe reconciles the fork rather than winning it: keep `Task` in `appliesTo` (Codex concedes it is harmless and catches browser-shaped skills carried by parsed handoffs or still present in the registry), but the acceptance criteria and red-team fixtures claim only Bash and Skill, because post-purge free-text legacy names resolve to no `skillNameFromText` — `detectSkillNameFromText` iterates only the current registry, a limit my round-1 concession already established (`.claude/hooks/infrastructure/enforcement/normalize.ts`). Adopt exactly that split: `appliesTo: ['Bash', 'Skill', 'Task']`, acceptance contract on Bash and Skill.
+
+**Converged — Playwright and error posture.** The narrower Playwright allow (exact `npx playwright install` shapes plus `npm run test:e2e*` package scripts, no blanket direct `test` allow) matches my round-1 concession. On error posture, I verified Codex's description against the third adapter: `pretool-task.ts` carries the identical split — pre-enforcement `catch` fails open, enforcement rejection fails closed via `exitBlock()` (`.claude/hooks/pretool/pretool-task.ts`). Codex's exact wording is the right plan language: the Bash adapter mirrors the existing adapter split, the rule stays pure and total with branch-complete tests, and neither plan claims adapter wiring makes individual rule exceptions fail closed — those remain engine-level warnings by the global catch, and changing that policy is out of scope for this leaf.
+
+**Accepted with one static-lane nuance — Hyperframes.** Codex is right that a mechanism-specific block classifier never matches `npx hyperframes render|preview`, so a runtime allow entry is dead registry data; the documented exception stays in policy prose and static verification. The retained nuance: once `.claude/docs/` leaves the allowlist, the Hyperframes section of `browser-default.md` is scanned prose, so the static lane may still need a marker or carve-out decision there — that is a scanner-escape question, not a runtime allow predicate, and it lands in the docs-sweep validation step already on both checklists.
+
+Round-2 net: no material fork survives. Remaining deltas — priority 15 vs 18, rule ID, module filename — are naming-level synthesis choices. The positions are synthesis-ready.
+
 ## Addendum Log
 
 - 2026-07-09: Scaffold created at series materialization.
 - 2026-07-09: Independent planning position written from the phase brief and live enforcement-lane grounding (engine allowlist, Bash lane gap, MCP registration mechanics).
 - 2026-07-09: Rebuttal addendum written against Codex's independent position after verifying the Skill-lane prefilter gap and error posture in `pretool-skill.ts` and the registry-only text detection in `normalize.ts`.
+- 2026-07-09: Round-2 rebuttal (operator-requested deeper debate) written against Codex's rebuttal; verified the adapter error-posture split in `pretool-task.ts`; accepted module naming, Task-as-defense-in-depth, and Hyperframes narrowings; declared positions synthesis-ready.
