@@ -1,27 +1,64 @@
 # Position
 
-Pending independent implementation position from Claude.
+Execution is a two-edit, one-file documentation change with no code, test, or config surface: one new serving-contract subsection closing the Publishing Mockups section, and one pointer sentence appended to the `ensure-domain` bullet. The approved planning decision fixed every content question (four preconditions in operator-checkable form, both-directions decoupling sentence, four-fact-scoped 30s bound, meanings-first 404 table with source-named pending cells), so the implementation plan's real work is placement, exact wording discipline, and the execution-time freshness protocol.
+
+Two live facts shape the plan beyond the planning brief:
+
+- The guide is structurally flat — every heading in `integrations/lens/README.md` is an H2; there is no `###` anywhere in the file (checked in full this pass, `integrations/lens/README.md`). The planning decision's "subsection under Publishing Mockups" therefore introduces the guide's first H3. That is the correct markdown expression of "subsection under an H2" and no existing primitive covers it — the alternative (a fourth bare paragraph) is exactly the buried-in-prose shape planning rejected (`integrations/lens/README.md`, whole-file structure; grounded absence of any existing subsection convention).
+- The 404-string source is moving fast: Lens `differentiate-serving-404s` advanced from `P-synth` through `I-draft` to `I-synth` across this leaf's own planning window (`tamdoma-lens/issues/open/mockup-serving-contract/state.yaml`, read fresh this pass). It may plausibly merge before this leaf executes. The execution plan must branch on a fresh read at execution start, not bake in today's pending state.
+
+The Worker and operations contracts are unchanged since synthesis: identical `Not found` at all three miss exits, `HOST_CACHE_TTL_MS = 30_000` (`tamdoma-lens/workers/mockups/src/index.ts:16,158,161,165`), and the four-independent-facts paragraph with the non-precondition sentence (`tamdoma-lens/docs/operations.md:144-150`).
 
 # Recommended Direction
 
-Pending independent implementation position.
+Ordered execution:
+
+1. **Freshness gate (first step, at execution time):** re-read `tamdoma-lens/issues/open/mockup-serving-contract/state.yaml` and the three miss exits in `tamdoma-lens/workers/mockups/src/index.ts`. If `differentiate-serving-404s` has reached `D-merge` (or the Worker source carries differentiated miss responses), write the settled class strings directly and drop the pending markers; otherwise write the pending cells. This branch is the plan's only conditional and it must be decided from live state, never from this file's snapshot (`tamdoma-lens/issues/open/mockup-serving-contract/state.yaml`).
+2. **Add `### Serving contract`** as the final block of Publishing Mockups, after the artifact paragraph (`integrations/lens/README.md:133`), before `## Old /agent/* → /v1 Mapping`. Content, in order:
+   - Four preconditions as a bulleted list in operator-checkable form: active promoted `mockup_host` (`refresh-mockup-host` reports `promoted: true`, per the command's documented contract at `integrations/lens/README.md:119`); Cloudflare delivers the request to the Mockups Worker with the partner hostname preserved (DNS-only CNAME to the reported `dns_target`, `integrations/lens/README.md:118`); the object exists under the server-derived `/<client_slug>/` key (the mirror's own re-list equality check is the verification, `integrations/lens/README.md:129`); any prior host-cache miss has aged out of the Worker's 30-second in-isolate cache (`tamdoma-lens/workers/mockups/src/index.ts:16`).
+   - The both-directions decoupling sentence: domain registration (`ensure-domain`) and review links are not serving preconditions — they gate review-link start URLs, widget origins, and annotation sessions, and remain required for those flows (`tamdoma-lens/docs/operations.md:149-150`).
+   - The propagation bound, scoped to all four facts: once all four preconditions hold, any residual delay is bounded by the 30-second host cache; longer is a fault, not propagation.
+   - The meanings-first 404 table, three rows keyed by stable meaning with the class-string column pending: host/routing miss → host not promoted or hostname not preserved to the Worker → run `refresh-mockup-host`, check the DNS-only CNAME; invalid path → caller URL/path construction bug → check the request shape; no object → nothing at the derived key → re-run `upload`, inspect `remoteAfter`/prune in the upload artifact. Each pending class-string cell reads `pending — Lens mockup-serving-contract leaf differentiate-serving-404s`.
+   - One cross-reference line to `tamdoma-lens/docs/operations.md` as the service-side source, replacing any temptation to restate service internals.
+3. **Append the pointer sentence to the `ensure-domain` bullet** (`integrations/lens/README.md:120`), both-directions form: registration gates review-link start URLs and widget origin checks — it is not a static-serving precondition (see Serving contract under Publishing Mockups).
+4. **Touch-up of the existing serving sentence** (`integrations/lens/README.md:129`): keep the sentence, append only a short parenthetical pointer to the new subsection. No other wording changes in that paragraph — it carries settled upload-contract language.
+5. **Verification pass:** `rg -n "serv|domain|review link" integrations/lens/README.md` to confirm no other sentence implies registration or review links gate serving and no serving claim contradicts the subsection; vocabulary check that the new text uses `mockup_host`, `client_slug`, mirror, prune, promoted, `/v1` exactly as the guide already spells them; markdown render check (table and new H3).
 
 # Risks
 
-Pending independent implementation position.
+- **Mid-flight contract freeze:** the Lens 404 leaf is at `I-synth` and moving; it can merge between implementation approval and execution. The freshness gate in step 1 makes this a branch, not a hazard — but skipping that gate and trusting this plan's snapshot would recreate the drift class the parent incident came from (`tamdoma-lens/issues/open/mockup-serving-contract/state.yaml`).
+- **String invention:** if the gate finds the leaf unmerged, the table must not quote `unknown-host | invalid-path | no-object` as live contract — the Worker today returns undifferentiated `Not found` at all three exits (`tamdoma-lens/workers/mockups/src/index.ts:158,161,165`). Planned values may be mentioned only if explicitly labeled as planned, and the pending marker stays either way.
+- **Duplication creep:** the subsection sits one section below the Provisioning Commands bootstrap chain and one paragraph below the mirror rules; the precondition bullets must point at those existing sentences (`README.md:118-119,123,129`) rather than restate them, or the guide gains a second copy of the bootstrap contract that can drift.
+- **First-H3 novelty:** introducing the guide's first `###` is a deliberate, grounded structure choice; the risk is only aesthetic inconsistency, and the alternative (unstructured fourth paragraph) fails the planning decision's diagnosability bar.
 
 # Simpler Alternative
 
-Pending independent implementation position.
+Skip the H3 and the table; append one dense paragraph to Publishing Mockups carrying preconditions, bound, and prose 404 meanings. Rejected in planning and still wrong at execution: the acceptance criterion requires a reachable-host 404 to be diagnosable from the table, and a prose blob is the shape that buried the original serving sentence. No cheaper variant survives acceptance.
 
 # Checklist
 
-Pending independent implementation position.
+- [ ] Execution-start freshness gate: fresh read of `tamdoma-lens/issues/open/mockup-serving-contract/state.yaml` and the Worker miss exits; branch pending-vs-settled class strings on the result.
+- [ ] `### Serving contract` added at the end of Publishing Mockups (after `README.md:133`): four operator-checkable precondition bullets, both-directions decoupling sentence, four-fact-scoped 30s bound, meanings-first three-row table with source-named pending class cells (or settled strings per the gate), one cross-reference to `tamdoma-lens/docs/operations.md`.
+- [ ] Pointer sentence appended to the `ensure-domain` bullet (`README.md:120`), both-directions form, cross-referencing the subsection.
+- [ ] Parenthetical pointer appended to the serving sentence at `README.md:129`; no other change to that paragraph.
+- [ ] No restatement of bootstrap chain, mirror/prune rules, key shapes, or Lens service internals — references only.
+- [ ] Verification: guide-wide `rg` for contradicting serving/domain/review-link claims; vocabulary consistency pass; markdown render check.
+- [ ] Preservation: upload-side contract text, Provisioning Commands bullets (beyond the one appended sentence), retired `/agent/*` section, and CSP section untouched; no code, test, or config files touched.
 
 ## Rebuttal Addendum
 
-Pending peer independent position.
+Codex's independent position converges with mine on scope (README-only, one subsection plus one `ensure-domain` pointer), on the four operator-checkable preconditions, on the four-fact-scoped propagation bound, on the meanings-first table with source-named pending cells, and on the execution-time re-check of the Lens state and Worker source before deciding pending-vs-settled strings. One real fork remains, one omission is worth repairing, and one Codex item is worth adopting.
+
+- **The fork: subsection placement.** Codex puts `### Serving contract` "directly under `## Publishing Mockups`, after the existing upload/mirror paragraph" — i.e., between the serving sentence's paragraph and the pre-validation paragraph. That placement is structurally wrong in markdown: a heading scopes everything until the next heading, so the pre-validation paragraph (`integrations/lens/README.md:131`) and the artifact paragraph (`integrations/lens/README.md:133`) — both pure write-side upload contract — would render *inside* the serving-contract subsection, re-confirmed against the live three-paragraph section this pass (`integrations/lens/README.md:127-133`). Codex's own adjacency goal ("write-side upload contract and read-side serving contract adjacent") is defeated by its placement, which interleaves them. My end-of-section placement (after `README.md:133`, before `## Old /agent/* → /v1 Mapping`) keeps all three upload paragraphs contiguous under the H2 and gives the serving contract a cleanly scoped block. The subsection stays inside Publishing Mockups either way, so the operator's lookup surface is unchanged.
+- **The omission: no pointer at the serving sentence.** Codex's plan leaves `README.md:129` untouched. Under its adjacent placement a pointer is arguably redundant; under the correct end-of-section placement it is not — the serving sentence is where a failing operator lands today (it is the guide's only serving claim), and without the short parenthetical pointer they can still stop reading two paragraphs above the contract. The pointer is one parenthetical, changes no settled upload wording, and closes the discoverability gap the placement fix would otherwise open.
+- **Adopted from Codex: the diff-shape verification.** `git --no-pager diff -- integrations/lens/README.md` confirming the change is exactly one subsection plus one pointer sentence (plus, in my plan, the one parenthetical) is a cheaper and stricter minimality check than my `rg` pass alone; both belong in the verification step.
+
+Two convergence notes with live-state force: the Lens 404 leaf has moved again — `differentiate-serving-404s` is now at `I-ready` (`tamdoma-lens/issues/open/mockup-serving-contract/state.yaml`, read fresh this pass), a third advance since this leaf's planning began, which upgrades both plans' freshness gate from prudent to mandatory; both positions' `I-synth` snapshots are already stale. And Codex's `START_URL_NOT_ALLOWED` framing of the `ensure-domain` sentence is good grounding for the both-directions form — registration still gates something real (`integrations/lens/README.md:120-121`) — provided the added sentence names what it gates rather than only what it does not.
+
+For synthesis: adopt my placement and the `:129` parenthetical, keep the shared freshness gate and pending-cell rules, and merge both verification passes (`rg` contradiction sweep + vocabulary check + `git --no-pager diff` shape check). No operator fork — the placement question resolves on markdown-scoping evidence.
 
 ## Addendum Log
 
 - 2026-07-08: Scaffold created at series materialization; independent position pending.
+- 2026-07-09: Independent implementation position written from the approved planning synthesis and a fresh grounding pass (full README read; operations.md four-fact contract, Worker miss exits, and Lens series state re-confirmed — `differentiate-serving-404s` now at `I-synth`).
+- 2026-07-09: Rebuttal addendum written against Codex's independent implementation position; contested its mid-section subsection placement on markdown-scoping evidence, defended the `:129` pointer under end-of-section placement, adopted its `git diff` shape check; Lens `differentiate-serving-404s` re-read live at `I-ready`.
