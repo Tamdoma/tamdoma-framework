@@ -76,12 +76,12 @@ None yet.
 
 ## Regression Checklist
 
-- [ ] Existing upload-side contract text unchanged: mirror semantics, prune warning, empty-folder refusal, pre-validation rules, batching/rate-limit prose, artifact shape (`README.md:129-133`).
-- [ ] Provisioning Commands bullets unchanged except the one appended `ensure-domain` sentence; bootstrap-order sentence (`README.md:123`) untouched.
-- [ ] Retired `/agent/*` mapping section, Divergence, Artifacts, Write Guard, and CSP sections untouched.
-- [ ] No files outside `integrations/lens/README.md` modified; no code, test, or config surface touched.
-- [ ] The new subsection introduces no second copy of the bootstrap chain, key shape, or mirror rules — references only.
-- [ ] Pending table cells (if the gate keeps them) each name Lens series `mockup-serving-contract`, leaf `differentiate-serving-404s`.
+- [x] Existing upload-side contract text unchanged: mirror semantics, prune warning, empty-folder refusal, pre-validation rules, batching/rate-limit prose, artifact shape (`README.md:129-133`).
+- [x] Provisioning Commands bullets unchanged except the one appended `ensure-domain` sentence; bootstrap-order sentence (`README.md:123`) untouched.
+- [x] Retired `/agent/*` mapping section, Divergence, Artifacts, Write Guard, and CSP sections untouched.
+- [x] No files outside `integrations/lens/README.md` modified; no code, test, or config surface touched.
+- [x] The new subsection introduces no second copy of the bootstrap chain, key shape, or mirror rules — references only.
+- [x] Pending table cells (if the gate keeps them) each name Lens series `mockup-serving-contract`, leaf `differentiate-serving-404s`.
 
 ## Rollout Notes
 
