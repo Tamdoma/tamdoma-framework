@@ -14,7 +14,7 @@ inputs:
       type: "path"
       description: "Journey Strategy audit run directory containing recon.md."
 outputs_written:
-  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/sweep.md"
+  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/sweep.md"
     description: "R0 marketing-health signal sweep for the client audit run."
 outputs:
   - key: "sweep_path"

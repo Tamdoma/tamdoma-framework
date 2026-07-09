@@ -14,7 +14,7 @@ inputs:
       type: "path"
       description: "Journey Strategy audit run directory containing harvest.md."
 outputs_written:
-  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/recon.md"
+  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/recon.md"
     description: "R0 competitive and category recon record for the client audit run."
 outputs:
   - key: "recon_path"

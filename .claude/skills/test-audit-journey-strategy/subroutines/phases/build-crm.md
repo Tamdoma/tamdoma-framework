@@ -14,7 +14,7 @@ inputs:
       type: "path"
       description: "Journey Strategy audit run directory containing nurture.md."
 outputs_written:
-  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/crm.md"
+  - path: ".spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/crm.md"
     description: "R5 relationship CRM audit part for the client audit run."
 outputs:
   - key: "crm_path"

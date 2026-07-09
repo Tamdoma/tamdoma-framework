@@ -136,6 +136,12 @@ function createPlaceholder(name: string): string {
   return `.spec/_test-subroutine-contracts/${name}`;
 }
 
+function createPlaceholderDir(name: string): string {
+  const dirPath = path.join(TEST_DIR, name);
+  fs.mkdirSync(dirPath, { recursive: true });
+  return `.spec/_test-subroutine-contracts/${name}/`;
+}
+
 function cleanupTestDir(): void {
   if (fs.existsSync(TEST_DIR)) {
     fs.rmSync(TEST_DIR, { recursive: true, force: true });
@@ -169,6 +175,59 @@ outputs_written:
 
 function cleanupConflictSubroutine(): void {
   fs.rmSync(TEMP_CONFLICT_SUBROUTINE, { force: true });
+}
+
+const PARITY_SUBROUTINE_IDS: string[] = [
+  'report/parity-directory-test',
+  'report/parity-placeholder-test',
+  'report/parity-unparseable-test'
+];
+
+function paritySubroutinePath(subroutineId: string): string {
+  return path.join(
+    repoRoot(),
+    '.claude',
+    'skills',
+    'test-audit-journey-strategy',
+    'subroutines',
+    `${subroutineId}.md`
+  );
+}
+
+function writeParitySubroutine(subroutineId: string, outputsWrittenPath: string): void {
+  const filePath = paritySubroutinePath(subroutineId);
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `---
+name: ${subroutineId}
+parent_skill: test-audit-journey-strategy
+description: Temporary parity test subroutine.
+outputs_written:
+  - path: "${outputsWrittenPath}"
+    description: Temporary parity output
+---
+
+# Temporary Parity Test Subroutine
+`, 'utf8');
+}
+
+function writeUnparseableParitySubroutine(): void {
+  const filePath = paritySubroutinePath('report/parity-unparseable-test');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `---
+name: report/parity-unparseable-test
+outputs_written:
+  - path: "[client_slug]/report.md"
+    description: "missing close quote
+---
+
+# Temporary Unparseable Parity Test Subroutine
+`, 'utf8');
+}
+
+function cleanupParitySubroutines(): void {
+  for (const subroutineId of PARITY_SUBROUTINE_IDS) {
+    fs.rmSync(paritySubroutinePath(subroutineId), { force: true });
+  }
 }
 
 const SKILL_NAME = 'write-content';
@@ -289,12 +348,40 @@ function makeFakeSkillHandoff(): Record<string, unknown> {
   };
 }
 
+function makeJourneyStrategyHandoff(
+  subroutines: string[],
+  outputs: Record<string, unknown>,
+  inputOverrides: Record<string, unknown> = {}
+): Record<string, unknown> {
+  const runPath = createPlaceholderDir('journey-strategy-acme');
+  return {
+    $schema: 'handoff-v1',
+    skill: 'test-audit-journey-strategy',
+    mode: 'direct',
+    subroutines,
+    inputs: {
+      scope: 'report',
+      client_slug: 'acme',
+      run_path: runPath,
+      business_data_path: '.spec/shared/business/',
+      ...inputOverrides
+    },
+    outputs: {
+      log_path: '.spec/workspaces/strategy/logs/test-audit-journey-strategy/parity.md',
+      ...outputs
+    },
+    verified_inputs: ['run_path'],
+    user_confirmation: { proceed: true }
+  };
+}
+
 console.log('Handoff Schema Subroutine Contract Validation Tests');
 console.log('====================================================');
 console.log('');
 
 setupTestDir();
 process.on('exit', cleanupConflictSubroutine);
+process.on('exit', cleanupParitySubroutines);
 
 let subroutineRequiredInputs: ParsedInput[];
 let outputsWrittenEntries: ParsedOutputWritten[];
@@ -503,6 +590,86 @@ test('handoff with plural subroutines for skill without manifest has no manifest
   const handoff = makeFakeSkillHandoff();
   const result = validateHandoffSchema(handoff, FAKE_SKILL_NAME);
   assertNotContains(result.errors, 'Missing required input', 'Should not produce manifest-required input errors');
+});
+
+console.log('');
+console.log('Selected subroutine output parity:');
+
+test('selected subroutine output parity accepts matching report-build deliverable_path', () => {
+  const handoff = makeJourneyStrategyHandoff(
+    ['report/build-report'],
+    {
+      deliverable_path: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/report.md'
+    }
+  );
+  const result = validateHandoffSchema(handoff, 'test-audit-journey-strategy');
+  assertNotContains(result.errors, 'subroutine-output-parity-mismatch', 'Matching report path should satisfy outputs_written');
+  assertEqual(result.valid, true, `Expected matching report handoff to validate. Errors: ${JSON.stringify(result.errors)}`);
+});
+
+test('selected subroutine output parity rejects report subdirectory drift for file authority', () => {
+  const handoff = makeJourneyStrategyHandoff(
+    ['report/build-report'],
+    {
+      deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/report/'
+    }
+  );
+  const result = validateHandoffSchema(handoff, 'test-audit-journey-strategy');
+  assertContains(result.errors, 'subroutine-output-parity-mismatch', 'Drifted report directory should not satisfy file authority');
+  assertContains(result.errors, 'outputs.deliverable_dir', 'Mismatch should name the handoff output field');
+  assertContains(result.errors, '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/report.md', 'Mismatch should name the normalized candidate');
+});
+
+test('selected subroutine output parity accepts containment for directory-shaped authority', () => {
+  writeParitySubroutine('report/parity-directory-test', '.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/');
+  const handoff = makeJourneyStrategyHandoff(
+    ['report/parity-directory-test'],
+    {
+      deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/report/'
+    }
+  );
+  const result = validateHandoffSchema(handoff, 'test-audit-journey-strategy');
+  assertNotContains(result.errors, 'subroutine-output-parity-mismatch', 'Directory-shaped authority should allow contained directories');
+  assertEqual(result.valid, true, `Expected directory-shaped handoff to validate. Errors: ${JSON.stringify(result.errors)}`);
+});
+
+test('selected subroutine output parity rejects unresolved outputs_written placeholders', () => {
+  writeParitySubroutine('report/parity-placeholder-test', '.spec/workspaces/strategy/deliverables/audit/journey-strategy/[missing_key]/report.md');
+  const handoff = makeJourneyStrategyHandoff(
+    ['report/parity-placeholder-test'],
+    {
+      deliverable_path: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/report.md'
+    }
+  );
+  const result = validateHandoffSchema(handoff, 'test-audit-journey-strategy');
+  assertContains(result.errors, 'subroutine-output-placeholder-unresolved', 'Unresolved placeholder should block dispatch');
+  assertContains(result.errors, '[missing_key]', 'Error should name the unresolved placeholder key');
+});
+
+test('selected subroutine output parity accepts a multi-entry union candidate boundary', () => {
+  writeParitySubroutine('report/parity-directory-test', '.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/');
+  const handoff = makeJourneyStrategyHandoff(
+    ['report/build-report', 'report/parity-directory-test'],
+    {
+      deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/report/'
+    }
+  );
+  const result = validateHandoffSchema(handoff, 'test-audit-journey-strategy');
+  assertNotContains(result.errors, 'subroutine-output-parity-mismatch', 'Any selected union candidate can satisfy the output');
+  assertEqual(result.valid, true, `Expected multi-entry union handoff to validate. Errors: ${JSON.stringify(result.errors)}`);
+});
+
+test('selected subroutine output parity rejects unparseable outputs_written frontmatter', () => {
+  writeUnparseableParitySubroutine();
+  const handoff = makeJourneyStrategyHandoff(
+    ['report/parity-unparseable-test'],
+    {
+      deliverable_path: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/report.md'
+    }
+  );
+  const result = validateHandoffSchema(handoff, 'test-audit-journey-strategy');
+  assertContains(result.errors, 'subroutine-outputs-written-unparseable', 'Unparseable outputs_written should block dispatch');
+  assertContains(result.errors, 'report/parity-unparseable-test', 'Error should name the selected subroutine');
 });
 
 console.log('');

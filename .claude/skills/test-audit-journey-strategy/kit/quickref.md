@@ -34,7 +34,7 @@ skill: test-audit-journey-strategy
 All producer scopes write under:
 
 ```text
-.spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/
+.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/
 ```
 
 `distill` reads that run directory and writes the consumables under `strategy_output_path` (default `.spec/shared/business/strategy/`).

@@ -16,20 +16,24 @@ inputs:
       description: "Blueprint or extension phase scope: one of the 18 Journey Strategy audit producers, or `distill` for the extension-context consumable transform."
     - key: client_slug
       type: string
-      description: "Client slug for .spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/."
+      description: "Client slug for .spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/."
   optional:
     - key: subroutines
       type: array
       description: "Optional ordered handoff.subroutines targets to execute exactly. Omit or pass [] for scope dispatch."
     - key: run_path
       type: path
-      description: "Resolved Journey Strategy audit run directory. Defaults to .spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/ when omitted."
+      description: "Resolved Journey Strategy audit run directory. Defaults to .spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/ when omitted."
     - key: client_brief_path
       type: path
       description: "Resolved client brief or intake source used by intake and downstream R0 producers."
     - key: approval_path
       type: path
       description: "Operator approval evidence required by promote."
+    - key: report_path
+      type: path
+      source: deliverable
+      description: "Report path declared by the report-build handoff and required by promote."
     - key: strategy_output_path
       type: path
       description: "Target folder for the distilled business-strategy consumables. Used by distill only; defaults to .spec/shared/business/strategy/ when omitted."
@@ -72,7 +76,7 @@ Scope dispatch map: `intake -> r0/record-intake`; `harvest -> r0/harvest-surface
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `finalize/distill-business-strategy` | Distill the completed Journey Strategy audit run into the nine business-strategy consumables (eight purpose-named files plus `SOURCE.md`). | `scope=distill` in `journey-strategy-buildout` extension context after the audit excursion completes. | ordered-only | client_slug, run_path, strategy_output_path | nine strategy consumables + SOURCE.md |
-| `finalize/promote-deliverable` | Declare the approved Journey Strategy audit run as shared-owned for infrastructure promotion. | `scope=promote` after manual report approval. | ordered-only | client_slug, run_path, approval_path | shared promotion declaration |
+| `finalize/promote-deliverable` | Declare the approved Journey Strategy audit run as shared-owned for infrastructure promotion. | `scope=promote` after manual report approval. | ordered-only | client_slug, run_path, approval_path, report_path | shared promotion declaration |
 | `phases/build-crm` | Build the R5 CRM audit part. | `scope=crm`. | ordered-only | client_slug, run_path | crm.md |
 | `phases/build-identity` | Build the R4 resonance identity audit part. | `scope=identity`. | ordered-only | client_slug, run_path | identity.md |
 | `phases/build-manifesto` | Build the R4 resonance manifesto audit part. | `scope=manifesto`. | ordered-only | client_slug, run_path | manifesto.md |
@@ -99,7 +103,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 1. Read the handoff JSON from `$ARGUMENTS`.
 2. Validate `$schema` is `handoff-v1`.
-3. Extract `handoff.inputs.scope`, `client_slug`, `run_path`, `client_brief_path`, and `approval_path`.
+3. Extract `handoff.inputs.scope`, `client_slug`, `run_path`, `client_brief_path`, `approval_path`, and `report_path`.
 4. Extract `handoff.outputs.log_path` and any explicit deliverable path or directory.
 5. HALT if `$ARGUMENTS` is empty or the handoff is invalid.
 
@@ -115,9 +119,9 @@ Required inputs:
 - `scope`: one of the 19 scopes (18 producers plus `distill`).
 - `client_slug`: client slug for the Journey Strategy audit run.
 - `client_brief_path`: required when `scope == intake`.
-- `approval_path`: required when `scope == promote`.
+- `approval_path` and `report_path`: required when `scope == promote`.
 
-Resolve `run_path` from the handoff or from `.spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/`. For `scope == distill`, resolve `strategy_output_path` from the handoff or default it to `.spec/shared/business/strategy/`. If required inputs are missing, HALT with `MISSING_INPUT`; do not invent source material.
+Resolve `run_path` from the handoff or from `.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/`. For `scope == distill`, resolve `strategy_output_path` from the handoff or default it to `.spec/shared/business/strategy/`. If required inputs are missing, HALT with `MISSING_INPUT`; do not invent source material.
 
 ### Step 2: Dispatch
 If `handoff.subroutines` is non-empty, read each target in array order and execute only those targets inline.
@@ -143,7 +147,7 @@ Log: [handoff.outputs.log_path]
 - [ ] Every blueprint `test-audit-journey-strategy` scope maps to exactly one catalog row.
 - [ ] Explicit `handoff.subroutines` executed exactly as supplied.
 - [ ] The selected leaf read `libraries/run-spine.md` and its mapped method library.
-- [ ] The output landed under `.spec/workspaces/strategy/deliverables/audit/journey-strategy/<client-slug>/` (producer scopes) or under the resolved `strategy_output_path` (`distill`).
+- [ ] The output landed under `.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/` (producer scopes) or under the resolved `strategy_output_path` (`distill`).
 - [ ] `test-verify` remains untouched for `substrate-coverage` and `report-coverage`.
 - [ ] `report-review` remains manual.
 - [ ] No invented audit data or placeholder output remains.

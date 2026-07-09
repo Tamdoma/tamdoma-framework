@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
-import { resolveInClaude } from './paths';
+import { normalizePath, resolveInClaude } from './paths';
 import type { InputManifest } from '../types/contracts';
 
 export interface CanonicalSubroutines {
@@ -9,6 +9,20 @@ export interface CanonicalSubroutines {
   warnings: string[];
   errors: string[];
 }
+
+export type DeclaredOutputShape = 'file' | 'directory';
+
+export interface OutputsWrittenEntry {
+  path?: unknown;
+  ownership?: unknown;
+  description?: unknown;
+}
+
+export type SubroutineOutputsWrittenResult =
+  | { status: 'file-missing'; path: string }
+  | { status: 'frontmatter-unparseable'; path: string; error: string }
+  | { status: 'absent'; path: string }
+  | { status: 'present'; path: string; entries: OutputsWrittenEntry[] };
 
 export function resolveSubroutinePath(skillName: string, subroutineId: string, resolutionRoot?: string): string {
   if (resolutionRoot) {
@@ -19,6 +33,71 @@ export function resolveSubroutinePath(skillName: string, subroutineId: string, r
 
 export function subroutineFileExists(skillName: string, subroutineId: string, resolutionRoot?: string): boolean {
   return fs.existsSync(resolveSubroutinePath(skillName, subroutineId, resolutionRoot));
+}
+
+export function substituteTemplateSegments(templatePath: string, inputs: Record<string, unknown> | null | undefined): string {
+  return templatePath.replace(/\[([^\]]+)\]/g, (match: string, rawKey: string) => {
+    const key = rawKey.trim();
+    const value = inputs?.[key];
+    return typeof value === 'string' && value.trim() !== '' ? value : match;
+  });
+}
+
+export function declaredOutputShape(rawPath: string): DeclaredOutputShape {
+  return rawPath.trim().endsWith('/') ? 'directory' : 'file';
+}
+
+export function normalizeDeclaredOutputPath(outputPath: string): string {
+  return normalizePath(outputPath).replace(/\/+$/, '');
+}
+
+export function outputPathSatisfiesDeclaredPath(
+  declaredPath: string,
+  shape: DeclaredOutputShape,
+  targetPath: string
+): boolean {
+  const normalizedDeclared = normalizeDeclaredOutputPath(declaredPath);
+  const normalizedTarget = normalizeDeclaredOutputPath(targetPath);
+
+  if (normalizedDeclared === '' || normalizedTarget === '') {
+    return false;
+  }
+
+  return shape === 'file'
+    ? normalizedTarget === normalizedDeclared
+    : normalizedTarget === normalizedDeclared || normalizedTarget.startsWith(`${normalizedDeclared}/`);
+}
+
+export function loadSubroutineOutputsWrittenResult(skillName: string, subroutineId: string): SubroutineOutputsWrittenResult {
+  const subroutinePath = resolveSubroutinePath(skillName, subroutineId);
+  if (!fs.existsSync(subroutinePath)) {
+    return { status: 'file-missing', path: subroutinePath };
+  }
+
+  try {
+    const content = fs.readFileSync(subroutinePath, 'utf8');
+    const fm = extractFrontmatter(content);
+    if (!fm) {
+      return { status: 'absent', path: subroutinePath };
+    }
+    if (isFrontmatterError(fm)) {
+      return { status: 'frontmatter-unparseable', path: subroutinePath, error: fm._error };
+    }
+    if (!Object.prototype.hasOwnProperty.call(fm, 'outputs_written')) {
+      return { status: 'absent', path: subroutinePath };
+    }
+    if (!Array.isArray(fm.outputs_written)) {
+      return { status: 'frontmatter-unparseable', path: subroutinePath, error: 'outputs_written must be an array' };
+    }
+    return { status: 'present', path: subroutinePath, entries: fm.outputs_written as OutputsWrittenEntry[] };
+  } catch (e) {
+    return { status: 'frontmatter-unparseable', path: subroutinePath, error: (e as Error).message };
+  }
+}
+
+export function loadSubroutineOutputsWritten(skillName: string, subroutineId: string): OutputsWrittenEntry[] {
+  const result = loadSubroutineOutputsWrittenResult(skillName, subroutineId);
+  return result.status === 'present' ? result.entries : [];
 }
 
 export function getCanonicalSubroutines(handoff: { subroutines?: unknown } | null | undefined): CanonicalSubroutines {
