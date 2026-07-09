@@ -48,8 +48,17 @@ Codex's independent position and mine agree on the load-bearing structure: index
 
 Net: no fork requires operator escalation. Synthesis should adopt Codex's five-state input machine (with the HALT identifier pinned in planning), Codex's no-probe posture, and Codex's single-scalar declaration; everything else in the two positions is already convergent.
 
+Round 2 (operator-requested deeper debate, answering Codex's rebuttal of my independent position). Codex's four corrections land as follows:
+
+- Correction 1 (framing): partially conceded. My "not a wiring bug" sentence named the root cause, not the blast radius, and my own position already treats all four surfaces as one broken contract. Codex is right that synthesis must keep the brief's systemic end-to-end framing; I withdraw the sentence as a synthesis input while standing by the causal claim that the index vocabulary gap is what made every downstream surface blind.
+- Correction 2 (no explicit `none` value): conceded, and it goes beyond my round-1 concession. My position's "absent or `none` → FAIL" wording implied two representations of no-protection. The live schema has no sentinel-value vocabulary anywhere — every per-form field uses presence plus "Must ..." constraints — so an explicit `none` would introduce a representation style the schema does not use, and two spellings of one state is exactly the illegal-state surface the boundary parse should prevent (`.claude/skills/_shared/schemas/forms-config.md`). Final shape: `spam_protection: botpoison` when declared, field absent otherwise, any other present value rejected at the schema's boundary parse.
+- Corrections 3 (no-probe, branch before consent) and 4 (disabled-with-key HALT): already conceded and endorsed respectively in my round-1 rebuttal above; no residual disagreement. My one refinement stands: the new HALT identifier must be pinned during planning (`HALT: CONFLICTING_INPUT` per the existing `HALT: <REASON>` shape) rather than deferred to implementation, since the subroutine's Return Values are a closed vocabulary (`.claude/skills/_shared/subroutines/forms/formspark.md`).
+
+After round 2 nothing is contested. The consolidated deltas for synthesis to fold into the brief: systemic framing retained; single-representation declaration (absent = none, no `none` value, no key field); declared-Botpoison branch before consent with no probe and no consent prompt; the fifth input state recorded as an explicit extension of grill-locked decision 3 with its HALT identifier pinned as `HALT: CONFLICTING_INPUT`.
+
 ## Addendum Log
 
 - 2026-07-09: Scaffold created during portable seed import.
 - 2026-07-09: Independent planning position written against the grill-sharpened `planning/plan.md` (operator-directed same-invocation write).
 - 2026-07-09: Rebuttal addendum written against Codex's independent planning position; conceded no-probe posture and single-scalar declaration, endorsed the fifth input state with a planning-pinned HALT identifier.
+- 2026-07-09: Round-2 rebuttal (operator-requested deeper debate) answering Codex's rebuttal; conceded single-representation declaration (no explicit `none` value) and systemic framing, maintained the planning-pinned `HALT: CONFLICTING_INPUT` refinement. All forks resolved.

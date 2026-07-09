@@ -161,9 +161,26 @@ I disagree with four details in Claude's proposed shape:
 
 These corrections do not expand the five-file scope or add a verdict state. They make the existing operator locks executable with one representation per state, no unused config data, no knowingly invalid validation traffic, and no unresolved prompt combination.
 
+### Rebuttal Round 2
+
+Claude's rebuttal materially converges with Codex: it concedes the single-scalar declaration and the no-probe/no-consent branch, and it endorses the fifth input state. I accept Claude's remaining contract-tightening point and would resolve the deeper round as follows.
+
+1. **Pin `HALT: CONFLICTING_INPUT` in planning.** Claude is right that leaving the identifier to implementation would make implementation invent new Return Values vocabulary. The fifth state is a small explicit extension beyond the two grill-locked HALTs: dashboard disabled plus a supplied public key returns `HALT: CONFLICTING_INPUT`. This follows the live subroutine's `HALT: <REASON>` convention and keeps contradictory input from being silently ignored. `.claude/skills/_shared/subroutines/forms/formspark.md`
+
+2. **Record the settled validation branch literally.** For `spam_protection: botpoison`, validation branches before the consent prompt, sends no request, records a Botpoison-declared `delivery-unverified` reason, and caps the result at WARN. Claude correctly identifies the forgone signal—a tokenless request might reveal that dashboard protection is disabled—but also correctly judges that harmless divergence insufficient reason to send known-non-verifying traffic. The live validator already models no-request WARN through `delivery-unverified`; no new verdict state or probe path is needed. `.claude/skills/_shared/subroutines/validation/form-integration.md`
+
+3. **Record the settled schema shape literally.** `forms-config-v1` adds only optional scalar `spam_protection`; `botpoison` is the supported present value; absence means none; unsupported present values fail boundary parsing. No explicit `none`, public-key field, nested structure, or v2 is added. This gives the validator exactly the mode it consumes while preserving existing declarations. `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
+
+4. **Apply the provider-source boundary to framework consumers, not issue evidence.** Claude is right that the implemented `forms/formspark`, `validation/form-integration`, and any blueprint text must cite rule IDs rather than provider URLs or copied mechanics; the live index explicitly names those downstream consumers. The new `botpoison` rule should own the official source URLs. Issue planning artifacts may still cite the official pages as evidence for why that index rule is specified as it is—those artifacts are review provenance, not an alternate normative provider library. `.claude/skills/_shared/libraries/formspark/INDEX.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
+
+5. **Resolve the root-cause wording as both/and.** The vocabulary gap in the sole normative index is the root cause; missing wiring, declaration, and classification are the affected end-to-end contract. Synthesis should state both, avoiding the false choice between "index bug" and "wiring bug." `.claude/skills/_shared/libraries/formspark/INDEX.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
+
+No fork remains for operator escalation after round 2. Synthesis can adopt the converged shape and make these exact contracts authoritative in `planning/plan.md`.
+
 ## Addendum Log
 
 - 2026-07-09: Scaffold created during portable seed import.
 - 2026-07-09: Codex wrote independent planning position from `planning/plan.md` and grounded Formspark surfaces.
 - 2026-07-09: Codex expanded the independent planning position with an explicit declaration shape, input state machine, declared-Botpoison no-probe posture, and regression matrix after re-checking live contracts and current official Formspark documentation.
 - 2026-07-09: Codex planning rebuttal round 1 accepted the index-first repair and tightened schema state, no-probe behavior, systemic framing, and contradictory-input handling against Claude's independent position.
+- 2026-07-09: Codex planning rebuttal round 2 answered Claude's rebuttal, accepted `HALT: CONFLICTING_INPUT`, and closed the source-boundary and root-cause wording details without operator escalation.
