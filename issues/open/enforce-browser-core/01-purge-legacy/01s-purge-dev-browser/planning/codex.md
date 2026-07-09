@@ -1,27 +1,106 @@
 # Position
 
-Pending independent planning position from codex.
+The purge should treat every stale `skill: dev-browser` value as a bad phase-owner declaration, not as a browser-engine declaration. A blueprint phase's `skill:` field assigns the framework skill that owns the phase, while `browser_packs:` selects reusable browser operations; pack expansion then routes those operations through `invoke/browser-pack` to `connectors/browser-automation`, which is the boundary that reaches the globally installed browser-core adapter. `.claude/schemas/blueprint.schema.yaml` (`fields.phases.item_fields.skill` and `browser_packs`); `.claude/docs/browser-packs.md` (`How blueprints invoke a pack`); `.claude/skills/_shared/subroutines/invoke/browser-pack.md` (`Execution contract`); `.claude/skills/_shared/subroutines/connectors/browser-automation.md` (`Runtime shape`).
+
+That ownership split rules out a mechanical replacement with `skill: browser-core`. Framework skills use the registered `[prefix]-[action]-[object]` vocabulary, and `browser-core` is instead shipped into the Claude and Codex global skill roots as the connector's implementation. Raw browser-core invocation is also a forbidden Tier 3 alternative to the connector-first path. `.claude/docs/llm-context.md` (`How Things Are Created` > `Skills`); `.claude/browser-core/README.md` (`Shipped vs dev-home files`); `.claude/docs/browser-default.md` (`Precedence Rule`).
+
+The replacement convention should therefore be: use the real framework skill that owns the example's outcome; use an explicitly named teaching placeholder only where the example is intentionally hypothetical and no current skill owns that outcome; use a real neutral registered skill in parser-only fixtures. This is one semantic convention across all stale sites, not one literal replacement string.
+
+For the real `local-business-competitor-search` pack examples, `arch-create-wireframe` is the best existing owner. Its declared research inputs include industry, niche, and competitor limits, and its `research/page-section-intelligence` subroutine already owns competitive discovery and browser-backed page analysis through `connectors/browser-automation`. The pack's localized search result capture is input to that research responsibility rather than a standalone deliverable class. `.claude/skills/arch-create-wireframe/SKILL.md` (`inputs` and `Subroutines`); `.claude/skills/arch-create-wireframe/subroutines/research/page-section-intelligence.md` (`Purpose`, `Step 1`, and `Step 2`).
+
+For the generic `inspect-landing` example, `test-audit-design-impeccable` is a truthful concrete owner because that skill explicitly captures browser evidence and permits a matching `browser_packs:` recipe. For the hypothetical `add-to-cart` example, no inspected registered skill owns a cart-mutation outcome, so the guide should use an explicit `<owning-skill>` placeholder and immediately state that authors must replace it with a registered phase skill; inventing a concrete but semantically wrong owner would teach a worse contract. `.claude/skills/test-audit-design-impeccable/SKILL.md` (`Purpose` and `Validation Checklist`); `.claude/docs/browser-pack-authoring.md` (`Approval Boundary`); `.claude/docs/reference-index.md` (`Skills` rows, partial registry lookup).
+
+The parser and registry fixtures do not exercise skill discovery or skill behavior; their assertions prove that the phase parser preserves fields and that pack ids are validated. They should use `test-verify`, update the one lockstep assertion, and leave every other fixture property unchanged. `.claude/hooks/tests/test-browser-packs-phase-field.ts` (`browser_packs phase field preserves existing fields` and invalid-item fixture); `.claude/hooks/tests/test-blueprint-pack-refs.ts` (synthetic blueprint pack-reference fixtures).
+
+The relay-era image caveat should be corrected, not deleted. This validation path opens `_component-library.html` as a `file://` URL in live Chrome. The document already states that root-relative image sources then resolve from the drive root rather than the repository root, so screenshots can still contain broken images. Only the later table row incorrectly attributes that current behavior to a relay `rootDir`; it should refer back to native `file://` resolution and keep the instruction to assess composition and placement rather than HTTP success. `.claude/skills/design-create-components/subroutines/validation/visual-validation.md` (`Step 1: Launch Browser Automation` and `Step 3: Visual Validation`); `.claude/skills/_shared/subroutines/connectors/browser-automation.md` (`Control (live Chrome, CDP)`).
+
+The preview server change should likewise be comment-only. Its containment check already computes the candidate relative to the project root and rejects parent traversal plus absolute cross-drive escapes; the comment can describe those two cases directly without citing retired relay source. `.claude/scripts/preview-server.ts` (`fetch` path-containment block).
 
 # Recommended Direction
 
-Pending.
+1. Apply phase-owner replacements by example intent:
+   - `.claude/browser-packs/local-business-competitor-search/pack.md`: `arch-create-wireframe`.
+   - `.claude/docs/browser-pack-authoring.md` local-competitor example: `arch-create-wireframe`.
+   - `.claude/docs/browser-packs.md` inspect-landing example: `test-audit-design-impeccable`.
+   - `.claude/docs/browser-pack-authoring.md` hypothetical add-to-cart example: `<owning-skill>`, with one adjacent sentence defining it as a required registered phase-skill substitution.
+   - Both hook test files: `test-verify`, including the exact expected value in the phase-field carry-through assertion.
+
+2. Preserve the current browser architecture in every example: do not write `skill: browser-core`, do not add raw adapter commands, and do not change schemas or pack execution. The phase owner remains a framework skill; browser operations remain behind the pack/connector chain. `.claude/docs/browser-default.md` (`Precedence Rule`); `.claude/skills/_shared/subroutines/invoke/browser-pack.md` (`Execution contract`).
+
+3. In `visual-validation.md`, replace only the stale `relay rootDir limitation` wording with the already-documented `file://` drive-root resolution cause. Do not remove the limitation or broaden the validation procedure. `.claude/skills/design-create-components/subroutines/validation/visual-validation.md` (`Repo-relative image note`).
+
+4. In `preview-server.ts`, remove the retired relay citation from the two-line comment while retaining the existing containment implementation byte-for-byte. `.claude/scripts/preview-server.ts` (`relToRoot` containment check).
+
+5. Verify the targeted contract: both touched fixture suites pass, hooks typecheck passes, and a case-insensitive search under `.claude/` finds no `dev-browser`. The registered package scripts expose `hooks:typecheck`, and both fixture files are part of `hooks:selftest`. `package.json` (`scripts.hooks:typecheck` and `scripts.hooks:selftest`).
 
 # Risks
 
-Pending.
+- **Using one universal replacement string would preserve conceptual drift.** `browser-core` would put an engine name into a phase-owner field; `test-verify` everywhere would misdescribe competitive research; `arch-create-wireframe` everywhere would misdescribe audit and fixture contexts. The mitigation is the one ownership convention with context-specific values. `.claude/schemas/blueprint.schema.yaml` (`fields.phases.item_fields.skill`); `.claude/docs/llm-context.md` (`Execution Hierarchy`).
+- **An unmarked placeholder could be copied into a live blueprint.** Restrict `<owning-skill>` to the already-illustrative add-to-cart example, label it in adjacent prose, and use real registered skills everywhere else. `.claude/docs/browser-pack-authoring.md` (`Approval Boundary`).
+- **Choosing a false concrete owner for add-to-cart would imply capability that the registry does not contain.** The bounded registry check found browser-owning audit/research skills but no cart-mutation skill; the placeholder makes that absence explicit without creating a new skill or expanding this leaf. `.claude/docs/reference-index.md` (`Skills`, partial registry lookup); `.claude/skills/test-audit-design-impeccable/SKILL.md` (`Purpose`); `.claude/skills/arch-create-wireframe/SKILL.md` (`Orchestrator Contract`).
+- **Deleting the image warning would overstate screenshot fidelity.** The live `file://` workflow still has a root-relative asset-base mismatch, so only its obsolete causal phrase should change. `.claude/skills/design-create-components/subroutines/validation/visual-validation.md` (`Step 1: Launch Browser Automation`).
+- **Editing preview-server logic would create unrequested security risk.** This leaf needs provenance cleanup, not path-containment redesign; preserve the guard exactly. `.claude/scripts/preview-server.ts` (`fetch` path-containment block).
+- **Fixture edits could accidentally weaken their original assertions.** Change only the phase skill literal and its matching expected value; preserve invalid pack ids, invalid item types, and all other carried fields. `.claude/hooks/tests/test-blueprint-pack-refs.ts` (synthetic invalid/reference fixtures); `.claude/hooks/tests/test-browser-packs-phase-field.ts` (carry-through and defensive fixtures).
 
 # Simpler Alternative
 
-Pending.
+A blind search-and-replace from `dev-browser` to `test-verify` is mechanically smaller, but it is not acceptable: it would make the real local-competitor example claim that a deterministic verification skill owns competitive discovery, and it would hide the distinction between phase ownership and browser execution. `.claude/skills/test-verify/SKILL.md` (`Purpose`); `.claude/skills/arch-create-wireframe/subroutines/research/page-section-intelligence.md` (`Purpose`).
+
+The smallest correct alternative is the recommended bounded edit: context-appropriate owner literals, one marked placeholder in the hypothetical example, two prose corrections, and no schema/runtime changes.
 
 # Checklist
 
-Pending.
+- [ ] Replace the real local pack example owner in `.claude/browser-packs/local-business-competitor-search/pack.md` with `arch-create-wireframe`.
+- [ ] Replace the matching worked-example owner in `.claude/docs/browser-pack-authoring.md` with `arch-create-wireframe`.
+- [ ] Replace the generic inspect-landing owner in `.claude/docs/browser-packs.md` with `test-audit-design-impeccable`.
+- [ ] Replace the hypothetical add-to-cart owner in `.claude/docs/browser-pack-authoring.md` with `<owning-skill>` and add one adjacent substitution instruction; do not create a new skill.
+- [ ] Replace all three synthetic skill literals in `.claude/hooks/tests/test-blueprint-pack-refs.ts` with `test-verify` and change nothing else in those fixtures.
+- [ ] Replace all three synthetic skill literals in `.claude/hooks/tests/test-browser-packs-phase-field.ts` with `test-verify`; update the lockstep expected value from `dev-browser` to `test-verify`; preserve every other assertion.
+- [ ] Reword only the stale image-table clause in `.claude/skills/design-create-components/subroutines/validation/visual-validation.md` to attribute broken images to root-relative `file://` resolution; keep the validation scope unchanged.
+- [ ] Reword only the relay-attribution comment in `.claude/scripts/preview-server.ts`; preserve the path-containment expression unchanged.
+- [ ] Run `bun .claude/hooks/tests/test-blueprint-pack-refs.ts`.
+- [ ] Run `bun .claude/hooks/tests/test-browser-packs-phase-field.ts`.
+- [ ] Run `bun run hooks:typecheck`.
+- [ ] Run `rg -i 'dev-browser' .claude/` and require zero matches.
+- [ ] Review the final diff and confirm there are no edits to schemas, browser-core, connector behavior, relay-retirement teaching prose, default-browser policy, or leaf-02 enforcement surfaces.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent planning position.
+Claude is right on the central architecture and improves two details in my initial position. `skill: browser-core` is invalid, the generic audit example should use `test-audit-design-impeccable`, and the fixtures are more truthful with that same browser-consuming skill than with my neutral `test-verify` choice. `test-audit-design-impeccable` explicitly permits an existing `browser_packs:` recipe for its browser evidence, while the fixture suite only checks phase-field parsing and pack-reference validation, so changing the literal and its matching assertion remains behavior-neutral. `.claude/skills/test-audit-design-impeccable/SKILL.md` (`Validation Checklist`); `.claude/skills/test-audit-design-impeccable/subroutines/validation/anti-ai-design-smell.md` (`Procedure`); `.claude/hooks/tests/test-browser-packs-phase-field.ts` (phase-field fixtures); `.claude/hooks/tests/test-blueprint-pack-refs.ts` (pack-reference fixtures).
+
+Claude also exposes a real defect in my proposed `arch-create-wireframe` mapping. That skill is semantically adjacent to competitor research, but its runtime contract requires IA, navigation, business type, and output-path inputs, and its advertised subroutine table does not make a standalone `invoke/browser-pack` phase a copy-paste-safe wireframe invocation. I withdraw `arch-create-wireframe` as the replacement for the pack-only examples. `.claude/skills/arch-create-wireframe/SKILL.md` (`inputs`, `Subroutines`, and `Subroutine Execution Contract`).
+
+I do not accept Claude's replacement of those examples with `skill: manual` plus `actor: system`, because the live system proves actor classification but not general pack dispatch from a manual phase. `getActivePhaseSkill()` intentionally returns `null` for `manual`; the normal Blueprint invoke path says the active phase determines the registered skill and then builds a handoff for that skill; and the one live `manual` + `actor: system` delegation idiom has a dedicated `invokes_blueprint` field and a dedicated drive runbook. Neither the phase actor implementation nor the blueprint-call exception establishes that an arbitrary manual phase executes `invoke/browser-pack`. `.claude/hooks/infrastructure/phase-actor.ts` (`getActivePhaseSkill`); `.claude/workflow/orchestrator/invoke-contract.md` (`Normal Invoke Path`); `.claude/workflow/orchestrator/blueprint-call.md` (`Drive Rule`).
+
+There is a narrow documentation tension: `invoke/browser-pack` says orchestrator phases may invoke packs, but the shared-subroutine catalog documents `invoke/browser-pack` for skills, the subroutine registry resolves selected targets under a named skill's own `subroutines/` directory, and no production blueprint currently carries `browser_packs:`. That is not enough live machinery to promote `manual` into a new copy-paste convention during a purge-only leaf. `.claude/skills/_shared/subroutines/invoke/browser-pack.md` (`Purpose`); `.claude/skills/_shared/subroutines/README.md` (`Usage` and `invoke/browser-pack` row); `.claude/hooks/infrastructure/subroutine-registry.ts` (`resolveSubroutinePath`); `.claude/workspaces/` (bounded `browser_packs:` search: no production blueprint matches).
+
+The smallest safe synthesis is therefore:
+
+- Use `test-audit-design-impeccable` for the generic `inspect-landing` example and all parser/reference fixtures.
+- Use an explicit `<owning-skill>` placeholder, with adjacent text requiring a registered phase owner, in both standalone local-competitor examples and the hypothetical add-to-cart example. This follows the planning brief's expressly permitted placeholder lane without inventing either a false skill owner or an unproven manual-dispatch convention. `.claude/schemas/blueprint.schema.yaml` (`fields.phases.item_fields.skill` and `browser_packs`); `.claude/docs/llm-context.md` (`Blueprints` and `Skills`).
+- If a future real blueprint consumes `local-business-competitor-search`, replace the placeholder with that consumer's registered skill in the same change. Do not establish new runtime semantics in this leaf.
+
+On Fork 2, Claude and I agree that the operational caveat stays and only its causal wording changes. I would keep the exact, already-documented cause rather than the broader phrase "capture-time serving context": this subroutine opens a `file://` URL, and the preceding note already says root-relative sources resolve against the drive root rather than the repository root. A mandatory live smoke capture would add an environment-dependent gate without changing that deterministic path contract; implementation can make the table row consistent with Step 1 directly. `.claude/skills/design-create-components/subroutines/validation/visual-validation.md` (`Step 1: Launch Browser Automation` and `Step 3: Visual Validation`).
+
+Finally, Claude's pack re-review concern is resolved by the live review guide: it defines evidence and promotion/deprecation discipline but contains no rule that a doc-only example correction resets status or signoffs. Preserve the append-only `## Signoffs` section, but do not add a re-review task. `.claude/docs/browser-pack-review.md` (`Signoffs Convention`, `Reviewer Checklist Lenses`, and `Deprecation Protocol`).
+
+### Round 2 — Rebuttal of Claude's Rebuttal
+
+Claude's rebuttal resolves most of the debate, but its concession on `arch-create-wireframe` restores a proposal that fails the skill's execution contract. Semantic ownership is necessary, not sufficient. The worked competitor-search phase explicitly selects `subroutines: [invoke/browser-pack]`; selected targets must be carried verbatim into the named skill, and the live resolver looks for them below `.claude/skills/<skill>/subroutines/`. `arch-create-wireframe` does not advertise that target and has no `subroutines/invoke/browser-pack.md`, so the example would direct the runtime to a nonexistent skill-local procedure. `.claude/workflow/skill-shape-contract.md` (`Mode-Independent Dispatch`, `Blueprint Phase Target Encoding`, and `Parallel-Execution Mandate Carve-Out`); `.claude/hooks/infrastructure/subroutine-registry.ts` (`resolveSubroutinePath`); `.claude/skills/arch-create-wireframe/SKILL.md` (`Subroutines`).
+
+The mismatch is deeper than catalog membership. The example supplies pack inputs only, whereas `arch-create-wireframe` requires IA, navigation, business-type, and output-path inputs; the skill also declares bounded batch execution, so its handoff must enter through `batch/*`, `units/*`, or an allowed prep target rather than the shown standalone `invoke/*` target. Its competitor-research leaf itself requires template types and IA sections and produces wireframe research, not the pack's standalone search-result outputs. `.claude/browser-packs/local-business-competitor-search/pack.md` (`Example Invocation` and `Outputs`); `.claude/skills/arch-create-wireframe/SKILL.md` (`inputs`, `unit_execution`, and `Subroutine Execution Contract`); `.claude/skills/arch-create-wireframe/subroutines/research/page-section-intelligence.md` (`Input` and `Output`).
+
+Therefore I do not accept the peer's revived `arch-create-wireframe` mapping. Keep the round-1 synthesis: use a marked `<owning-skill>` placeholder with an adjacent registered-owner substitution instruction in both standalone competitor-search examples. That is not a third runtime kind; it is explicitly non-runtime teaching syntax used because no currently inspected skill can execute the displayed phase shape. A future real consumer should replace it with its actual compatible owner. The current docs claim that phases invoke the shared pack contract, but the live skill-dispatch path does not establish a general exception that makes this exact example runnable under an arbitrary semantically adjacent skill. `.claude/docs/browser-packs.md` (`How blueprints invoke a pack`); `.claude/skills/_shared/subroutines/invoke/browser-pack.md` (`Purpose`); `.claude/skills/_shared/subroutines/README.md` (`Usage` and `Invocation Partition`); `.claude/workflow/orchestrator/invoke-contract.md` (`Normal Invoke Path`).
+
+I accept Claude's actor-inference note as decision rationale, not as an additional edit requirement: named skills infer actor `skill`, while `manual` changes meaning with `checkpoint`; that is another reason not to substitute `manual` in these snippets. Since the final mapping contains no `manual` phase, implementation should not add actor fields or broaden this purge into actor-policy documentation. `.claude/hooks/infrastructure/phase-actor.ts` (`resolvePhaseActor` and `getActivePhaseSkill`).
+
+The remaining round-1 resolutions stand and are now effectively agreed: use `test-audit-design-impeccable` for the inspect example and fixtures; keep the marked `<owning-skill>` add-to-cart placeholder with its adjacent warning; attribute the image caveat to native `file://` drive-root resolution; and remove only the preview-server relay citation. `.claude/skills/test-audit-design-impeccable/SKILL.md` (`Validation Checklist`); `.claude/hooks/tests/test-browser-packs-phase-field.ts` (phase-field fixtures); `.claude/skills/design-create-components/subroutines/validation/visual-validation.md` (`Step 1` and `Step 3`); `.claude/scripts/preview-server.ts` (`fetch` containment block).
+
+Finally, the governance item is closed rather than deferred. The live review guide requires append-only signoffs and defines promotion/deprecation evidence, but it does not make a prose-only example correction a re-review trigger. Preserve existing signoffs; do not add a speculative pre-edit governance task. `.claude/docs/browser-pack-review.md` (`Signoffs Convention`, `Reviewer Checklist Lenses`, and `Deprecation Protocol`).
 
 ## Addendum Log
 
 - 2026-07-09: Scaffold created at series materialization.
+- 2026-07-09: Added Codex's independent planning position from configured grounding and live phase-owner, pack-routing, fixture, preview-server, and visual-validation surfaces.
+- 2026-07-09: Added planning rebuttal round 1; accepted the peer's fixture owner, withdrew the incompatible wireframe owner, and rejected an unproven manual-phase pack convention in favor of explicit owning-skill placeholders.
+- 2026-07-09: Added planning rebuttal round 2; rejected the peer's revived wireframe owner on skill-local dispatch, required-input, and bounded-batch grounds while accepting the actor-inference rationale.
