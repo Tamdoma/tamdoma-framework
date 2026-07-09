@@ -61,35 +61,48 @@ One atomic patch, sequenced internally as follows. Steps 2 and 3 must land toget
 
 ## Review Addendum
 
-Pending — populated by check-issue.
+### Review - Codex
+
+- Last review date: 2026-07-09
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex session
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: ready for independent check-issue review
+- Summary: Contract landed and the focused suite is green; the raw-filename inertness finding was fixed by escaping generated attribute values and pinned with a hostile filename regression.
+
+#### Fix Checklist
+- [x] Escape or otherwise safely encode variant filenames in generated `href` and iframe `src` attributes while preserving the existing identity marker for normal fixture filenames.
+  - [x] Add a fixture probe for a hostile `.html` filename containing a quote plus `<script>` shape and assert the generated artifact has no literal `<script` signature.
+  - [x] Re-run `bun run test:lens-connector` and `bun run hooks:typecheck`.
 
 ## Regression Checklist
 
 ### Generator behavior
 
-- [ ] Determinism: double-run byte equality with zero inputs AND with presentation inputs (JSON key order shuffled between runs must not change bytes).
-- [ ] Links every variant: `href="./<file>"` present per variant; card anchor is the only interactive element per card.
-- [ ] `gallery_title` bytes present in output regardless of presentation input (Step 5 identity marker).
-- [ ] Zero `<script`, zero `http-equiv="Content-Security-Policy"`, no `lens.tamdoma.ai/widget.js` in the artifact (signature checks replacing `/lens|widget/i`); visible copy may say "widget"/"Lens" freely.
-- [ ] Structural `data-` hooks: `data-gallery-header`, `data-round-pill`, `data-variant-card`, `data-preview-pane` — hooks are contract, styling is not.
-- [ ] `deriveVariantDisplay` unit cases: matching `variant-NN-<slug>` name, exact-filename override, non-matching fallback.
-- [ ] `preview: static` case: no `<iframe` substring, same card chrome.
-- [ ] One-variant case: same grid, valid output.
-- [ ] Rejected-input probes via `parsePresentation` (named-field errors): unknown field, unknown `display_names` key, malformed color **including one `</style><script>`-shaped value**, bad `font_family` charset, absolute/`..`/scheme `logo_path`; plus one CLI-level exit-2 spawn for missing `--round` if cheap.
-- [ ] Accepted-presentation case: full valid `fixtures/gallery/presentation.json` renders logo/wordmark, overrides, round pill.
+- [x] Determinism: double-run byte equality with zero inputs AND with presentation inputs (JSON key order shuffled between runs must not change bytes).
+- [x] Links every variant: `href="./<file>"` present per variant; card anchor is the only interactive element per card.
+- [x] `gallery_title` bytes present in output regardless of presentation input (Step 5 identity marker).
+- [x] Zero `<script`, zero `http-equiv="Content-Security-Policy"`, no `lens.tamdoma.ai/widget.js` in the artifact (signature checks replacing `/lens|widget/i`); visible copy may say "widget"/"Lens" freely.
+- [x] Structural `data-` hooks: `data-gallery-header`, `data-round-pill`, `data-variant-card`, `data-preview-pane` — hooks are contract, styling is not.
+- [x] `deriveVariantDisplay` unit cases: matching `variant-NN-<slug>` name, exact-filename override, non-matching fallback.
+- [x] `preview: static` case: no `<iframe` substring, same card chrome.
+- [x] One-variant case: same grid, valid output.
+- [x] Rejected-input probes via `parsePresentation` (named-field errors): unknown field, unknown `display_names` key, malformed color **including one `</style><script>`-shaped value**, bad `font_family` charset, absolute/`..`/scheme `logo_path`; plus one CLI-level exit-2 spawn for missing `--round` if cheap.
+- [x] Accepted-presentation case: full valid `fixtures/gallery/presentation.json` renders logo/wordmark, overrides, round pill.
 
 ### Publish composition
 
-- [ ] Materialized-publish-dir case: temp dir composed the way `publish.md` describes (fixture variants copied in, generator run with `--presentation` pointing outside it, `--out` defaulting inside), directory listing holds only `index.html` plus `*.html` variants — zero `*.json`. Reuse the mkdtemp/cleanup pattern from the review-state case (`verify-connector-fixtures.ts:389-422`).
-- [ ] `publish-identity-round-trip-valid` still passes with the new template output.
+- [x] Materialized-publish-dir case: temp dir composed the way `publish.md` describes (fixture variants copied in, generator run with `--presentation` pointing outside it, `--out` defaulting inside), directory listing holds only `index.html` plus `*.html` variants — zero `*.json`. Reuse the mkdtemp/cleanup pattern from the review-state case (`verify-connector-fixtures.ts:389-422`).
+- [x] `publish-identity-round-trip-valid` still passes with the new template output.
 
 ### Preservation constraints
 
-- [ ] `listVariantFiles` sorted/filtered behavior and both generator exports unchanged in name.
-- [ ] One review link per project, `start_url` under `/<client_slug>/`, upload mirror semantics, round-state writes — untouched.
-- [ ] `gallery_title` input and its review-state default — unchanged.
-- [ ] `review-state.ts` — untouched (no artifact-union widening).
-- [ ] `bun run test:lens-connector` green; `bun run hooks:typecheck` green.
+- [x] `listVariantFiles` sorted/filtered behavior and both generator exports unchanged in name.
+- [x] One review link per project, `start_url` under `/<client_slug>/`, upload mirror semantics, round-state writes — untouched.
+- [x] `gallery_title` input and its review-state default — unchanged.
+- [x] `review-state.ts` — untouched (no artifact-union widening).
+- [x] `bun run test:lens-connector` green; `bun run hooks:typecheck` green.
 
 ## Rollout Notes
 
@@ -118,3 +131,5 @@ No serving, Worker, or schema-breaking changes; `gallery_presentation` is option
 
 - 2026-07-09: Scaffold created during seed import.
 - 2026-07-09: Implementation synthesis — merged both consultant positions and rebuttals into this execution brief; presentation-file fork resolved against the durable round artifact after live verification of `review-state.ts`; all other mechanics converged (atomic generator+verifier change, schema-first/prose-last ordering, required `--round`, parser value-shape validation, fixed token emission order, materialized-publish-dir fixture, data-hooks-only assertions).
+- 2026-07-09: Review - Codex / GPT-5 Codex session — verified the changed generator, verifier, schema, publish prose, docs row, and review-state boundary; left the inertness signature item open because hostile variant filenames currently inject literal `<script>` through raw `href` and iframe `src` attributes.
+- 2026-07-09: Implementer follow-up - escaped generated filename attributes, added the hostile filename inertness regression, and reran `bun run test:lens-connector` plus `bun run hooks:typecheck` green.
