@@ -466,6 +466,7 @@ async function run(): Promise<void> {
     ...expectError(() => parsePresentation({ display_names: { 'missing.html': 'Missing' } }, variantFiles), ['display_names.missing.html']),
     ...expectError(() => parsePresentation({ brand_tokens: { accent: 'red}</style><script>' } }, variantFiles), ['brand_tokens.accent']),
     ...expectError(() => parsePresentation({ brand_tokens: { font_family: 'Fixture Sans; color:red' } }, variantFiles), ['font_family']),
+    ...expectError(() => parsePresentation({ logo_path: '' }, variantFiles), ['logo_path']),
     ...expectError(() => parsePresentation({ logo_path: 'https://example.com/logo.svg' }, variantFiles), ['logo_path']),
     ...expectError(() => parsePresentation({ logo_path: '/logo.svg' }, variantFiles), ['logo_path']),
     ...expectError(() => parsePresentation({ logo_path: '../logo.svg' }, variantFiles), ['logo_path'])
@@ -481,6 +482,18 @@ async function run(): Promise<void> {
     ...(missingRound.status === 2 ? [] : [`expected missing --round exit 2, got ${missingRound.status ?? 'null'}`]),
     ...(missingRound.stderr.includes('--round') ? [] : [`missing --round usage did not name --round: ${missingRound.stderr}`])
   ]);
+  record('gallery-cli-rejects-invalid-rounds', ['1.5', '1abc'].flatMap((roundText) => {
+    const invalidRound = spawnSync(process.execPath, [
+      '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts',
+      '--variants-dir',
+      join(fixtureRoot, 'gallery/variants'),
+      '--title',
+      'Fixture Gallery',
+      '--round',
+      roundText
+    ], { encoding: 'utf8' });
+    return invalidRound.status === 2 ? [] : [`expected --round ${roundText} exit 2, got ${invalidRound.status ?? 'null'}`];
+  }));
   const publishTemp = mkdtempSync(join(tmpdir(), 'lens-gallery-publish-'));
   const presentationTemp = mkdtempSync(join(tmpdir(), 'lens-gallery-presentation-'));
   try {

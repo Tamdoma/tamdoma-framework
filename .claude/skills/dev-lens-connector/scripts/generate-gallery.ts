@@ -89,7 +89,7 @@ function parseFontFamily(value: string): string {
 }
 
 function parseLogoPath(value: string): string {
-  if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(value) || value.startsWith('/') || value.startsWith('\\') || value.split(/[\\/]/).includes('..')) {
+  if (value.length === 0 || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(value) || value.startsWith('/') || value.startsWith('\\') || value.split(/[\\/]/).includes('..')) {
     throw new Error('gallery_presentation.logo_path must be a relative path without a scheme, leading slash, or .. segment');
   }
   return value;
@@ -325,7 +325,8 @@ if (import.meta.main) {
   }
   const variantsDir = args['variants-dir'];
   const title = args.title;
-  const round = Number.parseInt(args.round ?? '', 10);
+  const roundText = args.round ?? '';
+  const round = /^\d+$/.test(roundText) ? Number.parseInt(roundText, 10) : NaN;
   if (!variantsDir || !title || !Number.isInteger(round) || round < 1) {
     console.error('Usage: bun generate-gallery.ts --variants-dir <dir> --title <title> --round <round> [--presentation <path>] [--out <path>]');
     process.exit(2);
