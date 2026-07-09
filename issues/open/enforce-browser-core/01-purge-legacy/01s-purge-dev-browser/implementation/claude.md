@@ -1,27 +1,68 @@
 # Position
 
-Pending independent implementation position from claude.
+The planning Decision left nothing open at the value level, so the implementation question is purely about edit shapes, ordering, and verification tightness. A fresh sweep this pass confirms the inventory is still exact: `rg -n 'dev-browser' .claude/` returns 11 hits — the four doc/pack YAML literals, six fixture literals, and the line-148 assertion — and nothing else (`.claude/` case-insensitive sweep, this pass). The two relay remnants carry no `dev-browser` literal and are edits by decision, not by sweep.
+
+Site-specific shapes the executor must get right:
+
+1. **`pack.md:42` (Example Invocation).** Replace the value with `<owning-skill>` and add the substitution sentence as one prose line immediately after the closing fence of the Example Invocation block, before `## Non-Goals`. The `## Signoffs` section (lines 64-67, "None recorded...") must survive byte-for-byte (`.claude/browser-packs/local-business-competitor-search/pack.md:37-53, 64-67`).
+2. **`browser-pack-authoring.md:523` is nested inside a template.** The competitor worked example sits in a `~~~yaml` fence that is itself part of a larger fenced pack.md template ending at line 543 (`.claude/docs/browser-pack-authoring.md:518-543`). The substitution sentence must be placed inside the template's Example Invocation section (after the inner `~~~` close at 534, before the template's `## Non-Goals`), so authors who copy the whole template inherit the sentence along with the placeholder. A sentence outside the template would leave the copied artifact unexplained.
+3. **`browser-pack-authoring.md:558` (Approval Boundary).** Replace the value; keep `checkpoint: true` and the `browser_packs: [amazon-add-to-cart]` list untouched. The snippet already has adjacent teaching prose ("Illustrative only: `amazon-add-to-cart` is specified in..." at 564-566); append the substitution sentence to that paragraph rather than opening a new one, honoring the planning-brief rule that placeholder sites carry the sentence adjacently (`.claude/docs/browser-pack-authoring.md:553-566`).
+4. **`browser-packs.md:45` (inspect-landing).** Single-value swap to `skill: test-audit-design-impeccable`; the example carries only `browser_packs:` with no `subroutines:` list, so no other line changes (`.claude/docs/browser-packs.md:42-49`).
+5. **`test-browser-packs-phase-field.ts`.** Three fixture literals (91, 128, 169) → `test-audit-design-impeccable`, plus the lockstep expected value in `assertEqual(phase.skill, 'dev-browser', 'skill carried')` at 148. The second fixture's explicit `actor: skill` (130) and its carry assertion (150) stay; the sibling `skill: manual` phase at 97 is not a purge target and stays (`.claude/hooks/tests/test-browser-packs-phase-field.ts:91, 128-134, 148-153, 169`).
+6. **`test-blueprint-pack-refs.ts`.** Three fixture literals (136, 165, 226) → `test-audit-design-impeccable`; every other fixture property — the synthetic bad pack ids, the fixture pack setup/teardown — is untouched (`.claude/hooks/tests/test-blueprint-pack-refs.ts:127-154, 156-183, 215-233`).
+7. **`preview-server.ts:34`.** Delete only the citation clause. The comment currently reads "Matches relay pattern (relay.ts:1345): catch both ..." — the truthful residual is the second half; collapse to a single comment line stating the two-case catch, leaving the `relative()`/`isAbsolute()` expression untouched (`.claude/scripts/preview-server.ts:33-39`).
+8. **`visual-validation.md:66` (Images row).** Replace "images may show as broken due to relay rootDir limitation" with the `file://` drive-root cause already documented in Step 1's Repo-relative image note — e.g. "images may show as broken because `file://` pages resolve root-relative paths against the drive root; see Step 1" — keeping "verify composition and placement, not HTTP status" and both `media_path` branches of the cell intact (`.claude/skills/design-create-components/subroutines/validation/visual-validation.md:35-41, 66`).
+
+Substitution sentence (one canonical wording, reused at all three placeholder sites so the convention reads as one rule): "Replace `<owning-skill>` with the registered framework skill that owns this phase before using this snippet in a live blueprint." Plain-YAML note: `skill: <owning-skill>` is a legal unquoted scalar; no quoting is needed and none of the doc snippets are schema-validated (`.claude/schemas/browser-pack.schema.yaml` carries no skill constraint per the planning findings, reconfirmed against the planning brief's anchor set).
 
 # Recommended Direction
 
-Pending.
+Execute in four ordered batches, each independently verifiable: (A) the four doc/pack YAML swaps plus the three substitution sentences; (B) the six fixture literals plus the line-148 assertion; (C) the two prose remnants; (D) verification — `bun .claude/hooks/tests/test-browser-packs-phase-field.ts`, `bun .claude/hooks/tests/test-blueprint-pack-refs.ts`, `bun run hooks:typecheck`, then `rg -i 'dev-browser' .claude/` expecting zero hits. Batch order is by blast radius: docs first (no executable surface), tests second (self-verifying), prose last (judgment calls), so a mid-execution interruption never leaves tests referencing values the docs no longer teach.
 
 # Risks
 
-Pending.
+- **The nested-template site is the one real edit hazard.** Misplacing the substitution sentence outside the `browser-pack-authoring.md` template fence silently produces a copied pack.md with an unexplained placeholder — the exact regression planning flagged. Mitigation: the edit shape in Position item 2; verify by reading the rendered template block after the edit (`.claude/docs/browser-pack-authoring.md:518-543`).
+- **Sweep-vs-decision mismatch.** The `rg` acceptance sweep cannot catch a botched relay remnant (no `dev-browser` literal there); the two prose edits need eyeball verification against the Decision wording, not the sweep (`.claude/scripts/preview-server.ts:34`; `.claude/skills/design-create-components/subroutines/validation/visual-validation.md:66`).
+- **Fixture overreach.** The second phase-field fixture deliberately exercises `checkpoint: true` + explicit `actor: skill` carry; changing anything beyond the skill literal weakens the carry-through coverage (`.claude/hooks/tests/test-browser-packs-phase-field.ts:128-154`).
+- **Signoffs drift.** Any reflow of `pack.md` that touches the `## Signoffs` block violates the append-only convention planning confirmed (`.claude/browser-packs/local-business-competitor-search/pack.md:64-67`).
 
 # Simpler Alternative
 
-Pending.
+Collapse batches A-C into one commit-sized pass and rely on the final verification battery alone. Fewer steps, same end state, but a failure in the battery then localizes poorly across seven files; the batch order costs nothing and keeps each failure class adjacent to its edit. I would accept the single-pass shape only if the executor runs in a worktree where an aborted pass is cheaply discarded.
 
 # Checklist
 
-Pending.
+- [ ] A1: `pack.md:42` → `skill: <owning-skill>`; substitution sentence after the Example Invocation fence; `## Signoffs` byte-identical.
+- [ ] A2: `browser-pack-authoring.md:523` → `skill: <owning-skill>`; sentence inside the template's Example Invocation section (post-534, pre-template-`## Non-Goals`).
+- [ ] A3: `browser-pack-authoring.md:558` → `skill: <owning-skill>`; sentence appended to the existing "Illustrative only" paragraph; `checkpoint: true` retained.
+- [ ] A4: `browser-packs.md:45` → `skill: test-audit-design-impeccable`; no other line touched.
+- [ ] B1: `test-browser-packs-phase-field.ts:91, 128, 169` → `test-audit-design-impeccable`; line-148 expected value updated in the same edit; assertions at 150-153 untouched; `skill: manual` phase at 97 untouched.
+- [ ] B2: `test-blueprint-pack-refs.ts:136, 165, 226` → `test-audit-design-impeccable`; synthetic pack ids and fixture pack setup untouched.
+- [ ] C1: `preview-server.ts:33-35` comment collapsed to the two-case description; guard expression at 36-38 byte-identical.
+- [ ] C2: `visual-validation.md:66` Images row reworded to the `file://` drive-root cause; "verify composition and placement, not HTTP status" retained; both `media_path` branches retained.
+- [ ] D1: `bun .claude/hooks/tests/test-browser-packs-phase-field.ts` passes.
+- [ ] D2: `bun .claude/hooks/tests/test-blueprint-pack-refs.ts` passes.
+- [ ] D3: `bun run hooks:typecheck` passes.
+- [ ] D4: `rg -i 'dev-browser' .claude/` → zero hits.
+- [ ] D5: Diff review confirms no edits to schemas, browser-core, connector doc relay-retirement prose, `default-browser-policy.ts`, `browser-default.md`, or any leaf-02 enforcement surface.
+- [ ] D6: Substitution sentence present and identical at all three placeholder sites.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent implementation position.
+Written against Codex's independent implementation position only; Codex's rebuttal addendum was not read.
+
+**Concede Codex's central finding — the field-carry fixture needs the two-field alignment.** I verified all three supporting contracts live this pass: the fixture pairs the skill literal with `parallelizable: true` and `subroutines: [invoke/browser-pack]` (`.claude/hooks/tests/test-browser-packs-phase-field.ts:128-134`); the schema conditions `parallelizable` on the skill having `unit_execution` or `parallel_mode` configured (`.claude/schemas/blueprint.schema.yaml:50-53`); and `test-audit-design-impeccable` declares neither and advertises only `validation/anti-ai-design-smell` plus connector-routed browser evidence (`.claude/skills/test-audit-design-impeccable/SKILL.md:66, 106`). My skill-literal-only shape (checklist item B1) would leave a fixture the schema calls impossible, in an issue whose whole point is that examples and fixtures teach the current mechanism. Codex's fix preserves the fixture's parser purpose intact — asserting `parallelizable: false` and `['validation/anti-ai-design-smell']` still exercises boolean and array carry (`.claude/hooks/tests/test-browser-packs-phase-field.ts:152-153`), and the replacement subroutine exists skill-locally (`.claude/skills/test-audit-design-impeccable/subroutines/validation/anti-ai-design-smell.md`). One caveat for synthesis: this is a bounded extension of the planning value map ("replace only the `skill:` value, preserve every other carried field"), so the synthesized execution plan must record it explicitly as an amendment with this schema rationale, not absorb it silently.
+
+**Push back on Codex's placement rule for the substitution sentence.** "Immediately after each YAML fence" is under-specified at the two authoring-guide sites. At the worked-example site it lands correctly only by coincidence: the inner `~~~yaml` fence closes at line 534 *inside* the larger fenced pack.md template that runs to line 543, so "after the fence" happens to fall inside the template (`.claude/docs/browser-pack-authoring.md:518-543`). An executor following the rule literally at the outer fence would strand the copied template with an unexplained placeholder. Synthesis should adopt my explicit shape: inside the template's Example Invocation section, post-534, before the template's `## Non-Goals`. Likewise at the Approval Boundary site, appending to the existing "Illustrative only" teaching paragraph reads as one convention rather than stacking a second free-standing prose line (`.claude/docs/browser-pack-authoring.md:564-566`).
+
+**Merge the two sentence wordings rather than pick one.** Codex's clause "supports the displayed invocation shape" carries real information mine lacks — the placeholder examples ship `subroutines: [invoke/browser-pack]`, which only resolves against a skill-local file (`.claude/hooks/infrastructure/subroutine-registry.ts:27-31`), so shape-support is part of the substitution contract. Proposed merged canonical sentence for all three sites: "Replace `<owning-skill>` with the registered framework skill that owns this phase and supports the displayed invocation shape before using this snippet in a live blueprint."
+
+**Accept Codex's three verification additions.** Sequential (not concurrent) runs of the two suites — both rewrite the same `ROOT_STATE_PATH` at `.spec/orchestrator/state.md` (`.claude/hooks/tests/test-browser-packs-phase-field.ts:29`; `.claude/hooks/tests/test-blueprint-pack-refs.ts:80`); bounded exact sweeps for `relay pattern` and `relay rootDir limitation` covering the two sites my Risks section already flagged as sweep-invisible; and the final `git status --short` residue check. All three fold into my batch D as-is.
+
+**Immaterial divergence, keep either.** Codex's one-bounded-pass shape versus my four batches changes nothing about the end state; my batch order survives only because it costs nothing. Neither position renames the fixture's `name: legacy` phase label (`.claude/hooks/tests/test-browser-packs-phase-field.ts:127, 147`) — correctly, since it is a synthetic phase name, not a mechanism reference, and sits outside the purge inventory.
 
 ## Addendum Log
 
 - 2026-07-09: Scaffold created at series materialization.
+- 2026-07-09: Claude's independent implementation position written from the synthesized planning brief and a live re-verification pass over all seven edit sites (11-hit sweep, nested-template fence discovery at browser-pack-authoring.md:518-543, fixture spans, preview-server guard, visual-validation Step 1 note). Peer file not read.
+- 2026-07-09: Rebuttal addendum written against Codex's independent position after live verification of the fixture/schema/skill contracts and the shared test state path. Conceded the two-field fixture alignment; pushed back on fence-adjacent sentence placement at the nested-template site; proposed a merged canonical substitution sentence.
