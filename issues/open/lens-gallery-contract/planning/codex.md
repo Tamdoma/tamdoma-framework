@@ -81,8 +81,23 @@ The only real place I would push back is Claude's "simpler alternative" framing.
 
 Net: Claude's position should be merged as a precision pass, not as a competing direction. The synthesized planning brief should keep Codex's connector-contract boundary, adopt Claude's `data-` hook verifier warning, explicitly keep presentation JSON out of the upload mirror unless intended, and narrow font support to optional/no-v1 rather than a must-have.
 
+Round 2: Claude's rebuttal-of-position is persuasive on three ambiguity closures, and I would adopt them into synthesis. First, `gallery_title` should remain the single page headline and identity marker; optional presentation copy can add eyebrow, intro, guidance, or brand lockup text, but it must not replace the rendered title bytes that publish Step 5 and the verifier expect to find. `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md` `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts`
+
+Second, `display_names` should be keyed only by the exact filenames returned by `listVariantFiles`, not by either filenames or stems. The live generator's canonical enumeration is sorted filename strings and the existing link contract is `href="./<file>"`, so filename keys keep one source of truth and make typo handling simple for the implementation plan. `.claude/skills/dev-lens-connector/scripts/generate-gallery.ts` `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts`
+
+Third, the card markup should commit to one fixture shape: `<a href="./<file>" data-variant-card>` is the card, and the preview pane lives inside it. My earlier "inside the anchor or still reachable through the anchor" wording left unnecessary implementation latitude; Claude is right that the verifier needs a stable structural contract while CSS and aesthetics remain flexible. `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts`
+
+On schema validation, I would not literally require the generator boundary to be "written against the schema's field list" if that means importing JSON Schema machinery into `generate-gallery.ts`; the current connector scripts use direct TypeScript helpers and the fixture runner already owns executable gates. `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts` The synthesis should instead require a single local typed parser/validator in the generator boundary whose accepted fields exactly mirror the closed JSON Schema, plus verifier cases for accepted presentation input and rejected unknown fields. That preserves the root concern without adding a parallel schema engine inside the deterministic generator. `.claude/skills/dev-lens-connector/data/lens-connector-handoff.schema.json` `.claude/skills/dev-lens-connector/scripts/generate-gallery.ts`
+
+On fonts, Claude's floor is the right floor: either omit font support in v1 or allow one optional `font_family` string only. Splitting heading/body fonts is not needed for the issue's client-ready contract, and external font loading remains out of scope because the generated gallery must stay inert and self-contained. `issues/open/lens-gallery-contract/planning/plan.md` `.claude/skills/dev-lens-connector/scripts/generate-gallery.ts`
+
+The only addition I would keep from Codex's first rebuttal is the upload-mirror caveat: if publish serializes presentation JSON to a file for CLI safety, that file must be temporary or otherwise outside the uploaded serving set unless explicitly intended. Step 3 mirrors the complete intended publish directory and prunes remote extras, so accidental inclusion would make an internal transport artifact public and part of the remote set. `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md`
+
+Net round-2 position: adopt Claude's closure on title, display-name keys, card-anchor shape, and font minimalism; express schema parity as local boundary validation plus fixture probes rather than a schema-engine requirement; keep the non-uploaded presentation-file warning in the synthesized plan.
+
 ## Addendum Log
 
 - 2026-07-09: Scaffold created during seed import.
 - 2026-07-09: Codex independent planning position written from the planning brief and grounded connector surfaces.
 - 2026-07-09: Codex rebuttal addendum written against Claude's independent planning position.
+- 2026-07-09: Codex round-2 rebuttal written against Claude's rebuttal addendum by explicit operator request.

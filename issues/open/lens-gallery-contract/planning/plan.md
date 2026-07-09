@@ -9,7 +9,7 @@ Issue root: `issues/open/lens-gallery-contract/`
 - **Outcome sought:** A `connectors/publish` run produces a client-presentation-quality gallery `start_url` with zero hand edits, so "Never hand-edit the generated index" stays honorable in real engagements.
 - **Why this matters now:** A live consumer engagement already broke the never-hand-edit invariant by operator directive because the generated output was judged unfit for a client; the hand-authored override is a standing landmine that any future publish round silently overwrites.
 - **Constraints and exclusions:** No consumer-specific content baked into the template; widget-injection boundary untouched (generated artifact ships zero `<script>`); no DNS/serving/Worker changes; consumer-side cleanup of the hand-authored override is out of scope.
-- **Decision trigger:** All planning forks are operator-settled (grill pass 2026-07-09); planning completes when both consultant positions plus rebuttals are synthesized into this brief and the operator approves.
+- **Decision trigger:** All planning forks are operator-settled (grill pass 2026-07-09) and all consultant-latitude items are resolved by synthesis (2026-07-09, after two rebuttal rounds). Planning completes when the operator approves this synthesized brief.
 
 ## Observed Symptom
 
@@ -40,9 +40,10 @@ The deterministic generator's default output (zero optional inputs) is already p
 
 ## Deliverables
 
-- Reworked `generate-gallery.ts` template: branded header slot (logo lockup when provided, wordmark fallback), eyebrow + display headline, "Design Review · Round N" pill, responsive card grid with real `<a>` per variant containing a live same-origin scaled `<iframe>` preview (`pointer-events:none`, `loading="lazy"`, `aria-hidden`, block-level pane), variant-number chip + humanized display name, "open full mockup" affordance, quiet footer, reduced-motion handling (CSS media query only).
-- One optional `gallery_presentation` handoff input (logo path relative within the uploaded set, brand token set, per-variant display-name map, intro/guidance copy, `preview: iframe|static`), serialized by publish into a single JSON argument for the generator CLI. `gallery_title` remains as-is.
+- Reworked `generate-gallery.ts` template: branded header slot (logo lockup when provided, wordmark fallback from `brand_name`), eyebrow + the `gallery_title` headline, "Design Review · Round N" pill, responsive card grid where each card is one `<a href="./<file>" data-variant-card>` containing the chip, display name, and a live same-origin scaled `<iframe>` preview (`pointer-events:none`, `loading="lazy"`, `aria-hidden`, block-level pane), "open full mockup" affordance, quiet footer, reduced-motion handling (CSS media query only). Brand tokens land as CSS custom properties over neutral defaults so the zero-input and branded outputs share one template path. Exported pure helper `deriveVariantDisplay(file, sortIndex, overrides)` implements the humanized-name rule.
+- One optional `gallery_presentation` handoff input — closed sub-schema: `logo_path` (relative within the uploaded set), `brand_name`, `brand_tokens` (color strings plus optional single `font_family`), `intro`/`guidance` copy, `display_names` map keyed by exact `listVariantFiles` filenames, `preview: iframe|static`. No `headline` field: `gallery_title` remains the single headline and identity-marker source. Publish serializes the object to a JSON file **outside `<publish_dir>`** and passes `--presentation <path>`.
 - `--round <N>` generator input supplied by publish from Step 1's resolved round number.
+- Boundary validation in the generator CLI: one local typed parser whose accepted fields exactly mirror the closed JSON Schema (no JSON-Schema engine imported), rejecting unknown presentation fields and `display_names` keys that match no enumerated variant with named-field exit-2 errors.
 - Specified degraded preview card (framed static pane, chip + name, no iframe) selected by the deterministic `preview: static` input; serving dependency recorded, not solved.
 - Re-expressed inertness guard in `verify-connector-fixtures.ts`: zero `<script>` elements, zero CSP meta, no `lens.tamdoma.ai/widget.js` reference in the artifact — visible copy may say "widget" or "Tamdoma Lens" freely.
 - Structural fixture assertions for the designed layout (header slot, card grid, per-card anchor + preview pane, round pill, footer) plus the existing determinism and links-every-variant checks and Step 5 identity markers.
@@ -78,44 +79,55 @@ The deterministic generator's default output (zero optional inputs) is already p
 7. **One-variant case:** same grid, gracefully sized by CSS; no layout fork.
 8. **Humanized names:** chip = `NN` and display name = title-cased remainder from `variant-NN-<slug>.html`; `display_names` map overrides; non-matching filenames fall back to title-cased stem with sort-position ordinal chip.
 
-## Decision Framing
+## Judge Synthesis
 
-No open planning forks remain for the operator. Residual design latitude left to the consultant passes:
+Both consultants converged on the architecture in their independent positions: keep the repair inside `dev-lens-connector`, one closed optional `gallery_presentation` object, `--round` plus `--presentation <path>` at the CLI (the naive `--key value` `parseArgs` plus the documented shell dispatch makes inline JSON a quoting hazard), a pure exported `generateGalleryHtml` with parsing at the boundary, `data-` attribute hooks as the structural contract with styling free, signature-based inertness checks, and fixture expansion inside the existing `verify-connector-fixtures.ts` runner. Two rebuttal rounds closed every remaining latitude item:
 
-- Exact `gallery_presentation` sub-schema field names and validation bounds.
-- Whether brand font names are accepted at all in v1, given fonts must be font-family strings only — no `@font-face`, no external fetches (follows from the no-external-dependency constraint; flag in positions if contested).
-- Precise structural-assertion selectors the fixture verifier greps for, and how they stay resilient to template styling changes.
-- Whether the presentation JSON travels as a file path or inline JSON string on the CLI.
+1. **Title channel (Claude's closure, Codex adopted round 2):** Codex's proposed `headline` field would create a second title channel; publish Step 5 and the fixture identity gate grep for the `gallery_title` bytes, so an optional input could silently break the identity round-trip. Resolved: no `headline` field; `gallery_title` is the only headline source; `brand_name` renders as wordmark-fallback header text only; eyebrow/intro/guidance are additional copy, never a replacement title.
+2. **`display_names` keying (Claude's closure, Codex adopted round 2):** keys are the exact filenames returned by `listVariantFiles` — never stems. Unknown keys are rejected with a named-field exit-2 error rather than silently ignored.
+3. **Card shape (Claude's closure, Codex adopted round 2):** one committed shape — `<a href="./<file>" data-variant-card>` is the card and the inert preview pane lives inside it; one interactive element per card, one markup shape for the verifier.
+4. **Fonts (Codex's floor, Claude adopted round 1):** at most one optional `font_family` string applied to a CSS variable; no heading/body split; omitting fonts entirely remains acceptable in implementation.
+5. **Schema parity (merged: Claude's risk, Codex's mechanism):** the drift risk between the JSON Schema and the generator's parser is mitigated by a single local typed validator whose accepted fields exactly mirror the closed sub-schema — no JSON-Schema engine inside the generator — plus fixture probes for accepted presentation input and a rejected unknown field.
+6. **Presentation-file placement (Codex's caution, Claude sharpened round 2):** Step 3 uploads `<publish_dir>` as a complete mirror with remote pruning, so the serialized presentation JSON must live outside `<publish_dir>`; the fixture suite asserts the composed upload set contains only `index.html` plus variant/asset files — no `*.json`.
+7. **Simpler alternative (Codex's pushback, accepted):** the neutral-template-only fallback would violate settled decision 1, so it is recorded as a de-scope path that requires the operator to reopen that decision — not consultant discretion.
+
+## Decision
+
+Adopt the merged direction above in full. No open forks remain; the four consultant-latitude items from the pre-synthesis brief (sub-schema field names, fonts, structural-assertion selectors, file-vs-inline transport) are all resolved as recorded in the judge synthesis. The phase awaits operator approval.
 
 ## Detailed Checklist
 
 ### Workstream A — Template (`generate-gallery.ts`)
 
-- [ ] Replace `generateGalleryHtml` output with the review-hub layout; keep the function exported and pure (inputs → string).
-- [ ] Extend the input surface: `title`, `round`, optional presentation object (logo, brand tokens, display_names, intro copy, preview mode).
+- [ ] Replace `generateGalleryHtml` output with the review-hub layout; signature `(variantFiles, title, round, presentation?)`, exported and pure (inputs → string); brand tokens as CSS custom properties over neutral defaults (single template path).
+- [ ] CLI boundary: `--round <N>` and optional `--presentation <path>`; one local typed validator mirroring the closed sub-schema field-for-field; unknown fields and unknown `display_names` keys fail with named-field exit-2 errors; `--title` semantics unchanged.
 - [ ] Default (zero presentation inputs): polished neutral design — designed typography scale, neutral palette, wordmark-fallback header, never the bare list.
-- [ ] Card grid: real `<a href="./<file>">` per variant; scaled same-origin `<iframe>` preview with `pointer-events:none`, `loading="lazy"`, `aria-hidden="true"`, and block-level display so `aspect-ratio` applies (field-proven fix).
+- [ ] Card grid: each card is `<a href="./<file>" data-variant-card>` wrapping chip, display name, and the preview pane — scaled same-origin `<iframe>` with `pointer-events:none`, `loading="lazy"`, `aria-hidden="true"`, and block-level display so `aspect-ratio` applies (field-proven fix). One interactive element per card.
 - [ ] `preview: static` mode: framed static pane with chip + name, no iframe, same card chrome.
 - [ ] "Design Review · Round N" pill from `--round`.
-- [ ] Humanized-name derivation + `display_names` override + fallback rule per settled decision 8.
+- [ ] Exported pure helper `deriveVariantDisplay(file, sortIndex, overrides)` — humanized-name derivation + `display_names` override (exact-filename keys) + fallback rule per settled decision 8.
+- [ ] `gallery_title` renders as the page headline verbatim; no presentation field can remove or replace its bytes (Step 5 identity marker).
+- [ ] Fonts: at most one optional `font_family` string applied to a CSS variable; no `@font-face`, no external fetch; omitting font support entirely is acceptable.
 - [ ] Reduced-motion handling via `prefers-reduced-motion` CSS only; zero `<script>` elements; zero CSP meta; no external fetches (fonts as font-family strings only, if kept).
 - [ ] One-variant rendering verified (same grid, gracefully sized).
 - [ ] Determinism preserved: no timestamps, no randomness; identical inputs → byte-identical output.
 
 ### Workstream B — Contract surfaces
 
-- [ ] `lens-connector-handoff.schema.json`: add optional `gallery_presentation` with a closed sub-schema (`additionalProperties: false` inside too).
+- [ ] `lens-connector-handoff.schema.json`: add optional `gallery_presentation` with a closed sub-schema (`additionalProperties: false` inside too): `logo_path`, `brand_name`, `brand_tokens` (colors + optional `font_family`), `intro`, `guidance`, `display_names`, `preview` enum. No `headline` field.
 - [ ] `SKILL.md` frontmatter: document `gallery_presentation` as optional publish input; update the invariants list to the re-expressed inertness wording.
-- [ ] `publish.md` Step 2: updated dispatch (round + presentation serialization), updated invariants prose; "Never hand-edit the generated index" retained verbatim.
+- [ ] `publish.md` Step 2: updated dispatch (round + presentation serialization to a file **outside `<publish_dir>`**), updated invariants prose; "Never hand-edit the generated index" retained verbatim; static-preview switch named beside the recorded serving dependency.
 - [ ] Step 5 identity markers (title + variant-link marker) confirmed still greppable in the new template.
 
 ### Workstream C — Verification
 
 - [ ] `verify-connector-fixtures.ts`: keep determinism double-run equality and links-every-variant checks.
 - [ ] Replace `/lens|widget/i` proxy with signature checks: zero `<script>`, zero `http-equiv="Content-Security-Policy"`, no `lens.tamdoma.ai/widget.js` in artifact.
-- [ ] Add structural assertions: header slot, card grid, per-card anchor + preview pane, round pill, footer.
+- [ ] Add structural assertions on committed `data-` hooks only (e.g. `data-gallery-header`, `data-variant-card`, `data-round-pill`, `data-preview-pane`, grid, footer); hooks are contract, class names and styling are not.
 - [ ] Add degraded-preview fixture case (`preview: static`) and a presentation-inputs fixture case (byte-identical across double runs).
+- [ ] Add a rejected-input probe: unknown presentation field and unknown `display_names` key both fail with exit 2.
 - [ ] Add one-variant fixture case.
+- [ ] Assert the composed upload set contains only `index.html` plus variant/asset files — no `*.json` (presentation file stays out of the upload mirror).
 - [ ] `bun run test:lens-connector` (fixture verifier) green; `bun run hooks:typecheck` unaffected.
 
 ### Workstream D — Docs
@@ -136,7 +148,8 @@ No open planning forks remain for the operator. Residual design latitude left to
 - [ ] Each variant is linked via a real anchor AND visually previewed (live same-origin scaled iframe; `preview: static` degraded card specified and fixture-covered).
 - [ ] Zero `<script>` elements and zero CSP meta tags in the generated artifact; the fixture guard tests those signatures without false-positives on visible copy.
 - [ ] `connectors/publish` Step 2 and the skill frontmatter document the new inputs; "Never hand-edit the generated index" remains true because it no longer needs to be broken.
-- [ ] Fixture verifier passes with updated gallery checks (determinism, linking, inertness signatures, structural assertions, degraded-preview shape, one-variant case).
+- [ ] Fixture verifier passes with updated gallery checks (determinism, linking, inertness signatures, structural assertions, degraded-preview shape, one-variant case, rejected-input probes, no-JSON-in-upload-set).
+- [ ] `gallery_title` bytes remain present in every generated output regardless of presentation input; `display_names` keys that match no variant fail loudly at generation time.
 
 ## Constraints And Exclusions
 
@@ -173,3 +186,4 @@ No seed-asserted contract resolved to nothing.
 
 - 2026-07-09: Imported from portable seed `issues/open/lens-gallery-contract.md`; planning brief translated.
 - 2026-07-09: Planning grill pass — eight operator answers locked input transport, brand sourcing, preview degradation, zero-JS bar (pinned against the live override page), inertness-guard re-expression, quality gate, one-variant handling, and the humanized-name rule; brief sharpened in place.
+- 2026-07-09: Planning synthesis after two rebuttal rounds (round 2 by explicit operator request) — all consultant-latitude items resolved; decision framing replaced by judge synthesis and final decision; deliverables and checklist updated to the merged specifics.
