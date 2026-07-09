@@ -1,5 +1,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import {
+  classifyBrowserMcpRecord,
+  classifyStaticBrowserText,
+  type BrowserMcpRecord,
+} from './browser-policy';
 import { normalizePath, repoRoot } from './paths';
 
 export interface DefaultBrowserPolicyViolation {
@@ -19,19 +24,20 @@ export interface DefaultBrowserPolicyScanResult {
   summary: string;
 }
 
-const RAW_BROWSER_CORE_PATTERN = /node\s+.*browser-core(?:[\\/].*scripts[\\/].*browser-core\.mjs|\.mjs)/i;
-const PUPPETEER_PATTERN = /require\(['"]puppeteer/i;
-const PLAYWRIGHT_PATTERN = /import\s+.*playwright/i;
-const RELAY_PATH_PATTERN = /\.claude\/services\/browser-automation/i;
-const NEGATION_MARKERS = ['do not', 'never', 'migrate from', 'instead of', 'formerly'];
+type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+type JsonObject = { [key: string]: JsonValue };
+
+const NEGATION_MARKERS = ['do not', 'never', 'migrate from', 'instead of', 'formerly', 'forbidden'];
+const LINE_ONLY_CONTEXT_MARKERS = ['allowed command'];
 const ALLOWLIST_PATHS = [
   '.claude/skills/_shared/subroutines/connectors/browser-automation.md',
   '.claude/skills/_shared/subroutines/invoke/browser-pack.md',
+  '.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts',
+  '.claude/skills/dev-build-astro/libraries/testing-setup.md',
   '.claude/hooks/infrastructure/pack-registry.ts',
 ];
 const ALLOWLIST_PREFIXES = [
   '.claude/browser-core/',
-  '.claude/docs/',
   '.claude/hooks/tests/fixtures/',
 ];
 const WORKFLOW_TEXT_EXTENSIONS = new Set([
@@ -109,7 +115,29 @@ function gatherSkillScripts(rootDir: string): string[] {
 
 function gatherPackManifests(rootDir: string): string[] {
   return listRepoRelativeFiles(rootDir, '.claude', 'browser-packs')
-    .filter(repoRelativePath => repoRelativePath.endsWith('/pack.yaml'));
+    .filter(repoRelativePath => repoRelativePath.endsWith('/pack.yaml') || repoRelativePath.endsWith('/pack.md'));
+}
+
+function gatherWorkspaceBlueprints(rootDir: string): string[] {
+  return listRepoRelativeFiles(rootDir, '.claude', 'workspaces')
+    .filter(repoRelativePath => repoRelativePath.includes('/blueprints/'))
+    .filter(repoRelativePath => WORKFLOW_TEXT_EXTENSIONS.has(path.extname(repoRelativePath)));
+}
+
+function gatherWorkspaceScripts(rootDir: string): string[] {
+  return listRepoRelativeFiles(rootDir, '.claude', 'workspaces')
+    .filter(repoRelativePath => repoRelativePath.includes('/scripts/'))
+    .filter(repoRelativePath => WORKFLOW_TEXT_EXTENSIONS.has(path.extname(repoRelativePath)));
+}
+
+function gatherFrameworkScripts(rootDir: string): string[] {
+  return listRepoRelativeFiles(rootDir, '.claude', 'scripts')
+    .filter(repoRelativePath => WORKFLOW_TEXT_EXTENSIONS.has(path.extname(repoRelativePath)));
+}
+
+function gatherFrameworkDocs(rootDir: string): string[] {
+  return listRepoRelativeFiles(rootDir, '.claude', 'docs')
+    .filter(repoRelativePath => WORKFLOW_TEXT_EXTENSIONS.has(path.extname(repoRelativePath)));
 }
 
 function collectCandidateFiles(rootDir: string): string[] {
@@ -119,11 +147,19 @@ function collectCandidateFiles(rootDir: string): string[] {
     ...gatherWorkflowFiles(rootDir),
     ...gatherSkillScripts(rootDir),
     ...gatherPackManifests(rootDir),
+    ...gatherWorkspaceBlueprints(rootDir),
+    ...gatherWorkspaceScripts(rootDir),
+    ...gatherFrameworkScripts(rootDir),
+    ...gatherFrameworkDocs(rootDir),
   ];
   return [...new Set(files)].sort();
 }
 
 function hasNegationContext(lines: readonly string[], index: number): boolean {
+  const currentLine = lines[index].toLowerCase();
+  if (LINE_ONLY_CONTEXT_MARKERS.some(marker => currentLine.includes(marker))) {
+    return true;
+  }
   const start = Math.max(0, index - 1);
   const end = Math.min(lines.length - 1, index + 1);
   for (let i = start; i <= end; i++) {
@@ -173,35 +209,8 @@ function scanTextFile(filePath: string, content: string): DefaultBrowserPolicyVi
       continue;
     }
 
-    if (RAW_BROWSER_CORE_PATTERN.test(line)) {
-      violations.push(
-        buildViolation(
-          filePath,
-          index + 1,
-          line,
-          'Use connectors/browser-automation or browser_packs: instead of direct browser-core invocation.'
-        )
-      );
-    }
-    if (PUPPETEER_PATTERN.test(line) || PLAYWRIGHT_PATTERN.test(line)) {
-      violations.push(
-        buildViolation(
-          filePath,
-          index + 1,
-          line,
-          'Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation.'
-        )
-      );
-    }
-    if (RELAY_PATH_PATTERN.test(line)) {
-      violations.push(
-        buildViolation(
-          filePath,
-          index + 1,
-          line,
-          'Use connectors/browser-automation instead of the relay-era .claude/services/browser-automation path.'
-        )
-      );
+    for (const finding of classifyStaticBrowserText(line)) {
+      violations.push(buildViolation(filePath, index + 1, line, finding.expectedReplacement));
     }
   }
 
@@ -218,47 +227,100 @@ function findLineNumber(content: string, pattern: RegExp): number {
   return 1;
 }
 
-function scanMcpTools(rootDir: string): DefaultBrowserPolicyViolation[] {
-  const repoRelativePath = '.claude/mcp-tools.json';
+function parseJsonObject(content: string, repoRelativePath: string): JsonObject {
+  let parsed: JsonValue;
+  try {
+    parsed = JSON.parse(content) as JsonValue;
+  } catch (error) {
+    throw new Error(`${repoRelativePath}: invalid JSON: ${(error as Error).message}`);
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`${repoRelativePath}: expected a JSON object`);
+  }
+  return parsed;
+}
+
+function readOptionalString(value: JsonValue | undefined, fieldPath: string): string {
+  if (value === undefined) return '';
+  if (typeof value !== 'string') {
+    throw new Error(`${fieldPath}: expected a string`);
+  }
+  return value;
+}
+
+function readOptionalStringArray(value: JsonValue | undefined, fieldPath: string): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.some(item => typeof item !== 'string')) {
+    throw new Error(`${fieldPath}: expected an array of strings`);
+  }
+  return value as string[];
+}
+
+function readRecordMap(value: JsonValue | undefined, fieldPath: string): JsonObject {
+  if (value === null || value === undefined || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${fieldPath}: expected a JSON object`);
+  }
+  return value;
+}
+
+function parseFrameworkMcpRegistry(content: string, repoRelativePath: string): BrowserMcpRecord[] {
+  const root = parseJsonObject(content, repoRelativePath);
+  const tools = readRecordMap(root.tools, `${repoRelativePath}.tools`);
+  return Object.entries(tools).map(([name, value]) => {
+    const record = readRecordMap(value, `${repoRelativePath}.tools.${name}`);
+    return {
+      name,
+      description: readOptionalString(record.description, `${repoRelativePath}.tools.${name}.description`),
+      command: '',
+      args: [],
+      url: readOptionalString(record.url, `${repoRelativePath}.tools.${name}.url`),
+    };
+  });
+}
+
+function parseRootMcpRegistry(content: string, repoRelativePath: string): BrowserMcpRecord[] {
+  const root = parseJsonObject(content, repoRelativePath);
+  const servers = readRecordMap(root.mcpServers, `${repoRelativePath}.mcpServers`);
+  return Object.entries(servers).map(([name, value]) => {
+    const record = readRecordMap(value, `${repoRelativePath}.mcpServers.${name}`);
+    return {
+      name,
+      description: '',
+      command: readOptionalString(record.command, `${repoRelativePath}.mcpServers.${name}.command`),
+      args: readOptionalStringArray(record.args, `${repoRelativePath}.mcpServers.${name}.args`),
+      url: readOptionalString(record.url, `${repoRelativePath}.mcpServers.${name}.url`),
+    };
+  });
+}
+
+function scanMcpRegistry(
+  rootDir: string,
+  repoRelativePath: string,
+  parseRegistry: (content: string, repoRelativePath: string) => BrowserMcpRecord[]
+): DefaultBrowserPolicyViolation[] {
   const fullPath = path.join(rootDir, repoRelativePath);
   if (!fs.existsSync(fullPath)) return [];
 
   const content = readNormalized(rootDir, repoRelativePath);
-  const parsed = JSON.parse(content) as {
-    tools?: Record<string, { description?: string }>;
-  };
-  const tools = parsed.tools || {};
-  const violations: DefaultBrowserPolicyViolation[] = [];
+  return parseRegistry(content, repoRelativePath).flatMap(record => {
+    if (classifyBrowserMcpRecord(record).status !== 'blocked') return [];
+    const escapedName = record.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const lineNumber = findLineNumber(content, new RegExp(`"${escapedName}"`));
+    const lineContent = content.split('\n')[lineNumber - 1] || `"${record.name}"`;
+    return [buildViolation(
+      repoRelativePath,
+      lineNumber,
+      lineContent,
+      'Remove browser-shaped MCP registration and use connectors/browser-automation or browser_packs: instead.'
+    )];
+  });
+}
 
-  for (const [key, value] of Object.entries(tools)) {
-    const loweredKey = key.toLowerCase();
-    const loweredDescription = (value.description || '').toLowerCase();
-    const keyMatch =
-      loweredKey.startsWith('browser-') ||
-      loweredKey.startsWith('chrome-') ||
-      loweredKey.includes('-browser-');
-    const descriptionMatch =
-      loweredDescription.includes('browser automation') ||
-      loweredDescription.includes('chrome automation');
-
-    if (!keyMatch && !descriptionMatch) continue;
-
-    const lineNumber = keyMatch
-      ? findLineNumber(content, new RegExp(`"${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`))
-      : findLineNumber(content, /"description":/);
-    const lineContent = content.split('\n')[lineNumber - 1] || `"${key}"`;
-
-    violations.push(
-      buildViolation(
-        repoRelativePath,
-        lineNumber,
-        lineContent,
-        'Remove browser-shaped MCP registration and use connectors/browser-automation or browser_packs: instead.'
-      )
-    );
-  }
-
-  return violations;
+function scanMcpTools(rootDir: string): DefaultBrowserPolicyViolation[] {
+  return [
+    ...scanMcpRegistry(rootDir, '.claude/mcp-tools.json', parseFrameworkMcpRegistry),
+    ...scanMcpRegistry(rootDir, '.mcp.json', parseRootMcpRegistry),
+  ];
 }
 
 export function scanDefaultBrowserPolicy(
@@ -271,7 +333,9 @@ export function scanDefaultBrowserPolicy(
   const violations = scannedFiles.flatMap(filePath => scanTextFile(filePath, readNormalized(rootDir, filePath)));
   const mcpViolations = scanMcpTools(rootDir);
   const allViolations = [...violations, ...mcpViolations];
-  const filesScanned = scannedFiles.length + (fs.existsSync(path.join(rootDir, '.claude', 'mcp-tools.json')) ? 1 : 0);
+  const registryFilesScanned = ['.claude/mcp-tools.json', '.mcp.json']
+    .filter(repoRelativePath => fs.existsSync(path.join(rootDir, repoRelativePath))).length;
+  const filesScanned = scannedFiles.length + registryFilesScanned;
 
   return {
     violations: allViolations,

@@ -2,7 +2,8 @@
 /**
  * PRETOOL BASH HOOK
  *
- * 1. D2: Blocks scaffolding commands (npm create astro@latest, etc.) in existing projects
+ * 1. Runs unified browser-path enforcement for every Bash command
+ * 2. D2: Blocks scaffolding commands (npm create astro@latest, etc.) in existing projects
  *
  * Source: 2024-12-18-astro-development-audit.md (Spiffy-Singularity Incident)
  *
@@ -21,6 +22,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { emit, readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 /**
  * Dangerous scaffolding commands that create nested projects
@@ -132,6 +134,20 @@ async function main(): Promise<void> {
 
     const command: string = (toolInput.command as string) || '';
 
+    const { formatResult, normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');
+    const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
+    try {
+      const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre' });
+      if (!result.allowed) {
+        exitBlock(formatResult(result));
+      }
+    } catch (enforcementErr) {
+      emit('BLOCK', 'browser-enforcement-error', 'Enforcement error, blocking', {
+        error: (enforcementErr as Error).message,
+      });
+      exitBlock();
+    }
+
     // Check if this is a blocked scaffolding command
     if (!isBlockedCommand(command)) {
       exitAllow();
@@ -147,8 +163,11 @@ async function main(): Promise<void> {
     // Project doesn't exist - allow the command (but this is rare in our workflow)
     exitAllow();
 
-  } catch {
-    // On any error, fail silently and allow the operation
+  } catch (error) {
+    // Pre-enforcement errors fail open
+    emit('WARN', 'browser-pre-enforcement-error', 'Pre-enforcement error, allowing', {
+      error: (error as Error).message,
+    });
     exitAllow();
   }
 }

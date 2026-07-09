@@ -2,7 +2,7 @@
  * INVOCATION NORMALIZER
  *
  * Converts tool-specific inputs into a canonical shape for unified enforcement.
- * Supports Task, Skill, Write, and Edit tools.
+ * Supports Task, Skill, Bash, Write, and Edit tools.
  *
  * Usage:
  *   const { normalizeInvocation } = require('./normalize');
@@ -129,6 +129,7 @@ function normalizeInvocation(toolName: string, toolInput: Record<string, unknown
     filePath: null,
     content: null,
     model: null,
+    command: null,
     raw: toolInput
   };
 
@@ -184,6 +185,11 @@ function normalizeInvocation(toolName: string, toolInput: Record<string, unknown
     case 'Edit': {
       invocation.filePath = (toolInput.file_path || toolInput.path || null) as string | null;
       invocation.content = (toolInput.content || null) as string | null;
+      break;
+    }
+
+    case 'Bash': {
+      invocation.command = (toolInput.command || '') as string;
       break;
     }
 

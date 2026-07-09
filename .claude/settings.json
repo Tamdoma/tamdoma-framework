@@ -127,7 +127,7 @@
           {
             "type": "command",
             "command": "bun .claude/hooks/pretool/pretool-bash-astro-init.ts",
-            "timeout": 3
+            "timeout": 8
           }
         ]
       }

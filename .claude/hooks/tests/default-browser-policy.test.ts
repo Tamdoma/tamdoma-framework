@@ -1,11 +1,25 @@
 #!/usr/bin/env bun
 
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { scanDefaultBrowserPolicy } from '../infrastructure/default-browser-policy';
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
 
 console.log('\nDefault Browser Policy Tests');
 console.log('='.repeat(50));
+
+function withScannerFixture(name: string, run: (rootDir: string) => void): void {
+  const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'default-browser-policy-'));
+  const fixtureDir = path.join(__dirname, 'fixtures', 'browser-policy', name);
+  fs.cpSync(fixtureDir, rootDir, { recursive: true });
+  try {
+    run(rootDir);
+  } finally {
+    fs.rmSync(rootDir, { recursive: true, force: true });
+  }
+}
 
 test('repo tree has zero default-browser-policy violations', () => {
   const result = scanDefaultBrowserPolicy(process.cwd());
@@ -28,6 +42,43 @@ test('fixture is flagged when its allowlist entry is force-disabled for the self
   const hit = result.violations.find(violation => violation.filePath === '.claude/hooks/tests/fixtures/bypass-case.md');
   assert(hit !== undefined, `expected fixture violation; got ${JSON.stringify(result.violations)}`);
   assert(hit!.expectedReplacement.includes('connectors/browser-automation'), 'expected replacement should point at the connector');
+});
+
+test('synthetic root discovers every added scanner surface and both MCP schemas', () => {
+  withScannerFixture('scanner-positive', rootDir => {
+    const result = scanDefaultBrowserPolicy(rootDir);
+    const violationPaths = new Set(result.violations.map(violation => violation.filePath));
+    for (const expectedPath of [
+      '.claude/workspaces/site/blueprints/red-team.md',
+      '.claude/workspaces/site/scripts/red-team.ts',
+      '.claude/scripts/red-team.ts',
+      '.claude/browser-packs/red-team/pack.md',
+      '.claude/docs/red-team.md',
+      '.claude/mcp-tools.json',
+      '.mcp.json',
+    ]) {
+      assert(violationPaths.has(expectedPath), `expected discovery violation for ${expectedPath}`);
+    }
+  });
+});
+
+test('non-executable docs context and evidenced carve-outs remain clean', () => {
+  withScannerFixture('scanner-negative', rootDir => {
+    const result = scanDefaultBrowserPolicy(rootDir);
+    assert(result.violations.length === 0, `expected clean negative fixture; got ${JSON.stringify(result.violations)}`);
+  });
+});
+
+test('MCP boundary failures name the source registry path', () => {
+  withScannerFixture('scanner-malformed', rootDir => {
+    let message = '';
+    try {
+      scanDefaultBrowserPolicy(rootDir);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    assert(message.includes('.mcp.json: invalid JSON'), `expected path-specific parse failure; got ${message}`);
+  });
 });
 
 finish();

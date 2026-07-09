@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "driver-browser": {
+      "command": "npx",
+      "args": ["browser-mcp"]
+    }
+  }
+}

@@ -1,0 +1,169 @@
+export const BROWSER_POLICY_CODE = 'browser-path-policy';
+export const CANONICAL_BROWSER_REPLACEMENT = 'connectors/browser-automation or browser_packs:';
+
+export type BrowserPolicyAllowance =
+  | 'browser-core-script'
+  | 'browser-core-adapter'
+  | 'playwright-install'
+  | 'playwright-package-script'
+  | 'browser-core-skill'
+  | 'user-browser-tool';
+
+export type BrowserPolicyViolationKind =
+  | 'raw-browser-core'
+  | 'browser-engine'
+  | 'chrome-debug-launch'
+  | 'browser-mcp-registration'
+  | 'browser-skill'
+  | 'relay-browser-path';
+
+export type BrowserPolicyDecision =
+  | { status: 'unrelated' }
+  | { status: 'allowed'; allowance: BrowserPolicyAllowance }
+  | {
+      status: 'blocked';
+      code: typeof BROWSER_POLICY_CODE;
+      violationKind: BrowserPolicyViolationKind;
+      replacement: typeof CANONICAL_BROWSER_REPLACEMENT;
+    };
+
+export interface BrowserMcpRecord {
+  name: string;
+  description: string;
+  command: string;
+  args: readonly string[];
+  url: string;
+}
+
+export interface StaticBrowserPolicyViolation {
+  violationKind: BrowserPolicyViolationKind;
+  expectedReplacement: string;
+}
+
+const UNRELATED_DECISION: BrowserPolicyDecision = { status: 'unrelated' };
+const COMMAND_TOKEN = String.raw`(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s;&|]+)`;
+const TRAILING_ARGUMENTS = String.raw`(?:\s+${COMMAND_TOKEN})*`;
+const BROWSER_CORE_ENTRY = String.raw`(?:"[^"\r\n]*browser-core[\\/]scripts[\\/]browser-core\.mjs"|'[^'\r\n]*browser-core[\\/]scripts[\\/]browser-core\.mjs'|[^\s;&|]*browser-core[\\/]scripts[\\/]browser-core\.mjs)`;
+
+const APPROVED_COMMANDS: readonly [BrowserPolicyAllowance, RegExp][] = [
+  ['browser-core-script', new RegExp(String.raw`^\s*bun\s+run\s+browser-core:[a-z0-9:_-]+${TRAILING_ARGUMENTS}\s*$`, 'i')],
+  ['browser-core-adapter', new RegExp(String.raw`^\s*node\s+${BROWSER_CORE_ENTRY}\s+${COMMAND_TOKEN}${TRAILING_ARGUMENTS}\s*$`, 'i')],
+  ['playwright-install', /^\s*npx\s+playwright\s+install(?:\s+--with-deps)?\s*$/i],
+  ['playwright-package-script', new RegExp(String.raw`^\s*npm\s+run\s+test:e2e(?:[:a-z0-9_-]*)?${TRAILING_ARGUMENTS}\s*$`, 'i')],
+];
+
+const RAW_BROWSER_CORE_PATTERN = /\bnode\s+(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s;&|]+)*browser-core(?:[\\/].*scripts[\\/].*browser-core\.mjs|\.mjs)/i;
+const SHELL_COMMAND_BOUNDARY = String.raw`(?:^|(?:&&|\|\||[;|])\s*)`;
+const PACKAGE_RUNNER_PREFIX = String.raw`(?:(?:npx|bunx)(?:\s+(?:--yes|-y))?\s+|(?:npm|pnpm)\s+exec\s+|yarn(?:\s+dlx)?\s+|(?:\.?[\\/])?node_modules[\\/]\.bin[\\/])?`;
+const PLAYWRIGHT_CLI_PATTERN = new RegExp(String.raw`${SHELL_COMMAND_BOUNDARY}${PACKAGE_RUNNER_PREFIX}playwright(?:\.cmd)?\s+[^\s;&|]+`, 'i');
+const PUPPETEER_CLI_PATTERN = new RegExp(String.raw`${SHELL_COMMAND_BOUNDARY}${PACKAGE_RUNNER_PREFIX}puppeteer(?:\.cmd)?(?:\s|$)`, 'i');
+const INLINE_BROWSER_ENGINE_PATTERN = /(?:\brequire\s*\(\s*['"](?:@playwright\/test|playwright(?:-core)?|puppeteer(?:-core)?)['"]|\bfrom\s+['"](?:@playwright\/test|playwright(?:-core)?|puppeteer(?:-core)?)['"]|\bimport\s*\(\s*['"](?:@playwright\/test|playwright(?:-core)?|puppeteer(?:-core)?)['"])/i;
+const CHROME_EXECUTABLE_NAME = String.raw`(?:google-chrome(?:-stable)?|chrome|chromium(?:-browser)?|brave(?:-browser)?|msedge|microsoft-edge|vivaldi)`;
+const CHROME_LAUNCH_PATTERN = new RegExp(String.raw`^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*("(?:[^"]*[\\/])?${CHROME_EXECUTABLE_NAME}(?:\.exe)?"|'(?:[^']*[\\/])?${CHROME_EXECUTABLE_NAME}(?:\.exe)?'|(?:[^\s;&|]*[\\/])?${CHROME_EXECUTABLE_NAME}(?:\.exe)?)(?=\s|$)`, 'i');
+const REMOTE_DEBUGGING_PATTERN = /--remote-debugging-port(?:=|\s+)/i;
+const BROWSER_CORE_PATH_PATTERN = /(?:^|[\\/])(?:\.claude[\\/])?browser-core[\\/]/i;
+const BROWSER_MCP_ADD_PATTERN = /\b(?:claude|codex)\s+mcp\s+add\b[^\r\n]*(?:browser|chrome|playwright|puppeteer|\bcdp\b)/i;
+const BROWSER_SKILL_PATTERN = /(?:^|[-:])(browser|chrome|playwright|puppeteer|cdp)(?:$|[-:])/i;
+const BROWSER_MCP_NAME_PATTERN = /(?:^|[-:])(browser|chrome|playwright|puppeteer|cdp)(?:$|[-:])/i;
+const USER_BROWSER_SKILLS = new Set(['chrome-cdp', 'claude-in-chrome']);
+const BROWSER_CORE_SKILLS = new Set(['browser-core']);
+
+const STATIC_RAW_BROWSER_CORE_PATTERN = /node\s+.*browser-core(?:[\\/].*scripts[\\/].*browser-core\.mjs|\.mjs)/i;
+const STATIC_PUPPETEER_PATTERN = /require\(['"]puppeteer/i;
+const STATIC_PLAYWRIGHT_PATTERN = /import\s+.*playwright/i;
+const RELAY_PATH_PATTERN = /\.claude[\\/]services[\\/]browser-automation/i;
+
+function allowed(allowance: BrowserPolicyAllowance): BrowserPolicyDecision {
+  return { status: 'allowed', allowance };
+}
+
+function blocked(violationKind: BrowserPolicyViolationKind): BrowserPolicyDecision {
+  return {
+    status: 'blocked',
+    code: BROWSER_POLICY_CODE,
+    violationKind,
+    replacement: CANONICAL_BROWSER_REPLACEMENT,
+  };
+}
+
+function hasBlockedChromeLaunch(command: string): boolean {
+  return command.split(/&&|\|\||[;|]/).some(segment => {
+    const executableMatch = segment.match(CHROME_LAUNCH_PATTERN);
+    return executableMatch !== null &&
+      REMOTE_DEBUGGING_PATTERN.test(segment) &&
+      !BROWSER_CORE_PATH_PATTERN.test(executableMatch[1]);
+  });
+}
+
+export function classifyBrowserCommand(command: string): BrowserPolicyDecision {
+  for (const [allowance, pattern] of APPROVED_COMMANDS) {
+    if (pattern.test(command)) {
+      return allowed(allowance);
+    }
+  }
+
+  if (BROWSER_MCP_ADD_PATTERN.test(command)) {
+    return blocked('browser-mcp-registration');
+  }
+  if (hasBlockedChromeLaunch(command)) {
+    return blocked('chrome-debug-launch');
+  }
+  if (PLAYWRIGHT_CLI_PATTERN.test(command) || PUPPETEER_CLI_PATTERN.test(command) || INLINE_BROWSER_ENGINE_PATTERN.test(command)) {
+    return blocked('browser-engine');
+  }
+  if (RAW_BROWSER_CORE_PATTERN.test(command)) {
+    return blocked('raw-browser-core');
+  }
+
+  return UNRELATED_DECISION;
+}
+
+export function classifyBrowserSkillName(skillName: string): BrowserPolicyDecision {
+  const normalized = skillName.trim().toLowerCase();
+  if (!BROWSER_SKILL_PATTERN.test(normalized)) {
+    return UNRELATED_DECISION;
+  }
+  if (BROWSER_CORE_SKILLS.has(normalized)) {
+    return allowed('browser-core-skill');
+  }
+  if (USER_BROWSER_SKILLS.has(normalized)) {
+    return allowed('user-browser-tool');
+  }
+  return blocked('browser-skill');
+}
+
+export function classifyBrowserMcpRecord(record: BrowserMcpRecord): BrowserPolicyDecision {
+  const name = record.name.toLowerCase();
+  const description = record.description.toLowerCase();
+  const executionShape = [record.command, ...record.args, record.url].join(' ').toLowerCase();
+  const browserShapedName = BROWSER_MCP_NAME_PATTERN.test(name);
+  const browserShapedDescription = /(?:browser|chrome|playwright|puppeteer|cdp) automation/.test(description);
+  const browserShapedExecution = /(?:playwright|puppeteer|browser-automation|browser-mcp|chrome-remote-interface)/.test(executionShape);
+
+  return browserShapedName || browserShapedDescription || browserShapedExecution
+    ? blocked('browser-mcp-registration')
+    : UNRELATED_DECISION;
+}
+
+export function classifyStaticBrowserText(line: string): StaticBrowserPolicyViolation[] {
+  const violations: StaticBrowserPolicyViolation[] = [];
+  if (STATIC_RAW_BROWSER_CORE_PATTERN.test(line)) {
+    violations.push({
+      violationKind: 'raw-browser-core',
+      expectedReplacement: 'Use connectors/browser-automation or browser_packs: instead of direct browser-core invocation.',
+    });
+  }
+  if (STATIC_PUPPETEER_PATTERN.test(line) || STATIC_PLAYWRIGHT_PATTERN.test(line)) {
+    violations.push({
+      violationKind: 'browser-engine',
+      expectedReplacement: 'Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation.',
+    });
+  }
+  if (RELAY_PATH_PATTERN.test(line)) {
+    violations.push({
+      violationKind: 'relay-browser-path',
+      expectedReplacement: 'Use connectors/browser-automation instead of the relay-era .claude/services/browser-automation path.',
+    });
+  }
+  return violations;
+}

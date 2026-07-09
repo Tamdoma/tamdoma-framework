@@ -10,6 +10,7 @@
  */
 
 import { readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { classifyBrowserSkillName } from '../infrastructure/browser-policy';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
 
@@ -26,14 +27,15 @@ async function main(): Promise<void> {
     }
 
     const skillName: string = (toolInput.skill as string) || '';
+    const browserDecision = classifyBrowserSkillName(skillName);
 
     // Must be a framework skill (registry-based check)
     const skill = getSkillByName(skillName);
-    if (!skill) {
+    if (!skill && browserDecision.status !== 'blocked') {
       exitAllow(); // Allow non-framework skills without enforcement
     }
 
-    const { normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');
+    const { formatResult, normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');
 
     const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
     try {
@@ -41,7 +43,7 @@ async function main(): Promise<void> {
 
       // Handle blocks
       if (!result.allowed) {
-        exitBlock();
+        exitBlock(formatResult(result));
       }
 
       exitAllow();

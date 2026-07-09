@@ -50,6 +50,13 @@ These require no per-issue exception note:
 - Human checkpoint review in a personal browser.
 - Local preview-server launch without framework-driven browser control.
 - Non-driving HTML or CSS edits that the operator renders later.
+- Browser-core maintenance through `bun run browser-core:*`.
+- Allowed command: the canonical `node .../browser-core/scripts/browser-core.mjs <op>` adapter
+  command emitted by the shared connector.
+- Playwright installation through `npx playwright install` with optional
+  `--with-deps`, and project E2E entrypoints named `npm run test:e2e*`.
+- User-level `chrome-cdp` and `claude-in-chrome` skills used outside framework
+  browser work.
 
 ### Documented Exceptions
 
@@ -73,22 +80,41 @@ quietly become a second standard.
 
 ## Verifier Overview
 
-`bun run framework:verify` enforces the default path in two ways:
+`bun run framework:verify` enforces the default path statically:
 
 - `default-browser-policy` scans skills, hooks, workflow files, skill scripts,
-  browser-pack manifests, and `.claude/mcp-tools.json` for new bypass patterns.
+  workspace blueprints and scripts, `.claude/scripts/`, browser-pack `pack.yaml`
+  and `pack.md` files, framework docs, `.claude/mcp-tools.json`, and root
+  `.mcp.json` for new bypass patterns.
 - `browser-default-chain` statically proves both a `landing-pages` blueprint
   flow and a shared development-check flow resolve to the same
   `~/.<runtime>/skills/browser-core/scripts/browser-core.mjs` adapter through
   the shared connector path.
 
+PreToolUse adds a runtime boundary for the enumerated live surfaces:
+
+- Bash blocks Playwright/Puppeteer launches and inline engine loads,
+  Chrome-family launches carrying `--remote-debugging-port`, and browser-shaped
+  `claude mcp add` or `codex mcp add` commands.
+- Skill blocks browser-capability names after preserving the standing user-tool
+  carve-outs. Task carries the same rule as defense-in-depth for names visible
+  through normalized handoffs or the framework registry.
+- Lifecycle gates keep their earlier priority and may preempt the browser halt.
+  Individual rule exceptions retain the engine's warning behavior.
+
+This is a bounded mechanism classifier. It does not inspect Write/Edit payloads,
+prove arbitrary shell programs browser-free, or enforce manual operator browsing.
+Blocked Bash and Skill invocations emit `browser-path-policy` with
+`connectors/browser-automation` / `browser_packs:` as the replacement.
+
 The verifier intentionally skips:
 
-- `.claude/docs/**`
 - `.claude/browser-core/**`
 - `.claude/hooks/tests/fixtures/**`
 - `.claude/skills/_shared/subroutines/connectors/browser-automation.md`
 - `.claude/skills/_shared/subroutines/invoke/browser-pack.md`
+- `.claude/skills/dev-build-astro/libraries/testing-setup.md`
+- `.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts`
 - `.claude/hooks/infrastructure/pack-registry.ts`
 
 Live browser readiness remains a separate operator check under

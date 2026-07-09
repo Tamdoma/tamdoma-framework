@@ -1,0 +1,8 @@
+{
+  "version": "2.0",
+  "tools": {
+    "astro-docs": {
+      "description": "Official Astro documentation server"
+    }
+  }
+}

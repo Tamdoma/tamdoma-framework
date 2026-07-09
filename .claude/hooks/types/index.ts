@@ -84,6 +84,7 @@ export interface NormalizedInvocation {
   filePath: string | null;
   content: string | null;
   model: string | null;
+  command: string | null;
   raw: Record<string, unknown>;
 }
 

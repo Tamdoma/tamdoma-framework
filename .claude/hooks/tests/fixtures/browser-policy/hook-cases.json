@@ -1,0 +1,27 @@
+{
+  "blockedBash": [
+    "npx playwright codegen https://example.com",
+    "playwright codegen https://example.com",
+    "node -e \"require('puppeteer').launch()\"",
+    "chrome --remote-debugging-port=9222 https://example.com",
+    "claude mcp add browser-driver -- npx browser-mcp",
+    "codex mcp add chrome-tools -- npx chrome-mcp"
+  ],
+  "allowedBash": [
+    "bun run browser-core:install",
+    "bun run browser-core:uninstall",
+    "bun run browser-core:install-verify",
+    "bun run browser-core:test",
+    "bun run browser-core:test-render",
+    "node ~/.claude/skills/browser-core/scripts/browser-core.mjs list_tabs",
+    "npx playwright install",
+    "npx playwright install --with-deps",
+    "npm run test:e2e",
+    "npm run test:e2e:ui",
+    "npm run test:e2e:headed",
+    "claude mcp add astro-docs --transport http https://mcp.docs.astro.build/mcp"
+  ],
+  "blockedSkill": "browser-control",
+  "allowedSkills": ["chrome-cdp", "claude-in-chrome", "session-helper"],
+  "scaffoldingCommand": "npm create astro@latest"
+}

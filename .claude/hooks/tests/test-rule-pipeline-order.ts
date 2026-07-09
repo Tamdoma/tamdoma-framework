@@ -5,7 +5,7 @@ import * as path from 'path';
 import { test, finish } from './harness/test-harness';
 import { assertEqual } from './harness/asserts';
 
-const { getApplicableRules, runEnforcement } = require('../infrastructure/enforcement/engine');
+const { getApplicableRules, listRules, runEnforcement } = require('../infrastructure/enforcement/engine');
 const { setSpawnOverride, clearSpawnOverride } = require('../infrastructure/hook-state');
 const { invalidateCache } = require('../infrastructure/skill-registry');
 
@@ -188,6 +188,31 @@ fs.rmSync(TEST_ROOT, { recursive: true, force: true });
 process.on('exit', cleanup);
 
 async function main(): Promise<void> {
+  await test('engine keeps the existing rule order and inserts browser policy before canonical Skill enforcement', () => {
+    assertEqual(
+      listRules().map((rule: { id: string }) => rule.id).join(','),
+      [
+        'pending-log-read',
+        'checkpoint-gate',
+        'pending-halt',
+        'user-phase-gate',
+        'verification-gate-failure',
+        'browser-path-policy',
+        'skill-invocation-non-canonical',
+        'handoff-schema',
+        'phase-sequence',
+        'library-injection',
+        'manifest-enforcement',
+        'context-embed',
+        'mode-drift',
+        'parallel-execution',
+        'haiku-model-guard',
+        'spawn-gate',
+      ].join(','),
+      'Expected full rule priority order'
+    );
+  });
+
   await test('engine exposes schema/contract rule order as 22 -> 23 -> 24', async () => {
     const ruleIds = getApplicableRules('Task', 'pre').map((rule: any) => rule.id);
     assertOrderedSubset(ruleIds, ['library-injection', 'manifest-enforcement', 'context-embed'], 'Expected schema/contract ordering');
@@ -234,6 +259,7 @@ async function main(): Promise<void> {
       filePath: null,
       content: null,
       model: null,
+      command: null,
       raw: {}
     }, { phase: 'pre' });
 
