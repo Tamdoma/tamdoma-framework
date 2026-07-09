@@ -61,18 +61,30 @@ Four files, all under `.claude/skills/dev-lens-connector/`:
 
 ## Review Addendum
 
-None yet.
+### Review - Codex
+
+- Last review date: 2026-07-09
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (session system label)
+- Addendum authored by: Codex
+- Issue state: I-ready (control-root phase at review time; no lifecycle transition applied)
+- Merge readiness: not yet merge-ready
+- Summary: Implementation surfaces satisfy the halt-vocabulary contract and the narrow regression checks are green. The grounding index drift found during QA was refreshed after review.
+
+#### Fix Checklist
+
+- [x] Refresh `.claude/docs/reference-index.md` dev-lens connector rows so they match the live ten-code inventory and fixture-runner publish identity coverage.
 
 ## Regression Checklist
 
-- [ ] `bun run test:lens-connector` green, including `halt-code-inventory`.
-- [ ] Re-run sweep grep `MOCKUP_HOST_UNREACHABLE`: only reachability-tier references remain (`doctor.md`, `provision.md`, `SKILL.md:113`, `probe-mockup-host.ts`, `reference-index.md`).
-- [ ] Re-run halt-code consumer grep: the inventory and the fixture runner remain the only importers of the code set.
-- [ ] Post-change read of `provision.md:98`: the reservation statement ("reserved for the HTTPS probe") is globally true.
-- [ ] `doctor.md` probe flow and exact operator prompt byte-identical; `probe-mockup-host.ts` untouched; nothing under `integrations/lens/` in the diff.
-- [ ] Existing halt codes, their table rows, and their meanings unchanged; SKILL.md table order still mirrors inventory order.
-- [ ] The three fixture cases pass; the mismatch variant proves the miss-class value appears verbatim in the halt message; no new fixture files in the diff.
-- [ ] `X-Lens-Mockups-Miss` values treated as opaque frozen strings — recorded verbatim, never translated or re-classified; no status-derived taxonomy anywhere in the diff.
+- [x] `bun run test:lens-connector` green, including `halt-code-inventory`.
+- [x] Re-run sweep grep `MOCKUP_HOST_UNREACHABLE`: only reachability-tier references remain (`doctor.md`, `provision.md`, `SKILL.md:113`, `probe-mockup-host.ts`, `reference-index.md`).
+- [x] Re-run halt-code consumer grep: the inventory and the fixture runner remain the only importers of the code set.
+- [x] Post-change read of `provision.md:98`: the reservation statement ("reserved for the HTTPS probe") is globally true.
+- [x] `doctor.md` probe flow and exact operator prompt byte-identical; `probe-mockup-host.ts` untouched; nothing under `integrations/lens/` in the diff.
+- [x] Existing halt codes, their table rows, and their meanings unchanged; SKILL.md table order still mirrors inventory order.
+- [x] The three fixture cases pass; the mismatch variant proves the miss-class value appears verbatim in the halt message; no new fixture files in the diff.
+- [x] `X-Lens-Mockups-Miss` values treated as opaque frozen strings — recorded verbatim, never translated or re-classified; no status-derived taxonomy anywhere in the diff.
 
 ## Rollout Notes
 
@@ -94,9 +106,10 @@ The next identity round-trip failure halts as `MOCKUP_CONTENT_NOT_SERVED` with U
 
 ## Doc/Code Tensions
 
-None observed during the implementation grounding pass beyond the tension this leaf exists to remove (`publish.md:70` vs `SKILL.md:113` / `provision.md:98`), already recorded in the planning brief.
+- 2026-07-09 Codex QA: `.claude/docs/reference-index.md:136` said the dev-lens connector had a nine-code typed halt inventory, but the live inventory now has ten codes after `MOCKUP_CONTENT_NOT_SERVED`; `.claude/docs/reference-index.md:142` also omitted the new publish identity round-trip gate from the fixture-runner summary. Resolved in this pass by refreshing the dev-lens connector index rows.
 
 ## Addendum Log
 
 - 2026-07-08: Scaffold created at series materialization; implementation planning pending.
 - 2026-07-09: Implementation synthesis: merged both consultant positions and one rebuttal round. Adopted Codex's named scalar context keys (`expected_title`, `expected_link_marker`) and its don't-freeze-the-signature posture (behavioral bounds instead of a verbatim parameter shape); adopted Claude's no-shape-change assertion path (message-embedded diagnostics pinned via the existing `expectHalt`), zero-new-fixture-files construction from the gallery pipeline, and unconditional untouched list for preserved surfaces. Codex's fixture-local `GateHalt` context extension dropped per its own rebuttal concession. No fork remained for the operator.
+- 2026-07-09: Review - Codex; checked by agent Codex; checker LLM GPT-5 Codex (session system label); addendum authored by Codex. QA verified the four implementation files, regression checklist, and `bun run test:lens-connector`; required one index-refresh fix for stale reference-index inventory/fixture-runner wording, which was completed before lifecycle transition.
