@@ -9,8 +9,8 @@
  * and the checks here must never diverge.
  *
  * Covered halt paths: missing partner YAML, malformed partner YAML, dead
- * mockup host, unprovisioned project, upload unavailable, missing manifest,
- * unconfirmed resolve, partial resolve failure.
+ * mockup host, publish identity round-trip, unprovisioned project, upload
+ * unavailable, missing manifest, unconfirmed resolve, partial resolve failure.
  */
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -154,6 +154,38 @@ export function uploadGate(configYaml: string): GateResult {
   };
 }
 
+// --- Publish identity gate (connectors/publish Step 5) ---
+
+interface PublishIdentityObservation {
+  status: number | null;
+  body: string | null;
+  missClass: string | null;
+}
+
+interface ExpectedPublishIdentity {
+  url: string;
+  title: string;
+  linkMarker: string;
+}
+
+export function publishIdentityGate(
+  served: PublishIdentityObservation,
+  expected: ExpectedPublishIdentity
+): GateResult {
+  if (served.body !== null && served.body.includes(expected.title) && served.body.includes(expected.linkMarker)) {
+    return { ok: true };
+  }
+  const status = served.status === null ? 'absent' : String(served.status);
+  const missClass = served.missClass === null ? '' : `; miss_class=${served.missClass}`;
+  return {
+    ok: false,
+    halt: {
+      code: 'MOCKUP_CONTENT_NOT_SERVED',
+      message: `mockup host answered ${expected.url} with status ${status}, but served content missed expected_title="${expected.title}" and expected_link_marker="${expected.linkMarker}"${missClass}`
+    }
+  };
+}
+
 // --- Resolve gates (connectors/resolve Steps 1-3, 5) ---
 
 interface ManifestEntry {
@@ -288,6 +320,30 @@ async function run(): Promise<void> {
     ? []
     : ['the live integrations/lens/config.yaml does not declare the upload command']);
 
+  // Publish identity round-trip: generated gallery passes, missing/mismatched content halts
+  const variantFiles = listVariantFiles(join(fixtureRoot, 'gallery/variants'));
+  const galleryFirst = generateGalleryHtml(variantFiles, 'Fixture Gallery');
+  const expectedPublishIdentity: ExpectedPublishIdentity = {
+    url: 'https://mockups.fixture.example/fixture-client/',
+    title: 'Fixture Gallery',
+    linkMarker: `href="./${variantFiles[0]}"`
+  };
+  record('publish-identity-round-trip-valid', publishIdentityGate({
+    status: 200,
+    body: galleryFirst,
+    missClass: null
+  }, expectedPublishIdentity).ok ? [] : ['generated gallery was rejected by the identity gate']);
+  record('publish-identity-round-trip-missing-content', expectHalt(publishIdentityGate({
+    status: 404,
+    body: null,
+    missClass: null
+  }, expectedPublishIdentity), 'MOCKUP_CONTENT_NOT_SERVED', ['404', 'Fixture Gallery', expectedPublishIdentity.linkMarker]));
+  record('publish-identity-round-trip-mismatch', expectHalt(publishIdentityGate({
+    status: 200,
+    body: generateGalleryHtml(variantFiles, 'Unexpected Gallery'),
+    missClass: 'no-object'
+  }, expectedPublishIdentity), 'MOCKUP_CONTENT_NOT_SERVED', ['200', 'no-object', 'Fixture Gallery']));
+
   // 6. Missing manifest
   record('missing-manifest', expectHalt(enumerateResolvableIds(null), 'MISSING_APPLIED_ANNOTATIONS', ['refine']));
 
@@ -320,8 +376,6 @@ async function run(): Promise<void> {
   record('handoff-missing-inputs', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-inputs.json'))), 'INVALID_HANDOFF', ['project_name']));
 
   // Gallery generator: deterministic, links every variant, zero widget markup, zero CSP meta
-  const variantFiles = listVariantFiles(join(fixtureRoot, 'gallery/variants'));
-  const galleryFirst = generateGalleryHtml(variantFiles, 'Fixture Gallery');
   const gallerySecond = generateGalleryHtml(variantFiles, 'Fixture Gallery');
   record('gallery-generator', [
     ...(galleryFirst === gallerySecond ? [] : ['gallery output is not deterministic across runs']),
