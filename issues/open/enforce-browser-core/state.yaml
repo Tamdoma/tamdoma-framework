@@ -1,0 +1,10 @@
+series: enforce-browser-core
+created: '2026-07-09T16:54:57.013Z'
+seed_path: issues/open/enforce-browser-core.md
+leaves:
+  01s-purge-dev-browser:
+    phase: P-draft
+    created: '2026-07-09T16:54:57.013Z'
+  02s-enforce-policy:
+    phase: P-draft
+    created: '2026-07-09T16:54:57.013Z'
