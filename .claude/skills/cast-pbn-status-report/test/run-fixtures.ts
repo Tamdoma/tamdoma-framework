@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { runDryRun } from '../scripts/run-dry-run';
 import { runPerNetwork } from '../scripts/run-per-network';
@@ -427,15 +427,35 @@ function run(): CaseResult[] {
   return results;
 }
 
+// ledger.schema.json pins artifact_root to ^seo/satellite-network/..., so the
+// fixture must live at the repo root; prune the parents it leaves behind.
+function removeFixtureArtifacts(): void {
+  rmSync(artifactRoot, { recursive: true, force: true });
+  for (const dir of [dirname(artifactRoot), dirname(dirname(artifactRoot))]) {
+    if (existsSync(dir) && readdirSync(dir).length === 0) rmdirSync(dir);
+  }
+}
+
 const previousNodeEnv = process.env.NODE_ENV;
 process.env.NODE_ENV = 'test';
-const results = run();
-if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
-else process.env.NODE_ENV = previousNodeEnv;
+let results: CaseResult[];
+let runCompleted = false;
+try {
+  results = run();
+  runCompleted = true;
+} finally {
+  if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+  else process.env.NODE_ENV = previousNodeEnv;
+  try {
+    rmSync(tempRoot, { recursive: true, force: true });
+    removeFixtureArtifacts();
+  } catch (cleanupError) {
+    // A cleanup failure must not mask the test error already propagating.
+    if (runCompleted) throw cleanupError;
+    console.error('fixture cleanup failed:', cleanupError);
+  }
+}
 
 const failed = results.filter((result) => result.status === 'fail');
 for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}`);
 if (failed.length > 0) throw new Error(`fixture failures: ${failed.map((result) => result.name).join(', ')}`);
-
-rmSync(tempRoot, { recursive: true, force: true });
-rmSync(artifactRoot, { recursive: true, force: true });

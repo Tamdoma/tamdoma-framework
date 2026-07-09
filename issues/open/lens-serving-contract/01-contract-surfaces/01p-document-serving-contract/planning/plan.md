@@ -21,7 +21,7 @@ Publish the Lens mockup serving contract (preconditions, propagation bound, 404 
 
 ## Expected Behavior
 
-The Publishing Mockups section carries a serving-contract subsection stating: (a) the preconditions — a promoted active partner `mockup_host` and the uploaded object existing under the server-derived key; explicitly, project domain registration and review links gate widget origins and review-link start URLs, **not** static serving; (b) the propagation bound — the Mockups Worker's 30-second in-isolate host cache is the only serving-side delay once preconditions hold; (c) the 404 semantics — the Worker's differentiated miss classes (unknown-host / invalid-path / no-object, per the lens series leaf 02p) with the operator action each one implies.
+The Publishing Mockups section carries a serving-contract subsection stating: (a) the settled preconditions — `partners.mockup_host` contains the lowercased, portless partner hostname; Cloudflare delivers the request to the Mockups Worker with that hostname preserved through the Lens SaaS/custom-hostname route; the requested object exists in R2 at `<partner-id>/<client-slug>/<path>`; and any prior host-cache miss has aged out; explicitly, project domain registration and review links gate widget origins and review-link start URLs, **not** static serving; (b) the propagation bound — the Mockups Worker's 30-second in-isolate host cache is the only serving-side delay once preconditions hold; (c) the 404 semantics — the Worker's differentiated miss classes remain pending the lens series leaf 02p and should be visibly marked pending until that leaf lands.
 
 ## Scope Of The Leaf
 
@@ -38,7 +38,7 @@ The Publishing Mockups section carries a serving-contract subsection stating: (a
 
 - The serving-contract subsection in `integrations/lens/README.md` with preconditions, propagation bound, and a 404-class table (class → meaning → operator action).
 - An explicit sentence decoupling domain registration and review links from static serving.
-- Pending-confirmation markers (or final wording, if the lens series has landed by execution time) for the two cross-repo values: the settled preconditions statement and the frozen 404-class strings.
+- Final wording for the now-settled serving preconditions and propagation bound; pending-confirmation markers for the frozen 404-class strings until the lens series leaf 02p lands.
 
 ## Inputs Reviewed
 
@@ -49,13 +49,13 @@ The Publishing Mockups section carries a serving-contract subsection stating: (a
 ## Findings
 
 - The guide's serving claim is one sentence inside the upload-mirroring paragraph (`integrations/lens/README.md:129`); everything else in Publishing Mockups is about the write side (validation, batching, rate limits, artifacts). The serving contract has no home today — the subsection is an addition, not a rewrite.
-- Grounded against the live Lens Worker (cross-repo): serving requires exactly (a) request host equals the promoted `partners.mockup_host` and (b) the object exists at `<partner-id>/<client-slug>/<path>`; the Worker never reads project domains or review links; the 30s in-isolate host cache is the only propagation bound. This is the factual basis the subsection documents; the lens series leaf 01s makes it the *settled* contract and could still refine it — hence pending-confirmation.
+- Grounded against the live Lens Worker and the Lens leaf 01s repair (cross-repo): serving requires `partners.mockup_host` to contain the partner hostname, Cloudflare to deliver the request to the Mockups Worker with that host preserved, the object to exist at `<partner-id>/<client-slug>/<path>`, and any prior host-cache miss to age out of the 30s in-isolate cache. The Worker never reads project domains or review links. This is now the settled preconditions contract for this leaf.
 - The guide already documents `ensure-domain` as registering the mockup host `mode: exact` on the project (`README.md:120`) without saying what that registration is *for* — the incident's misassumption (domain registration as a serving precondition) traces directly to this silence.
 - The 404-class strings come from the lens series leaf 02p (`X-Lens-Mockups-Miss: unknown-host | invalid-path | no-object` as planned); the guide should present them as the Worker's contract and defer to the halt vocabulary (leaf 02 here) for how the connector reports them.
 
 ## Recommended Direction
 
-Add a "Serving contract" subsection under Publishing Mockups: preconditions (two, stated positively, with the explicit domain/review-link decoupling sentence), propagation bound (30s host cache; verified uploads serve immediately otherwise), and a three-row 404 table (class → meaning → operator action, e.g. unknown-host → host not promoted / routing — run `refresh-mockup-host`, check CNAME; invalid-path → caller path bug; no-object → content absent at the derived key — re-run upload, check prune). Add one pointer sentence to `ensure-domain`'s description naming what registration actually gates. Mark the two cross-repo values pending-confirmation until the lens series lands.
+Add a "Serving contract" subsection under Publishing Mockups: preconditions (four, stated positively, with the explicit domain/review-link decoupling sentence), propagation bound (30s host cache; verified uploads serve immediately otherwise), and a 404 table whose class strings stay pending Lens leaf 02p (class → meaning → operator action, e.g. host/routing miss → host not promoted or not delivered with the partner hostname preserved — run `refresh-mockup-host`, check DNS-only CNAME/custom-hostname routing; invalid path → caller path bug; no object → content absent at the derived key — re-run upload, check prune). Add one pointer sentence to `ensure-domain`'s description naming what registration actually gates.
 
 ## Decision Framing
 
@@ -65,7 +65,7 @@ Add a "Serving contract" subsection under Publishing Mockups: preconditions (two
 ## Detailed Checklist
 
 - [ ] Draft the "Serving contract" subsection in `integrations/lens/README.md` under Publishing Mockups:
-  - [ ] Preconditions: promoted active `mockup_host` (provision → CNAME → refresh until `promoted: true`) + uploaded object under the server-derived `/<client_slug>/` key.
+  - [ ] Preconditions: promoted active `mockup_host` (provision → DNS-only CNAME → refresh until `promoted: true`), Cloudflare delivers the partner hostname to the Mockups Worker through the Lens SaaS/custom-hostname route, uploaded object exists under the server-derived `/<client_slug>/` key, and any prior host-cache miss has aged out.
   - [ ] Explicit decoupling: `ensure-domain` registration gates review-link start URLs and widget origin checks; review links gate annotation sessions; neither gates static serving.
   - [ ] Propagation bound: ≤30s (Worker host cache); anything longer is a fault, not propagation.
   - [ ] 404-class table with operator actions; class strings marked pending-confirmation against the lens series until frozen.
@@ -80,11 +80,11 @@ Add a "Serving contract" subsection under Publishing Mockups: preconditions (two
 - The integration guide documents the serving preconditions and propagation bound (parent acceptance line, guide half).
 - A serving failure on a reachable host is diagnosable from the guide's 404-class table without probing alternative key shapes.
 - The domain-registration misassumption cannot survive a reading of the section (explicit decoupling sentence present).
-- Pending-confirmation values are visibly marked (or resolved) at merge time.
+- 404-class pending-confirmation values are visibly marked (or resolved) at merge time.
 
 ## Constraints And Exclusions
 
-- Wording of preconditions and 404 classes must match the lens-repo settled contract; divergence is a cross-repo break — track as an open item until frozen.
+- Wording of preconditions must match the Lens leaf 01s settled contract; 404 classes must match the future Lens leaf 02p settled contract and remain visibly pending until frozen.
 - Files disjoint from leaf 02: this leaf never touches `.claude/skills/dev-lens-connector/`.
 - Lowest net complexity: one subsection + one pointer line; no restructuring of the README.
 
@@ -99,6 +99,7 @@ An operator hitting a mockup 404 opens Publishing Mockups and, from the serving-
 - `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md` - Step 5 identity round-trip (the contract consumer this guide must agree with).
 - `.claude/skills/dev-lens-connector/subroutines/connectors/doctor.md` - two-tier liveness vocabulary reused by the subsection.
 - `tamdoma-lens/workers/mockups/src/index.ts` (cross-repo) - factual serve-chain grounding for the preconditions and propagation bound.
+- `tamdoma-lens/docs/operations.md` (cross-repo) - settled serving preconditions from Lens leaf 01s: promoted host, host-preserving Cloudflare routing/SaaS custom hostname, R2 object, 30s host-cache bound.
 
 ## Doc/Code Tensions
 
@@ -108,3 +109,4 @@ An operator hitting a mockup 404 opens Publishing Mockups and, from the serving-
 ## Addendum Log
 
 - 2026-07-08: Leaf materialized from parent seed `issues/open/lens-serving-contract.md` (split from the lens-repo incident seed) during series import; no grill round ran.
+- 2026-07-09: Updated after Lens `mockup-serving-contract` leaf 01s reached D-merge. Serving preconditions are no longer pending: document the four settled facts from Lens operations docs; keep 404-class strings pending Lens leaf 02p.
