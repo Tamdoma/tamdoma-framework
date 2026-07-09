@@ -43,6 +43,9 @@ inputs:
         - key: gallery_title
           type: string
           description: "Human title for the generated gallery index; defaults to the project name from review state."
+        - key: gallery_presentation
+          type: object
+          description: "Optional closed presentation hints for the generated gallery: logo_path, brand_name, brand_tokens, intro, guidance, display_names, and preview mode."
     - when:
         target: connectors/pull
       required:
@@ -126,7 +129,7 @@ Durable state lives in `<deliverable_dir>/_lens-review/`: `session.json` (schema
 - Every Lens byte flows through `bun run integration lens ...`. No file in this skill carries a Lens API URL; the grep gate over the repo proves no Lens API URL exists outside `integrations/lens/`.
 - Write commands are always dispatched with `--confirmed-by-user true`; `resolve` takes exactly one `--id` per dispatch. Batch resolution is one operator confirmation followed by N single-id dispatches with per-id outcome recording.
 - One review link per project; its `start_url` lives under `/<client_slug>/` (the gallery index satisfies this by construction). Prod-only Lens.
-- The generated gallery links every variant and contains zero widget markup and zero CSP meta tags.
+- The generated gallery links every variant and contains zero artifact injection signatures: no `<script>` tags, no CSP meta tags, and no `lens.tamdoma.ai/widget.js` reference. Visible Lens/widget copy is not a serving hazard by itself.
 - Two-tier liveness: doctor asserts reachability only (HTTPS succeeds at the TLS/HTTP layer, any status — a root 404 proves reachability, never Worker identity) and halts as `MOCKUP_HOST_UNREACHABLE`; publish asserts identity by fetching one uploaded URL post-upload and confirming content round-trip, halting as `MOCKUP_CONTENT_NOT_SERVED` when known content is missing or mismatched.
 - Provisioning models the operator id-paste pause and the DNS CNAME pause explicitly: after `ensure-project` creates a project, the subroutine waits for `LENS_PROJECT_ID_PROD`; after `ensure-mockup-host` reports `dns_target`, it waits for the operator CNAME before running `refresh-mockup-host`.
 - No secret values (API keys, tokens, reveal blocks) in any `_lens-review/` artifact, fixture, or log.
