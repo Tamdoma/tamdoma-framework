@@ -6,5 +6,5 @@ leaves:
     phase: I-ready
     created: '2026-07-08T17:28:04+02:00'
   extend-halt-vocabulary:
-    phase: I-synth
+    phase: I-ready
     created: '2026-07-08T17:28:04+02:00'
