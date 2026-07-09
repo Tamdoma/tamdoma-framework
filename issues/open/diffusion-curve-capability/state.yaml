@@ -12,5 +12,5 @@ leaves:
     phase: D-merge
     created: '2026-07-07T18:57:05+02:00'
   diffusion-curve:
-    phase: C-fix
+    phase: C-ready
     created: '2026-07-07T18:57:05+02:00'
