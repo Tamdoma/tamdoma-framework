@@ -3,7 +3,7 @@ created: '2026-07-09T16:54:57.013Z'
 seed_path: issues/open/enforce-browser-core.md
 leaves:
   purge-dev-browser:
-    phase: C-ready
+    phase: D-merge
     created: '2026-07-09T19:48:26+02:00'
   enforce-policy:
     phase: P-draft
