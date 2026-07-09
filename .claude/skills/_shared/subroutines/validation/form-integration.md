@@ -59,7 +59,7 @@ fallback modes.
 
 ### Step 4: Provenance Check (both modes)
 
-Parse
+Parse each entry, including the optional `spam_protection` field, from
 `/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml`
 against `forms-config-v1` (`.claude/skills/_shared/schemas/forms-config.md`)
 and verify the two-link chain:
@@ -77,6 +77,15 @@ a **FAIL**.
 
 ### Step 5: Consent-Gated Delivery Probe (both modes)
 
+After provenance succeeds, branch on the matched entry's parsed
+`spam_protection` value before asking for consent:
+
+- **`botpoison` declared:** do not ask the consent question and do not send a
+  request. Record `delivery-unverified` with reason
+  `not asked — Botpoison declared`, cap the verdict at **WARN**, and skip the
+  remainder of Step 5.
+- **Field absent:** continue with the consent gate below.
+
 Immediately before probing, ask the operator one blocking Y/N question:
 
 > Send one labeled test submission to `<action URL>` to verify delivery?
@@ -88,10 +97,14 @@ Immediately before probing, ask the operator one blocking Y/N question:
   `ajax-json-body`. Every submitted test value and any probe subject/control
   label carry the literal label `TAMDOMA VALIDATION TEST — ignore`. The probe
   is a direct POST, never a browser-driven page submission. Interpret the
-  completed response through library rule `status-header`:
+  response through library rule `status-header`. Any received response that
+  carries `formspark-status` is a completed response regardless of its HTTP
+  status code; classify that header before generic HTTP-error handling. Only a
+  request with no usable completed response is probe-unavailable.
   - recorded-delivery value -> delivery evidence recorded.
   - dropped-empty value on a completed response -> **FAIL** in both modes.
-  - request errored or response incomplete -> record `delivery-unverified` and
+  - spam-rejection value on a completed response -> **FAIL** in both modes.
+  - request errored or no usable completed response -> record `delivery-unverified` and
     treat as probe-unavailable (**WARN**, not FAIL).
 - **Consent declined:** record `delivery-unverified`; verdict is at most
   **WARN**. The probe never fires.
@@ -101,10 +114,10 @@ Immediately before probing, ask the operator one blocking Y/N question:
   `.claude/skills/dev-cf-domain-purchase/libraries/domain-purchase-core.ts`.
 
 In fallback mode a consented probe still runs as a delivery diagnostic: a
-completed response with the library-defined dropped-empty value is a **FAIL**;
-the library-defined recorded-delivery value is recorded as evidence, but the
-fallback verdict stays capped at **WARN** because client-side behavior was not
-verified.
+completed response with the library-defined dropped-empty or spam-rejection
+value is a **FAIL**; the library-defined recorded-delivery value is recorded as
+evidence, but the fallback verdict stays capped at **WARN** because client-side
+behavior was not verified.
 
 ### Step 6: Check Browser Automation Availability
 
@@ -140,8 +153,10 @@ probe returned the library-defined recorded-delivery value.
 Report the mode used, the evidence type inspected, structure results,
 client-side validation status, focus-order findings, provider detection
 outcome, static-gate result, provenance-chain result, the consent decision,
-the probe outcome from library rule `status-header` (or errored / not-run),
-and whether the `delivery-unverified` marker applies.
+the declared spam-protection state, the probe outcome from library rule
+`status-header` (or errored / not-run), the no-probe reason when applicable,
+and whether the `delivery-unverified` marker applies. Distinguish
+`not asked — Botpoison declared` from consent declined.
 
 ## Output
 
@@ -149,6 +164,7 @@ Write
 `/.spec/workspaces/[workspace]/deliverables/testing/landing-validation/[YYYY-MM-DD]-[project]-form-integration.md`
 with the verdict, mode used, evidence type, structure audit, behavior
 findings, provider/provenance findings, consent decision, probe outcome, the
+declared spam-protection state, no-probe reason when applicable, the
 `delivery-unverified` marker when applicable, and repair notes.
 
 ## Return Values
@@ -158,12 +174,13 @@ findings, provider/provenance findings, consent decision, probe outcome, the
   probe asserted the library-defined recorded-delivery value from
   `status-header`
 - **WARN** - structure passes but delivery is unverified (probe declined,
-  unavailable, or errored), with the explicit `delivery-unverified` marker;
-  fallback mode never exceeds WARN
+  unavailable, errored, or skipped because Botpoison is declared), with the
+  explicit `delivery-unverified` marker and reason; fallback mode caps only
+  otherwise successful or unverified outcomes at WARN
 - **FAIL** - structure is broken, client-side validation is missing, the
   static delivery gate is hit, the provenance chain is violated, or a
-  consented completed response asserted the library-defined dropped-empty value
-  from `status-header`
+  consented completed response asserted the library-defined dropped-empty or
+  spam-rejection value from `status-header`
 - **SKIP** - no form exists on the target page
 
 ## Usage from Skills
@@ -184,6 +201,10 @@ run, costing one provider notification email and one plan-quota submission.
 Consent is per-run only — never stored, never assumed. Unattended runs degrade
 to declined-consent WARN by design; CI-style invocations reporting
 `delivery-unverified` are behaving correctly, not failing.
+
+Forms declaring `spam_protection: botpoison` generate zero validation-probe
+traffic: their Step 5 result is a declaration-specific `delivery-unverified`
+WARN, not a consent decision.
 
 Provider facts are never restated here; Formspark rules are cited by rule ID
 from `_shared/libraries/formspark/INDEX.md`.

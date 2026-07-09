@@ -20,7 +20,7 @@ covered by official documentation; re-verify them empirically, not by doc diff.
 | ajax-json-body | wiring | required | /examples/ajax |
 | no-raw-formdata | wiring | hard-fail | /troubleshooting/common-issues; observed-behavior |
 | control-fields | wiring | optional | /customization/redirection; /customization/notification-email |
-| honeypot | spam-protection | recommended | /setup/spam-protection |
+| botpoison | spam-protection | optional | /setup/spam-protection; /examples/ajax |
 | status-header | delivery-evidence | evidence | observed-behavior |
 
 ## endpoint-shape
@@ -90,13 +90,29 @@ JSON keys (AJAX mode):
   accepts only alphanumerics, spaces, dashes, and underscores, and changes the
   display name only.
 
-## honeypot
+## botpoison
 
-Spam-trap field named `_honeypot` or `_gotcha` (or a custom name configured in
-form settings), hidden via `style="display:none"` with `tabindex="-1"` and
-`autocomplete="off"`. A submission with a value in this field is silently
-ignored. JavaScript-executing bots can bypass it; Botpoison or Turnstile are
-the provider-recommended stronger options.
+Formspark's Botpoison integration uses a public key in client-side wiring and
+a secret key configured by the operator in the Formspark dashboard. The public
+key is a non-secret client identifier; the dashboard secret remains
+operator-owned and must not be emitted by the framework.
+
+For static forms, load the `@botpoison/browser` script asynchronously and set
+`data-botpoison-public-key` on the form element:
+
+```html
+<script src="https://unpkg.com/@botpoison/browser" async></script>
+<form data-botpoison-public-key="<botpoison-public-key>">...</form>
+```
+
+For AJAX forms, load the same browser library, solve the client-side challenge,
+and send its solution as the `_botpoison` key in the JSON payload required by
+`ajax-json-body`.
+
+Official sources:
+
+- <https://documentation.formspark.io/setup/spam-protection.html#botpoison>
+- <https://documentation.formspark.io/examples/ajax.html#fetch-with-botpoison>
 
 ## status-header
 
@@ -105,6 +121,10 @@ Submission responses carry a `formspark-status` response header:
 - `ok` — the submission was parsed and recorded.
 - `empty` — the body parsed as empty and the submission was dropped, even
   though the HTTP status is 200.
+- `spam` — the submission completed but dashboard-side spam protection
+  rejected it and it was not recorded. Reproduced transport shapes are HTTP
+  500 on JSON transport and a 302 redirect to the provider error page on
+  static transport; these are observations, not provider guarantees.
 
 This header is not documented at <https://documentation.formspark.io/>; it is
 pinned from reproduced production behavior (two shipped sites whose multipart

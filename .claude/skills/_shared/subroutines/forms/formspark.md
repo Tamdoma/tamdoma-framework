@@ -29,6 +29,7 @@ emit Formspark form wiring.
 | `owner` | string | Yes | Business/client identifier the form belongs to |
 | `source_ref` | path | Yes | Operator intake artifact the `form_id` was taken from (e.g., `/.spec/shared/business/integrations/form-access-key.txt`) |
 | `field_mapping` | path | No | `field-mapping.md` deliverable for field names and labels |
+| `botpoison_public_key` | string | No | Input for library rule `botpoison`, used only when the operator confirms Botpoison is enabled for the dashboard form |
 
 ## Process
 
@@ -37,9 +38,24 @@ emit Formspark form wiring.
 Build the action URL per library rule `endpoint-shape`. Do not inline or
 reinterpret provider endpoint details in this subroutine.
 
-### Step 2: Emit the Form Wiring
+### Step 2: Resolve Spam Protection
 
-Both modes: apply library rules `named-inputs` and `honeypot`.
+Ask the operator one blocking question: is Botpoison enabled for this form in
+the Formspark dashboard? Never infer dashboard state from whether
+`botpoison_public_key` is present.
+
+| Dashboard answer | Public key | Result |
+|---|---|---|
+| Unanswerable | Either | `HALT: MISSING_INPUT`; never guess dashboard state |
+| Enabled | Missing | `HALT: MISSING_INPUT` |
+| Enabled | Present | Apply library rule `botpoison` and declare `spam_protection: botpoison` |
+| Disabled | Missing | Emit no spam-protection wiring and omit `spam_protection` |
+| Disabled | Present | `HALT: CONFLICTING_INPUT`; never silently ignore a supplied key |
+
+### Step 3: Emit the Form Wiring
+
+Both modes: apply library rule `named-inputs`. When Step 2 resolved Botpoison
+as enabled, also apply library rule `botpoison`.
 
 **Static mode:** emit markup that satisfies library rules `endpoint-shape`,
 `static-post`, and `control-fields`. No submission JavaScript is emitted.
@@ -48,7 +64,7 @@ Both modes: apply library rules `named-inputs` and `honeypot`.
 `endpoint-shape`, `ajax-json-headers`, `ajax-json-body`, `control-fields`,
 and `no-raw-formdata`.
 
-### Step 3: Hand Off the Declaration Entry
+### Step 4: Hand Off the Declaration Entry
 
 Build the form's `forms-config-v1` entry (see
 `_shared/schemas/forms-config.md`):
@@ -62,6 +78,7 @@ action: "<resolved action URL from endpoint-shape>"
 mode: <static|ajax>
 source: "<caller page/route identifier>"
 source_ref: "<source_ref>"
+spam_protection: botpoison # Include only when Step 2 resolved Botpoison as enabled.
 ```
 
 **Single-writer contract:** this subroutine returns the entry to its caller;
@@ -81,9 +98,12 @@ from their single-writer finalize pass only.
 ## Return Values
 
 - **DONE** — wiring emitted and the declaration entry returned to the caller
-- **HALT: MISSING_INPUT** — `form_id`, `mode`, `owner`, or `source_ref`
-  absent or empty
+- **HALT: MISSING_INPUT** — a required base input is absent or empty, the
+  dashboard-state question is unanswerable, or Botpoison is enabled without
+  `botpoison_public_key`
 - **HALT: INVALID_MODE** — `mode` is not `static` or `ajax`
+- **HALT: CONFLICTING_INPUT** — Botpoison is disabled for the dashboard form
+  but `botpoison_public_key` was supplied
 
 ## Usage from Skills
 
@@ -106,9 +126,12 @@ Invoke subroutine: forms/formspark
   matches `forms.yaml` and that `source_ref` resolves to the intake artifact.
 - **Delivery verification:** `validation/form-integration` consumes the same
   library rules plus `forms.yaml`; a consented validation probe is the only
-  sanctioned test submission. Its consent prompt is per-run and blocking;
-  unattended runs degrade to a declined probe and a delivery-unverified WARN
-  by design — do not read that as a wiring failure.
+  sanctioned test submission for forms without declared spam protection. A
+  form declaring `spam_protection: botpoison` skips that probe by design and
+  remains delivery-unverified with a WARN cap. For undeclared forms, the
+  consent prompt is per-run and blocking; unattended runs degrade to a
+  declined probe and a delivery-unverified WARN by design — do not read that
+  as a wiring failure.
 - No normative Formspark rule may be restated here; cite
   `_shared/libraries/formspark/INDEX.md` rule IDs.
 

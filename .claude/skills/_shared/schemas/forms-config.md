@@ -42,6 +42,7 @@ entry → operator intake artifact (`source_ref`).
 | `mode` | enum | Yes | `static` (full-page HTML submission) or `ajax` (scripted submission) |
 | `source` | string | Yes | Page or route identifier where the form renders |
 | `source_ref` | path | Yes | Operator intake artifact the `form_id` was taken from. Must resolve to an existing file. |
+| `spam_protection` | string | No | Must be `botpoison` when present. Absence means no declared spam protection. |
 
 ## Example
 
@@ -57,6 +58,7 @@ forms:
     mode: ajax
     source: "/"
     source_ref: "/.spec/shared/business/integrations/form-access-key.txt"
+    spam_protection: botpoison
 ```
 
 ## Validation Rules
@@ -69,6 +71,8 @@ Consumed by `validation/form-integration` on provider-form-bearing projects:
    artifact — an untraceable declaration is a FAIL.
 3. A provider-form-bearing project with no `forms.yaml` at the canonical path
    is a FAIL.
+4. When `spam_protection` is present, its value must be `botpoison`; any other
+   value is a schema violation.
 
 ## Single-Writer Rule
 
