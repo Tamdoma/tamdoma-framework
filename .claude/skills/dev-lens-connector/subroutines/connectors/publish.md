@@ -67,7 +67,7 @@ The gallery index residence under `/<client_slug>/` satisfies the partner mockup
 
 ### Step 5: Identity Round-Trip (BLOCKING)
 
-Fetch one just-uploaded URL (the gallery index) and confirm content round-trip — the served bytes contain the gallery title and variant links generated in Step 2. This is the identity tier of the two-tier liveness contract: a root 404 before upload proves reachability only, never Worker identity; only a served known-content path proves the host is the Mockups Worker fronting this upload. A round-trip mismatch is `HALT: MOCKUP_HOST_UNREACHABLE` with cause `other` and the mismatch detail.
+Fetch one just-uploaded URL (the gallery index) and confirm content round-trip — the served bytes contain the gallery title and variant links generated in Step 2. This is the identity tier of the two-tier liveness contract: a root 404 before upload proves reachability only, never Worker identity; only a served known-content path proves the host is the Mockups Worker fronting this upload. A round-trip mismatch is `HALT: MOCKUP_CONTENT_NOT_SERVED` with context `{ url, status?, expected_title, expected_link_marker, miss_class? }`; `miss_class` is the verbatim `X-Lens-Mockups-Miss` header value when present.
 
 ### Step 6: Review-State Write
 
