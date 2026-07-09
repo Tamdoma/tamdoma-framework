@@ -63,7 +63,7 @@ Compare rendered output against design system rules:
 | Section Padding | Section `<section>` elements own edge `py-*`/`px-*`; child components carry only internal spacing. Top/bottom padding is symmetric (or intentionally asymmetric per design). Flag sections where padding comes from child components rather than the section wrapper. |
 | Responsive | Check at 375px, 768px, 1024px, 1440px widths |
 | Interactions | Hover states visible, transitions smooth |
-| Images | When `media_path` was provided: real photos appear in expected sections (visual check from screenshots - images may show as broken due to relay rootDir limitation; verify composition and placement, not HTTP status). When `media_path` is absent: placeholder images render with correct aspect ratios. |
+| Images | When `media_path` was provided: real photos appear in expected sections (visual check from screenshots - images may show as broken because `file://` pages resolve root-relative paths against the drive root; see Step 1; verify composition and placement, not HTTP status). When `media_path` is absent: placeholder images render with correct aspect ratios. |
 | Layout variety | No same pattern twice in a row on homepage |
 
 ### Step 4: Generate Validation Report

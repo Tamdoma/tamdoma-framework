@@ -30,9 +30,7 @@ const server = Bun.serve({
     const rel = normalize(withoutSlash.replace(/\//g, sep));
     const candidate = resolve(ROOT, rel);
 
-    // Path traversal prevention — reject paths escaping the root
-    // Matches relay pattern (relay.ts:1345): catch both "../" traversal
-    // and absolute-drive paths (Windows: relative() returns "C:\..." for cross-drive)
+    // Path traversal prevention — catch both "../" traversal and absolute-drive paths (Windows: relative() returns "C:\..." for cross-drive)
     const relToRoot = relative(ROOT, candidate);
     if (relToRoot.startsWith("..") || (isAbsolute(relToRoot) && relToRoot !== "")) {
       return new Response("Forbidden", { status: 403 });

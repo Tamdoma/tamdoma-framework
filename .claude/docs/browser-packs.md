@@ -42,7 +42,7 @@ changes):
 ```yaml
 phases:
   - name: inspect-landing
-    skill: dev-browser
+    skill: test-audit-design-impeccable
     checkpoint: false
     browser_packs:
       - homepage-audit

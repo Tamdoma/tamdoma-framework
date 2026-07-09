@@ -133,7 +133,7 @@ workspace_package: ${SYNTHETIC_WORKSPACE}
 workspace_scope: named
 phases:
   - name: inspect
-    skill: dev-browser
+    skill: test-audit-design-impeccable
     checkpoint: false
     browser_packs:
       - __definitely-not-registered-pack__
@@ -162,7 +162,7 @@ workspace_package: ${SYNTHETIC_WORKSPACE}
 workspace_scope: named
 phases:
   - name: inspect
-    skill: dev-browser
+    skill: test-audit-design-impeccable
     checkpoint: false
     browser_packs:
       - "Bad_Pack_ID"
@@ -223,7 +223,7 @@ workspace_package: ${SYNTHETIC_WORKSPACE}
 workspace_scope: named
 phases:
   - name: inspect
-    skill: dev-browser
+    skill: test-audit-design-impeccable
     checkpoint: false
     browser_packs:
       - ${FIXTURE_PACK_ID}

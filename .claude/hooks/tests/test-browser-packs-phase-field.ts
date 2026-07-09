@@ -88,7 +88,7 @@ workspace_package: ${SYNTHETIC_WORKSPACE}
 workspace_scope: named
 phases:
   - name: inspect
-    skill: dev-browser
+    skill: test-audit-design-impeccable
     checkpoint: false
     browser_packs:
       - homepage-audit
@@ -125,7 +125,7 @@ workspace_package: ${SYNTHETIC_WORKSPACE}
 workspace_scope: named
 phases:
   - name: legacy
-    skill: dev-browser
+    skill: test-audit-design-impeccable
     checkpoint: true
     actor: skill
     scope: sub-one
@@ -145,7 +145,7 @@ phases:
     assertEqual(phases.length, 1, 'Phase count');
     const phase = phases[0];
     assertEqual(phase.name, 'legacy', 'name carried');
-    assertEqual(phase.skill, 'dev-browser', 'skill carried');
+    assertEqual(phase.skill, 'test-audit-design-impeccable', 'skill carried');
     assertEqual(phase.checkpoint, true, 'checkpoint carried');
     assertEqual(phase.actor, 'skill', 'actor carried');
     assertEqual(phase.scope, 'sub-one', 'scope carried');
@@ -166,7 +166,7 @@ workspace_package: ${SYNTHETIC_WORKSPACE}
 workspace_scope: named
 phases:
   - name: defensive
-    skill: dev-browser
+    skill: test-audit-design-impeccable
     checkpoint: false
     browser_packs:
       - valid-pack

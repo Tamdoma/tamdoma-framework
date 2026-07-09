@@ -39,7 +39,7 @@ required for `verified`.
 ```yaml
 phases:
   - name: local-competitor-search
-    skill: dev-browser
+    skill: <owning-skill>
     checkpoint: false
     subroutines:
       - invoke/browser-pack
@@ -51,6 +51,8 @@ phases:
         client_longitude: "-97.7431"
         max_competitors: 3
 ```
+
+`<owning-skill>` is a placeholder; replace it with the registered framework skill that owns this phase and supports the displayed invocation shape before using this snippet in a live blueprint.
 
 ## Non-Goals
 
