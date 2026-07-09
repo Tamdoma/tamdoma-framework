@@ -59,25 +59,45 @@ The schema lands before the wiring subroutine because the wiring subroutine's de
 
 ## Review Addendum
 
-Pending.
+QA reviewer pass (2026-07-09): no implementation findings. The five-file diff
+matches the approved contract, preserves the existing naming and placement
+patterns, introduces no redundant surface, and is ready for independent
+`check-issue` review despite the unrelated aggregate-verification baseline
+failure recorded below.
+
+- [x] Contract compliance, missed-file, regression, overscope, duplication,
+  naming, abstraction, and placement review completed with no findings.
+- [x] Targeted contract assertions and `git --no-pager diff --check` passed;
+  the content diff contains exactly the five planned files.
+- [x] `bun run test:lens-connector` passed separately (30/30) after the
+  aggregate verifier short-circuited.
+- [ ] `bun run framework:verify` remains nonzero at
+  `bun .claude/skills/design-create-mockup/scripts/verify-refine-fixtures.ts`:
+  fixture `two-round-baseline` expects SHA256
+  `a619e34616459cf69578b196190f08e4bee8a3d13fb7d3304fce13d280739587`,
+  while the untouched `variant-01-clean.html` is
+  `7ddc37cd0fd856eb416a6adf441e08d43b3a52cb3f73fdfe3bfad82f92640d78`.
+  Its worktree Git blob and `HEAD` Git blob are both
+  `debe3bb494555f5a73bcb180aa74a440add53a96`, confirming this issue did not
+  introduce the mismatch.
 
 ## Regression Checklist
 
-- [ ] `rg -n 'honeypot' .claude` returns zero framework citations (inspect any match before changing it).
-- [ ] Bounded greps prove official Formspark/Botpoison URLs and provider mechanics appear only in `INDEX.md` — URLs outside the index are restatement by reference.
-- [ ] Bounded greps prove `botpoison`, `spam_protection`, `HALT: CONFLICTING_INPUT`, and the `spam` classification appear in their intended producer/consumer surfaces.
-- [ ] `rg -n 'Step [0-9]' .claude` confirms renumbering consistency in `forms/formspark.md` and no dangling step references anywhere.
-- [ ] Emitted static Botpoison pattern matches the production-proven wiring from the seed evidence (script + attribute shape).
-- [ ] Five prompt states walk coherently: unanswerable, enabled/missing, enabled/present, disabled/missing, disabled/present.
-- [ ] Schema cases walk coherently: field absent, `botpoison`, unsupported value, existing pre-change file (valid without migration).
-- [ ] Validation cases walk coherently: absent + `ok`, absent + `empty`, absent + `spam` (including HTTP 500 + `spam` → FAIL), absent + no usable response, declared Botpoison (no consent prompt, no request, WARN cap), consent declined, prompt unanswerable, fallback mode.
-- [ ] Fallback mode: completed `empty` and `spam` remain FAIL; only otherwise successful/unverified fallback outcomes are WARN-capped.
-- [ ] Declared-Botpoison WARN and undeclared-`spam` FAIL are distinguishable in Step 7 reporting, `## Output`, and Return Values; "not asked — Botpoison declared" is distinguishable from consent declined.
-- [ ] Existing outcomes preserved textually: `ok` recorded-delivery, `empty` FAIL, errored/declined WARN ladder, consent semantics, browser/fallback split.
-- [ ] Frontmatter `version` fields and the index header verification date are unchanged.
-- [ ] `reference-index.md` rows for all four touched surfaces describe their live contracts accurately; cross-reference See-blocks between the four surfaces remain consistent.
+- [x] `rg -n 'honeypot' .claude` returns zero framework citations (inspect any match before changing it).
+- [x] Bounded greps prove official Formspark/Botpoison URLs and provider mechanics appear only in `INDEX.md` — URLs outside the index are restatement by reference.
+- [x] Bounded greps prove `botpoison`, `spam_protection`, `HALT: CONFLICTING_INPUT`, and the `spam` classification appear in their intended producer/consumer surfaces.
+- [x] `rg -n 'Step [0-9]' .claude` confirms renumbering consistency in `forms/formspark.md` and no dangling step references anywhere.
+- [x] Emitted static Botpoison pattern matches the production-proven wiring from the seed evidence (script + attribute shape).
+- [x] Five prompt states walk coherently: unanswerable, enabled/missing, enabled/present, disabled/missing, disabled/present.
+- [x] Schema cases walk coherently: field absent, `botpoison`, unsupported value, existing pre-change file (valid without migration).
+- [x] Validation cases walk coherently: absent + `ok`, absent + `empty`, absent + `spam` (including HTTP 500 + `spam` → FAIL), absent + no usable response, declared Botpoison (no consent prompt, no request, WARN cap), consent declined, prompt unanswerable, fallback mode.
+- [x] Fallback mode: completed `empty` and `spam` remain FAIL; only otherwise successful/unverified fallback outcomes are WARN-capped.
+- [x] Declared-Botpoison WARN and undeclared-`spam` FAIL are distinguishable in Step 7 reporting, `## Output`, and Return Values; "not asked — Botpoison declared" is distinguishable from consent declined.
+- [x] Existing outcomes preserved textually: `ok` recorded-delivery, `empty` FAIL, errored/declined WARN ladder, consent semantics, browser/fallback split.
+- [x] Frontmatter `version` fields and the index header verification date are unchanged.
+- [x] `reference-index.md` rows for all four touched surfaces describe their live contracts accurately; cross-reference See-blocks between the four surfaces remain consistent.
 - [ ] `bun run framework:verify` passes; any failure recorded with its exact command and output.
-- [ ] `git --no-pager diff --check` clean; final diff touches exactly the five files.
+- [x] `git --no-pager diff --check` clean; final diff touches exactly the five files.
 
 ## Rollout Notes
 
