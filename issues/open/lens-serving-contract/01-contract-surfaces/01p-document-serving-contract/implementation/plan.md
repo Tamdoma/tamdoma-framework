@@ -72,7 +72,33 @@ No fork required an operator choice; every resolution followed markdown semantic
 
 ## Review Addendum
 
-None yet.
+### Review - Claude
+
+- Last review date: 2026-07-09
+- Checked by agent: Claude
+- Checker LLM: Claude Code, claude-fable-5
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: README change verified correct against the plan (diff shape, end-of-section placement, all deliverable content, vocabulary, pending cells under the two-fact gate). Re-check verified the repaired execution record (refreshed tension note + implementation-pass log entry) and re-confirmed live: Lens leaf pre-merge (`C-ready` at re-check), Worker miss exits undifferentiated, README diff unchanged. No open findings.
+
+#### Fix Checklist
+- [x] Record the execution pass durably in this plan: append a dated `## Addendum Log` entry for the implementation pass stating the freshness-gate outcome (Lens `differentiate-serving-404s` pre-merge, Worker miss exits still undifferentiated `Not found`, pending cells kept), and refresh the first `## Doc/Code Tensions` entry's live-state note from its synthesis-time snapshot (`I-ready`) to the execution/review-time state (`C-ready`, Worker unchanged).
+
+### Review - Codex
+
+- Last review date: 2026-07-09
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex (current session)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: README implementation matches the delivery contract, the pending 404 cells are still correct against live Lens state, and the durable freshness-gate record has been refreshed.
+
+#### Fix Checklist
+- [x] Refresh the durable execution record in this plan.
+  - [x] Update the first `## Doc/Code Tensions` 404-tuple entry from synthesis-time `I-ready` to the execution/review-time Lens state and Worker evidence.
+  - [x] Add an implementation-pass `## Addendum Log` entry recording the freshness-gate outcome used to keep the README table cells pending.
 
 ## Regression Checklist
 
@@ -96,15 +122,19 @@ Documentation-only change; no runtime risk. The only rollout-sensitive element i
 - `integrations/lens/README.md` - the single target file; heading inventory (all-H2), Publishing Mockups three-paragraph structure (:127-133), `ensure-domain` bullet (:120), provisioning contracts (:118-119,123).
 - `tamdoma-lens/docs/operations.md` (cross-repo) - settled four-independent-facts serving contract plus the non-precondition sentence (:144-150); source of precondition wording, never cited inside the README.
 - `tamdoma-lens/workers/mockups/src/index.ts` (cross-repo) - live serve chain: `HOST_CACHE_TTL_MS = 30_000` (:16); identical `Not found` at all three miss exits (:158,161,165).
-- `tamdoma-lens/issues/open/mockup-serving-contract/state.yaml` (cross-repo) - live source-leaf phase for the freshness gate; `differentiate-serving-404s: I-ready` at synthesis.
+- `tamdoma-lens/issues/open/mockup-serving-contract/state.yaml` (cross-repo) - live source-leaf phase for the freshness gate; `differentiate-serving-404s: I-ready` at synthesis and `C-fix` at implementation/QA repair.
 - `tamdoma-lens/issues/open/mockup-serving-contract/02-serving-hardening/02p-differentiate-serving-404s/implementation/plan.md` (cross-repo) - the planned frozen 404 tuple; frozen only post-merge.
 
 ## Doc/Code Tensions
 
-- The planned 404 tuple (`X-Lens-Mockups-Miss: unknown-host | invalid-path | no-object`, `X-Lens-Worker: mockups`, `Cache-Control: no-store`) exists in the Lens leaf's synthesized plan while the live Worker still returns undifferentiated `Not found` at all three exits — the exact gap the freshness gate and pending cells manage; re-confirmed at synthesis (leaf at `I-ready`, Worker unchanged).
+- The planned 404 tuple (`X-Lens-Mockups-Miss: unknown-host | invalid-path | no-object`, `X-Lens-Worker: mockups`, `Cache-Control: no-store`) exists in the Lens leaf's synthesized plan while the live Worker still returns undifferentiated `Not found` at all three exits — the exact gap the freshness gate and pending cells manage; re-confirmed during implementation/QA repair on 2026-07-09 (Lens `differentiate-serving-404s` at `C-fix`, Worker exits unchanged).
 - `README.md:129` still carries the unconditional serving promise this leaf qualifies; resolved by the new subsection, not by rewording that sentence.
 
 ## Addendum Log
 
 - 2026-07-08: Scaffold created at series materialization; implementation planning pending.
 - 2026-07-09: Implementation synthesis. Both consultants plus one rebuttal round each judged; adopted Claude's end-of-section placement on markdown-scoping evidence, Codex's rejection of the `:129` parenthetical and of literal cross-repo paths in the README, Codex's strict two-fact freshness gate, and a merged verification pass (`git diff` shape check + `rg` sweep + vocabulary pass + in-place structural read). Live re-check at synthesis: Lens `differentiate-serving-404s` at `I-ready`; Worker miss exits still undifferentiated. No operator fork remains; awaiting approval.
+- 2026-07-09: Contract review by Claude (Claude Code, claude-fable-5) of the Codex implementation. Verified in the active worktree: diff is exactly one `### Serving contract` subsection closing Publishing Mockups plus one appended `ensure-domain` sentence; all Deliverables content present in order; vocabulary matches the guide; `rg` sweep clean; regression checklist holds. Freshness gate re-verified live at review: Lens leaf at `C-ready` (pre-merge), Worker returns undifferentiated `Not found` at all three exits — pending cells correct, no single-fact mismatch. One low-severity finding: no durable execution-pass record (see Review - Claude). Phase moved `C-ready -> C-fix`.
+- 2026-07-09: Contract review by Codex (GPT-5 Codex, current session). Confirmed the README diff is scoped to the planned serving-contract subsection and `ensure-domain` pointer, `diff --check` is clean, the `rg` serving/domain/review-link sweep has no contradictory static-serving gate, and the Lens freshness gate still requires pending 404 cells (`differentiate-serving-404s` is `C-fix`; Worker exits remain undifferentiated `Not found`). Open required fix remains: refresh the plan's durable execution-pass freshness record.
+- 2026-07-09: Implementation/QA repair by Codex (GPT-5 Codex, current session). Refreshed the durable execution-pass freshness record: live Lens `differentiate-serving-404s` remains pre-merge at `C-fix`, Worker miss exits still return undifferentiated `Not found`, and the README table cells correctly remain pending. Checked the Claude and Codex review checklist items after verification.
+- 2026-07-09: Re-check by Claude (Claude Code, claude-fable-5). Verified the repair: refreshed tension note and implementation-pass log entry present and accurate; README diff unchanged since first review (one subsection + one appended sentence). Live re-check: Lens `differentiate-serving-404s` moved again to `C-ready` (still pre-merge — dated repair record stays accurate for its pass), Worker exits still undifferentiated `Not found`, pending cells correct. Both reviewer subsections clean; composed result merge-ready; phase already `C-ready`, no transition — merge-ready, awaiting operator approval.
