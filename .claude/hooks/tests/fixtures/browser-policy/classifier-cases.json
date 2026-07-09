@@ -18,15 +18,23 @@
     { "command": "bunx playwright test", "violationKind": "browser-engine" },
     { "command": "playwright codegen https://example.com", "violationKind": "browser-engine" },
     { "command": "pnpm exec playwright codegen https://example.com", "violationKind": "browser-engine" },
+    { "command": "pnpm exec -- playwright codegen https://example.com", "violationKind": "browser-engine" },
+    { "command": "pnpm dlx playwright codegen https://example.com", "violationKind": "browser-engine" },
     { "command": "npm exec playwright codegen https://example.com", "violationKind": "browser-engine" },
+    { "command": "npm exec -- playwright codegen https://example.com", "violationKind": "browser-engine" },
+    { "command": "bun x playwright codegen https://example.com", "violationKind": "browser-engine" },
     { "command": "yarn playwright codegen https://example.com", "violationKind": "browser-engine" },
     { "command": "yarn dlx playwright codegen https://example.com", "violationKind": "browser-engine" },
+    { "command": "yarn exec playwright codegen https://example.com", "violationKind": "browser-engine" },
+    { "command": "npx playwright@latest codegen https://example.com", "violationKind": "browser-engine" },
+    { "command": "npx puppeteer@24.12.1 browsers install chrome", "violationKind": "browser-engine" },
     { "command": "./node_modules/.bin/playwright codegen https://example.com", "violationKind": "browser-engine" },
     { "command": "npx puppeteer browsers install chrome", "violationKind": "browser-engine" },
     { "command": "puppeteer browsers install chrome", "violationKind": "browser-engine" },
     { "command": "node -e \"const { chromium } = require('playwright')\"", "violationKind": "browser-engine" },
     { "command": "bun -e \"import('puppeteer').then(run)\"", "violationKind": "browser-engine" },
     { "command": "chrome --remote-debugging-port=9222 https://example.com", "violationKind": "chrome-debug-launch" },
+    { "command": "& chrome --remote-debugging-port=9222 https://example.com", "violationKind": "chrome-debug-launch" },
     { "command": "echo .claude/browser-core/ && chrome --remote-debugging-port=9222", "violationKind": "chrome-debug-launch" },
     { "command": "echo .claude/browser-core/; chrome --remote-debugging-port=9222", "violationKind": "chrome-debug-launch" },
     { "command": "echo .claude/browser-core/ | chrome --remote-debugging-port=9222", "violationKind": "chrome-debug-launch" },
@@ -49,7 +57,8 @@
     "npm run build",
     "claude mcp add astro-docs --transport http https://mcp.docs.astro.build/mcp",
     "npx hyperframes render pitch.json",
-    ".claude/browser-core/chrome --remote-debugging-port=9222"
+    ".claude/browser-core/chrome --remote-debugging-port=9222",
+    "& .claude/browser-core/chrome --remote-debugging-port=9222"
   ],
   "skillCases": [
     { "skillName": "browser-core", "status": "allowed" },
@@ -63,6 +72,7 @@
     { "record": { "name": "browser", "description": "", "command": "", "args": [], "url": "" }, "status": "blocked" },
     { "record": { "name": "driver-browser", "description": "", "command": "", "args": [], "url": "" }, "status": "blocked" },
     { "record": { "name": "generic-driver", "description": "", "command": "npx", "args": ["browser-mcp"], "url": "" }, "status": "blocked" },
+    { "record": { "name": "devtools", "description": "", "command": "npx", "args": ["-y", "chrome-devtools-mcp@latest"], "url": "" }, "status": "blocked" },
     { "record": { "name": "playwright-driver", "description": "", "command": "", "args": [], "url": "" }, "status": "blocked" },
     { "record": { "name": "astro-docs", "description": "Official Astro documentation", "command": "", "args": [], "url": "" }, "status": "unrelated" }
   ]

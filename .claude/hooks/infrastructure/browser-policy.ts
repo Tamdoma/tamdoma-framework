@@ -54,12 +54,13 @@ const APPROVED_COMMANDS: readonly [BrowserPolicyAllowance, RegExp][] = [
 
 const RAW_BROWSER_CORE_PATTERN = /\bnode\s+(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s;&|]+)*browser-core(?:[\\/].*scripts[\\/].*browser-core\.mjs|\.mjs)/i;
 const SHELL_COMMAND_BOUNDARY = String.raw`(?:^|(?:&&|\|\||[;|])\s*)`;
-const PACKAGE_RUNNER_PREFIX = String.raw`(?:(?:npx|bunx)(?:\s+(?:--yes|-y))?\s+|(?:npm|pnpm)\s+exec\s+|yarn(?:\s+dlx)?\s+|(?:\.?[\\/])?node_modules[\\/]\.bin[\\/])?`;
-const PLAYWRIGHT_CLI_PATTERN = new RegExp(String.raw`${SHELL_COMMAND_BOUNDARY}${PACKAGE_RUNNER_PREFIX}playwright(?:\.cmd)?\s+[^\s;&|]+`, 'i');
-const PUPPETEER_CLI_PATTERN = new RegExp(String.raw`${SHELL_COMMAND_BOUNDARY}${PACKAGE_RUNNER_PREFIX}puppeteer(?:\.cmd)?(?:\s|$)`, 'i');
+const PACKAGE_RUNNER_PREFIX = String.raw`(?:(?:npx|bunx)(?:\s+(?:--yes|-y))?\s+|pnpm\s+dlx\s+|bun\s+x\s+|(?:npm|pnpm)\s+exec(?:\s+--)?\s+|yarn\s+(?:dlx|exec)\s+|yarn\s+|(?:\.?[\\/])?node_modules[\\/]\.bin[\\/])?`;
+const PACKAGE_VERSION = String.raw`(?:@[^\s;&|]+)?`;
+const PLAYWRIGHT_CLI_PATTERN = new RegExp(String.raw`${SHELL_COMMAND_BOUNDARY}${PACKAGE_RUNNER_PREFIX}playwright(?:\.cmd)?${PACKAGE_VERSION}\s+[^\s;&|]+`, 'i');
+const PUPPETEER_CLI_PATTERN = new RegExp(String.raw`${SHELL_COMMAND_BOUNDARY}${PACKAGE_RUNNER_PREFIX}puppeteer(?:\.cmd)?${PACKAGE_VERSION}(?:\s|$)`, 'i');
 const INLINE_BROWSER_ENGINE_PATTERN = /(?:\brequire\s*\(\s*['"](?:@playwright\/test|playwright(?:-core)?|puppeteer(?:-core)?)['"]|\bfrom\s+['"](?:@playwright\/test|playwright(?:-core)?|puppeteer(?:-core)?)['"]|\bimport\s*\(\s*['"](?:@playwright\/test|playwright(?:-core)?|puppeteer(?:-core)?)['"])/i;
 const CHROME_EXECUTABLE_NAME = String.raw`(?:google-chrome(?:-stable)?|chrome|chromium(?:-browser)?|brave(?:-browser)?|msedge|microsoft-edge|vivaldi)`;
-const CHROME_LAUNCH_PATTERN = new RegExp(String.raw`^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*("(?:[^"]*[\\/])?${CHROME_EXECUTABLE_NAME}(?:\.exe)?"|'(?:[^']*[\\/])?${CHROME_EXECUTABLE_NAME}(?:\.exe)?'|(?:[^\s;&|]*[\\/])?${CHROME_EXECUTABLE_NAME}(?:\.exe)?)(?=\s|$)`, 'i');
+const CHROME_LAUNCH_PATTERN = new RegExp(String.raw`^\s*(?:&\s+)?(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*("(?:[^"]*[\\/])?${CHROME_EXECUTABLE_NAME}(?:\.exe)?"|'(?:[^']*[\\/])?${CHROME_EXECUTABLE_NAME}(?:\.exe)?'|(?:[^\s;&|]*[\\/])?${CHROME_EXECUTABLE_NAME}(?:\.exe)?)(?=\s|$)`, 'i');
 const REMOTE_DEBUGGING_PATTERN = /--remote-debugging-port(?:=|\s+)/i;
 const BROWSER_CORE_PATH_PATTERN = /(?:^|[\\/])(?:\.claude[\\/])?browser-core[\\/]/i;
 const BROWSER_MCP_ADD_PATTERN = /\b(?:claude|codex)\s+mcp\s+add\b[^\r\n]*(?:browser|chrome|playwright|puppeteer|\bcdp\b)/i;
@@ -138,7 +139,7 @@ export function classifyBrowserMcpRecord(record: BrowserMcpRecord): BrowserPolic
   const executionShape = [record.command, ...record.args, record.url].join(' ').toLowerCase();
   const browserShapedName = BROWSER_MCP_NAME_PATTERN.test(name);
   const browserShapedDescription = /(?:browser|chrome|playwright|puppeteer|cdp) automation/.test(description);
-  const browserShapedExecution = /(?:playwright|puppeteer|browser-automation|browser-mcp|chrome-remote-interface)/.test(executionShape);
+  const browserShapedExecution = /(?:playwright|puppeteer|browser-automation|browser-mcp|chrome-devtools-mcp|chrome-remote-interface)/.test(executionShape);
 
   return browserShapedName || browserShapedDescription || browserShapedExecution
     ? blocked('browser-mcp-registration')

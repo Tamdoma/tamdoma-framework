@@ -1,11 +1,11 @@
 {
-  "_generated": "2026-07-09T20:59:08.815Z",
+  "_generated": "2026-07-09T21:18:11.416Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "22a9ac4b16b2af9725d598a2e6fbcbde1a8050fb45f2c1215635cfe95d3cddcb",
     "infrastructure/blueprint-resolution.ts": "d0c4f4b0f7a9dbc136fff4dbd3eac38ce4dd4e70597916a5e7d6cbe636e87fc4",
     "infrastructure/browser-default-chain.ts": "4de739f97a088bdde89380b788547aaf685a2725333de286ab55e2dfe13acf5e",
-    "infrastructure/browser-policy.ts": "6f6139be4c4c674b94ee0ada95f2a349505d7d87edc7ecc595bf92c0dfd6e282",
+    "infrastructure/browser-policy.ts": "f5123922be701603d75f6054cd9344484ebdcc0db80cb42767d3c0d554fe460c",
     "infrastructure/check-skill-deps-sync.ts": "2597691a5b4afc21c15005a286990146405b9b8c519dd7840c9269c96358b991",
     "infrastructure/checksum-utils.ts": "0c7b48a33dadb08e7ab1d5662a35218d35fee786e8f04897854be0210efffc68",
     "infrastructure/default-browser-policy.ts": "077d9d143f09ea8e36aa8e9fb60d53a53b7d0a098520cf24a9ef10322bc3aa3e",
@@ -76,7 +76,7 @@
     "pretool/pretool-skill.ts": "c511960ff8b496071aa9699a92d0511378c862d522fb7097ddb41ac3b630b282",
     "pretool/pretool-task.ts": "11402a6185c13d70f35965b4982469da004f8d5b4f2e78f82c8c214f89502de9",
     "tests/browser-default-chain.test.ts": "a386a3559b6e2ba45a139e69c0252f79517e4ae9d82b70a5c09876371bc56673",
-    "tests/default-browser-policy.test.ts": "73f611dc0b103561133edf07605484781f85f4b420dba38affff163910dd5d68",
+    "tests/default-browser-policy.test.ts": "72c30a7a3c9e1ee4728fcbe4003d0bca1fc741e782b1505ba3b60bdcb1530186",
     "tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts": "6d341f39333a25c75fcb67bca4e953ce54bbd9d7c4a88c584286f171fcd4881d",
     "tests/fixtures/browser-policy/scanner-negative/.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts": "4266945401fbfb396a55eedd0d373912dd12b6a38d560ccb7dbf45f126af5f39",
     "tests/harness/asserts.ts": "19d1b6333c742d801b1492b3cd560b5715ec269d00f4056d4758e2ab927af1a1",

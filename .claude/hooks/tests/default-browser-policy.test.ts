@@ -59,6 +59,9 @@ test('synthetic root discovers every added scanner surface and both MCP schemas'
     ]) {
       assert(violationPaths.has(expectedPath), `expected discovery violation for ${expectedPath}`);
     }
+    const rootMcpViolation = result.violations.find(violation => violation.filePath === '.mcp.json');
+    assert(rootMcpViolation !== undefined, 'expected generic-key MCP execution shape to name .mcp.json');
+    assert(rootMcpViolation!.lineContent.includes('"devtools"'), 'expected generic MCP key in the source-path violation');
   });
 });
 

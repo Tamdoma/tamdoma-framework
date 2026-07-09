@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "driver-browser": {
+    "devtools": {
       "command": "npx",
-      "args": ["browser-mcp"]
+      "args": ["-y", "chrome-devtools-mcp@latest"]
     }
   }
 }

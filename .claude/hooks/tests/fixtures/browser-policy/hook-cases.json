@@ -1,9 +1,17 @@
 {
   "blockedBash": [
     "npx playwright codegen https://example.com",
+    "pnpm dlx playwright codegen https://example.com",
+    "bun x playwright codegen https://example.com",
+    "npm exec -- playwright codegen https://example.com",
+    "pnpm exec -- playwright codegen https://example.com",
+    "yarn exec playwright codegen https://example.com",
+    "npx playwright@latest codegen https://example.com",
+    "npx puppeteer@24.12.1 browsers install chrome",
     "playwright codegen https://example.com",
     "node -e \"require('puppeteer').launch()\"",
     "chrome --remote-debugging-port=9222 https://example.com",
+    "& chrome --remote-debugging-port=9222 https://example.com",
     "claude mcp add browser-driver -- npx browser-mcp",
     "codex mcp add chrome-tools -- npx chrome-mcp"
   ],
