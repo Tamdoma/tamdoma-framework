@@ -117,7 +117,7 @@ The four `ensure-*` commands take a partner from "project doesn't exist" to "cli
 - `ensure-project --name <project-name>` — lists the tenancy's projects and matches by name or `client_slug`; a match is a no-op that reports the existing ids. When absent it `POST /v1/projects { name }` (Lens derives `client_slug` server-side): the new project's API key plaintext prints once in the standard reveal block, and one plain line instructs pasting the project id into the root `.env` as `LENS_PROJECT_ID_PROD`. The command never reads or writes `.env`, and the JSON result/artifact carry only masked key metadata (`keyPrefix`, `keyLast4`).
 - `ensure-mockup-host --host <mockup-host>` — reads `GET /v1/partner/mockup-hostname`, then provisions with `PUT /v1/partner/mockup-hostname { "hostname": "<mockup-host>" }` only when no active host exists and there is no different pending hostname. It reports the CNAME target (`dns_target`) and lifecycle status. When an active `mockup_host` exists, it reports it and exits without mutating; a wrong active or different pending hostname is corrected in the Lens dashboard.
 - `refresh-mockup-host` — runs one guarded `POST /v1/partner/mockup-hostname/refresh`. Pending DNS/certificate states return success with `promoted: false`; an active hostname returns `promoted: true`; a parsed `failed` lifecycle status throws a command failure. HTTP errors such as `HOSTNAME_NOT_FOUND`, `RATE_LIMITED`, and `CLOUDFLARE_ERROR` propagate with their `LensHttpError` context.
-- `ensure-domain` — takes no data flags: it reads the active partner `mockup_host` and registers it as an allowed host on the configured project with `mode: exact`. When the partner has no active `mockup_host` it fails naming the provision → CNAME → refresh flow as the prerequisite. A 409 `DOMAIN_EXISTS` response is idempotent success.
+- `ensure-domain` — takes no data flags: it reads the active partner `mockup_host` and registers it as an allowed host on the configured project with `mode: exact`. When the partner has no active `mockup_host` it fails naming the provision → CNAME → refresh flow as the prerequisite. A 409 `DOMAIN_EXISTS` response is idempotent success. It gates review-link start URLs and widget origin checks; it is not a static-serving precondition (see Serving contract under Publishing Mockups).
 - `ensure-review-link --start-url <url> [--label <label>]` — reuses an active review link whose normalized `startUrl` matches, else creates one. A 400 `START_URL_NOT_ALLOWED` error propagates naming the prerequisite commands.
 
 `ensure-domain` and `ensure-review-link` resolve the project id from `LENS_PROJECT_ID_PROD` (like `mint-key`); `ensure-project`, `ensure-mockup-host`, and `refresh-mockup-host` run before that env var exists. Bootstrap order: `ensure-project` → paste id → `ensure-mockup-host` → operator adds the reported CNAME → `refresh-mockup-host` until `promoted: true` → `ensure-domain` → `ensure-review-link`.
@@ -131,6 +131,25 @@ Each command writes its machine-readable result to `.temp/integrations/lens/<pro
 Local pre-validation fails all-or-nothing before any network call: allowed extensions `.html .css .js .mjs .json .svg .png .jpg .jpeg .webp .gif .ico .woff .woff2 .ttf`, 10 MiB per file, no empty files, and POSIX-relative paths (no `..` segments, encoded separators, backslashes, or trailing slashes). Batches split at 200 files / 50 MiB. POST and DELETE share a 60/min rate limit; there is no retry loop — a rate-limited or failed run fails loudly, and because the mirror is idempotent, rerunning the same folder converges. The prune never runs after a failed upload.
 
 The artifact at `.temp/integrations/lens/<project-id>/upload.latest.json` records `written` (paths with byte counts), `deleted`, `remoteBefore`/`remoteAfter` path sets, `batches`, and `totalBytes`. The command never writes `_lens-review/` state — durable review state belongs to `dev-lens-connector`.
+
+### Serving contract
+
+Static serving from the advertised mockup base URL requires all four facts:
+
+- The partner has an active promoted `mockup_host`; `refresh-mockup-host` reports `promoted: true`.
+- Cloudflare delivers the request to the Mockups Worker with the partner hostname preserved; the partner DNS record is a DNS-only CNAME to the reported `dns_target`.
+- The requested object exists under the server-derived `/<client_slug>/` key; the upload command's re-list equality check verifies the mirrored remote set.
+- Any previous host-cache miss for the hostname has aged out of the Worker's 30-second in-isolate cache.
+
+Domain registration through `ensure-domain` and review links are not static-serving preconditions. They gate review-link start URLs, widget origins, and annotation sessions, and remain required for those flows.
+
+Once all four serving facts hold, any residual delay is bounded by the 30-second host cache; a longer delay is a fault, not propagation.
+
+| Miss class | Meaning | Operator action |
+| --- | --- | --- |
+| Host/routing miss (`pending — Lens mockup-serving-contract leaf differentiate-serving-404s`) | The host is not promoted in `mockup_host`, or Cloudflare did not preserve the partner hostname to the Worker. | Run `refresh-mockup-host`, confirm `promoted: true`, and check the DNS-only CNAME to the reported `dns_target`. |
+| Invalid path (`pending — Lens mockup-serving-contract leaf differentiate-serving-404s`) | The caller built a URL/path shape the Worker will not serve. | Check the request path shape and rebuild the URL under `/<client_slug>/`. |
+| No object (`pending — Lens mockup-serving-contract leaf differentiate-serving-404s`) | Nothing exists at the derived mockup key for that path. | Re-run `upload`, then inspect `remoteAfter` and prune evidence in the upload artifact. |
 
 ## Old `/agent/*` → `/v1` Mapping
 
