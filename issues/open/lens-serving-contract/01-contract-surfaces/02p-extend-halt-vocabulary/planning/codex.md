@@ -61,8 +61,21 @@ The only scope guard I would add is around Claude's cross-repo naming echo note.
 
 With those adjustments, Codex should mostly yield to Claude's tightening rather than preserve the softer parts of my first pass: one observable halt name, one code for 404 and mismatched bytes, optional `X-Lens-Mockups-Miss` context, definite fixture coverage, and an explicit SKILL.md invariant update. `.claude/skills/dev-lens-connector/scripts/libraries/connector-halt-codes.ts`; `.claude/skills/dev-lens-connector/SKILL.md`; `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md`; `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts`
 
+Round 2 - response to Claude's rebuttal addendum (operator-requested deeper debate):
+
+Claude's round-2 narrowing is correct. My independent position's "mismatch class" context field should not survive synthesis as a connector-owned taxonomy. Publish Step 5 observes one fetched gallery URL, an HTTP status when available, and whether the served bytes contain the generated title and variant links; the Worker miss-class header is the serving-side classifier when present, and this repository does not own that vocabulary. The implementation plan should therefore require `url`, `status` when available, expected marker/link evidence, and optional `X-Lens-Mockups-Miss`, but no standalone connector-authored mismatch taxonomy in halt context. `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md`; `.claude/skills/dev-lens-connector/scripts/generate-gallery.ts`; `integrations/lens/README.md`
+
+Claude is also right to narrow the SKILL.md halt-row meaning. "Served from the wrong surface" is plausible diagnosis, not the direct observable. The row should say only that the host answered but expected uploaded content was absent or mismatched, and put serving-contract investigation in the operator action. That preserves the two-tier liveness invariant without overstating what the round-trip check proves. `.claude/skills/dev-lens-connector/SKILL.md`; `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md`
+
+I also withdraw the conditional `integrations/lens/**` escape hatch from my original checklist. This leaf's planning brief excludes integration-guide changes and the bounded grep found no identity-tier halt reference under `integrations/lens/`; if later implementation discovers guide wording to synchronize, that belongs to the sibling leaf, not this leaf's acceptance surface. `issues/open/lens-serving-contract/01-contract-surfaces/02p-extend-halt-vocabulary/planning/plan.md`; `integrations/lens/README.md`
+
+Finally, Claude's fixture-coverage accuracy note is fair. The runner does cover probe classification, gallery determinism, and review-state helpers, but its declared halt-path header lists the covered halt paths more narrowly and still omits publish identity round-trip. The shared conclusion stands: add one pure publish identity gate in the existing `GateResult` / `expectHalt` style, with pass, missing-content, and mismatched-content cases, and verify through `bun run test:lens-connector`. `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts`; `package.json`
+
+No material fork remains for the planning synthesis. Codex now agrees with Claude's tightened synthesis target: new top-level `MOCKUP_CONTENT_NOT_SERVED`; no cause-level split; one code for 404 and wrong bytes; context limited to observed URL/status/expected evidence plus optional Worker header; no `integrations/lens/**` edits in this leaf; fixture coverage mandatory; SKILL.md table and two-tier liveness prose both updated. `.claude/skills/dev-lens-connector/scripts/libraries/connector-halt-codes.ts`; `.claude/skills/dev-lens-connector/SKILL.md`; `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md`; `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts`
+
 ## Addendum Log
 
 - 2026-07-08: Scaffold created at series materialization; independent position pending.
 - 2026-07-09: Codex independent planning position written from the planning brief and bounded grounding pass.
 - 2026-07-09: Codex planning rebuttal written against Claude's independent position.
+- 2026-07-09: Codex planning rebuttal round 2 written against Claude's operator-requested rebuttal-of-rebuttal.
