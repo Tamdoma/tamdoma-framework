@@ -80,7 +80,13 @@ Element 7d (awareness & decision journey) and 7e (demand landscape) already mode
 - `diffusion_evidence_basis` — the 7d/7e signal each placement rests on.
 - `diffusion_honesty_label` — placement is directional unless measured adoption data exists.
 
-A later measured diffusion-curve part can supply measured placement inputs when present; until then these fields stay directional and must not prebuild the measured curve.
+The measured diffusion-curve part (`diffusion-curve.md`, produced by the `r0-diffusion-curve` phase per [`../diffusion-curve-method/INDEX.md`](../diffusion-curve-method/INDEX.md)) supplies measured placement inputs when present, extending this field set for its two curve subjects — the operator-locked curves are the delivery MECHANISM and the OFFER, where the substrate's directional read is category/offer:
+
+- `diffusion_mechanism_band` — the mechanism curve's calibrated tribe-mix band per market (extends `diffusion_category_stage`: the mechanism is the measured, chasm-bearing specialization of the category read).
+- `diffusion_offer_band` — the offer curve's calibrated tribe-mix band per market (the measured form of `diffusion_offer_stage`).
+- `diffusion_provenance` — the bundle-stamped label: `modeled (semantic-mix)` or the demoted `analyst/directional` (label and demote rule owned by the diffusion-curve method INDEX).
+
+Demote fallback: when the curve part is absent or its bundle is demoted, consumers fall back to this section's directional `diffusion_category_stage`/`diffusion_offer_stage` values — the substrate fields stay directional and must not prebuild the measured curve. There is exactly one diffusion field vocabulary: the curve part extends these fields, never runs a parallel set.
 
 ---
 

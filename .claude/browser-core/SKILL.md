@@ -9,11 +9,11 @@ Shared browser-automation capability used by Claude Code and Codex via parallel 
 
 ## Status
 
-**Phase B landed.** CDP-first control path (`scripts/cdp-core.mjs`): DevToolsActivePort discovery, WebSocket attach, per-tab daemon, and control primitives (list/open/navigate/eval/click/type/snapshot/screenshot/html/net/clickxy/set_geolocation). Typed errors with `code` / `retryable` / `toJSON()` serialize cleanly across tool-call boundaries. Attaches emit a structured NDJSON event on stderr; silence with `BROWSER_CORE_QUIET=1`.
+**Phase B landed.** CDP-first control path (`scripts/cdp-core.mjs`): DevToolsActivePort discovery, WebSocket attach, per-tab daemon, and control primitives (list/open/navigate/eval/click/type/snapshot/screenshot/html/net/clickxy/set_geolocation/set_locale/set_timezone). Typed errors with `code` / `retryable` / `toJSON()` serialize cleanly across tool-call boundaries. Attaches emit a structured NDJSON event on stderr; silence with `BROWSER_CORE_QUIET=1`.
 
 **Phase C landed.** Internal CDP render path (`scripts/render.mjs`): synthetic HTML/CSS rendering at exact viewport dimensions (`renderHtml`), creative-sized screenshot capture to disk (`captureCreative`), PDF printing through `Page.printToPDF` (`renderPdf`), and an isolated managed headless Chrome lifecycle owned by the render module. `CHROME_PATH` can override discovery. `render.start` / `render.ok` NDJSON lines emit on stderr alongside the CDP observable log.
 
-**Phase D landed.** Unified adapter entrypoint (`scripts/browser-core.mjs`): one CLI surface used by both Claude Code and Codex, with canonical operation names that match the framework contract (26 operations — see the table below). Render and control stay internal to the adapter — callers never pick an engine. The framework connector subroutine is rewritten against this surface.
+**Phase D landed.** Unified adapter entrypoint (`scripts/browser-core.mjs`): one CLI surface used by both Claude Code and Codex, with canonical operation names that match the framework contract (28 operations — see the table below). Render and control stay internal to the adapter — callers never pick an engine. The framework connector subroutine is rewritten against this surface.
 
 **Phase E landed.** The old relay stack (`.claude/services/browser-automation/` — ~3,800 LOC of Hono server + `tamdoma-relay` Chrome extension + token auth + test suite) is deleted. The root `browser:verify` npm script, the MCP `infrastructure.browser-automation` registry entry, and the `.claude/docs/browser-automation.md` relay docs file are gone. Downstream validation subroutines (`above-the-fold`, `mobile-first`, `form-integration`, `page-speed`, `build-check`, both `visual-validation` files, and `page-section-intelligence`) migrate to canonical `browser-core` operations. `BROWSER_AUTOMATION_*` env vars, `x-browser-automation-token` headers, and the `localhost:9222` relay endpoint no longer exist anywhere outside historical `issues/` notes.
 
@@ -56,6 +56,8 @@ Call these through the unified adapter. Engine selection is internal.
 | `network`          | `<target>`                               | CDP     | Recent network performance entries |
 | `stop`             | `[target]`                               | CDP     | Stop one or all per-tab daemons |
 | `set_geolocation`  | `<target> <latitude> <longitude> [accuracy]` | CDP | Override target geolocation; clears on `stop` and daemon teardown |
+| `set_locale`       | `<target> <locale> [accept-language]`    | CDP     | Override the JS-visible locale (`Emulation.setLocaleOverride`: `navigator.language`, `Intl` defaults) and the `Accept-Language` request header (`Network.setExtraHTTPHeaders`); `accept-language` defaults to `<locale>,<language>;q=0.9`; clears on `stop` and daemon teardown |
+| `set_timezone`     | `<target> <timezone-id>`                 | CDP     | Override the IANA timezone (`Emulation.setTimezoneOverride`: `Date`, `Intl` timezone); clears on `stop` and daemon teardown |
 | `set_viewport`     | `<target> <width> <height> [dpr] [mobile]` | CDP | Override viewport/device metrics until `stop` or daemon teardown |
 | `set_user_agent`   | `<target> <user-agent-string>`           | CDP     | Override `navigator.userAgent` and client hints until `stop` or teardown |
 | `emulate_device`   | `<target> <device-spec>`                 | CDP     | Apply a JSON device spec across metrics, user agent, and touch surfaces |

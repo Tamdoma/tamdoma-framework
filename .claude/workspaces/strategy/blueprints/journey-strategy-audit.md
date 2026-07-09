@@ -35,6 +35,10 @@ phases:
     skill: test-verify
     checkpoint: true
     scope: substrate-coverage
+  - name: r0-diffusion-curve
+    skill: test-audit-journey-strategy
+    checkpoint: true
+    scope: diffusion-curve
   - name: r1-reach
     skill: test-audit-journey-strategy
     checkpoint: true
@@ -98,7 +102,7 @@ phases:
 
 # Journey Strategy Audit
 
-Re-expresses the R0 to R7 journey canon as a runnable phase list. R0 substrate intelligence runs autonomously after the client brief, then the seven reaches (R1 through R7) execute in canon order behind four commitment gates, a substrate verification gate, and a commercial-close review gate, before the report is built, verified, reviewed, and the curated pack is promoted as shared prior state.
+Re-expresses the R0 to R7 journey canon as a runnable phase list. R0 substrate intelligence runs autonomously after the client brief and the measured diffusion-curve placement follows it, then the seven reaches (R1 through R7) execute in canon order behind five commitment gates, a substrate verification gate, and a commercial-close review gate, before the report is built, verified, reviewed, and the curated pack is promoted as shared prior state.
 
 The blueprint is the `strategy` workspace spine that `test-audit-journey-strategy` (the Journey Strategy audit skill, built in series leaf 09s) executes and that the reference deliverable (10s) is audited against. This leaf authors the workspace shell and this blueprint only; the skill, its subroutines, and the promotion executor are built in 09s.
 
@@ -113,6 +117,9 @@ R0 SUBSTRATE INTELLIGENCE (autonomous)
   |
   v
 r0-substrate-verify  checkpoint  (verify-then-approve)        <- R0 commitment gate
+  |
+  v
+r0-diffusion-curve   checkpoint  (bundle-approved)            <- curve placement gate
   |
   v
 r1-reach             checkpoint                               <- R1 commitment gate
@@ -180,6 +187,9 @@ All `test-audit-journey-strategy` reach phases write under `.spec/workspaces/str
 ### r0-substrate-verify
 - `test-verify` with `scope: substrate-coverage`. Verifies substrate coverage and integrity before the R0 commitment. Carries the R0 checkpoint (verify-then-approve). No fabricated verifier subroutines are declared; verification intent lives in this body and the skill resolves it at execution time.
 
+### r0-diffusion-curve
+- `scope: diffusion-curve`. Measured adoption-curve placement per client-declared market: mechanism and offer curves as calibrated tribe-mix bands, per the method pack at `.claude/skills/_shared/libraries/diffusion-curve-method/`. Consumes the verified substrate and keyword corpus; its dots steer R1–R7 authoring. Carries its own producer checkpoint: the approval object is the machine verification bundle written beside `diffusion-curve.md` (scorer-stamped calibration verdict, reproducibility hash, budget ledger, demotion state), not the producer narrative. Client-declared target markets are confirmed at gate dispatch.
+
 ### r1-reach
 - `scope: reach`. R1 Reach. Carries the R1 commitment checkpoint.
 
@@ -215,7 +225,7 @@ All `test-audit-journey-strategy` reach phases write under `.spec/workspaces/str
 
 ### report-verify
 - `test-verify` with `scope: report-coverage`. Verifies report coverage against the produced deliverables. This is the lossy render verifier; it carries no checkpoint because the human commercial close sits on `report-review`.
-- Report sections 9 (FCB grid) and 10 (market & chasm) are distillations of named upstream fields, so `report-coverage` verifies them against source parts, not as render-time analysis. Fail the coverage check when: the source part is missing (`recon.md` for §9, `substrate.md` for §10); a named field is absent (`fcb_quadrant_occupants`, `fcb_owned_quadrant_or_gap`, `fcb_persuasion_order`, `fcb_evidence_basis`, `fcb_honesty_label`; `diffusion_category_stage`, `diffusion_offer_stage`, `diffusion_bridge_mechanism`, `diffusion_locale_segment_sequence`, `diffusion_evidence_basis`, `diffusion_honesty_label`); the rendered quadrant, chasm placement, bridge mechanism, or locale/segment sequence drifts from its upstream field; measured figures are not copied verbatim when measured inputs exist; or sections 11/15 render WHO/Personal Trust while sections 3/4 omit the social audience-analysis layer. `report-coverage` now has a registered verifier subroutine and fixtures for the WHO/Personal Trust parity rule.
+- Report sections 9 (FCB grid) and 10 (market & chasm) are distillations of named upstream fields, so `report-coverage` verifies them against source parts, not as render-time analysis. When `diffusion-curve.md` exists in the run path, §10's source part is that gated curve part with its bundle-stamped provenance label, and the substrate fields are the demote fallback. Fail the coverage check when: the source part is missing (`recon.md` for §9, `substrate.md` for §10); a named field is absent (`fcb_quadrant_occupants`, `fcb_owned_quadrant_or_gap`, `fcb_persuasion_order`, `fcb_evidence_basis`, `fcb_honesty_label`; `diffusion_category_stage`, `diffusion_offer_stage`, `diffusion_bridge_mechanism`, `diffusion_locale_segment_sequence`, `diffusion_evidence_basis`, `diffusion_honesty_label`); the rendered quadrant, chasm placement, bridge mechanism, or locale/segment sequence drifts from its upstream field; measured figures are not copied verbatim when measured inputs exist; or sections 11/15 render WHO/Personal Trust while sections 3/4 omit the social audience-analysis layer. `report-coverage` now has a registered verifier subroutine and fixtures for the WHO/Personal Trust parity rule.
 
 ### report-review
 - `skill: manual`, `actor: user`. The operator reviews and approves the client-facing report. Commercial-close checkpoint.
@@ -225,7 +235,7 @@ All `test-audit-journey-strategy` reach phases write under `.spec/workspaces/str
 
 ## Handoffs
 
-One output handoff per canon deliverable, in canon order. The set mirrors the 20 adjacent transitions in `## Phase Contracts` (Blocking) one-for-one.
+One output handoff per canon deliverable, in canon order. The set mirrors the 21 adjacent transitions in `## Phase Contracts` (Blocking) one-for-one.
 
 ### r0-intake-brief -> r0-harvest
 - The client brief is recorded and ready to seed harvesting of the client's owned surfaces.
@@ -245,8 +255,11 @@ One output handoff per canon deliverable, in canon order. The set mirrors the 20
 ### r0-substrate -> r0-substrate-verify
 - The audience-concept substrate exists at the run path and is ready for coverage verification.
 
-### r0-substrate-verify -> r1-reach
-- Substrate coverage has cleared and the R0 commitment is approved before any reach begins.
+### r0-substrate-verify -> r0-diffusion-curve
+- Substrate coverage has cleared and the R0 commitment is approved; the verified substrate and keyword corpus are ready for measured curve placement.
+
+### r0-diffusion-curve -> r1-reach
+- The diffusion-curve part and its verification bundle exist and the curve placement commitment is approved before any reach begins.
 
 ### r1-reach -> r2-relevance-ia
 - The R1 Reach deliverable exists and the R1 commitment is approved.
@@ -290,8 +303,8 @@ One output handoff per canon deliverable, in canon order. The set mirrors the 20
 ## Constraints
 
 1. R0 runs autonomously after the client brief: every R0 producer phase (`r0-intake-brief` through `r0-substrate`) carries `checkpoint: false`. Enforced by this blueprint frontmatter.
-2. Canon order is preserved with no phase skipped or merged; each canon deliverable is its own producer phase so its handoff is visible to the verifier. Enforced by this blueprint frontmatter and Phase Contracts.
-3. Each commitment gate sits verify-then-approve: the R0 checkpoint is on `r0-substrate-verify` (not `r0-substrate`) and the commercial close is on `report-review` (not `report-build`). Enforced by this blueprint frontmatter.
+2. Canon order is preserved with no phase skipped or merged; each canon deliverable is its own producer phase so its handoff is visible to the verifier. The measured diffusion-curve phase sits at the R0→R1 boundary (`r0-substrate-verify` → `r0-diffusion-curve` → `r1-reach`) as its own producer phase inside that order. Enforced by this blueprint frontmatter and Phase Contracts.
+3. Each commitment gate sits verify-then-approve where a verifier intervenes: the R0 checkpoint is on `r0-substrate-verify` (not `r0-substrate`) and the commercial close is on `report-review` (not `report-build`). `r0-diffusion-curve` carries its gate on the producer with the machine verification bundle as the approval object — the deterministic scorer supplies the verify half, and the bundle format is verifier-ready so a future `test-verify` `diffusion-curve-coverage` route can carry the gate without changing the producer contract. Enforced by this blueprint frontmatter.
 4. The blueprint reuses the existing `validate-handoff-schema` hook for blocking handoff enforcement; no new hook is introduced. Enforced by `.claude/hooks/validation/validate-handoff-schema.ts`.
 5. Shared promotion is owned by the promoting subroutine at execution time, not declared in blueprint frontmatter. Enforced by `.claude/hooks/infrastructure/shared-promotion.ts` and the 09s skill contract.
 
@@ -307,7 +320,6 @@ One output handoff per canon deliverable, in canon order. The set mirrors the 20
 | `journey-strategy-audit-sweep-keywords-handoff` | r0-sweep | r0-keywords | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-004 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `journey-strategy-audit-keywords-substrate-handoff` | r0-keywords | r0-substrate | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-005 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `journey-strategy-audit-substrate-verify-handoff` | r0-substrate | r0-substrate-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-006 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `journey-strategy-audit-substrate-reach-handoff` | r0-substrate-verify | r1-reach | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-007 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `journey-strategy-audit-reach-relevance-handoff` | r1-reach | r2-relevance-ia | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-008 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `journey-strategy-audit-relevance-relatability-handoff` | r2-relevance-ia | r3-relatability | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-009 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `journey-strategy-audit-relatability-manifesto-handoff` | r3-relatability | r4-resonance-manifesto | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-010 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -321,6 +333,10 @@ One output handoff per canon deliverable, in canon order. The set mirrors the 20
 | `journey-strategy-audit-report-build-verify-handoff` | report-build | report-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-018 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `journey-strategy-audit-report-verify-review-handoff` | report-verify | report-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-019 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `journey-strategy-audit-report-review-promote-handoff` | report-review | promote | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-020 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `journey-strategy-audit-substrate-verify-diffusion-curve-handoff` | r0-substrate-verify | r0-diffusion-curve | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-021 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `journey-strategy-audit-diffusion-curve-reach-handoff` | r0-diffusion-curve | r1-reach | - | - | handoff-schema | hook | validate-handoff-schema | PCC-JSA-022 | .claude/hooks/validation/validate-handoff-schema.ts |
+
+PCC-JSA-007 (the former direct `substrate-verify -> reach` transition) is retired by the `r0-diffusion-curve` insertion; its replacement rows carry the new ids PCC-JSA-021/PCC-JSA-022 so the existing 008–020 sequence never renumbers.
 
 ### Advisory
 
@@ -335,10 +351,11 @@ One output handoff per canon deliverable, in canon order. The set mirrors the 20
 ## User Checkpoints
 
 1. After `r0-substrate-verify`: R0 substrate commitment. The operator approves the verified audience-concept substrate before any reach runs. The lossy producer is `r0-substrate`; the gate sits on its verifier (verify-then-approve).
-2. After `r1-reach`: R1 Reach commitment. The producer phase carries the gate because no separate verifier intervenes.
-3. After `r4-resonance-identity`: R4 worldview commitment. The producer phase carries the gate.
-4. After `r7-reality-audit`: R7 category commitment. The producer phase carries the gate.
-5. After `report-review`: commercial close. The operator approves the client-facing report before promotion. This is a manual review gate (`actor: user`), distinct from the four commitment gates above.
+2. After `r0-diffusion-curve`: curve placement commitment. The producer phase carries the gate; the operator approves the machine verification bundle beside `diffusion-curve.md` — scorer-stamped calibration verdict, reproducibility hash, budget ledger, and demotion state — never the producer narrative. Client-declared target markets are confirmed at gate dispatch.
+3. After `r1-reach`: R1 Reach commitment. The producer phase carries the gate because no separate verifier intervenes.
+4. After `r4-resonance-identity`: R4 worldview commitment. The producer phase carries the gate.
+5. After `r7-reality-audit`: R7 category commitment. The producer phase carries the gate.
+6. After `report-review`: commercial close. The operator approves the client-facing report before promotion. This is a manual review gate (`actor: user`), distinct from the five commitment gates above.
 
 ## Skill Gap Analysis
 
@@ -348,6 +365,7 @@ One output handoff per canon deliverable, in canon order. The set mirrors the 20
 |---|---|---|---|---|---|
 | r0-intake-brief through r0-substrate | test-audit-journey-strategy | Build (09s) | High | scope, client brief | Missing skill |
 | r0-substrate-verify | test-verify | Exists | High | scope, substrate run path | None |
+| r0-diffusion-curve | test-audit-journey-strategy | Exists | High | scope, verified substrate + keyword corpus, client-declared markets | None |
 | r1-reach through r7-reality-audit | test-audit-journey-strategy | Build (09s) | High | scope, verified substrate | Missing skill |
 | report-build | test-audit-journey-strategy | Build (09s) | High | scope, all reach deliverables | Missing skill |
 | report-verify | test-verify | Exists | High | scope, built report | None |

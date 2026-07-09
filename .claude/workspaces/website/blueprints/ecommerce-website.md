@@ -478,7 +478,7 @@ content-writing-execution (no checkpoint)
 | 6e | seo-fix-call | manual | system | blueprint call + checkpoint | Yes |
 | 6f | url-indexing | dev-index-urls | single dispatch | indexing acceptance + checkpoint | Yes |
 
-**Extension point.** `journey-strategy-buildout` may attach after `info-gathering`. When the operator selects it, the full gated Journey Strategy audit (five operator gates) plus a distill phase run between `info-gathering` and `information-architecture`, making phase 1→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
+**Extension point.** `journey-strategy-buildout` may attach after `info-gathering`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering` and `information-architecture`, making phase 1→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
 ## Architecture
 

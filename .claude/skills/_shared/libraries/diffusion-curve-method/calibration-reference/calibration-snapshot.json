@@ -1,0 +1,81 @@
+{
+  "snapshot_version": "1.0.0",
+  "snapshot_status": "seed",
+  "codebook_version": "1.0.0",
+  "reference_categories": [
+    {
+      "category": "smart-rings",
+      "known_position": 0.3,
+      "known_rank": 1,
+      "markets": {
+        "us": {
+          "language": "en",
+          "recorded_at": "2026-07-09",
+          "classified_corpus": [
+            { "keyword": "how do smart rings work", "volume": 2900, "tribe": "innovator", "classification_basis": "mechanism words" },
+            { "keyword": "smart ring open source", "volume": 320, "tribe": "innovator", "classification_basis": "mechanism words" },
+            { "keyword": "smart ring vs smartwatch", "volume": 8100, "tribe": "early-adopter", "classification_basis": "replacement words" },
+            { "keyword": "switch from fitbit to smart ring", "volume": 590, "tribe": "early-adopter", "classification_basis": "replacement words" },
+            { "keyword": "smart ring sleep tracking accuracy", "volume": 4400, "tribe": "early-adopter", "classification_basis": "replacement words" },
+            { "keyword": "best smart ring", "volume": 12100, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
+            { "keyword": "oura ring price", "volume": 6600, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
+            { "keyword": "oura ring", "volume": 27100, "tribe": "late-majority", "classification_basis": "default/brand words" }
+          ],
+          "supply_anchors": {
+            "distinct_ranking_domains": 38,
+            "advertiser_density": 12
+          }
+        }
+      }
+    },
+    {
+      "category": "video-doorbells",
+      "known_position": 0.55,
+      "known_rank": 2,
+      "markets": {
+        "us": {
+          "language": "en",
+          "recorded_at": "2026-07-09",
+          "classified_corpus": [
+            { "keyword": "how do video doorbells work", "volume": 1900, "tribe": "innovator", "classification_basis": "mechanism words" },
+            { "keyword": "video doorbell vs peephole camera", "volume": 480, "tribe": "early-adopter", "classification_basis": "replacement words" },
+            { "keyword": "best video doorbell", "volume": 33100, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
+            { "keyword": "ring vs nest doorbell", "volume": 14800, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
+            { "keyword": "video doorbell without subscription", "volume": 9900, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
+            { "keyword": "ring doorbell", "volume": 165000, "tribe": "late-majority", "classification_basis": "default/brand words" },
+            { "keyword": "ring doorbell installation", "volume": 22200, "tribe": "late-majority", "classification_basis": "default/brand words" }
+          ],
+          "supply_anchors": {
+            "distinct_ranking_domains": 74,
+            "advertiser_density": 31
+          }
+        }
+      }
+    },
+    {
+      "category": "cloud-accounting-software",
+      "known_position": 0.8,
+      "known_rank": 3,
+      "markets": {
+        "us": {
+          "language": "en",
+          "recorded_at": "2026-07-09",
+          "classified_corpus": [
+            { "keyword": "how does cloud accounting work", "volume": 720, "tribe": "innovator", "classification_basis": "mechanism words" },
+            { "keyword": "cloud accounting vs desktop accounting", "volume": 590, "tribe": "early-adopter", "classification_basis": "replacement words" },
+            { "keyword": "best accounting software small business", "volume": 27100, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
+            { "keyword": "quickbooks pricing", "volume": 18100, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
+            { "keyword": "quickbooks", "volume": 823000, "tribe": "late-majority", "classification_basis": "default/brand words" },
+            { "keyword": "quickbooks login", "volume": 1500000, "tribe": "late-majority", "classification_basis": "default/brand words" },
+            { "keyword": "xero login", "volume": 246000, "tribe": "late-majority", "classification_basis": "default/brand words" },
+            { "keyword": "how to use quickbooks", "volume": 12100, "tribe": "late-majority", "classification_basis": "default/brand words" }
+          ],
+          "supply_anchors": {
+            "distinct_ranking_domains": 96,
+            "advertiser_density": 58
+          }
+        }
+      }
+    }
+  ]
+}

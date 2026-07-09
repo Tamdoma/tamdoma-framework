@@ -13,7 +13,7 @@ Every producer leaf follows this shared spine.
 2. Read the canon-loaded `../_shared/libraries/journey-strategy-methodology.md` and `../_shared/libraries/journey-strategy-canon.md`.
 3. Read the method libraries listed in the selected leaf.
 4. Read upstream audit parts already present in `run_path` when the selected scope depends on them.
-5. Produce only the selected audit part under `run_path`.
+5. Produce only the selected audit part under `run_path`. A leaf may additionally write machine side-artifacts beside its part only when its catalog row in `SKILL.md` advertises them.
 6. Write the handoff/log in canon order with the produced path, source libraries read, upstream inputs consumed, and next expected scope.
 
 ## Output Shape

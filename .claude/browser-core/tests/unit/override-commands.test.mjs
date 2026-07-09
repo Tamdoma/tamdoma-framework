@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 
 import {
   ActionFailedError,
+  drainEntries,
   normalizeSetViewport,
   normalizeSetUserAgent,
   normalizeEmulateDevice,
+  normalizeSetLocale,
+  normalizeSetTimezone,
 } from '../../scripts/cdp-core.mjs';
 
 /**
@@ -88,4 +91,52 @@ test('normalizeEmulateDevice rejects invalid JSON', () => {
     () => normalizeEmulateDevice('{not json}'),
     isActionFailedWith(/device spec must be valid JSON/)
   );
+});
+
+test('normalizeSetLocale derives Accept-Language from a region tag', () => {
+  assert.deepEqual(normalizeSetLocale('de-DE', undefined), {
+    locale: 'de-DE',
+    acceptLanguage: 'de-DE,de;q=0.9',
+  });
+});
+
+test('normalizeSetLocale keeps a bare language tag as-is and honors an explicit header', () => {
+  assert.deepEqual(normalizeSetLocale('hr', undefined), {
+    locale: 'hr',
+    acceptLanguage: 'hr',
+  });
+  assert.deepEqual(normalizeSetLocale('hr-HR', 'hr-HR,hr;q=0.8,en;q=0.5'), {
+    locale: 'hr-HR',
+    acceptLanguage: 'hr-HR,hr;q=0.8,en;q=0.5',
+  });
+});
+
+test('normalizeSetLocale rejects a non-BCP-47 locale', () => {
+  assert.throws(
+    () => normalizeSetLocale('not a locale', undefined),
+    isActionFailedWith(/locale must be a BCP 47 tag/)
+  );
+});
+
+test('normalizeSetTimezone accepts IANA ids and UTC and rejects garbage', () => {
+  assert.deepEqual(normalizeSetTimezone('Europe/Zagreb'), { timezoneId: 'Europe/Zagreb' });
+  assert.deepEqual(normalizeSetTimezone('America/Argentina/Buenos_Aires'), { timezoneId: 'America/Argentina/Buenos_Aires' });
+  assert.deepEqual(normalizeSetTimezone('UTC'), { timezoneId: 'UTC' });
+  assert.throws(
+    () => normalizeSetTimezone('CEST+2'),
+    isActionFailedWith(/timezone must be an IANA id/)
+  );
+});
+
+test('locale and timezone cleanups drain on stop alongside the other override surfaces', async () => {
+  /** @type {string[]} */
+  const calls = [];
+  const failures = await drainEntries([
+    ['geolocation', 'set_geolocation', async () => { calls.push('geolocation'); }],
+    ['locale', 'set_locale', async () => { calls.push('locale'); }],
+    ['timezone', 'set_timezone', async () => { calls.push('timezone'); }],
+    ['user_agent', 'set_user_agent', async () => { calls.push('user_agent'); }],
+  ]);
+  assert.deepEqual(failures, []);
+  assert.deepEqual(calls, ['user_agent', 'timezone', 'locale', 'geolocation']);
 });

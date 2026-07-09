@@ -49,6 +49,9 @@ const installFetchMock = (route?: MockRoute): void => {
     if (url.includes("/keywords-explorer/overview")) {
       return jsonResponse({ rows: [{ keyword: "boiler repair", volume: 700, difficulty: 9, cpc: 120, traffic_potential: 850, global_volume: 2100 }] }, "50");
     }
+    if (url.includes("/serp-overview/serp-overview")) {
+      return jsonResponse({ rows: [{ position: 1, url: "https://rival.test/boilers", domain: "rival.test", type: "organic" }] }, "10");
+    }
     return jsonResponse({ error: "missing route" }, undefined, 500);
   };
   globalThis.fetch = Object.assign(fetchMock, { preconnect: originalFetch.preconnect });
@@ -191,4 +194,17 @@ test("keywords overview requests the overview shortlist fields", async () => {
   expect(url.pathname).toBe("/v3/keywords-explorer/overview");
   expect(url.searchParams.get("select")).toBe("keyword,volume,difficulty,cpc,traffic_potential,global_volume");
   expect(result.rows[0].global_volume).toBe(2100);
+});
+
+test("serp overview requests ranking rows and halts SERP_API_ERROR on failure", async () => {
+  const client = createAhrefsClient(0);
+  const result = await client.serpOverview("boiler repair", "us");
+  const url = new URL(requests[0].url);
+  expect(url.pathname).toBe("/v3/serp-overview/serp-overview");
+  expect(url.searchParams.get("keyword")).toBe("boiler repair");
+  expect(url.searchParams.get("select")).toBe("position,url,domain,type");
+  expect(result.rows[0].domain).toBe("rival.test");
+  installFetchMock((mockUrl) =>
+    mockUrl.includes("/serp-overview/serp-overview") ? jsonResponse({ error: "denied" }, undefined, 400) : undefined);
+  await expect(client.serpOverview("boiler repair", "us")).rejects.toThrow("SERP_API_ERROR");
 });

@@ -35,9 +35,10 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `reliance.md`.
 2. Read `libraries/run-spine.md`, `r1-r7-execution-method.md`, `digital-pr-angle-library.md`, and `pr-angle-agent-checklist.md`.
-3. Build reality PR findings for externally legible proof, PR angles, and evidence readiness — ranking targets by topical relevance and E-E-A-T signal value (Google, *Search Quality Rater Guidelines*, 2022) and holding angles to novel, evidence-backed insight (Edelman & LinkedIn, *B2B Thought Leadership Impact Study*, 2020).
-4. Write `reality-pr.md` under `run_path`.
-5. Log handoff readiness for `reality-audit`.
+3. Read `diffusion-curve.md` when present in `run_path`: PR angle selection follows each market's chasm-crossing strategy (pre-chasm bands favor category-education angles; post-chasm bands favor authority/standard-setting angles). When the part is absent or its bundle is demoted, fall back to the substrate's directional `diffusion_*` fields.
+4. Build reality PR findings for externally legible proof, PR angles, and evidence readiness — ranking targets by topical relevance and E-E-A-T signal value (Google, *Search Quality Rater Guidelines*, 2022) and holding angles to novel, evidence-backed insight (Edelman & LinkedIn, *B2B Thought Leadership Impact Study*, 2020).
+5. Write `reality-pr.md` under `run_path`.
+6. Log handoff readiness for `reality-audit`.
 
 ## Verification
 

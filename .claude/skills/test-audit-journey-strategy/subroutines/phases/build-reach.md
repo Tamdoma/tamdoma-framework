@@ -34,9 +34,10 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `substrate.md`.
 2. Read `libraries/run-spine.md`, `r1-r7-execution-method.md`, and `seo-conversion-manual.md`.
-3. Build the reach audit part with ranked demand, Bullseye-ordered channels (Weinberg & Mares, *Traction*, 2015), sized segments with labeled estimates (Kotler & Keller, *Marketing Management*, 2016), audience entry points, and conversion implications.
-4. Write `reach.md` under `run_path`.
-5. Log handoff readiness for `relevance`.
+3. Read `diffusion-curve.md` when present in `run_path`: its gated curve bands and per-market unified approach steer locale sequencing and channel ordering. When the part is absent or its bundle is demoted, fall back to the substrate's directional `diffusion_category_stage`/`diffusion_offer_stage` fields.
+4. Build the reach audit part with ranked demand, Bullseye-ordered channels (Weinberg & Mares, *Traction*, 2015), sized segments with labeled estimates (Kotler & Keller, *Marketing Management*, 2016), audience entry points, and conversion implications.
+5. Write `reach.md` under `run_path`.
+6. Log handoff readiness for `relevance`.
 
 ## Verification
 

@@ -126,6 +126,7 @@ const organicKeywordsSelect = ["keyword", "best_position", "volume", "keyword_di
 const organicCompetitorsSelect = ["competitor_domain", "common_keywords", "share"] as const;
 const matchingTermsSelect = ["keyword", "volume", "difficulty", "cpc", "traffic_potential"] as const;
 const keywordsOverviewSelect = ["keyword", "volume", "difficulty", "cpc", "traffic_potential", "global_volume"] as const;
+const serpOverviewSelect = ["position", "url", "domain", "type"] as const;
 
 export type AhrefsClient = {
   get<T extends AhrefsRow>(path: string, params: URLSearchParams, options?: AhrefsRequestOptions): Promise<AhrefsResult<T>>;
@@ -135,6 +136,7 @@ export type AhrefsClient = {
   siteExplorerOrganicCompetitors(target: string, country: string, date: string, limit?: number): Promise<AhrefsResult<AhrefsRow>>;
   keywordsExplorerMatchingTerms(keywords: string[], country: string, limit?: number): Promise<AhrefsResult<AhrefsRow>>;
   keywordsExplorerOverview(keywords: string[], country: string): Promise<AhrefsResult<AhrefsRow>>;
+  serpOverview(keyword: string, country: string): Promise<AhrefsResult<AhrefsRow>>;
 };
 
 export const createAhrefsClient = (retries = 2): AhrefsClient => {
@@ -245,6 +247,13 @@ export const createAhrefsClient = (retries = 2): AhrefsClient => {
         country,
         select: keywordsOverviewSelect.join(","),
       }));
+    },
+    serpOverview(keyword: string, country: string): Promise<AhrefsResult<AhrefsRow>> {
+      return get("/serp-overview/serp-overview", new URLSearchParams({
+        keyword,
+        country,
+        select: serpOverviewSelect.join(","),
+      }), { code: "SERP_API_ERROR" });
     },
   };
 };

@@ -20,6 +20,8 @@ export const CANONICAL_BROWSER_OPS = [
   'network',
   'stop',
   'set_geolocation',
+  'set_locale',
+  'set_timezone',
   'set_viewport',
   'set_user_agent',
   'emulate_device',

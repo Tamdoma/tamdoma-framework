@@ -17,7 +17,8 @@ test('COMMAND_MAP covers the canonical framework contract', () => {
   const expected = [
     'list_tabs', 'open_tab', 'navigate', 'click', 'click_xy',
     'type', 'eval', 'snapshot', 'screenshot', 'html', 'network', 'stop',
-    'set_geolocation', 'set_viewport', 'set_user_agent', 'emulate_device',
+    'set_geolocation', 'set_locale', 'set_timezone', 'set_viewport',
+    'set_user_agent', 'emulate_device',
     'press_key', 'scroll', 'select_option', 'wait_for_selector',
     'upload_file', 'back', 'reload',
     'render_html', 'capture_creative', 'render_pdf',
@@ -34,7 +35,8 @@ test('COMMAND_MAP covers the canonical framework contract', () => {
 test('control ops route to cdp and render ops route to render', () => {
   const controlOps = ['list_tabs', 'open_tab', 'navigate', 'click', 'click_xy',
     'type', 'eval', 'snapshot', 'screenshot', 'html', 'network', 'stop',
-    'set_geolocation', 'set_viewport', 'set_user_agent', 'emulate_device',
+    'set_geolocation', 'set_locale', 'set_timezone', 'set_viewport',
+    'set_user_agent', 'emulate_device',
     'press_key', 'scroll', 'select_option', 'wait_for_selector',
     'upload_file', 'back', 'reload'];
   for (const op of controlOps) assert.equal(COMMAND_MAP[op].engine, 'cdp', op);

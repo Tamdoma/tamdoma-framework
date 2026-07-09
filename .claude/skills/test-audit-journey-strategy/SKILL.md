@@ -3,7 +3,7 @@ name: test-audit-journey-strategy
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Dispatches the strategy workspace Journey Strategy audit producers from one scoped handoff. It records R0 intelligence, builds each R1-R7 audit part, renders the client report, and declares post-approval shared promotion for audit/journey-strategy through scope-keyed leaf subroutines with explicit deliverable paths.
+  Dispatches the strategy workspace Journey Strategy audit producers from one scoped handoff. It records R0 intelligence, places the measured diffusion curve, builds each R1-R7 audit part, renders the client report, and declares post-approval shared promotion for audit/journey-strategy through scope-keyed leaf subroutines with explicit deliverable paths.
 model: sonnet
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
@@ -12,8 +12,8 @@ inputs:
   required:
     - key: scope
       type: enum
-      values: [intake, harvest, recon, sweep, keywords, substrate, reach, relevance, relatability, manifesto, identity, nurture, crm, reliance, reality-pr, reality-audit, report, promote, distill]
-      description: "Blueprint or extension phase scope: one of the 18 Journey Strategy audit producers, or `distill` for the extension-context consumable transform."
+      values: [intake, harvest, recon, sweep, keywords, substrate, diffusion-curve, reach, relevance, relatability, manifesto, identity, nurture, crm, reliance, reality-pr, reality-audit, report, promote, distill]
+      description: "Blueprint or extension phase scope: one of the 19 Journey Strategy audit producers, or `distill` for the extension-context consumable transform."
     - key: client_slug
       type: string
       description: "Client slug for .spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/."
@@ -67,9 +67,9 @@ Provide the `test-audit-journey-strategy` destination for the `journey-strategy-
 Orchestrator spawns this skill when the strategy workspace enters a `journey-strategy-audit` phase with `skill: test-audit-journey-strategy`. The two coverage checks stay owned by `test-verify`; the report review stays manual.
 
 ## Dispatch
-This skill dispatches 19 scopes — the 18 blueprint producer scopes plus the extension-context `distill` — through the table below. Explicit `handoff.subroutines` still execute exactly as supplied. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+This skill dispatches 20 scopes — the 19 blueprint producer scopes plus the extension-context `distill` — through the table below. Explicit `handoff.subroutines` still execute exactly as supplied. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
-Scope dispatch map: `intake -> r0/record-intake`; `harvest -> r0/harvest-surfaces`; `recon -> r0/recon-category`; `sweep -> r0/sweep-signals`; `keywords -> r0/extract-keywords`; `substrate -> r0/synthesize-substrate`; `reach -> phases/build-reach`; `relevance -> phases/build-relevance`; `relatability -> phases/build-relatability`; `manifesto -> phases/build-manifesto`; `identity -> phases/build-identity`; `nurture -> phases/build-nurture`; `crm -> phases/build-crm`; `reliance -> phases/build-reliance`; `reality-pr -> phases/build-reality-pr`; `reality-audit -> phases/build-reality-audit`; `report -> report/build-report`; `promote -> finalize/promote-deliverable`; `distill -> finalize/distill-business-strategy`.
+Scope dispatch map: `intake -> r0/record-intake`; `harvest -> r0/harvest-surfaces`; `recon -> r0/recon-category`; `sweep -> r0/sweep-signals`; `keywords -> r0/extract-keywords`; `substrate -> r0/synthesize-substrate`; `diffusion-curve -> phases/build-diffusion-curve`; `reach -> phases/build-reach`; `relevance -> phases/build-relevance`; `relatability -> phases/build-relatability`; `manifesto -> phases/build-manifesto`; `identity -> phases/build-identity`; `nurture -> phases/build-nurture`; `crm -> phases/build-crm`; `reliance -> phases/build-reliance`; `reality-pr -> phases/build-reality-pr`; `reality-audit -> phases/build-reality-audit`; `report -> report/build-report`; `promote -> finalize/promote-deliverable`; `distill -> finalize/distill-business-strategy`.
 
 ## Subroutines
 
@@ -78,6 +78,7 @@ Scope dispatch map: `intake -> r0/record-intake`; `harvest -> r0/harvest-surface
 | `finalize/distill-business-strategy` | Distill the completed Journey Strategy audit run into the nine business-strategy consumables (eight purpose-named files plus `SOURCE.md`). | `scope=distill` in `journey-strategy-buildout` extension context after the audit excursion completes. | ordered-only | client_slug, run_path, strategy_output_path | nine strategy consumables + SOURCE.md |
 | `finalize/promote-deliverable` | Declare the approved Journey Strategy audit run as shared-owned for infrastructure promotion. | `scope=promote` after manual report approval. | ordered-only | client_slug, run_path, approval_path, report_path | shared promotion declaration |
 | `phases/build-crm` | Build the R5 CRM audit part. | `scope=crm`. | ordered-only | client_slug, run_path | crm.md |
+| `phases/build-diffusion-curve` | Build the measured adoption-curve placement part (mechanism + offer bands per market) and its machine verification bundle. | `scope=diffusion-curve`. | ordered-only | client_slug, run_path, client-declared markets | diffusion-curve.md + diffusion-curve-bundle.json |
 | `phases/build-identity` | Build the R4 resonance identity audit part. | `scope=identity`. | ordered-only | client_slug, run_path | identity.md |
 | `phases/build-manifesto` | Build the R4 resonance manifesto audit part. | `scope=manifesto`. | ordered-only | client_slug, run_path | manifesto.md |
 | `phases/build-nurture` | Build the R5 nurture audit part. | `scope=nurture`. | ordered-only | client_slug, run_path | nurture.md |
@@ -116,7 +117,7 @@ Run handoff loading before dispatch. If `$ARGUMENTS` is empty, return `HALT: MIS
 See: `/.claude/skills/_shared/common-boilerplate.md#input-validation`
 
 Required inputs:
-- `scope`: one of the 19 scopes (18 producers plus `distill`).
+- `scope`: one of the 20 scopes (19 producers plus `distill`).
 - `client_slug`: client slug for the Journey Strategy audit run.
 - `client_brief_path`: required when `scope == intake`.
 - `approval_path` and `report_path`: required when `scope == promote`.
@@ -143,7 +144,7 @@ Log: [handoff.outputs.log_path]
 ## Validation Checklist
 
 - [ ] Step 0 ran before dispatch.
-- [ ] `scope` is one of the 19 tokens (18 blueprint producers plus `distill`).
+- [ ] `scope` is one of the 20 tokens (19 blueprint producers plus `distill`).
 - [ ] Every blueprint `test-audit-journey-strategy` scope maps to exactly one catalog row.
 - [ ] Explicit `handoff.subroutines` executed exactly as supplied.
 - [ ] The selected leaf read `libraries/run-spine.md` and its mapped method library.

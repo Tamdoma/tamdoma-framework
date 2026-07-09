@@ -15,6 +15,7 @@ skill: test-audit-journey-strategy
 | sweep | r0/sweep-signals |
 | keywords | r0/extract-keywords |
 | substrate | r0/synthesize-substrate |
+| diffusion-curve | phases/build-diffusion-curve |
 | reach | phases/build-reach |
 | relevance | phases/build-relevance |
 | relatability | phases/build-relatability |
@@ -43,7 +44,7 @@ All producer scopes write under:
 
 | Check | Pass Condition |
 |---|---|
-| Blueprint scopes | 19 `test-audit-journey-strategy` scope tokens (18 blueprint producers plus `distill`) map to catalog rows. |
+| Blueprint scopes | 20 `test-audit-journey-strategy` scope tokens (19 blueprint producers plus `distill`) map to catalog rows. |
 | Method source | Leaves read the shared Journey Strategy libraries instead of inlining methodology. |
 | Promotion | `promote` declares shared ownership for `audit/journey-strategy`. |
 | Verification | `test-verify` owns coverage scopes; this skill does not fabricate them. |

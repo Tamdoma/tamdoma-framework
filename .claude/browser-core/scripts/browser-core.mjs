@@ -13,9 +13,9 @@
  *   Control (CDP)                  → scripts/cdp-core.mjs
  *     list_tabs, open_tab, navigate, click, click_xy, type, eval,
  *     snapshot, screenshot, html, network, stop, set_geolocation,
- *     set_viewport, set_user_agent, emulate_device, press_key,
- *     scroll, select_option, wait_for_selector, upload_file, back,
- *     reload
+ *     set_locale, set_timezone, set_viewport, set_user_agent,
+ *     emulate_device, press_key, scroll, select_option,
+ *     wait_for_selector, upload_file, back, reload
  *
  *   Render (managed CDP)           → scripts/render.mjs
  *     render_html, capture_creative, render_pdf
@@ -129,6 +129,18 @@ export const COMMAND_MAP = {
     internal: 'set_geolocation',
     signature: '<target> <latitude> <longitude> [accuracy]',
     summary: 'Override geolocation for the active target (clears on stop/teardown)',
+  },
+  set_locale: {
+    engine: 'cdp',
+    internal: 'set_locale',
+    signature: '<target> <locale> [accept-language]',
+    summary: 'Override JS-visible locale and the Accept-Language header (clears on stop/teardown)',
+  },
+  set_timezone: {
+    engine: 'cdp',
+    internal: 'set_timezone',
+    signature: '<target> <timezone-id>',
+    summary: 'Override the IANA timezone (clears on stop/teardown)',
   },
   set_viewport: {
     engine: 'cdp',

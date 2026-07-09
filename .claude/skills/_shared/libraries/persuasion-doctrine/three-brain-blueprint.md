@@ -48,7 +48,7 @@ Plot the brand + 3–4 rivals; shade and name the quadrant the brand owns; deriv
 
 ## Diffusion of innovation
 
-Rogers (1962) bell + segments (Innovators 2.5 · Early Adopters 13.5 · Early Majority 34 · Late Majority 34 · Laggards 16) with **Moore's chasm (1991)** dashed between Early Adopters and Early Majority. Place: (a) where the *category* sits (often mature/mainstream), (b) where the *differentiated offer* sits (earlier), (c) the **bridge mechanism** across the chasm — usually the reassurance/fear-killing content that converts the cautious majority rivals leave stranded. Directional unless hard adoption data exists.
+Rogers (1962) bell + segments (Innovators 2.5 · Early Adopters 13.5 · Early Majority 34 · Late Majority 34 · Laggards 16) with **Moore's chasm (1991)** dashed between Early Adopters and Early Majority. Place: (a) where the *category* sits (often mature/mainstream), (b) where the *differentiated offer* sits (earlier), (c) the **bridge mechanism** across the chasm — usually the reassurance/fear-killing content that converts the cautious majority rivals leave stranded. Directional unless the measured diffusion-curve part supplies a calibrated placement carrying `modeled (semantic-mix)` (label owner: `../diffusion-curve-method/INDEX.md`).
 
 ## The six-part page blueprint
 

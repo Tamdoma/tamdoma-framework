@@ -34,9 +34,10 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `reach.md`.
 2. Read `libraries/run-spine.md`, `r1-r7-execution-method.md`, and `usability-readability.md`.
-3. Build relevance findings for information structure, scannability, comprehension, and task fit — checking that positioning names the real competitive alternative, never a strawman (Dunford, *Obviously Awesome*, 2019), and that navigation labels are self-evident in customer vocabulary (Krug, *Don't Make Me Think*, 2000).
-4. Write `relevance.md` under `run_path`.
-5. Log handoff readiness for `relatability`.
+3. Read `diffusion-curve.md` when present in `run_path`: message depth and proof weighting follow where each market's band sits (pre-chasm bands lean replacement framing; post-chasm bands lean proof/price framing). When the part is absent or its bundle is demoted, fall back to the substrate's directional `diffusion_*` fields.
+4. Build relevance findings for information structure, scannability, comprehension, and task fit — checking that positioning names the real competitive alternative, never a strawman (Dunford, *Obviously Awesome*, 2019), and that navigation labels are self-evident in customer vocabulary (Krug, *Don't Make Me Think*, 2000).
+5. Write `relevance.md` under `run_path`.
+6. Log handoff readiness for `relatability`.
 
 ## Verification
 

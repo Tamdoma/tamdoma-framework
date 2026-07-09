@@ -1436,6 +1436,63 @@ async function setGeolocationStr(cdp, sid, latitude, longitude, accuracy) {
 }
 
 /**
+ * @param {string|undefined} locale
+ * @param {string|undefined} acceptLanguage
+ * @returns {{ locale: string, acceptLanguage: string }}
+ */
+export function normalizeSetLocale(locale, acceptLanguage) {
+  const trimmed = String(locale ?? '').trim();
+  if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(trimmed)) {
+    throw new ActionFailedError({
+      action: 'set_locale',
+      underlying: 'locale must be a BCP 47 tag such as de-DE',
+    });
+  }
+  const language = trimmed.split('-')[0].toLowerCase();
+  const resolvedAcceptLanguage = acceptLanguage === undefined
+    ? (language === trimmed.toLowerCase() ? trimmed : `${trimmed},${language};q=0.9`)
+    : String(acceptLanguage).trim();
+  if (!resolvedAcceptLanguage) {
+    throw new ActionFailedError({
+      action: 'set_locale',
+      underlying: 'accept-language must be non-empty when provided',
+    });
+  }
+  return { locale: trimmed, acceptLanguage: resolvedAcceptLanguage };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ locale: string, acceptLanguage: string }} localeArgs */
+async function setLocaleStr(cdp, sid, localeArgs) {
+  await cdp.send('Emulation.setLocaleOverride', { locale: localeArgs.locale }, sid);
+  await cdp.send('Network.enable', {}, sid);
+  await cdp.send('Network.setExtraHTTPHeaders', {
+    headers: { 'Accept-Language': localeArgs.acceptLanguage },
+  }, sid);
+  return `Locale override set to ${localeArgs.locale} (Accept-Language: ${localeArgs.acceptLanguage})`;
+}
+
+/**
+ * @param {string|undefined} timezoneId
+ * @returns {{ timezoneId: string }}
+ */
+export function normalizeSetTimezone(timezoneId) {
+  const trimmed = String(timezoneId ?? '').trim();
+  if (!/^[A-Za-z_]+(\/[A-Za-z0-9_+\-]+)+$|^UTC$/.test(trimmed)) {
+    throw new ActionFailedError({
+      action: 'set_timezone',
+      underlying: 'timezone must be an IANA id such as Europe/Zagreb',
+    });
+  }
+  return { timezoneId: trimmed };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ timezoneId: string }} timezoneArgs */
+async function setTimezoneStr(cdp, sid, timezoneArgs) {
+  await cdp.send('Emulation.setTimezoneOverride', { timezoneId: timezoneArgs.timezoneId }, sid);
+  return `Timezone override set to ${timezoneArgs.timezoneId}`;
+}
+
+/**
  * @param {unknown} raw
  * @returns {{ width: number, height: number, deviceScaleFactor: number, mobile: boolean }}
  */
@@ -1781,6 +1838,29 @@ async function runDaemon(targetId) {
             () => cdp.send('Emulation.clearGeolocationOverride', {}, /** @type {string} */ (sessionId))
           );
           break;
+        case 'set_locale': {
+          const localeArgs = normalizeSetLocale(args[0], args[1]);
+          result = await setLocaleStr(cdp, /** @type {string} */ (sessionId), localeArgs);
+          registerCleanup(
+            'locale',
+            'set_locale',
+            async () => {
+              await cdp.send('Emulation.setLocaleOverride', {}, /** @type {string} */ (sessionId));
+              await cdp.send('Network.setExtraHTTPHeaders', { headers: {} }, /** @type {string} */ (sessionId));
+            }
+          );
+          break;
+        }
+        case 'set_timezone': {
+          const timezoneArgs = normalizeSetTimezone(args[0]);
+          result = await setTimezoneStr(cdp, /** @type {string} */ (sessionId), timezoneArgs);
+          registerCleanup(
+            'timezone',
+            'set_timezone',
+            () => cdp.send('Emulation.setTimezoneOverride', { timezoneId: '' }, /** @type {string} */ (sessionId))
+          );
+          break;
+        }
         case 'set_viewport': {
           const viewportArgs = normalizeSetViewport({
             width: args[0],
@@ -2058,6 +2138,10 @@ Usage: cdp-core <command> [args]
   reload  <target> [--ignore-cache] Reload current page and wait for load
   set_geolocation <target> <latitude> <longitude> [accuracy]
                                      Override target geolocation (meters; default 100)
+  set_locale <target> <locale> [accept-language]
+                                     Override JS locale and Accept-Language header until teardown
+  set_timezone <target> <timezone-id>
+                                     Override IANA timezone until teardown
   set_viewport <target> <width> <height> [dpr] [mobile]
                                      Override viewport/device metrics until teardown
   set_user_agent <target> <user-agent-string>
@@ -2076,7 +2160,8 @@ const NEEDS_TARGET = new Set([
   'snap','snapshot','eval','shot','screenshot','html','nav','navigate',
   'net','network','click','clickxy','type','key','press_key','scroll',
   'select','select_option','wait','wait_for_selector','upload','upload_file',
-  'back','reload','set_geolocation','set_viewport','set_user_agent','emulate_device',
+  'back','reload','set_geolocation','set_locale','set_timezone','set_viewport',
+  'set_user_agent','emulate_device',
 ]);
 
 export async function main() {

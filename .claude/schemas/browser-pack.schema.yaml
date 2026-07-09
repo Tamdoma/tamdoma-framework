@@ -111,6 +111,8 @@ fields:
           - network
           - stop
           - set_geolocation
+          - set_locale
+          - set_timezone
           - press_key
           - scroll
           - select_option

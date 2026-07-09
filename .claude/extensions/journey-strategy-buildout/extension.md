@@ -17,9 +17,9 @@ three blueprints, so this one manifest serves all attach targets.
 (`invokes_blueprint: strategy/journey-strategy-audit`) driven per
 `.claude/workflow/orchestrator/blueprint-call.md` — the same shape the
 website blueprints already use for `seo-audit-call`. The callee runs its full
-21-phase walk including all five operator gates (R0 substrate, R1, R4, R7,
-and the commercial-close report review) and its ordinary shared promotion;
-nothing in the strategy workspace behavior changes.
+22-phase walk including all six operator gates (R0 substrate, diffusion
+curve, R1, R4, R7, and the commercial-close report review) and its ordinary
+shared promotion; nothing in the strategy workspace behavior changes.
 
 `journey-strategy-distill` runs the strategy skill with `scope: distill`,
 dispatching `finalize/distill-business-strategy` to transform the completed
@@ -37,7 +37,7 @@ and `SOURCE.md` records the concrete resolved path — never a glob guess.
 
 **Operator pause note.** Selecting this extension makes website phase 1→2 a
 multi-gate, potentially multi-day pause: the full strategy audit with its
-five operator gates runs between `info-gathering` and
+six operator gates runs between `info-gathering` and
 `information-architecture`. Surface this when offering the extension at
 blueprint selection.
 

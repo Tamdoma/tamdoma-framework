@@ -21,7 +21,7 @@ Read every provided deliverable; render only what exists, with provenance. Withi
 | Who your customer really is | **voc-distillation** inputs 1–4 (geography, culture, psychology, JTBD) |
 | Who you can become | **voc-distillation** (brand-job, OCEAN fit, archetype, whitespace, values), identity-worldview |
 | Where you win — the FCB grid | **recon** named fields (`fcb_quadrant_occupants`, `fcb_owned_quadrant_or_gap`, `fcb_persuasion_order`, `fcb_evidence_basis`, `fcb_honesty_label`) — distilled, not placed at render time |
-| The market & the chasm | **substrate** named fields (`diffusion_category_stage`, `diffusion_offer_stage`, `diffusion_bridge_mechanism`, `diffusion_locale_segment_sequence`, `diffusion_evidence_basis`, `diffusion_honesty_label`) — distilled, not placed at render time |
+| The market & the chasm | **diffusion-curve** part when present (per-market mechanism/offer bands with the bundle-stamped label owned by `diffusion-curve-method/INDEX.md`), else **substrate** named fields (`diffusion_category_stage`, `diffusion_offer_stage`, `diffusion_bridge_mechanism`, `diffusion_locale_segment_sequence`, `diffusion_evidence_basis`, `diffusion_honesty_label`) — distilled, not placed at render time |
 | The 7R playbook (spine) | **voc-distillation** prescription seeds → the 7R × channel table; audits (reach/backlink) feed only the R1/R7 rows |
 | What to do first | the impact×effort ranking across the playbook |
 | Offer & pricing | services catalog + extracted pricing, mapped to the playbook |

@@ -34,9 +34,10 @@ outputs:
 
 1. Validate `client_slug`, `run_path`, and upstream `reality-pr.md`.
 2. Read `libraries/run-spine.md`, `r1-r7-execution-method.md`, and `digital-pr-proof-ledger.md`.
-3. Build category-reality findings for proof ledger strength, public evidence, and reality gaps — checking the category claim frames the problem before the solution (Ramadan, Peterson, Lochhead & Maney, *Play Bigger*, 2016).
-4. Write `reality-audit.md` under `run_path`.
-5. Log handoff readiness for the R7 category checkpoint and `report`.
+3. Read `diffusion-curve.md` when present in `run_path`: the category-reality claim is sized to the measured category band (a pre-chasm category cannot claim standard-of-category reality yet; the proof ledger targets the crossing instead). When the part is absent or its bundle is demoted, fall back to the substrate's directional `diffusion_*` fields.
+4. Build category-reality findings for proof ledger strength, public evidence, and reality gaps — checking the category claim frames the problem before the solution (Ramadan, Peterson, Lochhead & Maney, *Play Bigger*, 2016).
+5. Write `reality-audit.md` under `run_path`.
+6. Log handoff readiness for the R7 category checkpoint and `report`.
 
 ## Verification
 
