@@ -9,7 +9,7 @@ leaves:
     phase: D-merge
     created: '2026-07-07T18:57:05+02:00'
   report-path-contract:
-    phase: C-ready
+    phase: D-merge
     created: '2026-07-07T18:57:05+02:00'
   diffusion-curve:
     phase: P-draft
