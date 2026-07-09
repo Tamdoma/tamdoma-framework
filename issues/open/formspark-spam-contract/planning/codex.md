@@ -1,110 +1,169 @@
 # Position
 
-The planning brief is ready for implementation planning once the peer position and the single rebuttal round confirm the same shape. The core diagnosis is sound: the framework treats `_shared/libraries/formspark/INDEX.md` as the sole normative home for Formspark facts, but that index currently has no `botpoison` rule and its `status-header` rule only recognizes `ok` and `empty`, leaving the observed `spam` delivery outcome outside the validation vocabulary. `.claude/skills/_shared/libraries/formspark/INDEX.md`
+The planning brief identifies one broken end-to-end contract: the framework can only wire and validate Formspark behavior that is represented in the provider index, but the current index has no `botpoison` rule and recognizes only `ok` and `empty` as `formspark-status` values. The live wiring subroutine therefore mandates `honeypot`, the live schema has no spam-protection declaration, and the validator's direct JSON probe has no branch for the reproduced `spam` response. `.claude/skills/_shared/libraries/formspark/INDEX.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
 
-The most important planning choice is to model Botpoison as a first-class Formspark spam-protection declaration, not as an incidental markup tweak. The wiring subroutine already says it emits Formspark forms only by citing provider index rule IDs and returns a `forms-config-v1` entry instead of writing `forms.yaml` itself, so the right contract extension is: add a citable index rule, add the input/declaration shape to the wiring subroutine, then let validation interpret the declaration. `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
+This should be planned as one atomic provider-contract repair across the four named framework surfaces, followed by a reference-index wording update. Splitting the work would create unsafe intermediate states: documenting Botpoison without declaration and validation support would make it wirable but not classifiable, while adding only the `spam` failure branch would detect the symptom without preventing dashboard/wiring divergence. `.claude/docs/reference-index.md`; `.claude/skills/_shared/libraries/formspark/INDEX.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
 
-The brief's operator-locked decisions are also the right risk posture. A Botpoison-protected form cannot be verified by the current direct JSON probe as though it were an ordinary delivery test, because Step 5 explicitly sends a direct POST using the AJAX JSON rules and never drives browser challenge behavior. That means non-declared `spam` must become a hard FAIL, while declared Botpoison should become a documented `delivery-unverified` WARN cap rather than a fake PASS. `.claude/skills/_shared/subroutines/validation/form-integration.md`; `.claude/skills/_shared/libraries/formspark/INDEX.md`
+The operator-locked direction is sound. Botpoison should become the sole Formspark spam-protection option exposed by `forms/formspark`; its declaration should be additive within `forms-config-v1`; an undeclared completed `spam` response should be a hard FAIL; and a declared Botpoison form should be explicitly delivery-unverified at WARN because the sanctioned direct probe cannot solve a browser challenge. The live schema already uses additive per-form fields and the live validator already has a `delivery-unverified` WARN outcome, so this reuses existing contracts instead of creating parallel machinery. `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
 
-I would keep the implementation as one narrow contract repair across the four named framework surfaces plus the reference-index row. The issue should not add a parallel validator, a provider-specific runtime helper, or a new config version unless implementation discovers the additive v1 shape cannot represent the declaration; the schema explicitly says new providers add values without a schema-version bump, and the existing per-form entry is already the provenance middle link consumed by validation. `.claude/skills/_shared/schemas/forms-config.md`; `.claude/docs/reference-index.md`
+Current official Formspark documentation confirms the provider mechanics needed by the new index rule: the website uses a public key, Formspark stores the secret key in dashboard configuration, static markup uses the Botpoison browser script and `data-botpoison-public-key`, and AJAX obtains a challenge solution before sending it as `_botpoison`. Those mechanics belong only in the normative index; downstream surfaces should cite the new rule ID. <https://documentation.formspark.io/setup/spam-protection.html>; <https://documentation.formspark.io/examples/ajax.html>; `.claude/skills/_shared/libraries/formspark/INDEX.md`
 
 # Recommended Direction
 
-Proceed with the brief's planned path, with three implementation constraints:
+## 1. Make the provider index complete before changing consumers
 
-1. Update the Formspark provider index first.
-   - Add `botpoison` as a citable spam-protection rule.
-   - Pin the static pattern and AJAX pattern in the index, not in downstream prose.
-   - Extend `status-header` with the observed `spam` value and classify it as rejected/not recorded.
-   - Remove the `honeypot` rule row and body so downstream wiring has one sanctioned Formspark spam-protection option.
-   - Keep provider mechanics in the index because downstream surfaces are already instructed to cite rule IDs only. `.claude/skills/_shared/libraries/formspark/INDEX.md`
+- Add `botpoison` to the rule table as the sanctioned `spam-protection` rule.
+- Put both provider-supported emission shapes in `## botpoison`: static markup uses the browser script plus the public-key form attribute; AJAX obtains a challenge solution and includes `_botpoison` in the JSON body.
+- State that the public key is a non-secret client identifier and that the secret remains operator-owned dashboard configuration.
+- Extend `## status-header` with `spam` as pinned `observed-behavior`, not as an official-doc claim. Record its delivery meaning separately from the transport-specific HTTP status: the completed submission was rejected and not recorded.
+- Remove the `honeypot` table row and rule body exactly as the operator locked. Official Formspark documentation still describes honeypots, so removal is a framework product decision, not a claim that Formspark removed the feature. `.claude/skills/_shared/libraries/formspark/INDEX.md`; <https://documentation.formspark.io/setup/spam-protection.html>
 
-2. Make `forms/formspark` declare intent before it emits wiring.
-   - Add an optional Botpoison public-key input.
-   - Add the blocking operator prompt: whether the dashboard form has Botpoison enabled, with HALT for an unanswerable prompt and `HALT: MISSING_INPUT` when enabled-without-key.
-   - Replace the current blanket `honeypot` application in Step 2 with conditional Botpoison emission by rule ID.
-   - Extend the returned `forms-config-v1` entry with the spam-protection declaration, preserving the single-writer handoff contract. `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/schemas/forms-config.md`
+## 2. Represent the declaration with the smallest sufficient v1 field
 
-3. Teach validation to read the declaration instead of guessing dashboard state.
-   - Parse the additive declaration from `forms.yaml` as part of the existing provenance chain.
-   - Treat completed `formspark-status: spam` responses as FAIL when the declaration is absent or non-Botpoison.
-   - For declared Botpoison, record `delivery-unverified` and cap the verdict at WARN because the direct JSON probe cannot satisfy the challenge contract by design.
-   - Preserve existing PASS/WARN/FAIL meanings for `ok`, `empty`, errored/incomplete responses, declined consent, and fallback browser mode. `.claude/skills/_shared/subroutines/validation/form-integration.md`; `.claude/skills/_shared/schemas/forms-config.md`
+Use one optional scalar per-form field:
 
-External documentation checked on 2026-07-09 supports the planned rule shape: Formspark's spam-protection docs show Botpoison setup with a client-side public key, a dashboard-side secret key, static form markup using `data-botpoison-public-key`, and AJAX submissions carrying the Botpoison response in `_botpoison`. https://documentation.formspark.io/setup/spam-protection.html; https://documentation.formspark.io/examples/ajax.html
+```yaml
+spam_protection: botpoison
+```
+
+Absence means no declared spam protection. Do not store the Botpoison public key or any secret in `forms.yaml`: validation only needs the declared protection mode to choose its probe posture, while the public key is a wiring input consumed when the form is emitted. This is the lowest-complexity additive shape, keeps existing files valid, and matches the schema's provider-neutral per-form declaration role. `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
+
+The schema should document the currently supported value and reject unsupported values during its boundary parse. It should not introduce `forms-config-v2`, a nested object, a boolean alias, or a second Botpoison-specific field unless implementation uncovers a concrete consumer that needs more than the protection mode. `.claude/skills/_shared/schemas/forms-config.md`
+
+## 3. Make dashboard state and wiring input one explicit state machine
+
+`forms/formspark` should ask whether Botpoison is enabled for the dashboard form and resolve the answer with the public-key input before emitting markup:
+
+| Dashboard answer | Public key | Result |
+|---|---|---|
+| unanswerable | either | HALT; do not guess dashboard state |
+| enabled | missing | `HALT: MISSING_INPUT` |
+| enabled | present | emit rule `botpoison`; return `spam_protection: botpoison` |
+| disabled | missing | emit no spam-protection wiring; omit `spam_protection` |
+| disabled | present | HALT on conflicting input; do not silently ignore the key |
+
+The last case should receive one specific documented HALT value during implementation. This closes both divergence directions and avoids success-shaped handling of contradictory operator input. The existing subroutine already uses blocking HALTs for missing and invalid inputs and returns its declaration to the caller's single-writer finalize step. `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/schemas/forms-config.md`
+
+The subroutine should cite `botpoison` for mechanics and should not copy script, attribute, challenge, or payload instructions into its own prose. Its output remains markup/handler plus one declaration entry; it must not write `forms.yaml` directly. `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/libraries/formspark/INDEX.md`
+
+## 4. Branch validation on the parsed declaration before network activity
+
+After the existing rendered-to-declared and declared-to-intake provenance checks, Step 5 should use the parsed `spam_protection` value:
+
+- `spam_protection: botpoison`: do not send the direct probe and do not ask for probe consent because no sanctioned network request can verify delivery without solving the browser challenge. Record `delivery-unverified` with a Botpoison-declared reason and cap the form result at WARN.
+- field absent: retain the existing consent-gated direct JSON probe. A completed response carrying the new `status-header` spam-rejection value is FAIL in both static and AJAX modes because the form declared no Botpoison wiring.
+- preserve the current `ok`, `empty`, errored/incomplete, consent-declined, prompt-unanswerable, browser-mode, and fallback-mode behavior without reinterpretation. `.claude/skills/_shared/subroutines/validation/form-integration.md`; `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/libraries/formspark/INDEX.md`
+
+Skipping the declared-Botpoison probe is important. Sending a request that is known to lack `_botpoison` and then downgrading its predictable rejection would create traffic without producing evidence. The validator already defines `delivery-unverified` for cases where it cannot establish delivery, so the new branch should reuse that result rather than inventing a second probe mechanism. `.claude/skills/_shared/subroutines/validation/form-integration.md`
+
+## 5. Keep the grounding map accurate
+
+Update the four relevant `.claude/docs/reference-index.md` row purposes only where their live contracts changed, especially removing `honeypot` from the Formspark index description and mentioning the spam-protection declaration/probe posture where useful. The current rows otherwise correctly point to the live provider index, wiring subroutine, schema, and validator. `.claude/docs/reference-index.md`; `.claude/skills/_shared/libraries/formspark/INDEX.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
 
 # Risks
 
-- **Provider fact drift:** the local index says Formspark facts were verified on 2026-07-02, while this planning pass re-checked the official Formspark Botpoison pages on 2026-07-09. Implementation should cite current official docs in the new index rule and keep `spam` specifically marked as observed behavior unless official docs now document it. `.claude/skills/_shared/libraries/formspark/INDEX.md`
-- **False confidence in validation:** a declared Botpoison form should not PASS from a direct probe alone. The current validator's PASS definition requires recorded delivery evidence from `status-header`, and Botpoison changes the probe semantics rather than proving delivery automatically. `.claude/skills/_shared/subroutines/validation/form-integration.md`
-- **Schema ambiguity:** a bare boolean such as `botpoison: true` may not leave enough room for the "absent = none" and "provider-specific spam protection" semantics. Prefer a small structured optional field that can say `type: botpoison` and, if needed, carry public-key presence without storing secrets. `.claude/skills/_shared/schemas/forms-config.md`
-- **Provider fact leakage:** downstream files are explicitly forbidden from restating normative Formspark rules. Implementation should add enough behavior to wire and validate, but downstream prose should cite `botpoison` and `status-header` by rule ID rather than duplicating script, attribute, or payload mechanics. `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`; `.claude/skills/_shared/libraries/formspark/INDEX.md`
-- **Reference-index drift:** the reference index row currently names `honeypot` as part of the Formspark provider-fact surface, so deleting the rule without updating that row leaves the grounding map stale. `.claude/docs/reference-index.md`
+1. **High - declaration and validator semantics can drift.** If wiring emits one shape while validation expects another, Botpoison-declared forms will be misclassified. Define the optional `spam_protection` field once in `forms-config-v1`, use that exact field in the wiring example and validator branch, and verify both present and absent fixtures. `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
+
+2. **High - prompt ambiguity can recreate the production failure.** Asking only when the key is absent would leave a supplied key/dashboard-disabled contradiction unresolved. Model all answer/key combinations explicitly and HALT on unanswerable or contradictory input. `.claude/skills/_shared/subroutines/forms/formspark.md`
+
+3. **Medium - provider mechanics can leak into downstream files.** The framework explicitly makes the provider index the sole normative home of Formspark facts. Keep challenge flow and wire-format details in `INDEX.md`; consumer prose should cite `botpoison` and `status-header`. `.claude/skills/_shared/libraries/formspark/INDEX.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
+
+4. **Medium - declared Botpoison forms lose automated PASS eligibility.** The chosen WARN cap is honest but means validation cannot produce delivery-confirmed PASS for those forms. This is an accepted limitation of the locked direct-probe posture, not a reason to synthesize a fake success path. `.claude/skills/_shared/subroutines/validation/form-integration.md`
+
+5. **Medium - removing honeypot removes baseline defense for operators who choose no Botpoison.** Formspark still documents honeypot as a weak layer and recommends pairing it with stronger protection, but the operator explicitly locked its removal and Botpoison as this subroutine's sole option. Implementation should execute that decision without rewriting it as a provider limitation. <https://documentation.formspark.io/setup/spam-protection.html>; `.claude/skills/_shared/libraries/formspark/INDEX.md`
+
+6. **Low - `spam` is observed rather than officially documented.** Keep its source classification and empirical re-verification language intact; do not present HTTP 500/302 observations as a stable provider guarantee. `.claude/skills/_shared/libraries/formspark/INDEX.md`
 
 # Simpler Alternative
 
-The smallest possible patch would only add `spam` to `status-header` and make validation fail on that value. I do not recommend it. It would catch the production symptom after the fact, but it would still leave framework builds unable to wire Botpoison correctly and would preserve the dashboard/framework divergence that caused the silent delivery failure. `.claude/skills/_shared/libraries/formspark/INDEX.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
+The symptom-only alternative is to add `spam` to `status-header` and make the validator fail on it. That is smaller but insufficient: the framework would still have no sanctioned Botpoison wiring, no dashboard-state prompt, and no declaration that lets validation distinguish a missing token from an intentionally protected form. It catches the outage after wiring instead of repairing the broken contract. `.claude/skills/_shared/libraries/formspark/INDEX.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
 
-A narrower acceptable fallback, if implementation needs to reduce scope, is to keep the same four-surface contract but defer only nonessential example expansion. The non-deferrable pieces are the citable `botpoison` rule, removal of `honeypot`, the declaration field, the wiring prompt/HALT behavior, and the validation classification split for undeclared versus declared Botpoison. `.claude/skills/_shared/libraries/formspark/INDEX.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
+The smallest complete solution is therefore the brief's existing five-file scope: four live contract surfaces plus the reference-index wording. No runtime helper, provider connector, browser-probe implementation, schema-version bump, migration, or additional spam provider is justified. `.claude/docs/reference-index.md`; `.claude/skills/_shared/libraries/formspark/INDEX.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
 
 # Checklist
 
-## Planning Readiness
+## Contract and terminology
 
-- [ ] Keep the current scope to the four named framework surfaces plus `.claude/docs/reference-index.md`.
-- [ ] Preserve the rule-ID-only architecture: Formspark mechanics live in `_shared/libraries/formspark/INDEX.md`; downstream files cite rule IDs.
-- [ ] Preserve provider-dashboard ownership: the framework asks and wires, but does not claim it can inspect or mutate Formspark dashboard settings.
-- [ ] Treat the local production fix and reproduced `formspark-status: spam` evidence as grounding for observed behavior, not as a repo implementation target.
+- [ ] Treat `INDEX.md` as the only normative Formspark fact source.
+- [ ] Use the rule ID `botpoison` for the new spam-protection contract.
+- [ ] Keep `spam` under `status-header` as `observed-behavior`.
+- [ ] Use `spam_protection` as the provider-neutral declaration field and `botpoison` as its current supported value.
+- [ ] Define absent `spam_protection` as no declared protection.
+- [ ] Do not add a second name such as `botpoison_enabled`, `spam_provider`, or `captcha` for the same state.
 
-## Library Index Contract
+## Provider index
 
-- [ ] Add `botpoison` to the rules table as `spam-protection`.
-- [ ] Add a `## botpoison` section with official-doc source paths and no downstream-only assumptions.
-- [ ] Include static and AJAX patterns in the rule body because downstream files must not restate provider mechanics.
-- [ ] Mark the Botpoison public key as frontend/public and the secret key as dashboard/provider-side, not framework config.
-- [ ] Extend `status-header` with `spam` as observed behavior and state that it means the submission was rejected and not recorded.
-- [ ] Delete the `honeypot` rules-table row and `## honeypot` body.
+- [ ] Add the `botpoison` rule-table row and full rule body.
+- [ ] Cite current official Formspark spam-protection and AJAX documentation.
+- [ ] Cover static script/form-attribute wiring.
+- [ ] Cover AJAX challenge resolution and `_botpoison` JSON emission.
+- [ ] Distinguish the public website key from the dashboard secret.
+- [ ] Add `spam` meaning and reproduced transport observations to `status-header` without turning observations into guarantees.
+- [ ] Remove the `honeypot` row and body.
 
-## Wiring Subroutine Contract
+## Wiring subroutine
 
-- [ ] Add optional Botpoison public-key input.
-- [ ] Ask whether dashboard Botpoison is enabled before keyless Formspark wiring.
-- [ ] HALT when the prompt is unanswerable.
-- [ ] HALT as `MISSING_INPUT` when dashboard Botpoison is enabled but no public key is supplied.
-- [ ] Emit Botpoison only by citing the index rule ID.
-- [ ] Return the extended `forms-config-v1` entry to the caller without writing `forms.yaml`.
-- [ ] Update return values only for real new outcomes introduced by the prompt.
+- [ ] Add the optional public-key input with an exact type and description.
+- [ ] Ask the dashboard-enabled question for every Formspark wiring decision.
+- [ ] HALT when the question cannot be answered.
+- [ ] HALT as `MISSING_INPUT` for enabled-without-key.
+- [ ] Define and document one specific HALT for disabled-with-key.
+- [ ] Emit Botpoison only for enabled-with-key.
+- [ ] Emit no spam-protection declaration for disabled-without-key.
+- [ ] Return `spam_protection: botpoison` for enabled-with-key.
+- [ ] Preserve the existing single-writer handoff; do not write `forms.yaml` from the subroutine.
+- [ ] Keep provider mechanics out of downstream prose and cite rule IDs.
 
-## Schema Contract
+## Schema
 
-- [ ] Add optional spam-protection declaration field(s) within `forms-config-v1`.
-- [ ] Document absent declaration as no declared spam protection.
-- [ ] Keep existing entries valid without migration.
-- [ ] Keep the field provider-neutral enough for validation to read without inventing a new schema version.
-- [ ] Update the example and validation rules to show the declaration and its absence semantics.
+- [ ] Add optional scalar `spam_protection` to the per-form table.
+- [ ] Document `botpoison` as the current supported value.
+- [ ] Reject unsupported present values at schema parsing.
+- [ ] State that absence means none.
+- [ ] Update the example with one declared entry.
+- [ ] Add validation rules for present and absent cases.
+- [ ] Confirm existing `forms-config-v1` documents remain valid without migration.
+- [ ] Confirm neither Botpoison public nor secret keys are stored in `forms.yaml`.
 
-## Validation Contract
+## Validation
 
-- [ ] Read the spam-protection declaration during the existing `forms.yaml` provenance check.
-- [ ] Classify completed `formspark-status: spam` as FAIL when Botpoison is not declared.
-- [ ] For declared Botpoison, record a delivery-unverified marker and cap at WARN.
-- [ ] Keep declined consent and prompt-unanswerable behavior unchanged for ordinary probes.
-- [ ] Keep fallback mode capped at WARN even when the provider returns recorded-delivery evidence.
-- [ ] Extend report output and return-value prose for the new spam-rejection and Botpoison-declared outcomes.
+- [ ] Parse `spam_protection` once with the rest of `forms-config-v1` and trust the parsed value downstream.
+- [ ] Branch on the declaration after provenance validation and before the consent prompt/network request.
+- [ ] For declared Botpoison, send no direct probe, record `delivery-unverified` with a defined reason, and cap at WARN.
+- [ ] For absent declaration, preserve the existing consent-gated direct probe.
+- [ ] Classify a completed `spam` response with absent declaration as FAIL in both modes.
+- [ ] Extend report fields and Return Values so the declared-Botpoison WARN and undeclared-spam FAIL are distinguishable.
+- [ ] Preserve `ok`, `empty`, errored/incomplete, consent, browser, and fallback semantics.
 
-## Regression Checks
+## Regression verification
 
-- [ ] Grep `.claude/` for `honeypot` and remove or intentionally justify every remaining Formspark-related occurrence.
-- [ ] Grep downstream subroutines for Botpoison script/attribute/payload mechanics and replace restatements with rule-ID citations.
-- [ ] Confirm no provider secret key is added to forms config, examples, or generated wiring inputs.
-- [ ] Confirm existing `ok`, `empty`, errored/incomplete, consent-declined, and fallback-mode paths still read the same.
-- [ ] Confirm `.claude/docs/reference-index.md` no longer advertises `honeypot` as part of the Formspark row.
+- [ ] Grep `.claude/` for `honeypot`; remove the three known contract references and inspect any additional match before changing it.
+- [ ] Grep consumer subroutines for copied Botpoison mechanics; retain only rule-ID citations.
+- [ ] Verify the reference-index rows against the final live files.
+- [ ] Verify state-machine cases: unanswerable, enabled/missing, enabled/present, disabled/missing, disabled/present.
+- [ ] Verify schema cases: field absent, `botpoison`, unsupported value, and existing pre-change file.
+- [ ] Verify validation cases: absent + `ok`, absent + `empty`, absent + `spam`, absent + error, declared Botpoison, consent declined, prompt unanswerable, and fallback mode.
+- [ ] Re-run empirical `spam` verification only in an explicitly consented environment; do not turn this documentation change into unsolicited provider traffic.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent planning position.
+Claude and Codex agree on the core contract: write the provider index first, add `botpoison`, extend `status-header` with observed `spam`, remove `honeypot`, carry an additive v1 declaration into validation, preserve the existing verdict ladder, and update the reference index. The bounded live search also confirms Claude's citation-completeness claim: the only current `.claude/` honeypot references are the Formspark index row/body, `forms/formspark.md` Step 2, and the Formspark row in `reference-index.md`. `.claude/skills/_shared/libraries/formspark/INDEX.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/docs/reference-index.md`
+
+I disagree with four details in Claude's proposed shape:
+
+1. **The vocabulary gap is the root cause, but the failure is still an end-to-end wiring-contract bug.** Calling it "not a wiring bug" is too narrow. The live index lacks a citable Botpoison rule, the live wiring subroutine consequently emits no Botpoison token path, the live declaration cannot record protection mode, and the live validator cannot classify `spam`. Synthesis should retain the brief's systemic framing rather than collapse the issue to index vocabulary alone. `.claude/skills/_shared/libraries/formspark/INDEX.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
+
+2. **Use one optional declaration, not `absent or none`, and do not add a key field.** Claude proposes “absent or `none`” and allows a `spam_protection` + key pair. That creates two representations of no protection and stores data no validator consumer needs. The smaller invariant is: `spam_protection: botpoison` when declared; field absent otherwise. `forms/formspark` consumes the public key to emit wiring, while `validation/form-integration` only needs the protection mode to choose its outcome path. The existing schema is a provider-neutral declaration/provenance link, so adding the key would duplicate wiring input without serving that contract. `.claude/skills/_shared/schemas/forms-config.md`; `.claude/skills/_shared/subroutines/forms/formspark.md`; `.claude/skills/_shared/subroutines/validation/form-integration.md`
+
+3. **Declared Botpoison must branch before consent and send no direct probe.** Claude correctly chooses marker + WARN but leaves network behavior implicit. The operator-locked brief says the probe does not attempt the challenge. The live validator asks for consent immediately before sending exactly one direct JSON POST; for a declared Botpoison form, that request is known not to carry a solved challenge and cannot establish delivery. The precise reuse of existing machinery is therefore: skip the consent question, send no request, record a Botpoison-declared `delivery-unverified` reason, and cap at WARN. `.claude/skills/_shared/subroutines/validation/form-integration.md`; `.claude/skills/_shared/libraries/formspark/INDEX.md`
+
+4. **The prompt contract must cover the contradictory key-present/dashboard-disabled case.** Claude covers the two operator-locked HALTs but not the opposite divergence. Silently ignoring a supplied public key or emitting Botpoison against an explicitly disabled dashboard would reintroduce ambiguous wiring. Synthesis should require a specific documented HALT for that conflict, alongside unanswerable → HALT, enabled/missing → `HALT: MISSING_INPUT`, enabled/present → emit and declare, and disabled/missing → omit wiring and declaration. The live subroutine already exposes explicit HALT outcomes rather than silently normalizing invalid input. `.claude/skills/_shared/subroutines/forms/formspark.md`
+
+These corrections do not expand the five-file scope or add a verdict state. They make the existing operator locks executable with one representation per state, no unused config data, no knowingly invalid validation traffic, and no unresolved prompt combination.
 
 ## Addendum Log
 
 - 2026-07-09: Scaffold created during portable seed import.
 - 2026-07-09: Codex wrote independent planning position from `planning/plan.md` and grounded Formspark surfaces.
+- 2026-07-09: Codex expanded the independent planning position with an explicit declaration shape, input state machine, declared-Botpoison no-probe posture, and regression matrix after re-checking live contracts and current official Formspark documentation.
+- 2026-07-09: Codex planning rebuttal round 1 accepted the index-first repair and tightened schema state, no-probe behavior, systemic framing, and contradictory-input handling against Claude's independent position.
