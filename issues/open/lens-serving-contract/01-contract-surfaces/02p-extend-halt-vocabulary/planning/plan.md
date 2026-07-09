@@ -4,7 +4,7 @@ Parent seed: `issues/open/lens-serving-contract.md`
 Series: `issues/open/lens-serving-contract/`
 Phase: `01-contract-surfaces`
 Issue root: `issues/open/lens-serving-contract/01-contract-surfaces/02p-extend-halt-vocabulary/`
-Status: Synthesized — awaiting operator approval to begin implementation planning.
+Status: Approved — implementation planning is next.
 
 ## User Intent Snapshot
 
