@@ -71,8 +71,25 @@ I also hold the split calibration-cache recommendation, with a narrower wording.
 
 Finally, I still prefer `diffusion-curve` over `curve` for the scope and phase vocabulary. `curve` is concise, but too generic in a framework that can grow many curves. `diffusion-curve` matches the issue name, the existing report lens, and the hyphenated scope style already used by `reality-pr`, `reality-audit`, `substrate-coverage`, and `report-coverage`.
 
+### Round 2: Response to Claude's Rebuttal Addendum
+
+Claude's second-pass concessions are useful and should carry into synthesis: `diffusion-curve` is the better scope name, the browser-core locale gap is in scope, and downstream consumption must extend the substrate-defined `diffusion_*` field contract instead of creating a parallel diffusion vocabulary.
+
+I still hold the producer-carried gate for v1, but with a sharper reason than my first rebuttal stated. Claude is right that the blueprint's preferred law is verify-then-approve for lossy transforms, and the curve scorer is a lossy transform. The blocking implementation fact is that today's `test-verify` is an advertised verifier-subroutine dispatcher whose Journey Strategy verifier route is `verify/report-coverage`; there is no `verify/curve-coverage` route, fixture lane, or curve artifact contract in the live verifier skill. `.claude/skills/test-verify/SKILL.md`, `.claude/skills/test-verify/subroutines/verify/report-coverage.md`, `.claude/workspaces/strategy/blueprints/journey-strategy-audit.md`
+
+Claude's "no fabricated verifier subroutines" point for `substrate-coverage` describes a historical scope-described verifier intent, not a pattern this leaf should multiply. The blueprint itself says additional Journey Strategy verifier subroutines beyond the current parity rule remain a later implementation decision, and the live verifier skill resolves named subroutines from `subroutines/verify/[name].md` when a route is selected. Adding `r0-diffusion-curve-verify` without a real verifier route would make the phase graph look more independent than the executable system actually is. `.claude/workspaces/strategy/blueprints/journey-strategy-audit.md`, `.claude/skills/test-verify/SKILL.md`
+
+The synthesis should take Claude's independence concern as an artifact requirement: the producer must emit a replayable verification bundle, and the checkpoint must approve that bundle, not the producer's prose. The bundle should include scorer inputs, normalized signals, reference-set version, calibration verdict, budget ledger, demotion reason, reproducibility hash, and enough JSON for a future `verify/diffusion-curve-coverage` route to re-score without changing the producer contract. That keeps v1 to the operator-locked "new gated producer phase" while leaving a clean path to split out a verifier when the verifier primitive actually exists.
+
+On calibration-cache ownership, I partly revise my first position. Claude is right that a cache needed to prevent every fresh checkout from repaying calibration pulls cannot live only under ignored `.spec/`, because `.gitignore` states the framework tracks nothing under `.spec/`. `.gitignore`, `.claude/docs/llm-context.md`, `.claude/docs/framework-overview.md`
+
+The revision is not "all calibration pulls belong in `_shared/libraries/`." The safer split is: `_shared/libraries/` owns the tracked reference-set definition, codebook, calibration method, tiny golden fixtures, and any deliberately promoted calibration snapshot that is stable enough to be framework engine data; `.spec/shared/...` remains the correct home for transient or client/run-specific pull outputs and local refresh scratch. This honors the docs' `.claude` engine vs `.spec` memory split while accepting Claude's checkout-reproducibility objection for the small promoted calibration snapshot. `.claude/docs/llm-context.md`, `.claude/docs/framework-overview.md`, `.gitignore`
+
+So the round-2 net is: hold producer-carried `r0-diffusion-curve` for v1; require a verifier-ready machine bundle; revise cache placement to allow a tracked, versioned calibration snapshot beside the reference set while keeping non-promoted mutable pulls out of `.claude`; and keep `diffusion-curve` naming.
+
 ## Addendum Log
 
 - 2026-07-07 - Scaffold created during series materialization.
 - 2026-07-09 - Codex wrote the initial independent planning position from the planning brief and live codebase grounding.
 - 2026-07-09 - Codex wrote the planning rebuttal against Claude's independent position, holding producer-carried gating, split calibration-cache ownership, and `diffusion-curve` naming while adopting the substrate seam and demotion safety concerns.
+- 2026-07-09 - Codex wrote a round-2 rebuttal against Claude's rebuttal addendum, holding the producer-carried v1 gate, adding verifier-ready artifact requirements, and revising calibration-cache ownership to allow a tracked promoted snapshot plus `.spec` transient pull state.
