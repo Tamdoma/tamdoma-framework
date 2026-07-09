@@ -64,19 +64,54 @@ Lowest-net-complexity resolution held by both consultants: all orchestration sta
 
 ## Review Addendum
 
-Pending; populated by check-issue.
+### Review - Claude
+
+- Last review date: 2026-07-09
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Initial review verified all five stages against the worktree diff with `hooks:verify` green. Independent re-review of Codex's three repair groups (commit `18893616` plus the grounding refresh) confirms: block-family-only classifier tightening (package-runner forms, version-qualified CLI packages, PowerShell `&` call-operator Chrome launches with the browser-core exemption retained, approved whole-command families untouched), the generic-key `chrome-devtools-mcp` execution-shape rejection with source-path scanner proof, and both plans' grounding anchors/tensions refreshed to current behavior without erasing historical evidence. `bun run hooks:verify` re-run green end to end (exit 0). No required fixes.
+
+#### Fix Checklist
+
+None. Residual risks (no fix required, consistent with the plan's bounded-classifier posture): shell-wrapper and env-prefix escapes on the Bash lane (`sh -c "npx playwright ..."`, `FOO=1 npx playwright ...`) are outside the enumerated families and the documented `&&`/`;`/pipe contract; the Task adapter's bare `exitBlock()` remains the known residual per Non-Goals.
+
+### Review - Codex
+
+- Last review date: 2026-07-09
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent re-review found no unresolved findings. All three repair groups and the full implementation contract match the live worktree; `bun run hooks:verify` passed end to end.
+
+#### Fix Checklist
+
+- [x] Close ordinary Bash launch gaps in the shared browser-policy classifier.
+  - [x] Block standard package-runner forms including `pnpm dlx`, `bun x`, `npm exec --`, `pnpm exec --`, `yarn exec`, and version-qualified Playwright/Puppeteer CLI packages without broadening the approved whole-command families.
+  - [x] Block PowerShell call-operator Chrome-family launches carrying `--remote-debugging-port` while retaining the segment-local browser-core path exemption.
+  - [x] Add classifier, direct-rule, and spawned Bash-hook regressions for the repaired forms.
+- [x] Close the MCP execution-shape gap for committed root registry records.
+  - [x] Treat an execution record such as `{ name: "devtools", command: "npx", args: ["-y", "chrome-devtools-mcp@latest"] }` as a browser MCP registration even when its key is generic.
+  - [x] Add classifier and synthetic-root scanner regressions proving the generic-key execution shape is rejected with the source registry path.
+- [x] Refresh grounding capture to current live behavior.
+  - [x] Update `planning/plan.md` and `implementation/plan.md` `## Grounding Anchors` entries that still say Bash normalization, adapter reachability/message emission, and the timeout are absent or pre-change.
+  - [x] Mark the corrected reference-index and scanner/adapter tensions as resolved/current without erasing their historical evidence.
 
 ## Regression Checklist
 
-- [ ] Fifteen existing enforcement rules byte-identical: `test-rule-pipeline-order.ts` (order unchanged, 18 inserted before 19) and `hooks:parity` green.
-- [ ] Lifecycle gates 10–14 untouched — no scoping of their early returns, no priority changes; gate-precedence regression proves an active gate still wins.
-- [ ] `pretool-bash-astro-init.ts` scaffolding block still fires on its original inputs (spawned regression).
-- [ ] Unregistered non-browser skills and the `chrome-cdp`/`claude-in-chrome` carve-outs still exit allow without entering the engine (spawned proof).
-- [ ] Existing scanner patterns still catch their original cases; `default-browser-policy.test.ts` green before and after extension.
-- [ ] `browser-default-chain.ts` untouched; `dev-build-astro` skill flows unbroken (install shapes and `npm run test:e2e*` allowed).
-- [ ] Docs sweep: Hyperframes section of `browser-default.md` clean without a dedicated marker; a docs violation without prohibition context still caught (negative fixture).
-- [ ] No new hook entries in `.claude/settings.json`; only the Bash matcher timeout value changes.
-- [ ] Repo-tree zero-violations test green over the extended scope (leaf 01 landed; dependency barrier satisfied).
+- [x] Fifteen existing enforcement rules byte-identical: `test-rule-pipeline-order.ts` (order unchanged, 18 inserted before 19) and `hooks:parity` green.
+- [x] Lifecycle gates 10–14 untouched — no scoping of their early returns, no priority changes; gate-precedence regression proves an active gate still wins.
+- [x] `pretool-bash-astro-init.ts` scaffolding block still fires on its original inputs (spawned regression).
+- [x] Unregistered non-browser skills and the `chrome-cdp`/`claude-in-chrome` carve-outs still exit allow without entering the engine (spawned proof).
+- [x] Existing scanner patterns still catch their original cases; `default-browser-policy.test.ts` green before and after extension.
+- [x] `browser-default-chain.ts` untouched; `dev-build-astro` skill flows unbroken (install shapes and `npm run test:e2e*` allowed).
+- [x] Docs sweep: Hyperframes section of `browser-default.md` clean without a dedicated marker; a docs violation without prohibition context still caught (negative fixture).
+- [x] No new hook entries in `.claude/settings.json`; only the Bash matcher timeout value changes.
+- [x] Repo-tree zero-violations test green over the extended scope (leaf 01 landed; dependency barrier satisfied).
 
 ## Rollout Notes
 
@@ -91,11 +126,11 @@ Framework browser work outside browser-core is impossible to commit unnoticed an
 - `.claude/docs/reference-index.md` - implementation lookup surface for the browser-policy scanner and enforcement engine.
 - `.claude/hooks/infrastructure/enforcement/engine.ts` - `RULE_PRIORITIES` allowlist, `loadRules` dev-mode-only cache busting, `getApplicableRules`, `formatResult`.
 - `.claude/hooks/infrastructure/default-browser-policy.ts` - gatherers, `ALLOWLIST_PREFIXES`, `NEGATION_MARKERS`, `scanMcpTools`, `forceScanPaths` convention.
-- `.claude/hooks/infrastructure/enforcement/normalize.ts` and `.claude/hooks/types/index.ts` - no Bash case / no `command` field today.
-- `.claude/hooks/pretool/pretool-bash-astro-init.ts`, `pretool-skill.ts`, `pretool-task.ts` - adapter error-split convention; bare `exitBlock()` block paths.
+- `.claude/hooks/infrastructure/enforcement/normalize.ts` and `.claude/hooks/types/index.ts` - Bash normalization captures `tool_input.command` in `NormalizedInvocation.command`.
+- `.claude/hooks/pretool/pretool-bash-astro-init.ts`, `pretool-skill.ts`, `pretool-task.ts` - Bash and Skill run the browser rule through the engine and emit `formatResult` on policy blocks; Task retains its bare `exitBlock()` defense-in-depth path.
 - `.claude/hooks/infrastructure/hook-logger.ts` - `exitBlock(message?)` prints only when a message is passed.
 - `.claude/hooks/validation/validate-tool-budget.ts` - `loadToolRegistry` unsuitability evidence.
-- `.claude/settings.json` - Bash matcher timeout 3 vs engine-backed hooks at 8.
+- `.claude/settings.json` - the engine-backed Bash matcher timeout is 8 seconds.
 - `.claude/hooks/tests/default-browser-policy.test.ts`, `test-hook-runtime-overhead.ts`, `test-rule-pipeline-order.ts` - proof-surface conventions and gaps.
 - `package.json` - `hooks:selftest` chain and `hooks:verify` composition.
 - `.claude/docs/browser-default.md`, `.claude/skills/dev-build-astro/libraries/testing-setup.md`, `kit/pattern-playwright.config.template.ts` - carve-out command shapes.
@@ -103,12 +138,21 @@ Framework browser work outside browser-core is impossible to commit unnoticed an
 
 ## Doc/Code Tensions
 
-- `.claude/docs/reference-index.md` says `enforcement/engine.ts` loads every rule from `rules/`, but the live loader accepts only IDs present in `RULE_PRIORITIES`; implementation must register `browser-path-policy` there and update the index wording so an unregistered rule cannot be mistaken for active enforcement (Codex implementation grounding pass, 2026-07-09).
-- The planning brief's acceptance criteria require blocked invocations to emit "a typed halt naming the canonical replacement", but both live engine-backed adapters block silently: `pretool-task.ts` and `pretool-skill.ts` call bare `exitBlock()` on `!result.allowed`, `exitBlock(message?)` in `hook-logger.ts` prints only when a message is passed, and the engine's `formatResult` is exported but invoked by no adapter. Satisfying the acceptance wording requires the wired adapters (Bash, Skill) to emit the engine's formatted block output on the block path (Claude implementation rebuttal grounding pass, 2026-07-09). Resolved into Stage 4; `pretool-task.ts` stays as-is per the Task-lane defense-in-depth scope and is a known residual.
+- `.claude/docs/reference-index.md` said `enforcement/engine.ts` loaded every rule from `rules/`, but the live loader accepts only IDs present in `RULE_PRIORITIES`; implementation had to register `browser-path-policy` there and update the index wording so an unregistered rule could not be mistaken for active enforcement (Codex implementation grounding pass, 2026-07-09). Resolved/current: the priority-18 rule is registered and the index now states that only registered rule IDs load.
+- The planning brief's acceptance criteria require blocked invocations to emit "a typed halt naming the canonical replacement", but both live engine-backed adapters blocked silently before this implementation: `pretool-task.ts` and `pretool-skill.ts` called bare `exitBlock()` on `!result.allowed`, `exitBlock(message?)` in `hook-logger.ts` prints only when a message is passed, and the engine's `formatResult` was exported but invoked by no adapter. Satisfying the acceptance wording required the wired adapters (Bash, Skill) to emit the engine's formatted block output on the block path (Claude implementation rebuttal grounding pass, 2026-07-09). Resolved/current: Bash and Skill pass `formatResult(result)` to `exitBlock`; `pretool-task.ts` stays as-is per the Task-lane defense-in-depth scope and is a known residual.
 - Claude's independent position described `loadRules`' per-invocation `require` sweep as re-executing rule modules; live code busts the require cache only under `TAMDOMA_DEV_MODE === 'true'`, so normal invocations hit the module cache and the lazy enforcement import is a parse-failure/exit-path optimization, not the per-command performance fix (Codex implementation rebuttal, confirmed against `engine.ts` `loadRules` at synthesis, 2026-07-09).
+- Codex review spot-check confirmed the new `browser-policy.ts`, default scanner, priority-18 rule, normalizer, and browser-policy test rows in `.claude/docs/reference-index.md` match the live worktree surfaces; no index drift was found (Codex contract review, 2026-07-09).
+- Codex review found that the planning and implementation grounding anchors still described pre-implementation Bash normalization, adapter emission, scanner, and timeout behavior. Resolved/current: both anchor sets now describe the live implementation while the historical tension evidence remains below (Codex repair pass, 2026-07-09).
 
 ## Addendum Log
+
+- 2026-07-09: Contract review by Codex (GPT-5 Codex) - Checked by agent: Codex; Checker LLM: GPT-5 Codex; Addendum authored by: Codex; three required-fix groups recorded for Bash classifier coverage, MCP execution-shape coverage, and stale grounding capture; composed verdict C-fix.
+- 2026-07-09: Codex C-fix QA verified the Bash classifier and generic-key MCP repair groups plus refreshed grounding anchors; the planning scanner-carve-out tension remains stale, so merge readiness stays blocked in C-fix.
+- 2026-07-09: Codex focused C-fix re-check confirmed the planning scanner finding and tension now preserve pre-implementation evidence while matching the live explicit carve-outs; all Codex fix-checklist items are complete and the repair is ready for independent re-review.
+- 2026-07-09: Independent contract re-review by Codex (GPT-5 Codex) - Checked by agent: Codex; Checker LLM: GPT-5 Codex; Addendum authored by: Codex; no unresolved findings; full `hooks:verify` passed on the decisive rerun; composed verdict merge-ready, awaiting operator approval; phase held at C-ready.
 
 - 2026-07-09: Scaffold created at series materialization; awaiting planning synthesis.
 - 2026-07-09: Doc/Code tension recorded during Claude's implementation rebuttal pass (silent-block adapter exit vs typed-halt acceptance wording).
 - 2026-07-09: Implementation synthesis — merged both independent positions and both rebuttal addendums into this execution brief; all forks resolved on evidence; leaf advanced to I-synth; awaiting operator approval to make the issue execution-ready.
+- 2026-07-09: Contract review by Claude (Claude Fable 5) of Codex's implementation — clean; every plan deliverable, regression-checklist item, and Doc/Code-tension resolution verified against the worktree diff and a full green `hooks:verify`; merge-ready, awaiting operator approval; phase held at C-ready.
+- 2026-07-09: Independent re-review by Claude (Claude Fable 5) of Codex's C-fix repairs — Checked by agent: Claude; Checker LLM: Claude Fable 5; all three repair groups verified against the repair commit diff and the live grounding refresh; `hooks:verify` re-run green (exit 0); composed verdict merge-ready, awaiting operator approval; phase held at C-ready.
