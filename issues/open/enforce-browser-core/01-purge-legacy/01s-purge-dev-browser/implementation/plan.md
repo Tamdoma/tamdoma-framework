@@ -98,17 +98,62 @@ Execute the planning value map verbatim across the seven surfaces with: (1) skil
 
 ## Review Addendum
 
-Pending.
+QA reviewer pass completed on 2026-07-09. No implementation defects, missed files, regressions, overscope, naming or placement drift, redundant logic, or unresolved verification gaps were found.
+
+- [x] Seven-file diff matches the ordered execution contract; no schema, runtime, policy, browser-core, or unrelated file changed.
+- [x] Documentation placements are correct: the competitor sentence remains inside the nested template, the Approval Boundary sentence remains in its illustrative paragraph, and all three placeholder sentences are identical.
+- [x] Parser-only fixture invariants remain intact: `parallelizable: true`, `invoke/browser-pack`, and their positive carry assertions are preserved while the skill literal and lockstep assertion changed together.
+- [x] Sequential focused suites, hook typecheck, exact phrase sweeps, negative checks, diff review, and `git diff --check` are green.
+- [x] Test cleanup left no synthetic workspace, root-state backup, or fixture-pack residue.
+
+### Review - Claude
+
+- Last review date: 2026-07-09
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent re-verification of the seven-file diff against the ordered execution contract found no defects; all batch D checks re-run live in the worktree and green.
+
+#### Fix Checklist
+
+No required fixes. Verified live this pass:
+
+- [x] Diff limited to the seven scoped files plus consult artifacts; `## Signoffs`, guard expression, `checkpoint: true`, and `browser_packs:` list byte-preserved; no `actor:` added; no `skill: manual`/`skill: browser-core` in edited examples.
+- [x] Exactly three `skill: <owning-skill>` lines and three identical canonical substitution sentences; the competitor-search sentence sits inside the nested pack.md template (post-534) and the Approval Boundary sentence is appended to the "Illustrative only" paragraph.
+- [x] Parser-only fixture keeps `parallelizable: true`, `subroutines: [invoke/browser-pack]`, `actor: skill`, and `name: legacy`; only the skill literal and its lockstep assertion changed.
+- [x] Re-ran `bun run hooks:typecheck`, then both hook suites sequentially: 5 passed / 3 passed, 0 failed.
+- [x] Re-ran sweeps: `rg -n -i 'dev-browser' .claude/` zero hits; `relay pattern` and `relay rootDir limitation` zero hits at their bounded surfaces; `git diff --check` clean.
+- [x] `## Grounding Anchors` and `## Doc/Code Tensions` present and current; edited files' `reference-index.md` rows carry no legacy references and no drift.
+
+Residual risk: the `<owning-skill>` placeholder could still be copied as a literal despite the substitution sentence, and the parser-only fixture combination is non-runnable by design — both are documented under `## Doc/Code Tensions` and carry no repair action.
+
+### Review - Codex
+
+- Last review date: 2026-07-09
+- Checked by agent: Codex
+- Checker LLM: GPT-5 (Codex)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent contract review found no implementation defects, omissions, regressions, overscope, vocabulary drift, index drift, or verification gaps. The seven-file implementation and all required invariants match the plan.
+
+#### Fix Checklist
+
+- [x] No required fixes; the focused suites, hook typecheck, exact sweeps, scope checks, preserved-surface comparisons, residue check, and diff checks all passed in this review cycle.
+
+Residual risk: the placeholder remains intentionally non-executable until replaced, and the positive-carry fixture remains intentionally synthetic; both risks are already explicit under `## Doc/Code Tensions` and require no repair in this leaf.
 
 ## Regression Checklist
 
-- [ ] Both hook test suites green post-edit (sequential runs).
-- [ ] `bun run hooks:typecheck` green.
-- [ ] `## Signoffs` block in the candidate pack byte-identical.
-- [ ] preview-server guard expression byte-identical; only the comment changed.
-- [ ] visual-validation Step 1 "Repo-relative image note" untouched; only the Images-row cause reworded.
-- [ ] Field-carry fixture still asserts positive `parallelizable` carry and `invoke/browser-pack` array carry.
-- [ ] No file outside the seven scoped surfaces (and consult artifacts) in the diff.
+- [x] Both hook test suites green post-edit (sequential runs).
+- [x] `bun run hooks:typecheck` green.
+- [x] `## Signoffs` block in the candidate pack byte-identical.
+- [x] preview-server guard expression byte-identical; only the comment changed.
+- [x] visual-validation Step 1 "Repo-relative image note" untouched; only the Images-row cause reworded.
+- [x] Field-carry fixture still asserts positive `parallelizable` carry and `invoke/browser-pack` array carry.
+- [x] No file outside the seven scoped surfaces (and consult artifacts) in the diff.
 
 ## Rollout Notes
 
@@ -145,3 +190,5 @@ Operator rollout after series merge: remove ~/.claude/skills/dev-browser symlink
 
 - 2026-07-09: Scaffold created at series materialization; awaiting planning synthesis.
 - 2026-07-09: Implementation synthesis. Fork 1 (fixture alignment) resolved by live `phase-actor.ts:145` evidence: skill-literal-only, fixture classified parser-only. Fork 2 resolved with a merged canonical substitution sentence carrying both the ownership and invocation-shape clauses. Claude's site placements and four-batch order adopted; Codex's verification additions adopted.
+- 2026-07-09: Contract review by Claude (Checker LLM: Claude Fable 5, claude-fable-5). Independent re-run of the full batch D battery in the worktree; zero findings. Verdict: merge-ready, awaiting operator approval; phase held at C-ready.
+- 2026-07-09: Contract review cycle. Checked by agent: Codex. Checker LLM: GPT-5 (Codex). Addendum authored by: Codex. Zero findings after independent diff, grounding, verification, invariant, and residue review; verdict: merge-ready, awaiting operator approval; phase held at C-ready.
