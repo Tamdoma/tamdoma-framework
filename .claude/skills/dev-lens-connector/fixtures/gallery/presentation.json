@@ -1,0 +1,17 @@
+{
+  "brand_name": "Fixture Brand",
+  "brand_tokens": {
+    "accent": "#2f6fed",
+    "background": "hsl(210, 40%, 96%)",
+    "surface": "#ffffff",
+    "text": "rgb(23, 32, 51)",
+    "font_family": "Fixture Sans, Arial, sans-serif"
+  },
+  "intro": "Review the prepared concepts below.",
+  "guidance": "Open any card to inspect the full page.",
+  "display_names": {
+    "variant-01-classic.html": "Classic Direction",
+    "variant-02-luxury.html": "Luxury Direction"
+  },
+  "preview": "iframe"
+}

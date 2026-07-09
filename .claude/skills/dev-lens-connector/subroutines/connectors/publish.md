@@ -18,6 +18,9 @@ inputs:
     - key: gallery_title
       type: string
       description: "Human title for the generated gallery index; defaults to the project name from review state."
+    - key: gallery_presentation
+      type: object
+      description: "Optional closed presentation hints for the generated gallery; serialized outside the upload directory before generator dispatch."
 outputs:
   - key: review_url
     type: string
@@ -42,10 +45,12 @@ Read `<deliverable_dir>/_lens-review/session.json` via `scripts/libraries/review
 ### Step 2: Generate The Gallery Index (Deterministic)
 
 ```bash
-bun .claude/skills/dev-lens-connector/scripts/generate-gallery.ts --variants-dir "<variants_dir>" --title "<gallery_title>"
+bun .claude/skills/dev-lens-connector/scripts/generate-gallery.ts --variants-dir "<variants_dir>" --title "<gallery_title>" --round "<round>" [--presentation "<deliverable_dir>/_lens-review/gallery-presentation.json"]
 ```
 
-The generator is fixture-tested and deterministic: it links every variant HTML file with relative hrefs sorted by filename and emits zero widget markup and zero CSP meta tags — the Mockups Worker injects the Lens widget at serve time, and CSP for mockup-host serving is the Lens origin's own concern. Never hand-edit the generated index.
+When the handoff carries `gallery_presentation`, serialize it to `<deliverable_dir>/_lens-review/gallery-presentation.json` before generator dispatch. This is a loose working input beside `session.json` and `review-link.latest.json`, overwritten on each publish, not a durable `round-NNN/` artifact. It must stay outside `<publish_dir>` so Step 3 cannot upload or prune it.
+
+The generator is fixture-tested and deterministic: it links every variant HTML file with relative hrefs sorted by filename, carries the resolved round number in the review hub, and emits zero artifact injection signatures (no `<script>` tags, no CSP meta tags, and no `lens.tamdoma.ai/widget.js` reference). The Mockups Worker injects the Lens widget at serve time, and CSP for mockup-host serving is the Lens origin's own concern. Use `gallery_presentation.preview: "static"` when iframe previews cannot be served in the review environment. Never hand-edit the generated index.
 
 ### Step 3: Upload Composition Point
 
