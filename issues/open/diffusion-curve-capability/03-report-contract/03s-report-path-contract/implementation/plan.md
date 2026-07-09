@@ -124,9 +124,46 @@ Verified:
 - [x] Catalog sweep confirms no residual `<client-slug>` under the Journey Strategy skill/blueprint surfaces and only promote's `outputs_written` row is directory-shaped.
 - [x] Git status after verification shows no `.spec` run artifact changes and no extra files outside the implementation diff set.
 
-Unresolved or Ambiguous:
+Resolved during C-fix repair:
 
-- [ ] Exact "All 20 existing PCC-JSA transitions still validate" claim remains unchecked pending a concrete transition fixture/command.
+- [x] Exact "All 20 existing PCC-JSA transitions still validate" claim narrowed to the verifiable repo contract: `journey-strategy-audit.md` carries PCC-JSA-001 through PCC-JSA-020, every row remains `enforced_by: handoff-schema` / `validate-handoff-schema`, the touched report-build/promote rows are exercised by the parity and blueprint tests, no new hook was introduced, and no schema version file changed.
+
+### Review - Codex
+
+- Last review date: 2026-07-08
+- Checked by agent: Codex
+- Checker LLM: Codex (GPT-5)
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Hook behavior and targeted regression tests are green. The C-fix repair resolved the open PCC-JSA evidence item and refreshed the stale grounding/index records; the issue is ready for independent re-check.
+
+#### Fix Checklist
+- [x] Resolve the open PCC-JSA transition validation item.
+  - [x] Narrowed the item to the verifiable repo contract and recorded evidence from PCC-JSA-001 through PCC-JSA-020, the handoff-schema enforcement rows, the parity/blueprint tests, and the unchanged hook/schema surface.
+- [x] Refresh implementation grounding artifacts against the post-extraction code.
+  - [x] Updated `## Grounding Anchors` so helper ownership points at `subroutine-registry.ts` for `substituteTemplateSegments`, `loadSubroutineOutputsWritten`, the three-state reader, and shape-aware comparison, while `shared-promotion.ts` is described as the importer/promotion fallback surface.
+  - [x] Updated `## Doc/Code Tensions` entries whose live-surface locations still cited pre-extraction `shared-promotion.ts` ownership.
+- [x] Repair the stale grounding-index row for `.claude/skills/test-audit-journey-strategy/`.
+  - [x] Changed the row's deliverable placeholder from `<client-slug>` to `[client_slug]` so the configured index matches the live Journey Strategy skill and blueprint vocabulary.
+
+### Review - Claude
+
+- Last review date: 2026-07-08
+- Checked by agent: Claude
+- Checker LLM: claude-fable-5
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Implementation matches the execution brief on every step - extraction with three-state reader and shape-aware comparison, parity validator semantics, design surfaces, blueprint rows, and all six test cases verified against the live diff, with the full regression battery independently re-run green this pass. One required fix (shared with Codex's item 3): the grounding index row for the Journey Strategy skill still carries the retired `<client-slug>` dialect.
+
+#### Fix Checklist
+- [x] `.claude/docs/reference-index.md` row for `.claude/skills/test-audit-journey-strategy/` still describes the run path as `.../journey-strategy/<client-slug>/`; the leaf's single-dialect constraint retired angle brackets from these surfaces. Update the row to `[client_slug]` (same repair as Codex's index-row item).
+  - [x] Re-run `bun run contracts:verify` after the edit (docs-only change; expect unchanged output).
+
+Non-blocking observations (no fix required):
+- The open "All 20 existing PCC-JSA transitions still validate" item resolves by composition: the 20 PCC-JSA rows in `journey-strategy-audit.md` are all `enforced_by: handoff-schema` at hook level and no per-transition fixture suite exists in the repo; only the report-build (PCC-JSA-018 side) and promote rows changed, and both are now exercised through real `validateHandoffSchema` runs by the new parity tests; the untouched rows ride unchanged validator lanes covered by the 51-case contract suite and 16-case invariants suite, re-run green this pass. This satisfies the evidence branch of Codex's PCC-JSA fix item - the repair pass should narrow the checklist wording to this verifiable contract and cite this analysis.
+- Promotion's `matchSubroutineOwnership` now uses the shape-aware comparison, so a file-shaped `outputs_written` entry no longer matches nested targets by prefix. This is what the brief's Step 1 directed ("re-imports all pieces"), the fallback tails are byte-identical, and `test-shared-promotion-automation.ts` passes; recorded as residual strictness, not a defect.
 
 ## Regression Checklist
 
@@ -136,7 +173,7 @@ Unresolved or Ambiguous:
 - [x] `bun .claude/hooks/tests/test-handoff-schema-blueprint-variant.ts` — blueprint rows parse and carry.
 - [x] `bun run contracts:verify` — blueprint phase rows changed. Passed with recorded pre-existing backlink `outputs_written` warnings.
 - [x] `bun run hooks:typecheck` and `bun run hooks:verify` after TypeScript edits.
-- [ ] All 20 existing PCC-JSA transitions still validate; no new hook; no schema version bump.
+- [x] All 20 existing PCC-JSA transitions remain routed to `validate-handoff-schema`; no new hook; no schema version bump.
 - [x] Completed run artifacts unmoved; no retroactive HALT against the promoted layout.
 - [x] Unregistered-skill fixtures still pass plural-subroutine structure without manifests (registered-skill gate honored).
 
@@ -151,8 +188,8 @@ The report path has one authority at the run root, a drifted handoff fails dispa
 
 ## Grounding Anchors
 
-- .claude/hooks/infrastructure/shared-promotion.ts — `substituteTemplateSegments`, `loadSubroutineOutputsWritten` (permissive three-way `[]`), `matchSubroutineOwnership` comparison and fallback tails confirmed live this pass.
-- .claude/hooks/infrastructure/subroutine-registry.ts — `resolveSubroutinePath`, `loadSubroutineInputs`; extraction destination and existing dependency direction.
+- .claude/hooks/infrastructure/subroutine-registry.ts — `resolveSubroutinePath`, `loadSubroutineInputs`, `substituteTemplateSegments`, `outputPathSatisfiesDeclaredPath`, `loadSubroutineOutputsWrittenResult`, and permissive `loadSubroutineOutputsWritten` confirmed live this pass as the helper ownership surface.
+- .claude/hooks/infrastructure/shared-promotion.ts — imports the registry helpers and preserves `matchSubroutineOwnership` ownership resolution plus sole-entry/distinct-ownership fallback tails for promotion.
 - .claude/hooks/validation/validate-handoff-schema.ts — `formatSubroutineFileNotFound` + registered-skill gate (`:126`), `validateBlueprintContinuity` / `phase-subroutines-not-carried` (`:153-175`), `source: 'deliverable'` manifest rule (`:209`) confirmed live this pass; XOR rules and parity insertion point per planning anchors.
 - .claude/skills/test-audit-journey-strategy/subroutines/report/build-report.md — authority surface (planning-confirmed).
 - .claude/skills/test-audit-journey-strategy/subroutines/finalize/promote-deliverable.md — downstream restatement surface (planning-confirmed).
@@ -161,8 +198,9 @@ The report path has one authority at the run root, a drifted handoff fails dispa
 
 ## Doc/Code Tensions
 
-- `loadSubroutineOutputsWritten` collapses file-missing, unparseable-frontmatter, and genuinely-absent into `[]` (`shared-promotion.ts:75-91`) — acceptable for best-effort promotion, unacceptable as validation input. Resolution: three-state reader for the validator lane, permissive wrapper preserved for promotion (Step 1).
-- The comparison normalizer strips trailing slashes (`shared-promotion.ts:99`, `:105`), so declared-entry shape is unrecoverable post-normalization. Resolution: shape detected on the raw declared path before normalization; the extracted helper takes shape explicitly (Steps 1–2).
+- `loadSubroutineOutputsWritten` in `subroutine-registry.ts` intentionally collapses file-missing, unparseable-frontmatter, and genuinely-absent into `[]` for promotion; `loadSubroutineOutputsWrittenResult` preserves those states for the validator lane.
+- `outputPathSatisfiesDeclaredPath` in `subroutine-registry.ts` takes declared-entry shape explicitly because normalized paths cannot recover trailing-slash directory intent after normalization.
+- Review-discovered index drift repaired: `.claude/docs/reference-index.md` now summarizes `.claude/skills/test-audit-journey-strategy/` output paths with `[client_slug]`, matching the live Journey Strategy skill and blueprint vocabulary.
 - Inherited from planning, still live: angle-bracket placeholders invisible to the `[key]` substituter; promote's independently-typed `REPORT_MISSING` literal; `scope:`-only blueprint rows.
 
 ## Addendum Log
@@ -171,3 +209,6 @@ The report path has one authority at the run root, a drifted handoff fails dispa
 - 2026-07-08 — Implementation synthesis: merged both independent positions and both rebuttal addendums into this execution brief. Adopted Codex's parse-failure-is-not-empty-contract correction and shape-aware comparison; adopted Claude's `report_path` `source: deliverable` mechanism, extraction-first ordering, pre-normalization shape detection, and fixture-sweep requirement. No fork required operator escalation.
 - 2026-07-08 — Operator approved the execution brief; leaf transitioned to `I-ready`.
 - 2026-07-08 — QA reviewer pass recorded no blocking implementation findings, checked verified regression items, recorded bounded backlink `outputs_written` warnings as out of scope, and left the ambiguous PCC-JSA transition-count item unchecked pending a concrete validator.
+- 2026-07-08 — Codex review (Codex (GPT-5)) routed the issue to `C-fix`: targeted regression tests and contract verification passed, but the PCC-JSA transition checklist item remains unresolved and grounding/index records need refresh against the live implementation.
+- 2026-07-08 — Claude review (claude-fable-5) confirmed full contract compliance across all five execution steps with the regression battery independently re-run green; one required fix (grounding-index `<client-slug>` row, shared with Codex), PCC-JSA ambiguity resolved by composition as repair evidence. Composed target: `C-fix`.
+- 2026-07-09 — C-fix repair updated the Journey Strategy reference-index row to `[client_slug]`, refreshed grounding anchors/doc-code tensions against the post-extraction helper ownership in `subroutine-registry.ts`, and narrowed the PCC-JSA checklist item to the verifiable 20-row `validate-handoff-schema` contract with no hook or schema-version bump.
