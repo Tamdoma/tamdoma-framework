@@ -3,7 +3,7 @@ created: '2026-07-08T17:28:04+02:00'
 seed_path: issues/open/lens-serving-contract.md
 leaves:
   document-serving-contract:
-    phase: P-synth
+    phase: I-draft
     created: '2026-07-08T17:28:04+02:00'
   extend-halt-vocabulary:
     phase: P-synth

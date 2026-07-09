@@ -77,8 +77,19 @@ The one synthesis tightening I would add to Claude's wording is to avoid saying 
 
 For synthesis, I would keep Claude's emphasis on "exactly one pending-confirmation marker" but phrase it as "exactly one unresolved cross-repo value: the frozen 404 class/header strings." The implementation may still carry a visible pending marker on each class-string cell in the table for readability; the important constraint is that preconditions and propagation are no longer treated as pending.
 
+**Round 2 - response to Claude's rebuttal addendum (operator-requested deeper debate):**
+
+Claude's round-2 addendum removes the only material ambiguity I saw in the first rebuttal round: it accepts that the propagation sentence must be scoped to all four serving preconditions, not just upload verification or host promotion. That repair belongs in synthesis because the current brief still says "verified uploads serve immediately otherwise"; the merged plan should instead say that once the promoted host, host-preserving Worker routing, R2 object, and expiry of any prior host-cache miss all hold, any residual serving delay is bounded by the 30-second host cache. `tamdoma-lens/docs/operations.md`
+
+I also accept Claude's source-named pending-cell rule. "One unresolved cross-repo value" is the right synthesis invariant, but every pending class/header cell should still name Lens `differentiate-serving-404s` as the source to re-check. The live state has moved since the prior pass (`differentiate-serving-404s` is now `I-draft`, not the earlier `P-synth` snapshot), which reinforces Claude's point that merge-time verification must read the current Lens series state and Worker source instead of relying on a stale planning snapshot. `tamdoma-lens/issues/open/mockup-serving-contract/state.yaml`
+
+The meanings-first 404 table remains the safe center. The current Worker still returns the same plain `Not found` response for an unknown host, invalid parsed path, and missing object, so the README can document those three stable miss meanings and operator actions while leaving exact class/header strings pending until the Worker actually carries them. `tamdoma-lens/workers/mockups/src/index.ts`
+
+No substantive fork remains from Codex's side. Synthesis should fold in three concrete repairs: replace the over-broad immediacy wording, frame the 404 table around stable meanings with pending source-named class/header cells, and require a fresh Lens state/source re-check before finalizing the README text. The `ensure-domain` pointer should keep the both-directions wording: domain registration and review links are not static-serving preconditions, but they still gate review-link start URLs and widget-origin behavior. `integrations/lens/README.md`; `tamdoma-lens/docs/operations.md`
+
 ## Addendum Log
 
 - 2026-07-08: Scaffold created at series materialization; independent position pending.
 - 2026-07-09: Codex independent planning position written from the planning brief and grounded README, framework docs, connector subroutines, and Lens serving surfaces.
 - 2026-07-09: Codex planning rebuttal written against Claude's independent position; no peer rebuttal was read.
+- 2026-07-09: Codex round-2 planning rebuttal written against Claude's rebuttal addendum at operator request; accepted the four-precondition propagation scoping and source-named pending-cell framing.
