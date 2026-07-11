@@ -964,21 +964,33 @@ test("go_live authoritative DNS keeps mixed placeholder and Worker targets on th
 
 test("go_live cutover preserves placeholders while deleting mixed conflicts", async () => {
   const fixture = await createFixture("go-live-placeholder-conflict-preview");
+  const mixedRecords: DnsRecord[] = [
+    { id: "placeholder-a", name: "www.example.test", type: "A", content: "192.0.2.1", proxied: true, ttl: 300 },
+    { id: "legacy-aaaa", name: "www.example.test", type: "AAAA", content: "2001:db8::1", proxied: true, ttl: 300 },
+  ];
+  const observation = await createGoLiveReadinessDependencies(
+    createRollbackClient(mixedRecords, [], [], "active"),
+  ).authoritativeDns({
+    hostname: "www.example.test",
+    expected_target: "fixture-site.tamdoma.workers.dev",
+    zone_id: "zone-1",
+    route_paths: ["/"],
+    dry_run: false,
+  });
   await runPrep(fixture.prepHandoffPath);
   const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { confirm_cutover: boolean; dry_run?: boolean } };
   handoff.inputs.confirm_cutover = false;
   delete handoff.inputs.dry_run;
   await writeJson(fixture.goLiveHandoffPath, handoff);
   installDnsRecordsFetch({
-    "www.example.test": [
-      { id: "placeholder-a", name: "www.example.test", type: "A", content: "192.0.2.1", proxied: true, ttl: 300 },
-      { id: "legacy-aaaa", name: "www.example.test", type: "AAAA", content: "2001:db8::1", proxied: true, ttl: 300 },
-    ],
+    "www.example.test": mixedRecords,
     "example.test": [],
   });
 
   const evidence = await runGoLive(fixture.goLiveHandoffPath);
 
+  expect(observation.matches_expected).toBe(false);
+  expect(observation.placeholder_backed).toBe(false);
   expect(evidence.cutover_summary.preserved_records.map((record) => record.id)).toContain("placeholder-a");
   expect(evidence.cutover_summary.deleted_records.map((record) => record.id)).toEqual(["legacy-aaaa"]);
 });
