@@ -9,7 +9,12 @@ bun .claude/skills/test-content-quality/scripts/run-test-content-quality.ts path
 Required handoff values:
 
 - `outputs.log_path`
+- `inputs.unit_specs_path`
 - one writer deliverable root from `inputs.content_root`, `inputs.output_path`, `outputs.deliverable_dir`, or `outputs.content_root`
+
+Blocking rule:
+
+- `meta-jargon`: rejects framework-owned methodology vocabulary in visible body copy, SEO title, or meta description unless the exact normalized term appears in `inputs.voice.vocabulary.use`.
 
 Reports:
 
@@ -27,6 +32,8 @@ Paragraph being skipped.
 
 - `MISSING_INPUT` (exit 2): handoff path or content root is missing.
 - `INVALID_HANDOFF` (exit 2): handoff schema, output log path, or content-root shape is invalid.
+- `INVALID_UNIT_SPECS` (exit 2): unit specs are unreadable, unmatched, or missing required SEO title/description fields, or contain malformed voice vocabulary.
+- `INVALID_CONSTANTS` (exit 2): the framework-owned meta-jargon blocklist has an invalid schema or term list.
 - `EMPTY_SKIP_REASON` (exit 2): `<!-- pv-skip: -->` has no trimmed reason.
 - `VALIDATOR_RUNTIME_FAIL` (exit 2): a blocking rule adapter is unseeded or cannot run deterministically.
 

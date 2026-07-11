@@ -6,6 +6,7 @@ import { validateRenderReadyFields } from './render-ready-core';
 import { buildProperNounAllowlist, requiresProperNounEvidence, validateProperNounSources } from './proper-noun-core';
 import { buildSpecIndex, validateContentDepth, type Advisory } from './content-depth-core';
 import { validateMetaDescription } from './meta-description-core';
+import { validateMetaJargon } from './meta-jargon-core';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 
 export interface ContentQualityHandoff {
@@ -76,9 +77,10 @@ export function runContentQuality(handoff: ContentQualityHandoff): ContentQualit
     const renderReadyViolations = validateRenderReadyFields(file, contentRoot);
     const properNounViolations = validateProperNounSources(file, contentRoot, properNounAllowlist, specIndex);
     const metaDescriptionViolations = validateMetaDescription(file, contentRoot, specIndex);
+    const metaJargonViolations = validateMetaJargon(file, contentRoot, specIndex);
     const advisories = validateContentDepth(file, contentRoot, specIndex, unitSpecsPath);
-    const violations = [...baseReport.violations, ...renderReadyViolations, ...properNounViolations, ...metaDescriptionViolations].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
-    const checked_rules = [...baseReport.checked_rules, 'authoring-label-leak', 'taxonomy-particle-leak', 'proper-noun-source', 'content-depth', 'meta-description-length'];
+    const violations = [...baseReport.violations, ...renderReadyViolations, ...properNounViolations, ...metaDescriptionViolations, ...metaJargonViolations].sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
+    const checked_rules = [...baseReport.checked_rules, 'authoring-label-leak', 'taxonomy-particle-leak', 'proper-noun-source', 'content-depth', 'meta-description-length', 'meta-jargon'];
     const status: 'pass' | 'fail' = violations.length === 0 ? 'pass' : 'fail';
     return { ...baseReport, violations, checked_rules, status, advisories };
   });

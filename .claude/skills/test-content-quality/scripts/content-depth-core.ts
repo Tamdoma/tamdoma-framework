@@ -47,8 +47,14 @@ export interface UnitSpec {
   output_relpath: string;
   inputs: {
     seo: {
+      title: string;
       description: string;
     };
+    voice: {
+      vocabulary: {
+        use: string[];
+      };
+    } | null;
     target_word_count: number | null;
   };
 }
@@ -60,8 +66,10 @@ interface UnitSpecCandidate {
   output_relpath?: string;
   inputs?: {
     seo?: {
+      title?: unknown;
       description?: unknown;
     };
+    voice?: unknown;
     target_word_count?: number | null;
   };
 }
@@ -160,6 +168,7 @@ function readUnitSpec(filePath: string): UnitSpec {
   if (typeof parsed.output_relpath !== 'string') throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec missing string output_relpath: ${filePath}`);
   if (!parsed.inputs) throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec missing inputs object: ${filePath}`);
   if (typeof parsed.inputs.seo !== 'object' || parsed.inputs.seo === null) throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec missing inputs.seo object: ${filePath}`);
+  if (typeof parsed.inputs.seo.title !== 'string') throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec missing string inputs.seo.title: ${filePath}`);
   if (typeof parsed.inputs.seo.description !== 'string') throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec missing string inputs.seo.description: ${filePath}`);
   const targetWordCount = parsed.inputs.target_word_count;
   if (targetWordCount !== null && typeof targetWordCount !== 'number') {
@@ -172,11 +181,29 @@ function readUnitSpec(filePath: string): UnitSpec {
     output_relpath: parsed.output_relpath,
     inputs: {
       seo: {
+        title: parsed.inputs.seo.title,
         description: parsed.inputs.seo.description
       },
+      voice: parseVoice(parsed.inputs.voice, filePath),
       target_word_count: targetWordCount
     }
   };
+}
+
+function parseVoice(value: unknown, filePath: string): UnitSpec['inputs']['voice'] {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec inputs.voice must be an object or null: ${filePath}`);
+  }
+  const vocabulary = (value as { vocabulary?: unknown }).vocabulary;
+  if (typeof vocabulary !== 'object' || vocabulary === null || Array.isArray(vocabulary)) {
+    throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec inputs.voice.vocabulary must be an object: ${filePath}`);
+  }
+  const use = (vocabulary as { use?: unknown }).use;
+  if (!Array.isArray(use) || !use.every((entry) => typeof entry === 'string')) {
+    throw new ValidatorHalt('INVALID_UNIT_SPECS', `Unit spec inputs.voice.vocabulary.use must be an array of strings: ${filePath}`);
+  }
+  return { vocabulary: { use } };
 }
 
 function parseContentOrigin(value: string | undefined, filePath: string): ContentOrigin {
