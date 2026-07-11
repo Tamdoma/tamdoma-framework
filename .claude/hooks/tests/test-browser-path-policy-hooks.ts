@@ -28,7 +28,20 @@ const fixturePath = path.join(__dirname, 'fixtures', 'browser-policy', 'hook-cas
 const cases = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as HookCases;
 const bashHookPath = path.join(__dirname, '..', 'pretool', 'pretool-bash-astro-init.ts');
 const skillHookPath = path.join(__dirname, '..', 'pretool', 'pretool-skill.ts');
+const webSurfaceHookPath = path.join(__dirname, '..', 'pretool', 'pretool-web-surface.ts');
 const configuredTimeoutMs = 8000;
+
+function runStructuredOutputProbe(): SpawnSyncReturns<string> {
+  const hookLoggerPath = path.join(__dirname, '..', 'infrastructure', 'hook-logger.ts');
+  return spawnSync('bun', ['-e', `
+    import { writeHookSpecificOutput } from ${JSON.stringify(hookLoggerPath)};
+    writeHookSpecificOutput(
+      'PreToolUse',
+      { additionalContext: 'Use connectors/browser-automation.' },
+      'Browser path warning'
+    );
+  `], { encoding: 'utf8' });
+}
 
 function createHookRoot(pendingHalt = false, initializedProject = false): string {
   const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-path-hook-'));
@@ -56,7 +69,7 @@ function createHookRoot(pendingHalt = false, initializedProject = false): string
 function runHook(
   hookPath: string,
   rootDir: string,
-  toolName: 'Bash' | 'Skill',
+  toolName: 'Bash' | 'Skill' | 'WebFetch' | `mcp__${string}`,
   toolInput: Record<string, string>
 ): SpawnSyncReturns<string> {
   return spawnSync('bun', [hookPath], {
@@ -86,7 +99,7 @@ test('Bash hook blocks every runtime red-team family with formatted policy outpu
     for (const command of cases.blockedBash) {
       const result = runHook(bashHookPath, rootDir, 'Bash', { command });
       assertTerminated(result, command);
-      assertEqual(result.status, 1, command);
+      assertEqual(result.status, 2, command);
       assert(result.stderr.includes('[browser-path-policy]'), command);
       assert(result.stderr.includes('connectors/browser-automation or browser_packs:'), command);
     }
@@ -113,7 +126,7 @@ test('Skill hook reaches browser enforcement and emits the formatted typed halt'
   try {
     const result = runHook(skillHookPath, rootDir, 'Skill', { skill: cases.blockedSkill });
     assertTerminated(result, cases.blockedSkill);
-    assertEqual(result.status, 1, cases.blockedSkill);
+    assertEqual(result.status, 2, cases.blockedSkill);
     assert(result.stderr.includes('[browser-path-policy]'), cases.blockedSkill);
     assert(result.stderr.includes('connectors/browser-automation or browser_packs:'), cases.blockedSkill);
   } finally {
@@ -140,7 +153,7 @@ test('active lifecycle gates retain precedence over the browser rule', () => {
   try {
     const result = runHook(skillHookPath, rootDir, 'Skill', { skill: cases.blockedSkill });
     assertTerminated(result, 'gate precedence');
-    assertEqual(result.status, 1, 'gate precedence');
+    assertEqual(result.status, 2, 'gate precedence');
     assert(result.stderr.includes('[pending-halt]'), 'pending halt should win');
     assert(!result.stderr.includes('[browser-path-policy]'), 'browser rule should not preempt the lifecycle gate');
   } finally {
@@ -153,7 +166,7 @@ test('Astro scaffolding block remains active after browser enforcement', () => {
   try {
     const result = runHook(bashHookPath, rootDir, 'Bash', { command: cases.scaffoldingCommand });
     assertTerminated(result, 'Astro scaffolding');
-    assertEqual(result.status, 1, 'Astro scaffolding');
+    assertEqual(result.status, 2, 'Astro scaffolding');
     assert(result.stderr.includes('[scaffolding]'), 'existing scaffolding diagnostic should remain');
   } finally {
     fs.rmSync(rootDir, { recursive: true, force: true });
@@ -171,11 +184,67 @@ test('Bash hook timeout is 8 seconds and spawned proof terminates inside that bo
   try {
     const result = runHook(bashHookPath, rootDir, 'Bash', { command: cases.blockedBash[0] });
     assertTerminated(result, 'bounded Bash proof');
-    assertEqual(result.status, 1, 'bounded Bash proof');
+    assertEqual(result.status, 2, 'bounded Bash proof');
     assert(result.stderr.includes('[browser-path-policy]'), 'bounded proof should exercise the rule');
   } finally {
     fs.rmSync(rootDir, { recursive: true, force: true });
   }
+});
+
+test('WebFetch hook blocks with one actionable policy diagnostic', () => {
+  const result = runHook(webSurfaceHookPath, process.cwd(), 'WebFetch', { url: 'https://example.com' });
+  assertTerminated(result, 'WebFetch');
+  assertEqual(result.status, 2, 'WebFetch');
+  assertEqual(result.stdout, '', 'WebFetch stdout');
+  assertEqual((result.stderr.match(/\[browser-path-policy\]/g) || []).length, 1, 'WebFetch diagnostic count');
+  assert(result.stderr.includes('connectors/browser-automation'), 'WebFetch connector guidance');
+  assert(result.stderr.includes('honest plain HTTP client'), 'WebFetch honest HTTP guidance');
+});
+
+test('structured warnings emit one parseable JSON object and exit successfully', () => {
+  const result = runStructuredOutputProbe();
+  assertTerminated(result, 'structured warning');
+  assertEqual(result.status, 0, 'structured warning');
+  assertEqual(result.stderr, '', 'structured warning stderr');
+  const lines = result.stdout.trim().split(/\r?\n/);
+  assertEqual(lines.length, 1, 'structured warning stdout line count');
+  const output = JSON.parse(lines[0]) as {
+    systemMessage: string;
+    hookSpecificOutput: { hookEventName: string; additionalContext: string };
+  };
+  assertEqual(output.systemMessage, 'Browser path warning', 'structured warning systemMessage');
+  assertEqual(output.hookSpecificOutput.hookEventName, 'PreToolUse', 'structured warning event');
+  assertEqual(output.hookSpecificOutput.additionalContext, 'Use connectors/browser-automation.', 'structured warning context');
+});
+
+test('WebFetch matcher is exact, points at the shared web adapter, and keeps timeout 8', () => {
+  const settings = JSON.parse(fs.readFileSync(path.join(process.cwd(), '.claude', 'settings.json'), 'utf8')) as HookSettings;
+  const matcher = settings.hooks.PreToolUse.find(entry => entry.matcher === 'WebFetch');
+  assert(matcher !== undefined, 'WebFetch matcher should be registered');
+  assertEqual(matcher!.hooks.length, 1, 'WebFetch matcher hook count');
+  assertEqual(matcher!.hooks[0].command, 'bun .claude/hooks/pretool/pretool-web-surface.ts', 'WebFetch adapter');
+  assertEqual(matcher!.hooks[0].timeout, 8, 'WebFetch matcher timeout');
+});
+
+test('proven personal-browser MCP matcher emits one structured warning and exits successfully', () => {
+  const settings = JSON.parse(fs.readFileSync(path.join(process.cwd(), '.claude', 'settings.json'), 'utf8')) as HookSettings;
+  const matcher = settings.hooks.PreToolUse.find(entry => entry.matcher === 'mcp__claude-in-chrome__.*');
+  assert(matcher !== undefined, 'claude-in-chrome matcher should be registered');
+  assertEqual(matcher!.hooks[0].command, 'bun .claude/hooks/pretool/pretool-web-surface.ts', 'MCP adapter');
+  assertEqual(matcher!.hooks[0].timeout, 8, 'MCP matcher timeout');
+
+  const result = runHook(webSurfaceHookPath, process.cwd(), 'mcp__claude-in-chrome__read_page', { tabId: '1' });
+  assertTerminated(result, 'claude-in-chrome warning');
+  assertEqual(result.status, 0, 'claude-in-chrome warning');
+  assertEqual(result.stderr, '', 'claude-in-chrome warning stderr');
+  const lines = result.stdout.trim().split(/\r?\n/);
+  assertEqual(lines.length, 1, 'claude-in-chrome warning stdout line count');
+  const output = JSON.parse(lines[0]) as {
+    systemMessage: string;
+    hookSpecificOutput: { additionalContext: string };
+  };
+  assert(output.systemMessage.includes('[browser-path-policy]'), 'MCP systemMessage');
+  assert(output.hookSpecificOutput.additionalContext.includes('connectors/browser-automation'), 'MCP additionalContext');
 });
 
 finish();

@@ -46,7 +46,7 @@
         }
       },
       "expected": {
-        "exitCode": 1,
+        "exitCode": 2,
         "stderr_contains": "pending-log"
       }
     },
@@ -97,7 +97,7 @@
         }
       },
       "expected": {
-        "exitCode": 1,
+        "exitCode": 2,
         "stderr_contains": "checkpoint-stopped"
       }
     },
@@ -130,7 +130,7 @@
       },
       "setup": {},
       "expected": {
-        "exitCode": 1,
+        "exitCode": 2,
         "stderr_contains": "handoff-required"
       }
     },
@@ -147,7 +147,7 @@
       },
       "setup": {},
       "expected": {
-        "exitCode": 1,
+        "exitCode": 2,
         "stderr_contains": "handoff-required"
       }
     },
@@ -164,7 +164,7 @@
       },
       "setup": {},
       "expected": {
-        "exitCode": 1,
+        "exitCode": 2,
         "stderr_contains": "handoff-required"
       }
     },
@@ -227,7 +227,7 @@
       },
       "setup": {},
       "expected": {
-        "exitCode": 1,
+        "exitCode": 2,
         "stderr_contains": "handoff-missing"
       }
     },
@@ -244,7 +244,7 @@
       },
       "setup": {},
       "expected": {
-        "exitCode": 1,
+        "exitCode": 2,
         "stderr_contains": "handoff-required"
       }
     }

@@ -35,7 +35,7 @@ async function main(): Promise<void> {
       exitAllow(); // Allow non-framework skills without enforcement
     }
 
-    const { formatResult, normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');
+    const { normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');
 
     const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
     try {
@@ -43,7 +43,7 @@ async function main(): Promise<void> {
 
       // Handle blocks
       if (!result.allowed) {
-        exitBlock(formatResult(result));
+        exitBlock();
       }
 
       exitAllow();

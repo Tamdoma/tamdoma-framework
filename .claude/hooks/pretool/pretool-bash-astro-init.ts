@@ -110,11 +110,7 @@ export function projectExists(directory: string = process.cwd()): { exists: bool
  * Format blocking message (compact)
  */
 function formatBlockMessage(command: string, indicators: string[]): string {
-  emit('BLOCK', 'scaffolding', 'Blocked scaffolding command in existing project', {
-    command: command.slice(0, 50),
-    indicators: indicators.slice(0, 3).join(',')
-  });
-  return `[tamdoma][BLOCK][scaffolding] Cannot run "${command.slice(0, 30)}..." in existing project; use manual file creation`;
+  return `[tamdoma][BLOCK][scaffolding] Cannot run "${command.slice(0, 30)}..." in existing project (${indicators.slice(0, 3).join(',')}); use manual file creation`;
 }
 
 /**
@@ -134,12 +130,12 @@ async function main(): Promise<void> {
 
     const command: string = (toolInput.command as string) || '';
 
-    const { formatResult, normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');
+    const { normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');
     const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
     try {
       const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre' });
       if (!result.allowed) {
-        exitBlock(formatResult(result));
+        exitBlock();
       }
     } catch (enforcementErr) {
       emit('BLOCK', 'browser-enforcement-error', 'Enforcement error, blocking', {

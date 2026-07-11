@@ -51,14 +51,28 @@
     { "command": "npx playwright install | npx playwright codegen", "violationKind": "browser-engine" },
     { "command": "npm run test:e2e && npx playwright codegen", "violationKind": "browser-engine" },
     { "command": "npm run test:e2e; npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "npm run test:e2e | npx playwright codegen", "violationKind": "browser-engine" }
+    { "command": "npm run test:e2e | npx playwright codegen", "violationKind": "browser-engine" },
+    { "command": "curl -A \"Mozilla/5.0\" https://example.com", "violationKind": "ua-spoof-fetch" },
+    { "command": "wget --user-agent='Chrome/126.0' https://example.com", "violationKind": "ua-spoof-fetch" },
+    { "command": "curl -H \"User-Agent: Safari/17.0\" https://example.com", "violationKind": "ua-spoof-fetch" },
+    { "command": "npm run build && curl --user-agent=Gecko/20100101 https://example.com", "violationKind": "ua-spoof-fetch" },
+    { "command": "Invoke-WebRequest -UserAgent \"Mozilla/5.0 Edg/126.0\" https://example.com", "violationKind": "ua-spoof-fetch" },
+    { "command": "iwr -UserAgent 'Chrome/126.0' https://example.com", "violationKind": "ua-spoof-fetch" },
+    { "command": "curl -A tamdoma-indexer/1.0 --user-agent Mozilla/5.0 https://example.com", "violationKind": "ua-spoof-fetch" },
+    { "command": "curl -A \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36\" https://example.com", "violationKind": "ua-spoof-fetch" }
   ],
   "unrelatedCommands": [
     "npm run build",
     "claude mcp add astro-docs --transport http https://mcp.docs.astro.build/mcp",
     "npx hyperframes render pitch.json",
     ".claude/browser-core/chrome --remote-debugging-port=9222",
-    "& .claude/browser-core/chrome --remote-debugging-port=9222"
+    "& .claude/browser-core/chrome --remote-debugging-port=9222",
+    "curl https://api.example.com/data.json",
+    "wget https://example.com/sitemap.xml",
+    "curl -A tamdoma-indexer/1.0 https://example.com/robots.txt",
+    "Invoke-WebRequest -UserAgent tamdoma-indexer/1.0 https://example.com/data.json",
+    "echo curl -A Mozilla/5.0",
+    "curl -A \"tamdoma|indexer;1.0\" https://example.com/data.json"
   ],
   "skillCases": [
     { "skillName": "browser-core", "status": "allowed" },

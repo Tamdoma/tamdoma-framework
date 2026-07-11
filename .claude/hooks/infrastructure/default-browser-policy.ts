@@ -27,7 +27,7 @@ export interface DefaultBrowserPolicyScanResult {
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 type JsonObject = { [key: string]: JsonValue };
 
-const NEGATION_MARKERS = ['do not', 'never', 'migrate from', 'instead of', 'formerly', 'forbidden'];
+const NEGATION_MARKERS = ['do not', 'never', 'migrate from', 'instead of', 'formerly', 'forbidden', 'reject', 'block', 'warn'];
 const LINE_ONLY_CONTEXT_MARKERS = ['allowed command'];
 const ALLOWLIST_PATHS = [
   '.claude/skills/_shared/subroutines/connectors/browser-automation.md',
@@ -98,6 +98,11 @@ function gatherSkillMarkdown(rootDir: string): string[] {
     });
 }
 
+function gatherSkillInstructionMarkdown(rootDir: string): string[] {
+  return listRepoRelativeFiles(rootDir, '.claude', 'skills')
+    .filter(repoRelativePath => repoRelativePath.endsWith('.md'));
+}
+
 function gatherHookTypescript(rootDir: string): string[] {
   return listRepoRelativeFiles(rootDir, '.claude', 'hooks')
     .filter(repoRelativePath => repoRelativePath.endsWith('.ts'));
@@ -153,6 +158,16 @@ function collectCandidateFiles(rootDir: string): string[] {
     ...gatherFrameworkDocs(rootDir),
   ];
   return [...new Set(files)].sort();
+}
+
+function collectInstructionSurfaceFiles(rootDir: string): string[] {
+  return [...new Set([
+    ...gatherSkillInstructionMarkdown(rootDir),
+    ...gatherWorkflowFiles(rootDir),
+    ...gatherPackManifests(rootDir),
+    ...gatherWorkspaceBlueprints(rootDir),
+    ...gatherFrameworkDocs(rootDir),
+  ])].sort();
 }
 
 function hasNegationContext(lines: readonly string[], index: number): boolean {
@@ -211,6 +226,34 @@ function scanTextFile(filePath: string, content: string): DefaultBrowserPolicyVi
 
     for (const finding of classifyStaticBrowserText(line)) {
       violations.push(buildViolation(filePath, index + 1, line, finding.expectedReplacement));
+    }
+  }
+
+  return violations;
+}
+
+function scanInstructionTextFile(filePath: string, content: string): DefaultBrowserPolicyViolation[] {
+  const violations: DefaultBrowserPolicyViolation[] = [];
+  const lines = content.split('\n');
+  let fencedLabel: string | null = null;
+
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const fenceMatch = line.match(/^```([A-Za-z0-9_-]+)?/);
+    if (fenceMatch) {
+      fencedLabel = fencedLabel === null ? (fenceMatch[1] || '').toLowerCase() : null;
+      continue;
+    }
+    if (fencedLabel === 'historical' || fencedLabel === 'deprecated' || hasNegationContext(lines, index)) {
+      continue;
+    }
+    if (/\bWebFetch\b/.test(line)) {
+      violations.push(buildViolation(
+        filePath,
+        index + 1,
+        line,
+        'Use connectors/browser-automation for rendered pages or an honest plain HTTP client for APIs and raw resources.'
+      ));
     }
   }
 
@@ -328,9 +371,17 @@ export function scanDefaultBrowserPolicy(
   options: DefaultBrowserPolicyScanOptions = {}
 ): DefaultBrowserPolicyScanResult {
   const forceScanPaths = new Set((options.forceScanPaths || []).map(normalizePath));
-  const files = [...new Set([...collectCandidateFiles(rootDir), ...forceScanPaths])].sort();
+  const mechanismFiles = new Set([...collectCandidateFiles(rootDir), ...forceScanPaths]);
+  const instructionSurfaceFiles = new Set(collectInstructionSurfaceFiles(rootDir));
+  const files = [...new Set([...mechanismFiles, ...instructionSurfaceFiles])].sort();
   const scannedFiles = files.filter(filePath => !shouldAllowlist(filePath, forceScanPaths));
-  const violations = scannedFiles.flatMap(filePath => scanTextFile(filePath, readNormalized(rootDir, filePath)));
+  const violations = scannedFiles.flatMap(filePath => {
+    const content = readNormalized(rootDir, filePath);
+    return [
+      ...(mechanismFiles.has(filePath) ? scanTextFile(filePath, content) : []),
+      ...(instructionSurfaceFiles.has(filePath) ? scanInstructionTextFile(filePath, content) : []),
+    ];
+  });
   const mcpViolations = scanMcpTools(rootDir);
   const allViolations = [...violations, ...mcpViolations];
   const registryFilesScanned = ['.claude/mcp-tools.json', '.mcp.json']

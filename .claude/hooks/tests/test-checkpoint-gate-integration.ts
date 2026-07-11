@@ -283,7 +283,7 @@ Log: ${logPath}`
       }
     });
 
-    assertEqual(result.exitCode, 1, 'Should exit with code 1 (blocked)');
+    assertEqual(result.exitCode, 2, 'Should exit with code 2 (blocked)');
     if (!result.stderr.includes('checkpoint-gate')) {
       throw new Error(`Expected checkpoint block, got: ${result.stderr}`);
     }
@@ -430,7 +430,7 @@ Log: /.spec/testing/logs/test-audit-technical-seo/2026-01-05-seo-planning.md`
       }
     });
 
-    assertEqual(result.exitCode, 1, 'Should still be blocked (Task prompt override ignored)');
+    assertEqual(result.exitCode, 2, 'Should still be blocked (Task prompt override ignored)');
     assertContains(result.stderr, 'checkpoint-gate', 'Should still mention checkpoint-gate');
   });
 
@@ -505,7 +505,7 @@ Log: /.spec/testing/logs/test-audit-technical-seo/2026-01-05-seo-planning.md`
       }
     });
 
-    assertEqual(result.exitCode, 1, 'Should exit with code 1 (blocked)');
+    assertEqual(result.exitCode, 2, 'Should exit with code 2 (blocked)');
     assertContains(result.stderr, 'checkpoint-stopped', 'Should mention checkpoint-stopped');
   });
 
@@ -563,7 +563,7 @@ Log: /.spec/testing/logs/test-audit-technical-seo/2026-01-05-seo-planning.md`
       }
     });
 
-    assertEqual(result.exitCode, 1, 'Should exit with code 1 (blocked)');
+    assertEqual(result.exitCode, 2, 'Should exit with code 2 (blocked)');
     assertContains(result.stderr, 'checkpoint-gate', 'Should mention checkpoint-gate');
   });
 

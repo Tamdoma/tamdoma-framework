@@ -26,6 +26,11 @@ export interface HookSpecificOutput {
   additionalContext?: string;
 }
 
+export interface HookOutput {
+  systemMessage?: string;
+  hookSpecificOutput: HookSpecificOutput;
+}
+
 // ============================================================================
 // Enforcement Types
 // ============================================================================

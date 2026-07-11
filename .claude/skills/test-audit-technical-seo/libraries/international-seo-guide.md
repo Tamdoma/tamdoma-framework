@@ -72,7 +72,7 @@ All hreflang relationships must be reciprocal:
 
 ### Live Site
 ```
-1. WebFetch page
+1. Load `_shared/subroutines/connectors/browser-automation.md`, navigate through `connectors/browser-automation`, and inspect the rendered HTML
 2. Parse <link rel="alternate" hreflang="...">
 3. Extract all language versions
 4. Verify reciprocity by fetching each version

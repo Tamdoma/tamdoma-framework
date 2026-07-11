@@ -73,7 +73,7 @@ For local businesses, use the most specific LocalBusiness subtype (e.g., `Electr
 
 ### Live Site
 ```
-1. WebFetch page
+1. Load `_shared/subroutines/connectors/browser-automation.md`, navigate through `connectors/browser-automation`, and inspect the rendered HTML
 2. Search for <script type="application/ld+json">
 3. Parse JSON and validate against schema requirements
 4. For each page with @id references, verify the referenced @id entity exists on the same page

@@ -42,8 +42,8 @@ grep -r "http://" src/ --include="*.astro" --include="*.svelte" --include="*.ts"
 
 **Live Site:**
 ```
-1. WebFetch page
-2. Check response headers
+1. Send an honest plain HTTP request to the page without a browser User-Agent
+2. Inspect the response headers
 3. Note presence/absence of each security header
 ```
 

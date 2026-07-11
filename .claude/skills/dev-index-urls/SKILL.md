@@ -5,7 +5,7 @@ _schema_version: "3.0.0"
 description: |
   Submits approved URL lists to Monkey Indexer API v1 for SEO indexing. Direct Mode accepts operator-provided URLs from any source; Blueprint Mode uses the sitemap subroutine to validate canonical hosts first. The Bun runner owns credentials, health and credit preflights, batching, rate pacing, and one parseable JSON result.
 model: sonnet
-tools: Read, Write, Glob, Grep, Bash, WebFetch
+tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: development
 inputs:
@@ -25,7 +25,7 @@ inputs:
 
 # CC2.x Skill Tool Configuration
 context: fork
-allowed-tools: [Read, Write, Glob, Grep, Bash, WebFetch]
+allowed-tools: [Read, Write, Glob, Grep, Bash]
 disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 ---

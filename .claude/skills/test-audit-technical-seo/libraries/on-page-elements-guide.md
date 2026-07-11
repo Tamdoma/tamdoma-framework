@@ -90,7 +90,7 @@ Audit title tags, meta descriptions, and heading hierarchy. Generate title/meta 
 ### Live Site
 
 ```
-1. WebFetch page
+1. Load `_shared/subroutines/connectors/browser-automation.md`, navigate through `connectors/browser-automation`, and inspect the rendered HTML
 2. Extract <title> content
 3. Extract <meta name="description"> content
 4. Extract all heading tags (H1-H6)

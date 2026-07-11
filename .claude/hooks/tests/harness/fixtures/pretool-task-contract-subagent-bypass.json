@@ -40,7 +40,7 @@
         }
       },
       "expected": {
-        "exitCode": 1,
+        "exitCode": 2,
         "stderr_contains": "subagent-skill-bypass",
         "stdout_matches": "^(?![\\s\\S]*hookSpecificOutput)[\\s\\S]*$"
       }

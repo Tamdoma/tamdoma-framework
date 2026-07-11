@@ -4,11 +4,11 @@ version: "4.0.0"
 _schema_version: "3.0.0"
 description: Writes website copy for any business scope — local (PLB/SAB), national (B2B/B2C), and e-commerce. Creates service pages, location pages, solution pages, industry pages, product pages, category pages, buying guides, comparison pages, and all standard pages (homepage, about, contact, legal). Does NOT create website structure, URL hierarchy, or information architecture — only writes text content.
 model: opus
-tools: Read, Write, Glob, Grep, Bash, WebSearch, WebFetch
+tools: Read, Write, Glob, Grep, Bash, WebSearch
 output-type: artifact
 # CC2.x Skill Tool Configuration
 context: fork
-allowed-tools: [Read, Write, Glob, Grep, Bash, WebSearch, WebFetch]
+allowed-tools: [Read, Write, Glob, Grep, Bash, WebSearch]
 disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 workspace: writing
@@ -323,7 +323,7 @@ Execute `research/page-section-intelligence` subroutine to produce `_content-res
 **Input:** page types from IA, user data path, business type, industry.
 **Output:** `_content-research.yaml` at the output directory — consumed by unit writers as optional context for research-informed section structure and content depth.
 
-This step uses WebSearch + WebFetch for competitive analysis. If external research fails, the subroutine degrades gracefully to domain-only mode (user data + expert methodology).
+This step uses WebSearch plus `connectors/browser-automation` for competitive analysis. If external research fails, the subroutine degrades gracefully to domain-only mode (user data + expert methodology).
 
 ### 1. Input Validation (BLOCKING)
 

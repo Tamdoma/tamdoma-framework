@@ -31,7 +31,7 @@ Default-loaded context for `test-audit-technical-seo`. This quickref anchors the
 ## 80/20 Execution Checklist
 
 1. **Input validation (blocking):** confirm `scope` and required inputs for the selected mode.
-2. **Decide target type:** URL (WebFetch) vs local project (Glob/Grep/Read).
+2. **Decide target type:** rendered URL (`connectors/browser-automation`), raw resource (honest HTTP without a browser User-Agent), or local project (Glob/Grep/Read).
 3. **Run core checks:** robots/sitemap/canonicals/redirects/status codes/security headers/mobile.
 4. **Schema self-containment:** Ensure every page includes the organization entity on-page in a `@graph` array; no cross-page `@id` references. Organization `@id` must be consistent (`[Home_URL]#organization`). See `subroutines/planning/schema-recommendation.md` for canonical templates.
 5. **Classify findings:** use `libraries/severity-classification.md` to assign severity and verdict.

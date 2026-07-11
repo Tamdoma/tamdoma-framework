@@ -8,7 +8,7 @@ model: opus
 output-type: artifact
 workspace: development
 context: fork
-allowed-tools: [Read, Write, Glob, Grep, Bash, WebFetch]
+allowed-tools: [Read, Write, Glob, Grep, Bash]
 disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 inputs:

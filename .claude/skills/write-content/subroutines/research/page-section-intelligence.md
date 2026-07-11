@@ -39,7 +39,7 @@ Select up to `max_competitors_per_type` URLs from results. Prefer top-ranking pa
 
 **1b. Extract content structure per URL:**
 
-For each competitor URL, use WebFetch to extract:
+For each competitor URL, load `_shared/subroutines/connectors/browser-automation.md`, navigate through `connectors/browser-automation`, and inspect the rendered page to extract:
 - Heading hierarchy (H1, H2, H3 structure)
 - Section topics covered
 - Content depth per section (word count estimate)
@@ -96,7 +96,7 @@ For each page type, produce:
 
 ### Degraded-Mode Fallback
 
-If WebSearch or WebFetch is unavailable or fails:
+If WebSearch or the browser connector is unavailable or fails:
 
 1. **Source 1 partially fails** (some URLs fail): Proceed with available competitor data. Log failed URLs in `degraded_reasons`.
 2. **Source 1 completely fails** (no competitor data): Set `research_status: domain_only`. Proceed with Source 2 (domain knowledge) and Source 3 (expert methodology) — these never require external services.

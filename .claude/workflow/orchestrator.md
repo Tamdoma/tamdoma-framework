@@ -61,6 +61,16 @@ Skills use flat category prefixes. Each prefix maps to a workspace and principle
 7. Handle corrections and coordinate learning.
 8. Version deliverables before overwrites.
 
+## Browser Access
+
+All agent-driven web access uses the framework browser path, including inline phase research, live-URL deliverable verification, and operator ad-hoc inquiries executed by the orchestrator.
+
+1. Tier 1: Use `connectors/browser-automation` for rendered pages and browser interaction.
+2. Tier 2: Use `browser_packs:` only when a registered pack already provides the same browser recipe.
+3. Tier 3: Treat `WebFetch`, personal-browser MCP tools, UA-spoofed shell fetches, and direct browser-engine paths as forbidden alternatives for framework work.
+
+Plain HTTP clients remain appropriate for non-rendered resources such as APIs, sitemaps, robots.txt, and raw files when they use an honest client identity. If plain HTTP is blocked or the result depends on rendered page state, escalate to `connectors/browser-automation`; never spoof a browser User-Agent. Personal-tab tools are reserved for explicit operator-directed interaction with the operator's own browser tab, not agent-initiated research, verification, or fetching.
+
 ## Runbook Trigger Map
 
 Read the relevant runbook when these situations appear:

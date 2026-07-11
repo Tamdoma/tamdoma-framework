@@ -5,7 +5,7 @@ _schema_version: "3.0.0"
 description: |
   Runs technical SEO planning, validation, and SEO Spider workflow support from handoff inputs. Planning produces title tags, meta descriptions, and schema recommendations for local, national, and e-commerce scopes; validation audits built sites for crawlability, indexation, architecture, canonical behavior, redirects, hreflang, security headers, and mobile readiness; spider modes drive doctor-first remote crawl execution.
 model: opus
-tools: Read, Write, Glob, Grep, Bash, WebFetch
+tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: testing
 produces:

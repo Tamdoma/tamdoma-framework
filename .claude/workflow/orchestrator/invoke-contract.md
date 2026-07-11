@@ -9,6 +9,8 @@ This is the canonical procedure for normal skill invocation, including the conso
 
 Registered framework skills are invoked through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) plus handoff path. Native `Skill` tool calls are non-canonical for framework skills until Skill-tool injection and user-authority parity are proven; the `skill-invocation-non-canonical` guard blocks those calls at priority slot `19`.
 
+Before any agent-driven web access, follow the canonical `Browser Access` directive in [orchestrator.md](../orchestrator.md#browser-access).
+
 ## Normal Invoke Path
 
 ### Step 0a: Phase Reset Check

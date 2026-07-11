@@ -7,6 +7,7 @@ import {
   classifyBrowserCommand,
   classifyBrowserMcpRecord,
   classifyBrowserSkillName,
+  classifyBrowserToolName,
   type BrowserMcpRecord,
   type BrowserPolicyAllowance,
   type BrowserPolicyViolationKind,
@@ -83,6 +84,12 @@ test('MCP classifier catches exact, suffix, engine, and execution-shape records'
   for (const fixture of cases.mcpCases) {
     assertEqual(classifyBrowserMcpRecord(fixture.record).status, fixture.status, fixture.record.name);
   }
+});
+
+test('runtime tool classifier warns only for the proven claude-in-chrome server identity', () => {
+  assertEqual(classifyBrowserToolName('mcp__claude-in-chrome__read_page').status, 'warned', 'claude-in-chrome');
+  assertEqual(classifyBrowserToolName('mcp__chrome-cdp__read_page').status, 'unrelated', 'unproven chrome-cdp');
+  assertEqual(classifyBrowserToolName('mcp__astro-docs__search').status, 'unrelated', 'unrelated MCP');
 });
 
 finish();

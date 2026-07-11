@@ -5,7 +5,7 @@ _schema_version: "3.0.0"
 description: |
   Dispatches backlink portfolio audit phases for the seo workspace. Setup validates input source, target resolution, source credentials, and justification; pull ingests target and competitor data; analysis runs detector, reporting, and validation lanes; review promotes approved curated outputs without changing the source-agnostic audit contract.
 model: sonnet
-tools: Read, Write, Glob, Grep, Bash, WebFetch
+tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: test
 inputs:
@@ -40,7 +40,7 @@ inputs:
 
 # CC2.x Skill Tool Configuration
 context: fork
-allowed-tools: [Read, Write, Glob, Grep, Bash, WebFetch]
+allowed-tools: [Read, Write, Glob, Grep, Bash]
 disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 

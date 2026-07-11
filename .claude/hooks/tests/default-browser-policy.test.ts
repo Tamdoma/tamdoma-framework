@@ -54,6 +54,7 @@ test('synthetic root discovers every added scanner surface and both MCP schemas'
       '.claude/scripts/red-team.ts',
       '.claude/browser-packs/red-team/pack.md',
       '.claude/docs/red-team.md',
+      '.claude/docs/webfetch-prescription.md',
       '.claude/mcp-tools.json',
       '.mcp.json',
     ]) {
@@ -62,6 +63,21 @@ test('synthetic root discovers every added scanner surface and both MCP schemas'
     const rootMcpViolation = result.violations.find(violation => violation.filePath === '.mcp.json');
     assert(rootMcpViolation !== undefined, 'expected generic-key MCP execution shape to name .mcp.json');
     assert(rootMcpViolation!.lineContent.includes('"devtools"'), 'expected generic MCP key in the source-path violation');
+  });
+});
+
+test('literal WebFetch declarations and prescriptions stay bounded to instruction surfaces', () => {
+  withScannerFixture('scanner-positive', rootDir => {
+    const result = scanDefaultBrowserPolicy(rootDir);
+    const hits = result.violations.filter(violation => violation.filePath === '.claude/docs/webfetch-prescription.md');
+    assert(hits.length === 2, `expected declaration and prescription hits; got ${JSON.stringify(hits)}`);
+  });
+  withScannerFixture('scanner-negative', rootDir => {
+    const result = scanDefaultBrowserPolicy(rootDir);
+    assert(
+      !result.violations.some(violation => violation.filePath === '.claude/docs/webfetch-guidance.md'),
+      'prohibition and historical examples should stay clean'
+    );
   });
 });
 

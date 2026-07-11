@@ -83,4 +83,21 @@ test('Skill and Task block browser capability names while preserving carve-outs'
   }
 });
 
+test('WebFetch blocks unconditionally with rendered-page and honest-HTTP guidance', () => {
+  const result = rule.run(normalizeInvocation('WebFetch', { url: 'https://example.com' }), { phase: 'pre' });
+  assert(!(result instanceof Promise) && result !== null, 'rule should return synchronously');
+  assertEqual(result.blocks.length, 1, 'WebFetch block count');
+  assertEqual(result.blocks[0].meta?.violationKind, 'host-web-fetch', 'WebFetch violation kind');
+  assert(result.blocks[0].message.includes('connectors/browser-automation'), 'WebFetch should name the connector');
+  assert(result.blocks[0].message.includes('honest plain HTTP client'), 'WebFetch should name the honest HTTP lane');
+});
+
+test('proven personal-browser MCP tools accumulate one warning without blocking', () => {
+  const result = rule.run(normalizeInvocation('mcp__claude-in-chrome__read_page', { tabId: 1 }), { phase: 'pre' });
+  assert(!(result instanceof Promise) && result !== null, 'rule should return synchronously');
+  assertEqual(result.blocks.length, 0, 'MCP block count');
+  assertEqual(result.warnings.length, 1, 'MCP warning count');
+  assertEqual(result.warnings[0].meta?.violationKind, 'personal-browser-mcp', 'MCP violation kind');
+});
+
 finish();

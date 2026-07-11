@@ -29,7 +29,7 @@
       },
       "setup": {},
       "expected": {
-        "exitCode": 1,
+        "exitCode": 2,
         "stderr_contains": "BLOCKED"
       }
     },

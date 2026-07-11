@@ -9,11 +9,19 @@ as peer entrypoints.
 ## What Counts As Framework Browser Work
 
 Framework browser work is any agent-driven interaction with a web page that
-starts inside a skill, subroutine, blueprint phase, validation routine, or
-development-check flow. That includes opening or attaching to tabs, navigating,
+starts inside the orchestrator, a skill, subroutine, blueprint phase, validation
+routine, development-check flow, or agent-executed general inquiry. That includes
+inline research, live-URL deliverable verification, opening or attaching to tabs, navigating,
 clicking, typing, evaluating page state, taking screenshots, rendering HTML,
 capturing creatives, scraping rendered DOM output, and browser-backed visual or
 accessibility validation.
+
+Rendered pages and any workflow that depends on DOM state, scripts, cookies, or
+browser interaction use `connectors/browser-automation`. Plain HTTP clients may
+retrieve non-rendered resources such as APIs, sitemaps, robots.txt, and raw files
+when they use an honest client identity. If plain HTTP is blocked or the result
+depends on rendered page state, route through the connector rather than spoofing
+a browser User-Agent.
 
 This policy does not apply to:
 
@@ -55,8 +63,10 @@ These require no per-issue exception note:
   command emitted by the shared connector.
 - Playwright installation through `npx playwright install` with optional
   `--with-deps`, and project E2E entrypoints named `npm run test:e2e*`.
-- User-level `chrome-cdp` and `claude-in-chrome` skills used outside framework
-  browser work.
+- User-level `chrome-cdp` and `claude-in-chrome` skills used only for explicit
+  operator-directed interaction with the operator's personal tab. Agent-initiated
+  research, verification, or fetching is framework browser work even when the
+  operator has a personal browser session available.
 
 ### Documented Exceptions
 
@@ -85,25 +95,43 @@ quietly become a second standard.
 - `default-browser-policy` scans skills, hooks, workflow files, skill scripts,
   workspace blueprints and scripts, `.claude/scripts/`, browser-pack `pack.yaml`
   and `pack.md` files, framework docs, `.claude/mcp-tools.json`, and root
-  `.mcp.json` for new bypass patterns.
+  `.mcp.json` for new bypass patterns. Its instruction-only lane also rejects
+  literal `WebFetch` declarations and prescriptions while ignoring prohibition
+  and historical-example context.
 - `browser-default-chain` statically proves both a `landing-pages` blueprint
   flow and a shared development-check flow resolve to the same
   `~/.<runtime>/skills/browser-core/scripts/browser-core.mjs` adapter through
-  the shared connector path.
+  the shared connector path. These are representative chain proofs, not the
+  boundary of instruction coverage.
 
-PreToolUse adds a runtime boundary for the enumerated live surfaces:
+Instructions cover all framework browser work. PreToolUse runtime enforcement is
+limited to the enumerated live matchers and fixture-proven classifier shapes:
 
 - Bash blocks Playwright/Puppeteer launches and inline engine loads,
   Chrome-family launches carrying `--remote-debugging-port`, and browser-shaped
-  `claude mcp add` or `codex mcp add` commands.
+  `claude mcp add` or `codex mcp add` commands. It also blocks `curl`, `wget`,
+  `Invoke-WebRequest`, and `iwr` segments that carry a browser-signature
+  User-Agent value; plain and honestly identified HTTP requests remain allowed.
+- The exact `WebFetch` matcher blocks with guidance for the rendered-page
+  connector lane and the honest plain-HTTP raw-resource lane.
 - Skill blocks browser-capability names after preserving the standing user-tool
   carve-outs. Task carries the same rule as defense-in-depth for names visible
   through normalized handoffs or the framework registry.
+- The proven `mcp__claude-in-chrome__.*` server identity exits successfully with
+  one structured warning that redirects framework research, verification, and
+  fetching to the connector.
 - Lifecycle gates keep their earlier priority and may preempt the browser halt.
   Individual rule exceptions retain the engine's warning behavior.
 
 This is a bounded mechanism classifier. It does not inspect Write/Edit payloads,
-prove arbitrary shell programs browser-free, or enforce manual operator browsing.
+prove arbitrary shell programs browser-free, enforce manual operator browsing,
+or claim coverage for tool identities without a registered live matcher and a
+spawned-process fixture.
+
+The current runtime exposes `chrome-cdp` as a user skill, not a proven MCP server
+identity, so there is no `chrome-cdp` MCP matcher. Its instruction boundary is
+enforced by the explicit operator-directed personal-tab rule above; runtime MCP
+warning coverage begins only if a concrete emitted server identity is observed.
 Blocked Bash and Skill invocations emit `browser-path-policy` with
 `connectors/browser-automation` / `browser_packs:` as the replacement.
 

@@ -119,7 +119,7 @@
         }
       },
       "expected": {
-        "exitCode": 1,
+        "exitCode": 2,
         "stderr_contains": "spawn-confirmation-required",
         "stdout_matches": "^(?![\\s\\S]*hookSpecificOutput)[\\s\\S]*$"
       }

@@ -10,7 +10,7 @@ Evaluate how search engines can discover and index the website's pages.
 
 | Check | Live Site Method | Codebase Method | Severity if Failed |
 |-------|------------------|-----------------|-------------------|
-| Robots.txt exists | WebFetch `/robots.txt` | Glob `**/robots.txt` | High |
+| Robots.txt exists | Honest HTTP request for `/robots.txt` without a browser User-Agent | Glob `**/robots.txt` | High |
 | Syntax is valid | Parse and validate | Parse and validate | High |
 | Not blocking important pages | Check Disallow rules | Check Disallow rules | Critical |
 | Sitemap referenced | Look for `Sitemap:` directive | Look for `Sitemap:` directive | Medium |
@@ -26,7 +26,7 @@ Evaluate how search engines can discover and index the website's pages.
 
 | Check | Live Site Method | Codebase Method | Severity if Failed |
 |-------|------------------|-----------------|-------------------|
-| Sitemap exists | WebFetch sitemap URL | Glob `**/sitemap*.xml` | High |
+| Sitemap exists | Honest HTTP request for the sitemap URL without a browser User-Agent | Glob `**/sitemap*.xml` | High |
 | Valid XML format | Parse XML | Parse XML | High |
 | All URLs return 200 | Sample 10-20 URLs | N/A | High |
 | No noindex pages included | Cross-reference | Cross-reference | Medium |

@@ -11,7 +11,7 @@ Fetch the canonical sitemap, validate every URL belongs to the canonical host, s
 ## Procedure
 1. Read the handoff JSON before doing any network work.
 2. Resolve the canonical host from `canonical_domain`.
-3. Fetch `sitemap_url` with WebFetch.
+3. Fetch `sitemap_url` through the honest HTTP lane (for example, plain `curl` without a browser User-Agent).
 4. Extract `<loc>...</loc>` entries from the sitemap body.
 5. HALT when the sitemap is missing, unreachable, has no entries, includes a relative URL, or includes a URL whose host differs from the canonical host.
 6. Write a request JSON file with `mode: "sitemap"` and `urls` populated with every validated `<loc>` entry from step 4, in sitemap order. The placeholders below stand for those validated entries; never submit a placeholder or an empty array:

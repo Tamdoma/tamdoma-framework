@@ -130,6 +130,26 @@
             "timeout": 8
           }
         ]
+      },
+      {
+        "matcher": "WebFetch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/pretool/pretool-web-surface.ts",
+            "timeout": 8
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__claude-in-chrome__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun .claude/hooks/pretool/pretool-web-surface.ts",
+            "timeout": 8
+          }
+        ]
       }
     ],
     "PostToolUse": [

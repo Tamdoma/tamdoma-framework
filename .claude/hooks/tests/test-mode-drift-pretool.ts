@@ -131,7 +131,7 @@ workspace: website`);
     const rootState = fs.readFileSync(path.join(tempRoot, '.spec', 'orchestrator', 'state.md'), 'utf8');
 
     assertEqual(firstResult.status, 0, firstResult.stderr || firstResult.stdout);
-    assertEqual(secondResult.status, 1, 'reintroduced root mode should block on default Task path');
+    assertEqual(secondResult.status, 2, 'reintroduced root mode should block on default Task path');
     assertContains(secondResult.stderr, 'MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD', 'stderr should include stable legacy code');
     assertContains(rootState, 'mode: direct', 'reintroduced root mode should not be auto-healed');
   });
@@ -149,7 +149,7 @@ last_updated: null`);
 
     const result = runPretool({ TAMDOMA_TEST_DISABLE_MODE_SOURCE_MIGRATION: '1' });
 
-    assertEqual(result.status, 1, 'legacy root mode should block when migration is disabled');
+    assertEqual(result.status, 2, 'legacy root mode should block when migration is disabled');
     assertContains(result.stderr, 'MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD', 'stderr should include stable legacy code');
   });
 
@@ -165,7 +165,7 @@ last_updated: null`);
 
     const result = runPretool();
 
-    assertEqual(result.status, 1, 'workspace/config drift should block');
+    assertEqual(result.status, 2, 'workspace/config drift should block');
     assertContains(result.stderr, 'MODE_DRIFT_WORKSPACE_VS_CONFIG', 'stderr should include stable mismatch code');
   });
 } finally {

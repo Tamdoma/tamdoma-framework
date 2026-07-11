@@ -30,7 +30,7 @@
         }
       },
       "expected": {
-        "exitCode": 1,
+        "exitCode": 2,
         "stderr_contains": "handoff-invalid",
         "stdout_matches": "^(?![\\s\\S]*hookSpecificOutput)[\\s\\S]*$"
       }
@@ -63,7 +63,7 @@
         }
       },
       "expected": {
-        "exitCode": 1,
+        "exitCode": 2,
         "stderr_contains": "handoff-invalid",
         "stdout_matches": "^(?![\\s\\S]*hookSpecificOutput)[\\s\\S]*$"
       }

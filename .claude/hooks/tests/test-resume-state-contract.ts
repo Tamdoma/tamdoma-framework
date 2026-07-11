@@ -388,7 +388,7 @@ test('pretool Task lane invokes resume-dispatch block end to end', () => {
     }),
     encoding: 'utf8'
   });
-  assert(result.status === 1, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
+  assert(result.status === 2, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
   assertContains(result.stderr, '[tamdoma][BLOCK][resume-dispatch]', 'pretool stderr');
 });
 
@@ -407,7 +407,7 @@ test('pretool Task lane blocks non-file resume artifact end to end', () => {
     }),
     encoding: 'utf8'
   });
-  assert(result.status === 1, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
+  assert(result.status === 2, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
   assertContains(result.stderr, 'resume_state_artifact', 'pretool stderr');
 });
 
@@ -425,7 +425,7 @@ test('pretool Task lane blocks malformed workspace resume_state_path end to end'
     }),
     encoding: 'utf8'
   });
-  assert(result.status === 1, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
+  assert(result.status === 2, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
   assertContains(result.stderr, 'resume_state_artifact', 'pretool stderr');
 });
 
@@ -516,7 +516,7 @@ await import(${JSON.stringify(pathToFileURL(path.join(__dirname, '..', 'pretool'
     }),
     encoding: 'utf8'
   });
-  assert(result.status === 1, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
+  assert(result.status === 2, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
   assertContains(result.stderr, 'workspace_state_artifact', 'pretool stderr');
   assertContains(result.stderr, 'EBUSY', 'pretool stderr');
 });
@@ -561,7 +561,7 @@ test('pretool Task lane blocks malformed parked handoff JSON with matching diges
     }),
     encoding: 'utf8'
   });
-  assert(result.status === 1, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
+  assert(result.status === 2, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
   assertContains(result.stderr, 'parked_handoff_not_proceeding', 'pretool stderr');
 });
 

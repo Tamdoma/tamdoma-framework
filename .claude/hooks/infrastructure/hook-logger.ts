@@ -10,7 +10,7 @@
  * - TAMDOMA_HOOKS_VERBOSE: Set to '1' for full verbose output
  */
 
-import type { LogLevel, HookEventName, HookStdinData, RuleResult, DiagnosticEntry } from '../types';
+import type { LogLevel, HookEventName, HookStdinData, RuleResult, DiagnosticEntry, HookOutput } from '../types';
 
 export const MAX_CHARS: number = Number(process.env.TAMDOMA_HOOK_MAX_CHARS ?? 260);
 export const VERBOSE: boolean = process.env.TAMDOMA_HOOKS_VERBOSE === '1';
@@ -102,14 +102,17 @@ export function writeHookSpecificOutput(
     permissionDecision?: string;
     updatedInput?: Record<string, unknown>;
     additionalContext?: string;
-  }
+  },
+  systemMessage?: string
 ): void {
-  console.log(JSON.stringify({
+  const output: HookOutput = {
+    ...(systemMessage ? { systemMessage } : {}),
     hookSpecificOutput: {
       hookEventName,
       ...payload
     }
-  }));
+  };
+  console.log(JSON.stringify(output));
 }
 
 /**
@@ -124,7 +127,7 @@ export function exitAllow(): never {
  */
 export function exitBlock(message?: string): never {
   if (message) console.error(message);
-  process.exit(1);
+  process.exit(2);
 }
 
 // ============================================================================
