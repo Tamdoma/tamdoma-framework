@@ -2,7 +2,7 @@
 
 Seed: `issues/open/apex-golive-readiness.md`
 Issue root: `issues/open/apex-golive-readiness/`
-Status: Synthesized — awaiting operator approval to begin implementation planning.
+Status: Implemented — merge-ready, awaiting operator approval.
 
 ## User Intent Snapshot
 
@@ -156,25 +156,25 @@ An apex custom-domain `go_live` run driven purely by the framework's own scripts
 
 ## Grounding Anchors
 
-- `.claude/docs/reference-index.md` — index lookup for the deploy-skill surface rows (lines for `dev-cf-workers-deploy` skill, schemas, and `domain-readiness.ts`).
-- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts` — connector truth for `dnsRecords`/`createDnsRecord` raw-return behavior.
-- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/domain-readiness.ts` — classifier truth for CNAME-based convergence proof, verdict mapping, and `collectCustomDomainReadiness` cert-pack gating.
-- `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` — go-live lane truth for temp-config write, cutover planner, authoritative-DNS observation, and `writeFailure`.
+- `.claude/docs/reference-index.md` — current deploy-skill rows, including the precutover snapshot's exact restorable contract-field wording and the `domain-readiness.ts` classifier row.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts` — `toDnsRecordContract` trims both `dnsRecords()` items and the `createDnsRecord()` response to the six-field `DnsRecord` contract.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/domain-readiness.ts` — shared placeholder predicates, unchanged verdict ordering, placeholder-aware convergence proof, and cert-pack gating in `collectCustomDomainReadiness`.
+- `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` — placeholder-preserving cutover planning, web-record-only authoritative observation, project-root `.jsonc` temp lifecycle, single-point invocation capture, and failure-evidence propagation.
 - `.claude/skills/dev-cf-workers-deploy/scripts/libraries/wrangler-runner.ts` — runner truth for redacted invocation recording before halt.
-- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts` — `DnsRecord`, `CustomDomainReadiness`, `DeployError`, `WranglerInvocation` contract shapes.
-- `.claude/skills/dev-cf-workers-deploy/data/precutover-snapshot.schema.json` — snapshot strictness (`additionalProperties: false`).
-- `.claude/skills/dev-cf-workers-deploy/data/deploy-log.schema.json` — evidence strictness for `dns_preview`/`cutover_summary`, `$defs.authoritativeDnsReadiness`, and the only existing `$defs.wranglerInvocation`.
-- `.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json` — failure-evidence strictness; confirmed to lack any invocation definition today.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts` — current `DnsRecord`, required readiness `placeholder_backed`, optional error `wrangler_invocations`, and `WranglerInvocation` shapes.
+- `.claude/skills/dev-cf-workers-deploy/data/precutover-snapshot.schema.json` — strict six-field restorable DNS record shape (`additionalProperties: false`).
+- `.claude/skills/dev-cf-workers-deploy/data/deploy-log.schema.json` — strict evidence shapes with required readiness `placeholder_backed` and `$defs.wranglerInvocation`.
+- `.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json` — strict failure evidence with required readiness `placeholder_backed`, optional top-level `wrangler_invocations`, and local `$defs.wranglerInvocation`.
 - `.claude/skills/dev-cf-workers-deploy/scripts/libraries/paths.ts` — durable config naming convention (`WRANGLER_CONFIG_NAME`).
 - `.claude/docs/framework-overview.md` — handoff vocabulary.
 
 ## Doc/Code Tensions
 
-- `reference-index.md` describes `precutover-snapshot.schema.json` as "preserving exact deleted apex web records" — confirmed against the live schema that *exact* provider records cannot pass it (`additionalProperties: false`). Resolution: trimming-at-the-connector becomes the contract — records are exact in identity/content, normalized in shape. The index row wording is updated at implementation time (checklist item).
-- `reference-index.md` calls `domain-readiness.ts` a "pure custom-domain readiness classifier" — confirmed the live classifier has no model for Cloudflare's placeholder-backed custom-domain records. The fix closes this gap; the row's description remains accurate afterwards.
+- The former index wording "exact deleted apex web records" conflicted with the snapshot's strict six-field shape. Resolved: connector responses are trimmed to exact restorable contract fields, and `reference-index.md` now uses that wording.
+- The `domain-readiness.ts` index row remains accurate after implementation: the classifier is still pure and now consumes an explicit required `placeholder_backed` fact while retaining non-placeholder verdict behavior.
 - Seed constraint "reconcile with the framework's in-flight go-live-cutover work" — that work is already merged to main (`33302153`); the tension resolves to "plan against current main", which this brief does.
-- The grill-locked requirement that failed Wrangler diagnostics remain in error evidence was not representable in the live failure contract (`DeployError`, `deploy-error.schema.json`, `writeFailure` have no invocation field even though `createWranglerRunner` records failed attempts before raising). Resolved in `## Decision` item 8: optional invocation evidence propagated through the failure writer, with a new local `$defs.wranglerInvocation` in the error schema (verified absent today).
-- The `CustomDomainReadiness.authoritative_dns` contract could not distinguish a direct Worker-target match from an accepted Cloudflare placeholder. Resolved in `## Decision` items 4–5: explicit required `placeholder_backed` discriminator with non-empty/all-placeholder web-record semantics, not string re-parsing.
+- Failed Wrangler diagnostics were formerly absent from the failure contract. Resolved: `DeployError`, `writeFailure`, and `deploy-error.schema.json` now carry optional redacted `wrangler_invocations`, backed by a local schema definition.
+- The former readiness contract could not distinguish direct Worker targets from accepted placeholders. Resolved: required `placeholder_backed` uses non-empty/all-placeholder web-record semantics and is consumed directly by readiness classification.
 
 ## Addendum Log
 

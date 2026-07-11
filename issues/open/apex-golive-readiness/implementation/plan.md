@@ -1,6 +1,6 @@
 # Implementation Brief
 
-Status: Synthesized — awaiting operator approval to become execution-ready.
+Status: Implemented — merge-ready, awaiting operator approval.
 
 ## Inherited Intent Snapshot
 
@@ -76,19 +76,66 @@ Each workstream ends with the skill's `bun test` green and `bun run hooks:typech
 
 ## Review Addendum
 
-Pending.
+### Review - Codex
+
+- Last review date: 2026-07-11
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check confirms every Codex and Claude required-fix item is verified and closed; implementation, grounding records, and regression coverage are merge-ready.
+
+#### Fix Checklist
+
+- [x] Refresh the post-implementation grounding record in both canonical plans.
+  - [x] Update `planning/plan.md` `## Grounding Anchors` and `## Doc/Code Tensions` to describe the implemented connector trimming, placeholder semantics, temp-config lifecycle, failure invocation schema, and resolved index wording.
+  - [x] Update `implementation/plan.md` `## Grounding Anchors` and `## Doc/Code Tensions` to the same current live truth; remove pre-implementation claims such as raw DNS returns, success-only invocation capture, and the missing error-schema invocation definition.
+- [x] Add the missing mixed placeholder-plus-conflict observation regression proof in `test/deploy-core.test.ts`.
+  - [x] Assert the pre-deletion A/AAAA/CNAME set reports `placeholder_backed: false` and `matches_expected: false` when it contains a recognized placeholder plus a genuine conflicting web record.
+  - [x] Rerun the focused deploy suite and `bun run hooks:typecheck` after the test change.
+
+### Review - Claude
+
+- Last review date: 2026-07-11
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check verifies all four repairs landed (Status line, tension 3 closure, grounding refresh in both plans, mixed placeholder-plus-conflict observation asserting `placeholder_backed: false` and `matches_expected: false`) and independently re-ran the suites green (68/68 deploy, 139/139 repo, typecheck exit 0); no open items remain in either subsection.
+
+#### Fix Checklist
+- [x] Refresh this plan's post-execution bookkeeping alongside the grounding refresh Codex requires.
+  - [x] Update the top-of-file `Status:` line — it still reads "Synthesized — awaiting operator approval to become execution-ready" although execution is complete and the issue is in checking.
+  - [x] Close `## Doc/Code Tensions` item 3 — it still says "(still open until Workstream C)" although the `reference-index.md` row is updated in the implementation diff.
+
+Concurrence: Codex's stale-anchor item and its mixed placeholder-plus-conflict observation assertion item are both confirmed independently — the observation-level tests cover placeholder+TXT and placeholder+Worker-CNAME but never a placeholder plus a genuine conflicting web record, which plan Workstream A step 7 requires ("mixed placeholder + conflict previewed unaccepted (`placeholder_backed: false`)"). No duplicate checklist items are added for them; Codex's subsection carries them.
+
+Verified clean this pass: connector trimming with exact six-field equality on both `dnsRecords()` and `createDnsRecord()` plus the decorated end-to-end case; placeholder predicate confined to `domain-readiness.ts` (grep gate); `resolver_stale` unconditional and only CNAME convergence skipped when placeholder-backed; both schemas carry required `placeholder_backed` and `deploy-error.schema.json`'s `$defs.wranglerInvocation` mirrors deploy-log's exactly; temp config at project root with `.jsonc` extension, runner created before the guarded body, single flush-then-`rm` `finally`, success-only durable rewrite, invocations passed at both catch sites; secret-redaction assertions retained; `wrangler-runner.ts` untouched. The sole scope addition — exporting `createGoLiveReadinessDependencies` — is justified by the planned observation-level unit tests.
+
+Status: QA complete — ready to finalize.
+
+- [x] Contract compliance: all three workstreams are implemented at the planned ownership seams, with no missed target file.
+- [x] Regression review: placeholder, non-placeholder, rollback, durability, invocation, schema, connector, and secret-redaction paths are covered by live-code inspection and the focused 68-test deploy suite.
+- [x] Scope review: changes are confined to the eight planned files; no parallel abstraction or redundant placeholder rule was introduced.
+- [x] Placement and naming review: the connector mapper, readiness helpers, evidence fields, and temp-config lifecycle follow the existing module ownership and contract vocabulary.
+- [x] Verification: focused deploy suite passes (68/68), repository suite passes (139/139), `bun run hooks:typecheck` passes, and `git diff --check` passes.
+- [ ] Per-workstream boundary gates cannot be independently verified from the final uncommitted working-tree state. The combined final state is green; no functional gap was found.
+
+Findings: no blocking or functional findings. The only residual verification gap is the absence of independently inspectable test/typecheck evidence at each intermediate workstream boundary; this does not block finalization because the atomic final diff and both relevant suites are green.
 
 ## Regression Checklist
 
-- [ ] Non-placeholder CNAME-target domains still yield `dns_convergence_pending`, `resolver_stale`, and `authoritative_dns_mismatch` exactly where they do today.
-- [ ] A direct Worker-target record mixed with placeholders keeps `placeholder_backed: false` and the normal CNAME convergence lane.
-- [ ] Mixed placeholder-plus-conflict zones stay unaccepted until the conflict is removed; the planner still deletes genuine conflicting web records.
-- [ ] Snapshot/rollback round-trip unchanged: preserved placeholders never enter `deleted_records`; restored records remain contract-shaped.
-- [ ] Durable `wrangler.jsonc` unchanged on failed deploy; rewritten only after success.
-- [ ] Exactly one wrangler invocation record in success evidence (no double capture).
-- [ ] `api_preserved` lane behavior unchanged beyond record trimming.
-- [ ] Evidence artifacts remain secret-free; invocation stdout/stderr appear only in the runner's already-redacted form.
-- [ ] No change to `wrangler-runner.ts`.
+- [x] Non-placeholder CNAME-target domains still yield `dns_convergence_pending`, `resolver_stale`, and `authoritative_dns_mismatch` exactly where they do today.
+- [x] A direct Worker-target record mixed with placeholders keeps `placeholder_backed: false` and the normal CNAME convergence lane.
+- [x] Mixed placeholder-plus-conflict zones stay unaccepted until the conflict is removed; the planner still deletes genuine conflicting web records.
+- [x] Snapshot/rollback round-trip unchanged: preserved placeholders never enter `deleted_records`; restored records remain contract-shaped.
+- [x] Durable `wrangler.jsonc` unchanged on failed deploy; rewritten only after success.
+- [x] Exactly one wrangler invocation record in success evidence (no double capture).
+- [x] `api_preserved` lane behavior unchanged beyond record trimming.
+- [x] Evidence artifacts remain secret-free; invocation stdout/stderr appear only in the runner's already-redacted form.
+- [x] No change to `wrangler-runner.ts`.
 - [ ] Full skill suite green and `bun run hooks:typecheck` clean at every workstream boundary.
 
 ## Rollout Notes
@@ -102,23 +149,29 @@ An apex custom-domain `go_live` run driven purely by the framework's own scripts
 
 ## Grounding Anchors
 
-- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts` — connector truth: `dnsRecords`/`createDnsRecord` return `response.result` raw; dry-run returns the contract-shaped input.
-- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/domain-readiness.ts` — classifier truth: verdict order in `classifyReadiness`; `dnsConverged` cert-pack gate in `collectCustomDomainReadiness`; `normalizeReadinessTarget` export point.
-- `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` — go-live lane truth: temp-config write, success-only invocation push, invocation array declared inside the outer `try`, `instanceof`-guarded catch, `writeFailure` signature, `isApexWebRecord`, `recordAlreadyCorrectForWorker`, `restoreDeletedRecords`, runtime schema enforcement via `writeJsonAtomic`.
-- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts` — `DnsRecord`, `CustomDomainReadiness`, `DeployError`, `WranglerInvocation` shapes.
-- `.claude/skills/dev-cf-workers-deploy/data/deploy-log.schema.json` — `$defs.authoritativeDnsReadiness`; the only existing `$defs.wranglerInvocation`.
-- `.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json` — `$defs.authoritativeDnsReadiness`; confirmed to lack any invocation definition; top-level `additionalProperties: false`.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts` — `toDnsRecordContract` trims `dnsRecords()` and `createDnsRecord()` responses to the exact six-field contract.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/domain-readiness.ts` — shared normalized placeholder predicates, unchanged verdict order, placeholder-aware convergence, and matching cert-pack gating.
+- `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` — placeholder-preserving planner and web-record observation; hoisted invocation capture; project-root `.jsonc` temp config with flush-then-remove `finally`; optional invocation propagation through both failure catches.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts` — `DnsRecord`, required readiness `placeholder_backed`, optional error `wrangler_invocations`, and `WranglerInvocation` shapes.
+- `.claude/skills/dev-cf-workers-deploy/data/deploy-log.schema.json` — strict readiness schema with required `placeholder_backed` and the canonical `$defs.wranglerInvocation` shape.
+- `.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json` — strict readiness schema with required `placeholder_backed`, optional `wrangler_invocations`, and a mirrored local `$defs.wranglerInvocation`.
 - `.claude/skills/dev-cf-workers-deploy/scripts/libraries/paths.ts` — `WRANGLER_CONFIG_NAME` durable naming convention.
-- `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` — dependency-injected `runGoLive` tests, `classifyReadiness` fact fixtures, `readinessDependencies()` helper, existing `WRANGLER_DEPLOY_FAILED` case.
-- `.claude/docs/reference-index.md` — index rows for the touched deploy surfaces.
+- `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` — dependency-injected readiness and go-live regressions for placeholder, mixed-zone, temp lifecycle, failure evidence, and connector trimming behavior.
+- `.claude/docs/reference-index.md` — current deploy rows, including exact restorable contract-field wording for the precutover snapshot.
 
 ## Doc/Code Tensions
 
 - The planning brief's temp-config decision ("wrap everything after the write in `try/finally`") did not surface that the live catch is `instanceof`-guarded, so a propagating cleanup error bypasses `writeFailure` and `restoreDeletedRecords` entirely (`deploy-core.ts`, `runGoLive` catch). Resolved in Judge Synthesis item 3: propagate deliberately, flush invocations before `rm`, pin the ordinary failure path.
 - The planning brief's contract-propagation decision did not state that schema strictness is runtime-enforced (`writeJsonAtomic`), which forbids splitting the schema edit from the producer and fixtures. Resolved by the atomic Workstream A.
-- Inherited from planning (still open until Workstream C): the `reference-index.md` row for `precutover-snapshot.schema.json` claims "exact deleted apex web records", which exact provider records cannot satisfy against the live `additionalProperties: false` schema; the row is updated in Workstream C.
+- The inherited snapshot index mismatch is resolved: connector trimming emits the schema's exact restorable contract fields, and `reference-index.md` now describes that current contract.
 
 ## Addendum Log
+
+- 2026-07-11: Contract re-check by Claude (Claude Fable 5, claude-fable-5; addendum authored by Claude) — verified all four repaired items across both subsections against the live diff (grounding refresh in both plans, Status line, tension 3, mixed placeholder-plus-conflict observation test in commit `2f66b56f`); independently re-ran deploy suite 68/68, repo suite 139/139, typecheck clean; recorded `merge-ready, awaiting operator approval`; issue already `C-ready`, held without transition.
+- 2026-07-11: Contract re-check by Codex (GPT-5 Codex; addendum authored by Codex) verified every required-fix checkbox across both reviewer subsections closed, re-ran the focused deploy suite (68/68, 304 assertions), typecheck, and diff check successfully, found no new issue, and recorded `merge-ready, awaiting operator approval` at `C-ready`.
+- 2026-07-11: Implementation QA by Codex (GPT-5 Codex) verified both reviewers' C-fix repairs: both canonical plans now describe current live grounding truth, the implementation status and snapshot-index tension are current, and the mixed placeholder-plus-conflict observation asserts `placeholder_backed: false` and `matches_expected: false` before cutover; focused deploy suite 68/68 (304 assertions), `bun run hooks:typecheck`, and `git diff --check` pass; no new functional, scope, duplication, naming, or placement finding; intermediate per-workstream boundary evidence remains unchecked.
+- 2026-07-11: Contract review by Claude (Claude Fable 5, claude-fable-5; addendum authored by Claude) — implementation verified compliant and green end-to-end (68/68 deploy suite, 139/139 repo suite, typecheck clean, grep gates clean); required fixes limited to plan bookkeeping staleness (`Status:` line, tension 3 closure); concurs with both open Codex items; issue already `C-fix`, held without transition.
+- 2026-07-11: Contract review by Codex (GPT-5 Codex; addendum authored by Codex) found the runtime implementation and final suites green, but requires current-state grounding anchors/tensions in both plans and an explicit mixed placeholder-plus-conflict observation assertion; target state `C-fix`.
 
 - 2026-07-11: Scaffold created at issue import.
 - 2026-07-11: Implementation synthesis — brief rewritten as the merged execution plan from both independent positions and both rebuttals: three atomic workstreams (placeholder semantics as one slice per Codex's correction; temp-config/failure diagnostics with Claude's cleanup-failure tradeoff named; connector trimming last with Codex's dual-path unit proofs), suite-green boundaries. Awaiting operator approval.
