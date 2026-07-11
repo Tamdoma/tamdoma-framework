@@ -10,7 +10,7 @@ Validate markdown writer deliverables after `content-writing-verify` and before 
 |---|---|---|
 | `deliverable_dir` | Yes | Directory containing writer markdown page deliverables. |
 | `proper_noun_evidence_path` | Conditional | Directory or markdown file containing approved person, credential, alias, and affiliation records. Required only when authored content contains a qualifying proper-noun candidate. |
-| `unit_specs_path` | Yes | Directory containing writer unit specs. Meta-description length validation reads each matched spec's `inputs.seo.description`; content-depth advisories use each matched spec's `target_word_count`; proper-noun scope uses matched `content_origin: authored` or `content_origin: preserved`. |
+| `unit_specs_path` | Yes | Directory containing writer unit specs. Audience-language validation reads each matched spec's required `inputs.seo.title`, required `inputs.seo.description`, and optional `inputs.voice.vocabulary.use`; content-depth advisories use `target_word_count`; proper-noun scope uses matched `content_origin`. |
 | `log_path` | Yes | Execution log path from handoff outputs. |
 | `rules` | No | Optional rule-selection metadata for future narrowing; v1 runs the full deterministic rule set. |
 
@@ -23,11 +23,12 @@ Validate markdown writer deliverables after `content-writing-verify` and before 
 5. Run `.claude/skills/_shared/libraries/humanizer-validator/scripts/run-validator.ts` semantics once per file through the shared validator core.
 6. Run proper-noun source matching against `proper_noun_evidence_path` for authored qualifying candidates, skipping matched `preserved` units.
 7. Run blocking meta-description length checks against matched unit-spec `inputs.seo.description`; fail at more than 160 code points.
-8. Run content-depth advisory checks against markdown body text only.
-9. Write `report.json` under `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/` with file reports, skipped markers, violations, advisories, and aggregate status.
-10. Write `report.md` under the same directory, grouped by file, with violations, advisories, skipped paragraphs, and evidence.
-11. Write the execution log to `handoff.outputs.log_path`.
-12. Return `DONE` and the log path only.
+8. Run blocking `meta-jargon` checks against visible markdown body text and matched unit-spec SEO title/description, applying exact normalized `voice.vocabulary.use` exemptions.
+9. Run content-depth advisory checks against markdown body text only.
+10. Write `report.json` under `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/` with file reports, skipped markers, violations, advisories, and aggregate status.
+11. Write `report.md` under the same directory, grouped by file, with violations, advisories, skipped paragraphs, and evidence.
+12. Write the execution log to `handoff.outputs.log_path`.
+13. Return `DONE` and the log path only.
 
 ## Halt And Fail Behavior
 
@@ -35,7 +36,8 @@ Validate markdown writer deliverables after `content-writing-verify` and before 
 - Blocking violations: FAIL, exit 1, checkpoint remains the operator decision surface.
 - Content-depth advisories: reported on PASS or FAIL runs but never placed in `violations[]` and never change the exit code.
 - Invalid handoff, empty skip reason, unseeded blocking adapter, unreadable content root, missing `unit_specs_path`, missing matched unit spec coverage, or missing `proper_noun_evidence_path` when authored qualifying candidates exist: HALT, exit 2.
-- Unreadable or non-parseable `unit_specs_path`, including malformed present `content_origin` or missing `inputs.seo.description`: HALT, exit 2.
+- Unreadable or non-parseable `unit_specs_path`, including malformed present `content_origin`, missing `inputs.seo.title` or `inputs.seo.description`, or malformed present `inputs.voice.vocabulary.use`: `INVALID_UNIT_SPECS`, HALT, exit 2.
+- Invalid framework-owned meta-jargon constants, including the wrong schema marker, an empty term list, empty terms, or normalization-duplicate terms: `INVALID_CONSTANTS`, HALT, exit 2.
 
 ## Non-Goals
 

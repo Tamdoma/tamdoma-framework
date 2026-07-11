@@ -16,6 +16,7 @@ interface CaseResult {
 const tempRoot = '.temp/test-content-quality';
 const fixtureRoot = '.claude/skills/test-content-quality/test/fixtures';
 const sharedEvidenceRoot = join(tempRoot, 'shared-evidence');
+const defaultSeoTitle = 'Fixture title';
 const defaultMetaDescription = 'Concise fixture meta description.';
 
 function handoff(name: string): ContentQualityHandoff {
@@ -93,7 +94,7 @@ function unitTypeForOutput(outputRelpath: string): string {
   return unitTypes[directory] ?? 'legal-page';
 }
 
-function writeUnitSpec(path: string, unitId: string, unitType: string, outputRelpath: string, targetWordCount: number | null, description = defaultMetaDescription): void {
+function writeUnitSpec(path: string, unitId: string, unitType: string, outputRelpath: string, targetWordCount: number | null, description = defaultMetaDescription, title = defaultSeoTitle, voiceUse?: string[]): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, [
     `unit_id: ${unitId}`,
@@ -101,12 +102,18 @@ function writeUnitSpec(path: string, unitId: string, unitType: string, outputRel
     `output_relpath: ${outputRelpath}`,
     'inputs:',
     '  seo:',
+    `    title: ${JSON.stringify(title)}`,
     `    description: ${JSON.stringify(description)}`,
+    ...(voiceUse === undefined ? [] : [
+      '  voice:',
+      '    vocabulary:',
+      `      use: ${JSON.stringify(voiceUse)}`
+    ]),
     `  target_word_count: ${targetWordCount === null ? 'null' : targetWordCount}`
   ].join('\n'));
 }
 
-function writeUnitSpecWithOrigin(path: string, unitId: string, unitType: string, contentOrigin: ContentOrigin, outputRelpath: string, targetWordCount: number | null, description = defaultMetaDescription): void {
+function writeUnitSpecWithOrigin(path: string, unitId: string, unitType: string, contentOrigin: ContentOrigin, outputRelpath: string, targetWordCount: number | null, description = defaultMetaDescription, title = defaultSeoTitle, voiceUse?: string[]): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, [
     `unit_id: ${unitId}`,
@@ -115,7 +122,13 @@ function writeUnitSpecWithOrigin(path: string, unitId: string, unitType: string,
     `output_relpath: ${outputRelpath}`,
     'inputs:',
     '  seo:',
+    `    title: ${JSON.stringify(title)}`,
     `    description: ${JSON.stringify(description)}`,
+    ...(voiceUse === undefined ? [] : [
+      '  voice:',
+      '    vocabulary:',
+      `      use: ${JSON.stringify(voiceUse)}`
+    ]),
     `  target_word_count: ${targetWordCount === null ? 'null' : targetWordCount}`
   ].join('\n'));
 }
@@ -129,6 +142,27 @@ function expectRun(name: string, status: 'pass' | 'fail', rules: string[]): Case
     && report.includes('## Files')
     && report.includes('Methodology: deterministic validation through humanizer-validator and humanizer-contract');
   const ok = run.status === status && JSON.stringify(actualRules) === JSON.stringify(rules.sort()) && reportHasShape;
+  return { name, status: ok ? 'pass' : 'fail' };
+}
+
+function expectMetaJargonBodyFixture(): CaseResult {
+  const name = 'meta-jargon-body-fail';
+  const run = runContentQuality(handoff(name));
+  const violations = run.violations.filter((violation) => violation.rule === 'meta-jargon');
+  const expected = [
+    { term: 'SEO', excerpt: '# seo visibility' },
+    { term: 'AEO', excerpt: 'Our AEO process supports discovery.' },
+    { term: 'CRO', excerpt: '- CRO planning shapes each decision.' },
+    { term: 'SERP', excerpt: '| Reach | SERP review |' },
+    { term: 'conversion funnel', excerpt: '[Follow the conversion     funnel](https://example.com/process).' },
+    { term: 'E-E-A-T', excerpt: 'E-E-A-T informs the final review.' }
+  ];
+  const ok = run.status === 'fail'
+    && run.violations.length === expected.length
+    && violations.length === expected.length
+    && expected.every(({ term, excerpt }) => violations.some((violation) => violation.line > 0
+      && violation.paragraph_excerpt === excerpt
+      && violation.evidence.includes(`prohibited term ${term}; surface body`)));
   return { name, status: ok ? 'pass' : 'fail' };
 }
 
@@ -398,6 +432,77 @@ function expectMetaDescriptionFixtures(): CaseResult {
   return { name: 'meta-description-fixtures', status: checks.every(Boolean) ? 'pass' : 'fail' };
 }
 
+function expectMetaJargonSpecFixtures(): CaseResult {
+  const root = join(tempRoot, 'meta-jargon-spec-fixtures');
+  const cases = [
+    { name: 'title-only', title: 'SEO and SEO services', description: defaultMetaDescription, voiceUse: undefined, status: 'fail' as const, surface: 'inputs.seo.title' },
+    { name: 'description-only', title: defaultSeoTitle, description: 'SEO services for growing teams.', voiceUse: undefined, status: 'fail' as const, surface: 'inputs.seo.description' },
+    { name: 'exact-override', title: 'SEO services', description: defaultMetaDescription, voiceUse: ['SEO'], status: 'pass' as const, surface: null },
+    { name: 'near-override', title: 'SEO services', description: defaultMetaDescription, voiceUse: ['SEO services'], status: 'fail' as const, surface: 'inputs.seo.title' },
+    { name: 'other-term', title: 'AEO services', description: defaultMetaDescription, voiceUse: ['SEO'], status: 'fail' as const, surface: 'inputs.seo.title' }
+  ];
+  const checks = cases.map((metaCase) => {
+    const contentRoot = join(root, metaCase.name, 'content');
+    const specsRoot = join(root, metaCase.name, 'specs');
+    const outputRelpath = `legal-pages/${metaCase.name}.md`;
+    writeMarkdownWords(join(contentRoot, outputRelpath), 20);
+    writeUnitSpec(join(specsRoot, `${metaCase.name}.yaml`), metaCase.name, 'legal-page', outputRelpath, null, metaCase.description, metaCase.title, metaCase.voiceUse);
+    const run = runContentQuality({
+      $schema: 'handoff-v1',
+      inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
+      outputs: { log_path: join(root, `${metaCase.name}.log.json`), report_dir: join(root, metaCase.name, 'report') }
+    });
+    const violations = run.violations.filter((violation) => violation.rule === 'meta-jargon');
+    return run.status === metaCase.status
+      && (metaCase.surface === null
+        ? violations.length === 0
+        : violations.length === 1
+          && violations[0]?.line === 0
+          && violations[0]?.evidence.includes(`surface ${metaCase.surface}`)
+          && violations[0]?.evidence.includes(`unit_id ${metaCase.name}`)
+          && violations[0]?.evidence.includes(`output_relpath ${outputRelpath}`));
+  });
+  return { name: 'meta-jargon-spec-fixtures', status: checks.every(Boolean) ? 'pass' : 'fail' };
+}
+
+function expectMissingSeoTitleHalt(): CaseResult {
+  const root = join(tempRoot, 'missing-seo-title');
+  const contentRoot = join(root, 'content');
+  const specsRoot = join(root, 'specs');
+  writeMarkdownWords(join(contentRoot, 'legal-pages', 'missing-title.md'), 20);
+  mkdirSync(specsRoot, { recursive: true });
+  writeFileSync(join(specsRoot, 'missing-title.yaml'), [
+    'unit_id: missing-title',
+    'unit_type: legal-page',
+    'output_relpath: legal-pages/missing-title.md',
+    'inputs:',
+    '  seo:',
+    `    description: ${JSON.stringify(defaultMetaDescription)}`,
+    '  target_word_count: null'
+  ].join('\n'));
+  return expectHalt('missing-seo-title-halt', 'INVALID_UNIT_SPECS', () => buildSpecIndex(specsRoot));
+}
+
+function expectMalformedVoiceHalt(): CaseResult {
+  const root = join(tempRoot, 'malformed-voice');
+  const specsRoot = join(root, 'specs');
+  mkdirSync(specsRoot, { recursive: true });
+  writeFileSync(join(specsRoot, 'malformed-voice.yaml'), [
+    'unit_id: malformed-voice',
+    'unit_type: legal-page',
+    'output_relpath: legal-pages/malformed-voice.md',
+    'inputs:',
+    '  seo:',
+    `    title: ${JSON.stringify(defaultSeoTitle)}`,
+    `    description: ${JSON.stringify(defaultMetaDescription)}`,
+    '  voice:',
+    '    vocabulary:',
+    '      use: [SEO, 42]',
+    '  target_word_count: null'
+  ].join('\n'));
+  return expectHalt('malformed-voice-halt', 'INVALID_UNIT_SPECS', () => buildSpecIndex(specsRoot));
+}
+
 function expectInvalidUnitSpecsHalt(): CaseResult {
   const root = join(tempRoot, 'content-depth-invalid-unit-specs');
   const contentRoot = join(root, 'content');
@@ -427,6 +532,7 @@ function expectInvalidContentOriginHalt(): CaseResult {
     'output_relpath: resource-pages/profile.md',
     'inputs:',
     '  seo:',
+    `    title: ${JSON.stringify(defaultSeoTitle)}`,
     `    description: ${JSON.stringify(defaultMetaDescription)}`,
     '  target_word_count: null'
   ].join('\n'));
@@ -590,6 +696,12 @@ const results: CaseResult[] = [
   expectRun('render-ready-conventional-title-pass', 'pass', []),
   expectRun('render-ready-conventional-title-wrong-route', 'fail', ['taxonomy-particle-leak']),
   expectRun('render-ready-conventional-title-nonlisted', 'fail', ['taxonomy-particle-leak']),
+  expectRun('meta-jargon-clean', 'pass', []),
+  expectMetaJargonBodyFixture(),
+  expectRun('meta-jargon-containing-word-pass', 'pass', []),
+  expectRun('meta-jargon-metadata-boundary-pass', 'pass', []),
+  expectRun('meta-jargon-pv-skip-fail', 'fail', ['meta-jargon']),
+  expectRun('meta-jargon-preserved-fail', 'fail', ['meta-jargon']),
   expectRun('proper-noun-pass', 'pass', []),
   expectRun('proper-noun-bold-field-pass', 'pass', []),
   expectRun('proper-noun-frontmatter-table-pass', 'pass', []),
@@ -625,6 +737,9 @@ const results: CaseResult[] = [
   expectMissingSpecMatchHalt(),
   expectOutOfScopeThinNoAdvisory(),
   expectMetaDescriptionFixtures(),
+  expectMetaJargonSpecFixtures(),
+  expectMissingSeoTitleHalt(),
+  expectMalformedVoiceHalt(),
   expectMissingUnitSpecsPathHalt(),
   expectInvalidUnitSpecsHalt(),
   expectInvalidContentOriginHalt(),

@@ -1,6 +1,6 @@
 ---
 name: test-content-quality
-description: Runs the deterministic content-quality gate after write-content finishes. It validates markdown page deliverables against pass-1 humanizer-contract rules, paragraph-structure rules, proper-noun evidence, content-depth advisories, and unit-spec meta descriptions, then emits grouped reports and blocks downstream phases until violations are resolved or approved at checkpoint.
+description: Runs the deterministic content-quality gate after write-content finishes. It validates markdown page deliverables against pass-1 humanizer-contract rules, paragraph structure, proper-noun evidence, audience-language boundaries, content-depth advisories, and unit-spec SEO metadata, then emits grouped reports and blocks downstream phases until violations are resolved or approved at checkpoint.
 version: "1.0.0"
 _schema_version: "3.0.0"
 model: opus
@@ -27,7 +27,7 @@ context_loading:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `validation/run-content-quality` | Validate writer markdown deliverables with the shared humanizer validator, render-ready checks, provenance-aware proper-noun source matching, meta-description length checks, and content-depth advisories. | A blueprint phase explicitly selects content quality validation. | ordered-only | deliverable_dir, unit_specs_path, proper_noun_evidence_path when authored candidates exist, optional rules, log_path | report.md, report.json, log |
+| `validation/run-content-quality` | Validate writer markdown deliverables with the shared humanizer validator, render-ready checks, provenance-aware proper-noun source matching, audience-language checks, meta-description length checks, and content-depth advisories. | A blueprint phase explicitly selects content quality validation. | ordered-only | deliverable_dir, unit_specs_path, proper_noun_evidence_path when authored candidates exist, optional rules, log_path | report.md, report.json, log |
 | `validation/proper-noun-source` | Advertise the authored-content proper-noun evidence dependency enforced by the content-quality runner. | Operators need the source-matching input contract for writer pages. | ordered-only | deliverable_dir, unit_specs_path, proper_noun_evidence_path when authored candidates exist, log_path | proper-noun-source violations in report.md and report.json |
 | `phases/whole-skill-default` | Run the default whole-skill content-quality route. | Direct Mode or a blueprint handoff omits `subroutines`. | ordered-only | deliverable_dir, unit_specs_path, proper_noun_evidence_path when authored candidates exist, optional rules, log_path | report.md, report.json, log |
 
@@ -89,5 +89,6 @@ Log: [handoff.outputs.log_path]
 - [ ] Orphan skip markers fail with `skip-marker-no-target`.
 - [ ] Authored qualifying proper nouns resolve to `proper_noun_evidence_path` records or fail with `proper-noun-source`.
 - [ ] Matched `content_origin: preserved` unit specs skip proper-noun validation.
-- [ ] Matched unit specs provide `inputs.seo.description`; descriptions over 160 code points fail with `meta-description-length`.
+- [ ] Matched unit specs provide `inputs.seo.title` and `inputs.seo.description`; descriptions over 160 code points fail with `meta-description-length`.
+- [ ] Blocklisted methodology vocabulary in visible body copy, SEO title, or meta description fails with `meta-jargon` unless the exact normalized term appears in `inputs.voice.vocabulary.use`.
 - [ ] The skill never rewrites content.

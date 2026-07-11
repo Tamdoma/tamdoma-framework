@@ -1,0 +1,4 @@
+{
+  "$schema": "meta-jargon-prohibitions-v1",
+  "prohibited_terms": ["SEO", "AEO", "E-E-A-T", "CRO", "SERP", "conversion funnel"]
+}

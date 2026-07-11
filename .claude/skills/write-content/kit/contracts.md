@@ -558,6 +558,18 @@ When users create a brand voice file at `/.spec/shared/business/brand/voice.md`,
 
 ---
 
+## Audience Language Contract
+
+Renderable body prose, `inputs.seo.title`, and `inputs.seo.description` use customer-visible benefit language rather than framework methodology vocabulary. The framework-owned blocklist is `.claude/skills/_shared/constants/meta-jargon-prohibitions.json`.
+
+- `voice.vocabulary.avoid` retains its existing writer-side behavior and is not an input to this contract.
+- A blocklisted term is allowed only when the whole normalized term is declared in `voice.vocabulary.use`; one declaration does not exempt another term.
+- Prep restates source USPs as evidence-faithful customer benefits before writing renderable unit-spec fields. It omits untranslatable USPs and reports them as Step 7 DATA GAPS warnings without inventing claims.
+- The blocking `meta-jargon` content-quality rule enforces this contract against visible markdown body text and matched unit-spec SEO metadata. Link destinations and content after `<!-- METADATA -->` are outside the visible-body scan; anchor labels remain in scope.
+- `pv-skip` markers and `content_origin` do not suppress this rule.
+
+---
+
 ## Page-Type-Specific Requirements
 
 **Section lists come from the wireframe deliverable**, not from this file. The wireframe defines which sections appear on each template type and in what order. Writers fill those sections with content.
