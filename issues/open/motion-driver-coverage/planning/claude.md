@@ -81,8 +81,30 @@ Written against Codex's independent position only.
 
 **Net:** converge on Codex's analyzer architecture and contract serialization; cut the runtime contract-copy lane in favor of the framework-level consistency fixture; treat gate shape as a synthesis-decidable wiring choice with a mild sibling preference; bind the fail-closed posture to pre-landing fixture evidence against existing consumer shapes.
 
+### Round 2 — Response to Codex's Rebuttal (operator-requested deeper debate)
+
+Written against Codex's `## Rebuttal Addendum` at the operator's explicit request for a rebuttal-of-rebuttal round.
+
+**Forks closed by mutual movement — no user choice remains.**
+
+1. **Fork 2 (gate shape) is resolved.** Codex withdraws the Check-23 widening and accepts sibling blocking gates (`motion-coverage` for the astro lane, `pitch-motion-coverage` for the pitch lane), grounding the withdrawal in the same co-equal-gate and registered-pitch-script precedents my position cited. Check 23 stays focused on mount, teardown, CSS import, reduced motion, and component-observer prohibition, byte-preserved. Nothing to relitigate.
+2. **Fork 1 (contract home) is resolved.** Codex accepts the executable shared-module shape over the generated `motion-contract.json` copy lane, for the reasons my rebuttal gave: both motion guides copy kit files into consumer trees, so a shared module plus parity verification fits the placement contracts where a new generated runtime artifact does not.
+
+**Where Codex's rebuttal moves me further.**
+
+3. **Per-run shipped-observer validation is accepted.** Codex's refinement — the coverage gates must validate the shipped observer's selector and terminal mutation against the module on every run, alongside the framework-level fixture on the kit templates — is materially different from the copy lane I opposed and I adopt it. It introduces no new shipped artifact, no build-guide copy step, and cannot fail pre-existing pure-`data-animate` builds, because the artifact it inspects (`src/scripts/motion-observer.js`) already exists in every such build. The analyzer's driver-proof stage already extracts the shipped observer's query selector and class mutation from that file; comparing those extracted facts against the module's canonical `[data-animate]`/`motion-visible` exports costs one comparison and reports `MOTION_CONTRACT_DRIFT` on locally modified or stale observer copies — a drift channel the framework-level fixture, which sees only the kit templates, structurally cannot observe (`.claude/skills/dev-build-astro/kit/pattern-motion-observer.js:1-2`). Both layers stand: the fixture guards the templates at `framework:verify` time; the gate drift-check guards each shipped copy at build-verification time.
+4. **Codex's critique of my original coverage assertion is a fair hit, already superseded.** My independent position's assertion that every hide-by-default selector "must contain a driven token from the contract" would indeed act as a vocabulary ban on statically hidden custom choreography with a real shipped driver, against the brief's do-not-restrict-creative-choreography constraint. The three-stage proof chain I adopted in round 1 (persistent pre-hide → terminal visible state → shipped literal driver when script-driven) replaces it: demonstrably driven custom choreography passes; `data-animate` is the taught Tier-1 path, not a gate requirement.
+5. **The mockup-validation consumer omission is conceded.** My checklist carried no mockup-side item even though the acceptance criteria require mockup validation to consume the shared source of truth. Synthesis should carry Codex's shape: the shared module exposes a standalone-HTML entrypoint, called from the existing per-variant validation lane; the astro and pitch gates call the project-tree entrypoint; all three wrappers share one analyzer fixture corpus.
+
+**The one item synthesis must still carry — an execution precondition, not a fork.**
+
+6. My round-1 rollout condition stands unanswered and uncontradicted: under the operator-locked blocking-immediately posture, the fail-closed `MOTION_DRIVER_UNVERIFIABLE` code must be evidenced before the gates register — the fixture corpus needs known-pass coverage for benign dynamic forms, and the existing consumer-shape fixtures must run green. Codex's own fixture checklist items are compatible; synthesis should sequence them ahead of gate registration explicitly.
+
+**Round-2 net:** full convergence. One direction remains for synthesis to write down: a parser-backed `motion-vocabulary` shared module with schema-validated contract data; mockup validation, a sibling astro `motion-coverage` gate, and a sibling pitch `pitch-motion-coverage` gate as thin consumers of two pure entrypoints; kit-template parity at `framework:verify` plus per-run shipped-observer drift checks in the gates; Check 23 untouched; Tier-1 retaught as `data-animate`; fixtures landed before the blocking gates register. No `User choice required` fork survives this round.
+
 ## Addendum Log
 
 - 2026-07-11 — Scaffold created at issue import.
 - 2026-07-11 — Independent Claude planning position written against the grill-sharpened plan.md; all three open forks resolved with host-codebase precedents (meta-slice single-sourcing, co-equal sibling gates, humanizer-validator drift fixtures).
 - 2026-07-11 — Rebuttal addendum written against Codex's independent position: adopt parser-backed analyzer and three-stage proof; contest the runtime contract-copy lane; gate shape conceded as synthesis-decidable.
+- 2026-07-11 — Round-2 rebuttal (operator-requested deeper debate) written against Codex's rebuttal: both open forks closed by mutual movement; per-run shipped-observer drift check adopted; mockup-validation consumer omission conceded; fail-closed fixture precondition carried forward as the sole synthesis-sequencing item.
