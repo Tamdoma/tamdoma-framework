@@ -221,6 +221,7 @@ export type CustomDomainReadiness =
       expected_target: string;
       observed_target: string;
       matches_expected: boolean;
+      placeholder_backed: boolean;
     };
     resolvers: Array<{
       resolver_id: string;
@@ -311,6 +312,7 @@ export type DeployError = {
   _deploy_run_id: string;
   iso_timestamp: string;
   custom_domain_readiness?: CustomDomainReadiness;
+  wrangler_invocations?: WranglerInvocation[];
   recovery?: RecoveryResources;
 };
 

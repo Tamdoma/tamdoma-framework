@@ -220,12 +220,13 @@
     },
     "authoritativeDnsReadiness": {
       "type": "object",
-      "required": ["hostname", "expected_target", "observed_target", "matches_expected"],
+      "required": ["hostname", "expected_target", "observed_target", "matches_expected", "placeholder_backed"],
       "properties": {
         "hostname": { "type": "string" },
         "expected_target": { "type": "string" },
         "observed_target": { "type": "string" },
-        "matches_expected": { "type": "boolean" }
+        "matches_expected": { "type": "boolean" },
+        "placeholder_backed": { "type": "boolean" }
       },
       "additionalProperties": false
     },

@@ -6,8 +6,9 @@ import { dump, load } from "js-yaml";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
+import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { checkLiveness, runBringUp, runGoLive, runPrep, verifyDeployedSitemap } from "../scripts/deploy-core";
+import { checkLiveness, createGoLiveReadinessDependencies, runBringUp, runGoLive, runPrep, verifyDeployedSitemap } from "../scripts/deploy-core";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, createResolverCollector, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient } from "../scripts/libraries/github-rest";
@@ -43,12 +44,18 @@ type ReadinessDependencyOptions = {
   route_calls?: string[];
   cert_pack_status?: Awaited<ReturnType<CustomDomainReadinessDependencies["certificatePacks"]>>;
   cert_pack_calls?: { count: number };
+  placeholder_backed?: boolean;
 };
 
 type CloudflareRequest = {
   method: string;
   url: string;
   body?: string | null;
+};
+
+type ProviderDnsRecord = DnsRecord & {
+  meta?: { source: string };
+  created_on?: string;
 };
 
 const writeJson = async (filePath: string, value: object): Promise<void> => {
@@ -69,12 +76,14 @@ const readinessDependencies = ({
   route_calls,
   cert_pack_status = { status: "available", hosts: ["www.example.test"] },
   cert_pack_calls,
+  placeholder_backed = false,
 }: ReadinessDependencyOptions = {}): CustomDomainReadinessDependencies => ({
   authoritativeDns: async (input) => ({
     hostname: input.hostname,
     expected_target: input.expected_target,
     observed_target: input.expected_target,
     matches_expected: true,
+    placeholder_backed,
   }),
   resolvers: async () => [{
     resolver_id: "fixture",
@@ -236,7 +245,7 @@ const createRollbackClient = (
   createCanonicalRedirect: async () => "redirect-1",
 });
 
-const installDnsRecordsFetch = (recordsByHostname: Record<string, DnsRecord[]>, requests: CloudflareRequest[] = []): CloudflareRequest[] => {
+const installDnsRecordsFetch = (recordsByHostname: Record<string, ProviderDnsRecord[]>, requests: CloudflareRequest[] = []): CloudflareRequest[] => {
   globalThis.fetch = (async (url, init) => {
     const request = { method: init?.method ?? "GET", url: String(url) };
     requests.push(request);
@@ -810,12 +819,21 @@ test("go_live config-declared failure after DNS deletion restores exact occupied
   await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client })).rejects.toThrow("WRANGLER_DEPLOY_FAILED");
 
   const snapshot = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"), "utf8")) as { deleted_records: DnsRecord[] };
-  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    wrangler_invocations: Array<{ args: string[]; exit_code: number; stdout: string; stderr: string }>;
+  };
   const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as Record<string, unknown>;
+  const tempWranglerConfigPath = deployError.wrangler_invocations[0].args[2];
   expect(snapshot.deleted_records).toEqual([occupiedRecord]);
   expect(deletedRecordIds).toEqual(["old-a"]);
   expect(restoredRecords).toEqual([occupiedRecord]);
   expect(Object.keys(wranglerConfig)).not.toContain("custom_domains");
+  expect(path.dirname(tempWranglerConfigPath)).toBe(fixture.projectRoot);
+  expect(path.extname(tempWranglerConfigPath)).toBe(".jsonc");
+  expect(existsSync(tempWranglerConfigPath)).toBe(false);
+  expect(deployError.wrangler_invocations).toHaveLength(1);
+  expect(deployError.wrangler_invocations[0]).toMatchObject({ exit_code: 1, stdout: "", stderr: "attach rejected" });
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
   expect(JSON.stringify(snapshot)).not.toContain("account-1");
   expect(JSON.stringify(snapshot)).not.toContain("super-secret-workers-token");
   expect(JSON.stringify(deployError)).not.toContain("account-1");
@@ -837,7 +855,12 @@ test("go_live config-declared success persists durable go-live wrangler config a
     routes: Array<{ pattern: string; custom_domain: boolean }>;
     workers_dev: boolean;
   };
-  expect(evidence.wrangler_invocations?.[0].args[1]).not.toBe(wranglerConfigPath);
+  const tempWranglerConfigPath = evidence.wrangler_invocations?.[0].args[2] ?? "";
+  expect(evidence.wrangler_invocations).toHaveLength(1);
+  expect(path.dirname(tempWranglerConfigPath)).toBe(fixture.projectRoot);
+  expect(path.extname(tempWranglerConfigPath)).toBe(".jsonc");
+  expect(tempWranglerConfigPath).not.toBe(wranglerConfigPath);
+  expect(existsSync(tempWranglerConfigPath)).toBe(false);
   expect(wranglerConfig.routes).toEqual([
     { pattern: "www.example.test", custom_domain: true },
     { pattern: "example.test", custom_domain: true },
@@ -846,6 +869,27 @@ test("go_live config-declared success persists durable go-live wrangler config a
   expect(deletedRecordIds).toEqual([]);
   expect(restoredRecords).toEqual([]);
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
+test("go_live config-declared readiness failure retains the deploy invocation", async () => {
+  const fixture = await createFixture("go-live-config-declared-readiness-failure");
+  await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  await installWranglerDeploySuccess();
+  const client = createRollbackClient([], [], [], "active");
+
+  await expect(runGoLive(
+    fixture.goLiveHandoffPath,
+    readinessDependencies({ resolver_target: "hostedc40.carrierzone.com" }),
+    { createCfRestClient: () => client },
+  )).rejects.toThrow("CUSTOM_DOMAIN_RESOLVER_STALE");
+
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    wrangler_invocations: Array<{ args: string[] }>;
+  };
+  const tempWranglerConfigPath = deployError.wrangler_invocations[0].args[2];
+  expect(deployError.wrangler_invocations).toHaveLength(1);
+  expect(existsSync(tempWranglerConfigPath)).toBe(false);
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
 });
 
 test("go_live api-preserved failure after DNS deletion restores exact occupied records", async () => {
@@ -879,6 +923,175 @@ test("go_live api-preserved failure after DNS deletion restores exact occupied r
   expect(restoredRecords).toEqual([occupiedRecord]);
 });
 
+test("go_live authoritative DNS detects placeholder web records while ignoring TXT records", async () => {
+  const client = createRollbackClient([
+    { id: "placeholder-a", name: "www.example.test", type: "A", content: "192.0.2.1", proxied: true, ttl: 300 },
+    { id: "verification", name: "www.example.test", type: "TXT", content: "verification", proxied: false, ttl: 120 },
+  ], [], [], "active");
+  const observation = await createGoLiveReadinessDependencies(client).authoritativeDns({
+    hostname: "www.example.test",
+    expected_target: "fixture-site.tamdoma.workers.dev",
+    zone_id: "zone-1",
+    route_paths: ["/"],
+    dry_run: false,
+  });
+
+  expect(observation).toEqual({
+    hostname: "www.example.test",
+    expected_target: "fixture-site.tamdoma.workers.dev",
+    observed_target: "192.0.2.1",
+    matches_expected: true,
+    placeholder_backed: true,
+  });
+});
+
+test("go_live authoritative DNS keeps mixed placeholder and Worker targets on the convergence lane", async () => {
+  const client = createRollbackClient([
+    { id: "placeholder-a", name: "www.example.test", type: "A", content: "192.0.2.1", proxied: true, ttl: 300 },
+    { id: "worker-cname", name: "www.example.test", type: "CNAME", content: "fixture-site.tamdoma.workers.dev", proxied: true, ttl: 300 },
+  ], [], [], "active");
+  const observation = await createGoLiveReadinessDependencies(client).authoritativeDns({
+    hostname: "www.example.test",
+    expected_target: "fixture-site.tamdoma.workers.dev",
+    zone_id: "zone-1",
+    route_paths: ["/"],
+    dry_run: false,
+  });
+
+  expect(observation.matches_expected).toBe(true);
+  expect(observation.placeholder_backed).toBe(false);
+});
+
+test("go_live cutover preserves placeholders while deleting mixed conflicts", async () => {
+  const fixture = await createFixture("go-live-placeholder-conflict-preview");
+  const mixedRecords: DnsRecord[] = [
+    { id: "placeholder-a", name: "www.example.test", type: "A", content: "192.0.2.1", proxied: true, ttl: 300 },
+    { id: "legacy-aaaa", name: "www.example.test", type: "AAAA", content: "2001:db8::1", proxied: true, ttl: 300 },
+  ];
+  const observation = await createGoLiveReadinessDependencies(
+    createRollbackClient(mixedRecords, [], [], "active"),
+  ).authoritativeDns({
+    hostname: "www.example.test",
+    expected_target: "fixture-site.tamdoma.workers.dev",
+    zone_id: "zone-1",
+    route_paths: ["/"],
+    dry_run: false,
+  });
+  await runPrep(fixture.prepHandoffPath);
+  const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { confirm_cutover: boolean; dry_run?: boolean } };
+  handoff.inputs.confirm_cutover = false;
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.goLiveHandoffPath, handoff);
+  installDnsRecordsFetch({
+    "www.example.test": mixedRecords,
+    "example.test": [],
+  });
+
+  const evidence = await runGoLive(fixture.goLiveHandoffPath);
+
+  expect(observation.matches_expected).toBe(false);
+  expect(observation.placeholder_backed).toBe(false);
+  expect(evidence.cutover_summary.preserved_records.map((record) => record.id)).toContain("placeholder-a");
+  expect(evidence.cutover_summary.deleted_records.map((record) => record.id)).toEqual(["legacy-aaaa"]);
+});
+
+test("go_live trims decorated provider records before evidence and snapshot validation", async () => {
+  const fixture = await createFixture("go-live-decorated-dns-records");
+  await prepareConfirmedGoLiveConfig(fixture, "api_preserved");
+  installDnsRecordsFetch({
+    "www.example.test": [{
+      id: "legacy-a",
+      name: "www.example.test",
+      type: "A",
+      content: "203.0.113.10",
+      proxied: true,
+      ttl: 300,
+      meta: { source: "provider" },
+      created_on: "2026-07-11T00:00:00Z",
+    }],
+    "example.test": [],
+  });
+  const connector = createCfRestClient({
+    label: "primary",
+    cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+    cf_api_token_env: "CF_WORKERS_API_TOKEN",
+    github_owner: "tamdoma",
+    github_provider_account_id: "123456",
+    workers_dev_subdomain: "tamdoma",
+    resolved_account_id: "account-1",
+    resolved_api_token: "super-secret-workers-token",
+    resolved_build_token_uuid: "build-token-1",
+  }, false);
+  const rollbackClient = createRollbackClient([], [], [], "active");
+  const client: CfRestClient = { ...rollbackClient, dnsRecords: connector.dnsRecords };
+
+  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), { createCfRestClient: () => client });
+  const snapshot = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"), "utf8"));
+  const expectedRecord = {
+    id: "legacy-a",
+    name: "www.example.test",
+    type: "A",
+    content: "203.0.113.10",
+    proxied: true,
+    ttl: 300,
+  };
+
+  expect(evidence.dns_preview[0].deleted_records).toEqual([expectedRecord]);
+  expect(evidence.cutover_summary.deleted_records).toEqual([expectedRecord]);
+  expect(snapshot.deleted_records).toEqual([expectedRecord]);
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  expect(validateWithSchema(precutoverSnapshotSchema, snapshot)).toBe(true);
+});
+
+test("placeholder-backed readiness reaches ready without CNAME convergence", () => {
+  const readiness = classifyReadiness({
+    skipped: false,
+    verdict: "ready",
+    authoritative_dns: {
+      hostname: "www.example.test",
+      expected_target: "fixture-site.tamdoma.workers.dev",
+      observed_target: "192.0.2.1",
+      matches_expected: true,
+      placeholder_backed: true,
+    },
+    resolvers: [{ resolver_id: "fixture", observed_target: "", is_stale: false }],
+    sni: { subject: "www.example.test", san: ["www.example.test"], issuer: "Fixture CA", covers_host: true },
+    routes: [{ path: "/", status: 200 }],
+    cert_pack_status: { status: "not_checked", reason: "not_terminal_edge_certificate_branch" },
+  });
+
+  expect(readiness.skipped).toBe(false);
+  if (!readiness.skipped) expect(readiness.verdict).toBe("ready");
+});
+
+test("placeholder-backed readiness still collects certificate-pack evidence after failed SNI", async () => {
+  const fixture = await createFixture("go-live-placeholder-cert-pack");
+  const certPackCalls = { count: 0 };
+  await prepareLiveGoLiveFixture(fixture);
+
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+    resolver_target: "",
+    placeholder_backed: true,
+    sni_covers_host: false,
+    cert_pack_status: { status: "missing", hosts: [] },
+    cert_pack_calls: certPackCalls,
+  }))).rejects.toThrow("CUSTOM_DOMAIN_EDGE_CERTIFICATE_UNREADY");
+
+  expect(certPackCalls.count).toBe(1);
+  const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+  expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
+});
+
+test("placeholder-backed readiness still rejects stale resolvers", async () => {
+  const fixture = await createFixture("go-live-placeholder-resolver-stale");
+  await prepareLiveGoLiveFixture(fixture);
+
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+    resolver_target: "hostedc40.carrierzone.com",
+    placeholder_backed: true,
+  }))).rejects.toThrow("CUSTOM_DOMAIN_RESOLVER_STALE");
+});
+
 test("custom domain readiness classifies stale resolver before certificate remediation", () => {
   const readiness = classifyReadiness({
     skipped: false,
@@ -888,6 +1101,7 @@ test("custom domain readiness classifies stale resolver before certificate remed
       expected_target: "fixture-site.tamdoma.workers.dev",
       observed_target: "fixture-site.tamdoma.workers.dev",
       matches_expected: true,
+      placeholder_backed: false,
     },
     resolvers: [{
       resolver_id: "fixture",
@@ -916,6 +1130,7 @@ test("custom domain readiness reports cert-pack permission only on terminal cert
       expected_target: "fixture-site.tamdoma.workers.dev",
       observed_target: "fixture-site.tamdoma.workers.dev",
       matches_expected: true,
+      placeholder_backed: false,
     },
     resolvers: [{
       resolver_id: "fixture",
@@ -944,6 +1159,7 @@ test("custom domain readiness treats empty resolver target as no observation", (
       expected_target: "fixture-site.tamdoma.workers.dev",
       observed_target: "fixture-site.tamdoma.workers.dev",
       matches_expected: true,
+      placeholder_backed: false,
     },
     resolvers: [
       {
@@ -979,6 +1195,7 @@ test("custom domain readiness classifies authoritative DNS mismatch", () => {
       expected_target: "fixture-site.tamdoma.workers.dev",
       observed_target: "other.tamdoma.workers.dev",
       matches_expected: false,
+      placeholder_backed: false,
     },
     resolvers: [{
       resolver_id: "fixture",
@@ -1333,14 +1550,14 @@ test("REST DNS record primitives preserve ttl and use typed mutation endpoints",
     if (request.url.includes("/dns_records?")) {
       return new Response(JSON.stringify({
         success: true,
-        result: [{ id: "dns-1", name: "www.example.test", type: "CNAME", content: "fixture-site.tamdoma.workers.dev", proxied: true, ttl: 300 }],
+        result: [{ id: "dns-1", name: "www.example.test", type: "CNAME", content: "fixture-site.tamdoma.workers.dev", proxied: true, ttl: 300, meta: { source: "provider" }, created_on: "2026-07-11T00:00:00Z" }],
       }), { status: 200 });
     }
     if (request.method === "DELETE") return new Response(JSON.stringify({ success: true, result: { id: "dns-1" } }), { status: 200 });
     if (request.method === "POST") {
       return new Response(JSON.stringify({
         success: true,
-        result: { id: "dns-2", name: "www.example.test", type: "CNAME", content: "fixture-site.tamdoma.workers.dev", proxied: true, ttl: 300 },
+        result: { id: "dns-2", name: "www.example.test", type: "CNAME", content: "fixture-site.tamdoma.workers.dev", proxied: true, ttl: 300, meta: { source: "provider" }, created_on: "2026-07-11T00:00:00Z" },
       }), { status: 200 });
     }
     return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1, message: "unexpected request" }] }), { status: 500 });

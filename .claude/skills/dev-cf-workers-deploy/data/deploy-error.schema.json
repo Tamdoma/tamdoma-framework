@@ -43,6 +43,7 @@
     "_deploy_run_id": { "type": "string" },
     "iso_timestamp": { "type": "string" },
     "custom_domain_readiness": { "$ref": "#/$defs/customDomainReadiness" },
+    "wrangler_invocations": { "type": "array", "items": { "$ref": "#/$defs/wranglerInvocation" } },
     "recovery": {
       "type": "object",
       "required": ["readback_status"],
@@ -98,12 +99,13 @@
     },
     "authoritativeDnsReadiness": {
       "type": "object",
-      "required": ["hostname", "expected_target", "observed_target", "matches_expected"],
+      "required": ["hostname", "expected_target", "observed_target", "matches_expected", "placeholder_backed"],
       "properties": {
         "hostname": { "type": "string" },
         "expected_target": { "type": "string" },
         "observed_target": { "type": "string" },
-        "matches_expected": { "type": "boolean" }
+        "matches_expected": { "type": "boolean" },
+        "placeholder_backed": { "type": "boolean" }
       },
       "additionalProperties": false
     },
@@ -166,6 +168,20 @@
           "additionalProperties": false
         }
       ]
+    },
+    "wranglerInvocation": {
+      "type": "object",
+      "required": ["args", "exit_code", "stdout", "stderr", "env_vars_used", "duration_seconds", "retry_index"],
+      "properties": {
+        "args": { "type": "array", "items": { "type": "string" } },
+        "exit_code": { "type": "integer" },
+        "stdout": { "type": "string" },
+        "stderr": { "type": "string" },
+        "env_vars_used": { "type": "array", "items": { "type": "string" } },
+        "duration_seconds": { "type": "number" },
+        "retry_index": { "type": "integer" }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

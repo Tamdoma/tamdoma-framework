@@ -80,6 +80,15 @@ const certificatePackHosts = (packs: CertificatePack[]): string[] =>
     ...((pack.certificates ?? []).flatMap((certificate) => certificate.hosts ?? [])),
   ]);
 
+const toDnsRecordContract = (record: DnsRecord): DnsRecord => ({
+  id: record.id,
+  name: record.name,
+  type: record.type,
+  content: record.content,
+  proxied: record.proxied,
+  ttl: record.ttl,
+});
+
 const normalizeBuildStatus = (build: BuildGetResponse, buildUuid: string): BuildPollStatus => {
   if (build.build_outcome === "success") return "success";
   if (build.build_outcome === "fail") return "failed";
@@ -223,7 +232,7 @@ export const createCfRestClient = (
         haltCodeForPhase("validation/dns-cutover-preview"),
         false,
       );
-      return response.result;
+      return response.result.map(toDnsRecordContract);
     },
 
     async deleteDnsRecord(zoneId: string, recordId: string): Promise<string> {
@@ -254,7 +263,7 @@ export const createCfRestClient = (
         "connectors/dns-record-mutate",
         record,
       );
-      return response.result;
+      return toDnsRecordContract(response.result);
     },
 
     async listCertificatePacks(zoneId: string): Promise<CertificatePackLookup> {
