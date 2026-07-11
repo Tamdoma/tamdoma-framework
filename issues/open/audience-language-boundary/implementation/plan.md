@@ -55,61 +55,69 @@ Execute as four slices, each leaving `bun run test:content-quality` green.
 
 ### Slice 1 — Parse boundary and fixture migration
 
-- [ ] `content-depth-core.ts`: add `title: string` (required) to `UnitSpec.inputs.seo`; halt `INVALID_UNIT_SPECS` with the same message pattern as the existing description check.
-- [ ] `content-depth-core.ts`: add `voice: { vocabulary: { use: string[] } } | null` to `UnitSpec.inputs`; absent or null `inputs.voice` parses to `null`; malformed present voice data (non-array or non-string entries in `vocabulary.use`) halts `INVALID_UNIT_SPECS`.
-- [ ] `test/run-fixtures.ts`: `writeUnitSpec`/`writeUnitSpecWithOrigin` gain a deterministic default `title`; `voice` is omitted by default so every existing generated fixture exercises the absent-key path, with an opt-in parameter emitting voice data only for override cases.
-- [ ] Add `title:` to both checked-in fixture specs (`proper-noun-authored-scope-fail/unit-specs/profile.yaml`, `proper-noun-preserved-scope-pass/unit-specs/profile.yaml`) in the same change.
-- [ ] Add focused parser-halt cases: missing `title`; present-but-malformed `voice.vocabulary.use`.
+- [x] `content-depth-core.ts`: add `title: string` (required) to `UnitSpec.inputs.seo`; halt `INVALID_UNIT_SPECS` with the same message pattern as the existing description check.
+- [x] `content-depth-core.ts`: add `voice: { vocabulary: { use: string[] } } | null` to `UnitSpec.inputs`; absent or null `inputs.voice` parses to `null`; malformed present voice data (non-array or non-string entries in `vocabulary.use`) halts `INVALID_UNIT_SPECS`.
+- [x] `test/run-fixtures.ts`: `writeUnitSpec`/`writeUnitSpecWithOrigin` gain a deterministic default `title`; `voice` is omitted by default so every existing generated fixture exercises the absent-key path, with an opt-in parameter emitting voice data only for override cases.
+- [x] Add `title:` to both checked-in fixture specs (`proper-noun-authored-scope-fail/unit-specs/profile.yaml`, `proper-noun-preserved-scope-pass/unit-specs/profile.yaml`) in the same change.
+- [x] Add focused parser-halt cases: missing `title`; present-but-malformed `voice.vocabulary.use`.
 
 ### Slice 2 — Blocklist constant and validator core
 
-- [ ] Add `.claude/skills/_shared/constants/meta-jargon-prohibitions.json`: `{"$schema": "meta-jargon-prohibitions-v1", "prohibited_terms": ["SEO", "AEO", "E-E-A-T", "CRO", "SERP", "conversion funnel"]}`. Policy data only.
-- [ ] Add `meta-jargon-core.ts` following the `meta-description-core.ts` structural template: signature `(filePath, contentRoot, specIndex)`, matched spec via `resolveMatchedUnitSpec`, spec-surface violations at `line: 0`, runs unconditionally per matched file (no route gate).
-- [ ] Constants load: `constantsPath` + `fileURLToPath` pattern, plain per-call read matching the `readRenderReadyProhibitions` precedent, plus strict shape validation — exact `$schema` marker; non-empty string array; no empty terms; no normalization-duplicate terms — halting `ValidatorHalt('INVALID_CONSTANTS', …)` naming the path and expected shape.
-- [ ] Exemptions: whole-entry normalized equality between `spec.inputs.voice?.vocabulary.use ?? []` and blocklist terms; one override never exempts a different term.
-- [ ] Matching: normalization (trim, Unicode case, whitespace collapse); one compiled regex per non-exempt term — escaped literal, in-term whitespace generalized to `\s+`, wrapped in Unicode boundaries `(?<![\p{L}\p{N}])` / `(?![\p{L}\p{N}])`, `iu` flags. No stemming or fuzzy matching.
-- [ ] Surfaces: visible body via `extractMarkdownBody` scanned line by line; `spec.inputs.seo.title`; `spec.inputs.seo.description`. One violation per (term, surface); evidence names term, surface (`body` / `inputs.seo.title` / `inputs.seo.description`), `unit_id`, `output_relpath`, and the Audience Language Contract section.
-- [ ] Link handling: a small line-preserving destination scanner (not a greedy or first-`)` regex) removes destinations while retaining label text, handling multiple links per line, balanced-parenthesis destinations, and angle-bracket destinations. Matching runs on the projected line; `paragraph_excerpt` quotes the original source line.
-- [ ] No `content_origin` read and no skip-marker code anywhere in the file — origin-blindness and `pv-skip` non-suppression hold by construction.
+- [x] Add `.claude/skills/_shared/constants/meta-jargon-prohibitions.json`: `{"$schema": "meta-jargon-prohibitions-v1", "prohibited_terms": ["SEO", "AEO", "E-E-A-T", "CRO", "SERP", "conversion funnel"]}`. Policy data only.
+- [x] Add `meta-jargon-core.ts` following the `meta-description-core.ts` structural template: signature `(filePath, contentRoot, specIndex)`, matched spec via `resolveMatchedUnitSpec`, spec-surface violations at `line: 0`, runs unconditionally per matched file (no route gate).
+- [x] Constants load: `constantsPath` + `fileURLToPath` pattern, plain per-call read matching the `readRenderReadyProhibitions` precedent, plus strict shape validation — exact `$schema` marker; non-empty string array; no empty terms; no normalization-duplicate terms — halting `ValidatorHalt('INVALID_CONSTANTS', …)` naming the path and expected shape.
+- [x] Exemptions: whole-entry normalized equality between `spec.inputs.voice?.vocabulary.use ?? []` and blocklist terms; one override never exempts a different term.
+- [x] Matching: normalization (trim, Unicode case, whitespace collapse); one compiled regex per non-exempt term — escaped literal, in-term whitespace generalized to `\s+`, wrapped in Unicode boundaries `(?<![\p{L}\p{N}])` / `(?![\p{L}\p{N}])`, `iu` flags. No stemming or fuzzy matching.
+- [x] Surfaces: visible body via `extractMarkdownBody` scanned line by line; `spec.inputs.seo.title`; `spec.inputs.seo.description`. One violation per (term, surface); evidence names term, surface (`body` / `inputs.seo.title` / `inputs.seo.description`), `unit_id`, `output_relpath`, and the Audience Language Contract section.
+- [x] Link handling: a small line-preserving destination scanner (not a greedy or first-`)` regex) removes destinations while retaining label text, handling multiple links per line, balanced-parenthesis destinations, and angle-bracket destinations. Matching runs on the projected line; `paragraph_excerpt` quotes the original source line.
+- [x] No `content_origin` read and no skip-marker code anywhere in the file — origin-blindness and `pv-skip` non-suppression hold by construction.
 
 ### Slice 3 — Composition and rule fixtures
 
-- [ ] `content-quality-core.ts`: add the `validateMetaJargon` call beside the meta-description call, spread its violations into the combined array, append `'meta-jargon'` to the `checked_rules` literal. Report shape, violation sorting, methodology string, advisory channel, quarantine, and exit semantics unchanged.
-- [ ] Fixture-dir `expectRun` cases: `meta-jargon-clean` (pass); `meta-jargon-body-fail` (per-term hits across paragraph, heading, list, table, anchor text; case variants; `E-E-A-T`; `conversion funnel`); `meta-jargon-containing-word-pass` (`SEOs`, accented-letter adjacency, two links on one line, balanced-paren and angle-bracket destinations containing terms); `meta-jargon-metadata-boundary-pass` (term only after `<!-- METADATA -->`); `meta-jargon-pv-skip-fail`; `meta-jargon-preserved-fail` (`content_origin: preserved` still blocks).
-- [ ] Programmatic spec-surface cases in the style of `expectMetaDescriptionFixtures`: title-only fail; description-only fail; exact override pass (`use: ["SEO"]`); near-match override fail (`use: ["SEO services"]` does not exempt `SEO`); one override not exempting another term.
+- [x] `content-quality-core.ts`: add the `validateMetaJargon` call beside the meta-description call, spread its violations into the combined array, append `'meta-jargon'` to the `checked_rules` literal. Report shape, violation sorting, methodology string, advisory channel, quarantine, and exit semantics unchanged.
+- [x] Fixture-dir `expectRun` cases: `meta-jargon-clean` (pass); `meta-jargon-body-fail` (per-term hits across paragraph, heading, list, table, anchor text; case variants; `E-E-A-T`; `conversion funnel`); `meta-jargon-containing-word-pass` (`SEOs`, accented-letter adjacency, two links on one line, balanced-paren and angle-bracket destinations containing terms); `meta-jargon-metadata-boundary-pass` (term only after `<!-- METADATA -->`); `meta-jargon-pv-skip-fail`; `meta-jargon-preserved-fail` (`content_origin: preserved` still blocks).
+- [x] Programmatic spec-surface cases in the style of `expectMetaDescriptionFixtures`: title-only fail; description-only fail; exact override pass (`use: ["SEO"]`); near-match override fail (`use: ["SEO services"]` does not exempt `SEO`); one override not exempting another term.
 
 ### Slice 4 — Prep rule, contracts, and index
 
-- [ ] `extract-unit-specs.md` Step 2: USPs entering renderable spec fields are restated as evidence-faithful customer-visible benefit statements; blocklisted methodology vocabulary never passes through verbatim; no invented claims.
-- [ ] `extract-unit-specs.md` Step 3: annotate the local `inputs.business.usps` and national `inputs.brand.usps` template fields; ecommerce template untouched (operator-locked cover-if-present).
-- [ ] `extract-unit-specs.md` Step 6.5: untranslatable USPs ("cannot state a faithful customer benefit from available source evidence") are omitted from renderable arrays and appended as `warning` entries in the existing Step 7 DATA GAPS block format; no new HALT; depth-field scan untouched.
-- [ ] `kit/contracts.md`: add `## Audience Language Contract` after `## Brand Voice Application Rules` — framework blocklist beneath unchanged `voice.vocabulary.avoid`; `voice.vocabulary.use` as the sole exact-term override; prep translation obligation; `meta-jargon` rule as enforcement and evidence target.
-- [ ] `test-content-quality/SKILL.md`: rule-family description sentence and validation checklist bullets, including matched specs providing `inputs.seo.title` and `description`.
-- [ ] `kit/quickref.md`: add the `meta-jargon` rule; repair the pre-existing divergence by adding `inputs.unit_specs_path` to Required handoff values (verified: `readHandoff` halts `MISSING_INPUT` without it while quickref omits it).
-- [ ] `validation/run-content-quality.md`: inputs table, procedure step, halt/fail list gains the missing-title parse halt and the `INVALID_CONSTANTS` halt.
-- [ ] `write-content/SKILL.md`: validation contract names the deterministic audience-language check.
-- [ ] `.claude/docs/reference-index.md`: new rows for `meta-jargon-prohibitions.json` and `meta-jargon-core.ts`; touched rows for the runner, subroutine, quickref, contracts, and `extract-unit-specs.md`.
+- [x] `extract-unit-specs.md` Step 2: USPs entering renderable spec fields are restated as evidence-faithful customer-visible benefit statements; blocklisted methodology vocabulary never passes through verbatim; no invented claims.
+- [x] `extract-unit-specs.md` Step 3: annotate the local `inputs.business.usps` and national `inputs.brand.usps` template fields; ecommerce template untouched (operator-locked cover-if-present).
+- [x] `extract-unit-specs.md` Step 6.5: untranslatable USPs ("cannot state a faithful customer benefit from available source evidence") are omitted from renderable arrays and appended as `warning` entries in the existing Step 7 DATA GAPS block format; no new HALT; depth-field scan untouched.
+- [x] `kit/contracts.md`: add `## Audience Language Contract` after `## Brand Voice Application Rules` — framework blocklist beneath unchanged `voice.vocabulary.avoid`; `voice.vocabulary.use` as the sole exact-term override; prep translation obligation; `meta-jargon` rule as enforcement and evidence target.
+- [x] `test-content-quality/SKILL.md`: rule-family description sentence and validation checklist bullets, including matched specs providing `inputs.seo.title` and `description`.
+- [x] `kit/quickref.md`: add the `meta-jargon` rule; repair the pre-existing divergence by adding `inputs.unit_specs_path` to Required handoff values (verified: `readHandoff` halts `MISSING_INPUT` without it while quickref omits it).
+- [x] `validation/run-content-quality.md`: inputs table, procedure step, halt/fail list gains the missing-title parse halt and the `INVALID_CONSTANTS` halt.
+- [x] `write-content/SKILL.md`: validation contract names the deterministic audience-language check.
+- [x] `.claude/docs/reference-index.md`: new rows for `meta-jargon-prohibitions.json` and `meta-jargon-core.ts`; touched rows for the runner, subroutine, quickref, contracts, and `extract-unit-specs.md`.
 
 ## Review Addendum
 
-Pending.
+QA reviewer pass completed 2026-07-11.
+
+- [x] Contract scope, target files, naming, placement, and composition seam match the implementation brief.
+- [x] Required SEO-title migration, strict optional voice parsing, Unicode matching, exact exemptions, origin blindness, and `pv-skip` non-suppression verified against code and fixtures.
+- [x] Link-destination projection verified for multiple links, balanced parentheses, and angle-bracket destinations; generated body violations retain original source lines and evidence.
+- [x] Documentation and reference-index rows match the live implementation; the quickref handoff divergence is repaired.
+- [x] `bun run test:content-quality` passes, and generated `report.json`/`report.md` preserve the methodology string while adding `meta-jargon` evidence and `checked_rules` output.
+- [x] Strengthened `meta-jargon-body-fail` assertions to pin all six expected terms, positive source lines, exact original excerpts, and body-surface evidence; the focused suite remains green.
+- [ ] `bun run framework:verify` remains blocked by the pre-existing `design-create-mockup` refine-fixture hash mismatch reproduced in the untouched control checkout; leave the framework verification item open until the baseline is repaired or explicitly accepted by review.
 
 ## Regression Checklist
 
-- [ ] `voice.vocabulary.avoid` behavior byte-for-byte unchanged (grep the diff; no writes near voice rule 4).
-- [ ] Existing prep HALT codes and the Step 6.5 depth-field DATA GAPS scan unchanged for non-USP fields.
-- [ ] Existing content-quality rules, report output (including the byte-exact methodology string), and exit semantics unchanged for jargon-free content — all pre-existing fixtures pass unmodified except the two migrated spec files.
-- [ ] `pv-skip` behavior for existing paragraph rules unchanged; `meta-jargon` ignores it by construction.
-- [ ] Proper-noun origin branching (`isAuthoredInScope`) untouched; `meta-jargon` reads no origin.
-- [ ] `render-ready-core.ts` untouched.
-- [ ] Ecommerce template shape unchanged (no `usps` field added).
-- [ ] Spot-check local, national, and ecommerce blueprint handoffs so `unit_specs_path`, SEO fields, and voice overrides arrive at the quality gate unchanged.
+- [x] `voice.vocabulary.avoid` behavior byte-for-byte unchanged (grep the diff; no writes near voice rule 4).
+- [x] Existing prep HALT codes and the Step 6.5 depth-field DATA GAPS scan unchanged for non-USP fields.
+- [x] Existing content-quality rules, report output (including the byte-exact methodology string), and exit semantics unchanged for jargon-free content — all pre-existing fixtures pass unmodified except the two migrated spec files.
+- [x] `pv-skip` behavior for existing paragraph rules unchanged; `meta-jargon` ignores it by construction.
+- [x] Proper-noun origin branching (`isAuthoredInScope`) untouched; `meta-jargon` reads no origin.
+- [x] `render-ready-core.ts` untouched.
+- [x] Ecommerce template shape unchanged (no `usps` field added).
+- [x] Spot-check local, national, and ecommerce blueprint handoffs so `unit_specs_path`, SEO fields, and voice overrides arrive at the quality gate unchanged.
 
 ## Verification
 
-- [ ] `bun run test:content-quality` green including all new fixture-dir, programmatic, and parser-halt cases.
+- [x] `bun run test:content-quality` green including all new fixture-dir, programmatic, and parser-halt cases.
 - [ ] `bun run framework:verify` green (chains `hooks:verify`, typecheck, and the registered suite).
-- [ ] Inspect a generated `report.json`/`report.md` for `meta-jargon` evidence shape and unchanged existing rule output.
+- [x] Inspect a generated `report.json`/`report.md` for `meta-jargon` evidence shape and unchanged existing rule output.
 
 ## Rollout Notes
 
