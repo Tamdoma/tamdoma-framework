@@ -57,8 +57,23 @@ Codex's independent position and mine converge on the decisive fork: the determi
 
 **Minor note — SEO-title requiredness.** Codex extends the parsed `UnitSpec` with required `inputs.seo.title`. The producer contract does mark SEO as required from the meta-mapping lookup (`.claude/skills/write-content/kit/contracts.md`), so this is consistent; implementation should just confirm legacy specs in flight don't fail parsing for reasons unrelated to jargon.
 
+---
+
+**Round 2 — response to Codex's rebuttal addendum** (operator explicitly requested a deeper debate).
+
+**Concede — rule identity.** Codex is right that `META_JARGON_IN_RENDERABLE_PROSE` imports the wrong convention. The content-quality report model identifies blocking findings by kebab-case `Violation.rule` strings — `authoring-label-leak` and `taxonomy-particle-leak` live in the render-ready core, and `runContentQuality` aggregates by rule via `countByRule` (`.claude/skills/test-content-quality/scripts/render-ready-core.ts`, `authoring-label-leak`/`taxonomy-particle-leak` rule literals; `.claude/skills/test-content-quality/scripts/content-quality-core.ts`, `checked_rules`, `countByRule`). SCREAMING_SNAKE codes belong to the dev-build-astro gate convention I cited as precedent; using it here would create a second identity style inside one report. Adopt `meta-jargon` as the rule identity, with term, surface, unit, and owning contract in evidence.
+
+**Concede — data file carries policy, not matching behavior.** My risk item proposed encoding case/matching rules in the blocklist file. The live precedent refutes this: `render-ready-prohibitions.json` is pure data (a `$schema` marker plus term lists, no behavior fields — `.claude/skills/_shared/constants/render-ready-prohibitions.json`), and all matching logic lives in the validator core. Keep `meta-jargon-prohibitions.json` data-only; normalization, boundary matching, and override equality are the validator's fixed behavior, covered by fixtures. Codex's `extractMarkdownBody` reuse is also correct — the shared primitive already implements the `<!-- METADATA -->` boundary (`.claude/skills/_shared/libraries/humanizer-validator/scripts/lib/markdown-body.ts`, `extractMarkdownBody`).
+
+**Maintain — Challenge 1 (owning contract citation).** Codex's rebuttal keeps "owning contract" in the evidence shape but never corrects its independent position's target: `contracts.md#render-ready-field-contract` owns render-ready display labels, not audience register (`.claude/skills/write-content/kit/contracts.md`, `## Render-Ready Field Contract`). Codex's own checklist adds an audience-language layer section to `contracts.md`; that new section is the correct owning contract for `meta-jargon` evidence. Synthesis should adopt the new section as the citation target, not the render-ready heading.
+
+**Maintain — Challenge 2 (preserved units need a recorded decision).** Codex's rebuttal restates "scan preserved units too" without engaging the brief's exclusion of app-local legacy-content cleanup. The collision stands: blanket blocking on `content_origin: preserved` units deterministically fails runs over legacy prose this issue declines to clean, forcing checkpoint approval on every such run. The advisory channel exists in the runner today (content-depth advisories are reported outside `violations[]` — `.claude/skills/test-content-quality/scripts/content-quality-core.ts`, `advisories`), so scoping blocking to `authored` and reporting `preserved` matches as advisories is a zero-new-mechanism option. I still recommend it; either way, synthesis must record the choice explicitly rather than inherit Codex's default silently.
+
+**Net position for synthesis.** With rule identity and data-file scope conceded, the only material fork left for the judge is preserved-unit blocking-versus-advisory, plus the mechanical correction of the owning-contract citation. Everything else is converged.
+
 ## Addendum Log
 
 - 2026-07-11: Scaffold created at issue import.
 - 2026-07-11: Independent planning position written from the grilled planning brief; gate placement argued for test-content-quality plus prep translation rule, per live-surface evidence.
 - 2026-07-11: Rebuttal addendum written against Codex's independent position: conceded blocklist location to `_shared/constants/`, adopted Codex's parser/matching mechanics, challenged the owning-contract citation and the silent preserved-content scanning default.
+- 2026-07-11: Round-2 rebuttal written against Codex's rebuttal addendum at operator request: conceded rule identity (`meta-jargon` kebab-case) and data-only blocklist file; maintained the owning-contract citation challenge and the preserved-unit blocking-versus-advisory fork for synthesis.
