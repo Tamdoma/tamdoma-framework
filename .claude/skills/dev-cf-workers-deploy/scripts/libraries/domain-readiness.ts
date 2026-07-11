@@ -45,6 +45,12 @@ export type CnameResolver = (hostname: string) => Promise<string[]>;
 
 export const normalizeReadinessTarget = (value: string): string => value.toLowerCase().replace(/\.$/, "");
 
+export const isPlaceholderRecordContent = (content: string): boolean =>
+  ["100::", "192.0.2.1"].includes(normalizeReadinessTarget(content));
+
+export const allPlaceholderBacked = (contents: string[]): boolean =>
+  contents.length > 0 && contents.every(isPlaceholderRecordContent);
+
 const resolverIds = [
   { resolver_id: "cloudflare", url: "https://cloudflare-dns.com/dns-query" },
   { resolver_id: "google", url: "https://dns.google/resolve" },
@@ -177,7 +183,8 @@ export const createDefaultReadinessDependencies = (
 export const classifyReadiness = (facts: ReadinessFacts): CustomDomainReadiness => {
   if (!facts.authoritative_dns.matches_expected) return { ...facts, verdict: "authoritative_dns_mismatch" };
   if (facts.resolvers.some((resolver) => resolver.is_stale)) return { ...facts, verdict: "resolver_stale" };
-  if (!resolverConvergenceProven(facts.resolvers, facts.authoritative_dns.expected_target)) {
+  if (!facts.authoritative_dns.placeholder_backed
+    && !resolverConvergenceProven(facts.resolvers, facts.authoritative_dns.expected_target)) {
     return { ...facts, verdict: "dns_convergence_pending" };
   }
   if (!facts.sni.covers_host && facts.cert_pack_status.status === "permission_missing") {
@@ -200,7 +207,7 @@ export const collectCustomDomainReadiness = async (
     Promise.all(input.route_paths.map(async (routePath) => await dependencies.route({ ...input, route_path: routePath }))),
   ]);
   const dnsConverged = authoritativeDns.matches_expected
-    && resolverConvergenceProven(resolvers, input.expected_target);
+    && (authoritativeDns.placeholder_backed || resolverConvergenceProven(resolvers, input.expected_target));
   const certPackStatus = dnsConverged && !sni.covers_host
     ? await dependencies.certificatePacks(input)
     : { status: "not_checked" as const, reason: "not_terminal_edge_certificate_branch" };

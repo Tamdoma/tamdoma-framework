@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { dump, load } from "js-yaml";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
@@ -33,6 +33,8 @@ import {
   collectCustomDomainReadiness,
   createDefaultReadinessDependencies,
   haltCodeForReadiness,
+  allPlaceholderBacked,
+  isPlaceholderRecordContent,
   normalizeReadinessTarget,
   type CustomDomainReadinessDependencies,
 } from "./libraries/domain-readiness";
@@ -84,7 +86,14 @@ const writeDone = async (logPath: string, evidencePath: string): Promise<void> =
   await writeFile(logPath, `DONE\nLog: ${evidencePath}\n`);
 };
 
-const writeFailure = async (logPath: string, runId: string, error: DeployHalt, readiness?: CustomDomainReadiness, recovery?: RecoveryResources): Promise<void> => {
+const writeFailure = async (
+  logPath: string,
+  runId: string,
+  error: DeployHalt,
+  readiness?: CustomDomainReadiness,
+  recovery?: RecoveryResources,
+  wranglerInvocations?: BringUpEvidence["wrangler_invocations"],
+): Promise<void> => {
   const payload: DeployError = {
     _schema_version: "1.0.0",
     error_code: error.code,
@@ -94,6 +103,7 @@ const writeFailure = async (logPath: string, runId: string, error: DeployHalt, r
     iso_timestamp: new Date().toISOString(),
     ...(readiness === undefined ? {} : { custom_domain_readiness: readiness }),
     ...(recovery === undefined ? {} : { recovery }),
+    ...(wranglerInvocations === undefined || wranglerInvocations.length === 0 ? {} : { wrangler_invocations: wranglerInvocations }),
   };
   const errorPath = path.join(path.dirname(logPath), DEPLOY_ERROR_NAME);
   await writeJsonAtomic(errorPath, payload, deployErrorSchema);
@@ -352,7 +362,8 @@ const isApexWebRecord = (hostname: string, record: DnsRecord): boolean =>
   normalizedDnsName(record.name) === normalizedDnsName(hostname) && ["A", "AAAA", "CNAME"].includes(record.type);
 
 const recordAlreadyCorrectForWorker = (record: DnsRecord, expectedTarget: string): boolean =>
-  normalizeReadinessTarget(record.content) === normalizeReadinessTarget(expectedTarget);
+  normalizeReadinessTarget(record.content) === normalizeReadinessTarget(expectedTarget)
+  || isPlaceholderRecordContent(record.content);
 
 const buildCutoverPlan = (hostname: string, zoneId: string, records: DnsRecord[], expectedTarget: string): CutoverPlanEntry => {
   const deletedRecords = records.filter((record) => isApexWebRecord(hostname, record) && !recordAlreadyCorrectForWorker(record, expectedTarget));
@@ -417,18 +428,23 @@ const assertReadyCustomDomain = (readiness: CustomDomainReadiness): void => {
   );
 };
 
-const createGoLiveReadinessDependencies = (
+export const createGoLiveReadinessDependencies = (
   client: ReturnType<typeof createCfRestClient>,
 ): CustomDomainReadinessDependencies =>
   createDefaultReadinessDependencies(
     async (input) => {
       const records = await client.dnsRecords(input.zone_id, input.hostname);
-      const observedTarget = normalizeReadinessTarget(records.map((record) => record.content).join(","));
+      const webRecords = records.filter((record) => isApexWebRecord(input.hostname, record));
+      const contents = webRecords.map((record) => record.content);
+      const observedTarget = normalizeReadinessTarget(contents.join(","));
+      const placeholderBacked = allPlaceholderBacked(contents);
       return {
         hostname: input.hostname,
         expected_target: input.expected_target,
         observed_target: observedTarget,
-        matches_expected: records.some((record) => normalizeReadinessTarget(record.content) === normalizeReadinessTarget(input.expected_target)),
+        matches_expected: placeholderBacked
+          || webRecords.some((record) => normalizeReadinessTarget(record.content) === normalizeReadinessTarget(input.expected_target)),
+        placeholder_backed: placeholderBacked,
       };
     },
     async (input) => await client.listCertificatePacks(input.zone_id),
@@ -593,6 +609,7 @@ export const runGoLive = async (
   const runId = deployRunId("go-live");
   const handoff = await requireGoLiveHandoff(handoffPath);
   let rollbackState: RollbackState = { status: "not_started" };
+  const wranglerInvocations: BringUpEvidence["wrangler_invocations"] = [];
   try {
     const config = await readProjectConfig(handoff.inputs.project_config_path);
     const dryRun = handoff.inputs.dry_run === true;
@@ -660,7 +677,6 @@ export const runGoLive = async (
         [],
       );
     }
-    const wranglerInvocations: BringUpEvidence["wrangler_invocations"] = [];
     const precutoverSnapshotPath = plannedDeletedRecords.length === 0
       ? undefined
       : await writePrecutoverSnapshot(evidenceDir, config.worker.zone_id, config.worker.custom_domains, plannedDeletedRecords, new Date().toISOString());
@@ -675,14 +691,18 @@ export const runGoLive = async (
     }
     let customDomainResults: GoLiveEvidence["custom_domain_results"];
     if (config.go_live.durability_model === "config_declared") {
-      const tempWranglerConfigPath = path.join(evidenceDir, `${WRANGLER_CONFIG_NAME}.${runId}.tmp`);
-      await writeFile(tempWranglerConfigPath, `${JSON.stringify(wranglerGoLiveConfigFromProject(config), null, 2)}\n`);
-      const wranglerVersion = await requiredWranglerVersion();
-      await assertWranglerVersion(wranglerVersion);
+      const tempWranglerConfigPath = path.join(handoff.inputs.project_root, `wrangler.go-live.${runId}.jsonc`);
       const wrangler = createWranglerRunner(account, dryRun);
-      await wrangler.text(["deploy", "--config", tempWranglerConfigPath], "connectors/custom-domain-attach", "WRANGLER_DEPLOY_FAILED");
-      wranglerInvocations.push(...wrangler.invocations);
-      await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerGoLiveConfigFromProject(config), null, 2)}\n`);
+      try {
+        await writeFile(tempWranglerConfigPath, `${JSON.stringify(wranglerGoLiveConfigFromProject(config), null, 2)}\n`);
+        const wranglerVersion = await requiredWranglerVersion();
+        await assertWranglerVersion(wranglerVersion);
+        await wrangler.text(["deploy", "--config", tempWranglerConfigPath], "connectors/custom-domain-attach", "WRANGLER_DEPLOY_FAILED");
+        await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerGoLiveConfigFromProject(config), null, 2)}\n`);
+      } finally {
+        wranglerInvocations.push(...wrangler.invocations);
+        await rm(tempWranglerConfigPath, { force: true });
+      }
       customDomainResults = config.worker.custom_domains.map((hostname) => ({
         hostname,
         status: "declared_in_wrangler_config",
@@ -705,10 +725,10 @@ export const runGoLive = async (
     assertReadyCustomDomain(customDomainReadiness);
     return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, customDomainReadiness, wranglerInvocations, precutoverSnapshotPath);
   } catch (error) {
-    if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness);
+    if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness, undefined, wranglerInvocations);
     else if (error instanceof DeployHalt) {
       if (shouldRestoreAfter(error)) await restoreDeletedRecords(rollbackState);
-      await writeFailure(handoff.outputs.log_path, runId, error);
+      await writeFailure(handoff.outputs.log_path, runId, error, undefined, undefined, wranglerInvocations);
     }
     throw error;
   }
