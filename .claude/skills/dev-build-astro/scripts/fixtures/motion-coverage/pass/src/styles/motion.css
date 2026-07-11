@@ -1,0 +1,2 @@
+[data-animate] { opacity: 0; transition: opacity 200ms ease; }
+[data-animate].motion-visible { opacity: 1; }

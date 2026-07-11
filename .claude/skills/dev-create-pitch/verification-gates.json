@@ -19,6 +19,15 @@
       "args": ["${project_path}"],
       "description": "Verifies pitch motion CSS, reduced-motion CSS, and layout-level observer mount before publish.",
       "timeout_ms": 30000
+    },
+    {
+      "id": "pitch-motion-coverage",
+      "phases": ["assemble"],
+      "blocking": true,
+      "script": "scripts/verify-pitch-motion-coverage.js",
+      "args": ["${project_path}"],
+      "description": "Verifies every reveal element hidden by shipped pitch CSS has a connected runtime driver and visible terminal state, and rejects drift from the framework motion observer contract.",
+      "timeout_ms": 30000
     }
   ]
 }

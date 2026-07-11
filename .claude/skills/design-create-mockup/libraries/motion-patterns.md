@@ -2,7 +2,7 @@
 
 Common animation patterns for framework website mockups using Motion One library.
 
-Use the canonical `data-animate` vocabulary from `_shared/libraries/motion-vocabulary/README.md`. Do not produce `data-reveal` attributes.
+Use the canonical `data-animate` vocabulary from `_shared/libraries/motion-vocabulary/README.md`. Do not produce `data-reveal` attributes or any alternate hidden-by-default reveal namespace without a connected runtime driver and visible terminal state.
 
 ## Setup
 

@@ -1,0 +1,129 @@
+#!/usr/bin/env bun
+
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const motion = require('../index.js') as {
+  MOTION_SELECTOR: string;
+  VISIBLE_CLASS: string;
+  FAILURE_CODES: { CONTRACT_DRIFT: string };
+  analyzeMockupHtml(records: SourceRecord[]): Finding[];
+  analyzeAstroSource(records: SourceRecord[]): Finding[];
+  extractObserverContract(source: string): { selector?: string; visibleClass?: string };
+};
+
+interface SourceRecord {
+  path: string;
+  kind: string;
+  content: string;
+  baseLine: number;
+  baseColumn: number;
+}
+
+interface Finding {
+  code: string;
+  line: number;
+  column: number;
+}
+
+interface CorpusCase {
+  name: string;
+  kind: string;
+  source: string;
+  expectedCodes: string[];
+  expectedLine?: number;
+  expectedColumn?: number;
+}
+
+const libraryRoot = '.claude/skills/_shared/libraries/motion-vocabulary';
+const corpus = JSON.parse(readFileSync(join(libraryRoot, 'fixtures/corpus.json'), 'utf8')) as CorpusCase[];
+
+for (const fixture of corpus) {
+  const records = [{ path: `${fixture.name}.${fixture.kind}`, kind: fixture.kind, content: fixture.source, baseLine: 1, baseColumn: 1 }];
+  const findings = fixture.kind === 'astro' ? motion.analyzeAstroSource(records) : motion.analyzeMockupHtml(records);
+  const actualCodes = findings.map((finding) => finding.code).sort();
+  const expectedCodes = [...fixture.expectedCodes].sort();
+  if (JSON.stringify(actualCodes) !== JSON.stringify(expectedCodes)) {
+    throw new Error(`${fixture.name}: expected ${expectedCodes.join(',') || 'pass'}, got ${actualCodes.join(',') || 'pass'}`);
+  }
+  if (fixture.expectedLine !== undefined) {
+    const finding = findings[0];
+    if (finding.line !== fixture.expectedLine || finding.column !== fixture.expectedColumn) {
+      throw new Error(`${fixture.name}: expected ${fixture.expectedLine}:${fixture.expectedColumn}, got ${finding.line}:${finding.column}`);
+    }
+  }
+}
+
+for (const malformed of [
+  { kind: 'html', source: '<style>.reveal { opacity: 0; </style>', parser: 'postcss' },
+  { kind: 'html', source: '<script>const = ;</script>', parser: 'babel' }
+]) {
+  try {
+    motion.analyzeMockupHtml([{ path: `malformed-${malformed.kind}.html`, kind: malformed.kind, content: malformed.source, baseLine: 1, baseColumn: 1 }]);
+    throw new Error(`malformed ${malformed.parser} fixture did not throw`);
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes(malformed.parser)) throw error;
+  }
+}
+
+for (const offsetFixture of [
+  { name: 'frontmatter', source: "---\nconst = ;\n---\n<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style>", expectedLine: 2, expectedColumn: 7 },
+  { name: 'script', source: "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style>\n<main>\n<script>\nconst = ;\n</script>\n</main>", expectedLine: 4, expectedColumn: 7 }
+]) {
+  try {
+    motion.analyzeAstroSource([{ path: `${offsetFixture.name}-offset.astro`, kind: 'astro', content: offsetFixture.source, baseLine: 1, baseColumn: 1 }]);
+    throw new Error(`${offsetFixture.name} offset fixture did not throw`);
+  } catch (error) {
+    const diagnostic = error as Error & { line?: number; column?: number };
+    if (diagnostic.line !== offsetFixture.expectedLine || diagnostic.column !== offsetFixture.expectedColumn) {
+      throw new Error(`${offsetFixture.name}: expected ${offsetFixture.expectedLine}:${offsetFixture.expectedColumn}, got ${diagnostic.line}:${diagnostic.column}`);
+    }
+  }
+}
+
+const observerPaths = [
+  '.claude/skills/dev-build-astro/kit/pattern-motion-observer.js',
+  '.claude/skills/dev-create-pitch/kit/pattern-motion-observer.js'
+];
+for (const observerPath of observerPaths) {
+  const contract = motion.extractObserverContract(readFileSync(observerPath, 'utf8'));
+  if (contract.selector !== motion.MOTION_SELECTOR || contract.visibleClass !== motion.VISIBLE_CLASS) {
+    throw new Error(`${motion.FAILURE_CODES.CONTRACT_DRIFT}:${observerPath}`);
+  }
+}
+
+for (const skill of ['dev-build-astro', 'dev-create-pitch']) {
+  const cssPath = `.claude/skills/${skill}/kit/pattern-motion-styles.css`;
+  const observerPath = `.claude/skills/${skill}/kit/pattern-motion-observer.js`;
+  const findings = motion.analyzeAstroSource([
+    { path: cssPath, kind: 'css', content: readFileSync(cssPath, 'utf8'), baseLine: 1, baseColumn: 1 },
+    { path: observerPath, kind: 'js', content: readFileSync(observerPath, 'utf8'), baseLine: 1, baseColumn: 1 }
+  ]);
+  if (findings.length > 0) throw new Error(`${skill} canonical kit shape failed: ${JSON.stringify(findings)}`);
+}
+
+const driftRoot = join(libraryRoot, 'fixtures/drift');
+for (const fixture of readdirSync(driftRoot)) {
+  const fixturePath = join(driftRoot, fixture);
+  const expected = JSON.parse(readFileSync(join(fixturePath, 'expected-error.json'), 'utf8')) as { error: string };
+  const contract = motion.extractObserverContract(readFileSync(join(fixturePath, 'observer.js'), 'utf8'));
+  const actual = contract.selector === motion.MOTION_SELECTOR && contract.visibleClass === motion.VISIBLE_CLASS
+    ? null
+    : motion.FAILURE_CODES.CONTRACT_DRIFT;
+  if (actual !== expected.error) throw new Error(`${fixture}: expected ${expected.error}, got ${actual ?? 'pass'}`);
+}
+
+const largeTree = Array.from({ length: 1500 }, (_, index) => ({
+  path: `components/component-${index}.js`,
+  kind: 'js',
+  content: 'const state = true;',
+  baseLine: 1,
+  baseColumn: 1
+}));
+const startedAt = performance.now();
+const largeFindings = motion.analyzeAstroSource(largeTree);
+if (largeFindings.length !== 0 || performance.now() - startedAt > 30000) {
+  throw new Error('large-tree zero-candidate timing fixture failed');
+}
+
+console.log(`PASS motion vocabulary fixtures (${corpus.length} corpus, ${readdirSync(driftRoot).length} drift)`);

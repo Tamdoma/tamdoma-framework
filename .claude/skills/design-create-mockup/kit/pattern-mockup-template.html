@@ -181,11 +181,11 @@
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       // ── Tier 1 (Tailwind CSS): No JS library needed ──
-      // Use IntersectionObserver + class toggle for scroll reveals:
+      // Use the canonical data-animate + motion-visible vocabulary for scroll reveals:
       //   const observer = new IntersectionObserver((entries) => {
-      //     entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+      //     entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('motion-visible'); });
       //   }, { threshold: 0.1 });
-      //   document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+      //   document.querySelectorAll('[data-animate]').forEach(el => observer.observe(el));
 
       // ── Tier 2/3: CDN Resilience Contract — Step 3: Guarded init ──
       // (Steps 1-2 are in <head>: fallback definition + CDN scripts with onerror)

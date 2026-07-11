@@ -1,0 +1,156 @@
+[
+  {
+    "name": "canonical-data-animate-pass",
+    "kind": "html",
+    "source": "<style>[data-animate] { opacity: 0; transition: opacity .2s; } [data-animate].motion-visible { opacity: 1; }</style><script>function revealElement(element) { element.classList.add('motion-visible'); } const observer = new IntersectionObserver(entries => entries.forEach(entry => revealElement(entry.target))); const elements = document.querySelectorAll('[data-animate]'); elements.forEach(element => observer.observe(element));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "reveal-missing-driver",
+    "kind": "html",
+    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.visible { opacity: 1; }</style>",
+    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+  },
+  {
+    "name": "custom-literal-driver-pass",
+    "kind": "html",
+    "source": "<style>.custom-reveal { visibility: hidden; transition: opacity .2s; } .custom-reveal.shown { visibility: visible; }</style><script>document.querySelectorAll('.custom-reveal').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "for-of-driver-pass",
+    "kind": "html",
+    "source": "<style>.loop-reveal { opacity: 0; transition: opacity .2s; } .loop-reveal.shown { opacity: 1; }</style><script>const selector = '.loop-reveal'; const elements = document.querySelectorAll(selector); for (const element of elements) { element.classList.add('shown'); }</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "missing-terminal-state",
+    "kind": "html",
+    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": ["MOTION_TERMINAL_STATE_MISSING"]
+  },
+  {
+    "name": "candidate-scoped-dynamic-fail",
+    "kind": "html",
+    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>const selector = getSelector(); document.querySelectorAll(selector).forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": ["MOTION_DRIVER_UNVERIFIABLE"]
+  },
+  {
+    "name": "unrelated-dynamic-mutation-does-not-reclassify",
+    "kind": "html",
+    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll(getMenuSelector()).forEach(element => element.classList.add('open'));</script>",
+    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+  },
+  {
+    "name": "unrelated-computed-selector-and-mutation-do-not-reclassify",
+    "kind": "html",
+    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll(getMenuSelector()).forEach(element => element.classList.add(getMenuClass()));</script>",
+    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+  },
+  {
+    "name": "unforced-toggle-fail",
+    "kind": "html",
+    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.toggle('shown'));</script>",
+    "expectedCodes": ["MOTION_DRIVER_UNVERIFIABLE"]
+  },
+  {
+    "name": "candidate-scoped-computed-mutation-fail",
+    "kind": "html",
+    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.add(getRevealClass()));</script>",
+    "expectedCodes": ["MOTION_DRIVER_UNVERIFIABLE"]
+  },
+  {
+    "name": "unrelated-dynamic-pass",
+    "kind": "html",
+    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll(getMenuSelector()).forEach(element => console.log(element)); document.querySelectorAll('.reveal').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "disconnected-literals-fail",
+    "kind": "html",
+    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>const elements = document.querySelectorAll('.reveal'); function unrelated(element) { element.classList.add('shown'); }</script>",
+    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+  },
+  {
+    "name": "ancestor-qualified-query-direction-pass",
+    "kind": "html",
+    "source": "<style>.section .reveal { opacity: 0; transition: opacity .2s; } .section .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "reverse-selector-direction-fail",
+    "kind": "html",
+    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.section .reveal').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+  },
+  {
+    "name": "descendant-vs-compound-direction-fail",
+    "kind": "html",
+    "source": "<style>.section.reveal { opacity: 0; transition: opacity .2s; } .section.reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.section .reveal').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+  },
+  {
+    "name": "attribute-value-implication-pass",
+    "kind": "html",
+    "source": "<style>[data-animate=\"fade-up\"] { opacity: 0; transition: opacity .2s; } [data-animate=\"fade-up\"].motion-visible { opacity: 1; }</style><script>document.querySelectorAll('[data-animate]').forEach(element => element.classList.add('motion-visible'));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "grouped-selector-pass",
+    "kind": "html",
+    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }</style><script>document.querySelectorAll('.card, .reveal').forEach(element => element.classList.add('shown'));</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "grouped-terminal-branch-isolation-fail",
+    "kind": "html",
+    "source": "<style>.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown, .other.active { opacity: 1; }</style><script>document.querySelectorAll('.reveal').forEach(element => element.classList.add('active'));</script>",
+    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"]
+  },
+  {
+    "name": "reduced-motion-exclusion",
+    "kind": "html",
+    "source": "<style>@media (prefers-reduced-motion: reduce) { .reveal { opacity: 0; transition: none; } }</style>",
+    "expectedCodes": []
+  },
+  {
+    "name": "keyframe-exclusion",
+    "kind": "html",
+    "source": "<style>.keyframe-reveal { opacity: 0; animation: reveal-in .2s forwards; } @keyframes reveal-in { from { opacity: 0; } to { opacity: 1; } }</style>",
+    "expectedCodes": []
+  },
+  {
+    "name": "native-state-pass",
+    "kind": "html",
+    "source": "<style>.menu:hover { opacity: 0; transition: opacity .2s; } .menu { opacity: 1; }</style>",
+    "expectedCodes": []
+  },
+  {
+    "name": "benign-hidden-ui-pass",
+    "kind": "html",
+    "source": "<style>.dialog-panel { visibility: hidden; } .dialog-panel[open] { visibility: visible; }</style>",
+    "expectedCodes": []
+  },
+  {
+    "name": "inline-style-driver-pass",
+    "kind": "html",
+    "source": "<div style=\"opacity: 0\"></div><script>document.querySelectorAll('[style]').forEach(element => { element.style.opacity = '1'; });</script>",
+    "expectedCodes": []
+  },
+  {
+    "name": "embedded-style-offset",
+    "kind": "astro",
+    "source": "---\nconst title = 'fixture';\n---\n<section>\n<style>\n.reveal {\n  opacity: 0;\n  transition: opacity .2s;\n}\n.reveal.shown { opacity: 1; }\n</style>\n</section>",
+    "expectedCodes": ["MOTION_HIDE_WITHOUT_DRIVER"],
+    "expectedLine": 7,
+    "expectedColumn": 3
+  },
+  {
+    "name": "inline-style-offset",
+    "kind": "html",
+    "source": "<div>\n  <span style=\"opacity: 0\">Hidden</span>\n</div>",
+    "expectedCodes": ["MOTION_TERMINAL_STATE_MISSING"],
+    "expectedLine": 2,
+    "expectedColumn": 16
+  }
+]

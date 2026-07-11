@@ -1,0 +1,610 @@
+const fs = require('fs');
+const path = require('path');
+const { parse: parseHtml } = require('node-html-parser');
+const postcss = require('postcss');
+const selectorParser = require('postcss-selector-parser');
+const babelParser = require('@babel/parser');
+const traverse = require('@babel/traverse').default;
+
+const MOTION_SELECTOR = '[data-animate]';
+const VISIBLE_CLASS = 'motion-visible';
+const DELAY_ATTRIBUTE = 'data-delay';
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+const PERSISTENT_HIDE_VALUES = Object.freeze({
+  opacity: Object.freeze(['0']),
+  visibility: Object.freeze(['hidden']),
+  transform: Object.freeze(['scale(0)', 'scaleX(0)', 'scaleY(0)'])
+});
+const FAILURE_CODES = Object.freeze({
+  HIDE_WITHOUT_DRIVER: 'MOTION_HIDE_WITHOUT_DRIVER',
+  TERMINAL_STATE_MISSING: 'MOTION_TERMINAL_STATE_MISSING',
+  DRIVER_UNVERIFIABLE: 'MOTION_DRIVER_UNVERIFIABLE',
+  CONTRACT_DRIFT: 'MOTION_CONTRACT_DRIFT'
+});
+
+class MotionVocabularyInputError extends Error {
+  constructor(code, source, parser, cause) {
+    const record = typeof source === 'string'
+      ? { path: source, baseLine: 1, baseColumn: 1 }
+      : source;
+    const localLine = cause.loc?.line ?? cause.line ?? 1;
+    const localColumn = cause.loc ? cause.loc.column + 1 : (cause.column ?? 1);
+    const line = record.baseLine + localLine - 1;
+    const column = localLine === 1 ? record.baseColumn + localColumn - 1 : localColumn;
+    super(`${code}:${record.path}:${line}:${column}:${parser}: ${cause.message}`);
+    this.name = 'MotionVocabularyInputError';
+    this.code = code;
+    this.file = record.path;
+    this.line = line;
+    this.column = column;
+    this.parser = parser;
+    this.cause = cause;
+  }
+}
+
+function normalizePath(filePath) {
+  return filePath.replace(/\\/g, '/');
+}
+
+function locationAt(record, offset) {
+  const before = record.content.slice(0, offset);
+  const lines = before.split(/\r?\n/);
+  return {
+    line: record.baseLine + lines.length - 1,
+    column: lines.length === 1 ? record.baseColumn + lines[0].length : lines[lines.length - 1].length + 1
+  };
+}
+
+function embeddedRecord(record, kind, content, offset) {
+  const location = locationAt(record, offset);
+  return { path: record.path, kind, content, baseLine: location.line, baseColumn: location.column };
+}
+
+function extractMarkupSourceRecords(record) {
+  try {
+    parseHtml(record.content);
+  } catch (error) {
+    throw new MotionVocabularyInputError('MOTION_HTML_PARSE_ERROR', record, 'node-html-parser', error);
+  }
+
+  const records = [];
+  const frontmatter = record.content.match(/^---\s*\r?\n([\s\S]*?)\r?\n---/);
+  if (frontmatter) {
+    records.push(embeddedRecord(record, 'js', frontmatter[1], frontmatter.index + frontmatter[0].indexOf(frontmatter[1])));
+  }
+
+  for (const match of record.content.matchAll(/<(style|script)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)) {
+    records.push(embeddedRecord(record, match[1].toLowerCase() === 'style' ? 'css' : 'js', match[2], match.index + match[0].indexOf(match[2])));
+  }
+
+  for (const match of record.content.matchAll(/\bstyle\s*=\s*(["'])([\s\S]*?)\1/gi)) {
+    const tagStart = record.content.lastIndexOf('<', match.index);
+    const tagPrefix = record.content.slice(tagStart, match.index + match[0].length);
+    const tagName = tagPrefix.match(/^<([A-Za-z][\w-]*)/)?.[1]?.toLowerCase() ?? '*';
+    const id = tagPrefix.match(/\bid\s*=\s*["']([^"']+)["']/i)?.[1];
+    const classes = tagPrefix.match(/\bclass\s*=\s*["']([^"']+)["']/i)?.[1].trim().split(/\s+/).filter(Boolean) ?? [];
+    const animate = tagPrefix.match(/\bdata-animate(?:\s*=\s*["']([^"']+)["'])?/i);
+    const selector = `${tagName}${id ? `#${id}` : ''}${classes.map((value) => `.${value}`).join('')}${animate ? (animate[1] ? `[data-animate="${animate[1]}"]` : '[data-animate]') : ''}[style]`;
+    records.push({
+      ...embeddedRecord(record, 'inline-style', match[2], match.index + match[0].indexOf(match[2])),
+      selector
+    });
+  }
+  return records;
+}
+
+function normalizeSourceRecords(sourceRecords) {
+  return sourceRecords.flatMap((record) => {
+    const normalized = {
+      path: normalizePath(record.path),
+      kind: record.kind,
+      content: record.content,
+      baseLine: record.baseLine ?? 1,
+      baseColumn: record.baseColumn ?? 1,
+      ...(record.selector ? { selector: record.selector } : {})
+    };
+    return normalized.kind === 'html' || normalized.kind === 'astro'
+      ? extractMarkupSourceRecords(normalized)
+      : [normalized];
+  });
+}
+
+function isPersistentHide(property, value) {
+  const normalized = value.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (property === 'opacity' || property === 'visibility') return PERSISTENT_HIDE_VALUES[property].includes(normalized);
+  if (property !== 'transform') return false;
+  return /(^|\s)(scale|scalex|scaley)\(0(?:\.0+)?\)(\s|$)/.test(normalized);
+}
+
+function isVisibleDeclaration(property, value) {
+  const normalized = value.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (property === 'opacity') return normalized === '1';
+  if (property === 'visibility') return normalized === 'visible';
+  if (property !== 'transform') return false;
+  return normalized === 'none' || /(^|\s)(scale|scalex|scaley)\(1(?:\.0+)?\)(\s|$)/.test(normalized);
+}
+
+function hasAncestor(node, predicate) {
+  for (let parent = node.parent; parent; parent = parent.parent) {
+    if (predicate(parent)) return true;
+  }
+  return false;
+}
+
+function selectorIsExcluded(selector) {
+  return /::?(before|after)\b/i.test(selector);
+}
+
+function selectorHasNativeState(selector) {
+  return /:(hover|focus-visible|checked|target)\b/i.test(selector) || /\[open(?:[\]=]|$)/i.test(selector);
+}
+
+function selectorLooksLikeReveal(selector, rule) {
+  if (/\b(data-animate|reveal|motion)\b/i.test(selector)) return true;
+  return rule.nodes.some((node) => node.type === 'decl' && /^(transition|animation|will-change)$/.test(node.prop.toLowerCase()));
+}
+
+function ruleSelectorParts(selector) {
+  try {
+    const root = selectorParser().astSync(selector);
+    return root.nodes.map((entry) => {
+      const compounds = [[]];
+      for (const node of entry.nodes) {
+        if (node.type === 'combinator') {
+          compounds.push([]);
+          continue;
+        }
+        const constraints = compounds[compounds.length - 1];
+        if (node.type === 'class') constraints.push(`.${node.value}`);
+        if (node.type === 'id') constraints.push(`#${node.value}`);
+        if (node.type === 'tag' && node.value !== '*') constraints.push(node.value.toLowerCase());
+        if (node.type === 'attribute') constraints.push(node.operator ? `[${node.attribute}${node.operator}${node.value}]` : `[${node.attribute}]`);
+        if (node.type === 'pseudo') constraints.push(node.toString());
+      }
+      return compounds;
+    });
+  } catch (error) {
+    throw new MotionVocabularyInputError('MOTION_SELECTOR_PARSE_ERROR', '<selector>', 'postcss-selector-parser', error);
+  }
+}
+
+function attributeConstraintCovers(queryConstraint, candidateConstraints) {
+  const presence = queryConstraint.match(/^\[([^=~|^$*\]]+)\]$/);
+  if (!presence) return candidateConstraints.includes(queryConstraint);
+  return candidateConstraints.some((constraint) => constraint === queryConstraint || constraint.startsWith(`[${presence[1]}=`));
+}
+
+function selectorCovers(querySelector, candidateSelector) {
+  const queryParts = ruleSelectorParts(querySelector);
+  const candidateParts = ruleSelectorParts(candidateSelector);
+  return queryParts.some((queryCompounds) => candidateParts.some((candidateCompounds) => {
+    if (queryCompounds.length > candidateCompounds.length) return false;
+    let candidateIndex = candidateCompounds.length - 1;
+    for (let queryIndex = queryCompounds.length - 1; queryIndex >= 0; queryIndex -= 1) {
+      const queryConstraints = queryCompounds[queryIndex];
+      while (candidateIndex >= 0 && !queryConstraints.every((constraint) => attributeConstraintCovers(constraint, candidateCompounds[candidateIndex]))) {
+        candidateIndex -= 1;
+      }
+      if (candidateIndex < 0) return false;
+      if (queryIndex === queryCompounds.length - 1 && candidateIndex !== candidateCompounds.length - 1) return false;
+      candidateIndex -= 1;
+    }
+    return true;
+  }));
+}
+
+function selectorTargetConstraints(selector) {
+  return ruleSelectorParts(selector).flatMap((compounds) => compounds[compounds.length - 1]);
+}
+
+function selectorBranches(selector) {
+  try {
+    return selectorParser().astSync(selector).nodes.map((branch) => branch.toString());
+  } catch (error) {
+    throw new MotionVocabularyInputError('MOTION_SELECTOR_PARSE_ERROR', '<selector>', 'postcss-selector-parser', error);
+  }
+}
+
+function parseCssRecord(record) {
+  try {
+    return postcss.parse(record.content, { from: record.path });
+  } catch (error) {
+    throw new MotionVocabularyInputError('MOTION_CSS_PARSE_ERROR', record, 'postcss', error);
+  }
+}
+
+function findingLocation(record, node) {
+  const localLine = node.source?.start?.line ?? 1;
+  const localColumn = node.source?.start?.column ?? 1;
+  return {
+    line: record.baseLine + localLine - 1,
+    column: localLine === 1 ? record.baseColumn + localColumn - 1 : localColumn
+  };
+}
+
+function extractCssEvidence(records) {
+  const candidates = [];
+  const terminalRules = [];
+  for (const record of records.filter((entry) => entry.kind === 'css')) {
+    const root = parseCssRecord(record);
+    const keyframeTerminalProperties = new Map();
+    root.walkAtRules((atRule) => {
+      if (!atRule.name.toLowerCase().includes('keyframes')) return;
+      const properties = new Set();
+      atRule.walkRules((rule) => {
+        if (!/(^|,)\s*(to|100%)\s*(,|$)/i.test(rule.selector)) return;
+        rule.walkDecls((decl) => {
+          if (isVisibleDeclaration(decl.prop.toLowerCase(), decl.value)) properties.add(decl.prop.toLowerCase());
+        });
+      });
+      keyframeTerminalProperties.set(atRule.params.trim(), properties);
+    });
+    root.walkRules((rule) => {
+      if (hasAncestor(rule, (parent) => parent.type === 'atrule' && (
+        parent.name.toLowerCase().includes('keyframes')
+        || (parent.name.toLowerCase() === 'media' && parent.params.toLowerCase().includes('prefers-reduced-motion: reduce'))
+      ))) return;
+      const declarations = rule.nodes.filter((node) => node.type === 'decl');
+      const visible = declarations.filter((decl) => isVisibleDeclaration(decl.prop.toLowerCase(), decl.value));
+      if (visible.length > 0) terminalRules.push({ selector: rule.selector, declarations: visible });
+      if (selectorIsExcluded(rule.selector) || !selectorLooksLikeReveal(rule.selector, rule)) return;
+      for (const decl of declarations.filter((entry) => isPersistentHide(entry.prop.toLowerCase(), entry.value))) {
+        const animationValue = declarations
+          .filter((entry) => entry.prop.toLowerCase() === 'animation' || entry.prop.toLowerCase() === 'animation-name')
+          .map((entry) => entry.value)
+          .join(' ');
+        const selfDrivenKeyframe = [...keyframeTerminalProperties.entries()].some(([name, properties]) => (
+          new RegExp(`(^|\\s|,)${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|,|$)`).test(animationValue)
+          && properties.has(decl.prop.toLowerCase())
+        ));
+        if (selfDrivenKeyframe) continue;
+        const location = findingLocation(record, decl);
+        candidates.push({
+          file: record.path,
+          line: location.line,
+          column: location.column,
+          selector: rule.selector,
+          declaration: `${decl.prop}: ${decl.value}`,
+          context: rule.toString(),
+          nativeState: selectorHasNativeState(rule.selector)
+        });
+      }
+    });
+  }
+
+  for (const record of records.filter((entry) => entry.kind === 'inline-style')) {
+    const root = parseCssRecord({ ...record, content: `x{${record.content}}` });
+    root.walkDecls((decl) => {
+      if (!isPersistentHide(decl.prop.toLowerCase(), decl.value)) return;
+      const offset = record.content.indexOf(decl.toString());
+      const location = locationAt(record, Math.max(0, offset));
+      candidates.push({
+        file: record.path,
+        line: location.line,
+        column: location.column,
+        selector: record.selector,
+        declaration: `${decl.prop}: ${decl.value}`,
+        context: record.content
+      });
+    });
+  }
+  const filteredCandidates = candidates.filter((candidate) => {
+    if (!candidate.nativeState) return true;
+    const hiddenProperty = candidate.declaration.split(':', 1)[0].toLowerCase();
+    return !terminalRules.some((terminal) => (
+      selectorCovers(terminal.selector, candidate.selector)
+      && terminal.declarations.some((declaration) => declaration.prop.toLowerCase() === hiddenProperty)
+    ));
+  }).map(({ nativeState, ...candidate }) => candidate);
+  return { candidates: filteredCandidates, terminalRules };
+}
+
+function parseJsRecord(record) {
+  try {
+    return babelParser.parse(record.content, {
+      sourceType: 'unambiguous',
+      plugins: ['typescript', 'jsx', 'decorators-legacy', 'importAttributes']
+    });
+  } catch (error) {
+    throw new MotionVocabularyInputError('MOTION_JS_PARSE_ERROR', record, 'babel', error);
+  }
+}
+
+function literalValue(node, bindings) {
+  if (node?.type === 'StringLiteral') return node.value;
+  if (node?.type === 'TemplateLiteral' && node.expressions.length === 0) return node.quasis[0].value.cooked;
+  if (node?.type === 'Identifier') return bindings.get(node.name) ?? null;
+  return null;
+}
+
+function unwrapQuery(node) {
+  if (node?.type === 'CallExpression' && node.callee?.type === 'MemberExpression' && node.callee.property?.name === 'from') {
+    return unwrapQuery(node.arguments[0]);
+  }
+  if (node?.type !== 'CallExpression' || node.callee?.type !== 'MemberExpression') return null;
+  if (!['querySelector', 'querySelectorAll'].includes(node.callee.property?.name)) return null;
+  return node;
+}
+
+function mutationFromExpression(node, targetNames, bindings) {
+  if (node?.type === 'CallExpression' && node.callee?.type === 'MemberExpression') {
+    const callee = node.callee;
+    if (callee.property?.name === 'toggle' && callee.object?.type === 'MemberExpression' && callee.object.property?.name === 'classList') {
+      const target = callee.object.object;
+      if (targetNames.some((name) => target.type === 'Identifier' && target.name === name)
+        || targetNames.some((name) => target.type === 'MemberExpression' && target.object?.name === name && target.property?.name === 'target')) {
+        return { type: 'computed' };
+      }
+    }
+    if (callee.property?.name === 'add' && callee.object?.type === 'MemberExpression' && callee.object.property?.name === 'classList') {
+      const target = callee.object.object;
+      if (targetNames.some((name) => target.type === 'Identifier' && target.name === name)
+        || targetNames.some((name) => target.type === 'MemberExpression' && target.object?.name === name && target.property?.name === 'target')) {
+        const value = literalValue(node.arguments[0], bindings);
+        return value ? { type: 'class', value } : { type: 'computed' };
+      }
+    }
+    if (callee.property?.name === 'setProperty' && callee.object?.type === 'MemberExpression' && callee.object.property?.name === 'style') {
+      const target = callee.object.object;
+      if (targetNames.some((name) => target.type === 'Identifier' && target.name === name)) {
+        const property = literalValue(node.arguments[0], bindings);
+        const value = literalValue(node.arguments[1], bindings);
+        return property && value ? { type: 'style', property, value } : { type: 'computed' };
+      }
+    }
+  }
+  if (node?.type === 'AssignmentExpression' && node.left?.type === 'MemberExpression') {
+    const styleMember = node.left.object;
+    if (styleMember?.type === 'MemberExpression' && styleMember.property?.name === 'style') {
+      const target = styleMember.object;
+      if (targetNames.some((name) => target.type === 'Identifier' && target.name === name)
+        || targetNames.some((name) => target.type === 'MemberExpression' && target.object?.name === name && target.property?.name === 'target')) {
+        const property = node.left.property?.name;
+        const value = literalValue(node.right, bindings);
+        return property && value ? { type: 'style', property, value } : { type: 'computed' };
+      }
+    }
+  }
+  return null;
+}
+
+function collectMutations(body, targetNames, bindings, helpers) {
+  const mutations = [];
+  const visit = (node) => {
+    if (!node || typeof node !== 'object') return;
+    const mutation = mutationFromExpression(node, targetNames, bindings);
+    if (mutation) mutations.push(mutation);
+    if (node.type === 'CallExpression' && node.callee?.type === 'Identifier' && helpers.has(node.callee.name)) {
+      const first = node.arguments[0];
+      const matchesTarget = targetNames.some((name) => first?.type === 'Identifier' && first.name === name)
+        || targetNames.some((name) => first?.type === 'MemberExpression' && first.object?.name === name && first.property?.name === 'target');
+      if (matchesTarget) mutations.push(...helpers.get(node.callee.name));
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (['loc', 'start', 'end', 'leadingComments', 'trailingComments', 'innerComments'].includes(key)) continue;
+      if (Array.isArray(value)) value.forEach(visit);
+      else if (value && typeof value === 'object') visit(value);
+    }
+  };
+  visit(body);
+  return mutations;
+}
+
+function extractJsEvidence(records) {
+  const drivers = [];
+  const computedMutations = [];
+  for (const record of records.filter((entry) => entry.kind === 'js')) {
+    const ast = parseJsRecord(record);
+    const bindings = new Map();
+    const helpers = new Map();
+    const observers = new Map();
+    const collections = new Map();
+
+    traverse(ast, {
+      VariableDeclarator(pathRef) {
+        const { node } = pathRef;
+        if (node.id.type === 'Identifier' && pathRef.parentPath.node.kind === 'const') {
+          const value = literalValue(node.init, bindings);
+          if (value !== null) bindings.set(node.id.name, value);
+        }
+      }
+    });
+
+    traverse(ast, {
+      FunctionDeclaration(pathRef) {
+        const { node } = pathRef;
+        if (!node.id || node.params[0]?.type !== 'Identifier') return;
+        helpers.set(node.id.name, collectMutations(node.body, [node.params[0].name], bindings, new Map()));
+      }
+    });
+
+    traverse(ast, {
+      VariableDeclarator(pathRef) {
+        const { node } = pathRef;
+        if (node.id.type === 'Identifier') {
+          const query = unwrapQuery(node.init);
+          if (query) collections.set(node.id.name, { selector: literalValue(query.arguments[0], bindings), directMutations: [] });
+          if (node.init?.type === 'NewExpression' && node.init.callee?.name === 'IntersectionObserver') {
+            const callback = node.init.arguments[0];
+            if (callback?.type === 'ArrowFunctionExpression' || callback?.type === 'FunctionExpression') {
+              const entriesName = callback.params[0]?.name;
+              const entryNames = [];
+              const findEntryCallbacks = (value) => {
+                if (!value || typeof value !== 'object') return;
+                if (value.type === 'CallExpression' && value.callee?.type === 'MemberExpression'
+                  && value.callee.object?.name === entriesName && ['forEach', 'filter'].includes(value.callee.property?.name)) {
+                  const cb = value.arguments[0];
+                  if (cb?.params?.[0]?.name) entryNames.push(cb.params[0].name);
+                }
+                for (const child of Object.values(value)) {
+                  if (Array.isArray(child)) child.forEach(findEntryCallbacks);
+                  else if (child && typeof child === 'object') findEntryCallbacks(child);
+                }
+              };
+              findEntryCallbacks(callback.body);
+              observers.set(node.id.name, collectMutations(callback.body, entryNames, bindings, helpers));
+            }
+          }
+        }
+      }
+    });
+
+    const registerDriver = (selector, body, elementName) => {
+      const mutations = collectMutations(body, [elementName], bindings, helpers);
+      const observeMatch = record.content.slice(body.start, body.end).match(/([A-Za-z_$][\w$]*)\.observe\s*\(/);
+      const observerMutations = observeMatch ? observers.get(observeMatch[1]) ?? [] : [];
+      const allMutations = [...mutations, ...observerMutations];
+      if (allMutations.length === 0) return;
+      if (selector == null) {
+        computedMutations.push(...allMutations);
+        return;
+      }
+      drivers.push({ file: record.path, selector, mutations: allMutations });
+    };
+
+    traverse(ast, {
+      CallExpression(pathRef) {
+        const { node } = pathRef;
+        if (node.callee?.type !== 'MemberExpression' || node.callee.property?.name !== 'forEach') return;
+        const callback = node.arguments[0];
+        if (callback?.type !== 'ArrowFunctionExpression' && callback?.type !== 'FunctionExpression') return;
+        const elementName = callback.params[0]?.name;
+        if (!elementName) return;
+        const inlineQuery = unwrapQuery(node.callee.object);
+        const collectionName = node.callee.object?.type === 'Identifier' ? node.callee.object.name : null;
+        if (!inlineQuery && !collections.has(collectionName)) return;
+        const selector = inlineQuery ? literalValue(inlineQuery.arguments[0], bindings) : collections.get(collectionName)?.selector;
+        registerDriver(selector, callback.body, elementName);
+      },
+      ForOfStatement(pathRef) {
+        const { node } = pathRef;
+        const inlineQuery = unwrapQuery(node.right);
+        const collectionName = node.right?.type === 'Identifier' ? node.right.name : null;
+        if (!inlineQuery && !collections.has(collectionName)) return;
+        const declaration = node.left?.type === 'VariableDeclaration' ? node.left.declarations[0]?.id : node.left;
+        if (declaration?.type !== 'Identifier') return;
+        const selector = inlineQuery ? literalValue(inlineQuery.arguments[0], bindings) : collections.get(collectionName)?.selector;
+        registerDriver(selector, node.body, declaration.name);
+      }
+    });
+  }
+  return { drivers, computedMutations };
+}
+
+function terminalClassesFor(candidate, terminalRules) {
+  const classes = new Set();
+  const hiddenProperty = candidate.declaration.split(':', 1)[0].toLowerCase();
+  for (const terminal of terminalRules) {
+    if (!terminal.declarations.some((declaration) => declaration.prop.toLowerCase() === hiddenProperty)) continue;
+    for (const branch of selectorBranches(terminal.selector)) {
+      if (!selectorCovers(candidate.selector, branch)) continue;
+      for (const part of selectorTargetConstraints(branch)) {
+        if (part.startsWith('.')) classes.add(part.slice(1));
+      }
+    }
+  }
+  for (const part of selectorTargetConstraints(candidate.selector)) {
+    if (part.startsWith('.')) classes.delete(part.slice(1));
+  }
+  return classes;
+}
+
+function styleMutationIsVisible(mutation, hiddenProperty) {
+  return mutation.type === 'style'
+    && mutation.property.toLowerCase() === hiddenProperty
+    && isVisibleDeclaration(mutation.property.toLowerCase(), mutation.value);
+}
+
+function analyze(sourceRecords) {
+  const records = normalizeSourceRecords(sourceRecords);
+  const { candidates, terminalRules } = extractCssEvidence(records);
+  if (candidates.length === 0) return [];
+  const { drivers, computedMutations } = extractJsEvidence(records);
+  const findings = [];
+  for (const candidate of candidates) {
+    const hiddenProperty = candidate.declaration.split(':', 1)[0].toLowerCase();
+    const terminalClasses = terminalClassesFor(candidate, terminalRules);
+    const coveringDrivers = drivers.filter((driver) => selectorCovers(driver.selector, candidate.selector));
+    const hasStyleTerminal = coveringDrivers.some((driver) => driver.mutations.some((mutation) => styleMutationIsVisible(mutation, hiddenProperty)));
+    const hasCssTerminal = terminalClasses.size > 0;
+    if (!hasCssTerminal && !hasStyleTerminal) {
+      findings.push({ ...candidate, code: FAILURE_CODES.TERMINAL_STATE_MISSING });
+      continue;
+    }
+    const hasDriver = coveringDrivers.some((driver) => driver.mutations.some((mutation) => (
+      styleMutationIsVisible(mutation, hiddenProperty) || (mutation.type === 'class' && terminalClasses.has(mutation.value))
+    )));
+    if (hasDriver) continue;
+    const hasCandidateComputedChain = computedMutations.some((mutation) => (
+      styleMutationIsVisible(mutation, hiddenProperty) || (mutation.type === 'class' && terminalClasses.has(mutation.value))
+    ));
+    findings.push({
+      ...candidate,
+      code: hasCandidateComputedChain || coveringDrivers.some((driver) => driver.mutations.some((mutation) => mutation.type === 'computed'))
+        ? FAILURE_CODES.DRIVER_UNVERIFIABLE
+        : FAILURE_CODES.HIDE_WITHOUT_DRIVER
+    });
+  }
+  return findings;
+}
+
+function analyzeMockupHtml(sourceRecords) {
+  return analyze(sourceRecords);
+}
+
+function analyzeAstroSource(sourceRecords) {
+  return analyze(sourceRecords);
+}
+
+function walkSourceFiles(dir) {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory() && ['node_modules', 'dist', '.git'].includes(entry.name)) continue;
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...walkSourceFiles(fullPath));
+    else if (entry.isFile() && /\.(astro|html|css|mjs|cjs|js|jsx|ts|tsx)$/.test(entry.name)) files.push(fullPath);
+  }
+  return files;
+}
+
+function collectAstroSourceRecords(projectSrcPath) {
+  if (!fs.existsSync(projectSrcPath) || !fs.statSync(projectSrcPath).isDirectory()) {
+    throw new MotionVocabularyInputError('MOTION_SOURCE_NOT_DIRECTORY', normalizePath(projectSrcPath), 'filesystem', new Error('expected a source directory'));
+  }
+  return walkSourceFiles(projectSrcPath).sort().flatMap((filePath) => {
+    const relativePath = normalizePath(path.relative(projectSrcPath, filePath));
+    const content = fs.readFileSync(filePath, 'utf8');
+    const extension = path.extname(filePath).toLowerCase();
+    if (extension === '.astro' || extension === '.html') {
+      return extractMarkupSourceRecords({ path: relativePath, kind: extension.slice(1), content, baseLine: 1, baseColumn: 1 });
+    }
+    return [{ path: relativePath, kind: extension === '.css' ? 'css' : 'js', content, baseLine: 1, baseColumn: 1 }];
+  });
+}
+
+function extractObserverContract(observerSource) {
+  const record = { path: '<observer>', kind: 'js', content: observerSource, baseLine: 1, baseColumn: 1 };
+  const ast = parseJsRecord(record);
+  const values = new Map();
+  traverse(ast, {
+    VariableDeclarator(pathRef) {
+      const { node } = pathRef;
+      if (node.id.type === 'Identifier' && node.init?.type === 'StringLiteral') values.set(node.id.name, node.init.value);
+    }
+  });
+  return { selector: values.get('motionSelector'), visibleClass: values.get('visibleClass') };
+}
+
+module.exports = {
+  MOTION_SELECTOR,
+  VISIBLE_CLASS,
+  DELAY_ATTRIBUTE,
+  REDUCED_MOTION_QUERY,
+  PERSISTENT_HIDE_VALUES,
+  FAILURE_CODES,
+  MotionVocabularyInputError,
+  analyzeMockupHtml,
+  analyzeAstroSource,
+  extractObserverContract,
+  collectAstroSourceRecords
+};

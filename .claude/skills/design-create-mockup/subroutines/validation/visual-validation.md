@@ -60,6 +60,8 @@ Verify layout adapts correctly at each breakpoint.
 
 ### Step 4: Verify Animations
 
+Deterministic hidden-state driver coverage is proven per variant by the assembler-lane motion coverage CLI; browser validation here is supplemental.
+
 Check that animations trigger correctly (CSS transitions, GSAP, or Motion.js):
 - Scroll-triggered animations fire on scroll
 - Hover states activate on hover
@@ -134,6 +136,7 @@ Produce a report summarizing:
 - [ ] Responsive layouts verified at all breakpoints
 - [ ] Adjacent blueprint Impeccable design gate phase recorded for `impeccable-audit.json` / `impeccable-audit.md`
 - [ ] CDN resilience (Tier 2/3 only, supplemental): fallback reveals all animated elements when CDN is unreachable
+- [ ] Deterministic motion driver coverage result from variant assembly is referenced in the validation report
 
 ## Reference
 

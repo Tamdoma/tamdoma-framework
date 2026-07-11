@@ -57,6 +57,15 @@
       "timeout_ms": 15000
     },
     {
+      "id": "motion-coverage",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-motion-coverage.js",
+      "args": ["${project_path}"],
+      "description": "Verifies every reveal element hidden by shipped CSS has a connected runtime driver and visible terminal state, and rejects drift from the framework motion observer contract.",
+      "timeout_ms": 30000
+    },
+    {
       "id": "sitemap-shape",
       "phases": ["development"],
       "blocking": true,

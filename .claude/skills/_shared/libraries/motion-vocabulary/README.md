@@ -2,6 +2,8 @@
 
 This contract is the framework source of truth for reveal-motion vocabulary. It defines names and boundaries only; runtime CSS and browser JavaScript live in the consuming build skills.
 
+Executable values and coverage analysis are single-sourced in `index.js`; prose consumers must reference that module instead of restating analyzer constants.
+
 ## Attribute Namespace
 
 Use `data-animate` for framework-owned reveal effects.
@@ -21,6 +23,7 @@ Use `data-delay` for stagger offsets. The value is a CSS time such as `100ms` or
 ## Constraints
 
 - Do not introduce `data-reveal` or `data-reveal-stagger`.
+- Do not introduce alternate class or attribute reveal namespaces that hide content without a connected runtime driver and visible terminal state.
 - Do not use scroll-jacking, scroll pinning, or parallax as the default reveal behavior.
 - Do not force every element to animate; authors opt in with `data-animate`.
 - Do not duplicate IntersectionObserver setup in component files when the build path mounts the shared observer.

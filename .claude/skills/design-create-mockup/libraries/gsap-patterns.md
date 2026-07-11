@@ -2,7 +2,7 @@
 
 Common animation patterns for website mockups using GSAP (GreenSock Animation Platform).
 
-Use `data-animate` as the only framework attribute namespace for reveal effects. The canonical vocabulary lives at `_shared/libraries/motion-vocabulary/README.md`; do not produce `data-reveal` attributes.
+Use `data-animate` as the only framework attribute namespace for reveal effects. The canonical vocabulary lives at `_shared/libraries/motion-vocabulary/README.md`; do not produce `data-reveal` attributes or alternate hidden-by-default reveal classes without a connected driver.
 
 ## Setup
 
@@ -509,7 +509,7 @@ When many elements share the same scroll-triggered animation (e.g., a grid of ca
 
 ```javascript
 // BAD: N individual ScrollTrigger instances
-document.querySelectorAll('.reveal-card').forEach(card => {
+document.querySelectorAll('[data-animate="fade-up"]').forEach(card => {
   gsap.from(card, {
     y: 40,
     opacity: 0,
@@ -519,7 +519,7 @@ document.querySelectorAll('.reveal-card').forEach(card => {
 });
 
 // GOOD: One batched ScrollTrigger
-ScrollTrigger.batch('.reveal-card', {
+ScrollTrigger.batch('[data-animate="fade-up"]', {
   onEnter: (batch) => {
     gsap.from(batch, {
       y: 40,

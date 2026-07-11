@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+
+const fs = require('fs');
+const path = require('path');
+const {
+  MOTION_SELECTOR,
+  VISIBLE_CLASS,
+  FAILURE_CODES,
+  MotionVocabularyInputError,
+  analyzeAstroSource,
+  collectAstroSourceRecords,
+  extractObserverContract
+} = require('../../_shared/libraries/motion-vocabulary');
+
+function verifyProject(projectPath) {
+  const srcPath = path.join(projectPath, 'src');
+  const observerPath = path.join(srcPath, 'scripts', 'motion-observer.js');
+  if (!fs.existsSync(observerPath)) {
+    console.error(`${FAILURE_CODES.CONTRACT_DRIFT}:src/scripts/motion-observer.js:1:${MOTION_SELECTOR}`);
+    return 1;
+  }
+
+  const contract = extractObserverContract(fs.readFileSync(observerPath, 'utf8'));
+  if (contract.selector !== MOTION_SELECTOR || contract.visibleClass !== VISIBLE_CLASS) {
+    console.error(`${FAILURE_CODES.CONTRACT_DRIFT}:src/scripts/motion-observer.js:1:${contract.selector ?? '<missing-selector>'}`);
+    return 1;
+  }
+
+  let findings;
+  try {
+    findings = analyzeAstroSource(collectAstroSourceRecords(srcPath));
+  } catch (error) {
+    if (error instanceof MotionVocabularyInputError) {
+      console.error(error.message);
+      return 1;
+    }
+    throw error;
+  }
+  for (const finding of findings) {
+    console.error(`${finding.code}:${finding.file}:${finding.line}:${finding.selector}`);
+  }
+  if (findings.length > 0) {
+    console.log(`motion-coverage: ${findings.length} findings`);
+    return 1;
+  }
+  console.log('motion-coverage: ok');
+  return 0;
+}
+
+function selfTest() {
+  const fixtureRoot = path.join(__dirname, 'fixtures', 'motion-coverage');
+  if (verifyProject(path.join(fixtureRoot, 'pass')) !== 0) return 1;
+  if (verifyProject(path.join(fixtureRoot, 'fail')) === 0) {
+    console.error('negative motion-coverage fixture should fail');
+    return 1;
+  }
+  console.log('[PASS] motion coverage integration fixtures verified');
+  return 0;
+}
+
+const args = process.argv.slice(2);
+process.exit(args.includes('--self-test') ? selfTest() : verifyProject(path.resolve(args[0] || '.')));

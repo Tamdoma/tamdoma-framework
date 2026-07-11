@@ -112,16 +112,22 @@ Write `_mockup-notes.md` to `output_path` following the schema in `kit/contracts
 3. **Deployment** -- Cloudflare Pages instructions + local preview
 4. **Handoff Notes** -- Instructions for client variant selection
 
-### Step 6: Run Per-Variant Validation (Targeted Grep)
+### Step 6: Run Per-Variant Validation
 
-For each variant HTML file, use **targeted Grep searches** (not full-file reads) to verify the **Per-Variant Validation Checklist** from `kit/contracts.md`. This avoids loading full HTML into context while still validating every checklist item.
+For each variant HTML file, use **targeted Grep searches** (not full-file reads) for the legacy checks in the **Per-Variant Validation Checklist** from `kit/contracts.md`. This avoids loading full HTML into agent context while still validating every checklist item. Then run the deterministic motion coverage CLI, which receives the file path and parses the full HTML outside agent context:
+
+```bash
+node .claude/skills/_shared/libraries/motion-vocabulary/scripts/run-mockup-coverage.js <variant-html-path>
+```
+
+The CLI must exit 0 for every variant. Record its pass/fail and emitted finding codes with that variant's validation results.
 
 | Check | Grep Pattern | Pass Criteria |
 |-------|-------------|---------------|
 | Token injection | `tailwind.config` in variant file | Tailwind config block contains brand color keys + font families |
 | Bold aesthetic | Title tag from Step 3 metadata | Style name is not generic (not "default", "basic", "standard") |
 | Responsive layout | `@media.*375\|@media.*768\|@media.*1024\|@media.*1440\|sm:\|md:\|lg:\|xl:` | At least 3 breakpoint references found |
-| Animations | `@keyframes\|gsap\|Motion\|IntersectionObserver` | At least one animation mechanism present |
+| Animations | `@keyframes\|gsap\|Motion\|IntersectionObserver` | At least one animation mechanism present; this is a pre-signal only, not driver-coverage proof |
 | No placeholder text | `Lorem ipsum\|dolor sit amet\|\[TODO\]\|\[PLACEHOLDER\]\|\[TBD\]` | Zero matches |
 | data-section attrs | `<header\|<section\|<footer` without `data-section` | All section elements have `data-section` |
 | Google Fonts | `fonts.googleapis.com` | At least one match |
@@ -135,7 +141,7 @@ For each variant HTML file, use **targeted Grep searches** (not full-file reads)
 | No gradient-only heroes (when `media_path` provides hero image) | `data-section="hero"` section content | Hero section contains an `<img>` tag with a local photo source, not only a CSS gradient background |
 | CDN resilience (Tier 2/3 only) | `revealAllAnimatedElements\|typeof gsap\|typeof Motion\|_cdnFallbackDone\|clearTimeout\|onerror` | **Executable** (non-commented) guard pattern present: (1) `revealAllAnimatedElements` function definition on a non-comment line, (2) `typeof` guard on a non-comment line, (3) `clearTimeout` on a non-comment line, (4) `onerror` attribute on CDN script tags. Commented-out snippets do NOT satisfy this check. |
 
-For each variant, Grep each pattern against the file and record pass/fail. Document results per variant in the execution log with the specific evidence found (line numbers or match counts).
+For each variant, Grep each legacy pattern against the file, run the motion coverage CLI, and record pass/fail. Document results per variant in the execution log with the specific evidence found (line numbers, match counts, or motion finding codes).
 
 ### Step 6.5: Write Photo Treatments (when `media_path` present)
 
@@ -185,10 +191,11 @@ Write execution log to `outputs.log_path` with:
 - [ ] `_variant-assignments.yaml` read successfully
 - [ ] All expected variant HTML files present (count matches `meta.total_variants`)
 - [ ] Filenames follow `variant-NN-[style-name].html` pattern
-- [ ] Step 3 reads only first 20 lines for metadata; Step 6 uses targeted Grep for validation
+- [ ] Step 3 reads only first 20 lines for metadata; Step 6 uses targeted Grep for legacy checks and passes each file path to the deterministic motion coverage CLI
 - [ ] `_variant-notes.md` written with all required columns per `contracts.md`
 - [ ] `_mockup-notes.md` written with all required sections per `contracts.md`
 - [ ] Per-Variant Validation checklist run against each variant
+- [ ] Motion driver coverage CLI exits 0 for every variant and its result is recorded per variant
 - [ ] No placeholder text detected across any variant
 - [ ] Section count per variant >= content section count from `content_path` (dense sections split, no content dropped)
 - [ ] Content-first asset conformance (when `asset_map` present): `prominence: "primary"` assets referenced, portrait assets in portrait containers, proof screenshots shown as authentic images

@@ -1,0 +1,2 @@
+.reveal { opacity: 0; transition: opacity 200ms ease; }
+.reveal.visible { opacity: 1; }

@@ -65,8 +65,10 @@ Build and deploy a client-facing pitch page with approved outline, dedicated pit
 | `pitch-render-assemble-handoff` | render | assemble | - | - | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-006 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `pitch-assemble-publish-handoff` | assemble | publish | - | - | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-007 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `pitch-publish-deploy-handoff` | publish | deploy | - | - | handoff-schema | hook | validate-handoff-schema | PCC-PITCH-008 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `design-system-motion` | assemble | publish | .claude/skills/dev-create-pitch/kit/pattern-motion-styles.css | .claude/skills/dev-create-pitch/subroutines/finalize/assemble-pitch-page.md | skill-gate-script | skill-gate-script | verify-pitch-motion-mount | DSM-PITCH-001 | .claude/skills/dev-create-pitch/scripts/verify-pitch-motion-mount.js |
+| `design-system-motion` | assemble | publish | .claude/skills/dev-create-pitch/kit/pattern-motion-styles.css | .claude/skills/dev-create-pitch/subroutines/finalize/assemble-pitch-page.md | skill-gate-script | skill-gate-script | pitch-motion-coverage | DSM-PITCH-001 | .claude/skills/dev-create-pitch/scripts/verify-pitch-motion-coverage.js |
 | `pitch-section-markdown-piping` | assemble | publish | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist-pitch | MLP-PITCH-001 | .claude/skills/dev-create-pitch/scripts/verify-markdown-leak.js |
+
+The `design-system-motion` binding covers both the mounted runtime contract and reveal-driver coverage at the assemble-to-publish boundary; the separately registered `pitch-motion-mount` gate remains blocking.
 
 Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 

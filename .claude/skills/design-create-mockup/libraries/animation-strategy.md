@@ -96,22 +96,29 @@ Use this matrix to determine the correct tier for each animation need:
 
 ```html
 <style>
-  .reveal { opacity: 0; transform: translateY(30px); transition: all 0.6s ease-out; }
-  .reveal.visible { opacity: 1; transform: translateY(0); }
+  [data-animate] { opacity: 0; transform: translateY(30px); transition: all 0.6s ease-out; transition-delay: var(--motion-delay, 0ms); }
+  [data-animate].motion-visible { opacity: 1; transform: translateY(0); }
 </style>
+
+<section data-animate="fade-up" data-delay="100ms">Content</section>
 
 <script>
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
+        entry.target.classList.add('motion-visible');
       }
     });
   }, { threshold: 0.1 });
 
-  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+  document.querySelectorAll('[data-animate]').forEach((el, index) => {
+    el.style.setProperty('--motion-delay', el.dataset.delay || `${index * 100}ms`);
+    observer.observe(el);
+  });
 </script>
 ```
+
+The inline observer is the mockup preview driver for the same vocabulary mounted by the Astro and pitch build kits.
 
 ---
 
