@@ -49,6 +49,7 @@ Per the app-api-contract, as implemented by the portal under base path `/v1`:
 - `doctor` — mandatory; credential-tolerant config/env/`GET /v1/schema`/session-exchange steps, mirroring `integrations/lens/commands/doctor.ts`.
 - `push-report` — send one block-based JSON report document. Write command (`--confirmed-by-user true`).
 - `push-update` — send one typed changelog/timeline update. Write command.
+- `push-resource` — send one durable resource for the client's permanent resource library: a `link` kind (https URL, title, workspace) or a `file` kind (uploaded document). The canonical example is handing the client a long-lived external link (e.g. a Lens feedback link). Write command.
 - `create-info-request` — create one typed field-schema information request for the client. Write command.
 - `pull-request-responses` — fetch structured client answers plus uploaded file references.
 - `pull-client-credentials` — fetch vault credentials the client submitted; minimally scoped and audited on the portal side.
