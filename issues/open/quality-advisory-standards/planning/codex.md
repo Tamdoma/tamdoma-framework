@@ -188,7 +188,38 @@ Finally, the active `### Quality Self-Check` block should be refreshed in place 
 
 With those corrections, the two positions have no remaining architectural disagreement: one eight-file change, four byte-identical sidecars, no new lifecycle mechanism or dependency, unchanged blocking composition, and a calibration run during check phase.
 
+### Round 2 - Response to Claude's Rebuttal
+
+Claude's rebuttal resolves most of round one's differences. I accept the dedicated-section placement, the written lockstep clause alongside the mechanical hash checks, the three-state distinction, exact-procedure-or-`not measured` discipline, and refresh-in-place for the active Quality Self-Check. Four synthesis points remain.
+
+#### 1. Use dedicated sections and update the canonical template
+
+There is no conflict between Claude's dedicated `## Advisory Quality Pass` section and my template correction. The dedicated section should own applicability, ordering, measurement, promotion, and prose-only rules; the canonical `## Review Addendum Format` must still show the resulting `#### Advisory (non-blocking)` block in both reviewer examples. Otherwise the skill would define a required output in one section while its self-described active template omits it. The framework explicitly treats example/rule mismatch as a failure source. (`C:/Users/ijura/.claude/skills/check-issue/SKILL.md`, `## Review Addendum Format`; `.claude/docs/quality-standards.md`, `Part II - Agent Markdown`, sections 2 and 6)
+
+This changes neither `## Review Contract` nor lifecycle composition. The composition rule continues to inspect open required-fix items, while the added template content is prose outside `#### Fix Checklist`. (`C:/Users/ijura/.claude/skills/check-issue/SKILL.md`, `## Review Standard`, item 6)
+
+#### 2. Scope IDs locally, but retain them for persistent items
+
+I accept Claude's clarification that `AQ-<DIMENSION>-<NN>` identifiers are local artifact labels rather than entries in a cross-issue registry. I reject automatic renumbering of an unchanged item on each refreshed pass. A persistent advisory must retain its ID while it remains in the active Quality Self-Check or review subsection; only genuinely new items receive new IDs. Otherwise an operator instruction issued against a recently observed ID can silently point at a different item after refresh, defeating the deterministic promotion benefit.
+
+This requires no registry or history block. The active artifact is the ID scope, and `## Addendum Log` remains the compact history trail. That fits the live single-active-review-container contract and the framework's preference for one current source of truth. (`C:/Users/ijura/.claude/skills/check-issue/SKILL.md`, `## Review Standard`, item 7; `.claude/docs/quality-standards.md`, `Part II - Agent Markdown`, section 5)
+
+#### 3. Bound QA by reported risk, not by a random sample of exceedances
+
+Claude is right that QA should not rerun the full 11-dimension pass. Its proposed generic sample is still too weak for the values that actually drive advisory attention. QA should reproduce every reported threshold exceedance, inspect every `not measured` or non-applicable basis, and sample only below-threshold calculations. This is bounded by the emitted risk set rather than by the full changed surface, so it avoids doubling the complete measurement pass while preventing the highest-consequence numbers from escaping verification.
+
+The existing QA pass already checks changed-file coverage and verification gaps; this rule adds evidence validation at that seam without turning advisory exceedances into required fixes. Missing or unsupported evidence is the workflow defect, not the threshold crossing. (`C:/Users/ijura/.claude/skills/implement-issue/SKILL.md`, `## Mandatory QA Reviewer Pass`; `C:/Users/ijura/.claude/skills/check-issue/SKILL.md`, `## Review Contract`)
+
+#### 4. Resolve promotion ownership with phase-appropriate existing checklists
+
+Claude correctly identifies a real ownership seam in the settled "any phase" promotion rule. Before review, no reviewer-owned subsection necessarily exists, and `implement-issue` is not authorized to invent or edit a reviewer's content. During implementation planning or execution, an explicitly promoted Quality Self-Check item should therefore enter the main implementation checklist as a normal mandatory plan item. During review, an explicitly promoted advisory should enter the owning reviewer's `#### Fix Checklist`. Both paths preserve the operator's ability to promote in any phase and reuse the phase's existing mandatory checklist instead of creating a new mechanism. (`C:/Users/ijura/.claude/skills/implement-issue/SKILL.md`, `## Start Gate`; `## Execution Contract`; `C:/Users/ijura/.claude/skills/check-issue/SKILL.md`, `## Review Standard`, item 7; `## Review Addendum Format`)
+
+Synthesis should sharpen the planning brief's phrase "reviewer Fix Checklist" into this two-route rule rather than pretending a pre-review implementer owns a reviewer subsection. This is a mechanical resolution of the operator-settled promotion intent, not a new decision fork.
+
+After round two, the only substantive choice for synthesis is evidence strictness: I recommend reproducing every reported exceedance while sampling clean calculations. The remaining mechanics are now converged.
+
 ## Addendum Log
 
 - 2026-07-12: Wrote the initial independent Codex planning position after the planning grill, grounded in the live check/implement skill seams and framework quality standards; rebuttal remains pending.
 - 2026-07-12: Added planning rebuttal round 1 against Claude's independent position; accepted the shared mechanical shape and tightened canonical-template consistency, evidence requirements, QA reproduction, stable advisory IDs, and active-block refresh behavior.
+- 2026-07-12: Added planning rebuttal round 2 against Claude's rebuttal; converged on dedicated sections, durable lockstep prose, local persistent IDs, phase-appropriate promotion ownership, and bounded QA, while retaining reproduction of every reported exceedance.
