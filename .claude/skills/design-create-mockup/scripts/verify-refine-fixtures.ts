@@ -81,6 +81,10 @@ export function annotationFingerprint(annotation: Pick<SnapshotAnnotation, 'comm
     .digest('hex');
 }
 
+export function normalizedTextSha256(content: string): string {
+  return createHash('sha256').update(content.replace(/\r\n/g, '\n')).digest('hex');
+}
+
 function isDisposition(value: unknown): value is Disposition {
   return typeof value === 'string' && (DISPOSITIONS as readonly string[]).includes(value);
 }
@@ -182,7 +186,7 @@ function verifyReentryRouting(rounds: ManifestRound[], failures: string[]): void
 function verifyVariantSourcesUnchanged(path: string, expected: ExpectedFixture, rounds: ManifestRound[], failures: string[]): void {
   const variantFiles = readdirSync(join(path, 'variants'));
   for (const file of variantFiles) {
-    const digest = createHash('sha256').update(readFileSync(join(path, 'variants', file))).digest('hex');
+    const digest = normalizedTextSha256(readFileSync(join(path, 'variants', file), 'utf8'));
     if (digest !== expected.variant_sha256) {
       failures.push(`variant source ${file} sha256 ${digest} != expected ${expected.variant_sha256} (base variants must stay unchanged)`);
     }
@@ -246,6 +250,10 @@ function runFixture(path: string): FixtureResult {
   verifyVariantSourcesUnchanged(path, expected, rounds, failures);
   verifySharedStringParity(path, rounds, failures);
   return { name: path, failures };
+}
+
+if (normalizedTextSha256('line one\r\nline two\r\n') !== normalizedTextSha256('line one\nline two\n')) {
+  throw new Error('normalized text SHA-256 must be invariant across LF and CRLF checkouts');
 }
 
 const results = fixtureDirectories(fixtureRoot).map(runFixture);
