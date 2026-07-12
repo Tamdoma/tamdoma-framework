@@ -55,14 +55,29 @@ for (const fixture of corpus) {
 }
 
 for (const malformed of [
-  { kind: 'html', source: '<style>.reveal { opacity: 0; </style>', parser: 'postcss' },
-  { kind: 'html', source: '<script>const = ;</script>', parser: 'babel' }
+  { kind: 'html', source: '<style>.reveal { opacity: 0; </style>', parser: 'postcss', code: 'MOTION_CSS_PARSE_ERROR' },
+  {
+    kind: 'html',
+    source: "<style>.reveal { opacity: 0; transition: opacity .2s; }</style><script>const = ;</script>",
+    parser: 'babel',
+    code: 'MOTION_JS_PARSE_ERROR'
+  }
 ]) {
+  const fixturePath = `malformed-${malformed.kind}.html`;
+  let diagnostic: (Error & { code?: string; parser?: string; file?: string; line?: number; column?: number }) | null = null;
   try {
-    motion.analyzeMockupHtml([{ path: `malformed-${malformed.kind}.html`, kind: malformed.kind, content: malformed.source, baseLine: 1, baseColumn: 1 }]);
-    throw new Error(`malformed ${malformed.parser} fixture did not throw`);
+    motion.analyzeMockupHtml([{ path: fixturePath, kind: malformed.kind, content: malformed.source, baseLine: 1, baseColumn: 1 }]);
   } catch (error) {
-    if (!(error instanceof Error) || !error.message.includes(malformed.parser)) throw error;
+    if (error instanceof Error) diagnostic = error;
+  }
+  if (diagnostic === null
+    || diagnostic.code !== malformed.code
+    || diagnostic.parser !== malformed.parser
+    || diagnostic.file !== fixturePath
+    || diagnostic.line !== 1
+    || diagnostic.column === undefined
+    || diagnostic.column < 1) {
+    throw new Error(`malformed ${malformed.parser} fixture did not return the expected typed diagnostic`);
   }
 }
 
@@ -124,6 +139,29 @@ const startedAt = performance.now();
 const largeFindings = motion.analyzeAstroSource(largeTree);
 if (largeFindings.length !== 0 || performance.now() - startedAt > 30000) {
   throw new Error('large-tree zero-candidate timing fixture failed');
+}
+
+const candidateTree = [
+  ...largeTree,
+  {
+    path: 'styles/reveal.css',
+    kind: 'css',
+    content: '.reveal { opacity: 0; transition: opacity .2s; } .reveal.shown { opacity: 1; }',
+    baseLine: 1,
+    baseColumn: 1
+  },
+  {
+    path: 'scripts/reveal.js',
+    kind: 'js',
+    content: "document.querySelectorAll('.reveal').forEach(element => element.classList.add('shown'));",
+    baseLine: 1,
+    baseColumn: 1
+  }
+];
+const candidateStartedAt = performance.now();
+const candidateFindings = motion.analyzeAstroSource(candidateTree);
+if (candidateFindings.length !== 0 || performance.now() - candidateStartedAt > 30000) {
+  throw new Error('large-tree candidates-present timing fixture failed');
 }
 
 console.log(`PASS motion vocabulary fixtures (${corpus.length} corpus, ${readdirSync(driftRoot).length} drift)`);

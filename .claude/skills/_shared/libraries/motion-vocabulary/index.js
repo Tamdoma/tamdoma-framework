@@ -149,8 +149,10 @@ function ruleSelectorParts(selector) {
     const root = selectorParser().astSync(selector);
     return root.nodes.map((entry) => {
       const compounds = [[]];
+      const combinators = [];
       for (const node of entry.nodes) {
         if (node.type === 'combinator') {
+          combinators.push(node.value.trim() || ' ');
           compounds.push([]);
           continue;
         }
@@ -158,10 +160,18 @@ function ruleSelectorParts(selector) {
         if (node.type === 'class') constraints.push(`.${node.value}`);
         if (node.type === 'id') constraints.push(`#${node.value}`);
         if (node.type === 'tag' && node.value !== '*') constraints.push(node.value.toLowerCase());
-        if (node.type === 'attribute') constraints.push(node.operator ? `[${node.attribute}${node.operator}${node.value}]` : `[${node.attribute}]`);
+        if (node.type === 'attribute') {
+          constraints.push({
+            type: 'attribute',
+            attribute: node.attribute,
+            operator: node.operator ?? null,
+            value: node.value ?? null,
+            insensitive: node.insensitive === true
+          });
+        }
         if (node.type === 'pseudo') constraints.push(node.toString());
       }
-      return compounds;
+      return { compounds, combinators };
     });
   } catch (error) {
     throw new MotionVocabularyInputError('MOTION_SELECTOR_PARSE_ERROR', '<selector>', 'postcss-selector-parser', error);
@@ -169,37 +179,75 @@ function ruleSelectorParts(selector) {
 }
 
 function attributeConstraintCovers(queryConstraint, candidateConstraints) {
-  const presence = queryConstraint.match(/^\[([^=~|^$*\]]+)\]$/);
-  if (!presence) return candidateConstraints.includes(queryConstraint);
-  return candidateConstraints.some((constraint) => constraint === queryConstraint || constraint.startsWith(`[${presence[1]}=`));
+  if (typeof queryConstraint === 'string') return candidateConstraints.includes(queryConstraint);
+  return candidateConstraints.some((candidateConstraint) => {
+    if (typeof candidateConstraint === 'string'
+      || candidateConstraint.attribute !== queryConstraint.attribute) return false;
+    if (queryConstraint.operator === null) return true;
+    return candidateConstraint.operator === queryConstraint.operator
+      && candidateConstraint.value === queryConstraint.value
+      && (queryConstraint.insensitive || !candidateConstraint.insensitive);
+  });
 }
 
 function selectorCovers(querySelector, candidateSelector) {
   const queryParts = ruleSelectorParts(querySelector);
   const candidateParts = ruleSelectorParts(candidateSelector);
-  return queryParts.some((queryCompounds) => candidateParts.some((candidateCompounds) => {
+  const branchCovers = (query, candidate) => {
+    const queryCompounds = query.compounds;
+    const candidateCompounds = candidate.compounds;
     if (queryCompounds.length > candidateCompounds.length) return false;
-    let candidateIndex = candidateCompounds.length - 1;
-    for (let queryIndex = queryCompounds.length - 1; queryIndex >= 0; queryIndex -= 1) {
+    const matches = (queryIndex, candidateIndex) => {
       const queryConstraints = queryCompounds[queryIndex];
-      while (candidateIndex >= 0 && !queryConstraints.every((constraint) => attributeConstraintCovers(constraint, candidateCompounds[candidateIndex]))) {
-        candidateIndex -= 1;
+      if (!queryConstraints.every((constraint) => attributeConstraintCovers(constraint, candidateCompounds[candidateIndex]))) return false;
+      if (queryIndex === 0) return true;
+      const combinator = query.combinators[queryIndex - 1];
+      if (combinator === '>') {
+        return candidateIndex > 0
+          && candidate.combinators[candidateIndex - 1] === '>'
+          && matches(queryIndex - 1, candidateIndex - 1);
       }
-      if (candidateIndex < 0) return false;
-      if (queryIndex === queryCompounds.length - 1 && candidateIndex !== candidateCompounds.length - 1) return false;
-      candidateIndex -= 1;
-    }
-    return true;
-  }));
+      if (combinator === ' ') {
+        for (let previousIndex = candidateIndex - 1; previousIndex >= 0; previousIndex -= 1) {
+          const pathCombinators = candidate.combinators.slice(previousIndex, candidateIndex);
+          if (!pathCombinators.every((value) => value === ' ' || value === '>')) continue;
+          if (matches(queryIndex - 1, previousIndex)) return true;
+        }
+        return false;
+      }
+      return candidateIndex > 0
+        && candidate.combinators[candidateIndex - 1] === combinator
+        && matches(queryIndex - 1, candidateIndex - 1);
+    };
+    return matches(queryCompounds.length - 1, candidateCompounds.length - 1);
+  };
+  return candidateParts.every((candidate) => queryParts.some((query) => branchCovers(query, candidate)));
 }
 
 function selectorTargetConstraints(selector) {
-  return ruleSelectorParts(selector).flatMap((compounds) => compounds[compounds.length - 1]);
+  return ruleSelectorParts(selector).flatMap(({ compounds }) => compounds[compounds.length - 1]);
 }
 
 function selectorBranches(selector) {
   try {
     return selectorParser().astSync(selector).nodes.map((branch) => branch.toString());
+  } catch (error) {
+    throw new MotionVocabularyInputError('MOTION_SELECTOR_PARSE_ERROR', '<selector>', 'postcss-selector-parser', error);
+  }
+}
+
+function nativeStateBaseSelectors(selector) {
+  try {
+    return selectorParser().astSync(selector).nodes.flatMap((branch) => {
+      const base = branch.clone();
+      const nativeStates = base.nodes.filter((node) => (
+        (node.type === 'pseudo' && /^:(hover|focus-visible|checked|target)$/i.test(node.value))
+        || (node.type === 'attribute' && node.attribute.toLowerCase() === 'open' && !node.operator)
+      ));
+      if (nativeStates.length === 0) return [];
+      nativeStates.forEach((node) => node.remove());
+      return [base.toString()];
+    });
   } catch (error) {
     throw new MotionVocabularyInputError('MOTION_SELECTOR_PARSE_ERROR', '<selector>', 'postcss-selector-parser', error);
   }
@@ -289,12 +337,17 @@ function extractCssEvidence(records) {
     });
   }
   const filteredCandidates = candidates.filter((candidate) => {
-    if (!candidate.nativeState) return true;
     const hiddenProperty = candidate.declaration.split(':', 1)[0].toLowerCase();
-    return !terminalRules.some((terminal) => (
+    const hiddenNativeStateRestores = candidate.nativeState && terminalRules.some((terminal) => (
       selectorCovers(terminal.selector, candidate.selector)
       && terminal.declarations.some((declaration) => declaration.prop.toLowerCase() === hiddenProperty)
     ));
+    const nativeTerminalBases = terminalRules
+      .filter((terminal) => terminal.declarations.some((declaration) => declaration.prop.toLowerCase() === hiddenProperty))
+      .flatMap((terminal) => nativeStateBaseSelectors(terminal.selector));
+    const terminalNativeStateRestores = nativeTerminalBases.length > 0
+      && selectorCovers(nativeTerminalBases.join(','), candidate.selector);
+    return !hiddenNativeStateRestores && !terminalNativeStateRestores;
   }).map(({ nativeState, ...candidate }) => candidate);
   return { candidates: filteredCandidates, terminalRules };
 }
@@ -310,46 +363,65 @@ function parseJsRecord(record) {
   }
 }
 
-function literalValue(node, bindings) {
+function literalValue(node, bindings, referenceBindings) {
   if (node?.type === 'StringLiteral') return node.value;
   if (node?.type === 'TemplateLiteral' && node.expressions.length === 0) return node.quasis[0].value.cooked;
-  if (node?.type === 'Identifier') return bindings.get(node.name) ?? null;
+  if (node?.type === 'Identifier') return bindings.get(referenceBindings.get(node)) ?? null;
   return null;
 }
 
-function unwrapQuery(node) {
-  if (node?.type === 'CallExpression' && node.callee?.type === 'MemberExpression' && node.callee.property?.name === 'from') {
-    return unwrapQuery(node.arguments[0]);
+function unwrapQuery(node, referenceBindings) {
+  if (node?.type === 'CallExpression'
+    && node.callee?.type === 'MemberExpression'
+    && node.callee.object?.type === 'Identifier'
+    && node.callee.object.name === 'Array'
+    && !referenceBindings.has(node.callee.object)
+    && node.callee.property?.name === 'from') {
+    return unwrapQuery(node.arguments[0], referenceBindings);
   }
   if (node?.type !== 'CallExpression' || node.callee?.type !== 'MemberExpression') return null;
-  if (!['querySelector', 'querySelectorAll'].includes(node.callee.property?.name)) return null;
+  if (node.callee.property?.name !== 'querySelectorAll'
+    || node.callee.object?.type !== 'Identifier'
+    || node.callee.object.name !== 'document'
+    || referenceBindings.has(node.callee.object)) return null;
   return node;
 }
 
-function mutationFromExpression(node, targetNames, bindings) {
+function mutationTargetMatches(node, targetBindings, referenceBindings) {
+  if (node?.type === 'Identifier') return targetBindings.includes(referenceBindings.get(node));
+  return node?.type === 'MemberExpression'
+    && node.property?.name === 'target'
+    && node.object?.type === 'Identifier'
+    && targetBindings.includes(referenceBindings.get(node.object));
+}
+
+function mutationsFromExpression(node, targetBindings, bindings, referenceBindings) {
   if (node?.type === 'CallExpression' && node.callee?.type === 'MemberExpression') {
     const callee = node.callee;
     if (callee.property?.name === 'toggle' && callee.object?.type === 'MemberExpression' && callee.object.property?.name === 'classList') {
       const target = callee.object.object;
-      if (targetNames.some((name) => target.type === 'Identifier' && target.name === name)
-        || targetNames.some((name) => target.type === 'MemberExpression' && target.object?.name === name && target.property?.name === 'target')) {
-        return { type: 'computed' };
+      if (mutationTargetMatches(target, targetBindings, referenceBindings)) {
+        const value = literalValue(node.arguments[0], bindings, referenceBindings);
+        const force = node.arguments[1];
+        if (!value || force?.type !== 'BooleanLiteral') return [{ type: 'computed' }];
+        return force.value ? [{ type: 'class', value }] : [];
       }
     }
     if (callee.property?.name === 'add' && callee.object?.type === 'MemberExpression' && callee.object.property?.name === 'classList') {
       const target = callee.object.object;
-      if (targetNames.some((name) => target.type === 'Identifier' && target.name === name)
-        || targetNames.some((name) => target.type === 'MemberExpression' && target.object?.name === name && target.property?.name === 'target')) {
-        const value = literalValue(node.arguments[0], bindings);
-        return value ? { type: 'class', value } : { type: 'computed' };
+      if (mutationTargetMatches(target, targetBindings, referenceBindings)) {
+        const values = node.arguments.map((argument) => literalValue(argument, bindings, referenceBindings));
+        return values.length > 0 && values.every(Boolean)
+          ? values.map((value) => ({ type: 'class', value }))
+          : [{ type: 'computed' }];
       }
     }
     if (callee.property?.name === 'setProperty' && callee.object?.type === 'MemberExpression' && callee.object.property?.name === 'style') {
       const target = callee.object.object;
-      if (targetNames.some((name) => target.type === 'Identifier' && target.name === name)) {
-        const property = literalValue(node.arguments[0], bindings);
-        const value = literalValue(node.arguments[1], bindings);
-        return property && value ? { type: 'style', property, value } : { type: 'computed' };
+      if (mutationTargetMatches(target, targetBindings, referenceBindings)) {
+        const property = literalValue(node.arguments[0], bindings, referenceBindings);
+        const value = literalValue(node.arguments[1], bindings, referenceBindings);
+        return [property && value ? { type: 'style', property, value } : { type: 'computed' }];
       }
     }
   }
@@ -357,37 +429,58 @@ function mutationFromExpression(node, targetNames, bindings) {
     const styleMember = node.left.object;
     if (styleMember?.type === 'MemberExpression' && styleMember.property?.name === 'style') {
       const target = styleMember.object;
-      if (targetNames.some((name) => target.type === 'Identifier' && target.name === name)
-        || targetNames.some((name) => target.type === 'MemberExpression' && target.object?.name === name && target.property?.name === 'target')) {
+      if (mutationTargetMatches(target, targetBindings, referenceBindings)) {
         const property = node.left.property?.name;
-        const value = literalValue(node.right, bindings);
-        return property && value ? { type: 'style', property, value } : { type: 'computed' };
+        const value = literalValue(node.right, bindings, referenceBindings);
+        return [property && value ? { type: 'style', property, value } : { type: 'computed' }];
       }
     }
   }
-  return null;
+  return [];
 }
 
-function collectMutations(body, targetNames, bindings, helpers) {
+function collectMutations(body, targetBindings, bindings, helpers, referenceBindings) {
   const mutations = [];
-  const visit = (node) => {
+  const visit = (node, root = false) => {
     if (!node || typeof node !== 'object') return;
-    const mutation = mutationFromExpression(node, targetNames, bindings);
-    if (mutation) mutations.push(mutation);
-    if (node.type === 'CallExpression' && node.callee?.type === 'Identifier' && helpers.has(node.callee.name)) {
+    if (!root && ['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'].includes(node.type)) return;
+    mutations.push(...mutationsFromExpression(node, targetBindings, bindings, referenceBindings));
+    const helperBinding = node.callee?.type === 'Identifier' ? referenceBindings.get(node.callee) : null;
+    if (node.type === 'CallExpression' && helpers.has(helperBinding)) {
       const first = node.arguments[0];
-      const matchesTarget = targetNames.some((name) => first?.type === 'Identifier' && first.name === name)
-        || targetNames.some((name) => first?.type === 'MemberExpression' && first.object?.name === name && first.property?.name === 'target');
-      if (matchesTarget) mutations.push(...helpers.get(node.callee.name));
+      if (mutationTargetMatches(first, targetBindings, referenceBindings)) mutations.push(...helpers.get(helperBinding));
     }
     for (const [key, value] of Object.entries(node)) {
       if (['loc', 'start', 'end', 'leadingComments', 'trailingComments', 'innerComments'].includes(key)) continue;
-      if (Array.isArray(value)) value.forEach(visit);
+      if (Array.isArray(value)) value.forEach((entry) => visit(entry));
       else if (value && typeof value === 'object') visit(value);
     }
   };
-  visit(body);
+  visit(body, true);
   return mutations;
+}
+
+function observerMutationsFor(body, elementBinding, observers, referenceBindings) {
+  const observerBindings = new Set();
+  const visit = (node, root = false) => {
+    if (!node || typeof node !== 'object') return;
+    if (!root && ['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'].includes(node.type)) return;
+    if (node.type === 'CallExpression'
+      && node.callee?.type === 'MemberExpression'
+      && node.callee.object?.type === 'Identifier'
+      && node.callee.property?.name === 'observe'
+      && node.arguments[0]?.type === 'Identifier'
+      && referenceBindings.get(node.arguments[0]) === elementBinding) {
+      observerBindings.add(referenceBindings.get(node.callee.object));
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (['loc', 'start', 'end', 'leadingComments', 'trailingComments', 'innerComments'].includes(key)) continue;
+      if (Array.isArray(value)) value.forEach((entry) => visit(entry));
+      else if (value && typeof value === 'object') visit(value);
+    }
+  };
+  visit(body, true);
+  return [...observerBindings].flatMap((binding) => observers.get(binding) ?? []);
 }
 
 function extractJsEvidence(records) {
@@ -395,17 +488,29 @@ function extractJsEvidence(records) {
   const computedMutations = [];
   for (const record of records.filter((entry) => entry.kind === 'js')) {
     const ast = parseJsRecord(record);
+    const referenceBindings = new Map();
+    const constantBindings = new Set();
     const bindings = new Map();
     const helpers = new Map();
     const observers = new Map();
     const collections = new Map();
 
     traverse(ast, {
+      Identifier(pathRef) {
+        const binding = pathRef.scope.getBinding(pathRef.node.name);
+        if (binding) {
+          referenceBindings.set(pathRef.node, binding.identifier);
+          if (binding.constant) constantBindings.add(binding.identifier);
+        }
+      }
+    });
+
+    traverse(ast, {
       VariableDeclarator(pathRef) {
         const { node } = pathRef;
         if (node.id.type === 'Identifier' && pathRef.parentPath.node.kind === 'const') {
-          const value = literalValue(node.init, bindings);
-          if (value !== null) bindings.set(node.id.name, value);
+          const value = literalValue(node.init, bindings, referenceBindings);
+          if (value !== null) bindings.set(referenceBindings.get(node.id), value);
         }
       }
     });
@@ -414,7 +519,12 @@ function extractJsEvidence(records) {
       FunctionDeclaration(pathRef) {
         const { node } = pathRef;
         if (!node.id || node.params[0]?.type !== 'Identifier') return;
-        helpers.set(node.id.name, collectMutations(node.body, [node.params[0].name], bindings, new Map()));
+        if (!constantBindings.has(referenceBindings.get(node.id))
+          || !constantBindings.has(referenceBindings.get(node.params[0]))) return;
+        helpers.set(
+          referenceBindings.get(node.id),
+          collectMutations(node.body, [referenceBindings.get(node.params[0])], bindings, new Map(), referenceBindings)
+        );
       }
     });
 
@@ -422,37 +532,65 @@ function extractJsEvidence(records) {
       VariableDeclarator(pathRef) {
         const { node } = pathRef;
         if (node.id.type === 'Identifier') {
-          const query = unwrapQuery(node.init);
-          if (query) collections.set(node.id.name, { selector: literalValue(query.arguments[0], bindings), directMutations: [] });
-          if (node.init?.type === 'NewExpression' && node.init.callee?.name === 'IntersectionObserver') {
+          const declarationBinding = referenceBindings.get(node.id);
+          const query = unwrapQuery(node.init, referenceBindings);
+          if (query && constantBindings.has(declarationBinding)) {
+            collections.set(declarationBinding, {
+              selector: literalValue(query.arguments[0], bindings, referenceBindings),
+              owner: pathRef.getFunctionParent()?.node ?? ast.program
+            });
+          }
+          if (constantBindings.has(declarationBinding)
+            && node.init?.type === 'NewExpression' && node.init.callee?.name === 'IntersectionObserver') {
             const callback = node.init.arguments[0];
             if (callback?.type === 'ArrowFunctionExpression' || callback?.type === 'FunctionExpression') {
-              const entriesName = callback.params[0]?.name;
-              const entryNames = [];
-              const findEntryCallbacks = (value) => {
+              const entriesBinding = callback.params[0]?.type === 'Identifier' ? referenceBindings.get(callback.params[0]) : null;
+              const observerMutations = [];
+              const iterationSourceBinding = (value) => {
+                if (value?.type === 'Identifier') return referenceBindings.get(value);
+                if (value?.type === 'CallExpression'
+                  && value.callee?.type === 'MemberExpression'
+                  && value.callee.property?.name === 'filter') {
+                  return iterationSourceBinding(value.callee.object);
+                }
+                return null;
+              };
+              const findEntryCallbacks = (value, root = false) => {
                 if (!value || typeof value !== 'object') return;
+                if (!root && ['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'].includes(value.type)) return;
                 if (value.type === 'CallExpression' && value.callee?.type === 'MemberExpression'
-                  && value.callee.object?.name === entriesName && ['forEach', 'filter'].includes(value.callee.property?.name)) {
+                  && iterationSourceBinding(value.callee.object) === entriesBinding
+                  && constantBindings.has(entriesBinding)
+                  && ['forEach', 'filter'].includes(value.callee.property?.name)) {
                   const cb = value.arguments[0];
-                  if (cb?.params?.[0]?.name) entryNames.push(cb.params[0].name);
+                  if (cb?.params?.[0]?.type === 'Identifier'
+                    && constantBindings.has(referenceBindings.get(cb.params[0]))) {
+                    observerMutations.push(...collectMutations(
+                      cb.body,
+                      [referenceBindings.get(cb.params[0])],
+                      bindings,
+                      helpers,
+                      referenceBindings
+                    ));
+                  }
                 }
                 for (const child of Object.values(value)) {
-                  if (Array.isArray(child)) child.forEach(findEntryCallbacks);
+                  if (Array.isArray(child)) child.forEach((entry) => findEntryCallbacks(entry));
                   else if (child && typeof child === 'object') findEntryCallbacks(child);
                 }
               };
-              findEntryCallbacks(callback.body);
-              observers.set(node.id.name, collectMutations(callback.body, entryNames, bindings, helpers));
+              findEntryCallbacks(callback.body, true);
+              observers.set(declarationBinding, observerMutations);
             }
           }
         }
       }
     });
 
-    const registerDriver = (selector, body, elementName) => {
-      const mutations = collectMutations(body, [elementName], bindings, helpers);
-      const observeMatch = record.content.slice(body.start, body.end).match(/([A-Za-z_$][\w$]*)\.observe\s*\(/);
-      const observerMutations = observeMatch ? observers.get(observeMatch[1]) ?? [] : [];
+    const registerDriver = (selector, body, elementBinding) => {
+      if (!constantBindings.has(elementBinding)) return;
+      const mutations = collectMutations(body, [elementBinding], bindings, helpers, referenceBindings);
+      const observerMutations = observerMutationsFor(body, elementBinding, observers, referenceBindings);
       const allMutations = [...mutations, ...observerMutations];
       if (allMutations.length === 0) return;
       if (selector == null) {
@@ -468,23 +606,29 @@ function extractJsEvidence(records) {
         if (node.callee?.type !== 'MemberExpression' || node.callee.property?.name !== 'forEach') return;
         const callback = node.arguments[0];
         if (callback?.type !== 'ArrowFunctionExpression' && callback?.type !== 'FunctionExpression') return;
-        const elementName = callback.params[0]?.name;
-        if (!elementName) return;
-        const inlineQuery = unwrapQuery(node.callee.object);
-        const collectionName = node.callee.object?.type === 'Identifier' ? node.callee.object.name : null;
-        if (!inlineQuery && !collections.has(collectionName)) return;
-        const selector = inlineQuery ? literalValue(inlineQuery.arguments[0], bindings) : collections.get(collectionName)?.selector;
-        registerDriver(selector, callback.body, elementName);
+        const element = callback.params[0];
+        if (element?.type !== 'Identifier') return;
+        const inlineQuery = unwrapQuery(node.callee.object, referenceBindings);
+        const collectionBinding = node.callee.object?.type === 'Identifier' ? referenceBindings.get(node.callee.object) : null;
+        const collection = collections.get(collectionBinding);
+        if (!inlineQuery && (!collection || collection.owner !== (pathRef.getFunctionParent()?.node ?? ast.program))) return;
+        const selector = inlineQuery
+          ? literalValue(inlineQuery.arguments[0], bindings, referenceBindings)
+          : collection.selector;
+        registerDriver(selector, callback.body, referenceBindings.get(element));
       },
       ForOfStatement(pathRef) {
         const { node } = pathRef;
-        const inlineQuery = unwrapQuery(node.right);
-        const collectionName = node.right?.type === 'Identifier' ? node.right.name : null;
-        if (!inlineQuery && !collections.has(collectionName)) return;
+        const inlineQuery = unwrapQuery(node.right, referenceBindings);
+        const collectionBinding = node.right?.type === 'Identifier' ? referenceBindings.get(node.right) : null;
+        const collection = collections.get(collectionBinding);
+        if (!inlineQuery && (!collection || collection.owner !== (pathRef.getFunctionParent()?.node ?? ast.program))) return;
         const declaration = node.left?.type === 'VariableDeclaration' ? node.left.declarations[0]?.id : node.left;
         if (declaration?.type !== 'Identifier') return;
-        const selector = inlineQuery ? literalValue(inlineQuery.arguments[0], bindings) : collections.get(collectionName)?.selector;
-        registerDriver(selector, node.body, declaration.name);
+        const selector = inlineQuery
+          ? literalValue(inlineQuery.arguments[0], bindings, referenceBindings)
+          : collection.selector;
+        registerDriver(selector, node.body, referenceBindings.get(declaration));
       }
     });
   }
@@ -493,18 +637,28 @@ function extractJsEvidence(records) {
 
 function terminalClassesFor(candidate, terminalRules) {
   const classes = new Set();
+  const terminalBases = new Map();
   const hiddenProperty = candidate.declaration.split(':', 1)[0].toLowerCase();
+  const candidateClasses = new Set(selectorTargetConstraints(candidate.selector)
+    .filter((part) => typeof part === 'string' && part.startsWith('.'))
+    .map((part) => part.slice(1)));
   for (const terminal of terminalRules) {
     if (!terminal.declarations.some((declaration) => declaration.prop.toLowerCase() === hiddenProperty)) continue;
     for (const branch of selectorBranches(terminal.selector)) {
-      if (!selectorCovers(candidate.selector, branch)) continue;
-      for (const part of selectorTargetConstraints(branch)) {
-        if (part.startsWith('.')) classes.add(part.slice(1));
+      const root = selectorParser().astSync(branch);
+      const targetNodes = root.nodes[0].nodes.slice(root.nodes[0].nodes.map((node) => node.type).lastIndexOf('combinator') + 1);
+      for (const node of targetNodes.filter((entry) => entry.type === 'class' && !candidateClasses.has(entry.value))) {
+        const terminalClass = node.value;
+        const baseRoot = root.clone();
+        const baseTargetNodes = baseRoot.nodes[0].nodes.slice(baseRoot.nodes[0].nodes.map((entry) => entry.type).lastIndexOf('combinator') + 1);
+        baseTargetNodes.find((entry) => entry.type === 'class' && entry.value === terminalClass).remove();
+        const bases = terminalBases.get(terminalClass) ?? [];
+        terminalBases.set(terminalClass, [...bases, baseRoot.toString()]);
       }
     }
   }
-  for (const part of selectorTargetConstraints(candidate.selector)) {
-    if (part.startsWith('.')) classes.delete(part.slice(1));
+  for (const [terminalClass, bases] of terminalBases) {
+    if (selectorCovers(bases.join(','), candidate.selector)) classes.add(terminalClass);
   }
   return classes;
 }
