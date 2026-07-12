@@ -6,10 +6,17 @@ import { join } from 'node:path';
 const motion = require('../index.js') as {
   MOTION_SELECTOR: string;
   VISIBLE_CLASS: string;
+  DELAY_ATTRIBUTE: string;
+  REDUCED_MOTION_QUERY: string;
   FAILURE_CODES: { CONTRACT_DRIFT: string };
   analyzeMockupHtml(records: SourceRecord[]): Finding[];
   analyzeAstroSource(records: SourceRecord[]): Finding[];
-  extractObserverContract(source: string): { selector?: string; visibleClass?: string };
+  extractObserverContract(source: string): {
+    selector?: string;
+    visibleClass?: string;
+    delayAttribute?: string;
+    reducedMotionQuery?: string;
+  };
 };
 
 interface SourceRecord {
@@ -102,7 +109,10 @@ const observerPaths = [
 ];
 for (const observerPath of observerPaths) {
   const contract = motion.extractObserverContract(readFileSync(observerPath, 'utf8'));
-  if (contract.selector !== motion.MOTION_SELECTOR || contract.visibleClass !== motion.VISIBLE_CLASS) {
+  if (contract.selector !== motion.MOTION_SELECTOR
+    || contract.visibleClass !== motion.VISIBLE_CLASS
+    || contract.delayAttribute !== motion.DELAY_ATTRIBUTE
+    || contract.reducedMotionQuery !== motion.REDUCED_MOTION_QUERY) {
     throw new Error(`${motion.FAILURE_CODES.CONTRACT_DRIFT}:${observerPath}`);
   }
 }
@@ -122,7 +132,10 @@ for (const fixture of readdirSync(driftRoot)) {
   const fixturePath = join(driftRoot, fixture);
   const expected = JSON.parse(readFileSync(join(fixturePath, 'expected-error.json'), 'utf8')) as { error: string };
   const contract = motion.extractObserverContract(readFileSync(join(fixturePath, 'observer.js'), 'utf8'));
-  const actual = contract.selector === motion.MOTION_SELECTOR && contract.visibleClass === motion.VISIBLE_CLASS
+  const actual = contract.selector === motion.MOTION_SELECTOR
+    && contract.visibleClass === motion.VISIBLE_CLASS
+    && contract.delayAttribute === motion.DELAY_ATTRIBUTE
+    && contract.reducedMotionQuery === motion.REDUCED_MOTION_QUERY
     ? null
     : motion.FAILURE_CODES.CONTRACT_DRIFT;
   if (actual !== expected.error) throw new Error(`${fixture}: expected ${expected.error}, got ${actual ?? 'pass'}`);
