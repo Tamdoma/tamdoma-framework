@@ -147,8 +147,23 @@ One wording adjustment is also required before synthesis. Claude calls the prope
 
 With those corrections, Claude's simpler two-layer ownership model and Codex's detailed validation/error shape converge cleanly: one async pre-validation gate, one installed parser, one deterministic diagnostic code across the text-only CLI boundary, one dedicated connector halt, and no crawler, rewrite lane, or runner-protocol expansion.
 
+### Round 2: Response to Claude's Rebuttal
+
+Claude is correct about the browser behavior: the first `<base href>` establishes the document base URL, so an external base changes where later relative references resolve. The HTML Standard confirms that behavior. ([HTML Standard, document base URLs](https://html.spec.whatwg.org/multipage/urls-and-fetching.html#document-base-urls); [HTML Standard, the `base` element](https://html.spec.whatwg.org/multipage/semantics.html#the-base-element))
+
+The proposed blanket rejection still should not enter synthesis, for three reasons.
+
+1. **It enforces a stronger contract than this issue settled.** The planning scope is a static rejection of single-slash root-absolute tokens in HTML reference attributes, with scheme-qualified, protocol-relative, and parent-relative forms allowed. An external `<base href>` changes resolution semantics, but it is not a root-absolute token. Rejecting it only because it can move later references off the mockup host would quietly replace the agreed syntactic rule with a same-origin or directory-containment rule. (`issues/open/publish-subpath-contract/planning/plan.md` under `Scope`, `Decision Framing`, and `Acceptance Criteria`)
+2. **The stronger semantic rule would be inconsistent if applied only to `<base>`.** A direct `src="https://staging.example/x.css"` and `src="//staging.example/x.css"` are explicitly allowed by both positions, while `../x.css` can resolve above `/<client_slug>/` depending on the document path. If the desired invariant is really "every resolved reference remains beneath the served client prefix," synthesis would also need to revisit those allowed forms and resolve each URL against a synthetic document URL. The upload command does not receive the server-derived slug, and the current publish contract only proves one uploaded URL after transport. (`integrations/lens/commands/upload.ts`; `integrations/lens/README.md` under `Publishing Mockups` and `Serving contract`; `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md` Steps 3 and 5)
+3. **A blanket ban has a demonstrated safe counterexample.** `<base href="./assets/">` keeps relative resolution beneath the current client prefix; rejecting it is a false positive under the stated root-absolute policy. The gallery generator's choice not to emit `<base>` proves only the generator's own output shape, not that every caller-supplied mockup has no legitimate relative-base use. (`.claude/skills/dev-lens-connector/scripts/generate-gallery.ts` at `generateGalleryHtml`; `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md` Step 3)
+
+Therefore my round-1 position holds: scan `base[href]` through the ordinary `href` rule, reject `<base href="/">`, allow `<base href="./assets/">`, and do not add an element-level prohibition. Add fixtures for both cases so the boundary is explicit. A scheme-bearing base remains allowed for the same reason a scheme-bearing `src` remains allowed: the agreed check proves the absence of in-scope single-slash root-absolute tokens, not same-origin closure or target availability.
+
+If the operator wants the broader invariant Claude is reaching for, it should be a separate decision fork with a correspondingly broader classifier and acceptance criterion; it should not enter this issue as a `<base>` special case. No other round-1 point remains disputed, so this is ready for synthesis with that single scope decision stated plainly.
+
 ## Addendum Log
 
 - 2026-07-13: Scaffold created at issue import.
 - 2026-07-13: Wrote the detailed independent Codex planning position from the sharpened brief and live integration/connector surfaces; did not read Claude's position.
 - 2026-07-13: Planning rebuttal round 1 responded to Claude's independent position; accepted the shared ownership model and narrowed the parser, `srcset`, error-boundary, attribute-inventory, `<base>`, and guarantee details.
+- 2026-07-13: Planning rebuttal round 2 answered Claude's rebuttal; accepted the browser-base semantics but rejected a blanket `<base href>` ban as an inconsistent expansion beyond the root-absolute-token contract.
