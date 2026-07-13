@@ -119,6 +119,13 @@ export type ApplyAdapters = {
   readonly warn: (warning: RetryWarning) => void;
 };
 
+type CommandFailure = {
+  readonly argv: readonly string[];
+  readonly status: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+};
+
 export class RootArtifactError extends Error {}
 
 export class ArtifactParseError extends RootArtifactError {
@@ -133,26 +140,34 @@ export class ArtifactParseError extends RootArtifactError {
 }
 
 export class GitCommandError extends RootArtifactError {
-  constructor(
-    readonly argv: readonly string[],
-    readonly status: number | null,
-    readonly stdout: string,
-    readonly stderr: string,
-  ) {
-    super(`Git command failed with status ${status}: git ${argv.join(" ")}`);
+  readonly argv: readonly string[];
+  readonly status: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+
+  constructor(failure: CommandFailure) {
+    super(`Git command failed with status ${failure.status}: git ${failure.argv.join(" ")}`);
     this.name = "GitCommandError";
+    this.argv = failure.argv;
+    this.status = failure.status;
+    this.stdout = failure.stdout;
+    this.stderr = failure.stderr;
   }
 }
 
 export class LockfileCommandError extends RootArtifactError {
-  constructor(
-    readonly argv: readonly string[],
-    readonly status: number | null,
-    readonly stdout: string,
-    readonly stderr: string,
-  ) {
-    super(`Lockfile command failed with status ${status}: ${argv.join(" ")}`);
+  readonly argv: readonly string[];
+  readonly status: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+
+  constructor(failure: CommandFailure) {
+    super(`Lockfile command failed with status ${failure.status}: ${failure.argv.join(" ")}`);
     this.name = "LockfileCommandError";
+    this.argv = failure.argv;
+    this.status = failure.status;
+    this.stdout = failure.stdout;
+    this.stderr = failure.stderr;
   }
 }
 
@@ -171,29 +186,77 @@ type MergeContext = {
   upstreamApplied: boolean;
 };
 
+type NodeVersions = {
+  readonly base: MaybeJson;
+  readonly local: MaybeJson;
+  readonly upstream: MaybeJson;
+};
+
+type ResolveNodeInput = NodeVersions & {
+  readonly pointer: string;
+  readonly identity: boolean;
+  readonly context: MergeContext;
+};
+
+type CollisionInput = NodeVersions & {
+  readonly context: MergeContext;
+  readonly operation: string;
+};
+
+type FileCollisionInput = {
+  readonly file: StructuredRootPath;
+  readonly operation: string;
+  readonly versions: ArtifactVersions;
+  readonly refs: InputRefs;
+};
+
 const isJsonObject = (value: MaybeJson): value is { readonly [key: string]: JsonValue } =>
   value !== MISSING && typeof value === "object" && value !== null && !Array.isArray(value);
 
+const jsonArraysEqual = (
+  left: readonly JsonValue[],
+  right: readonly JsonValue[],
+): boolean => {
+  if (left.length !== right.length) return false;
+  return left.every((value, index) => jsonEqual(value, right[index]));
+};
+
+const jsonObjectsEqual = (
+  left: { readonly [key: string]: JsonValue },
+  right: { readonly [key: string]: JsonValue },
+): boolean => {
+  const leftKeys = Object.keys(left);
+  if (leftKeys.length !== Object.keys(right).length) return false;
+  return leftKeys.every((key) =>
+    Object.hasOwn(right, key) ? jsonEqual(left[key], right[key]) : false
+  );
+};
+
+type EqualityShortcut =
+  | { readonly kind: "equal"; readonly value: boolean }
+  | { readonly kind: "continue" };
+
+const resolveSpecialEquality = (left: MaybeJson, right: MaybeJson): EqualityShortcut => {
+  if (left === MISSING) return { kind: "equal", value: right === MISSING };
+  if (right === MISSING) return { kind: "equal", value: false };
+  if (left === null) return { kind: "equal", value: right === null };
+  if (right === null) return { kind: "equal", value: false };
+  return { kind: "continue" };
+};
+
 const jsonEqual = (left: MaybeJson, right: MaybeJson): boolean => {
-  if (left === MISSING || right === MISSING) return left === right;
-  if (left === null || right === null) return left === right;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return (
-      Array.isArray(left) &&
-      Array.isArray(right) &&
-      left.length === right.length &&
-      left.every((value, index) => jsonEqual(value, right[index]))
-    );
+  const special = resolveSpecialEquality(left, right);
+  if (special.kind === "equal") return special.value;
+  if (Array.isArray(left)) {
+    if (!Array.isArray(right)) return false;
+    return jsonArraysEqual(left, right);
   }
-  if (typeof left === "object" || typeof right === "object") {
-    if (!isJsonObject(left) || !isJsonObject(right)) return false;
-    const leftKeys = Object.keys(left);
-    const rightKeys = Object.keys(right);
-    return (
-      leftKeys.length === rightKeys.length &&
-      leftKeys.every((key) => Object.hasOwn(right, key) && jsonEqual(left[key], right[key]))
-    );
+  if (Array.isArray(right)) return false;
+  if (isJsonObject(left)) {
+    if (!isJsonObject(right)) return false;
+    return jsonObjectsEqual(left, right);
   }
+  if (isJsonObject(right)) return false;
   return left === right;
 };
 
@@ -202,26 +265,20 @@ const evidence = (value: MaybeJson): EvidenceValue =>
 
 const escapePointer = (key: string): string => key.replace(/~/g, "~0").replace(/\//g, "~1");
 
-const addCollision = (
-  context: MergeContext,
-  operation: string,
-  base: MaybeJson,
-  local: MaybeJson,
-  upstream: MaybeJson,
-): Missing => {
-  context.collisions.push({
-    file: context.file,
-    operation,
-    base: evidence(base),
-    local: evidence(local),
-    upstream: evidence(upstream),
-    refs: context.refs,
+const addCollision = (input: CollisionInput): Missing => {
+  input.context.collisions.push({
+    file: input.context.file,
+    operation: input.operation,
+    base: evidence(input.base),
+    local: evidence(input.local),
+    upstream: evidence(input.upstream),
+    refs: input.context.refs,
   });
   return MISSING;
 };
 
-const orderedKeys = (base: MaybeJson, local: MaybeJson, upstream: MaybeJson): string[] => {
-  const values: readonly MaybeJson[] = [upstream, local, base];
+const orderedKeys = (versions: NodeVersions): string[] => {
+  const values: readonly MaybeJson[] = [versions.upstream, versions.local, versions.base];
   const sources = values.filter(isJsonObject);
   return [...new Set(sources.flatMap((source) => Object.keys(source)))];
 };
@@ -229,94 +286,123 @@ const orderedKeys = (base: MaybeJson, local: MaybeJson, upstream: MaybeJson): st
 const child = (value: MaybeJson, key: string): MaybeJson =>
   isJsonObject(value) && Object.hasOwn(value, key) ? value[key] : MISSING;
 
-const resolveNode = (
-  base: MaybeJson,
-  local: MaybeJson,
-  upstream: MaybeJson,
-  pointer: string,
-  identity: boolean,
-  context: MergeContext,
-): MaybeJson => {
-  if (identity && context.noBase) {
-    const selected = local === MISSING ? upstream : local;
-    if (local === MISSING && upstream !== MISSING) context.upstreamApplied = true;
-    if (local !== MISSING && !jsonEqual(local, upstream)) context.preserved.push(pointer);
-    return selected;
-  }
+const collisionFor = (input: ResolveNodeInput): Missing => addCollision({
+  context: input.context,
+  operation: input.pointer,
+  base: input.base,
+  local: input.local,
+  upstream: input.upstream,
+});
 
-  if (identity) {
-    if (jsonEqual(local, upstream)) return local;
-    if (jsonEqual(local, base)) {
-      context.upstreamApplied = true;
-      return upstream;
+const resolveNoBaseIdentity = (input: ResolveNodeInput): MaybeJson => {
+  const selected = input.local === MISSING ? input.upstream : input.local;
+  if (input.local === MISSING && input.upstream !== MISSING) {
+    input.context.upstreamApplied = true;
+  }
+  if (input.local !== MISSING && !jsonEqual(input.local, input.upstream)) {
+    input.context.preserved.push(input.pointer);
+  }
+  return selected;
+};
+
+const resolveWithBaseIdentity = (input: ResolveNodeInput): MaybeJson => {
+  if (jsonEqual(input.local, input.upstream)) return input.local;
+  if (jsonEqual(input.local, input.base)) {
+    input.context.upstreamApplied = true;
+    return input.upstream;
+  }
+  if (jsonEqual(input.upstream, input.base)) {
+    input.context.preserved.push(input.pointer);
+    return input.local;
+  }
+  return collisionFor(input);
+};
+
+const isRecursiveObject = (input: ResolveNodeInput): boolean => {
+  const values: readonly MaybeJson[] = [input.base, input.local, input.upstream];
+  const objectOrMissing = values.every((value) =>
+    value === MISSING ? true : isJsonObject(value)
+  );
+  return objectOrMissing && values.some(isJsonObject);
+};
+
+const resolveObject = (input: ResolveNodeInput): JsonValue => {
+  const result = Object.create(null) as MutableJsonObject;
+  for (const key of orderedKeys(input)) {
+    const resolved = resolveNode({
+      base: child(input.base, key),
+      local: child(input.local, key),
+      upstream: child(input.upstream, key),
+      pointer: `${input.pointer}/${escapePointer(key)}`,
+      identity: input.pointer === "" && IDENTITY_KEYS.has(key),
+      context: input.context,
+    });
+    if (resolved !== MISSING) result[key] = resolved;
+  }
+  return result;
+};
+
+const resolveNoBaseLeaf = (input: ResolveNodeInput): MaybeJson => {
+  if (input.local === MISSING) {
+    input.context.upstreamApplied = input.upstream !== MISSING;
+    return input.upstream;
+  }
+  if (input.upstream === MISSING) {
+    input.context.preserved.push(input.pointer);
+    return input.local;
+  }
+  return jsonEqual(input.local, input.upstream) ? input.local : collisionFor(input);
+};
+
+const resolveWithBaseLeaf = (input: ResolveNodeInput): MaybeJson => {
+  if (jsonEqual(input.local, input.upstream)) return input.local;
+  if (jsonEqual(input.local, input.base)) {
+    input.context.upstreamApplied = true;
+    return input.upstream;
+  }
+  return collisionFor(input);
+};
+
+type EarlyNodeResolution =
+  | { readonly kind: "resolved"; readonly value: MaybeJson }
+  | { readonly kind: "continue" };
+
+const resolveIdentityNode = (input: ResolveNodeInput): MaybeJson =>
+  input.context.noBase
+    ? resolveNoBaseIdentity(input)
+    : resolveWithBaseIdentity(input);
+
+const resolveAbsentSides = (input: ResolveNodeInput): EarlyNodeResolution => {
+  if (input.local === MISSING) {
+    if (input.upstream === MISSING) return { kind: "resolved", value: MISSING };
+    if (input.base === MISSING) {
+      input.context.upstreamApplied = true;
+      return { kind: "resolved", value: input.upstream };
     }
-    if (jsonEqual(upstream, base)) {
-      context.preserved.push(pointer);
-      return local;
-    }
-    return addCollision(context, pointer, base, local, upstream);
   }
-
-  if (local === MISSING && upstream === MISSING) return MISSING;
-
-  if (base === MISSING && local === MISSING) {
-    context.upstreamApplied = upstream !== MISSING;
-    return upstream;
+  if (input.base === MISSING && input.upstream === MISSING) {
+    input.context.preserved.push(input.pointer);
+    return { kind: "resolved", value: input.local };
   }
+  return { kind: "continue" };
+};
 
-  if (base === MISSING && upstream === MISSING) {
-    if (local !== MISSING) context.preserved.push(pointer);
-    return local;
-  }
+const acceptsUpstreamDeletion = (input: ResolveNodeInput): boolean =>
+  !input.context.noBase &&
+  input.upstream === MISSING &&
+  jsonEqual(input.local, input.base);
 
-  if (!context.noBase && upstream === MISSING && jsonEqual(local, base)) {
-    context.upstreamApplied = base !== MISSING;
+const resolveNode = (input: ResolveNodeInput): MaybeJson => {
+  if (input.identity) return resolveIdentityNode(input);
+  const absentSides = resolveAbsentSides(input);
+  if (absentSides.kind === "resolved") return absentSides.value;
+  if (acceptsUpstreamDeletion(input)) {
+    input.context.upstreamApplied = input.base !== MISSING;
     return MISSING;
   }
-
-  const values: readonly MaybeJson[] = [base, local, upstream];
-  const valuesAreObjects = values.every(
-    (value) => value === MISSING || isJsonObject(value),
-  );
-  if (valuesAreObjects && values.some(isJsonObject)) {
-    const result = Object.create(null) as MutableJsonObject;
-    for (const key of orderedKeys(base, local, upstream)) {
-      const resolved = resolveNode(
-        child(base, key),
-        child(local, key),
-        child(upstream, key),
-        `${pointer}/${escapePointer(key)}`,
-        pointer === "" && IDENTITY_KEYS.has(key),
-        context,
-      );
-      if (resolved !== MISSING) result[key] = resolved;
-    }
-    return result;
-  }
-
-  if (context.noBase) {
-    if (local === MISSING) {
-      context.upstreamApplied = upstream !== MISSING;
-      return upstream;
-    }
-    if (upstream === MISSING) {
-      context.preserved.push(pointer);
-      return local;
-    }
-    return jsonEqual(local, upstream)
-      ? local
-      : addCollision(context, pointer, base, local, upstream);
-  }
-
-  if (jsonEqual(local, upstream)) return local;
-  if (jsonEqual(local, base)) {
-    context.upstreamApplied = true;
-    return upstream;
-  }
-  if (jsonEqual(upstream, base)) {
-    return addCollision(context, pointer, base, local, upstream);
-  }
-  return addCollision(context, pointer, base, local, upstream);
+  if (isRecursiveObject(input)) return resolveObject(input);
+  if (input.context.noBase) return resolveNoBaseLeaf(input);
+  return resolveWithBaseLeaf(input);
 };
 
 const strictJsonObject = (file: "package.json", ref: string, text: string): JsonValue => {
@@ -348,33 +434,63 @@ const presentJson = (
   state: TreeState,
 ): MaybeJson => state.kind === "absent" ? MISSING : strictJsonObject(file, ref, state.text);
 
-const fileCollision = (
-  file: StructuredRootPath,
-  operation: string,
-  versions: ArtifactVersions,
-  refs: InputRefs,
-): Collision => ({
-  file,
-  operation,
-  base: versions.base.kind === "absent"
+const fileCollision = (input: FileCollisionInput): Collision => ({
+  file: input.file,
+  operation: input.operation,
+  base: input.versions.base.kind === "absent"
     ? { kind: "absent" }
-    : { kind: "present", value: versions.base.text },
-  local: versions.local.kind === "absent"
+    : { kind: "present", value: input.versions.base.text },
+  local: input.versions.local.kind === "absent"
     ? { kind: "absent" }
-    : { kind: "present", value: versions.local.text },
-  upstream: versions.upstream.kind === "absent"
+    : { kind: "present", value: input.versions.local.text },
+  upstream: input.versions.upstream.kind === "absent"
     ? { kind: "absent" }
-    : { kind: "present", value: versions.upstream.text },
-  refs,
+    : { kind: "present", value: input.versions.upstream.text },
+  refs: input.refs,
 });
 
 export const serializeManifest = (value: JsonValue): string =>
   `${JSON.stringify(value, null, 2)}\n`;
 
+type StructuredResolution = {
+  readonly result: FileResult;
+  readonly write: ByteWrite | null;
+  readonly collisions: readonly Collision[];
+};
+
+type ReadyResolutionInput = {
+  readonly file: StructuredRootPath;
+  readonly action: FileAction;
+  readonly text: string;
+  readonly preserved: readonly string[];
+};
+
+const readyResolution = (input: ReadyResolutionInput): StructuredResolution => ({
+  result: {
+    file: input.file,
+    action: input.action,
+    preserved: input.preserved,
+  },
+  write: { file: input.file, text: input.text },
+  collisions: [],
+});
+
+type HaltedResolutionInput = {
+  readonly file: StructuredRootPath;
+  readonly preserved: readonly string[];
+  readonly collision: Collision;
+};
+
+const haltedResolution = (input: HaltedResolutionInput): StructuredResolution => ({
+  result: { file: input.file, action: "halted", preserved: input.preserved },
+  write: null,
+  collisions: [input.collision],
+});
+
 const resolveManifest = (
   versions: ArtifactVersions,
   refs: InputRefs,
-): { readonly result: FileResult; readonly write: ByteWrite | null; readonly collisions: readonly Collision[] } => {
+): StructuredResolution => {
   const context: MergeContext = {
     file: "package.json",
     refs,
@@ -390,10 +506,22 @@ const resolveManifest = (
     return {
       result: { file: "package.json", action: "halted", preserved: [] },
       write: null,
-      collisions: [fileCollision("package.json", "whole-file deletion or rename", versions, refs)],
+      collisions: [fileCollision({
+        file: "package.json",
+        operation: "whole-file deletion or rename",
+        versions,
+        refs,
+      })],
     };
   }
-  const merged = resolveNode(base, local, upstream, "", false, context);
+  const merged = resolveNode({
+    base,
+    local,
+    upstream,
+    pointer: "",
+    identity: false,
+    context,
+  });
   if (context.collisions.length > 0 || merged === MISSING) {
     return {
       result: { file: "package.json", action: "halted", preserved: context.preserved },
@@ -413,11 +541,11 @@ const resolveManifest = (
   };
 };
 
-const resolveTsconfig = (
+const validateTsconfigVersions = (
   file: Exclude<StructuredRootPath, "package.json">,
   versions: ArtifactVersions,
   refs: InputRefs,
-): { readonly result: FileResult; readonly write: ByteWrite | null; readonly collisions: readonly Collision[] } => {
+): void => {
   for (const [ref, state] of [
     [refs.base_ref ?? "<no-base>", versions.base],
     [refs.local_ref, versions.local],
@@ -425,55 +553,140 @@ const resolveTsconfig = (
   ] as const) {
     if (state.kind === "present") validateJsonc(file, ref, state.text);
   }
+};
+
+type PresentTreeState = Extract<TreeState, { readonly kind: "present" }>;
+type NoBaseTsconfigVersions = {
+  readonly base: { readonly kind: "absent" };
+  readonly local: PresentTreeState;
+  readonly upstream: PresentTreeState;
+};
+type BasedTsconfigVersions = {
+  readonly base: PresentTreeState;
+  readonly local: PresentTreeState;
+  readonly upstream: PresentTreeState;
+};
+
+const resolveNoBaseTsconfig = (
+  file: Exclude<StructuredRootPath, "package.json">,
+  versions: NoBaseTsconfigVersions,
+  refs: InputRefs,
+): StructuredResolution => versions.local.text === versions.upstream.text
+    ? readyResolution({
+        file,
+        action: "unchanged",
+        text: versions.local.text,
+        preserved: [],
+      })
+    : haltedResolution({
+        file,
+        preserved: [],
+        collision: fileCollision({
+          file,
+          operation: "no-base divergent file",
+          versions,
+          refs,
+        }),
+      });
+
+const resolveWithBaseTsconfig = (
+  file: Exclude<StructuredRootPath, "package.json">,
+  versions: BasedTsconfigVersions,
+  refs: InputRefs,
+): StructuredResolution => {
+  if (versions.local.text === versions.upstream.text) {
+    return readyResolution({ file, action: "unchanged", text: versions.local.text, preserved: [] });
+  }
+  if (versions.local.text === versions.base.text) {
+    return readyResolution({ file, action: "merged", text: versions.upstream.text, preserved: [] });
+  }
+  if (versions.upstream.text === versions.base.text) {
+    return readyResolution({ file, action: "local-kept", text: versions.local.text, preserved: [file] });
+  }
+  return haltedResolution({
+    file,
+    preserved: [],
+    collision: fileCollision({
+      file,
+      operation: "divergent file",
+      versions,
+      refs,
+    }),
+  });
+};
+
+const resolveTsconfig = (
+  file: Exclude<StructuredRootPath, "package.json">,
+  versions: ArtifactVersions,
+  refs: InputRefs,
+): StructuredResolution => {
+  validateTsconfigVersions(file, versions, refs);
   if (versions.local.kind === "absent" || versions.upstream.kind === "absent") {
-    return {
-      result: { file, action: "halted", preserved: [] },
-      write: null,
-      collisions: [fileCollision(file, "whole-file deletion or rename", versions, refs)],
-    };
+    return haltedResolution({
+      file,
+      preserved: [],
+      collision: fileCollision({
+        file,
+        operation: "whole-file deletion or rename",
+        versions,
+        refs,
+      }),
+    });
   }
-  const local = versions.local.text;
-  const upstream = versions.upstream.text;
   if (versions.base.kind === "absent") {
-    return local === upstream
-      ? {
-          result: { file, action: "unchanged", preserved: [] },
-          write: { file, text: local },
-          collisions: [],
-        }
-      : {
-          result: { file, action: "halted", preserved: [] },
-          write: null,
-          collisions: [fileCollision(file, "no-base divergent file", versions, refs)],
-        };
+    return resolveNoBaseTsconfig(file, {
+      base: versions.base,
+      local: versions.local,
+      upstream: versions.upstream,
+    }, refs);
   }
-  const base = versions.base.text;
-  if (local === upstream) {
-    return {
-      result: { file, action: "unchanged", preserved: [] },
-      write: { file, text: local },
-      collisions: [],
-    };
-  }
-  if (local === base) {
-    return {
-      result: { file, action: "merged", preserved: [] },
-      write: { file, text: upstream },
-      collisions: [],
-    };
-  }
-  if (upstream === base) {
-    return {
-      result: { file, action: "local-kept", preserved: [file] },
-      write: { file, text: local },
-      collisions: [],
-    };
-  }
-  return {
-    result: { file, action: "halted", preserved: [] },
-    write: null,
-    collisions: [fileCollision(file, "divergent file", versions, refs)],
-  };
+  return resolveWithBaseTsconfig(file, {
+    base: versions.base,
+    local: versions.local,
+    upstream: versions.upstream,
+  }, refs);
+};
+
+const LOCKFILE_COMMANDS: readonly CommandRequest[] = [
+  {
+    file: "bun.lock",
+    command: "bun",
+    args: ["install", "--lockfile-only", "--ignore-scripts"],
+  },
+  {
+    file: "package-lock.json",
+    command: "npm",
+    args: [
+      "install",
+      "--package-lock-only",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund",
+    ],
+  },
+];
+
+const resolveStructuredArtifacts = (
+  inputs: ProtectedArtifactInputs,
+  refs: InputRefs,
+): readonly StructuredResolution[] => [
+    resolveManifest(inputs.artifacts["package.json"], refs),
+    resolveTsconfig("tsconfig.hooks.json", inputs.artifacts["tsconfig.hooks.json"], refs),
+    resolveTsconfig("tsconfig.skills.json", inputs.artifacts["tsconfig.skills.json"], refs),
+    resolveTsconfig("tsconfig.tests.json", inputs.artifacts["tsconfig.tests.json"], refs),
+  ];
+
+const haltedFileResults = (
+  resolutions: readonly StructuredResolution[],
+): readonly FileResult[] => {
+  const structured = new Map<ProtectedRootPath, FileResult>(
+    resolutions.map((resolution) => [resolution.result.file, resolution.result]),
+  );
+  return PROTECTED_ROOT_ARTIFACTS.map(({ path, treatment }) =>
+    treatment === "regenerate"
+      ? { file: path, action: "halted", preserved: [] }
+      : structured.get(path)!
+  );
 };
 
 export const resolveProtectedArtifacts = (inputs: ProtectedArtifactInputs): ResolutionPlan => {
@@ -482,22 +695,13 @@ export const resolveProtectedArtifacts = (inputs: ProtectedArtifactInputs): Reso
     local_ref: inputs.local_ref,
     upstream_ref: inputs.upstream_ref,
   };
-  const resolutions = [
-    resolveManifest(inputs.artifacts["package.json"], refs),
-    resolveTsconfig("tsconfig.hooks.json", inputs.artifacts["tsconfig.hooks.json"], refs),
-    resolveTsconfig("tsconfig.skills.json", inputs.artifacts["tsconfig.skills.json"], refs),
-    resolveTsconfig("tsconfig.tests.json", inputs.artifacts["tsconfig.tests.json"], refs),
-  ];
+  const resolutions = resolveStructuredArtifacts(inputs, refs);
   const collisions = resolutions.flatMap((resolution) => resolution.collisions);
   if (collisions.length > 0) {
     return {
       kind: "halted",
       refs,
-      files: PROTECTED_ROOT_ARTIFACTS.map(({ path }) => ({
-        file: path,
-        action: "halted" as const,
-        preserved: [],
-      })),
+      files: haltedFileResults(resolutions),
       writes: [],
       lockfile_commands: [],
       collisions,
@@ -511,24 +715,7 @@ export const resolveProtectedArtifacts = (inputs: ProtectedArtifactInputs): Reso
     refs,
     files: resolutions.map((resolution) => resolution.result),
     writes,
-    lockfile_commands: [
-      {
-        file: "bun.lock",
-        command: "bun",
-        args: ["install", "--lockfile-only", "--ignore-scripts"],
-      },
-      {
-        file: "package-lock.json",
-        command: "npm",
-        args: [
-          "install",
-          "--package-lock-only",
-          "--ignore-scripts",
-          "--no-audit",
-          "--no-fund",
-        ],
-      },
-    ],
+    lockfile_commands: LOCKFILE_COMMANDS,
     collisions: [],
   };
 };
@@ -546,12 +733,12 @@ const runWithRetry = (request: CommandRequest, adapters: ApplyAdapters): void =>
   });
   const second = adapters.run(request.command, request.args);
   if (second.status !== 0) {
-    throw new LockfileCommandError(
-      [request.command, ...request.args],
-      second.status,
-      second.stdout,
-      second.stderr,
-    );
+    throw new LockfileCommandError({
+      argv: [request.command, ...request.args],
+      status: second.status,
+      stdout: second.stdout,
+      stderr: second.stderr,
+    });
   }
 };
 
@@ -589,7 +776,12 @@ const git = (args: readonly string[]): { readonly status: 0; readonly stdout: st
     return { status: 0, stdout, stderr: "" };
   } catch (error) {
     const failure = error as ExecFailure;
-    throw new GitCommandError(args, failure.status, String(failure.stdout), String(failure.stderr));
+    throw new GitCommandError({
+      argv: args,
+      status: failure.status,
+      stdout: String(failure.stdout),
+      stderr: String(failure.stderr),
+    });
   }
 };
 
@@ -602,12 +794,12 @@ const mergeBase = (localRef: string, upstreamRef: string): string | null => {
   } catch (error) {
     const failure = error as ExecFailure;
     if (failure.status === 1) return null;
-    throw new GitCommandError(
-      ["merge-base", localRef, upstreamRef],
-      failure.status,
-      String(failure.stdout),
-      String(failure.stderr),
-    );
+    throw new GitCommandError({
+      argv: ["merge-base", localRef, upstreamRef],
+      status: failure.status,
+      stdout: String(failure.stdout),
+      stderr: String(failure.stderr),
+    });
   }
 };
 

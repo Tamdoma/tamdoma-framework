@@ -27,6 +27,8 @@ import {
   type TreeState,
 } from "../scripts/run-root-artifact-merge";
 
+const FIXTURE_BUDGET_MS = 30_000;
+const fixtureStartedAt = performance.now();
 let passed = 0;
 const assert = (condition: boolean, message: string): void => {
   if (!condition) throw new Error(`FAIL: ${message}`);
@@ -327,6 +329,64 @@ assert(
   "resolver calculates the complete cross-file collision set before suppressing writes",
 );
 
+const haltedEvidence = resolveProtectedArtifacts(makeInputs(
+  versions(
+    json(baseManifest),
+    json({
+      ...baseManifest,
+      consumerFlag: "preserve-me",
+      dependencies: { framework: "local" },
+    }),
+    json({ ...baseManifest, dependencies: { framework: "upstream" } }),
+  ),
+  {
+    "tsconfig.hooks.json": versions(baseConfig, baseConfig, config("ES2022")),
+    "tsconfig.tests.json": versions(baseConfig, commentOnly, baseConfig),
+  },
+));
+assert(haltedEvidence.kind === "halted", "combined cross-file evidence fixture halts");
+assert(haltedEvidence.files.length === 6, "halted result reports all protected root files");
+assert(
+  haltedEvidence.files.find((entry) => entry.file === "package.json")?.preserved.includes("/consumerFlag") === true,
+  "halted manifest result retains its calculated consumer-owned pointer",
+);
+assert(
+  haltedEvidence.files.find((entry) => entry.file === "package.json")?.action === "halted",
+  "colliding manifest retains its halted action",
+);
+assert(
+  haltedEvidence.files.find((entry) => entry.file === "tsconfig.hooks.json")?.action === "merged" &&
+    haltedEvidence.files.find((entry) => entry.file === "tsconfig.skills.json")?.action === "unchanged" &&
+    haltedEvidence.files.find((entry) => entry.file === "tsconfig.tests.json")?.action === "local-kept",
+  "halted result retains every non-colliding structured-file outcome",
+);
+assert(
+  haltedEvidence.files.filter((entry) =>
+    entry.file === "bun.lock" || entry.file === "package-lock.json"
+  ).every((entry) => entry.action === "halted"),
+  "halted result reports both unexecuted lockfiles without claiming regeneration",
+);
+assert(
+  haltedEvidence.collisions.length === 1 &&
+    haltedEvidence.collisions[0].operation === "/dependencies/framework",
+  "halted result retains the complete collision set",
+);
+assert(haltedEvidence.writes.length === 0, "halted evidence fixture suppresses every write");
+
+const missingManifest = resolveProtectedArtifacts(makeInputs({
+  base: present(json(baseManifest)),
+  local: absent(),
+  upstream: present(json(baseManifest)),
+}));
+assert(
+  missingManifest.kind === "halted" &&
+    missingManifest.collisions.some((entry) =>
+      entry.file === "package.json" && entry.operation === "whole-file deletion or rename"
+    ),
+  "package.json whole-file deletion or rename halts with typed file-level evidence",
+);
+assert(missingManifest.writes.length === 0, "missing package.json suppresses every write");
+
 const wholeFileDeletion = resolveProtectedArtifacts(makeInputs(
   versions(json(baseManifest), json(baseManifest), json(baseManifest)),
   {
@@ -567,4 +627,9 @@ try {
   rmSync(fixtureRoot, { recursive: true, force: true });
 }
 
+const fixtureElapsedMs = performance.now() - fixtureStartedAt;
+assert(
+  fixtureElapsedMs <= FIXTURE_BUDGET_MS,
+  `fixture runner stays within its ${FIXTURE_BUDGET_MS}ms budget`,
+);
 console.log(`admin-fetchmerge root-artifact fixtures: ${passed} assertions passed`);
