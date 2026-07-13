@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import {
   applyResolutionPlan,
   ArtifactParseError,
+  commandAdapter,
   LockfileCommandError,
   PROTECTED_ROOT_ARTIFACTS,
   resolveProtectedArtifacts,
@@ -23,6 +24,7 @@ import {
   type ProtectedArtifactInputs,
   type ProtectedArtifactResult,
   type ReadyPlan,
+  type RetryWarning,
   type StructuredRootPath,
   type TreeState,
 } from "../scripts/run-root-artifact-merge";
@@ -423,7 +425,7 @@ const successAdapters: ApplyAdapters = {
   write: (file) => writes.push(file),
   run: (command, args) => {
     requested.push([command, ...args]);
-    return { status: 0, stdout: "", stderr: "" };
+    return { status: 0, stdout: "", stderr: "", launch_error: null };
   },
   warn: (warning) => warnings.push(warning),
 };
@@ -444,9 +446,9 @@ assert(applied.files.filter((entry) => entry.action === "regenerated").length ==
 assert(warnings.length === 0, "successful commands emit no retry warning");
 
 const retryResults: CommandResult[] = [
-  { status: 7, stdout: "first-out", stderr: "first-err" },
-  { status: 0, stdout: "retry-out", stderr: "" },
-  { status: 0, stdout: "npm-out", stderr: "" },
+  { status: 7, stdout: "first-out", stderr: "first-err", launch_error: null },
+  { status: 0, stdout: "retry-out", stderr: "", launch_error: null },
+  { status: 0, stdout: "npm-out", stderr: "", launch_error: null },
 ];
 let retryCalls = 0;
 const retryWarnings: object[] = [];
@@ -467,8 +469,8 @@ try {
     run: () => {
       terminalCalls += 1;
       return terminalCalls === 1
-        ? { status: 4, stdout: "one", stderr: "first" }
-        : { status: 9, stdout: "two", stderr: "last" };
+        ? { status: 4, stdout: "one", stderr: "first", launch_error: null }
+        : { status: 9, stdout: "two", stderr: "last", launch_error: null };
     },
     warn: () => {
       terminalWarnings += 1;
@@ -481,6 +483,52 @@ assert(terminalCalls === 2, "terminal command failure stops after exactly one re
 assert(terminalWarnings === 1, "terminal retry-fail sequence emits exactly one warning");
 assert(terminalError?.status === 9, "terminal error carries last status");
 assert(terminalError?.stdout === "two" && terminalError.stderr === "last", "terminal error carries last subprocess output");
+
+const missingExecutable = `missing-root-artifact-command-${process.pid}`;
+let launchCalls = 0;
+const launchWarnings: RetryWarning[] = [];
+let launchError: LockfileCommandError | null = null;
+try {
+  applyResolutionPlan(applyPlan, {
+    write: () => undefined,
+    run: () => {
+      launchCalls += 1;
+      return commandAdapter(missingExecutable, []);
+    },
+    warn: (warning) => launchWarnings.push(warning),
+  });
+} catch (error) {
+  if (error instanceof LockfileCommandError) launchError = error;
+}
+const expectedBunArgv = ["bun", "install", "--lockfile-only", "--ignore-scripts"];
+assert(launchCalls === 2, "executable launch failure retries exactly once");
+assert(launchWarnings.length === 1, "executable launch failure emits one structured warning");
+assert(
+  launchWarnings[0]?.command === "bun" &&
+    JSON.stringify(launchWarnings[0].args) === JSON.stringify(expectedBunArgv.slice(1)),
+  "launch-failure warning carries exact lockfile command argv",
+);
+assert(
+  launchWarnings[0]?.status === null && launchWarnings[0].stdout === "" && launchWarnings[0].stderr === "",
+  "launch-failure warning normalizes status and subprocess output",
+);
+assert(
+  launchWarnings[0]?.launch_error?.includes(missingExecutable) === true,
+  "launch-failure warning retains the executable-start cause",
+);
+assert(launchError instanceof LockfileCommandError, "executable launch failure raises typed terminal error");
+assert(
+  JSON.stringify(launchError?.argv) === JSON.stringify(expectedBunArgv),
+  "launch-failure terminal error carries exact argv",
+);
+assert(
+  launchError?.status === null && launchError.stdout === "" && launchError.stderr === "",
+  "launch-failure terminal error retains normalized status and output",
+);
+assert(
+  launchError?.launch_error === launchWarnings[0]?.launch_error,
+  "launch-failure terminal error retains the last launch cause",
+);
 
 const architecture = readFileSync(resolve(import.meta.dir, "../../../docs/architecture.md"), "utf8");
 const ownershipSection = architecture.match(/### Protected Root Artifacts\s+([\s\S]*?)(?=\n### |\n## |$)/);

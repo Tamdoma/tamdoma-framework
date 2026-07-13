@@ -104,6 +104,7 @@ export type CommandResult = {
   readonly status: number | null;
   readonly stdout: string;
   readonly stderr: string;
+  readonly launch_error: string | null;
 };
 export type RetryWarning = {
   readonly event: "root_artifact_command_retry";
@@ -112,6 +113,7 @@ export type RetryWarning = {
   readonly status: number | null;
   readonly stdout: string;
   readonly stderr: string;
+  readonly launch_error: string | null;
 };
 export type ApplyAdapters = {
   readonly write: (file: StructuredRootPath, text: string) => void;
@@ -124,6 +126,9 @@ type CommandFailure = {
   readonly status: number | null;
   readonly stdout: string;
   readonly stderr: string;
+};
+type LockfileCommandFailure = CommandFailure & {
+  readonly launch_error: string | null;
 };
 
 export class RootArtifactError extends Error {}
@@ -160,14 +165,16 @@ export class LockfileCommandError extends RootArtifactError {
   readonly status: number | null;
   readonly stdout: string;
   readonly stderr: string;
+  readonly launch_error: string | null;
 
-  constructor(failure: CommandFailure) {
+  constructor(failure: LockfileCommandFailure) {
     super(`Lockfile command failed with status ${failure.status}: ${failure.argv.join(" ")}`);
     this.name = "LockfileCommandError";
     this.argv = failure.argv;
     this.status = failure.status;
     this.stdout = failure.stdout;
     this.stderr = failure.stderr;
+    this.launch_error = failure.launch_error;
   }
 }
 
@@ -730,6 +737,7 @@ const runWithRetry = (request: CommandRequest, adapters: ApplyAdapters): void =>
     status: first.status,
     stdout: first.stdout,
     stderr: first.stderr,
+    launch_error: first.launch_error,
   });
   const second = adapters.run(request.command, request.args);
   if (second.status !== 0) {
@@ -738,6 +746,7 @@ const runWithRetry = (request: CommandRequest, adapters: ApplyAdapters): void =>
       status: second.status,
       stdout: second.stdout,
       stderr: second.stderr,
+      launch_error: second.launch_error,
     });
   }
 };
@@ -811,12 +820,13 @@ const readTreeState = (ref: string | null, path: StructuredRootPath): TreeState 
     : { kind: "absent" };
 };
 
-const commandAdapter = (command: string, args: readonly string[]): CommandResult => {
+export const commandAdapter = (command: string, args: readonly string[]): CommandResult => {
   const result = spawnSync(command, [...args], { encoding: "utf8" });
   return {
-    status: result.status,
-    stdout: result.stdout,
-    stderr: result.stderr,
+    status: result.status ?? null,
+    stdout: result.stdout ?? "",
+    stderr: result.stderr ?? "",
+    launch_error: result.error?.message ?? null,
   };
 };
 
