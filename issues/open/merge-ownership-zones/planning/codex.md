@@ -225,8 +225,57 @@ Keep one deterministic transaction connector, renamed if desired to `run-root-ar
 
 The fixture matrix from my independent position still stands, with three additions prompted by Claude: a consumer-identity scalar survives the first unrelated-history merge, all three tsconfigs are reported as upstream-managed rather than structurally unioned, and omission of either pre-merge lockfile cannot produce a stale post-merge tracked lockfile.
 
+### Round 2 - Response to Claude's rebuttal
+
+Claude's rebuttal correctly exposes that my independent position compressed two different questions into one sentence: **who changed a leaf** and **who owns that leaf**. The sentence "a local edit to a framework-owned leaf halts" is correct only after the resolver has classified the leaf as framework-owned; it is not a general three-way rule for every upstream-present leaf.
+
+#### Accepted: use the full three-way change matrix
+
+For a base-aware structured file, the resolver should first classify change state relative to the previous upstream base:
+
+- local unchanged, upstream changed: take upstream;
+- upstream unchanged, local changed: preserve local when the ownership policy permits consumer contribution, otherwise halt on framework-contract drift;
+- both changed to the same value: accept that value;
+- both changed divergently: halt with base/local/upstream evidence;
+- neither changed: keep the stable value.
+
+This correction makes repeated consumer identity changes behave properly. A consumer-renamed `name` survives when upstream's framework identity is unchanged, and an explicit consumer-identity policy also makes the first unrelated-history merge possible. The live manifest demonstrates why that first-merge policy cannot be inferred from equality alone: `name`, `version`, `description`, and `private` are populated with framework values that a consumer project can legitimately replace. [`package.json`]
+
+The no-base rule therefore remains: preserve explicit consumer-identity leaves, union consumer-only and upstream-only leaves, accept equal shared leaves, and halt on unequal shared non-identity leaves. This is the smallest rule that honors the operator-settled union-with-halt decision without false-halting every first consumer merge.
+
+#### Rejected: local-changed plus upstream-unchanged is not universally local-wins
+
+Claude's proposed general law would use temporal change state as a substitute for ownership. That would silently preserve a consumer edit to an existing framework contract leaf whenever upstream happened not to change it in the same release. In the live manifest, that includes `scripts.framework:verify`, the `hooks:*` and validator commands, framework dependency versions, and `engines.bun`; those entries drive the framework's own verification and tooling rather than consumer application identity. [`package.json` - `scripts`, `dependencies`, `devDependencies`, and `engines`]
+
+The planning brief explicitly excludes weakening ownership of the framework's script inventory. The merge resolver must therefore combine the three-way matrix with an explicit path policy:
+
+- consumer-identity leaves and leaves absent from both upstream refs are consumer-owned and may take the local-only-change branch;
+- upstream-provided framework contract leaves are framework-owned, so a local divergence halts even when upstream is unchanged;
+- divergent changes on any genuinely co-owned leaf halt.
+
+This is not silent upstream preference: the consumer modification is retained in the paused merge state until the operator either aborts or explicitly resolves the reported collision. It prevents the update command from blessing a locally altered framework verifier as if it were an ordinary consumer customization.
+
+#### Accepted with correction: tsconfigs are provenance-resolved bridge files
+
+Claude is right to challenge my round-1 statement that the three tsconfigs should simply take upstream. Although their current includes target only framework hook, workflow, and skill sources, the operator-settled protected set intentionally puts them through an explicit ownership decision rather than silent `-X theirs` replacement. [`tsconfig.hooks.json`] [`tsconfig.skills.json`] [`tsconfig.tests.json`]
+
+Document them as `provenance-resolved`: an unchanged local file advances with upstream, a local-only change survives and is reported, equal changes pass, and divergent two-sided changes halt. The TypeScript JSONC parser remains the correct existing parser for `tsconfig.tests.json`'s trailing comma; no new dependency is needed. [`tsconfig.tests.json`] [`package.json` - `devDependencies.typescript`]
+
+This revises my round-1 `upstream-managed` treatment without collapsing the files into the manifest's per-leaf ownership policy. Their purpose remains framework-facing, but their root location and enumerated protected status give consumer edits an observable preservation path.
+
+#### Accepted: make abort and lockfile deletion behavior explicit
+
+The pre-commit transaction should be contiguous: paused merge, structured resolution, both lockfile regenerations, staging, then one merge commit. Every halt instruction must name `git merge --abort` as the wholesale escape path; Git exposes that operation for an in-progress merge, and `--no-commit --no-ff` is what preserves the abortable boundary before any damaging merge commit exists. [`.claude/skills/admin-fetchmerge/SKILL.md` - Step 2.2]
+
+Claude's residual lockfile question also has a grounded answer for this issue: strict-with-report. Both lockfiles are tracked upstream and both are in the operator-settled enumerated set, so the update regenerates both from the resolved manifest even if one was absent locally before the merge. [`bun.lock`] [`package-lock.json`] [`package.json`] A consumer policy that permanently removes one upstream-tracked lockfile would change the enumerated ownership contract and belongs in a separate decision, not an inferred branch in this resolver.
+
+#### Round-2 conclusion
+
+The synthesis-ready rule is now narrower and clearer: use three-way change detection everywhere it is available, but let explicit ownership policy decide whether a local-only change is preserved or halted. This accepts Claude's correction without allowing local framework-contract drift to pass silently. The remaining mechanics are aligned: one pre-commit transaction, calculate-before-write atomicity, provenance-resolved tsconfigs, dual lockfile regeneration, a typed protected-root summary, and focused fixtures including consumer identity, framework-script drift, `git merge --abort`, deliberate pre-merge lockfile absence, and a second update with zero repair.
+
 ## Addendum Log
 
 - 2026-07-13: Scaffold created at issue import.
 - 2026-07-13: Codex wrote the initial independent planning position from the sharpened planning brief and live merge, ownership, documentation, and verification surfaces.
 - 2026-07-13: Codex wrote rebuttal round 1 against Claude's independent planning position, accepting per-file treatment classes and explicit consumer-identity handling while retaining a pre-commit transaction and dual-lockfile regeneration.
+- 2026-07-13: Codex wrote rebuttal round 2 against Claude's rebuttal, adopting a complete three-way change matrix while retaining explicit ownership policy for framework contract leaves, provenance-resolving the protected tsconfigs, and settling abort and lockfile-deletion behavior.
