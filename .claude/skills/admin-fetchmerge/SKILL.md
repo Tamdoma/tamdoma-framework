@@ -1,7 +1,7 @@
 ---
 name: admin-fetchmerge
 description: |
-  Fetches and merges the latest tamdoma-framework updates from the pull-only tamdomasource remote, repairing remotes to the canonical shape on every run (tamdomasource = canonical framework repo, origin = the consumer's project repo). Resolves merge conflicts by accepting the tamdomasource version for framework files while conflicted .spec/ paths always keep the local version, reports the files changed by the merge, and reminds the operator to run /admin-factory-update when skills, blueprints, or schemas changed so workspace runtime state gets reconciled.
+  Fetches and merges tamdoma-framework updates from the pull-only tamdomasource remote. Repairs remotes, preserves consumer-owned .spec paths, resolves the six protected root artifacts through an evidenced pre-commit ownership transaction, regenerates both lockfiles, and halts with an abortable merge instead of silently replacing divergent consumer content.
 disable-model-invocation: true
 user-invocable: true
 ---
@@ -28,22 +28,31 @@ The inspect-then-rename order is load-bearing: adding `tamdomasource` before ins
 
 ### 2. Fetch and Merge
 
-1. Run `git fetch tamdomasource`
-2. Run `git merge tamdomasource/main --allow-unrelated-histories -X theirs`
-3. If the merge still reports conflicts (possible with `--allow-unrelated-histories`), resolve them by ownership: conflicted paths under `.spec/**` keep the local version, and every other conflict accepts the `tamdomasource` version:
+1. Capture `pre_merge_sha=$(git rev-parse HEAD)`, run `git fetch tamdomasource`, and capture `upstream_sha=$(git rev-parse tamdomasource/main)`.
+2. If `upstream_sha` is already an ancestor of `HEAD`, report "already up to date" and continue to the no-change summary without creating a commit.
+3. Start one paused transaction:
    ```bash
-   git checkout --ours -- <conflicted-.spec-path>
-   git checkout --theirs -- <conflicted-framework-file>
-   git add <conflicted-file>
+   git merge tamdomasource/main --allow-unrelated-histories -X theirs --no-commit --no-ff
    ```
-   Repeat for each conflicted file, then `git commit --no-edit`.
-4. Report what files were updated
+4. Partition every path from `git diff --name-only --diff-filter=U`:
+   - `.spec/**`: `git checkout --ours -- <path>`.
+   - `package.json`, `bun.lock`, `package-lock.json`, `tsconfig.hooks.json`, `tsconfig.skills.json`, and `tsconfig.tests.json`: do not check out either side; the connector owns these paths.
+   - every other conflicted path: `git checkout --theirs -- <path>`.
+   Stage only the resolved non-protected conflicts at this point. Never run a blanket `git checkout --theirs` over the protected paths.
+5. Resolve the protected root artifacts exclusively from Git object refs:
+   ```bash
+   bun .claude/skills/admin-fetchmerge/scripts/run-root-artifact-merge.ts "$pre_merge_sha" "$upstream_sha"
+   ```
+   The connector calculates all structured-file resolutions before writing, preserves or reports local-owned content, regenerates both lockfiles with lifecycle scripts disabled, and prints a typed per-file result.
+6. Stage all resolved conflicts and all six protected paths. Verify `git diff --name-only --diff-filter=U` is empty, then create exactly one merge commit with `git commit --no-edit`.
+7. If conflict resolution, parsing, Git inspection, or lockfile regeneration fails, show the connector evidence and halt with the merge uncommitted. Tell the operator that `git merge --abort` restores the pre-merge tree. Do not push and do not emit a successful factory-update reminder after a halt.
 
-**Why this ownership rule:** The `tamdomasource` remote is the canonical framework source, so framework files should always match upstream. `.spec/` is consumer-owned runtime state that framework updates must never overwrite or delete, so conflicted `.spec/**` paths always keep the local version.
+**Why this ownership rule:** `.claude/**` remains upstream-preferred and `.spec/**` remains consumer-preferred. The six protected root artifacts cross that broad boundary, so the connector applies their explicit co-ownership and provenance rules before the single merge commit can exist.
 
 ### 3. Summary
 
 - Show current remotes
+- Show `Protected root files` first, rendering every per-file action, preserved path, and collision from the connector result on both success and halt paths.
 - Show files changed in merge
 - If `origin` exists and does not point at the canonical framework repo, remind the user to `git push origin main` when ready. Never emit this reminder when `origin` is absent or points at the canonical framework repo.
 - Next step (non-binding reminder): if this merge changed skills, blueprints, or schemas, run `/admin-factory-update` so workspace runtime state is reconciled against the merged framework contract. The gate lives in `/admin-factory-update`, not here; this is a secondary safety surface for direct invocations of this command.

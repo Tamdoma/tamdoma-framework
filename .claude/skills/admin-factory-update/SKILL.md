@@ -41,12 +41,13 @@ Run `admin-pre-update-check`. If it reports at-risk local `.claude/` edits,
 surface them and let the operator decide before merging. This step is advisory;
 it does not gate the merge.
 
-### 3. Fetch and merge (unmodified)
+### 3. Fetch and merge (connector-owned transaction)
 
-Run `admin-fetchmerge` exactly as it stands — remote repair, upstream-preferred
-conflict resolution with the `.spec/` consumer-preservation exception, and
-changed-file reporting are unchanged. Do not extract or re-implement its merge
-logic here.
+Run `admin-fetchmerge` as the independent merge owner — remote repair,
+upstream-preferred `.claude/` resolution, `.spec/` consumer preservation, and
+the protected-root connector transaction all remain inside that skill. Do not
+extract or re-implement its merge logic here. If it halts with an uncommitted
+merge, stop before capturing a post-merge ref or running any gate.
 
 After it returns, record the post-merge ref:
 

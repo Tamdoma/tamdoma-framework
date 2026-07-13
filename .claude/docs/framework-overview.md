@@ -99,6 +99,10 @@ YOUR PROJECT ROOT
 | `.spec/`   | The project binder and notes |
 | Root folders | The finished product on the shelf |
 
+Six protected root artifacts cross this simple three-zone model. Framework
+updates resolve them in one pre-commit ownership transaction; see
+[Protected Root Artifacts](architecture.md#protected-root-artifacts).
+
 ---
 
 ## Branch 2 — The Execution Hierarchy

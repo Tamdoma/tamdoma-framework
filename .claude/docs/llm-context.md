@@ -8,6 +8,10 @@ Tamdoma is an AI-powered project factory. You describe what you want built (webs
 - `.spec/` — **The memory.** All project state, deliverables, logs, brand info, and orchestrator state live here.
 - Root folders (such as `website/` or `docs/`) — **The output.** Final shipped product.
 
+The six protected root artifacts cross these broad zones: `admin-fetchmerge`
+resolves their co-ownership and provenance rules before committing. The
+canonical contract is in [Architecture](architecture.md#protected-root-artifacts).
+
 ## Execution Hierarchy
 
 **Workspace > Blueprint > Phase > Skill > Subroutine**

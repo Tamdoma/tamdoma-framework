@@ -31,7 +31,7 @@ The command composes the existing units in order, keeping each independently
 invocable:
 1. Captures the pre-merge ref so the exact merge range is known.
 2. Runs `/admin-pre-update-check` (advisory).
-3. Runs `/admin-fetchmerge` (unmodified) and captures the post-merge ref.
+3. Runs `/admin-fetchmerge` through its protected-root transaction and captures the post-merge ref only after commit.
 4. Runs a deterministic delta scan over the two-tree merge range.
 5. If schemas changed, runs `/admin-schema-sync` before reconciliation.
 6. If the merge carries structural deltas (skills, blueprints, schemas,
@@ -54,8 +54,9 @@ behind the reconciliation gate.
 The command:
 1. Repairs remotes to the canonical shape: `tamdomasource` is the pull-only framework remote, and an `origin` pointing at the canonical framework repo is renamed or removed.
 2. Fetches from `tamdomasource`.
-3. Merges `tamdomasource/main`.
-4. Prefers the canonical upstream framework version on conflicts, except under `.spec/**`, which always keeps the local consumer version.
+3. Starts a paused, no-commit merge of `tamdomasource/main`.
+4. Keeps `.spec/**` conflicts local, keeps ordinary framework conflicts upstream, and resolves the six protected root artifacts through the connector contract in [Architecture](architecture.md#protected-root-artifacts).
+5. Commits once only after every conflict and protected artifact is resolved; failures remain abortable with `git merge --abort`.
 
 ## Deprecated Commands
 

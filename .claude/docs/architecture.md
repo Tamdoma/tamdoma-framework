@@ -34,6 +34,25 @@ PROJECT ROOT
 - `/.spec/shared/deliverables/` is the canonical shared deliverable root.
 - `<workspace>/` is for real artifact files only.
 
+### Protected Root Artifacts
+
+- `package.json`
+- `bun.lock`
+- `package-lock.json`
+- `tsconfig.hooks.json`
+- `tsconfig.skills.json`
+- `tsconfig.tests.json`
+
+These six root files are resolved inside `admin-fetchmerge` before its merge
+commit. `package.json` is co-owned: identity fields (`name`, `version`,
+`description`, `private`) and leaves absent from both upstream trees remain
+consumer-owned, while other upstream-present leaves remain framework-owned.
+The two lockfiles are regenerated from the resolved manifest with lifecycle
+scripts disabled. The three tsconfigs are provenance-resolved by original Git
+blob bytes: a local-only change, including comments or formatting, survives;
+an upstream-only change advances; divergent changes halt. Unlisted root paths
+remain upstream-preferred during a framework merge.
+
 ## Deliverable Placement
 
 Default with an active workspace:
