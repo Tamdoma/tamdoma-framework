@@ -64,10 +64,21 @@ Hard order: A before B (B consumes A's exports), A/B before C (C documents shipp
 - [x] D3 Command-level: temp dir with one offending `.html` → throws `LensMockupSubpathSafetyError` (`instanceof`), message starts with the exact exported token, first line carries subpath and total counts, diagnostics carry every offending JSON-escaped triple, and `mockNoNetwork()` records zero calls. A shape-only violation set still throws the existing generic message. Existing mirror/prune/equality tests unchanged except awaiting the validator.
 - [x] D4 `verify-connector-fixtures.ts` (import surface stays skill-local): halt-mapping gate pair — simulated upload failure output beginning with the exact token maps to `MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE`; an unrelated upload failure still maps to `LENS_RUNNER_COMMAND_FAILED`. Broaden the gallery case: extract every `href` and `src` from the generated multi-variant, hostile-filename, and single-variant galleries and assert each decoded value starts with `./` (the generator's stronger invariant); preserve every existing assertion. The "gallery passes the classifier" criterion is proven compositionally: this fixture proves every generated reference is `./`-prefixed, and D2 proves the real validator accepts `./` and the representative gallery shape.
 - [ ] D5 Verification commands (the approved four-command contract; `bun run hooks:typecheck` is useful early feedback but is subsumed by `framework:verify` → `hooks:verify` → `hooks:typecheck` and is not a fifth gate):
-  - `bun test integrations/tests/lens.test.ts`
-  - `bun run test:lens-connector`
-  - `bun run integrations:verify`
+  - [x] `bun test integrations/tests/lens.test.ts`
+  - [x] `bun run test:lens-connector`
+  - [x] `bun run integrations:verify`
   - `bun run framework:verify`
+
+### Workstream E — review repair and promoted quality items
+
+- [x] E1 Run the one existing upload validation seam through a typed pre-session command preparer so the real CLI rejects unsafe local artifacts before session exchange; preserve credential enforcement, the write guard, mirror ordering, and the text-only error boundary.
+- [x] E2 Add the full-runner zero-fetch regression and keep the Lens README's zero-network guarantee aligned with the live runner order.
+- [x] E3 Normalize optional gallery-logo output to the `./` invariant without double-prefixing and cover the logo-bearing presentation gallery's decoded references.
+- [x] E4 Resolve `AQ-COMPLEXITY-01` and `AQ-COMPLEXITY-02` by extracting the srcset descriptor traversal and attribute/base classification branches until every affected helper is at or below McCabe 10.
+- [x] E5 Resolve `AQ-FUNCTION-SIZE-01` by decomposing the connector fixture runner into cohesive functions of at most 50 physical lines while preserving all assertions.
+- [x] E6 Resolve `AQ-EXECUTION-SPEED-01` / `AQ-SPEED-01` by declaring and enforcing a connector-fixture timing budget that accommodates the bounded network probe.
+- [x] E7 Resolve Claude's `AQ-DRY-01` by making the Lens README the authoritative URL-inventory detail and pointing the connector skill and publish subroutine to it.
+- [x] E8 Refresh the eleven-code grounding anchor, record the repaired review divergences, and refresh the Quality Self-Check across the complete changed-file inventory.
 
 ## Risks
 
@@ -78,13 +89,94 @@ Hard order: A before B (B consumes A's exports), A/B before C (C documents shipp
 - **Message-format drift** (low): the exact token is protocol; the exported constant is consumed by the formatter and asserted at both the integration layer (D3) and the connector-fixture layer (D4), pinning it from both sides of the runner boundary.
 - **Doc/index skew** (low): the halt count appears in `connector-halt-codes.ts`, SKILL.md, and `reference-index.md`; C1/C2/C5 land in one change.
 
+## Implementation Evidence
+
+### Quality Self-Check
+
+The assessed inventory is the complete issue diff plus this repair: `.claude/docs/reference-index.md`; `.claude/skills/dev-lens-connector/{SKILL.md,scripts/generate-gallery.ts,scripts/libraries/connector-halt-codes.ts,scripts/verify-connector-fixtures.ts,subroutines/connectors/publish.md}`; `integrations/{_internal/registry.ts,_internal/types.ts,_runner.ts,docs/integration-contract.md,lens/README.md,lens/commands/upload.ts,lens/index.ts,lens/shared.ts,tests/lens.test.ts}`; and this plan. TypeScript has no Tier-2 language band in the advisory standard; the Markdown surfaces use the Agent Markdown band, and the modified generated `<img>` output uses the HTML/accessibility band. Direct dependency/clone relationships checked were the `preSessionCommandPreparers` type → registry → runner → Lens module → upload-preparer chain, the generator → connector-fixture logo contract, and the README → SKILL/publish authoritative-detail links. Measurements used `git diff --numstat`, symbol/reference searches with `rg`, physical line spans from function declarations, manual McCabe counts under the sidecar rules, `git diff --check`, and the issue verification commands.
+
+- AQ-COMPLEXITY-01 — pass — Complexity — `tokenizeSrcsetCandidates` now measures McCabe 10 (baseline, outer/leading/URL/trailing-comma loops, two short-circuits in the leading loop, one in the URL loop, and two `if` branches) versus the at-most-10 threshold; extracted `skipSrcsetDescriptor` measures 7.
+- AQ-COMPLEXITY-02 — pass — Complexity — `classifyMockupHtmlReferences` now measures McCabe 6 (baseline, three loops, root-reference branch, base-result branch) versus the at-most-10 threshold; extracted `referencesForMockupAttribute` measures 4 and `classifyMockupBaseHref` measures 5.
+- AQ-COMPLEXITY-03 — pass — Complexity — AST-assisted decision-point recount found every newly extracted connector-fixture helper at McCabe 6 or below; the shared `failureIf` assertion helper measures 2, so the function-size repair did not move the prior monolithic runner's conditional complexity into a new threshold breach.
+- AQ-FUNCTION-SIZE-01 — pass — Function size — TypeScript AST body-delimiter spans measure connector fixture `run` at 17 physical lines versus the 50-line threshold; the largest extracted case helper is `recordReviewStateCase` at 36 physical lines. Newly coupled runner/upload helpers also remain below 50 lines: `buildCommandContext` 37, `prepareCommand` 27, `runIntegrationCli` 34, `executePreparedUpload` 26, and `prepareUpload` 29.
+- AQ-SIGNATURE-01 — justified — Signature width — `classifyMockupBaseHref` has four scalar parameters versus the at-most-three advisory threshold; retaining the file/tag/attribute/value inputs explicitly keeps its exact diagnostic contract visible and avoids a single-use parameter-object abstraction, while every other newly extracted repair helper has at most three parameters.
+- AQ-EXECUTION-SPEED-01 — pass — Execution speed — the connector fixture enforces a 20,000 ms budget, selected above its bounded 15,000 ms DNS-probe timeout; the focused commands remain far below that budget and the validator scan still performs one parse and one sequential read per eligible file with no repeated pure recomputation inside an unbounded nested loop.
+- AQ-DRY-01 — pass — DRY — the closed URL-attribute inventory and detailed bounds remain authoritative in `integrations/lens/README.md`; `SKILL.md` and `publish.md` now link to that section instead of carrying independent inventory copies. Direct diff inspection found no qualifying 100-token/10-line clone family or re-inlined single-source constant; no `jscpd` analyzer is installed, so duplicate-line density remains not measured and the smallest optional analyzer is `jscpd`.
+- AQ-READABILITY-01 — not measured — Cognitive complexity — no compatible Sonar analyzer is installed; manual lexical inspection found the repaired parser helpers and new runner/upload helpers at maximum control-flow nesting 4, at the advisory limit. The smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-MAINTAINABILITY-01 — not measured — Maintainability index — Halstead Volume was not computed and no installed analyzer provides the Visual Studio rebased index, so no MI value is claimed; the smallest remedy is a compatible Halstead/MI analyzer.
+- AQ-DEAD-CODE-01 — pass — Dead code — `rg` reference searches found live consumers for the command-preparer type, registry field, runner field, Lens preparer export, token, violation union, URL inventory, and eleven halt values; no new file, dependency, export, or representable union state is unused.
+- AQ-AGENT-MARKDOWN-01 — pass — Agent Markdown — the skill remains under 200 lines, the connector subroutine remains under 100 lines, heading levels are valid, machine-parsed tokens and halt semantics are preserved, and the README now owns the detailed inventory without cross-file contradiction.
+- AQ-HTML-ACCESSIBILITY-01 — pass — HTML/accessibility — the modified generated logo remains an `<img>` with a non-empty escaped `alt`, while its `src` is now prefix-normalized; the generator still emits a title and root language. Web Performance is not applicable to this diff because only the reference string prefix changed and no resource weight, request count, layout, script, or style changed.
+
 ## Review Addendum
 
-- [x] QA contract review found no blocking implementation, regression, scope, duplication, naming, placement, or verification-gap finding in the changed surfaces.
-- [x] Focused verification reproduced: `bun test integrations/tests/lens.test.ts` passed 64/64 and `bun run test:lens-connector` passed 32/32; `git --no-pager diff --check` passed apart from line-ending warnings.
-- [x] Quality evidence reproduced: `tokenizeSrcsetCandidates` is McCabe 16 (baseline 1 plus 15 decision points), and Babel AST locations measure fixture `run` at 276 physical lines versus 263 at `HEAD`.
-- [x] The reported high complexity and medium function-size exceedances remain advisory and unpromoted; their smallest remedies would broaden the approved standards-shaped tokenizer and extend-in-place fixture scope.
-- [ ] The complete four-command acceptance gate is not green: `framework:verify` is blocked by the independently reproduced, pre-existing hook adapter mismatch on the untouched control checkout. Keep D5 and the overall framework gate open for independent review.
+### Review - Codex
+
+- Last review date: 2026-07-13
+- Checked by agent: Codex
+- Checker LLM: GPT-5 (Codex)
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The validator, typed error, connector halt, documentation, and focused tests largely match the plan, but the real runner performs a session-exchange request before validation and the generated-reference guarantee is overstated and incompletely covered. Grounding anchors also retain one pre-implementation halt-count statement.
+
+#### Fix Checklist
+
+- [x] High — Enforce the zero-network rejection guarantee at the real `runIntegrationCli` boundary, not only when `upload` is invoked directly.
+  - [x] Ensure subpath-unsafe local artifacts are validated before the runner's session exchange without adding a duplicate or bypassable validator path.
+  - [x] Add a full-runner regression using an unsafe temporary HTML file that asserts zero `fetch` calls and the exact `MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE:` prefix.
+  - [x] Once the ordering is enforced, state the actual zero-network guarantee in `integrations/lens/README.md` instead of narrowing it to the first remote-list request.
+  - [x] Preserve the existing write guard, credential contract, mirror ordering, and text-only error boundary while making the preflight order explicit.
+- [x] Medium — Make the gallery's generated-reference contract and fixture complete for optional presentation references.
+  - [x] Normalize the optional generated logo `src` to the documented `./`-prefixed invariant without double-prefixing an already `./`-prefixed path.
+  - [x] Include a logo-bearing presentation gallery in the decoded `href`/`src` fixture and assert every generated reference starts with `./`.
+  - [x] Keep the Step 3 reference-implementation prose aligned with the resulting live generator behavior.
+- [x] Low — Refresh implementation grounding after the shipped halt inventory and review discoveries.
+  - [x] Update the `connector-halt-codes.ts` grounding anchor from the pre-change ten-code inventory to the live eleven-code inventory.
+  - [x] Retain the session-exchange ordering and optional-logo reference divergences under `## Doc/Code Tensions` after repair, recording their resolution against live surfaces.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — high — Complexity — `tokenizeSrcsetCandidates` measured McCabe 16 by manual count (baseline 1; two outer/descriptor loops, three additional loops, three `if` branches, two `else if` branches, and five short-circuit operators) versus the above-15 advisory band (McCabe/NIST); extract descriptor advancement or candidate collection into one focused private helper.
+- AQ-COMPLEXITY-02 — medium — Complexity — `classifyMockupHtmlReferences` measured McCabe 12 by manual count (baseline 1; three loops, three conditional expressions, two `if` branches, two `&&` operators, and one `||`) versus the at-most-10 advisory threshold (McCabe/NIST); extract attribute-mode reference selection or the `<base>` clause.
+- AQ-FUNCTION-SIZE-01 — low — Function size — fixture runner `run` measured 276 physical lines versus the 50-line advisory threshold, up from 263 lines on `main`; extract cohesive upload-mapping and gallery case registration while avoiding information-free wrappers.
+- AQ-EXECUTION-SPEED-01 — low — Execution speed — no timing budget is declared; observed focused runs were 0.231 s for `bun test integrations/tests/lens.test.ts`, 0.332 s for `bun run test:lens-connector`, and 0.097 s for `bun run integrations:verify`, and the changed validator has no unbounded nested-loop recomputation; declare a budget only if this gate becomes performance-sensitive.
+- AQ-READABILITY-01 — not measured — Cognitive complexity — no compatible Sonar analyzer is installed; manual lexical inspection found maximum new control-flow nesting of 4, at the advisory limit.
+- AQ-DRY-01 — not measured — Duplication — no `jscpd` analyzer is installed; direct diff inspection found no qualifying 100-token/10-line clone family or re-inlined single-source constant.
+- AQ-MAINTAINABILITY-01 — not measured — Maintainability index — Halstead Volume was not computed and no installed analyzer provides the Visual Studio rebased index, so no MI value is claimed.
+- AQ-DEAD-CODE-01 — pass — Dead code — repository reference search found consumers for every new export and no unused new file, dependency, union member, or halt value.
+- AQ-AGENT-MARKDOWN-01 — pass — Agent Markdown — the changed `SKILL.md` is 156 lines and `publish.md` is 98 lines, both heading structures remain valid, and the reference index retains its table of contents.
+- AQ-HTML-ACCESSIBILITY-01 — not applicable to this diff — HTML/accessibility and Web Performance — no rendered artifact or generator output changed; the HTML additions are parser fixtures only.
+
+### Review - Claude
+
+- Last review date: 2026-07-13
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: My independent pass verified every A–D workstream item against the diff and raised no blocking findings of my own; the composed state is C-fix because Codex's subsection carries open required items. Cross-checked against live surfaces: Codex finding 1 is confirmed (`_runner.ts` runs `exchangeAgentSession` before dispatching `upload`, which is not in `credentialTolerantCommands`, so CLI-boundary rejection happens after one auth request) — note the repair must reconcile with plan B1's "current call site" instruction and the pre-existing exchange-before-dispatch architecture shared by all non-tolerant commands; the shipped README wording ("before the first remote-list request") is already accurate, so a contract-wording resolution is in scope alongside the coverage fix. Codex finding 2 is confirmed (`generate-gallery.ts` `parseLogoPath` guarantees a relative, prefix-safe logo path but emits it verbatim, so the publish.md "./"-prefix claim is overstated for the optional logo). Codex finding 3 is confirmed (plan grounding anchor still says "ten-code inventory"). Verification: lens suite 64 pass, connector fixtures 32/32, `integrations:verify` ok, `hooks:typecheck` clean; `framework:verify` fails on two hook self-test cases (`pretool-web-surface.ts` settings-matcher drift) that fail identically on `main` — pre-existing and untouched by this diff.
+
+#### Fix Checklist
+
+No additional required items beyond Codex's open findings above; nothing new from this pass.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — high — Complexity — `tokenizeSrcsetCandidates` measured 16 by manual decision-point count (outer loop; skip loop + `&&` + `||`; collect loop + `&&`; trailing-comma loop; `if (url)`; `if (hadTrailingComma)`; descriptor loop; `if '('`; `else if ')'` + `&&`; `else if ','` + `&&`) versus the 15 hard band (McCabe/NIST); it is the HTML Standard splitting loop the plan deliberately isolates — smallest remedy is extracting the descriptor-skip loop into a private helper. Independently converges with Codex's AQ-COMPLEXITY-01 (same value, 16).
+- AQ-COMPLEXITY-02 — medium — Complexity — `classifyMockupHtmlReferences` measured 12 by manual count (base; element and attribute loops; three control-flow ternary arms in the reference-extraction chain; reference loop; subpath `if`; base-clause `if` + two `&&` + one `||`) versus the 10 threshold (McCabe/NIST); extract the per-mode reference extraction. Converges with Codex's AQ-COMPLEXITY-02 (same value, 12).
+- AQ-DRY-01 — low — DRY (agent Markdown) — the closed URL-attribute inventory prose now exists in three doc copies (SKILL.md invariants, publish.md Step 3, README) plus the code constant; plan items C2–C4 mandate each copy, so this is recorded plan-directed duplication — smallest remedy is pointing SKILL.md and publish.md at the README section as the single authoritative inventory.
+- AQ-SPEED-01 — low — Execution speed — no declared timing budget for the new async validator; qualitative hot-loop scan clean (one parse and one sequential `readFile` per eligible file, no nested recomputation; the lens suite ran in 229 ms).
+- Cognitive complexity: not measured — the Sonar algorithm was not run and no compatible analyzer is installed; smallest analyzer: `eslint-plugin-sonarjs`.
+- Maintainability Index: not measured — Halstead Volume was not computed; no installed analyzer provides the Visual Studio rebased index.
+- Duplication density (code): no qualifying clone family — the twin sort-key blocks in `compareMockupViolations` are ~8 lines each, below the 10-line/100-token family threshold.
+- Dead code: pass — every new export (`LENS_MOCKUP_URL_ATTRIBUTES`, `MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE`, `LensMockupSubpathSafetyError`) has consumers in implementation and tests.
+- CSS, HTML-accessibility, and web-performance bands: not applicable to this diff — no served page or stylesheet changed; HTML additions are parser fixtures.
 
 ## Regression Checklist
 
@@ -108,12 +200,12 @@ Single-commit-family change with no migration, no config, no data. The one behav
 - `integrations/lens/shared.ts` - `validateMockupFiles`, `LensHttpError` (error-class placement precedent), exported pure-helper convention, extension/size caps.
 - `integrations/lens/commands/upload.ts` - pre-validation call site, plain-`Error` rejection, transport sequence to preserve.
 - `integrations/tests/lens.test.ts` - existing direct validator matrix, `mockNoNetwork()`, zero-network rejection coverage.
-- `.claude/skills/dev-lens-connector/scripts/libraries/connector-halt-codes.ts` - ten-code inventory, `ConnectorHalt` message prefixing, insertion point.
+- `.claude/skills/dev-lens-connector/scripts/libraries/connector-halt-codes.ts` - eleven-code inventory, `ConnectorHalt` message prefixing, insertion point.
 - `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts` - skill-local import surface, existing `href="./..."` gallery assertions, halt corpus.
 - `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md` - Step 3 composition point and the `START_URL_NOT_ALLOWED` propagation pattern.
 - `.claude/skills/dev-lens-connector/SKILL.md` - halt table and invariants prose.
 - `.claude/skills/dev-lens-connector/scripts/generate-gallery.ts` - relative-reference implementation the fixture broadening asserts.
-- `integrations/_internal/errors.ts`, `integrations/_runner.ts` - `describeError` text-only failure boundary.
+- `integrations/_internal/errors.ts`, `integrations/_internal/types.ts`, `integrations/_internal/registry.ts`, `integrations/_runner.ts` - `describeError` text-only failure boundary and the typed, registry-validated pre-session command-preparer seam.
 - `node_modules/node-html-parser/dist/nodes/html.d.ts` - decoded `attributes` getter contract.
 - `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/rendered-images.ts` - existing in-repo `node-html-parser` usage pattern.
 - `integrations/docs/integration-contract.md` - registry/module import contract (no skill-to-integration import rule either way; the layering decision here is a recorded choice, not an enforcement).
@@ -125,25 +217,18 @@ Single-commit-family change with no migration, no config, no data. The one behav
 - Planning's fixture checklist says the gallery case asserts every generated `href`/`src` "passes the classifier", while its acceptance criteria state the "relative-reference property is asserted by fixture". This brief resolves the wording to the compositional proof in D4 (fixture asserts `./`-prefix; integration suite proves `./` and the gallery shape pass the real validator), keeping `verify-connector-fixtures.ts` on its live skill-local import surface. No cross-tree import ships.
 - Planning's checklist left `LensMockupSubpathSafetyError` placement open ("`shared.ts` or `commands/upload.ts`"); resolved to `shared.ts` per the `LensHttpError` precedent and the union/token/formatter cohesion argument. Accepted tradeoff: the class is defined one module away from its only thrower.
 - No live-surface divergence found during the implementation grounding passes; all planning-asserted contracts re-confirmed (`LensHttpError` at `shared.ts`, skill-local fixture imports, verification-script chain).
-
-### Quality Self-Check
-
-Assessed changed-file inventory: `integrations/lens/shared.ts`, `integrations/lens/commands/upload.ts`, `integrations/tests/lens.test.ts`, `integrations/lens/README.md`, `.claude/skills/dev-lens-connector/scripts/libraries/connector-halt-codes.ts`, `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts`, `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md`, `.claude/skills/dev-lens-connector/SKILL.md`, and `.claude/docs/reference-index.md`. Tier 2 is Agent Markdown for the three `.claude` prose surfaces and the reference index; the TypeScript and general integration README have no more specific Tier-2 band. No new files, dependencies, generated artifacts, or cross-tree imports were created. Measurement used `git diff --numstat`, Babel AST source locations for changed function sizes, manual McCabe decision-point counting, `rg` consumer searches for every new export, the focused test timings, and direct diff inspection.
-
-- AQ-COMPLEXITY-01 — high — Complexity — `tokenizeSrcsetCandidates` measured cyclomatic complexity 16 by manual McCabe counting (baseline 1; three loops before descriptor scanning; four short-circuit conditions; two simple `if` branches; descriptor loop; three descriptor branches with two short circuits), above the 15 hard band (McCabe/NIST). The smallest optional remedy is extracting descriptor-boundary advancement, but the standards keep this advisory and the implementation plan requires the standards-shaped tokenizer as one isolated private function.
-- AQ-FUNCTION-SIZE-01 — medium — Function size — fixture `run` measured 276 physical lines by Babel AST source locations versus the 50-line advisory threshold; `HEAD` was already 263 lines and this diff adds 13 in-place fixture-record lines. The smallest remedy is splitting fixture sections into named case collectors, but that refactor would broaden the approved extend-in-place fixture scope.
-- AQ-COGNITIVE-01 — low — Readability — Sonar cognitive complexity was not measured because the repository has no configured Sonar-compatible analyzer; the smallest optional analyzer is `eslint-plugin-sonarjs`. Manual inspection found the new scanner flow localized to private helpers with maximum lexical control-flow nesting 4, at the threshold.
-- AQ-DUPLICATION-01 — low — DRY — duplicate-line density was not measured because no clone analyzer is installed; the smallest optional analyzer is `jscpd`. Direct diff inspection found no qualifying 100-token/10-line clone family and no re-inlined integration constant; the connector fixture intentionally pins the cross-boundary protocol token without importing across the skill/integration boundary.
-- AQ-MAINTAINABILITY-01 — low — Maintainability — rebased Maintainability Index was not measured because Halstead Volume inputs were not computed and no configured analyzer provides them; the smallest optional analyzer is an MI-capable TypeScript metrics tool.
-- AQ-DEAD-CODE-01 — low — Dead code — `rg` consumer searches found consumers for `LENS_MOCKUP_URL_ATTRIBUTES`, `MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE`, `LensMockupSubpathSafetyError`, and the violation union; private scanner/formatter helpers each have a live call site, and no unused dependency, file, or representable state was added. Measured unused-export count: zero.
-- AQ-AGENT-MARKDOWN-01 — low — Agent Markdown — the edited connector `SKILL.md` is 156 lines (below 500 and below the 200-line always-loaded context guide), `publish.md` is 98 lines, headings remain unskipped, and machine-parsed halt identifiers remain exact. The long pre-existing reference index was changed only in its two owning rows.
-- AQ-EXECUTION-01 — low — Execution speed — no timing budget is declared. The focused Lens suite completed 64 cases in 257 ms on the measured run; the validator reads eligible HTML sequentially with one file body resident at a time and performs no nested I/O or repeated parse. The smallest optional follow-up is a declared large-fixture timing gate.
-- AQ-HTML-01 — low — HTML/accessibility and Web Performance are not applicable to this diff because no rendered HTML/CSS/runtime UI artifact changed; HTML strings were added only as validator fixtures.
+- Review divergence — the prior `runIntegrationCli` path performed `exchangeAgentSession` before dispatching `upload`, so an unsafe artifact caused one network request before `validateMockupFiles` raised the typed error. Resolved by a typed, registry-validated pre-session command preparer: `prepareUpload` is the single validation seam used by both the runner and direct command wrapper, and the full-runner regression proves the exact prefix with zero fetch calls while credential and write-guard enforcement remain earlier.
+- Review divergence — publish Step 3 said `generate-gallery.ts` emitted `./`-prefixed gallery references, but an optional `logo_path: "assets/logo.svg"` was emitted verbatim as `src="assets/logo.svg"`; the broadened fixture did not inspect a logo-bearing presentation gallery. Resolved by render-time prefix normalization with an existing-`./` preservation case and decoded-reference coverage for the logo gallery.
+- Review anchor drift — the implementation grounding anchor described the connector halt inventory as ten codes after the live inventory and indexed contract moved to eleven. Resolved by refreshing the anchor to the confirmed eleven-code live inventory.
+- Review-required scope expansion — the runner-boundary repair necessarily added the generic typed/validated preparer seam in `integrations/_internal/{types,registry}.ts`, reordered `integrations/_runner.ts`, documented that live command contract in `integrations/docs/integration-contract.md`, and registered Lens in `integrations/lens/index.ts`; the optional-logo repair necessarily changed `generate-gallery.ts`. These surfaces were outside the original narrow scope but are the live owners of the reviewed defects.
+- Quality terminology resolution — `integrations/lens/README.md` is now the authoritative detailed HTML prefix-compatibility inventory; connector `SKILL.md` and `publish.md` retain the obligation and link to that single detail source instead of duplicating the inventory.
+- Verification baseline divergence — `bun run framework:verify` reaches the unrelated browser-path-policy hook fixture and fails its two adapter-string expectations; the same direct test fails 9 pass / 2 fail on the untouched control root with expected `bun .claude/hooks/pretool/pretool-web-surface.ts` versus live `bun "$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-web-surface.ts`. The issue-owned focused gates and hook typecheck pass, so this remains a disclosed baseline gap rather than an in-scope repair.
 
 ## Addendum Log
 
-- 2026-07-13: Implementation pass — shipped the async subpath-safety gate, typed error boundary, connector halt/docs/index updates, and complete focused fixtures; recorded proportional advisory quality evidence before QA.
-- 2026-07-13: Mandatory QA reviewer pass — no blocking findings; reproduced 64 Lens tests, 32 connector fixtures, diff hygiene, McCabe 16, and fixture `run` 276 lines versus 263 at `HEAD`; left D5 open because the full framework gate is blocked by a reproduced pre-existing hook adapter mismatch.
-
 - 2026-07-13: Scaffold created at issue import; awaiting planning synthesis.
 - 2026-07-13: Implementation synthesis — merged both independent positions and both rebuttal addendums. Shared skeleton adopted wholesale (async in-place validator, union, inventory, sequential eligible reads, decoded attributes, standards tokenizer, `<base>` clause, exact-token boundary, halt/docs/index coordination). Fork resolutions: error class + token constant in `shared.ts` with throw policy in `upload.ts` (Claude); scanner helpers private, matrix tested through the real validator via a temp-file table helper (Codex); gallery fixture stays skill-local with `./`-prefix assertions plus a representative-gallery validator case in the integration suite (Codex rebuttal / Claude original). Adopted refinements: strict content-read eligibility (Claude), JSON-escaped diagnostics with dual-count first line and unified no-dedup sort (Codex), ASCII-whitespace helpers (Codex), no decode fallback (Codex), four-command verification contract with `hooks:typecheck` as optional early feedback (Codex).
+- 2026-07-13: Review cycle — Checked by agent: Codex; Checker LLM: GPT-5 (Codex); Addendum authored by: Codex; 3 required findings, 4 advisory items, measurement gaps: cognitive complexity, duplication density, maintainability index; target state C-fix.
+- 2026-07-13: Review cycle — Checked by agent: Claude; Checker LLM: Claude Fable 5 (claude-fable-5); Addendum authored by: Claude; 0 new required findings (all three Codex findings independently confirmed against live surfaces), 4 advisory items, measurement gaps: cognitive complexity, maintainability index; composed target state C-fix.
+- 2026-07-13: Review repair pass — implemented all three converged review findings and all operator-promoted actionable AQ items; added the pre-session runner seam, logo normalization/coverage, parser and fixture decomposition, enforced timing budget, documentation deduplication, refreshed grounding, and Quality Self-Check evidence; awaiting mandatory QA-agent bookkeeping.
+- 2026-07-13: Mandatory QA reviewer pass — verified all required review repairs and promoted AQ items; focused Lens, connector, integration, and hook typecheck gates pass, while the unrelated documented `framework:verify` baseline remains unchecked.
