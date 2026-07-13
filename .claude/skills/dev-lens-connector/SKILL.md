@@ -128,7 +128,7 @@ The inventory lives in `scripts/libraries/connector-halt-codes.ts`; prose and co
 | `UPLOAD_COMMAND_UNAVAILABLE` | The upload command is not declared in `integrations/lens/config.yaml`. | Restore `upload` in the config's `commands` list; publish cannot mock upload success. |
 | `MISSING_APPLIED_ANNOTATIONS` | `applied_annotations_path` is absent or unreadable. | Run the refine round first (design-create-mockup `phases/whole-skill-mockup-refine`). |
 | `RESOLVE_CONFIRMATION_REQUIRED` | No explicit operator confirmation covering the enumerated id set. | Review the enumerated ids and re-invoke with `resolve_confirmed: true`. |
-| `LENS_RUNNER_COMMAND_FAILED` | A dispatched runner command failed (env precondition, HTTP error, partial batch failure). | Follow the propagated error context; for partial resolve failures re-run with the same manifest — already-resolved ids are idempotent. |
+| `LENS_RUNNER_COMMAND_FAILED` | A dispatched runner command failed (env precondition, HTTP error, partial batch failure). | Follow the propagated error context; partial resolve retries revalidate every id and keep every non-2xx as a typed failure until one exact already-resolved response code is live-verified and fixture-covered. |
 
 ## Review State
 

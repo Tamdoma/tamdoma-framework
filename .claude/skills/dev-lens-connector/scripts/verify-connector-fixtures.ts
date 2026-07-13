@@ -256,7 +256,7 @@ export function partialFailureGate(outcomes: ResolveOutcome[]): GateResult {
     ok: false,
     halt: {
       code: 'LENS_RUNNER_COMMAND_FAILED',
-      message: `resolve batch completed with failures: [${failed.join(', ')}]; re-running with the same manifest is safe (already-resolved ids are idempotent)`
+      message: `resolve batch completed with failures: [${failed.join(', ')}]; retries revalidate proof for every id and every non-2xx remains a typed failure unless an exact already-resolved response code is live-verified and fixture-covered`
     }
   };
 }
@@ -310,20 +310,23 @@ function expectStructuralHooks(html: string): string[] {
     .map((hook) => `gallery is missing ${hook}`);
 }
 
-async function run(): Promise<void> {
-  const results: CaseResult[] = [];
-  const record = (name: string, failures: string[]): void => {
-    results.push({ name, failures });
-  };
+type RecordCase = (name: string, failures: string[]) => void;
 
-  // 1. Missing partner YAML
+function failureUnless(condition: boolean, message: string): string[] {
+  return condition ? [] : [message];
+}
+
+function failureWhen(condition: boolean, message: string): string[] {
+  return condition ? [message] : [];
+}
+
+function recordPartnerCases(record: RecordCase): void {
   record('missing-partner-yaml', expectHalt(validatePartnerIdentity(null), 'MISSING_PARTNER_IDENTITY', ['/admin-activate-partner']));
-
-  // 2. Malformed partner YAML (+ valid fixture must pass)
   record('malformed-partner-yaml', expectHalt(validatePartnerIdentity(readFixture('partner-yaml/malformed.yaml')), 'INVALID_PARTNER_IDENTITY', ['name']));
   record('valid-partner-yaml', validatePartnerIdentity(readFixture('partner-yaml/valid.yaml')).ok ? [] : ['valid partner.yaml was rejected']);
+}
 
-  // 3. Dead mockup host: reserved .invalid TLD guarantees NXDOMAIN; classification must be dns
+async function recordProbeCases(record: RecordCase): Promise<void> {
   const probe = await probeMockupHost('lens-connector-fixture-host.invalid', 15000);
   record('dead-mockup-host', probe.ok
     ? ['probe unexpectedly reached a .invalid host']
@@ -333,22 +336,21 @@ async function run(): Promise<void> {
   timeoutError.name = 'TimeoutError';
   const timeoutClass = classifyProbeFailure(timeoutError);
   record('probe-classification', [
-    ...(tlsClass.cause === 'tls' ? [] : [`expected tls cause, got ${tlsClass.cause}`]),
-    ...(timeoutClass.cause === 'timeout' ? [] : [`expected timeout cause, got ${timeoutClass.cause}`])
+    ...failureUnless(tlsClass.cause === 'tls', `expected tls cause, got ${tlsClass.cause}`),
+    ...failureUnless(timeoutClass.cause === 'timeout', `expected timeout cause, got ${timeoutClass.cause}`)
   ]);
+}
 
-  // 4. Unprovisioned project
+function recordProjectAndUploadCases(record: RecordCase): void {
   record('unprovisioned-project', expectHalt(requireProjectId({}), 'LENS_RUNNER_COMMAND_FAILED', ['LENS_PROJECT_ID_PROD', 'ensure-project']));
-
-  // 5. Upload availability: the halt fires only when the config declares no upload command
   record('upload-unavailable', expectHalt(uploadGate('commands:\n  - doctor\n  - pull\n'), 'UPLOAD_COMMAND_UNAVAILABLE', ['upload']));
   record('upload-available-when-declared', uploadGate('commands:\n  - upload\n').ok ? [] : ['declared upload command was not recognized']);
   record('upload-available-live-config', uploadGate(readFileSync('integrations/lens/config.yaml', 'utf8')).ok
     ? []
     : ['the live integrations/lens/config.yaml does not declare the upload command']);
+}
 
-  // Publish identity round-trip: generated gallery passes, missing/mismatched content halts
-  const variantFiles = listVariantFiles(join(fixtureRoot, 'gallery/variants'));
+function recordPublishIdentityCases(record: RecordCase, variantFiles: string[]): void {
   const galleryFirst = generateGalleryHtml(variantFiles, 'Fixture Gallery', 1);
   const expectedPublishIdentity: ExpectedPublishIdentity = {
     url: 'https://mockups.fixture.example/fixture-client/',
@@ -370,11 +372,10 @@ async function run(): Promise<void> {
     body: generateGalleryHtml(variantFiles, 'Unexpected Gallery', 1),
     missClass: 'no-object'
   }, expectedPublishIdentity), 'MOCKUP_CONTENT_NOT_SERVED', ['200', 'no-object', 'Fixture Gallery']));
+}
 
-  // 6. Missing manifest
+function recordResolveCases(record: RecordCase): void {
   record('missing-manifest', expectHalt(enumerateResolvableIds(null), 'MISSING_APPLIED_ANNOTATIONS', ['refine']));
-
-  // 7. Unconfirmed resolve (+ enumeration excludes non-applied dispositions)
   const enumeration = enumerateResolvableIds(readFixture('manifests/applied-annotations.json'));
   if ('halt' in enumeration) {
     record('resolve-enumeration', [`unexpected halt: ${enumeration.halt.code}`]);
@@ -386,17 +387,18 @@ async function run(): Promise<void> {
     record('confirmed-id-mismatch', expectHalt(confirmationGate(enumeration.ids, true, ['ann_applied_1']), 'RESOLVE_CONFIRMATION_REQUIRED', ['does not equal']));
     record('confirmed-resolve-passes', confirmationGate(enumeration.ids, true, enumeration.ids).ok ? [] : ['confirmed batch was rejected']);
   }
-
-  // 8. Partial resolve failure: continue-then-HALT naming failed ids
   const outcomesFixture = JSON.parse(readFixture('resolve/partial-failure-outcomes.json')) as { outcomes: ResolveOutcome[] };
   record('partial-resolve-failure', [
-    ...(outcomesFixture.outcomes.filter((entry) => entry.outcome === 'resolved').length === 2
-      ? []
-      : ['fixture must show the batch continued past the failure']),
-    ...expectHalt(partialFailureGate(outcomesFixture.outcomes), 'LENS_RUNNER_COMMAND_FAILED', ['ann_applied_2', 'idempotent'])
+    ...failureUnless(outcomesFixture.outcomes.filter((entry) => entry.outcome === 'resolved').length === 2, 'fixture must show the batch continued past the failure'),
+    ...expectHalt(partialFailureGate(outcomesFixture.outcomes), 'LENS_RUNNER_COMMAND_FAILED', [
+      'ann_applied_2',
+      'every non-2xx remains a typed failure',
+      'exact already-resolved response code is live-verified'
+    ])
   ]);
+}
 
-  // Handoff envelope contract
+function recordHandoffCases(record: RecordCase): void {
   record('handoff-valid-client-review', validateHandoff(JSON.parse(readFixture('handoffs/client-review.json'))).ok ? [] : ['valid client-review handoff was rejected']);
   record('handoff-missing-schema', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-schema.json'))), 'INVALID_HANDOFF', ['$schema']));
   record('handoff-missing-log-path', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-log-path.json'))), 'INVALID_HANDOFF', ['log_path']));
@@ -409,11 +411,10 @@ async function run(): Promise<void> {
     'INVALID_HANDOFF',
     ['applied_annotations_path']
   ));
+}
 
-  // Gallery generator: deterministic, links every variant, zero artifact injection signatures, zero CSP meta
-  const gallerySecond = generateGalleryHtml(variantFiles, 'Fixture Gallery', 1);
-  const presentation = parsePresentation(JSON.parse(readFixture('gallery/presentation.json')), variantFiles);
-  const presentationShuffled = parsePresentation({
+function shuffledPresentationInput(): object {
+  return {
     preview: 'iframe',
     display_names: {
       'variant-02-luxury.html': 'Luxury Direction',
@@ -429,47 +430,44 @@ async function run(): Promise<void> {
       accent: '#2f6fed'
     },
     brand_name: 'Fixture Brand'
-  }, variantFiles);
+  };
+}
+
+function recordGalleryRenderingCases(record: RecordCase, variantFiles: string[]): void {
+  const galleryFirst = generateGalleryHtml(variantFiles, 'Fixture Gallery', 1);
+  const presentation = parsePresentation(JSON.parse(readFixture('gallery/presentation.json')), variantFiles);
   const presentationGallery = generateGalleryHtml(variantFiles, 'Fixture Gallery', 7, presentation);
-  const presentationGalleryShuffled = generateGalleryHtml(variantFiles, 'Fixture Gallery', 7, presentationShuffled);
   const staticGallery = generateGalleryHtml(variantFiles, 'Fixture Gallery', 2, { preview: 'static' });
-  const hostileFilenameGallery = generateGalleryHtml([...variantFiles, 'variant-03-bad"><script data-x.html'], 'Fixture Gallery', 1);
-  const singleVariantFiles = listVariantFiles(join(fixtureRoot, 'gallery/single-variant'));
-  const singleGallery = generateGalleryHtml(singleVariantFiles, 'Single Fixture Gallery', 1);
+  const hostileGallery = generateGalleryHtml([...variantFiles, 'variant-03-bad"><script data-x.html'], 'Fixture Gallery', 1);
+  const singleFiles = listVariantFiles(join(fixtureRoot, 'gallery/single-variant'));
+  const singleGallery = generateGalleryHtml(singleFiles, 'Single Fixture Gallery', 1);
   record('gallery-generator', [
-    ...(galleryFirst === gallerySecond ? [] : ['gallery output is not deterministic across runs']),
-    ...(presentationGallery === presentationGalleryShuffled ? [] : ['presentation gallery output depends on JSON key order']),
-    ...(variantFiles.length === 2 ? [] : [`expected 2 fixture variants, found ${variantFiles.length}`]),
+    ...failureUnless(galleryFirst === generateGalleryHtml(variantFiles, 'Fixture Gallery', 1), 'gallery output is not deterministic across runs'),
+    ...failureUnless(presentationGallery === generateGalleryHtml(variantFiles, 'Fixture Gallery', 7, parsePresentation(shuffledPresentationInput(), variantFiles)), 'presentation gallery output depends on JSON key order'),
+    ...failureUnless(variantFiles.length === 2, `expected 2 fixture variants, found ${variantFiles.length}`),
     ...variantFiles.filter((file) => !galleryFirst.includes(`href="./${file}"`)).map((file) => `gallery does not link ${file}`),
-    ...(galleryFirst.includes('Fixture Gallery') ? [] : ['gallery title bytes missing from output']),
+    ...failureUnless(galleryFirst.includes('Fixture Gallery'), 'gallery title bytes missing from output'),
     ...expectNoArtifactSignature(galleryFirst),
-    ...expectNoArtifactSignature(hostileFilenameGallery),
-    ...(hostileFilenameGallery.includes('href="./variant-03-bad&quot;&gt;&lt;script data-x.html"')
-      ? []
-      : ['hostile filename href attribute was not escaped']),
+    ...expectNoArtifactSignature(hostileGallery),
+    ...failureUnless(hostileGallery.includes('href="./variant-03-bad&quot;&gt;&lt;script data-x.html"'), 'hostile filename href attribute was not escaped'),
     ...expectStructuralHooks(galleryFirst),
-    ...(galleryFirst.match(/data-variant-card/g)?.length === variantFiles.length ? [] : ['gallery must render one card anchor per variant']),
-    ...(presentationGallery.includes('Fixture Brand') ? [] : ['presentation gallery missing brand name']),
-    ...(presentationGallery.includes('Classic Direction') && presentationGallery.includes('Luxury Direction') ? [] : ['presentation gallery missing display name overrides']),
-    ...(presentationGallery.includes('Design Review &middot; Round 7') ? [] : ['presentation gallery missing round pill copy']),
-    ...(generateGalleryHtml(variantFiles, 'Fixture Gallery', 4, { logo_path: 'assets/fixture-logo.svg', brand_name: 'Fixture Brand' }).includes('<img class="brand-logo"')
-      ? []
-      : ['presentation gallery missing logo markup when logo_path is present']),
-    ...(staticGallery.includes('<iframe') ? ['static preview gallery contains iframe markup'] : []),
-    ...(staticGallery.includes('data-preview-pane') ? [] : ['static preview gallery missing preview pane']),
-    ...(singleVariantFiles.length === 1 ? [] : [`expected 1 single variant fixture, found ${singleVariantFiles.length}`]),
-    ...(singleGallery.includes('href="./variant-01-solo.html"') ? [] : ['single-variant gallery does not link its variant'])
+    ...failureUnless(galleryFirst.match(/data-variant-card/g)?.length === variantFiles.length, 'gallery must render one card anchor per variant'),
+    ...failureUnless(presentationGallery.includes('Fixture Brand'), 'presentation gallery missing brand name'),
+    ...failureUnless(presentationGallery.includes('Classic Direction') && presentationGallery.includes('Luxury Direction'), 'presentation gallery missing display name overrides'),
+    ...failureUnless(presentationGallery.includes('Design Review &middot; Round 7'), 'presentation gallery missing round pill copy'),
+    ...failureUnless(generateGalleryHtml(variantFiles, 'Fixture Gallery', 4, { logo_path: 'assets/fixture-logo.svg', brand_name: 'Fixture Brand' }).includes('<img class="brand-logo"'), 'presentation gallery missing logo markup when logo_path is present'),
+    ...failureWhen(staticGallery.includes('<iframe'), 'static preview gallery contains iframe markup'),
+    ...failureUnless(staticGallery.includes('data-preview-pane'), 'static preview gallery missing preview pane'),
+    ...failureUnless(singleFiles.length === 1, `expected 1 single variant fixture, found ${singleFiles.length}`),
+    ...failureUnless(singleGallery.includes('href="./variant-01-solo.html"'), 'single-variant gallery does not link its variant')
   ]);
+}
+
+function recordGalleryValidationCases(record: RecordCase, variantFiles: string[]): void {
   record('gallery-display-derivation', [
-    ...(JSON.stringify(deriveVariantDisplay('variant-07-bold-home.html', 0)) === JSON.stringify({ chip: '07', name: 'Bold Home' })
-      ? []
-      : ['variant-NN slug display derivation failed']),
-    ...(JSON.stringify(deriveVariantDisplay('variant-07-bold-home.html', 0, { 'variant-07-bold-home.html': 'Homepage A' })) === JSON.stringify({ chip: '07', name: 'Homepage A' })
-      ? []
-      : ['exact filename display override failed']),
-    ...(JSON.stringify(deriveVariantDisplay('custom-file.html', 2)) === JSON.stringify({ chip: '03', name: 'Custom File' })
-      ? []
-      : ['fallback display derivation failed'])
+    ...failureUnless(JSON.stringify(deriveVariantDisplay('variant-07-bold-home.html', 0)) === JSON.stringify({ chip: '07', name: 'Bold Home' }), 'variant-NN slug display derivation failed'),
+    ...failureUnless(JSON.stringify(deriveVariantDisplay('variant-07-bold-home.html', 0, { 'variant-07-bold-home.html': 'Homepage A' })) === JSON.stringify({ chip: '07', name: 'Homepage A' }), 'exact filename display override failed'),
+    ...failureUnless(JSON.stringify(deriveVariantDisplay('custom-file.html', 2)) === JSON.stringify({ chip: '03', name: 'Custom File' }), 'fallback display derivation failed')
   ]);
   record('gallery-presentation-rejections', [
     ...expectError(() => parsePresentation({ unknown: true }, variantFiles), ['gallery_presentation.unknown']),
@@ -481,29 +479,30 @@ async function run(): Promise<void> {
     ...expectError(() => parsePresentation({ logo_path: '/logo.svg' }, variantFiles), ['logo_path']),
     ...expectError(() => parsePresentation({ logo_path: '../logo.svg' }, variantFiles), ['logo_path'])
   ]);
+}
+
+function recordGalleryCliCases(record: RecordCase): void {
   const missingRound = spawnSync(process.execPath, [
     '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts',
-    '--variants-dir',
-    join(fixtureRoot, 'gallery/variants'),
-    '--title',
-    'Fixture Gallery'
+    '--variants-dir', join(fixtureRoot, 'gallery/variants'),
+    '--title', 'Fixture Gallery'
   ], { encoding: 'utf8' });
   record('gallery-cli-requires-round', [
-    ...(missingRound.status === 2 ? [] : [`expected missing --round exit 2, got ${missingRound.status ?? 'null'}`]),
-    ...(missingRound.stderr.includes('--round') ? [] : [`missing --round usage did not name --round: ${missingRound.stderr}`])
+    ...failureUnless(missingRound.status === 2, `expected missing --round exit 2, got ${missingRound.status ?? 'null'}`),
+    ...failureUnless(missingRound.stderr.includes('--round'), `missing --round usage did not name --round: ${missingRound.stderr}`)
   ]);
   record('gallery-cli-rejects-invalid-rounds', ['1.5', '1abc'].flatMap((roundText) => {
     const invalidRound = spawnSync(process.execPath, [
       '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts',
-      '--variants-dir',
-      join(fixtureRoot, 'gallery/variants'),
-      '--title',
-      'Fixture Gallery',
-      '--round',
-      roundText
+      '--variants-dir', join(fixtureRoot, 'gallery/variants'),
+      '--title', 'Fixture Gallery',
+      '--round', roundText
     ], { encoding: 'utf8' });
-    return invalidRound.status === 2 ? [] : [`expected --round ${roundText} exit 2, got ${invalidRound.status ?? 'null'}`];
+    return failureUnless(invalidRound.status === 2, `expected --round ${roundText} exit 2, got ${invalidRound.status ?? 'null'}`);
   }));
+}
+
+function recordMaterializedGalleryCase(record: RecordCase, variantFiles: string[]): void {
   const publishTemp = mkdtempSync(join(tmpdir(), 'lens-gallery-publish-'));
   const presentationTemp = mkdtempSync(join(tmpdir(), 'lens-gallery-presentation-'));
   try {
@@ -513,27 +512,24 @@ async function run(): Promise<void> {
     copyFileSync(join(fixtureRoot, 'gallery/presentation.json'), presentationPath);
     const generated = spawnSync(process.execPath, [
       '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts',
-      '--variants-dir',
-      publishTemp,
-      '--title',
-      'Fixture Gallery',
-      '--round',
-      '3',
-      '--presentation',
-      presentationPath
+      '--variants-dir', publishTemp,
+      '--title', 'Fixture Gallery',
+      '--round', '3',
+      '--presentation', presentationPath
     ], { encoding: 'utf8' });
     const publishEntries = readdirSync(publishTemp).sort();
     record('gallery-materialized-publish-dir', [
-      ...(generated.status === 0 ? [] : [`gallery CLI failed: ${generated.stderr}`]),
-      ...(existsSync(join(publishTemp, 'index.html')) ? [] : ['generated publish dir missing index.html']),
+      ...failureUnless(generated.status === 0, `gallery CLI failed: ${generated.stderr}`),
+      ...failureUnless(existsSync(join(publishTemp, 'index.html')), 'generated publish dir missing index.html'),
       ...publishEntries.filter((entry) => entry.endsWith('.json')).map((entry) => `publish dir contains JSON artifact ${entry}`)
     ]);
   } finally {
     rmSync(publishTemp, { recursive: true, force: true });
     rmSync(presentationTemp, { recursive: true, force: true });
   }
+}
 
-  // Review-state helpers: atomic round-trip + incomplete-round reporting (never repaired)
+function recordReviewStateCase(record: RecordCase): void {
   const tempDir = mkdtempSync(join(tmpdir(), 'lens-review-state-'));
   try {
     const session: ReviewSession = {
@@ -557,22 +553,25 @@ async function run(): Promise<void> {
       malformedRejected = true;
     }
     record('review-state-helpers', [
-      ...(JSON.stringify(roundTrip) === JSON.stringify(session) ? [] : ['session round-trip mismatch']),
-      ...(leftoverTemp.length === 0 ? [] : [`atomic write left temp files: ${leftoverTemp.join(', ')}`]),
-      ...(rounds.length === 2 ? [] : [`expected 2 scanned rounds, got ${rounds.length}`]),
-      ...(rounds[0]?.status === 'complete' ? [] : ['round-001 with publish.json must be complete']),
-      ...(rounds[1]?.status === 'incomplete' ? [] : ['round-002 without publish.json must be reported incomplete']),
-      ...(existsSync(join(tempDir, '_lens-review', 'round-002', 'annotations.json')) ? [] : ['incomplete round artifact was removed — rounds must be reported, never repaired']),
-      ...(malformedRejected ? [] : ['malformed session.json was not rejected'])
+      ...failureUnless(JSON.stringify(roundTrip) === JSON.stringify(session), 'session round-trip mismatch'),
+      ...failureUnless(leftoverTemp.length === 0, `atomic write left temp files: ${leftoverTemp.join(', ')}`),
+      ...failureUnless(rounds.length === 2, `expected 2 scanned rounds, got ${rounds.length}`),
+      ...failureUnless(rounds[0]?.status === 'complete', 'round-001 with publish.json must be complete'),
+      ...failureUnless(rounds[1]?.status === 'incomplete', 'round-002 without publish.json must be reported incomplete'),
+      ...failureUnless(existsSync(join(tempDir, '_lens-review', 'round-002', 'annotations.json')), 'incomplete round artifact was removed; rounds must be reported, never repaired'),
+      ...failureUnless(malformedRejected, 'malformed session.json was not rejected')
     ]);
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
+}
 
-  // Halt-code inventory parity with SKILL.md
+function recordHaltCodeInventory(record: RecordCase): void {
   const skillMd = readFileSync(join(skillRoot, 'SKILL.md'), 'utf8');
   record('halt-code-inventory', CONNECTOR_HALT_CODES.filter((code) => !skillMd.includes(code)).map((code) => `SKILL.md is missing halt code ${code}`));
+}
 
+function reportResults(results: CaseResult[]): void {
   const failed = results.filter((result) => result.failures.length > 0);
   for (const result of results) {
     console.log(`${result.failures.length === 0 ? 'PASS' : 'FAIL'} ${result.name}`);
@@ -580,6 +579,27 @@ async function run(): Promise<void> {
   }
   console.log(`${results.length - failed.length}/${results.length} connector fixture cases passed`);
   if (failed.length > 0) process.exit(1);
+}
+
+async function run(): Promise<void> {
+  const results: CaseResult[] = [];
+  const record: RecordCase = (name, failures) => results.push({ name, failures });
+  const variantFiles = listVariantFiles(join(fixtureRoot, 'gallery/variants'));
+  recordPartnerCases(record);
+  await recordProbeCases(record);
+  recordProjectAndUploadCases(record);
+  recordPublishIdentityCases(record, variantFiles);
+  recordResolveCases(record);
+  recordHandoffCases(record);
+
+  recordGalleryRenderingCases(record, variantFiles);
+  recordGalleryValidationCases(record, variantFiles);
+  recordGalleryCliCases(record);
+  recordMaterializedGalleryCase(record, variantFiles);
+
+  recordReviewStateCase(record);
+  recordHaltCodeInventory(record);
+  reportResults(results);
 }
 
 if (import.meta.main) {

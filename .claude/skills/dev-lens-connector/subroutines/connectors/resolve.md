@@ -62,7 +62,7 @@ Through `scripts/libraries/review-state.ts` `writeRoundArtifact`, write `round-N
 
 ### Step 5: Terminal HALT On Partial Failure
 
-After the full batch: when every id resolved, report the counts and finish. When any id failed, `HALT: LENS_RUNNER_COMMAND_FAILED` naming the failed ids explicitly and stating that re-running with the same manifest is safe (already-resolved ids are idempotent successes; only the failed ids will act).
+After the full batch: when every id resolved, report the counts and finish. When any id failed, `HALT: LENS_RUNNER_COMMAND_FAILED` naming the failed ids explicitly. A retry revalidates proof for every id and every non-2xx remains a typed failure unless one exact already-resolved response code is live-verified and added with a fixture.
 
 ## Return
 

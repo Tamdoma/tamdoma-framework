@@ -35,6 +35,12 @@ interface LensWriteInvocation {
   flags: Readonly<Record<string, string | true>>;
 }
 
+interface WriteValidationContext {
+  result: RuleResult;
+  write: LensWriteInvocation;
+  owner: string;
+}
+
 const handoffSchema = JSON.parse(fs.readFileSync(resolveInRepo(HANDOFF_SCHEMA_PATH), 'utf8')) as object;
 const validateHandoff = new Ajv2020({ allErrors: true, strict: false, unicodeRegExp: false }).compile<ConnectorHandoff>(handoffSchema);
 
@@ -108,12 +114,12 @@ function classifyLensWrite(segment: string): LensWriteInvocation | null {
   return { command, flags: parseFlags(tokens.slice(commandIndex + 1)) };
 }
 
-function block(result: RuleResult, command: string, owner: string, message: string): void {
+function block(context: WriteValidationContext, message: string): void {
   pushBlock(
-    result,
+    context.result,
     'integration-write-non-canonical',
-    `${message} Lens write "${command}" must use dev-lens-connector ${owner} with its current handoff path; this validates the structural connector lane, not caller identity or operator proof.`,
-    { command, requiredSubroutine: owner }
+    `${message} Lens write "${context.write.command}" must use dev-lens-connector ${context.owner} with its current handoff path; this validates the structural connector lane, not caller identity or operator proof.`,
+    { command: context.write.command, requiredSubroutine: context.owner }
   );
 }
 
@@ -122,19 +128,16 @@ function comparablePath(value: string): string {
   return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 }
 
-function loadValidatedHandoff(
-  write: LensWriteInvocation,
-  result: RuleResult,
-  owner: string
-): ConnectorHandoff | null {
+function loadValidatedHandoff(context: WriteValidationContext): ConnectorHandoff | null {
+  const { write } = context;
   const handoffFlag = write.flags['connector-handoff'];
   if (typeof handoffFlag !== 'string' || handoffFlag.trim() === '') {
-    block(result, write.command, owner, 'Missing --connector-handoff <path>.');
+    block(context, 'Missing --connector-handoff <path>.');
     return null;
   }
   const securityError = validatePathSecurity(handoffFlag, 'connector-handoff');
   if (securityError) {
-    block(result, write.command, owner, securityError);
+    block(context, securityError);
     return null;
   }
   const handoffPath = resolveRepoPathField(handoffFlag);
@@ -143,7 +146,7 @@ function loadValidatedHandoff(
     handoffText = fs.readFileSync(handoffPath, 'utf8');
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    block(result, write.command, owner, `Cannot read connector handoff "${handoffFlag}": ${message}.`);
+    block(context, `Cannot read connector handoff "${handoffFlag}": ${message}.`);
     return null;
   }
   let handoffValue: JsonValue;
@@ -151,34 +154,32 @@ function loadValidatedHandoff(
     handoffValue = JSON.parse(handoffText) as JsonValue;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    block(result, write.command, owner, `Connector handoff "${handoffFlag}" is not valid JSON: ${message}.`);
+    block(context, `Connector handoff "${handoffFlag}" is not valid JSON: ${message}.`);
     return null;
   }
   if (!validateHandoff(handoffValue)) {
-    block(result, write.command, owner, `Connector handoff "${handoffFlag}" fails lens-connector-handoff.schema.json: ${JSON.stringify(validateHandoff.errors)}.`);
+    block(context, `Connector handoff "${handoffFlag}" fails lens-connector-handoff.schema.json: ${JSON.stringify(validateHandoff.errors)}.`);
     return null;
   }
   return handoffValue;
 }
 
-function validateResolveManifest(write: LensWriteInvocation, handoff: ConnectorHandoff, result: RuleResult): void {
-  const owner = 'connectors/resolve';
+function validateResolveManifest(context: WriteValidationContext, handoff: ConnectorHandoff): void {
+  const { write } = context;
   const handoffFlag = write.flags['connector-handoff'];
   const manifestFlag = write.flags['applied-annotations'];
   if (typeof manifestFlag !== 'string' || manifestFlag.trim() === '') {
-    block(result, write.command, owner, 'Resolve is missing --applied-annotations <path>.');
+    block(context, 'Resolve is missing --applied-annotations <path>.');
     return;
   }
   const handoffManifest = handoff.inputs.applied_annotations_path;
   if (typeof handoffManifest !== 'string') {
-    block(result, write.command, owner, `Connector handoff "${handoffFlag}" lacks inputs.applied_annotations_path.`);
+    block(context, `Connector handoff "${handoffFlag}" lacks inputs.applied_annotations_path.`);
     return;
   }
   if (comparablePath(manifestFlag) !== comparablePath(handoffManifest)) {
     block(
-      result,
-      write.command,
-      owner,
+      context,
       `Resolve manifest mismatch: --applied-annotations="${manifestFlag}" but handoff inputs.applied_annotations_path="${handoffManifest}".`
     );
   }
@@ -186,13 +187,14 @@ function validateResolveManifest(write: LensWriteInvocation, handoff: ConnectorH
 
 function validateWriteInvocation(write: LensWriteInvocation, result: RuleResult): void {
   const owner = COMMAND_OWNER[write.command]!;
-  const handoff = loadValidatedHandoff(write, result, owner);
+  const context: WriteValidationContext = { result, write, owner };
+  const handoff = loadValidatedHandoff(context);
   if (!handoff) return;
   if (!handoff.subroutines?.includes(owner)) {
-    block(result, write.command, owner, `Connector handoff "${write.flags['connector-handoff']}" does not select owning subroutine ${owner}.`);
+    block(context, `Connector handoff "${write.flags['connector-handoff']}" does not select owning subroutine ${owner}.`);
     return;
   }
-  if (write.command === 'resolve') validateResolveManifest(write, handoff, result);
+  if (write.command === 'resolve') validateResolveManifest(context, handoff);
 }
 
 const rule: Rule = {

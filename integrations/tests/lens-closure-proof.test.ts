@@ -228,6 +228,8 @@ describe('Lens resolve closure boundary', () => {
     expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
     expect(error.annotationId).toBe('ann_valid');
     expect(error.appliedAnnotationsPath).toBeNull();
+    expect(error.message).toContain('dev-lens-connector connectors/resolve');
+    expect(error.message).not.toContain('connectors/verify-closures');
     expect(requests).toEqual([]);
   });
 
@@ -245,6 +247,8 @@ describe('Lens resolve closure boundary', () => {
     expect(error.code).toBe('LENS_CLOSURE_PROOF_INVALID');
     expect(error.annotationId).toBe('ann_valid');
     expect(error.appliedAnnotationsPath).toBe(path.resolve(invalidPath));
+    expect(error.message).toContain('dev-lens-connector connectors/resolve');
+    expect(error.message).not.toContain('connectors/verify-closures');
     expect(requests).toEqual([]);
   });
 

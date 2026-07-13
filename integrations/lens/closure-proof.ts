@@ -1,4 +1,4 @@
-export const APPLIED_ANNOTATIONS_SCHEMA_ID = 'applied-annotations-v1' as const;
+const APPLIED_ANNOTATIONS_SCHEMA_ID = 'applied-annotations-v1' as const;
 
 const DISPOSITIONS = [
   'applied_design',
@@ -52,6 +52,8 @@ export type LensClosureProofErrorCode =
   | 'LENS_CLOSURE_PROOF_INVALID'
   | 'LENS_CLOSURE_PROOF_MISMATCH';
 
+export type ClosureProofRemediation = 'connectors/resolve' | 'connectors/verify-closures';
+
 export class LensClosureProofError extends Error {
   readonly code: LensClosureProofErrorCode;
   readonly detail: string;
@@ -65,8 +67,9 @@ export class LensClosureProofError extends Error {
     appliedAnnotationsPath?: string | null;
     annotationId?: string | null;
     disposition?: ClosureDisposition | null;
+    remediation?: ClosureProofRemediation;
   }) {
-    super(`${params.code}: ${params.message} Use dev-lens-connector connectors/resolve.`);
+    super(`${params.code}: ${params.message} Use dev-lens-connector ${params.remediation ?? 'connectors/resolve'}.`);
     this.name = 'LensClosureProofError';
     this.code = params.code;
     this.detail = params.message;

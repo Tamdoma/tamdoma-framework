@@ -27,7 +27,7 @@ import {
   validateMockupFiles,
   writeLensArtifacts
 } from '../lens/shared';
-import type { LensMockupFile } from '../lens/shared';
+import type { LensAnnotation, LensMockupFile } from '../lens/shared';
 
 const originalFetch = globalThis.fetch;
 const tempDirs: string[] = [];
@@ -87,6 +87,49 @@ function createContext(overrides: Partial<IntegrationContext> = {}): Integration
     },
     ...overrides
   };
+}
+
+function replacementImageAnnotations(): LensAnnotation[] {
+  return [{
+    id: 'ann_image',
+    pageUrl: 'https://example.com/',
+    pageTitle: 'Home',
+    targetType: 'element',
+    target: {
+      selector: '#hero',
+      replacement_image: {
+        url: 'https://cdn.example.com/hero.webp',
+        format: 'webp',
+        width: 1600,
+        height: 900,
+        size_bytes: 245760,
+        uploaded_at: '2026-07-01T10:00:00.000Z'
+      }
+    },
+    comment: 'Use this image',
+    status: 'open',
+    createdAt: 1700000000000,
+    updatedAt: 1700000000100,
+    resolvedAt: null
+  }];
+}
+
+function expectedSnapshotBytes(annotations: LensAnnotation[]): string {
+  return `${JSON.stringify({
+    pulledAtMs: 1700000000200,
+    pulledAtIso: new Date(1700000000200).toISOString(),
+    profile: 'prod',
+    source: { apiBaseUrl: 'https://lens.example.com' },
+    project: {
+      id: 'proj_123',
+      name: 'Demo Project',
+      primaryHost: 'example.com',
+      openCount: 1,
+      annotationsUpdatedAt: 1700000000100
+    },
+    filters: { status: 'open', url: null },
+    annotations
+  }, null, 2)}\n`;
 }
 
 beforeEach(() => {
@@ -341,28 +384,7 @@ describe('lens pull', () => {
 
   test('keeps snapshot bytes authoritative while markdown renders the complete target payload', async () => {
     const artifactDir = makeTempDir();
-    const annotations = [{
-      id: 'ann_image',
-      pageUrl: 'https://example.com/',
-      pageTitle: 'Home',
-      targetType: 'element' as const,
-      target: {
-        selector: '#hero',
-        replacement_image: {
-          url: 'https://cdn.example.com/hero.webp',
-          format: 'webp',
-          width: 1600,
-          height: 900,
-          size_bytes: 245760,
-          uploaded_at: '2026-07-01T10:00:00.000Z'
-        }
-      },
-      comment: 'Use this image',
-      status: 'open' as const,
-      createdAt: 1700000000000,
-      updatedAt: 1700000000100,
-      resolvedAt: null
-    }];
+    const annotations = replacementImageAnnotations();
     const result = await writeLensArtifacts({
       artifactDir,
       profile: 'prod',
@@ -378,22 +400,7 @@ describe('lens pull', () => {
       annotations,
       source: { apiBaseUrl: 'https://lens.example.com' }
     });
-    const expectedSnapshot = `${JSON.stringify({
-      pulledAtMs: 1700000000200,
-      pulledAtIso: new Date(1700000000200).toISOString(),
-      profile: 'prod',
-      source: { apiBaseUrl: 'https://lens.example.com' },
-      project: {
-        id: 'proj_123',
-        name: 'Demo Project',
-        primaryHost: 'example.com',
-        openCount: 1,
-        annotationsUpdatedAt: 1700000000100
-      },
-      filters: { status: 'open', url: null },
-      annotations
-    }, null, 2)}\n`;
-    expect(fs.readFileSync(result.jsonPath, 'utf8')).toBe(expectedSnapshot);
+    expect(fs.readFileSync(result.jsonPath, 'utf8')).toBe(expectedSnapshotBytes(annotations));
     const markdown = fs.readFileSync(result.markdownPath, 'utf8');
     expect(markdown.split('\n').slice(0, 3)).toEqual([
       '# Lens Annotation Snapshot',

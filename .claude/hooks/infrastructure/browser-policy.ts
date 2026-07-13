@@ -103,36 +103,42 @@ function blocked(violationKind: BrowserPolicyViolationKind): BrowserPolicyDecisi
   };
 }
 
+interface ShellScanState {
+  quote: '"' | "'" | null;
+  escaped: boolean;
+}
+
+function scanShellCharacter(character: string, state: ShellScanState): { state: ShellScanState; literal: boolean } {
+  if (state.escaped) return { state: { quote: state.quote, escaped: false }, literal: true };
+  if (character === '`' || (character === '\\' && state.quote !== "'")) {
+    return { state: { quote: state.quote, escaped: true }, literal: true };
+  }
+  if (state.quote !== null) {
+    return { state: { quote: character === state.quote ? null : state.quote, escaped: false }, literal: true };
+  }
+  if (character === '"' || character === "'") {
+    return { state: { quote: character, escaped: false }, literal: true };
+  }
+  return { state, literal: false };
+}
+
+function shellSeparatorLength(character: string, nextCharacter: string | undefined): number {
+  if (character === '&') return nextCharacter === '&' ? 2 : 0;
+  if (character === ';' || character === '|') return nextCharacter === character ? 2 : 1;
+  return 0;
+}
+
 export function splitShellSegments(command: string): string[] {
   const segments: string[] = [];
   let start = 0;
-  let quote: '"' | "'" | null = null;
-  let escaped = false;
+  let state: ShellScanState = { quote: null, escaped: false };
 
   for (let index = 0; index < command.length; index++) {
-    const character = command[index];
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-    if (character === '`' || (character === '\\' && quote !== "'")) {
-      escaped = true;
-      continue;
-    }
-    if (quote !== null) {
-      if (character === quote) quote = null;
-      continue;
-    }
-    if (character === '"' || character === "'") {
-      quote = character;
-      continue;
-    }
-
-    const separatorLength = character === ';' || character === '|'
-      ? (command[index + 1] === character ? 2 : 1)
-      : character === '&' && command[index + 1] === '&'
-        ? 2
-        : 0;
+    const character = command[index]!;
+    const scanned = scanShellCharacter(character, state);
+    state = scanned.state;
+    if (scanned.literal) continue;
+    const separatorLength = shellSeparatorLength(character, command[index + 1]);
     if (separatorLength === 0) continue;
 
     segments.push(command.slice(start, index));
