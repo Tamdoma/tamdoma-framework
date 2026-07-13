@@ -715,6 +715,8 @@ export function buildLensMarkdown(params: {
   const lines: string[] = [
     '# Lens Annotation Snapshot',
     '',
+    '> Non-authoritative view. Use `annotations.latest.json` as the canonical snapshot.',
+    '',
     `- Project: ${params.project.name} (${params.project.id})`,
     `- Profile: ${params.profile}`,
     `- Pulled at: ${params.pulledAtIso}`,
@@ -731,6 +733,8 @@ export function buildLensMarkdown(params: {
       lines.push(`### ${annotation.id}`);
       lines.push(`- Status: ${annotation.status}`);
       lines.push(`- Target: ${formatTargetSummary(annotation.targetType, annotation.target)}`);
+      lines.push('- Target payload:');
+      lines.push(...JSON.stringify(annotation.target, null, 2).split('\n').map((line) => `    ${line}`));
       lines.push(`- Comment: ${annotation.comment}`);
       lines.push(`- Created: ${new Date(annotation.createdAt).toISOString()}`);
       lines.push(`- Updated: ${new Date(annotation.updatedAt).toISOString()}`);

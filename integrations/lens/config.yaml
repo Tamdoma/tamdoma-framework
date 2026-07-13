@@ -34,6 +34,7 @@ commands:
   - resolve
   - rotate-key
   - upload
+  - verify-closures
 
 settings:
   project_id_env: LENS_PROJECT_ID_PROD

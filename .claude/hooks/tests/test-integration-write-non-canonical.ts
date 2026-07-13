@@ -1,0 +1,147 @@
+#!/usr/bin/env bun
+
+import { spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import rule, { classifyLensWrite } from '../infrastructure/enforcement/rules/integration-write-non-canonical';
+import { normalizeInvocation } from '../infrastructure/enforcement/normalize';
+import { listRules } from '../infrastructure/enforcement/engine';
+import { assert, assertEqual } from './harness/asserts';
+import { finish, test } from './harness/test-harness';
+
+const fixtureRoot = path.join(process.cwd(), '.temp', 'integration-write-hook-tests');
+const bashHookPath = path.join(process.cwd(), '.claude', 'hooks', 'pretool', 'pretool-bash-astro-init.ts');
+
+function repoRelative(filePath: string): string {
+  return path.relative(process.cwd(), filePath).replace(/\\/g, '/');
+}
+
+function writeHandoff(name: string, subroutine: string, inputs: Record<string, string>): string {
+  fs.mkdirSync(fixtureRoot, { recursive: true });
+  const handoffPath = path.join(fixtureRoot, name);
+  fs.writeFileSync(handoffPath, JSON.stringify({
+    $schema: 'handoff-v1',
+    subroutines: [subroutine],
+    inputs,
+    outputs: { log_path: '.spec/workspaces/website/logs/lens-connector.md' }
+  }), 'utf8');
+  return repoRelative(handoffPath);
+}
+
+function blocks(command: string): string[] {
+  const result = rule.run(normalizeInvocation('Bash', { command }), { phase: 'pre' });
+  assert(!(result instanceof Promise) && result !== null, 'rule should return synchronously');
+  return result.blocks.map((entry) => entry.message);
+}
+
+const provisionHandoff = writeHandoff('provision.json', 'connectors/provision', {
+  project_name: 'Acme',
+  mockup_host: 'mockups.example.com'
+});
+const publishHandoff = writeHandoff('publish.json', 'connectors/publish', {
+  variants_dir: '.spec/workspaces/website/deliverables/design/variants',
+  deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups'
+});
+const appliedAnnotationsPath = '.spec/workspaces/website/deliverables/design/mockups/_applied-annotations.json';
+const resolveHandoff = writeHandoff('resolve.json', 'connectors/resolve', {
+  deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups',
+  applied_annotations_path: appliedAnnotationsPath
+});
+
+process.on('exit', () => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+
+test('rule is registered in the critical band before browser policy', () => {
+  const rules = listRules();
+  const index = rules.findIndex((entry) => entry.id === 'integration-write-non-canonical');
+  const browserIndex = rules.findIndex((entry) => entry.id === 'browser-path-policy');
+  assert(index >= 0, 'integration write rule should be loaded');
+  assert(index < browserIndex, 'integration write rule should precede browser policy');
+  assertEqual(rules[index]!.priority, 17, 'integration write priority');
+});
+
+test('compliant owner handoffs pass for every Lens write family', () => {
+  const commands = [
+    `bun run integration lens ensure-project --name Acme --connector-handoff "${provisionHandoff}"`,
+    `bun run integration lens upload --dir site --connector-handoff=${publishHandoff}`,
+    `bun run integration lens resolve --id ann_1 --applied-annotations "${appliedAnnotationsPath}" --connector-handoff "${resolveHandoff}"`
+  ];
+  for (const command of commands) assertEqual(blocks(command).length, 0, command);
+});
+
+test('bare writes, unreadable JSON, schema failures, wrong owners, and unsafe paths all block without throwing', () => {
+  const malformedPath = path.join(fixtureRoot, 'malformed.json');
+  fs.writeFileSync(malformedPath, '{', 'utf8');
+  const wrongOwner = writeHandoff('wrong-owner.json', 'connectors/publish', {
+    variants_dir: '.spec/workspaces/website/deliverables/design/variants',
+    deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups'
+  });
+  const invalidSchemaPath = path.join(fixtureRoot, 'invalid-schema.json');
+  fs.writeFileSync(invalidSchemaPath, JSON.stringify({ $schema: 'wrong', inputs: {}, outputs: {} }), 'utf8');
+  const commands = [
+    'bun run integration lens upload --dir site',
+    'bun run integration lens upload --dir site --connector-handoff .temp/missing.json',
+    `bun run integration lens upload --dir site --connector-handoff ${repoRelative(malformedPath)}`,
+    `bun run integration lens upload --dir site --connector-handoff ${repoRelative(invalidSchemaPath)}`,
+    `bun run integration lens ensure-project --connector-handoff ${wrongOwner}`,
+    'bun run integration lens upload --connector-handoff ../secret.json'
+  ];
+  for (const command of commands) assertEqual(blocks(command).length, 1, command);
+});
+
+test('resolve blocks missing or mismatched manifest proof paths and prints both mismatched originals', () => {
+  const missing = blocks(`bun run integration lens resolve --id ann_1 --connector-handoff ${resolveHandoff}`);
+  assertEqual(missing.length, 1, 'missing manifest block');
+  const otherPath = '.spec/workspaces/website/deliverables/design/mockups/other.json';
+  const mismatch = blocks(
+    `bun run integration lens resolve --id ann_1 --applied-annotations=${otherPath} --connector-handoff=${resolveHandoff}`
+  );
+  assertEqual(mismatch.length, 1, 'mismatched manifest block');
+  assert(mismatch[0]!.includes(otherPath), 'block should print CLI manifest path');
+  assert(mismatch[0]!.includes(appliedAnnotationsPath), 'block should print handoff manifest path');
+});
+
+test('compound segments and direct runner spelling are classified independently', () => {
+  assertEqual(blocks('bun run integration lens pull; bun run integration lens upload --dir site').length, 1, 'compound write');
+  assertEqual(blocks('bun integrations\\_runner.ts lens upload --dir site').length, 1, 'bare direct runner write');
+  assertEqual(
+    blocks(`bun integrations\\_runner.ts lens upload --dir site --connector-handoff "${publishHandoff}"`).length,
+    0,
+    'direct runner spelling'
+  );
+});
+
+test('quoted Windows paths preserve backslash separators', () => {
+  const windowsHandoff = publishHandoff.replace(/\//g, '\\');
+  const invocation = classifyLensWrite(`bun run integration lens upload --dir site --connector-handoff "${windowsHandoff}"`);
+  assert(invocation !== null, 'quoted Windows command should classify');
+  assertEqual(
+    invocation.flags['connector-handoff'],
+    windowsHandoff,
+    'quoted Windows handoff path'
+  );
+});
+
+test('Lens reads and SEO Spider writes remain outside the Lens connector write rule', () => {
+  for (const command of [
+    'bun run integration lens pull',
+    'bun run integration lens verify-closures --applied-annotations proof.json',
+    'bun run integration seo-spider resolve --agent-acknowledged-write true'
+  ]) assertEqual(blocks(command).length, 0, command);
+});
+
+test('spawned Bash hook blocks a raw write and permits a compliant connector write', () => {
+  const run = (command: string) => spawnSync('bun', [bashHookPath], {
+    cwd: process.cwd(),
+    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+    encoding: 'utf8',
+    timeout: 8000,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+  });
+  const blocked = run('bun run integration lens upload --dir site');
+  assertEqual(blocked.status, 2, 'raw write hook status');
+  assert(blocked.stderr.includes('[integration-write-non-canonical]'), 'raw write hook diagnostic');
+  const allowed = run(`bun run integration lens upload --dir site --connector-handoff "${publishHandoff}"`);
+  assertEqual(allowed.status, 0, `compliant hook status: ${allowed.stderr}`);
+});
+
+finish();

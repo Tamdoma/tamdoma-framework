@@ -103,7 +103,7 @@ function blocked(violationKind: BrowserPolicyViolationKind): BrowserPolicyDecisi
   };
 }
 
-function splitShellSegments(command: string): string[] {
+export function splitShellSegments(command: string): string[] {
   const segments: string[] = [];
   let start = 0;
   let quote: '"' | "'" | null = null;

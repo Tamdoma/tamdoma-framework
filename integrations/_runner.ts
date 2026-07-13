@@ -42,15 +42,15 @@ export function parseCliArgs(argv: string[]): {
   return { integration, command, args };
 }
 
-export function assertWriteGuard(
+export function assertWriteAcknowledgement(
   command: string,
   args: Record<string, string | boolean>,
   writeCommands: string[]
 ): void {
   if (!writeCommands.includes(command)) return;
-  const confirmed = String(args['confirmed-by-user'] ?? '').trim().toLowerCase();
+  const confirmed = String(args['agent-acknowledged-write'] ?? '').trim().toLowerCase();
   if (confirmed !== 'true') {
-    throw new Error(`Command "${command}" requires --confirmed-by-user true`);
+    throw new Error(`Command "${command}" requires --agent-acknowledged-write true`);
   }
 }
 
@@ -107,7 +107,7 @@ export async function runIntegrationCli(
     ? resolveIntegrationProfile({ repoRoot, config, args, ambientEnv, allowMissingCredentials: isCredentialTolerant })
     : null;
 
-  assertWriteGuard(command, args, module.writeCommands);
+  assertWriteAcknowledgement(command, args, module.writeCommands);
 
   const profile = resolvedProfile?.name ?? 'default';
   const envValues = resolvedProfile?.envValues ?? normalizeEnv(ambientEnv);

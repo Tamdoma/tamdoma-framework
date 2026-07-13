@@ -5,18 +5,19 @@
 ## Commands
 
 - `bun run integration lens doctor`
-- `bun run integration lens ensure-domain --confirmed-by-user true`
-- `bun run integration lens ensure-mockup-host --host <mockup-host> --confirmed-by-user true`
-- `bun run integration lens ensure-project --name <project-name> --confirmed-by-user true`
-- `bun run integration lens ensure-review-link --start-url <url> [--label <label>] --confirmed-by-user true`
+- `bun run integration lens ensure-domain --agent-acknowledged-write true --connector-handoff <handoff-path>`
+- `bun run integration lens ensure-mockup-host --host <mockup-host> --agent-acknowledged-write true --connector-handoff <handoff-path>`
+- `bun run integration lens ensure-project --name <project-name> --agent-acknowledged-write true --connector-handoff <handoff-path>`
+- `bun run integration lens ensure-review-link --start-url <url> [--label <label>] --agent-acknowledged-write true --connector-handoff <handoff-path>`
 - `bun run integration lens mint-key`
 - `bun run integration lens partner`
 - `bun run integration lens project`
 - `bun run integration lens pull`
-- `bun run integration lens refresh-mockup-host --confirmed-by-user true`
-- `bun run integration lens resolve --id <annotation-id> --confirmed-by-user true`
-- `bun run integration lens rotate-key --confirmed-by-user true`
-- `bun run integration lens upload --dir <folder> --confirmed-by-user true`
+- `bun run integration lens refresh-mockup-host --agent-acknowledged-write true --connector-handoff <handoff-path>`
+- `bun run integration lens resolve --id <annotation-id> --applied-annotations <path> --agent-acknowledged-write true --connector-handoff <handoff-path>`
+- `bun run integration lens rotate-key --agent-acknowledged-write true --connector-handoff <handoff-path>`
+- `bun run integration lens upload --dir <folder> --agent-acknowledged-write true --connector-handoff <handoff-path>`
+- `bun run integration lens verify-closures --applied-annotations <path>`
 
 The integration declares a single `prod` profile — the framework always talks to production Lens, and the runner defaults to an integration's sole declared profile, so no `--profile` flag is needed.
 
@@ -98,7 +99,7 @@ All plaintext credentials are revealed exactly once at mint/rotate time and are 
 The framework-native project-key bootstrap is the primary path. With `LENS_PARTNER_API_KEY_PROD` and `LENS_PROJECT_ID_PROD` in the root `.env`:
 
 1. `bun run integration lens mint-key` — exchanges the partner key command-locally (`projects.read`, `keys.read`), then calls `GET /v1/projects/{projectId}/api-key` (ensure-on-read). A freshly minted key's plaintext prints once to the terminal in a delimited reveal block; paste it into the root `.env` as `LENS_PROJECT_API_KEY_PROD` yourself — the command never reads or writes `.env`. The returned JSON carries only masked metadata (`keyPrefix`, `keyLast4`).
-2. If a key is already active, `mint-key` reports its masked metadata; the plaintext is unrecoverable. `bun run integration lens rotate-key --confirmed-by-user true` (`keys.manage`) mints a replacement and reveals it once; the previous key stops working immediately.
+2. If a key is already active, `mint-key` reports its masked metadata; the plaintext is unrecoverable. `bun run integration lens rotate-key --agent-acknowledged-write true --connector-handoff <handoff-path>` (`keys.manage`) mints a replacement and reveals it once; the previous key stops working immediately.
 
 The manual master-login chain remains the fallback when no partner API key exists yet:
 
@@ -112,7 +113,7 @@ Requested scopes at `POST /v1/auth/token` are granted subject to the partner key
 
 ## Provisioning Commands
 
-The four `ensure-*` commands take a partner from "project doesn't exist" to "client-ready review link" idempotently. All four are guarded writes (`--confirmed-by-user true`) and exchange the partner key command-locally.
+The four `ensure-*` commands take a partner from "project doesn't exist" to "client-ready review link" idempotently. All four are guarded writes (`--agent-acknowledged-write true`) and exchange the partner key command-locally.
 
 - `ensure-project --name <project-name>` — lists the tenancy's projects and matches by name or `client_slug`; a match is a no-op that reports the existing ids. When absent it `POST /v1/projects { name }` (Lens derives `client_slug` server-side): the new project's API key plaintext prints once in the standard reveal block, and one plain line instructs pasting the project id into the root `.env` as `LENS_PROJECT_ID_PROD`. The command never reads or writes `.env`, and the JSON result/artifact carry only masked key metadata (`keyPrefix`, `keyLast4`).
 - `ensure-mockup-host --host <mockup-host>` — reads `GET /v1/partner/mockup-hostname`, then provisions with `PUT /v1/partner/mockup-hostname { "hostname": "<mockup-host>" }` only when no active host exists and there is no different pending hostname. It reports the CNAME target (`dns_target`) and lifecycle status. When an active `mockup_host` exists, it reports it and exits without mutating; a wrong active or different pending hostname is corrected in the Lens dashboard.
@@ -126,7 +127,7 @@ Each command writes its machine-readable result to `.temp/integrations/lens/<pro
 
 ## Publishing Mockups
 
-`bun run integration lens upload --dir <folder>` mirrors one local folder to the project's mockup root: it uploads the complete local file set (multipart batches over `POST /v1/projects/{projectId}/mockups`, each form field name the relative path), prunes every remote path absent locally (`DELETE ?path=`), then re-lists and fails loudly unless the remote set exactly equals the local set. **Callers pass the complete intended serving set — anything absent locally is pruned remotely.** An empty local folder is refused outright, since mirroring it would wipe the remote set. Files are served by the Mockups Worker at the partner `mockup_host` under `/<client_slug>/`; the slug derives server-side from the project row, so the caller never supplies it. Framework callers publish exclusively through this `/v1` route and never hold R2 credentials.
+`bun run integration lens upload --dir <folder> --agent-acknowledged-write true --connector-handoff <handoff-path>` mirrors one local folder to the project's mockup root: it uploads the complete local file set (multipart batches over `POST /v1/projects/{projectId}/mockups`, each form field name the relative path), prunes every remote path absent locally (`DELETE ?path=`), then re-lists and fails loudly unless the remote set exactly equals the local set. **Callers pass the complete intended serving set — anything absent locally is pruned remotely.** An empty local folder is refused outright, since mirroring it would wipe the remote set. Files are served by the Mockups Worker at the partner `mockup_host` under `/<client_slug>/`; the slug derives server-side from the project row, so the caller never supplies it. Framework callers publish exclusively through this `/v1` route and never hold R2 credentials.
 
 Local pre-validation fails all-or-nothing before any network call: allowed extensions `.html .css .js .mjs .json .svg .png .jpg .jpeg .webp .gif .ico .woff .woff2 .ttf`, 10 MiB per file, no empty files, and POSIX-relative paths (no `..` segments, encoded separators, backslashes, or trailing slashes). Batches split at 200 files / 50 MiB. POST and DELETE share a 60/min rate limit; there is no retry loop — a rate-limited or failed run fails loudly, and because the mirror is idempotent, rerunning the same folder converges. The prune never runs after a failed upload.
 
@@ -178,9 +179,11 @@ Field changes: `/v1` responses use snake_case (`page_url`, `page_title`, `target
 
 The Markdown artifact is human-readable and groups annotations by page URL. The JSON artifact is the machine-readable snapshot.
 
+`verify-closures` writes `.temp/integrations/lens/<project-id>/verify-closures.latest.json`. Its `resolvedWithoutSuppliedProof` set means only that the supplied manifest does not prove those resolved annotations.
+
 ## Write Guard
 
-`resolve`, `rotate-key`, `upload`, the four `ensure-*` commands, and `refresh-mockup-host` are the write commands. The runner refuses to dispatch any of them without `--confirmed-by-user true`; `resolve` additionally requires one explicit `--id`, and `upload` one explicit `--dir`.
+`resolve`, `rotate-key`, `upload`, the four `ensure-*` commands, and `refresh-mockup-host` are the write commands. The runner refuses to dispatch any of them without `--agent-acknowledged-write true`. PreToolUse also requires a schema-valid `--connector-handoff` selecting the command's owning `dev-lens-connector` subroutine. `resolve` additionally requires one explicit `--id` and an `--applied-annotations` manifest whose latest round proves that id was applied; `upload` requires one explicit `--dir`.
 
 ## CSP Requirements
 

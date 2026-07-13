@@ -71,7 +71,8 @@ const CONNECTOR_TARGETS = [
   'connectors/provision',
   'connectors/publish',
   'connectors/pull',
-  'connectors/resolve'
+  'connectors/resolve',
+  'connectors/verify-closures'
 ] as const;
 
 const REQUIRED_INPUTS_BY_TARGET: Record<string, string[]> = {
@@ -79,7 +80,8 @@ const REQUIRED_INPUTS_BY_TARGET: Record<string, string[]> = {
   'connectors/provision': ['project_name', 'mockup_host'],
   'connectors/publish': ['variants_dir', 'deliverable_dir'],
   'connectors/pull': ['deliverable_dir'],
-  'connectors/resolve': ['deliverable_dir', 'applied_annotations_path']
+  'connectors/resolve': ['deliverable_dir', 'applied_annotations_path'],
+  'connectors/verify-closures': ['deliverable_dir', 'applied_annotations_path']
 };
 
 export function validateHandoff(raw: unknown): GateResult {
@@ -399,6 +401,14 @@ async function run(): Promise<void> {
   record('handoff-missing-schema', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-schema.json'))), 'INVALID_HANDOFF', ['$schema']));
   record('handoff-missing-log-path', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-log-path.json'))), 'INVALID_HANDOFF', ['log_path']));
   record('handoff-missing-inputs', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-inputs.json'))), 'INVALID_HANDOFF', ['project_name']));
+  record('handoff-valid-verify-closures', validateHandoff(JSON.parse(readFixture('handoffs/verify-closures.json'))).ok
+    ? []
+    : ['valid verify-closures handoff was rejected']);
+  record('handoff-verify-closures-missing-manifest', expectHalt(
+    validateHandoff(JSON.parse(readFixture('handoffs/invalid-verify-closures-missing-manifest.json'))),
+    'INVALID_HANDOFF',
+    ['applied_annotations_path']
+  ));
 
   // Gallery generator: deterministic, links every variant, zero artifact injection signatures, zero CSP meta
   const gallerySecond = generateGalleryHtml(variantFiles, 'Fixture Gallery', 1);

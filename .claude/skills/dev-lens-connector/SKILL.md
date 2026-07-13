@@ -3,7 +3,7 @@ name: dev-lens-connector
 version: "1.0.0"
 _schema_version: "3.0.0"
 description: |
-  Consumes the Lens annotation integration through partitioned connector subroutines: doctor (identity + liveness), provision (project/host/domain/key), publish (gallery + upload composition + review link), pull (durable annotation snapshots), and resolve (confirmed batch resolution). Every Lens byte flows through the integration runner (`bun run integration lens ...`); the skill owns operator gates, durable `_lens-review/` round artifacts, and typed halt codes.
+  Consumes the Lens annotation integration through partitioned connector subroutines: doctor (identity + liveness), provision (project/host/domain/key), publish (gallery + upload composition + review link), pull (durable annotation snapshots), resolve (confirmed batch resolution), and verify-closures (read-only proof audit). Every Lens byte flows through the integration runner (`bun run integration lens ...`); the skill owns operator gates, durable `_lens-review/` round artifacts, and typed halt codes.
 model: opus
 output-type: artifact
 workspace: development
@@ -68,6 +68,15 @@ inputs:
         - key: confirmed_ids
           type: array
           description: "The id set the operator confirmed; must equal the manifest-enumerated set when present."
+    - when:
+        target: connectors/verify-closures
+      required:
+        - key: deliverable_dir
+          type: path
+          description: "Mockup deliverable folder supplying the audit context."
+        - key: applied_annotations_path
+          type: path
+          description: "Applied-annotations manifest whose proof coverage is being audited."
 kit: {}
 libraries:
   required: []
@@ -88,8 +97,9 @@ Take a buildout from audited mockup variants to a client-ready Lens review link,
 | `connectors/publish` | Generate the deterministic gallery, compose the upload, ensure one review link starting at the gallery, verify identity round-trip, write round state. | Variants (round 1) or the refined canon (loop rounds) are ready for client review. | yes | variants_dir, deliverable_dir | shareable review URL + `round-NNN/publish.json` |
 | `connectors/pull` | Run the integration pull and copy the snapshot byte-identically into `_lens-review/round-NNN/annotations.json`; report that path for refine's `annotations_path`. | The client has annotated and refine needs a fresh snapshot. | yes | deliverable_dir | durable snapshot path + freshness state |
 | `connectors/resolve` | Consume leaf 03's `_applied-annotations.json`, collect one batch confirmation, dispatch N single-id guarded resolves, record per-id outcomes, continue-then-HALT on partial failure. | A refine round is applied and its annotations should close in Lens. | yes | applied_annotations_path, resolve_confirmed | per-id outcomes in `round-NNN/resolve.json` |
+| `connectors/verify-closures` | Audit resolved Lens annotations against one supplied proof manifest without mutating Lens or review state. | A resolved-state proof coverage report is needed. | yes | deliverable_dir, applied_annotations_path | integration-owned `verify-closures.latest.json` |
 
-When `handoff.subroutines` is omitted or empty, plan locally from `handoff.objective` plus resolved `handoff.inputs.*`: a client-review-shaped objective (take variants to a client-ready review link) maps to the ordered trio `connectors/doctor` → `connectors/provision` → `connectors/publish`; a snapshot-shaped objective maps to `connectors/pull`; a close-out-shaped objective maps to `connectors/resolve`. Record the chosen plan and rationale in the execution log. Halt with `INVALID_HANDOFF` when no safe mapping exists or required inputs for the planned targets are missing.
+When `handoff.subroutines` is omitted or empty, plan locally from `handoff.objective` plus resolved `handoff.inputs.*`: a client-review-shaped objective (take variants to a client-ready review link) maps to the ordered trio `connectors/doctor` → `connectors/provision` → `connectors/publish`; a snapshot-shaped objective maps to `connectors/pull`; a close-out-shaped objective maps to `connectors/resolve`; an audit-shaped objective maps to `connectors/verify-closures`. Record the chosen plan and rationale in the execution log. Halt with `INVALID_HANDOFF` when no safe mapping exists or required inputs for the planned targets are missing.
 
 ## Dispatch
 
@@ -127,7 +137,7 @@ Durable state lives in `<deliverable_dir>/_lens-review/`: `session.json` (schema
 ## Invariants
 
 - Every Lens byte flows through `bun run integration lens ...`. No file in this skill carries a Lens API URL; the grep gate over the repo proves no Lens API URL exists outside `integrations/lens/`.
-- Write commands are always dispatched with `--confirmed-by-user true`; `resolve` takes exactly one `--id` per dispatch. Batch resolution is one operator confirmation followed by N single-id dispatches with per-id outcome recording.
+- Write commands are always dispatched with `--agent-acknowledged-write true --connector-handoff "<current handoff path>"`; `resolve` also carries `--applied-annotations` and takes exactly one `--id` per dispatch. Batch resolution is one operator confirmation followed by N single-id dispatches with per-id outcome recording.
 - One review link per project; its `start_url` lives under `/<client_slug>/` (the gallery index satisfies this by construction). Prod-only Lens.
 - The generated gallery links every variant and contains zero artifact injection signatures: no `<script>` tags, no CSP meta tags, and no `lens.tamdoma.ai/widget.js` reference. Visible Lens/widget copy is not a serving hazard by itself.
 - Two-tier liveness: doctor asserts reachability only (HTTPS succeeds at the TLS/HTTP layer, any status — a root 404 proves reachability, never Worker identity) and halts as `MOCKUP_HOST_UNREACHABLE`; publish asserts identity by fetching one uploaded URL post-upload and confirming content round-trip, halting as `MOCKUP_CONTENT_NOT_SERVED` when known content is missing or mismatched.

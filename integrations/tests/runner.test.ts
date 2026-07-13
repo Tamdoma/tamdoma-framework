@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { validateIntegrationConfig } from '../_internal/config';
 import { loadRegistry } from '../_internal/registry';
 import { resolveIntegrationProfile } from '../_internal/profiles';
-import { assertWriteGuard, resolveArtifactDir, runIntegrationCli } from '../_runner';
+import { assertWriteAcknowledgement, resolveArtifactDir, runIntegrationCli } from '../_runner';
 
 const originalFetch = globalThis.fetch;
 const tempDirs: string[] = [];
@@ -373,8 +373,8 @@ describe('profile resolution', () => {
 
 describe('runner guardrails', () => {
   test('blocks write commands without explicit confirmation', () => {
-    expect(() => assertWriteGuard('resolve', {}, ['resolve'])).toThrow('--confirmed-by-user true');
-    expect(() => assertWriteGuard('resolve', { 'confirmed-by-user': 'true' }, ['resolve'])).not.toThrow();
+    expect(() => assertWriteAcknowledgement('resolve', {}, ['resolve'])).toThrow('--agent-acknowledged-write true');
+    expect(() => assertWriteAcknowledgement('resolve', { 'agent-acknowledged-write': 'true' }, ['resolve'])).not.toThrow();
   });
 
   test('normalizes pull artifact directory under .temp/integrations/<app>/<artifact-id>', async () => {

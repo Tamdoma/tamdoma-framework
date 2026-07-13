@@ -634,7 +634,7 @@ describe('seo-spider pull and resolve', () => {
         args: {
           url: 'https://example.com',
           'skip-crawl': 'true',
-          'confirmed-by-user': 'true'
+          'agent-acknowledged-write': 'true'
         }
       })
     );

@@ -57,7 +57,7 @@ The generator is fixture-tested and deterministic: it links every variant HTML f
 Upload the gallery plus variant files (round 1) or the refined canon (loop rounds) into `/<client_slug>/` on the mockup host through the upload command:
 
 ```bash
-bun run integration lens upload --dir "<publish_dir>" --confirmed-by-user true
+bun run integration lens upload --dir "<publish_dir>" --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"
 ```
 
 The command mirrors the folder: callers pass the complete intended serving set, anything absent locally is pruned remotely, and a final remote-set equality check is the pass/fail authority (see `integrations/lens/README.md`). Availability gate: check the declared `commands` list in `integrations/lens/config.yaml` for the upload command. When it is absent: `HALT: UPLOAD_COMMAND_UNAVAILABLE`, reporting the generated gallery path and the exact file set that is ready to upload. Never mock upload success, never fall back to any other transport, never fetch Lens directly.
@@ -65,7 +65,7 @@ The command mirrors the folder: callers pass the complete intended serving set, 
 ### Step 4: Ensure Review Link
 
 ```bash
-bun run integration lens ensure-review-link --start-url "https://<mockup_host>/<client_slug>/" --confirmed-by-user true
+bun run integration lens ensure-review-link --start-url "https://<mockup_host>/<client_slug>/" --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"
 ```
 
 The gallery index residence under `/<client_slug>/` satisfies the partner mockup-host `start_url` requirement by construction. Reuse-or-create is the command's own semantics; one review link per project. A `START_URL_NOT_ALLOWED` failure propagates as `HALT: LENS_RUNNER_COMMAND_FAILED` naming `ensure-mockup-host`, `refresh-mockup-host`, and `ensure-domain` as prerequisites.

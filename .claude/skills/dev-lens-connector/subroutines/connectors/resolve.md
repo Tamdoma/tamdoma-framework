@@ -32,7 +32,7 @@ outputs:
 
 ## Purpose
 
-Close the loop in Lens: resolve the annotations a refine round actually applied. The runner refuses `resolve` without exactly one `--id` and `--confirmed-by-user true` per dispatch, so batch resolution is by construction a skill-side loop — one operator confirmation covering the enumerated id set, then N single-id dispatches with per-id outcome recording. Never "optimize" this into a direct batch PATCH. This is a leaf-static executable subroutine.
+Close the loop in Lens: resolve the annotations a refine round actually applied. The runner refuses `resolve` without exactly one `--id` and `--agent-acknowledged-write true` per dispatch, so batch resolution is by construction a skill-side loop — one operator confirmation covering the enumerated id set, then N single-id dispatches with per-id outcome recording. Never "optimize" this into a direct batch PATCH. This is a leaf-static executable subroutine.
 
 ## Process
 
@@ -49,16 +49,16 @@ Without `handoff.inputs.resolve_confirmed: true`, report the enumerated id set (
 For each confirmed id, in manifest order:
 
 ```bash
-bun run integration lens resolve --id <id> --confirmed-by-user true
+bun run integration lens resolve --id <id> --applied-annotations "<applied_annotations_path>" --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"
 ```
 
-Record the per-id outcome (`resolved`, or the failure's `LensHttpError` status/code/message) and CONTINUE through failures — a mid-batch failure (expired token, transient 5xx) must not leave the remainder undispatched and Lens half-resolved silently.
+Record the per-id outcome (`resolved` with the runner-returned `proofReference`, or the failure's `LensHttpError` status/code/message) and CONTINUE through failures — a mid-batch failure (expired token, transient 5xx) must not leave the remainder undispatched and Lens half-resolved silently.
 
-Idempotent re-run: treat resolving an already-resolved annotation as idempotent success. (Expected classification pending live verification at C-ready — the runner's actual already-resolved response behavior is a named open item; until verified, record such an outcome verbatim and classify it `resolved` when the response is a 2xx or a 4xx whose code names an already-resolved state.)
+Idempotent re-run: proof validation is mandatory on every attempt. A 2xx replay is success. Every non-2xx replay remains a typed failure unless one exact already-resolved response code is live-verified and added with a fixture; never classify by message substring or broad 4xx status.
 
 ### Step 4: Per-Id Outcomes Write
 
-Through `scripts/libraries/review-state.ts`, write `round-NNN/resolve.json` — the facts this subroutine owns: the confirmed id set, per-id outcomes, and the counts. Reference `applied_annotations_path`; never duplicate the manifest's dispositions. Atomic write; no secret values.
+Through `scripts/libraries/review-state.ts` `writeRoundArtifact`, write `round-NNN/resolve.json` — the facts this subroutine owns: the confirmed id set, per-id outcomes including each successful runner-returned `proofReference`, and the counts. Reference `applied_annotations_path`; never duplicate the manifest's dispositions outside those proof references. Atomic write; no secret values.
 
 ### Step 5: Terminal HALT On Partial Failure
 
