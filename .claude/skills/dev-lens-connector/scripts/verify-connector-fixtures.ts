@@ -16,6 +16,7 @@ import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSyn
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { parse } from 'node-html-parser';
 import { CONNECTOR_HALT_CODES, type ConnectorHaltCode } from './libraries/connector-halt-codes';
 import {
   parseReviewSession,
@@ -153,6 +154,13 @@ export function uploadGate(configYaml: string): GateResult {
       message: 'the lens integration declares no upload command; publish halts at the upload composition point'
     }
   };
+}
+
+function uploadFailureGate(output: string): GateResult {
+  const code: ConnectorHaltCode = output.startsWith('MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE:')
+    ? 'MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE'
+    : 'LENS_RUNNER_COMMAND_FAILED';
+  return { ok: false, halt: { code, message: output } };
 }
 
 // --- Publish identity gate (connectors/publish Step 5) ---
@@ -308,6 +316,17 @@ function expectStructuralHooks(html: string): string[] {
     .map((hook) => `gallery is missing ${hook}`);
 }
 
+function expectPrefixSafeGalleryReferences(name: string, html: string): string[] {
+  return parse(html).querySelectorAll('[href], [src]').flatMap((element) =>
+    (['href', 'src'] as const).flatMap((attribute) => {
+      const reference = element.getAttribute(attribute);
+      return reference === undefined || reference.startsWith('./')
+        ? []
+        : [`${name} ${attribute} is not ./-prefixed: ${JSON.stringify(reference)}`];
+    })
+  );
+}
+
 async function run(): Promise<void> {
   const results: CaseResult[] = [];
   const record = (name: string, failures: string[]): void => {
@@ -344,6 +363,16 @@ async function run(): Promise<void> {
   record('upload-available-live-config', uploadGate(readFileSync('integrations/lens/config.yaml', 'utf8')).ok
     ? []
     : ['the live integrations/lens/config.yaml does not declare the upload command']);
+  record('upload-subpath-failure-mapping', expectHalt(
+    uploadFailureGate('MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE: upload pre-validation found 1 subpath-safety violation(s)'),
+    'MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE',
+    ['subpath-safety violation']
+  ));
+  record('upload-generic-failure-mapping', expectHalt(
+    uploadFailureGate('Lens POST /projects/proj_123/mockups failed with 500'),
+    'LENS_RUNNER_COMMAND_FAILED',
+    ['POST', '500']
+  ));
 
   // Publish identity round-trip: generated gallery passes, missing/mismatched content halts
   const variantFiles = listVariantFiles(join(fixtureRoot, 'gallery/variants'));
@@ -431,9 +460,11 @@ async function run(): Promise<void> {
     ...(presentationGallery === presentationGalleryShuffled ? [] : ['presentation gallery output depends on JSON key order']),
     ...(variantFiles.length === 2 ? [] : [`expected 2 fixture variants, found ${variantFiles.length}`]),
     ...variantFiles.filter((file) => !galleryFirst.includes(`href="./${file}"`)).map((file) => `gallery does not link ${file}`),
+    ...expectPrefixSafeGalleryReferences('multi-variant gallery', galleryFirst),
     ...(galleryFirst.includes('Fixture Gallery') ? [] : ['gallery title bytes missing from output']),
     ...expectNoArtifactSignature(galleryFirst),
     ...expectNoArtifactSignature(hostileFilenameGallery),
+    ...expectPrefixSafeGalleryReferences('hostile-filename gallery', hostileFilenameGallery),
     ...(hostileFilenameGallery.includes('href="./variant-03-bad&quot;&gt;&lt;script data-x.html"')
       ? []
       : ['hostile filename href attribute was not escaped']),
@@ -448,6 +479,7 @@ async function run(): Promise<void> {
     ...(staticGallery.includes('<iframe') ? ['static preview gallery contains iframe markup'] : []),
     ...(staticGallery.includes('data-preview-pane') ? [] : ['static preview gallery missing preview pane']),
     ...(singleVariantFiles.length === 1 ? [] : [`expected 1 single variant fixture, found ${singleVariantFiles.length}`]),
+    ...expectPrefixSafeGalleryReferences('single-variant gallery', singleGallery),
     ...(singleGallery.includes('href="./variant-01-solo.html"') ? [] : ['single-variant gallery does not link its variant'])
   ]);
   record('gallery-display-derivation', [

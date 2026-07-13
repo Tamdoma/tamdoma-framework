@@ -2,6 +2,7 @@ import type { IntegrationCommand } from '../../_internal/types';
 import {
   LENS_MOCKUP_MAX_BATCH_BYTES,
   LENS_MOCKUP_MAX_BATCH_FILES,
+  LensMockupSubpathSafetyError,
   diffMockupSets,
   enumerateLocalMockupFiles,
   getLensProjectId,
@@ -27,8 +28,11 @@ const upload: IntegrationCommand = async (ctx) => {
     );
   }
 
-  const violations = validateMockupFiles(files);
+  const violations = await validateMockupFiles(files);
   if (violations.length > 0) {
+    if (violations.some((violation) => violation.kind === 'subpath-reference')) {
+      throw new LensMockupSubpathSafetyError(violations);
+    }
     throw new Error(
       `Upload pre-validation failed with ${violations.length} violation(s):\n${violations
         .map((violation) => `- ${violation.path}: ${violation.reason}`)

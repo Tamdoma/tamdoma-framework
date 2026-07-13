@@ -19,13 +19,16 @@ import resolve from '../lens/commands/resolve';
 import rotateKey from '../lens/commands/rotate-key';
 import upload from '../lens/commands/upload';
 import {
+  LENS_MOCKUP_URL_ATTRIBUTES,
   LENS_MOCKUP_MAX_FILE_BYTES,
+  LensMockupSubpathSafetyError,
+  MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE,
   diffMockupSets,
   enumerateLocalMockupFiles,
   splitUploadBatches,
   validateMockupFiles
 } from '../lens/shared';
-import type { LensMockupFile } from '../lens/shared';
+import type { LensMockupFile, LensMockupViolation } from '../lens/shared';
 
 const originalFetch = globalThis.fetch;
 const tempDirs: string[] = [];
@@ -1288,9 +1291,21 @@ function mockupFile(filePath: string, bytes: number): LensMockupFile {
   return { path: filePath, bytes, absPath: `/abs/${filePath}` };
 }
 
+function writeMockupHtml(html: string, filePath = 'index.html'): LensMockupFile {
+  const dir = makeTempDir();
+  const absPath = path.join(dir, filePath);
+  fs.mkdirSync(path.dirname(absPath), { recursive: true });
+  fs.writeFileSync(absPath, html);
+  return { path: filePath, bytes: Buffer.byteLength(html), absPath };
+}
+
+async function validateMockupHtml(html: string, filePath = 'index.html'): Promise<LensMockupViolation[]> {
+  return validateMockupFiles([writeMockupHtml(html, filePath)]);
+}
+
 describe('lens upload pure helpers', () => {
-  test('validateMockupFiles reports the full violation matrix', () => {
-    const violations = validateMockupFiles([
+  test('validateMockupFiles reports the full violation matrix', async () => {
+    const violations = await validateMockupFiles([
       mockupFile('report.exe', 10),
       mockupFile('noextension', 10),
       mockupFile('empty.html', 0),
@@ -1318,15 +1333,111 @@ describe('lens upload pure helpers', () => {
     expect(reasonsByPath.get('trailing.html/')).toContain('path ends with a slash');
   });
 
-  test('validateMockupFiles passes a clean set', () => {
+  test('validateMockupFiles passes a clean set', async () => {
+    const html = writeMockupHtml('<html><a href="./details.html">Details</a></html>');
     expect(
-      validateMockupFiles([
-        mockupFile('index.html', 20),
+      await validateMockupFiles([
+        html,
         mockupFile('assets/style.css', 6),
         mockupFile('assets/logo.svg', 100),
         mockupFile('fonts/brand.woff2', 4000)
       ])
     ).toEqual([]);
+  });
+
+  test('rejects every scalar URL attribute with a single-slash root reference', async () => {
+    for (const attribute of LENS_MOCKUP_URL_ATTRIBUTES.scalar) {
+      const violations = await validateMockupHtml(`<div ${attribute}="/assets/item"></div>`);
+      expect(violations).toEqual([
+        expect.objectContaining({
+          kind: 'subpath-reference',
+          attribute,
+          reference: '/assets/item'
+        })
+      ]);
+    }
+  });
+
+  test('rejects root references in candidate and ASCII-whitespace lists', async () => {
+    for (const attribute of LENS_MOCKUP_URL_ATTRIBUTES.candidateList) {
+      const violations = await validateMockupHtml(
+        `<img ${attribute}="/first.png 1x, data:image/svg+xml,%3Csvg%3E 2x, /later.png 3x, /trailing.png,">`
+      );
+      expect(violations.map((violation) => violation.kind === 'subpath-reference' ? violation.reference : '')).toEqual([
+        '/first.png',
+        '/later.png',
+        '/trailing.png'
+      ]);
+    }
+    expect(
+      (await validateMockupHtml('<img srcset="./safe.png calc(1, 2), /after-parentheses.png 2x">'))
+        .map((violation) => violation.kind === 'subpath-reference' ? violation.reference : '')
+    ).toEqual(['/after-parentheses.png']);
+    for (const attribute of LENS_MOCKUP_URL_ATTRIBUTES.whitespaceList) {
+      const violations = await validateMockupHtml(`<a ${attribute}="relative /first /later"></a>`);
+      expect(violations.map((violation) => violation.kind === 'subpath-reference' ? violation.reference : '')).toEqual([
+        '/first',
+        '/later'
+      ]);
+    }
+  });
+
+  test('decodes, trims, normalizes, and preserves repeated root-reference occurrences', async () => {
+    const violations = await validateMockupHtml(
+      '<DIV HREF="\t&#47;fixture-client/assets/app.js\r"><a href="/same"></a><a href="/same"></a></DIV>'
+    );
+    expect(violations).toHaveLength(3);
+    expect(violations[0]).toMatchObject({ tag: 'a', attribute: 'href', reference: '/same' });
+    expect(violations[1]).toMatchObject({ tag: 'a', attribute: 'href', reference: '/same' });
+    expect(violations[2]).toMatchObject({ tag: 'div', attribute: 'href', reference: '/fixture-client/assets/app.js' });
+  });
+
+  test('rejects re-rooting base href forms independently of the scalar rule', async () => {
+    for (const reference of ['/', 'https://old.example/', '//host/']) {
+      const violations = await validateMockupHtml(`<base href="${reference}">`);
+      expect(violations.some((violation) => violation.reason.includes('re-root'))).toBe(true);
+    }
+    expect(await validateMockupHtml('<base href="./assets/">')).toEqual([]);
+  });
+
+  test('allows prefix-compatible and explicitly out-of-scope reference forms', async () => {
+    const html = [
+      '<a href="relative.html"></a>',
+      '<a href="./relative.html"></a>',
+      '<a href="../relative.html"></a>',
+      '<a href="#fragment"></a>',
+      '<a href="?query"></a>',
+      '<a href=""></a>',
+      '<a href="//cdn.example/asset.js"></a>',
+      '<a href="https://example.com/asset.js"></a>',
+      '<img srcset="data:image/svg+xml,%3Csvg%3E 1x, ./image.png 2x">',
+      '<!-- <a href="/commented"></a> -->',
+      '<script>const markup = `<img src="/script-text">`;</script>'
+    ].join('');
+    expect(await validateMockupHtml(html)).toEqual([]);
+
+    const dir = makeTempDir();
+    const cssPath = path.join(dir, 'styles.css');
+    fs.writeFileSync(cssPath, 'body { background: url(/ignored.png); }');
+    expect(await validateMockupFiles([{ path: 'styles.css', bytes: 39, absPath: cssPath }])).toEqual([]);
+  });
+
+  test('accepts the generated-gallery reference shape', async () => {
+    expect(
+      await validateMockupHtml(
+        '<a href="./variant-01.html"><iframe src="./variant-01.html"></iframe></a><img src="./assets/logo.svg">'
+      )
+    ).toEqual([]);
+  });
+
+  test('sorts the complete aggregate by path, kind, tag, attribute, reference, and reason', async () => {
+    const first = writeMockupHtml('<img src="/z.png"><a href="/a.html"></a>', 'z.html');
+    const violations = await validateMockupFiles([first, mockupFile('a.exe', 10)]);
+    expect(violations.map((violation) => `${violation.path}:${violation.kind}:${violation.kind === 'subpath-reference' ? violation.reference : ''}`)).toEqual([
+      'a.exe:file:',
+      'z.html:subpath-reference:/a.html',
+      'z.html:subpath-reference:/z.png'
+    ]);
   });
 
   test('enumerateLocalMockupFiles walks recursively into sorted POSIX-relative paths', async () => {
@@ -1530,6 +1641,29 @@ describe('lens upload', () => {
     expect(thrown!.message).toContain('report.exe: unsupported extension ".exe"');
     expect(thrown!.message).toContain('empty.html: empty file');
     expect(thrown!.message).toContain('encoded%2Fname.html: path contains an encoded separator');
+    expect(calls()).toBe(0);
+  });
+
+  test('subpath-unsafe artifacts throw the typed exact-prefix error before transport', async () => {
+    const dir = makeTempDir();
+    fs.writeFileSync(path.join(dir, 'index.html'), '<A HREF="/bad&#10;line">Bad</A>');
+    fs.writeFileSync(path.join(dir, 'report.exe'), 'binary');
+    const calls = mockNoNetwork();
+
+    let thrown: Error | null = null;
+    try {
+      await upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }));
+    } catch (error) {
+      thrown = error as Error;
+    }
+    expect(thrown).toBeInstanceOf(LensMockupSubpathSafetyError);
+    expect(thrown!.message.startsWith(`${MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE}:`)).toBe(true);
+    expect(thrown!.message.split('\n')[0]).toContain('1 subpath-safety violation(s) (2 total violation(s))');
+    expect(thrown!.message).toContain('path="index.html"');
+    expect(thrown!.message).toContain('tag="a"');
+    expect(thrown!.message).toContain('attribute="href"');
+    expect(thrown!.message).toContain('reference="/bad\\nline"');
+    expect((thrown as LensMockupSubpathSafetyError).violations).toHaveLength(2);
     expect(calls()).toBe(0);
   });
 

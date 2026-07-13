@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { parse } from 'node-html-parser';
 import { exchangeAgentSession } from '../_internal/auth';
 import { describeError, describeHttpError } from '../_internal/errors';
 import type { ExchangePayloadBuilderInput, IntegrationContext, ResolveArtifactIdInput } from '../_internal/types';
@@ -580,39 +581,215 @@ export async function enumerateLocalMockupFiles(dir: string): Promise<LensMockup
   return files.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
 }
 
-export interface LensMockupViolation {
-  path: string;
-  reason: string;
+export type LensMockupViolation =
+  | { kind: 'file'; path: string; reason: string }
+  | {
+      kind: 'subpath-reference';
+      path: string;
+      tag: string;
+      attribute: string;
+      reference: string;
+      reason: string;
+    };
+
+export const LENS_MOCKUP_URL_ATTRIBUTES = {
+  scalar: ['action', 'cite', 'data', 'formaction', 'href', 'poster', 'src'],
+  candidateList: ['srcset', 'imagesrcset'],
+  whitespaceList: ['ping']
+} as const;
+
+export const MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE = 'MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE';
+
+function formatMockupViolation(violation: LensMockupViolation): string {
+  if (violation.kind === 'file') {
+    return `- kind="file" path=${JSON.stringify(violation.path)} reason=${JSON.stringify(violation.reason)}`;
+  }
+  return `- kind="subpath-reference" path=${JSON.stringify(violation.path)} tag=${JSON.stringify(violation.tag)} attribute=${JSON.stringify(violation.attribute)} reference=${JSON.stringify(violation.reference)} reason=${JSON.stringify(violation.reason)}`;
 }
 
-export function validateMockupFiles(files: readonly LensMockupFile[]): LensMockupViolation[] {
-  return files.flatMap((file) => {
-    const reasons: string[] = [];
-    const dotIndex = file.path.lastIndexOf('.');
-    const extension = dotIndex >= 0 ? file.path.slice(dotIndex).toLowerCase() : '';
-    if (!LENS_MOCKUP_EXTENSIONS.includes(extension)) {
-      reasons.push(`unsupported extension "${extension || '(none)'}"`);
+export class LensMockupSubpathSafetyError extends Error {
+  readonly violations: readonly LensMockupViolation[];
+
+  constructor(violations: readonly LensMockupViolation[]) {
+    const subpathViolationCount = violations.filter((violation) => violation.kind === 'subpath-reference').length;
+    super(
+      [
+        `${MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE}: upload pre-validation found ${subpathViolationCount} subpath-safety violation(s) (${violations.length} total violation(s))`,
+        ...violations.map(formatMockupViolation)
+      ].join('\n')
+    );
+    this.name = 'LensMockupSubpathSafetyError';
+    this.violations = violations;
+  }
+}
+
+function validateMockupFile(file: LensMockupFile): LensMockupViolation[] {
+  const reasons: string[] = [];
+  const dotIndex = file.path.lastIndexOf('.');
+  const extension = dotIndex >= 0 ? file.path.slice(dotIndex).toLowerCase() : '';
+  if (!LENS_MOCKUP_EXTENSIONS.includes(extension)) {
+    reasons.push(`unsupported extension "${extension || '(none)'}"`);
+  }
+  if (file.bytes === 0) {
+    reasons.push('empty file');
+  }
+  if (file.bytes > LENS_MOCKUP_MAX_FILE_BYTES) {
+    reasons.push(`file is ${file.bytes} bytes, over the ${LENS_MOCKUP_MAX_FILE_BYTES}-byte per-file limit`);
+  }
+  if (file.path.split('/').includes('..')) {
+    reasons.push('path contains a ".." segment');
+  }
+  if (/%2f|%5c/i.test(file.path)) {
+    reasons.push('path contains an encoded separator');
+  }
+  if (file.path.includes('\\')) {
+    reasons.push('path contains a backslash');
+  }
+  if (file.path.endsWith('/')) {
+    reasons.push('path ends with a slash');
+  }
+  return reasons.map((reason) => ({ kind: 'file', path: file.path, reason }));
+}
+
+function isAsciiWhitespace(character: string): boolean {
+  return character === '\t' || character === '\n' || character === '\f' || character === '\r' || character === ' ';
+}
+
+function trimAsciiWhitespace(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && isAsciiWhitespace(value[start])) start += 1;
+  while (end > start && isAsciiWhitespace(value[end - 1])) end -= 1;
+  return value.slice(start, end);
+}
+
+function splitAsciiWhitespace(value: string): string[] {
+  const tokens: string[] = [];
+  let position = 0;
+  while (position < value.length) {
+    while (position < value.length && isAsciiWhitespace(value[position])) position += 1;
+    const start = position;
+    while (position < value.length && !isAsciiWhitespace(value[position])) position += 1;
+    if (position > start) tokens.push(value.slice(start, position));
+  }
+  return tokens;
+}
+
+function tokenizeSrcsetCandidates(value: string): string[] {
+  const candidates: string[] = [];
+  let position = 0;
+  while (position < value.length) {
+    while (position < value.length && (isAsciiWhitespace(value[position]) || value[position] === ',')) position += 1;
+    const urlStart = position;
+    while (position < value.length && !isAsciiWhitespace(value[position])) position += 1;
+    let url = value.slice(urlStart, position);
+    let hadTrailingComma = false;
+    while (url.endsWith(',')) {
+      url = url.slice(0, -1);
+      hadTrailingComma = true;
     }
-    if (file.bytes === 0) {
-      reasons.push('empty file');
+    if (url) candidates.push(url);
+    if (hadTrailingComma) continue;
+
+    let parentheses = 0;
+    while (position < value.length) {
+      const character = value[position];
+      position += 1;
+      if (character === '(') parentheses += 1;
+      else if (character === ')' && parentheses > 0) parentheses -= 1;
+      else if (character === ',' && parentheses === 0) break;
     }
-    if (file.bytes > LENS_MOCKUP_MAX_FILE_BYTES) {
-      reasons.push(`file is ${file.bytes} bytes, over the ${LENS_MOCKUP_MAX_FILE_BYTES}-byte per-file limit`);
+  }
+  return candidates;
+}
+
+function isSingleSlashRootAbsolute(reference: string): boolean {
+  return reference.startsWith('/') && !reference.startsWith('//');
+}
+
+function classifyMockupHtmlReferences(filePath: string, html: string): LensMockupViolation[] {
+  const violations: LensMockupViolation[] = [];
+  const scalarAttributes = LENS_MOCKUP_URL_ATTRIBUTES.scalar as readonly string[];
+  const candidateListAttributes = LENS_MOCKUP_URL_ATTRIBUTES.candidateList as readonly string[];
+  const whitespaceListAttributes = LENS_MOCKUP_URL_ATTRIBUTES.whitespaceList as readonly string[];
+
+  for (const element of parse(html).querySelectorAll('*')) {
+    const tag = element.tagName.toLowerCase();
+    for (const [rawAttribute, value] of Object.entries(element.attributes)) {
+      const attribute = rawAttribute.toLowerCase();
+      const references = scalarAttributes.includes(attribute)
+        ? [trimAsciiWhitespace(value)]
+        : candidateListAttributes.includes(attribute)
+          ? tokenizeSrcsetCandidates(value)
+          : whitespaceListAttributes.includes(attribute)
+            ? splitAsciiWhitespace(value)
+            : [];
+      for (const reference of references) {
+        if (isSingleSlashRootAbsolute(reference)) {
+          violations.push({
+            kind: 'subpath-reference',
+            path: filePath,
+            tag,
+            attribute,
+            reference,
+            reason: 'single-slash root-absolute reference is not prefix-compatible'
+          });
+        }
+      }
+      const baseReference = trimAsciiWhitespace(value);
+      if (
+        tag === 'base' &&
+        attribute === 'href' &&
+        (baseReference.startsWith('/') || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(baseReference))
+      ) {
+        violations.push({
+          kind: 'subpath-reference',
+          path: filePath,
+          tag,
+          attribute,
+          reference: baseReference,
+          reason: 'base href can re-root relative references outside the published subpath'
+        });
+      }
     }
-    if (file.path.split('/').includes('..')) {
-      reasons.push('path contains a ".." segment');
+  }
+  return violations;
+}
+
+function compareMockupViolations(left: LensMockupViolation, right: LensMockupViolation): number {
+  const leftFields = [
+    left.path,
+    left.kind,
+    left.kind === 'subpath-reference' ? left.tag : '',
+    left.kind === 'subpath-reference' ? left.attribute : '',
+    left.kind === 'subpath-reference' ? left.reference : '',
+    left.reason
+  ];
+  const rightFields = [
+    right.path,
+    right.kind,
+    right.kind === 'subpath-reference' ? right.tag : '',
+    right.kind === 'subpath-reference' ? right.attribute : '',
+    right.kind === 'subpath-reference' ? right.reference : '',
+    right.reason
+  ];
+  for (let index = 0; index < leftFields.length; index++) {
+    if (leftFields[index] < rightFields[index]) return -1;
+    if (leftFields[index] > rightFields[index]) return 1;
+  }
+  return 0;
+}
+
+export async function validateMockupFiles(files: readonly LensMockupFile[]): Promise<LensMockupViolation[]> {
+  const violations: LensMockupViolation[] = [];
+  for (const file of files) {
+    const fileViolations = validateMockupFile(file);
+    violations.push(...fileViolations);
+    if (file.path.toLowerCase().endsWith('.html') && fileViolations.length === 0) {
+      violations.push(...classifyMockupHtmlReferences(file.path, await fs.readFile(file.absPath, 'utf8')));
     }
-    if (/%2f|%5c/i.test(file.path)) {
-      reasons.push('path contains an encoded separator');
-    }
-    if (file.path.includes('\\')) {
-      reasons.push('path contains a backslash');
-    }
-    if (file.path.endsWith('/')) {
-      reasons.push('path ends with a slash');
-    }
-    return reasons.map((reason) => ({ path: file.path, reason }));
-  });
+  }
+  return violations.sort(compareMockupViolations);
 }
 
 export function splitUploadBatches(
