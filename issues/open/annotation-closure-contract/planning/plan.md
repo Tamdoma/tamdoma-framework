@@ -171,32 +171,35 @@ An agent calling the canonical runner entrypoint with a bare annotation id and a
 
 ## Grounding Anchors
 
-- `.claude/docs/reference-index.md` - lookup map used to locate the connector, refine, and hook surfaces (partial read: Skills section; Docs/Hooks rows located via targeted search).
-- `integrations/_runner.ts` - `assertWriteGuard`, the only write gate at the runner layer.
-- `integrations/lens/index.ts` - `writeCommands` (eight entries) and `artifactScopedCommands` (only `pull`).
-- `integrations/lens/commands/resolve.ts` - the bare-id mutation primitive.
-- `integrations/lens/commands/pull.ts` - the `open` default status filter and dual-artifact emission.
-- `integrations/lens/shared.ts` - `buildLensMarkdown`/`writeLensArtifacts`/`formatTargetSummary`/`LensHttpError`, the lossy unmarked markdown projection and HTTP error contract.
+- `.claude/docs/reference-index.md` - current lookup map for the runner, Lens proof/audit surfaces, connector target, enforcement rule, and hook contract fixture.
+- `integrations/_runner.ts` - `assertWriteAcknowledgement` applies the framework-wide `--agent-acknowledged-write` gate; `runIntegrationCli` still exchanges the Lens session before command-local proof validation.
+- `integrations/lens/index.ts` - consumes `LENS_WRITE_COMMANDS`; `artifactScopedCommands` contains `pull` and `verify-closures`.
+- `integrations/lens/commands/resolve.ts` - authorizes the supplied manifest before project lookup/PATCH, uses `lensProvisioningRequestJson`, and returns `proofReference`.
+- `integrations/lens/commands/closure-proof-input.ts` - shared manifest boundary retaining resolved path and available annotation id on typed errors.
+- `integrations/lens/closure-proof.ts` - strict parser, latest-round authorization, all-round audit index, and copied-fingerprint proof references.
+- `integrations/lens/commands/pull.ts` - preserves the `open` default and dual-artifact emission.
+- `integrations/lens/commands/verify-closures.ts` - resolved-set proof partition with explicit artifact persistence.
+- `integrations/lens/shared.ts` - full-target non-authoritative Markdown, unchanged snapshot writer, and structured `LensHttpError` lane.
 - `integrations/seo-spider/index.ts` - second `writeCommands` integration bounding the rename inventory.
-- `.claude/skills/dev-lens-connector/subroutines/connectors/resolve.md` - the closure-proof contract this issue makes enforceable.
-- `.claude/skills/dev-lens-connector/data/lens-connector-handoff.schema.json` - the `handoff-v1` schema the hook validates.
+- `.claude/skills/dev-lens-connector/subroutines/connectors/{provision,publish,resolve}.md` - mutating dispatches carry the acknowledgement and current handoff; resolve also carries the manifest and persists returned proof references.
+- `.claude/skills/dev-lens-connector/data/lens-connector-handoff.schema.json` - `handoff-v1` schema including `connectors/verify-closures`; the hook additionally requires command ownership.
 - `.claude/skills/design-create-mockup/subroutines/phases/whole-skill-mockup-refine.md` - Step 8 manifest producer contract (schema id, rounds, dispositions, pinned fingerprint).
 - `.claude/docs/architecture.md` - the canonical-entrypoint statement that makes the defect systemic.
 - `.claude/hooks/infrastructure/enforcement/engine.ts` - `RULE_PRIORITIES`/`loadRules` registration requirement.
 - `.claude/hooks/infrastructure/enforcement/normalize.ts` - Bash normalization limits (no lane identity on invocations).
-- `.claude/hooks/infrastructure/enforcement/rules/skill-invocation-non-canonical.ts` - canonical-lane rule precedent; hook layer already reads skill-local knowledge.
-- `.claude/hooks/infrastructure/browser-policy.ts` - `splitShellSegments`, the quote-aware segmenter to reuse.
-- `.claude/hooks/infrastructure/enforcement/rules/` - searched surface establishing that no enforcement rule covers integration writes.
+- `.claude/hooks/infrastructure/enforcement/rules/integration-write-non-canonical.ts` - registered priority-17 rule validating schema, owning subroutine, and resolve manifest-path equality with typed fail-closed blocks.
+- `.claude/hooks/infrastructure/browser-policy.ts` - exported `splitShellSegments`, reused by browser policy and Lens write classification.
+- `.claude/hooks/tests/test-integration-write-non-canonical.ts` and `integrations/tests/lens-closure-proof.test.ts` - spawned PreToolUse behavior and the canonical hook-to-runner resolve fixture.
 
 ## Doc/Code Tensions
 
-1. The connector claims gate ownership nothing enforces: `dev-lens-connector` owns the Lens operator gates and typed halts, but no surface requires the lane before a Lens write, while `.claude/docs/architecture.md` designates the runner as directly callable. Confirmed against both live surfaces.
-2. `--confirmed-by-user` is named as a human gate and verified as caller-supplied string equality (`integrations/_runner.ts:45-55`). Confirmed.
-3. The anti-reshaping rule binds the consumer, not the producer: `connectors/pull` prohibits reshaping on copy-out while `writeLensArtifacts` emits a reshaped lossy markdown sibling unmarked. Confirmed.
+1. Pre-change, the connector owned proof and operator gates without an enforced lane. Landed resolution: the priority-17 PreToolUse rule validates connector-lane structure for every Lens write, while `resolve` independently enforces manifest proof at the canonical runner boundary.
+2. Pre-change, `--confirmed-by-user` overstated a caller-supplied acknowledgement. Landed resolution: the live framework uses `--agent-acknowledged-write` and `assertWriteAcknowledgement`, with no old spelling outside issue history.
+3. Pre-change, the Markdown sibling silently reshaped the target payload. Landed resolution: `buildLensMarkdown` names `annotations.latest.json` as canonical and emits the complete target JSON while the snapshot byte contract remains unchanged.
 4. Terminology carried from the seed: *integration* runner commands vs *connector subroutines* of the `dev-lens-connector` skill; "resolve" used only for the Lens closure operation.
-5. The reference index does not cover the live contract surfaces this issue changes (`_runner.ts`, `resolve.ts`, `pull.ts`, `shared.ts`); index repair is in scope (Workstream Verification).
-6. The handoff schema does not globally require `subroutines`; validators must demand the expected owning subroutine explicitly (`lens-connector-handoff.schema.json`). Confirmed.
-7. The connector's already-resolved remote classification is explicitly pending live verification (`connectors/resolve.md`, Step 3) while the live HTTP helper throws on all non-2xx (`integrations/lens/shared.ts`, `LensHttpError`). Carried into Decision 8.
+5. Pre-change, the reference index omitted the changed contract surfaces. Landed resolution: it indexes the runner, Lens proof/audit files, connector target, rule, and exact hook test; the drift audit reports no missing rows.
+6. The handoff schema still permits absent `subroutines` globally. Confirmed live resolution: `integration-write-non-canonical` requires the exact owning subroutine after schema validation.
+7. No exact already-resolved API code was live-verified. The landed contract preserves every non-2xx as a structured `LensHttpError`; only 2xx replay is success.
 
 ## Addendum Log
 
