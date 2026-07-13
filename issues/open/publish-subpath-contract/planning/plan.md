@@ -48,13 +48,13 @@ Three framework surfaces:
 
 ## Findings
 
-- The pre-validation hook (`validateMockupFiles`, `integrations/lens/shared.ts`) checks extension, byte size, and path shape only; it has no content reader. Confirmed live.
-- The upload command receives only `--dir` and the project id; the server-derived `client_slug` never reaches it, so the scan cannot be prefix-aware and must enforce a prefix-independent property. Confirmed live (`integrations/lens/commands/upload.ts`).
+- The async pre-validation gate (`validateMockupFiles`, `integrations/lens/shared.ts`) preserves extension, byte-size, and path-shape checks, then sequentially reads eligible `.html` files and classifies the closed URL-attribute inventory plus the `<base href>` clause. Confirmed live.
+- The upload command still receives only `--dir` and the project id; the server-derived `client_slug` never reaches it, so the implemented scan enforces the prefix-independent single-slash rule rather than a slug-specific exception. Confirmed live (`integrations/lens/commands/upload.ts`).
 - The identity round-trip (publish Step 5) fetches exactly one URL — the gallery index — and matches title plus variant-link markers. Confirmed live.
-- The gallery generator emits `href="./<file>"` relative links, and `verify-connector-fixtures.ts` already asserts those relative hrefs for multi-variant, hostile-filename, and single-variant galleries. The fixture work is broadening, not first coverage. Confirmed live.
-- `node-html-parser@^6.1.13` is a direct project dependency already used for typed HTML attribute inspection in shared skill libraries; no integration module imports it yet, so this issue introduces the first parser import into `integrations/` — a deliberate, recorded reuse of an existing root dependency, not a new one. Confirmed live (`package.json`; `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/rendered-images.ts`).
+- The gallery generator emits `./`-prefixed variant anchors, iframe sources, and optional-logo sources; `verify-connector-fixtures.ts` parses and asserts every generated `href` and `src` for multi-variant, hostile-filename, single-variant, and logo-bearing galleries. Confirmed live.
+- `node-html-parser@^6.1.13` remains a direct project dependency already used for typed HTML attribute inspection in shared skill libraries; this issue added the first parser import under `integrations/` without adding a dependency. Confirmed live (`package.json`; `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/rendered-images.ts`; `integrations/lens/shared.ts`).
 - The integration runner serializes every thrown error to `error.message` via `describeError` (`integrations/_internal/errors.ts`); classes and typed fields do not cross the process boundary, so the machine-readable failure class must live at the start of the message text. Confirmed live.
-- Upload pre-validation failures throw plain `Error`s today; typed halt codes live at the connector boundary (`connector-halt-codes.ts`, ten codes). Confirmed live.
+- Upload pre-validation now throws `LensMockupSubpathSafetyError` when any subpath-reference violation exists; its exact message prefix crosses the text-only runner boundary and maps to the eleventh connector halt code, while shape-only failures retain the generic `Error`. Confirmed live.
 
 ## Judge Synthesis
 
@@ -127,18 +127,20 @@ A publish round can no longer report success while serving a page whose in-scope
 ## Grounding Anchors
 
 - `.claude/docs/reference-index.md` - lookup map for the lens connector skill, its scripts, and the integration surfaces (partial read: Skills and Integrations rows for lens; other sections irrelevant to this issue).
-- `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md` - the publish contract: serving prefix, gallery generation, upload composition point, identity round-trip scope.
-- `.claude/skills/dev-lens-connector/SKILL.md` - two-tier liveness invariant and halt inventory prose.
-- `integrations/lens/commands/upload.ts` - mirror pipeline: pre-validation call site, batched POST, prune, remote-set equality authority; no `client_slug` input.
-- `integrations/lens/shared.ts` - `validateMockupFiles`, the content-blind pre-validation hook; extension allowlist and size cap.
-- `.claude/skills/dev-lens-connector/scripts/generate-gallery.ts` - relative-href reference implementation (`href="./..."`).
+- `.claude/skills/dev-lens-connector/subroutines/connectors/publish.md` - Step 3 caller precondition, exact-prefix halt mapping, gallery reference implementation, upload composition point, and unchanged Step 5 identity round-trip.
+- `.claude/skills/dev-lens-connector/SKILL.md` - eleven-code halt inventory, pre-transport HTML prefix-compatibility invariant, zero-network rejection guarantee, and two-tier liveness invariant.
+- `integrations/lens/commands/upload.ts` - `prepareUpload` as the single validation seam shared by direct and runner dispatch, followed by the preserved batched mirror, prune, and exact remote-set verification pipeline; no `client_slug` input.
+- `integrations/lens/shared.ts` - async content-aware `validateMockupFiles`, discriminated violation union, closed URL-attribute inventory, parser/tokenizer helpers, and exact-prefix `LensMockupSubpathSafetyError`.
+- `.claude/skills/dev-lens-connector/scripts/generate-gallery.ts` - `./`-prefixed variant, iframe, and optional-logo reference implementation.
 - `.claude/docs/llm-context.md` - framework vocabulary for integrations, skills, subroutines, and typed blocking contracts.
 - `.claude/docs/framework-overview.md` - integration ownership and client-review workflow context.
-- `integrations/docs/integration-contract.md` - runner-command ownership and integration module contract.
-- `integrations/_runner.ts` and `integrations/_internal/errors.ts` - command failure serialization boundary; thrown error messages are emitted via `describeError` with no structured fields.
-- `integrations/tests/lens.test.ts` - existing upload helper, zero-network pre-validation, mirror, and error-context coverage.
-- `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts` - existing typed-halt and gallery fixture coverage, including current relative-href assertions.
-- `.claude/skills/dev-lens-connector/scripts/libraries/connector-halt-codes.ts` - executable connector halt-code inventory and `ConnectorHalt` type.
+- `integrations/docs/integration-contract.md` - runner-command ownership plus the optional command-keyed `preSessionCommandPreparers` contract.
+- `integrations/_internal/types.ts`, `integrations/_internal/registry.ts`, `integrations/lens/index.ts`, and `integrations/_runner.ts` - typed and registry-validated Lens upload preparer registration, local preparation before session exchange, and post-exchange execution of the prepared handler.
+- `integrations/_internal/errors.ts` - text-only command failure boundary; thrown error messages are emitted via `describeError` with no structured fields.
+- `integrations/lens/README.md` - authoritative closed HTML prefix-compatibility inventory, allowed forms, `<base>` clause, zero-network guarantee, and documented bounds.
+- `integrations/tests/lens.test.ts` - full allow/reject matrix, deterministic diagnostics, direct-command and full-runner zero-network rejection, preserved mirror behavior, and optional generated-reference acceptance.
+- `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts` - exact-token/generic-failure halt mapping pair plus decoded `href`/`src` coverage for multi-variant, hostile-filename, single-variant, and optional-logo galleries.
+- `.claude/skills/dev-lens-connector/scripts/libraries/connector-halt-codes.ts` - executable eleven-code connector halt inventory and `ConnectorHalt` type.
 - `package.json`, `bun.lock`, and `node_modules/node-html-parser/dist/nodes/html.d.ts` - installed HTML parser dependency and attribute traversal API.
 - `.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/rendered-images.ts` - existing repository use of `node-html-parser` for HTML attribute inspection.
 - `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` and `.claude/skills/dev-anonymize-dom/scripts/re-salt-inner-content-hashes.ts` - existing parse5 traversal is skill-local, confirming it should not become an integration dependency solely for this issue.
@@ -147,15 +149,19 @@ A publish round can no longer report success while serving a page whose in-scope
 
 Seed-inherited tensions, each re-resolved against live surfaces during this issue's passes:
 
-1. **Confirmed** — subpath-safety is documented as a gallery-generator property (`publish.md` Step 2, `generate-gallery.ts` header comment) and never stated as a precondition on caller-supplied artifacts anywhere in `publish.md` or `SKILL.md`.
+1. **Resolved by implementation** — before this issue, subpath-safety was only a gallery-generator property and was absent as a caller precondition. `publish.md` Step 3 and the connector `SKILL.md` now require the authoritative Lens README prefix-compatibility contract before transport and map the exact typed rejection token.
 2. **Confirmed** — `publish.md` Step 5 language ("confirm content round-trip") reads as a published-surface check; the implementation scope is one URL with two content markers. The equivalence holds only for single-document artifacts and the contract does not mark where it ends.
-3. **Confirmed** — `validateMockupFiles` (`integrations/lens/shared.ts`) rejects on extension, size, and path shape; it never opens file content. Its `..`-segment rejection applies to uploaded file paths, not to reference values inside HTML.
+3. **Resolved by implementation** — before this issue, `validateMockupFiles` rejected only extension, size, and path shape without opening content. It is now async and reads each eligible `.html` file sequentially to classify the closed URL-attribute inventory, while the existing `..`-segment rule still applies only to uploaded file paths and `../` reference containment remains out of scope.
 4. **Terminology carried forward** — mockup host, review link, start URL, publish connector subroutine, upload runner command, variants vs refined canon; "mockup" refers only to the client-review artifact. Synthesis adds one defined term: "prefix compatibility" carries exactly the bound in `## Decision` point 6, no wider meaning.
-5. **Resolved by synthesis** — the seed calls the pre-validation rejection surface a "typed error"; live upload.ts throws plain `Error`s and only `error.message` crosses the runner boundary. The typed surface is therefore split: an integration-local error class with an exact message code prefix, and the typed connector halt mapped from that prefix.
-6. **Corrected during the consultant passes** — the imported brief said the gallery generator's relative-href property lacked fixture coverage. Live `verify-connector-fixtures.ts` already checks `href="./<variant>"` for multi-variant, hostile-filename, and single-variant output. The plan broadens that coverage rather than adding first coverage.
+5. **Resolved by implementation** — the seed called the rejection surface a "typed error" while the runner exposes only `error.message`. The shipped boundary is an integration-local `LensMockupSubpathSafetyError` with the exact `MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE:` prefix, mapped by connector prose to the typed halt without changing the text-only runner protocol.
+6. **Resolved by implementation** — the imported brief understated existing gallery coverage. The fixture retained multi-variant, hostile-filename, and single-variant assertions, then broadened decoded `href`/`src` coverage to every generated reference, including optional and already-prefixed logos.
+7. **Resolved during review repair** — direct upload validation preceded upload transport, but the canonical runner previously exchanged a session first. The typed `preSessionCommandPreparers` seam now runs the same `prepareUpload` validation before exchange, with credential resolution and the write guard still earlier; the full-runner regression proves zero fetch calls on rejection.
+8. **Resolved during review repair** — `generate-gallery.ts` emitted a relative optional logo verbatim rather than enforcing its documented `./` invariant. `renderBrandRow` now prefixes the logo once and preserves an existing `./` prefix.
+9. **Confirmed after implementation** — the indexed Lens skill row reports eleven halt codes and the indexed upload row reports file-shape plus HTML subpath-safety pre-validation before transport; both match the live surfaces.
 
 ## Addendum Log
 
 - 2026-07-13: Imported from portable seed `issues/open/publish-subpath-contract.md`; all seed-asserted contracts re-confirmed against live surfaces.
 - 2026-07-13: Planning grill round 1 — operator locked enforcement at upload pre-validation, static-scan-only integrity, reject-only (rewrite deferred), and HTML-attribute-only scan breadth.
 - 2026-07-13: Planning synthesis — merged both independent positions and two rebuttal rounds each; adopted Codex's implementation skeleton (async singular validator, `node-html-parser`, discriminated union, exact code-prefix boundary, closed inventory, candidate tokenizer) and Claude's narrowed `<base>` element clause; guarantee wording fixed to the exact prefix-compatibility bound.
+- 2026-07-13: Implementation review repair — refreshed planning grounding against the shipped validator, runner preparer seam, Lens contract prose, generator, fixtures, eleven-code halt inventory, and reference-index rows; historical pre-implementation findings are now marked resolved rather than current.
