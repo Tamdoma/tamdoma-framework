@@ -10,6 +10,10 @@ const DISPOSITIONS = [
 
 export type ClosureDisposition = (typeof DISPOSITIONS)[number];
 export type AppliedClosureDisposition = Extract<ClosureDisposition, 'applied_design' | 'applied_content'>;
+const REQUIRED_FIELD_BY_DISPOSITION: Partial<Record<ClosureDisposition, 'reason' | 'applied_text'>> = {
+  needs_operator: 'reason',
+  applied_content: 'applied_text'
+};
 
 interface AppliedAnnotationsEntry {
   id: string;
@@ -50,6 +54,7 @@ export type LensClosureProofErrorCode =
 
 export class LensClosureProofError extends Error {
   readonly code: LensClosureProofErrorCode;
+  readonly detail: string;
   readonly appliedAnnotationsPath: string | null;
   readonly annotationId: string | null;
   readonly disposition: ClosureDisposition | null;
@@ -57,13 +62,14 @@ export class LensClosureProofError extends Error {
   constructor(params: {
     code: LensClosureProofErrorCode;
     message: string;
-    appliedAnnotationsPath?: string;
-    annotationId?: string;
-    disposition?: ClosureDisposition;
+    appliedAnnotationsPath?: string | null;
+    annotationId?: string | null;
+    disposition?: ClosureDisposition | null;
   }) {
     super(`${params.code}: ${params.message} Use dev-lens-connector connectors/resolve.`);
     this.name = 'LensClosureProofError';
     this.code = params.code;
+    this.detail = params.message;
     this.appliedAnnotationsPath = params.appliedAnnotationsPath ?? null;
     this.annotationId = params.annotationId ?? null;
     this.disposition = params.disposition ?? null;
@@ -112,25 +118,22 @@ function parseEntry(value: JsonValue, field: string, path: string): AppliedAnnot
   if (typeof dispositionValue !== 'string' || !(DISPOSITIONS as readonly string[]).includes(dispositionValue)) {
     throw invalid(path, `${field}.disposition must be one of ${DISPOSITIONS.join(', ')}`);
   }
-  const disposition = dispositionValue as ClosureDisposition;
-  const entry: AppliedAnnotationsEntry = {
-    id: requireNonEmptyString(value.id, `${field}.id`, path),
-    fingerprint: requireNonEmptyString(value.fingerprint, `${field}.fingerprint`, path),
-    disposition
-  };
   const reason = parseOptionalString(value.reason, `${field}.reason`, path);
   const previousFingerprint = parseOptionalString(value.previous_fingerprint, `${field}.previous_fingerprint`, path);
   const appliedText = parseOptionalString(value.applied_text, `${field}.applied_text`, path);
-  if (reason !== undefined) entry.reason = reason;
-  if (previousFingerprint !== undefined) entry.previous_fingerprint = previousFingerprint;
-  if (appliedText !== undefined) entry.applied_text = appliedText;
-  if (value.section_ids !== undefined) entry.section_ids = parseStringArray(value.section_ids, `${field}.section_ids`, path);
-  if (disposition === 'needs_operator' && (!reason || reason.trim() === '')) {
-    throw invalid(path, `${field}.reason is required for needs_operator`);
-  }
-  if (disposition === 'applied_content' && (!appliedText || appliedText.trim() === '')) {
-    throw invalid(path, `${field}.applied_text is required for applied_content`);
-  }
+  const requiredField = REQUIRED_FIELD_BY_DISPOSITION[dispositionValue as ClosureDisposition];
+  if (requiredField) requireNonEmptyString(value[requiredField], `${field}.${requiredField}`, path);
+  const entry: AppliedAnnotationsEntry = {
+    id: requireNonEmptyString(value.id, `${field}.id`, path),
+    fingerprint: requireNonEmptyString(value.fingerprint, `${field}.fingerprint`, path),
+    disposition: dispositionValue as ClosureDisposition,
+    ...(reason === undefined ? {} : { reason }),
+    ...(previousFingerprint === undefined ? {} : { previous_fingerprint: previousFingerprint }),
+    ...(appliedText === undefined ? {} : { applied_text: appliedText }),
+    ...(value.section_ids === undefined
+      ? {}
+      : { section_ids: parseStringArray(value.section_ids, `${field}.section_ids`, path) })
+  };
   return entry;
 }
 
@@ -218,14 +221,6 @@ export function authorizeClosure(
     });
   }
   return proofReference(appliedAnnotationsPath, latestRound, entry);
-}
-
-export function findAuditClosureProof(
-  manifest: AppliedAnnotationsManifest,
-  annotationId: string,
-  appliedAnnotationsPath: string
-): ClosureProofReference | null {
-  return buildAuditClosureProofIndex(manifest, appliedAnnotationsPath).get(annotationId) ?? null;
 }
 
 export function buildAuditClosureProofIndex(

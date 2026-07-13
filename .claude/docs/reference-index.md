@@ -2,6 +2,20 @@
 
 This index helps merge-time documentation maintenance and explain-time lookup. Use it to narrow which framework files and docs to inspect before doing broader searches.
 
+## Contents
+
+- [Skills](#skills)
+- [Principles](#principles)
+- [Shared](#shared)
+- [Documentation](#documentation)
+- [Workflow](#workflow)
+- [Guides](#guides)
+- [Schemas](#schemas)
+- [Agents](#agents)
+- [Hooks](#hooks)
+- [Root Artifacts](#root-artifacts)
+- [Integration Docs](#integration-docs)
+
 ## Skills
 
 Read this section when an issue names a skill, changes skill behavior, or asks how framework work is routed to an agent capability.
@@ -500,6 +514,7 @@ Read this section when an issue changes pre-tool or post-tool enforcement, valid
 | `.claude/hooks/scripts/` | Hook maintenance scripts for checksums, wireframe validation, skill-shape scanning (`scan-skill-shape.ts` gates `framework:verify`), and section-shape alignment scanning (`scan-section-shape-alignment.ts`). | `.claude/workflow/skill-shape-contract.md`; `.claude/docs/validation.md` |
 | `.claude/hooks/scripts/fixtures/section-shape-alignment/` | Fixture set for `scan-section-shape-alignment.ts` covering the aligned-pass, writer-paragraphs-composition-bullets mismatch, composition-undeclared, component-undeclared, discriminated-union, and flat-consumer-legacy cases. | `.claude/skills/_shared/schemas/section-shape-contract.ts`; `.claude/docs/validation.md` |
 | `.claude/hooks/tests/` | Hook and enforcement regression suite run by `hooks:selftest`; the individually indexed tests below are the contract-bearing cases. | `.claude/docs/validation.md`; `package.json` |
+| `.claude/hooks/tests/test-integration-write-non-canonical.ts` | Contract fixture for Lens connector-lane enforcement, covering registration, every write family, invalid handoffs, resolve manifest matching, compound/direct runner spellings, read/non-Lens exclusions, and spawned PreToolUse allow/block behavior. | `.claude/hooks/infrastructure/enforcement/rules/integration-write-non-canonical.ts`; `integrations/tests/lens-closure-proof.test.ts` |
 | `.claude/hooks/tests/harness/test-harness.ts` | Shared mini-harness for hook test files: immediate-execution async-capable `test()` plus `finish()` owning the shared exit-code contract (exit 1 on any failure). | `.claude/hooks/tests/harness/run-hook.ts`; `package.json` |
 | `.claude/hooks/tests/harness/asserts.ts` | Shared assertion helpers for hook test files; each helper reproduces its adopting files' existing throw-message format byte-for-byte. | `.claude/hooks/tests/harness/test-harness.ts` |
 | `.claude/hooks/tests/harness/state-fixtures.ts` | Shared state-fixture primitives (parameterized backup/restore, call-time `resetWorkspaceCache` re-export); pure functions with no module-scope cwd/env capture. | `.claude/hooks/tests/harness/test-harness.ts`; `.claude/hooks/infrastructure/paths.ts` |

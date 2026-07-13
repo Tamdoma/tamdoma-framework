@@ -9,7 +9,10 @@ const resolve: IntegrationCommand = async (ctx) => {
     throw new Error('Resolve requires --id <annotation-id>');
   }
 
-  const { appliedAnnotationsPath, manifest } = await loadClosureProofInput(ctx.args, 'Resolve');
+  const { appliedAnnotationsPath, manifest } = await loadClosureProofInput(ctx.args, {
+    commandName: 'Resolve',
+    annotationId
+  });
   const proofReference = authorizeClosure(manifest, annotationId, appliedAnnotationsPath);
 
   const projectId = getLensProjectId(ctx.profile, ctx.settings, ctx.envValues);

@@ -12,7 +12,9 @@ import type { LensAnnotation, LensAnnotationResponse } from '../shared';
 import { loadClosureProofInput } from './closure-proof-input';
 
 const verifyClosures: IntegrationCommand = async (ctx) => {
-  const { appliedAnnotationsPath, manifest } = await loadClosureProofInput(ctx.args, 'Verify-closures');
+  const { appliedAnnotationsPath, manifest } = await loadClosureProofInput(ctx.args, {
+    commandName: 'Verify-closures'
+  });
   const projectId = getLensProjectId(ctx.profile, ctx.settings, ctx.envValues);
   const params = new URLSearchParams({ status: 'resolved' });
   const response = await lensRequestJson<{ annotations: LensAnnotationResponse[] }>(
