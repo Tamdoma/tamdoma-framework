@@ -126,9 +126,10 @@ type CommandFailure = {
   readonly status: number | null;
   readonly stdout: string;
   readonly stderr: string;
+  readonly launch_error: string | null;
 };
 type LockfileCommandFailure = CommandFailure & {
-  readonly launch_error: string | null;
+  readonly result: ProtectedArtifactResult;
 };
 
 export class RootArtifactError extends Error {}
@@ -149,6 +150,7 @@ export class GitCommandError extends RootArtifactError {
   readonly status: number | null;
   readonly stdout: string;
   readonly stderr: string;
+  readonly launch_error: string | null;
 
   constructor(failure: CommandFailure) {
     super(`Git command failed with status ${failure.status}: git ${failure.argv.join(" ")}`);
@@ -157,6 +159,7 @@ export class GitCommandError extends RootArtifactError {
     this.status = failure.status;
     this.stdout = failure.stdout;
     this.stderr = failure.stderr;
+    this.launch_error = failure.launch_error;
   }
 }
 
@@ -166,6 +169,7 @@ export class LockfileCommandError extends RootArtifactError {
   readonly stdout: string;
   readonly stderr: string;
   readonly launch_error: string | null;
+  readonly result: ProtectedArtifactResult;
 
   constructor(failure: LockfileCommandFailure) {
     super(`Lockfile command failed with status ${failure.status}: ${failure.argv.join(" ")}`);
@@ -175,6 +179,7 @@ export class LockfileCommandError extends RootArtifactError {
     this.stdout = failure.stdout;
     this.stderr = failure.stderr;
     this.launch_error = failure.launch_error;
+    this.result = failure.result;
   }
 }
 
@@ -727,7 +732,11 @@ export const resolveProtectedArtifacts = (inputs: ProtectedArtifactInputs): Reso
   };
 };
 
-const runWithRetry = (request: CommandRequest, adapters: ApplyAdapters): void => {
+const runWithRetry = (
+  request: CommandRequest,
+  adapters: ApplyAdapters,
+  failureResult: ProtectedArtifactResult,
+): void => {
   const first = adapters.run(request.command, request.args);
   if (first.status === 0) return;
   adapters.warn({
@@ -747,33 +756,60 @@ const runWithRetry = (request: CommandRequest, adapters: ApplyAdapters): void =>
       stdout: second.stdout,
       stderr: second.stderr,
       launch_error: second.launch_error,
+      result: failureResult,
     });
   }
 };
+
+const appliedResult = (
+  plan: ReadyPlan,
+  regenerated: readonly CommandRequest["file"][],
+): ProtectedArtifactResult => ({
+  base_ref: plan.refs.base_ref,
+  local_ref: plan.refs.local_ref,
+  upstream_ref: plan.refs.upstream_ref,
+  files: [
+    ...plan.files,
+    ...plan.lockfile_commands.map(({ file }) => ({
+      file,
+      action: regenerated.includes(file) ? "regenerated" as const : "halted" as const,
+      preserved: [],
+    })),
+  ],
+  collisions: [],
+});
 
 export const applyResolutionPlan = (
   plan: ReadyPlan,
   adapters: ApplyAdapters,
 ): ProtectedArtifactResult => {
   for (const write of plan.writes) adapters.write(write.file, write.text);
-  for (const request of plan.lockfile_commands) runWithRetry(request, adapters);
-  return {
-    base_ref: plan.refs.base_ref,
-    local_ref: plan.refs.local_ref,
-    upstream_ref: plan.refs.upstream_ref,
-    files: [
-      ...plan.files,
-      { file: "bun.lock", action: "regenerated", preserved: [] },
-      { file: "package-lock.json", action: "regenerated", preserved: [] },
-    ],
-    collisions: [],
-  };
+  for (const [index, request] of plan.lockfile_commands.entries()) {
+    const completed = plan.lockfile_commands.slice(0, index).map(({ file }) => file);
+    runWithRetry(request, adapters, appliedResult(plan, completed));
+  }
+  return appliedResult(plan, plan.lockfile_commands.map(({ file }) => file));
 };
 
-type ExecFailure = {
-  readonly status: number | null;
-  readonly stdout: string | Uint8Array;
-  readonly stderr: string | Uint8Array;
+type ExecFailure = Error & {
+  readonly status?: number | null;
+  readonly stdout?: string | Uint8Array | null;
+  readonly stderr?: string | Uint8Array | null;
+};
+
+const normalizeExecFailure = (
+  error: unknown,
+  argv: readonly string[],
+): CommandFailure => {
+  if (!(error instanceof Error)) throw error;
+  const failure = error as ExecFailure;
+  return {
+    argv,
+    status: failure.status ?? null,
+    stdout: failure.stdout?.toString() ?? "",
+    stderr: failure.stderr?.toString() ?? "",
+    launch_error: failure.status == null ? failure.message : null,
+  };
 };
 
 const git = (args: readonly string[]): { readonly status: 0; readonly stdout: string; readonly stderr: string } => {
@@ -784,13 +820,7 @@ const git = (args: readonly string[]): { readonly status: 0; readonly stdout: st
     });
     return { status: 0, stdout, stderr: "" };
   } catch (error) {
-    const failure = error as ExecFailure;
-    throw new GitCommandError({
-      argv: args,
-      status: failure.status,
-      stdout: String(failure.stdout),
-      stderr: String(failure.stderr),
-    });
+    throw new GitCommandError(normalizeExecFailure(error, args));
   }
 };
 
@@ -801,14 +831,12 @@ const mergeBase = (localRef: string, upstreamRef: string): string | null => {
       stdio: ["ignore", "pipe", "pipe"],
     }).trim();
   } catch (error) {
-    const failure = error as ExecFailure;
+    const failure = normalizeExecFailure(
+      error,
+      ["merge-base", localRef, upstreamRef],
+    );
     if (failure.status === 1) return null;
-    throw new GitCommandError({
-      argv: ["merge-base", localRef, upstreamRef],
-      status: failure.status,
-      stdout: String(failure.stdout),
-      stderr: String(failure.stderr),
-    });
+    throw new GitCommandError(failure);
   }
 };
 
@@ -884,7 +912,21 @@ if (import.meta.main) {
   try {
     main();
   } catch (error) {
-    if (error instanceof RootArtifactError) {
+    if (error instanceof LockfileCommandError) {
+      process.stderr.write(`${JSON.stringify({
+        error: error.name,
+        message: error.message,
+        context: {
+          argv: error.argv,
+          status: error.status,
+          stdout: error.stdout,
+          stderr: error.stderr,
+          launch_error: error.launch_error,
+        },
+        result: error.result,
+      }, null, 2)}\n`);
+      process.exitCode = 1;
+    } else if (error instanceof RootArtifactError) {
       process.stderr.write(`${JSON.stringify({
         error: error.name,
         message: error.message,

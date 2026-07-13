@@ -9,7 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import {
   applyResolutionPlan,
@@ -463,14 +463,18 @@ assert(retryWarnings.length === 1, "retry sequence emits one structured warning"
 let terminalError: LockfileCommandError | null = null;
 let terminalCalls = 0;
 let terminalWarnings = 0;
+const terminalResults: CommandResult[] = [
+  { status: 0, stdout: "bun", stderr: "", launch_error: null },
+  { status: 4, stdout: "one", stderr: "first", launch_error: null },
+  { status: 9, stdout: "two", stderr: "last", launch_error: null },
+];
 try {
   applyResolutionPlan(applyPlan, {
     write: () => undefined,
     run: () => {
+      const result = terminalResults[terminalCalls];
       terminalCalls += 1;
-      return terminalCalls === 1
-        ? { status: 4, stdout: "one", stderr: "first", launch_error: null }
-        : { status: 9, stdout: "two", stderr: "last", launch_error: null };
+      return result;
     },
     warn: () => {
       terminalWarnings += 1;
@@ -479,10 +483,16 @@ try {
 } catch (error) {
   if (error instanceof LockfileCommandError) terminalError = error;
 }
-assert(terminalCalls === 2, "terminal command failure stops after exactly one retry");
+assert(terminalCalls === 3, "terminal command failure stops after exactly one retry");
 assert(terminalWarnings === 1, "terminal retry-fail sequence emits exactly one warning");
 assert(terminalError?.status === 9, "terminal error carries last status");
 assert(terminalError?.stdout === "two" && terminalError.stderr === "last", "terminal error carries last subprocess output");
+assert(terminalError?.result.files.length === 6, "terminal error carries all six per-file outcomes");
+assert(
+  terminalError?.result.files.find(({ file }) => file === "bun.lock")?.action === "regenerated" &&
+    terminalError.result.files.find(({ file }) => file === "package-lock.json")?.action === "halted",
+  "terminal error reports completed and failed lockfile progress truthfully",
+);
 
 const missingExecutable = `missing-root-artifact-command-${process.pid}`;
 let launchCalls = 0;
@@ -598,6 +608,33 @@ try {
 
   const connector = resolve(import.meta.dir, "../scripts/run-root-artifact-merge.ts");
   const preFirst = git(consumer, ["rev-parse", "HEAD"]).trim();
+  const missingGit = Bun.spawnSync([process.execPath, connector, preFirst, sourceInitial], {
+    cwd: consumer,
+    env: { ...process.env, PATH: join(fixtureRoot, "missing-git") },
+  });
+  const missingGitEvidence = JSON.parse(new TextDecoder().decode(missingGit.stderr)) as {
+    context: {
+      status: number | null;
+      argv: string[];
+      stdout: string;
+      stderr: string;
+      launch_error: string | null;
+    };
+  };
+  assert(missingGit.exitCode !== 0, "missing Git executable exits non-zero");
+  assert(missingGitEvidence.context.status === null, "missing Git executable normalizes status to null");
+  assert(
+    missingGitEvidence.context.stdout === "" && missingGitEvidence.context.stderr === "",
+    "missing Git executable normalizes subprocess output",
+  );
+  assert(
+    JSON.stringify(missingGitEvidence.context.argv) === JSON.stringify(["merge-base", preFirst, sourceInitial]),
+    "missing Git executable retains exact merge-base argv",
+  );
+  assert(
+    missingGitEvidence.context.launch_error?.includes("git") === true,
+    "missing Git executable retains the executable-start cause",
+  );
   const fatalMergeBase = Bun.spawnSync(["bun", connector, preFirst, "missing-upstream-ref"], { cwd: consumer });
   const fatalEvidence = JSON.parse(new TextDecoder().decode(fatalMergeBase.stderr)) as {
     context: { status: number; argv: string[]; stdout: string; stderr: string };
@@ -613,6 +650,53 @@ try {
     "fatal Git evidence carries stdout and stderr context",
   );
   git(consumer, ["merge", "tamdomasource/main", "--allow-unrelated-histories", "-X", "theirs", "--no-commit", "--no-ff"]);
+  const gitExecutable = execFileSync(process.platform === "win32" ? "where.exe" : "which", ["git"], {
+    encoding: "utf8",
+  }).trim().split(/\r?\n/)[0];
+  const terminalApply = Bun.spawnSync([process.execPath, connector, preFirst, sourceInitial], {
+    cwd: consumer,
+    env: { ...process.env, PATH: dirname(gitExecutable) },
+  });
+  const terminalApplyText = new TextDecoder().decode(terminalApply.stderr);
+  const terminalApplyLines = terminalApplyText.split(/\r?\n/);
+  const terminalApplyWarning = JSON.parse(terminalApplyLines[0]) as RetryWarning;
+  const terminalApplyEvidence = JSON.parse(terminalApplyLines.slice(1).join("\n")) as {
+    context: {
+      argv: string[];
+      status: number | null;
+      stdout: string;
+      stderr: string;
+      launch_error: string | null;
+    };
+    result: ProtectedArtifactResult;
+  };
+  assert(terminalApply.exitCode !== 0, "terminal apply failure exits non-zero");
+  assert(
+    terminalApplyWarning.event === "root_artifact_command_retry" &&
+      terminalApplyText.match(/root_artifact_command_retry/g)?.length === 1,
+    "terminal apply failure emits one structured warning before one retry",
+  );
+  assert(
+    JSON.stringify(terminalApplyEvidence.context.argv) ===
+      JSON.stringify([terminalApplyWarning.command, ...terminalApplyWarning.args]),
+    "terminal apply failure carries the retried command's last-error context",
+  );
+  assert(
+    terminalApplyEvidence.context.status === null &&
+      terminalApplyEvidence.context.stdout === "" &&
+      terminalApplyEvidence.context.stderr === "" &&
+      terminalApplyEvidence.context.launch_error?.includes("bun") === true,
+    "terminal apply failure normalizes and retains the last launch error",
+  );
+  assert(terminalApplyEvidence.result.files.length === 6, "terminal apply failure reports all six files");
+  assert(
+    terminalApplyEvidence.result.files.find(({ file }) => file === "package.json")?.preserved.includes("/scripts") === true,
+    "terminal apply failure preserves calculated manifest pointers",
+  );
+  assert(
+    terminalApplyEvidence.result.files.every(({ action }) => action !== "regenerated"),
+    "terminal apply failure makes no false regeneration claim",
+  );
   writeFileSync(join(consumer, "package.json"), json({ poison: "working-tree input must be ignored" }));
   const firstResult = JSON.parse(execFileSync("bun", [connector, preFirst, sourceInitial], {
     cwd: consumer,
