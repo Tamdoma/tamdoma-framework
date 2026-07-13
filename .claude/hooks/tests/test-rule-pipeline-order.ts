@@ -197,6 +197,7 @@ async function main(): Promise<void> {
         'pending-halt',
         'user-phase-gate',
         'verification-gate-failure',
+        'integration-write-non-canonical',
         'browser-path-policy',
         'skill-invocation-non-canonical',
         'handoff-schema',

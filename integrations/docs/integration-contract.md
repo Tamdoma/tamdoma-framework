@@ -65,7 +65,7 @@ The module's default export owns behavior:
 
 - `integration` — must match the slug
 - `commands` — one handler per declared command
-- `writeCommands` — commands that require `--confirmed-by-user true`
+- `writeCommands` — commands that require `--agent-acknowledged-write true`
 - `artifactScopedCommands` / `resolveArtifactId` — optional artifact-dir scoping under `.temp/integrations/<slug>/`
 - `credentialTolerantCommands` — commands that run without the profile credential and skip the runner-managed session exchange. Admission is narrow: only a command that cannot hold the profile credential yet (for example a key bootstrap that mints it) qualifies, and each such command performs its own credential checks and, when needed, its own exchange.
 - `preSessionCommandPreparers` — optional command-keyed preparers for local work that must precede runner-managed session exchange; each returns the handler that continues with the prepared values after exchange.

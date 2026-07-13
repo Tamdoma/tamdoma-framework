@@ -1,0 +1,11 @@
+{
+  "$schema": "handoff-v1",
+  "subroutines": ["connectors/verify-closures"],
+  "inputs": {
+    "deliverable_dir": ".spec/workspaces/website/deliverables/design/mockups",
+    "applied_annotations_path": ".spec/workspaces/website/deliverables/design/mockups/_applied-annotations.json"
+  },
+  "outputs": {
+    "log_path": ".spec/workspaces/website/logs/lens-verify-closures.md"
+  }
+}

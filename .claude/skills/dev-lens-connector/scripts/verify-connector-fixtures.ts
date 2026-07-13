@@ -72,7 +72,8 @@ const CONNECTOR_TARGETS = [
   'connectors/provision',
   'connectors/publish',
   'connectors/pull',
-  'connectors/resolve'
+  'connectors/resolve',
+  'connectors/verify-closures'
 ] as const;
 
 const REQUIRED_INPUTS_BY_TARGET: Record<string, string[]> = {
@@ -80,7 +81,8 @@ const REQUIRED_INPUTS_BY_TARGET: Record<string, string[]> = {
   'connectors/provision': ['project_name', 'mockup_host'],
   'connectors/publish': ['variants_dir', 'deliverable_dir'],
   'connectors/pull': ['deliverable_dir'],
-  'connectors/resolve': ['deliverable_dir', 'applied_annotations_path']
+  'connectors/resolve': ['deliverable_dir', 'applied_annotations_path'],
+  'connectors/verify-closures': ['deliverable_dir', 'applied_annotations_path']
 };
 
 export function validateHandoff(raw: unknown): GateResult {
@@ -262,7 +264,7 @@ export function partialFailureGate(outcomes: ResolveOutcome[]): GateResult {
     ok: false,
     halt: {
       code: 'LENS_RUNNER_COMMAND_FAILED',
-      message: `resolve batch completed with failures: [${failed.join(', ')}]; re-running with the same manifest is safe (already-resolved ids are idempotent)`
+      message: `resolve batch completed with failures: [${failed.join(', ')}]; retries revalidate proof for every id and every non-2xx remains a typed failure unless an exact already-resolved response code is live-verified and fixture-covered`
     }
   };
 }
@@ -421,12 +423,24 @@ function recordResolveAndHandoffCases(record: RecordCase): void {
     ...(outcomesFixture.outcomes.filter((entry) => entry.outcome === 'resolved').length === 2
       ? []
       : ['fixture must show the batch continued past the failure']),
-    ...expectHalt(partialFailureGate(outcomesFixture.outcomes), 'LENS_RUNNER_COMMAND_FAILED', ['ann_applied_2', 'idempotent'])
+    ...expectHalt(partialFailureGate(outcomesFixture.outcomes), 'LENS_RUNNER_COMMAND_FAILED', [
+      'ann_applied_2',
+      'every non-2xx remains a typed failure',
+      'exact already-resolved response code is live-verified'
+    ])
   ]);
   record('handoff-valid-client-review', validateHandoff(JSON.parse(readFixture('handoffs/client-review.json'))).ok ? [] : ['valid client-review handoff was rejected']);
   record('handoff-missing-schema', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-schema.json'))), 'INVALID_HANDOFF', ['$schema']));
   record('handoff-missing-log-path', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-log-path.json'))), 'INVALID_HANDOFF', ['log_path']));
   record('handoff-missing-inputs', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-inputs.json'))), 'INVALID_HANDOFF', ['project_name']));
+  record('handoff-valid-verify-closures', validateHandoff(JSON.parse(readFixture('handoffs/verify-closures.json'))).ok
+    ? []
+    : ['valid verify-closures handoff was rejected']);
+  record('handoff-verify-closures-missing-manifest', expectHalt(
+    validateHandoff(JSON.parse(readFixture('handoffs/invalid-verify-closures-missing-manifest.json'))),
+    'INVALID_HANDOFF',
+    ['applied_annotations_path']
+  ));
 }
 
 interface GalleryOutputs extends GalleryFixtureContext {

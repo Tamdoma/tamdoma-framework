@@ -15,7 +15,8 @@
           "connectors/provision",
           "connectors/publish",
           "connectors/pull",
-          "connectors/resolve"
+          "connectors/resolve",
+          "connectors/verify-closures"
         ]
       }
     },
@@ -118,6 +119,15 @@
       "if": {
         "required": ["subroutines"],
         "properties": { "subroutines": { "contains": { "const": "connectors/resolve" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["deliverable_dir", "applied_annotations_path"] } }
+      }
+    },
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/verify-closures" } } }
       },
       "then": {
         "properties": { "inputs": { "required": ["deliverable_dir", "applied_annotations_path"] } }

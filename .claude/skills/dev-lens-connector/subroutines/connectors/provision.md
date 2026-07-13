@@ -44,7 +44,7 @@ A missing env precondition surfaces as the runner's own typed error; propagate i
 ### Step 1: Ensure Project
 
 ```bash
-bun run integration lens ensure-project --name "<project_name>" --confirmed-by-user true
+bun run integration lens ensure-project --name "<project_name>" --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"
 ```
 
 - Existing project (matched by name or `client_slug`) → no-op reporting the existing ids; continue to Step 3.
@@ -69,7 +69,7 @@ Re-invoke connectors/provision when both are saved; completed steps are idempote
 ### Step 3: Ensure Mockup Host
 
 ```bash
-bun run integration lens ensure-mockup-host --host "<mockup_host>" --confirmed-by-user true
+bun run integration lens ensure-mockup-host --host "<mockup_host>" --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"
 ```
 
 The command reports the lifecycle `status`, requested `hostname`, and `dnsTarget`. When an active `mockup_host` already exists, it exits without mutating. When a different pending hostname exists, propagate the command failure as `HALT: LENS_RUNNER_COMMAND_FAILED`; replacement is an operator/dashboard action.
@@ -92,7 +92,7 @@ This pause is a first-class contract step. The subroutine never automates DNS an
 ### Step 5: Refresh Mockup Host
 
 ```bash
-bun run integration lens refresh-mockup-host --confirmed-by-user true
+bun run integration lens refresh-mockup-host --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"
 ```
 
 When the command returns `promoted: false`, report the lifecycle status and HALT/WAIT for DNS or certificate propagation before re-invocation. When it returns `promoted: true`, continue. When it throws for parsed lifecycle `failed` or propagates a `LensHttpError`, surface it as `HALT: LENS_RUNNER_COMMAND_FAILED` with the route/status/code context. Do not map refresh failure to `MOCKUP_HOST_UNREACHABLE`; that code is reserved for the HTTPS probe.
@@ -100,7 +100,7 @@ When the command returns `promoted: false`, report the lifecycle status and HALT
 ### Step 6: Ensure Domain
 
 ```bash
-bun run integration lens ensure-domain --confirmed-by-user true
+bun run integration lens ensure-domain --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"
 ```
 
 Reads the active partner `mockup_host` and registers it on the configured project with `mode: exact`. A 409 `DOMAIN_EXISTS` is idempotent success. A failure naming the provision → CNAME → refresh prerequisite means Step 5 has not promoted the host; propagate as `HALT: LENS_RUNNER_COMMAND_FAILED`.
@@ -112,7 +112,7 @@ bun run integration lens mint-key
 ```
 
 - Fresh mint → the plaintext prints once; instruct the operator to store it as `LENS_PROJECT_API_KEY_PROD` in the root `.env`. Never copy the reveal into any artifact or log.
-- Already-active key → masked metadata only; if the operator has lost the plaintext, name `rotate-key --confirmed-by-user true` as the remedy without dispatching it.
+- Already-active key → masked metadata only; if the operator has lost the plaintext, name `rotate-key --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"` as the remedy without dispatching it.
 
 ### Step 8: Review-State Write
 

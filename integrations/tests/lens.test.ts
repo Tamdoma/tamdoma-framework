@@ -18,6 +18,7 @@ import refreshMockupHost from '../lens/commands/refresh-mockup-host';
 import resolve from '../lens/commands/resolve';
 import rotateKey from '../lens/commands/rotate-key';
 import upload from '../lens/commands/upload';
+import { LENS_WRITE_COMMANDS } from '../lens/write-commands';
 import {
   LENS_MOCKUP_URL_ATTRIBUTES,
   LENS_MOCKUP_MAX_FILE_BYTES,
@@ -26,9 +27,10 @@ import {
   diffMockupSets,
   enumerateLocalMockupFiles,
   splitUploadBatches,
-  validateMockupFiles
+  validateMockupFiles,
+  writeLensArtifacts
 } from '../lens/shared';
-import type { LensMockupFile, LensMockupViolation } from '../lens/shared';
+import type { LensAnnotation, LensMockupFile, LensMockupViolation } from '../lens/shared';
 
 const originalFetch = globalThis.fetch;
 const tempDirs: string[] = [];
@@ -88,6 +90,49 @@ function createContext(overrides: Partial<IntegrationContext> = {}): Integration
     },
     ...overrides
   };
+}
+
+function replacementImageAnnotations(): LensAnnotation[] {
+  return [{
+    id: 'ann_image',
+    pageUrl: 'https://example.com/',
+    pageTitle: 'Home',
+    targetType: 'element',
+    target: {
+      selector: '#hero',
+      replacement_image: {
+        url: 'https://cdn.example.com/hero.webp',
+        format: 'webp',
+        width: 1600,
+        height: 900,
+        size_bytes: 245760,
+        uploaded_at: '2026-07-01T10:00:00.000Z'
+      }
+    },
+    comment: 'Use this image',
+    status: 'open',
+    createdAt: 1700000000000,
+    updatedAt: 1700000000100,
+    resolvedAt: null
+  }];
+}
+
+function expectedSnapshotBytes(annotations: LensAnnotation[]): string {
+  return `${JSON.stringify({
+    pulledAtMs: 1700000000200,
+    pulledAtIso: new Date(1700000000200).toISOString(),
+    profile: 'prod',
+    source: { apiBaseUrl: 'https://lens.example.com' },
+    project: {
+      id: 'proj_123',
+      name: 'Demo Project',
+      primaryHost: 'example.com',
+      openCount: 1,
+      annotationsUpdatedAt: 1700000000100
+    },
+    filters: { status: 'open', url: null },
+    annotations
+  }, null, 2)}\n`;
 }
 
 beforeEach(() => {
@@ -339,6 +384,39 @@ describe('lens pull', () => {
 
     await expect(pull(createContext())).rejects.toThrow('Lens annotation "ann_bad" carries invalid target_json');
   });
+
+  test('keeps snapshot bytes authoritative while markdown renders the complete target payload', async () => {
+    const artifactDir = makeTempDir();
+    const annotations = replacementImageAnnotations();
+    const result = await writeLensArtifacts({
+      artifactDir,
+      profile: 'prod',
+      pulledAtMs: 1700000000200,
+      project: {
+        id: 'proj_123',
+        name: 'Demo Project',
+        primaryHost: 'example.com',
+        openCount: 1,
+        annotationsUpdatedAt: 1700000000100
+      },
+      filters: { status: 'open', url: null },
+      annotations,
+      source: { apiBaseUrl: 'https://lens.example.com' }
+    });
+    expect(fs.readFileSync(result.jsonPath, 'utf8')).toBe(expectedSnapshotBytes(annotations));
+    const markdown = fs.readFileSync(result.markdownPath, 'utf8');
+    expect(markdown.split('\n').slice(0, 3)).toEqual([
+      '# Lens Annotation Snapshot',
+      '',
+      '> Non-authoritative view. Use `annotations.latest.json` as the canonical snapshot.'
+    ]);
+    expect(markdown).toContain('    "url": "https://cdn.example.com/hero.webp"');
+    expect(markdown).toContain('    "format": "webp"');
+    expect(markdown).toContain('    "width": 1600');
+    expect(markdown).toContain('    "height": 900');
+    expect(markdown).toContain('    "size_bytes": 245760');
+    expect(markdown).toContain('    "uploaded_at": "2026-07-01T10:00:00.000Z"');
+  });
 });
 
 describe('lens resolve', () => {
@@ -347,6 +425,18 @@ describe('lens resolve', () => {
   });
 
   test('patches the annotation status and returns the generic Ok response', async () => {
+    const appliedAnnotationsPath = path.join(makeTempDir(), '_applied-annotations.json');
+    fs.writeFileSync(appliedAnnotationsPath, JSON.stringify({
+      $schema: 'applied-annotations-v1',
+      rounds: [{
+        round: 1,
+        base_file: 'variant.html',
+        snapshot_pulled_at: '2026-07-01T10:00:00.000Z',
+        page_scope: 'home',
+        entries: [{ id: 'ann_1', fingerprint: 'proof-1', disposition: 'applied_design' }],
+        touched_files: ['final.html']
+      }]
+    }));
     const requests: Array<{ url: string; method: string | undefined; body: string | undefined }> = [];
     globalThis.fetch = mock((input: string | URL | Request, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -360,12 +450,19 @@ describe('lens resolve', () => {
 
     const result = await resolve(
       createContext({
-        args: { id: 'ann_1', 'confirmed-by-user': 'true' }
+        args: { id: 'ann_1', 'agent-acknowledged-write': 'true', 'applied-annotations': appliedAnnotationsPath }
       })
     );
 
     expect(result.ok).toBe(true);
     expect(result.annotationId).toBe('ann_1');
+    expect(result.proofReference).toEqual({
+      appliedAnnotationsPath,
+      schemaId: 'applied-annotations-v1',
+      round: 1,
+      disposition: 'applied_design',
+      fingerprint: 'proof-1'
+    });
     expect(result.response).toEqual({ ok: true });
     expect(requests[0]).toEqual({
       url: 'https://lens.example.com/v1/projects/proj_123/annotations/ann_1',
@@ -452,7 +549,8 @@ describe('lens mint-key', () => {
       'refresh-mockup-host',
       'resolve',
       'rotate-key',
-      'upload'
+      'upload',
+      'verify-closures'
     ]);
     expect(lens.writeCommands).toEqual([
       'resolve',
@@ -464,6 +562,7 @@ describe('lens mint-key', () => {
       'upload',
       'refresh-mockup-host'
     ]);
+    expect(lens.writeCommands).toEqual(LENS_WRITE_COMMANDS);
     expect(lens.credentialTolerantCommands).toEqual([
       'mint-key',
       'rotate-key',
@@ -474,13 +573,13 @@ describe('lens mint-key', () => {
       'partner',
       'refresh-mockup-host'
     ]);
-    expect(lens.artifactScopedCommands).toEqual(['pull']);
+    expect(lens.artifactScopedCommands).toEqual(['pull', 'verify-closures']);
     expect(Object.keys(lens.preSessionCommandPreparers ?? {})).toEqual(['upload']);
   });
 
   test('runner refuses rotate-key without explicit confirmation', async () => {
     await expect(runIntegrationCli(['lens', 'rotate-key'], { cwd: process.cwd(), ambientEnv: {} })).rejects.toThrow(
-      'Command "rotate-key" requires --confirmed-by-user true'
+      'Command "rotate-key" requires --agent-acknowledged-write true'
     );
   });
 
@@ -709,7 +808,7 @@ describe('lens ensure-project', () => {
   test('runner refuses provisioning write commands without explicit confirmation', async () => {
     for (const command of ['ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link', 'refresh-mockup-host']) {
       await expect(runIntegrationCli(['lens', command], { cwd: process.cwd(), ambientEnv: {} })).rejects.toThrow(
-        `Command "${command}" requires --confirmed-by-user true`
+        `Command "${command}" requires --agent-acknowledged-write true`
       );
     }
   });
@@ -723,7 +822,7 @@ describe('lens ensure-project', () => {
     });
     const spy = spyConsoleLog();
     try {
-      const ctx = createBootstrapContext({ args: { name: 'Acme Site', 'confirmed-by-user': 'true' } });
+      const ctx = createBootstrapContext({ args: { name: 'Acme Site', 'agent-acknowledged-write': 'true' } });
       const result = await ensureProject(ctx);
 
       expect(result).toMatchObject({
@@ -763,7 +862,7 @@ describe('lens ensure-project', () => {
     });
     const spy = spyConsoleLog();
     try {
-      const ctx = createBootstrapContext({ args: { name: 'Acme Site', 'confirmed-by-user': 'true' } });
+      const ctx = createBootstrapContext({ args: { name: 'Acme Site', 'agent-acknowledged-write': 'true' } });
       const result = await ensureProject(ctx);
 
       expect(result).toMatchObject({
@@ -822,7 +921,7 @@ describe('lens ensure-domain', () => {
       throw new Error(`Unexpected request: ${url}`);
     });
     await expect(
-      ensureDomain(createBootstrapContext({ args: { 'confirmed-by-user': 'true' } }))
+      ensureDomain(createBootstrapContext({ args: { 'agent-acknowledged-write': 'true' } }))
     ).rejects.toThrow('ensure-mockup-host');
   });
 
@@ -838,7 +937,7 @@ describe('lens ensure-domain', () => {
     });
     const spy = spyConsoleLog();
     try {
-      const result = await ensureDomain(createBootstrapContext({ args: { 'confirmed-by-user': 'true' } }));
+      const result = await ensureDomain(createBootstrapContext({ args: { 'agent-acknowledged-write': 'true' } }));
 
       expect(result).toMatchObject({
         ok: true,
@@ -873,7 +972,7 @@ describe('lens ensure-domain', () => {
     });
     const spy = spyConsoleLog();
     try {
-      const result = await ensureDomain(createBootstrapContext({ args: { 'confirmed-by-user': 'true' } }));
+      const result = await ensureDomain(createBootstrapContext({ args: { 'agent-acknowledged-write': 'true' } }));
       expect(result).toMatchObject({ ok: true, created: false, domainId: 'dom_1' });
     } finally {
       spy.restore();
@@ -892,7 +991,7 @@ describe('lens ensure-domain', () => {
     });
     let thrown: Error | null = null;
     try {
-      await ensureDomain(createBootstrapContext({ args: { 'confirmed-by-user': 'true' } }));
+      await ensureDomain(createBootstrapContext({ args: { 'agent-acknowledged-write': 'true' } }));
     } catch (error) {
       thrown = error as Error;
     }
@@ -1006,7 +1105,7 @@ describe('lens ensure-mockup-host', () => {
     });
     const spy = spyConsoleLog();
     try {
-      const ctx = createBootstrapContext({ args: { host: 'mockups.example.com', 'confirmed-by-user': 'true' } });
+      const ctx = createBootstrapContext({ args: { host: 'mockups.example.com', 'agent-acknowledged-write': 'true' } });
       const result = await ensureMockupHost(ctx);
 
       expect(result).toMatchObject({
@@ -1039,7 +1138,7 @@ describe('lens ensure-mockup-host', () => {
     const spy = spyConsoleLog();
     try {
       const result = await ensureMockupHost(
-        createBootstrapContext({ args: { host: 'other.example.com', 'confirmed-by-user': 'true' } })
+        createBootstrapContext({ args: { host: 'other.example.com', 'agent-acknowledged-write': 'true' } })
       );
 
       expect(result).toMatchObject({ ok: true, updated: false, mockupHost: 'mockups.example.com', status: 'active' });
@@ -1063,7 +1162,7 @@ describe('lens ensure-mockup-host', () => {
     const spy = spyConsoleLog();
     try {
       const result = await ensureMockupHost(
-        createBootstrapContext({ args: { host: 'mockups.example.com', 'confirmed-by-user': 'true' } })
+        createBootstrapContext({ args: { host: 'mockups.example.com', 'agent-acknowledged-write': 'true' } })
       );
 
       expect(result).toMatchObject({ ok: true, updated: true, status: 'dns_pending', mockupHost: null });
@@ -1088,7 +1187,7 @@ describe('lens ensure-mockup-host', () => {
     });
 
     await expect(
-      ensureMockupHost(createBootstrapContext({ args: { host: 'mockups.example.com', 'confirmed-by-user': 'true' } }))
+      ensureMockupHost(createBootstrapContext({ args: { host: 'mockups.example.com', 'agent-acknowledged-write': 'true' } }))
     ).rejects.toThrow('pending.example.com');
     expect(requests.filter((request) => request.method === 'PUT')).toHaveLength(0);
   });
@@ -1102,7 +1201,7 @@ describe('lens refresh-mockup-host', () => {
       }
       throw new Error(`Unexpected request: ${url}`);
     });
-    const ctx = createBootstrapContext({ args: { 'confirmed-by-user': 'true' } });
+    const ctx = createBootstrapContext({ args: { 'agent-acknowledged-write': 'true' } });
     const result = await refreshMockupHost(ctx);
 
     expect(result).toMatchObject({
@@ -1125,7 +1224,7 @@ describe('lens refresh-mockup-host', () => {
       throw new Error(`Unexpected request: ${url}`);
     });
 
-    const result = await refreshMockupHost(createBootstrapContext({ args: { 'confirmed-by-user': 'true' } }));
+    const result = await refreshMockupHost(createBootstrapContext({ args: { 'agent-acknowledged-write': 'true' } }));
 
     expect(result).toMatchObject({ ok: true, promoted: false, status: 'dns_pending', mockupHost: null });
   });
@@ -1147,7 +1246,7 @@ describe('lens refresh-mockup-host', () => {
       throw new Error(`Unexpected request: ${url}`);
     });
 
-    await expect(refreshMockupHost(createBootstrapContext({ args: { 'confirmed-by-user': 'true' } }))).rejects.toThrow(
+    await expect(refreshMockupHost(createBootstrapContext({ args: { 'agent-acknowledged-write': 'true' } }))).rejects.toThrow(
       'Lens mockup hostname refresh failed'
     );
   });
@@ -1166,7 +1265,7 @@ describe('lens refresh-mockup-host', () => {
       });
       let thrown: Error | null = null;
       try {
-        await refreshMockupHost(createBootstrapContext({ args: { 'confirmed-by-user': 'true' } }));
+        await refreshMockupHost(createBootstrapContext({ args: { 'agent-acknowledged-write': 'true' } }));
       } catch (error) {
         thrown = error as Error;
       }
@@ -1205,7 +1304,7 @@ describe('lens ensure-review-link', () => {
     try {
       const result = await ensureReviewLink(
         createBootstrapContext({
-          args: { 'start-url': 'https://mockups.example.com/acme-site', 'confirmed-by-user': 'true' }
+          args: { 'start-url': 'https://mockups.example.com/acme-site', 'agent-acknowledged-write': 'true' }
         })
       );
 
@@ -1242,7 +1341,7 @@ describe('lens ensure-review-link', () => {
     try {
       const result = await ensureReviewLink(
         createBootstrapContext({
-          args: { 'start-url': 'https://mockups.example.com/acme-site/', label: 'Client review', 'confirmed-by-user': 'true' }
+          args: { 'start-url': 'https://mockups.example.com/acme-site/', label: 'Client review', 'agent-acknowledged-write': 'true' }
         })
       );
 
@@ -1275,7 +1374,7 @@ describe('lens ensure-review-link', () => {
     let thrown: Error | null = null;
     try {
       await ensureReviewLink(
-        createBootstrapContext({ args: { 'start-url': 'https://elsewhere.example.com/x', 'confirmed-by-user': 'true' } })
+        createBootstrapContext({ args: { 'start-url': 'https://elsewhere.example.com/x', 'agent-acknowledged-write': 'true' } })
       );
     } catch (error) {
       thrown = error as Error;
@@ -1562,7 +1661,7 @@ describe('lens upload', () => {
         cwd: process.cwd(),
         ambientEnv: { LENS_PROJECT_API_KEY_PROD: 'fake-key' }
       })
-    ).rejects.toThrow('Command "upload" requires --confirmed-by-user true');
+    ).rejects.toThrow('Command "upload" requires --agent-acknowledged-write true');
   });
 
   test('mirrors the local folder: upload, prune, verify, artifact with before/after evidence', async () => {
@@ -1571,7 +1670,7 @@ describe('lens upload', () => {
     const remote = new Set(['stale.html', 'index.html']);
     const requests = mockMockupsFetch(mirrorHandler(remote));
 
-    const ctx = createContext({ args: { dir, 'confirmed-by-user': 'true' } });
+    const ctx = createContext({ args: { dir, 'agent-acknowledged-write': 'true' } });
     const result = await upload(ctx);
 
     expect(result).toMatchObject({
@@ -1607,7 +1706,7 @@ describe('lens upload', () => {
     writeUploadFixture(dir);
     const requests = mockMockupsFetch(mirrorHandler(new Set()));
 
-    await upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }));
+    await upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } }));
 
     const post = requests.find((request) => request.method === 'POST')!;
     expect(post.form).not.toBeNull();
@@ -1618,7 +1717,7 @@ describe('lens upload', () => {
   test('refuses to mirror an empty folder with zero network calls', async () => {
     const dir = makeTempDir();
     const calls = mockNoNetwork();
-    await expect(upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }))).rejects.toThrow(
+    await expect(upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } }))).rejects.toThrow(
       'wipe the remote mockup set'
     );
     expect(calls()).toBe(0);
@@ -1633,7 +1732,7 @@ describe('lens upload', () => {
 
     let thrown: Error | null = null;
     try {
-      await upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }));
+      await upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } }));
     } catch (error) {
       thrown = error as Error;
     }
@@ -1653,7 +1752,7 @@ describe('lens upload', () => {
 
     let thrown: Error | null = null;
     try {
-      await upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }));
+      await upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } }));
     } catch (error) {
       thrown = error as Error;
     }
@@ -1676,7 +1775,7 @@ describe('lens upload', () => {
     let thrown: Error | null = null;
     try {
       await runIntegrationCli(
-        ['lens', 'upload', '--dir', dir, '--confirmed-by-user', 'true'],
+        ['lens', 'upload', '--dir', dir, '--agent-acknowledged-write', 'true'],
         {
           cwd: process.cwd(),
           ambientEnv: {
@@ -1698,7 +1797,7 @@ describe('lens upload', () => {
     const dir = makeTempDir();
     fs.writeFileSync(path.join(dir, 'huge.png'), Buffer.alloc(LENS_MOCKUP_MAX_FILE_BYTES + 1));
     const calls = mockNoNetwork();
-    await expect(upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }))).rejects.toThrow(
+    await expect(upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } }))).rejects.toThrow(
       'per-file limit'
     );
     expect(calls()).toBe(0);
@@ -1720,7 +1819,7 @@ describe('lens upload', () => {
 
     let thrown: Error | null = null;
     try {
-      await upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }));
+      await upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } }));
     } catch (error) {
       thrown = error as Error;
     }
@@ -1758,7 +1857,7 @@ describe('lens upload', () => {
 
     let thrown: Error | null = null;
     try {
-      await upload(createContext({ args: { dir, 'confirmed-by-user': 'true' } }));
+      await upload(createContext({ args: { dir, 'agent-acknowledged-write': 'true' } }));
     } catch (error) {
       thrown = error as Error;
     }

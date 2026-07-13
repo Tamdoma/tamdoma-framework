@@ -43,7 +43,7 @@ Shows your VPS configuration and the last crawl results for a specific site. Use
 
 ### `bun run integration seo-spider resolve --url <site>`
 
-Runs a fresh verification crawl after you have fixed SEO issues. This is a write-protected command — you must add `--confirmed-by-user true` to confirm you want to run it. This exists so you do not accidentally overwrite results.
+Runs a fresh verification crawl after you have fixed SEO issues. This is a write-protected command — you must add `--agent-acknowledged-write true` to confirm you want to run it. This exists so you do not accidentally overwrite results.
 
 ## Setup
 

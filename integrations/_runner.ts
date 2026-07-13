@@ -48,15 +48,15 @@ export function parseCliArgs(argv: string[]): {
   return { integration, command, args };
 }
 
-export function assertWriteGuard(
+export function assertWriteAcknowledgement(
   command: string,
   args: Record<string, string | boolean>,
   writeCommands: string[]
 ): void {
   if (!writeCommands.includes(command)) return;
-  const confirmed = String(args['confirmed-by-user'] ?? '').trim().toLowerCase();
+  const confirmed = String(args['agent-acknowledged-write'] ?? '').trim().toLowerCase();
   if (confirmed !== 'true') {
-    throw new Error(`Command "${command}" requires --confirmed-by-user true`);
+    throw new Error(`Command "${command}" requires --agent-acknowledged-write true`);
   }
 }
 
@@ -101,7 +101,7 @@ async function buildCommandContext(input: BuildContextInput): Promise<{
       })
     : null;
 
-  assertWriteGuard(input.command, input.args, input.module.writeCommands);
+  assertWriteAcknowledgement(input.command, input.args, input.module.writeCommands);
   const profile = resolvedProfile?.name ?? 'default';
   const envValues = resolvedProfile?.envValues ?? normalizeEnv(input.ambientEnv);
   const artifactDir = await resolveArtifactDir(input.repoRoot, input.integration, isArtifactScoped, () =>
