@@ -2,6 +2,20 @@
 
 This index helps merge-time documentation maintenance and explain-time lookup. Use it to narrow which framework files and docs to inspect before doing broader searches.
 
+## Contents
+
+- [Skills](#skills)
+- [Principles](#principles)
+- [Shared](#shared)
+- [Documentation](#documentation)
+- [Workflow](#workflow)
+- [Guides](#guides)
+- [Schemas](#schemas)
+- [Agents](#agents)
+- [Hooks](#hooks)
+- [Root Artifacts](#root-artifacts)
+- [Integration Docs](#integration-docs)
+
 ## Skills
 
 Read this section when an issue names a skill, changes skill behavior, or asks how framework work is routed to an agent capability.

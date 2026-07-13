@@ -116,7 +116,7 @@ function extractNameFallback(content: string): string | null {
   return match ? match[1].trim().replace(/^["']|["']$/g, '') : null;
 }
 
-function parseSkillFile(filePath: string): SkillInfo | null {
+function parseSkillFilePath(filePath: string): string | null {
   const registryPath = strictRepoRelativePath(filePath);
   if (!registryPath.ok) {
     emit('WARN', 'registry-path-outside-root', 'Skipped skill registry entry outside repository root.', {
@@ -127,6 +127,30 @@ function parseSkillFile(filePath: string): SkillInfo | null {
     return null;
   }
 
+  return registryPath.relativePath;
+}
+
+function skillInfoFromFrontmatter(
+  filePath: string,
+  registryPath: string,
+  fm: Frontmatter
+): SkillInfo {
+  return {
+    name: fm.name as string,
+    category: extractCategory(filePath),
+    aliases: Array.isArray(fm.aliases) ? (fm.aliases as string[]) : [],
+    workspace: typeof fm.workspace === 'string' ? fm.workspace : null,
+    outputScope: fm.output_scope === 'shared' ? fm.output_scope : undefined,
+    inputs: fm.inputs && typeof fm.inputs === 'object' ? fm.inputs as InputManifest : null,
+    produces: Array.isArray(fm.produces) ? fm.produces as ProducesEntry[] : null,
+    unitExecution: fm.unit_execution || null,
+    parallel_max: typeof fm.parallel_max === 'number' ? fm.parallel_max : undefined,
+    agent: 'orchestrator',
+    path: registryPath
+  };
+}
+
+function parseSkillContent(filePath: string, registryPath: string): SkillInfo | null {
   try {
     const content = fs.readFileSync(filePath, 'utf8');
     const fm = extractFrontmatter(content);
@@ -143,7 +167,7 @@ function parseSkillFile(filePath: string): SkillInfo | null {
         inputs: null,
         produces: null,
         agent: 'orchestrator',
-        path: registryPath.relativePath
+        path: registryPath
       };
     }
 
@@ -151,24 +175,15 @@ function parseSkillFile(filePath: string): SkillInfo | null {
       return null;
     }
 
-    const outputScope = fm.output_scope === 'shared' ? fm.output_scope : undefined;
-
-    return {
-      name: fm.name,
-      category: extractCategory(filePath),
-      aliases: Array.isArray(fm.aliases) ? (fm.aliases as string[]) : [],
-      workspace: typeof fm.workspace === 'string' ? fm.workspace : null,
-      outputScope,
-      inputs: fm.inputs && typeof fm.inputs === 'object' ? fm.inputs as InputManifest : null,
-      produces: Array.isArray(fm.produces) ? fm.produces as ProducesEntry[] : null,
-      unitExecution: fm.unit_execution || null,
-      parallel_max: typeof fm.parallel_max === 'number' ? fm.parallel_max : undefined,
-      agent: 'orchestrator',
-      path: registryPath.relativePath
-    };
+    return skillInfoFromFrontmatter(filePath, registryPath, fm);
   } catch {
     return null;
   }
+}
+
+function parseSkillFile(filePath: string): SkillInfo | null {
+  const registryPath = parseSkillFilePath(filePath);
+  return registryPath === null ? null : parseSkillContent(filePath, registryPath);
 }
 
 export function buildSkillRegistry(): SkillRegistryData {

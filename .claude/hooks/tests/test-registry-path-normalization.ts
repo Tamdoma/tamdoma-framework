@@ -74,12 +74,9 @@ console.log('STRICT_REPORT:' + JSON.stringify(paths.strictRepoRelativePath(${JSO
   return JSON.parse(reportLine(result.stdout, 'STRICT_REPORT:')) as StrictProbeReport;
 }
 
-function createFixtureRoot(): string {
-  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'registry-path-normalization-'));
+function writeSkillFixtures(fixtureRoot: string): void {
   const skillDir = path.join(fixtureRoot, '.claude', 'skills', 'test-registry-path-normalization');
   const directorySkillPath = path.join(fixtureRoot, '.claude', 'skills', 'test-directory-skill', 'SKILL.md');
-  const packDir = path.join(fixtureRoot, '.claude', 'browser-packs', 'test-registry-pack');
-  const handoffPath = path.join(fixtureRoot, '.spec', 'orchestrator', 'handoffs', 'registry-path-normalization.json');
 
   fs.mkdirSync(skillDir, { recursive: true });
   fs.writeFileSync(path.join(skillDir, 'SKILL.md'), `---
@@ -92,6 +89,10 @@ parallelizable: false
 `, 'utf8');
 
   fs.mkdirSync(directorySkillPath, { recursive: true });
+}
+
+function writePackFixture(fixtureRoot: string): void {
+  const packDir = path.join(fixtureRoot, '.claude', 'browser-packs', 'test-registry-pack');
 
   fs.mkdirSync(packDir, { recursive: true });
   fs.writeFileSync(path.join(packDir, 'pack.yaml'), `id: test-registry-pack
@@ -107,6 +108,10 @@ outputs:
     description: Fixture snapshot output.
 `, 'utf8');
   fs.writeFileSync(path.join(packDir, 'pack.md'), '# Fixture Pack\n', 'utf8');
+}
+
+function writeHandoffFixture(fixtureRoot: string): void {
+  const handoffPath = path.join(fixtureRoot, '.spec', 'orchestrator', 'handoffs', 'registry-path-normalization.json');
 
   fs.mkdirSync(path.dirname(handoffPath), { recursive: true });
   fs.writeFileSync(handoffPath, `${JSON.stringify({
@@ -123,6 +128,13 @@ outputs:
     },
     user_confirmation: { proceed: true }
   }, null, 2)}\n`, 'utf8');
+}
+
+function createFixtureRoot(): string {
+  const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'registry-path-normalization-'));
+  writeSkillFixtures(fixtureRoot);
+  writePackFixture(fixtureRoot);
+  writeHandoffFixture(fixtureRoot);
 
   return fixtureRoot;
 }

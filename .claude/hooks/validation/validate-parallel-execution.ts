@@ -19,10 +19,9 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { isFrontmatterError } from '../infrastructure/frontmatter-utils';
+import { isFrontmatterError, normalizeNewlines } from '../infrastructure/frontmatter-utils';
 import { specPath } from '../infrastructure/paths';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
-import { normalizeNewlines } from '../infrastructure/frontmatter-utils';
 import { extractFrontmatter } from './validate-yaml-frontmatter';
 
 import type { DiagnosticEntry, Frontmatter, HandoffOptions, ParallelOverride } from '../types';
@@ -74,6 +73,18 @@ interface ValidateParallelParams {
   phase?: string | null;
 }
 
+interface ParallelSkillContext {
+  fm: SkillFrontmatter;
+  params: ValidateParallelParams;
+  selectedSubroutines: string[];
+  readStateOnce: () => string | null;
+  parallelOverride: ParallelOverride | null;
+}
+
+type UnitExecutionGateResult =
+  | { kind: 'continue' }
+  | { kind: 'result'; value: ParallelValidationResult };
+
 type FrontmatterReadResult =
   | { kind: 'not-found' }
   | { kind: 'unreadable'; error: string }
@@ -112,6 +123,38 @@ export function readSkillFrontmatter(fullSkillPath: string): Frontmatter | null 
   return result.kind === 'ok' || result.kind === 'parse-error'
     ? result.frontmatter
     : null;
+}
+
+function frontmatterFailureResult(
+  result: Exclude<FrontmatterReadResult, { kind: 'ok' }>,
+  fullSkillPath: string
+): ParallelValidationResult {
+  switch (result.kind) {
+    case 'not-found':
+      return {
+        allowed: false,
+        code: 'skill-not-found',
+        message: `SKILL.md not found at ${fullSkillPath}`
+      };
+    case 'unreadable':
+      return {
+        allowed: false,
+        code: 'skill-path-unreadable',
+        message: `Could not read ${path.basename(fullSkillPath)}: ${result.error}`
+      };
+    case 'no-frontmatter':
+      return {
+        allowed: false,
+        code: 'skill-frontmatter-missing',
+        message: `Frontmatter missing from ${path.basename(fullSkillPath)}`
+      };
+    case 'parse-error':
+      return {
+        allowed: false,
+        code: 'frontmatter-parse-error',
+        message: `YAML parse error in ${path.basename(fullSkillPath)}: ${result.frontmatter._error}`
+      };
+  }
 }
 
 /**
@@ -417,81 +460,152 @@ function validateUnitExecutionEntries(
   return { allowed: true };
 }
 
-/**
- * Main validation function for parallel execution policy
- * @param params - Validation parameters
- * @returns Validation result
- */
-export function validateParallelExecution({
-  taskContent,
-  fullSkillPath,
-  skillName,
-  workItems,
-  handoffSubroutines,
-  handoffInputs,
-  handoffOptions,
-  blueprint,
-  phase
-}: ValidateParallelParams): ParallelValidationResult {
-  const frontmatterResult = readSkillFrontmatterResult(fullSkillPath);
-  const selectedSubroutines = resolveSubroutines(handoffSubroutines);
-
-  // Single state.md read threaded through this validation pass; undefined = not yet read
+function memoizedOrchestratorStateReader(): () => string | null {
   let stateSnapshot: string | null | undefined;
-  const readStateOnce = (): string | null => {
+  return (): string | null => {
     if (stateSnapshot === undefined) {
       stateSnapshot = readOrchestratorStateContent();
     }
     return stateSnapshot;
   };
+}
 
+function validateNonParallelizableSkill(
+  fm: SkillFrontmatter,
+  params: ValidateParallelParams
+): ParallelValidationResult {
+  if (!fm.unit_execution) {
+    return { allowed: true };
+  }
+  return validateUnitExecutionEntries(
+    fm,
+    params.skillName || String(fm.name || ''),
+    params.taskContent,
+    params.handoffInputs,
+    params.handoffSubroutines,
+    null,
+    params.blueprint,
+    params.phase
+  );
+}
+
+function validateInternalParallelSkill(context: ParallelSkillContext): ParallelValidationResult {
+  const entries = context.selectedSubroutines.length > 0
+    ? context.selectedSubroutines
+    : inferPhaseDefaultSubroutines(context.params.skillName, context.readStateOnce);
+  if (!entries.includes('phases/whole-skill-default')) {
+    return { allowed: true };
+  }
+  if (context.parallelOverride) {
+    return {
+      allowed: true,
+      notices: [parallelOverrideNotice(
+        context.params.skillName || String(context.fm.name || ''),
+        context.params.blueprint,
+        context.params.phase,
+        context.parallelOverride
+      )]
+    };
+  }
+  return internalParallelModeViolation(context.fm, entries);
+}
+
+function validateUnitExecutionGate(context: ParallelSkillContext): UnitExecutionGateResult {
+  if (!context.fm.unit_execution) {
+    return { kind: 'continue' };
+  }
+  const result = validateUnitExecutionEntries(
+    context.fm,
+    context.params.skillName || String(context.fm.name || ''),
+    context.params.taskContent,
+    context.params.handoffInputs,
+    context.params.handoffSubroutines,
+    context.parallelOverride,
+    context.params.blueprint,
+    context.params.phase,
+    context.readStateOnce
+  );
+  if (!result.allowed) {
+    return { kind: 'result', value: result };
+  }
+  if (context.selectedSubroutines.length > 0
+    && context.selectedSubroutines.every((entry) => isBatchSubroutine(entry))) {
+    return { kind: 'result', value: result };
+  }
+  return result.notices && result.notices.length > 0
+    ? { kind: 'result', value: result }
+    : { kind: 'continue' };
+}
+
+function validateParallelWorkItems(
+  fm: SkillFrontmatter,
+  params: ValidateParallelParams,
+  readStateOnce: () => string | null
+): ParallelValidationResult {
+  const recommendMin = Number(fm.parallel_recommend_min_items ?? 3);
+  const mandatoryMin = Number(fm.parallel_mandatory_min_items ?? 10);
+  const normalizedWorkItems = Array.isArray(params.workItems) ? params.workItems.filter(Boolean) : null;
+  const itemCount: number | null = normalizedWorkItems ? normalizedWorkItems.length : null;
+
+  if (itemCount === null) {
+    return {
+      allowed: true,
+      warning: `[tamdoma][NOTICE][parallel-unknown] ${fm.name} is parallelizable but spawn had no handoff.work.items; add handoff.work.items for enforcement.`
+    };
+  }
+  if (itemCount <= recommendMin) {
+    return { allowed: true };
+  }
+
+  const promptClaimsParallel = /\bPARALLEL EXECUTION\b/i.test(params.taskContent);
+  const parallelState = stateHasParallelExecutionForSkill(params.skillName || fm.name || '', readStateOnce);
+  if (itemCount >= mandatoryMin && !promptClaimsParallel && !parallelState) {
+    return {
+      allowed: false,
+      message: `[tamdoma][BLOCK][parallel-required] ${fm.name} has ${itemCount} items. Consult .claude/workflow/orchestrator/parallel.md and enable parallel_execution in state.md (or include a PARALLEL EXECUTION block).`
+    };
+  }
+  return {
+    allowed: true,
+    warning: `[tamdoma][NOTICE][parallel-recommended] ${fm.name} has ${itemCount} items. Consider parallel execution (see .claude/workflow/orchestrator/parallel.md).`
+  };
+}
+
+function validateBatchedParallelSkill(context: ParallelSkillContext): ParallelValidationResult {
+  const hasUnitExecObj = context.fm.unit_execution && typeof context.fm.unit_execution === 'object';
+  const hasBatching = hasUnitExecObj && (context.fm.unit_execution as UnitExecutionConfig).batching;
+  if (!hasBatching) {
+    return {
+      allowed: false,
+      message: `[tamdoma][BLOCK][missing-batch-infrastructure] ${context.fm.name} declares parallelizable: true but has no unit_execution.batching or parallel_mode: internal. See invoke-contract.md#parallelizable-skills-required-infrastructure`
+    };
+  }
+
+  const unitExecutionGate = validateUnitExecutionGate(context);
+  if (unitExecutionGate.kind === 'result') {
+    return unitExecutionGate.value;
+  }
+  if (hasParallelOverride()) {
+    return { allowed: true, overrideUsed: true };
+  }
+  return validateParallelWorkItems(context.fm, context.params, context.readStateOnce);
+}
+
+/**
+ * Main validation function for parallel execution policy
+ * @param params - Validation parameters
+ * @returns Validation result
+ */
+export function validateParallelExecution(params: ValidateParallelParams): ParallelValidationResult {
+  const frontmatterResult = readSkillFrontmatterResult(params.fullSkillPath);
   if (frontmatterResult.kind !== 'ok') {
-    switch (frontmatterResult.kind) {
-      case 'not-found':
-        return {
-          allowed: false,
-          code: 'skill-not-found',
-          message: `SKILL.md not found at ${fullSkillPath}`
-        };
-      case 'unreadable':
-        return {
-          allowed: false,
-          code: 'skill-path-unreadable',
-          message: `Could not read ${path.basename(fullSkillPath)}: ${frontmatterResult.error}`
-        };
-      case 'no-frontmatter':
-        return {
-          allowed: false,
-          code: 'skill-frontmatter-missing',
-          message: `Frontmatter missing from ${path.basename(fullSkillPath)}`
-        };
-      case 'parse-error':
-        return {
-          allowed: false,
-          code: 'frontmatter-parse-error',
-          message: `YAML parse error in ${path.basename(fullSkillPath)}: ${frontmatterResult.frontmatter._error}`
-        };
-    }
+    return frontmatterFailureResult(frontmatterResult, params.fullSkillPath);
   }
 
   const fm = frontmatterResult.frontmatter as SkillFrontmatter;
 
-  // Non-parallelizable skills are not subject to parallel rules
   if (fm.parallelizable !== true) {
-    // But if skill has unit_execution, enforce spawn shape
-    if (fm.unit_execution) {
-      return validateUnitExecutionEntries(
-        fm,
-        skillName || String(fm.name || ''),
-        taskContent,
-        handoffInputs,
-        handoffSubroutines,
-        null,
-        blueprint,
-        phase
-      );
-    }
-    return { allowed: true };
+    return validateNonParallelizableSkill(fm, params);
   }
 
   // Block mixed mode: parallel_mode: internal + unit_execution is ambiguous
@@ -503,88 +617,14 @@ export function validateParallelExecution({
     };
   }
 
-  const handoffParallelOverride = hasValidParallelOverride(handoffOptions);
-
-  // Structural check: parallelizable: true requires batching infrastructure or internal mode
-  if (fm.parallel_mode === 'internal') {
-    const entries = selectedSubroutines.length > 0 ? selectedSubroutines : inferPhaseDefaultSubroutines(skillName, readStateOnce);
-    if (entries.includes('phases/whole-skill-default')) {
-      if (handoffParallelOverride) {
-        return {
-          allowed: true,
-          notices: [parallelOverrideNotice(skillName || String(fm.name || ''), blueprint, phase, handoffParallelOverride)]
-        };
-      }
-      return internalParallelModeViolation(fm, entries);
-    }
-    return { allowed: true };
-  }
-
-  const hasUnitExecObj = fm.unit_execution && typeof fm.unit_execution === 'object';
-  const hasBatching = hasUnitExecObj && (fm.unit_execution as UnitExecutionConfig).batching;
-  if (!hasBatching) {
-    return {
-      allowed: false,
-      message: `[tamdoma][BLOCK][missing-batch-infrastructure] ${fm.name} declares parallelizable: true but has no unit_execution.batching or parallel_mode: internal. See invoke-contract.md#parallelizable-skills-required-infrastructure`
-    };
-  }
-
-  // Enforce unit_execution spawn shape for parallelizable skills too
-  if (fm.unit_execution) {
-    const unitResult = validateUnitExecutionEntries(
-      fm,
-      skillName || String(fm.name || ''),
-      taskContent,
-      handoffInputs,
-      handoffSubroutines,
-      handoffParallelOverride,
-      blueprint,
-      phase,
-      readStateOnce
-    );
-    if (!unitResult.allowed) return unitResult;
-    if (selectedSubroutines.length > 0 && selectedSubroutines.every((entry) => isBatchSubroutine(entry))) return unitResult;
-    if (unitResult.notices && unitResult.notices.length > 0) return unitResult;
-  }
-
-  // Check for user override from UserPromptSubmit (one-shot)
-  if (hasParallelOverride()) {
-    return { allowed: true, overrideUsed: true };
-  }
-
-  // Defaults aligned to orchestrator docs
-  const recommendMin = Number(fm.parallel_recommend_min_items ?? 3);
-  const mandatoryMin = Number(fm.parallel_mandatory_min_items ?? 10);
-
-  const normalizedWorkItems = Array.isArray(workItems) ? workItems.filter(Boolean) : null;
-  let itemCount: number | null = normalizedWorkItems ? normalizedWorkItems.length : null;
-
-  if (itemCount == null) {
-    return {
-      allowed: true,
-      warning: `[tamdoma][NOTICE][parallel-unknown] ${fm.name} is parallelizable but spawn had no handoff.work.items; add handoff.work.items for enforcement.`
-    };
-  }
-
-  if (itemCount <= recommendMin) {
-    return { allowed: true };
-  }
-
-  const promptClaimsParallel = /\bPARALLEL EXECUTION\b/i.test(taskContent);
-  // Use skill-specific state check (not global "active somewhere")
-  const parallelState = stateHasParallelExecutionForSkill(skillName || fm.name || '', readStateOnce);
-
-  // Hard block only for the big, obvious cases
-  if (itemCount >= mandatoryMin && !promptClaimsParallel && !parallelState) {
-    return {
-      allowed: false,
-      message: `[tamdoma][BLOCK][parallel-required] ${fm.name} has ${itemCount} items. Consult .claude/workflow/orchestrator/parallel.md and enable parallel_execution in state.md (or include a PARALLEL EXECUTION block).`
-    };
-  }
-
-  // Otherwise warn
-  return {
-    allowed: true,
-    warning: `[tamdoma][NOTICE][parallel-recommended] ${fm.name} has ${itemCount} items. Consider parallel execution (see .claude/workflow/orchestrator/parallel.md).`
+  const context: ParallelSkillContext = {
+    fm,
+    params,
+    selectedSubroutines: resolveSubroutines(params.handoffSubroutines),
+    readStateOnce: memoizedOrchestratorStateReader(),
+    parallelOverride: hasValidParallelOverride(params.handoffOptions)
   };
+  return fm.parallel_mode === 'internal'
+    ? validateInternalParallelSkill(context)
+    : validateBatchedParallelSkill(context);
 }
