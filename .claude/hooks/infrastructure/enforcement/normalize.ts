@@ -34,18 +34,15 @@ function resolveSkillPath(skillName: string): string | null {
   // First try registry lookup (preferred method)
   const registrySkill = getSkillByName(skillName.toLowerCase());
   if (registrySkill && registrySkill.path) {
-    const registryPath = registrySkill.path.startsWith('/')
-      ? registrySkill.path
-      : `/${registrySkill.path}`;
-    const fullPath = resolveInRepo(registryPath.slice(1));
-    if (fs.existsSync(fullPath)) {
+    const fullPath = resolveInRepo(registrySkill.path);
+    if (fs.statSync(fullPath, { throwIfNoEntry: false })?.isFile() === true) {
       return fullPath;
     }
   }
 
   // Fallback to flat structure lookup
-  const flatPath = resolveInRepo('.claude', 'skills', skillName);
-  if (fs.existsSync(flatPath)) {
+  const flatPath = resolveInRepo('.claude', 'skills', skillName, 'SKILL.md');
+  if (fs.statSync(flatPath, { throwIfNoEntry: false })?.isFile() === true) {
     return flatPath;
   }
 

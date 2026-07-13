@@ -13,7 +13,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
-import { repoRoot, normalizePath, resolveInClaude } from './paths';
+import { emit } from './hook-logger';
+import { repoRelativePath, repoRoot, resolveInClaude, strictRepoRelativePath } from './paths';
 import {
   CANONICAL_BROWSER_OPS,
   PACK_MANIFEST_BROWSER_OPS,
@@ -129,11 +130,6 @@ function packsRoot(): string {
   return resolveInClaude('browser-packs');
 }
 
-function normalizeRegistryPath(fullPath: string): string {
-  const relativePath = normalizePath(fullPath.replace(repoRoot(), ''));
-  return relativePath.startsWith('/') ? relativePath.slice(1) : relativePath;
-}
-
 /**
  * Scan the pack root for candidate directories. A candidate is any
  * immediate subdirectory whose name passes isValidPackId. This function
@@ -151,12 +147,21 @@ export function listPackDirectories(): PackDirectoryEntry[] {
     const directoryPath = path.join(root, dirent.name);
     const manifestPath = path.join(directoryPath, 'pack.yaml');
     const docPath = path.join(directoryPath, 'pack.md');
+    const registryPath = strictRepoRelativePath(directoryPath);
+    if (!registryPath.ok) {
+      emit('WARN', 'registry-path-outside-root', 'Skipped pack registry entry outside repository root.', {
+        path: directoryPath,
+        repo_root: registryPath.normalizedRoot,
+        computed: registryPath.normalizedInput
+      });
+      continue;
+    }
 
     entries.push({
       id: dirent.name,
-      directoryPath: normalizeRegistryPath(directoryPath),
-      manifestPath: normalizeRegistryPath(manifestPath),
-      docPath: normalizeRegistryPath(docPath),
+      directoryPath: registryPath.relativePath,
+      manifestPath: `${registryPath.relativePath}/pack.yaml`,
+      docPath: `${registryPath.relativePath}/pack.md`,
       manifestExists: fs.existsSync(manifestPath),
       docExists: fs.existsSync(docPath),
     });
@@ -264,16 +269,16 @@ export function validateManifest(raw: unknown, source: string): ValidationResult
 export function validatePack(id: string): ValidationResult {
   const directoryPath = path.join(packsRoot(), id);
   if (!fs.existsSync(directoryPath) || !fs.statSync(directoryPath).isDirectory()) {
-    return { valid: false, errors: [{ field: id, message: `pack directory not found at ${normalizeRegistryPath(directoryPath)}` }] };
+    return { valid: false, errors: [{ field: id, message: `pack directory not found at ${repoRelativePath(directoryPath)}` }] };
   }
 
   const manifestPath = path.join(directoryPath, 'pack.yaml');
   const docPath = path.join(directoryPath, 'pack.md');
   const errors: ValidationError[] = [];
-  const source = normalizeRegistryPath(manifestPath);
+  const source = repoRelativePath(manifestPath);
 
   if (!fs.existsSync(docPath)) {
-    errors.push({ field: normalizeRegistryPath(docPath), message: 'pack.md (prose doc) is required alongside pack.yaml' });
+    errors.push({ field: repoRelativePath(docPath), message: 'pack.md (prose doc) is required alongside pack.yaml' });
   }
 
   if (!fs.existsSync(manifestPath)) {

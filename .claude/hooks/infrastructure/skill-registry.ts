@@ -9,7 +9,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
-import { repoRoot, normalizePath, resolveInClaude } from './paths';
+import { emit } from './hook-logger';
+import { repoRoot, resolveInClaude, strictRepoRelativePath } from './paths';
 import type { Frontmatter } from '../types';
 import type { InputManifest, ProducesEntry, SkillContract } from '../types/contracts';
 
@@ -116,6 +117,16 @@ function extractNameFallback(content: string): string | null {
 }
 
 function parseSkillFile(filePath: string): SkillInfo | null {
+  const registryPath = strictRepoRelativePath(filePath);
+  if (!registryPath.ok) {
+    emit('WARN', 'registry-path-outside-root', 'Skipped skill registry entry outside repository root.', {
+      path: filePath,
+      repo_root: registryPath.normalizedRoot,
+      computed: registryPath.normalizedInput
+    });
+    return null;
+  }
+
   try {
     const content = fs.readFileSync(filePath, 'utf8');
     const fm = extractFrontmatter(content);
@@ -132,7 +143,7 @@ function parseSkillFile(filePath: string): SkillInfo | null {
         inputs: null,
         produces: null,
         agent: 'orchestrator',
-        path: normalizeRegistryPath(filePath)
+        path: registryPath.relativePath
       };
     }
 
@@ -153,16 +164,11 @@ function parseSkillFile(filePath: string): SkillInfo | null {
       unitExecution: fm.unit_execution || null,
       parallel_max: typeof fm.parallel_max === 'number' ? fm.parallel_max : undefined,
       agent: 'orchestrator',
-      path: normalizeRegistryPath(filePath)
+      path: registryPath.relativePath
     };
   } catch {
     return null;
   }
-}
-
-function normalizeRegistryPath(filePath: string): string {
-  const relativePath = normalizePath(filePath.replace(repoRoot(), ''));
-  return relativePath.startsWith('/') ? relativePath.slice(1) : relativePath;
 }
 
 export function buildSkillRegistry(): SkillRegistryData {

@@ -19,6 +19,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { specPath } from '../infrastructure/paths';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { normalizeNewlines } from '../infrastructure/frontmatter-utils';
@@ -73,18 +74,44 @@ interface ValidateParallelParams {
   phase?: string | null;
 }
 
+type FrontmatterReadResult =
+  | { kind: 'not-found' }
+  | { kind: 'unreadable'; error: string }
+  | { kind: 'no-frontmatter' }
+  | { kind: 'parse-error'; frontmatter: Frontmatter & { _error: string } }
+  | { kind: 'ok'; frontmatter: Frontmatter };
+
+function readSkillFrontmatterResult(fullSkillPath: string): FrontmatterReadResult {
+  let content: string;
+  try {
+    content = fs.readFileSync(fullSkillPath, 'utf8');
+  } catch (error) {
+    if (!fs.existsSync(fullSkillPath)) {
+      return { kind: 'not-found' };
+    }
+    return { kind: 'unreadable', error: error instanceof Error ? error.message : String(error) };
+  }
+
+  const frontmatter = extractFrontmatter(content);
+  if (frontmatter === null) {
+    return { kind: 'no-frontmatter' };
+  }
+  if (isFrontmatterError(frontmatter)) {
+    return { kind: 'parse-error', frontmatter };
+  }
+  return { kind: 'ok', frontmatter };
+}
+
 /**
  * Read skill frontmatter from SKILL.md path
  * @param fullSkillPath - Full path to SKILL.md
  * @returns Frontmatter object (may have _error), or null if file unreadable
  */
 export function readSkillFrontmatter(fullSkillPath: string): Frontmatter | null {
-  try {
-    const content = fs.readFileSync(fullSkillPath, 'utf8');
-    return extractFrontmatter(content); // Returns null, {_error}, or valid frontmatter
-  } catch {
-    return null;
-  }
+  const result = readSkillFrontmatterResult(fullSkillPath);
+  return result.kind === 'ok' || result.kind === 'parse-error'
+    ? result.frontmatter
+    : null;
 }
 
 /**
@@ -406,7 +433,7 @@ export function validateParallelExecution({
   blueprint,
   phase
 }: ValidateParallelParams): ParallelValidationResult {
-  const fm = readSkillFrontmatter(fullSkillPath) as SkillFrontmatter | null;
+  const frontmatterResult = readSkillFrontmatterResult(fullSkillPath);
   const selectedSubroutines = resolveSubroutines(handoffSubroutines);
 
   // Single state.md read threaded through this validation pass; undefined = not yet read
@@ -418,29 +445,36 @@ export function validateParallelExecution({
     return stateSnapshot;
   };
 
-  // Fail-closed: if frontmatter can't be read, block the spawn
-  if (fm === null) {
-    // Check if file exists to give better error message
-    if (fs.existsSync(fullSkillPath)) {
-      return {
-        allowed: false,
-        message: `[tamdoma][BLOCK][frontmatter-error] Could not read frontmatter from ${path.basename(fullSkillPath)}. Check for YAML syntax errors or encoding issues.`
-      };
-    } else {
-      return {
-        allowed: false,
-        message: `[tamdoma][BLOCK][skill-not-found] SKILL.md not found at ${fullSkillPath}`
-      };
+  if (frontmatterResult.kind !== 'ok') {
+    switch (frontmatterResult.kind) {
+      case 'not-found':
+        return {
+          allowed: false,
+          code: 'skill-not-found',
+          message: `SKILL.md not found at ${fullSkillPath}`
+        };
+      case 'unreadable':
+        return {
+          allowed: false,
+          code: 'skill-path-unreadable',
+          message: `Could not read ${path.basename(fullSkillPath)}: ${frontmatterResult.error}`
+        };
+      case 'no-frontmatter':
+        return {
+          allowed: false,
+          code: 'skill-frontmatter-missing',
+          message: `Frontmatter missing from ${path.basename(fullSkillPath)}`
+        };
+      case 'parse-error':
+        return {
+          allowed: false,
+          code: 'frontmatter-parse-error',
+          message: `YAML parse error in ${path.basename(fullSkillPath)}: ${frontmatterResult.frontmatter._error}`
+        };
     }
   }
 
-  // Fail-closed: if frontmatter has parse errors, block
-  if (fm._error) {
-    return {
-      allowed: false,
-      message: `[tamdoma][BLOCK][frontmatter-parse-error] YAML parse error in ${path.basename(fullSkillPath)}: ${fm._error}`
-    };
-  }
+  const fm = frontmatterResult.frontmatter as SkillFrontmatter;
 
   // Non-parallelizable skills are not subject to parallel rules
   if (fm.parallelizable !== true) {

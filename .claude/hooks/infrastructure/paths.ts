@@ -376,6 +376,26 @@ export function repoRelativePath(inputPath: string): string {
   return normalized.replace(/^\/+/, '');
 }
 
+export type StrictRepoRelativeResult =
+  | { ok: true; relativePath: string }
+  | { ok: false; normalizedInput: string; normalizedRoot: string };
+
+export function strictRepoRelativePath(inputPath: string): StrictRepoRelativeResult {
+  const normalizedInput = normalizePath(inputPath);
+  const normalizedRoot = normalizePath(repoRoot());
+  const inputComparison = normalizedInput.toLowerCase();
+  const rootComparison = normalizedRoot.toLowerCase();
+
+  if (
+    inputComparison === rootComparison
+    || !inputComparison.startsWith(`${rootComparison}/`)
+  ) {
+    return { ok: false, normalizedInput, normalizedRoot };
+  }
+
+  return { ok: true, relativePath: repoRelativePath(inputPath) };
+}
+
 /**
  * Returns true when an active workspace is selected.
  */

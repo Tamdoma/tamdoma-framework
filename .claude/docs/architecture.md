@@ -131,7 +131,7 @@ The contract is documented under `integrations/docs/integration-contract.md`.
 
 ## Skill Discovery
 
-Discovery uses **direct invocation** and a **catalog-only registry** (`skill-registry.ts`). The registry scans the `/.claude/skills/` filesystem, reads `SKILL.md` YAML frontmatter, and exposes skill contracts. It does not perform semantic matching or suggestion scoring. See [Semantic Routing](semantic-routing.md) for the full model.
+Discovery uses **direct invocation** and a **catalog-only registry** (`skill-registry.ts`). The registry scans the `/.claude/skills/` filesystem, reads `SKILL.md` YAML frontmatter, and exposes skill contracts. Each registry `path` value is a repo-relative path to the skill's `SKILL.md` file. It does not perform semantic matching or suggestion scoring. See [Semantic Routing](semantic-routing.md) for the full model.
 
 ## Verification
 
