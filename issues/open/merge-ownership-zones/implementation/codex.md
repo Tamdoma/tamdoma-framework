@@ -81,9 +81,24 @@ A prose-only `admin-fetchmerge` edit is smaller in line count but not acceptable
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent implementation position.
+Claude's independent position is directionally aligned with mine: one connector file, an exported pure core, byte-preserving tsconfig side selection, a thin Git/filesystem CLI, lockfile regeneration inside the connector boundary, and a single paused merge transaction. The proposed implementation order is also sound. I would carry those points into synthesis, with three corrections and one clarification.
+
+1. **Do not use parsed JSONC equality as tsconfig provenance.** The binding rule is that an unchanged local file advances with upstream while a local-only change survives. Comments and formatting are still local file content; `parseConfigFileTextToJson` converts JSONC into a plain config value and therefore cannot represent those edits, while the live protected test config demonstrates that JSONC syntax is part of the accepted input surface. `node_modules/typescript/lib/typescript.js`; `node_modules/typescript/lib/typescript.d.ts`; `tsconfig.tests.json`
+   - Use the TypeScript parser to validate each present tsconfig version exactly once at the boundary.
+   - Determine provenance from the original bytes or Git blob identity, not the parsed value.
+   - Keep writes as byte-preserving side selections. A comment-only or formatting-only local edit must take the local-only branch and be reported, not be classified as unchanged and silently replaced.
+   - Replace Claude's proposed "formatting-only files parse equal" fixture with two explicit cases: byte-identical files are unchanged; a valid comment/format-only local edit survives and reports `local-kept`.
+
+2. **Map only the documented no-base exit status, not any non-zero status with empty stdout.** Claude's condition would turn an invalid ref or another Git failure into first-merge data; the installed Git returns status `128` with empty stdout for a missing ref. The adapter should accept only `merge-base` status `1` as `base: null`, and raise every other non-zero status as the typed Git error carrying argv, status, stdout, and stderr. This preserves the planning brief's strict distinction between an unrelated-history state and command failure.
+
+3. **Planning command data is not enough to verify retry execution.** Emitting the two lockfile argv arrays from the pure plan is useful, but a fixture that only inspects those arrays cannot prove the CLI warns once, retries exactly once, stops after the second failure, and retains full subprocess context. Keep everything in the same connector file, but factor plan application behind an injected command adapter so the fixture can drive failure/success and failure/failure sequences without network access or a test-only CLI mode. The repository's nearest fixture pattern already imports exported logic directly; this extends that pattern to the new side-effect boundary. `.claude/skills/admin-factory-update/scripts/run-delta-scan.ts`; `.claude/skills/admin-factory-update/test/run-fixtures.ts`
+
+4. **Clarify that collisions stop writes, not calculation.** Claude's phrase "collisions short-circuit the plan" is safe only if it means the halted plan has an empty write set. Resolution should still inspect all four structured artifacts and return the complete collision set before performing any protected write, as required by the calculate-all/write-none contract.
+
+With those changes, Claude's seam layout is the stronger concrete expression of the shared direction: pure resolution produces a complete typed plan; an injected, testable apply boundary performs byte writes and lockfile commands; the CLI owns Git ref plumbing and result emission; and `admin-fetchmerge` remains the transaction coordinator. The simpler blob-equality alternative Claude rejected should therefore be adopted only for provenance comparison, while retaining JSONC parsing for validation. That satisfies both the no-silent-discard law and the no-lossy-reserialization requirement without adding another module or dependency. `package.json`; `tsconfig.skills.json`
 
 ## Addendum Log
 
 - 2026-07-13: Scaffold created at issue import.
 - 2026-07-13: Codex independent implementation position grounded in the synthesized planning decision and live fetch/merge, factory-update, connector, ownership-doc, manifest, tsconfig, and verification surfaces.
+- 2026-07-13: Implementation rebuttal round 1 accepted Claude's connector seam layout with corrections for byte-level tsconfig provenance, exact no-base status handling, retry-executor fixtures, and complete collision calculation.
