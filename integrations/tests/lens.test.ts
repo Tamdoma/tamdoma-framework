@@ -475,6 +475,7 @@ describe('lens mint-key', () => {
       'refresh-mockup-host'
     ]);
     expect(lens.artifactScopedCommands).toEqual(['pull']);
+    expect(Object.keys(lens.preSessionCommandPreparers ?? {})).toEqual(['upload']);
   });
 
   test('runner refuses rotate-key without explicit confirmation', async () => {
@@ -1664,6 +1665,32 @@ describe('lens upload', () => {
     expect(thrown!.message).toContain('attribute="href"');
     expect(thrown!.message).toContain('reference="/bad\\nline"');
     expect((thrown as LensMockupSubpathSafetyError).violations).toHaveLength(2);
+    expect(calls()).toBe(0);
+  });
+
+  test('runner rejects subpath-unsafe artifacts before session exchange', async () => {
+    const dir = makeTempDir();
+    fs.writeFileSync(path.join(dir, 'index.html'), '<a href="/unsafe.html">Unsafe</a>');
+    const calls = mockNoNetwork();
+
+    let thrown: Error | null = null;
+    try {
+      await runIntegrationCli(
+        ['lens', 'upload', '--dir', dir, '--confirmed-by-user', 'true'],
+        {
+          cwd: process.cwd(),
+          ambientEnv: {
+            LENS_PROJECT_API_KEY_PROD: 'fake-key',
+            LENS_PROJECT_ID_PROD: 'proj_123'
+          }
+        }
+      );
+    } catch (error) {
+      thrown = error as Error;
+    }
+
+    expect(thrown).toBeInstanceOf(LensMockupSubpathSafetyError);
+    expect(thrown!.message.startsWith(`${MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE}:`)).toBe(true);
     expect(calls()).toBe(0);
   });
 

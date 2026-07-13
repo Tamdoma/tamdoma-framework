@@ -49,7 +49,7 @@ auth:
 
 Validation cross-checks both directions: every `auth.base_urls` key must name a declared profile, and every declared profile must have a base URL.
 
-When `auth` is declared, the runner exchanges the profile credential for a short-lived agent token at `${base_url}${base_path}${exchange_path}` before every command except credential-tolerant ones (`doctor` plus declared `credentialTolerantCommands`, which run their own exchange when they need one), using the module's `buildExchangePayload` hook. The optional `auth.exchange_path` (default `/session/exchange`; must start with `/`; relative to `base_path`) and `auth.token_field` (default `agentToken`) fields let an integration map an app whose exchange route or token response field intentionally diverges from the generic contract. The app-side expectations live in the [App API Contract](app-api-contract.md).
+When `auth` is declared, the runner exchanges the profile credential for a short-lived agent token at `${base_url}${base_path}${exchange_path}` before every command except credential-tolerant ones (`doctor` plus declared `credentialTolerantCommands`, which run their own exchange when they need one), using the module's `buildExchangePayload` hook. A declared `preSessionCommandPreparers` entry runs immediately before this exchange and returns the prepared command handler; use it only when a command must complete local work before the first network request. The optional `auth.exchange_path` (default `/session/exchange`; must start with `/`; relative to `base_path`) and `auth.token_field` (default `agentToken`) fields let an integration map an app whose exchange route or token response field intentionally diverges from the generic contract. The app-side expectations live in the [App API Contract](app-api-contract.md).
 
 ### commands — runner commands
 
@@ -68,6 +68,7 @@ The module's default export owns behavior:
 - `writeCommands` — commands that require `--confirmed-by-user true`
 - `artifactScopedCommands` / `resolveArtifactId` — optional artifact-dir scoping under `.temp/integrations/<slug>/`
 - `credentialTolerantCommands` — commands that run without the profile credential and skip the runner-managed session exchange. Admission is narrow: only a command that cannot hold the profile credential yet (for example a key bootstrap that mints it) qualifies, and each such command performs its own credential checks and, when needed, its own exchange.
+- `preSessionCommandPreparers` — optional command-keyed preparers for local work that must precede runner-managed session exchange; each returns the handler that continues with the prepared values after exchange.
 - `buildExchangePayload` — required exactly when `auth` is declared, forbidden otherwise
 
 Run commands through the canonical entrypoint:

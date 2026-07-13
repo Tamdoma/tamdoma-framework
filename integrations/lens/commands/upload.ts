@@ -1,4 +1,4 @@
-import type { IntegrationCommand } from '../../_internal/types';
+import type { IntegrationCommand, IntegrationCommandPreparer, IntegrationContext } from '../../_internal/types';
 import {
   LENS_MOCKUP_MAX_BATCH_BYTES,
   LENS_MOCKUP_MAX_BATCH_FILES,
@@ -13,8 +13,82 @@ import {
   validateMockupFiles,
   writeLensCommandArtifact
 } from '../shared';
+import type { LensMockupFile } from '../shared';
 
-const upload: IntegrationCommand = async (ctx) => {
+interface PreparedUpload {
+  dir: string;
+  projectId: string;
+  files: LensMockupFile[];
+}
+
+async function readRemoteMockupPaths(ctx: IntegrationContext, route: string): Promise<string[]> {
+  const payload = await lensProvisioningRequestJson<{ files: Array<{ path: string }> }>(ctx, 'GET', route);
+  return payload.files.map((file) => file.path);
+}
+
+async function uploadMockupBatches(
+  ctx: IntegrationContext,
+  route: string,
+  files: readonly LensMockupFile[]
+): Promise<{ writtenPaths: string[]; batchCount: number }> {
+  const batches = splitUploadBatches(files, LENS_MOCKUP_MAX_BATCH_FILES, LENS_MOCKUP_MAX_BATCH_BYTES);
+  const writtenPaths: string[] = [];
+  for (const batch of batches) {
+    const form = new FormData();
+    for (const file of batch) form.append(file.path, Bun.file(file.absPath), file.path);
+    const response = await lensRequestMultipart<{ written: string[] }>(ctx, route, form);
+    writtenPaths.push(...response.written);
+  }
+  return { writtenPaths, batchCount: batches.length };
+}
+
+async function deleteRemoteMockups(ctx: IntegrationContext, route: string, paths: readonly string[]): Promise<void> {
+  for (const stalePath of paths) {
+    await lensProvisioningRequestJson<{ ok: true; path: string }>(
+      ctx,
+      'DELETE',
+      `${route}?path=${encodeURIComponent(stalePath)}`
+    );
+  }
+}
+
+function assertRemoteSetEquality(projectId: string, localPaths: readonly string[], remotePaths: readonly string[]): void {
+  const { missingRemotely, extraRemotely } = diffMockupSets(localPaths, remotePaths);
+  if (missingRemotely.length === 0 && extraRemotely.length === 0) return;
+  throw new Error(
+    `Upload mirror verification failed for project ${projectId}: the remote set does not equal the local set` +
+      ` (missing remotely: [${missingRemotely.join(', ')}]; extra remotely: [${extraRemotely.join(', ')}])`
+  );
+}
+
+async function executePreparedUpload(ctx: IntegrationContext, prepared: PreparedUpload): Promise<Record<string, unknown>> {
+  const route = lensProjectRoute(prepared.projectId, '/mockups');
+  const remoteBefore = await readRemoteMockupPaths(ctx, route);
+  const { writtenPaths, batchCount } = await uploadMockupBatches(ctx, route, prepared.files);
+  const localPaths = prepared.files.map((file) => file.path);
+  const { toDelete } = diffMockupSets(localPaths, remoteBefore);
+  await deleteRemoteMockups(ctx, route, toDelete);
+  const remoteAfter = await readRemoteMockupPaths(ctx, route);
+  assertRemoteSetEquality(prepared.projectId, localPaths, remoteAfter);
+
+  const bytesByPath = new Map(prepared.files.map((file) => [file.path, file.bytes]));
+  const result = {
+    ok: true,
+    action: 'upload',
+    projectId: prepared.projectId,
+    sourceDir: prepared.dir,
+    written: writtenPaths.map((writtenPath) => ({ path: writtenPath, bytes: bytesByPath.get(writtenPath)! })),
+    deleted: toDelete,
+    remoteBefore,
+    remoteAfter,
+    batches: batchCount,
+    totalBytes: prepared.files.reduce((sum, file) => sum + file.bytes, 0)
+  };
+  const { jsonPath } = await writeLensCommandArtifact(ctx.artifactDir, 'upload', result);
+  return { ...result, artifact: jsonPath };
+}
+
+export const prepareUpload: IntegrationCommandPreparer = async (ctx) => {
   const dir = typeof ctx.args.dir === 'string' ? ctx.args.dir.trim() : '';
   if (!dir) {
     throw new Error('Upload requires --dir <folder>');
@@ -40,56 +114,10 @@ const upload: IntegrationCommand = async (ctx) => {
     );
   }
 
-  const route = lensProjectRoute(projectId, '/mockups');
-  const remoteBeforePayload = await lensProvisioningRequestJson<{ files: Array<{ path: string }> }>(ctx, 'GET', route);
-  const remoteBefore = remoteBeforePayload.files.map((file) => file.path);
-
-  const batches = splitUploadBatches(files, LENS_MOCKUP_MAX_BATCH_FILES, LENS_MOCKUP_MAX_BATCH_BYTES);
-  const writtenPaths: string[] = [];
-  for (const batch of batches) {
-    const form = new FormData();
-    for (const file of batch) {
-      form.append(file.path, Bun.file(file.absPath), file.path);
-    }
-    const response = await lensRequestMultipart<{ written: string[] }>(ctx, route, form);
-    writtenPaths.push(...response.written);
-  }
-
-  const localPaths = files.map((file) => file.path);
-  const { toDelete } = diffMockupSets(localPaths, remoteBefore);
-  for (const stalePath of toDelete) {
-    await lensProvisioningRequestJson<{ ok: true; path: string }>(
-      ctx,
-      'DELETE',
-      `${route}?path=${encodeURIComponent(stalePath)}`
-    );
-  }
-
-  const remoteAfterPayload = await lensProvisioningRequestJson<{ files: Array<{ path: string }> }>(ctx, 'GET', route);
-  const remoteAfter = remoteAfterPayload.files.map((file) => file.path);
-  const { missingRemotely, extraRemotely } = diffMockupSets(localPaths, remoteAfter);
-  if (missingRemotely.length > 0 || extraRemotely.length > 0) {
-    throw new Error(
-      `Upload mirror verification failed for project ${projectId}: the remote set does not equal the local set` +
-        ` (missing remotely: [${missingRemotely.join(', ')}]; extra remotely: [${extraRemotely.join(', ')}])`
-    );
-  }
-
-  const bytesByPath = new Map(files.map((file) => [file.path, file.bytes]));
-  const result = {
-    ok: true,
-    action: 'upload',
-    projectId,
-    sourceDir: dir,
-    written: writtenPaths.map((writtenPath) => ({ path: writtenPath, bytes: bytesByPath.get(writtenPath)! })),
-    deleted: toDelete,
-    remoteBefore,
-    remoteAfter,
-    batches: batches.length,
-    totalBytes: files.reduce((sum, file) => sum + file.bytes, 0)
-  };
-  const { jsonPath } = await writeLensCommandArtifact(ctx.artifactDir, 'upload', result);
-  return { ...result, artifact: jsonPath };
+  const prepared = { dir, projectId, files };
+  return (sessionCtx) => executePreparedUpload(sessionCtx, prepared);
 };
+
+const upload: IntegrationCommand = async (ctx) => (await prepareUpload(ctx))(ctx);
 
 export default upload;

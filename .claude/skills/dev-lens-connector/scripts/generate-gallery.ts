@@ -188,9 +188,10 @@ function cssTokenLines(tokens: BrandTokens | undefined): string[] {
 
 function renderBrandRow(presentation: GalleryPresentation): string[] {
   if (presentation.logo_path !== undefined) {
+    const logoPath = presentation.logo_path.startsWith('./') ? presentation.logo_path : `./${presentation.logo_path}`;
     return [
       '      <div class="brand-row">',
-      `        <img class="brand-logo" src="${escapeHtml(presentation.logo_path)}" alt="${escapeHtml(presentation.brand_name ?? 'Brand')}">`,
+      `        <img class="brand-logo" src="${escapeHtml(logoPath)}" alt="${escapeHtml(presentation.brand_name ?? 'Brand')}">`,
       presentation.brand_name === undefined ? '' : `        <span>${escapeHtml(presentation.brand_name)}</span>`,
       '      </div>'
     ].filter((line) => line.length > 0);

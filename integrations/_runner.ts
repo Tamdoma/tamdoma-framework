@@ -7,7 +7,13 @@ import { exchangeAgentSession, resolveAuthBaseUrl } from './_internal/auth';
 import { describeError } from './_internal/errors';
 import { normalizeEnv, resolveIntegrationProfile } from './_internal/profiles';
 import { loadRegistry } from './_internal/registry';
-import type { IntegrationCommandResult, IntegrationContext } from './_internal/types';
+import type {
+  IntegrationCommand,
+  IntegrationCommandResult,
+  IntegrationConfig,
+  IntegrationContext,
+  IntegrationModule
+} from './_internal/types';
 
 export function parseCliArgs(argv: string[]): {
   integration: string;
@@ -67,6 +73,92 @@ export async function resolveArtifactDir(
   return artifactDir;
 }
 
+interface BuildContextInput {
+  repoRoot: string;
+  integration: string;
+  command: string;
+  args: Record<string, string | boolean>;
+  ambientEnv: NodeJS.ProcessEnv;
+  config: IntegrationConfig;
+  module: IntegrationModule;
+}
+
+async function buildCommandContext(input: BuildContextInput): Promise<{
+  context: IntegrationContext;
+  isCredentialTolerant: boolean;
+}> {
+  const isCredentialTolerant = input.command === 'doctor' ||
+    (input.module.credentialTolerantCommands?.includes(input.command) ?? false);
+  const isArtifactScoped = input.module.artifactScopedCommands?.includes(input.command) ?? false;
+  const settings = input.config.settings ?? {};
+  const resolvedProfile = input.config.profiles
+    ? resolveIntegrationProfile({
+        repoRoot: input.repoRoot,
+        config: input.config,
+        args: input.args,
+        ambientEnv: input.ambientEnv,
+        allowMissingCredentials: isCredentialTolerant
+      })
+    : null;
+
+  assertWriteGuard(input.command, input.args, input.module.writeCommands);
+  const profile = resolvedProfile?.name ?? 'default';
+  const envValues = resolvedProfile?.envValues ?? normalizeEnv(input.ambientEnv);
+  const artifactDir = await resolveArtifactDir(input.repoRoot, input.integration, isArtifactScoped, () =>
+    input.module.resolveArtifactId
+      ? input.module.resolveArtifactId({ settings, profile, envValues, config: input.config })
+      : input.integration
+  );
+  const context: IntegrationContext = {
+    integration: input.integration,
+    profile,
+    args: input.args,
+    artifactDir,
+    apiKey: resolvedProfile?.apiKey ?? null,
+    envValues,
+    settings,
+    missingCredentialEnv: resolvedProfile?.missingCredentialEnv ?? null,
+    config: input.config
+  };
+  if (resolvedProfile) context.apiKeyEnv = resolvedProfile.apiKeyEnv;
+  return { context, isCredentialTolerant };
+}
+
+interface PrepareCommandInput {
+  command: string;
+  context: IntegrationContext;
+  module: IntegrationModule;
+  isCredentialTolerant: boolean;
+}
+
+async function prepareCommand(input: PrepareCommandInput): Promise<IntegrationCommand> {
+  const { config } = input.context;
+  if (config.auth) {
+    input.context.baseUrl = resolveAuthBaseUrl(config.auth, input.context.profile);
+    input.context.basePath = config.auth.base_path;
+    input.context.requiredScopes = config.auth.required_scopes;
+  }
+
+  const preparer = input.module.preSessionCommandPreparers?.[input.command];
+  const commandHandler = preparer ? await preparer(input.context) : input.module.commands[input.command];
+  if (!config.auth || input.isCredentialTolerant) return commandHandler;
+
+  const exchange = await exchangeAgentSession({
+    baseUrl: input.context.baseUrl!,
+    basePath: config.auth.base_path,
+    apiKey: input.context.apiKey!,
+    scopes: config.auth.required_scopes,
+    settings: input.context.settings,
+    profile: input.context.profile,
+    envValues: input.context.envValues,
+    config,
+    buildExchangePayload: input.module.buildExchangePayload!
+  });
+  input.context.agentToken = exchange.agentToken;
+  input.context.grantedScopes = exchange.grantedScopes;
+  return commandHandler;
+}
+
 export async function runIntegrationCli(
   argv: string[],
   options: {
@@ -95,77 +187,17 @@ export async function runIntegrationCli(
     throw new Error(`Unknown command "${command}" for integration "${integration}"`);
   }
 
-  const isCredentialTolerant = command === 'doctor' || (module.credentialTolerantCommands?.includes(command) ?? false);
-  const isArtifactScoped = module.artifactScopedCommands?.includes(command) ?? false;
-  const settings = config.settings ?? {};
-
-  // Question one: does this integration have credentials? Declared profiles
-  // enforce the credential env for every command except credential-tolerant
-  // ones (doctor plus module-declared bootstrap commands), which resolve
-  // without the key and handle their own credential checks.
-  const resolvedProfile = config.profiles
-    ? resolveIntegrationProfile({ repoRoot, config, args, ambientEnv, allowMissingCredentials: isCredentialTolerant })
-    : null;
-
-  assertWriteGuard(command, args, module.writeCommands);
-
-  const profile = resolvedProfile?.name ?? 'default';
-  const envValues = resolvedProfile?.envValues ?? normalizeEnv(ambientEnv);
-  const apiKey = resolvedProfile?.apiKey ?? null;
-
-  const artifactDir = await resolveArtifactDir(repoRoot, integration, isArtifactScoped, () =>
-    module.resolveArtifactId
-      ? module.resolveArtifactId({
-          settings,
-          profile,
-          envValues,
-          config
-        })
-      : integration
-  );
-
-  const context: IntegrationContext = {
+  const { context, isCredentialTolerant } = await buildCommandContext({
+    repoRoot,
     integration,
-    profile,
+    command,
     args,
-    artifactDir,
-    apiKey,
-    envValues,
-    settings,
-    missingCredentialEnv: resolvedProfile?.missingCredentialEnv ?? null,
-    config
-  };
-  if (resolvedProfile) {
-    context.apiKeyEnv = resolvedProfile.apiKeyEnv;
-  }
-
-  // Question two: does this command need an HTTP session? Session exchange
-  // runs only when the config declares auth, and never for credential-tolerant
-  // commands, which perform their own exchange when they need one.
-  if (config.auth) {
-    const baseUrl = resolveAuthBaseUrl(config.auth, profile);
-    context.baseUrl = baseUrl;
-    context.basePath = config.auth.base_path;
-    context.requiredScopes = config.auth.required_scopes;
-
-    if (!isCredentialTolerant) {
-      const exchange = await exchangeAgentSession({
-        baseUrl,
-        basePath: config.auth.base_path,
-        apiKey: apiKey!,
-        scopes: config.auth.required_scopes,
-        settings,
-        profile,
-        envValues,
-        config,
-        buildExchangePayload: module.buildExchangePayload!
-      });
-      context.agentToken = exchange.agentToken;
-      context.grantedScopes = exchange.grantedScopes;
-    }
-  }
-
-  return module.commands[command](context);
+    ambientEnv,
+    config,
+    module
+  });
+  const commandHandler = await prepareCommand({ command, context, module, isCredentialTolerant });
+  return commandHandler(context);
 }
 
 if (import.meta.main) {

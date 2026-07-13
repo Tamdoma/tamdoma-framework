@@ -274,6 +274,8 @@ interface CaseResult {
   failures: string[];
 }
 
+type RecordCase = (name: string, failures: string[]) => void;
+
 function expectHalt(result: GateResult | { halt: GateHalt } | { ids: string[] }, code: ConnectorHaltCode, contains: string[]): string[] {
   const failures: string[] = [];
   const halt = 'halt' in result && result.halt ? result.halt : ('ok' in result && !result.ok ? result.halt : null);
@@ -302,6 +304,10 @@ function expectError(action: () => void, contains: string[]): string[] {
   }
 }
 
+function failureIf(condition: boolean, message: string): string[] {
+  return condition ? [message] : [];
+}
+
 function expectNoArtifactSignature(html: string): string[] {
   return [
     ...(/<script\b/i.test(html) ? ['gallery contains a script tag'] : []),
@@ -327,20 +333,10 @@ function expectPrefixSafeGalleryReferences(name: string, html: string): string[]
   );
 }
 
-async function run(): Promise<void> {
-  const results: CaseResult[] = [];
-  const record = (name: string, failures: string[]): void => {
-    results.push({ name, failures });
-  };
-
-  // 1. Missing partner YAML
+async function recordPartnerAndProbeCases(record: RecordCase): Promise<void> {
   record('missing-partner-yaml', expectHalt(validatePartnerIdentity(null), 'MISSING_PARTNER_IDENTITY', ['/admin-activate-partner']));
-
-  // 2. Malformed partner YAML (+ valid fixture must pass)
   record('malformed-partner-yaml', expectHalt(validatePartnerIdentity(readFixture('partner-yaml/malformed.yaml')), 'INVALID_PARTNER_IDENTITY', ['name']));
   record('valid-partner-yaml', validatePartnerIdentity(readFixture('partner-yaml/valid.yaml')).ok ? [] : ['valid partner.yaml was rejected']);
-
-  // 3. Dead mockup host: reserved .invalid TLD guarantees NXDOMAIN; classification must be dns
   const probe = await probeMockupHost('lens-connector-fixture-host.invalid', 15000);
   record('dead-mockup-host', probe.ok
     ? ['probe unexpectedly reached a .invalid host']
@@ -353,11 +349,10 @@ async function run(): Promise<void> {
     ...(tlsClass.cause === 'tls' ? [] : [`expected tls cause, got ${tlsClass.cause}`]),
     ...(timeoutClass.cause === 'timeout' ? [] : [`expected timeout cause, got ${timeoutClass.cause}`])
   ]);
+}
 
-  // 4. Unprovisioned project
+function recordUploadCases(record: RecordCase): void {
   record('unprovisioned-project', expectHalt(requireProjectId({}), 'LENS_RUNNER_COMMAND_FAILED', ['LENS_PROJECT_ID_PROD', 'ensure-project']));
-
-  // 5. Upload availability: the halt fires only when the config declares no upload command
   record('upload-unavailable', expectHalt(uploadGate('commands:\n  - doctor\n  - pull\n'), 'UPLOAD_COMMAND_UNAVAILABLE', ['upload']));
   record('upload-available-when-declared', uploadGate('commands:\n  - upload\n').ok ? [] : ['declared upload command was not recognized']);
   record('upload-available-live-config', uploadGate(readFileSync('integrations/lens/config.yaml', 'utf8')).ok
@@ -373,18 +368,27 @@ async function run(): Promise<void> {
     'LENS_RUNNER_COMMAND_FAILED',
     ['POST', '500']
   ));
+}
 
-  // Publish identity round-trip: generated gallery passes, missing/mismatched content halts
+interface GalleryFixtureContext {
+  variantFiles: string[];
+  galleryFirst: string;
+}
+
+function createGalleryFixtureContext(): GalleryFixtureContext {
   const variantFiles = listVariantFiles(join(fixtureRoot, 'gallery/variants'));
-  const galleryFirst = generateGalleryHtml(variantFiles, 'Fixture Gallery', 1);
+  return { variantFiles, galleryFirst: generateGalleryHtml(variantFiles, 'Fixture Gallery', 1) };
+}
+
+function recordPublishIdentityCases(record: RecordCase, gallery: GalleryFixtureContext): void {
   const expectedPublishIdentity: ExpectedPublishIdentity = {
     url: 'https://mockups.fixture.example/fixture-client/',
     title: 'Fixture Gallery',
-    linkMarker: `href="./${variantFiles[0]}"`
+    linkMarker: `href="./${gallery.variantFiles[0]}"`
   };
   record('publish-identity-round-trip-valid', publishIdentityGate({
     status: 200,
-    body: galleryFirst,
+    body: gallery.galleryFirst,
     missClass: null
   }, expectedPublishIdentity).ok ? [] : ['generated gallery was rejected by the identity gate']);
   record('publish-identity-round-trip-missing-content', expectHalt(publishIdentityGate({
@@ -394,14 +398,13 @@ async function run(): Promise<void> {
   }, expectedPublishIdentity), 'MOCKUP_CONTENT_NOT_SERVED', ['404', 'Fixture Gallery', expectedPublishIdentity.linkMarker]));
   record('publish-identity-round-trip-mismatch', expectHalt(publishIdentityGate({
     status: 200,
-    body: generateGalleryHtml(variantFiles, 'Unexpected Gallery', 1),
+    body: generateGalleryHtml(gallery.variantFiles, 'Unexpected Gallery', 1),
     missClass: 'no-object'
   }, expectedPublishIdentity), 'MOCKUP_CONTENT_NOT_SERVED', ['200', 'no-object', 'Fixture Gallery']));
+}
 
-  // 6. Missing manifest
+function recordResolveAndHandoffCases(record: RecordCase): void {
   record('missing-manifest', expectHalt(enumerateResolvableIds(null), 'MISSING_APPLIED_ANNOTATIONS', ['refine']));
-
-  // 7. Unconfirmed resolve (+ enumeration excludes non-applied dispositions)
   const enumeration = enumerateResolvableIds(readFixture('manifests/applied-annotations.json'));
   if ('halt' in enumeration) {
     record('resolve-enumeration', [`unexpected halt: ${enumeration.halt.code}`]);
@@ -413,8 +416,6 @@ async function run(): Promise<void> {
     record('confirmed-id-mismatch', expectHalt(confirmationGate(enumeration.ids, true, ['ann_applied_1']), 'RESOLVE_CONFIRMATION_REQUIRED', ['does not equal']));
     record('confirmed-resolve-passes', confirmationGate(enumeration.ids, true, enumeration.ids).ok ? [] : ['confirmed batch was rejected']);
   }
-
-  // 8. Partial resolve failure: continue-then-HALT naming failed ids
   const outcomesFixture = JSON.parse(readFixture('resolve/partial-failure-outcomes.json')) as { outcomes: ResolveOutcome[] };
   record('partial-resolve-failure', [
     ...(outcomesFixture.outcomes.filter((entry) => entry.outcome === 'resolved').length === 2
@@ -422,16 +423,26 @@ async function run(): Promise<void> {
       : ['fixture must show the batch continued past the failure']),
     ...expectHalt(partialFailureGate(outcomesFixture.outcomes), 'LENS_RUNNER_COMMAND_FAILED', ['ann_applied_2', 'idempotent'])
   ]);
-
-  // Handoff envelope contract
   record('handoff-valid-client-review', validateHandoff(JSON.parse(readFixture('handoffs/client-review.json'))).ok ? [] : ['valid client-review handoff was rejected']);
   record('handoff-missing-schema', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-schema.json'))), 'INVALID_HANDOFF', ['$schema']));
   record('handoff-missing-log-path', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-log-path.json'))), 'INVALID_HANDOFF', ['log_path']));
   record('handoff-missing-inputs', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-inputs.json'))), 'INVALID_HANDOFF', ['project_name']));
+}
 
-  // Gallery generator: deterministic, links every variant, zero artifact injection signatures, zero CSP meta
-  const gallerySecond = generateGalleryHtml(variantFiles, 'Fixture Gallery', 1);
-  const presentation = parsePresentation(JSON.parse(readFixture('gallery/presentation.json')), variantFiles);
+interface GalleryOutputs extends GalleryFixtureContext {
+  gallerySecond: string;
+  presentationGallery: string;
+  presentationGalleryShuffled: string;
+  logoGallery: string;
+  prefixedLogoGallery: string;
+  staticGallery: string;
+  hostileFilenameGallery: string;
+  singleVariantFiles: string[];
+  singleGallery: string;
+}
+
+function createGalleryOutputs(gallery: GalleryFixtureContext): GalleryOutputs {
+  const presentation = parsePresentation(JSON.parse(readFixture('gallery/presentation.json')), gallery.variantFiles);
   const presentationShuffled = parsePresentation({
     preview: 'iframe',
     display_names: {
@@ -448,39 +459,54 @@ async function run(): Promise<void> {
       accent: '#2f6fed'
     },
     brand_name: 'Fixture Brand'
-  }, variantFiles);
-  const presentationGallery = generateGalleryHtml(variantFiles, 'Fixture Gallery', 7, presentation);
-  const presentationGalleryShuffled = generateGalleryHtml(variantFiles, 'Fixture Gallery', 7, presentationShuffled);
-  const staticGallery = generateGalleryHtml(variantFiles, 'Fixture Gallery', 2, { preview: 'static' });
-  const hostileFilenameGallery = generateGalleryHtml([...variantFiles, 'variant-03-bad"><script data-x.html'], 'Fixture Gallery', 1);
+  }, gallery.variantFiles);
   const singleVariantFiles = listVariantFiles(join(fixtureRoot, 'gallery/single-variant'));
-  const singleGallery = generateGalleryHtml(singleVariantFiles, 'Single Fixture Gallery', 1);
+  return {
+    ...gallery,
+    gallerySecond: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 1),
+    presentationGallery: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 7, presentation),
+    presentationGalleryShuffled: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 7, presentationShuffled),
+    logoGallery: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 4, { logo_path: 'assets/fixture-logo.svg', brand_name: 'Fixture Brand' }),
+    prefixedLogoGallery: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 4, { logo_path: './assets/fixture-logo.svg' }),
+    staticGallery: generateGalleryHtml(gallery.variantFiles, 'Fixture Gallery', 2, { preview: 'static' }),
+    hostileFilenameGallery: generateGalleryHtml([...gallery.variantFiles, 'variant-03-bad"><script data-x.html'], 'Fixture Gallery', 1),
+    singleVariantFiles,
+    singleGallery: generateGalleryHtml(singleVariantFiles, 'Single Fixture Gallery', 1)
+  };
+}
+
+function recordGalleryGeneratorCase(record: RecordCase, gallery: GalleryOutputs): void {
   record('gallery-generator', [
-    ...(galleryFirst === gallerySecond ? [] : ['gallery output is not deterministic across runs']),
-    ...(presentationGallery === presentationGalleryShuffled ? [] : ['presentation gallery output depends on JSON key order']),
-    ...(variantFiles.length === 2 ? [] : [`expected 2 fixture variants, found ${variantFiles.length}`]),
-    ...variantFiles.filter((file) => !galleryFirst.includes(`href="./${file}"`)).map((file) => `gallery does not link ${file}`),
-    ...expectPrefixSafeGalleryReferences('multi-variant gallery', galleryFirst),
-    ...(galleryFirst.includes('Fixture Gallery') ? [] : ['gallery title bytes missing from output']),
-    ...expectNoArtifactSignature(galleryFirst),
-    ...expectNoArtifactSignature(hostileFilenameGallery),
-    ...expectPrefixSafeGalleryReferences('hostile-filename gallery', hostileFilenameGallery),
-    ...(hostileFilenameGallery.includes('href="./variant-03-bad&quot;&gt;&lt;script data-x.html"')
-      ? []
-      : ['hostile filename href attribute was not escaped']),
-    ...expectStructuralHooks(galleryFirst),
-    ...(galleryFirst.match(/data-variant-card/g)?.length === variantFiles.length ? [] : ['gallery must render one card anchor per variant']),
-    ...(presentationGallery.includes('Fixture Brand') ? [] : ['presentation gallery missing brand name']),
-    ...(presentationGallery.includes('Classic Direction') && presentationGallery.includes('Luxury Direction') ? [] : ['presentation gallery missing display name overrides']),
-    ...(presentationGallery.includes('Design Review &middot; Round 7') ? [] : ['presentation gallery missing round pill copy']),
-    ...(generateGalleryHtml(variantFiles, 'Fixture Gallery', 4, { logo_path: 'assets/fixture-logo.svg', brand_name: 'Fixture Brand' }).includes('<img class="brand-logo"')
-      ? []
-      : ['presentation gallery missing logo markup when logo_path is present']),
-    ...(staticGallery.includes('<iframe') ? ['static preview gallery contains iframe markup'] : []),
-    ...(staticGallery.includes('data-preview-pane') ? [] : ['static preview gallery missing preview pane']),
-    ...(singleVariantFiles.length === 1 ? [] : [`expected 1 single variant fixture, found ${singleVariantFiles.length}`]),
-    ...expectPrefixSafeGalleryReferences('single-variant gallery', singleGallery),
-    ...(singleGallery.includes('href="./variant-01-solo.html"') ? [] : ['single-variant gallery does not link its variant'])
+    ...failureIf(gallery.galleryFirst !== gallery.gallerySecond, 'gallery output is not deterministic across runs'),
+    ...failureIf(gallery.presentationGallery !== gallery.presentationGalleryShuffled, 'presentation gallery output depends on JSON key order'),
+    ...failureIf(gallery.variantFiles.length !== 2, `expected 2 fixture variants, found ${gallery.variantFiles.length}`),
+    ...gallery.variantFiles.filter((file) => !gallery.galleryFirst.includes(`href="./${file}"`)).map((file) => `gallery does not link ${file}`),
+    ...expectPrefixSafeGalleryReferences('multi-variant gallery', gallery.galleryFirst),
+    ...failureIf(!gallery.galleryFirst.includes('Fixture Gallery'), 'gallery title bytes missing from output'),
+    ...expectNoArtifactSignature(gallery.galleryFirst),
+    ...expectNoArtifactSignature(gallery.hostileFilenameGallery),
+    ...expectPrefixSafeGalleryReferences('hostile-filename gallery', gallery.hostileFilenameGallery),
+    ...failureIf(!gallery.hostileFilenameGallery.includes('href="./variant-03-bad&quot;&gt;&lt;script data-x.html"'), 'hostile filename href attribute was not escaped'),
+    ...expectStructuralHooks(gallery.galleryFirst),
+    ...failureIf(gallery.galleryFirst.match(/data-variant-card/g)?.length !== gallery.variantFiles.length, 'gallery must render one card anchor per variant'),
+    ...expectPrefixSafeGalleryReferences('logo presentation gallery', gallery.logoGallery),
+    ...failureIf(!gallery.logoGallery.includes('src="./assets/fixture-logo.svg"'), 'presentation gallery logo is not ./-prefixed'),
+    ...failureIf(!gallery.prefixedLogoGallery.includes('src="./assets/fixture-logo.svg"'), 'presentation gallery double-prefixed an existing ./ logo path'),
+    ...failureIf(gallery.staticGallery.includes('<iframe'), 'static preview gallery contains iframe markup'),
+    ...failureIf(!gallery.staticGallery.includes('data-preview-pane'), 'static preview gallery missing preview pane'),
+    ...failureIf(gallery.singleVariantFiles.length !== 1, `expected 1 single variant fixture, found ${gallery.singleVariantFiles.length}`),
+    ...expectPrefixSafeGalleryReferences('single-variant gallery', gallery.singleGallery),
+    ...failureIf(!gallery.singleGallery.includes('href="./variant-01-solo.html"'), 'single-variant gallery does not link its variant')
+  ]);
+}
+
+function recordGalleryPresentationCases(record: RecordCase, gallery: GalleryOutputs): void {
+  record('gallery-presentation-content', [
+    ...failureIf(!gallery.presentationGallery.includes('Fixture Brand'), 'presentation gallery missing brand name'),
+    ...failureIf(!gallery.presentationGallery.includes('Classic Direction'), 'presentation gallery missing Classic Direction override'),
+    ...failureIf(!gallery.presentationGallery.includes('Luxury Direction'), 'presentation gallery missing Luxury Direction override'),
+    ...failureIf(!gallery.presentationGallery.includes('Design Review &middot; Round 7'), 'presentation gallery missing round pill copy'),
+    ...failureIf(!gallery.logoGallery.includes('<img class="brand-logo"'), 'presentation gallery missing logo markup when logo_path is present')
   ]);
   record('gallery-display-derivation', [
     ...(JSON.stringify(deriveVariantDisplay('variant-07-bold-home.html', 0)) === JSON.stringify({ chip: '07', name: 'Bold Home' })
@@ -494,15 +520,18 @@ async function run(): Promise<void> {
       : ['fallback display derivation failed'])
   ]);
   record('gallery-presentation-rejections', [
-    ...expectError(() => parsePresentation({ unknown: true }, variantFiles), ['gallery_presentation.unknown']),
-    ...expectError(() => parsePresentation({ display_names: { 'missing.html': 'Missing' } }, variantFiles), ['display_names.missing.html']),
-    ...expectError(() => parsePresentation({ brand_tokens: { accent: 'red}</style><script>' } }, variantFiles), ['brand_tokens.accent']),
-    ...expectError(() => parsePresentation({ brand_tokens: { font_family: 'Fixture Sans; color:red' } }, variantFiles), ['font_family']),
-    ...expectError(() => parsePresentation({ logo_path: '' }, variantFiles), ['logo_path']),
-    ...expectError(() => parsePresentation({ logo_path: 'https://example.com/logo.svg' }, variantFiles), ['logo_path']),
-    ...expectError(() => parsePresentation({ logo_path: '/logo.svg' }, variantFiles), ['logo_path']),
-    ...expectError(() => parsePresentation({ logo_path: '../logo.svg' }, variantFiles), ['logo_path'])
+    ...expectError(() => parsePresentation({ unknown: true }, gallery.variantFiles), ['gallery_presentation.unknown']),
+    ...expectError(() => parsePresentation({ display_names: { 'missing.html': 'Missing' } }, gallery.variantFiles), ['display_names.missing.html']),
+    ...expectError(() => parsePresentation({ brand_tokens: { accent: 'red}</style><script>' } }, gallery.variantFiles), ['brand_tokens.accent']),
+    ...expectError(() => parsePresentation({ brand_tokens: { font_family: 'Fixture Sans; color:red' } }, gallery.variantFiles), ['font_family']),
+    ...expectError(() => parsePresentation({ logo_path: '' }, gallery.variantFiles), ['logo_path']),
+    ...expectError(() => parsePresentation({ logo_path: 'https://example.com/logo.svg' }, gallery.variantFiles), ['logo_path']),
+    ...expectError(() => parsePresentation({ logo_path: '/logo.svg' }, gallery.variantFiles), ['logo_path']),
+    ...expectError(() => parsePresentation({ logo_path: '../logo.svg' }, gallery.variantFiles), ['logo_path'])
   ]);
+}
+
+function recordGalleryCliCases(record: RecordCase): void {
   const missingRound = spawnSync(process.execPath, [
     '.claude/skills/dev-lens-connector/scripts/generate-gallery.ts',
     '--variants-dir',
@@ -526,6 +555,9 @@ async function run(): Promise<void> {
     ], { encoding: 'utf8' });
     return invalidRound.status === 2 ? [] : [`expected --round ${roundText} exit 2, got ${invalidRound.status ?? 'null'}`];
   }));
+}
+
+function recordGalleryMaterializationCase(record: RecordCase, variantFiles: string[]): void {
   const publishTemp = mkdtempSync(join(tmpdir(), 'lens-gallery-publish-'));
   const presentationTemp = mkdtempSync(join(tmpdir(), 'lens-gallery-presentation-'));
   try {
@@ -554,8 +586,9 @@ async function run(): Promise<void> {
     rmSync(publishTemp, { recursive: true, force: true });
     rmSync(presentationTemp, { recursive: true, force: true });
   }
+}
 
-  // Review-state helpers: atomic round-trip + incomplete-round reporting (never repaired)
+function recordReviewStateCase(record: RecordCase): void {
   const tempDir = mkdtempSync(join(tmpdir(), 'lens-review-state-'));
   try {
     const session: ReviewSession = {
@@ -579,22 +612,25 @@ async function run(): Promise<void> {
       malformedRejected = true;
     }
     record('review-state-helpers', [
-      ...(JSON.stringify(roundTrip) === JSON.stringify(session) ? [] : ['session round-trip mismatch']),
-      ...(leftoverTemp.length === 0 ? [] : [`atomic write left temp files: ${leftoverTemp.join(', ')}`]),
-      ...(rounds.length === 2 ? [] : [`expected 2 scanned rounds, got ${rounds.length}`]),
-      ...(rounds[0]?.status === 'complete' ? [] : ['round-001 with publish.json must be complete']),
-      ...(rounds[1]?.status === 'incomplete' ? [] : ['round-002 without publish.json must be reported incomplete']),
-      ...(existsSync(join(tempDir, '_lens-review', 'round-002', 'annotations.json')) ? [] : ['incomplete round artifact was removed — rounds must be reported, never repaired']),
-      ...(malformedRejected ? [] : ['malformed session.json was not rejected'])
+      ...failureIf(JSON.stringify(roundTrip) !== JSON.stringify(session), 'session round-trip mismatch'),
+      ...failureIf(leftoverTemp.length !== 0, `atomic write left temp files: ${leftoverTemp.join(', ')}`),
+      ...failureIf(rounds.length !== 2, `expected 2 scanned rounds, got ${rounds.length}`),
+      ...failureIf(rounds[0]?.status !== 'complete', 'round-001 with publish.json must be complete'),
+      ...failureIf(rounds[1]?.status !== 'incomplete', 'round-002 without publish.json must be reported incomplete'),
+      ...failureIf(!existsSync(join(tempDir, '_lens-review', 'round-002', 'annotations.json')), 'incomplete round artifact was removed — rounds must be reported, never repaired'),
+      ...failureIf(!malformedRejected, 'malformed session.json was not rejected')
     ]);
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
+}
 
-  // Halt-code inventory parity with SKILL.md
+function recordHaltInventoryCase(record: RecordCase): void {
   const skillMd = readFileSync(join(skillRoot, 'SKILL.md'), 'utf8');
   record('halt-code-inventory', CONNECTOR_HALT_CODES.filter((code) => !skillMd.includes(code)).map((code) => `SKILL.md is missing halt code ${code}`));
+}
 
+function reportResults(results: CaseResult[]): void {
   const failed = results.filter((result) => result.failures.length > 0);
   for (const result of results) {
     console.log(`${result.failures.length === 0 ? 'PASS' : 'FAIL'} ${result.name}`);
@@ -604,6 +640,31 @@ async function run(): Promise<void> {
   if (failed.length > 0) process.exit(1);
 }
 
+async function run(): Promise<void> {
+  const results: CaseResult[] = [];
+  const record: RecordCase = (name, failures) => results.push({ name, failures });
+  await recordPartnerAndProbeCases(record);
+  recordUploadCases(record);
+  const gallery = createGalleryFixtureContext();
+  recordPublishIdentityCases(record, gallery);
+  recordResolveAndHandoffCases(record);
+  const outputs = createGalleryOutputs(gallery);
+  recordGalleryGeneratorCase(record, outputs);
+  recordGalleryPresentationCases(record, outputs);
+  recordGalleryCliCases(record);
+  recordGalleryMaterializationCase(record, gallery.variantFiles);
+  recordReviewStateCase(record);
+  recordHaltInventoryCase(record);
+  reportResults(results);
+}
+
 if (import.meta.main) {
+  const startedAt = performance.now();
   await run();
+  const elapsedMs = performance.now() - startedAt;
+  const budgetMs = 20_000;
+  if (elapsedMs > budgetMs) {
+    console.error(`Lens connector fixtures exceeded the ${budgetMs} ms budget: ${elapsedMs.toFixed(1)} ms`);
+    process.exitCode = 1;
+  }
 }

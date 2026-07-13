@@ -79,6 +79,7 @@ export interface ResolveArtifactIdInput {
 
 export type IntegrationCommandResult = Record<string, unknown>;
 export type IntegrationCommand = (ctx: IntegrationContext) => Promise<IntegrationCommandResult>;
+export type IntegrationCommandPreparer = (ctx: IntegrationContext) => Promise<IntegrationCommand>;
 
 export interface IntegrationModule {
   integration: string;
@@ -86,6 +87,7 @@ export interface IntegrationModule {
   writeCommands: string[];
   artifactScopedCommands?: string[];
   credentialTolerantCommands?: string[];
+  preSessionCommandPreparers?: Record<string, IntegrationCommandPreparer>;
   buildExchangePayload?: (input: ExchangePayloadBuilderInput) => Record<string, unknown>;
   resolveArtifactId?: (input: ResolveArtifactIdInput) => string;
 }

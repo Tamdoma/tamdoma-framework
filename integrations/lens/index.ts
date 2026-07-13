@@ -11,7 +11,7 @@ import pull from './commands/pull';
 import refreshMockupHost from './commands/refresh-mockup-host';
 import resolve from './commands/resolve';
 import rotateKey from './commands/rotate-key';
-import upload from './commands/upload';
+import upload, { prepareUpload } from './commands/upload';
 import { buildLensExchangePayload, resolveLensArtifactId } from './shared';
 
 const lens: IntegrationModule = {
@@ -33,6 +33,7 @@ const lens: IntegrationModule = {
   },
   writeCommands: ['resolve', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link', 'upload', 'refresh-mockup-host'],
   artifactScopedCommands: ['pull'],
+  preSessionCommandPreparers: { upload: prepareUpload },
   credentialTolerantCommands: ['mint-key', 'rotate-key', 'ensure-project', 'ensure-domain', 'ensure-mockup-host', 'ensure-review-link', 'partner', 'refresh-mockup-host'],
   buildExchangePayload: buildLensExchangePayload,
   resolveArtifactId: resolveLensArtifactId

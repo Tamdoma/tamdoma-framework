@@ -28,6 +28,38 @@ function validateCommandArray(
   }
 }
 
+function validateCommandPreparerMap(
+  slug: string,
+  value: unknown,
+  commands: Record<string, unknown>
+): void {
+  if (value === undefined) return;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${slug}: module.preSessionCommandPreparers must be an object`);
+  }
+  for (const [command, preparer] of Object.entries(value)) {
+    if (!(command in commands)) {
+      throw new Error(`${slug}: module.preSessionCommandPreparers contains unknown command "${command}"`);
+    }
+    if (typeof preparer !== 'function') {
+      throw new Error(`${slug}: module.preSessionCommandPreparers.${command} must be a function`);
+    }
+  }
+}
+
+function validateDeclaredCommands(
+  slug: string,
+  commands: Record<string, unknown>,
+  declaredCommands: readonly string[]
+): void {
+  const declared = [...declaredCommands].sort();
+  const exported = Object.keys(commands).sort();
+  if (declared.length === exported.length && declared.every((command, index) => command === exported[index])) return;
+  throw new Error(
+    `${slug}: module commands [${exported.join(', ')}] must exactly match declared config commands [${declared.join(', ')}]`
+  );
+}
+
 function validateModuleShape(slug: string, moduleValue: unknown, config: IntegrationConfig): IntegrationModule {
   if (!moduleValue || typeof moduleValue !== 'object' || Array.isArray(moduleValue)) {
     throw new Error(`${slug}: default export must be an object`);
@@ -50,16 +82,11 @@ function validateModuleShape(slug: string, moduleValue: unknown, config: Integra
     throw new Error(`${slug}: module.writeCommands must be a string array`);
   }
 
-  const declared = [...(config.commands ?? [])].sort();
-  const exported = Object.keys(moduleRecord.commands as Record<string, unknown>).sort();
-  if (declared.length !== exported.length || declared.some((command, index) => command !== exported[index])) {
-    throw new Error(
-      `${slug}: module commands [${exported.join(', ')}] must exactly match declared config commands [${declared.join(', ')}]`
-    );
-  }
+  validateDeclaredCommands(slug, moduleRecord.commands as Record<string, unknown>, config.commands ?? []);
 
   validateCommandArray(slug, 'artifactScopedCommands', moduleRecord.artifactScopedCommands, moduleRecord.commands);
   validateCommandArray(slug, 'credentialTolerantCommands', moduleRecord.credentialTolerantCommands, moduleRecord.commands);
+  validateCommandPreparerMap(slug, moduleRecord.preSessionCommandPreparers, moduleRecord.commands as Record<string, unknown>);
 
   if (config.auth) {
     if (typeof moduleRecord.buildExchangePayload !== 'function') {

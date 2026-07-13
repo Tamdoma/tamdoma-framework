@@ -675,6 +675,19 @@ function splitAsciiWhitespace(value: string): string[] {
   return tokens;
 }
 
+function skipSrcsetDescriptor(value: string, start: number): number {
+  let position = start;
+  let parentheses = 0;
+  while (position < value.length) {
+    const character = value[position];
+    position += 1;
+    if (character === '(') parentheses += 1;
+    else if (character === ')' && parentheses > 0) parentheses -= 1;
+    else if (character === ',' && parentheses === 0) break;
+  }
+  return position;
+}
+
 function tokenizeSrcsetCandidates(value: string): string[] {
   const candidates: string[] = [];
   let position = 0;
@@ -690,15 +703,7 @@ function tokenizeSrcsetCandidates(value: string): string[] {
     }
     if (url) candidates.push(url);
     if (hadTrailingComma) continue;
-
-    let parentheses = 0;
-    while (position < value.length) {
-      const character = value[position];
-      position += 1;
-      if (character === '(') parentheses += 1;
-      else if (character === ')' && parentheses > 0) parentheses -= 1;
-      else if (character === ',' && parentheses === 0) break;
-    }
+    position = skipSrcsetDescriptor(value, position);
   }
   return candidates;
 }
@@ -707,24 +712,43 @@ function isSingleSlashRootAbsolute(reference: string): boolean {
   return reference.startsWith('/') && !reference.startsWith('//');
 }
 
+function referencesForMockupAttribute(attribute: string, value: string): string[] {
+  const scalarAttributes = LENS_MOCKUP_URL_ATTRIBUTES.scalar as readonly string[];
+  if (scalarAttributes.includes(attribute)) return [trimAsciiWhitespace(value)];
+  const candidateListAttributes = LENS_MOCKUP_URL_ATTRIBUTES.candidateList as readonly string[];
+  if (candidateListAttributes.includes(attribute)) return tokenizeSrcsetCandidates(value);
+  const whitespaceListAttributes = LENS_MOCKUP_URL_ATTRIBUTES.whitespaceList as readonly string[];
+  return whitespaceListAttributes.includes(attribute) ? splitAsciiWhitespace(value) : [];
+}
+
+function classifyMockupBaseHref(
+  filePath: string,
+  tag: string,
+  attribute: string,
+  value: string
+): LensMockupViolation | null {
+  if (tag !== 'base') return null;
+  if (attribute !== 'href') return null;
+  const reference = trimAsciiWhitespace(value);
+  if (!reference.startsWith('/') && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(reference)) return null;
+  return {
+    kind: 'subpath-reference',
+    path: filePath,
+    tag,
+    attribute,
+    reference,
+    reason: 'base href can re-root relative references outside the published subpath'
+  };
+}
+
 function classifyMockupHtmlReferences(filePath: string, html: string): LensMockupViolation[] {
   const violations: LensMockupViolation[] = [];
-  const scalarAttributes = LENS_MOCKUP_URL_ATTRIBUTES.scalar as readonly string[];
-  const candidateListAttributes = LENS_MOCKUP_URL_ATTRIBUTES.candidateList as readonly string[];
-  const whitespaceListAttributes = LENS_MOCKUP_URL_ATTRIBUTES.whitespaceList as readonly string[];
 
   for (const element of parse(html).querySelectorAll('*')) {
     const tag = element.tagName.toLowerCase();
     for (const [rawAttribute, value] of Object.entries(element.attributes)) {
       const attribute = rawAttribute.toLowerCase();
-      const references = scalarAttributes.includes(attribute)
-        ? [trimAsciiWhitespace(value)]
-        : candidateListAttributes.includes(attribute)
-          ? tokenizeSrcsetCandidates(value)
-          : whitespaceListAttributes.includes(attribute)
-            ? splitAsciiWhitespace(value)
-            : [];
-      for (const reference of references) {
+      for (const reference of referencesForMockupAttribute(attribute, value)) {
         if (isSingleSlashRootAbsolute(reference)) {
           violations.push({
             kind: 'subpath-reference',
@@ -736,21 +760,8 @@ function classifyMockupHtmlReferences(filePath: string, html: string): LensMocku
           });
         }
       }
-      const baseReference = trimAsciiWhitespace(value);
-      if (
-        tag === 'base' &&
-        attribute === 'href' &&
-        (baseReference.startsWith('/') || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(baseReference))
-      ) {
-        violations.push({
-          kind: 'subpath-reference',
-          path: filePath,
-          tag,
-          attribute,
-          reference: baseReference,
-          reason: 'base href can re-root relative references outside the published subpath'
-        });
-      }
+      const baseHrefViolation = classifyMockupBaseHref(filePath, tag, attribute, value);
+      if (baseHrefViolation) violations.push(baseHrefViolation);
     }
   }
   return violations;
