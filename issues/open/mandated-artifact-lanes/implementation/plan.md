@@ -111,13 +111,18 @@ Both consultants converged on the full skeleton — six ordered slices, pure-cor
 - [x] Framework-update report surface (`admin-apply-framework-update`): Bash guard, fail-closed posture, new log lane, contract-surface log-path normalizations, harness-owned residue named.
 - [x] Verification chain: `bun run hooks:typecheck`; new suite directly; `bun run hooks:selftest`; `bun run hooks:verify`; `bun run framework:verify`.
 
+### Promoted Quality Repairs — 2026-07-15
+
+- [x] `AQ-COMPLEXITY-01` — reduce the changed `preWriteValidation` and `pretool-task.ts` `main` functions out of the above-15 hard band without changing their validation order or fail-closed behavior.
+- [x] `AQ-COMPLEXITY-02` — reduce the changed `runTests`, `suggestCorrection`, `decideTarget`, `parseHookStdin`, and `skillInfoFromFrontmatter` functions to the at-most-10 band while preserving their current contracts and fixtures.
+
 ### Quality Self-Check
 
 Assessed inventory: TypeScript implementation surfaces `.claude/hooks/index.ts`, `infrastructure/hook-logger.ts`, `infrastructure/skill-registry.ts`, `pretool/pretool-bash-astro-init.ts`, `pretool/pretool-skill.ts`, `pretool/pretool-task.ts`, `types/contracts.ts`, `validation/validate-orchestrator-work.ts`, `validation/validate-spec-path.ts`, `validation/validate-yaml-frontmatter.ts`, new `validation/classify-spec-bash-mutation.ts`, and new `validation/validate-write-lane-reachability.ts`; TypeScript verification surfaces `tests/test-browser-path-policy-hooks.ts`, `tests/test-hook-syntax.ts`, `tests/test-resume-state-contract.ts`, and new `tests/test-write-lane-reachability.ts`; Agent Markdown surfaces `.claude/docs/reference-index.md`, `.claude/docs/validation.md`, six changed `SKILL.md` files (`admin-activate-partner`, `admin-apply-framework-update`, `admin-create-resume-state`, `admin-factory-update`, `admin-select-blueprint`, `arch-create-analytics-config`), and `.claude/workflow/orchestrator/mini-blueprint-plan.md`; contract/wiring surfaces `.claude/schemas/skill.schema.yaml`, regenerated `.claude/workflow/skill-dependencies.yaml`, and `package.json`; workflow evidence is this plan. Direct dependency relationships created are registry output metadata → orchestrator log decision/reachability scan, explicit spec-path core → Write wrapper/Bash classifier/reachability scan, YAML schema decision → Write/Bash, required stdin reader → four enforcement adapters, and both new validators → the new selftest suite/package chain. Tier-2 bands: TypeScript uses Tier 1 plus host checks, Agent Markdown uses the Agent Markdown band, and YAML/JSON/issue workflow evidence has no additional Tier-2 numeric band. Measurement used a TypeScript compiler-AST script over changed implementation files for McCabe decisions, lexical nesting, physical function lines, and declared parameters; `git diff --numstat`, `rg` reference checks, file line counts, `bun pm ls`, `git diff --check`, and the repository timing fixture supplied the remaining evidence.
 
-- AQ-COMPLEXITY-01 — high — Complexity — `preWriteValidation` measured 31 versus the above-15 hard band (baseline 30) and `pretool-task.ts` `main` measured 16 (baseline 15) by the recorded AST McCabe count; the smallest optional remedies are extracting the YAML fatal-gate decision and separating Task input/spec initialization from dispatch enforcement. These exceedances are advisory and were not promoted.
-- AQ-COMPLEXITY-02 — medium — Complexity — changed/new soft-band functions measured `test-hook-syntax.ts` `runTests` 14 (baseline 13), `suggestCorrection` 13 (baseline 12), new `decideTarget` 11, `parseHookStdin` 11, and `skillInfoFromFrontmatter` 11 versus the 10 advisory threshold; the smallest remedies are table-driven result aggregation or extracting the individual decision families. These exceedances are advisory and were not promoted.
-- AQ-FUNCTION-SIZE-01 — low — Function size — changed/new functions above 50 physical lines were `preWriteValidation` 155, Task `main` 74, syntax `runTests` 77, `buildValidSpecPatterns` 207, Bash `main` 65, Skill `main` 53, `decideSkillOutputPath` 58, `decideSpecPath` 61, and `validateYamlFrontmatter` 60 versus the 50-line advisory threshold; the first four were already above threshold and the smallest optional remedy is extraction along their existing decision sections. No size item was promoted.
+- AQ-COMPLEXITY-01 — high — Complexity — after operator promotion, the compiler-AST McCabe scan measured `preWriteValidation` at 4 and `pretool-task.ts` `main` at 5 versus the at-most-10 band; their extracted decision helpers measure 4–9, so the prior 31/16 exceedances are resolved without changing validation order or fail-closed behavior.
+- AQ-COMPLEXITY-02 — medium — Complexity — after operator promotion, the same scan measured `runTests` 3, `suggestCorrection` 1, `decideTarget` 4, `parseHookStdin` 1, and `skillInfoFromFrontmatter` 1 versus the at-most-10 band; the new supporting helpers measure 1–8, so every recorded soft-band exceedance is resolved.
+- AQ-FUNCTION-SIZE-01 — low — Function size — the promoted complexity extraction reduced `preWriteValidation`, Task `main`, and syntax `runTests` to 21, 29, and 29 physical lines. Remaining changed functions above 50 lines are `buildValidSpecPatterns` 207, Bash `main` 65, Skill `main` 53, `decideSkillOutputPath` 58, `decideSpecPath` 61, and `validateYamlFrontmatter` 60 versus the 50-line advisory threshold; no size item was promoted.
 - AQ-NESTING-01 — low — Nesting — the AST scan found maximum changed/new lexical control-flow depth 3 versus the threshold 4; no exceedance.
 - AQ-PARAMS-01 — low — Signature width — no new or signature-modified function exceeded 3 declared parameters; no exceedance.
 - AQ-COGNITIVE-01 — low — Cognitive complexity — not measured because no Sonar-compatible analyzer is installed (`bun pm ls` found none); the smallest optional analyzer is `eslint-plugin-sonarjs` using its published algorithm.
@@ -126,7 +131,7 @@ Assessed inventory: TypeScript implementation surfaces `.claude/hooks/index.ts`,
 - AQ-DEADCODE-01 — low — Dead code — `rg` reference checks found consumers for every new export, file, union member, and schema field; `hooks:typecheck` and the selftest load the new files, so no unused changed surface was found.
 - AQ-CHURN-01 — low — Churn and clones — `git diff --numstat` plus manual relationship review found no full-file clone, re-inlined constant, information-free comment, or unowned shadow pipeline; the single-production-caller pure parsers/deciders are explicit fixture seams required by the plan.
 - AQ-ELEGANCE-01 — low — Elegance — the changed design passes focused and full hook tests, exposes shared decisions instead of regex copies, and adds no parallel enforcement pipeline; no Beck/Ousterhout red flag was found in the diff.
-- AQ-SPEED-01 — low — Execution speed — no numeric runtime budget is declared; `test-hook-runtime-overhead.ts` completed in 194.48 ms by `Measure-Command`, and the ordinary Write path performs no registry scan because exact lookup occurs only after a log-path match. The missing declared budget is the advisory item.
+- AQ-SPEED-01 — low — Execution speed — no numeric runtime budget is declared; `test-hook-runtime-overhead.ts` completed in 203.74 ms by `Measure-Command`, and the ordinary Write path performs no registry scan because exact lookup occurs only after a log-path match. The missing declared budget is the advisory item.
 - AQ-AGENT-MARKDOWN-01 — low — Agent Markdown — all changed skill bodies remain under 500 lines (maximum 319), `validation.md` is 107 lines, and `mini-blueprint-plan.md` is 150 lines; the 602-line pre-existing `reference-index.md` remains a sectioned lookup index rather than an always-loaded skill body. No heading-level or duplicated-authority defect was found in the changed prose.
 - AQ-NONAPPLICABLE-01 — low — Surface bands — Python, CSS, HTML/accessibility, and Web Performance are not applicable to this TypeScript/YAML/Agent-Markdown diff.
 
@@ -142,6 +147,75 @@ Disposition: **accepted; no blocking findings remain.** The two implementation d
 3. **Resolved — generated producer ownership is unique.** The blueprint declaration now uses `blueprint_workspace_state_path`; `workspace_state_path` remains owned by `admin-create-resume-state`. Regenerated `skill-dependencies.yaml` contains both entries, and the live registry fixture asserts unique keys plus exact expected ownership.
 
 Final focused verification: `bun run hooks:typecheck` green; `bun .claude/hooks/tests/test-write-lane-reachability.ts` 15/15; `git diff --check` green. Prior QA evidence remains green for path security (8/8), producer-consumer bindings (6/6), runtime overhead (7/7), and the reported full `hooks:selftest`/`hooks:verify`/`framework:verify` chain. The Quality Self-Check counts remain reproducible; no AQ correction is required.
+
+### Review - Claude
+
+- Last review date: 2026-07-15
+- Checked by agent: Claude
+- Checker LLM: claude-fable-5 (Claude Code session)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The implementation matches the six-phase brief on every inspected surface and the verification chain re-ran green in this review; one required capture gap remains — two contract-affecting audit reconciliations are recorded neither in `## Doc/Code Tensions` nor in the framework-update consumer surface.
+
+#### Fix Checklist
+- [x] Record the two undocumented contract-affecting audit reconciliations (Judge Synthesis items 4/9 route contract-surface changes into the consumer update surface; the grounding contract requires divergences captured in `## Doc/Code Tensions` in the discovering pass).
+  - [x] Add a `## Doc/Code Tensions` entry in `implementation/plan.md` covering (a) the agent-deliverable pattern broadening `(?:\.[a-z0-9]+|/.+)?` in both the workspace and root deliverable patterns of `.claude/hooks/validation/validate-spec-path.ts` — a live `.spec` allowlist behavior change (e.g. `deliverables/architecture/ia/<project>.md` now allows) required so `arch-create-ia`'s declared `[project].md` probe materializes to a permitted path — and (b) the `[project_slug]` → `[project]` placeholder normalization across the six `arch-create-analytics-config/SKILL.md` `produces` patterns, required because only `[workspace]`/`[project]` materialize in the reachability scan.
+  - [x] Extend the `### Enforcement Changes` list in `.claude/skills/admin-apply-framework-update/SKILL.md` to name both changes (deliverable filenames with extensions are now permitted `.spec` writes; `arch-create-analytics-config` output patterns use the canonical `[project]` placeholder — a consumer-visible contract surface).
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — high — Complexity — `preWriteValidation` remains above the 15 hard band (implementer-recorded AST McCabe 31, baseline 30); this review reproduced the counting method manually on `decideTarget` in `classify-spec-bash-mutation.ts` (11, matching the recorded soft-band value), so the recorded counts stand; smallest remedy remains extracting the YAML fatal-gate decision. Not promoted.
+- AQ-DRY-01 — low — DRY — `classifySpecBashMutation` encodes the recognized mutation-form set twice: through the `mutationTargets` recognizers (redirection regex plus `tee`/`cp`/`mv`) and again in the separate `unresolvedMutation` regex `(?:tee|cp|mv)\s|(?:>>|>)`; a form added to one encoding but not the other silently reclassifies. Smallest remedy: derive the unresolved check from the same recognizer list. Changed-line duplicate density was not measured (no `jscpd`-class analyzer installed); no ≥100-token/10-line clone family was observed manually.
+- AQ-COGNITIVE-01 — low — Cognitive complexity — not measured by this review; no Sonar-compatible analyzer is installed. Smallest optional analyzer: `eslint-plugin-sonarjs`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability index — not measured by this review; Halstead Volume inputs were not produced. Smallest optional analyzer: a TypeScript Halstead/MI reporter.
+- AQ-SPEED-01 — low — Execution speed — no declared numeric timing budget exists; `test-hook-runtime-overhead.ts` passed inside the re-run `hooks:selftest`, and the lazy exact-name lookup in `decideSkillOutputPath` keeps ordinary Writes off the registry scan (verified by reading the `logs`-matcher gate). The missing declared budget is the advisory item.
+
+### Review - Codex
+
+- Last review date: 2026-07-15
+- Checked by agent: Codex
+- Checker LLM: GPT-5
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The main contract surfaces and full verification chain are green, but supported Bash spellings still bypass the new `.spec/` guard and the extended hook-syntax suite reports an incorrect total. Claude's existing contract-capture/update item also remains open.
+
+#### Fix Checklist
+
+- [x] High — Close the supported Bash mutation forms that currently bypass `.claude/hooks/validation/classify-spec-bash-mutation.ts`, violating Phase 4 and the locked Bash-lane closure.
+  - [x] Route compact and file-descriptor redirections such as `printf bad>.spec/workspaces/website/orchestrator/foo.md` and `printf bad 1>.spec/workspaces/website/orchestrator/foo.md` through the shared path decision instead of allowing them.
+  - [x] Correctly resolve or fail closed on option-addressed copy/move destinations such as `cp -t .spec/workspaces/website/orchestrator source.json` and `--target-directory` equivalents.
+  - [x] Opaque-block supported nested-interpreter execution forms such as `node -e` when their literal arguments mention `.spec/`, consistent with the existing interpreter inventory and the `and similar` contract.
+  - [x] Add classifier and spawned-hook regression fixtures for these reproductions, asserting the forbidden orchestrator destination blocks while equivalent canonical destinations keep their intended verdicts.
+- [x] Low — Fix `.claude/hooks/tests/test-hook-syntax.ts` summary accounting so the settings-derived topology check is included in the reported denominator; the live run currently prints `34 passed ... out of 33 hooks`.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — high — Complexity — compiler-AST McCabe counting reproduced `preWriteValidation` at 31 (baseline 30) and `pretool-task.ts` `main` at 16 (baseline 15), above the 15 hard band; smallest optional remedy: extract the YAML fatal-gate decision and separate Task input/spec initialization from dispatch enforcement.
+- AQ-COMPLEXITY-02 — medium — Complexity — the same scan measured `runTests` 14 (baseline 13), `suggestCorrection` 13 (baseline 12), and new/changed `decideTarget`, `parseHookStdin`, and `skillInfoFromFrontmatter` at 11 versus the threshold 10; smallest optional remedy: extract or table-drive each decision family.
+- AQ-FUNCTION-SIZE-01 — low — Function size — changed functions above 50 physical lines include `preWriteValidation` 155, Task `main` 74, syntax `runTests` 77, `buildValidSpecPatterns` 207, Bash `main` 65, Skill `main` 53, `decideSkillOutputPath` 54, `decideSpecPath` 61, and `validateYamlFrontmatter` 56 versus the 50-line threshold; smallest optional remedy: extract along existing decision sections.
+- AQ-COGNITIVE-01 — low — Cognitive complexity — not measured because no Sonar-compatible analyzer is installed; smallest optional analyzer: `eslint-plugin-sonarjs`.
+- AQ-DRY-01 — low — Duplication — changed-line duplicate density was not measured because no `jscpd`-class analyzer is installed; manual diff review found no qualifying 100-token/10-line clone, but the mutation-form vocabulary is encoded separately in the target recognizers and unresolved-mutation regex; smallest remedy: derive unresolved detection from the same recognizer definitions.
+- AQ-MAINTAINABILITY-01 — low — Maintainability index — not measured because Halstead Volume inputs were not produced and no installed analyzer supplies the Visual Studio rebased formula; smallest optional analyzer: a TypeScript Halstead/MI reporter.
+- AQ-SPEED-01 — low — Execution speed — no numeric budget is declared; `test-hook-runtime-overhead.ts` passed 7/7 in 195.44 ms and manual hot-loop review found no unbounded nested recomputation; the smallest remedy is declaring a timing budget if one is operationally required.
+
+No threshold was exceeded for nesting (maximum 3 versus 4) or signature width (maximum 3 versus 3). Reference checks found no unused new export, file, union member, or schema field; no new shadow pipeline or elegance red flag was found. Agent Markdown stayed within its applicable bands except the pre-existing sectioned 602-line reference index, and Python, CSS, HTML/accessibility, and Web Performance bands are not applicable to this diff.
+
+### Independent QA Repair Review — 2026-07-15
+
+Disposition: **accepted; no blocking findings remain.** The assessed inventory matches the implementation diff, and the repair diff is confined to the reviewed hook decisions, adapters, tests, update surface, and this plan.
+
+1. **Claude capture item verified.** `## Doc/Code Tensions` records both the deliverable-pattern broadening and analytics placeholder normalization, while `admin-apply-framework-update` names both under `### Enforcement Changes`.
+2. **Codex Bash and accounting items verified.** Pure and spawned-hook fixtures block compact/file-descriptor redirection, separate/long/attached `cp`/`mv` target-directory forms, and execution flags after benign options for the PowerShell, Python, shell, and Node interpreter families. Canonical equivalents retain their expected verdicts, and the syntax suite reports 34/34.
+3. **Promoted quality repairs reproduced.** A TypeScript compiler-AST McCabe scan measured `preWriteValidation` 4, Task `main` 5, `runTests` 3, `suggestCorrection` 1, `decideTarget` 4, `parseHookStdin` 1, and `skillInfoFromFrontmatter` 1; new Bash helpers remain at or below 8. Direct diff review confirmed validation order, fail-closed Task behavior, stdin alias precedence, registry frontmatter semantics, and suggestion ordering are preserved.
+4. **Quality evidence sampled.** `git diff --name-only bca76dba` matches the 29-file assessed inventory; `rg` found consumers for the new exports; no new clone family or shadow pipeline was observed. Cognitive complexity, duplicate density, and maintainability index remain honestly not measured because `bun pm ls` exposes no Sonar-compatible, `jscpd`-class, or Halstead/MI analyzer; the stated optional analyzers remain appropriate.
+
+Independent focused verification: `bun run hooks:typecheck` green; `bun .claude/hooks/tests/test-write-lane-reachability.ts` 16/16; `bun .claude/hooks/tests/test-hook-syntax.ts` 34/34; attached `-t`, option-prefixed interpreter, and clustered-option reproductions block; `git diff --check` green. The implementer's reported full `hooks:selftest`/`hooks:verify`/`framework:verify` chain remains green.
 
 ## Regression Checklist
 
@@ -196,9 +270,16 @@ A compact-boundary park runs end-to-end through permitted lanes on a clean frame
 5. The bounded prose audit found two precise direct-Write mandates absent from structured declarations: root `.spec/schema.md` (`admin-select-blueprint`) and `.spec/shared/infrastructure/partner.yaml` (`admin-activate-partner`). Both were resolved with exact allowlist entries plus consumer-less `produces`; connector-owned destinations assembled inside scripts remain the documented static Bash boundary rather than being claimed as PreToolUse-covered.
 6. `settings.json` already uses `$CLAUDE_PROJECT_DIR` command targets while two browser-policy hook assertions still expected legacy relative command strings; the settings-derived topology check confirmed the live commands, and the stale assertions were normalized to that existing configuration.
 
+7. The activation audit also broadened both workspace and root deliverable filename patterns in `validate-spec-path.ts` so declared paths ending in an extension can pass, and normalized six `arch-create-analytics-config` declarations from unsupported `[project_slug]` to canonical `[project]`. These contract-affecting reconciliations are captured here and now named in the framework-update `### Enforcement Changes` consumer surface.
+8. `validation.md` states that literal redirection, `cp`/`mv`, and nested interpreters mentioning `.spec/` receive Bash-lane enforcement, but the reviewed classifier allowed supported spellings including compact `>`, file-descriptor `1>`, `cp -t`, and `node -e` to target a forbidden orchestrator path. Resolved term: these were recognized supported-form bypasses, not the documented statically assembled-destination residue; the classifier and pure/spawned fixtures now close each reviewed form.
+
 ## Addendum Log
 
 - 2026-07-15: Scaffold created at issue import.
 - 2026-07-15: Implementation synthesis — merged both independent positions plus one rebuttal round each into the six-phase execution brief; all deltas closed (exact-name lookup, lazy two-shape log lane, canonical `administration` with four-surface normalization, explicit `outputType: null` fallback, two-seam YAML hardening, typed authority dead end with separate prose audit, discriminated required reader with `test-hook-syntax.ts` extension, framework-update report as consumer surface); no operator decision remains; awaiting approval.
 - 2026-07-15: Implementation pass — completed the six execution phases, reconciled the bounded activation-audit gaps, ran focused and full hook verification, and refreshed the advisory Quality Self-Check before independent QA.
 - 2026-07-15: Independent QA closure — confirmed the direct-log conformance fix and unique generated producer ownership, closed non-`.spec` placeholder materialization as outside the validator's runtime scope, marked the evidenced plan and regression items complete, and accepted the implementation with no blocking findings.
+- 2026-07-15: Contract review — Claude (claude-fable-5): re-ran `hooks:typecheck`, the reachability suite (15/15), `hooks:verify`, and `framework:verify` (all green); one required fix (capture of the deliverable-pattern allowlist broadening and `[project_slug]` → `[project]` normalization in Doc/Code Tensions plus the framework-update Enforcement Changes); 5 advisory items, 2 dimensions not measured (cognitive complexity, MI).
+- 2026-07-15: Review - Codex — checked by agent Codex; checker LLM GPT-5; addendum authored by Codex; found two required fixes, composed with Claude's existing open item to C-fix; advisory items=7; measurement gaps=cognitive complexity, duplicate density, maintainability index.
+- 2026-07-15: Implementation repair pass — closed the Claude/Codex review findings, promoted and resolved `AQ-COMPLEXITY-01`/`AQ-COMPLEXITY-02`, and reran focused plus full framework verification before independent QA.
+- 2026-07-15: Independent QA repair closure — reproduced every Claude/Codex repair and both promoted complexity reductions, caught and closed attached `-t` plus option-prefixed interpreter bypasses during QA, reran focused hook checks, and accepted the repair pass with no blocking findings.
