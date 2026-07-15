@@ -219,7 +219,11 @@ test('Bash classifier allows canonical resume, state, and log writes', () => {
     'printf done 1>.spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-fd.md',
     'cp -t .spec/workspaces/website/orchestrator/handoffs source.json',
     'cp -t.spec/workspaces/website/orchestrator/handoffs source.json',
-    'mv --target-directory=.spec/workspaces/website/orchestrator/handoffs source.json'
+    'mv --target-directory=.spec/workspaces/website/orchestrator/handoffs source.json',
+    '/bin/cp source.json .spec/workspaces/website/orchestrator/handoffs/path-qualified-copy.json',
+    '/bin/mv source.json .spec/workspaces/website/orchestrator/handoffs/path-qualified-move.json',
+    '/usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-qualified-tee.md <<< done',
+    '\\cp source.json .spec/workspaces/website/orchestrator/handoffs/shell-escaped-copy.json'
   ];
   for (const command of commands) {
     const result = classifySpecBashMutation(command, 'website');
@@ -240,6 +244,13 @@ test('Bash classifier blocks invalid, traversal, unresolved, and opaque mutation
     'mv -t.spec/workspaces/website/orchestrator source.json',
     'cp --target-directory .spec/workspaces/website/orchestrator source.json',
     'mv --target-directory=.spec/workspaces/website/orchestrator source.json',
+    '/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    '/bin/mv source.json .spec/workspaces/website/orchestrator/foo.md',
+    '/usr/bin/tee output.txt .spec/workspaces/website/orchestrator/foo.md <<< bad',
+    '/usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-first.md .spec/workspaces/website/orchestrator/foo.md <<< bad',
+    'tee output.txt < input.txt .spec/workspaces/website/orchestrator/foo.md',
+    'printf x | /usr/bin/tee output.txt <<< input .spec/workspaces/website/orchestrator/foo.md',
+    '\\cp source.json .spec/workspaces/website/orchestrator/foo.md',
     'pwsh -Command "Set-Content .spec/workspaces/website/orchestrator/state.md x"',
     'node -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
     'node -r fs -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
@@ -254,7 +265,7 @@ test('Bash classifier blocks invalid, traversal, unresolved, and opaque mutation
   }
 });
 
-test('spawned Bash hook blocks compact, option-addressed, and node-e bypasses', () => {
+test('spawned Bash hook blocks compact, option-addressed, path-qualified, multi-target, and node-e bypasses', () => {
   const commands = [
     'printf bad>.spec/workspaces/website/orchestrator/foo.md',
     'printf bad 1>.spec/workspaces/website/orchestrator/foo.md',
@@ -262,6 +273,13 @@ test('spawned Bash hook blocks compact, option-addressed, and node-e bypasses', 
     'cp -t.spec/workspaces/website/orchestrator source.json',
     'mv -t.spec/workspaces/website/orchestrator source.json',
     'cp --target-directory=.spec/workspaces/website/orchestrator source.json',
+    '/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    '/bin/mv source.json .spec/workspaces/website/orchestrator/foo.md',
+    '/usr/bin/tee output.txt .spec/workspaces/website/orchestrator/foo.md <<< bad',
+    '/usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-first.md .spec/workspaces/website/orchestrator/foo.md <<< bad',
+    'tee output.txt < input.txt .spec/workspaces/website/orchestrator/foo.md',
+    'printf x | /usr/bin/tee output.txt <<< input .spec/workspaces/website/orchestrator/foo.md',
+    '\\cp source.json .spec/workspaces/website/orchestrator/foo.md',
     'node -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
     'node -r fs -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
     'python -u -c "open(\'.spec/workspaces/website/orchestrator/foo.md\', \'w\')"',
@@ -280,9 +298,42 @@ test('spawned Bash hook blocks compact, option-addressed, and node-e bypasses', 
 });
 
 test('Bash classifier leaves ordinary and non-mutating mentions unchanged', () => {
-  for (const command of ['echo hello', 'ls .spec/workspaces/website', 'pwsh -Command "Get-Date"', 'printf x > output.txt && ls .spec/workspaces/website']) {
+  for (const command of [
+    'echo hello',
+    'ls .spec/workspaces/website',
+    'pwsh -Command "Get-Date"',
+    'printf x > output.txt && ls .spec/workspaces/website',
+    'echo python -c .spec/workspaces/website/orchestrator/foo.md',
+    'tee output.txt <<< .spec/workspaces/website/orchestrator/foo.md',
+    'tee output.txt<<< .spec/workspaces/website/orchestrator/foo.md',
+    'tee output.txt<.spec/workspaces/website/orchestrator/foo.md',
+    '/usr/bin/tee output.txt<.spec/workspaces/website/orchestrator/foo.md'
+  ]) {
     const result = classifySpecBashMutation(command, 'website');
     assert(result.allowed, `Expected non-mutation to allow: ${command}`);
+  }
+});
+
+test('spawned Bash hook allows canonical path-qualified writes and non-executed interpreter text', () => {
+  const commands = [
+    '/bin/cp source.json .spec/orchestrator/handoffs/path-qualified-copy.json',
+    '/bin/mv source.json .spec/orchestrator/handoffs/path-qualified-move.json',
+    '/usr/bin/tee .spec/administration/logs/admin-create-resume-state/2026-07-15-qualified-tee.md <<< done',
+    '\\cp source.json .spec/orchestrator/handoffs/shell-escaped-copy.json',
+    'echo python -c .spec/workspaces/website/orchestrator/foo.md',
+    'tee output.txt <<< .spec/workspaces/website/orchestrator/foo.md',
+    'tee output.txt<<< .spec/workspaces/website/orchestrator/foo.md',
+    'tee output.txt<.spec/workspaces/website/orchestrator/foo.md',
+    '/usr/bin/tee output.txt<.spec/workspaces/website/orchestrator/foo.md'
+  ];
+  for (const command of commands) {
+    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+    });
+    assert(result.status === 0, `Expected spawned Bash hook to allow: ${command}; stderr=${result.stderr}`);
   }
 });
 

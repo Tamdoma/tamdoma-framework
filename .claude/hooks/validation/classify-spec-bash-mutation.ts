@@ -23,6 +23,8 @@ interface TargetDirectoryOption {
 
 const ALLOW: SpecBashMutationResult = { allowed: true };
 const SPEC_PATH_SIGNAL = /\.spec[\\/]/;
+const MUTATION_COMMANDS = ['tee', 'cp', 'mv'] as const;
+type MutationCommand = typeof MUTATION_COMMANDS[number];
 const INTERPRETER_EXECUTION_FLAGS: Readonly<Record<string, RegExp>> = {
   powershell: /^-Command$/i,
   pwsh: /^-Command$/i,
@@ -48,19 +50,57 @@ function shellTokens(value: string): string[] {
   return value.match(/"[^"]*"|'[^']*'|\S+/g) ?? [];
 }
 
+function firstUnquotedShellOperator(value: string): number {
+  let quote: '"' | "'" | null = null;
+  let escaped = false;
+  for (let index = 0; index < value.length; index++) {
+    const character = value[index]!;
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (character === '\\' && quote !== "'") {
+      escaped = true;
+      continue;
+    }
+    if (quote) {
+      if (character === quote) quote = null;
+      continue;
+    }
+    if (character === '"' || character === "'") quote = character;
+    else if (character === '<' || character === '>') return index;
+  }
+  return -1;
+}
+
+interface TeeTokenPart {
+  argument: string | null;
+  consumesNext: boolean;
+}
+
+function teeTokenPart(value: string): TeeTokenPart {
+  const operatorIndex = firstUnquotedShellOperator(value);
+  if (operatorIndex < 0) return { argument: value, consumesNext: false };
+  const prefix = value.slice(0, operatorIndex);
+  const operator = value.slice(operatorIndex).match(/^(?:<<<|<<-?|<>|<&|>>|>\||>&|<|>)/)![0];
+  return {
+    argument: /^\d*$/.test(prefix) ? null : prefix,
+    consumesNext: value.length === operatorIndex + operator.length
+  };
+}
+
 function executableName(value: string): string {
   const normalized = unquote(value).replace(/\\/g, '/');
   return normalized.slice(normalized.lastIndexOf('/') + 1).replace(/\.exe$/i, '').toLowerCase();
 }
 
 function containsNestedInterpreter(segment: string): boolean {
-  const tokens = shellTokens(segment);
-  for (const [index, token] of tokens.entries()) {
-    const executionFlag = INTERPRETER_EXECUTION_FLAGS[executableName(token)];
-    if (!executionFlag) continue;
-    if (tokens.slice(index + 1).some((argument) => executionFlag.test(unquote(argument)))) return true;
-  }
-  return false;
+  const [executable, ...arguments_] = shellTokens(segment.trim());
+  if (!executable) return false;
+  const executionFlag = INTERPRETER_EXECUTION_FLAGS[executableName(executable)];
+  return executionFlag
+    ? arguments_.some((argument) => executionFlag.test(unquote(argument)))
+    : false;
 }
 
 function heredocContent(segment: string): string | null {
@@ -80,10 +120,9 @@ function redirectionTargets(segment: string): MutationTarget[] {
   return targets;
 }
 
-function commandTokens(segment: string, command: 'tee' | 'cp' | 'mv'): string[] | null {
-  const match = segment.trim().match(new RegExp(`^${command}\\s+(.+)$`, 'i'));
-  if (!match) return null;
-  return shellTokens(match[1]);
+function commandTokens(segment: string, command: MutationCommand): string[] | null {
+  const [executable, ...arguments_] = shellTokens(segment.trim());
+  return executable && executableName(executable) === command ? arguments_ : null;
 }
 
 function targetDirectoryOption(tokens: string[]): TargetDirectoryOption | null {
@@ -132,22 +171,46 @@ function copyMoveTargets(tokens: string[]): MutationTarget[] {
   return destination ? [{ kind: 'copy-move', path: unquote(destination), content: null }] : [];
 }
 
-function commandTargets(segment: string, command: 'tee' | 'cp' | 'mv'): MutationTarget[] {
+function teeDestinationTokens(tokens: string[]): string[] {
+  const destinations: string[] = [];
+  let optionsEnded = false;
+  let consumeRedirectionOperand = false;
+  for (const token of tokens) {
+    if (consumeRedirectionOperand) {
+      consumeRedirectionOperand = false;
+      continue;
+    }
+    const part = teeTokenPart(token);
+    if (part.argument === '--') optionsEnded = true;
+    else if (part.argument && (optionsEnded || !part.argument.startsWith('-'))) destinations.push(part.argument);
+    consumeRedirectionOperand = part.consumesNext;
+  }
+  return destinations;
+}
+
+function commandTargets(segment: string, command: MutationCommand): MutationTarget[] {
   const tokens = commandTokens(segment, command);
   if (!tokens) return [];
   if (command !== 'tee') return copyMoveTargets(tokens);
-  const destination = tokens.find((token) => !token.startsWith('-'));
-  return destination
-    ? [{ kind: 'literal', path: unquote(destination), content: heredocContent(segment) }]
-    : [];
+  return teeDestinationTokens(tokens)
+    .map((destination) => ({
+      kind: 'literal' as const,
+      path: unquote(destination),
+      content: heredocContent(segment)
+    }));
 }
 
 function mutationTargets(segment: string): MutationTarget[] {
   return [
     ...redirectionTargets(segment),
-    ...(['tee', 'cp', 'mv'] as const)
+    ...MUTATION_COMMANDS
       .flatMap((command) => commandTargets(segment, command))
   ];
+}
+
+function hasRecognizedMutation(segment: string): boolean {
+  return /(?<![<>])\d*>>?/.test(segment)
+    || MUTATION_COMMANDS.some((command) => commandTokens(segment, command) !== null);
 }
 
 type ResolvedMutationPath =
@@ -216,7 +279,7 @@ export function classifySpecBashMutation(
 
   const unresolvedMutation = splitShellSegments(command).some((segment) =>
     SPEC_PATH_SIGNAL.test(segment)
-      && /(?:^|\s)(?:tee|cp|mv)\s|(?<![<>])\d*>>?/i.test(segment)
+      && hasRecognizedMutation(segment)
       && mutationTargets(segment).length === 0
   );
   return unresolvedMutation
