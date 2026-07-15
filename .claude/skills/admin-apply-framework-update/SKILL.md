@@ -265,6 +265,8 @@ status: complete
 - Enforcement-bearing PreToolUse adapters block malformed hook input and framework resolution errors with structured diagnostics; host failures that prevent hook startup remain outside framework control.
 - Canonical execution logs use exact registered skill names and registry categories (`administration` for `admin-*` skills); legacy `logs/admin/` paths are not authorized.
 - Consumer contract examples were normalized to canonical log paths where required.
+- Agent deliverable filenames with extensions are permitted by the `.spec/` write allowlist so declared file-shaped outputs remain reachable.
+- `arch-create-analytics-config` output patterns use the canonical `[project]` placeholder recognized by write-lane reachability validation.
 
 ## Changes Skipped (Manual Attention)
 

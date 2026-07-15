@@ -75,12 +75,20 @@ export type RequiredHookStdinResult =
   | { ok: true; data: HookStdinData }
   | { ok: false; error: Error };
 
+function firstString(values: Array<string | undefined>): string {
+  return values.find((value): value is string => Boolean(value)) ?? '';
+}
+
+function firstRecord(values: Array<Record<string, unknown> | undefined>): Record<string, unknown> {
+  return values.find((value): value is Record<string, unknown> => Boolean(value)) ?? {};
+}
+
 function parseHookStdin(input: string): HookStdinData {
   const data = JSON.parse(input) as RawHookStdin;
   return {
-    toolName: data.tool_name || data.toolName || data.tool || '',
-    toolInput: data.tool_input || data.toolInput || data.input || {},
-    toolOutput: data.tool_output || data.toolOutput || data.output || data.result || '',
+    toolName: firstString([data.tool_name, data.toolName, data.tool]),
+    toolInput: firstRecord([data.tool_input, data.toolInput, data.input]),
+    toolOutput: firstString([data.tool_output, data.toolOutput, data.output, data.result]),
     raw: data
   };
 }

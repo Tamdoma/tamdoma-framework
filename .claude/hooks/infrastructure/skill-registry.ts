@@ -131,25 +131,54 @@ function parseSkillFilePath(filePath: string): string | null {
   return registryPath.relativePath;
 }
 
+function parseSkillOutputType(value: unknown): SkillOutputType | null {
+  return value === 'artifact' || value === 'log' ? value : null;
+}
+
+function parseAliases(value: unknown): string[] {
+  return Array.isArray(value) ? value as string[] : [];
+}
+
+function parseWorkspace(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function parseOutputScope(value: unknown): 'shared' | undefined {
+  return value === 'shared' ? value : undefined;
+}
+
+function parseInputs(value: unknown): InputManifest | null {
+  return value && typeof value === 'object' ? value as InputManifest : null;
+}
+
+function parseProduces(value: unknown): ProducesEntry[] | null {
+  return Array.isArray(value) ? value as ProducesEntry[] : null;
+}
+
+function parseParallelMax(value: unknown): number | undefined {
+  return typeof value === 'number' ? value : undefined;
+}
+
+function parseUnitExecution(value: unknown): unknown {
+  return value || null;
+}
+
 function skillInfoFromFrontmatter(
   filePath: string,
   registryPath: string,
   fm: Frontmatter
 ): SkillInfo {
-  const outputType = fm['output-type'] === 'artifact' || fm['output-type'] === 'log'
-    ? fm['output-type']
-    : null;
   return {
     name: fm.name as string,
     category: extractCategory(filePath),
-    outputType,
-    aliases: Array.isArray(fm.aliases) ? (fm.aliases as string[]) : [],
-    workspace: typeof fm.workspace === 'string' ? fm.workspace : null,
-    outputScope: fm.output_scope === 'shared' ? fm.output_scope : undefined,
-    inputs: fm.inputs && typeof fm.inputs === 'object' ? fm.inputs as InputManifest : null,
-    produces: Array.isArray(fm.produces) ? fm.produces as ProducesEntry[] : null,
-    unitExecution: fm.unit_execution || null,
-    parallel_max: typeof fm.parallel_max === 'number' ? fm.parallel_max : undefined,
+    outputType: parseSkillOutputType(fm['output-type']),
+    aliases: parseAliases(fm.aliases),
+    workspace: parseWorkspace(fm.workspace),
+    outputScope: parseOutputScope(fm.output_scope),
+    inputs: parseInputs(fm.inputs),
+    produces: parseProduces(fm.produces),
+    unitExecution: parseUnitExecution(fm.unit_execution),
+    parallel_max: parseParallelMax(fm.parallel_max),
     agent: 'orchestrator',
     path: registryPath
   };

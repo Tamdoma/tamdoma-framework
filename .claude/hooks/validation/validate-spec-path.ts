@@ -379,10 +379,8 @@ function extractAgentFromPath(normalizedPath: string): string | null {
   return segments[0];
 }
 
-function suggestCorrection(invalidPath: string, agentName: string | null, workspace: string | null): string[] {
+function suggestAgentCorrection(agentName: string | null): string[] {
   const suggestions: string[] = [];
-  const workspacePrefix = workspace ? `.spec/workspaces/${workspace}` : '.spec';
-
   if (agentName) {
     for (const known of getKnownAgents()) {
       const distance = levenshteinDistance(agentName, known);
@@ -391,7 +389,11 @@ function suggestCorrection(invalidPath: string, agentName: string | null, worksp
       }
     }
   }
+  return suggestions;
+}
 
+function suggestPathTypos(invalidPath: string): string[] {
+  const suggestions: string[] = [];
   for (const [typo, correct] of Object.entries({
     'deliverable/': 'deliverables/',
     'deliverabes/': 'deliverables/',
@@ -400,23 +402,34 @@ function suggestCorrection(invalidPath: string, agentName: string | null, worksp
       suggestions.push(`Path contains "${typo}" - should be "${correct}"`);
     }
   }
-
-  if (invalidPath.includes('.spec/') && !invalidPath.includes(workspacePrefix) && workspacePrefix !== '.spec') {
-    suggestions.push(`Workspace runtime paths should start with "${workspacePrefix}/"`);
-  }
-
-  if (workspace) {
-    const escapedWorkspace = escapeRegex(workspace);
-    const categoryFirstWorkspace = invalidPath.match(
-      new RegExp(`^\\.spec/workspaces/${escapedWorkspace}/([a-z-]+)/(deliverables|logs|qa|context)/(.*)$`)
-    );
-    if (categoryFirstWorkspace) {
-      const [, category, bucket, rest] = categoryFirstWorkspace;
-      suggestions.push(`Workspace runtime uses deliverables-first layout: ".spec/workspaces/${workspace}/${bucket}/${category}/${rest}"`);
-    }
-  }
-
   return suggestions;
+}
+
+function suggestWorkspacePrefix(invalidPath: string, workspace: string | null): string[] {
+  if (!workspace) return [];
+  const workspacePrefix = `.spec/workspaces/${workspace}`;
+  return invalidPath.includes('.spec/') && !invalidPath.includes(workspacePrefix)
+    ? [`Workspace runtime paths should start with "${workspacePrefix}/"`]
+    : [];
+}
+
+function suggestWorkspaceLayout(invalidPath: string, workspace: string | null): string[] {
+  if (!workspace) return [];
+  const categoryFirstWorkspace = invalidPath.match(
+    new RegExp(`^\\.spec/workspaces/${escapeRegex(workspace)}/([a-z-]+)/(deliverables|logs|qa|context)/(.*)$`)
+  );
+  if (!categoryFirstWorkspace) return [];
+  const [, category, bucket, rest] = categoryFirstWorkspace;
+  return [`Workspace runtime uses deliverables-first layout: ".spec/workspaces/${workspace}/${bucket}/${category}/${rest}"`];
+}
+
+function suggestCorrection(invalidPath: string, agentName: string | null, workspace: string | null): string[] {
+  return [
+    ...suggestAgentCorrection(agentName),
+    ...suggestPathTypos(invalidPath),
+    ...suggestWorkspacePrefix(invalidPath, workspace),
+    ...suggestWorkspaceLayout(invalidPath, workspace)
+  ];
 }
 
 export function decideSpecPath(normalized: string, workspace: string | null): SpecPathResult {

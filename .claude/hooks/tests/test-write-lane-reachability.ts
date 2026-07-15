@@ -214,7 +214,12 @@ test('Bash classifier allows canonical resume, state, and log writes', () => {
     'printf done > .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-run.md',
     'tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-tee.md <<< done',
     'cp source.json .spec/workspaces/website/orchestrator/handoffs/copied.json',
-    'mv source.json .spec/workspaces/website/orchestrator/handoffs/moved.json'
+    'mv source.json .spec/workspaces/website/orchestrator/handoffs/moved.json',
+    'printf done>.spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-compact.md',
+    'printf done 1>.spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-fd.md',
+    'cp -t .spec/workspaces/website/orchestrator/handoffs source.json',
+    'cp -t.spec/workspaces/website/orchestrator/handoffs source.json',
+    'mv --target-directory=.spec/workspaces/website/orchestrator/handoffs source.json'
   ];
   for (const command of commands) {
     const result = classifySpecBashMutation(command, 'website');
@@ -228,13 +233,49 @@ test('Bash classifier blocks invalid, traversal, unresolved, and opaque mutation
     'printf bad > .spec/workspaces/website/orchestrator/../foo.md',
     heredoc('---\n_schema_version: "1.0.0"\n---', '.spec/workspaces/website/orchestrator/resume-state.md'),
     'cp source.md .spec/workspaces/website/orchestrator/resume-state.md',
+    'printf bad>.spec/workspaces/website/orchestrator/foo.md',
+    'printf bad 1>.spec/workspaces/website/orchestrator/foo.md',
+    'cp -t .spec/workspaces/website/orchestrator source.json',
+    'cp -t.spec/workspaces/website/orchestrator source.json',
+    'mv -t.spec/workspaces/website/orchestrator source.json',
+    'cp --target-directory .spec/workspaces/website/orchestrator source.json',
+    'mv --target-directory=.spec/workspaces/website/orchestrator source.json',
     'pwsh -Command "Set-Content .spec/workspaces/website/orchestrator/state.md x"',
+    'node -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
+    'node -r fs -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
+    'python -u -c "open(\'.spec/workspaces/website/orchestrator/foo.md\', \'w\')"',
+    'pwsh -NoProfile -Command "Set-Content .spec/workspaces/website/orchestrator/foo.md x"',
     'printf x > "$TARGET/.spec/workspaces/website/orchestrator/state.md"',
     'printf ok > .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-ok.md && printf bad > .spec/workspaces/website/orchestrator/foo.md'
   ];
   for (const command of commands) {
     const result = classifySpecBashMutation(command, 'website');
     assert(!result.allowed, `Expected Bash mutation to block: ${command}`);
+  }
+});
+
+test('spawned Bash hook blocks compact, option-addressed, and node-e bypasses', () => {
+  const commands = [
+    'printf bad>.spec/workspaces/website/orchestrator/foo.md',
+    'printf bad 1>.spec/workspaces/website/orchestrator/foo.md',
+    'cp -t .spec/workspaces/website/orchestrator source.json',
+    'cp -t.spec/workspaces/website/orchestrator source.json',
+    'mv -t.spec/workspaces/website/orchestrator source.json',
+    'cp --target-directory=.spec/workspaces/website/orchestrator source.json',
+    'node -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
+    'node -r fs -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
+    'python -u -c "open(\'.spec/workspaces/website/orchestrator/foo.md\', \'w\')"',
+    'pwsh -NoProfile -Command "Set-Content .spec/workspaces/website/orchestrator/foo.md x"'
+  ];
+  for (const command of commands) {
+    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+    });
+    assert(result.status === 2, `Expected spawned Bash hook to block: ${command}`);
+    assert(result.stderr.includes('spec-bash-write-'), `Expected structured Bash mutation diagnostic: ${command}`);
   }
 });
 
