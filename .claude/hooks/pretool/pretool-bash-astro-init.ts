@@ -21,7 +21,8 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { emit, readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { classifySpecBashMutation } from '../validation/classify-spec-bash-mutation';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 /**
@@ -117,11 +118,17 @@ function formatBlockMessage(command: string, indicators: string[]): string {
  * Main validation function
  */
 async function main(): Promise<void> {
-  const hookData = await readHookStdinJson();
-  if (!hookData) exitAllow(); // Fail-open on parse error
+  const stdinResult = await readRequiredHookStdinJson();
+  if (!stdinResult.ok) {
+    emit('BLOCK', 'hook-input-invalid', 'Bash enforcement hook received invalid stdin JSON', {
+      script: 'pretool-bash-astro-init.ts',
+      error: stdinResult.error.message
+    });
+    exitBlock();
+  }
 
   try {
-    const { toolName, toolInput } = hookData;
+    const { toolName, toolInput } = stdinResult.data;
 
     // Only check Bash commands
     if (toolName !== 'Bash') {
@@ -144,6 +151,14 @@ async function main(): Promise<void> {
       exitBlock();
     }
 
+    const specMutation = classifySpecBashMutation(command);
+    if (!specMutation.allowed) {
+      emit('BLOCK', specMutation.code!, specMutation.message!, {
+        script: 'pretool-bash-astro-init.ts'
+      });
+      exitBlock();
+    }
+
     // Check if this is a blocked scaffolding command
     if (!isBlockedCommand(command)) {
       exitAllow();
@@ -160,11 +175,11 @@ async function main(): Promise<void> {
     exitAllow();
 
   } catch (error) {
-    // Pre-enforcement errors fail open
-    emit('WARN', 'browser-pre-enforcement-error', 'Pre-enforcement error, allowing', {
+    emit('BLOCK', 'browser-pre-enforcement-error', 'Pre-enforcement error, blocking', {
+      script: 'pretool-bash-astro-init.ts',
       error: (error as Error).message,
     });
-    exitAllow();
+    exitBlock();
   }
 }
 

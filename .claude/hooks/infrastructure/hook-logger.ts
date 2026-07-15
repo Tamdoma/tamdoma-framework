@@ -71,25 +71,44 @@ type RawHookStdin = Record<string, unknown> & {
   result?: string;
 };
 
-/**
- * Reads and parses JSON from stdin (Claude Code hook protocol).
- */
-export async function readHookStdinJson(): Promise<HookStdinData | null> {
+export type RequiredHookStdinResult =
+  | { ok: true; data: HookStdinData }
+  | { ok: false; error: Error };
+
+function parseHookStdin(input: string): HookStdinData {
+  const data = JSON.parse(input) as RawHookStdin;
+  return {
+    toolName: data.tool_name || data.toolName || data.tool || '',
+    toolInput: data.tool_input || data.toolInput || data.input || {},
+    toolOutput: data.tool_output || data.toolOutput || data.output || data.result || '',
+    raw: data
+  };
+}
+
+async function readHookStdin(): Promise<string> {
   let input = '';
   for await (const chunk of process.stdin) {
     input += chunk;
   }
+  return input;
+}
+
+/**
+ * Reads and parses JSON from stdin (Claude Code hook protocol).
+ */
+export async function readHookStdinJson(): Promise<HookStdinData | null> {
   try {
-    // Unvalidated boundary: stdin JSON is trusted to carry these field shapes.
-    const data = JSON.parse(input) as RawHookStdin;
-    return {
-      toolName: data.tool_name || data.toolName || data.tool || '',
-      toolInput: data.tool_input || data.toolInput || data.input || {},
-      toolOutput: data.tool_output || data.toolOutput || data.output || data.result || '',
-      raw: data
-    };
+    return parseHookStdin(await readHookStdin());
   } catch {
     return null;
+  }
+}
+
+export async function readRequiredHookStdinJson(): Promise<RequiredHookStdinResult> {
+  try {
+    return { ok: true, data: parseHookStdin(await readHookStdin()) };
+  } catch (error) {
+    return { ok: false, error: error as Error };
   }
 }
 

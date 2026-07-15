@@ -20,6 +20,15 @@ inputs:
     - key: next_phase_handoff_path
       type: path
       description: "Parked handoff JSON for the next operator-authorized phase dispatch"
+produces:
+  - key: resume_state_path
+    output_path_pattern: "/.spec/workspaces/[workspace]/orchestrator/resume-state.md"
+    format: markdown
+    description: "Workspace Resume State artifact required before compaction"
+  - key: workspace_state_path
+    output_path_pattern: "/.spec/workspaces/[workspace]/orchestrator/state.md"
+    format: markdown
+    description: "Workspace runtime state parked at awaiting_operator_resume"
 kit:
   quickref: kit/quickref.md
 ---

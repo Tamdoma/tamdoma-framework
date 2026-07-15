@@ -8,23 +8,30 @@
  * This is a PreToolUse hook that runs before every Task tool invocation.
  */
 
-import { readHookStdinJson, writeHookSpecificOutput, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { emit, readRequiredHookStdinJson, writeHookSpecificOutput, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { ensureSpecExists } from '../infrastructure/ensure-spec-exists';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 async function main(): Promise<void> {
-  const hookData = await readHookStdinJson();
-  if (!hookData) exitAllow(); // Fail-open on parse error
+  const stdinResult = await readRequiredHookStdinJson();
+  if (!stdinResult.ok) {
+    emit('BLOCK', 'hook-input-invalid', 'Task enforcement hook received invalid stdin JSON', {
+      script: 'pretool-task.ts',
+      error: stdinResult.error.message
+    });
+    exitBlock();
+  }
 
   try {
-    const { toolName, toolInput } = hookData;
+    const { toolName, toolInput } = stdinResult.data;
 
     // Only validate Task tool
     if (toolName !== 'Task' && toolName !== 'Agent') {
       exitAllow();
     }
 
-    ensureSpecExists();
+    const specResult = ensureSpecExists();
+    if (specResult.warning) throw new Error(`Spec initialization failed: ${specResult.warning}`);
 
     const { normalizeInvocation, runEnforcement, isAllowedSkillSubagentType } = require('../infrastructure/enforcement');
 
@@ -71,9 +78,12 @@ async function main(): Promise<void> {
       exitBlock();
     }
 
-  } catch {
-    // Pre-enforcement errors (parse, module load) fail open
-    exitAllow();
+  } catch (error) {
+    emit('BLOCK', 'pretool-task-error', 'Task pre-enforcement error, blocking', {
+      script: 'pretool-task.ts',
+      error: (error as Error).message
+    });
+    exitBlock();
   }
 }
 

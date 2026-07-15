@@ -18,6 +18,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 
 const HOOKS_ROOT = path.join(__dirname, '..');
+const PROJECT_ROOT = path.join(HOOKS_ROOT, '..', '..');
 
 // Hook files to test (critical hooks that should always load)
 const CRITICAL_HOOKS: string[] = [
@@ -171,6 +172,31 @@ interface Failure {
   error: string | undefined;
 }
 
+function testConfiguredHookScripts(): TestResult {
+  try {
+    const settingsPath = path.join(PROJECT_ROOT, '.claude', 'settings.json');
+    const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8')) as {
+      hooks: Record<string, Array<{ hooks: Array<{ type: string; command?: string }> }>>;
+    };
+    const commands = Object.values(settings.hooks)
+      .flatMap((entries) => entries)
+      .flatMap((entry) => entry.hooks)
+      .filter((hook) => hook.type === 'command' && hook.command)
+      .map((hook) => hook.command!);
+    const missing = commands.flatMap((command) => {
+      const match = command.match(/\$CLAUDE_PROJECT_DIR[\\/]([^"']+\.ts)/);
+      if (!match) return [`Unresolvable configured command: ${command}`];
+      const resolved = path.join(PROJECT_ROOT, match[1].replace(/[\\/]/g, path.sep));
+      return fs.existsSync(resolved) ? [] : [`Configured hook script missing: ${resolved}`];
+    });
+    return missing.length === 0
+      ? { passed: true, exports: commands }
+      : { passed: false, error: missing.join('\n') };
+  } catch (error) {
+    return { passed: false, error: (error as Error).message };
+  }
+}
+
 /**
  * Run all tests
  */
@@ -224,6 +250,18 @@ function runTests(): void {
     console.log('');
   }
 
+  const settingsResult = testConfiguredHookScripts();
+  console.log('Testing: settings.json configured hook scripts');
+  if (settingsResult.passed) {
+    console.log(`  âœ“ All ${settingsResult.exports?.length ?? 0} configured command targets resolve`);
+    totalPassed++;
+  } else {
+    console.log(`  âœ— Settings resolution FAILED: ${settingsResult.error}`);
+    failures.push({ file: '.claude/settings.json', test: 'configured-script-resolution', error: settingsResult.error });
+    totalFailed++;
+  }
+  console.log('');
+
   // Summary
   console.log('=====================================');
   console.log(`Results: ${totalPassed} passed, ${totalFailed} failed out of ${CRITICAL_HOOKS.length} hooks\n`);
@@ -245,4 +283,4 @@ if (require.main === module) {
   runTests();
 }
 
-export { testSyntax, testRequire, testExports, CRITICAL_HOOKS };
+export { testSyntax, testRequire, testExports, testConfiguredHookScripts, CRITICAL_HOOKS };

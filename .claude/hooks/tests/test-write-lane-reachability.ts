@@ -1,0 +1,288 @@
+#!/usr/bin/env bun
+
+import { spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import { getSkillContract, getSkillByExactName, getSkillByName, getSkillRegistry, invalidateCache } from '../infrastructure/skill-registry';
+import { decideSkillOutputPath } from '../validation/validate-orchestrator-work';
+import { decideSpecPath } from '../validation/validate-spec-path';
+import { classifySpecBashMutation } from '../validation/classify-spec-bash-mutation';
+import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
+import {
+  checkSkillWriteLanes,
+  evaluateLiveWriteLaneProbe,
+  scanLiveWriteLaneReachability,
+  type WriteLaneContract,
+  type WriteLaneEvaluator
+} from '../validation/validate-write-lane-reachability';
+import { test, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
+
+const RESUME_CONTRACT: WriteLaneContract = {
+  name: 'admin-create-resume-state',
+  category: 'administration',
+  outputType: 'log',
+  produces: [
+    { key: 'resume_state_path', output_path_pattern: '/.spec/workspaces/[workspace]/orchestrator/resume-state.md' },
+    { key: 'workspace_state_path', output_path_pattern: '/.spec/workspaces/[workspace]/orchestrator/state.md' }
+  ]
+};
+
+const allowEvaluator: WriteLaneEvaluator = () => ({ allowed: true });
+const VALID_RESUME_STATE = `---
+_schema_version: "1.0.0"
+prepared_at: "2026-07-15T10:00:00.000Z"
+source_state_evidence: {}
+last_green_verdicts: []
+next_phase_handoff_path: .spec/workspaces/website/orchestrator/handoffs/next.json
+next_phase_handoff_digest: sha256:${'a'.repeat(64)}
+next_phase_dispatch_cue: Ask the operator before dispatch.
+open_items_register: []
+operator_authorizations_carried_forward: []
+mini_blueprints_completed: []
+---
+
+# Resume State`;
+const VALID_WORKSPACE_STATE = `---
+_schema_version: "1.1.0"
+mode: blueprint
+workflow_state: awaiting_operator_resume
+phase: parked
+active_agent: null
+blocked: false
+last_updated: "2026-07-15T10:00:00.000Z"
+---
+
+# State`;
+
+function heredoc(content: string, target: string): string {
+  return `cat <<'EOF' > ${target}\n${content}\nEOF`;
+}
+
+console.log('Write Lane Reachability Tests');
+console.log('================================');
+console.log('');
+
+test('explicit-workspace spec core allows resume and state paths', () => {
+  assert(decideSpecPath('.spec/workspaces/website/orchestrator/resume-state.md', 'website').allowed, 'Expected workspace resume-state to allow');
+  assert(decideSpecPath('.spec/orchestrator/resume-state.md', 'website').allowed, 'Expected root resume-state to allow');
+  assert(decideSpecPath('.spec/workspaces/website/orchestrator/state.md', 'website').allowed, 'Expected workspace state to allow');
+  assert(decideSpecPath('.spec/schema.md', 'website').allowed, 'Expected derived blueprint schema to allow');
+  assert(decideSpecPath('.spec/shared/infrastructure/partner.yaml', 'website').allowed, 'Expected partner identity to allow');
+  assert(!decideSpecPath('.spec/workspaces/website/orchestrator/foo.md', 'website').allowed, 'Expected unknown orchestrator path to block');
+  assert(!decideSpecPath('.spec/workspaces/website/orchestrator/../foo.md', 'website').allowed, 'Expected traversal to block');
+});
+
+test('contract-bound log lane allows only exact canonical owner', () => {
+  invalidateCache();
+  const valid = decideSkillOutputPath(
+    '.spec/workspaces/website/logs/administration/admin-create-resume-state/recovery.md',
+    'website'
+  );
+  assert(!valid.blocked, 'Expected canonical resume-state log to allow');
+  for (const path of [
+    '.spec/workspaces/website/logs/admin/admin-create-resume-state/recovery.md',
+    '.spec/workspaces/website/administration/logs/admin-create-resume-state/recovery.md',
+    '.spec/workspaces/website/logs/administration/unknown-skill/recovery.md',
+    '.spec/workspaces/website/logs/administration/admin-launch-workspace/recovery.md'
+  ]) {
+    assert(decideSkillOutputPath(path, 'website').blocked, `Expected ${path} to block`);
+  }
+  assert(getSkillByName('admin-launch-workspace')?.resolvedFromAlias === 'admin-launch-workspace', 'Expected alias-aware lookup fixture');
+  assert(getSkillByExactName('admin-launch-workspace') === null, 'Expected exact lookup to reject alias');
+});
+
+test('artifact-typed and malformed contracts cannot authorize logs', () => {
+  const artifact = decideSkillOutputPath(
+    '.spec/workspaces/website/logs/architecture/arch-create-ia/run.md',
+    'website'
+  );
+  assert(artifact.blocked, 'Expected artifact-typed skill log to block');
+  const malformed = decideSkillOutputPath(
+    '.spec/workspaces/website/logs/administration/admin-create-resume-state/run.md',
+    'website',
+    () => null
+  );
+  assert(malformed.blocked, 'Expected malformed registry entry to block');
+  for (const path of [
+    '.spec/workspaces/website/deliverables/architecture/arch-create-ia/output.md',
+    '.spec/workspaces/website/qa/testing/2026-07-15-run.md',
+    '.spec/workspaces/website/browser-automation/runs/run/manifest.json'
+  ]) {
+    assert(decideSkillOutputPath(path, 'website').blocked, `Expected existing guarded output to remain blocked: ${path}`);
+  }
+});
+
+test('malformed skill frontmatter cannot grant a log lane', () => {
+  const fixtureDir = path.join(process.cwd(), '.claude', 'skills', 'test-malformed-log-contract');
+  fs.mkdirSync(fixtureDir, { recursive: true });
+  fs.writeFileSync(path.join(fixtureDir, 'SKILL.md'), '---\nname: test-malformed-log-contract\noutput-type: log\nbroken: [\n---\n', 'utf8');
+  try {
+    invalidateCache();
+    const skill = getSkillByExactName('test-malformed-log-contract');
+    assert(skill?.outputType === null, `Expected malformed fallback outputType null, got ${skill?.outputType}`);
+    const result = decideSkillOutputPath(
+      '.spec/workspaces/website/logs/testing/test-malformed-log-contract/2026-07-15-run.md',
+      'website'
+    );
+    assert(result.blocked, 'Expected malformed-frontmatter skill path to block');
+  } finally {
+    fs.rmSync(fixtureDir, { recursive: true, force: true });
+    invalidateCache();
+  }
+});
+
+test('pure checker exposes all four violation codes', () => {
+  const unmaterializable = checkSkillWriteLanes([{
+    ...RESUME_CONTRACT,
+    outputType: null,
+    produces: [{ key: 'bad', output_path_pattern: '/.spec/[slug]/file.md' }]
+  }], allowEvaluator);
+  assert(unmaterializable.violations[0]?.code === 'DECLARATION_UNMATERIALIZABLE', 'Expected unmaterializable declaration');
+  const reasons = ['path-rejected', 'direct-log-missing', 'authority-only'] as const;
+  const expected = ['PATH_ALLOWLIST_REJECTED', 'DIRECT_LOG_CONTRACT_MISSING', 'AUTHORITY_ONLY_DEAD_END'];
+  reasons.forEach((reason, index) => {
+    const result = checkSkillWriteLanes(
+      [{ ...RESUME_CONTRACT, produces: index === 0 ? RESUME_CONTRACT.produces : null }],
+      (probe) => probe.kind === (index === 0 ? 'declared-output' : 'direct-log')
+        ? { allowed: false, reason }
+        : { allowed: true }
+    );
+    assert(result.violations.some((entry) => entry.code === expected[index]), `Expected ${expected[index]}`);
+  });
+});
+
+test('live direct-log evaluator requires both ordered Write decisions', () => {
+  const invalidFilename = evaluateLiveWriteLaneProbe({
+    kind: 'direct-log',
+    path: '.spec/workspaces/fixture-workspace/logs/administration/admin-create-resume-state/fixture.md',
+    contract: RESUME_CONTRACT
+  });
+  assert(!invalidFilename.allowed && invalidFilename.reason === 'path-rejected', 'Expected spec-path rejection to fail the direct-log probe');
+
+  const invalidContract = evaluateLiveWriteLaneProbe({
+    kind: 'direct-log',
+    path: '.spec/workspaces/fixture-workspace/logs/administration/admin-create-resume-state/2026-07-15-fixture.md',
+    contract: { ...RESUME_CONTRACT, outputType: 'artifact' }
+  });
+  assert(!invalidContract.allowed && invalidContract.reason === 'direct-log-missing', 'Expected skill-output rejection to fail the direct-log probe');
+});
+
+test('resume-state declaration inventory is complete', () => {
+  invalidateCache();
+  const contract = getSkillContract('admin-create-resume-state');
+  const keys = new Set(contract?.produces?.map((entry) => entry.key) ?? []);
+  assert(keys.has('resume_state_path'), 'Expected resume_state_path declaration');
+  assert(keys.has('workspace_state_path'), 'Expected workspace_state_path declaration');
+});
+
+test('live declaration keys have unique producers', () => {
+  invalidateCache();
+  const producersByKey = new Map<string, string[]>();
+  for (const skill of getSkillRegistry().skills) {
+    for (const declaration of skill.produces ?? []) {
+      producersByKey.set(declaration.key, [...(producersByKey.get(declaration.key) ?? []), skill.name]);
+    }
+  }
+  const duplicates = [...producersByKey].filter(([, producers]) => producers.length > 1);
+  assert(duplicates.length === 0, `Expected unique declaration keys, got ${JSON.stringify(duplicates)}`);
+  assert(producersByKey.get('workspace_state_path')?.[0] === 'admin-create-resume-state', 'Expected resume skill to own workspace_state_path');
+  assert(producersByKey.get('blueprint_workspace_state_path')?.[0] === 'admin-select-blueprint', 'Expected blueprint skill to own blueprint_workspace_state_path');
+});
+
+test('live repository has no unreachable declared write lanes', () => {
+  invalidateCache();
+  const result = scanLiveWriteLaneReachability();
+  assert(result.violations.length === 0, `Expected no live violations, got ${JSON.stringify(result.violations, null, 2)}`);
+});
+
+test('mapped schema load failures block with original context', () => {
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    VALID_RESUME_STATE,
+    () => { throw new Error('fixture schema read failed'); }
+  );
+  assert(!result.allowed, 'Expected mapped schema load failure to block');
+  assert(result.message.includes('resume-state.schema.yaml'), 'Expected mapped schema name in diagnostic');
+  assert(result.message.includes('fixture schema read failed'), 'Expected original schema error in diagnostic');
+});
+
+test('Bash classifier allows canonical resume, state, and log writes', () => {
+  const commands = [
+    heredoc(VALID_RESUME_STATE, '.spec/workspaces/website/orchestrator/resume-state.md'),
+    heredoc(VALID_WORKSPACE_STATE, '.spec/workspaces/website/orchestrator/state.md'),
+    'printf done > .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-run.md',
+    'tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-tee.md <<< done',
+    'cp source.json .spec/workspaces/website/orchestrator/handoffs/copied.json',
+    'mv source.json .spec/workspaces/website/orchestrator/handoffs/moved.json'
+  ];
+  for (const command of commands) {
+    const result = classifySpecBashMutation(command, 'website');
+    assert(result.allowed, `Expected Bash mutation to allow, got ${JSON.stringify(result)}`);
+  }
+});
+
+test('Bash classifier blocks invalid, traversal, unresolved, and opaque mutations', () => {
+  const commands = [
+    'printf bad > .spec/workspaces/website/orchestrator/foo.md',
+    'printf bad > .spec/workspaces/website/orchestrator/../foo.md',
+    heredoc('---\n_schema_version: "1.0.0"\n---', '.spec/workspaces/website/orchestrator/resume-state.md'),
+    'cp source.md .spec/workspaces/website/orchestrator/resume-state.md',
+    'pwsh -Command "Set-Content .spec/workspaces/website/orchestrator/state.md x"',
+    'printf x > "$TARGET/.spec/workspaces/website/orchestrator/state.md"',
+    'printf ok > .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-ok.md && printf bad > .spec/workspaces/website/orchestrator/foo.md'
+  ];
+  for (const command of commands) {
+    const result = classifySpecBashMutation(command, 'website');
+    assert(!result.allowed, `Expected Bash mutation to block: ${command}`);
+  }
+});
+
+test('Bash classifier leaves ordinary and non-mutating mentions unchanged', () => {
+  for (const command of ['echo hello', 'ls .spec/workspaces/website', 'pwsh -Command "Get-Date"', 'printf x > output.txt && ls .spec/workspaces/website']) {
+    const result = classifySpecBashMutation(command, 'website');
+    assert(result.allowed, `Expected non-mutation to allow: ${command}`);
+  }
+});
+
+test('enforcement PreToolUse entrypoints block malformed stdin with structured diagnostics', () => {
+  const scripts = [
+    '.claude/hooks/index.ts',
+    '.claude/hooks/pretool/pretool-task.ts',
+    '.claude/hooks/pretool/pretool-skill.ts',
+    '.claude/hooks/pretool/pretool-bash-astro-init.ts'
+  ];
+  for (const script of scripts) {
+    const result = spawnSync('bun', [script], { cwd: process.cwd(), input: '{', encoding: 'utf8' });
+    assert(result.status === 2, `Expected malformed stdin to block in ${script}, got ${result.status}`);
+    assert(result.stderr.includes('hook-input-invalid'), `Expected structured malformed-stdin code from ${script}`);
+  }
+});
+
+test('enforcement entrypoints block framework resolution failures', () => {
+  const invalidRoot = path.join(process.cwd(), 'package.json');
+  const cases = [
+    {
+      script: '.claude/hooks/index.ts',
+      input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '.spec/orchestrator/state.md', content: 'x' } }),
+      code: 'pretool-write-error'
+    },
+    {
+      script: '.claude/hooks/pretool/pretool-task.ts',
+      input: JSON.stringify({ tool_name: 'Task', tool_input: { prompt: 'fixture' } }),
+      code: 'pretool-task-error'
+    }
+  ];
+  for (const fixture of cases) {
+    const result = spawnSync('bun', [fixture.script], {
+      cwd: process.cwd(),
+      input: fixture.input,
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: invalidRoot }
+    });
+    assert(result.status === 2, `Expected resolution failure to block in ${fixture.script}, got ${result.status}`);
+    assert(result.stderr.includes(fixture.code), `Expected ${fixture.code} from ${fixture.script}, got ${result.stderr}`);
+  }
+});
+
+finish();

@@ -40,8 +40,7 @@ function rootSpecPrefixPattern(): string {
   return `\\.spec/`;
 }
 
-function workspaceSpecPrefixPattern(): string | null {
-  const workspace = activeWorkspace();
+function workspaceSpecPrefixPattern(workspace: string | null): string | null {
   if (!workspace) {
     return null;
   }
@@ -86,7 +85,7 @@ function loadKnownAgents(): string[] {
     }
 
     for (const cat of [
-      'architecture', 'broadcasting', 'design', 'development',
+      'administration', 'architecture', 'broadcasting', 'design', 'development',
       'improvement', 'meta', 'testing', 'writing',
       'orchestrator', 'learnings', 'user'
     ]) {
@@ -96,7 +95,7 @@ function loadKnownAgents(): string[] {
     return [...categories];
   } catch {
     return [
-      'architecture', 'broadcasting', 'design', 'development',
+      'administration', 'architecture', 'broadcasting', 'design', 'development',
       'improvement', 'meta', 'testing', 'writing',
       'orchestrator', 'learnings', 'user'
     ];
@@ -113,16 +112,16 @@ function getKnownAgents(): string[] {
   return knownAgents;
 }
 
-function buildValidSpecPatterns(): SpecPatternDef[] {
+function buildValidSpecPatterns(workspace: string | null): SpecPatternDef[] {
   const rootPrefix = rootSpecPrefixPattern();
-  const workspacePrefix = workspaceSpecPrefixPattern();
+  const workspacePrefix = workspaceSpecPrefixPattern(workspace);
   const runtimePrefixes = workspacePrefix ? [workspacePrefix, rootPrefix] : [rootPrefix];
   const patterns: SpecPatternDef[] = [];
 
   if (workspacePrefix) {
     patterns.push(
       {
-        pattern: new RegExp(`^${workspacePrefix}deliverables/([a-z-]+)/([a-z0-9-]+)/([a-z0-9-]+)(?:/.+)?$`),
+        pattern: new RegExp(`^${workspacePrefix}deliverables/([a-z-]+)/([a-z0-9-]+)/([a-z0-9-]+)(?:\\.[a-z0-9]+|/.+)?$`),
         description: 'workspace agent deliverable',
         extractAgent: (match) => match[1]
       },
@@ -201,7 +200,7 @@ function buildValidSpecPatterns(): SpecPatternDef[] {
 
   patterns.push(
     {
-      pattern: new RegExp(`^${rootPrefix}([a-z-]+)/deliverables/([a-z0-9-]+)/([a-z0-9-]+)(?:/.+)?$`),
+      pattern: new RegExp(`^${rootPrefix}([a-z-]+)/deliverables/([a-z0-9-]+)/([a-z0-9-]+)(?:\\.[a-z0-9]+|/.+)?$`),
       description: 'agent deliverable',
       extractAgent: (match) => match[1]
     },
@@ -217,6 +216,11 @@ function buildValidSpecPatterns(): SpecPatternDef[] {
       {
         pattern: new RegExp(`^${prefix}orchestrator/(state|decisions)\\.md$`),
         description: 'orchestrator file',
+        extractAgent: () => null
+      },
+      {
+        pattern: new RegExp(`^${prefix}orchestrator/resume-state\\.md$`),
+        description: 'orchestrator resume-state file',
         extractAgent: () => null
       },
       {
@@ -259,6 +263,16 @@ function buildValidSpecPatterns(): SpecPatternDef[] {
       // Root config stays root-global even when a workspace runtime is active.
       pattern: /^\.spec\/config\.md$/,
       description: 'config file',
+      extractAgent: () => null
+    },
+    {
+      pattern: /^\.spec\/schema\.md$/,
+      description: 'derived blueprint schema file',
+      extractAgent: () => null
+    },
+    {
+      pattern: /^\.spec\/shared\/infrastructure\/partner\.yaml$/,
+      description: 'partner identity file',
       extractAgent: () => null
     },
     {
@@ -365,10 +379,9 @@ function extractAgentFromPath(normalizedPath: string): string | null {
   return segments[0];
 }
 
-function suggestCorrection(invalidPath: string, agentName: string | null): string[] {
+function suggestCorrection(invalidPath: string, agentName: string | null, workspace: string | null): string[] {
   const suggestions: string[] = [];
-  const workspace = activeWorkspace();
-  const workspacePrefix = workspaceSpecRelative();
+  const workspacePrefix = workspace ? `.spec/workspaces/${workspace}` : '.spec';
 
   if (agentName) {
     for (const known of getKnownAgents()) {
@@ -406,11 +419,7 @@ function suggestCorrection(invalidPath: string, agentName: string | null): strin
   return suggestions;
 }
 
-export function validateSpecPath(filePath: string): SpecPathResult {
-  const normalized = normalizePath(filePath);
-  if (!normalized) {
-    return { allowed: true, message: 'Not a .spec/ path' };
-  }
+export function decideSpecPath(normalized: string, workspace: string | null): SpecPathResult {
   if (normalized.split('/').includes('..')) {
     return {
       allowed: false,
@@ -418,13 +427,13 @@ export function validateSpecPath(filePath: string): SpecPathResult {
     };
   }
 
-  for (const { pattern, description, extractAgent } of buildValidSpecPatterns()) {
+  for (const { pattern, description, extractAgent } of buildValidSpecPatterns(workspace)) {
     const match = normalized.match(pattern);
     if (!match) continue;
 
     const agent = extractAgent(match);
     if (agent && !getKnownAgents().includes(agent)) {
-      const suggestions = suggestCorrection(normalized, agent);
+      const suggestions = suggestCorrection(normalized, agent, workspace);
       return {
         allowed: false,
         message: `BLOCKED: Unknown agent "${agent}" in path: ${normalized}\n` +
@@ -440,18 +449,18 @@ export function validateSpecPath(filePath: string): SpecPathResult {
   }
 
   const potentialAgent = extractAgentFromPath(normalized);
-  const suggestions = suggestCorrection(normalized, potentialAgent);
-  const workspace = activeWorkspace();
+  const suggestions = suggestCorrection(normalized, potentialAgent, workspace);
+  const workspacePrefix = workspace ? `.spec/workspaces/${workspace}` : '.spec';
   const expectedPatterns = workspace
     ? [
-      `  - ${workspaceSpecRelative()}/deliverables/[category]/[skill]/[name].md`,
-      `  - ${workspaceSpecRelative()}/logs/[category]/[skill]/[YYYY-MM-DD]-[task].md`,
-      `  - ${workspaceSpecRelative()}/qa/[category]/[YYYY-MM-DD]-[task].md`,
-      `  - ${workspaceSpecRelative()}/context/[category]/[project]/unit-specs/[unit-id].yaml`,
-      `  - ${workspaceSpecRelative()}/browser-automation/recipes/[recipe-id]/recipe.yaml`,
-      `  - ${workspaceSpecRelative()}/browser-automation/overrides/[pack-id].yaml`,
-      `  - ${workspaceSpecRelative()}/browser-automation/runs/[run-id]/manifest.json`,
-      `  - ${workspaceSpecRelative()}/data-led-pr-campaign/[client-slug]/[run-id]/[file]`,
+      `  - ${workspacePrefix}/deliverables/[category]/[skill]/[name].md`,
+      `  - ${workspacePrefix}/logs/[category]/[skill]/[YYYY-MM-DD]-[task].md`,
+      `  - ${workspacePrefix}/qa/[category]/[YYYY-MM-DD]-[task].md`,
+      `  - ${workspacePrefix}/context/[category]/[project]/unit-specs/[unit-id].yaml`,
+      `  - ${workspacePrefix}/browser-automation/recipes/[recipe-id]/recipe.yaml`,
+      `  - ${workspacePrefix}/browser-automation/overrides/[pack-id].yaml`,
+      `  - ${workspacePrefix}/browser-automation/runs/[run-id]/manifest.json`,
+      `  - ${workspacePrefix}/data-led-pr-campaign/[client-slug]/[run-id]/[file]`,
       `  - .spec/[category]/deliverables/[skill]/[name].md (no-workspace fallback)`,
     ]
     : [
@@ -470,6 +479,13 @@ export function validateSpecPath(filePath: string): SpecPathResult {
       `  - .spec/learnings/(corrections|improvements).md\n` +
       (suggestions.length > 0 ? `\n${suggestions.join('\n')}` : '')
   };
+}
+
+export function validateSpecPath(filePath: string): SpecPathResult {
+  const normalized = normalizePath(filePath);
+  return normalized
+    ? decideSpecPath(normalized, activeWorkspace())
+    : { allowed: true, message: 'Not a .spec/ path' };
 }
 
 export function reloadKnownAgents(): string[] {

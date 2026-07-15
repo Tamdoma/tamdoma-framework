@@ -12,11 +12,12 @@ import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { emit } from './hook-logger';
 import { repoRoot, resolveInClaude, strictRepoRelativePath } from './paths';
 import type { Frontmatter } from '../types';
-import type { InputManifest, ProducesEntry, SkillContract } from '../types/contracts';
+import type { InputManifest, ProducesEntry, SkillContract, SkillOutputType } from '../types/contracts';
 
-interface SkillInfo {
+export interface SkillInfo {
   name: string;
   category: string;
+  outputType: SkillOutputType | null;
   aliases: string[];
   workspace: string | null;
   outputScope?: 'shared';
@@ -135,9 +136,13 @@ function skillInfoFromFrontmatter(
   registryPath: string,
   fm: Frontmatter
 ): SkillInfo {
+  const outputType = fm['output-type'] === 'artifact' || fm['output-type'] === 'log'
+    ? fm['output-type']
+    : null;
   return {
     name: fm.name as string,
     category: extractCategory(filePath),
+    outputType,
     aliases: Array.isArray(fm.aliases) ? (fm.aliases as string[]) : [],
     workspace: typeof fm.workspace === 'string' ? fm.workspace : null,
     outputScope: fm.output_scope === 'shared' ? fm.output_scope : undefined,
@@ -162,6 +167,7 @@ function parseSkillContent(filePath: string, registryPath: string): SkillInfo | 
       return {
         name: fallbackName,
         category: extractCategory(filePath),
+        outputType: null,
         aliases: [],
         workspace: null,
         inputs: null,
@@ -243,6 +249,10 @@ export function getSkillByName(name: string): SkillInfo | null {
   return aliased ? { ...aliased, resolvedFromAlias: name } : null;
 }
 
+export function getSkillByExactName(name: string): SkillInfo | null {
+  return getSkillRegistry().skills.find(skill => skill.name === name) || null;
+}
+
 export function resolveSkillAlias(name: string): string {
   const registry = getSkillRegistry();
   return registry.aliasMap[name] || name;
@@ -262,6 +272,8 @@ export function getSkillContract(skillName: string): SkillContract | null {
 
   return {
     name: skill.name,
+    category: skill.category,
+    outputType: skill.outputType,
     inputs: skill.inputs,
     produces: skill.produces,
     workspace: skill.workspace,

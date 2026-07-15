@@ -37,7 +37,7 @@ import { validateParagraphRhythm } from './validation/validate-paragraph-rhythm'
 import { validateSectionContract } from './validation/validate-section-contract';
 import { validateSkillNaming } from './validation/skill-naming';
 import { getSeverity, isEnabled, shouldBlock, getProfile } from './infrastructure/validation-profile';
-import { readHookStdinJson, exitAllow, exitBlock } from './infrastructure/hook-logger';
+import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from './infrastructure/hook-logger';
 import { resolveInRepo } from './infrastructure/paths';
 
 import { updateToolCallCount } from './infrastructure/hook-state';
@@ -78,7 +78,7 @@ function preWriteValidation(filePath: string, content: string, context: { previo
     const yamlResult = validateYamlFrontmatter(filePath, content);
     results.push({ hook: 'yaml-frontmatter', ...yamlResult });
     if (!yamlResult.allowed) {
-      if (shouldBlock('yaml-frontmatter')) {
+      if (yamlResult.fatal || shouldBlock('yaml-frontmatter')) {
         return { allowed: false, results };
       } else {
         console.warn(`[tamdoma][WARN][yaml-frontmatter] ${yamlResult.message} (profile: ${getProfile().name})`);
@@ -209,9 +209,6 @@ function preWriteValidation(filePath: string, content: string, context: { previo
  * 2. Manual invocation: bun .claude/hooks/index.ts <filePath> <content>
  */
 if (require.main === module) {
-  // Always ensure .spec/ exists first
-  ensureSpecExists();
-
   function getFilePath(toolInput: any): string {
     return toolInput?.file_path || toolInput?.path || toolInput?.file || '';
   }
@@ -251,11 +248,29 @@ if (require.main === module) {
   }
 
   (async () => {
-    const hookData = await readHookStdinJson();
+    const specResult = ensureSpecExists();
+    if (specResult.warning) throw new Error(`Spec initialization failed: ${specResult.warning}`);
+    const args = process.argv.slice(2);
+    if (args.length >= 2) {
+      const result = preWriteValidation(args[0], args[1]);
+      if (result.allowed) exitAllow();
+
+      const failedHook = result.results.find((r: any) => !r.allowed);
+      exitBlock(failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation');
+    }
+
+    const stdinResult = await readRequiredHookStdinJson();
+    if (!stdinResult.ok) {
+      emit('BLOCK', 'hook-input-invalid', 'Write/Edit enforcement hook received invalid stdin JSON', {
+        script: 'index.ts',
+        error: stdinResult.error.message
+      });
+      exitBlock();
+    }
 
     // Hook invocation (Claude Code): JSON on stdin
-    if (hookData && hookData.toolName) {
-      const { toolName, toolInput } = hookData;
+    if (stdinResult.data.toolName) {
+      const { toolName, toolInput } = stdinResult.data;
 
       // Settings routes only Write/Edit here, but keep it robust.
       if (toolName !== 'Write' && toolName !== 'Edit') {
@@ -272,18 +287,14 @@ if (require.main === module) {
       exitBlock(failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation');
     }
 
-    // Manual invocation fallback: bun .claude/hooks/index.ts <filePath> <content>
-    const args = process.argv.slice(2);
-    if (args.length < 2) exitAllow();
-
-    const filePath = args[0];
-    const content = args[1];
-    const result = preWriteValidation(filePath, content);
-    if (result.allowed) exitAllow();
-
-    const failedHook = result.results.find((r: any) => !r.allowed);
-    exitBlock(failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation');
-  })();
+    exitAllow();
+  })().catch((error) => {
+    emit('BLOCK', 'pretool-write-error', 'Write/Edit pre-enforcement error, blocking', {
+      script: 'index.ts',
+      error: (error as Error).message
+    });
+    exitBlock();
+  });
 }
 
 export { preWriteValidation, verifyDeliverables, generateExpectedPaths };

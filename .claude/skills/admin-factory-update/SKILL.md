@@ -110,7 +110,7 @@ Glob-verify the workspaces-root directory exists before writing the handoff
   },
   "verified_inputs": ["workspaces_root"],
   "outputs": {
-    "log_path": "/.spec/admin/logs/admin-apply-framework-update/<date>-reconcile.md"
+    "log_path": "/.spec/administration/logs/admin-apply-framework-update/<date>-reconcile.md"
   },
   "user_confirmation": { "proceed": true }
 }

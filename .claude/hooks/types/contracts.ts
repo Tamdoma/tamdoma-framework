@@ -39,8 +39,12 @@ export interface ProducesEntry {
   consumers?: ProducesConsumerBinding[];
 }
 
+export type SkillOutputType = 'artifact' | 'log';
+
 export interface SkillContract {
   name: string;
+  category: string;
+  outputType: SkillOutputType | null;
   inputs: InputManifest | null;
   produces: ProducesEntry[] | null;
   workspace: string | null;

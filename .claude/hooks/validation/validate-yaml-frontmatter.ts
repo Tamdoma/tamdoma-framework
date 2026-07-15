@@ -7,45 +7,12 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { load as loadYaml } from 'js-yaml';
 import { resolveInClaude } from '../infrastructure/paths';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 
 // Re-export extractFrontmatter for peer validators that import from this module
 export { extractFrontmatter };
-
-// Try to load js-yaml, fall back to basic parsing if not available
-// (Used for schema loading, separate from frontmatter extraction)
-let yaml: { load: (str: string) => unknown } | null = null;
-try {
-  yaml = require('js-yaml');
-} catch (e) {
-  // Basic YAML parser fallback
-  yaml = {
-    load: function(content: string): Record<string, unknown> {
-      const result: Record<string, unknown> = {};
-      const lines = content.split('\n');
-      for (const line of lines) {
-        const match = line.match(/^([^:]+):\s*(.*)$/);
-        if (match) {
-          let value: unknown = match[2].trim();
-          // Handle booleans
-          if (value === 'true') value = true;
-          else if (value === 'false') value = false;
-          // Handle null
-          else if (value === 'null' || value === '') value = null;
-          // Handle numbers
-          else if (!isNaN(value as number) && value !== '') value = Number(value);
-          // Handle quoted strings
-          else if ((value as string).startsWith('"') && (value as string).endsWith('"')) {
-            value = (value as string).slice(1, -1);
-          }
-          result[match[1].trim()] = value;
-        }
-      }
-      return result;
-    }
-  };
-}
 
 // Schema mapping: which files use which schema
 const SCHEMA_MAP: Record<string, string> = {
@@ -88,6 +55,7 @@ interface FrontmatterValidationResult {
 interface YamlFrontmatterResult {
   allowed: boolean;
   message: string;
+  fatal?: true;
 }
 
 const WORKSPACE_STATE_PATH_PATTERN = /(^|\/)\.spec\/workspaces\/[^/]+\/orchestrator\/state\.md$/;
@@ -98,7 +66,7 @@ const RESUME_STATE_PATH_PATTERN = /(^|\/)\.spec\/workspaces\/[^/]+\/orchestrator
  * Get schema file for a given file path
  * Supports both filename matching and path pattern matching
  */
-function getSchemaForPath(filePath: string): string | null {
+export function getSchemaForPath(filePath: string): string | null {
   const filename = path.basename(filePath);
   const normalizedPath = filePath.replace(/\\/g, '/');
 
@@ -135,17 +103,10 @@ function getSchemaForPath(filePath: string): string | null {
  * Load schema for a file path
  * Uses getSchemaForPath to support both filename and path-based matching
  */
-function loadSchema(filePath: string): Schema | null {
-  const schemaFile = getSchemaForPath(filePath);
-  if (!schemaFile) return null;
-
+export function loadSchema(schemaFile: string): Schema {
   const schemaPath = resolveInClaude('schemas', schemaFile);
-  try {
-    const content = fs.readFileSync(schemaPath, 'utf8');
-    return yaml!.load(content) as Schema;
-  } catch {
-    return null;
-  }
+  const content = fs.readFileSync(schemaPath, 'utf8');
+  return loadYaml(content) as Schema;
 }
 
 /**
@@ -157,7 +118,7 @@ function getSchemaVersion(schemaFile: string): string {
   try {
     const schemaPath = resolveInClaude('schemas', schemaFile);
     const content = fs.readFileSync(schemaPath, 'utf8');
-    const schema = yaml!.load(content) as Schema;
+    const schema = loadYaml(content) as Schema;
     return schema.version || '1.0.0';
   } catch {
     return '1.0.0';
@@ -344,13 +305,25 @@ function validateFrontmatter(
 /**
  * Main validation function
  */
-export function validateYamlFrontmatter(filePath: string, content: string): YamlFrontmatterResult {
+export function validateYamlFrontmatter(
+  filePath: string,
+  content: string,
+  schemaLoader: (schemaFile: string) => Schema = loadSchema
+): YamlFrontmatterResult {
   const filename = path.basename(filePath);
   const schemaFile = getSchemaForPath(filePath);
-  const schema = loadSchema(filePath);
-
-  if (!schema) {
+  if (!schemaFile) {
     return { allowed: true, message: 'No schema defined for this file type' };
+  }
+  let schema: Schema;
+  try {
+    schema = schemaLoader(schemaFile);
+  } catch (error) {
+    return {
+      allowed: false,
+      fatal: true,
+      message: `[tamdoma][BLOCK][yaml-schema-load] Failed to load mapped schema ${schemaFile} for ${filePath}: ${(error as Error).message}`
+    };
   }
 
   const frontmatter = extractFrontmatter(content);
@@ -372,7 +345,7 @@ export function validateYamlFrontmatter(filePath: string, content: string): Yaml
   const { errors, warnings, isLegacy } = validateFrontmatter(
     frontmatter as Record<string, unknown>,
     schema,
-    schemaFile!
+    schemaFile
   );
 
   // Legacy documents are allowed with compatibility warnings
