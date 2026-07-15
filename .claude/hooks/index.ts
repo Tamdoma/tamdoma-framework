@@ -209,17 +209,19 @@ if (require.main === module) {
     return String(content ?? '');
   }
 
+  function runManualInvocation(args: string[]): void {
+    if (args.length < 2) return;
+    const result = preWriteValidation(args[0], args[1]);
+    if (result.allowed) exitAllow();
+
+    const failedHook = result.results.find((entry: any) => !entry.allowed);
+    exitBlock(failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation');
+  }
+
   (async () => {
     const specResult = ensureSpecExists();
     if (specResult.warning) throw new Error(`Spec initialization failed: ${specResult.warning}`);
-    const args = process.argv.slice(2);
-    if (args.length >= 2) {
-      const result = preWriteValidation(args[0], args[1]);
-      if (result.allowed) exitAllow();
-
-      const failedHook = result.results.find((r: any) => !r.allowed);
-      exitBlock(failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation');
-    }
+    runManualInvocation(process.argv.slice(2));
 
     const stdinResult = await readRequiredHookStdinJson();
     if (!stdinResult.ok) {
