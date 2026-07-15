@@ -16,9 +16,14 @@ interface MutationTarget {
   content: string | null;
 }
 
-interface TargetDirectoryOption {
-  directory: string;
-  excludedIndexes: ReadonlySet<number>;
+interface SimpleCommand {
+  executable: string;
+  arguments: string[];
+}
+
+interface CopyMoveArguments {
+  targetDirectory: string | null;
+  operands: string[];
 }
 
 const ALLOW: SpecBashMutationResult = { allowed: true };
@@ -47,7 +52,7 @@ function unquote(value: string): string {
 }
 
 function shellTokens(value: string): string[] {
-  return value.match(/"[^"]*"|'[^']*'|\S+/g) ?? [];
+  return value.match(/(?:[^\s"'\\]|\\.|"[^"]*"|'[^']*')+/g) ?? [];
 }
 
 function firstUnquotedShellOperator(value: string): number {
@@ -94,12 +99,20 @@ function executableName(value: string): string {
   return normalized.slice(normalized.lastIndexOf('/') + 1).replace(/\.exe$/i, '').toLowerCase();
 }
 
+function simpleCommand(segment: string): SimpleCommand | null {
+  const tokens = shellTokens(segment.trim());
+  const executableIndex = tokens.findIndex((token) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(token));
+  return executableIndex < 0
+    ? null
+    : { executable: tokens[executableIndex], arguments: tokens.slice(executableIndex + 1) };
+}
+
 function containsNestedInterpreter(segment: string): boolean {
-  const [executable, ...arguments_] = shellTokens(segment.trim());
-  if (!executable) return false;
-  const executionFlag = INTERPRETER_EXECUTION_FLAGS[executableName(executable)];
+  const command = simpleCommand(segment);
+  if (!command) return false;
+  const executionFlag = INTERPRETER_EXECUTION_FLAGS[executableName(command.executable)];
   return executionFlag
-    ? arguments_.some((argument) => executionFlag.test(unquote(argument)))
+    ? command.arguments.some((argument) => executionFlag.test(unquote(argument)))
     : false;
 }
 
@@ -121,33 +134,41 @@ function redirectionTargets(segment: string): MutationTarget[] {
 }
 
 function commandTokens(segment: string, command: MutationCommand): string[] | null {
-  const [executable, ...arguments_] = shellTokens(segment.trim());
-  return executable && executableName(executable) === command ? arguments_ : null;
+  const parsed = simpleCommand(segment);
+  return parsed && executableName(parsed.executable) === command ? parsed.arguments : null;
 }
 
-function targetDirectoryOption(tokens: string[]): TargetDirectoryOption | null {
-  const shortIndex = tokens.findIndex((token) => /^-[A-Za-z]*t/.test(token));
-  if (shortIndex >= 0) {
-    const attachedDirectory = tokens[shortIndex].match(/^-[A-Za-z]*t(.*)$/)?.[1] ?? '';
-    const directory = attachedDirectory || tokens[shortIndex + 1];
-    return directory
-      ? {
-        directory,
-        excludedIndexes: attachedDirectory
-          ? new Set([shortIndex])
-          : new Set([shortIndex, shortIndex + 1])
+function copyMoveArguments(tokens: string[]): CopyMoveArguments {
+  const operands: string[] = [];
+  let targetDirectory: string | null = null;
+  let optionsEnded = false;
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index];
+    if (!optionsEnded && token === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    if (!optionsEnded) {
+      const shortTarget = token.match(/^-[A-Za-z]*t(.*)$/);
+      if (shortTarget) {
+        targetDirectory = shortTarget[1] || tokens[index + 1] || null;
+        if (!shortTarget[1]) index++;
+        continue;
       }
-      : null;
+      if (token === '--target-directory') {
+        targetDirectory = tokens[index + 1] || null;
+        index++;
+        continue;
+      }
+      if (token.startsWith('--target-directory=')) {
+        targetDirectory = token.slice('--target-directory='.length) || null;
+        continue;
+      }
+      if (token.startsWith('-')) continue;
+    }
+    operands.push(token);
   }
-  const separateIndex = tokens.findIndex((token) => token === '--target-directory');
-  if (separateIndex >= 0) {
-    const directory = tokens[separateIndex + 1];
-    return directory ? { directory, excludedIndexes: new Set([separateIndex, separateIndex + 1]) } : null;
-  }
-  const inlineIndex = tokens.findIndex((token) => token.startsWith('--target-directory='));
-  return inlineIndex >= 0
-    ? { directory: tokens[inlineIndex].slice('--target-directory='.length), excludedIndexes: new Set([inlineIndex]) }
-    : null;
+  return { targetDirectory, operands };
 }
 
 function basename(value: string): string {
@@ -156,18 +177,16 @@ function basename(value: string): string {
 }
 
 function copyMoveTargets(tokens: string[]): MutationTarget[] {
-  const targetDirectory = targetDirectoryOption(tokens);
+  const { targetDirectory, operands } = copyMoveArguments(tokens);
   if (targetDirectory) {
-    return tokens
-      .filter((token, index) => !targetDirectory.excludedIndexes.has(index) && !token.startsWith('-'))
+    return operands
       .map((source) => ({
         kind: 'copy-move' as const,
-        path: `${unquote(targetDirectory.directory).replace(/[\\/]$/, '')}/${basename(source)}`,
+        path: `${unquote(targetDirectory).replace(/[\\/]$/, '')}/${basename(source)}`,
         content: null
       }));
   }
-  const paths = tokens.filter((token) => !token.startsWith('-'));
-  const destination = paths[paths.length - 1];
+  const destination = operands[operands.length - 1];
   return destination ? [{ kind: 'copy-move', path: unquote(destination), content: null }] : [];
 }
 

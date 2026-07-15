@@ -223,7 +223,13 @@ test('Bash classifier allows canonical resume, state, and log writes', () => {
     '/bin/cp source.json .spec/workspaces/website/orchestrator/handoffs/path-qualified-copy.json',
     '/bin/mv source.json .spec/workspaces/website/orchestrator/handoffs/path-qualified-move.json',
     '/usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-qualified-tee.md <<< done',
-    '\\cp source.json .spec/workspaces/website/orchestrator/handoffs/shell-escaped-copy.json'
+    '\\cp source.json .spec/workspaces/website/orchestrator/handoffs/shell-escaped-copy.json',
+    'FOO=1 /bin/cp source.json .spec/workspaces/website/orchestrator/handoffs/assigned-copy.json',
+    'FOO=1 /bin/mv source.json .spec/workspaces/website/orchestrator/handoffs/assigned-move.json',
+    'FOO=1 /usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-assigned-tee.md <<< done',
+    'cp -- --target-directory .spec/workspaces/website/orchestrator/foo.md output.txt',
+    'cp -- -t .spec/workspaces/website/orchestrator/foo.md output.txt',
+    'mv -- --target-directory=.spec/workspaces/website/orchestrator/foo.md output.txt'
   ];
   for (const command of commands) {
     const result = classifySpecBashMutation(command, 'website');
@@ -256,6 +262,12 @@ test('Bash classifier blocks invalid, traversal, unresolved, and opaque mutation
     'node -r fs -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
     'python -u -c "open(\'.spec/workspaces/website/orchestrator/foo.md\', \'w\')"',
     'pwsh -NoProfile -Command "Set-Content .spec/workspaces/website/orchestrator/foo.md x"',
+    'FOO=1 /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'FOO=1 /bin/mv source.json .spec/workspaces/website/orchestrator/foo.md',
+    'FOO=1 /usr/bin/tee .spec/workspaces/website/orchestrator/foo.md <<< bad',
+    'FOO=1 python -c "open(\'.spec/workspaces/website/orchestrator/foo.md\', \'w\')"',
+    'FOO="a b" /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    "FOO='a b' python -c \"open('.spec/workspaces/website/orchestrator/foo.md', 'w')\"",
     'printf x > "$TARGET/.spec/workspaces/website/orchestrator/state.md"',
     'printf ok > .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-ok.md && printf bad > .spec/workspaces/website/orchestrator/foo.md'
   ];
@@ -265,7 +277,7 @@ test('Bash classifier blocks invalid, traversal, unresolved, and opaque mutation
   }
 });
 
-test('spawned Bash hook blocks compact, option-addressed, path-qualified, multi-target, and node-e bypasses', () => {
+test('spawned Bash hook blocks compact, option-addressed, path-qualified, assignment-prefixed, multi-target, and node-e bypasses', () => {
   const commands = [
     'printf bad>.spec/workspaces/website/orchestrator/foo.md',
     'printf bad 1>.spec/workspaces/website/orchestrator/foo.md',
@@ -283,7 +295,13 @@ test('spawned Bash hook blocks compact, option-addressed, path-qualified, multi-
     'node -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
     'node -r fs -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
     'python -u -c "open(\'.spec/workspaces/website/orchestrator/foo.md\', \'w\')"',
-    'pwsh -NoProfile -Command "Set-Content .spec/workspaces/website/orchestrator/foo.md x"'
+    'pwsh -NoProfile -Command "Set-Content .spec/workspaces/website/orchestrator/foo.md x"',
+    'FOO=1 /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'FOO=1 /bin/mv source.json .spec/workspaces/website/orchestrator/foo.md',
+    'FOO=1 /usr/bin/tee .spec/workspaces/website/orchestrator/foo.md <<< bad',
+    'FOO=1 python -c "open(\'.spec/workspaces/website/orchestrator/foo.md\', \'w\')"',
+    'FOO="a b" /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    "FOO='a b' python -c \"open('.spec/workspaces/website/orchestrator/foo.md', 'w')\""
   ];
   for (const command of commands) {
     const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
@@ -307,14 +325,15 @@ test('Bash classifier leaves ordinary and non-mutating mentions unchanged', () =
     'tee output.txt <<< .spec/workspaces/website/orchestrator/foo.md',
     'tee output.txt<<< .spec/workspaces/website/orchestrator/foo.md',
     'tee output.txt<.spec/workspaces/website/orchestrator/foo.md',
-    '/usr/bin/tee output.txt<.spec/workspaces/website/orchestrator/foo.md'
+    '/usr/bin/tee output.txt<.spec/workspaces/website/orchestrator/foo.md',
+    'FOO=1 echo .spec/workspaces/website/orchestrator/foo.md'
   ]) {
     const result = classifySpecBashMutation(command, 'website');
     assert(result.allowed, `Expected non-mutation to allow: ${command}`);
   }
 });
 
-test('spawned Bash hook allows canonical path-qualified writes and non-executed interpreter text', () => {
+test('spawned Bash hook allows canonical assignment-prefixed writes, post-terminator operands, and non-executed interpreter text', () => {
   const commands = [
     '/bin/cp source.json .spec/orchestrator/handoffs/path-qualified-copy.json',
     '/bin/mv source.json .spec/orchestrator/handoffs/path-qualified-move.json',
@@ -324,7 +343,14 @@ test('spawned Bash hook allows canonical path-qualified writes and non-executed 
     'tee output.txt <<< .spec/workspaces/website/orchestrator/foo.md',
     'tee output.txt<<< .spec/workspaces/website/orchestrator/foo.md',
     'tee output.txt<.spec/workspaces/website/orchestrator/foo.md',
-    '/usr/bin/tee output.txt<.spec/workspaces/website/orchestrator/foo.md'
+    '/usr/bin/tee output.txt<.spec/workspaces/website/orchestrator/foo.md',
+    'FOO=1 /bin/cp source.json .spec/orchestrator/handoffs/assigned-copy.json',
+    'FOO=1 /bin/mv source.json .spec/orchestrator/handoffs/assigned-move.json',
+    'FOO=1 /usr/bin/tee .spec/administration/logs/admin-create-resume-state/2026-07-15-assigned-tee.md <<< done',
+    'FOO=1 echo .spec/workspaces/website/orchestrator/foo.md',
+    'cp -- --target-directory .spec/workspaces/website/orchestrator/foo.md output.txt',
+    'cp -- -t .spec/workspaces/website/orchestrator/foo.md output.txt',
+    'mv -- --target-directory=.spec/workspaces/website/orchestrator/foo.md output.txt'
   ];
   for (const command of commands) {
     const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
@@ -337,18 +363,71 @@ test('spawned Bash hook allows canonical path-qualified writes and non-executed 
   }
 });
 
-test('enforcement PreToolUse entrypoints block malformed stdin with structured diagnostics', () => {
+test('enforcement PreToolUse entrypoints block malformed JSON and protocol shapes', () => {
   const scripts = [
-    '.claude/hooks/index.ts',
-    '.claude/hooks/pretool/pretool-task.ts',
-    '.claude/hooks/pretool/pretool-skill.ts',
-    '.claude/hooks/pretool/pretool-bash-astro-init.ts'
+    { path: '.claude/hooks/index.ts', toolName: 'Write' },
+    { path: '.claude/hooks/pretool/pretool-task.ts', toolName: 'Task' },
+    { path: '.claude/hooks/pretool/pretool-skill.ts', toolName: 'Skill' },
+    { path: '.claude/hooks/pretool/pretool-bash-astro-init.ts', toolName: 'Bash' }
   ];
   for (const script of scripts) {
-    const result = spawnSync('bun', [script], { cwd: process.cwd(), input: '{', encoding: 'utf8' });
-    assert(result.status === 2, `Expected malformed stdin to block in ${script}, got ${result.status}`);
-    assert(result.stderr.includes('hook-input-invalid'), `Expected structured malformed-stdin code from ${script}`);
+    const invalidInputs = [
+      { input: '{', error: null },
+      { input: '{}', error: 'tool name' },
+      { input: '42', error: 'root must be an object' },
+      { input: '[]', error: 'root must be an object' },
+      { input: JSON.stringify({ tool_name: 123, tool_input: {} }), error: 'tool name (tool_name)' },
+      { input: JSON.stringify({ tool_name: script.toolName, tool_input: 'invalid' }), error: 'tool input (tool_input)' }
+    ];
+    for (const invalid of invalidInputs) {
+      const result = spawnSync('bun', [script.path], { cwd: process.cwd(), input: invalid.input, encoding: 'utf8' });
+      assert(result.status === 2, `Expected malformed stdin to block in ${script.path}, got ${result.status}`);
+      assert(result.stderr.includes('hook-input-invalid'), `Expected structured malformed-stdin code from ${script.path}`);
+      if (invalid.error) {
+        assert(result.stderr.includes(invalid.error), `Expected preserved ${invalid.error} error from ${script.path}`);
+      }
+    }
   }
+});
+
+test('hook stdin aliases preserve precedence and observational readers stay fail-open', () => {
+  const environment = { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' };
+  const snakeCaseWins = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+    cwd: process.cwd(),
+    input: JSON.stringify({
+      tool_name: 'Bash',
+      toolName: 'Read',
+      tool_input: { command: 'FOO=1 /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md' },
+      toolInput: {}
+    }),
+    encoding: 'utf8',
+    env: environment
+  });
+  assert(snakeCaseWins.status === 2, 'Expected snake_case hook fields to retain precedence');
+
+  const camelCase = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+    cwd: process.cwd(),
+    input: JSON.stringify({ toolName: 'Bash', toolInput: { command: 'echo hello' } }),
+    encoding: 'utf8',
+    env: environment
+  });
+  assert(camelCase.status === 0, `Expected camelCase hook aliases to remain valid: ${camelCase.stderr}`);
+
+  const observational = spawnSync('bun', ['.claude/hooks/pretool/pretool-read.ts'], {
+    cwd: process.cwd(),
+    input: '42',
+    encoding: 'utf8'
+  });
+  assert(observational.status === 0, 'Expected nullable observational reader to remain fail-open');
+
+  const userPrompt = spawnSync('bun', ['.claude/hooks/userprompt/userprompt-controls.ts'], {
+    cwd: process.cwd(),
+    input: JSON.stringify({ prompt: 'PROCEED' }),
+    encoding: 'utf8',
+    env: environment
+  });
+  assert(userPrompt.status === 0, 'Expected tool-less UserPromptSubmit input to remain valid');
+  assert(userPrompt.stdout.includes('PROCEED acknowledged'), 'Expected valid UserPromptSubmit input to reach prompt controls');
 });
 
 test('enforcement entrypoints block framework resolution failures', () => {
