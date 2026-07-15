@@ -1,6 +1,6 @@
 # Implementation Brief
 
-Status: Approved — execution-ready.
+Status: Synthesized — awaiting operator approval to become execution-ready.
 
 ## Inherited Intent Snapshot
 
@@ -64,7 +64,7 @@ Naming (cosmetic, settled here): CLIs keep the update-chain `run-` prefix (`run-
 
 - Donor style: import the pure core, local `assert` counter, one summary line.
 - Inline pure matrix (planning Workstream 3, verbatim): no change; body changed + version equal (asserts `confirmation_required === true` and path in `unbumped_paths` — the exact field the SKILL.md branches on); patch/minor/major bumps → no mismatch; version-only edit → no mismatch; mixed multi-schema set → deterministic sorted evidence, one aggregate flag; added/deleted → evidence only; pure rename → clean; rename-plus-edit equal versions → unbumped; missing/non-string/malformed version → `SchemaVersionError` with path and cause asserted; unsupported status code → `GitChangeParseError`; backslash paths normalize.
-- Bounded temporary-repository adapter fixtures (fetchmerge precedent: `mkdtempSync` + `git init -b main`, cleanup in `finally`): committed, staged, unstaged, and untracked schema edits each classified correctly; invalid/missing `main` → contextual hard error; the Fork 1 degradation pinned both ways — tracked-delete + untracked equal-version rename-with-edit classifies as `deleted` + `added` (versions validated, no unbumped flag), and the same rename once committed classifies as unbumped `renamed` and fails the gate.
+- Bounded temporary-repository adapter fixtures (fetchmerge precedent: `mkdtempSync` + `git init -b main`, cleanup in `finally`): committed, staged, unstaged, and untracked schema edits each classified correctly; an equal-version staged edit remains blocking when the working-tree copy is restored to merge-base content; invalid/missing `main` → contextual hard error; the Fork 1 degradation pinned both ways — tracked-delete + untracked equal-version rename-with-edit classifies as `deleted` + `added` (versions validated, no unbumped flag), and the same rename once committed classifies as unbumped `renamed` and fails the gate.
 - No fixture data under the real `.claude/schemas/` root.
 
 ### Step 3 — consumer CLI: `scripts/run-version-check.ts`
@@ -78,7 +78,7 @@ Naming (cosmetic, settled here): CLIs keep the update-chain `run-` prefix (`run-
 ### Step 4 — producer gate: `scripts/run-producer-gate.ts`
 
 - Baseline: resolve `main`, `HEAD`, and `git merge-base main HEAD`; any failure exits nonzero with a contextual error naming the missing precondition (never a silent baseline switch).
-- Read-only candidate capture (Fork 1 decision): `git diff --name-status -z --find-renames <merge-base> -- .claude/schemas/` in the two-arg tree-vs-worktree form (covers staged and unstaged), plus `git ls-files --others --exclude-standard -- .claude/schemas/` entering as `added` records. Pre-side blobs from `git show <merge-base>:<path>`; post-side content from the working-tree file.
+- Read-only candidate capture (Fork 1 decision, corrected by QA): evaluate both `git diff --cached --name-status -z --find-renames <merge-base> -- .claude/schemas/` with post-side blobs from the real index and `git diff --name-status -z --find-renames <merge-base> -- .claude/schemas/` with post-side content from the working tree; add `git ls-files --others --exclude-standard -z -- .claude/schemas/` as working-tree `added` records. Analyze both snapshots independently, preserve their evidence, and union their sorted `unbumped_paths`. This remains read-only and covers divergent staged/index and unstaged/working-tree content without a temporary index.
 - Same pure core. Exit nonzero when `unbumped_paths` is non-empty, printing each offending schema and the repair (`Bump the top-level version: field in <path>.`); a `SchemaVersionError` in the candidate set also fails — a malformed version must not ship.
 - On clean `main` the candidate set is empty and the gate passes in milliseconds.
 
@@ -117,17 +117,81 @@ Naming (cosmetic, settled here): CLIs keep the update-chain `run-` prefix (`run-
 
 ## Review Addendum
 
-Pending.
+QA review found one blocking contract defect; the implementation repair closed it and the second QA pass verified the repair.
+
+- [x] Make the producer gate reject an equal-version schema edit that is staged for commit when the working-tree copy of the same path has been restored to the merge-base content. The repaired adapter evaluates the real index and working tree independently without mutation; the temporary-repository regression proves the index snapshot blocks, the worktree snapshot remains clean, the aggregate result blocks, and the CLI repair names the path.
+- [x] Focused strict compile passes for all four new TypeScript files.
+- [x] The fixture runner passes 52 assertions, including the divergent staged-index/worktree regression, NUL rename parsing through adapter fixtures, bad refs, malformed versions, and the documented uncommitted-rename degradation.
+- [x] The live producer gate, factory delta fixtures, skill scan, and reference-index drift self-test pass on the implementation worktree.
+- [x] AQ-COMPLEXITY-01 reproduced at cyclomatic 15: base 1; six control statements; six short-circuit operators; two control-flow ternaries. The reported nesting depth 3, 36-line largest function body, maximum three parameters, file line counts, missing optional analyzers, and 15-second fixture budget bases were also confirmed; AQ-CHURN-01 now records the repair's single-call-site evidence merger honestly.
+- [ ] Repository-wide verification is not green: `test-browser-path-policy-hooks.ts` reproduces the same unrelated 9-pass/2-fail baseline in the implementation worktree and control root. No issue-owned hook or settings file changed, but the remainder of `framework:verify` cannot be marked verified after this stop.
+
+### Review - Claude
+
+- Last review date: 2026-07-15
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: All seven deliverables verified against the diff with no contract, regression, overscope, or convention findings; the check reproduced the 52-assertion fixture run, the clean live producer gate, the 17-assertion delta-scan regression, and the zero-changed-file project typecheck. The one non-green verification lane is the pre-existing `test-browser-path-policy-hooks.ts` 9-pass/2-fail baseline, reproduced unchanged in the lifecycle control root and untouched by this diff — out of this issue's scope, carried as residual risk, not a required fix.
+
+#### Fix Checklist
+
+No required fixes; the review found no blocking findings.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `parseNameStatusZ` independently re-measured at cyclomatic 15 by manual decision-point count (base 1; loop; trailing-NUL check; single-path status branch with two `||`; path guard with one `||`; two control-flow ternaries; rename regex branch; rename guard with three `||`) versus the at-most-10 advisory threshold, landing at the top of the 11–15 justification band (McCabe/NIST); the smallest promoted remedy remains splitting single-path and rename record decoders.
+- AQ-CHURN-01 — medium — Churn and clones — `mergeEvidence` in `run-producer-gate.ts` is a single-call-site abstraction with no named future consumer (GitClear/Nagappan and Ball); the smallest promoted remedy is inlining it into `runProducerGate`.
+- AQ-DRY-01 — low — Duplication — `compareText` and `evidencePath` are re-declared in `run-producer-gate.ts` after being defined privately in `analyze-schema-versions.ts`; both are below the 100-token/10-line clone-family threshold (SonarQube new-code guidance), and the smallest remedy is exporting them from the core.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured; no compatible Sonar analyzer is installed (threshold 15, SonarSource/`eslint-plugin-sonarjs`), and the smallest optional analyzer is `eslint-plugin-sonarjs` over the four changed TypeScript files.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — not measured; Halstead Volume was not computed for the Visual Studio rebased MI formula, and the smallest optional analyzer is a TypeScript Halstead/MI calculator over the three scripts.
+- AQ-SPEED-01 — low — Execution speed — the fixture runner's own 15-second budget assertion passed within the reproduced 52-assertion run (host timing precedent), and the qualitative hot-loop scan found only linear change/field passes; no remedy indicated.
+
+### Review - Codex
+
+- Last review date: 2026-07-15
+- Checked by agent: Codex
+- Checker LLM: GPT-5
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: No blocking contract, regression, overreach, placement, naming, grounding, or index-drift findings. Issue-owned verification passes; the repository-wide TypeScript and browser-policy failures remain unchanged baseline gaps outside this diff.
+
+#### Fix Checklist
+
+- [x] No required fixes found; the implementation is merge-ready.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `parseNameStatusZ` measured cyclomatic 15 by manual decision-point count (base 1; six control statements; six short-circuit operators; two control-flow ternaries) versus the at-most-10 advisory target and within the 11–15 justification band (McCabe/NIST); the smallest promoted remedy is splitting single-path and rename record decoders.
+- AQ-CHURN-01 — medium — Churn and clones — `mergeEvidence` has one call site and no named future consumer versus the no-single-use advisory target (GitClear/Nagappan and Ball); the smallest promoted remedy is inlining it into `runProducerGate`.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because no compatible Sonar analyzer is installed; threshold 15 (SonarSource), and the smallest optional analyzer is `eslint-plugin-sonarjs` over the four changed TypeScript files.
+- AQ-NESTING-01 — low — Nesting — maximum lexical control-flow depth measured 3 in `parseNameStatusZ` versus threshold 4 (ESLint/Linux guidance); no remedy indicated.
+- AQ-FUNCTION-SIZE-01 — low — Function size — largest changed function body measured 36 physical lines for `formatKnownError` versus threshold 50 (ESLint/Clean Code/Sandi Metz); no remedy indicated.
+- AQ-SIGNATURE-01 — low — Signature width — maximum changed-function parameter count measured 3 versus threshold 3 (ESLint/Clean Code); no remedy indicated.
+- AQ-DRY-01 — low — Duplication — duplicate-line density was not measured because no clone analyzer is installed; manual token-aware review found no 100-token/10-line clone family, and the smallest optional analyzer is `jscpd` over the four changed TypeScript files.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — Visual Studio rebased MI was not measured because Halstead Volume was not computed; the smallest optional analyzer is a TypeScript Halstead/MI calculator over the three scripts.
+- AQ-DEAD-CODE-01 — low — Dead code — `rg -n` reference tracing found zero unused new runtime exports, files, dependencies, or change variants (Knip/ts-prune convention); no remedy indicated.
+- AQ-ELEGANCE-01 — low — Elegance — focused compile and behavior fixtures pass, the analyzer remains pure, and the two adapters are single-purpose with no parallel analyzer (Beck/Ousterhout); no remedy indicated.
+- AQ-SPEED-01 — low — Execution speed — `bun run test:schema-version-gate` completed in 2358.16 ms for 52 assertions versus the declared 15000 ms budget, and the hot-loop scan found only linear change and field passes (host timing precedent); no remedy indicated.
+- AQ-AGENT-MARKDOWN-01 — low — Agent Markdown — changed skill bodies measure 68 and 149 lines versus the 500-line threshold, `commands.md` measures 86 lines, and the 600-line reference index retains its contents map; heading order and locked tier/protection prose remain consistent.
+- AQ-DECLARATIVE-01 — low — Applicability — complexity, nesting, function-size, and signature measures are not applicable to the `package.json` registration-only diff because it adds no function body; both registered scripts were exercised directly.
 
 ## Regression Checklist
 
-- [ ] `test:factory-update-delta-scan` unchanged and passing.
-- [ ] `admin-factory-update`'s composed flow, `schema_changed` front-gate, merge transaction, reconciliation order, and Acceptance Criteria all unchanged apart from the Step 5 argument pass-through.
-- [ ] No-structural-delta path never invokes the detector.
-- [ ] `.spec/` never-auto-delete protection wording preserved byte-identical.
-- [ ] Tier meanings (patch/minor/major) unchanged in SKILL.md prose and `commands.md`.
+- [x] `test:factory-update-delta-scan` unchanged and passing.
+- [x] `admin-factory-update`'s composed flow, `schema_changed` front-gate, merge transaction, reconciliation order, and Acceptance Criteria all unchanged apart from the Step 5 argument pass-through.
+- [x] No-structural-delta path never invokes the detector.
+- [x] `.spec/` never-auto-delete protection wording preserved byte-identical.
+- [x] Tier meanings (patch/minor/major) unchanged in SKILL.md prose and `commands.md`.
 - [ ] `hooks:verify` and the rest of the `framework:verify` chain unaffected.
-- [ ] No fixture or temporary artifact left under the repository tree after test runs.
+- [x] No fixture or temporary artifact left under the repository tree after test runs.
 
 ## Rollout Notes
 
@@ -136,6 +200,24 @@ The producer gate activates for every `framework:verify` consumer the moment thi
 ## Done Means
 
 `framework:verify` fails any candidate change set carrying an unbumped schema edit with a repair-naming message; `admin-schema-sync` refuses to run without an explicit ref range and routes verified unbumped changes to the operator's confirm gate; all fixtures and the full verify chain pass on the implementation branch.
+
+### Quality Self-Check
+
+Assessed inventory: `.claude/skills/admin-schema-sync/scripts/analyze-schema-versions.ts`, `run-version-check.ts`, `run-producer-gate.ts`, `.claude/skills/admin-schema-sync/test/run-fixtures.ts`, both changed skill `SKILL.md` files, `.claude/docs/commands.md`, `.claude/docs/reference-index.md`, and `package.json`. TypeScript used Tier 1; Markdown used the Agent Markdown band; `package.json` is a declarative registration surface. Dependency/clone relationships inspected were analyzer -> both CLIs -> fixture runner, the shared `hydrateSchemaChangeInputs` two-consumer seam, package scripts -> both executable lanes, and skill/docs -> those registered commands. Measurements used focused strict `tsc`, `rg -n` symbol/reference scans, physical line counts from `Get-Content`, manual decision-point/nesting counts under the sidecar rules, `git --no-pager diff`, and the timed fixture command.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `parseNameStatusZ` measured cyclomatic 15 by manual count (base 1; six control statements, six short-circuit conditions, two control-flow ternaries) versus the at-most-10 advisory target and 11–15 justification band (McCabe/NIST); the one-pass parser is retained to keep NUL field alignment explicit, and the smallest promoted remedy would split single-path and rename record decoders.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because no compatible Sonar analyzer is installed; threshold 15 (SonarSource), and the smallest optional analyzer is `eslint-plugin-sonarjs` over the four changed TypeScript files.
+- AQ-NESTING-01 — low — Nesting — maximum lexical control-flow depth measured 3 in `parseNameStatusZ` versus threshold 4 (ESLint/Linux guidance); no remedy indicated.
+- AQ-FUNCTION-SIZE-01 — low — Function size — largest changed function body measured 36 physical lines for `formatKnownError` versus threshold 50 (ESLint/Clean Code/Sandi Metz); no remedy indicated.
+- AQ-SIGNATURE-01 — low — Signature width — maximum changed-function parameter count measured 3 (`extractVersion`, `normalizeExecFailure`, `runGit`, and `hydrateSchemaChangeInputs`) versus threshold 3 (ESLint/Clean Code); no remedy indicated.
+- AQ-DRY-01 — low — Duplication — duplicate-line density was not measured because no clone analyzer is installed; manual token-aware review found no remaining 100-token/10-line clone family after consolidating adapter hydration, and the smallest optional analyzer is `jscpd` scoped to the four changed TypeScript files (SonarQube new-code guidance).
+- AQ-MAINTAINABILITY-01 — low — Maintainability — Visual Studio rebased MI not measured because Halstead Volume was not computed; thresholds are green 20–100, yellow 10–19, red 0–9, and the smallest optional analyzer is a TypeScript Halstead/MI calculator over the three scripts.
+- AQ-DEAD-CODE-01 — low — Dead code — `rg -n` reference tracing found zero unused new runtime exports, files, dependencies, or representable change kinds; all four `SchemaChange` variants are produced and fixture-covered (Knip/ts-prune convention); no remedy indicated.
+- AQ-CHURN-01 — medium — Churn and clones — one repeated adapter hydration family remains consolidated in the two-consumer `hydrateSchemaChangeInputs`, but the repair adds the single-call-site `mergeEvidence` abstraction with no named future consumer versus the sidecar's no-single-use advisory target; it is retained to isolate deterministic cross-snapshot deduplication and sorting, and the smallest promoted remedy would inline it into `runProducerGate` (GitClear/Nagappan and Ball).
+- AQ-ELEGANCE-01 — low — Elegance — the focused strict compile, 52-assertion fixture runner, producer scan, and factory delta regression pass; the core is pure, adapters are single-purpose, and no parallel analyzer remains (Beck/Ousterhout); no remedy indicated.
+- AQ-SPEED-01 — low — Execution speed — second-QA `bun run test:schema-version-gate` completed in 2.03 seconds for 52 assertions versus the declared 15-second budget, and the qualitative hot-loop scan found only linear change/field passes with no nested I/O loop (host timing precedent); no remedy indicated.
+- AQ-AGENT-MARKDOWN-01 — low — Agent Markdown — changed skill bodies measure 67 and 149 lines versus the 500-line threshold, `commands.md` measures 86 lines, and the four-row addition leaves the pre-existing indexed reference at 600 lines with its existing contents map; heading order and tier prose remain consistent (markdownlint/agent-context guidance); no remedy indicated.
+- AQ-DECLARATIVE-01 — low — Applicability — complexity, nesting, function-size, and signature dimensions are not applicable to the `package.json` registration-only diff because it adds no executable function body; its two scripts are each exercised directly.
 
 ## Grounding Anchors
 
@@ -155,9 +237,19 @@ The producer gate activates for every `framework:verify` consumer the moment thi
 1. The donor `run-delta-scan.ts` parses newline-delimited `--name-only` output and lets a plain `Error` escape its CLI; this issue's scripts deliberately exceed that convention (NUL-delimited `--name-status -z`, four typed errors, catch-known/rethrow-unknown boundary) because rename records and structured halts are contract requirements here. A deliberate divergence from the donor, not drift.
 2. Inherited from planning: `commands.md` documents `/admin-schema-sync` as a bare no-argument command; this plan lands the mandatory-ref contract in that doc rather than letting it drift.
 3. No `GIT_INDEX_FILE`/`read-tree`/temporary-index usage exists under `.claude/skills/**` (bounded grep during the rebuttal pass); recorded as the grounded-absence basis for the Fork 1 decision.
+4. The plan-prescribed repository-wide `bunx tsc --noEmit -p tsconfig.skills.json` currently fails on numerous unchanged TypeScript surfaces outside this issue; the same pass reports no changed-file error, and the focused strict compile of all four new TypeScript files passes.
+5. `framework:verify` currently stops in `test-browser-path-policy-hooks.ts` because two assertions expect the old relative adapter command while live settings use `$CLAUDE_PROJECT_DIR`; the identical 9-pass/2-fail result reproduces in the lifecycle control root, and this issue changes no hook or settings surface.
+6. QA found that one `git diff <merge-base>` snapshot could miss shippable staged content when the working-tree copy differed. The implementation now evaluates merge-base-to-index and merge-base-to-working-tree independently, unions their violations, and pins the divergent state in the temporary-repository fixture while retaining the read-only Fork 1 constraint.
+
+7. Codex review confirmed the configured `admin-schema-sync` index rows against the live analyzer, both CLIs, fixture runner, command documentation, factory-update pass-through, and package registrations. The index and live surfaces agree; no vocabulary or placement drift was found.
 
 ## Addendum Log
 
 - Scaffolded at issue import from seed `issues/open/schema-version-gating.md`.
 - 2026-07-15: Implementation synthesis after one rebuttal round; four of five differences merged in rebuttals (NUL parsing, error taxonomy, split registration, temp-repo fixtures); Fork 1 (producer snapshot capture) judged for the read-only diff+ls-files composition with the uncommitted-rename window documented and fixture-pinned; file and script names settled.
-- 2026-07-15: Operator approved the implementation synthesis; issue transitioned `I-synth` → `I-ready`.
+- 2026-07-15: Implementation pass added the pure analyzer, consumer and producer gates, fixtures, registrations, skill/doc wiring, and proportional Quality Self-Check; focused verification passes, while two pre-existing repository-wide verification failures are recorded under Doc/Code Tensions.
+- 2026-07-15: QA reviewer pass reproduced the focused verification and advisory measurements, checked six supported regression items, and found a blocking staged-index/worktree divergence bypass in the producer gate; repair and a fixture remain open in the Review Addendum.
+- 2026-07-15: Implementation repair added read-only index and working-tree snapshot analysis plus the staged-content-hidden-by-worktree regression; focused strict compile, 52 assertions, and the live producer scan pass pending the second QA pass.
+- 2026-07-15: Second QA pass verified the read-only index/worktree repair and all 52 fixtures with no blocking findings; the prior Review Addendum repair is complete, while the unrelated repository-wide browser-policy baseline remains unchecked.
+- 2026-07-15: check-issue contract review by Claude (Claude Fable 5): all deliverables, regressions, and focused verifications independently reproduced; browser-path-policy baseline confirmed pre-existing in the control root; no blocking findings and six advisory items (four measured or reproduced, two not measured for lack of analyzers); merge-ready, awaiting operator approval.
+- 2026-07-15: check-issue contract review by Codex (GPT-5): no blocking findings; issue-owned checks pass, the unrelated repository-wide baselines remain residual gaps, and two threshold advisory items remain with cognitive complexity, duplicate density, and maintainability index not measured; merge-ready, awaiting operator approval.
