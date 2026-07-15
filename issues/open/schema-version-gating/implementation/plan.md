@@ -1,6 +1,6 @@
 # Implementation Brief
 
-Status: Synthesized — awaiting operator approval to become execution-ready.
+Status: Approved — execution-ready.
 
 ## Inherited Intent Snapshot
 
@@ -160,3 +160,4 @@ The producer gate activates for every `framework:verify` consumer the moment thi
 
 - Scaffolded at issue import from seed `issues/open/schema-version-gating.md`.
 - 2026-07-15: Implementation synthesis after one rebuttal round; four of five differences merged in rebuttals (NUL parsing, error taxonomy, split registration, temp-repo fixtures); Fork 1 (producer snapshot capture) judged for the read-only diff+ls-files composition with the uncommitted-rename window documented and fixture-pinned; file and script names settled.
+- 2026-07-15: Operator approved the implementation synthesis; issue transitioned `I-synth` → `I-ready`.
