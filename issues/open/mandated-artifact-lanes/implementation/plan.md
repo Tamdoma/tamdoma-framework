@@ -60,72 +60,100 @@ Both consultants converged on the full skeleton — six ordered slices, pure-cor
 
 ### Phase 0 — Foundations (pure cores, no behavior change)
 
-- [ ] Extract `decideSpecPath(normalizedPath, workspace: string | null)` (explicit-workspace core) from `validateSpecPath`; keep `validateSpecPath(filePath)` as the `activeWorkspace()` wrapper with byte-identical runtime behavior (`.claude/hooks/validation/validate-spec-path.ts`).
-- [ ] Add `SkillOutputType = 'artifact' | 'log'` and `outputType: SkillOutputType | null` to `SkillInfo` and `SkillContract`; parse `fm['output-type']` once in `skillInfoFromFrontmatter`; invalid or absent values are non-authorizing; the parse-failure fallback constructor sets `outputType: null` explicitly (`.claude/hooks/infrastructure/skill-registry.ts`, `.claude/hooks/types/contracts.ts`).
-- [ ] Add an exact-name registry lookup (no alias resolution) for the log lane, preserving `getSkillByName` for its current consumers.
-- [ ] Gate: `bun run hooks:typecheck` green; `test-path-security-golden.ts` verdict parity.
+- [x] Extract `decideSpecPath(normalizedPath, workspace: string | null)` (explicit-workspace core) from `validateSpecPath`; keep `validateSpecPath(filePath)` as the `activeWorkspace()` wrapper with byte-identical runtime behavior (`.claude/hooks/validation/validate-spec-path.ts`).
+- [x] Add `SkillOutputType = 'artifact' | 'log'` and `outputType: SkillOutputType | null` to `SkillInfo` and `SkillContract`; parse `fm['output-type']` once in `skillInfoFromFrontmatter`; invalid or absent values are non-authorizing; the parse-failure fallback constructor sets `outputType: null` explicitly (`.claude/hooks/infrastructure/skill-registry.ts`, `.claude/hooks/types/contracts.ts`).
+- [x] Add an exact-name registry lookup (no alias resolution) for the log lane, preserving `getSkillByName` for its current consumers.
+- [x] Gate: `bun run hooks:typecheck` green; `test-path-security-golden.ts` verdict parity.
 
 ### Phase 1 — Defect C (allowlist entry)
 
-- [ ] Add the `orchestrator/resume-state\.md` pattern inside the existing `runtimePrefixes` loop beside the `(state|decisions)` pattern, `extractAgent: () => null`, covering both root and workspace prefixes.
-- [ ] Fixtures via the phase-0 core with injected workspace (no `activeWorkspace()` mutation): workspace + root resume-state ALLOW; `orchestrator/state.md` still ALLOW; bogus `orchestrator/foo.md` BLOCK; traversal BLOCK.
-- [ ] Verify `validate-yaml-frontmatter` still schema-checks the permitted write (validation order preserved).
+- [x] Add the `orchestrator/resume-state\.md` pattern inside the existing `runtimePrefixes` loop beside the `(state|decisions)` pattern, `extractAgent: () => null`, covering both root and workspace prefixes.
+- [x] Fixtures via the phase-0 core with injected workspace (no `activeWorkspace()` mutation): workspace + root resume-state ALLOW; `orchestrator/state.md` still ALLOW; bogus `orchestrator/foo.md` BLOCK; traversal BLOCK.
+- [x] Verify `validate-yaml-frontmatter` still schema-checks the permitted write (validation order preserved).
 
 ### Phase 2 — Defect D (contract-bound log lane)
 
-- [ ] Add a canonical log-path parser to `validate-orchestrator-work.ts` returning `{ category, skillName } | null` for exactly the two canonical shapes; the legacy workspace `<category>/logs/` alternate remains blocked.
-- [ ] In the `logs` branch of `isSkillOutputPath`: on parse success, lazily perform the exact-name lookup and allow only when the entry exists, `entry.category === category` (canonical categories only), and `entry.outputType === 'log'`; every other outcome retains the `orchestrator-write` block with an extended why-not message.
-- [ ] Document in-code as structural contract authorization, not caller identity (Lens `integration-write-non-canonical.ts` wording).
-- [ ] Fixtures: valid owner ALLOW; unknown skill BLOCK; alias-in-path BLOCK; category mismatch BLOCK (including `logs/admin/...` vs `administration`); malformed path BLOCK; `output-type: artifact` skill BLOCK; malformed-frontmatter skill BLOCK; legacy shape BLOCK; deliverables/qa/browser-automation verdicts unchanged.
-- [ ] Confirm `admin-create-resume-state` Step 5's log path (post-normalization) passes with no spawn confirmation; `test-hook-runtime-overhead.ts` stays green.
+- [x] Add a canonical log-path parser to `validate-orchestrator-work.ts` returning `{ category, skillName } | null` for exactly the two canonical shapes; the legacy workspace `<category>/logs/` alternate remains blocked.
+- [x] In the `logs` branch of `isSkillOutputPath`: on parse success, lazily perform the exact-name lookup and allow only when the entry exists, `entry.category === category` (canonical categories only), and `entry.outputType === 'log'`; every other outcome retains the `orchestrator-write` block with an extended why-not message.
+- [x] Document in-code as structural contract authorization, not caller identity (Lens `integration-write-non-canonical.ts` wording).
+- [x] Fixtures: valid owner ALLOW; unknown skill BLOCK; alias-in-path BLOCK; category mismatch BLOCK (including `logs/admin/...` vs `administration`); malformed path BLOCK; `output-type: artifact` skill BLOCK; malformed-frontmatter skill BLOCK; legacy shape BLOCK; deliverables/qa/browser-automation verdicts unchanged.
+- [x] Confirm `admin-create-resume-state` Step 5's log path (post-normalization) passes with no spawn confirmation; `test-hook-runtime-overhead.ts` stays green.
 
 ### Phase 3 — Reachability validator (depends on phase 0 only)
 
-- [ ] Add the two consumer-less `produces` entries (`resume_state_path`, `workspace_state_path`) with `[workspace]` placeholders to `admin-create-resume-state/SKILL.md`; confirm inertness in the producer-consumer scan (consumer filter).
-- [ ] Create `validate-write-lane-reachability.ts`: pure `checkSkillWriteLanes(contracts, laneEvaluator)` core; materialize only `[workspace]`/`[project]` to fixed path-safe fixture values, reject any residual placeholder as `DECLARATION_UNMATERIALIZABLE`; violation codes for allowlist rejection, missing direct-log contract, and the authority-only dead end (typed result, not inferred metadata); evaluate every `produces` entry with `output_path_pattern` plus one canonical log probe per `outputType === 'log'` skill; `scanLiveWriteLaneReachability()` injects the exported phase-0/phase-2 decision functions — no re-encoded regexes.
-- [ ] Create `test-write-lane-reachability.ts`: red/green fixtures against pre-patch lane logic; declaration-inventory assertion (deleting either `produces` entry turns the suite red); one live-repository assertion; workspace-active fixture via the injected core.
-- [ ] Wire the suite into `hooks:selftest` (reaches `framework:verify` via `hooks:verify`).
+- [x] Add the two consumer-less `produces` entries (`resume_state_path`, `workspace_state_path`) with `[workspace]` placeholders to `admin-create-resume-state/SKILL.md`; confirm inertness in the producer-consumer scan (consumer filter).
+- [x] Create `validate-write-lane-reachability.ts`: pure `checkSkillWriteLanes(contracts, laneEvaluator)` core; materialize only `[workspace]`/`[project]` to fixed path-safe fixture values, reject any residual placeholder as `DECLARATION_UNMATERIALIZABLE`; violation codes for allowlist rejection, missing direct-log contract, and the authority-only dead end (typed result, not inferred metadata); evaluate every `produces` entry with `output_path_pattern` plus one canonical log probe per `outputType === 'log'` skill; `scanLiveWriteLaneReachability()` injects the exported phase-0/phase-2 decision functions — no re-encoded regexes.
+- [x] Create `test-write-lane-reachability.ts`: red/green fixtures against pre-patch lane logic; declaration-inventory assertion (deleting either `produces` entry turns the suite red); one live-repository assertion; workspace-active fixture via the injected core.
+- [x] Wire the suite into `hooks:selftest` (reaches `framework:verify` via `hooks:verify`).
 
 ### Phase 4 — Bash lane (depends on phase 0 only)
 
-- [ ] Two-seam YAML validator fix first: distinguish "no schema mapped" (allow) from "mapped schema failed to load" (block with the original schema/path error); remove the partial-parser fallback in favor of the installed `js-yaml`; mapped-load-failure fixture; `_schema_version` gate, legacy-compat, and field rules untouched (`.claude/hooks/validation/validate-yaml-frontmatter.ts`).
-- [ ] New pure classifier module in the validation folder, consumed by `pretool-bash-astro-init.ts` between `runEnforcement` and the scaffolding gate; split with `splitShellSegments`; recognize redirection (`>`, `>>`), heredoc targets, `tee`, `cp`, `mv`; resolve destinations through the phase-0 core.
-- [ ] Schema-bound targets: validate reconstructable literal content with the hardened `validateYamlFrontmatter`; block schema-bound `cp`/`mv` unconditionally (TOCTOU — direct callers to Write/Edit); allow copy/move to non-schema-bound permitted destinations on path verdict.
-- [ ] Block recognized `.spec/` mutations with unresolvable destination or content as `spec-bash-write-unresolved`; opaque-block nested interpreters (`powershell`/`pwsh -Command` and similar) whose argument text mentions `.spec/`; commands with no `.spec/` signal unaffected.
-- [ ] Convert the hook's stdin-parse and outer-catch fail-open paths to structured blocks in the same edit, using the new required-input reader.
-- [ ] Fixture matrix: Write-parity ALLOWs (resume-state/state/log targets), bogus orchestrator BLOCK, traversal and compound bypass BLOCK, schema-invalid literal content BLOCK, schema-bound copy BLOCK, opaque mutation BLOCK, nested interpreter without `.spec/` ALLOW, ordinary and non-mutating `.spec/` commands ALLOW.
+- [x] Two-seam YAML validator fix first: distinguish "no schema mapped" (allow) from "mapped schema failed to load" (block with the original schema/path error); remove the partial-parser fallback in favor of the installed `js-yaml`; mapped-load-failure fixture; `_schema_version` gate, legacy-compat, and field rules untouched (`.claude/hooks/validation/validate-yaml-frontmatter.ts`).
+- [x] New pure classifier module in the validation folder, consumed by `pretool-bash-astro-init.ts` between `runEnforcement` and the scaffolding gate; split with `splitShellSegments`; recognize redirection (`>`, `>>`), heredoc targets, `tee`, `cp`, `mv`; resolve destinations through the phase-0 core.
+- [x] Schema-bound targets: validate reconstructable literal content with the hardened `validateYamlFrontmatter`; block schema-bound `cp`/`mv` unconditionally (TOCTOU — direct callers to Write/Edit); allow copy/move to non-schema-bound permitted destinations on path verdict.
+- [x] Block recognized `.spec/` mutations with unresolvable destination or content as `spec-bash-write-unresolved`; opaque-block nested interpreters (`powershell`/`pwsh -Command` and similar) whose argument text mentions `.spec/`; commands with no `.spec/` signal unaffected.
+- [x] Convert the hook's stdin-parse and outer-catch fail-open paths to structured blocks in the same edit, using the new required-input reader.
+- [x] Fixture matrix: Write-parity ALLOWs (resume-state/state/log targets), bogus orchestrator BLOCK, traversal and compound bypass BLOCK, schema-invalid literal content BLOCK, schema-bound copy BLOCK, opaque mutation BLOCK, nested interpreter without `.spec/` ALLOW, ordinary and non-mutating `.spec/` commands ALLOW.
 
 ### Phase 5 — Audit and fail-closed sweep
 
-- [ ] Add the discriminated required-input reader (error-preserving) beside `readHookStdinJson`; convert `index.ts`, `pretool-task.ts`, and `pretool-skill.ts` (Bash hook converted in phase 4); observational hooks keep the nullable reader; spawned malformed-stdin/module-error tests.
-- [ ] Extend `test-hook-syntax.ts`: parse `settings.json` hook commands, substitute `$CLAUDE_PROJECT_DIR`, assert every script resolves — derived from settings, not `CRITICAL_HOOKS`.
-- [ ] Run the phase-3 scan as the audit instrument over the live registry; separately sweep mandatory-write prose language for undeclared paths; reconcile trivial gaps into `produces`, seed non-trivial contradictions.
-- [ ] Normalize the four inventoried `logs/admin/...` surfaces to `logs/administration/...`: `admin-apply-framework-update/SKILL.md` (line ~295), `admin-factory-update/SKILL.md` (line ~114), `mini-blueprint-plan.md` (line ~126), `test-resume-state-contract.ts` recovery fixture (line ~132); assert the exact resume-handoff log path through `preWriteValidation`.
-- [ ] Enumerate every intentionally fail-open PostToolUse path as a recorded per-hook decision.
+- [x] Add the discriminated required-input reader (error-preserving) beside `readHookStdinJson`; convert `index.ts`, `pretool-task.ts`, and `pretool-skill.ts` (Bash hook converted in phase 4); observational hooks keep the nullable reader; spawned malformed-stdin/module-error tests.
+- [x] Extend `test-hook-syntax.ts`: parse `settings.json` hook commands, substitute `$CLAUDE_PROJECT_DIR`, assert every script resolves — derived from settings, not `CRITICAL_HOOKS`.
+- [x] Run the phase-3 scan as the audit instrument over the live registry; separately sweep mandatory-write prose language for undeclared paths; reconcile trivial gaps into `produces`, seed non-trivial contradictions.
+- [x] Normalize the four inventoried `logs/admin/...` surfaces to `logs/administration/...`: `admin-apply-framework-update/SKILL.md` (line ~295), `admin-factory-update/SKILL.md` (line ~114), `mini-blueprint-plan.md` (line ~126), `test-resume-state-contract.ts` recovery fixture (line ~132); assert the exact resume-handoff log path through `preWriteValidation`.
+- [x] Enumerate every intentionally fail-open PostToolUse path as a recorded per-hook decision.
 
 ### Phase 6 — Docs and full verification
 
-- [ ] `validation.md`: reachability gate doctrine, structural-lane semantics, Bash boundary residue (unrecognizable mutations), fail-closed posture, consumer-less `produces` meaning.
-- [ ] `skill.schema.yaml`: `produces`/`key` description updates for the mandate use.
-- [ ] `reference-index.md`: per-file rows for `validate-spec-path.ts`, `validate-orchestrator-work.ts`, `validate-yaml-frontmatter.ts`, and the new validator/suite.
-- [ ] Framework-update report surface (`admin-apply-framework-update`): Bash guard, fail-closed posture, new log lane, contract-surface log-path normalizations, harness-owned residue named.
-- [ ] Verification chain: `bun run hooks:typecheck`; new suite directly; `bun run hooks:selftest`; `bun run hooks:verify`; `bun run framework:verify`.
+- [x] `validation.md`: reachability gate doctrine, structural-lane semantics, Bash boundary residue (unrecognizable mutations), fail-closed posture, consumer-less `produces` meaning.
+- [x] `skill.schema.yaml`: `produces`/`key` description updates for the mandate use.
+- [x] `reference-index.md`: per-file rows for `validate-spec-path.ts`, `validate-orchestrator-work.ts`, `validate-yaml-frontmatter.ts`, and the new validator/suite.
+- [x] Framework-update report surface (`admin-apply-framework-update`): Bash guard, fail-closed posture, new log lane, contract-surface log-path normalizations, harness-owned residue named.
+- [x] Verification chain: `bun run hooks:typecheck`; new suite directly; `bun run hooks:selftest`; `bun run hooks:verify`; `bun run framework:verify`.
+
+### Quality Self-Check
+
+Assessed inventory: TypeScript implementation surfaces `.claude/hooks/index.ts`, `infrastructure/hook-logger.ts`, `infrastructure/skill-registry.ts`, `pretool/pretool-bash-astro-init.ts`, `pretool/pretool-skill.ts`, `pretool/pretool-task.ts`, `types/contracts.ts`, `validation/validate-orchestrator-work.ts`, `validation/validate-spec-path.ts`, `validation/validate-yaml-frontmatter.ts`, new `validation/classify-spec-bash-mutation.ts`, and new `validation/validate-write-lane-reachability.ts`; TypeScript verification surfaces `tests/test-browser-path-policy-hooks.ts`, `tests/test-hook-syntax.ts`, `tests/test-resume-state-contract.ts`, and new `tests/test-write-lane-reachability.ts`; Agent Markdown surfaces `.claude/docs/reference-index.md`, `.claude/docs/validation.md`, six changed `SKILL.md` files (`admin-activate-partner`, `admin-apply-framework-update`, `admin-create-resume-state`, `admin-factory-update`, `admin-select-blueprint`, `arch-create-analytics-config`), and `.claude/workflow/orchestrator/mini-blueprint-plan.md`; contract/wiring surfaces `.claude/schemas/skill.schema.yaml`, regenerated `.claude/workflow/skill-dependencies.yaml`, and `package.json`; workflow evidence is this plan. Direct dependency relationships created are registry output metadata → orchestrator log decision/reachability scan, explicit spec-path core → Write wrapper/Bash classifier/reachability scan, YAML schema decision → Write/Bash, required stdin reader → four enforcement adapters, and both new validators → the new selftest suite/package chain. Tier-2 bands: TypeScript uses Tier 1 plus host checks, Agent Markdown uses the Agent Markdown band, and YAML/JSON/issue workflow evidence has no additional Tier-2 numeric band. Measurement used a TypeScript compiler-AST script over changed implementation files for McCabe decisions, lexical nesting, physical function lines, and declared parameters; `git diff --numstat`, `rg` reference checks, file line counts, `bun pm ls`, `git diff --check`, and the repository timing fixture supplied the remaining evidence.
+
+- AQ-COMPLEXITY-01 — high — Complexity — `preWriteValidation` measured 31 versus the above-15 hard band (baseline 30) and `pretool-task.ts` `main` measured 16 (baseline 15) by the recorded AST McCabe count; the smallest optional remedies are extracting the YAML fatal-gate decision and separating Task input/spec initialization from dispatch enforcement. These exceedances are advisory and were not promoted.
+- AQ-COMPLEXITY-02 — medium — Complexity — changed/new soft-band functions measured `test-hook-syntax.ts` `runTests` 14 (baseline 13), `suggestCorrection` 13 (baseline 12), new `decideTarget` 11, `parseHookStdin` 11, and `skillInfoFromFrontmatter` 11 versus the 10 advisory threshold; the smallest remedies are table-driven result aggregation or extracting the individual decision families. These exceedances are advisory and were not promoted.
+- AQ-FUNCTION-SIZE-01 — low — Function size — changed/new functions above 50 physical lines were `preWriteValidation` 155, Task `main` 74, syntax `runTests` 77, `buildValidSpecPatterns` 207, Bash `main` 65, Skill `main` 53, `decideSkillOutputPath` 58, `decideSpecPath` 61, and `validateYamlFrontmatter` 60 versus the 50-line advisory threshold; the first four were already above threshold and the smallest optional remedy is extraction along their existing decision sections. No size item was promoted.
+- AQ-NESTING-01 — low — Nesting — the AST scan found maximum changed/new lexical control-flow depth 3 versus the threshold 4; no exceedance.
+- AQ-PARAMS-01 — low — Signature width — no new or signature-modified function exceeded 3 declared parameters; no exceedance.
+- AQ-COGNITIVE-01 — low — Cognitive complexity — not measured because no Sonar-compatible analyzer is installed (`bun pm ls` found none); the smallest optional analyzer is `eslint-plugin-sonarjs` using its published algorithm.
+- AQ-DRY-01 — low — Duplication — changed-line duplicate density was not measured because no `jscpd`-class analyzer is installed; manual diff inspection found no clone family meeting both 100 tokens and 10 lines and no re-inlined single-source constant. The smallest optional analyzer is `jscpd` scoped to the changed files.
+- AQ-MAINTAINABILITY-01 — low — Maintainability index — not measured because Halstead Volume inputs were not produced and no installed analyzer supplies the Visual Studio rebased formula; the smallest optional analyzer is a TypeScript Halstead/MI reporter.
+- AQ-DEADCODE-01 — low — Dead code — `rg` reference checks found consumers for every new export, file, union member, and schema field; `hooks:typecheck` and the selftest load the new files, so no unused changed surface was found.
+- AQ-CHURN-01 — low — Churn and clones — `git diff --numstat` plus manual relationship review found no full-file clone, re-inlined constant, information-free comment, or unowned shadow pipeline; the single-production-caller pure parsers/deciders are explicit fixture seams required by the plan.
+- AQ-ELEGANCE-01 — low — Elegance — the changed design passes focused and full hook tests, exposes shared decisions instead of regex copies, and adds no parallel enforcement pipeline; no Beck/Ousterhout red flag was found in the diff.
+- AQ-SPEED-01 — low — Execution speed — no numeric runtime budget is declared; `test-hook-runtime-overhead.ts` completed in 194.48 ms by `Measure-Command`, and the ordinary Write path performs no registry scan because exact lookup occurs only after a log-path match. The missing declared budget is the advisory item.
+- AQ-AGENT-MARKDOWN-01 — low — Agent Markdown — all changed skill bodies remain under 500 lines (maximum 319), `validation.md` is 107 lines, and `mini-blueprint-plan.md` is 150 lines; the 602-line pre-existing `reference-index.md` remains a sectioned lookup index rather than an always-loaded skill body. No heading-level or duplicated-authority defect was found in the changed prose.
+- AQ-NONAPPLICABLE-01 — low — Surface bands — Python, CSS, HTML/accessibility, and Web Performance are not applicable to this TypeScript/YAML/Agent-Markdown diff.
+
 
 ## Review Addendum
 
-None yet.
+### Independent QA Review — 2026-07-15
+
+Disposition: **accepted; no blocking findings remain.** The two implementation defects from the first pass are fixed, and the placeholder concern is non-applicable to the live `.spec` policy boundary.
+
+1. **Resolved — direct-log reachability now exercises both ordered Write decisions.** The canonical probe is date-valid (`2026-07-15-fixture.md`), and exported `evaluateLiveWriteLaneProbe()` requires `decideSpecPath()` before `decideSkillOutputPath()`. Focused fixtures independently prove path-allowlist rejection and missing direct-log-contract rejection, while the live scan remains green.
+2. **Closed as non-applicable — non-`.spec` placeholders do not require materialization by this validator.** Non-`.spec` destinations never enter the `.spec` allowlist and are reachable regardless of placeholder values. The only live example is an existing satellite-network handoff path with domain-owned `[network_id]`/`[site_id]` placeholders. Treating those as `DECLARATION_UNMATERIALIZABLE` would broaden this issue into unrelated contract drift; residual-placeholder materialization remains correctly scoped to `.spec` paths that require a concrete policy decision.
+3. **Resolved — generated producer ownership is unique.** The blueprint declaration now uses `blueprint_workspace_state_path`; `workspace_state_path` remains owned by `admin-create-resume-state`. Regenerated `skill-dependencies.yaml` contains both entries, and the live registry fixture asserts unique keys plus exact expected ownership.
+
+Final focused verification: `bun run hooks:typecheck` green; `bun .claude/hooks/tests/test-write-lane-reachability.ts` 15/15; `git diff --check` green. Prior QA evidence remains green for path security (8/8), producer-consumer bindings (6/6), runtime overhead (7/7), and the reported full `hooks:selftest`/`hooks:verify`/`framework:verify` chain. The Quality Self-Check counts remain reproducible; no AQ correction is required.
 
 ## Regression Checklist
 
-- [ ] `validateSpecPath` runtime verdicts unchanged for all pre-existing paths (`test-path-security-golden.ts` green after phase 0).
-- [ ] Unknown `orchestrator/` paths still BLOCK after phase 1; schema validation still fires on permitted writes.
-- [ ] Deliverables, QA, and browser-automation output paths keep current verdicts after phase 2; ordinary Write latency unchanged (`test-hook-runtime-overhead.ts`).
-- [ ] Alias paths, legacy log shape, `admin` category paths, artifact-typed skills, unknown skills, and malformed-frontmatter skills all BLOCK on the log lane.
-- [ ] Producer-consumer binding scan unaffected by the consumer-less `produces` entries.
-- [ ] `_schema_version` strict gate and legacy-compat YAML behavior unchanged after the two-seam fix.
-- [ ] Non-`.spec/` Bash commands and non-mutating `.spec/` mentions unaffected by the classifier.
-- [ ] Observational PostToolUse hooks retain fail-open behavior.
-- [ ] Full chain green: `hooks:typecheck`, new suite, `hooks:selftest`, `hooks:verify`, `framework:verify`.
+- [x] `validateSpecPath` runtime verdicts unchanged for all pre-existing paths (`test-path-security-golden.ts` green after phase 0).
+- [x] Unknown `orchestrator/` paths still BLOCK after phase 1; schema validation still fires on permitted writes.
+- [x] Deliverables, QA, and browser-automation output paths keep current verdicts after phase 2; ordinary Write latency unchanged (`test-hook-runtime-overhead.ts`).
+- [x] Alias paths, legacy log shape, `admin` category paths, artifact-typed skills, unknown skills, and malformed-frontmatter skills all BLOCK on the log lane.
+- [x] Producer-consumer binding scan unaffected by the consumer-less `produces` entries.
+- [x] `_schema_version` strict gate and legacy-compat YAML behavior unchanged after the two-seam fix.
+- [x] Non-`.spec/` Bash commands and non-mutating `.spec/` mentions unaffected by the classifier.
+- [x] Observational PostToolUse hooks retain fail-open behavior.
+- [x] Full chain green: `hooks:typecheck`, new suite, `hooks:selftest`, `hooks:verify`, `framework:verify`.
 
 ## Rollout Notes
 
@@ -164,8 +192,13 @@ A compact-boundary park runs end-to-end through permitted lanes on a clean frame
 1. Inherited from planning (Tensions #1–#8 in `planning/plan.md`) — all carried; Tension #8 (admin category drift) is resolved by this plan's phase-5 four-surface normalization with canonical `administration` authorization.
 2. `validate-yaml-frontmatter.ts` behaves fail-open for mapped-schema load failures while `validation.md` doctrine presents frontmatter validation as an enforcement gate — repaired by the phase-4 two-seam fix and recorded in the phase-6 doctrine update.
 3. `getSkillByName`'s documented role is alias-friendly skill resolution; the log lane requires exact-name authorization — resolved by a separate exact-only lookup rather than changing the existing helper's contract.
+4. The live `.spec` validator's known-category fallback omitted canonical `administration` even though both registry and path prefix maps use that category; the implementation added `administration` to the existing fallback so canonical admin logs can pass both ordered Write decisions.
+5. The bounded prose audit found two precise direct-Write mandates absent from structured declarations: root `.spec/schema.md` (`admin-select-blueprint`) and `.spec/shared/infrastructure/partner.yaml` (`admin-activate-partner`). Both were resolved with exact allowlist entries plus consumer-less `produces`; connector-owned destinations assembled inside scripts remain the documented static Bash boundary rather than being claimed as PreToolUse-covered.
+6. `settings.json` already uses `$CLAUDE_PROJECT_DIR` command targets while two browser-policy hook assertions still expected legacy relative command strings; the settings-derived topology check confirmed the live commands, and the stale assertions were normalized to that existing configuration.
 
 ## Addendum Log
 
 - 2026-07-15: Scaffold created at issue import.
 - 2026-07-15: Implementation synthesis — merged both independent positions plus one rebuttal round each into the six-phase execution brief; all deltas closed (exact-name lookup, lazy two-shape log lane, canonical `administration` with four-surface normalization, explicit `outputType: null` fallback, two-seam YAML hardening, typed authority dead end with separate prose audit, discriminated required reader with `test-hook-syntax.ts` extension, framework-update report as consumer surface); no operator decision remains; awaiting approval.
+- 2026-07-15: Implementation pass — completed the six execution phases, reconciled the bounded activation-audit gaps, ran focused and full hook verification, and refreshed the advisory Quality Self-Check before independent QA.
+- 2026-07-15: Independent QA closure — confirmed the direct-log conformance fix and unique generated producer ownership, closed non-`.spec` placeholder materialization as outside the validator's runtime scope, marked the evidenced plan and regression items complete, and accepted the implementation with no blocking findings.
