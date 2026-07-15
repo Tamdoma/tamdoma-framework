@@ -74,8 +74,7 @@ It computes the change set with `git diff <pre> <post> --name-only` (robust to
 
 ### 5. Conditional schema sync
 
-If `structural` and `schema_changed` are both true, run `admin-schema-sync`
-before reconciliation so reconciliation reads against current schemas.
+If `structural` and `schema_changed` are both true, run `/admin-schema-sync "$pre_merge_sha" "$post_merge_sha"` before reconciliation so reconciliation reads against current schemas.
 
 ### 6. Conditional reconciliation (set-aware, runs once)
 

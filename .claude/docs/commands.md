@@ -14,7 +14,7 @@ Type these in Claude Code to trigger framework actions.
 | `/admin-project-status` | Shows current project state from `config.md` and workspace-aware `state.md`, including mode, phase, active agent, blockers, and next action | Check where you are |
 | `/admin-pre-update-check` | Checks for at-risk framework edits before updating | Before pull or fetchmerge |
 | `/admin-review-handoff` | Validates that a handoff is ready for the next phase | Between phases |
-| `/admin-schema-sync` | Synchronizes schema definitions | After schema updates |
+| `/admin-schema-sync <pre_merge_sha> <post_merge_sha>` | Verifies and synchronizes schema definitions over an explicit merge range | After schema updates |
 | `/admin-fetchmerge` | Fetches from `tamdomasource` and merges upstream framework changes | Low-level merge step; prefer `/admin-factory-update` |
 | `/admin-factory-update` | Gated framework update: capture merge range → fetch/merge → delta scan → conditional schema sync → conditional reconciliation → one report | Pulling framework updates (the gated entrypoint) |
 
@@ -33,7 +33,7 @@ invocable:
 2. Runs `/admin-pre-update-check` (advisory).
 3. Runs `/admin-fetchmerge` through its protected-root transaction and captures the post-merge ref only after commit.
 4. Runs a deterministic delta scan over the two-tree merge range.
-5. If schemas changed, runs `/admin-schema-sync` before reconciliation.
+5. If schemas changed, runs `/admin-schema-sync <pre_merge_sha> <post_merge_sha>` with the captured refs before reconciliation.
 6. If the merge carries structural deltas (skills, blueprints, schemas,
    orchestrator surfaces), runs `/admin-apply-framework-update` once, set-aware,
    to reconcile every workspace runtime `state.md` against the real merge delta.
@@ -44,6 +44,21 @@ invocable:
 
 A merge with structural deltas cannot complete silently: it either reconciles
 the live candidate set or hard-blocks with an explicit instruction.
+
+### /admin-schema-sync
+
+Requires exactly two refs: `/admin-schema-sync <pre_merge_sha> <post_merge_sha>`.
+A bare call halts; the command never guesses a range. It
+verifies schema bytes and top-level `version: "N.N.N"` values before applying
+the existing version tiers:
+
+- **Patch (1.0.x):** Auto-update, typos/clarifications
+- **Minor (1.x.0):** Show diff, confirm before applying
+- **Major (x.0.0):** Show migration guide, require explicit decisions
+
+If content changed without a version bump, the command shows the complete
+sorted offender set and requires one aggregate confirmation before applying
+anything in that set.
 
 ### /admin-fetchmerge
 

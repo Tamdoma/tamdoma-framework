@@ -1,0 +1,166 @@
+#!/usr/bin/env bun
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import {
+  analyzeSchemaChanges,
+  parseNameStatusZ,
+  type SchemaChange,
+  type SchemaChangeInput,
+  type SchemaVersionAnalysis,
+} from "./analyze-schema-versions";
+import {
+  formatKnownError,
+  hydrateSchemaChangeInputs,
+  isKnownGateError,
+  resolveCommit,
+  runGit,
+} from "./run-version-check";
+
+type ProducerSnapshot = {
+  readonly main_ref: string;
+  readonly head_ref: string;
+  readonly merge_base: string;
+  readonly indexInputs: readonly SchemaChangeInput[];
+  readonly worktreeInputs: readonly SchemaChangeInput[];
+};
+
+type ProducerGateResult = SchemaVersionAnalysis & {
+  readonly baseline: {
+    readonly main_ref: string;
+    readonly head_ref: string;
+    readonly merge_base: string;
+  };
+  readonly snapshots: {
+    readonly index: SchemaVersionAnalysis;
+    readonly worktree: SchemaVersionAnalysis;
+  };
+};
+
+const readWorktreeBlob = (cwd: string, path: string): Buffer => readFileSync(resolve(cwd, path));
+
+const readBaseBlob = (cwd: string, ref: string, path: string): Buffer =>
+  runGit(cwd, ["show", `${ref}:${path}`], `Cannot read baseline schema ${path} from ${ref}`);
+
+const captureIndexInputs = (
+  cwd: string,
+  mergeBase: string,
+): readonly SchemaChangeInput[] => {
+  const output = runGit(
+    cwd,
+    ["diff", "--cached", "--name-status", "-z", "--find-renames", mergeBase, "--", ".claude/schemas/"],
+    `Cannot capture indexed schema changes from merge base ${mergeBase}`,
+  ).toString("utf8");
+  return hydrateSchemaChangeInputs(
+    parseNameStatusZ(output),
+    (path) => readBaseBlob(cwd, mergeBase, path),
+    (path) => runGit(cwd, ["show", `:${path}`], `Cannot read indexed schema ${path}`),
+  );
+};
+
+const captureWorktreeInputs = (
+  cwd: string,
+  mergeBase: string,
+): readonly SchemaChangeInput[] => {
+  const output = runGit(
+    cwd,
+    ["diff", "--name-status", "-z", "--find-renames", mergeBase, "--", ".claude/schemas/"],
+    `Cannot capture working-tree schema changes from merge base ${mergeBase}`,
+  ).toString("utf8");
+  return hydrateSchemaChangeInputs(
+    parseNameStatusZ(output),
+    (path) => readBaseBlob(cwd, mergeBase, path),
+    (path) => readWorktreeBlob(cwd, path),
+  );
+};
+
+const captureUntrackedInputs = (cwd: string): readonly SchemaChangeInput[] => {
+  const output = runGit(
+    cwd,
+    ["ls-files", "--others", "--exclude-standard", "-z", "--", ".claude/schemas/"],
+    "Cannot capture untracked schema files",
+  ).toString("utf8");
+  return output
+    .split("\0")
+    .filter((path) => path.length > 0)
+    .map((path): SchemaChangeInput => ({
+      status: "added",
+      path,
+      postContent: readWorktreeBlob(cwd, path),
+    }));
+};
+
+const captureProducerSnapshot = (cwd: string): ProducerSnapshot => {
+  const mainRef = resolveCommit(cwd, "main", "Producer gate requires a resolvable local main branch");
+  const headRef = resolveCommit(cwd, "HEAD", "Producer gate requires a resolvable HEAD commit");
+  const mergeBase = runGit(
+    cwd,
+    ["merge-base", "main", "HEAD"],
+    "Producer gate requires a merge base between local main and HEAD",
+  ).toString("utf8").trim();
+  return {
+    main_ref: mainRef,
+    head_ref: headRef,
+    merge_base: mergeBase,
+    indexInputs: captureIndexInputs(cwd, mergeBase),
+    worktreeInputs: [...captureWorktreeInputs(cwd, mergeBase), ...captureUntrackedInputs(cwd)],
+  };
+};
+
+const compareText = (left: string, right: string): number => left < right ? -1 : left > right ? 1 : 0;
+
+const evidencePath = (change: SchemaChange): string =>
+  change.kind === "renamed" ? change.postPath : change.path;
+
+const mergeEvidence = (
+  analyses: readonly SchemaVersionAnalysis[],
+): readonly SchemaChange[] => [...new Map(
+  analyses.flatMap(({ evidence }) => evidence).map((change) => [JSON.stringify(change), change]),
+).values()].sort((left, right) => {
+  const pathOrder = compareText(evidencePath(left), evidencePath(right));
+  return pathOrder === 0 ? compareText(JSON.stringify(left), JSON.stringify(right)) : pathOrder;
+});
+
+export const runProducerGate = (cwd: string): ProducerGateResult => {
+  const snapshot = captureProducerSnapshot(cwd);
+  const index = analyzeSchemaChanges(snapshot.indexInputs);
+  const worktree = analyzeSchemaChanges(snapshot.worktreeInputs);
+  const unbumped_paths = [...new Set([...index.unbumped_paths, ...worktree.unbumped_paths])]
+    .sort(compareText);
+  return {
+    baseline: {
+      main_ref: snapshot.main_ref,
+      head_ref: snapshot.head_ref,
+      merge_base: snapshot.merge_base,
+    },
+    snapshots: { index, worktree },
+    evidence: mergeEvidence([index, worktree]),
+    unbumped_paths,
+    confirmation_required: unbumped_paths.length > 0,
+  };
+};
+
+if (import.meta.main) {
+  try {
+    const result = runProducerGate(process.cwd());
+    if (result.unbumped_paths.length > 0) {
+      process.stderr.write(`${JSON.stringify({
+        error: "SchemaVersionBumpRequired",
+        message: "Schema content changed without a top-level version bump.",
+        context: {
+          unbumped_paths: result.unbumped_paths,
+          repairs: result.unbumped_paths.map(
+            (path) => `Bump the top-level version: field in ${path}.`,
+          ),
+        },
+      }, null, 2)}\n`);
+      process.exitCode = 1;
+    } else {
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    }
+  } catch (error) {
+    if (!(error instanceof Error) || !isKnownGateError(error)) throw error;
+    process.stderr.write(`${JSON.stringify(formatKnownError(error), null, 2)}\n`);
+    process.exitCode = 1;
+  }
+}
