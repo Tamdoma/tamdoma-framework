@@ -61,6 +61,13 @@ interface HandoffPhaseContext {
   phaseOrder: string[] | undefined;
 }
 
+interface OperatorInvariantPropagationInput {
+  handoff: HandoffObject;
+  phaseContext: HandoffPhaseContext;
+  errors: string[];
+  context: HandoffValidationContext;
+}
+
 interface SubroutineOutputCandidate {
   subroutine: string;
   rawPath: string;
@@ -895,18 +902,12 @@ function loadCachedInvariantDeclarations(workspace: string, context: HandoffVali
   return declarations;
 }
 
-function validateOperatorInvariantPropagation(input: {
-  handoff: HandoffObject;
-  phaseContext: HandoffPhaseContext;
-  errors: string[];
-  context: HandoffValidationContext;
-}): void {
+function validateOperatorInvariantPropagation(input: OperatorInvariantPropagationInput): void {
   const { handoff: h, phaseContext, errors, context } = input;
   const workspace = activeWorkspace();
   if (!workspace) {
     return;
   }
-
   let declarations: OperatorInvariantDeclaration[];
   try {
     declarations = loadCachedInvariantDeclarations(workspace, context);
@@ -1050,7 +1051,6 @@ function validateHandoffSchema(
 
   const h = handoff as HandoffObject;
   const phaseContext = resolveHandoffPhaseContext(h, errors);
-
   // Required: $schema
   if (!h.$schema || h.$schema !== 'handoff-v1') {
     errors.push(
@@ -1128,12 +1128,7 @@ function validateHandoffSchema(
   warnings.push(...canonicalSubroutines.warnings);
   errors.push(...canonicalSubroutines.errors);
   validateSubroutineEntries(h, canonicalSubroutines.entries, errors);
-  validateBlueprintContinuity({
-    handoff: h,
-    entries: canonicalSubroutines.entries,
-    phaseContext,
-    errors
-  });
+  validateBlueprintContinuity({ handoff: h, entries: canonicalSubroutines.entries, phaseContext, errors });
   validateSubroutineOutputParity(h, canonicalSubroutines.entries, errors);
   if (canonicalSubroutines.entries.length > 1 && h.skill) {
     // HandoffObject and ParsedHandoff disagree on inputs value types; ownership

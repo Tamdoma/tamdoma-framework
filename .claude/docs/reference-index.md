@@ -492,7 +492,7 @@ Read this section when an issue changes pre-tool or post-tool enforcement, valid
 |---|---|---|
 | `.claude/hooks/index.ts` | Hook entrypoint that wires the hook runtime. | `---` |
 | `.claude/hooks/infrastructure/` | Shared hook infrastructure, enforcement engine, state, logging, paths, and Git helpers. | `.claude/docs/validation.md` |
-| `.claude/hooks/infrastructure/hook-state.ts` | Facade for orchestrator hook state, including the declared-output-window operations and state type on the frozen module path existing importers use. | `.claude/docs/validation.md` |
+| `.claude/hooks/infrastructure/hook-state.ts` | Facade for orchestrator hook state: re-exports the full 64-name runtime API plus `HookStateData` from the four `hook-state-*` modules — including the declared-output-window operations — on the frozen module path every existing importer uses. | `.claude/docs/validation.md` |
 | `.claude/hooks/infrastructure/hook-state-core.ts` | Hook-state core: state-file paths, lock acquisition, TTL read cache, legacy best-effort state APIs that preserve the strict-owned window map after locking, and the strict lock-covered mutation primitive used by declared-output windows. | `.claude/docs/validation.md` |
 | `.claude/hooks/infrastructure/hook-state-gates.ts` | Gate state on top of hook-state-core: spawn gate, intent gates, pending halt, and parallel/spawn overrides with their TTL constants sourced from `gates.ts` timing defaults. | `.claude/docs/validation.md` |
 | `.claude/hooks/infrastructure/hook-state-tracking.ts` | Progress-tracking state on top of hook-state-core, including strict 60-minute declared-output-window open, close, exact/root match, and lock-checked lazy pruning operations. | `.claude/docs/validation.md` |

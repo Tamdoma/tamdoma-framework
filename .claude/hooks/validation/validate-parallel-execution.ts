@@ -322,6 +322,19 @@ function inferPhaseDefaultSubroutines(
   };
 }
 
+function resolveParallelEntries(
+  selectedEntries: string[],
+  skillName: string,
+  readState: () => string | null
+): string[] | ParallelValidationResult {
+  const inferred = selectedEntries.length > 0
+    ? { status: 'resolved' as const, entries: selectedEntries }
+    : inferPhaseDefaultSubroutines(skillName, readState);
+  return inferred.status === 'invalid-selection'
+    ? { allowed: false, message: `[tamdoma][BLOCK][extension-selection-invalid] ${formatInvalidSelection(inferred)}` }
+    : inferred.entries;
+}
+
 /**
  * Check if subroutine is a batch subroutine (bounded parallelization)
  * Batch subroutines skip parallel enforcement because they ARE the parallelization mechanism
@@ -398,16 +411,10 @@ function validateUnitExecutionEntries(
   readStateContent: () => string | null = readOrchestratorStateContent
 ): ParallelValidationResult {
   const selectedEntries = resolveSubroutines(handoffSubroutines);
-  const inferred = selectedEntries.length > 0
-    ? { status: 'resolved' as const, entries: selectedEntries }
-    : inferPhaseDefaultSubroutines(skillName, readStateContent);
-  if (inferred.status === 'invalid-selection') {
-    return { allowed: false, message: `[tamdoma][BLOCK][extension-selection-invalid] ${formatInvalidSelection(inferred)}` };
-  }
-  const entries = inferred.entries;
+  const entries = resolveParallelEntries(selectedEntries, skillName, readStateContent);
+  if (!Array.isArray(entries)) return entries;
   const skill = skillName || String(fm.name || '');
   const hasBatching = Boolean(fm.unit_execution && typeof fm.unit_execution === 'object' && fm.unit_execution.batching);
-
   if (entries.length === 0) {
     if (parallelOverride) {
       return {
@@ -493,13 +500,8 @@ function validateNonParallelizableSkill(
 }
 
 function validateInternalParallelSkill(context: ParallelSkillContext): ParallelValidationResult {
-  const inferred = context.selectedSubroutines.length > 0
-    ? { status: 'resolved' as const, entries: context.selectedSubroutines }
-    : inferPhaseDefaultSubroutines(context.params.skillName, context.readStateOnce);
-  if (inferred.status === 'invalid-selection') {
-    return { allowed: false, message: `[tamdoma][BLOCK][extension-selection-invalid] ${formatInvalidSelection(inferred)}` };
-  }
-  const entries = inferred.entries;
+  const entries = resolveParallelEntries(context.selectedSubroutines, context.params.skillName, context.readStateOnce);
+  if (!Array.isArray(entries)) return entries;
   if (!entries.includes('phases/whole-skill-default')) {
     return { allowed: true };
   }

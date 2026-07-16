@@ -17,12 +17,32 @@ import {
   formatInvalidSelection,
   getSlotForPhaseIndex,
   parseEffectivePhases,
-  parseWorkspaceStateSnapshot
+  parseWorkspaceStateSnapshot,
+  type ParsedPhase
 } from '../../phase-actor';
 import { getCanonicalSubroutines } from '../../subroutine-registry';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
 import { validatePhaseSequence } from '../../../validation/validate-phase-sequence';
+
+function resolveSkillPhases(
+  stateContent: string,
+  statePath: string,
+  result: RuleResult
+): ParsedPhase[] | null {
+  const snapshot = parseWorkspaceStateSnapshot(stateContent, statePath);
+  if (!snapshot) {
+    return null;
+  }
+  const phaseResolution = parseEffectivePhases(snapshot);
+  if (phaseResolution.status === 'invalid-selection') {
+    pushBlock(result, 'phase-sequence', formatInvalidSelection(phaseResolution), {
+      blueprint: phaseResolution.blueprint,
+      failures: phaseResolution.failures
+    });
+  }
+  return phaseResolution.status === 'resolved' ? phaseResolution.phases : null;
+}
 
 const rule = {
   id: 'phase-sequence',
@@ -83,22 +103,10 @@ const rule = {
 
       try {
         const stateContent = normalizeNewlines(fs.readFileSync(statePath, 'utf8'));
-        const snapshot = parseWorkspaceStateSnapshot(stateContent, statePath);
-        if (!snapshot) {
+        const phases = resolveSkillPhases(stateContent, statePath, result);
+        if (!phases) {
           return result;
         }
-        const phaseResolution = parseEffectivePhases(snapshot);
-        if (phaseResolution.status === 'invalid-selection') {
-          pushBlock(result, 'phase-sequence', formatInvalidSelection(phaseResolution), {
-            blueprint: phaseResolution.blueprint,
-            failures: phaseResolution.failures
-          });
-          return result;
-        }
-        if (phaseResolution.status === 'unavailable') {
-          return result;
-        }
-        const phases = phaseResolution.phases;
 
         // Find requested phase index
         let requestedPhaseIndex = -1;
@@ -176,7 +184,6 @@ const rule = {
       } catch (e) {
         pushBlock(result, 'phase-sequence', `Phase sequence check failed: ${(e as Error).message}`);
       }
-
     }
 
     return result;

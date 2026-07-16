@@ -26,7 +26,7 @@
  *   checkpoint_gate: {           // Post-phase checkpoint enforcement (no TTL)
  *     blueprint: string,         // Active blueprint name
  *     phase: string,             // Phase that completed
- *     phaseIndex: number,        // Index in blueprint.phases
+ *     phaseIndex: number,        // Index in the effective phase sequence
  *     skill: string,             // Skill that completed
  *     status: string,            // awaiting_user|reviewing|changes_requested|approved|stopped
  *     createdAt: number,         // When gate was set

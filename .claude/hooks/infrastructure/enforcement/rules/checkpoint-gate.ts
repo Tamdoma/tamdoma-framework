@@ -17,7 +17,8 @@ import {
   computePhaseSlots,
   formatInvalidSelection,
   getSlotForPhaseIndex,
-  readEffectivePhases
+  readEffectivePhases,
+  type ParsedPhase
 } from '../../phase-actor';
 
 function readHandoffString(handoff: ParsedHandoff | null, key: string): string | null {
@@ -28,6 +29,17 @@ function readHandoffString(handoff: ParsedHandoff | null, key: string): string |
 
   const trimmed = value.trim();
   return trimmed ? trimmed : null;
+}
+
+function resolveCheckpointPhases(result: RuleResult): ParsedPhase[] | null {
+  const phaseResolution = readEffectivePhases();
+  if (phaseResolution.status === 'invalid-selection') {
+    pushBlock(result, 'checkpoint-gate', formatInvalidSelection(phaseResolution), {
+      blueprint: phaseResolution.blueprint,
+      failures: phaseResolution.failures
+    });
+  }
+  return phaseResolution.status === 'resolved' ? phaseResolution.phases : null;
 }
 
 const rule: Rule = {
@@ -66,18 +78,10 @@ const rule: Rule = {
     }
 
     try {
-      const phaseResolution = readEffectivePhases();
-      if (phaseResolution.status === 'invalid-selection') {
-        pushBlock(result, 'checkpoint-gate', formatInvalidSelection(phaseResolution), {
-          blueprint: phaseResolution.blueprint,
-          failures: phaseResolution.failures
-        });
+      const phases = resolveCheckpointPhases(result);
+      if (!phases) {
         return result;
       }
-      if (phaseResolution.status === 'unavailable') {
-        return result;
-      }
-      const phases = phaseResolution.phases;
 
       const handoff = invocation.handoff;
       const spawnedSkill = handoff

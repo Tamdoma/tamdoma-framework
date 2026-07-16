@@ -8,6 +8,7 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import { assertEqual } from './harness/asserts';
+import type { EnforcementContext, NormalizedInvocation } from '../types';
 
 process.chdir(path.join(__dirname, '../../..'));
 
@@ -96,6 +97,32 @@ function writeWorkspaceStateMd(content: string): void {
 function loadPhaseSequence(): any {
   delete require.cache[require.resolve('../validation/validate-phase-sequence')];
   return require('../validation/validate-phase-sequence');
+}
+
+function skillInvocation(phase: string): NormalizedInvocation {
+  return {
+    tool: 'Skill',
+    skillName: 'dev-build-astro',
+    skillNameFromText: null,
+    subagentType: null,
+    taskPrompt: null,
+    handoffPath: null,
+    handoff: {
+      skill: 'dev-build-astro',
+      mode: 'blueprint',
+      blueprint: 'website/local-business-website',
+      phase,
+      scope: null,
+      inputs: {},
+      outputs: { log_path: '/.spec/workspaces/website/logs/test.md' }
+    },
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    command: null,
+    raw: {}
+  };
 }
 
 console.log('\nParallel-With Phase Flow Tests');
@@ -207,27 +234,7 @@ phase: development-data-extraction
 ---
 `);
 
-    const invocation = {
-      tool: 'Skill',
-      skillName: 'dev-build-astro',
-      subagentType: null,
-      taskPrompt: null,
-      handoffPath: null,
-      handoff: {
-        mode: 'blueprint',
-        blueprint: 'website/local-business-website',
-        phase: 'nonexistent-phase',
-        scope: null
-      },
-      skillPath: null,
-      filePath: null,
-      content: null,
-      model: null,
-      raw: {}
-    };
-
-    const ctx = { repoRoot: process.cwd() };
-    const result = rule.run(invocation, ctx);
+    const result = rule.run(skillInvocation('nonexistent-phase'), { phase: 'pre' } satisfies EnforcementContext);
 
     const hasBlock = result.blocks && result.blocks.length > 0;
     assertEqual(hasBlock, true, 'Unknown handoff.phase in Blueprint mode should produce a block');
@@ -235,6 +242,29 @@ phase: development-data-extraction
       assertContains(result.blocks[0].message, 'Unknown phase', 'Block message should mention unknown phase');
       assertContains(result.blocks[0].message, 'nonexistent-phase', 'Block message should include the bad phase name');
     }
+  });
+
+  test('7. Skill path returns invalid extension selection as a blocking rule result', () => {
+    delete require.cache[require.resolve('../infrastructure/enforcement/rules/phase-sequence')];
+    const ruleModule = require('../infrastructure/enforcement/rules/phase-sequence');
+    const rule = ruleModule.default || ruleModule;
+
+    writeWorkspaceStateMd(`---
+mode: blueprint
+blueprint: local-business-website
+current_phase_index: 12
+phase: development-data-extraction
+selected_extension_ids:
+  - missing-extension
+---
+`);
+
+    const result = rule.run(skillInvocation('development-data-extraction'), { phase: 'pre' } satisfies EnforcementContext);
+
+    assertEqual(result.blocks.length, 1, 'Invalid selection should produce one blocking result');
+    assertEqual(result.blocks[0].code, 'phase-sequence', 'Invalid selection should use the phase-sequence block lane');
+    assertContains(result.blocks[0].message, 'Invalid extension selection', 'Block should preserve the typed invalid-selection diagnostic');
+    assertEqual(result.blocks[0].message.includes('Phase sequence check failed'), false, 'Invalid selection should not enter the exception catch');
   });
 } finally {
   restoreState();

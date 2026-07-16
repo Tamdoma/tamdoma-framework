@@ -44,6 +44,12 @@ function writeFixture(): void {
   });
 }
 
+function writeWorkspaceStateMd(content: string): void {
+  mkdirSync(dirname(stateMdPath), { recursive: true });
+  writeFileSync(stateMdPath, content, 'utf8');
+  require('../infrastructure/paths').resetWorkspaceCache();
+}
+
 function writeStateMd(): void {
   mkdirSync(dirname(rootStateMdPath), { recursive: true });
   writeFileSync(rootStateMdPath, `---
@@ -53,8 +59,7 @@ workspace: seo
 
 # Root State
 `, 'utf8');
-  mkdirSync(dirname(stateMdPath), { recursive: true });
-  writeFileSync(stateMdPath, `---
+  writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: satellite-network
 phase: network-human-gate
@@ -63,8 +68,7 @@ active_skill:
 ---
 
 # State
-`, 'utf8');
-  require('../infrastructure/paths').resetWorkspaceCache();
+`);
 }
 
 function invocationForDomainPurchase(): Record<string, unknown> {
@@ -144,6 +148,31 @@ await test('pending gate blocks domain purchase spawn', () => {
   });
   const result = checkpointGateRule.run(invocationForDomainPurchase() as never, { phase: 'pre' } as never);
   assert(result.blocks.some((block) => block.code === 'checkpoint-gate'), 'expected checkpoint-gate block');
+});
+
+await test('invalid extension selection blocks before checkpoint warning demotion', () => {
+  writeWorkspaceStateMd(`---
+mode: blueprint
+blueprint: satellite-network
+phase: network-human-gate
+current_phase_index: 14
+selected_extension_ids:
+  - missing-extension
+---
+
+# State
+`);
+  setCheckpointGate({
+    blueprint: 'satellite-network',
+    phase: 'network-human-gate',
+    phaseIndex: 14,
+    skill: 'manual'
+  });
+
+  const result = checkpointGateRule.run(invocationForDomainPurchase() as never, { phase: 'pre' } as never);
+
+  assert(result.blocks.some((block) => block.code === 'checkpoint-gate' && block.message.includes('Invalid extension selection')), 'expected invalid selection checkpoint block');
+  assert(!result.warnings.some((warning) => warning.code === 'checkpoint-check-warning'), 'invalid selection must not enter checkpoint warning catch');
 });
 
 await test('reject all leaves stopped gate active', async () => {

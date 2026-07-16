@@ -524,7 +524,6 @@ export function draft(input: ResolverInput): ResolverReport {
     inputs: { ...phaseInputs, ...(existing.inputs || {}) },
     outputs: existing.outputs ? { ...existing.outputs } : undefined
   };
-
   applyDraftBlueprintIdentity(draftHandoff, input, blueprintContext);
   if (input.phase) draftHandoff.phase = input.phase;
   const selectedSubroutines = input.subroutines || [];
@@ -556,7 +555,6 @@ export function draft(input: ResolverInput): ResolverReport {
       draftHandoff.operator_invariant_refs = refs;
     }
   }
-
   const resolvedFields: ResolverField[] = [];
   const ambiguousFields: ResolverField[] = [];
   const missingFields: ResolverField[] = [];
