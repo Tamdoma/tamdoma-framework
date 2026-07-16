@@ -70,6 +70,19 @@ interface AmbiguousTaskPhase {
 
 type TaskPhaseResolution = ResolvedTaskPhase | AmbiguousTaskPhase | null;
 
+interface TaskOutputContext {
+  handoffPath: string | null;
+  handoff: ParsedHandoff | null;
+  logPath: string | null;
+  skillFromOutput: string | null;
+  completedSkill: string | null;
+}
+
+interface EligibleTaskOutputContext extends TaskOutputContext {
+  logPath: string;
+  completedSkill: string;
+}
+
 function extractSkillFromLogPath(logPath: string): string | null {
   if (!logPath) return null;
   const match = String(logPath).match(new RegExp(`(?:^|[\\\\/])logs[\\\\/](${SKILL_PREFIX_PATTERN})[\\\\/]`, 'i'));
@@ -224,6 +237,181 @@ function shouldBlockProgression(verificationDisposition: VerificationDisposition
   return verificationDisposition === 'blocked';
 }
 
+function taskPrompt(toolInput: Record<string, unknown>): string {
+  if (typeof toolInput.prompt === 'string') {
+    return toolInput.prompt;
+  }
+  return typeof toolInput.description === 'string' ? toolInput.description : '';
+}
+
+function taskLogPath(handoff: ParsedHandoff | null, toolOutput: string): string | null {
+  return typeof handoff?.outputs?.log_path === 'string'
+    ? handoff.outputs.log_path
+    : extractLogPath(toolOutput);
+}
+
+function taskSkillSources(
+  handoff: ParsedHandoff | null,
+  toolOutput: string,
+  logPath: string | null
+): Pick<TaskOutputContext, 'skillFromOutput' | 'completedSkill'> {
+  const skillFromHandoff = typeof handoff?.skill === 'string' ? handoff.skill.toLowerCase() : null;
+  const skillFromOutput = toolOutput.match(new RegExp(`skill:\\s*(${SKILL_PREFIX_PATTERN})`, 'i'))?.[1]?.toLowerCase() || null;
+  const skillFromLog = logPath ? extractSkillFromLogPath(logPath) : null;
+  return { skillFromOutput, completedSkill: skillFromHandoff || skillFromOutput || skillFromLog };
+}
+
+function resolveTaskOutputContext(toolInput: Record<string, unknown>, toolOutput: string): TaskOutputContext {
+  const handoffPath = extractHandoffPathFromText(taskPrompt(toolInput));
+  const handoff = handoffPath ? parseHandoffFile(handoffPath)?.handoff || null : null;
+  const logPath = taskLogPath(handoff, toolOutput);
+  return {
+    handoffPath,
+    handoff,
+    logPath,
+    ...taskSkillSources(handoff, toolOutput, logPath)
+  };
+}
+
+function applyTaskPhaseResolution(input: {
+  context: TaskOutputContext;
+  taskOutput: string;
+  stateContext: StateContext;
+  phaseRead: Extract<ReturnType<typeof readEffectivePhaseSnapshot>, { kind: 'snapshot' }>;
+  verificationDisposition: VerificationDisposition;
+}): void {
+  const { context, taskOutput, stateContext, phaseRead, verificationDisposition } = input;
+  const phaseResolution = phaseRead.resolution;
+  if (phaseResolution.status !== 'resolved' || !context.completedSkill || !context.logPath) {
+    return;
+  }
+  const resolution = resolveTaskPhase(
+    context.completedSkill,
+    context.handoff,
+    taskOutput,
+    stateContext,
+    phaseResolution.phases
+  );
+  if (resolution?.kind === 'ambiguous-checkpoint' && !shouldBlockProgression(verificationDisposition)) {
+    emit('WARN', 'checkpoint-ambiguous', 'Duplicate skill in blueprint; phase could not be determined — setting checkpoint gate', {
+      skill: context.completedSkill,
+      currentPhase: stateContext.currentPhaseName,
+      taskScope: resolution.scope
+    });
+    setCheckpointGate({
+      blueprint: phaseResolution.blueprint,
+      phase: resolution.phaseName,
+      phaseIndex: resolution.phaseIndex,
+      skill: context.completedSkill,
+      scope: resolution.scope
+    });
+  } else if (resolution?.kind === 'progression') {
+    processProgression({
+      skillName: context.completedSkill,
+      logPath: context.logPath,
+      mode: 'blueprint',
+      blueprintName: phaseResolution.blueprint,
+      phaseName: resolution.phaseName,
+      scope: resolution.scope,
+      phaseIndex: resolution.phaseIndex,
+      blueprintPhases: phaseResolution.phases,
+      phaseResolution,
+      phaseSnapshot: phaseRead.snapshot,
+      phaseStateContent: phaseRead.content,
+      expectedWorkerCount: stateContext.expectedWorkerCount,
+      verificationDisposition
+    });
+  }
+}
+
+function eligibleTaskOutputContext(
+  context: TaskOutputContext,
+  taskOutput: string
+): EligibleTaskOutputContext | null {
+  if (!context.logPath || !context.completedSkill || /HALT:/i.test(taskOutput) || /status:\s*failed/i.test(taskOutput)) {
+    return null;
+  }
+  return { ...context, logPath: context.logPath, completedSkill: context.completedSkill };
+}
+
+function processTaskProgression(context: TaskOutputContext, taskOutput: string): void {
+  const eligibleContext = eligibleTaskOutputContext(context, taskOutput);
+  if (!eligibleContext) {
+    return;
+  }
+  const phaseRead = readEffectivePhaseSnapshot();
+  const stateContext = parseStateContext(phaseRead.kind === 'snapshot' ? phaseRead.content : null);
+  const phaseResolution = stateContext.mode === 'blueprint' ? phaseRead.resolution : null;
+  const verification = evaluateVerificationDisposition({
+    skillName: eligibleContext.completedSkill,
+    logPath: eligibleContext.logPath,
+    handoff: eligibleContext.handoff,
+    handoffPath: eligibleContext.handoffPath,
+    phaseResolution: phaseResolution ?? undefined
+  });
+  if (phaseResolution?.status === 'invalid-selection') {
+    emit('BLOCK', 'extension-selection-invalid', formatInvalidSelection(phaseResolution), {
+      blueprint: phaseResolution.blueprint,
+      failures: phaseResolution.failures
+    });
+    return;
+  }
+  try {
+    if (stateContext.mode === 'blueprint' && phaseRead.kind === 'snapshot') {
+      applyTaskPhaseResolution({ context: eligibleContext, taskOutput, stateContext, phaseRead, verificationDisposition: verification.disposition });
+    } else {
+      processProgression({
+        skillName: eligibleContext.completedSkill,
+        logPath: eligibleContext.logPath,
+        mode: stateContext.mode,
+        verificationDisposition: verification.disposition
+      });
+    }
+  } catch (error) {
+    console.log(`[posttool-task] Checkpoint gate check warning: ${(error as Error).message}`);
+  }
+}
+
+function recordTaskOutput(context: TaskOutputContext, taskOutput: string): void {
+  const artifactPath = extractArtifactPath(taskOutput);
+  const analysis = analyzeToolOutput(taskOutput, context.skillFromOutput || 'unknown');
+  if (context.logPath || artifactPath || analysis.halt) {
+    withState((state) => {
+      const now = Date.now();
+      if (context.logPath) {
+        state.pending_log_reads ||= {};
+        state.pending_log_reads[normalizePath(context.logPath)] = {
+          path: context.logPath,
+          set_at: now,
+          tool_calls_since: 0
+        };
+      }
+      if (artifactPath) {
+        state.last_task_artifact = artifactPath;
+        state.last_task_time = now;
+      }
+      if (analysis.halt) {
+        state.pending_halt = { ...analysis.halt, timestamp: now };
+        state.spawn_gate = {
+          skill: analysis.halt.skill,
+          awaitingProceed: true,
+          createdAt: now,
+          proceedConfirmedAt: null,
+          reason: 'halt'
+        };
+      }
+    });
+  }
+}
+
+function emitTaskLogNotice(context: TaskOutputContext): void {
+  if (context.logPath && shouldEmitNotice('pending-log', 15000)) {
+    emit('NOTICE', 'pending-log', 'Read execution log before spawning next Task', { path: context.logPath });
+  } else if (!context.logPath && shouldEmitNotice('missing-log', 30000)) {
+    emit('WARN', 'missing-log', 'Task output did not include a log path; universal logs expected');
+  }
+}
+
 function drainAndExitAllow(): never {
   try {
     const gitDrainResult = drainQueue();
@@ -260,169 +448,16 @@ async function main(): Promise<void> {
       drainAndExitAllow();
     }
 
-    const taskPrompt = typeof toolInput?.prompt === 'string'
-      ? toolInput.prompt
-      : typeof toolInput?.description === 'string'
-        ? toolInput.description
-        : '';
-    const detectedHandoffPath = closeDetectedDeclaredOutputWindow(taskPrompt);
+    closeDetectedDeclaredOutputWindow(taskPrompt(toolInput));
 
     if (typeof toolOutput !== 'string' || toolOutput.length === 0) {
       drainAndExitAllow();
     }
 
-    const parsedHandoff = detectedHandoffPath ? parseHandoffFile(detectedHandoffPath) : null;
-    const handoff = parsedHandoff?.handoff || null;
-
-    let logPath: string | null = null;
-    if (typeof handoff?.outputs?.log_path === 'string') {
-      logPath = handoff.outputs.log_path;
-    }
-    if (!logPath) {
-      logPath = extractLogPath(toolOutput);
-    }
-
-    const skillFromHandoff = typeof handoff?.skill === 'string' ? handoff.skill.toLowerCase() : null;
-    const skillFromOutput = toolOutput.match(new RegExp(`skill:\\s*(${SKILL_PREFIX_PATTERN})`, 'i'))?.[1]?.toLowerCase() || null;
-
-    if (logPath) {
-      const skillFromLog = extractSkillFromLogPath(logPath);
-      const completedSkill = skillFromHandoff || skillFromOutput || skillFromLog;
-
-      if (completedSkill) {
-        const hasHalt = /HALT:/i.test(toolOutput);
-        const hasFailed = /status:\s*failed/i.test(toolOutput);
-
-        if (!hasHalt && !hasFailed) {
-          const phaseRead = readEffectivePhaseSnapshot();
-          const stateContext = parseStateContext(phaseRead.kind === 'snapshot' ? phaseRead.content : null);
-          const phaseResolution = stateContext.mode === 'blueprint' ? phaseRead.resolution : null;
-          const verificationResult = evaluateVerificationDisposition({
-            skillName: completedSkill,
-            logPath,
-            handoff,
-            handoffPath: detectedHandoffPath,
-            blueprintPhases: undefined,
-            phaseResolution: phaseResolution ?? undefined
-          });
-
-          if (phaseResolution?.status === 'invalid-selection') {
-            emit('BLOCK', 'extension-selection-invalid', formatInvalidSelection(phaseResolution), {
-              blueprint: phaseResolution.blueprint,
-              failures: phaseResolution.failures
-            });
-          } else {
-            try {
-              if (stateContext.mode === 'blueprint' && stateContext.blueprintName && phaseResolution?.status === 'resolved') {
-                const blueprintPhases = phaseResolution.phases;
-                const resolution = resolveTaskPhase(
-                  completedSkill,
-                  handoff,
-                  toolOutput,
-                  stateContext,
-                  blueprintPhases
-                );
-
-                if (resolution?.kind === 'ambiguous-checkpoint') {
-                  if (!shouldBlockProgression(verificationResult.disposition)) {
-                    emit(
-                      'WARN',
-                      'checkpoint-ambiguous',
-                      'Duplicate skill in blueprint; phase could not be determined — setting checkpoint gate',
-                      {
-                        skill: completedSkill,
-                        currentPhase: stateContext.currentPhaseName,
-                        taskScope: resolution.scope
-                      }
-                    );
-                    setCheckpointGate({
-                      blueprint: stateContext.blueprintName,
-                      phase: resolution.phaseName,
-                      phaseIndex: resolution.phaseIndex,
-                      skill: completedSkill,
-                      scope: resolution.scope
-                    });
-                  }
-                } else if (resolution?.kind === 'progression') {
-                  processProgression({
-                    skillName: completedSkill,
-                    logPath,
-                    mode: 'blueprint',
-                    blueprintName: stateContext.blueprintName,
-                    phaseName: resolution.phaseName,
-                    scope: resolution.scope,
-                    phaseIndex: resolution.phaseIndex,
-                    blueprintPhases,
-                    phaseSnapshot: phaseRead.kind === 'snapshot' ? phaseRead.snapshot : undefined,
-                    phaseStateContent: phaseRead.kind === 'snapshot' ? phaseRead.content : undefined,
-                    expectedWorkerCount: stateContext.expectedWorkerCount,
-                    verificationDisposition: verificationResult.disposition
-                  });
-                }
-              } else {
-                processProgression({
-                  skillName: completedSkill,
-                  logPath,
-                  mode: stateContext.mode,
-                  verificationDisposition: verificationResult.disposition
-                });
-              }
-            } catch (error) {
-              console.log(`[posttool-task] Checkpoint gate check warning: ${(error as Error).message}`);
-            }
-          }
-        }
-      }
-    }
-
-    const artifactPath = extractArtifactPath(toolOutput);
-    const analysis = analyzeToolOutput(toolOutput, skillFromOutput || 'unknown');
-
-    if (logPath || artifactPath || analysis.halt) {
-      withState((state) => {
-        const now = Date.now();
-
-        if (logPath) {
-          if (!state.pending_log_reads) {
-            state.pending_log_reads = {};
-          }
-          state.pending_log_reads[normalizePath(logPath)] = {
-            path: logPath,
-            set_at: now,
-            tool_calls_since: 0
-          };
-        }
-
-        if (artifactPath) {
-          state.last_task_artifact = artifactPath;
-          state.last_task_time = now;
-        }
-
-        if (analysis.halt) {
-          state.pending_halt = {
-            skill: analysis.halt.skill,
-            missingInputs: analysis.halt.missingInputs,
-            reason: analysis.halt.reason,
-            timestamp: now
-          };
-          state.spawn_gate = {
-            skill: analysis.halt.skill,
-            awaitingProceed: true,
-            createdAt: now,
-            proceedConfirmedAt: null,
-            reason: 'halt'
-          };
-        }
-      });
-    }
-
-    if (logPath) {
-      if (shouldEmitNotice('pending-log', 15000)) {
-        emit('NOTICE', 'pending-log', 'Read execution log before spawning next Task', { path: logPath });
-      }
-    } else if (shouldEmitNotice('missing-log', 30000)) {
-      emit('WARN', 'missing-log', 'Task output did not include a log path; universal logs expected');
-    }
+    const context = resolveTaskOutputContext(toolInput, toolOutput);
+    processTaskProgression(context, toolOutput);
+    recordTaskOutput(context, toolOutput);
+    emitTaskLogNotice(context);
 
   } catch (error) {
     emit('ERROR', 'posttool-task', `Hook error: ${(error as Error).message}`, { stack: (error as Error).stack });

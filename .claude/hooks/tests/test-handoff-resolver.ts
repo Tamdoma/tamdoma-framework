@@ -134,6 +134,7 @@ test('single-file input resolves from canonical path and records verification ac
     mode: 'blueprint',
     blueprint: 'local-business-website',
     phase: 'content',
+    blueprintPhases: [],
     workspace: 'acme',
     project: 'acme-plumbing',
     manifest,
@@ -772,6 +773,28 @@ test('unknown overlay top-level key makes CLI exit non-zero without stdout JSON'
   assertTrue(result.status !== 0, 'CLI should fail');
   assertEqual(result.stdout.trim(), '', 'CLI should not emit JSON on stdout');
   assertContains(result.stderr, 'Unknown overlay top-level key', 'CLI should explain unknown key');
+});
+
+test('CLI rejects a requested blueprint that differs from the active effective sequence', () => {
+  setBlueprintState('global/fixture-extension-proof', 'fixture-base-start');
+  const result = spawnSync('bun', [
+    '.claude/hooks/infrastructure/handoff-resolver.ts',
+    'draft',
+    'test-verify',
+    '--mode',
+    'blueprint',
+    '--blueprint',
+    'website/local-business-website',
+    '--phase',
+    'fixture-base-start'
+  ], {
+    cwd: resolveInRepo(),
+    encoding: 'utf8'
+  });
+
+  assertTrue(result.status !== 0, 'CLI should reject blueprint identity mismatch');
+  assertEqual(result.stdout.trim(), '', 'CLI mismatch should not emit a draft handoff');
+  assertContains(result.stderr, 'Handoff blueprint mismatch', 'CLI should explain the blueprint identity mismatch');
 });
 
 test('path-security-invalid overlay output makes CLI exit non-zero', () => {

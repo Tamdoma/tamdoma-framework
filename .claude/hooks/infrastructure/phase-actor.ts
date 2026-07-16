@@ -177,37 +177,72 @@ function readBlueprintFrontmatter(blueprintName: string): Record<string, unknown
   return frontmatter;
 }
 
-export function normalizePhase(phase: Record<string, unknown>): ParsedPhase | null {
+interface PhaseIdentity {
+  name: string;
+  skill: string;
+}
+
+function phaseIdentity(phase: Record<string, unknown>): PhaseIdentity | null {
   if (typeof phase.name !== 'string' || typeof phase.skill !== 'string') {
     return null;
   }
+  return { name: phase.name, skill: phase.skill.toLowerCase() };
+}
 
-  const validActors: readonly string[] = ['user', 'system', 'skill'];
-  const actorValue = typeof phase.actor === 'string' ? phase.actor.toLowerCase() : null;
-  const subroutines = Array.isArray(phase.subroutines)
-    ? phase.subroutines.filter((value): value is string => typeof value === 'string')
+function normalizedActor(value: unknown): PhaseActor | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const actor = value.toLowerCase();
+  return ['user', 'system', 'skill'].includes(actor) ? actor as PhaseActor : null;
+}
+
+function stringValues(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
     : [];
-  const browserPacks = Array.isArray(phase.browser_packs)
-    ? phase.browser_packs.filter((value): value is string => typeof value === 'string')
-    : [];
-  const inputs = phase.inputs && typeof phase.inputs === 'object' && !Array.isArray(phase.inputs)
-    ? phase.inputs as Record<string, unknown>
-    : {};
+}
+
+function optionalValues(values: string[]): string[] | undefined {
+  return values.length > 0 ? values : undefined;
+}
+
+function nullableString(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function optionalString(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+function normalizedInputs(value: unknown): Record<string, unknown> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined;
+  }
+  const inputs = value as Record<string, unknown>;
+  return Object.keys(inputs).length > 0 ? inputs : undefined;
+}
+
+function normalizePhase(phase: Record<string, unknown>): ParsedPhase | null {
+  const identity = phaseIdentity(phase);
+  if (!identity) {
+    return null;
+  }
+
+  const subroutines = stringValues(phase.subroutines);
+  const browserPacks = stringValues(phase.browser_packs);
 
   return {
-    name: phase.name,
-    skill: phase.skill.toLowerCase(),
+    ...identity,
     checkpoint: phase.checkpoint === true,
-    actor: actorValue && validActors.includes(actorValue)
-      ? actorValue as PhaseActor
-      : null,
-    scope: typeof phase.scope === 'string' ? phase.scope : null,
+    actor: normalizedActor(phase.actor),
+    scope: nullableString(phase.scope),
     parallelizable: phase.parallelizable === true,
-    parallel_with: typeof phase['parallel-with'] === 'string' ? phase['parallel-with'] : null,
-    inputs: Object.keys(inputs).length > 0 ? inputs : undefined,
-    subroutines: subroutines.length > 0 ? subroutines : undefined,
-    browser_packs: browserPacks.length > 0 ? browserPacks : undefined,
-    invokes_blueprint: typeof phase.invokes_blueprint === 'string' ? phase.invokes_blueprint : undefined
+    parallel_with: nullableString(phase['parallel-with']),
+    inputs: normalizedInputs(phase.inputs),
+    subroutines: optionalValues(subroutines),
+    browser_packs: optionalValues(browserPacks),
+    invokes_blueprint: optionalString(phase.invokes_blueprint)
   };
 }
 
@@ -281,13 +316,16 @@ function selectionFailures(
   });
 }
 
-export function composeEffectivePhases(
-  blueprint: string,
-  baselinePhases: ParsedPhase[],
-  extensionPoints: BlueprintExtensionPoint[],
-  selectedExtensionIds: string[],
-  registry: ExtensionRegistryResult
-): EffectivePhasesResult {
+export interface EffectivePhaseCompositionInput {
+  blueprint: string;
+  baselinePhases: ParsedPhase[];
+  extensionPoints: BlueprintExtensionPoint[];
+  selectedExtensionIds: string[];
+  registry: ExtensionRegistryResult;
+}
+
+export function composeEffectivePhases(input: EffectivePhaseCompositionInput): EffectivePhasesResult {
+  const { blueprint, baselinePhases, extensionPoints, selectedExtensionIds, registry } = input;
   const failures = selectionFailures(extensionPoints, selectedExtensionIds, registry);
   if (failures.length > 0) {
     return { status: 'invalid-selection', blueprint, failures };
@@ -366,13 +404,13 @@ export function parseEffectivePhases(snapshot: WorkspaceStateSnapshot): Effectiv
     return { status: 'unavailable', reason: 'unreadable-blueprint' };
   }
 
-  return composeEffectivePhases(
-    snapshot.blueprint,
-    definition.phases,
-    definition.extensionPoints,
-    snapshot.selectedExtensionIds,
-    readExtensionRegistry(repoRoot())
-  );
+  return composeEffectivePhases({
+    blueprint: snapshot.blueprint,
+    baselinePhases: definition.phases,
+    extensionPoints: definition.extensionPoints,
+    selectedExtensionIds: snapshot.selectedExtensionIds,
+    registry: readExtensionRegistry(repoRoot())
+  });
 }
 
 export function readEffectivePhases(): EffectivePhasesResult {
@@ -387,13 +425,13 @@ export function parseAllSelectablePhases(blueprintName: string): EffectivePhases
   const selectedExtensionIds = [...new Set(
     definition.extensionPoints.flatMap((point) => point.extensionIds)
   )];
-  return composeEffectivePhases(
-    blueprintName,
-    definition.phases,
-    definition.extensionPoints,
+  return composeEffectivePhases({
+    blueprint: blueprintName,
+    baselinePhases: definition.phases,
+    extensionPoints: definition.extensionPoints,
     selectedExtensionIds,
-    readExtensionRegistry(repoRoot())
-  );
+    registry: readExtensionRegistry(repoRoot())
+  });
 }
 
 /**
@@ -495,6 +533,18 @@ function hasRegisteredSkill(skillName: string): boolean {
   });
 }
 
+function isDispatchableSnapshotPhase(
+  phase: ParsedPhase | undefined,
+  snapshot: WorkspaceStateSnapshot
+): phase is ParsedPhase {
+  if (!phase) {
+    return false;
+  }
+  return (!snapshot.phase || snapshot.phase === phase.name) &&
+    phase.skill !== 'manual' &&
+    hasRegisteredSkill(phase.skill);
+}
+
 /**
  * Get the active blueprint phase skill (if any).
  *
@@ -522,8 +572,7 @@ export function getActivePhaseSkill(): ActivePhaseSkillResolution {
   }
 
   const currentPhase = resolution.phases[snapshot.currentPhaseIndex];
-  if (!currentPhase || (snapshot.phase && snapshot.phase !== currentPhase.name) ||
-      currentPhase.skill === 'manual' || !hasRegisteredSkill(currentPhase.skill)) {
+  if (!isDispatchableSnapshotPhase(currentPhase, snapshot)) {
     phaseSkillCache = { key: cacheKey, result: null, at: Date.now() };
     return { status: 'resolved', value: null };
   }

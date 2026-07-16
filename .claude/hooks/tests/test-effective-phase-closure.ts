@@ -56,7 +56,7 @@ test('posttool mutation reuses one resolved workspace-state snapshot', () => {
   const core = fs.readFileSync(path.join(posttoolRoot, 'posttool-core.ts'), 'utf8');
   const task = fs.readFileSync(path.join(posttoolRoot, 'posttool-task.ts'), 'utf8');
   const skill = fs.readFileSync(path.join(posttoolRoot, 'posttool-skill.ts'), 'utf8');
-  assert(core.includes('advancePhaseFromSnapshot(ctx.phaseSnapshot, blueprintPhases, ctx.phaseStateContent)'), 'progression must advance from its supplied snapshot and array');
+  assert(core.includes('advancePhaseFromSnapshot(ctx.phaseSnapshot, progression.phases, ctx.phaseStateContent)'), 'progression must advance from its supplied snapshot and array');
   assert(!core.includes('advancePhase()'), 'progression must not re-read state through public advancePhase');
   assert((task.match(/readEffectivePhaseSnapshot\(\)/g) ?? []).length === 1, 'Task completion must resolve one state snapshot');
   assert((skill.match(/readEffectivePhaseSnapshot\(\)/g) ?? []).length === 1, 'Skill completion must resolve one state snapshot');

@@ -958,6 +958,26 @@ test('blueprint phase lookup failure blocks with phase-not-in-blueprint', () => 
   assertContains(result.errors, 'phase-not-in-blueprint', 'Should block unknown phase');
 });
 
+test('handoff blueprint mismatch blocks before effective continuity can be skipped', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    skill: 'test-audit-technical-seo',
+    mode: 'blueprint',
+    blueprint: 'website/national-brand-website',
+    phase: 'not-a-real-phase',
+    inputs: {},
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/seo/',
+      log_path: '.spec/testing/logs/seo-blueprint-mismatch.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+
+  assertContains(result.errors, 'handoff-blueprint-mismatch', 'Should block state/handoff blueprint mismatch explicitly');
+});
+
 test('placeholder values are rejected before type-specific validation', () => {
   const firstInput = subroutineRequiredInputs[0];
   const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {

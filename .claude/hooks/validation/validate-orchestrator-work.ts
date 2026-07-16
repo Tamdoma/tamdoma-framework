@@ -114,35 +114,67 @@ function matchesSpecPath(normalizedPath: string, relativePath: string, opts?: { 
 // Classification
 // ============================================================================
 
-interface OrchestratorPathDecision {
-  allowed: boolean;
-  phaseActor: PhaseActorResult | null;
-  phaseResolution: PhaseActorResolution | null;
+type BusinessPathAccess =
+  | { status: 'not-business-path' }
+  | { status: 'allowed' }
+  | { status: 'invalid-selection'; resolution: Extract<PhaseActorResolution, { status: 'invalid-selection' }> }
+  | { status: 'user-owned'; phase: PhaseActorResult };
+
+function resolveBusinessPathAccess(normalizedPath: string): BusinessPathAccess {
+  const businessRoot = normalizePath(businessDir());
+  if (normalizedPath !== businessRoot && !normalizedPath.startsWith(`${businessRoot}/`)) {
+    return { status: 'not-business-path' };
+  }
+  const resolution = getCurrentPhaseActor();
+  if (resolution.status === 'invalid-selection') {
+    return { status: 'invalid-selection', resolution };
+  }
+  if (resolution.status === 'unavailable' || resolution.value?.actor !== 'user') {
+    return { status: 'allowed' };
+  }
+  return { status: 'user-owned', phase: resolution.value };
 }
 
-function decideOrchestratorAllowedPath(filePath: string): OrchestratorPathDecision {
-  const normalized = normalizePath(filePath);
-  const businessRoot = normalizePath(businessDir());
-  const businessPrefix = `${businessRoot}/`;
+type BusinessPathVerdict =
+  | { status: 'continue' }
+  | { status: 'resolved'; result: OrchestratorWorkResult };
 
-  // /.spec/shared/business/ - conditional on phase actor (global shared state under .spec/)
-  if (normalized === businessRoot || normalized.startsWith(businessPrefix)) {
-    const phaseResolution = getCurrentPhaseActor();
-    const phaseActor = phaseResolution.status === 'resolved' ? phaseResolution.value : null;
+function applyBusinessPathAccess(filePath: string, access: BusinessPathAccess): BusinessPathVerdict {
+  if (access.status === 'not-business-path') {
+    return { status: 'continue' };
+  }
+  if (access.status === 'allowed') {
+    return { status: 'resolved', result: { allowed: true } };
+  }
+  if (access.status === 'invalid-selection') {
+    const message = formatInvalidSelection(access.resolution);
+    emit('BLOCK', 'extension-selection-invalid', message, {
+      path: filePath,
+      blueprint: access.resolution.blueprint,
+      failures: access.resolution.failures,
+    });
     return {
-      allowed: phaseResolution.status === 'unavailable' ||
-        (phaseResolution.status === 'resolved' && phaseActor?.actor !== 'user'),
-      phaseActor,
-      phaseResolution
+      status: 'resolved',
+      result: {
+        allowed: false,
+        type: 'extension-selection-invalid',
+        message: `[tamdoma][BLOCK][extension-selection-invalid] ${message} path=${filePath}`
+      }
     };
   }
-
-  return { allowed: (
-    matchesSpecPath(normalized, '.spec/orchestrator/', { workspaceAware: true }) ||
-    matchesSpecPath(normalized, '.spec/learnings/') ||
-    matchesSpecPath(normalized, '.spec/config.md', { exact: true }) ||
-    matchesSpecPath(normalized, '.spec/schema.md', { exact: true })
-  ), phaseActor: null, phaseResolution: null };
+  emit('BLOCK', 'user-phase-write', 'Cannot write to /.spec/shared/business/ during user phase; user must populate these files', {
+    path: filePath,
+    phase: access.phase.phase,
+    actor: access.phase.actor,
+  });
+  return {
+    status: 'resolved',
+    result: {
+      allowed: false,
+      type: 'user-phase-write',
+      message: `[tamdoma][BLOCK][user-phase-write] Phase "${access.phase.phase}" requires user action. Cannot write to user-owned business data during this phase. path=${filePath}`
+    }
+  };
 }
 
 export function parseCanonicalLogPath(normalizedPath: string, workspace: string | null): CanonicalLogPath | null {
@@ -267,49 +299,22 @@ function formatResumeDispatchBlock(predicate: string, message: string): string {
 // Main Validator
 // ============================================================================
 
-function validateOrchestratorWork(toolName: string, toolInput: ToolInput): OrchestratorWorkResult {
-  if (toolName !== 'Write') {
+function isOrchestratorOwnedPath(normalizedPath: string): boolean {
+  return matchesSpecPath(normalizedPath, '.spec/orchestrator/', { workspaceAware: true }) ||
+    matchesSpecPath(normalizedPath, '.spec/learnings/') ||
+    matchesSpecPath(normalizedPath, '.spec/config.md', { exact: true }) ||
+    matchesSpecPath(normalizedPath, '.spec/schema.md', { exact: true });
+}
+
+function validateWritePath(filePath: string): OrchestratorWorkResult {
+  const normalizedPath = normalizePath(filePath);
+  if (isOrchestratorOwnedPath(normalizedPath)) {
     return { allowed: true };
   }
 
-  const filePath: string = toolInput.file_path || toolInput.path || '';
-  if (!filePath) {
-    return { allowed: true };
-  }
-
-  const pathDecision = decideOrchestratorAllowedPath(filePath);
-  if (pathDecision.allowed) {
-    return { allowed: true };
-  }
-
-  const normalizedForUserCheck = normalizePath(filePath);
-  const businessRoot = normalizePath(businessDir());
-  const businessPrefix = `${businessRoot}/`;
-  if (normalizedForUserCheck === businessRoot || normalizedForUserCheck.startsWith(businessPrefix)) {
-    if (pathDecision.phaseResolution?.status === 'invalid-selection') {
-      const message = formatInvalidSelection(pathDecision.phaseResolution);
-      emit('BLOCK', 'extension-selection-invalid', message, {
-        path: filePath,
-        blueprint: pathDecision.phaseResolution.blueprint,
-        failures: pathDecision.phaseResolution.failures,
-      });
-      return {
-        allowed: false,
-        type: 'extension-selection-invalid',
-        message: `[tamdoma][BLOCK][extension-selection-invalid] ${message} path=${filePath}`
-      };
-    }
-    const phaseInfo = pathDecision.phaseActor;
-    emit('BLOCK', 'user-phase-write', 'Cannot write to /.spec/shared/business/ during user phase; user must populate these files', {
-      path: filePath,
-      phase: phaseInfo!.phase,
-      actor: phaseInfo!.actor,
-    });
-    return {
-      allowed: false,
-      type: 'user-phase-write',
-      message: `[tamdoma][BLOCK][user-phase-write] Phase "${phaseInfo!.phase}" requires user action. Cannot write to user-owned business data during this phase. path=${filePath}`
-    };
+  const businessVerdict = applyBusinessPathAccess(filePath, resolveBusinessPathAccess(normalizedPath));
+  if (businessVerdict.status === 'resolved') {
+    return businessVerdict.result;
   }
 
   const skillCheck = isSkillOutputPath(filePath);
@@ -325,6 +330,14 @@ function validateOrchestratorWork(toolName: string, toolInput: ToolInput): Orche
   }
 
   return { allowed: true };
+}
+
+function validateOrchestratorWork(toolName: string, toolInput: ToolInput): OrchestratorWorkResult {
+  if (toolName !== 'Write') {
+    return { allowed: true };
+  }
+  const filePath: string = toolInput.file_path || toolInput.path || '';
+  return filePath ? validateWritePath(filePath) : { allowed: true };
 }
 
 function validateResumeDispatch(toolInput: ToolInput, skillName: string | null = null): OrchestratorWorkResult {

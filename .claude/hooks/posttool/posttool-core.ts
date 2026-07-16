@@ -42,6 +42,7 @@ export interface ProgressionContext {
   scope?: string;
   phaseIndex?: number;
   blueprintPhases?: ParsedPhase[];
+  phaseResolution?: EffectivePhasesResult;
   phaseSnapshot?: WorkspaceStateSnapshot;
   phaseStateContent?: string;
   expectedWorkerCount?: number;
@@ -173,27 +174,66 @@ function getExpectedWorkerCount(ctx: ProgressionContext, phase: ParsedPhase): nu
   return getSkillByName(phase.skill)?.parallel_max || 2;
 }
 
-export function evaluateVerificationDisposition(params: VerificationEvalParams): VerificationEvalResult {
-  const skillName = params.skillName.toLowerCase();
-  const { phaseResolution, blueprintPhases, matchedPhase } = getBlueprintQaDisposition(params);
+function blueprintMismatch(
+  declaredBlueprint: string | undefined,
+  resolution: EffectivePhasesResult
+): string | null {
+  return declaredBlueprint && resolution.status === 'resolved' && declaredBlueprint !== resolution.blueprint
+    ? `Handoff blueprint mismatch: handoff declares "${declaredBlueprint}" but active workspace resolves "${resolution.blueprint}"`
+    : null;
+}
 
+type VerificationPhaseContext =
+  | { status: 'blocked'; result: VerificationEvalResult }
+  | {
+      status: 'ready';
+      phaseResolution: EffectivePhasesResult;
+      blueprintPhases?: ParsedPhase[];
+      matchedPhase?: ParsedPhase;
+    };
+
+function resolveVerificationPhaseContext(params: VerificationEvalParams): VerificationPhaseContext {
+  const { phaseResolution, blueprintPhases, matchedPhase } = getBlueprintQaDisposition(params);
+  const declaredBlueprint = typeof params.handoff?.blueprint === 'string' ? params.handoff.blueprint : undefined;
+  const mismatch = blueprintMismatch(declaredBlueprint, phaseResolution);
+  if (mismatch) {
+    emit('BLOCK', 'handoff-blueprint-mismatch', mismatch, {
+      declaredBlueprint,
+      resolvedBlueprint: phaseResolution.status === 'resolved' ? phaseResolution.blueprint : null
+    });
+    return { status: 'blocked', result: { disposition: 'blocked', phaseResolution } };
+  }
   if (phaseResolution.status === 'invalid-selection') {
     emit('BLOCK', 'extension-selection-invalid', formatInvalidSelection(phaseResolution), {
       blueprint: phaseResolution.blueprint,
       failures: phaseResolution.failures
     });
-    return { disposition: 'blocked', phaseResolution };
+    return { status: 'blocked', result: { disposition: 'blocked', phaseResolution } };
   }
+  return { status: 'ready', phaseResolution, blueprintPhases, matchedPhase };
+}
 
+function skipsDeliverableVerification(skillName: string, matchedPhase: ParsedPhase | undefined): boolean {
   if (skillName === 'manual' || skillName === 'internal') {
-    return { disposition: 'skip', blueprintPhases, phaseResolution };
+    return true;
   }
+  if (!matchedPhase) {
+    return false;
+  }
+  const actor = resolvePhaseActor(matchedPhase);
+  return actor === 'user' || actor === 'system';
+}
 
-  if (matchedPhase) {
-    const actor = resolvePhaseActor(matchedPhase);
-    if (actor === 'user' || actor === 'system') {
-      return { disposition: 'skip', blueprintPhases, phaseResolution };
-    }
+export function evaluateVerificationDisposition(params: VerificationEvalParams): VerificationEvalResult {
+  const skillName = params.skillName.toLowerCase();
+  const phaseContext = resolveVerificationPhaseContext(params);
+  if (phaseContext.status === 'blocked') {
+    return phaseContext.result;
+  }
+  const { phaseResolution, blueprintPhases, matchedPhase } = phaseContext;
+
+  if (skipsDeliverableVerification(skillName, matchedPhase)) {
+    return { disposition: 'skip', blueprintPhases, phaseResolution };
   }
 
   if (!params.logPath) {
@@ -261,118 +301,136 @@ export function analyzeToolOutput(output: string, skillName: string): ToolOutput
   return { halt };
 }
 
+interface ResolvedBlueprintProgression {
+  blueprintName: string;
+  phases: ParsedPhase[];
+  matchedIdx: number;
+  matchedPhase: ParsedPhase;
+}
+
+function resolveBlueprintProgression(ctx: ProgressionContext): ResolvedBlueprintProgression | null {
+  const resolution = ctx.phaseResolution ?? loadBlueprintPhases(ctx.blueprintName, ctx.blueprintPhases);
+  if (resolution.status === 'invalid-selection') {
+    emit('BLOCK', 'extension-selection-invalid', formatInvalidSelection(resolution), {
+      blueprint: resolution.blueprint,
+      failures: resolution.failures
+    });
+    return null;
+  }
+  if (resolution.status === 'unavailable') {
+    return null;
+  }
+  const mismatch = blueprintMismatch(ctx.blueprintName, resolution);
+  const snapshotMismatch = ctx.phaseSnapshot?.blueprint && ctx.phaseSnapshot.blueprint !== resolution.blueprint;
+  if (mismatch || snapshotMismatch) {
+    emit('BLOCK', 'handoff-blueprint-mismatch', mismatch || 'Workspace snapshot blueprint does not match the effective phase resolution', {
+      declaredBlueprint: ctx.blueprintName,
+      snapshotBlueprint: ctx.phaseSnapshot?.blueprint,
+      resolvedBlueprint: resolution.blueprint
+    });
+    return null;
+  }
+  const matchedIdx = getMatchedPhaseIndex(ctx, resolution.phases);
+  return matchedIdx < 0
+    ? null
+    : {
+        blueprintName: resolution.blueprint,
+        phases: resolution.phases,
+        matchedIdx,
+        matchedPhase: resolution.phases[matchedIdx]
+      };
+}
+
+function setProgressionCheckpoint(ctx: ProgressionContext, progression: ResolvedBlueprintProgression): boolean {
+  if (!progression.matchedPhase.checkpoint) {
+    return false;
+  }
+  setCheckpointGate({
+    blueprint: progression.blueprintName,
+    phase: progression.matchedPhase.name,
+    phaseIndex: progression.matchedIdx,
+    skill: ctx.skillName,
+    scope: ctx.scope ?? progression.matchedPhase.scope ?? undefined
+  });
+  emit('INFO', 'checkpoint-gate-set', 'Checkpoint gate activated', {
+    phase: progression.matchedPhase.name,
+    skill: ctx.skillName,
+    phaseIndex: progression.matchedIdx,
+    scope: ctx.scope ?? progression.matchedPhase.scope ?? null
+  });
+  return true;
+}
+
+function waitForCohort(ctx: ProgressionContext, progression: ResolvedBlueprintProgression): boolean {
+  const slot = getSlotForPhaseIndex(computePhaseSlots(progression.phases), progression.matchedIdx);
+  if (!slot || slot.phases.length === 1) {
+    return false;
+  }
+  const tracker = getCohortTracker();
+  if (!tracker || tracker.slotIndex !== slot.index) {
+    initCohortTracker(slot.index, slot.phases.map((phase) => phase.name), progression.blueprintName);
+  }
+  const allDone = recordCohortPhaseCompletion(progression.matchedPhase.name);
+  if (!allDone) {
+    emit('INFO', 'cohort-member-done', `Cohort member "${progression.matchedPhase.name}" completed, waiting for remaining members`);
+  }
+  return !allDone;
+}
+
+function waitForParallelWorkers(ctx: ProgressionContext, phase: ParsedPhase): boolean {
+  if (!phase.parallelizable) {
+    return false;
+  }
+  const tracker = getParallelPhaseTracker();
+  if (!tracker || tracker.phase !== phase.name) {
+    const expectedWorkers = getExpectedWorkerCount(ctx, phase);
+    initParallelPhaseTracker(phase.name, expectedWorkers);
+    emit('INFO', 'parallel-tracker-init', `Auto-initialized parallel tracker for phase "${phase.name}" with ${expectedWorkers} expected workers`);
+  }
+  const canAdvance = recordParallelWorkerCompletion(phase.name);
+  if (!canAdvance) {
+    emit('INFO', 'parallel-worker-done', `Parallel worker completed for phase ${phase.name}, waiting for remaining workers`);
+  }
+  return !canAdvance;
+}
+
+function finalizeBlueprintProgression(ctx: ProgressionContext, progression: ResolvedBlueprintProgression): void {
+  if (!ctx.phaseSnapshot || ctx.phaseStateContent === undefined) {
+    emit('BLOCK', 'phase-snapshot-missing', 'Blueprint progression requires the resolved workspace-state snapshot');
+    return;
+  }
+  emitBlueprintGitSignals({
+    blueprintName: progression.blueprintName,
+    matchedPhase: progression.matchedPhase,
+    matchedIdx: progression.matchedIdx,
+    totalPhases: progression.phases.length,
+    skillName: ctx.skillName,
+    logPath: ctx.logPath
+  });
+  const result = advancePhaseFromSnapshot(ctx.phaseSnapshot, progression.phases, ctx.phaseStateContent);
+  if (result.status === 'advanced') {
+    emit('INFO', 'phase-auto-advanced', `Phase ${result.from} completed, advanced to ${result.to}`);
+  }
+}
+
+function processBlueprintProgression(ctx: ProgressionContext): void {
+  const progression = resolveBlueprintProgression(ctx);
+  if (!progression ||
+      setProgressionCheckpoint(ctx, progression) ||
+      waitForCohort(ctx, progression) ||
+      waitForParallelWorkers(ctx, progression.matchedPhase)) {
+    return;
+  }
+  finalizeBlueprintProgression(ctx, progression);
+}
+
 export function processProgression(ctx: ProgressionContext): void {
   if (ctx.verificationDisposition === 'blocked') {
     return;
   }
-
   if (ctx.mode === 'blueprint') {
-    const phaseResolution = loadBlueprintPhases(ctx.blueprintName, ctx.blueprintPhases);
-    if (phaseResolution.status === 'invalid-selection') {
-      emit('BLOCK', 'extension-selection-invalid', formatInvalidSelection(phaseResolution), {
-        blueprint: phaseResolution.blueprint,
-        failures: phaseResolution.failures
-      });
-      return;
-    }
-    if (!ctx.blueprintName || phaseResolution.status === 'unavailable') {
-      return;
-    }
-    const blueprintPhases = phaseResolution.phases;
-
-    const matchedIdx = getMatchedPhaseIndex(ctx, blueprintPhases);
-    if (matchedIdx < 0) {
-      return;
-    }
-
-    const matchedPhase = blueprintPhases[matchedIdx];
-    if (matchedPhase.checkpoint) {
-      setCheckpointGate({
-        blueprint: ctx.blueprintName,
-        phase: matchedPhase.name,
-        phaseIndex: matchedIdx,
-        skill: ctx.skillName,
-        scope: ctx.scope ?? matchedPhase.scope ?? undefined
-      });
-      emit('INFO', 'checkpoint-gate-set', 'Checkpoint gate activated', {
-        phase: matchedPhase.name,
-        skill: ctx.skillName,
-        phaseIndex: matchedIdx,
-        scope: ctx.scope ?? matchedPhase.scope ?? null
-      });
-      return;
-    }
-
-    const slots = computePhaseSlots(blueprintPhases);
-    const slot = getSlotForPhaseIndex(slots, matchedIdx);
-
-    if (slot && slot.phases.length > 1) {
-      const tracker = getCohortTracker();
-      if (!tracker || tracker.slotIndex !== slot.index) {
-        initCohortTracker(slot.index, slot.phases.map((phase) => phase.name), ctx.blueprintName);
-      }
-
-      const allDone = recordCohortPhaseCompletion(matchedPhase.name);
-      if (!allDone) {
-        emit(
-          'INFO',
-          'cohort-member-done',
-          `Cohort member "${matchedPhase.name}" completed, waiting for remaining members`
-        );
-        return;
-      }
-    }
-
-    if (matchedPhase.parallelizable) {
-      const tracker = getParallelPhaseTracker();
-      if (!tracker || tracker.phase !== matchedPhase.name) {
-        const expectedWorkers = getExpectedWorkerCount(ctx, matchedPhase);
-        initParallelPhaseTracker(matchedPhase.name, expectedWorkers);
-        emit(
-          'INFO',
-          'parallel-tracker-init',
-          `Auto-initialized parallel tracker for phase "${matchedPhase.name}" with ${expectedWorkers} expected workers`
-        );
-      }
-    }
-
-    const canAdvance = matchedPhase.parallelizable
-      ? recordParallelWorkerCompletion(matchedPhase.name)
-      : true;
-
-    if (!canAdvance) {
-      emit(
-        'INFO',
-        'parallel-worker-done',
-        `Parallel worker completed for phase ${matchedPhase.name}, waiting for remaining workers`
-      );
-      return;
-    }
-
-    emitBlueprintGitSignals({
-      blueprintName: ctx.blueprintName,
-      matchedPhase,
-      matchedIdx,
-      totalPhases: blueprintPhases.length,
-      skillName: ctx.skillName,
-      logPath: ctx.logPath
-    });
-
-    if (!ctx.phaseSnapshot || ctx.phaseStateContent === undefined) {
-      emit('BLOCK', 'phase-snapshot-missing', 'Blueprint progression requires the resolved workspace-state snapshot');
-      return;
-    }
-    const result = advancePhaseFromSnapshot(ctx.phaseSnapshot, blueprintPhases, ctx.phaseStateContent);
-    if (result.status === 'advanced') {
-      emit('INFO', 'phase-auto-advanced', `Phase ${result.from} completed, advanced to ${result.to}`);
-    } else if (result.status === 'invalid-selection') {
-      emit('BLOCK', 'extension-selection-invalid', formatInvalidSelection(result), {
-        blueprint: result.blueprint,
-        failures: result.failures
-      });
-    }
+    processBlueprintProgression(ctx);
     return;
   }
-
   emitDirectGitSignals(ctx.skillName, ctx.logPath);
 }

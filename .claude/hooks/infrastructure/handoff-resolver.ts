@@ -51,6 +51,15 @@ interface ChosenVariantResolution {
   confirmed: boolean;
 }
 
+interface EffectiveBlueprintContext {
+  blueprint: string;
+  phases: ParsedPhase[];
+}
+
+function blueprintNamesMatch(requested: string, resolved: string): boolean {
+  return requested === resolved || (!requested.includes('/') && resolved.endsWith(`/${requested}`));
+}
+
 export interface ResolverInput {
   skillName: string;
   mode: 'blueprint' | 'direct';
@@ -475,13 +484,36 @@ export function validateUserOverlayShape(overlay: unknown): UserOverlay {
   return record as UserOverlay;
 }
 
+function resolveDraftBlueprintContext(input: ResolverInput): EffectiveBlueprintContext | undefined {
+  if (input.mode !== 'blueprint') {
+    return undefined;
+  }
+  const context = input.blueprintPhases
+    ? { blueprint: input.blueprint || '', phases: input.blueprintPhases }
+    : loadEffectiveBlueprintContext();
+  if (context && input.blueprint && !blueprintNamesMatch(input.blueprint, context.blueprint)) {
+    throw new Error(`Handoff blueprint mismatch: requested "${input.blueprint}" but active workspace resolves "${context.blueprint}"`);
+  }
+  return context;
+}
+
+function applyDraftBlueprintIdentity(
+  handoff: HandoffObject,
+  input: ResolverInput,
+  context: EffectiveBlueprintContext | undefined
+): void {
+  const blueprint = context?.blueprint || input.blueprint;
+  if (blueprint) {
+    handoff.blueprint = blueprint;
+  }
+}
+
 export function draft(input: ResolverInput): ResolverReport {
   const fileExists = input.fileExists || defaultFileExists;
   const overlay = input.userOverlay;
   const existing = input.existingHandoff || {};
-  const blueprintPhases = input.mode === 'blueprint'
-    ? input.blueprintPhases ?? loadEffectiveBlueprintPhases()
-    : undefined;
+  const blueprintContext = resolveDraftBlueprintContext(input);
+  const blueprintPhases = blueprintContext?.phases;
   const phaseInputs = input.phaseInputs || blueprintPhases?.find((phase) => phase.name === input.phase)?.inputs || {};
   const phaseInputKeys = new Set(Object.keys(phaseInputs));
   const dependencies = input.dependencyRegistry?.input_producers || {};
@@ -493,7 +525,7 @@ export function draft(input: ResolverInput): ResolverReport {
     outputs: existing.outputs ? { ...existing.outputs } : undefined
   };
 
-  if (input.blueprint) draftHandoff.blueprint = input.blueprint;
+  applyDraftBlueprintIdentity(draftHandoff, input, blueprintContext);
   if (input.phase) draftHandoff.phase = input.phase;
   const selectedSubroutines = input.subroutines || [];
   if (selectedSubroutines.length > 0) {
@@ -706,12 +738,14 @@ function readJsonFile<T>(filePath: string): T {
   return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
 }
 
-function loadEffectiveBlueprintPhases(): ParsedPhase[] | undefined {
+function loadEffectiveBlueprintContext(): EffectiveBlueprintContext | undefined {
   const phaseResolution = readEffectivePhases();
   if (phaseResolution.status === 'invalid-selection') {
     throw new Error(formatInvalidSelection(phaseResolution));
   }
-  return phaseResolution.status === 'resolved' ? phaseResolution.phases : undefined;
+  return phaseResolution.status === 'resolved'
+    ? { blueprint: phaseResolution.blueprint, phases: phaseResolution.phases }
+    : undefined;
 }
 
 function parseCliArgs(args: string[]): ResolverInput {
@@ -755,8 +789,6 @@ function parseCliArgs(args: string[]): ResolverInput {
   const skillManifest = selectedSubroutines.length > 0 ? loadSubroutineInputs(skillName, selectedSubroutines[0]) || getSkillInputs(skillName) : getSkillInputs(skillName);
   const blueprint = typeof values.blueprint === 'string' ? values.blueprint : undefined;
   const phase = typeof values.phase === 'string' ? values.phase : undefined;
-  const blueprintPhases = mode === 'blueprint' ? loadEffectiveBlueprintPhases() : undefined;
-
   return {
     skillName,
     mode,
@@ -766,8 +798,6 @@ function parseCliArgs(args: string[]): ResolverInput {
     workspace: typeof values.workspace === 'string' ? values.workspace : undefined,
     project: typeof values.project === 'string' ? values.project : undefined,
     subroutines,
-    phaseInputs: blueprintPhases?.find((candidate) => candidate.name === phase)?.inputs,
-    blueprintPhases,
     manifest: skillManifest,
     dependencyRegistry: loadSkillDependencies(),
     userOverlay: overlayPath ? validateUserOverlayShape(readJsonFile<unknown>(overlayPath)) : undefined,

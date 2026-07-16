@@ -231,6 +231,34 @@ blocked: false`);
     assertEqual(getStringField(fm, 'active_skill'), '', 'active_skill should be cleared');
   });
 
+  test('checkpoint approval clears the gate without advancement when phase context is unavailable', () => {
+    writeWorkspaceStateMd(`mode: direct
+phase: direct
+current_phase_index: 0
+active_skill:
+blocked: false`);
+    fs.appendFileSync(WORKSPACE_STATE_PATH, '\n## Next Action\n\nWait for approval.\n', 'utf8');
+    hookState.setCheckpointGate({
+      blueprint: 'local-business-website',
+      phase: 'content-writing-execution',
+      phaseIndex: 6,
+      skill: 'write-content'
+    });
+
+    const result = hookState.resolveCheckpointGate({ action: 'approve' });
+
+    assertEqual(result.status, 'resolved', 'unavailable approval should preserve fail-open resolution');
+    assertNull(hookState.getCheckpointGate(), 'unavailable approval should clear the stale gate');
+    const fm = readFrontmatter();
+    assertEqual(getIntField(fm, 'current_phase_index'), 0, 'unavailable approval must not advance the phase index');
+    assertEqual(getStringField(fm, 'phase'), 'direct', 'unavailable approval must not change the phase');
+    assertEqual(
+      fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8').includes('None - checkpoint resolved.'),
+      true,
+      'unavailable approval should clear pending checkpoint context'
+    );
+  });
+
   test('advancePhase transitions final phase to completed', () => {
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website

@@ -44,6 +44,95 @@ function parseHandoff(argsPath: string): ParsedHandoff | null {
   return parsed ? parsed.handoff : null;
 }
 
+function resolveSkillLogPath(handoff: ParsedHandoff | null, toolOutput: string | undefined): string | null {
+  if (typeof handoff?.outputs?.log_path === 'string') {
+    return handoff.outputs.log_path;
+  }
+  return toolOutput?.match(/Log:\s*(\/?.spec\/[^\s]+\.md)/i)?.[1] || null;
+}
+
+function recordSkillLog(logPath: string | null, skillName: string): void {
+  if (logPath) {
+    setPendingLogRead(logPath);
+    if (shouldEmitNotice('pending-log', 15000)) {
+      emit('NOTICE', 'pending-log', 'Read execution log before invoking next Skill', { path: logPath });
+    }
+    return;
+  }
+  if (shouldEmitNotice('missing-log', 30000)) {
+    emit('WARN', 'missing-log', 'Skill output did not include a log path; universal logs expected', { skill: skillName });
+  }
+}
+
+interface SkillCompletionInput {
+  skillName: string;
+  logPath: string;
+  handoff: ParsedHandoff | null;
+  handoffPath: string;
+}
+
+function processDirectSkillCompletion(input: SkillCompletionInput): void {
+  const verificationResult = evaluateVerificationDisposition({
+    skillName: input.skillName.toLowerCase(),
+    logPath: input.logPath,
+    handoff: input.handoff,
+    handoffPath: input.handoffPath || null
+  });
+  processProgression({
+    skillName: input.skillName.toLowerCase(),
+    logPath: input.logPath,
+    mode: 'direct',
+    verificationDisposition: verificationResult.disposition
+  });
+}
+
+function processVerifiedSkillCompletion(input: SkillCompletionInput): void {
+  if (input.handoff?.mode !== 'blueprint') {
+    processDirectSkillCompletion(input);
+    return;
+  }
+  const phaseRead = readEffectivePhaseSnapshot();
+  const verificationResult = evaluateVerificationDisposition({
+    skillName: input.skillName.toLowerCase(),
+    logPath: input.logPath,
+    handoff: input.handoff,
+    handoffPath: input.handoffPath || null,
+    phaseResolution: phaseRead.resolution
+  });
+  if (phaseRead.kind === 'missing-state' || phaseRead.resolution.status !== 'resolved') {
+    return;
+  }
+  processProgression({
+    skillName: input.skillName.toLowerCase(),
+    logPath: input.logPath,
+    mode: 'blueprint',
+    blueprintName: phaseRead.resolution.blueprint,
+    phaseName: typeof input.handoff?.phase === 'string' ? input.handoff.phase : undefined,
+    scope: typeof input.handoff?.scope === 'string' ? input.handoff.scope : undefined,
+    blueprintPhases: verificationResult.blueprintPhases,
+    phaseResolution: phaseRead.resolution,
+    phaseSnapshot: phaseRead.snapshot,
+    phaseStateContent: phaseRead.content,
+    verificationDisposition: verificationResult.disposition
+  });
+}
+
+function recordSkillHalt(toolOutput: string | undefined, skillName: string): void {
+  if (!toolOutput) {
+    return;
+  }
+  const analysis = analyzeToolOutput(toolOutput, skillName);
+  if (!analysis.halt) {
+    return;
+  }
+  setPendingHalt({
+    skill: analysis.halt.skill,
+    missingInputs: analysis.halt.missingInputs,
+    reason: analysis.halt.reason
+  });
+  setSpawnGate(analysis.halt.skill, 'halt');
+}
+
 function resolveTemplateValue(template: string, handoff: ParsedHandoff | null): string {
   let resolved = template;
   resolved = resolved.replace(/\$\{(\w+)\}/g, (_: string, key: string) => {
@@ -366,27 +455,8 @@ async function main(): Promise<void> {
 
     const handoff = parseHandoff(argsPath);
 
-    let logPath: string | null = null;
-    if (typeof handoff?.outputs?.log_path === 'string') {
-      logPath = handoff.outputs.log_path;
-    }
-
-    if (!logPath && typeof toolOutput === 'string') {
-      const logMatch = toolOutput.match(/Log:\s*(\/?.spec\/[^\s]+\.md)/i);
-      if (logMatch) {
-        logPath = logMatch[1];
-      }
-    }
-
-    if (logPath) {
-      setPendingLogRead(logPath);
-
-      if (shouldEmitNotice('pending-log', 15000)) {
-        emit('NOTICE', 'pending-log', 'Read execution log before invoking next Skill', { path: logPath });
-      }
-    } else if (shouldEmitNotice('missing-log', 30000)) {
-      emit('WARN', 'missing-log', 'Skill output did not include a log path; universal logs expected', { skill: skillName });
-    }
+    const logPath = resolveSkillLogPath(handoff, typeof toolOutput === 'string' ? toolOutput : undefined);
+    recordSkillLog(logPath, skillName);
 
     const hasHaltOrFailedEarly = typeof toolOutput === 'string' && (/HALT:/i.test(toolOutput) || /status:\s*failed/i.test(toolOutput));
     const verificationGatesFailed = !hasHaltOrFailedEarly
@@ -394,42 +464,10 @@ async function main(): Promise<void> {
       : false;
 
     if (logPath && !verificationGatesFailed && !hasHaltOrFailedEarly) {
-      const phaseRead = handoff?.mode === 'blueprint' ? readEffectivePhaseSnapshot() : null;
-      const verificationResult = evaluateVerificationDisposition({
-        skillName: skillName.toLowerCase(),
-        logPath,
-        handoff,
-        handoffPath: argsPath || null,
-        phaseResolution: phaseRead?.resolution
-      });
-
-      if (handoff?.mode !== 'blueprint' || phaseRead?.resolution.status === 'resolved') {
-        processProgression({
-          skillName: skillName.toLowerCase(),
-          logPath,
-          mode: handoff?.mode === 'blueprint' ? 'blueprint' : 'direct',
-          blueprintName: typeof handoff?.blueprint === 'string' ? handoff.blueprint : undefined,
-          phaseName: typeof handoff?.phase === 'string' ? handoff.phase : undefined,
-          scope: typeof handoff?.scope === 'string' ? handoff.scope : undefined,
-          blueprintPhases: verificationResult.blueprintPhases,
-          phaseSnapshot: phaseRead?.kind === 'snapshot' ? phaseRead.snapshot : undefined,
-          phaseStateContent: phaseRead?.kind === 'snapshot' ? phaseRead.content : undefined,
-          verificationDisposition: verificationResult.disposition
-        });
-      }
+      processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: argsPath });
     }
 
-    if (typeof toolOutput === 'string') {
-      const analysis = analyzeToolOutput(toolOutput, skillName);
-      if (analysis.halt) {
-        setPendingHalt({
-          skill: analysis.halt.skill,
-          missingInputs: analysis.halt.missingInputs,
-          reason: analysis.halt.reason
-        });
-        setSpawnGate(analysis.halt.skill, 'halt');
-      }
-    }
+    recordSkillHalt(typeof toolOutput === 'string' ? toolOutput : undefined, skillName);
 
   } catch (error) {
     emit('ERROR', 'posttool-skill', `Hook error: ${(error as Error).message}`, { stack: (error as Error).stack });

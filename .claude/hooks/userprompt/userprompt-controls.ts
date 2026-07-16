@@ -8,12 +8,13 @@
  * exception, see ## Compact Boundary Detection below.
  */
 
-import { readHookStdinJson, writeHookSpecificOutput, exitAllow } from '../infrastructure/hook-logger';
+import { emit, readHookStdinJson, writeHookSpecificOutput, exitAllow } from '../infrastructure/hook-logger';
 import * as fs from 'fs';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { activeWorkspace, specPath } from '../infrastructure/paths';
 import { evaluateResumeReadiness, type WorkspaceStateFrontmatter } from '../validation/freshness-predicates';
 import { formatInvalidSelection } from '../infrastructure/phase-actor';
+import { getCheckpointGate, resolveCheckpointGate } from '../infrastructure/hook-state';
 
 /**
  * ## Compact Boundary Detection
@@ -48,6 +49,54 @@ function loadWorkspaceState(): WorkspaceStateFrontmatter | null {
   return frontmatter as WorkspaceStateFrontmatter;
 }
 
+function checkpointActionForPrompt(prompt: string, phase: string): { action: string; message: string } | null {
+  if (/^(A|APPROVE|APPROVED?)[.!]?$/i.test(prompt)) {
+    return { action: 'approve', message: `Checkpoint approved for "${phase}"; next phase may proceed.` };
+  }
+  if (/^(B|REVIEW)[.!]?$/i.test(prompt)) {
+    return { action: 'review', message: `Checkpoint set to reviewing for "${phase}"; show deliverables to user.` };
+  }
+  if (/^(C|CHANGES?|REVISE|REVISION)[.!]?$/i.test(prompt)) {
+    return { action: 'changes', message: `Checkpoint set to changes_requested for "${phase}"; respawn skill for revisions.` };
+  }
+  return /^(D|STOP)[.!]?$/i.test(prompt)
+    ? { action: 'stop', message: `Checkpoint stopped for "${phase}"; workflow paused.` }
+    : null;
+}
+
+function handleCheckpointControl(prompt: string): void {
+  const gate = getCheckpointGate();
+  if (!gate || !['awaiting_user', 'reviewing', 'changes_requested'].includes(gate.status)) {
+    return;
+  }
+  const checkpointAction = checkpointActionForPrompt(prompt, gate.phase);
+  if (!checkpointAction) {
+    return;
+  }
+  const resolution = resolveCheckpointGate({ action: checkpointAction.action });
+  if (resolution.status !== 'resolved') {
+    const failureMessage = resolution.status === 'invalid-selection'
+      ? formatInvalidSelection(resolution)
+      : resolution.status === 'invalid-gate'
+        ? resolution.message
+        : `Checkpoint could not be resolved: ${resolution.reason}`;
+    emit('BLOCK', 'checkpoint-resolution-blocked', failureMessage, {
+      phase: gate.phase,
+      skill: gate.skill,
+      action: checkpointAction.action
+    });
+    writeHookSpecificOutput('UserPromptSubmit', { additionalContext: failureMessage });
+    exitAllow();
+  }
+  emit('INFO', 'checkpoint-resolved', `User responded with ${checkpointAction.action.toUpperCase()} for checkpoint`, {
+    phase: gate.phase,
+    skill: gate.skill,
+    action: checkpointAction.action
+  });
+  writeHookSpecificOutput('UserPromptSubmit', { additionalContext: checkpointAction.message });
+  exitAllow();
+}
+
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
   if (!hookData) exitAllow();
@@ -59,15 +108,12 @@ async function main(): Promise<void> {
     }
 
     const {
-      getCheckpointGate,
-      resolveCheckpointGate,
       setCheckpointOverride,
       resumeCheckpoint,
       setParallelOverride,
       setSpawnOverride,
       confirmIntentGate
     } = require('../infrastructure/hook-state');
-    const { emit } = require('../infrastructure/hook-logger');
 
     const workspaceState = loadWorkspaceState();
     if (workspaceState && isCompactBoundaryPrompt(prompt)) {
@@ -124,56 +170,7 @@ async function main(): Promise<void> {
       exitAllow();
     }
 
-    const checkpointGate = getCheckpointGate();
-    if (checkpointGate && (checkpointGate.status === 'awaiting_user' || checkpointGate.status === 'reviewing' || checkpointGate.status === 'changes_requested')) {
-      let checkpointAction: string | null = null;
-      let contextMessage: string | null = null;
-
-      if (/^(A|APPROVE|APPROVED?)[.!]?$/i.test(prompt)) {
-        checkpointAction = 'approve';
-        contextMessage = `Checkpoint approved for "${checkpointGate.phase}"; next phase may proceed.`;
-      } else if (/^(B|REVIEW)[.!]?$/i.test(prompt)) {
-        checkpointAction = 'review';
-        contextMessage = `Checkpoint set to reviewing for "${checkpointGate.phase}"; show deliverables to user.`;
-      } else if (/^(C|CHANGES?|REVISE|REVISION)[.!]?$/i.test(prompt)) {
-        checkpointAction = 'changes';
-        contextMessage = `Checkpoint set to changes_requested for "${checkpointGate.phase}"; respawn skill for revisions.`;
-      } else if (/^(D|STOP)[.!]?$/i.test(prompt)) {
-        checkpointAction = 'stop';
-        contextMessage = `Checkpoint stopped for "${checkpointGate.phase}"; workflow paused.`;
-      }
-
-      if (checkpointAction) {
-        const checkpointResolution = resolveCheckpointGate({ action: checkpointAction });
-        if (checkpointResolution.status !== 'resolved') {
-          const failureMessage = checkpointResolution.status === 'invalid-selection'
-            ? formatInvalidSelection(checkpointResolution)
-            : checkpointResolution.status === 'invalid-gate'
-              ? checkpointResolution.message
-              : `Checkpoint could not be resolved: ${checkpointResolution.reason}`;
-          emit('BLOCK', 'checkpoint-resolution-blocked', failureMessage, {
-            phase: checkpointGate.phase,
-            skill: checkpointGate.skill,
-            action: checkpointAction
-          });
-          writeHookSpecificOutput('UserPromptSubmit', { additionalContext: failureMessage });
-          exitAllow();
-        }
-
-        emit('INFO', 'checkpoint-resolved', `User responded with ${checkpointAction.toUpperCase()} for checkpoint`, {
-          phase: checkpointGate.phase,
-          skill: checkpointGate.skill,
-          action: checkpointAction
-        });
-
-        // contextMessage is always assigned together with checkpointAction above
-        writeHookSpecificOutput('UserPromptSubmit', {
-          additionalContext: contextMessage!
-        });
-
-        exitAllow();
-      }
-    }
+    handleCheckpointControl(prompt);
 
     if (/^RESUME[.!]?$/i.test(prompt)) {
       const checkpointGateForResume = getCheckpointGate();

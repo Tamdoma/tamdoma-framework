@@ -31,6 +31,12 @@ export type CheckpointResolutionResult =
   | { status: 'invalid-gate'; message: string }
   | Extract<EffectivePhasesResult, { status: 'unavailable' | 'invalid-selection' }>;
 
+type CheckpointApprovalPreparation =
+  | { status: 'advanced'; advancement: Extract<PhaseAdvanceResult, { status: 'advanced' }>; blueprint: string }
+  | { status: 'unavailable' }
+  | { status: 'invalid-gate'; message: string }
+  | Extract<EffectivePhasesResult, { status: 'invalid-selection' }>;
+
 
 // ============================================================================
 // CHECKPOINT GATE STATE (Post-Phase Checkpoint Enforcement)
@@ -58,7 +64,7 @@ function syncPendingCheckpointToStateMd(gate: CheckpointGateState | null, status
 
     if (gate === null) {
       // Clear pending_checkpoint - remove the YAML block if present
-      const pendingCheckpointPattern = /\n## Pending Checkpoint[\s\S]*?```yaml\n# Remove this block.*?```/;
+      const pendingCheckpointPattern = /\n## Pending Checkpoint[\s\S]*?(?=\n## |$)/;
       if (pendingCheckpointPattern.test(afterFrontmatter)) {
         const newAfter = afterFrontmatter.replace(pendingCheckpointPattern,
           '\n## Pending Checkpoint\n\nNone - checkpoint resolved.');
@@ -143,6 +149,76 @@ export function getCheckpointGate(): CheckpointGateState | null {
   return state.checkpoint_gate || null;
 }
 
+function prepareCheckpointApproval(gate: CheckpointGateState): CheckpointApprovalPreparation {
+  const stateMdPath = getStateMdPath();
+  if (!fs.existsSync(stateMdPath)) {
+    return { status: 'unavailable' };
+  }
+  const content = normalizeNewlines(fs.readFileSync(stateMdPath, 'utf8'));
+  const snapshot = parseWorkspaceStateSnapshot(content, stateMdPath);
+  if (!snapshot) {
+    return { status: 'unavailable' };
+  }
+  const phaseResolution = parseEffectivePhases(snapshot);
+  if (phaseResolution.status === 'unavailable') {
+    return { status: 'unavailable' };
+  }
+  if (phaseResolution.status === 'invalid-selection') {
+    return phaseResolution;
+  }
+  const gatedPhase = phaseResolution.phases[gate.phaseIndex];
+  if (phaseResolution.blueprint !== gate.blueprint ||
+      snapshot.currentPhaseIndex !== gate.phaseIndex ||
+      gatedPhase?.name !== gate.phase ||
+      snapshot.phase !== gate.phase) {
+    return {
+      status: 'invalid-gate',
+      message: `Checkpoint gate ${gate.blueprint}:${gate.phaseIndex}:${gate.phase} does not match current effective phase ${phaseResolution.blueprint}:${snapshot.currentPhaseIndex}:${snapshot.phase}`
+    };
+  }
+
+  const advancement = advancePhaseFromSnapshot(snapshot, phaseResolution.phases, content);
+  return advancement.status === 'advanced'
+    ? { status: 'advanced', advancement, blueprint: phaseResolution.blueprint }
+    : { status: 'invalid-gate', message: 'Checkpoint phase could not advance from the current effective sequence' };
+}
+
+function clearResolvedCheckpoint(
+  state: ReturnType<typeof readHookState>,
+  gate: CheckpointGateState
+): void {
+  gate.status = 'approved';
+  gate.resolvedAt = Date.now();
+  delete state.checkpoint_gate;
+  writeHookState(state);
+  syncPendingCheckpointToStateMd(null);
+}
+
+function approveCheckpoint(
+  state: ReturnType<typeof readHookState>,
+  gate: CheckpointGateState
+): CheckpointResolutionResult {
+  const preparation = prepareCheckpointApproval(gate);
+  if (preparation.status === 'invalid-selection' || preparation.status === 'invalid-gate') {
+    return preparation;
+  }
+
+  clearResolvedCheckpoint(state, gate);
+  if (preparation.status === 'unavailable') {
+    return { status: 'resolved', gate, advancement: null };
+  }
+
+  try {
+    emitGitCommitSignal({ phase: gate.phase, skill: gate.skill, blueprint: preparation.blueprint });
+    if (preparation.advancement.to === 'completed') {
+      enqueueGitSignal({ action: 'merge', blueprint: preparation.blueprint });
+    }
+  } catch (gitE) {
+    console.log(`[hook-state] Git signal warning: ${(gitE as Error).message}`);
+  }
+  return { status: 'resolved', gate, advancement: preparation.advancement };
+}
+
 /**
  * Update checkpoint gate status based on user action
  */
@@ -162,51 +238,7 @@ export function resolveCheckpointGate({ action }: {
   };
 
   if (action === 'approve') {
-    const stateMdPath = getStateMdPath();
-    if (!fs.existsSync(stateMdPath)) {
-      return { status: 'unavailable', reason: 'missing-state' };
-    }
-    const content = normalizeNewlines(fs.readFileSync(stateMdPath, 'utf8'));
-    const snapshot = parseWorkspaceStateSnapshot(content, stateMdPath);
-    if (!snapshot) {
-      return { status: 'unavailable', reason: 'missing-state' };
-    }
-    const phaseResolution = parseEffectivePhases(snapshot);
-    if (phaseResolution.status !== 'resolved') {
-      return phaseResolution;
-    }
-    const gatedPhase = phaseResolution.phases[gate.phaseIndex];
-    if (phaseResolution.blueprint !== gate.blueprint ||
-        snapshot.currentPhaseIndex !== gate.phaseIndex ||
-        gatedPhase?.name !== gate.phase ||
-        snapshot.phase !== gate.phase) {
-      return {
-        status: 'invalid-gate',
-        message: `Checkpoint gate ${gate.blueprint}:${gate.phaseIndex}:${gate.phase} does not match current effective phase ${phaseResolution.blueprint}:${snapshot.currentPhaseIndex}:${snapshot.phase}`
-      };
-    }
-
-    const advancement = advancePhaseFromSnapshot(snapshot, phaseResolution.phases, content);
-    if (advancement.status !== 'advanced') {
-      return { status: 'invalid-gate', message: 'Checkpoint phase could not advance from the current effective sequence' };
-    }
-
-    gate.status = 'approved';
-    gate.resolvedAt = Date.now();
-    delete state.checkpoint_gate;
-    writeHookState(state);
-    syncPendingCheckpointToStateMd(null);
-
-    try {
-      emitGitCommitSignal({ phase: gate.phase, skill: gate.skill, blueprint: gate.blueprint });
-      if (advancement.to === 'completed') {
-        enqueueGitSignal({ action: 'merge', blueprint: gate.blueprint });
-      }
-    } catch (gitE) {
-      console.log(`[hook-state] Git signal warning: ${(gitE as Error).message}`);
-    }
-
-    return { status: 'resolved', gate, advancement };
+    return approveCheckpoint(state, gate);
   }
 
   gate.status = actionMap[action] || gate.status;

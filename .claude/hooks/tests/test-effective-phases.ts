@@ -91,13 +91,25 @@ const registry: ExtensionRegistryResult = {
 };
 
 test('empty selection returns the baseline phase values unchanged', () => {
-  const result = composeEffectivePhases('fixture', baseline, points, [], registry);
+  const result = composeEffectivePhases({
+    blueprint: 'fixture',
+    baselinePhases: baseline,
+    extensionPoints: points,
+    selectedExtensionIds: [],
+    registry
+  });
   assert(result.status === 'resolved', `expected resolved, got ${JSON.stringify(result)}`);
   assert(JSON.stringify(result.phases) === JSON.stringify(baseline), 'empty selection must preserve baseline values and order');
 });
 
 test('attach allowlist order beats workspace selection order', () => {
-  const result = composeEffectivePhases('fixture', baseline, points, ['beta', 'alpha'], registry);
+  const result = composeEffectivePhases({
+    blueprint: 'fixture',
+    baselinePhases: baseline,
+    extensionPoints: points,
+    selectedExtensionIds: ['beta', 'alpha'],
+    registry
+  });
   assert(result.status === 'resolved', `expected resolved, got ${JSON.stringify(result)}`);
   assert(
     result.phases.map((phase) => phase.name).join(',') === 'setup,alpha-one,alpha-two,beta-one,finish',
@@ -116,7 +128,13 @@ test('all invalid selected ids accumulate in selected-id order', () => {
       reason: 'required field is missing'
     }]
   };
-  const result = composeEffectivePhases('fixture', baseline, points, ['not-offered', 'alpha', 'beta'], invalidRegistry);
+  const result = composeEffectivePhases({
+    blueprint: 'fixture',
+    baselinePhases: baseline,
+    extensionPoints: points,
+    selectedExtensionIds: ['not-offered', 'alpha', 'beta'],
+    registry: invalidRegistry
+  });
   assert(result.status === 'invalid-selection', `expected invalid selection, got ${JSON.stringify(result)}`);
   assert(
     result.failures.map((failure) => `${failure.extensionId}:${failure.reason}`).join(',') ===

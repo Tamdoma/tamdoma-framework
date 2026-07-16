@@ -16,9 +16,12 @@ import * as path from 'path';
 import {
   setPendingVerificationGate,
   getPendingVerificationGate,
+  getCheckpointGate,
   resolveVerificationGate,
   resetState
 } from '../infrastructure/hook-state';
+import { evaluateVerificationDisposition, processProgression } from '../posttool/posttool-core';
+import type { ParsedHandoff } from '../types';
 import { makeRuleResult } from '../infrastructure/hook-logger';
 import { test as runTest, finish } from './harness/test-harness';
 import { assertEqual } from './harness/asserts';
@@ -377,13 +380,16 @@ test('posttool-skill.ts runs verification before core progression dispatch', () 
   const content = fs.readFileSync(posttoolPath, 'utf8');
 
   const gateCallPos = content.indexOf('? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === \'string\' ? handoff.phase : \'direct-mode\')');
-  const verifyEvalPos = content.indexOf('const verificationResult = evaluateVerificationDisposition({');
-  const progressionPos = content.indexOf('processProgression({');
+  const completionDispatchPos = content.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: argsPath });');
+  const helperPos = content.indexOf('function processVerifiedSkillCompletion(');
+  const verifyEvalPos = content.indexOf('const verificationResult = evaluateVerificationDisposition({', helperPos);
+  const progressionPos = content.indexOf('processProgression({', helperPos);
 
   assertTrue(gateCallPos > 0, 'Unified verification gate call should exist');
+  assertTrue(completionDispatchPos > 0, 'Verified completion dispatch should exist');
   assertTrue(verifyEvalPos > 0, 'Core verification evaluation call should exist');
   assertTrue(progressionPos > 0, 'Core progression dispatch should exist');
-  assertTrue(gateCallPos < verifyEvalPos, 'Verification gates must run before deliverable verification');
+  assertTrue(gateCallPos < completionDispatchPos, 'Verification gates must run before verified completion dispatch');
   assertTrue(verifyEvalPos < progressionPos, 'Deliverable verification must run before progression dispatch');
 });
 
@@ -399,13 +405,15 @@ test('deliverable verification remains deferred until after verification gates i
   const coreContent = fs.readFileSync(corePath, 'utf8');
 
   const gateCallPos = skillContent.indexOf('? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === \'string\' ? handoff.phase : \'direct-mode\')');
+  const completionDispatchPos = skillContent.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: argsPath });');
   const verifyEvalPos = skillContent.indexOf('const verificationResult = evaluateVerificationDisposition({');
   const verificationCallPos = coreContent.indexOf('const verificationResult = runDeliverableVerification(params.logPath, params.handoff);');
 
   assertTrue(gateCallPos > 0, 'Verification gate call should exist');
+  assertTrue(completionDispatchPos > 0, 'Verified completion dispatch should exist');
   assertTrue(verifyEvalPos > 0, 'Skill adapter should dispatch to core deliverable verification evaluation');
   assertTrue(verificationCallPos > 0, 'Core evaluation should own deliverable verification');
-  assertTrue(gateCallPos < verifyEvalPos, 'Core deliverable verification must stay behind verification gates');
+  assertTrue(gateCallPos < completionDispatchPos, 'Core deliverable verification must stay behind verification gates');
 });
 
 test('deliverable verification is guarded by !verificationGatesFailed', () => {
@@ -425,13 +433,58 @@ test('shared-promotion failure blocks advancement in posttool-core.ts', () => {
     'Promotion failure should emit a shared-promotion failure warning'
   );
   assertTrue(
-    coreContent.includes("return { disposition: 'blocked', blueprintPhases };"),
+    coreContent.includes("return { disposition: 'blocked', blueprintPhases, phaseResolution };"),
     'Shared-output verification failures must block progression'
   );
   assertTrue(
     coreContent.includes("if (ctx.verificationDisposition === 'blocked') {"),
     'Progression must early-exit when verification leaves the phase blocked'
   );
+});
+
+test('posttool blueprint mismatch blocks verification and progression mutation', () => {
+  const phaseResolution = {
+    status: 'resolved' as const,
+    blueprint: 'global/fixture-extension-proof',
+    phases: [{
+      name: 'fixture-base-start',
+      skill: 'test-verify',
+      checkpoint: true,
+      actor: 'skill' as const,
+      scope: null,
+      parallelizable: false,
+      parallel_with: null
+    }],
+    selectionFingerprint: '[]'
+  };
+  const handoff = {
+    $schema: 'handoff-v1',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'fixture-base-start',
+    skill: 'test-verify'
+  } as ParsedHandoff;
+
+  const verification = evaluateVerificationDisposition({
+    skillName: 'test-verify',
+    logPath: '/.spec/testing/logs/test-verify/mismatch.md',
+    handoff,
+    handoffPath: null,
+    phaseResolution
+  });
+  assertEqual(verification.disposition, 'blocked', 'Blueprint mismatch should block verification disposition');
+
+  processProgression({
+    skillName: 'test-verify',
+    logPath: '/.spec/testing/logs/test-verify/mismatch.md',
+    mode: 'blueprint',
+    blueprintName: 'website/local-business-website',
+    phaseName: 'fixture-base-start',
+    phaseIndex: 0,
+    phaseResolution,
+    verificationDisposition: 'skip'
+  });
+  assertNull(getCheckpointGate(), 'Blueprint mismatch must not create a checkpoint gate');
 });
 
 // --------------------------------------------------------------------------
