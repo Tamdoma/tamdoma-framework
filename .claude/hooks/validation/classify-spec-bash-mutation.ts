@@ -60,6 +60,12 @@ interface HeredocLine {
   end: number;
 }
 
+interface StdinRedirectionGroup {
+  bodyStart: number;
+  markers: HeredocDelimiter[];
+  effectiveMarkerIndex: number | null;
+}
+
 const ALLOW: SpecBashMutationResult = { allowed: true };
 const SPEC_PATH_SIGNAL = /\.spec[\\/]/;
 const MUTATION_COMMANDS = ['tee', 'cp', 'mv'] as const;
@@ -278,20 +284,73 @@ function commandSubstitutions(value: string): string[] {
   return substitutions;
 }
 
-function heredocContent(segment: string): string | null {
+function inputRedirectionFileDescriptor(segment: string, operatorIndex: number): number {
+  let start = operatorIndex;
+  while (start > 0 && /\d/.test(segment[start - 1]!)) start--;
+  if (start === operatorIndex) return 0;
+  const standalone = start === 0 || /[\s;&|(){}]/.test(segment[start - 1]!);
+  return standalone ? Number(segment.slice(start, operatorIndex)) : 0;
+}
+
+function inputExpansionEnd(segment: string, index: number, state: ShellQuoteState): number {
+  const character = segment[index]!;
+  if (opensCommandSubstitution(character, segment[index + 1], state)) {
+    return commandSubstitutionEnd(segment, index);
+  }
+  if (state.escaped) return index;
+  if (state.quote === "'") return index;
+  if (character === '`') return backtickSubstitutionEnd(segment, index);
+  if (state.quote !== null) return index;
+  return character === '<' && segment[index + 1] === '('
+    ? commandSubstitutionEnd(segment, index)
+    : index;
+}
+
+function stdinRedirectionGroup(segment: string): StdinRedirectionGroup | null {
+  const markers: HeredocDelimiter[] = [];
+  let effectiveMarkerIndex: number | null = null;
   let state: ShellQuoteState = { quote: null, escaped: false };
   for (let index = 0; index < segment.length; index++) {
     const character = segment[index]!;
+    const expansionEnd = inputExpansionEnd(segment, index, state);
+    if (expansionEnd < 0) return null;
+    if (expansionEnd > index) {
+      index = expansionEnd;
+      continue;
+    }
     const scanned = scanShellQuote(character, state);
     state = scanned.state;
     if (scanned.literal) continue;
+    if (character === '\n') return { bodyStart: index + 1, markers, effectiveMarkerIndex };
+    if (character !== '<') continue;
+    const affectsStdin = inputRedirectionFileDescriptor(segment, index) === 0;
     const marker = heredocMarkerAt(segment, index);
-    if (!marker) continue;
-    const lineEnd = segment.indexOf('\n', marker.end);
-    if (lineEnd < 0) return null;
-    return heredocBodyAt(segment, lineEnd + 1, marker)?.content ?? null;
+    if (marker) {
+      markers.push({ delimiter: marker.delimiter, stripTabs: marker.stripTabs });
+      if (affectsStdin) effectiveMarkerIndex = markers.length - 1;
+      index = marker.end - 1;
+      continue;
+    }
+    if (affectsStdin) effectiveMarkerIndex = null;
+    const operator = segment.slice(index).match(/^(?:<<<|<&|<>|<)/)![0];
+    index += operator.length - 1;
   }
   return null;
+}
+
+function effectiveStdinContent(segment: string): string | null {
+  const group = stdinRedirectionGroup(segment);
+  if (!group) return null;
+  let bodyStart = group.bodyStart;
+  let effectiveContent: string | null = null;
+  for (let index = 0; index < group.markers.length; index++) {
+    const marker = group.markers[index]!;
+    const body = heredocBodyAt(segment, bodyStart, marker);
+    if (!body) return null;
+    if (index === group.effectiveMarkerIndex) effectiveContent = body.content;
+    bodyStart = body.end;
+  }
+  return effectiveContent;
 }
 
 interface OutputRedirectionPart {
@@ -316,7 +375,7 @@ function redirectionTargets(segment: string): MutationTarget[] {
     if (!part) continue;
     const target = part.path ?? tokens[index + 1] ?? null;
     if (part.consumesNext) index++;
-    if (target) targets.push({ kind: 'literal', path: unquote(target), content: heredocContent(segment) });
+    if (target) targets.push({ kind: 'literal', path: unquote(target), content: effectiveStdinContent(segment) });
   }
   return targets;
 }
@@ -413,7 +472,7 @@ function commandTargets(segment: string, command: MutationCommand): MutationTarg
     .map((destination) => ({
       kind: 'literal' as const,
       path: unquote(destination),
-      content: heredocContent(segment)
+      content: effectiveStdinContent(segment)
     }));
 }
 

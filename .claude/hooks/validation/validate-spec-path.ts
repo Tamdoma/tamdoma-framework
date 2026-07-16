@@ -502,7 +502,7 @@ function renderLaneCatalog(
   const relevantFamily = frameworkFamily ?? structuredFamilyFromPath(context.normalized);
   const displayPatterns = [...new Set(
     patterns
-      .filter((pattern) => pattern.scope === scope || (frameworkFamily !== null && pattern.family === frameworkFamily))
+      .filter((pattern) => pattern.scope === scope)
       .filter((pattern) => !relevantFamily || pattern.family === relevantFamily || pattern.family === 'user')
       .map((pattern) => pattern.displayPattern)
   )];

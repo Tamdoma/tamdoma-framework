@@ -99,6 +99,74 @@ ${'# '}
 _schema_version: [
 ---
 #`;
+const VALID_ROOT_STATE = `---
+_schema_version: "1.1.0"
+_created_with: test-write-lane-reachability
+last_updated: "2026-07-15T10:00:00.000Z"
+workspace: null
+---
+
+# State`;
+const SCHEMA_EFFECTIVE_STDIN_CASES = [
+  {
+    command: `cat <<'GOOD' <<'BAD' > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD
+---
+_schema_version: [
+---
+BAD`,
+    allowed: false,
+    code: 'spec-bash-write-blocked',
+    message: 'Invalid YAML'
+  },
+  {
+    command: `cat <<'GOOD' < payload.yaml > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: false,
+    code: 'spec-bash-write-unresolved',
+    message: 'not reconstructable'
+  },
+  {
+    command: `cat < payload.yaml <<'GOOD' > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: true,
+    code: null,
+    message: null
+  },
+  {
+    command: `cat <<'GOOD' $(cat < payload.yaml) > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: true,
+    code: null,
+    message: null
+  },
+  {
+    command: `cat <<'GOOD' $((1 < 2)) > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: true,
+    code: null,
+    message: null
+  },
+  {
+    command: "cat <<'GOOD' `cat < payload.yaml` > .spec/orchestrator/state.md\n" + VALID_ROOT_STATE + '\nGOOD',
+    allowed: true,
+    code: null,
+    message: null
+  },
+  {
+    command: `cat <<'GOOD' <(printf x) > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: true,
+    code: null,
+    message: null
+  }
+] as const;
 const QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT = 'python analyze.py "<<EOF\n.spec/user/data.md\nEOF\n"';
 
 console.log('Write Lane Reachability Tests');
@@ -291,6 +359,16 @@ test('catalog guidance preserves family-specific gitkeep lanes', () => {
   }
 });
 
+test('framework-family catalog guidance stays within the requested scope', () => {
+  const root = decideSpecPath('.spec/orchestrator/not-valid.md', 'website').message;
+  const workspace = decideSpecPath('.spec/workspaces/website/orchestrator/not-valid.md', 'website').message;
+  assert(root.includes('  - .spec/orchestrator/(state|decisions).md'), 'Expected root orchestrator guidance');
+  assert(!root.includes('.spec/workspaces/[workspace]/orchestrator/'), 'Expected root guidance to omit workspace lanes');
+  assert(workspace.includes('  - .spec/workspaces/[workspace]/orchestrator/(state|decisions).md'), 'Expected workspace orchestrator guidance');
+  assert(!workspace.includes('  - .spec/orchestrator/'), 'Expected workspace guidance to omit root lanes');
+  assert(root.includes('.spec/user/[path]') && workspace.includes('.spec/workspaces/website/user/[path]'), 'Expected scope-specific user recommendations');
+});
+
 test('protected spec core blocks every high-confidence class', () => {
   const cases = [
     { path: '.spec/workspaces/website/orchestrator/../foo.md', workspace: 'website' },
@@ -438,6 +516,30 @@ test('schema heredoc pseudo-closers retain following content directly and throug
     if (fixture.message !== null) {
       assert(result.stderr.includes(fixture.message), `Expected spawned schema heredoc message: ${fixture.message}`);
     }
+  }
+});
+
+test('schema writes validate the final effective stdin redirection', () => {
+  for (const fixture of SCHEMA_EFFECTIVE_STDIN_CASES) {
+    const result = classifySpecBashMutation(fixture.command, 'website');
+    assert(result.allowed === fixture.allowed, `Expected effective stdin decision: ${fixture.command}`);
+    if (!fixture.allowed) {
+      assert(result.code === fixture.code, `Expected effective stdin diagnostic code: ${fixture.code}`);
+      assert(result.message?.includes(fixture.message) === true, `Expected effective stdin diagnostic: ${fixture.message}`);
+    }
+  }
+});
+
+test('spawned Bash hook validates the final effective stdin redirection', () => {
+  for (const fixture of SCHEMA_EFFECTIVE_STDIN_CASES) {
+    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: fixture.command } }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+    });
+    assert(result.status === (fixture.allowed ? 0 : 2), `Expected spawned effective stdin status: ${result.stderr}`);
+    if (fixture.message !== null) assert(result.stderr.includes(fixture.message), `Expected spawned effective stdin diagnostic: ${fixture.message}`);
   }
 });
 
