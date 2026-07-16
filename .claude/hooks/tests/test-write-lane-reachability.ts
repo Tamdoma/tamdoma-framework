@@ -75,6 +75,30 @@ const INTERPRETER_HEREDOC_EDGE_COMMANDS = [
   "node <<'FIRST' <<'SECOND'\nconsole.log('safe')\nFIRST\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nSECOND",
   "case \"$x\" in x) node <<'NODE'\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE\n;; esac"
 ];
+const INTERPRETER_HEREDOC_DELIMITER_COMMANDS = [
+  "node <<'NODE'\nconsole.log('safe')\n\tNODE\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "node <<'NODE'\nconsole.log('safe')\nNODE \nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "node <<\\NODE\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "node <<N\"O\"'DE'\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "node <<-'NODE'\nconsole.log('safe')\n\tNODE \nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\n\tNODE"
+];
+const SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER = `cat <<'#' > .spec/orchestrator/state.md
+---
+${'# '}
+_schema_version: "1.1.0"
+_created_with: test-write-lane-reachability
+last_updated: "2026-07-15T10:00:00.000Z"
+workspace: null
+---
+
+# State
+#`;
+const INVALID_SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER = `cat <<'#' > .spec/orchestrator/state.md
+---
+${'# '}
+_schema_version: [
+---
+#`;
 const QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT = 'python analyze.py "<<EOF\n.spec/user/data.md\nEOF\n"';
 
 console.log('Write Lane Reachability Tests');
@@ -247,6 +271,26 @@ test('unmatched consumer spec paths allow with catalog-derived advisory', () => 
   assert(decideSpecPath('.spec/schema.md', 'website').advisory === undefined, 'Expected exact structured path to stay silent');
 });
 
+test('catalog guidance preserves family-specific gitkeep lanes', () => {
+  const rootQa = decideSpecPath('.spec/testing/qa/not-valid.txt', 'website');
+  const workspaceQa = decideSpecPath('.spec/workspaces/website/qa/testing/not-valid.txt', 'website');
+  const rootDeliverables = decideSpecPath('.spec/testing/deliverables/not-valid.txt', 'website');
+  const workspaceDeliverables = decideSpecPath('.spec/workspaces/website/deliverables/testing/not-valid.txt', 'website');
+  assert(rootQa.message.includes('.spec/[category]/qa/[skill?]/.gitkeep'), 'Expected root QA gitkeep guidance');
+  assert(workspaceQa.message.includes('.spec/workspaces/[workspace]/qa/[category]/[skill?]/.gitkeep'), 'Expected workspace QA gitkeep guidance');
+  assert(rootDeliverables.message.includes('.spec/[category]/deliverables/[skill?]/.gitkeep'), 'Expected root deliverables gitkeep guidance');
+  assert(workspaceDeliverables.message.includes('.spec/workspaces/[workspace]/deliverables/[category]/[skill?]/.gitkeep'), 'Expected workspace deliverables gitkeep guidance');
+  for (const path of [
+    '.spec/testing/qa/.gitkeep',
+    '.spec/testing/deliverables/.gitkeep',
+    '.spec/workspaces/website/qa/testing/.gitkeep',
+    '.spec/workspaces/website/deliverables/testing/.gitkeep'
+  ]) {
+    const result = decideSpecPath(path, 'website');
+    assert(result.allowed && result.advisory === undefined, `Expected exact gitkeep lane to allow silently: ${path}`);
+  }
+});
+
 test('protected spec core blocks every high-confidence class', () => {
   const cases = [
     { path: '.spec/workspaces/website/orchestrator/../foo.md', workspace: 'website' },
@@ -331,7 +375,8 @@ test('Bash classifier shares protected-core decisions and closes stdin interpret
     "python <<'EOF-MARK'\nopen('.spec/design/homepage/wireframe.md', 'w')\nEOF-MARK",
     ...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS,
     ...INTERPRETER_HEREDOC_OWNER_COMMANDS,
-    ...INTERPRETER_HEREDOC_EDGE_COMMANDS
+    ...INTERPRETER_HEREDOC_EDGE_COMMANDS,
+    ...INTERPRETER_HEREDOC_DELIMITER_COMMANDS
   ]) {
     const result = classifySpecBashMutation(command, 'website');
     assert(!result.allowed && result.code === 'spec-bash-write-unresolved', `Expected stdin interpreter block: ${command}`);
@@ -358,7 +403,8 @@ test('spawned Bash hook blocks interpreter heredocs with separators and compound
   for (const command of [
     ...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS,
     ...INTERPRETER_HEREDOC_OWNER_COMMANDS,
-    ...INTERPRETER_HEREDOC_EDGE_COMMANDS
+    ...INTERPRETER_HEREDOC_EDGE_COMMANDS,
+    ...INTERPRETER_HEREDOC_DELIMITER_COMMANDS
   ]) {
     const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
       cwd: process.cwd(),
@@ -368,6 +414,30 @@ test('spawned Bash hook blocks interpreter heredocs with separators and compound
     });
     assert(result.status === 2, `Expected spawned heredoc interpreter block: ${command}`);
     assert(result.stderr.includes('spec-bash-write-unresolved'), `Expected unresolved diagnostic: ${command}`);
+  }
+});
+
+test('schema heredoc pseudo-closers retain following content directly and through the hook', () => {
+  assert(
+    classifySpecBashMutation(SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, 'website').allowed,
+    'Expected schema validation to include the valid content after a pseudo-closer'
+  );
+  const invalid = classifySpecBashMutation(INVALID_SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, 'website');
+  assert(!invalid.allowed && invalid.message?.includes('Invalid YAML') === true, 'Expected invalid YAML after a pseudo-closer to block');
+  for (const fixture of [
+    { command: SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, status: 0, message: null },
+    { command: INVALID_SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, status: 2, message: 'Invalid YAML' }
+  ]) {
+    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: fixture.command } }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+    });
+    assert(result.status === fixture.status, `Expected spawned schema heredoc status ${fixture.status}: ${result.stderr}`);
+    if (fixture.message !== null) {
+      assert(result.stderr.includes(fixture.message), `Expected spawned schema heredoc message: ${fixture.message}`);
+    }
   }
 });
 

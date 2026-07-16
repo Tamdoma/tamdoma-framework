@@ -1,7 +1,7 @@
 import { splitShellSegments } from '../infrastructure/browser-policy';
 import { activeWorkspace } from '../infrastructure/paths';
 import { decideSkillOutputPath } from './validate-orchestrator-work';
-import { decideSpecPath, escapeRegex, normalizePath } from './validate-spec-path';
+import { decideSpecPath, normalizePath } from './validate-spec-path';
 import { getSchemaForPath, validateYamlFrontmatter } from './validate-yaml-frontmatter';
 
 export interface SpecBashMutationResult {
@@ -34,6 +34,30 @@ interface TargetDirectoryOption {
 interface ShellQuoteState {
   quote: '"' | "'" | null;
   escaped: boolean;
+}
+
+interface HeredocDelimiter {
+  delimiter: string;
+  stripTabs: boolean;
+}
+
+interface HeredocMarker extends HeredocDelimiter {
+  end: number;
+}
+
+interface HeredocBody {
+  content: string;
+  end: number;
+}
+
+interface HeredocWordPart {
+  value: string;
+  end: number;
+}
+
+interface HeredocLine {
+  value: string;
+  end: number;
 }
 
 const ALLOW: SpecBashMutationResult = { allowed: true };
@@ -255,11 +279,19 @@ function commandSubstitutions(value: string): string[] {
 }
 
 function heredocContent(segment: string): string | null {
-  const marker = segment.match(/<<-?\s*(?:'([^']+)'|"([^"]+)"|([^\s<>|;&]+))/);
-  if (!marker) return null;
-  const delimiter = marker[1] ?? marker[2] ?? marker[3]!;
-  const body = segment.match(new RegExp(`\\r?\\n([\\s\\S]*?)\\r?\\n\\t*${escapeRegex(delimiter)}(?:\\s|$)`));
-  return body?.[1] ?? null;
+  let state: ShellQuoteState = { quote: null, escaped: false };
+  for (let index = 0; index < segment.length; index++) {
+    const character = segment[index]!;
+    const scanned = scanShellQuote(character, state);
+    state = scanned.state;
+    if (scanned.literal) continue;
+    const marker = heredocMarkerAt(segment, index);
+    if (!marker) continue;
+    const lineEnd = segment.indexOf('\n', marker.end);
+    if (lineEnd < 0) return null;
+    return heredocBodyAt(segment, lineEnd + 1, marker)?.content ?? null;
+  }
+  return null;
 }
 
 interface OutputRedirectionPart {
@@ -403,9 +435,87 @@ function isInterpreterCommand(segment: string): boolean {
   return command !== null && INTERPRETER_EXECUTION_FLAGS[executableName(command.executable)] !== undefined;
 }
 
-function heredocMarkerAt(command: string, index: number): RegExpMatchArray | null {
+function singleQuotedHeredocPart(command: string, start: number): HeredocWordPart | null {
+  const end = command.indexOf("'", start + 1);
+  return end < 0 ? null : { value: command.slice(start + 1, end), end: end + 1 };
+}
+
+function doubleQuotedHeredocPart(command: string, start: number): HeredocWordPart | null {
+  let value = '';
+  for (let cursor = start + 1; cursor < command.length; cursor++) {
+    const character = command[cursor]!;
+    if (character === '"') return { value, end: cursor + 1 };
+    const next = command[cursor + 1];
+    if (character === '\\' && next !== undefined && /[$`"\\\n]/.test(next)) {
+      if (next !== '\n') value += next;
+      cursor++;
+      continue;
+    }
+    value += character;
+  }
+  return null;
+}
+
+function escapedHeredocPart(command: string, start: number): HeredocWordPart | null {
+  const escaped = command[start + 1];
+  if (escaped === undefined) return null;
+  return { value: escaped === '\n' ? '' : escaped, end: start + 2 };
+}
+
+function heredocDelimiterWord(command: string, start: number): HeredocWordPart | null {
+  let value = '';
+  let cursor = start;
+  while (cursor < command.length && !/\s|[<>|;&]/.test(command[cursor]!)) {
+    const character = command[cursor]!;
+    const part = character === "'"
+      ? singleQuotedHeredocPart(command, cursor)
+      : character === '"'
+        ? doubleQuotedHeredocPart(command, cursor)
+        : character === '\\'
+          ? escapedHeredocPart(command, cursor)
+          : { value: character, end: cursor + 1 };
+    if (!part) return null;
+    value += part.value;
+    cursor = part.end;
+  }
+  return cursor === start ? null : { value, end: cursor };
+}
+
+function heredocMarkerAt(command: string, index: number): HeredocMarker | null {
   if (command[index] !== '<' || command[index + 1] !== '<' || command[index + 2] === '<') return null;
-  return command.slice(index).match(/^<<-?[ \t]*(?:'([^'\r\n]+)'|"([^"\r\n]+)"|([^\s<>|;&]+))/);
+  const stripTabs = command[index + 2] === '-';
+  let cursor = index + (stripTabs ? 3 : 2);
+  while (command[cursor] === ' ' || command[cursor] === '\t') cursor++;
+  const word = heredocDelimiterWord(command, cursor);
+  return word ? { delimiter: word.value, stripTabs, end: word.end } : null;
+}
+
+function heredocLineAt(command: string, lineStart: number): HeredocLine {
+  const newline = command.indexOf('\n', lineStart);
+  const lineEnd = newline < 0 ? command.length : newline;
+  const contentEnd = command[lineEnd - 1] === '\r' ? lineEnd - 1 : lineEnd;
+  return { value: command.slice(lineStart, contentEnd), end: newline < 0 ? command.length : newline + 1 };
+}
+
+function heredocBodyAt(command: string, bodyStart: number, marker: HeredocDelimiter): HeredocBody | null {
+  let lineStart = bodyStart;
+  while (lineStart <= command.length) {
+    const line = heredocLineAt(command, lineStart);
+    const candidate = marker.stripTabs ? line.value.replace(/^\t+/, '') : line.value;
+    if (candidate === marker.delimiter) {
+      let bodyEnd = lineStart;
+      if (bodyEnd > bodyStart && command[bodyEnd - 1] === '\n') bodyEnd--;
+      if (bodyEnd > bodyStart && command[bodyEnd - 1] === '\r') bodyEnd--;
+      const content = command.slice(bodyStart, bodyEnd);
+      return {
+        content: marker.stripTabs ? content.replace(/(^|\r?\n)\t+/g, '$1') : content,
+        end: line.end
+      };
+    }
+    if (line.end === command.length) return null;
+    lineStart = line.end;
+  }
+  return null;
 }
 
 function isInterpreterHeredocOwner(introducer: string): boolean {
@@ -423,6 +533,7 @@ function isInterpreterHeredocOwner(introducer: string): boolean {
 
 interface InterpreterHeredocMarker {
   delimiter: string;
+  stripTabs: boolean;
   interpreterOwner: boolean;
   introducerHasSpecPath: boolean;
 }
@@ -443,14 +554,14 @@ function interpreterHeredocGroup(command: string, start: number, commandStart: n
     if (character === '\n') return { bodyStart: index + 1, markers };
     const marker = heredocMarkerAt(command, index);
     if (!marker) continue;
-    const delimiter = marker[1] ?? marker[2] ?? marker[3]!;
-    const markerEnd = index + marker[0].length;
-    const introducer = command.slice(commandStart, markerEnd);
+    const introducer = command.slice(commandStart, marker.end);
     markers.push({
-      delimiter,
+      delimiter: marker.delimiter,
+      stripTabs: marker.stripTabs,
       interpreterOwner: isInterpreterHeredocOwner(introducer),
       introducerHasSpecPath: SPEC_PATH_SIGNAL.test(introducer)
     });
+    index = marker.end - 1;
   }
   return null;
 }
@@ -461,14 +572,10 @@ function evaluateInterpreterHeredocGroup(
 ): { blocked: boolean; end: number } | null {
   let bodyStart = group.bodyStart;
   for (const marker of group.markers) {
-    const tail = command.slice(bodyStart);
-    const delimiter = marker.delimiter;
-    const closing = new RegExp(`^\\t*${escapeRegex(delimiter)}[ \\t]*\\r?$`, 'm').exec(tail);
-    if (!closing) return null;
-    const body = tail.slice(0, closing.index);
-    bodyStart += closing.index + closing[0].length;
-    if (command[bodyStart] === '\n') bodyStart++;
-    if (marker.interpreterOwner && (marker.introducerHasSpecPath || SPEC_PATH_SIGNAL.test(body))) {
+    const body = heredocBodyAt(command, bodyStart, marker);
+    if (!body) return null;
+    bodyStart = body.end;
+    if (marker.interpreterOwner && (marker.introducerHasSpecPath || SPEC_PATH_SIGNAL.test(body.content))) {
       return { blocked: true, end: bodyStart };
     }
   }

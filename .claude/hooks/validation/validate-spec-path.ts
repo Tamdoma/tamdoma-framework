@@ -160,8 +160,12 @@ function buildWorkspaceOutputPatterns(prefix: string): SpecPatternDef[] {
       displayPattern: '.spec/workspaces/[workspace]/qa/[category]/[YYYY-MM-DD]-[task].md', scope: 'workspace', family: 'qa', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
-      pattern: /(deliverables|qa)\/([a-z-]+)(\/[a-z0-9-]+)?\/\.gitkeep/, description: 'workspace gitkeep placeholder',
-      displayPattern: '.spec/workspaces/[workspace]/(deliverables|qa)/[category]/[skill?]/.gitkeep', scope: 'workspace', family: 'deliverables', extractAgent: (match) => match[2]
+      pattern: /deliverables\/([a-z-]+)(\/[a-z0-9-]+)?\/\.gitkeep/, description: 'workspace deliverables gitkeep placeholder',
+      displayPattern: '.spec/workspaces/[workspace]/deliverables/[category]/[skill?]/.gitkeep', scope: 'workspace', family: 'deliverables', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /qa\/([a-z-]+)(\/[a-z0-9-]+)?\/\.gitkeep/, description: 'workspace QA gitkeep placeholder',
+      displayPattern: '.spec/workspaces/[workspace]/qa/[category]/[skill?]/.gitkeep', scope: 'workspace', family: 'qa', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
       pattern: /logs\/([a-z-]+)\/([a-z0-9-]+)\/(\d{4}-\d{2}-\d{2})-([a-z0-9-]+)\.md/, description: 'workspace skill execution log',
@@ -264,8 +268,12 @@ function buildRootOutputPatterns(prefix: string): SpecPatternDef[] {
       displayPattern: '.spec/[category]/qa/[YYYY-MM-DD]-[task].md', scope: 'root', family: 'qa', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
-      pattern: /([a-z-]+)\/(deliverables|qa)(\/[a-z0-9-]+)?\/\.gitkeep/, description: 'gitkeep placeholder',
-      displayPattern: '.spec/[category]/(deliverables|qa)/[skill?]/.gitkeep', scope: 'root', family: 'deliverables', extractAgent: (match) => match[1]
+      pattern: /([a-z-]+)\/deliverables(\/[a-z0-9-]+)?\/\.gitkeep/, description: 'deliverables gitkeep placeholder',
+      displayPattern: '.spec/[category]/deliverables/[skill?]/.gitkeep', scope: 'root', family: 'deliverables', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /([a-z-]+)\/qa(\/[a-z0-9-]+)?\/\.gitkeep/, description: 'QA gitkeep placeholder',
+      displayPattern: '.spec/[category]/qa/[skill?]/.gitkeep', scope: 'root', family: 'qa', extractAgent: (match) => match[1]
     }),
     prefixedPattern(prefix, {
       pattern: /([a-z-]+)\/logs\/([a-z0-9-]+)\/(\d{4}-\d{2}-\d{2})-([a-z0-9-]+)\.md/, description: 'skill execution log',
