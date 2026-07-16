@@ -98,6 +98,8 @@ A producer worker's next artifact write lands through the normal `Write` tool un
 
 - The guard's header documents an ownership model ("paths that should only be written by Task subagents") that its implementation cannot enforce directionally — it blocks all callers. This is the issue itself, but it is also a live doc-vs-code tension inside `validate-orchestrator-work.ts`.
 - The seed says the guard is invoked "for Write/Edit"; live `validateOrchestratorWork` early-returns for non-`Write` tool names, but `.claude/hooks/index.ts` hardcodes `'Write'` at the call site, so Edit is governed anyway. Resolved vocabulary: the guard governs the Write/Edit hook lane via a coerced tool name, not via per-tool dispatch.
+- The brief's expected behavior and done statement still describe same-path orchestrator blocking during worker execution, but the accepted mechanism has no host caller signal and therefore cannot distinguish the orchestrator from a worker while a declared path window is active. Resolved vocabulary: this issue can provide a `declared-output window`, not caller identity; same-path isolation inside that active window is not an enforceable acceptance claim.
+- The brief names `outputs.deliverable_path` and `log_path`, while the live handoff contract also supports the mutually exclusive `outputs.deliverable_dir` form for batch and multi-file output. The planning path matrix must include exact file paths and segment-bounded directory descendants rather than treating every deliverable declaration as a file.
 - `.claude/docs/reference-index.md` row for `validate-orchestrator-work.ts` matches live behavior (structural log authorization, no caller identity); no index drift observed.
 
 ## Addendum Log
