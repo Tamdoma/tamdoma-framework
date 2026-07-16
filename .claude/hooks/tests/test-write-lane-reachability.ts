@@ -60,6 +60,13 @@ function heredoc(content: string, target: string): string {
   return `cat <<'EOF' > ${target}\n${content}\nEOF`;
 }
 
+const INTERPRETER_HEREDOC_SEPARATOR_COMMANDS = [
+  "node <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x');\nNODE",
+  "node <<'NODE'\ntrue && require('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x')\nNODE",
+  "node <<'NODE'\nfalse || require('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x')\nNODE",
+  "node <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x') | 0\nNODE"
+];
+
 console.log('Write Lane Reachability Tests');
 console.log('================================');
 console.log('');
@@ -311,7 +318,8 @@ test('Bash classifier shares protected-core decisions and closes stdin interpret
     "python - '.spec/design/homepage/wireframe.md'",
     "python <<'PY'\nopen('.spec/design/homepage/wireframe.md', 'w')\nPY",
     "python <<'123'\nopen('.spec/design/homepage/wireframe.md', 'w')\n123",
-    "python <<'EOF-MARK'\nopen('.spec/design/homepage/wireframe.md', 'w')\nEOF-MARK"
+    "python <<'EOF-MARK'\nopen('.spec/design/homepage/wireframe.md', 'w')\nEOF-MARK",
+    ...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS
   ]) {
     const result = classifySpecBashMutation(command, 'website');
     assert(!result.allowed && result.code === 'spec-bash-write-unresolved', `Expected stdin interpreter block: ${command}`);
@@ -320,6 +328,31 @@ test('Bash classifier shares protected-core decisions and closes stdin interpret
     classifySpecBashMutation('ls .spec/workspaces/website && printf x | python', 'website').allowed,
     'Expected unrelated compound-command interpreter to remain allowed'
   );
+  assert(
+    classifySpecBashMutation('case "$f" in *.md) echo ok;; esac; echo done >> .spec/user/notes.md', 'website').allowed,
+    'Expected consumer case-statement redirect to classify without crashing'
+  );
+  const protectedCase = classifySpecBashMutation(
+    'case "$f" in *.md) echo ok;; esac; echo done >> .spec/workspaces/website/orchestrator/foo.md',
+    'website'
+  );
+  assert(
+    !protectedCase.allowed && protectedCase.code === 'spec-bash-write-blocked',
+    'Expected protected-core case-statement redirect to return the path-policy block'
+  );
+});
+
+test('spawned Bash hook blocks interpreter heredocs containing shell separators', () => {
+  for (const command of INTERPRETER_HEREDOC_SEPARATOR_COMMANDS) {
+    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+    });
+    assert(result.status === 2, `Expected spawned heredoc interpreter block: ${command}`);
+    assert(result.stderr.includes('spec-bash-write-unresolved'), `Expected unresolved diagnostic: ${command}`);
+  }
 });
 
 test('Bash classifier allows canonical resume, state, and log writes', () => {
@@ -371,6 +404,7 @@ test('Bash classifier blocks invalid, traversal, unresolved, and opaque mutation
     '/usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-first.md .spec/workspaces/website/orchestrator/foo.md <<< bad',
     'tee output.txt < input.txt .spec/workspaces/website/orchestrator/foo.md',
     'printf x | /usr/bin/tee output.txt <<< input .spec/workspaces/website/orchestrator/foo.md',
+    'case "$f" in *.md) echo ok;; esac; echo done >> .spec/workspaces/website/orchestrator/foo.md',
     '\\cp source.json .spec/workspaces/website/orchestrator/foo.md',
     'pwsh -Command "Set-Content .spec/workspaces/website/orchestrator/state.md x"',
     'node -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
@@ -521,6 +555,7 @@ test('spawned Bash hook allows canonical assignment-prefixed writes, post-termin
     'echo \\`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md\\`',
     "FOO='`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`' echo done",
     'echo "literal > .spec/workspaces/website/orchestrator/foo.md"',
+    'case "$f" in *.md) echo ok;; esac; echo done >> .spec/user/notes.md',
     'cp -- --target-directory .spec/workspaces/website/orchestrator/foo.md output.txt',
     'cp -- -t .spec/workspaces/website/orchestrator/foo.md output.txt',
     'mv -- --target-directory=.spec/workspaces/website/orchestrator/foo.md output.txt'

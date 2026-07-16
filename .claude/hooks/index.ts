@@ -246,7 +246,9 @@ if (require.main === module) {
 
       const result = preWriteValidation(filePath, content);
       if (result.allowed) {
-        const advisory = result.results.find((entry: any) => entry.hook === 'spec-path' && entry.advisory)?.advisory;
+        const advisory = result.results.find(
+          (entry: { hook: string; advisory?: string }) => entry.hook === 'spec-path' && entry.advisory
+        )?.advisory;
         if (advisory) {
           writeHookSpecificOutput('PreToolUse', { additionalContext: advisory }, advisory);
         }

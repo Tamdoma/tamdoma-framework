@@ -404,12 +404,34 @@ function isInterpreterCommand(segment: string): boolean {
   return command !== null && INTERPRETER_EXECUTION_FLAGS[executableName(command.executable)] !== undefined;
 }
 
+function hasInterpreterHeredoc(command: string): boolean {
+  const markerPattern = /<<-?\s*(?:'([^'\r\n]+)'|"([^"\r\n]+)"|([^\s<>|;&]+))/g;
+  let marker: RegExpExecArray | null;
+  while ((marker = markerPattern.exec(command)) !== null) {
+    const delimiter = marker[1] ?? marker[2] ?? marker[3]!;
+    const bodyStart = command.indexOf('\n', marker.index + marker[0].length);
+    if (bodyStart < 0) continue;
+    const tail = command.slice(bodyStart + 1);
+    const closing = new RegExp(`^\\t*${escapeRegex(delimiter)}[ \\t]*\\r?$`, 'm').exec(tail);
+    if (!closing) continue;
+    const lineStart = command.lastIndexOf('\n', marker.index - 1) + 1;
+    const introducerSegments = splitShellSegments(command.slice(lineStart, marker.index + marker[0].length));
+    const introducer = introducerSegments[introducerSegments.length - 1]!;
+    const body = tail.slice(0, closing.index);
+    markerPattern.lastIndex = bodyStart + 1 + closing.index + closing[0].length;
+    if (isInterpreterCommand(introducer) && (SPEC_PATH_SIGNAL.test(introducer) || SPEC_PATH_SIGNAL.test(body))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function shellSeparators(command: string, segments: string[]): Array<'pipe' | 'other' | null> {
   const separators: Array<'pipe' | 'other' | null> = [null];
   let offset = 0;
   for (let index = 0; index < segments.length - 1; index++) {
     offset += segments[index]!.length;
-    const separator = command.slice(offset).match(/^(?:&&|\|\||;|\|)/)![0];
+    const separator = command.slice(offset).match(/^(?:&&|\|\||;;|;|\|)/)![0];
     separators.push(separator === '|' ? 'pipe' : 'other');
     offset += separator.length;
   }
@@ -489,6 +511,9 @@ export function classifySpecBashMutation(
   if (!SPEC_PATH_SIGNAL.test(command)) return ALLOW;
   const substitutionResult = decideCommandSubstitutions(command, workspace);
   if (!substitutionResult.allowed) return substitutionResult;
+  if (hasInterpreterHeredoc(command)) {
+    return block('spec-bash-write-unresolved', 'Opaque nested interpreter references .spec/; use canonical Write/Edit');
+  }
   const segments = splitShellSegments(command);
   if (
     segments.some((segment) => SPEC_PATH_SIGNAL.test(segment) && containsNestedInterpreter(segment))

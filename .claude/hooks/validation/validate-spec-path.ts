@@ -56,6 +56,16 @@ const FRAMEWORK_OWNED_FAMILIES: ReadonlySet<SpecPatternFamily> = new Set([
   'runtime-pack'
 ]);
 
+const FRAMEWORK_FAMILY_BY_FIRST_SEGMENT: Readonly<Record<string, SpecPatternFamily | undefined>> = {
+  'browser-automation': 'browser-automation',
+  'checksums.json': 'control-plane',
+  'config.md': 'control-plane',
+  'data-led-pr-campaign': 'runtime-pack',
+  'learnings': 'learnings',
+  'orchestrator': 'orchestrator',
+  'schema.md': 'control-plane'
+};
+
 export function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -136,325 +146,213 @@ function getKnownAgents(): string[] {
   return knownAgents;
 }
 
-function buildValidSpecPatterns(workspace: string | null): SpecPatternDef[] {
-  const rootPrefix = rootSpecPrefixPattern();
-  const workspacePrefix = workspaceSpecPrefixPattern(workspace);
-  const runtimePrefixes: Array<{ pattern: string; display: string; scope: 'root' | 'workspace' }> = [
-    ...(workspacePrefix
-      ? [{ pattern: workspacePrefix, display: '.spec/workspaces/[workspace]/', scope: 'workspace' as const }]
-      : []),
-    { pattern: rootPrefix, display: '.spec/', scope: 'root' }
+function prefixedPattern(prefix: string, definition: SpecPatternDef): SpecPatternDef {
+  return { ...definition, pattern: new RegExp(`^${prefix}${definition.pattern.source}$`) };
+}
+
+function buildWorkspaceOutputPatterns(prefix: string): SpecPatternDef[] {
+  return [
+    prefixedPattern(prefix, {
+      pattern: /deliverables\/([a-z-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)(?:\.[a-z0-9]+|\/.+)?/, description: 'workspace agent deliverable',
+      displayPattern: '.spec/workspaces/[workspace]/deliverables/[category]/[skill]/[name][.ext|/path]', scope: 'workspace', family: 'deliverables', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /qa\/([a-z-]+)\/(\d{4}-\d{2}-\d{2})-([a-z0-9-]+)\.md/, description: 'workspace agent QA log',
+      displayPattern: '.spec/workspaces/[workspace]/qa/[category]/[YYYY-MM-DD]-[task].md', scope: 'workspace', family: 'qa', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /(deliverables|qa)\/([a-z-]+)(\/[a-z0-9-]+)?\/\.gitkeep/, description: 'workspace gitkeep placeholder',
+      displayPattern: '.spec/workspaces/[workspace]/(deliverables|qa)/[category]/[skill?]/.gitkeep', scope: 'workspace', family: 'deliverables', extractAgent: (match) => match[2]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /logs\/([a-z-]+)\/([a-z0-9-]+)\/(\d{4}-\d{2}-\d{2})-([a-z0-9-]+)\.md/, description: 'workspace skill execution log',
+      displayPattern: '.spec/workspaces/[workspace]/logs/[category]/[skill]/[YYYY-MM-DD]-[task].md', scope: 'workspace', family: 'logs', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /logs\/([a-z-]+)(\/[a-z0-9-]+)?\/\.gitkeep/, description: 'workspace logs gitkeep placeholder',
+      displayPattern: '.spec/workspaces/[workspace]/logs/[category]/[skill?]/.gitkeep', scope: 'workspace', family: 'logs', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /deliverables\/([a-z-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)-pages\/([a-z0-9-]+)\.md/, description: 'workspace project-scoped per-page deliverable',
+      displayPattern: '.spec/workspaces/[workspace]/deliverables/[category]/[skill]/[project]/[kind]-pages/[page].md', scope: 'workspace', family: 'deliverables', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /deliverables\/([a-z-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)\/manifest\.yaml/, description: 'workspace project manifest file',
+      displayPattern: '.spec/workspaces/[workspace]/deliverables/[category]/[skill]/[project]/manifest.yaml', scope: 'workspace', family: 'deliverables', extractAgent: (match) => match[1]
+    })
   ];
-  const patterns: SpecPatternDef[] = [];
+}
 
-  if (workspacePrefix) {
-    patterns.push(
-      {
-        pattern: new RegExp(`^${workspacePrefix}deliverables/([a-z-]+)/([a-z0-9-]+)/([a-z0-9-]+)(?:\\.[a-z0-9]+|/.+)?$`),
-        description: 'workspace agent deliverable',
-        displayPattern: '.spec/workspaces/[workspace]/deliverables/[category]/[skill]/[name][.ext|/path]',
-        scope: 'workspace',
-        family: 'deliverables',
-        extractAgent: (match) => match[1]
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}qa/([a-z-]+)/(\\d{4}-\\d{2}-\\d{2})-([a-z0-9-]+)\\.md$`),
-        description: 'workspace agent QA log',
-        displayPattern: '.spec/workspaces/[workspace]/qa/[category]/[YYYY-MM-DD]-[task].md',
-        scope: 'workspace',
-        family: 'qa',
-        extractAgent: (match) => match[1]
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}(deliverables|qa)/([a-z-]+)(/[a-z0-9-]+)?/\\.gitkeep$`),
-        description: 'workspace gitkeep placeholder',
-        displayPattern: '.spec/workspaces/[workspace]/(deliverables|qa)/[category]/[skill?]/.gitkeep',
-        scope: 'workspace',
-        family: 'deliverables',
-        extractAgent: (match) => match[2]
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}logs/([a-z-]+)/([a-z0-9-]+)/(\\d{4}-\\d{2}-\\d{2})-([a-z0-9-]+)\\.md$`),
-        description: 'workspace skill execution log',
-        displayPattern: '.spec/workspaces/[workspace]/logs/[category]/[skill]/[YYYY-MM-DD]-[task].md',
-        scope: 'workspace',
-        family: 'logs',
-        extractAgent: (match) => match[1]
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}logs/([a-z-]+)(/[a-z0-9-]+)?/\\.gitkeep$`),
-        description: 'workspace logs gitkeep placeholder',
-        displayPattern: '.spec/workspaces/[workspace]/logs/[category]/[skill?]/.gitkeep',
-        scope: 'workspace',
-        family: 'logs',
-        extractAgent: (match) => match[1]
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}deliverables/([a-z-]+)/([a-z0-9-]+)/([a-z0-9-]+)/([a-z0-9-]+)-pages/([a-z0-9-]+)\\.md$`),
-        description: 'workspace project-scoped per-page deliverable',
-        displayPattern: '.spec/workspaces/[workspace]/deliverables/[category]/[skill]/[project]/[kind]-pages/[page].md',
-        scope: 'workspace',
-        family: 'deliverables',
-        extractAgent: (match) => match[1]
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}deliverables/([a-z-]+)/([a-z0-9-]+)/([a-z0-9-]+)/manifest\\.yaml$`),
-        description: 'workspace project manifest file',
-        displayPattern: '.spec/workspaces/[workspace]/deliverables/[category]/[skill]/[project]/manifest.yaml',
-        scope: 'workspace',
-        family: 'deliverables',
-        extractAgent: (match) => match[1]
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}context/([a-z-]+)/([a-z0-9-]+)/unit-specs/([a-z0-9-]+)\\.yaml$`),
-        description: 'workspace unit spec file',
-        displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/[unit-id].yaml',
-        scope: 'workspace',
-        family: 'context',
-        extractAgent: (match) => match[1]
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}context/([a-z-]+)/([a-z0-9-]+)/unit-specs/_batch-assignments\\.yaml$`),
-        description: 'workspace batch assignments file',
-        displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/_batch-assignments.yaml',
-        scope: 'workspace',
-        family: 'context',
-        extractAgent: (match) => match[1]
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}context/([a-z-]+)(/[a-z0-9-]+)?(/unit-specs)?/\\.gitkeep$`),
-        description: 'workspace context gitkeep placeholder',
-        displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project?]/[unit-specs?]/.gitkeep',
-        scope: 'workspace',
-        family: 'context',
-        extractAgent: (match) => match[1]
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}browser-automation/recipes/[a-z][a-z0-9-]*/(recipe\\.yaml|recipe\\.md)$`),
-        description: 'workspace project recipe',
-        displayPattern: '.spec/workspaces/[workspace]/browser-automation/recipes/[recipe-id]/recipe.(yaml|md)',
-        scope: 'workspace',
-        family: 'browser-automation',
-        extractAgent: () => null
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}browser-automation/overrides/[a-z][a-z0-9-]*\\.yaml$`),
-        description: 'workspace pack override',
-        displayPattern: '.spec/workspaces/[workspace]/browser-automation/overrides/[pack-id].yaml',
-        scope: 'workspace',
-        family: 'browser-automation',
-        extractAgent: () => null
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}browser-automation/runs/[A-Za-z0-9_\\-.:]+/(manifest\\.json|log\\.md|artifacts/.+)$`),
-        description: 'workspace browser run',
-        displayPattern: '.spec/workspaces/[workspace]/browser-automation/runs/[run-id]/(manifest.json|log.md|artifacts/[path])',
-        scope: 'workspace',
-        family: 'browser-automation',
-        extractAgent: () => null
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}browser-automation/(recipes|overrides|runs)/\\.gitkeep$`),
-        description: 'workspace browser automation gitkeep placeholder',
-        displayPattern: '.spec/workspaces/[workspace]/browser-automation/(recipes|overrides|runs)/.gitkeep',
-        scope: 'workspace',
-        family: 'browser-automation',
-        extractAgent: () => null
-      },
-      {
-        pattern: new RegExp(`^${workspacePrefix}data-led-pr-campaign/([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)/([A-Za-z0-9_\\-.:]+)/.+$`),
-        description: 'data-led-pr-campaign runtime pack',
-        displayPattern: '.spec/workspaces/[workspace]/data-led-pr-campaign/[client-slug]/[run-id]/[path]',
-        scope: 'workspace',
-        family: 'runtime-pack',
-        extractAgent: () => null
-      }
-    );
-  }
+function buildWorkspaceContextPatterns(prefix: string): SpecPatternDef[] {
+  return [
+    prefixedPattern(prefix, {
+      pattern: /context\/([a-z-]+)\/([a-z0-9-]+)\/unit-specs\/([a-z0-9-]+)\.yaml/, description: 'workspace unit spec file',
+      displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/[unit-id].yaml', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /context\/([a-z-]+)\/([a-z0-9-]+)\/unit-specs\/_batch-assignments\.yaml/, description: 'workspace batch assignments file',
+      displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/_batch-assignments.yaml', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /context\/([a-z-]+)(\/[a-z0-9-]+)?(\/unit-specs)?\/\.gitkeep/, description: 'workspace context gitkeep placeholder',
+      displayPattern: '.spec/workspaces/[workspace]/context/[category]/[project?]/[unit-specs?]/.gitkeep', scope: 'workspace', family: 'context', extractAgent: (match) => match[1]
+    })
+  ];
+}
 
-  patterns.push(
-    {
-      pattern: new RegExp(`^${rootPrefix}([a-z-]+)/deliverables/([a-z0-9-]+)/([a-z0-9-]+)(?:\\.[a-z0-9]+|/.+)?$`),
-      description: 'agent deliverable',
-      displayPattern: '.spec/[category]/deliverables/[skill]/[name][.ext|/path]',
-      scope: 'root',
-      family: 'deliverables',
-      extractAgent: (match) => match[1]
-    },
-    {
-      pattern: new RegExp(`^${rootPrefix}([a-z-]+)/qa/(\\d{4}-\\d{2}-\\d{2})-([a-z0-9-]+)\\.md$`),
-      description: 'agent QA log',
-      displayPattern: '.spec/[category]/qa/[YYYY-MM-DD]-[task].md',
-      scope: 'root',
-      family: 'qa',
-      extractAgent: (match) => match[1]
-    }
-  );
+function buildWorkspaceFrameworkPatterns(prefix: string): SpecPatternDef[] {
+  return [
+    prefixedPattern(prefix, {
+      pattern: /browser-automation\/recipes\/[a-z][a-z0-9-]*\/(recipe\.yaml|recipe\.md)/, description: 'workspace project recipe',
+      displayPattern: '.spec/workspaces/[workspace]/browser-automation/recipes/[recipe-id]/recipe.(yaml|md)', scope: 'workspace', family: 'browser-automation', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /browser-automation\/overrides\/[a-z][a-z0-9-]*\.yaml/, description: 'workspace pack override',
+      displayPattern: '.spec/workspaces/[workspace]/browser-automation/overrides/[pack-id].yaml', scope: 'workspace', family: 'browser-automation', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /browser-automation\/runs\/[A-Za-z0-9_\-.:]+\/(manifest\.json|log\.md|artifacts\/.+)/, description: 'workspace browser run',
+      displayPattern: '.spec/workspaces/[workspace]/browser-automation/runs/[run-id]/(manifest.json|log.md|artifacts/[path])', scope: 'workspace', family: 'browser-automation', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /browser-automation\/(recipes|overrides|runs)\/\.gitkeep/, description: 'workspace browser automation gitkeep placeholder',
+      displayPattern: '.spec/workspaces/[workspace]/browser-automation/(recipes|overrides|runs)/.gitkeep', scope: 'workspace', family: 'browser-automation', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /data-led-pr-campaign\/([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)\/([A-Za-z0-9_\-.:]+)\/.+/, description: 'data-led-pr-campaign runtime pack',
+      displayPattern: '.spec/workspaces/[workspace]/data-led-pr-campaign/[client-slug]/[run-id]/[path]', scope: 'workspace', family: 'runtime-pack', extractAgent: () => null
+    })
+  ];
+}
 
-  for (const prefix of runtimePrefixes) {
-    patterns.push(
-      {
-        pattern: new RegExp(`^${prefix.pattern}orchestrator/(state|decisions)\\.md$`),
-        description: 'orchestrator file',
-        displayPattern: `${prefix.display}orchestrator/(state|decisions).md`,
-        scope: prefix.scope,
-        family: 'orchestrator',
-        extractAgent: () => null
-      },
-      {
-        pattern: new RegExp(`^${prefix.pattern}orchestrator/resume-state\\.md$`),
-        description: 'orchestrator resume-state file',
-        displayPattern: `${prefix.display}orchestrator/resume-state.md`,
-        scope: prefix.scope,
-        family: 'orchestrator',
-        extractAgent: () => null
-      },
-      {
-        pattern: new RegExp(`^${prefix.pattern}orchestrator/\\.hook-state\\.json$`),
-        description: 'hook state file',
-        displayPattern: `${prefix.display}orchestrator/.hook-state.json`,
-        scope: prefix.scope,
-        family: 'orchestrator',
-        extractAgent: () => null
-      },
-      {
-        pattern: new RegExp(`^${prefix.pattern}orchestrator/handoffs/.+\\.json$`),
-        description: 'handoff file',
-        displayPattern: `${prefix.display}orchestrator/handoffs/[name].json`,
-        scope: prefix.scope,
-        family: 'orchestrator',
-        extractAgent: () => null
-      },
-      {
-        pattern: new RegExp(`^${prefix.pattern}checksums\\.json$`),
-        description: 'checksums registry',
-        displayPattern: `${prefix.display}checksums.json`,
-        scope: prefix.scope,
-        family: 'control-plane',
-        extractAgent: () => null
-      },
-      {
-        pattern: new RegExp(`^${prefix.pattern}user/.+$`),
-        description: 'user file',
-        displayPattern: `${prefix.display}user/[path]`,
-        scope: prefix.scope,
-        family: 'user',
-        extractAgent: () => null
-      }
-    );
-  }
+function buildRuntimePatterns(prefix: string, display: string, scope: 'root' | 'workspace'): SpecPatternDef[] {
+  return [
+    prefixedPattern(prefix, {
+      pattern: /orchestrator\/(state|decisions)\.md/, description: 'orchestrator file',
+      displayPattern: `${display}orchestrator/(state|decisions).md`, scope, family: 'orchestrator', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /orchestrator\/resume-state\.md/, description: 'orchestrator resume-state file',
+      displayPattern: `${display}orchestrator/resume-state.md`, scope, family: 'orchestrator', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /orchestrator\/\.hook-state\.json/, description: 'hook state file',
+      displayPattern: `${display}orchestrator/.hook-state.json`, scope, family: 'orchestrator', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /orchestrator\/handoffs\/.+\.json/, description: 'handoff file',
+      displayPattern: `${display}orchestrator/handoffs/[name].json`, scope, family: 'orchestrator', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /checksums\.json/, description: 'checksums registry',
+      displayPattern: `${display}checksums.json`, scope, family: 'control-plane', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /user\/.+/, description: 'user file',
+      displayPattern: `${display}user/[path]`, scope, family: 'user', extractAgent: () => null
+    })
+  ];
+}
 
-  patterns.push(
-    {
-      // Root control-plane file; this intentionally stays outside workspace runtime scope.
-      pattern: /^\.spec\/orchestrator\/git-config\.yaml$/,
-      description: 'git automation config',
-      displayPattern: '.spec/orchestrator/git-config.yaml',
-      scope: 'root',
-      family: 'orchestrator',
-      extractAgent: () => null
-    },
-    {
-      // Root control-plane learnings stay under /.spec/, not under workspace runtime roots.
-      pattern: /^\.spec\/learnings\/(corrections|improvements)\.md$/,
-      description: 'learnings file',
-      displayPattern: '.spec/learnings/(corrections|improvements).md',
-      scope: 'root',
-      family: 'learnings',
-      extractAgent: () => null
-    },
-    {
-      // Root config stays root-global even when a workspace runtime is active.
-      pattern: /^\.spec\/config\.md$/,
-      description: 'config file',
-      displayPattern: '.spec/config.md',
-      scope: 'root',
-      family: 'control-plane',
-      extractAgent: () => null
-    },
-    {
-      pattern: /^\.spec\/schema\.md$/,
-      description: 'derived blueprint schema file',
-      displayPattern: '.spec/schema.md',
-      scope: 'root',
-      family: 'control-plane',
-      extractAgent: () => null
-    },
-    {
-      pattern: /^\.spec\/shared\/infrastructure\/partner\.yaml$/,
-      description: 'partner identity file',
-      displayPattern: '.spec/shared/infrastructure/partner.yaml',
-      scope: 'root',
-      family: 'control-plane',
-      extractAgent: () => null
-    },
-    {
-      pattern: new RegExp(`^${rootPrefix}([a-z-]+)/(deliverables|qa)(/[a-z0-9-]+)?/\\.gitkeep$`),
-      description: 'gitkeep placeholder',
-      displayPattern: '.spec/[category]/(deliverables|qa)/[skill?]/.gitkeep',
-      scope: 'root',
-      family: 'deliverables',
-      extractAgent: (match) => match[1]
-    },
-    {
-      pattern: new RegExp(`^${rootPrefix}([a-z-]+)/logs/([a-z0-9-]+)/(\\d{4}-\\d{2}-\\d{2})-([a-z0-9-]+)\\.md$`),
-      description: 'skill execution log',
-      displayPattern: '.spec/[category]/logs/[skill]/[YYYY-MM-DD]-[task].md',
-      scope: 'root',
-      family: 'logs',
-      extractAgent: (match) => match[1]
-    },
-    {
-      pattern: new RegExp(`^${rootPrefix}([a-z-]+)/logs(/[a-z0-9-]+)?/\\.gitkeep$`),
-      description: 'logs gitkeep placeholder',
-      displayPattern: '.spec/[category]/logs/[skill?]/.gitkeep',
-      scope: 'root',
-      family: 'logs',
-      extractAgent: (match) => match[1]
-    },
-    {
-      pattern: new RegExp(`^${rootPrefix}([a-z-]+)/deliverables/([a-z0-9-]+)/([a-z0-9-]+)/([a-z0-9-]+)-pages/([a-z0-9-]+)\\.md$`),
-      description: 'project-scoped per-page deliverable',
-      displayPattern: '.spec/[category]/deliverables/[skill]/[project]/[kind]-pages/[page].md',
-      scope: 'root',
-      family: 'deliverables',
-      extractAgent: (match) => match[1]
-    },
-    {
-      pattern: new RegExp(`^${rootPrefix}([a-z-]+)/deliverables/([a-z0-9-]+)/([a-z0-9-]+)/manifest\\.yaml$`),
-      description: 'project manifest file',
-      displayPattern: '.spec/[category]/deliverables/[skill]/[project]/manifest.yaml',
-      scope: 'root',
-      family: 'deliverables',
-      extractAgent: (match) => match[1]
-    },
-    {
-      pattern: new RegExp(`^${rootPrefix}([a-z-]+)/context/([a-z0-9-]+)/unit-specs/([a-z0-9-]+)\\.yaml$`),
-      description: 'unit spec file',
-      displayPattern: '.spec/[category]/context/[project]/unit-specs/[unit-id].yaml',
-      scope: 'root',
-      family: 'context',
-      extractAgent: (match) => match[1]
-    },
-    {
-      pattern: new RegExp(`^${rootPrefix}([a-z-]+)/context/([a-z0-9-]+)/unit-specs/_batch-assignments\\.yaml$`),
-      description: 'batch assignments file',
-      displayPattern: '.spec/[category]/context/[project]/unit-specs/_batch-assignments.yaml',
-      scope: 'root',
-      family: 'context',
-      extractAgent: (match) => match[1]
-    },
-    {
-      pattern: new RegExp(`^${rootPrefix}([a-z-]+)/context(/[a-z0-9-]+)?(/unit-specs)?/\\.gitkeep$`),
-      description: 'context gitkeep placeholder',
-      displayPattern: '.spec/[category]/context/[project?]/[unit-specs?]/.gitkeep',
-      scope: 'root',
-      family: 'context',
-      extractAgent: (match) => match[1]
-    }
-  );
+function buildRootOutputPatterns(prefix: string): SpecPatternDef[] {
+  return [
+    prefixedPattern(prefix, {
+      pattern: /([a-z-]+)\/deliverables\/([a-z0-9-]+)\/([a-z0-9-]+)(?:\.[a-z0-9]+|\/.+)?/, description: 'agent deliverable',
+      displayPattern: '.spec/[category]/deliverables/[skill]/[name][.ext|/path]', scope: 'root', family: 'deliverables', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /([a-z-]+)\/qa\/(\d{4}-\d{2}-\d{2})-([a-z0-9-]+)\.md/, description: 'agent QA log',
+      displayPattern: '.spec/[category]/qa/[YYYY-MM-DD]-[task].md', scope: 'root', family: 'qa', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /([a-z-]+)\/(deliverables|qa)(\/[a-z0-9-]+)?\/\.gitkeep/, description: 'gitkeep placeholder',
+      displayPattern: '.spec/[category]/(deliverables|qa)/[skill?]/.gitkeep', scope: 'root', family: 'deliverables', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /([a-z-]+)\/logs\/([a-z0-9-]+)\/(\d{4}-\d{2}-\d{2})-([a-z0-9-]+)\.md/, description: 'skill execution log',
+      displayPattern: '.spec/[category]/logs/[skill]/[YYYY-MM-DD]-[task].md', scope: 'root', family: 'logs', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /([a-z-]+)\/logs(\/[a-z0-9-]+)?\/\.gitkeep/, description: 'logs gitkeep placeholder',
+      displayPattern: '.spec/[category]/logs/[skill?]/.gitkeep', scope: 'root', family: 'logs', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /([a-z-]+)\/deliverables\/([a-z0-9-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)-pages\/([a-z0-9-]+)\.md/, description: 'project-scoped per-page deliverable',
+      displayPattern: '.spec/[category]/deliverables/[skill]/[project]/[kind]-pages/[page].md', scope: 'root', family: 'deliverables', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /([a-z-]+)\/deliverables\/([a-z0-9-]+)\/([a-z0-9-]+)\/manifest\.yaml/, description: 'project manifest file',
+      displayPattern: '.spec/[category]/deliverables/[skill]/[project]/manifest.yaml', scope: 'root', family: 'deliverables', extractAgent: (match) => match[1]
+    })
+  ];
+}
 
-  return patterns;
+function buildRootContextPatterns(prefix: string): SpecPatternDef[] {
+  return [
+    prefixedPattern(prefix, {
+      pattern: /([a-z-]+)\/context\/([a-z0-9-]+)\/unit-specs\/([a-z0-9-]+)\.yaml/, description: 'unit spec file',
+      displayPattern: '.spec/[category]/context/[project]/unit-specs/[unit-id].yaml', scope: 'root', family: 'context', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /([a-z-]+)\/context\/([a-z0-9-]+)\/unit-specs\/_batch-assignments\.yaml/, description: 'batch assignments file',
+      displayPattern: '.spec/[category]/context/[project]/unit-specs/_batch-assignments.yaml', scope: 'root', family: 'context', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /([a-z-]+)\/context(\/[a-z0-9-]+)?(\/unit-specs)?\/\.gitkeep/, description: 'context gitkeep placeholder',
+      displayPattern: '.spec/[category]/context/[project?]/[unit-specs?]/.gitkeep', scope: 'root', family: 'context', extractAgent: (match) => match[1]
+    })
+  ];
+}
+
+function buildRootControlPatterns(prefix: string): SpecPatternDef[] {
+  return [
+    prefixedPattern(prefix, {
+      pattern: /orchestrator\/git-config\.yaml/, description: 'git automation config',
+      displayPattern: '.spec/orchestrator/git-config.yaml', scope: 'root', family: 'orchestrator', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /learnings\/(corrections|improvements)\.md/, description: 'learnings file',
+      displayPattern: '.spec/learnings/(corrections|improvements).md', scope: 'root', family: 'learnings', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /config\.md/, description: 'config file',
+      displayPattern: '.spec/config.md', scope: 'root', family: 'control-plane', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /schema\.md/, description: 'derived blueprint schema file',
+      displayPattern: '.spec/schema.md', scope: 'root', family: 'control-plane', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /shared\/infrastructure\/partner\.yaml/, description: 'partner identity file',
+      displayPattern: '.spec/shared/infrastructure/partner.yaml', scope: 'root', family: 'control-plane', extractAgent: () => null
+    })
+  ];
+}
+
+function buildWorkspaceSpecPatterns(prefix: string): SpecPatternDef[] {
+  return [
+    ...buildWorkspaceOutputPatterns(prefix),
+    ...buildWorkspaceContextPatterns(prefix),
+    ...buildWorkspaceFrameworkPatterns(prefix),
+    ...buildRuntimePatterns(prefix, '.spec/workspaces/[workspace]/', 'workspace')
+  ];
+}
+
+function buildRootSpecPatterns(prefix: string): SpecPatternDef[] {
+  return [
+    ...buildRootOutputPatterns(prefix),
+    ...buildRuntimePatterns(prefix, '.spec/', 'root'),
+    ...buildRootControlPatterns(prefix),
+    ...buildRootContextPatterns(prefix)
+  ];
+}
+
+function buildValidSpecPatterns(workspace: string | null): SpecPatternDef[] {
+  const rootPatterns = buildRootSpecPatterns(rootSpecPrefixPattern());
+  const workspacePrefix = workspaceSpecPrefixPattern(workspace);
+  return workspacePrefix
+    ? [...buildWorkspaceSpecPatterns(workspacePrefix), ...rootPatterns]
+    : rootPatterns;
 }
 
 /**
@@ -576,20 +474,8 @@ function specPathScope(normalized: string): 'root' | 'workspace' {
 function frameworkFamilyFromPath(normalized: string): SpecPatternFamily | null {
   const segments = getSpecSegments(normalized);
   if (!segments || segments.length === 0) return null;
-  if (segments[0] === 'orchestrator') return 'orchestrator';
-  if (segments[0] === 'learnings') return 'learnings';
-  if (segments[0] === 'browser-automation') return 'browser-automation';
-  if (segments[0] === 'data-led-pr-campaign') return 'runtime-pack';
-  if (
-    segments[0] === 'checksums.json'
-    || segments[0] === 'config.md'
-    || segments[0] === 'schema.md'
-    || (segments[0] === 'shared' && segments[1] === 'infrastructure')
-    || normalized.startsWith('.spec/shared/infrastructure/')
-  ) {
-    return 'control-plane';
-  }
-  return null;
+  if (segments[0] === 'shared' && segments[1] === 'infrastructure') return 'control-plane';
+  return FRAMEWORK_FAMILY_BY_FIRST_SEGMENT[segments[0]] ?? null;
 }
 
 function structuredFamilyFromPath(normalized: string): SpecPatternFamily | null {
