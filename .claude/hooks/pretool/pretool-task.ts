@@ -8,72 +8,89 @@
  * This is a PreToolUse hook that runs before every Task tool invocation.
  */
 
-import { readHookStdinJson, writeHookSpecificOutput, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { emit, readRequiredHookStdinJson, writeHookSpecificOutput, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { ensureSpecExists } from '../infrastructure/ensure-spec-exists';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
 
+type RunEnforcement = (
+  invocation: NormalizedInvocation,
+  context: { phase: 'pre' }
+) => Promise<EnforcementResult>;
+
+function prepareTaskInvocation(
+  toolName: string,
+  toolInput: Record<string, unknown>
+): { invocation: NormalizedInvocation; runEnforcement: RunEnforcement } {
+  const specResult = ensureSpecExists();
+  if (specResult.warning) throw new Error(`Spec initialization failed: ${specResult.warning}`);
+
+  const { normalizeInvocation, runEnforcement, isAllowedSkillSubagentType } = require('../infrastructure/enforcement');
+  const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
+  const subagentType: string = invocation.subagentType || '';
+  if (invocation.skillName && !isAllowedSkillSubagentType(subagentType)) {
+    console.error(
+      `[tamdoma][BLOCK][subagent-skill-bypass] Execute skill spawns must use general-purpose subagent_type. got=${subagentType}`
+    );
+    exitBlock();
+  }
+
+  const { validateResumeDispatch } = require('../validation/validate-orchestrator-work');
+  const resumeSkillName: string | null = invocation.skillName || invocation.skillNameFromText || null;
+  const resumeDispatchResult = validateResumeDispatch(toolInput, resumeSkillName);
+  if (!resumeDispatchResult.allowed) {
+    console.error(resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Task dispatch blocked by Workspace Resume State freshness gate');
+    exitBlock();
+  }
+  return { invocation, runEnforcement };
+}
+
+async function enforceTaskInvocation(
+  invocation: NormalizedInvocation,
+  runEnforcement: RunEnforcement
+): Promise<void> {
+  try {
+    const result = await runEnforcement(invocation, { phase: 'pre' });
+    if (!result.allowed) exitBlock();
+    if (result.updatedInput) {
+      writeHookSpecificOutput('PreToolUse', {
+        permissionDecision: 'allow',
+        updatedInput: result.updatedInput
+      });
+    }
+    exitAllow();
+  } catch (enforcementErr) {
+    console.error(`[pretool-task] Enforcement error, blocking: ${(enforcementErr as Error).message}`);
+    exitBlock();
+  }
+}
+
 async function main(): Promise<void> {
-  const hookData = await readHookStdinJson();
-  if (!hookData) exitAllow(); // Fail-open on parse error
+  const stdinResult = await readRequiredHookStdinJson();
+  if (!stdinResult.ok) {
+    emit('BLOCK', 'hook-input-invalid', 'Task enforcement hook received invalid stdin JSON', {
+      script: 'pretool-task.ts',
+      error: stdinResult.error.message
+    });
+    exitBlock();
+  }
 
   try {
-    const { toolName, toolInput } = hookData;
+    const { toolName, toolInput } = stdinResult.data;
 
     // Only validate Task tool
     if (toolName !== 'Task' && toolName !== 'Agent') {
       exitAllow();
     }
 
-    ensureSpecExists();
+    const { invocation, runEnforcement } = prepareTaskInvocation(toolName, toolInput);
+    await enforceTaskInvocation(invocation, runEnforcement);
 
-    const { normalizeInvocation, runEnforcement, isAllowedSkillSubagentType } = require('../infrastructure/enforcement');
-
-    const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
-    const subagentType: string = invocation.subagentType || '';
-
-    if (invocation.skillName && !isAllowedSkillSubagentType(subagentType)) {
-      console.error(
-        `[tamdoma][BLOCK][subagent-skill-bypass] Execute skill spawns must use general-purpose subagent_type. got=${subagentType}`
-      );
-      exitBlock();
-    }
-
-    const { validateResumeDispatch } = require('../validation/validate-orchestrator-work');
-    const resumeSkillName: string | null = invocation.skillName || invocation.skillNameFromText || null;
-    const resumeDispatchResult = validateResumeDispatch(toolInput, resumeSkillName);
-    if (!resumeDispatchResult.allowed) {
-      console.error(resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Task dispatch blocked by Workspace Resume State freshness gate');
-      exitBlock();
-    }
-
-    try {
-      const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre' });
-
-      // Handle blocks
-      if (!result.allowed) {
-        exitBlock();
-      }
-
-      // Handle updatedInput - output hookSpecificOutput JSON to modify Task prompt
-      // This enables library injection via PreToolUse hook mechanism
-      if (result.updatedInput) {
-        writeHookSpecificOutput('PreToolUse', {
-          permissionDecision: 'allow',
-          updatedInput: result.updatedInput
-        });
-      }
-
-      exitAllow();
-    } catch (enforcementErr) {
-      // Enforcement errors (including state write failures) fail closed
-      // to prevent spawns that bypass pending gates
-      console.error(`[pretool-task] Enforcement error, blocking: ${(enforcementErr as Error).message}`);
-      exitBlock();
-    }
-
-  } catch {
-    // Pre-enforcement errors (parse, module load) fail open
-    exitAllow();
+  } catch (error) {
+    emit('BLOCK', 'pretool-task-error', 'Task pre-enforcement error, blocking', {
+      script: 'pretool-task.ts',
+      error: (error as Error).message
+    });
+    exitBlock();
   }
 }
 

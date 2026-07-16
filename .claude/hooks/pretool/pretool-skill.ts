@@ -9,17 +9,23 @@
  * - Same enforcement behaviors: checkpoint, log read, and phase sequence
  */
 
-import { readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { classifyBrowserSkillName } from '../infrastructure/browser-policy';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 async function main(): Promise<void> {
-  const hookData = await readHookStdinJson();
-  if (!hookData) exitAllow(); // Fail-open on parse error
+  const stdinResult = await readRequiredHookStdinJson();
+  if (!stdinResult.ok) {
+    emit('BLOCK', 'hook-input-invalid', 'Skill enforcement hook received invalid stdin JSON', {
+      script: 'pretool-skill.ts',
+      error: stdinResult.error.message
+    });
+    exitBlock();
+  }
 
   try {
-    const { toolName, toolInput } = hookData;
+    const { toolName, toolInput } = stdinResult.data;
 
     // Only validate Skill tool
     if (toolName !== 'Skill') {
@@ -53,10 +59,12 @@ async function main(): Promise<void> {
       exitBlock();
     }
 
-  } catch (e) {
-    // Pre-enforcement errors (parse, registry, module load) fail open
-    console.log(`[pretool-skill] Warning: ${(e as Error).message}`);
-    exitAllow();
+  } catch (error) {
+    emit('BLOCK', 'pretool-skill-error', 'Skill pre-enforcement error, blocking', {
+      script: 'pretool-skill.ts',
+      error: (error as Error).message
+    });
+    exitBlock();
   }
 }
 

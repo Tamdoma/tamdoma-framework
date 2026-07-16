@@ -4,6 +4,19 @@ description: |
   Selects a blueprint inside the active workspace to start a guided workflow. Lists workspace-package blueprints without guessing across duplicate slugs, copies the selection to /.spec/schema.md with a derived header, flips /.spec/config.md to blueprint mode, writes blueprint execution state to the workspace runtime state, and records initial extension-offer answers. Does not activate workspaces and does not run the blueprint.
 disable-model-invocation: true
 user-invocable: true
+produces:
+  - key: derived_schema_path
+    output_path_pattern: "/.spec/schema.md"
+    format: markdown
+    description: "Derived project reference copied from the selected blueprint"
+  - key: config_path
+    output_path_pattern: "/.spec/config.md"
+    format: markdown
+    description: "Root configuration switched to blueprint mode"
+  - key: blueprint_workspace_state_path
+    output_path_pattern: "/.spec/workspaces/[workspace]/orchestrator/state.md"
+    format: markdown
+    description: "Active workspace runtime initialized for the selected blueprint"
 ---
 
 # admin-select-blueprint

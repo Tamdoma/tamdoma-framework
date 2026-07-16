@@ -28,6 +28,7 @@
 import { emit } from '../infrastructure/hook-logger';
 import * as fs from 'fs';
 import { getCurrentPhaseActor } from '../infrastructure/phase-actor';
+import { getSkillByExactName, type SkillInfo } from '../infrastructure/skill-registry';
 import { activeWorkspace, businessDir, repoRoot, specPath, workspaceSpecRelative } from '../infrastructure/paths';
 import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
@@ -52,6 +53,11 @@ interface ToolInput {
   file_path?: string;
   path?: string;
   [key: string]: unknown;
+}
+
+export interface CanonicalLogPath {
+  category: string;
+  skillName: string;
 }
 
 // ============================================================================
@@ -120,9 +126,26 @@ function isOrchestratorAllowedPath(filePath: string): boolean {
   );
 }
 
-function isSkillOutputPath(filePath: string): SkillCheckResult {
-  const normalized = normalizePath(filePath);
-  const workspace = activeWorkspace();
+export function parseCanonicalLogPath(normalizedPath: string, workspace: string | null): CanonicalLogPath | null {
+  const rootMatch = normalizedPath.match(/^\.spec\/([^/]+)\/logs\/([^/]+)\/.+$/i);
+  if (rootMatch) {
+    return { category: rootMatch[1], skillName: rootMatch[2] };
+  }
+
+  if (!workspace) return null;
+  const workspaceMatch = normalizedPath.match(
+    new RegExp(`^\\.spec/workspaces/${escapeRegex(workspace)}/logs/([^/]+)/([^/]+)/.+$`, 'i')
+  );
+  return workspaceMatch
+    ? { category: workspaceMatch[1], skillName: workspaceMatch[2] }
+    : null;
+}
+
+export function decideSkillOutputPath(
+  normalized: string,
+  workspace: string | null,
+  exactSkillLookup: (name: string) => Pick<SkillInfo, 'category' | 'outputType'> | null = getSkillByExactName
+): SkillCheckResult {
 
   function workspaceOutputPattern(subdir: string): RegExp[] {
     const patterns = [new RegExp(`^\\.spec/[^/]+/${subdir}/`, 'i')];
@@ -140,11 +163,6 @@ function isSkillOutputPath(filePath: string): SkillCheckResult {
       message: 'Writing to deliverables/ - only Task subagents should write artifacts'
     },
     {
-      patterns: workspaceOutputPattern('logs'),
-      type: 'log',
-      message: 'Writing to logs/ - only Task subagents should write skill logs'
-    },
-    {
       patterns: workspaceOutputPattern('qa'),
       type: 'qa',
       message: 'Writing to qa/ - only Task subagents should write QA logs'
@@ -156,6 +174,23 @@ function isSkillOutputPath(filePath: string): SkillCheckResult {
     }
   ];
 
+  const logPatterns = workspaceOutputPattern('logs');
+  if (logPatterns.some((pattern) => pattern.test(normalized))) {
+    const contractPath = parseCanonicalLogPath(normalized, workspace);
+    if (contractPath) {
+      const owner = exactSkillLookup(contractPath.skillName);
+      // This grants structural contract authority only; hook input carries no caller identity.
+      if (owner?.category === contractPath.category && owner.outputType === 'log') {
+        return { blocked: false };
+      }
+    }
+    return {
+      blocked: true,
+      type: 'log',
+      message: 'Writing to logs/ requires an exact skill-name, category-matched output-type: log contract'
+    };
+  }
+
   for (const { patterns, type, message } of outputMatchers) {
     if (patterns.some((pattern) => pattern.test(normalized))) {
       return { blocked: true, type, message };
@@ -163,6 +198,10 @@ function isSkillOutputPath(filePath: string): SkillCheckResult {
   }
 
   return { blocked: false };
+}
+
+function isSkillOutputPath(filePath: string): SkillCheckResult {
+  return decideSkillOutputPath(normalizePath(filePath), activeWorkspace());
 }
 
 // ============================================================================

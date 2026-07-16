@@ -33,6 +33,12 @@ const { sha256Digest } = require('../validation/freshness-predicates') as {
 const { validateYamlFrontmatter } = require('../validation/validate-yaml-frontmatter') as {
   validateYamlFrontmatter: (filePath: string, content: string) => { allowed: boolean; message: string };
 };
+const { preWriteValidation } = require('../index') as {
+  preWriteValidation: (filePath: string, content: string) => { allowed: boolean; results: Array<{ message?: string }> };
+};
+const { invalidateCache: invalidateSkillRegistry } = require('../infrastructure/skill-registry') as {
+  invalidateCache: () => void;
+};
 
 import { test as runTest, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
@@ -129,7 +135,7 @@ function writeRecoveryHandoff(): string {
     },
     verified_inputs: ['next_phase_handoff_path'],
     outputs: {
-      log_path: '.spec/workspaces/website/logs/admin/admin-create-resume-state/recovery.md',
+      log_path: '.spec/workspaces/website/logs/administration/admin-create-resume-state/2026-05-24-recovery.md',
       deliverable_path: '.spec/workspaces/website/deliverables/admin/resume-state.md'
     },
     user_confirmation: {
@@ -239,6 +245,33 @@ test('frontmatter validator maps resume-state.md to resume-state schema', () => 
     fs.readFileSync(resumeStatePath(), 'utf8')
   );
   assert(result.allowed, result.message);
+});
+
+test('canonical resume-state artifact passes the complete Write validator', () => {
+  pathsModule.resetWorkspaceCache();
+  const result = preWriteValidation(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  assert(result.allowed, `expected canonical resume-state Write to allow, got ${JSON.stringify(result.results)}`);
+});
+
+test('canonical resume-state execution log passes the complete Write validator', () => {
+  const skillDir = path.join(tempRoot, '.claude', 'skills', 'admin-create-resume-state');
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.copyFileSync(
+    path.join(__dirname, '..', '..', 'skills', 'admin-create-resume-state', 'SKILL.md'),
+    path.join(skillDir, 'SKILL.md')
+  );
+  invalidateSkillRegistry();
+  pathsModule.resetWorkspaceCache();
+  const result = preWriteValidation(
+    '.spec/workspaces/website/logs/administration/admin-create-resume-state/2026-05-24-recovery.md',
+    '# Resume State Recovery\n'
+  );
+  fs.rmSync(skillDir, { recursive: true, force: true });
+  invalidateSkillRegistry();
+  assert(result.allowed, `expected canonical log Write to allow, got ${JSON.stringify(result.results)}`);
 });
 
 test('allows dispatch when resume artifact is fresh', () => {

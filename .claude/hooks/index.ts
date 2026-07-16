@@ -37,7 +37,7 @@ import { validateParagraphRhythm } from './validation/validate-paragraph-rhythm'
 import { validateSectionContract } from './validation/validate-section-contract';
 import { validateSkillNaming } from './validation/skill-naming';
 import { getSeverity, isEnabled, shouldBlock, getProfile } from './infrastructure/validation-profile';
-import { readHookStdinJson, exitAllow, exitBlock } from './infrastructure/hook-logger';
+import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from './infrastructure/hook-logger';
 import { resolveInRepo } from './infrastructure/paths';
 
 import { updateToolCallCount } from './infrastructure/hook-state';
@@ -45,159 +45,121 @@ import { updateToolCallCount } from './infrastructure/hook-state';
 /**
  * Run all pre-write validations
  */
-function preWriteValidation(filePath: string, content: string, context: { previousState?: string } = {}): { allowed: boolean; results: any[] } {
+interface ValidationRun {
+  allowed: boolean;
+  results: any[];
+}
+
+function validateProfiledFrontmatter(filePath: string, content: string): ValidationRun {
   const results: any[] = [];
-
-  // 0a. Orchestrator work detection (BLOCKING)
-  // Prevents orchestrator from writing to deliverables/ and logs/ paths
-  const orchestratorResult = validateOrchestratorWork('Write', { file_path: filePath });
-  if (!orchestratorResult.allowed) {
-    results.push({ hook: 'orchestrator-work', ...orchestratorResult });
-    return { allowed: false, results };
-  }
-
-  // Track tool calls for pending log read enforcement
-  updateToolCallCount();
-
-  // 1. Placeholder validation (profile-aware)
   if (isEnabled('placeholders')) {
-    const placeholderResult = validatePlaceholders(filePath, content);
-    results.push({ hook: 'placeholders', ...placeholderResult });
-    if (!placeholderResult.allowed) {
-      if (shouldBlock('placeholders')) {
-        return { allowed: false, results };
-      } else {
-        // Downgrade to warning based on profile
-        console.warn(`[tamdoma][WARN][placeholders] ${placeholderResult.message} (profile: ${getProfile().name})`);
-      }
+    const result = validatePlaceholders(filePath, content);
+    results.push({ hook: 'placeholders', ...result });
+    if (!result.allowed) {
+      if (shouldBlock('placeholders')) return { allowed: false, results };
+      console.warn(`[tamdoma][WARN][placeholders] ${result.message} (profile: ${getProfile().name})`);
     }
   }
-
-  // 2. YAML frontmatter validation (profile-aware)
   if (isEnabled('yaml-frontmatter')) {
-    const yamlResult = validateYamlFrontmatter(filePath, content);
-    results.push({ hook: 'yaml-frontmatter', ...yamlResult });
-    if (!yamlResult.allowed) {
-      if (shouldBlock('yaml-frontmatter')) {
-        return { allowed: false, results };
-      } else {
-        console.warn(`[tamdoma][WARN][yaml-frontmatter] ${yamlResult.message} (profile: ${getProfile().name})`);
-      }
+    const result = validateYamlFrontmatter(filePath, content);
+    results.push({ hook: 'yaml-frontmatter', ...result });
+    if (!result.allowed) {
+      if (result.fatal || shouldBlock('yaml-frontmatter')) return { allowed: false, results };
+      console.warn(`[tamdoma][WARN][yaml-frontmatter] ${result.message} (profile: ${getProfile().name})`);
     }
   }
+  return { allowed: true, results };
+}
 
-  // 3. .spec/ path validation
+function validatePathStateAndBatch(
+  filePath: string,
+  content: string,
+  previousState: string | undefined
+): ValidationRun {
+  const results: any[] = [];
   const pathResult = validateSpecPath(filePath);
   results.push({ hook: 'spec-path', ...pathResult });
-  if (!pathResult.allowed) {
-    return { allowed: false, results };
-  }
+  if (!pathResult.allowed) return { allowed: false, results };
 
-  // 4. State transition validation (only for state.md)
-  if (filePath.includes('state.md') && context.previousState) {
-    const transitionResult = validateStateTransition(
-      context.previousState,
-      content
-    );
+  if (filePath.includes('state.md') && previousState) {
+    const transitionResult = validateStateTransition(previousState, content);
     results.push({ hook: 'state-transition', ...transitionResult });
-    if (!transitionResult.allowed) {
-      return { allowed: false, results };
-    }
+    if (!transitionResult.allowed) return { allowed: false, results };
   }
 
-  // 5. Batch validation (for batch files and manifests)
   const batchResult = validateBatch(filePath, content);
   results.push({ hook: 'batch', ...batchResult });
-  if (!batchResult.allowed) {
-    return { allowed: false, results };
-  }
+  return { allowed: batchResult.allowed, results };
+}
 
-  // 5b. Log size validation (R3 - keeps orchestrator context clean, profile-aware)
+function validateWarnings(filePath: string, content: string): ValidationRun {
+  const results: any[] = [];
   if (isEnabled('log-size')) {
-    const logSizeResult = validateLogSize(filePath, content);
-    results.push({ hook: 'log-size', ...logSizeResult });
-    if (logSizeResult.warnings) {
-      logSizeResult.warnings.forEach((w: string) => console.warn(w));
-    }
-    if (!logSizeResult.allowed) {
-      if (shouldBlock('log-size')) {
-        return { allowed: false, results };
-      } else {
-        console.warn(`[tamdoma][WARN][log-size] ${logSizeResult.message} (profile: ${getProfile().name})`);
-      }
+    const result = validateLogSize(filePath, content);
+    results.push({ hook: 'log-size', ...result });
+    result.warnings?.forEach((warning: string) => console.warn(warning));
+    if (!result.allowed) {
+      if (shouldBlock('log-size')) return { allowed: false, results };
+      console.warn(`[tamdoma][WARN][log-size] ${result.message} (profile: ${getProfile().name})`);
     }
   }
 
-  // 6. Size warning for large single files (non-blocking)
   const sizeCheck = checkSingleFileSize(filePath, content);
   if (sizeCheck.shouldWarn) {
     console.warn(sizeCheck.warning);
     results.push({ hook: 'size-warning', warning: sizeCheck.warning });
   }
-
-  // 7. Tool budget validation for SKILL.md files (non-blocking, warnings only)
   const toolBudgetResult = validateToolBudget(filePath, content);
-  if (toolBudgetResult.warnings && toolBudgetResult.warnings.length > 0) {
-    toolBudgetResult.warnings.forEach((w: string) => console.warn(w));
-    results.push({
-      hook: 'tool-budget',
-      warnings: toolBudgetResult.warnings,
-      budget: toolBudgetResult.budget
-    });
+  if (toolBudgetResult.warnings?.length) {
+    toolBudgetResult.warnings.forEach((warning: string) => console.warn(warning));
+    results.push({ hook: 'tool-budget', warnings: toolBudgetResult.warnings, budget: toolBudgetResult.budget });
   }
-
-  // 7b. Skill naming convention validation for SKILL.md files (non-blocking, warnings only)
   const namingResult = validateSkillNaming(filePath, content);
   if (namingResult.warning) {
     console.warn(namingResult.warning);
-    results.push({
-      hook: 'skill-naming',
-      warning: namingResult.warning
-    });
+    results.push({ hook: 'skill-naming', warning: namingResult.warning });
   }
+  return { allowed: true, results };
+}
 
-  // 8. Body block validation (content files only, profile-aware)
-  // Source: Rigid Content Structure Fix - ensures each H2 section has at least one body block
-  if (isEnabled('body-blocks')) {
-    const bodyBlockResult = validateBodyBlocks(filePath, content);
-    results.push({ hook: 'body-blocks', ...bodyBlockResult });
-    if (!bodyBlockResult.allowed) {
-      if (shouldBlock('body-blocks')) {
-        return { allowed: false, results };
-      } else {
-        console.warn(`[tamdoma][WARN][body-blocks] ${bodyBlockResult.message} (profile: ${getProfile().name})`);
-      }
+function validateContentStructure(filePath: string, content: string): ValidationRun {
+  const results: any[] = [];
+  const checks = [
+    { profile: 'body-blocks', run: validateBodyBlocks },
+    { profile: 'paragraph-rhythm', run: validateParagraphRhythm },
+    { profile: 'section-contract', run: validateSectionContract }
+  ];
+  for (const check of checks) {
+    if (!isEnabled(check.profile)) continue;
+    const result = check.run(filePath, content);
+    results.push({ hook: check.profile, ...result });
+    if (!result.allowed) {
+      if (shouldBlock(check.profile)) return { allowed: false, results };
+      console.warn(`[tamdoma][WARN][${check.profile}] ${result.message} (profile: ${getProfile().name})`);
     }
   }
+  return { allowed: true, results };
+}
 
-  // 9. Paragraph rhythm validation (content files only, profile-aware)
-  // Source: Rigid Content Structure Fix - prevents walls of text, enforces readability
-  if (isEnabled('paragraph-rhythm')) {
-    const rhythmResult = validateParagraphRhythm(filePath, content);
-    results.push({ hook: 'paragraph-rhythm', ...rhythmResult });
-    if (!rhythmResult.allowed) {
-      if (shouldBlock('paragraph-rhythm')) {
-        return { allowed: false, results };
-      } else {
-        console.warn(`[tamdoma][WARN][paragraph-rhythm] ${rhythmResult.message} (profile: ${getProfile().name})`);
-      }
-    }
+function preWriteValidation(filePath: string, content: string, context: { previousState?: string } = {}): { allowed: boolean; results: any[] } {
+  const results: any[] = [];
+  const orchestratorResult = validateOrchestratorWork('Write', { file_path: filePath });
+  if (!orchestratorResult.allowed) {
+    results.push({ hook: 'orchestrator-work', ...orchestratorResult });
+    return { allowed: false, results };
   }
-
-  // 10. Section Contract validation (wireframe files only, profile-aware)
-  // Source: Rigid Content Structure Fix - ensures wireframes use Section Skeleton Contract format
-  if (isEnabled('section-contract')) {
-    const contractResult = validateSectionContract(filePath, content);
-    results.push({ hook: 'section-contract', ...contractResult });
-    if (!contractResult.allowed) {
-      if (shouldBlock('section-contract')) {
-        return { allowed: false, results };
-      } else {
-        console.warn(`[tamdoma][WARN][section-contract] ${contractResult.message} (profile: ${getProfile().name})`);
-      }
-    }
+  updateToolCallCount();
+  const validations = [
+    () => validateProfiledFrontmatter(filePath, content),
+    () => validatePathStateAndBatch(filePath, content, context.previousState),
+    () => validateWarnings(filePath, content),
+    () => validateContentStructure(filePath, content)
+  ];
+  for (const runValidation of validations) {
+    const validation = runValidation();
+    results.push(...validation.results);
+    if (!validation.allowed) return { allowed: false, results };
   }
-
   return { allowed: true, results };
 }
 
@@ -209,9 +171,6 @@ function preWriteValidation(filePath: string, content: string, context: { previo
  * 2. Manual invocation: bun .claude/hooks/index.ts <filePath> <content>
  */
 if (require.main === module) {
-  // Always ensure .spec/ exists first
-  ensureSpecExists();
-
   function getFilePath(toolInput: any): string {
     return toolInput?.file_path || toolInput?.path || toolInput?.file || '';
   }
@@ -250,12 +209,32 @@ if (require.main === module) {
     return String(content ?? '');
   }
 
+  function runManualInvocation(args: string[]): void {
+    if (args.length < 2) return;
+    const result = preWriteValidation(args[0], args[1]);
+    if (result.allowed) exitAllow();
+
+    const failedHook = result.results.find((entry: any) => !entry.allowed);
+    exitBlock(failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation');
+  }
+
   (async () => {
-    const hookData = await readHookStdinJson();
+    const specResult = ensureSpecExists();
+    if (specResult.warning) throw new Error(`Spec initialization failed: ${specResult.warning}`);
+    runManualInvocation(process.argv.slice(2));
+
+    const stdinResult = await readRequiredHookStdinJson();
+    if (!stdinResult.ok) {
+      emit('BLOCK', 'hook-input-invalid', 'Write/Edit enforcement hook received invalid stdin JSON', {
+        script: 'index.ts',
+        error: stdinResult.error.message
+      });
+      exitBlock();
+    }
 
     // Hook invocation (Claude Code): JSON on stdin
-    if (hookData && hookData.toolName) {
-      const { toolName, toolInput } = hookData;
+    if (stdinResult.data.toolName) {
+      const { toolName, toolInput } = stdinResult.data;
 
       // Settings routes only Write/Edit here, but keep it robust.
       if (toolName !== 'Write' && toolName !== 'Edit') {
@@ -272,18 +251,14 @@ if (require.main === module) {
       exitBlock(failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation');
     }
 
-    // Manual invocation fallback: bun .claude/hooks/index.ts <filePath> <content>
-    const args = process.argv.slice(2);
-    if (args.length < 2) exitAllow();
-
-    const filePath = args[0];
-    const content = args[1];
-    const result = preWriteValidation(filePath, content);
-    if (result.allowed) exitAllow();
-
-    const failedHook = result.results.find((r: any) => !r.allowed);
-    exitBlock(failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation');
-  })();
+    exitAllow();
+  })().catch((error) => {
+    emit('BLOCK', 'pretool-write-error', 'Write/Edit pre-enforcement error, blocking', {
+      script: 'index.ts',
+      error: (error as Error).message
+    });
+    exitBlock();
+  });
 }
 
 export { preWriteValidation, verifyDeliverables, generateExpectedPaths };

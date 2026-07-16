@@ -15,6 +15,11 @@ context: fork
 allowed-tools: [Read, Write, Glob, Grep]
 disable-model-invocation: true
 user-invocable: true
+produces:
+  - key: partner_identity_path
+    output_path_pattern: "/.spec/shared/infrastructure/partner.yaml"
+    format: yaml
+    description: "Install-wide Lens partner identity owned by this skill"
 ---
 
 # admin-activate-partner

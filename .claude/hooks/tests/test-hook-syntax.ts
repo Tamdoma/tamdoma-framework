@@ -18,6 +18,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 
 const HOOKS_ROOT = path.join(__dirname, '..');
+const PROJECT_ROOT = path.join(HOOKS_ROOT, '..', '..');
 
 // Hook files to test (critical hooks that should always load)
 const CRITICAL_HOOKS: string[] = [
@@ -171,6 +172,70 @@ interface Failure {
   error: string | undefined;
 }
 
+interface HookTestRun {
+  passed: boolean;
+  failures: Failure[];
+}
+
+function testConfiguredHookScripts(): TestResult {
+  try {
+    const settingsPath = path.join(PROJECT_ROOT, '.claude', 'settings.json');
+    const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8')) as {
+      hooks: Record<string, Array<{ hooks: Array<{ type: string; command?: string }> }>>;
+    };
+    const commands = Object.values(settings.hooks)
+      .flatMap((entries) => entries)
+      .flatMap((entry) => entry.hooks)
+      .filter((hook) => hook.type === 'command' && hook.command)
+      .map((hook) => hook.command!);
+    const missing = commands.flatMap((command) => {
+      const match = command.match(/\$CLAUDE_PROJECT_DIR[\\/]([^"']+\.ts)/);
+      if (!match) return [`Unresolvable configured command: ${command}`];
+      const resolved = path.join(PROJECT_ROOT, match[1].replace(/[\\/]/g, path.sep));
+      return fs.existsSync(resolved) ? [] : [`Configured hook script missing: ${resolved}`];
+    });
+    return missing.length === 0
+      ? { passed: true, exports: commands }
+      : { passed: false, error: missing.join('\n') };
+  } catch (error) {
+    return { passed: false, error: (error as Error).message };
+  }
+}
+
+function runCriticalHookTest(hookFile: string): HookTestRun {
+  console.log(`Testing: ${hookFile}`);
+  const failures: Failure[] = [];
+  const results = [
+    { name: 'syntax', result: testSyntax(hookFile) },
+    { name: 'require', result: testRequire(hookFile) },
+    { name: 'exports', result: testExports(hookFile) }
+  ];
+  for (const { name, result } of results) {
+    const status = result.skipped ? 'skipped' : result.passed ? 'passed' : `FAILED: ${result.error}`;
+    console.log(`  ${name}: ${status}`);
+    if (!result.passed && !result.skipped) {
+      failures.push({ file: hookFile, test: name, error: result.error });
+    }
+  }
+  console.log('');
+  return { passed: failures.length === 0, failures };
+}
+
+function runConfiguredHookTest(): HookTestRun {
+  const result = testConfiguredHookScripts();
+  console.log('Testing: settings.json configured hook scripts');
+  console.log(result.passed
+    ? `  All ${result.exports?.length ?? 0} configured command targets resolve`
+    : `  Settings resolution FAILED: ${result.error}`);
+  console.log('');
+  return result.passed
+    ? { passed: true, failures: [] }
+    : {
+      passed: false,
+      failures: [{ file: '.claude/settings.json', test: 'configured-script-resolution', error: result.error }]
+    };
+}
+
 /**
  * Run all tests
  */
@@ -178,55 +243,19 @@ function runTests(): void {
   console.log('Hook Syntax and Module Loading Tests');
   console.log('=====================================\n');
 
-  let totalPassed = 0;
-  let totalFailed = 0;
-  const failures: Failure[] = [];
+  const criticalRuns = CRITICAL_HOOKS.map(runCriticalHookTest);
+  let totalPassed = criticalRuns.filter((run) => run.passed).length;
+  let totalFailed = criticalRuns.length - totalPassed;
+  const failures: Failure[] = criticalRuns.flatMap((run) => run.failures);
 
-  for (const hookFile of CRITICAL_HOOKS) {
-    console.log(`Testing: ${hookFile}`);
-
-    // Test 1: Syntax
-    const syntaxResult = testSyntax(hookFile);
-    if (syntaxResult.passed) {
-      console.log('  ✓ Syntax check passed');
-    } else {
-      console.log(`  ✗ Syntax check FAILED: ${syntaxResult.error}`);
-      failures.push({ file: hookFile, test: 'syntax', error: syntaxResult.error });
-    }
-
-    // Test 2: Require
-    const requireResult = testRequire(hookFile);
-    if (requireResult.passed) {
-      console.log(`  ✓ Module loads (exports: ${requireResult.exports?.join(', ') || 'n/a'})`);
-    } else {
-      console.log(`  ✗ Module load FAILED [${requireResult.errorType}]: ${requireResult.error}`);
-      failures.push({ file: hookFile, test: 'require', error: requireResult.error });
-    }
-
-    // Test 3: Expected exports
-    const exportsResult = testExports(hookFile);
-    if (exportsResult.skipped) {
-      console.log('  - Exports check skipped (no spec)');
-    } else if (exportsResult.passed) {
-      console.log('  ✓ Expected exports present');
-    } else {
-      console.log(`  ✗ Exports check FAILED: ${exportsResult.error}`);
-      failures.push({ file: hookFile, test: 'exports', error: exportsResult.error });
-    }
-
-    // Count results
-    if (syntaxResult.passed && requireResult.passed && (exportsResult.passed || exportsResult.skipped)) {
-      totalPassed++;
-    } else {
-      totalFailed++;
-    }
-
-    console.log('');
-  }
+  const settingsRun = runConfiguredHookTest();
+  totalPassed += Number(settingsRun.passed);
+  totalFailed += Number(!settingsRun.passed);
+  failures.push(...settingsRun.failures);
 
   // Summary
   console.log('=====================================');
-  console.log(`Results: ${totalPassed} passed, ${totalFailed} failed out of ${CRITICAL_HOOKS.length} hooks\n`);
+  console.log(`Results: ${totalPassed} passed, ${totalFailed} failed out of ${CRITICAL_HOOKS.length + 1} hooks\n`);
 
   if (failures.length > 0) {
     console.log('Failures:');
@@ -245,4 +274,4 @@ if (require.main === module) {
   runTests();
 }
 
-export { testSyntax, testRequire, testExports, CRITICAL_HOOKS };
+export { testSyntax, testRequire, testExports, testConfiguredHookScripts, CRITICAL_HOOKS };

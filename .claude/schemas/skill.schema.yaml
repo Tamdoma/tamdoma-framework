@@ -226,8 +226,9 @@ fields:
     type: array
     nullable: true
     description: |
-      Declares what artifacts this skill produces. Used to auto-generate
-      skill-dependencies.yaml (which skills produce inputs for other skills).
+      Declares artifacts the skill must write. Entries with consumers also
+      generate skill-dependencies.yaml; consumer-less entries make mandatory
+      self-write paths visible to write-lane reachability validation.
     items:
       type: object
       required: [key]
@@ -235,11 +236,11 @@ fields:
         key:
           type: string
           pattern: "^[a-z_]+$"
-          description: The handoff.inputs key name this maps to in downstream skills
+          description: Stable artifact key; maps to handoff.inputs when consumers are declared, otherwise names a mandatory self-write
         output_path_pattern:
           type: string
           description: |
-            Path pattern for the artifact (supports [project] placeholder).
+            Path pattern for the artifact (supports [workspace] and [project] placeholders).
             Example: "/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md"
         format:
           type: enum

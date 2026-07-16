@@ -1,0 +1,482 @@
+import { splitShellSegments } from '../infrastructure/browser-policy';
+import { activeWorkspace } from '../infrastructure/paths';
+import { decideSkillOutputPath } from './validate-orchestrator-work';
+import { decideSpecPath, normalizePath } from './validate-spec-path';
+import { getSchemaForPath, validateYamlFrontmatter } from './validate-yaml-frontmatter';
+
+export interface SpecBashMutationResult {
+  allowed: boolean;
+  code?: 'spec-bash-write-blocked' | 'spec-bash-write-unresolved';
+  message?: string;
+}
+
+interface MutationTarget {
+  kind: 'literal' | 'copy-move';
+  path: string;
+  content: string | null;
+}
+
+interface SimpleCommand {
+  executable: string;
+  arguments: string[];
+}
+
+interface CopyMoveArguments {
+  targetDirectory: string | null;
+  operands: string[];
+}
+
+interface TargetDirectoryOption {
+  value: string | null;
+  nextIndex: number;
+}
+
+interface ShellQuoteState {
+  quote: '"' | "'" | null;
+  escaped: boolean;
+}
+
+const ALLOW: SpecBashMutationResult = { allowed: true };
+const SPEC_PATH_SIGNAL = /\.spec[\\/]/;
+const MUTATION_COMMANDS = ['tee', 'cp', 'mv'] as const;
+type MutationCommand = typeof MUTATION_COMMANDS[number];
+const INTERPRETER_EXECUTION_FLAGS: Readonly<Record<string, RegExp>> = {
+  powershell: /^-c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?$/i,
+  pwsh: /^-c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?$/i,
+  python: /^-[^-]*c$/i,
+  python3: /^-[^-]*c$/i,
+  bash: /^-[^-]*c[^-]*$/i,
+  sh: /^-[^-]*c[^-]*$/i,
+  node: /^(?:-[ep].*|--(?:eval|print)(?:=.*)?)$/i
+};
+
+function block(code: SpecBashMutationResult['code'], message: string): SpecBashMutationResult {
+  return { allowed: false, code, message };
+}
+
+function unquote(value: string): string {
+  const first = value[0];
+  return (first === '"' || first === "'") && value[value.length - 1] === first
+    ? value.slice(1, -1)
+    : value;
+}
+
+function shellTokens(value: string): string[] {
+  return value.match(/(?:[^\s"'\\$`]|\\.|"[^"]*"|'[^']*'|`(?:\\.|[^`\\])*`|\$(?!\()|\$\((?:[^()"'\\]|\\.|"[^"]*"|'[^']*'|\([^)]*\))*\))+/g) ?? [];
+}
+
+function scanShellQuote(character: string, state: ShellQuoteState): { state: ShellQuoteState; literal: boolean } {
+  if (state.escaped) return { state: { quote: state.quote, escaped: false }, literal: true };
+  if (character === '\\' && state.quote !== "'") {
+    return { state: { quote: state.quote, escaped: true }, literal: true };
+  }
+  if (state.quote !== null) {
+    return { state: { quote: character === state.quote ? null : state.quote, escaped: false }, literal: true };
+  }
+  return character === '"' || character === "'"
+    ? { state: { quote: character, escaped: false }, literal: true }
+    : { state, literal: false };
+}
+
+function firstUnquotedShellOperator(value: string): number {
+  let state: ShellQuoteState = { quote: null, escaped: false };
+  for (let index = 0; index < value.length; index++) {
+    const character = value[index]!;
+    const scanned = scanShellQuote(character, state);
+    state = scanned.state;
+    if (!scanned.literal && (character === '<' || character === '>')) return index;
+  }
+  return -1;
+}
+
+interface TeeTokenPart {
+  argument: string | null;
+  consumesNext: boolean;
+}
+
+function teeTokenPart(value: string): TeeTokenPart {
+  const operatorIndex = firstUnquotedShellOperator(value);
+  if (operatorIndex < 0) return { argument: value, consumesNext: false };
+  const prefix = value.slice(0, operatorIndex);
+  const operator = value.slice(operatorIndex).match(/^(?:<<<|<<-?|<>|<&|>>|>\||>&|<|>)/)![0];
+  return {
+    argument: /^\d*$/.test(prefix) ? null : prefix,
+    consumesNext: value.length === operatorIndex + operator.length
+  };
+}
+
+function executableName(value: string): string {
+  const normalized = unquote(value).replace(/\\/g, '/');
+  return normalized.slice(normalized.lastIndexOf('/') + 1).replace(/\.exe$/i, '').toLowerCase();
+}
+
+function parsedCommand(tokens: string[]): SimpleCommand | null {
+  const executableIndex = tokens.findIndex((token) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(token));
+  return executableIndex < 0
+    ? null
+    : { executable: tokens[executableIndex], arguments: tokens.slice(executableIndex + 1) };
+}
+
+function commandPayload(arguments_: string[]): string[] | null {
+  let index = 0;
+  while (arguments_[index] === '-p') index++;
+  if (arguments_[index] === '--') index++;
+  const executable = arguments_[index];
+  return executable && !executable.startsWith('-') ? arguments_.slice(index) : null;
+}
+
+function envOptionWidth(token: string): number | null {
+  if (!token.startsWith('-')) return null;
+  if (/^(?:-i|--ignore-environment|-0|--null)$/.test(token)) return 1;
+  if (/^(?:-u|--unset|-C|--chdir)$/.test(token)) return 2;
+  if (/^(?:--unset|--chdir)=/.test(token)) return 1;
+  return -1;
+}
+
+function envPayload(arguments_: string[]): string[] | null {
+  let index = 0;
+  while (index < arguments_.length) {
+    const token = arguments_[index]!;
+    if (token === '--') return arguments_.slice(index + 1);
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(token)) {
+      index++;
+      continue;
+    }
+    const optionWidth = envOptionWidth(token);
+    if (optionWidth === null) return arguments_.slice(index);
+    if (optionWidth < 0) return null;
+    index += optionWidth;
+  }
+  return null;
+}
+
+function simpleCommand(segment: string): SimpleCommand | null {
+  let tokens = shellTokens(segment.trim());
+  while (tokens.length > 0) {
+    const command = parsedCommand(tokens);
+    if (!command) return null;
+    const name = executableName(command.executable);
+    if (name !== 'command' && name !== 'env') return command;
+    const payload = name === 'command' ? commandPayload(command.arguments) : envPayload(command.arguments);
+    if (!payload) return null;
+    tokens = payload;
+  }
+  return null;
+}
+
+function interpreterOptionWidth(executable: string, argument: string): number {
+  if ((executable === 'node' && /^(?:-r|--require)$/.test(argument))
+    || ((executable === 'python' || executable === 'python3') && /^(?:-W|-X)$/.test(argument))
+    || ((executable === 'bash' || executable === 'sh') && /^(?:-O|-o)$/.test(argument))) return 2;
+  return 1;
+}
+
+function isInterpreterEntrypoint(executable: string, argument: string): boolean {
+  if ((executable === 'powershell' || executable === 'pwsh') && /^-(?:f|fi|fil|file)$/i.test(argument)) return true;
+  return (executable === 'python' || executable === 'python3') && argument === '-m';
+}
+
+function containsNestedInterpreter(segment: string): boolean {
+  const command = simpleCommand(segment);
+  if (!command) return false;
+  const executable = executableName(command.executable);
+  const executionFlag = INTERPRETER_EXECUTION_FLAGS[executable];
+  if (!executionFlag) return false;
+  for (let index = 0; index < command.arguments.length;) {
+    const argument = unquote(command.arguments[index]!);
+    if (argument === '--' || isInterpreterEntrypoint(executable, argument)) return false;
+    if (executionFlag.test(argument)) return true;
+    if (!argument.startsWith('-')) return false;
+    index += interpreterOptionWidth(executable, argument);
+  }
+  return false;
+}
+
+function commandSubstitutionEnd(value: string, start: number): number {
+  let state: ShellQuoteState = { quote: null, escaped: false };
+  let depth = 1;
+  for (let index = start + 2; index < value.length; index++) {
+    const character = value[index]!;
+    const scanned = scanShellQuote(character, state);
+    state = scanned.state;
+    if (scanned.literal) continue;
+    if (character === '(') depth++;
+    if (character !== ')') continue;
+    depth--;
+    if (depth === 0) return index;
+  }
+  return -1;
+}
+
+function opensCommandSubstitution(character: string, next: string | undefined, state: ShellQuoteState): boolean {
+  return !state.escaped && state.quote !== "'" && character === '$' && next === '(';
+}
+
+function backtickSubstitutionEnd(value: string, start: number): number {
+  let escaped = false;
+  for (let index = start + 1; index < value.length; index++) {
+    const character = value[index]!;
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (character === '\\') {
+      escaped = true;
+      continue;
+    }
+    if (character === '`') return index;
+  }
+  return -1;
+}
+
+function commandSubstitutions(value: string): string[] {
+  const substitutions: string[] = [];
+  let state: ShellQuoteState = { quote: null, escaped: false };
+  for (let index = 0; index < value.length; index++) {
+    const character = value[index]!;
+    if (opensCommandSubstitution(character, value[index + 1], state)) {
+      const end = commandSubstitutionEnd(value, index);
+      if (end < 0) return substitutions;
+      substitutions.push(value.slice(index + 2, end));
+      index = end;
+      continue;
+    }
+    if (!state.escaped && state.quote !== "'" && character === '`') {
+      const end = backtickSubstitutionEnd(value, index);
+      if (end < 0) return substitutions;
+      substitutions.push(value.slice(index + 1, end));
+      index = end;
+      continue;
+    }
+    state = scanShellQuote(character, state).state;
+  }
+  return substitutions;
+}
+
+function heredocContent(segment: string): string | null {
+  const marker = segment.match(/<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?/);
+  if (!marker) return null;
+  const body = segment.match(new RegExp(`\\n([\\s\\S]*?)\\n${marker[1]}(?:\\s|$)`));
+  return body?.[1] ?? null;
+}
+
+interface OutputRedirectionPart {
+  path: string | null;
+  consumesNext: boolean;
+}
+
+function outputRedirectionPart(token: string): OutputRedirectionPart | null {
+  const operatorIndex = firstUnquotedShellOperator(token);
+  if (operatorIndex < 0 || token[operatorIndex] !== '>') return null;
+  const operator = token.slice(operatorIndex).match(/^>>?(?![>&|])/);
+  if (!operator) return null;
+  const path = token.slice(operatorIndex + operator[0].length);
+  return { path: path || null, consumesNext: path.length === 0 };
+}
+
+function redirectionTargets(segment: string): MutationTarget[] {
+  const targets: MutationTarget[] = [];
+  const tokens = shellTokens(segment);
+  for (let index = 0; index < tokens.length; index++) {
+    const part = outputRedirectionPart(tokens[index]!);
+    if (!part) continue;
+    const target = part.path ?? tokens[index + 1] ?? null;
+    if (part.consumesNext) index++;
+    if (target) targets.push({ kind: 'literal', path: unquote(target), content: heredocContent(segment) });
+  }
+  return targets;
+}
+
+function commandTokens(segment: string, command: MutationCommand): string[] | null {
+  const parsed = simpleCommand(segment);
+  return parsed && executableName(parsed.executable) === command ? parsed.arguments : null;
+}
+
+function targetDirectoryOption(tokens: string[], index: number): TargetDirectoryOption | null {
+  const token = tokens[index]!;
+  const shortTarget = token.match(/^-[A-Za-z]*t(.*)$/);
+  if (shortTarget) {
+    const attached = shortTarget[1];
+    return attached
+      ? { value: attached, nextIndex: index }
+      : { value: tokens[index + 1] ?? null, nextIndex: index + 1 };
+  }
+  if (token === '--target-directory') {
+    return { value: tokens[index + 1] ?? null, nextIndex: index + 1 };
+  }
+  return token.startsWith('--target-directory=')
+    ? { value: token.slice('--target-directory='.length) || null, nextIndex: index }
+    : null;
+}
+
+function copyMoveArguments(tokens: string[]): CopyMoveArguments {
+  const operands: string[] = [];
+  let targetDirectory: string | null = null;
+  let optionsEnded = false;
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index]!;
+    if (optionsEnded) {
+      operands.push(token);
+      continue;
+    }
+    if (token === '--') {
+      optionsEnded = true;
+      continue;
+    }
+    const targetOption = targetDirectoryOption(tokens, index);
+    if (targetOption) {
+      targetDirectory = targetOption.value;
+      index = targetOption.nextIndex;
+      continue;
+    }
+    if (token.startsWith('-')) continue;
+    operands.push(token);
+  }
+  return { targetDirectory, operands };
+}
+
+function basename(value: string): string {
+  const normalized = unquote(value).replace(/\\/g, '/');
+  return normalized.slice(normalized.lastIndexOf('/') + 1);
+}
+
+function copyMoveTargets(tokens: string[]): MutationTarget[] {
+  const { targetDirectory, operands } = copyMoveArguments(tokens);
+  if (targetDirectory) {
+    return operands
+      .map((source) => ({
+        kind: 'copy-move' as const,
+        path: `${unquote(targetDirectory).replace(/[\\/]$/, '')}/${basename(source)}`,
+        content: null
+      }));
+  }
+  const destination = operands[operands.length - 1];
+  return destination ? [{ kind: 'copy-move', path: unquote(destination), content: null }] : [];
+}
+
+function teeDestinationTokens(tokens: string[]): string[] {
+  const destinations: string[] = [];
+  let optionsEnded = false;
+  let consumeRedirectionOperand = false;
+  for (const token of tokens) {
+    if (consumeRedirectionOperand) {
+      consumeRedirectionOperand = false;
+      continue;
+    }
+    const part = teeTokenPart(token);
+    if (part.argument === '--') optionsEnded = true;
+    else if (part.argument && (optionsEnded || !part.argument.startsWith('-'))) destinations.push(part.argument);
+    consumeRedirectionOperand = part.consumesNext;
+  }
+  return destinations;
+}
+
+function commandTargets(segment: string, command: MutationCommand): MutationTarget[] {
+  const tokens = commandTokens(segment, command);
+  if (!tokens) return [];
+  if (command !== 'tee') return copyMoveTargets(tokens);
+  return teeDestinationTokens(tokens)
+    .map((destination) => ({
+      kind: 'literal' as const,
+      path: unquote(destination),
+      content: heredocContent(segment)
+    }));
+}
+
+function mutationTargets(segment: string): MutationTarget[] {
+  return [
+    ...redirectionTargets(segment),
+    ...MUTATION_COMMANDS
+      .flatMap((command) => commandTargets(segment, command))
+  ];
+}
+
+function hasRecognizedMutation(segment: string): boolean {
+  return shellTokens(segment).some((token) => outputRedirectionPart(token) !== null)
+    || MUTATION_COMMANDS.some((command) => commandTokens(segment, command) !== null);
+}
+
+function decideCommandSubstitutions(command: string, workspace: string | null): SpecBashMutationResult {
+  for (const substitution of commandSubstitutions(command)) {
+    const result = classifySpecBashMutation(substitution, workspace);
+    if (!result.allowed) return result;
+  }
+  return ALLOW;
+}
+
+type ResolvedMutationPath =
+  | { ok: true; normalized: string }
+  | { ok: false; result: SpecBashMutationResult };
+
+function resolveMutationPath(targetPath: string): ResolvedMutationPath {
+  if (/[$`]/.test(targetPath)) {
+    return SPEC_PATH_SIGNAL.test(targetPath)
+      ? { ok: false, result: block('spec-bash-write-unresolved', `Dynamic .spec mutation destination is not resolvable: ${targetPath}`) }
+      : { ok: false, result: ALLOW };
+  }
+  const normalized = normalizePath(targetPath);
+  if (!normalized) {
+    return SPEC_PATH_SIGNAL.test(targetPath)
+      ? { ok: false, result: block('spec-bash-write-unresolved', `Cannot resolve .spec mutation destination: ${targetPath}`) }
+      : { ok: false, result: ALLOW };
+  }
+  return { ok: true, normalized };
+}
+
+function validateSchemaMutation(target: MutationTarget, normalized: string): SpecBashMutationResult {
+  const schemaFile = getSchemaForPath(normalized);
+  if (!schemaFile) return ALLOW;
+  if (target.kind === 'copy-move') {
+    return block('spec-bash-write-unresolved', `Schema-bound copy/move destination requires canonical Write/Edit: ${normalized}`);
+  }
+  if (target.content === null) {
+    return block('spec-bash-write-unresolved', `Schema-bound mutation content is not reconstructable: ${normalized}`);
+  }
+  const schemaDecision = validateYamlFrontmatter(normalized, target.content);
+  return schemaDecision.allowed
+    ? ALLOW
+    : block('spec-bash-write-blocked', schemaDecision.message);
+}
+
+function decideTarget(target: MutationTarget, workspace: string | null): SpecBashMutationResult {
+  const resolved = resolveMutationPath(target.path);
+  if (!resolved.ok) return resolved.result;
+  const { normalized } = resolved;
+  const pathDecision = decideSpecPath(normalized, workspace);
+  if (!pathDecision.allowed) return block('spec-bash-write-blocked', pathDecision.message);
+  const outputDecision = decideSkillOutputPath(normalized, workspace);
+  if (outputDecision.blocked) {
+    return block('spec-bash-write-blocked', outputDecision.message ?? 'Skill output path is not writable through Bash');
+  }
+  return validateSchemaMutation(target, normalized);
+}
+
+export function classifySpecBashMutation(
+  command: string,
+  workspace: string | null = activeWorkspace()
+): SpecBashMutationResult {
+  if (!SPEC_PATH_SIGNAL.test(command)) return ALLOW;
+  const substitutionResult = decideCommandSubstitutions(command, workspace);
+  if (!substitutionResult.allowed) return substitutionResult;
+  const segments = splitShellSegments(command);
+  if (segments.some(containsNestedInterpreter)) {
+    return block('spec-bash-write-unresolved', 'Opaque nested interpreter references .spec/; use canonical Write/Edit');
+  }
+
+  for (const segment of segments) {
+    const targets = mutationTargets(segment);
+    for (const target of targets) {
+      const result = decideTarget(target, workspace);
+      if (!result.allowed) return result;
+    }
+  }
+
+  const unresolvedMutation = segments.some((segment) =>
+    SPEC_PATH_SIGNAL.test(segment)
+      && hasRecognizedMutation(segment)
+      && mutationTargets(segment).length === 0
+  );
+  return unresolvedMutation
+    ? block('spec-bash-write-unresolved', 'Recognized .spec mutation has no literal resolvable destination')
+    : ALLOW;
+}

@@ -58,38 +58,107 @@ export function emitVerbose(title: string, lines: string[]): void {
 // HOOK PROTOCOL HELPERS
 // ============================================================================
 
-type RawHookStdin = Record<string, unknown> & {
-  tool_name?: string;
-  toolName?: string;
-  tool?: string;
-  tool_input?: Record<string, unknown>;
-  toolInput?: Record<string, unknown>;
-  input?: Record<string, unknown>;
-  tool_output?: string;
-  toolOutput?: string;
-  output?: string;
-  result?: string;
-};
+type RawHookStdin = Record<string, unknown>;
+
+interface SelectedHookField {
+  name: string;
+  value: unknown;
+}
+
+export type RequiredHookStdinResult =
+  | { ok: true; data: HookStdinData }
+  | { ok: false; error: Error };
+
+function firstString(values: unknown[]): string {
+  return values.find((value): value is string => typeof value === 'string' && Boolean(value)) ?? '';
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function firstRecord(values: unknown[]): Record<string, unknown> {
+  return values.find(isRecord) ?? {};
+}
+
+function selectHookField(data: RawHookStdin, names: string[]): SelectedHookField | null {
+  const name = names.find((candidate) => Object.prototype.hasOwnProperty.call(data, candidate));
+  return name ? { name, value: data[name] } : null;
+}
+
+function requiredToolName(data: RawHookStdin): string {
+  const selected = selectHookField(data, ['tool_name', 'toolName', 'tool']);
+  if (!selected || typeof selected.value !== 'string' || selected.value.trim().length === 0) {
+    throw new TypeError(`Hook stdin tool name (${selected?.name ?? 'tool_name/toolName/tool'}) must be a non-empty string`);
+  }
+  return selected.value;
+}
+
+function requiredToolInput(data: RawHookStdin): Record<string, unknown> {
+  const selected = selectHookField(data, ['tool_input', 'toolInput', 'input']);
+  if (!selected || !isRecord(selected.value)) {
+    throw new TypeError(`Hook stdin tool input (${selected?.name ?? 'tool_input/toolInput/input'}) must be an object`);
+  }
+  return selected.value;
+}
+
+function parseRawHookStdin(input: string): RawHookStdin {
+  const parsed: unknown = JSON.parse(input);
+  if (!isRecord(parsed)) throw new TypeError('Hook stdin root must be an object');
+  return parsed;
+}
+
+function hookStdinData(
+  data: RawHookStdin,
+  toolName: string,
+  toolInput: Record<string, unknown>
+): HookStdinData {
+  return {
+    toolName,
+    toolInput,
+    toolOutput: firstString([data.tool_output, data.toolOutput, data.output, data.result]),
+    raw: data
+  };
+}
+
+function parseHookStdin(input: string): HookStdinData {
+  const data = parseRawHookStdin(input);
+  return hookStdinData(
+    data,
+    firstString([data.tool_name, data.toolName, data.tool]),
+    firstRecord([data.tool_input, data.toolInput, data.input])
+  );
+}
+
+function parseRequiredHookStdin(input: string): HookStdinData {
+  const data = parseRawHookStdin(input);
+  return hookStdinData(data, requiredToolName(data), requiredToolInput(data));
+}
+
+async function readHookStdin(): Promise<string> {
+  let input = '';
+  for await (const chunk of process.stdin) {
+    input += chunk;
+  }
+  return input;
+}
 
 /**
  * Reads and parses JSON from stdin (Claude Code hook protocol).
  */
 export async function readHookStdinJson(): Promise<HookStdinData | null> {
-  let input = '';
-  for await (const chunk of process.stdin) {
-    input += chunk;
-  }
   try {
-    // Unvalidated boundary: stdin JSON is trusted to carry these field shapes.
-    const data = JSON.parse(input) as RawHookStdin;
-    return {
-      toolName: data.tool_name || data.toolName || data.tool || '',
-      toolInput: data.tool_input || data.toolInput || data.input || {},
-      toolOutput: data.tool_output || data.toolOutput || data.output || data.result || '',
-      raw: data
-    };
+    return parseHookStdin(await readHookStdin());
   } catch {
     return null;
+  }
+}
+
+export async function readRequiredHookStdinJson(): Promise<RequiredHookStdinResult> {
+  try {
+    return { ok: true, data: parseRequiredHookStdin(await readHookStdin()) };
+  } catch (error) {
+    return { ok: false, error: error as Error };
   }
 }
 

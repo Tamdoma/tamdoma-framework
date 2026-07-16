@@ -78,22 +78,22 @@ inputs:
 produces:
   - key: analytics_config_path
     description: "Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)"
-    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/analytics-config.yaml"
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml"
   - key: gtm_desired_state_path
     description: "GTM desired state JSON defining all triggers, tags, and variables"
-    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/gtm-desired-state.json"
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-desired-state.json"
   - key: client_side_tracking_path
     description: "Client-side tracking implementation guide for tag deployment"
-    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/client-side-tracking.md"
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/client-side-tracking.md"
   - key: implementation_guide_path
     description: "Step-by-step analytics implementation guide for developers"
-    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/implementation-guide.md"
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/implementation-guide.md"
   - key: outputs_path
     description: "JSON record of all created/updated analytics resources and API outputs"
-    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/outputs.json"
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json"
   - key: inputs_derived_path
     description: "Derived analytics requirements JSON (generated when not provided in handoff)"
-    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/inputs-derived.json"
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/inputs-derived.json"
     conditional: "Only when analytics_requirements derived (not provided in handoff)"
 ---
 

@@ -12,11 +12,12 @@ import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { emit } from './hook-logger';
 import { repoRoot, resolveInClaude, strictRepoRelativePath } from './paths';
 import type { Frontmatter } from '../types';
-import type { InputManifest, ProducesEntry, SkillContract } from '../types/contracts';
+import type { InputManifest, ProducesEntry, SkillContract, SkillOutputType } from '../types/contracts';
 
-interface SkillInfo {
+export interface SkillInfo {
   name: string;
   category: string;
+  outputType: SkillOutputType | null;
   aliases: string[];
   workspace: string | null;
   outputScope?: 'shared';
@@ -130,6 +131,38 @@ function parseSkillFilePath(filePath: string): string | null {
   return registryPath.relativePath;
 }
 
+function parseSkillOutputType(value: unknown): SkillOutputType | null {
+  return value === 'artifact' || value === 'log' ? value : null;
+}
+
+function parseAliases(value: unknown): string[] {
+  return Array.isArray(value) ? value as string[] : [];
+}
+
+function parseWorkspace(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function parseOutputScope(value: unknown): 'shared' | undefined {
+  return value === 'shared' ? value : undefined;
+}
+
+function parseInputs(value: unknown): InputManifest | null {
+  return value && typeof value === 'object' ? value as InputManifest : null;
+}
+
+function parseProduces(value: unknown): ProducesEntry[] | null {
+  return Array.isArray(value) ? value as ProducesEntry[] : null;
+}
+
+function parseParallelMax(value: unknown): number | undefined {
+  return typeof value === 'number' ? value : undefined;
+}
+
+function parseUnitExecution(value: unknown): unknown {
+  return value || null;
+}
+
 function skillInfoFromFrontmatter(
   filePath: string,
   registryPath: string,
@@ -138,13 +171,14 @@ function skillInfoFromFrontmatter(
   return {
     name: fm.name as string,
     category: extractCategory(filePath),
-    aliases: Array.isArray(fm.aliases) ? (fm.aliases as string[]) : [],
-    workspace: typeof fm.workspace === 'string' ? fm.workspace : null,
-    outputScope: fm.output_scope === 'shared' ? fm.output_scope : undefined,
-    inputs: fm.inputs && typeof fm.inputs === 'object' ? fm.inputs as InputManifest : null,
-    produces: Array.isArray(fm.produces) ? fm.produces as ProducesEntry[] : null,
-    unitExecution: fm.unit_execution || null,
-    parallel_max: typeof fm.parallel_max === 'number' ? fm.parallel_max : undefined,
+    outputType: parseSkillOutputType(fm['output-type']),
+    aliases: parseAliases(fm.aliases),
+    workspace: parseWorkspace(fm.workspace),
+    outputScope: parseOutputScope(fm.output_scope),
+    inputs: parseInputs(fm.inputs),
+    produces: parseProduces(fm.produces),
+    unitExecution: parseUnitExecution(fm.unit_execution),
+    parallel_max: parseParallelMax(fm.parallel_max),
     agent: 'orchestrator',
     path: registryPath
   };
@@ -162,6 +196,7 @@ function parseSkillContent(filePath: string, registryPath: string): SkillInfo | 
       return {
         name: fallbackName,
         category: extractCategory(filePath),
+        outputType: null,
         aliases: [],
         workspace: null,
         inputs: null,
@@ -243,6 +278,10 @@ export function getSkillByName(name: string): SkillInfo | null {
   return aliased ? { ...aliased, resolvedFromAlias: name } : null;
 }
 
+export function getSkillByExactName(name: string): SkillInfo | null {
+  return getSkillRegistry().skills.find(skill => skill.name === name) || null;
+}
+
 export function resolveSkillAlias(name: string): string {
   const registry = getSkillRegistry();
   return registry.aliasMap[name] || name;
@@ -262,6 +301,8 @@ export function getSkillContract(skillName: string): SkillContract | null {
 
   return {
     name: skill.name,
+    category: skill.category,
+    outputType: skill.outputType,
     inputs: skill.inputs,
     produces: skill.produces,
     workspace: skill.workspace,

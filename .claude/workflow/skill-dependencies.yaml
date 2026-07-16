@@ -8,13 +8,18 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-06-26'
+last_updated: '2026-07-15'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
     note: Optional. Defines GTM container, GA4 config, consent mode, and custom events for web analytics.
-    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/analytics-config.yaml
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
     producer_skill: arch-create-analytics-config
+  blueprint_workspace_state_path:
+    description: Active workspace runtime initialized for the selected blueprint
+    format: markdown
+    output_path_pattern: /.spec/workspaces/[workspace]/orchestrator/state.md
+    producer_skill: admin-select-blueprint
   brief_path:
     description: Completed brief YAML from templates
     fallback_description: Answer discovery questions inline instead of providing brief file
@@ -44,7 +49,7 @@ input_producers:
     producer_skill: design-create-mockup
   client_side_tracking_path:
     description: Client-side tracking implementation guide for tag deployment
-    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/client-side-tracking.md
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/client-side-tracking.md
     producer_skill: arch-create-analytics-config
   component_library_path:
     description: Design component library HTML and component map JSON
@@ -65,12 +70,22 @@ input_producers:
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/
     prerequisite: component_library_path
     producer_skill: design-create-compositions
+  config_path:
+    description: Root configuration switched to blueprint mode
+    format: markdown
+    output_path_pattern: /.spec/config.md
+    producer_skill: admin-select-blueprint
   content_path:
     description: Path to content deliverable directory (manifest.yaml + page files)
     fallback_option: null
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/
     prerequisite: ia_path
     producer_skill: write-content
+  derived_schema_path:
+    description: Derived project reference copied from the selected blueprint
+    format: markdown
+    output_path_pattern: /.spec/schema.md
+    producer_skill: admin-select-blueprint
   design_system_path:
     description: Brand identity tokens (colors, typography, accessibility)
     fallback_description: Quick mockup with professional blue/gray color scheme
@@ -83,7 +98,7 @@ input_producers:
     producer_skill: design-create-design-system
   gtm_desired_state_path:
     description: GTM desired state JSON defining all triggers, tags, and variables
-    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/gtm-desired-state.json
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-desired-state.json
     producer_skill: arch-create-analytics-config
   ia_path:
     canonical_paths:
@@ -97,11 +112,11 @@ input_producers:
     producer_skill: arch-create-ia
   implementation_guide_path:
     description: Step-by-step analytics implementation guide for developers
-    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/implementation-guide.md
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/implementation-guide.md
     producer_skill: arch-create-analytics-config
   inputs_derived_path:
     description: Derived analytics requirements JSON (generated when not provided in handoff)
-    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/inputs-derived.json
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/inputs-derived.json
     producer_skill: arch-create-analytics-config
   landing_copy_path:
     description: Conversion copy using Joanna Wiebe's Copyhackers methodology
@@ -142,8 +157,18 @@ input_producers:
     producer_skill: test-audit-technical-seo
   outputs_path:
     description: JSON record of all created/updated analytics resources and API outputs
-    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project_slug]/outputs.json
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json
     producer_skill: arch-create-analytics-config
+  partner_identity_path:
+    description: Install-wide Lens partner identity owned by this skill
+    format: yaml
+    output_path_pattern: /.spec/shared/infrastructure/partner.yaml
+    producer_skill: admin-activate-partner
+  resume_state_path:
+    description: Workspace Resume State artifact required before compaction
+    format: markdown
+    output_path_pattern: /.spec/workspaces/[workspace]/orchestrator/resume-state.md
+    producer_skill: admin-create-resume-state
   schema_path:
     description: Per-site schema map keyed by page slug
     format: json
@@ -180,6 +205,11 @@ input_producers:
       (section ordering), and dev-build-astro (content extraction keys).
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/wireframes/[project]/
     producer_skill: arch-create-wireframe
+  workspace_state_path:
+    description: Workspace runtime state parked at awaiting_operator_resume
+    format: markdown
+    output_path_pattern: /.spec/workspaces/[workspace]/orchestrator/state.md
+    producer_skill: admin-create-resume-state
   writer_content_path:
     canonical_paths:
       - /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/

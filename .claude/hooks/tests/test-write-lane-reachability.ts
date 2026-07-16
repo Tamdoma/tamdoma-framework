@@ -1,0 +1,517 @@
+#!/usr/bin/env bun
+
+import { spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import { getSkillContract, getSkillByExactName, getSkillByName, getSkillRegistry, invalidateCache } from '../infrastructure/skill-registry';
+import { decideSkillOutputPath } from '../validation/validate-orchestrator-work';
+import { decideSpecPath } from '../validation/validate-spec-path';
+import { classifySpecBashMutation } from '../validation/classify-spec-bash-mutation';
+import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
+import {
+  checkSkillWriteLanes,
+  evaluateLiveWriteLaneProbe,
+  scanLiveWriteLaneReachability,
+  type WriteLaneContract,
+  type WriteLaneEvaluator
+} from '../validation/validate-write-lane-reachability';
+import { test, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
+
+const RESUME_CONTRACT: WriteLaneContract = {
+  name: 'admin-create-resume-state',
+  category: 'administration',
+  outputType: 'log',
+  produces: [
+    { key: 'resume_state_path', output_path_pattern: '/.spec/workspaces/[workspace]/orchestrator/resume-state.md' },
+    { key: 'workspace_state_path', output_path_pattern: '/.spec/workspaces/[workspace]/orchestrator/state.md' }
+  ]
+};
+
+const allowEvaluator: WriteLaneEvaluator = () => ({ allowed: true });
+const VALID_RESUME_STATE = `---
+_schema_version: "1.0.0"
+prepared_at: "2026-07-15T10:00:00.000Z"
+source_state_evidence: {}
+last_green_verdicts: []
+next_phase_handoff_path: .spec/workspaces/website/orchestrator/handoffs/next.json
+next_phase_handoff_digest: sha256:${'a'.repeat(64)}
+next_phase_dispatch_cue: Ask the operator before dispatch.
+open_items_register: []
+operator_authorizations_carried_forward: []
+mini_blueprints_completed: []
+---
+
+# Resume State`;
+const VALID_WORKSPACE_STATE = `---
+_schema_version: "1.1.0"
+mode: blueprint
+workflow_state: awaiting_operator_resume
+phase: parked
+active_agent: null
+blocked: false
+last_updated: "2026-07-15T10:00:00.000Z"
+---
+
+# State`;
+
+function heredoc(content: string, target: string): string {
+  return `cat <<'EOF' > ${target}\n${content}\nEOF`;
+}
+
+console.log('Write Lane Reachability Tests');
+console.log('================================');
+console.log('');
+
+test('explicit-workspace spec core allows resume and state paths', () => {
+  assert(decideSpecPath('.spec/workspaces/website/orchestrator/resume-state.md', 'website').allowed, 'Expected workspace resume-state to allow');
+  assert(decideSpecPath('.spec/orchestrator/resume-state.md', 'website').allowed, 'Expected root resume-state to allow');
+  assert(decideSpecPath('.spec/workspaces/website/orchestrator/state.md', 'website').allowed, 'Expected workspace state to allow');
+  assert(decideSpecPath('.spec/schema.md', 'website').allowed, 'Expected derived blueprint schema to allow');
+  assert(decideSpecPath('.spec/shared/infrastructure/partner.yaml', 'website').allowed, 'Expected partner identity to allow');
+  assert(!decideSpecPath('.spec/workspaces/website/orchestrator/foo.md', 'website').allowed, 'Expected unknown orchestrator path to block');
+  assert(!decideSpecPath('.spec/workspaces/website/orchestrator/../foo.md', 'website').allowed, 'Expected traversal to block');
+});
+
+test('contract-bound log lane allows only exact canonical owner', () => {
+  invalidateCache();
+  const valid = decideSkillOutputPath(
+    '.spec/workspaces/website/logs/administration/admin-create-resume-state/recovery.md',
+    'website'
+  );
+  assert(!valid.blocked, 'Expected canonical resume-state log to allow');
+  for (const path of [
+    '.spec/workspaces/website/logs/admin/admin-create-resume-state/recovery.md',
+    '.spec/workspaces/website/administration/logs/admin-create-resume-state/recovery.md',
+    '.spec/workspaces/website/logs/administration/unknown-skill/recovery.md',
+    '.spec/workspaces/website/logs/administration/admin-launch-workspace/recovery.md'
+  ]) {
+    assert(decideSkillOutputPath(path, 'website').blocked, `Expected ${path} to block`);
+  }
+  assert(getSkillByName('admin-launch-workspace')?.resolvedFromAlias === 'admin-launch-workspace', 'Expected alias-aware lookup fixture');
+  assert(getSkillByExactName('admin-launch-workspace') === null, 'Expected exact lookup to reject alias');
+});
+
+test('artifact-typed and malformed contracts cannot authorize logs', () => {
+  const artifact = decideSkillOutputPath(
+    '.spec/workspaces/website/logs/architecture/arch-create-ia/run.md',
+    'website'
+  );
+  assert(artifact.blocked, 'Expected artifact-typed skill log to block');
+  const malformed = decideSkillOutputPath(
+    '.spec/workspaces/website/logs/administration/admin-create-resume-state/run.md',
+    'website',
+    () => null
+  );
+  assert(malformed.blocked, 'Expected malformed registry entry to block');
+  for (const path of [
+    '.spec/workspaces/website/deliverables/architecture/arch-create-ia/output.md',
+    '.spec/workspaces/website/qa/testing/2026-07-15-run.md',
+    '.spec/workspaces/website/browser-automation/runs/run/manifest.json'
+  ]) {
+    assert(decideSkillOutputPath(path, 'website').blocked, `Expected existing guarded output to remain blocked: ${path}`);
+  }
+});
+
+test('malformed skill frontmatter cannot grant a log lane', () => {
+  const fixtureDir = path.join(process.cwd(), '.claude', 'skills', 'test-malformed-log-contract');
+  fs.mkdirSync(fixtureDir, { recursive: true });
+  fs.writeFileSync(path.join(fixtureDir, 'SKILL.md'), '---\nname: test-malformed-log-contract\noutput-type: log\nbroken: [\n---\n', 'utf8');
+  try {
+    invalidateCache();
+    const skill = getSkillByExactName('test-malformed-log-contract');
+    assert(skill?.outputType === null, `Expected malformed fallback outputType null, got ${skill?.outputType}`);
+    const result = decideSkillOutputPath(
+      '.spec/workspaces/website/logs/testing/test-malformed-log-contract/2026-07-15-run.md',
+      'website'
+    );
+    assert(result.blocked, 'Expected malformed-frontmatter skill path to block');
+  } finally {
+    fs.rmSync(fixtureDir, { recursive: true, force: true });
+    invalidateCache();
+  }
+});
+
+test('pure checker exposes all four violation codes', () => {
+  const unmaterializable = checkSkillWriteLanes([{
+    ...RESUME_CONTRACT,
+    outputType: null,
+    produces: [{ key: 'bad', output_path_pattern: '/.spec/[slug]/file.md' }]
+  }], allowEvaluator);
+  assert(unmaterializable.violations[0]?.code === 'DECLARATION_UNMATERIALIZABLE', 'Expected unmaterializable declaration');
+  const reasons = ['path-rejected', 'direct-log-missing', 'authority-only'] as const;
+  const expected = ['PATH_ALLOWLIST_REJECTED', 'DIRECT_LOG_CONTRACT_MISSING', 'AUTHORITY_ONLY_DEAD_END'];
+  reasons.forEach((reason, index) => {
+    const result = checkSkillWriteLanes(
+      [{ ...RESUME_CONTRACT, produces: index === 0 ? RESUME_CONTRACT.produces : null }],
+      (probe) => probe.kind === (index === 0 ? 'declared-output' : 'direct-log')
+        ? { allowed: false, reason }
+        : { allowed: true }
+    );
+    assert(result.violations.some((entry) => entry.code === expected[index]), `Expected ${expected[index]}`);
+  });
+});
+
+test('live direct-log evaluator requires both ordered Write decisions', () => {
+  const invalidFilename = evaluateLiveWriteLaneProbe({
+    kind: 'direct-log',
+    path: '.spec/workspaces/fixture-workspace/logs/administration/admin-create-resume-state/fixture.md',
+    contract: RESUME_CONTRACT
+  });
+  assert(!invalidFilename.allowed && invalidFilename.reason === 'path-rejected', 'Expected spec-path rejection to fail the direct-log probe');
+
+  const invalidContract = evaluateLiveWriteLaneProbe({
+    kind: 'direct-log',
+    path: '.spec/workspaces/fixture-workspace/logs/administration/admin-create-resume-state/2026-07-15-fixture.md',
+    contract: { ...RESUME_CONTRACT, outputType: 'artifact' }
+  });
+  assert(!invalidContract.allowed && invalidContract.reason === 'direct-log-missing', 'Expected skill-output rejection to fail the direct-log probe');
+});
+
+test('resume-state declaration inventory is complete', () => {
+  invalidateCache();
+  const contract = getSkillContract('admin-create-resume-state');
+  const keys = new Set(contract?.produces?.map((entry) => entry.key) ?? []);
+  assert(keys.has('resume_state_path'), 'Expected resume_state_path declaration');
+  assert(keys.has('workspace_state_path'), 'Expected workspace_state_path declaration');
+});
+
+test('live declaration keys have unique producers', () => {
+  invalidateCache();
+  const producersByKey = new Map<string, string[]>();
+  for (const skill of getSkillRegistry().skills) {
+    for (const declaration of skill.produces ?? []) {
+      producersByKey.set(declaration.key, [...(producersByKey.get(declaration.key) ?? []), skill.name]);
+    }
+  }
+  const duplicates = [...producersByKey].filter(([, producers]) => producers.length > 1);
+  assert(duplicates.length === 0, `Expected unique declaration keys, got ${JSON.stringify(duplicates)}`);
+  assert(producersByKey.get('workspace_state_path')?.[0] === 'admin-create-resume-state', 'Expected resume skill to own workspace_state_path');
+  assert(producersByKey.get('blueprint_workspace_state_path')?.[0] === 'admin-select-blueprint', 'Expected blueprint skill to own blueprint_workspace_state_path');
+});
+
+test('live repository has no unreachable declared write lanes', () => {
+  invalidateCache();
+  const result = scanLiveWriteLaneReachability();
+  assert(result.violations.length === 0, `Expected no live violations, got ${JSON.stringify(result.violations, null, 2)}`);
+});
+
+test('mapped schema load failures block with original context', () => {
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    VALID_RESUME_STATE,
+    () => { throw new Error('fixture schema read failed'); }
+  );
+  assert(!result.allowed, 'Expected mapped schema load failure to block');
+  assert(result.message.includes('resume-state.schema.yaml'), 'Expected mapped schema name in diagnostic');
+  assert(result.message.includes('fixture schema read failed'), 'Expected original schema error in diagnostic');
+});
+
+test('Bash classifier allows canonical resume, state, and log writes', () => {
+  const commands = [
+    heredoc(VALID_RESUME_STATE, '.spec/workspaces/website/orchestrator/resume-state.md'),
+    heredoc(VALID_WORKSPACE_STATE, '.spec/workspaces/website/orchestrator/state.md'),
+    'printf done > .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-run.md',
+    'tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-tee.md <<< done',
+    'cp source.json .spec/workspaces/website/orchestrator/handoffs/copied.json',
+    'mv source.json .spec/workspaces/website/orchestrator/handoffs/moved.json',
+    'printf done>.spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-compact.md',
+    'printf done 1>.spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-fd.md',
+    'cp -t .spec/workspaces/website/orchestrator/handoffs source.json',
+    'cp -t.spec/workspaces/website/orchestrator/handoffs source.json',
+    'mv --target-directory=.spec/workspaces/website/orchestrator/handoffs source.json',
+    '/bin/cp source.json .spec/workspaces/website/orchestrator/handoffs/path-qualified-copy.json',
+    '/bin/mv source.json .spec/workspaces/website/orchestrator/handoffs/path-qualified-move.json',
+    '/usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-qualified-tee.md <<< done',
+    '\\cp source.json .spec/workspaces/website/orchestrator/handoffs/shell-escaped-copy.json',
+    'FOO=1 /bin/cp source.json .spec/workspaces/website/orchestrator/handoffs/assigned-copy.json',
+    'FOO=1 /bin/mv source.json .spec/workspaces/website/orchestrator/handoffs/assigned-move.json',
+    'FOO=1 /usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-assigned-tee.md <<< done',
+    'cp -- --target-directory .spec/workspaces/website/orchestrator/foo.md output.txt',
+    'cp -- -t .spec/workspaces/website/orchestrator/foo.md output.txt',
+    'mv -- --target-directory=.spec/workspaces/website/orchestrator/foo.md output.txt'
+  ];
+  for (const command of commands) {
+    const result = classifySpecBashMutation(command, 'website');
+    assert(result.allowed, `Expected Bash mutation to allow, got ${JSON.stringify(result)}`);
+  }
+});
+
+test('Bash classifier blocks invalid, traversal, unresolved, and opaque mutations', () => {
+  const commands = [
+    'printf bad > .spec/workspaces/website/orchestrator/foo.md',
+    'printf bad > .spec/workspaces/website/orchestrator/../foo.md',
+    heredoc('---\n_schema_version: "1.0.0"\n---', '.spec/workspaces/website/orchestrator/resume-state.md'),
+    'cp source.md .spec/workspaces/website/orchestrator/resume-state.md',
+    'printf bad>.spec/workspaces/website/orchestrator/foo.md',
+    'printf bad 1>.spec/workspaces/website/orchestrator/foo.md',
+    'cp -t .spec/workspaces/website/orchestrator source.json',
+    'cp -t.spec/workspaces/website/orchestrator source.json',
+    'mv -t.spec/workspaces/website/orchestrator source.json',
+    'cp --target-directory .spec/workspaces/website/orchestrator source.json',
+    'mv --target-directory=.spec/workspaces/website/orchestrator source.json',
+    '/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    '/bin/mv source.json .spec/workspaces/website/orchestrator/foo.md',
+    '/usr/bin/tee output.txt .spec/workspaces/website/orchestrator/foo.md <<< bad',
+    '/usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-first.md .spec/workspaces/website/orchestrator/foo.md <<< bad',
+    'tee output.txt < input.txt .spec/workspaces/website/orchestrator/foo.md',
+    'printf x | /usr/bin/tee output.txt <<< input .spec/workspaces/website/orchestrator/foo.md',
+    '\\cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'pwsh -Command "Set-Content .spec/workspaces/website/orchestrator/state.md x"',
+    'node -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
+    'node -r fs -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
+    'python -u -c "open(\'.spec/workspaces/website/orchestrator/foo.md\', \'w\')"',
+    'pwsh -NoProfile -Command "Set-Content .spec/workspaces/website/orchestrator/foo.md x"',
+    'FOO=1 /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'FOO=1 /bin/mv source.json .spec/workspaces/website/orchestrator/foo.md',
+    'FOO=1 /usr/bin/tee .spec/workspaces/website/orchestrator/foo.md <<< bad',
+    'FOO=1 python -c "open(\'.spec/workspaces/website/orchestrator/foo.md\', \'w\')"',
+    'FOO="a b" /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    "FOO='a b' python -c \"open('.spec/workspaces/website/orchestrator/foo.md', 'w')\"",
+    'FOO=$(echo x) /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'env FOO=1 /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'command /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'echo $(/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md)',
+    'pwsh -c "Set-Content .spec/workspaces/website/orchestrator/foo.md x"',
+    'powershell.exe -NoProfile -c "Set-Content .spec/workspaces/website/orchestrator/foo.md x"',
+    'bash -c "printf x > .spec/workspaces/website/orchestrator/foo.md"',
+    'bash -cx "printf x > .spec/workspaces/website/orchestrator/foo.md"',
+    'sh -c "printf x > .spec/workspaces/website/orchestrator/foo.md"',
+    'sh -cx "printf x > .spec/workspaces/website/orchestrator/foo.md"',
+    'echo `/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`',
+    'FOO=`echo x` /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'printf bad > ".spec/workspaces/website/orchestrator/foo.md"',
+    'printf x > "$TARGET/.spec/workspaces/website/orchestrator/state.md"',
+    'printf ok > .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-ok.md && printf bad > .spec/workspaces/website/orchestrator/foo.md'
+  ];
+  for (const command of commands) {
+    const result = classifySpecBashMutation(command, 'website');
+    assert(!result.allowed, `Expected Bash mutation to block: ${command}`);
+  }
+});
+
+test('spawned Bash hook blocks compact, option-addressed, path-qualified, assignment-prefixed, multi-target, and node-e bypasses', () => {
+  const commands = [
+    'printf bad>.spec/workspaces/website/orchestrator/foo.md',
+    'printf bad 1>.spec/workspaces/website/orchestrator/foo.md',
+    'cp -t .spec/workspaces/website/orchestrator source.json',
+    'cp -t.spec/workspaces/website/orchestrator source.json',
+    'mv -t.spec/workspaces/website/orchestrator source.json',
+    'cp --target-directory=.spec/workspaces/website/orchestrator source.json',
+    '/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    '/bin/mv source.json .spec/workspaces/website/orchestrator/foo.md',
+    '/usr/bin/tee output.txt .spec/workspaces/website/orchestrator/foo.md <<< bad',
+    '/usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-first.md .spec/workspaces/website/orchestrator/foo.md <<< bad',
+    'tee output.txt < input.txt .spec/workspaces/website/orchestrator/foo.md',
+    'printf x | /usr/bin/tee output.txt <<< input .spec/workspaces/website/orchestrator/foo.md',
+    '\\cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'node -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
+    'node -r fs -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
+    'python -u -c "open(\'.spec/workspaces/website/orchestrator/foo.md\', \'w\')"',
+    'pwsh -NoProfile -Command "Set-Content .spec/workspaces/website/orchestrator/foo.md x"',
+    'FOO=1 /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'FOO=1 /bin/mv source.json .spec/workspaces/website/orchestrator/foo.md',
+    'FOO=1 /usr/bin/tee .spec/workspaces/website/orchestrator/foo.md <<< bad',
+    'FOO=1 python -c "open(\'.spec/workspaces/website/orchestrator/foo.md\', \'w\')"',
+    'FOO="a b" /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    "FOO='a b' python -c \"open('.spec/workspaces/website/orchestrator/foo.md', 'w')\"",
+    'FOO=$(echo x) /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'env FOO=1 /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'command /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'echo $(/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md)',
+    'pwsh -c "Set-Content .spec/workspaces/website/orchestrator/foo.md x"',
+    'powershell.exe -NoProfile -c "Set-Content .spec/workspaces/website/orchestrator/foo.md x"',
+    'bash -c "printf x > .spec/workspaces/website/orchestrator/foo.md"',
+    'bash -cx "printf x > .spec/workspaces/website/orchestrator/foo.md"',
+    'sh -c "printf x > .spec/workspaces/website/orchestrator/foo.md"',
+    'sh -cx "printf x > .spec/workspaces/website/orchestrator/foo.md"',
+    'echo `/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`',
+    'FOO=`echo x` /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md',
+    'printf bad > ".spec/workspaces/website/orchestrator/foo.md"'
+  ];
+  for (const command of commands) {
+    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+    });
+    assert(result.status === 2, `Expected spawned Bash hook to block: ${command}`);
+    assert(result.stderr.includes('spec-bash-write-'), `Expected structured Bash mutation diagnostic: ${command}`);
+  }
+});
+
+test('Bash classifier leaves ordinary and non-mutating mentions unchanged', () => {
+  for (const command of [
+    'echo hello',
+    'ls .spec/workspaces/website',
+    'pwsh -Command "Get-Date"',
+    'printf x > output.txt && ls .spec/workspaces/website',
+    'echo python -c .spec/workspaces/website/orchestrator/foo.md',
+    'tee output.txt <<< .spec/workspaces/website/orchestrator/foo.md',
+    'tee output.txt<<< .spec/workspaces/website/orchestrator/foo.md',
+    'tee output.txt<.spec/workspaces/website/orchestrator/foo.md',
+    '/usr/bin/tee output.txt<.spec/workspaces/website/orchestrator/foo.md',
+    'FOO=1 echo .spec/workspaces/website/orchestrator/foo.md',
+    'env FOO=1 echo .spec/workspaces/website/orchestrator/foo.md',
+    'command echo .spec/workspaces/website/orchestrator/foo.md',
+    'echo $(printf .spec/workspaces/website/orchestrator/foo.md)',
+    "echo '$(/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md)'",
+    "FOO='$(/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md)' echo done",
+    'python script.py -c .spec/workspaces/website/orchestrator/foo.md',
+    'python -- script.py -c .spec/workspaces/website/orchestrator/foo.md',
+    'pwsh -File script.ps1 -c .spec/workspaces/website/orchestrator/foo.md',
+    'pwsh -- -c .spec/workspaces/website/orchestrator/foo.md',
+    'node script.js -e .spec/workspaces/website/orchestrator/foo.md',
+    'bash script.sh -c .spec/workspaces/website/orchestrator/foo.md',
+    'sh -- script.sh -c .spec/workspaces/website/orchestrator/foo.md',
+    "echo '`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`'",
+    'echo \\`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md\\`',
+    "FOO='`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`' echo done",
+    'echo "literal > .spec/workspaces/website/orchestrator/foo.md"'
+  ]) {
+    const result = classifySpecBashMutation(command, 'website');
+    assert(result.allowed, `Expected non-mutation to allow: ${command}`);
+  }
+});
+
+test('spawned Bash hook allows canonical assignment-prefixed writes, post-terminator operands, and non-executed interpreter text', () => {
+  const commands = [
+    '/bin/cp source.json .spec/orchestrator/handoffs/path-qualified-copy.json',
+    '/bin/mv source.json .spec/orchestrator/handoffs/path-qualified-move.json',
+    '/usr/bin/tee .spec/administration/logs/admin-create-resume-state/2026-07-15-qualified-tee.md <<< done',
+    '\\cp source.json .spec/orchestrator/handoffs/shell-escaped-copy.json',
+    'echo python -c .spec/workspaces/website/orchestrator/foo.md',
+    'tee output.txt <<< .spec/workspaces/website/orchestrator/foo.md',
+    'tee output.txt<<< .spec/workspaces/website/orchestrator/foo.md',
+    'tee output.txt<.spec/workspaces/website/orchestrator/foo.md',
+    '/usr/bin/tee output.txt<.spec/workspaces/website/orchestrator/foo.md',
+    'FOO=1 /bin/cp source.json .spec/orchestrator/handoffs/assigned-copy.json',
+    'FOO=1 /bin/mv source.json .spec/orchestrator/handoffs/assigned-move.json',
+    'FOO=1 /usr/bin/tee .spec/administration/logs/admin-create-resume-state/2026-07-15-assigned-tee.md <<< done',
+    'FOO=1 echo .spec/workspaces/website/orchestrator/foo.md',
+    'env FOO=1 echo .spec/workspaces/website/orchestrator/foo.md',
+    'command echo .spec/workspaces/website/orchestrator/foo.md',
+    'echo $(printf .spec/workspaces/website/orchestrator/foo.md)',
+    "echo '$(/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md)'",
+    "FOO='$(/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md)' echo done",
+    'python script.py -c .spec/workspaces/website/orchestrator/foo.md',
+    'python -- script.py -c .spec/workspaces/website/orchestrator/foo.md',
+    'pwsh -File script.ps1 -c .spec/workspaces/website/orchestrator/foo.md',
+    'pwsh -- -c .spec/workspaces/website/orchestrator/foo.md',
+    'node script.js -e .spec/workspaces/website/orchestrator/foo.md',
+    'bash script.sh -c .spec/workspaces/website/orchestrator/foo.md',
+    'sh -- script.sh -c .spec/workspaces/website/orchestrator/foo.md',
+    "echo '`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`'",
+    'echo \\`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md\\`',
+    "FOO='`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`' echo done",
+    'echo "literal > .spec/workspaces/website/orchestrator/foo.md"',
+    'cp -- --target-directory .spec/workspaces/website/orchestrator/foo.md output.txt',
+    'cp -- -t .spec/workspaces/website/orchestrator/foo.md output.txt',
+    'mv -- --target-directory=.spec/workspaces/website/orchestrator/foo.md output.txt'
+  ];
+  for (const command of commands) {
+    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+    });
+    assert(result.status === 0, `Expected spawned Bash hook to allow: ${command}; stderr=${result.stderr}`);
+  }
+});
+
+test('enforcement PreToolUse entrypoints block malformed JSON and protocol shapes', () => {
+  const scripts = [
+    { path: '.claude/hooks/index.ts', toolName: 'Write' },
+    { path: '.claude/hooks/pretool/pretool-task.ts', toolName: 'Task' },
+    { path: '.claude/hooks/pretool/pretool-skill.ts', toolName: 'Skill' },
+    { path: '.claude/hooks/pretool/pretool-bash-astro-init.ts', toolName: 'Bash' }
+  ];
+  for (const script of scripts) {
+    const invalidInputs = [
+      { input: '{', error: null },
+      { input: '{}', error: 'tool name' },
+      { input: '42', error: 'root must be an object' },
+      { input: '[]', error: 'root must be an object' },
+      { input: JSON.stringify({ tool_name: 123, tool_input: {} }), error: 'tool name (tool_name)' },
+      { input: JSON.stringify({ tool_name: script.toolName, tool_input: 'invalid' }), error: 'tool input (tool_input)' }
+    ];
+    for (const invalid of invalidInputs) {
+      const result = spawnSync('bun', [script.path], { cwd: process.cwd(), input: invalid.input, encoding: 'utf8' });
+      assert(result.status === 2, `Expected malformed stdin to block in ${script.path}, got ${result.status}`);
+      assert(result.stderr.includes('hook-input-invalid'), `Expected structured malformed-stdin code from ${script.path}`);
+      if (invalid.error) {
+        assert(result.stderr.includes(invalid.error), `Expected preserved ${invalid.error} error from ${script.path}`);
+      }
+    }
+  }
+});
+
+test('hook stdin aliases preserve precedence and observational readers stay fail-open', () => {
+  const environment = { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' };
+  const snakeCaseWins = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+    cwd: process.cwd(),
+    input: JSON.stringify({
+      tool_name: 'Bash',
+      toolName: 'Read',
+      tool_input: { command: 'FOO=1 /bin/cp source.json .spec/workspaces/website/orchestrator/foo.md' },
+      toolInput: {}
+    }),
+    encoding: 'utf8',
+    env: environment
+  });
+  assert(snakeCaseWins.status === 2, 'Expected snake_case hook fields to retain precedence');
+
+  const camelCase = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+    cwd: process.cwd(),
+    input: JSON.stringify({ toolName: 'Bash', toolInput: { command: 'echo hello' } }),
+    encoding: 'utf8',
+    env: environment
+  });
+  assert(camelCase.status === 0, `Expected camelCase hook aliases to remain valid: ${camelCase.stderr}`);
+
+  const observational = spawnSync('bun', ['.claude/hooks/pretool/pretool-read.ts'], {
+    cwd: process.cwd(),
+    input: '42',
+    encoding: 'utf8'
+  });
+  assert(observational.status === 0, 'Expected nullable observational reader to remain fail-open');
+
+  const userPrompt = spawnSync('bun', ['.claude/hooks/userprompt/userprompt-controls.ts'], {
+    cwd: process.cwd(),
+    input: JSON.stringify({ prompt: 'PROCEED' }),
+    encoding: 'utf8',
+    env: environment
+  });
+  assert(userPrompt.status === 0, 'Expected tool-less UserPromptSubmit input to remain valid');
+  assert(userPrompt.stdout.includes('PROCEED acknowledged'), 'Expected valid UserPromptSubmit input to reach prompt controls');
+});
+
+test('enforcement entrypoints block framework resolution failures', () => {
+  const invalidRoot = path.join(process.cwd(), 'package.json');
+  const cases = [
+    {
+      script: '.claude/hooks/index.ts',
+      input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '.spec/orchestrator/state.md', content: 'x' } }),
+      code: 'pretool-write-error'
+    },
+    {
+      script: '.claude/hooks/pretool/pretool-task.ts',
+      input: JSON.stringify({ tool_name: 'Task', tool_input: { prompt: 'fixture' } }),
+      code: 'pretool-task-error'
+    }
+  ];
+  for (const fixture of cases) {
+    const result = spawnSync('bun', [fixture.script], {
+      cwd: process.cwd(),
+      input: fixture.input,
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: invalidRoot }
+    });
+    assert(result.status === 2, `Expected resolution failure to block in ${fixture.script}, got ${result.status}`);
+    assert(result.stderr.includes(fixture.code), `Expected ${fixture.code} from ${fixture.script}, got ${result.stderr}`);
+  }
+});
+
+finish();

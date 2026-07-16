@@ -123,7 +123,7 @@ The operator may edit the displayed YAML before approval. Treat the edited inlin
 
 If the session crashes after planner completion but before the walk finishes:
 
-1. Locate the planner log at `.spec/workspaces/<active>/logs/admin/admin-design-mini-blueprint/<date>-<slug>.md`.
+1. Locate the planner log at `.spec/workspaces/<active>/logs/administration/admin-design-mini-blueprint/<date>-<slug>.md`.
 2. Re-parse the on-disk `## Phase Plan` block.
 3. Read state Recent-Actions rows and existing handoff files.
 4. Before spawning any phase, confirm the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose) is reachable through either accepted surface name in the active session's tool surface. The framework's PreToolUse normalize layer at `.claude/hooks/infrastructure/enforcement/normalize.ts` canonicalizes both names to the framework `Task` enforcement lane, so the presence of either name in the session's tool surface satisfies the precondition. If neither `Agent` nor `Task` is exposed in the active session, HALT with [`SPAWN_LANE_UNAVAILABLE`](./halt.md#spawn-lane-unavailable). Inline execution is never a permissible fallback.

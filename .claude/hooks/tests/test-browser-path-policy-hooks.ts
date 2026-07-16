@@ -222,7 +222,7 @@ test('WebFetch matcher is exact, points at the shared web adapter, and keeps tim
   const matcher = settings.hooks.PreToolUse.find(entry => entry.matcher === 'WebFetch');
   assert(matcher !== undefined, 'WebFetch matcher should be registered');
   assertEqual(matcher!.hooks.length, 1, 'WebFetch matcher hook count');
-  assertEqual(matcher!.hooks[0].command, 'bun .claude/hooks/pretool/pretool-web-surface.ts', 'WebFetch adapter');
+  assertEqual(matcher!.hooks[0].command, 'bun "$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-web-surface.ts"', 'WebFetch adapter');
   assertEqual(matcher!.hooks[0].timeout, 8, 'WebFetch matcher timeout');
 });
 
@@ -230,7 +230,7 @@ test('proven personal-browser MCP matcher emits one structured warning and exits
   const settings = JSON.parse(fs.readFileSync(path.join(process.cwd(), '.claude', 'settings.json'), 'utf8')) as HookSettings;
   const matcher = settings.hooks.PreToolUse.find(entry => entry.matcher === 'mcp__claude-in-chrome__.*');
   assert(matcher !== undefined, 'claude-in-chrome matcher should be registered');
-  assertEqual(matcher!.hooks[0].command, 'bun .claude/hooks/pretool/pretool-web-surface.ts', 'MCP adapter');
+  assertEqual(matcher!.hooks[0].command, 'bun "$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-web-surface.ts"', 'MCP adapter');
   assertEqual(matcher!.hooks[0].timeout, 8, 'MCP matcher timeout');
 
   const result = runHook(webSurfaceHookPath, process.cwd(), 'mcp__claude-in-chrome__read_page', { tabId: '1' });
