@@ -13,12 +13,14 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import type { NormalizedInvocation, ParsedHandoff } from '../types';
 
 const {
   subroutineFileExists,
   validateHandoffSchema,
   validateNoFillInputValue
 } = require('../validation/validate-handoff-schema');
+const libraryInjectionRule = require('../infrastructure/enforcement/rules/library-injection').default;
 const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
 const { repoRoot, resolveInRepo } = require('../infrastructure/paths');
 
@@ -738,6 +740,79 @@ test('plural selected subroutines with conflicting output ownership block valida
   }, 'design-create-design-system');
 
   assertContains(result.errors, 'cross-entry-ownership-conflict', 'Should block conflicting plural ownership');
+});
+
+test('schema-valid national brand IA handoff composes with legacy_full library injection', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    skill: 'arch-create-ia',
+    mode: 'blueprint',
+    blueprint: 'website/national-brand-website',
+    phase: 'information-architecture',
+    objective: 'Design the national brand website information architecture',
+    subroutines: [
+      'detection/business-scope',
+      'detection/business-model',
+      'mapping/solution-hierarchy',
+      'mapping/industry-verticals',
+      'mapping/content-hub',
+      'structure/url-design',
+      'output/site-tree-diagram'
+    ],
+    inputs: {
+      business_info_path: createPlaceholder('national-brand-business-info.md'),
+      output_path: createPlaceholderDir('national-brand-ia-output')
+    },
+    outputs: {
+      deliverable_dir: '.spec/workspaces/website/deliverables/architecture/ia/',
+      log_path: '.spec/workspaces/website/logs/arch-create-ia/information-architecture.md'
+    },
+    verified_inputs: ['business_info_path', 'output_path'],
+    user_confirmation: { proceed: true }
+  } satisfies ParsedHandoff;
+
+  const validationResult = validateHandoffSchema(handoff, 'arch-create-ia');
+  assertEqual(
+    validationResult.valid,
+    true,
+    `Expected the handoff coupled to .claude/workspaces/website/blueprints/national-brand-website.md and .claude/skills/arch-create-ia/SKILL.md to validate. Errors: ${JSON.stringify(validationResult.errors)}`
+  );
+
+  const invocation = {
+    tool: 'Task',
+    skillName: 'arch-create-ia',
+    skillNameFromText: null,
+    subagentType: 'general-purpose',
+    taskPrompt: 'Execute the national brand information architecture phase',
+    handoffPath: null,
+    handoff,
+    skillPath: '.claude/skills/arch-create-ia/SKILL.md',
+    filePath: null,
+    content: null,
+    model: null,
+    command: null,
+    raw: {}
+  } satisfies NormalizedInvocation;
+  const injectionResult = libraryInjectionRule.run(invocation, { phase: 'pre' });
+  assertEqual(
+    injectionResult.blocks.length,
+    0,
+    `Expected zero injection blocks for the handoff coupled to .claude/workspaces/website/blueprints/national-brand-website.md and .claude/skills/arch-create-ia/SKILL.md. Blocks: ${JSON.stringify(injectionResult.blocks)}`
+  );
+  assertEqual(
+    injectionResult.notices.some((notice: { code: string }) => notice.code === 'library-injected'),
+    true,
+    'Expected library-injected notice for the national-brand blueprint and arch-create-ia skill coupling'
+  );
+
+  const prompt = String(injectionResult.updatedInput?.prompt || '');
+  assertTrue(prompt.includes('<!-- BEGIN INJECTED LIBRARIES -->'), 'Expected injection start marker for the national-brand blueprint and arch-create-ia skill coupling');
+  assertTrue(prompt.includes('<!-- END INJECTED LIBRARIES -->'), 'Expected injection end marker for the national-brand blueprint and arch-create-ia skill coupling');
+  assertEqual(
+    prompt.split('### Library:').length - 1,
+    7,
+    'Expected seven injected library sections from .claude/skills/arch-create-ia/SKILL.md for .claude/workspaces/website/blueprints/national-brand-website.md'
+  );
 });
 
 test('blueprint phase subroutines must be carried verbatim', () => {

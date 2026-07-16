@@ -181,6 +181,21 @@ test('default_load: true allows legacy injection and updates the Task prompt', (
   assertContains(String(result.updatedInput?.prompt || ''), 'The files below are already loaded in this fork.', 'Expected updated injection wording');
 });
 
+test('legacy_full injection accepts carried subroutines and loads the full default kit', () => {
+  writeTempSkill('test-library-default-load-valid', legacyFrontmatter(true));
+  invalidateCache();
+
+  const result = rule.run(makeInvocation('test-library-default-load-valid', { subroutines: ['units/one'] }), { phase: 'pre' });
+  assertNoBlocks(result);
+  assertEqual(result.notices.some((notice: { code: string }) => notice.code === 'library-injected'), true, 'Expected library-injected notice');
+
+  const prompt = String(result.updatedInput?.prompt || '');
+  assertContains(prompt, '<!-- BEGIN INJECTED LIBRARIES -->', 'Expected injection start marker');
+  assertContains(prompt, '<!-- END INJECTED LIBRARIES -->', 'Expected injection end marker');
+  assertContains(prompt, '### Library: methodology.md', 'Expected default-load library content');
+  assertEqual(countOccurrences(prompt, '### Library:'), 1, 'Expected exactly one injected library section');
+});
+
 test('missing library file still blocks fail-closed when legacy default_load is declared', () => {
   writeTempSkill('test-library-default-load-unreadable', legacyFrontmatter(true), false);
   invalidateCache();
