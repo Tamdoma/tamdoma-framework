@@ -102,9 +102,46 @@ The superficially simpler patch is to special-case extension phases in `validate
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent implementation position.
+Claude's staged implementation order is a strong execution frame, and I accept most of it: extract one shared phase normalizer, compose through one pure function, accumulate deterministic selection failures, migrate state-mutating consumers after validators, reuse the all-selectable composer for static verification, enrich `fixture-extension-proof`, and keep documentation last. The disagreement is not about that architecture. It is about four closure details that determine whether the staged patch actually satisfies the planning decision.
+
+### 1. Reject the actor-lookup `null` exception
+
+Claude proposes returning `null` from `getActivePhaseSkill()` and `getCurrentPhaseActor()` for `invalid-selection`. That exception must not survive synthesis. The module's documented fail-open cases are missing state, non-blueprint mode, and unreadable blueprint; an explicitly selected extension that cannot compose is a different, typed runtime state. (`.claude/hooks/infrastructure/phase-actor.ts#getActivePhaseSkill`; `.claude/hooks/infrastructure/phase-actor.ts#getCurrentPhaseActor`)
+
+More importantly, `null` is permission-shaped at the live callers. `user-phase-gate.ts` immediately allows the spawn when actor resolution returns no value, while `validate-orchestrator-work.ts` allows `/.spec/shared/business/` writes when the same lookup returns no value. An invalid selection collapsed to `null` therefore bypasses both protections; it is not guaranteed to be blocked by another lane before those decisions run. (`.claude/hooks/infrastructure/enforcement/rules/user-phase-gate.ts#rule.run`; `.claude/hooks/validation/validate-orchestrator-work.ts#isOrchestratorAllowedPath`; `.claude/hooks/validation/validate-orchestrator-work.ts#validateOrchestratorWork`)
+
+The smallest safe correction is the one in Codex's independent position: make the actor APIs expose the discriminated resolution, preserve `null`-equivalent behavior only for `unavailable`, and migrate `user-phase-gate.ts` plus both `validate-orchestrator-work.ts` actor decisions in the same stage. This is not scope expansion; those files are the two consumers named by `phase-actor.ts` itself. (`.claude/hooks/infrastructure/phase-actor.ts`)
+
+### 2. Close the omitted transitive seams
+
+Claude's Stage 2 list updates `posttool-core.ts` and `hook-state-checkpoint.ts` but omits their verdict consumers. `posttool-task.ts` loads the phase array inside a broad warning catch, so `invalid-selection` must reach it as explicit data and produce a blocked disposition before that catch can turn the failure into a checkpoint warning. (`.claude/hooks/posttool/posttool-task.ts#main`; `.claude/hooks/posttool/posttool-core.ts#loadBlueprintPhases`)
+
+Likewise, `userprompt-controls.ts` currently ignores the return from `resolveCheckpointGate()`, then unconditionally logs `checkpoint-resolved` and tells the operator the next phase may proceed. Once checkpoint approval can reject invalid composition, this caller must branch on the typed result or it will report success for a retained gate. (`.claude/hooks/userprompt/userprompt-controls.ts#main`; `.claude/hooks/infrastructure/hook-state-checkpoint.ts#resolveCheckpointGate`)
+
+These four callers belong in the staged migration explicitly: `user-phase-gate.ts`, `validate-orchestrator-work.ts`, `posttool-task.ts`, and `userprompt-controls.ts`. Typechecking alone cannot prove their behavioral translations are correct.
+
+### 3. Make the single-snapshot rule unskippable
+
+I agree with parsing `selected_extension_ids` from the already-read frontmatter, but not with an API shaped as `parseEffectivePhases(blueprintName, snapshot?)`. The optional argument creates two modes in one function and leaves every caller free to accidentally trigger a second state read; it can also pair a caller-supplied blueprint name with a snapshot that names another blueprint. The current actor lookups already read state independently, and checkpoint advancement independently re-reads workspace state, which is precisely the split the implementation must remove. (`.claude/hooks/infrastructure/phase-actor.ts#getActivePhaseSkill`; `.claude/hooks/infrastructure/phase-actor.ts#getCurrentPhaseActor`; `.claude/hooks/infrastructure/hook-state-checkpoint.ts#advancePhase`)
+
+Use explicit single-purpose boundaries instead: one typed state-frontmatter parser, one runtime resolver that requires that parsed snapshot, and—only where a top-level convenience is useful—a separate function that reads once and delegates. State-mutating decisions must call the snapshot-taking form and pass its resolved array downward. That makes the planning invariant enforceable by the function signatures rather than by caller discipline.
+
+### 4. Wire proof into the suite that actually runs
+
+Claude identifies useful existing test files, but three named homes—`test-checkpoint-gate.ts`, `test-checkpoint-gate-integration.ts`, and `test-handoff-schema-blueprint-variant.ts`—are not present in the `hooks:selftest` command, and `hooks:verify` reaches hook tests through that command. Extending those files without registering them would not satisfy the acceptance gate. (`package.json#hooks:selftest`; `package.json#hooks:verify`)
+
+The same rule applies to the proposed new `test-effective-phases.ts` and any permanent closure scan: either put coverage in already-registered owner tests or add the new test to `hooks:selftest`. `scan-assertion-inventory.ts` is not precedent for a blocking closure test; its own header calls it a support-only instrument that is intentionally not chained into a package script. (`.claude/hooks/tests/scan-assertion-inventory.ts`)
+
+Fixture enrichment should also move forward from Claude's final stage to the first stage that needs behavioral proof. The live inserted fixture phases currently have no inserted `scope`, no inserted `inputs`, and no checkpoint, so postponing enrichment until after the consumer migrations forces earlier tests either to miss those behaviors or to invent a second fixture lane. (`.claude/extensions/fixture-extension-proof/extension.yaml#phases`; `.claude/workspaces/global/blueprints/fixture-extension-proof.md#extension_points`)
+
+One final static-scan detail remains underspecified in Claude's Stage 3: `scanLiveProducerConsumerBindings()` currently returns only producer-binding violations. An all-selectable composition failure is blueprint-level and lacks the producer fields required by `BindingViolation`, so the result must carry composition failures separately rather than fabricate an unrelated binding violation. (`.claude/hooks/validation/validate-producer-consumer-bindings.ts#BindingViolation`; `.claude/hooks/validation/validate-producer-consumer-bindings.ts#scanLiveProducerConsumerBindings`)
+
+### Rebuttal Judgment
+
+Adopt Claude's five-stage sequencing after these corrections: enrich the shared fixture before the seams that depend on it; make invalid selection explicit through actor, posttool, and checkpoint callers; require a typed snapshot at state-sensitive resolution points; expose static composition failures separately; and ensure every new or extended proof is actually registered under `hooks:verify`. With those changes, Claude's execution order and Codex's closure requirements are compatible, and no further design fork remains.
 
 ## Addendum Log
 
 - 2026-07-16: Scaffold created during seed import.
 - 2026-07-16: Added Codex's independent implementation position from the synthesized planning contract and current hook/runtime surfaces; did not read Claude's implementation position.
+- 2026-07-16: Added Codex's implementation rebuttal against Claude's independent position; accepted the staged execution frame and required fail-closed actor propagation, transitive caller closure, mandatory snapshot APIs, registered verification, earlier fixture enrichment, and separate static composition failures.
