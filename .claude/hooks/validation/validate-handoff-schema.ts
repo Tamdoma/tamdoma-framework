@@ -44,6 +44,7 @@ import {
   releasedBySupersession,
   resolveInvariantRef
 } from '../infrastructure/operator-invariants';
+import { MANIFEST_INPUT_TYPES } from '../types/contracts';
 import type { HandoffObject, InputManifest, ManifestEntry, ManifestVariant, OneOfGroup, OperatorInvariantDeclaration } from '../types/contracts';
 
 interface HandoffValidationResult {
@@ -85,9 +86,6 @@ function createHandoffValidationContext(): HandoffValidationContext {
 // ============================================================================
 // Constants
 // ============================================================================
-
-/** Allowed types for manifest entries */
-const ALLOWED_TYPES: string[] = ['string', 'path', 'boolean', 'number', 'array', 'enum', 'object'];
 
 /** Allowed one_of modes */
 const ALLOWED_ONE_OF_MODES: string[] = ['any_of', 'exactly_one'];
@@ -352,8 +350,8 @@ function validateManifestEntry(entry: unknown, context: string): string | null {
   if (!e.type || typeof e.type !== 'string') {
     return `Malformed manifest entry at ${context}: 'type' must be a string`;
   }
-  if (!ALLOWED_TYPES.includes(e.type as string)) {
-    return `Malformed manifest entry at ${context}: 'type' must be one of [${ALLOWED_TYPES.join(', ')}], got '${e.type}'`;
+  if (!MANIFEST_INPUT_TYPES.includes(e.type as typeof MANIFEST_INPUT_TYPES[number])) {
+    return `Malformed manifest entry at ${context}: 'type' must be one of [${MANIFEST_INPUT_TYPES.join(', ')}], got '${e.type}'`;
   }
   if (e.type === 'enum' && (!e.values || !Array.isArray(e.values))) {
     return `Malformed manifest entry at ${context}: enum type requires 'values' array`;
@@ -529,6 +527,7 @@ function isPresentValue(value: unknown, typeHint: string | undefined): boolean {
 
   if (typeHint === 'boolean') return value === true;
   if (typeHint === 'number') return typeof value === 'number' && Number.isFinite(value);
+  if (typeHint === 'integer') return typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value);
   if (typeHint === 'string' || typeHint === 'path' || typeHint === 'enum') {
     return typeof value === 'string' && value.trim() !== '';
   }
@@ -650,6 +649,10 @@ function validateInputsAgainstManifest(handoff: HandoffObject, manifest: InputMa
     }
   }
 
+  requiredInputs.push(
+    ...(manifest.optional || []).filter((input) => inputs[input.key] !== undefined && inputs[input.key] !== null)
+  );
+
   // Validate each required input
   for (const input of requiredInputs) {
     const key: string = input.key;
@@ -701,6 +704,12 @@ function validateInputsAgainstManifest(handoff: HandoffObject, manifest: InputMa
         errors.push(`Invalid type for input ${key}: expected number, got ${typeof value}`);
       } else if (!Number.isFinite(value)) {
         errors.push(`Invalid value for input ${key}: number must be finite`);
+      }
+    } else if (type === 'integer') {
+      if (typeof value !== 'number') {
+        errors.push(`Invalid type for input ${key}: expected integer, got ${typeof value}`);
+      } else if (!Number.isFinite(value) || !Number.isInteger(value)) {
+        errors.push(`Invalid value for input ${key}: integer must be finite and whole`);
       }
     } else if (type === 'array') {
       if (!Array.isArray(value)) {

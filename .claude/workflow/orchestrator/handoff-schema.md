@@ -9,6 +9,10 @@
 
 Current schema: `handoff-v1`
 
+## Envelope Ownership
+
+This definition surface and the live `validate-handoff-schema.ts` hook own the handoff envelope. A skill-local handoff schema owns only `inputs`: its root requires only `inputs`, declares only the `inputs` property, and does not close or redeclare envelope fields such as `$schema`, `skill`, `mode`, `subroutines`, `outputs`, or `user_confirmation`. Root conditionals may inspect envelope fields only to select constraints that apply exclusively beneath `inputs`.
+
 ## Full Schema Reference
 
 ```json

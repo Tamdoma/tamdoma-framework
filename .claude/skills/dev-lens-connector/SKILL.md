@@ -108,7 +108,7 @@ Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exac
 ## Startup
 
 1. Read handoff JSON from `$ARGUMENTS`. If `$ARGUMENTS` is empty: `HALT: INVALID_HANDOFF`.
-2. Require `$schema: handoff-v1` (schema: `data/lens-connector-handoff.schema.json`).
+2. Require `$schema: handoff-v1` through canonical envelope validation; `data/lens-connector-handoff.schema.json` validates the skill-owned `inputs` only.
 3. Resolve `handoff.outputs.log_path` (required).
 4. Resolve the per-target required inputs listed in frontmatter for every target that will run. Never invent defaults for missing inputs.
 5. Halt with `INVALID_HANDOFF` before any runner dispatch if any required field is missing.

@@ -235,9 +235,10 @@ function run(): CaseResult[] {
           workspace_root: resolve(root),
           mode: 'dry-run',
           change_narrative: '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]',
-          proof_source: { type: 'git-workspace' }
+          proof_source: { type: 'git-workspace' },
+          output_path: 'outside.md'
         },
-        outputs: { output_path: 'outside.md' }
+        outputs: { log_path: '.spec/broadcasting/logs/client-changelog/run.json' }
       }, 'fixture-output-path');
     }));
   }

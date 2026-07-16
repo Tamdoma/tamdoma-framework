@@ -75,7 +75,7 @@ libraries:
 # inputs:
 #   required:                             # Inputs the skill cannot proceed without
 #     - key: business_info_path           # The handoff.inputs.* key name
-#       type: path                        # string|path|boolean|number|array|enum|object
+#       type: path                        # string|path|boolean|number|integer|array|enum|object
 #       description: "Business info file" # Human-readable description
 #   optional:                             # Inputs with defaults or graceful fallbacks
 #     - key: include_nav

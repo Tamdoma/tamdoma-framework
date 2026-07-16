@@ -62,7 +62,7 @@ parallel_notes: |
 # inputs:
 #   required:
 #     - key: output_path
-#       type: path                        # string|path|boolean|number|array|enum|object
+#       type: path                        # string|path|boolean|number|integer|array|enum|object
 #       description: "Where to write deliverables"
 #   optional:
 #     - key: subroutines
