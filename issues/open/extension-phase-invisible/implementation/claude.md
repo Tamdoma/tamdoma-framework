@@ -87,9 +87,38 @@ Collapse Stages 0–2 into one big-bang commit that lands the resolver and all c
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Codex's independent implementation position.
+Written against Codex's independent implementation position only; Codex's rebuttal addendum was not read.
+
+### Concession 1 — actor-lookup fail posture: Codex is right, I withdraw my Stage 1 exception
+
+My position kept `getActivePhaseSkill`/`getCurrentPhaseActor` returning `null` on `invalid-selection` (flagged as my Risk 2). Codex's §3 changes both APIs to a discriminated resolution and makes the production callers block. Measured against the approved contract, Codex wins outright: the planning checklist's `phase-actor.ts` internal adoption item states "invalid-selection failure must not collapse into the broad null contract," and the acceptance criteria say an unresolvable non-empty selection "never yields `null`" at any adopted consumer (`issues` planning contract; live basis: the broad catch-to-null in `.claude/hooks/infrastructure/phase-actor.ts` `getActivePhaseSkill`/`getCurrentPhaseActor`). My exception was a divergence from the approved plan, not a defensible reading of it. I withdraw it and adopt Codex's discriminated-resolution API change.
+
+The cost is also smaller than both of us assumed. Live grep this pass: `getActivePhaseSkill` has **zero production callers** — it is exported but consumed only by its own cache and by tests (`.claude/hooks/infrastructure/phase-actor.ts` `getActivePhaseSkill`; `.claude/hooks/tests/test-workspace-pathing-migration.ts` module-shape typing). `getCurrentPhaseActor` has exactly three production call sites: `user-phase-gate.ts:32` and `validate-orchestrator-work.ts:114,265`. So Codex's §3 wording ("their callers interpret null as permission to continue") is precisely true only for `getCurrentPhaseActor`; for `getActivePhaseSkill` the contract change is nearly free. Two follow-through items Codex's plan should absorb: the fail-open header comments in `phase-actor.ts` and `user-phase-gate.ts` (:14-15) document the null contract and must be rewritten with the API, and the structural module typings in `test-workspace-state-scoping.ts:54` and `test-workspace-pathing-migration.ts:143-144` hard-code the nullable shape and will need updating in the same commit (`.claude/hooks/infrastructure/enforcement/rules/user-phase-gate.ts` header; `.claude/hooks/tests/test-workspace-state-scoping.ts`).
+
+### Concession 2 — `userprompt-controls.ts` is a real gap in my position
+
+Codex caught a consumer I missed. Live confirmation this pass: `userprompt-controls.ts` builds the `Checkpoint approved for "<phase>"; next phase may proceed.` context message *before* calling `resolveCheckpointGate({ action })` fire-and-forget, and emits it regardless of outcome (`.claude/hooks/userprompt/userprompt-controls.ts:131-148`). After the approval-lane reorder makes rejection-without-mutation possible, that lane would report success on a retained gate. Codex's typed checkpoint-resolution return plus conditional messaging is the correct closure of the reorder; I fold it into my Stage 2 item 4 as part of the same seam commit, since shipping the reorder without it creates a lying operator surface mid-migration.
+
+### Correction — Codex's §3 framing of `validate-orchestrator-work.ts` needs one nuance
+
+Codex says both actor checks must "block the relevant write instead of treating composition failure as a non-user phase." Directionally right, but note the live shape: `isOrchestratorAllowedPath` uses `getCurrentPhaseActor()` only inside the `/.spec/shared/business/` branch, where `null` currently means *allow* (`.claude/hooks/validation/validate-orchestrator-work.ts:113-119`). Blocking on `invalid-selection` there is plan-conformant, but the `unavailable` variant must keep allowing, or every non-blueprint session loses business-dir writes. The migration test for this seam needs all three variants asserted, not just the block case.
+
+### Gap 1 — Codex has no durable closure gate
+
+The planning checklist requires a closure gate: "targeted source inventory confirms no production file still consumes the file-only view … covering both `parseBlueprintPhases` calls and raw frontmatter `.phases` reads." Codex's §6 verifies per-seam behavior and docs but contains no closure item, so nothing prevents a future consumer from reintroducing a file-only read after this issue merges. My Stage 4 encodes the inventory as a scan test following the existing precedent (`.claude/hooks/tests/scan-assertion-inventory.ts` naming precedent); Codex's plan should adopt it. One-time manual inventory satisfies the letter of the checklist but not its purpose.
+
+### Gap 2 — staging discipline
+
+Codex's six workstreams match my stages in content and order, but nothing in its plan commits to a green tree between seams. Given that the whole issue exists because two views of the same sequence diverged, the migration itself must never create a third state where some consumers are migrated and the tree is red. One seam per commit with pass/block/baseline tests per seam (my Stage 2 shape) is the discipline I'd hold synthesis to; Codex's per-wave "run the narrow changed tests" is compatible but should be made explicit.
+
+### Where we simply agree
+
+Same resolver placement and layering, same discriminated result semantics, same validate-before-splice composer, same no-new-cache + fingerprinted `phaseSkillCache`, same approval-lane transactional order (Codex's six-step ordering in §4 and my derive → verify → advance → clear are the same sequence; Codex's "reject without changing `gate.status`/`resolvedAt`" phrasing is the sharper spec and should be the synthesis wording), same single-fixture-family enrichment, same existing-test-home strategy — and Codex's cited homes all exist on disk (`.claude/hooks/tests/test-handoff-schema-subroutine-contracts.ts`, `test-parallel-with-phase-flow.ts` confirmed this pass). Codex's `advancePhase` refactor around a pre-resolved snapshot parameter is a cleaner realization of my Stage 2 item 4 and I adopt that shape too.
+
+Net: adopt Codex's §3 API change and §4 typed-resolution/messaging closure; carry over from my position the closure scan test, the per-seam commit discipline, the three-variant test for `validate-orchestrator-work.ts`, and the header/test-typing follow-through the API change drags with it. No fork remains that needs an operator call.
 
 ## Addendum Log
 
 - 2026-07-16: Scaffold created during seed import.
 - 2026-07-16: Independent Claude implementation position written from the approved planning synthesis and live hook surfaces (phase-actor, extension-registry, fixture lane, test inventory).
+- 2026-07-16: Rebuttal addendum round 1 written against Codex's independent implementation position; conceded the actor-lookup fail posture and the userprompt-controls gap, corrected the getActivePhaseSkill caller count, and raised the missing closure gate.
