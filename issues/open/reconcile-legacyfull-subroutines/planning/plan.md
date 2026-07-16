@@ -7,8 +7,8 @@ Imported from portable seed: `issues/open/legacy-full-contradicts-blueprint-subr
 - Requested change: Repair the contract-level contradiction where `validateBlueprintContinuity` requires `handoff.subroutines` to byte-match the blueprint phase declaration while the `library-injection` rule blocks any non-empty `handoff.subroutines` for `legacy_full` skills, making blueprint-mode dispatch structurally impossible for those phases.
 - Outcome sought: Every blueprint phase that declares `subroutines:` and references a `legacy_full` skill dispatches cleanly through the canonical blueprint-mode lane with phase continuity, sequencing, and checkpoint enforcement intact.
 - Why this matters now: The operator hit a hard deadlock dispatching phase `information-architecture` of `national-brand-website` and was forced into a direct-mode workaround that strips exactly the protections blueprint mode exists to provide. A live scan in this pass shows the same deadlock latent in ~50 phase/skill pairs across 8 blueprints.
-- Constraints and exclusions: One definition of `subroutines` across enforcement layers; fail at ship/update time rather than at the consumer's dispatch when contracts are incoherent. See `## Constraints And Exclusions`.
-- Decision trigger: Operator answers to the planning grill (repair direction, coherence-gate scope, migration non-goal) lock the direction; consultants then take independent positions.
+- Constraints and exclusions: Operator locked the lowest-complexity repair: remove the injection-side prohibition only. No ship-time coherence gate, no skill loading-mode migrations, no blueprint edits in this issue.
+- Decision trigger: Operator answered the planning grill on 2026-07-16 with "simplest solution" — direction is settled; consultants take independent positions against this locked brief.
 
 ## Observed Symptom
 
@@ -21,7 +21,7 @@ The only working lane observed (consumer repo, 2026-07-16) was direct mode with 
 
 ## Expected Behavior
 
-A blueprint phase whose skill declares `context_loading.mode: legacy_full` is either (a) forbidden from declaring subroutines at blueprint-authoring/ship time (validated when the blueprint/skill pair ships), or (b) dispatchable with its declared subroutines, with library injection treating blueprint-carried subroutines as process structure rather than a targeted-load selection. The seed recommends one definition of `subroutines` plus a ship-time coherence check that fails the factory update, not the consumer's dispatch.
+A blueprint phase whose skill declares `context_loading.mode: legacy_full` is dispatchable with its declared subroutines: library injection treats blueprint-carried subroutines as process structure (owned by the skill-side dispatch contract) rather than a targeted-load selection, and injects the full `default_load` kit exactly as it does for a subroutine-less legacy_full dispatch. The seed also floated a ship-time coherence check; the operator excluded it from this issue (see `## Non-Goals`).
 
 ## Violated Intent / Broken Systemic Contract
 
@@ -52,15 +52,18 @@ Target surfaces:
 ## Non-Goals
 
 - No redesign of the subroutine dispatch contract itself (`skill-shape-contract.md` verbatim-carry semantics stay).
+- No ship-time blueprint↔skill coherence gate in the factory-update lane (operator-excluded; candidate follow-up seed).
+- No migration of any legacy_full skill to `conditional` targeted loading (including mid-migration `arch-create-ia`).
+- No blueprint edits: all `subroutines:` declarations across the 8 blueprints stay as authored. The observed author-time overreach (e.g. `mapping/industry-verticals` pinned unconditionally while the skill gates it on a runtime B2B detection) is recorded in `## Findings` as follow-up material, not addressed here.
 - No consumer-repo edits: restoring the consumer blueprint's removed `subroutines:` list happens downstream once the upstream repair ships.
-- (Pending grill) Migration of legacy_full skills to `conditional` targeted loading.
+- No change to `validateBlueprintContinuity`, `conditional`-mode load selection, `library-default-load-required`, or fail-closed missing-library behavior.
 
 ## Deliverables
 
-- Repaired enforcement so the two hooks impose compatible conditions on `handoff.subroutines` (direction per grill answer).
-- Regression coverage for the legacy_full + blueprint-carried-subroutines dispatch case in the hook test suite.
-- (Pending grill) Ship-time blueprint↔skill coherence check wired into the factory-update lane.
-- Doc updates in the vocabulary owners if `subroutines` semantics are clarified.
+- `library-injection.ts` with the `library-mode-mismatch-plural` block removed: a non-empty `handoff.subroutines` on a legacy_full skill no longer blocks; the branch falls through to existing `default_load` enforcement and full-kit injection.
+- Updated `test-library-injection.ts`: add assertions that a legacy-full handoff carrying subroutines passes and the full kit injects; no existing assertion for `library-mode-mismatch-plural` is present to replace.
+- New regression fixture reproducing the seed's exact shape (legacy_full skill with `libraries.required`, blueprint-mode handoff carrying the phase's declared subroutines) passing both `validateBlueprintContinuity` and `library-injection`.
+- Doc touch only if any configured doc states the removed prohibition (none found in the grounding pass; expected: no doc changes).
 
 ## Inputs Reviewed
 
@@ -73,37 +76,42 @@ Target surfaces:
 - The docs never authorize the injection rule's prohibition; `legacy_full` is documented solely as "inject every `default_load: true` library into each worker." This strongly suggests the injection-side block is the incoherent layer, but the direction remains an operator decision.
 - Blast radius is far wider than the seed's single observed pair: ~50 phase/skill pairs across 8 blueprints deadlock on first spawn.
 - Skills without `libraries.required` never hit the block even under `legacy_full` (contract resolves to null), so any repair must key on the documented mode semantics, not on the accidental presence of a libraries block.
+- Provenance: both contradictory checks were introduced in the same commit, `2b56b6cb` (2026-04-26, `feat(03-runtime-validation): finalize changes`), with the blueprint declarations and the skill's legacy_full contract already in place — the deadlock was live on merge day. That commit's tests exercised each hook in isolation and never their composition, which is why `hooks:verify` stayed green until the first real dispatch (2026-07-16).
+- Author-time overreach observed (follow-up material, not in scope): `national-brand-website` pins `mapping/industry-verticals` unconditionally, while `arch-create-ia`'s catalog gates it on a runtime `business_model = B2B` detection result; the verbatim-execute contract forbids the skill from skipping it for a B2C brand. The pre-selection-vs-local-planning tension deserves its own seed.
 
 ## Decision Framing
 
-1. Repair direction: make library injection accept blueprint-carried subroutines under `legacy_full` (docs-aligned), forbid subroutines for legacy_full skills at authoring/ship time (requires stripping ~50 declarations or migrating 10 skills), or both (accept at dispatch + coherence gate at ship time). — resolved via grill.
-2. Coherence-gate scope: whether a ship-time blueprint↔skill coherence check joins this issue's scope or becomes a follow-up. — resolved via grill.
-3. Skill migration: whether flipping any legacy_full skill (e.g. mid-migration `arch-create-ia`) to `conditional` is in scope. — resolved via grill.
+All forks settled by the operator's grill answer on 2026-07-16 ("simplest solution"):
+
+1. Repair direction — settled: make library injection accept blueprint-carried subroutines under `legacy_full` by deleting the `library-mode-mismatch-plural` block. Docs-aligned (`skill-shape-contract.md` mandates verbatim carry; `legacy_full` is documented purely as a loading mode); smallest possible diff; all ~50 deadlocked pairs recover with no blueprint or skill edits.
+2. Coherence-gate scope — settled: out of scope; candidate follow-up seed.
+3. Skill migration — settled: out of scope.
+4. Alternative direction considered and declined (operator discussion, 2026-07-16): stripping blueprint `subroutines:` pre-selection and relying on skill local planning. Declined for this issue as strictly larger (8 blueprints, ~50 declarations) and as losing author-time determinism; the underlying pre-selection-vs-local-planning tension is follow-up material.
 
 ## Detailed Checklist
 
-- [ ] Lock repair direction from grill answers and record it in `## Decision Framing` as settled.
-- [ ] Repair workstream (shape depends on direction):
-  - [ ] `library-injection.ts`: adjust the `legacy_full` branch so blueprint-carried subroutines and library injection compose per the locked direction.
-  - [ ] `validate-handoff-schema.ts`: confirm `validateBlueprintContinuity` needs no change under the locked direction (or adjust if direction (a)).
-  - [ ] Preserve `library-default-load-required` and fail-closed missing-library behavior.
-- [ ] Coherence-gate workstream (if in scope): ship-time check that for every blueprint phase, the referenced skill's `context_loading.mode` admits the phase's declared subroutine shape; fails factory update, not dispatch.
+- [ ] Repair workstream:
+  - [ ] `library-injection.ts`: remove the `library-mode-mismatch-plural` block (lines 149-157 region: the `Array.isArray(handoff?.subroutines) && selectedEntries.length > 0` guard and its `pushBlock`/`return`) so the legacy_full branch falls through to `default_load` enforcement and full-kit injection regardless of carried subroutines.
+  - [ ] Confirm `getCanonicalSubroutines` import remains needed (conditional branch still uses it); drop it from the legacy_full branch only if unused there.
+  - [ ] `validate-handoff-schema.ts`: no change; confirm by reading `validateBlueprintContinuity` against the new behavior.
 - [ ] Regression coverage:
-  - [ ] Fixture: legacy_full skill with `libraries.required` + blueprint phase declaring subroutines → dispatch passes both hooks.
-  - [ ] Fixture: existing legacy_full behaviors (no subroutines, default_load enforcement) unchanged.
+  - [ ] Add a `test-library-injection.ts` case for a legacy-full handoff carrying subroutines, with acceptance assertions for zero blocks and full-kit injection.
+  - [ ] Fixture: legacy_full skill with `libraries.required` + blueprint-mode handoff carrying the phase's declared subroutines (seed shape: `arch-create-ia`, seven entries) → passes both hooks, full kit injected.
+  - [ ] Fixture: legacy_full dispatch with omitted/empty subroutines unchanged (full kit injected, no block).
+  - [ ] Fixture: `library-default-load-required` still fires when a `libraries.required` entry lacks `default_load: true`.
   - [ ] `bun run hooks:typecheck` and `bun run hooks:verify` pass.
-- [ ] Doc workstream: update `skill-shape-contract.md` / `handoff-schema.md` only where the locked direction changes stated semantics.
-- [ ] Preservation constraints: direct-mode dispatch semantics unchanged; `conditional` mode load-set selection unchanged; subroutine ID validation unchanged.
+- [ ] Preservation constraints: direct-mode dispatch semantics unchanged; `conditional` mode load-set selection and `library-target-uncovered` unchanged; subroutine ID validation and blueprint continuity checks unchanged; fail-closed `library-injection-missing` unchanged.
 
 ## Acceptance Criteria
 
-- A blueprint-mode handoff for a `legacy_full` + `libraries.required` skill whose phase declares `subroutines:` passes both `validateBlueprintContinuity` and `library-injection` (or, under direction (a), is rejected at ship time with the blueprint updated — per locked direction).
-- No regression in existing hook test suites; `hooks:verify` green.
+- A blueprint-mode handoff for a `legacy_full` + `libraries.required` skill whose phase declares `subroutines:` passes both `validateBlueprintContinuity` and `library-injection`, with the full `default_load` kit injected.
 - The previously blocked dispatch shape (seed evidence: `arch-create-ia`, seven subroutines, blueprint mode) is demonstrably dispatchable in a fixture.
+- Existing legacy_full behaviors (no-subroutines injection, `library-default-load-required`, fail-closed missing libraries) and all `conditional`-mode behaviors are unchanged, locked by fixtures.
+- `bun run hooks:typecheck` and `bun run hooks:verify` green.
 
 ## Done Means
 
-A blueprint phase declaring subroutines for a legacy_full skill dispatches through blueprint mode without contradiction between the two enforcement layers, with regression fixtures locking the repaired contract.
+The `library-mode-mismatch-plural` block is gone, a blueprint phase declaring subroutines for a legacy_full skill dispatches through blueprint mode with the full kit injected, and regression fixtures lock both the repaired shape and the preserved behaviors.
 
 ## Grounding Anchors
 
@@ -123,7 +131,11 @@ A blueprint phase declaring subroutines for a legacy_full skill dispatches throu
 - `skill-shape-contract.md:113,119` mandates the orchestrator carry blueprint `subroutines:` verbatim into the first spawn handoff, while `library-injection.ts:152-157` blocks exactly that carry for legacy_full skills with required libraries. The docs side with the continuity validator; the injection rule's prohibition appears in no configured doc. This tension is the issue itself.
 - Seed scope understated: the seed names one confirmed pair and flags three same-blueprint phases as "same risk if their skills are legacy_full"; the live scan confirms ~50 deadlocked pairs across 8 blueprints and 10 skills.
 - Seed's implicit assumption that `legacy_full` alone triggers the block is imprecise: skills without `libraries.required` resolve to a null contract and never hit it (`skill-registry.ts:403`).
+- Planning-test correction applied in this pass: the imported brief said to replace an existing `library-mode-mismatch-plural` assertion, but that identifier currently appears only in `library-injection.ts`; neither focused injection test asserts it. The deliverable and checklist now require adding the repaired legacy-full-with-subroutines case.
+- Reference-index coverage is partial for this issue: the relevant slice indexes `skill-registry.ts`, the workflow contracts, and the national-brand blueprint, but has no direct row for `library-injection.ts`, `validate-handoff-schema.ts`, or their focused regression tests. The live files remain the contract authority for this issue.
 
 ## Addendum Log
 
 - 2026-07-16: Imported from portable seed `issues/open/legacy-full-contradicts-blueprint-subroutines.md`; slug shortened to `reconcile-legacyfull-subroutines`.
+- 2026-07-16: Grill round 1 — operator locked the simplest repair (remove the injection-side block only); coherence gate, skill migration, and blueprint edits excluded.
+- 2026-07-16: Codex grounding corrected the injection-test deliverable from replacing a nonexistent block assertion to adding the missing acceptance case.
