@@ -62,51 +62,51 @@ Each step leaves `hooks:typecheck` and the existing suite green.
 
 ### Step 1 — State layer (`hook-state-core.ts`)
 
-- [ ] Add `DeclaredOutputWindow` (`handoff_path`, `exact_paths: string[]`, `directory_roots: string[]`, `opened_at: number`, `expires_at: number`) and optional `active_declared_output_windows?: Record<string, DeclaredOutputWindow>` to `HookStateData` (additive; the interface carries an index signature).
-- [ ] Extract the unlocked persist body from `writeHookState` (dir-ensure → backup → temp write → atomic rename, cache invalidation) into a private helper; `writeHookState` keeps its locking, best-effort catch, and behavior byte-identical.
-- [ ] Extract a lock-free disk reader: primary parse → backup parse fallback → empty; **no recovery write**; includes the `pending_log_read` migration and routing-key deletions so both read paths share one interpretation.
-- [ ] Add `mutateHookStateStrict(fn)`: `acquireLock()` (throw on failure) → lock-free read → `fn(state)` → unlocked persist that **propagates** failures → release in `finally`. Document explicitly that this departs from the file's best-effort posture and is scoped to declared-output-window operations.
+- [x] Add `DeclaredOutputWindow` (`handoff_path`, `exact_paths: string[]`, `directory_roots: string[]`, `opened_at: number`, `expires_at: number`) and optional `active_declared_output_windows?: Record<string, DeclaredOutputWindow>` to `HookStateData` (additive; the interface carries an index signature).
+- [x] Extract the unlocked persist body from `writeHookState` (dir-ensure → backup → temp write → atomic rename, cache invalidation) into a private helper; `writeHookState` keeps its locking, best-effort catch, and behavior byte-identical.
+- [x] Extract a lock-free disk reader: primary parse → backup parse fallback → empty; **no recovery write**; includes the `pending_log_read` migration and routing-key deletions so both read paths share one interpretation.
+- [x] Add `mutateHookStateStrict(fn)`: `acquireLock()` (throw on failure) → lock-free read → `fn(state)` → unlocked persist that **propagates** failures → release in `finally`. Document explicitly that this departs from the file's best-effort posture and is scoped to declared-output-window operations.
 
 ### Step 2 — Window operations (`hook-state-tracking.ts`)
 
-- [ ] `DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000` beside the operations; absolute expiry, never refreshed.
-- [ ] `openDeclaredOutputWindow(normalizedHandoffPath, entry, now?)` and `closeDeclaredOutputWindow(normalizedHandoffPath)` via `mutateHookStateStrict`; same-key open replaces only that entry.
-- [ ] `matchDeclaredOutputWindow(normalizedPath, now?)`: uncached read (`readHookState(true)`), ignores expired entries; exact paths by string equality, directory roots by `candidate === root || candidate.startsWith(root + '/')`; no case folding beyond the normalizer's own output.
-- [ ] Lazy pruning of observed-expired keys runs as a separate strict mutation that re-checks the entry's current `expires_at` under the lock before deleting (Fork 4).
-- [ ] All inputs pre-normalized by callers; the tracking module never imports the guard. Re-export the public operations and type through `hook-state.ts`; update its state-shape header once.
-- [ ] Optional `now` parameters exist so TTL tests inject time instead of sleeping.
+- [x] `DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000` beside the operations; absolute expiry, never refreshed.
+- [x] `openDeclaredOutputWindow(normalizedHandoffPath, entry, now?)` and `closeDeclaredOutputWindow(normalizedHandoffPath)` via `mutateHookStateStrict`; same-key open replaces only that entry.
+- [x] `matchDeclaredOutputWindow(normalizedPath, now?)`: uncached read (`readHookState(true)`), ignores expired entries; exact paths by string equality, directory roots by `candidate === root || candidate.startsWith(root + '/')`; no case folding beyond the normalizer's own output.
+- [x] Lazy pruning of observed-expired keys runs as a separate strict mutation that re-checks the entry's current `expires_at` under the lock before deleting (Fork 4).
+- [x] All inputs pre-normalized by callers; the tracking module never imports the guard. Re-export the public operations and type through `hook-state.ts`; update its state-shape header once.
+- [x] Optional `now` parameters exist so TTL tests inject time instead of sleeping.
 
 ### Step 3 — Authority builder and manifest export
 
-- [ ] Extract the inline effective-manifest selection (subroutine inputs, else parent skill manifest) from `validateHandoffSchema` into one exported `resolveEffectiveInputManifest`; call it from both schema validation and the builder — one interpretation, no fallback placement.
-- [ ] Reuse or extract the variant-condition predicate from `validateInputsAgainstManifest` so declaration checks accept base `required`/`optional` entries plus only active-variant entries.
-- [ ] Pure builder (beside the pretool adapter): exact `outputs.log_path` and `outputs.deliverable_path`; recursive root for `outputs.deliverable_dir`; run-root only when ALL four hold — active manifest declaration of `run_path` as `type: path`, string `inputs.run_path` present, `run_path` in `verified_inputs`, normalized run path exactly equals the parent of the exact `deliverable_path`. No run-root for `deliverable_dir` handoffs, no parent inference, no other input keys, no broader ancestors.
-- [ ] All paths normalized with the guard's exported `normalizePath` at this boundary.
+- [x] Extract the inline effective-manifest selection (subroutine inputs, else parent skill manifest) from `validateHandoffSchema` into one exported `resolveEffectiveInputManifest`; call it from both schema validation and the builder — one interpretation, no fallback placement.
+- [x] Reuse or extract the variant-condition predicate from `validateInputsAgainstManifest` so declaration checks accept base `required`/`optional` entries plus only active-variant entries.
+- [x] Pure builder (beside the pretool adapter): exact `outputs.log_path` and `outputs.deliverable_path`; recursive root for `outputs.deliverable_dir`; run-root only when ALL four hold — active manifest declaration of `run_path` as `type: path`, string `inputs.run_path` present, `run_path` in `verified_inputs`, normalized run path exactly equals the parent of the exact `deliverable_path`. No run-root for `deliverable_dir` handoffs, no parent inference, no other input keys, no broader ancestors.
+- [x] All paths normalized with the guard's exported `normalizePath` at this boundary.
 
 ### Step 4 — Dispatch open (`pretool-task.ts`)
 
-- [ ] In `enforceTaskInvocation`, after `if (!result.allowed) exitBlock(...)` and before `writeHookSpecificOutput`/`exitAllow`: when `invocation.handoffPath && invocation.handoff`, build authority and open the window.
-- [ ] On open failure: `emit` a specific `declared-output-window` error, then rethrow into the existing catch → `exitBlock` (fail-closed dispatch; never success-shaped).
-- [ ] Utility, no-handoff, blocked, and malformed dispatches open nothing; `Task` and `Agent` share the normalized lane.
+- [x] In `enforceTaskInvocation`, after `if (!result.allowed) exitBlock(...)` and before `writeHookSpecificOutput`/`exitAllow`: when `invocation.handoffPath && invocation.handoff`, build authority and open the window.
+- [x] On open failure: `emit` a specific `declared-output-window` error, then rethrow into the existing catch → `exitBlock` (fail-closed dispatch; never success-shaped).
+- [x] Utility, no-handoff, blocked, and malformed dispatches open nothing; `Task` and `Agent` share the normalized lane.
 
 ### Step 5 — Guard consult (`validate-orchestrator-work.ts`)
 
-- [ ] Single insertion inside the existing `if (skillCheck.blocked)` branch of `validateOrchestratorWork`: `matchDeclaredOutputWindow(normalizePath(filePath))`; on match `return { allowed: true }` (downstream `preWriteValidation` validators still run).
-- [ ] `isOrchestratorAllowedPath`, the user-phase business-root denial, and the canonical-log carve-out evaluate first, untouched.
-- [ ] On non-match, existing `formatBlockMessage` fires unchanged; extend emit meta with `declared_output_window: 'none-matched'` (message text unchanged). Diagnostics never claim caller identity.
+- [x] Single insertion inside the existing `if (skillCheck.blocked)` branch of `validateOrchestratorWork`: `matchDeclaredOutputWindow(normalizePath(filePath))`; on match `return { allowed: true }` (downstream `preWriteValidation` validators still run).
+- [x] `isOrchestratorAllowedPath`, the user-phase business-root denial, and the canonical-log carve-out evaluate first, untouched.
+- [x] On non-match, existing `formatBlockMessage` fires unchanged; extend emit meta with `declared_output_window: 'none-matched'` (message text unchanged). Diagnostics never claim caller identity.
 
 ### Step 6 — Completion close (`posttool-task.ts`)
 
-- [ ] Hoist `taskPrompt`/`extractHandoffPathFromText` above the empty-`toolOutput` early return; normalize the extracted path with the guard normalizer; call `closeDeclaredOutputWindow` inside a narrow log-only try/catch around the close call alone, then continue the existing analysis flow unchanged (fail-open closure; absolute TTL is the recovery fuse).
-- [ ] Closure covers success, failure/HALT text, and empty output, for both `Task` and `Agent`.
+- [x] Hoist `taskPrompt`/`extractHandoffPathFromText` above the empty-`toolOutput` early return; normalize the extracted path with the guard normalizer; call `closeDeclaredOutputWindow` inside a narrow log-only try/catch around the close call alone, then continue the existing analysis flow unchanged (fail-open closure; absolute TTL is the recovery fuse).
+- [x] Closure covers success, failure/HALT text, and empty output, for both `Task` and `Agent`.
 
 ### Step 7 — Tests, docs, checksums, verification
 
-- [ ] `.claude/hooks/tests/test-declared-output-window.ts` on the existing harness with a temporary project root; register in `package.json` `hooks:selftest` without reordering unrelated tests. Full matrix in `## Regression Checklist`.
-- [ ] Docs: guard header (declared-output window, path-scoped limitation); `.claude/docs/validation.md` Write-Lane Enforcement; `.claude/workflow/orchestrator/handoff-schema.md` (exact/recursive output semantics plus the explicit `verified_inputs` write-authority overload note); `.claude/workflow/orchestrator/invoke-contract.md` Step 6 Spawn (normal worker Write/Edit lane; process writes remain outside PreToolUse observability).
-- [ ] `.claude/docs/reference-index.md` Hooks rows for the five changed hook surfaces plus the new test; spot-check each changed row against the final live surface.
-- [ ] Regenerate `.claude/hooks/checksums.json` after the final TypeScript edit.
-- [ ] Ladder: `bun run hooks:typecheck` → focused test directly → `bun run hooks:selftest` → `bun run hooks:parity` → `bun run hooks:verify`; finish with `git --no-pager diff` and `git --no-pager diff --check` inspecting scope discipline (no `index.ts` change, no unrelated guard rules).
+- [x] `.claude/hooks/tests/test-declared-output-window.ts` on the existing harness with a temporary project root; register in `package.json` `hooks:selftest` without reordering unrelated tests. Full matrix in `## Regression Checklist`.
+- [x] Docs: guard header (declared-output window, path-scoped limitation); `.claude/docs/validation.md` Write-Lane Enforcement; `.claude/workflow/orchestrator/handoff-schema.md` (exact/recursive output semantics plus the explicit `verified_inputs` write-authority overload note); `.claude/workflow/orchestrator/invoke-contract.md` Step 6 Spawn (normal worker Write/Edit lane; process writes remain outside PreToolUse observability).
+- [x] `.claude/docs/reference-index.md` Hooks rows for the five changed hook surfaces plus the new test; spot-check each changed row against the final live surface.
+- [x] Regenerate `.claude/hooks/checksums.json` after the final TypeScript edit.
+- [x] Ladder: `bun run hooks:typecheck` → focused test directly → `bun run hooks:selftest` → `bun run hooks:parity` → `bun run hooks:verify`; finish with `git --no-pager diff` and `git --no-pager diff --check` inspecting scope discipline (no `index.ts` change, no unrelated guard rules).
 
 ## Risks
 
@@ -121,19 +121,34 @@ Each step leaves `hooks:typecheck` and the existing suite green.
 
 ## Review Addendum
 
-Pending.
+### QA Findings
+
+1. **Resolved blocking — checksum staleness.** The first independent checksum recomputation found stale entries for `infrastructure/hook-state.ts` and `pretool/declared-output-window.ts`. The implementation pass regenerated `.claude/hooks/checksums.json`; a second independent SHA-256 pass confirmed all 201 manifest-listed hook TypeScript files match and no in-scope runtime/test file is omitted.
+2. **Non-blocking verification gap — unrelated aggregate baseline failure.** The current `hooks:selftest`/`hooks:verify` rerun reaches five failures in `.claude/hooks/tests/test-merge-docs-scripts.ts` because stamped `issues/.scripts/classify-merged-issue-roots.ts` now requires `input.deliverableProof`. The same five cases fail in the control root, and neither that script nor its test is in this issue's diff. The pre-regeneration aggregate ladder passed, checksum regeneration changed no TypeScript, and the fresh issue-scoped evidence remains green: typecheck, focused 16-case suite, write-lane reachability, hook runtime/syntax, parity 32/32, libraries, mojibake, and image checks.
+3. **Advisory evidence correction — function-size surface.** The Babel AST rerun reproduced `posttool-task.ts` `main` at 183 lines, but the 54-line new test callback is the user-phase/business-browser test, not the persistence-failure test. `AQ-SIZE-01` is corrected below; the advisory exceedance and smallest remedy are otherwise unchanged.
+
+### QA Checklist
+
+- [x] Contract compliance, target-file coverage, non-goals, and execution order checked against the live worktree.
+- [x] Strict recovery, cache bypass, stale-prune recheck, same-key replacement, and both concurrency proofs verified.
+- [x] Active-variant authority, exact/root boundaries, normalizer case semantics, business-root precedence, and no caller-identity claim verified.
+- [x] PostToolUse success/failure/HALT/empty closure and unchanged downstream progression behavior verified.
+- [x] Documentation, reference-index rows, package registration, final checksums, and `.claude/hooks/index.ts` diff-empty constraint verified.
+- [x] Quality Self-Check inventory, dependency edges, reported exceedances, non-applicable/not-measured bases, and below-threshold function samples reviewed.
+- [x] No missed implementation file, overscoped behavior, new redundant path, naming/placement drift, or unresolved issue-scoped regression found.
+- [ ] Repository-wide aggregate rerun is fully green; the five reproduced `test-merge-docs-scripts.ts` baseline failures above remain outside this issue's scope.
 
 ## Regression Checklist
 
-- [ ] No-window baseline: deliverables, QA, browser-automation, and non-canonical logs block exactly as today.
-- [ ] In-window allows: Write and Edit on exact declared file/log paths; segment-bounded descendants of `deliverable_dir`; qualified run-root staging siblings.
-- [ ] In-window blocks: undeclared siblings, parents, sibling-prefix paths, arbitrary path-valued inputs, unrelated run paths, declared paths under `.spec/shared/business/` (business-root denial preserved).
-- [ ] Run-root negative fixtures, one per qualifier: manifest-undeclared `run_path`; declared only in an inactive variant; absent from `verified_inputs`; broader-ancestor run path; deliverable outside the run root; non-`run_path` verified input; `deliverable_dir` handoff gains no extra root.
-- [ ] Lifecycle: closure after success, failure/HALT text, empty output, on both `Task` and `Agent`; TTL expiry blocks and prunes with injected time; no refresh on writes; re-dispatch replaces only its own entry.
-- [ ] Concurrency (both proofs, Fork 1): deterministic in-process stale-snapshot interleaving showing strict preserves both windows where `withState`-style write drops one; two child processes contending on one temp state file with both handoff keys surviving.
-- [ ] Strict-primitive safety: open-then-close in one process (no self-deadlock); corrupted-primary recovery under strict lock (no deadlock, no state wipe, backup honored); deterministic persistence failure via a directory occupying the fixed `<statePath>.tmp` path → dispatch blocked; prune re-check race.
-- [ ] Normalization: Windows separators, leading slash, repo-relative and repo-absolute spellings resolve to one decision; case behavior matches the live normalizer exactly (no folding).
-- [ ] Preservation: canonical-log carve-out unchanged; Edit-lane coercion unchanged; `.claude/hooks/index.ts` diff-empty; `test-write-lane-reachability.ts` and full parity suite green.
+- [x] No-window baseline: deliverables, QA, browser-automation, and non-canonical logs block exactly as today.
+- [x] In-window allows: Write and Edit on exact declared file/log paths; segment-bounded descendants of `deliverable_dir`; qualified run-root staging siblings.
+- [x] In-window blocks: undeclared siblings, parents, sibling-prefix paths, arbitrary path-valued inputs, unrelated run paths, declared paths under `.spec/shared/business/` (business-root denial preserved).
+- [x] Run-root negative fixtures, one per qualifier: manifest-undeclared `run_path`; declared only in an inactive variant; absent from `verified_inputs`; broader-ancestor run path; deliverable outside the run root; non-`run_path` verified input; `deliverable_dir` handoff gains no extra root.
+- [x] Lifecycle: closure after success, failure/HALT text, empty output, on both `Task` and `Agent`; TTL expiry blocks and prunes with injected time; no refresh on writes; re-dispatch replaces only its own entry.
+- [x] Concurrency (both proofs, Fork 1): deterministic in-process stale-snapshot interleaving showing strict preserves both windows where `withState`-style write drops one; two child processes contending on one temp state file with both handoff keys surviving.
+- [x] Strict-primitive safety: open-then-close in one process (no self-deadlock); corrupted-primary recovery under strict lock (no deadlock, no state wipe, backup honored); deterministic persistence failure via a directory occupying the fixed `<statePath>.tmp` path → dispatch blocked; prune re-check race.
+- [x] Normalization: Windows separators, leading slash, repo-relative and repo-absolute spellings resolve to one decision; case behavior matches the live normalizer exactly (no folding).
+- [x] Preservation: canonical-log carve-out unchanged; Edit-lane coercion unchanged; `.claude/hooks/index.ts` diff-empty; `test-write-lane-reachability.ts` and full parity suite green.
 
 ## Rollout Notes
 
@@ -143,6 +158,23 @@ Pending.
 ## Done Means
 
 A producer worker's next artifact write lands through the normal `Write` tool under hook observation, the full focused matrix plus the existing suites pass under `bun run hooks:verify`, and outside its window the orchestrator remains blocked from skill output paths exactly as today.
+
+### Quality Self-Check
+
+Assessed inventory: TypeScript/cross-language band — `.claude/hooks/infrastructure/hook-state-core.ts`, `.claude/hooks/infrastructure/hook-state-tracking.ts`, `.claude/hooks/infrastructure/hook-state.ts`, `.claude/hooks/pretool/declared-output-window.ts`, `.claude/hooks/pretool/pretool-task.ts`, `.claude/hooks/validation/validate-handoff-schema.ts`, `.claude/hooks/validation/validate-orchestrator-work.ts`, `.claude/hooks/posttool/posttool-task.ts`, and `.claude/hooks/tests/test-declared-output-window.ts`; structured generated/config band — `.claude/hooks/checksums.json` and `package.json`; Agent Markdown band — `.claude/docs/reference-index.md`, `.claude/docs/validation.md`, `.claude/workflow/orchestrator/handoff-schema.md`, and `.claude/workflow/orchestrator/invoke-contract.md`. Measurement used `git diff --numstat`, direct line counts for the two untracked files (81 and 470 lines), a Babel TypeScript AST decision/depth/size/parameter scan, `rg` reference enumeration for every new export, the focused fixture wall time, and manual diff/clone/Markdown contradiction review. Direct dependency edges created by the diff are tracking → strict state core, authority builder → shared manifest/normalizer/state APIs, guard and PostToolUse → window facade operations, `package.json` → focused test, and reference/docs rows → those live surfaces; no clone family was intentionally created.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `buildDeclaredOutputAuthority` measured cyclomatic 11 by the AST/manual decision-point rules versus the advisory 10 soft band (McCabe/NIST): four value-selection ternaries, the run-root branch, and its five required short-circuit qualifiers. The score is justified by the contract's explicit four-condition authority gate; the smallest promoted remedy would split manifest declaration resolution from run-root path qualification.
+- AQ-COMPLEXITY-02 — high — Complexity — `posttool-task.ts` `main` measured cyclomatic 39 versus the hard band above 15; this is pre-existing orchestration complexity, but the diff adds the handoff-close `if` plus its narrow `catch`. The smallest promoted remedy would extract the completion-close operation, while preserving dynamic-import and fail-open behavior; no automatic refactor was made because the item is advisory and the plan requires a narrow insertion.
+- AQ-NESTING-01 — medium — Nesting — `posttool-task.ts` `main` measured maximum lexical control-flow depth 7 versus 4; the new close block is at depth 2 and did not increase the existing maximum. The smallest promoted remedy is the same close-operation extraction, with the rest of the pre-existing nesting left outside this issue.
+- AQ-SIZE-01 — medium — Function size — `posttool-task.ts` `main` measured 183 physical lines and the new user-phase/business-browser test callback measured 54 versus the 50-line advisory threshold; all other new/changed standalone functions were at most 50 lines. The smallest promoted remedies are extracting completion close and splitting the combined user-phase/browser fixture.
+- AQ-COGNITIVE-01 — low — Readability — Sonar cognitive complexity was not measured because no compatible analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs`. Manual review found no new multi-mode flag API or ambiguous state transition.
+- AQ-DUPLICATION-01 — low — DRY — numeric duplicate-line density was not measured because no clone analyzer is installed; `jscpd` is the smallest optional analyzer. Manual diff review found no clone family meeting 100 tokens and 10 lines and no re-inlined single-source constant.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — Visual Studio rebased MI was not measured because Halstead Volume inputs were not produced; the smallest optional analyzer is a TypeScript Halstead/MI metrics tool. Typecheck, focused fixtures, full selftest, parity, and aggregate verification all passed.
+- AQ-DEADCODE-01 — low — Dead code — `rg` reference enumeration found zero unused new files, dependencies, state members, or exports: every window operation/type/helper is consumed by live code, the focused suite, or the facade's intentional public contract. No package dependency was added.
+- AQ-CHURN-01 — low — Churn/elegance — no qualifying copied block, information-free comment, or unsupported representable state was found. The one-call `openDeclaredOutputAuthority` boundary is retained because it owns the required specific diagnostic and propagation contract; the design otherwise uses the fewest new state and authority elements required by the plan.
+- AQ-MARKDOWN-01 — low — Agent Markdown — always-loaded context and skill-body size limits are not applicable to this diff because no always-loaded context file or `SKILL.md` changed. The four edited contract/index documents keep existing heading structure and use one authoritative detail at each owning surface; the full verification suite found no machine-parsed text or lifecycle drift.
+- AQ-SPEED-01 — low — Execution speed — no implementation timing budget was declared. The focused 16-case suite completed in about 2.2 seconds and aggregate `hooks:verify` completed in about 30 seconds; qualitative hot-loop review found only bounded active-window/root scans and no repeated parsing or I/O inside a new unbounded nested loop.
+- AQ-SIGNATURE-01 — low — Signature width — all new functions declare at most three parameters, meeting the advisory threshold; dimension not otherwise applicable to this diff.
 
 ## Grounding Anchors
 
@@ -169,3 +201,5 @@ A producer worker's next artifact write lands through the normal `Write` tool un
 
 - 2026-07-16: Scaffolded during seed import.
 - 2026-07-16: Implementation synthesis — merged both independent positions and rebuttals; resolved concurrency proof as both deterministic and cross-process tests, case handling to live normalizer semantics (Codex), strict-read recovery as no-recovery-write (Claude), lock-checked prune re-validation (Codex), and single exported manifest resolution with active-variant qualification (Codex). No forks remain; awaiting approval.
+- 2026-07-16: Implementation pass — completed the declared-output-window code, focused/full verification ladder, documentation/index updates, checksum regeneration, and advisory Quality Self-Check; awaiting mandatory QA reviewer bookkeeping.
+- 2026-07-16: Mandatory QA reviewer pass — verified the implementation and regression matrix, repaired and independently rechecked stale checksums, corrected `AQ-SIZE-01` evidence, and recorded the unrelated five-case aggregate baseline failure; no issue-scoped blocking finding remains.
