@@ -3,6 +3,7 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { preWriteValidation } from '../index';
 import { getSkillContract, getSkillByExactName, getSkillByName, getSkillRegistry, invalidateCache } from '../infrastructure/skill-registry';
 import { decideSkillOutputPath } from '../validation/validate-orchestrator-work';
 import { decideSpecPath } from '../validation/validate-spec-path';
@@ -205,6 +206,120 @@ test('mapped schema load failures block with original context', () => {
   assert(!result.allowed, 'Expected mapped schema load failure to block');
   assert(result.message.includes('resume-state.schema.yaml'), 'Expected mapped schema name in diagnostic');
   assert(result.message.includes('fixture schema read failed'), 'Expected original schema error in diagnostic');
+});
+
+test('unmatched consumer spec paths allow with catalog-derived advisory', () => {
+  for (const path of [
+    '.spec/design/homepage/wireframe.md',
+    '.spec/misc/notes.txt',
+    '.spec/designs/anything.md',
+    '.spec/workspaces/website/scratch.md'
+  ]) {
+    const result = decideSpecPath(path, 'website');
+    assert(result.allowed, `Expected unmatched consumer path to allow: ${path}`);
+    assert(result.advisory?.includes('user/[path]') === true, `Expected user lane advisory: ${path}`);
+  }
+
+  const root = decideSpecPath('.spec/design/homepage/wireframe.md', 'website');
+  assert(root.advisory?.includes('.spec/[category]/deliverables/') === true, 'Expected relevant root catalog lanes');
+  const workspace = decideSpecPath('.spec/workspaces/website/scratch.md', 'website');
+  assert(workspace.advisory?.includes('.spec/workspaces/[workspace]/deliverables/') === true, 'Expected workspace catalog lanes');
+  assert(workspace.advisory?.includes('.spec/workspaces/website/user/[path]') === true, 'Expected active workspace user recommendation');
+  const nearAgent = decideSpecPath('.spec/designs/anything.md', 'website');
+  assert(nearAgent.advisory?.includes('Did you mean agent "design"') === true, 'Expected advisory-only agent-distance suggestion');
+  assert(decideSpecPath('.spec/schema.md', 'website').advisory === undefined, 'Expected exact structured path to stay silent');
+});
+
+test('protected spec core blocks every high-confidence class', () => {
+  const cases = [
+    { path: '.spec/workspaces/website/orchestrator/../foo.md', workspace: 'website' },
+    { path: '.spec/workspaces/other-ws/notes.md', workspace: 'website' },
+    { path: '.spec/workspaces/any/notes.md', workspace: null },
+    { path: '.spec/workspaces/website/orchestrator/foo.md', workspace: 'website' },
+    { path: '.spec/browser-automation/foo.md', workspace: 'website' },
+    { path: '.spec/data-led-pr-campaign/foo.md', workspace: 'website' },
+    { path: '.spec/workspaces/website/learnings/foo.md', workspace: 'website' },
+    { path: '.spec/workspaces/website/shared/infrastructure/partner.yaml', workspace: 'website' },
+    { path: '.spec/development/deliverables/x.md', workspace: 'website' },
+    { path: '.spec/deliverable/foo.md', workspace: 'website' },
+    { path: '.spec/workspaces/website/development/deliverables/x.md', workspace: 'website' },
+    { path: '.spec/not-real/deliverables/example/file.md', workspace: 'website' }
+  ];
+  for (const fixture of cases) {
+    const result = decideSpecPath(fixture.path, fixture.workspace);
+    assert(!result.allowed, `Expected protected-core block: ${fixture.path}`);
+  }
+  assert(
+    decideSpecPath('.spec/deliverable/foo.md', 'website').message.includes('should be "deliverables/"'),
+    'Expected typo correction on protected-core block'
+  );
+  assert(
+    decideSpecPath('.spec/workspaces/website/development/deliverables/x.md', 'website').message.includes('deliverables-first layout'),
+    'Expected workspace-layout correction on protected-core block'
+  );
+});
+
+test('pre-write pipeline preserves orchestrator-work gate precedence', () => {
+  const result = preWriteValidation('.spec/development/deliverables/x.md', 'fixture');
+  assert(!result.allowed, 'Expected guarded deliverable bucket to block');
+  assert(result.results[0]?.hook === 'orchestrator-work', 'Expected orchestrator-work to answer before spec-path');
+  assert(result.results.length === 1, 'Expected pipeline to stop at the first gate');
+});
+
+test('spawned Write and Edit hooks emit structured unmatched-path advisory', () => {
+  const environment = { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' };
+  for (const toolName of ['Write', 'Edit']) {
+    const toolInput = toolName === 'Write'
+      ? { file_path: '.spec/design/homepage/wireframe.md', content: 'fixture' }
+      : { file_path: '.spec/design/homepage/wireframe.md', new_content: 'fixture' };
+    const result = spawnSync('bun', ['.claude/hooks/index.ts'], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ tool_name: toolName, tool_input: toolInput }),
+      encoding: 'utf8',
+      env: environment
+    });
+    assert(result.status === 0, `Expected ${toolName} advisory path to allow: ${result.stderr}`);
+    assert(result.stdout.includes('hookSpecificOutput'), `Expected ${toolName} structured hook output`);
+    assert(result.stdout.includes('additionalContext'), `Expected ${toolName} advisory additionalContext`);
+    assert(result.stdout.includes('systemMessage'), `Expected ${toolName} advisory systemMessage`);
+    assert(result.stdout.includes('Unmatched .spec/ path is allowed'), `Expected ${toolName} advisory text`);
+  }
+});
+
+test('Bash classifier shares protected-core decisions and closes stdin interpreters', () => {
+  assert(
+    classifySpecBashMutation('printf done > .spec/design/homepage/wireframe.md', 'website').allowed,
+    'Expected arbitrary literal consumer redirect to allow'
+  );
+  for (const fixture of [
+    { command: 'printf bad > .spec/workspaces/website/orchestrator/../foo.md', workspace: 'website' },
+    { command: 'printf bad > .spec/workspaces/other-ws/notes.md', workspace: 'website' },
+    { command: 'printf bad > .spec/workspaces/any/notes.md', workspace: null },
+    { command: 'printf bad > .spec/workspaces/website/orchestrator/foo.md', workspace: 'website' },
+    { command: 'printf bad > .spec/browser-automation/foo.md', workspace: 'website' },
+    { command: 'printf bad > .spec/development/deliverables/x.md', workspace: 'website' },
+    { command: 'printf bad > .spec/deliverable/foo.md', workspace: 'website' },
+    { command: 'printf bad > .spec/workspaces/website/development/deliverables/x.md', workspace: 'website' }
+  ]) {
+    const result = classifySpecBashMutation(fixture.command, fixture.workspace);
+    assert(!result.allowed && result.code === 'spec-bash-write-blocked', `Expected Bash protected-core block: ${fixture.command}`);
+  }
+
+  for (const command of [
+    "printf \"open('.spec/design/homepage/wireframe.md', 'w')\" | python",
+    "printf \"open('.spec/design/homepage/wireframe.md', 'w')\" |& python",
+    "python - '.spec/design/homepage/wireframe.md'",
+    "python <<'PY'\nopen('.spec/design/homepage/wireframe.md', 'w')\nPY",
+    "python <<'123'\nopen('.spec/design/homepage/wireframe.md', 'w')\n123",
+    "python <<'EOF-MARK'\nopen('.spec/design/homepage/wireframe.md', 'w')\nEOF-MARK"
+  ]) {
+    const result = classifySpecBashMutation(command, 'website');
+    assert(!result.allowed && result.code === 'spec-bash-write-unresolved', `Expected stdin interpreter block: ${command}`);
+  }
+  assert(
+    classifySpecBashMutation('ls .spec/workspaces/website && printf x | python', 'website').allowed,
+    'Expected unrelated compound-command interpreter to remain allowed'
+  );
 });
 
 test('Bash classifier allows canonical resume, state, and log writes', () => {

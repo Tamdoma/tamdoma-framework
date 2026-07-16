@@ -37,7 +37,7 @@ import { validateParagraphRhythm } from './validation/validate-paragraph-rhythm'
 import { validateSectionContract } from './validation/validate-section-contract';
 import { validateSkillNaming } from './validation/skill-naming';
 import { getSeverity, isEnabled, shouldBlock, getProfile } from './infrastructure/validation-profile';
-import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from './infrastructure/hook-logger';
+import { emit, readRequiredHookStdinJson, exitAllow, exitBlock, writeHookSpecificOutput } from './infrastructure/hook-logger';
 import { resolveInRepo } from './infrastructure/paths';
 
 import { updateToolCallCount } from './infrastructure/hook-state';
@@ -245,7 +245,13 @@ if (require.main === module) {
       const content = getContent(toolName, toolInput, filePath);
 
       const result = preWriteValidation(filePath, content);
-      if (result.allowed) exitAllow();
+      if (result.allowed) {
+        const advisory = result.results.find((entry: any) => entry.hook === 'spec-path' && entry.advisory)?.advisory;
+        if (advisory) {
+          writeHookSpecificOutput('PreToolUse', { additionalContext: advisory }, advisory);
+        }
+        exitAllow();
+      }
 
       const failedHook = result.results.find((r: any) => !r.allowed);
       exitBlock(failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation');

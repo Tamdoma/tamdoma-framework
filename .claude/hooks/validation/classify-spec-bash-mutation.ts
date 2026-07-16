@@ -1,7 +1,7 @@
 import { splitShellSegments } from '../infrastructure/browser-policy';
 import { activeWorkspace } from '../infrastructure/paths';
 import { decideSkillOutputPath } from './validate-orchestrator-work';
-import { decideSpecPath, normalizePath } from './validate-spec-path';
+import { decideSpecPath, escapeRegex, normalizePath } from './validate-spec-path';
 import { getSchemaForPath, validateYamlFrontmatter } from './validate-yaml-frontmatter';
 
 export interface SpecBashMutationResult {
@@ -182,9 +182,11 @@ function containsNestedInterpreter(segment: string): boolean {
   const executable = executableName(command.executable);
   const executionFlag = INTERPRETER_EXECUTION_FLAGS[executable];
   if (!executionFlag) return false;
+  if (heredocContent(segment) !== null) return true;
   for (let index = 0; index < command.arguments.length;) {
     const argument = unquote(command.arguments[index]!);
     if (argument === '--' || isInterpreterEntrypoint(executable, argument)) return false;
+    if (argument === '-') return true;
     if (executionFlag.test(argument)) return true;
     if (!argument.startsWith('-')) return false;
     index += interpreterOptionWidth(executable, argument);
@@ -254,9 +256,10 @@ function commandSubstitutions(value: string): string[] {
 }
 
 function heredocContent(segment: string): string | null {
-  const marker = segment.match(/<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?/);
+  const marker = segment.match(/<<-?\s*(?:'([^']+)'|"([^"]+)"|([^\s<>|;&]+))/);
   if (!marker) return null;
-  const body = segment.match(new RegExp(`\\n([\\s\\S]*?)\\n${marker[1]}(?:\\s|$)`));
+  const delimiter = marker[1] ?? marker[2] ?? marker[3]!;
+  const body = segment.match(new RegExp(`\\r?\\n([\\s\\S]*?)\\r?\\n\\t*${escapeRegex(delimiter)}(?:\\s|$)`));
   return body?.[1] ?? null;
 }
 
@@ -396,6 +399,34 @@ function hasRecognizedMutation(segment: string): boolean {
     || MUTATION_COMMANDS.some((command) => commandTokens(segment, command) !== null);
 }
 
+function isInterpreterCommand(segment: string): boolean {
+  const command = simpleCommand(segment);
+  return command !== null && INTERPRETER_EXECUTION_FLAGS[executableName(command.executable)] !== undefined;
+}
+
+function shellSeparators(command: string, segments: string[]): Array<'pipe' | 'other' | null> {
+  const separators: Array<'pipe' | 'other' | null> = [null];
+  let offset = 0;
+  for (let index = 0; index < segments.length - 1; index++) {
+    offset += segments[index]!.length;
+    const separator = command.slice(offset).match(/^(?:&&|\|\||;|\|)/)![0];
+    separators.push(separator === '|' ? 'pipe' : 'other');
+    offset += separator.length;
+  }
+  return separators;
+}
+
+function hasPipeConnectedInterpreter(command: string, segments: string[]): boolean {
+  const separators = shellSeparators(command, segments);
+  return segments.some((segment, index) => {
+    const interpreterSegment = segment.replace(/^\s*&\s*/, '');
+    return index > 0
+      && separators[index] === 'pipe'
+      && isInterpreterCommand(interpreterSegment)
+      && (SPEC_PATH_SIGNAL.test(interpreterSegment) || SPEC_PATH_SIGNAL.test(segments[index - 1]!));
+  });
+}
+
 function decideCommandSubstitutions(command: string, workspace: string | null): SpecBashMutationResult {
   for (const substitution of commandSubstitutions(command)) {
     const result = classifySpecBashMutation(substitution, workspace);
@@ -459,7 +490,10 @@ export function classifySpecBashMutation(
   const substitutionResult = decideCommandSubstitutions(command, workspace);
   if (!substitutionResult.allowed) return substitutionResult;
   const segments = splitShellSegments(command);
-  if (segments.some(containsNestedInterpreter)) {
+  if (
+    segments.some((segment) => SPEC_PATH_SIGNAL.test(segment) && containsNestedInterpreter(segment))
+    || hasPipeConnectedInterpreter(command, segments)
+  ) {
     return block('spec-bash-write-unresolved', 'Opaque nested interpreter references .spec/; use canonical Write/Edit');
   }
 
