@@ -73,7 +73,7 @@ A handoff written to the framework's declared handoff schema (`.claude/workflow/
 - The definition surface's Core Fields tier marks `$schema`, `id`, `mode`, `skill`, `inputs`, `outputs`, `user_confirmation` as required in every handoff (handoff-schema.md, Core Fields).
 - Three of four skill-local schemas are strict at root and `outputs` and therefore reject required Core Fields; their permitted root sets are mutually inconsistent (`subroutines` only / `mode`+`subroutines` / neither), which evidences independent per-field patching rather than one shared contract.
 - One in-tree schema (`dev-anonymize-dom`) is permissive at both levels and works today — the target shape exists in-tree.
-- The orchestrator validator enforces the published contract exactly; the intersection of its output space and the three strict schemas' acceptance space is empty.
+- The orchestrator validator enforces the envelope fields needed by the canonical spawn lane, including `$schema`, `skill`, the output-path contract, and `user_confirmation.proceed`; the three strict schemas reject fields from that enforced subset, so their acceptance space still cannot intersect a validator-accepted canonical handoff. The published Core Fields tier is broader than the hook's unconditional required-field checks; that existing doc/code gap is recorded below and is not part of this issue's validator-change scope.
 - Sharpened during import grounding: the seed's manifest-vocabulary example is `type: integer` on `build_poll_budget_seconds` (`dev-cf-workers-deploy/SKILL.md:107`). The live `ALLOWED_TYPES` already includes `enum`, so the `deploy_action: enum` declaration is legal; only `integer` is out-of-vocabulary.
 - Nothing declares which surface owns the envelope definition, nothing prevents a skill schema from contradicting it, and no conformance test asserts a schema-conformant handoff is acceptable to receiving skills.
 
@@ -165,6 +165,7 @@ Every framework skill with a skill-local handoff schema accepts a definition-sur
 
 ## Doc/Code Tensions
 
+- `handoff-schema.md` marks `$schema`, `id`, `mode`, `skill`, `inputs`, `outputs`, and `user_confirmation` as required in every handoff, while `validateHandoffSchema` unconditionally checks `$schema`, `skill`, the output-path contract, and `user_confirmation.proceed` but does not independently require `id`, `mode`, or `inputs` when no manifest or mode-specific branch supplies that requirement. The earlier brief wording that the hook enforces the published contract "exactly" was therefore too strong. This issue keeps the hook's current requirements unchanged; conformance fixtures must be valid under both the published definition and the live validator.
 - `skill-shape-contract.md:136` names `handoff-schema.md` as the single handoff definition surface, but three live skill-local schemas contradict that surface by forbidding fields it marks required in every handoff. The doc names one owner; the code permits four with no precedence rule. Confirmed against all four live schemas this pass — this is the defect, stated as a tension.
 - The definition surface's Core Fields tier is introduced as "required in every handoff." Confirmed false as written for any skill carrying a strict skill-local schema: for `dev-cf-workers-deploy`, `id`, `mode`, `skill`, and `user_confirmation` are prohibited at root. Neither surface admits the exception.
 - The reference index describes skill-local handoff schemas as defining the handoff "accepted by" their skill, implying a subset relationship within the framework contract; in practice the strict schemas define handoffs the framework cannot produce.
@@ -175,3 +176,4 @@ Every framework skill with a skill-local handoff schema accepts a definition-sur
 
 - 2026-07-16: Issue imported from portable seed `issues/open/handoff-envelope-ownership.md`; all seed contracts re-verified against live surfaces; manifest-vocabulary example sharpened from `enum` to `integer`.
 - 2026-07-16: Planning grill round 1 — operator locked envelope ownership to the definition surface, `integer` admission into `ALLOWED_TYPES`, and single-issue shape; enforcement mechanism left as the consultant fork.
+- 2026-07-16: Codex position grounding corrected the brief's claim that the live hook enforces every published Core Field; validator harmonization remains out of scope.
