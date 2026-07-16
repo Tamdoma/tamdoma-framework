@@ -218,15 +218,17 @@ test("ambiguous umbrella brands are excluded while category-specific brands rema
     tribe: "excluded",
     classification_basis: "excluded-category-ambiguous-brand",
   });
-  input.curves[0].classified_corpus.push({
+  const categorySpecificBrandRow: ClassifiedRow = {
     keyword: "samsung robot vacuum",
     volume: 100,
     tribe: "late-majority",
     classification_basis: "category-specific default/brand words",
-  });
+  };
+  input.curves[0].classified_corpus.push(categorySpecificBrandRow);
   const bundle = scoreDiffusionCurve(input, promotedSnapshot());
   expect(bundle.curves[0].excluded_rows).toBe(1);
-  expect(bundle.curves[0].dot).toBeCloseTo(centerOfMass(input.curves[0].classified_corpus).dot, 12);
+  const expectedCorpus = [...earlyCorpus(), categorySpecificBrandRow];
+  expect(bundle.curves[0].dot).toBeCloseTo(centerOfMass(expectedCorpus).dot, 12);
 });
 
 test("runScorer writes the bundle beside the part and round-trips the hash", () => {

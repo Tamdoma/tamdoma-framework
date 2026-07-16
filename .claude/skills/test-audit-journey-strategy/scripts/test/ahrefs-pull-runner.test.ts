@@ -150,6 +150,50 @@ test("keyword pull honors the API-key cap and 3200-unit projection", async () =>
   }
 });
 
+test("keyword pull uses a finite API-key cap when the workspace limit is null", async () => {
+  const runPath = mkdtempSync(join(tmpdir(), "ahrefs-pull-null-workspace-quota-"));
+  try {
+    writeSourceChoice(runPath, "ahrefs");
+    installFetchMock((url) =>
+      url.includes("limits-and-usage")
+        ? jsonResponse({
+          limits_and_usage: {
+            units_limit_workspace: null,
+            units_usage_workspace: 250,
+            units_limit_api_key: 4_000,
+            units_usage_api_key: 1_000,
+          },
+        }, "1")
+        : undefined);
+    await expect(runOperation("keyword-surfaces", runPath, ["--keywords", "boiler repair"]))
+      .rejects.toThrow("remaining=3000; projected=3200; operation=keyword-surfaces");
+  } finally {
+    rmSync(runPath, { recursive: true, force: true });
+  }
+});
+
+test("runner halts when a finite workspace limit has null usage", async () => {
+  const runPath = mkdtempSync(join(tmpdir(), "ahrefs-pull-null-workspace-usage-"));
+  try {
+    writeSourceChoice(runPath, "ahrefs");
+    installFetchMock((url) =>
+      url.includes("limits-and-usage")
+        ? jsonResponse({
+          limits_and_usage: {
+            units_limit_workspace: 10_000,
+            units_usage_workspace: null,
+            units_limit_api_key: 4_000,
+            units_usage_api_key: 1_000,
+          },
+        }, "1")
+        : undefined);
+    await expect(runOperation("authority-snapshot", runPath, ["--target", "https://fixture.test/"]))
+      .rejects.toThrow("units_usage_workspace must be a number when units_limit_workspace is numeric");
+  } finally {
+    rmSync(runPath, { recursive: true, force: true });
+  }
+});
+
 test("missing API key surfaces the shared MISSING_ENV halt", async () => {
   const runPath = mkdtempSync(join(tmpdir(), "ahrefs-pull-missing-env-"));
   try {
