@@ -1,27 +1,111 @@
 # Position
 
-Pending independent position for this phase.
+The planning decision is implementable without changing the hook entrypoint or introducing a new enforcement subsystem. The smallest safe shape is one declared-output-window capability layered onto the existing hook-state facade, opened after the existing Task/Agent enforcement pipeline accepts a parsed handoff, queried only after the existing skill-output classifier blocks, and closed at the start of Task/Agent PostToolUse processing. The canonical spawn tools already normalize to the internal `Task` lane and carry both `handoffPath` and parsed `handoff` on `NormalizedInvocation`, so the implementation should use that existing envelope instead of reparsing the prompt during PreToolUse. (`.claude/hooks/infrastructure/enforcement/normalize.ts`, `normalizeInvocation`; `.claude/hooks/types/index.ts`, `NormalizedInvocation`)
+
+The difficult part is state correctness, not the allowlist comparison. `withState` reads before `writeHookState` acquires the lock, so it cannot safely open two windows concurrently; `writeHookState` also catches ordinary persistence failures after lock acquisition. The window lane therefore needs one new strict transaction whose exclusive lock covers the fresh disk read, mutation, and atomic rename, and whose lock, parse, and persistence failures propagate to the caller. Existing best-effort state writers should retain their behavior; only declared-output window open/close/prune operations use the strict transaction. (`.claude/hooks/infrastructure/hook-state-core.ts`, `withState`, `writeHookState`, `acquireLock`)
+
+The strict transaction should be built by extracting shared lock-free disk-read and disk-persist internals from `readHookState`/`writeHookState`, not by calling `writeHookState` while already holding the lock. That avoids recursive lock acquisition and keeps the legacy migration of `pending_log_read` plus cache invalidation in one implementation. The strict read must bypass the one-second state cache, because a cached window would continue authorizing writes briefly after completion. (`.claude/hooks/infrastructure/hook-state-core.ts`, `readHookState`, `CACHE_TTL_MS`)
+
+The path-authority builder should be deterministic and narrow:
+
+- Key each entry by the guard-normalized handoff path.
+- Put normalized `outputs.log_path` and, when present, `outputs.deliverable_path` in `exact_paths`.
+- Put normalized `outputs.deliverable_dir` in `directory_roots`.
+- Add normalized `inputs.run_path` to `directory_roots` only for an exact-file handoff when `run_path` is a currently applicable `type: path` declaration in the same effective manifest used by handoff validation, the handoff supplies it, `verified_inputs` contains it, and its normalized value equals `path.posix.dirname(normalized deliverable_path)`.
+- Never infer a run root from the deliverable, never inspect arbitrary input names, and never add a separate run root for `deliverable_dir`.
+
+The effective manifest resolution is currently embedded inside `validateHandoffSchema`: first selected-subroutine inputs, then the parent skill manifest. Extract that block into one exported `resolveEffectiveInputManifest` helper and call it from both validation and the post-enforcement window builder; do not add a second registry interpretation. Variant declarations should count for write authority only when their `when` condition is active for the current handoff, matching the required-input activation semantics rather than granting authority from an inactive variant. (`.claude/hooks/validation/validate-handoff-schema.ts`, `validateHandoffSchema`, `validateInputsAgainstManifest`; `.claude/hooks/infrastructure/subroutine-registry.ts`, `getCanonicalSubroutines`, `loadSubroutineInputs`; `.claude/hooks/infrastructure/skill-registry.ts`, `getSkillInputs`)
+
+Avoid a validation-to-infrastructure import cycle around normalization. `hook-state-tracking.ts` should accept already-normalized window keys and paths. `pretool-task.ts`, `validate-orchestrator-work.ts`, and `posttool-task.ts` can each use the guard's exported `normalizePath` at their boundary before calling the tracking API. The tracking module then owns persistence and segment-bounded matching but does not import the guard that imports it. The guard normalizer is the relevant contract because it canonicalizes separators, leading slash, and repo-absolute paths to the same repo-relative form used by the classifier; the generic infrastructure normalizer only trims and changes separators. (`.claude/hooks/validation/validate-orchestrator-work.ts`, `normalizePath`; `.claude/hooks/infrastructure/paths.ts`, `normalizePath`)
+
+The guard change must occur after `isOrchestratorAllowedPath` and the separate user-phase business-root denial. It should query the window only when `isSkillOutputPath` returned `blocked: true`; a match converts that one result to allowed, after which the existing mapped-schema, `.spec/` path, warning, and content checks continue in `preWriteValidation`. This preserves both the current canonical-log carve-out and all validators downstream of the orchestrator guard. (`.claude/hooks/validation/validate-orchestrator-work.ts`, `validateOrchestratorWork`, `decideSkillOutputPath`; `.claude/hooks/index.ts`, `preWriteValidation`)
+
+PreToolUse must open the window after `runEnforcement` returns `allowed: true` and before either `writeHookSpecificOutput` or `exitAllow`. A strict-open failure then follows the existing blocking error path and the worker is never dispatched without its declared write authority. Utility tasks, unreadable handoffs, and blocked handoffs cannot reach this point with both `invocation.handoffPath` and `invocation.handoff`. (`.claude/hooks/pretool/pretool-task.ts`, `enforceTaskInvocation`; `.claude/hooks/infrastructure/enforcement/rules/handoff-schema.ts`, `rule.run`)
+
+PostToolUse must derive the handoff path from `toolInput.prompt`/`description` and close it immediately after the Task/Agent tool-name check, before the empty-output return. The rest of the function may then parse the handoff and output exactly as it does now. Closure failure should be surfaced by the existing PostToolUse error logging and remain fail-open because completed work cannot be retroactively blocked; the fixed absolute TTL is the bounded recovery fuse. (`.claude/hooks/posttool/posttool-task.ts`, `main`; `.claude/docs/validation.md`, `Write-Lane Enforcement`)
 
 # Recommended Direction
 
-Pending independent position.
+Implement in five ordered slices.
+
+1. **Strict state transaction.** In `.claude/hooks/infrastructure/hook-state-core.ts`, add `DeclaredOutputWindow`, optional `active_declared_output_windows`, and a void-returning `mutateHookStateStrict(mutator)` primitive. Extract an uncached disk reader and an unlocked atomic persister so both legacy and strict paths reuse serialization, migration, temp-file rename, cache invalidation, and state-path resolution. `mutateHookStateStrict` acquires the existing lock, reads from disk under that lock, invokes the mutator, persists without swallowing the error, and releases in `finally`. Do not change `withState` call sites or general state-error posture.
+
+2. **Window operations and matching.** In `.claude/hooks/infrastructure/hook-state-tracking.ts`, add the fixed `DECLARED_OUTPUT_WINDOW_TTL_MS = 60 * 60 * 1000`, plus open, close, and query operations, and re-export them from `.claude/hooks/infrastructure/hook-state.ts`. Open and close use the strict mutation primitive. Query performs an uncached read, ignores expired entries, and lazily removes expired entries through the strict primitive. Exact paths compare by equality; directory roots compare only by `candidate.startsWith(root + '/')`. Entries store `handoff_path`, `exact_paths`, `directory_roots`, `opened_at`, and absolute `expires_at`; opening the same normalized handoff key replaces only that entry.
+
+3. **One authority builder.** In `.claude/hooks/validation/validate-handoff-schema.ts`, extract and export the existing effective-manifest resolver. Add a small pure builder beside the window operations or PreToolUse adapter that consumes the already validated handoff, its effective manifest, the normalized handoff key, and the current time. Keep the four run-root qualifications together in this builder so the guard query remains a path match, not a second handoff-policy engine. The builder should trust the post-enforcement validated handoff shape and avoid duplicating schema guards.
+
+4. **Lifecycle wiring.** Open in `pretool-task.ts` after successful enforcement; override only a blocked skill-output decision in `validate-orchestrator-work.ts`; close in `posttool-task.ts` before the empty-output branch. Leave `.claude/hooks/index.ts` unchanged, including its literal `'Write'` call that routes both Write and Edit through the same validation lane. (`.claude/hooks/index.ts`, `preWriteValidation`)
+
+5. **Focused regression and contract updates.** Add `.claude/hooks/tests/test-declared-output-window.ts`, register it in `hooks:selftest`, update the guard header plus the three named documentation contracts, update the Hooks index rows, and regenerate checksums last. The repository already runs hook TypeScript, the entire hook selftest sequence, enforcement parity, context-loading checks, mojibake checks, and image-prop wiring through `hooks:verify`. (`package.json`, `hooks:typecheck`, `hooks:selftest`, `hooks:parity`, `hooks:verify`; `.claude/hooks/scripts/generate-checksums.ts`, `main`)
+
+The focused test should use the existing immediate-execution harness and temporary-project pattern. Use direct API tests for derivation, matching, expiry, replacement, and guard preservation; spawned hook tests for dispatch-open, completion-close, empty-output-close, Task/Agent parity, and persistence failure; and two child processes sharing one temporary state file for the real lock/concurrency proof. A deterministic persistence failure can be induced by occupying the state temp-file path with a directory, avoiding permissions behavior that varies across Windows and POSIX. (`.claude/hooks/tests/harness/test-harness.ts`, `test`, `finish`; `.claude/hooks/tests/test-hook-runtime-overhead.ts`, temporary `CLAUDE_PROJECT_DIR` fixture pattern)
 
 # Risks
 
-Pending independent position.
+1. **Critical â€” stale-cache authorization after close.** Using ordinary `readHookState()` in the guard can preserve a closed window for `CACHE_TTL_MS`. The query must bypass cache, and tests must open, query, close, then immediately prove the same path blocks. (`.claude/hooks/infrastructure/hook-state-core.ts`, `readHookState`, `CACHE_TTL_MS`)
+
+2. **Critical â€” lock recursion or lost updates.** A strict helper that calls the public locking writer while holding the lock deadlocks; a helper that reads before locking reproduces the current lost-update bug. Extract and test lock-free internals, and prove simultaneous child-process opens both survive. (`.claude/hooks/infrastructure/hook-state-core.ts`, `acquireLock`, `writeHookState`, `withState`)
+
+3. **High â€” authority widening through manifest variants.** Treating every variant declaration as active would let an unrelated mode or blueprint grant `run_path`. Reuse the handoff's variant-condition evaluation and require the declaration to be applicable to this handoff. (`.claude/hooks/validation/validate-handoff-schema.ts`, `validateInputsAgainstManifest`)
+
+4. **High â€” unrelated denial bypass.** Querying the window before the business-root denial would allow declared outputs in user-owned business data. Keep the override immediately around the blocked `isSkillOutputPath` result and add a declared-business-path negative fixture. (`.claude/hooks/validation/validate-orchestrator-work.ts`, `validateOrchestratorWork`)
+
+5. **High â€” prefix authorization.** Plain `startsWith(root)` authorizes `run-ab` from `run-a`. Append the slash boundary once to each normalized directory root and cover equal root, descendant, sibling-prefix, parent, and mixed-separator cases.
+
+6. **Medium â€” completion path loss.** Closing only after parsing `toolOutput` leaks the window for empty returns, failure text, and HALTs. Extract the handoff path from the original Task/Agent input before checking output. (`.claude/hooks/posttool/posttool-task.ts`, `main`)
+
+7. **Medium â€” observability overclaim.** The mechanism authorizes a path during a time window and cannot distinguish the worker from the orchestrator. Code comments, diagnostics, and docs must consistently say `declared-output window`, never caller identity. The existing guard already states that hook input has no caller identity. (`.claude/hooks/validation/validate-orchestrator-work.ts`, `decideSkillOutputPath`; `.claude/docs/validation.md`, `Write-Lane Enforcement`)
+
+8. **Medium â€” checksum ordering.** Regenerating checksums before the last hook/test edit leaves verification stale. Run the generator only after all TypeScript changes, then run the complete verification ladder. (`.claude/hooks/scripts/generate-checksums.ts`, `main`)
 
 # Simpler Alternative
 
-Pending independent position.
+The simplest code change would structurally allow every handoff-shaped deliverable and log path, similar to the current canonical-log carve-out. Reject it: it would authorize those paths continuously, erase the required dispatch-to-completion boundary, and violate the planning decision to preserve the orchestrator block.
+
+A smaller acceptable implementation detail is to keep the window builder in `pretool-task.ts` rather than add a new module, provided effective-manifest resolution remains a shared exported helper and all path-policy conditions stay in one pure function. Do not create a general capability registry, configurable TTL system, caller-token protocol, or new enforcement rule; none is required for this issue.
 
 # Checklist
 
-Pending independent position.
+- [ ] Add `DeclaredOutputWindow` and optional `active_declared_output_windows` to `HookStateData` in `.claude/hooks/infrastructure/hook-state-core.ts`.
+- [ ] Extract shared uncached read and unlocked atomic-persist internals without changing legacy `readHookState`, `writeHookState`, or `withState` behavior.
+- [ ] Add `mutateHookStateStrict` with lock-before-read ordering, propagating lock/read/write/rename failures and guaranteed lock release.
+- [ ] Add fixed absolute TTL, strict open/close, uncached query, lazy expiry pruning, same-key replacement, and segment-bounded matching in `.claude/hooks/infrastructure/hook-state-tracking.ts`.
+- [ ] Re-export only the new public window operations and type through `.claude/hooks/infrastructure/hook-state.ts`; update its state-shape header once.
+- [ ] Extract `resolveEffectiveInputManifest` from `.claude/hooks/validation/validate-handoff-schema.ts` and use it from both schema validation and window derivation.
+- [ ] Derive exact log/deliverable paths, deliverable directory roots, and only the four-condition exact-parent `run_path` root; require an active manifest declaration.
+- [ ] Normalize every stored and queried value with the guard comparison normalizer at the caller boundary; do not create a guard/tracker import cycle.
+- [ ] Open after successful `runEnforcement` and before allow output in `.claude/hooks/pretool/pretool-task.ts`; propagate failure into the existing dispatch block.
+- [ ] Override only `skillCheck.blocked` in `.claude/hooks/validation/validate-orchestrator-work.ts`; preserve business-root denial, canonical-log behavior, and downstream validators.
+- [ ] Close by normalized handoff path immediately after the Task/Agent check in `.claude/hooks/posttool/posttool-task.ts`, before empty-output handling and all progression logic.
+- [ ] Keep `.claude/hooks/index.ts` unchanged.
+- [ ] Add exact-path, directory-boundary, run-root qualifier, normalization, expiry/no-refresh, immediate-close, replacement, concurrency, and persistence-failure tests in `.claude/hooks/tests/test-declared-output-window.ts`.
+- [ ] Add spawned Task and Agent tests for valid dispatch, blocked/malformed/no-handoff non-opening, successful completion, failure/HALT completion, and empty-output completion.
+- [ ] Prove declared paths still pass downstream Write/Edit validation rather than bypassing it; prove business-root, undeclared sibling, parent, and sibling-prefix paths still block.
+- [ ] Register the focused test in `package.json` `hooks:selftest` without reordering unrelated tests.
+- [ ] Update `.claude/docs/validation.md`, `.claude/workflow/orchestrator/handoff-schema.md`, `.claude/workflow/orchestrator/invoke-contract.md`, the guard header, and the relevant `.claude/docs/reference-index.md` Hooks rows.
+- [ ] Regenerate `.claude/hooks/checksums.json` after the final TypeScript edit.
+- [ ] Run `bun run hooks:typecheck`, the focused test directly, `bun run hooks:selftest`, `bun run hooks:parity`, and `bun run hooks:verify`; finish with `git --no-pager diff` and `git --no-pager diff --check`.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent position.
+Claude's position independently confirms the central implementation shape: share unlocked disk internals rather than recursively calling `writeHookState`, open after enforcement and before allow output, hoist handoff-path extraction ahead of PostToolUse's empty-output return, consult only inside the blocked skill-output branch, and keep `.claude/hooks/index.ts` untouched. I adopt Claude's narrower PostToolUse recommendation: catch only the close operation, emit its structured failure, and continue the existing progression analysis. That is more behavior-preserving than letting the function's outer catch skip the remaining analysis, while the absolute TTL remains the recovery fuse. (`.claude/hooks/infrastructure/hook-state-core.ts`, `writeHookState`; `.claude/hooks/pretool/pretool-task.ts`, `enforceTaskInvocation`; `.claude/hooks/posttool/posttool-task.ts`, `main`; `.claude/hooks/validation/validate-orchestrator-work.ts`, `validateOrchestratorWork`)
+
+Four corrections are required before Claude's checklist can become the execution contract.
+
+1. **The concurrency proof must be genuinely concurrent.** Claude replaces the planning brief's two-child-process test with two sequential strict mutations plus a simulated stale-snapshot write. That proves ordinary replacement behavior, not that the exclusive lock covers the real cross-process read-modify-write interval. The focused test must launch two child processes against one temporary state file, synchronize their start closely enough to contend, and assert that both handoff keys survive. Sequential tests remain useful for same-key replacement and close-one/preserve-one, but cannot satisfy the concurrency acceptance criterion. The repository already has spawned-hook and temporary-`CLAUDE_PROJECT_DIR` patterns to reuse. (`.claude/hooks/tests/harness/run-hook.ts`, `runHook`; `.claude/hooks/tests/test-hook-runtime-overhead.ts`, temporary project fixture; `package.json`, `hooks:selftest`)
+
+2. **"Manifest declares `run_path`" must mean an applicable declaration.** Effective-manifest selection and variant activation are separate operations in the live validator: the subroutine-or-skill manifest is selected inline near the end of `validateHandoffSchema`, while `validateInputsAgainstManifest` evaluates each variant's `when` clause against the current handoff before adding its required entries. Claude's wording would allow an inactive variant to confer write authority merely because its manifest contains a `run_path` entry. Extract the inline effective-manifest selection into one exported helper, and reuse or extract the existing variant-condition predicate so the authority builder accepts base required/optional declarations plus only active variant declarations. Do not use Claude's suggested fallback of moving derivation into the validator; one shared resolution path is required, not two possible placements. (`.claude/hooks/validation/validate-handoff-schema.ts`, `validateHandoffSchema`, `validateInputsAgainstManifest`)
+
+3. **Do not add unconditional case-insensitive capability matching.** Claude infers case-folding from the classifier's `i`-flagged regular expressions, but the shared guard `normalizePath` does not lowercase paths; it only normalizes separators, removes the repository root and leading slashes, and uses case-insensitivity while recognizing the repository-root prefix. Exact-path equality and segment-bounded directory comparison should operate on those normalized strings as the planning decision requires. Adding lowercase comparison would widen authority on case-sensitive filesystems and would create semantics not carried by the selected normalizer. The normalization matrix should pin slash, absolute/relative, leading-slash, and case behavior to the live function rather than inventing a second normalization policy. (`.claude/hooks/validation/validate-orchestrator-work.ts`, `normalizePath`, `decideSkillOutputPath`)
+
+4. **Strict recovery and lazy pruning must not re-enter the lock or act on stale observations.** The current uncached reader can recover a corrupt primary file by calling the public locking writer. A strict transaction that holds the lock and then calls that reader can therefore self-deadlock even if the normal write body was extracted correctly. The shared lock-free disk reader must restore through the unlocked persister when invoked inside the strict transaction. Likewise, a query that observes an expired key and later enters a strict mutation must re-read and re-check that entry's current `expires_at` under the lock before deleting it; otherwise a concurrent re-dispatch can replace the key with a fresh window that the stale prune then removes. Add a recovery-path no-deadlock test and an expired-key/re-dispatch race test or deterministic transaction-level equivalent. (`.claude/hooks/infrastructure/hook-state-core.ts`, `readHookState`, `writeHookState`, `acquireLock`)
+
+Two smaller details should be explicit in synthesis. First, normalize the extracted handoff path before close, because the state API accepts pre-normalized keys and open/close must address the same record. Second, a specific window-open failure diagnostic should be emitted at the PreToolUse boundary and then rethrown into the existing fail-closed catch; it must not be converted into a success-shaped result. (`.claude/hooks/posttool/posttool-task.ts`, `main`; `.claude/hooks/pretool/pretool-task.ts`, `enforceTaskInvocation`)
+
+With those changes, Claude's seven-step ordering is compatible with my five-slice direction. The remaining differences are checklist precision, not an architectural fork: strict shared state internals, one applicable-manifest authority builder, boundary normalization, a narrowly placed guard override, observational close, focused lifecycle tests, then docs/index/checksums and the complete verification ladder.
 
 ## Addendum Log
 
 - 2026-07-16: Scaffolded during seed import.
+- 2026-07-16: Added Codex's independent implementation position grounded in the synthesized planning decision and live hook-state, handoff, guard, lifecycle, and verification surfaces.
+- 2026-07-16: Added Codex's implementation rebuttal; accepted Claude's narrow PostToolUse close handling and required real cross-process concurrency, active-variant authority, live normalizer semantics, and lock-safe recovery/pruning.

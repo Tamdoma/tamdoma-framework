@@ -1,33 +1,123 @@
 # Implementation Brief
 
+Status: Synthesized — awaiting approval to become execution-ready.
+
 ## Inherited Intent Snapshot
 
-- Requested change: Pending planning synthesis — make the `orchestrator-write` guard identity-aware for spawned producer workers while keeping the orchestrator block intact.
-- Execution outcome sought: Pending planning synthesis.
-- Why this implementation matters now: Pending planning synthesis.
-- Constraints and exclusions: Pending planning synthesis.
-- Complexity posture: Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
-- Execution trigger: Planning synthesis approved to `I-draft`.
+- Requested change: Implement the declared-output window decided in `planning/plan.md` — per-handoff hook-state windows opened at validated Task/Agent dispatch, consulted by the Write/Edit guard solely as an override of a `blocked: true` skill-output classification, closed at completion, with a fixed 60-minute absolute TTL.
+- Execution outcome sought: A spawned producer worker's next artifact write lands through the normal `Write`/`Edit` tool lane under hook observation; outside any window, and for all undeclared paths, block behavior is byte-identical to today.
+- Why this implementation matters now: Every producer worker currently rediscovers the unobserved bun-process connector-lane workaround on its next artifact write.
+- Constraints and exclusions: Orchestrator block on skill output paths stays intact; path-scoped window, never a caller-identity claim; no TTL configurability; fixture-tests-only acceptance; `.claude/hooks/index.ts` untouched.
+- Complexity posture: Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths. The one authorized new piece of machinery is the strict atomic state primitive the planning brief mandates.
+- Execution trigger: Operator approval of this synthesized brief (`I-synth → I-ready`).
 
 ## Implementation Scope
 
-Pending planning synthesis.
+- `.claude/hooks/infrastructure/hook-state-core.ts` — `DeclaredOutputWindow` type, `active_declared_output_windows` on `HookStateData`, extracted lock-free read/persist internals, new `mutateHookStateStrict`.
+- `.claude/hooks/infrastructure/hook-state-tracking.ts` — `DECLARED_OUTPUT_WINDOW_TTL_MS`, open/close/query window operations over pre-normalized inputs; re-exported through `.claude/hooks/infrastructure/hook-state.ts`.
+- `.claude/hooks/validation/validate-handoff-schema.ts` — extract and export the effective-manifest resolution and the variant-activation predicate for reuse by the authority builder.
+- `.claude/hooks/pretool/pretool-task.ts` — path-authority builder consuming the validated invocation; window open after `runEnforcement` allows.
+- `.claude/hooks/validation/validate-orchestrator-work.ts` — window consult inside the `skillCheck.blocked` branch only; `declared_output_window: 'none-matched'` emit meta on non-match.
+- `.claude/hooks/posttool/posttool-task.ts` — hoist handoff-path extraction above the empty-output early return; fail-open close.
+- `.claude/hooks/tests/test-declared-output-window.ts` — new focused test registered in `package.json` `hooks:selftest`.
+- Docs: guard header, `.claude/docs/validation.md`, `.claude/workflow/orchestrator/handoff-schema.md`, `.claude/workflow/orchestrator/invoke-contract.md`, `.claude/docs/reference-index.md` Hooks rows; `.claude/hooks/checksums.json` regenerated last.
 
 ## Non-Goals
 
-Pending planning synthesis.
+- No change to `.claude/hooks/index.ts`, including the load-bearing hardcoded `'Write'` at the `preWriteValidation` call site.
+- No weakening of `isOrchestratorAllowedPath`, the user-phase business-root denial, or the canonical-log carve-out.
+- No general capability registry, configurable TTL, caller-token protocol, new enforcement rule, or second manifest-interpretation path.
+- No case-folding layer on top of the guard normalizer; matching semantics are exactly the normalizer's output semantics.
+- No changes to legacy state writers (`withState`, `writeHookState` call sites) or their best-effort posture.
+- No producer-skill doc changes; no live end-to-end worker run as an acceptance gate.
 
 ## Deliverables
 
-Pending planning synthesis.
+- Strict atomic hook-state mutation primitive with lock-covered read, propagating persistence failures, and recovery behavior that cannot re-enter the lock.
+- Declared-output window operations (open/close/query) with absolute TTL, lazy lock-checked pruning, and same-key replacement.
+- Single authority builder deriving exact paths, directory roots, and the four-condition active-declaration run-root.
+- Guard override wired at exactly one insertion point; pretool open with fail-closed dispatch; posttool close with fail-open narrow catch.
+- Focused regression suite covering the full planning Workstream-4 matrix plus the synthesis-added cases (recovery no-deadlock, prune race, both concurrency proofs).
+- Updated documentation, reference-index rows, and regenerated checksums; full verification ladder green.
 
-## Risks
+## Judge Synthesis
 
-Pending planning synthesis.
+Both consultants converged on the skeleton: strict primitive built from extracted lock-free internals rather than nesting `writeHookState`; open after `runEnforcement` returns allowed, guarded on `invocation.handoffPath && invocation.handoff` from the enforcement envelope; guard consult only inside the `skillCheck.blocked` branch; posttool hoist of handoff-path extraction above the empty-output return with a narrow fail-open catch around the close call only (Codex adopted Claude's narrow-catch shape in rebuttal); one exported effective-manifest resolution; guard-normalizer-everywhere with the tracking module accepting pre-normalized inputs; specific pretool diagnostic emitted then rethrown into the existing fail-closed catch, never converted to a success-shaped result; the focused test file, docs surfaces, and verification ladder from the planning brief.
+
+**Fork 1 — concurrency proof shape (resolved: merged, both tests).** Claude argued two real child processes cannot deterministically prove the lost-update fix — the scheduler may serialize them and the test would pass even against plain `withState`. Codex argued sequential mutations plus a simulated stale snapshot never exercise the real cross-process lock. Both objections are correct about the other's single test; neither test alone satisfies the acceptance criterion. Merged: the suite carries both — a deterministic in-process interleaving case proving the strict primitive preserves both windows where a `withState`-style stale-snapshot write drops one (the semantic regression pin), and a two-child-process contention case against one temporary state file proving real lock coverage and liveness (both handoff keys survive; reuses the spawned-hook and temporary-`CLAUDE_PROJECT_DIR` fixture patterns).
+
+**Fork 2 — case handling in window matching (resolved: Codex).** Claude inferred case-insensitive matching from the classifier's `i`-flagged patterns. Live code refutes the inference: the guard's `normalizePath` lowercases only for the repo-root prefix test and preserves case in its output, so the classifier's case tolerance is a property of its regexes, not of the normalizer. Adding lowercase comparison would widen write authority on case-sensitive filesystems (authorizing a genuinely different file) and would invent a second normalization policy. Merged: exact-path equality and segment-bounded directory comparison operate byte-for-byte on the normalizer's output; the normalization fixture pins slash direction, repo-absolute/relative, leading-slash, and case behavior to the live function. A case-variant write stays blocked — fail-safe, and debuggable via the none-matched diagnostic.
+
+**Fork 3 — strict-read recovery (resolved: Claude's shape, satisfying Codex's requirement).** Both identified that `readHookState`'s corrupted-primary recovery calls the public locking writer, so a strict transaction invoking it while holding the lock self-deadlocks (stalls the 5s lock timeout, gets swallowed, returns `{}` — a silent state wipe). Codex required recovery through the unlocked persister; Claude required no recovery write at all inside the strict transaction, since the transaction's own persist writes the healed state under the same lock moments later. Claude's shape is adopted as simpler and equally lock-safe: the shared lock-free reader parses primary, falls back to backup parse, performs no recovery write; legacy `readHookState` keeps its current recovery behavior unchanged. A recovery-path no-deadlock test is mandatory.
+
+**Fork 4 — expired-entry pruning race (resolved: Codex, adopted).** A query observing an expired key and a later strict mutation deleting it is a time-of-check/time-of-use race: a concurrent re-dispatch can replace the key with a fresh window between observation and deletion, and the stale prune would remove the live window. Merged: pruning re-reads and re-checks the entry's current `expires_at` under the strict lock before deleting; a deterministic transaction-level test covers the re-dispatch race.
+
+**Fork 5 — manifest-resolution placement (resolved: Codex).** Claude offered a fallback of moving run-root derivation inside the validator if the resolution proved entangled. Rejected: exactly one placement — extract the inline effective-manifest selection from `validateHandoffSchema` into one exported helper, and reuse (or extract) the existing variant-condition predicate so the authority builder accepts base required/optional declarations plus only *active* variant declarations. Both consultants converged in rebuttal on active-variant qualification: a `run_path` declared only in a variant whose `when` clause does not match this handoff confers no write authority.
+
+**Settled details from rebuttals:** the posttool close normalizes the extracted handoff path with the guard normalizer before calling close, so open and close address the same record; the pretool open emits a specific `declared-output-window` failure before rethrowing; window entries store original handoff path for diagnostics plus normalized `exact_paths`/`directory_roots`, `opened_at`, absolute `expires_at`.
 
 ## Ordered Execution Structure
 
-Pending planning synthesis.
+Each step leaves `hooks:typecheck` and the existing suite green.
+
+### Step 1 — State layer (`hook-state-core.ts`)
+
+- [ ] Add `DeclaredOutputWindow` (`handoff_path`, `exact_paths: string[]`, `directory_roots: string[]`, `opened_at: number`, `expires_at: number`) and optional `active_declared_output_windows?: Record<string, DeclaredOutputWindow>` to `HookStateData` (additive; the interface carries an index signature).
+- [ ] Extract the unlocked persist body from `writeHookState` (dir-ensure → backup → temp write → atomic rename, cache invalidation) into a private helper; `writeHookState` keeps its locking, best-effort catch, and behavior byte-identical.
+- [ ] Extract a lock-free disk reader: primary parse → backup parse fallback → empty; **no recovery write**; includes the `pending_log_read` migration and routing-key deletions so both read paths share one interpretation.
+- [ ] Add `mutateHookStateStrict(fn)`: `acquireLock()` (throw on failure) → lock-free read → `fn(state)` → unlocked persist that **propagates** failures → release in `finally`. Document explicitly that this departs from the file's best-effort posture and is scoped to declared-output-window operations.
+
+### Step 2 — Window operations (`hook-state-tracking.ts`)
+
+- [ ] `DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000` beside the operations; absolute expiry, never refreshed.
+- [ ] `openDeclaredOutputWindow(normalizedHandoffPath, entry, now?)` and `closeDeclaredOutputWindow(normalizedHandoffPath)` via `mutateHookStateStrict`; same-key open replaces only that entry.
+- [ ] `matchDeclaredOutputWindow(normalizedPath, now?)`: uncached read (`readHookState(true)`), ignores expired entries; exact paths by string equality, directory roots by `candidate === root || candidate.startsWith(root + '/')`; no case folding beyond the normalizer's own output.
+- [ ] Lazy pruning of observed-expired keys runs as a separate strict mutation that re-checks the entry's current `expires_at` under the lock before deleting (Fork 4).
+- [ ] All inputs pre-normalized by callers; the tracking module never imports the guard. Re-export the public operations and type through `hook-state.ts`; update its state-shape header once.
+- [ ] Optional `now` parameters exist so TTL tests inject time instead of sleeping.
+
+### Step 3 — Authority builder and manifest export
+
+- [ ] Extract the inline effective-manifest selection (subroutine inputs, else parent skill manifest) from `validateHandoffSchema` into one exported `resolveEffectiveInputManifest`; call it from both schema validation and the builder — one interpretation, no fallback placement.
+- [ ] Reuse or extract the variant-condition predicate from `validateInputsAgainstManifest` so declaration checks accept base `required`/`optional` entries plus only active-variant entries.
+- [ ] Pure builder (beside the pretool adapter): exact `outputs.log_path` and `outputs.deliverable_path`; recursive root for `outputs.deliverable_dir`; run-root only when ALL four hold — active manifest declaration of `run_path` as `type: path`, string `inputs.run_path` present, `run_path` in `verified_inputs`, normalized run path exactly equals the parent of the exact `deliverable_path`. No run-root for `deliverable_dir` handoffs, no parent inference, no other input keys, no broader ancestors.
+- [ ] All paths normalized with the guard's exported `normalizePath` at this boundary.
+
+### Step 4 — Dispatch open (`pretool-task.ts`)
+
+- [ ] In `enforceTaskInvocation`, after `if (!result.allowed) exitBlock(...)` and before `writeHookSpecificOutput`/`exitAllow`: when `invocation.handoffPath && invocation.handoff`, build authority and open the window.
+- [ ] On open failure: `emit` a specific `declared-output-window` error, then rethrow into the existing catch → `exitBlock` (fail-closed dispatch; never success-shaped).
+- [ ] Utility, no-handoff, blocked, and malformed dispatches open nothing; `Task` and `Agent` share the normalized lane.
+
+### Step 5 — Guard consult (`validate-orchestrator-work.ts`)
+
+- [ ] Single insertion inside the existing `if (skillCheck.blocked)` branch of `validateOrchestratorWork`: `matchDeclaredOutputWindow(normalizePath(filePath))`; on match `return { allowed: true }` (downstream `preWriteValidation` validators still run).
+- [ ] `isOrchestratorAllowedPath`, the user-phase business-root denial, and the canonical-log carve-out evaluate first, untouched.
+- [ ] On non-match, existing `formatBlockMessage` fires unchanged; extend emit meta with `declared_output_window: 'none-matched'` (message text unchanged). Diagnostics never claim caller identity.
+
+### Step 6 — Completion close (`posttool-task.ts`)
+
+- [ ] Hoist `taskPrompt`/`extractHandoffPathFromText` above the empty-`toolOutput` early return; normalize the extracted path with the guard normalizer; call `closeDeclaredOutputWindow` inside a narrow log-only try/catch around the close call alone, then continue the existing analysis flow unchanged (fail-open closure; absolute TTL is the recovery fuse).
+- [ ] Closure covers success, failure/HALT text, and empty output, for both `Task` and `Agent`.
+
+### Step 7 — Tests, docs, checksums, verification
+
+- [ ] `.claude/hooks/tests/test-declared-output-window.ts` on the existing harness with a temporary project root; register in `package.json` `hooks:selftest` without reordering unrelated tests. Full matrix in `## Regression Checklist`.
+- [ ] Docs: guard header (declared-output window, path-scoped limitation); `.claude/docs/validation.md` Write-Lane Enforcement; `.claude/workflow/orchestrator/handoff-schema.md` (exact/recursive output semantics plus the explicit `verified_inputs` write-authority overload note); `.claude/workflow/orchestrator/invoke-contract.md` Step 6 Spawn (normal worker Write/Edit lane; process writes remain outside PreToolUse observability).
+- [ ] `.claude/docs/reference-index.md` Hooks rows for the five changed hook surfaces plus the new test; spot-check each changed row against the final live surface.
+- [ ] Regenerate `.claude/hooks/checksums.json` after the final TypeScript edit.
+- [ ] Ladder: `bun run hooks:typecheck` → focused test directly → `bun run hooks:selftest` → `bun run hooks:parity` → `bun run hooks:verify`; finish with `git --no-pager diff` and `git --no-pager diff --check` inspecting scope discipline (no `index.ts` change, no unrelated guard rules).
+
+## Risks
+
+1. **Critical — lock recursion / silent state wipe in strict recovery.** A strict read via public `readHookState(true)` on a corrupted primary re-enters the lock through the recovery write, stalls the 5s timeout, and falls through to empty state. Mitigation: the no-recovery-write lock-free reader (Fork 3) plus a mandatory corrupted-primary no-deadlock test.
+2. **Critical — stale-cache authorization after close.** An ordinary cached read in the guard could honor a closed window for up to `CACHE_TTL_MS`. Mitigation: `readHookState(true)` in the query plus an open→match→close→immediate-block test.
+3. **High — prune deleting a live re-dispatched window.** Mitigation: lock-covered `expires_at` re-check before deletion (Fork 4) plus the race test.
+4. **High — authority widening via inactive manifest variants or case folding.** Mitigation: active-variant predicate reuse (Fork 5) with a dedicated negative fixture; byte-exact matching on normalizer output (Fork 2) with the normalization fixture.
+5. **High — sibling-prefix authorization.** `run-a` must not authorize `run-ab`: slash-bounded root comparison with equal-root, descendant, sibling-prefix, parent, and mixed-separator cases.
+6. **Medium — posttool hoist regressing progression analysis.** The hoist moves live code; `test-write-lane-reachability.ts` and the parity suite prove no drift.
+7. **Medium — checksum/index staleness.** Regenerate checksums only after the final TypeScript edit; spot-check reference-index rows last.
+8. **Medium — diagnostics overclaim.** All comments, docs, and messages say "declared-output window"; never caller identity.
 
 ## Review Addendum
 
@@ -35,16 +125,47 @@ Pending.
 
 ## Regression Checklist
 
-Pending planning synthesis.
+- [ ] No-window baseline: deliverables, QA, browser-automation, and non-canonical logs block exactly as today.
+- [ ] In-window allows: Write and Edit on exact declared file/log paths; segment-bounded descendants of `deliverable_dir`; qualified run-root staging siblings.
+- [ ] In-window blocks: undeclared siblings, parents, sibling-prefix paths, arbitrary path-valued inputs, unrelated run paths, declared paths under `.spec/shared/business/` (business-root denial preserved).
+- [ ] Run-root negative fixtures, one per qualifier: manifest-undeclared `run_path`; declared only in an inactive variant; absent from `verified_inputs`; broader-ancestor run path; deliverable outside the run root; non-`run_path` verified input; `deliverable_dir` handoff gains no extra root.
+- [ ] Lifecycle: closure after success, failure/HALT text, empty output, on both `Task` and `Agent`; TTL expiry blocks and prunes with injected time; no refresh on writes; re-dispatch replaces only its own entry.
+- [ ] Concurrency (both proofs, Fork 1): deterministic in-process stale-snapshot interleaving showing strict preserves both windows where `withState`-style write drops one; two child processes contending on one temp state file with both handoff keys surviving.
+- [ ] Strict-primitive safety: open-then-close in one process (no self-deadlock); corrupted-primary recovery under strict lock (no deadlock, no state wipe, backup honored); deterministic persistence failure via a directory occupying the fixed `<statePath>.tmp` path → dispatch blocked; prune re-check race.
+- [ ] Normalization: Windows separators, leading slash, repo-relative and repo-absolute spellings resolve to one decision; case behavior matches the live normalizer exactly (no folding).
+- [ ] Preservation: canonical-log carve-out unchanged; Edit-lane coercion unchanged; `.claude/hooks/index.ts` diff-empty; `test-write-lane-reachability.ts` and full parity suite green.
 
 ## Rollout Notes
 
-Pending planning synthesis.
+- Single-repo hook change; no migration. The optional `active_declared_output_windows` field is additive — existing state files parse unchanged, and stale windows self-expire via the absolute TTL even if a close is missed.
+- If a defect ships, reverting the guard-consult insertion (Step 5) restores today's block behavior instantly while leaving inert state entries to expire.
 
 ## Done Means
 
-Pending planning synthesis.
+A producer worker's next artifact write lands through the normal `Write` tool under hook observation, the full focused matrix plus the existing suites pass under `bun run hooks:verify`, and outside its window the orchestrator remains blocked from skill output paths exactly as today.
+
+## Grounding Anchors
+
+- `.claude/hooks/infrastructure/hook-state-core.ts` — `HookStateData`, `acquireLock`/`writeHookState`/`readHookState`/`withState` contracts, recovery-write hazard, fixed temp path.
+- `.claude/hooks/infrastructure/hook-state-tracking.ts` — tracker placement and API style for the window operations.
+- `.claude/hooks/validation/validate-orchestrator-work.ts` — classification order, exported `normalizePath` case semantics, `decideSkillOutputPath`, insertion point.
+- `.claude/hooks/validation/validate-handoff-schema.ts` — inline effective-manifest selection, `validateInputsAgainstManifest` variant-activation predicate.
+- `.claude/hooks/infrastructure/enforcement/normalize.ts` — `normalizeInvocation` populating `handoffPath`/`handoff`.
+- `.claude/hooks/pretool/pretool-task.ts` — `enforceTaskInvocation` fail-closed catch, open insertion point.
+- `.claude/hooks/posttool/posttool-task.ts` — empty-output early return, hoist target.
+- `.claude/hooks/types/index.ts` — `NormalizedInvocation.handoffPath`/`handoff`.
+- `.claude/hooks/tests/harness/` and `.claude/hooks/tests/test-hook-runtime-overhead.ts` — spawned-hook and temporary-project fixture patterns.
+- `package.json` — `hooks:selftest` registration point, `hooks:verify` ladder.
+- `.claude/hooks/scripts/generate-checksums.ts` — checksum regeneration.
+- `issues/.scripts/lifecycle.ts` — phase resolution for this synthesis pass.
+
+## Doc/Code Tensions
+
+- Claude's rebuttal-era claim that window matching should be case-insensitive (inferred from the classifier's `i`-flagged regexes) diverged from live code: the guard's `normalizePath` preserves case in its output, lowercasing only the repo-root prefix comparison. Resolved: matching is byte-exact on normalizer output (Fork 2); the classifier's case tolerance belongs to its regexes, not the normalizer.
+- `readHookState`'s corrupted-primary recovery path writes through the public locking writer — safe standalone, self-deadlocking under an already-held lock. Live behavior confirmed this synthesis: the failed recovery is swallowed and returns empty state. Resolved by the no-recovery-write strict reader (Fork 3); legacy behavior intentionally unchanged.
+- Inherited from planning (still binding): the `verified_inputs` write-authority overload must be documented in `handoff-schema.md` and `validation.md`; the guard header's ownership-model claim is resolved by documenting the window honestly; the window is path-scoped, never caller identity.
 
 ## Addendum Log
 
 - 2026-07-16: Scaffolded during seed import.
+- 2026-07-16: Implementation synthesis — merged both independent positions and rebuttals; resolved concurrency proof as both deterministic and cross-process tests, case handling to live normalizer semantics (Codex), strict-read recovery as no-recovery-write (Claude), lock-checked prune re-validation (Codex), and single exported manifest resolution with active-variant qualification (Codex). No forks remain; awaiting approval.
