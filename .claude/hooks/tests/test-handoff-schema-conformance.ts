@@ -154,8 +154,8 @@ function schemaProperties(schema: JsonObject, schemaPath: string): JsonObject {
 function assertInputOnlyRoot(schema: JsonObject, schemaPath: string): void {
   assertDeepEqual(schema.required, ['inputs'], `${schemaPath} root required must contain only inputs`);
   assertDeepEqual(Object.keys(schemaProperties(schema, schemaPath)), ['inputs'], `${schemaPath} root properties must contain only inputs`);
-  assert(!Object.hasOwn(schema, 'additionalProperties'), `${schemaPath} root must not declare additionalProperties`);
-  assert(!Object.hasOwn(schema, 'unevaluatedProperties'), `${schemaPath} root must not declare unevaluatedProperties`);
+  assert(!Object.hasOwn(schema, 'additionalProperties') || schema.additionalProperties === true, `${schemaPath} root additionalProperties must be omitted or true`);
+  assert(!Object.hasOwn(schema, 'unevaluatedProperties') || schema.unevaluatedProperties === true, `${schemaPath} root unevaluatedProperties must be omitted or true`);
 }
 
 function assertNoRootApplicators(schema: JsonObject, schemaPath: string): void {
@@ -172,6 +172,7 @@ function assertLensApplicators(schema: JsonObject, schemaPath: string): void {
     const branch = rawBranch as JsonObject;
     assertDeepEqual(Object.keys(branch), ['if', 'then'], `${schemaPath} allOf[${index}] may contain only if/then`);
     const condition = branch.if as JsonObject;
+    assertDeepEqual(Object.keys(condition), ['required', 'properties'], `${schemaPath} allOf[${index}].if may contain only required/properties`);
     const conditionProperties = condition.properties as JsonObject;
     assertDeepEqual(condition.required, ['subroutines'], `${schemaPath} allOf[${index}].if must require subroutines`);
     assertDeepEqual(Object.keys(conditionProperties), ['subroutines'], `${schemaPath} allOf[${index}].if must select through subroutines`);
@@ -206,6 +207,15 @@ test('schema discovery and fixture map are bidirectionally complete', () => {
     discoveredPaths,
     `Discovered handoff schemas changed; add a fixture or rename the non-handoff artifact. Discovered: ${discoveredPaths.join(', ')}`
   );
+});
+
+test('input-only roots may declare explicit openness', () => {
+  assertInputOnlyRoot({
+    required: ['inputs'],
+    properties: { inputs: {} },
+    additionalProperties: true,
+    unevaluatedProperties: true
+  }, 'explicit-open-root');
 });
 
 for (const schemaPath of discoveredPaths) {

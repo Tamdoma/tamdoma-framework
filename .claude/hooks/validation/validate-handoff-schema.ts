@@ -45,7 +45,7 @@ import {
   resolveInvariantRef
 } from '../infrastructure/operator-invariants';
 import { MANIFEST_INPUT_TYPES } from '../types/contracts';
-import type { HandoffObject, InputManifest, ManifestEntry, ManifestVariant, OneOfGroup, OperatorInvariantDeclaration } from '../types/contracts';
+import type { HandoffObject, InputManifest, ManifestEntry, ManifestInputType, ManifestVariant, OneOfGroup, OperatorInvariantDeclaration } from '../types/contracts';
 
 interface HandoffValidationResult {
   valid: boolean;
@@ -339,32 +339,49 @@ function validateSubroutineOutputParity(h: HandoffObject, entries: string[], err
  * @param context - Where the entry came from (e.g., "required[0]")
  * @returns Error message or null if valid
  */
+function validateManifestEntryIdentity(entry: Record<string, unknown>, context: string): string | null {
+  if (!entry.key || typeof entry.key !== 'string' || entry.key.trim() === '') {
+    return `Malformed manifest entry at ${context}: 'key' must be a non-empty string`;
+  }
+  return null;
+}
+
+function validateManifestTypeOptions(entry: Record<string, unknown>, context: string): string | null {
+  if (entry.type === 'enum' && (!entry.values || !Array.isArray(entry.values))) {
+    return `Malformed manifest entry at ${context}: enum type requires 'values' array`;
+  }
+  if (entry.type === 'array' && entry.items_type !== undefined &&
+      (typeof entry.items_type !== 'string' || !['path', 'string'].includes(entry.items_type))) {
+    return `Malformed manifest entry at ${context}: array type 'items_type' must be 'path' or 'string' when provided`;
+  }
+  return null;
+}
+
+function validateManifestEntryType(entry: Record<string, unknown>, context: string): string | null {
+  if (!entry.type || typeof entry.type !== 'string') {
+    return `Malformed manifest entry at ${context}: 'type' must be a string`;
+  }
+  if (!MANIFEST_INPUT_TYPES.includes(entry.type as ManifestInputType)) {
+    return `Malformed manifest entry at ${context}: 'type' must be one of [${MANIFEST_INPUT_TYPES.join(', ')}], got '${entry.type}'`;
+  }
+  return validateManifestTypeOptions(entry, context);
+}
+
+function validateManifestEntrySource(entry: Record<string, unknown>, context: string): string | null {
+  if (entry.source !== undefined && entry.source !== 'deliverable') {
+    return `Malformed manifest entry at ${context}: 'source' must be 'deliverable' when provided, got '${entry.source}'`;
+  }
+  return null;
+}
+
 function validateManifestEntry(entry: unknown, context: string): string | null {
   if (!entry || typeof entry !== 'object') {
     return `Malformed manifest entry at ${context}: expected object`;
   }
   const e = entry as Record<string, unknown>;
-  if (!e.key || typeof e.key !== 'string' || (e.key as string).trim() === '') {
-    return `Malformed manifest entry at ${context}: 'key' must be a non-empty string`;
-  }
-  if (!e.type || typeof e.type !== 'string') {
-    return `Malformed manifest entry at ${context}: 'type' must be a string`;
-  }
-  if (!MANIFEST_INPUT_TYPES.includes(e.type as typeof MANIFEST_INPUT_TYPES[number])) {
-    return `Malformed manifest entry at ${context}: 'type' must be one of [${MANIFEST_INPUT_TYPES.join(', ')}], got '${e.type}'`;
-  }
-  if (e.type === 'enum' && (!e.values || !Array.isArray(e.values))) {
-    return `Malformed manifest entry at ${context}: enum type requires 'values' array`;
-  }
-  if (e.type === 'array' && e.items_type !== undefined) {
-    if (typeof e.items_type !== 'string' || !['path', 'string'].includes(e.items_type as string)) {
-      return `Malformed manifest entry at ${context}: array type 'items_type' must be 'path' or 'string' when provided`;
-    }
-  }
-  if (e.source !== undefined && e.source !== 'deliverable') {
-    return `Malformed manifest entry at ${context}: 'source' must be 'deliverable' when provided, got '${e.source}'`;
-  }
-  return null;
+  return validateManifestEntryIdentity(e, context) ??
+    validateManifestEntryType(e, context) ??
+    validateManifestEntrySource(e, context);
 }
 
 /**
@@ -517,6 +534,27 @@ function validateManifestStructure(manifest: InputManifest, skillName: string): 
 /**
  * Check if a value is "present" given its expected type hint
  */
+type PresenceValidator = (value: unknown) => boolean;
+
+const PRESENT_VALUE_VALIDATORS: Record<ManifestInputType, PresenceValidator> = {
+  boolean: (value) => value === true,
+  number: (value) => typeof value === 'number' && Number.isFinite(value),
+  integer: (value) => typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value),
+  string: (value) => typeof value === 'string' && value.trim() !== '',
+  path: (value) => typeof value === 'string' && value.trim() !== '',
+  enum: (value) => typeof value === 'string' && value.trim() !== '',
+  array: (value) => Array.isArray(value) && value.length > 0,
+  object: (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+};
+
+function isUntypedPresentValue(value: unknown): boolean {
+  if (value === true) return true;
+  if (typeof value === 'number') return Number.isFinite(value);
+  if (typeof value === 'string') return value.trim() !== '';
+  if (Array.isArray(value)) return value.length > 0;
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function isPresentValue(value: unknown, typeHint: string | undefined): boolean {
   // Presence semantics:
   // - boolean: true
@@ -525,22 +563,10 @@ function isPresentValue(value: unknown, typeHint: string | undefined): boolean {
   // - object: non-null object (not array)
   // - unknown: reasonable fallback based on runtime value type
 
-  if (typeHint === 'boolean') return value === true;
-  if (typeHint === 'number') return typeof value === 'number' && Number.isFinite(value);
-  if (typeHint === 'integer') return typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value);
-  if (typeHint === 'string' || typeHint === 'path' || typeHint === 'enum') {
-    return typeof value === 'string' && value.trim() !== '';
+  if (typeHint && MANIFEST_INPUT_TYPES.includes(typeHint as ManifestInputType)) {
+    return PRESENT_VALUE_VALIDATORS[typeHint as ManifestInputType](value);
   }
-  if (typeHint === 'array') return Array.isArray(value) && value.length > 0;
-  if (typeHint === 'object') return typeof value === 'object' && value !== null && !Array.isArray(value);
-
-  if (value === true) return true;
-  if (typeof value === 'number') return Number.isFinite(value);
-  if (typeof value === 'string') return value.trim() !== '';
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === 'object') return value !== null && !Array.isArray(value);
-
-  return false;
+  return isUntypedPresentValue(value);
 }
 
 /**
@@ -623,135 +649,136 @@ function activeManifestEntries(handoff: HandoffObject, manifest: InputManifest):
  * @param warningsOut - Optional array to collect non-blocking warnings
  * @returns Array of error messages
  */
-function validateInputsAgainstManifest(handoff: HandoffObject, manifest: InputManifest, warningsOut?: string[]): string[] {
-  const errors: string[] = [];
-  const inputs: Record<string, unknown> = handoff.inputs || {};
+function variantConditionMatches(handoff: HandoffObject, inputs: Record<string, unknown>, variant: ManifestVariant): boolean {
+  return Object.entries(variant.when).every(([key, expected]) => {
+    const resolved = inputs[key] !== undefined ? inputs[key] : (handoff as Record<string, unknown>)[key];
+    return Array.isArray(expected) ? expected.includes(resolved) : resolved === expected;
+  });
+}
 
-  // Collect all required inputs (base + active variants)
-  const requiredInputs: ManifestEntry[] = [...(manifest.required || [])];
-
-  // Check variants - add their required inputs if conditions match
-  if (manifest.variants && Array.isArray(manifest.variants)) {
-    // Warn if blueprint-mode handoff omits blueprint but variants reference it
-    const hasBlueprintVariant = manifest.variants.some(
-      (v: ManifestVariant) => v.when && ('blueprint' in v.when)
-    );
-    if (hasBlueprintVariant && handoff.mode === 'blueprint' && !handoff.blueprint && warningsOut) {
-      warningsOut.push('Blueprint field missing from blueprint-mode handoff; variant-required inputs cannot be evaluated');
-    }
-
-    for (const variant of manifest.variants) {
-      if (!variant.when || !variant.required) continue;
-
-      if (isManifestVariantActive(handoff, variant)) {
-        requiredInputs.push(...variant.required);
-      }
-    }
+function activeVariantInputs(handoff: HandoffObject, manifest: InputManifest, warningsOut?: string[]): ManifestEntry[] {
+  const variants = manifest.variants || [];
+  const hasBlueprintVariant = variants.some((variant) => variant.when && 'blueprint' in variant.when);
+  if (hasBlueprintVariant && handoff.mode === 'blueprint' && !handoff.blueprint && warningsOut) {
+    warningsOut.push('Blueprint field missing from blueprint-mode handoff; variant-required inputs cannot be evaluated');
   }
 
-  requiredInputs.push(
-    ...(manifest.optional || []).filter((input) => inputs[input.key] !== undefined && inputs[input.key] !== null)
+  const inputs = handoff.inputs || {};
+  return variants.flatMap((variant) =>
+    variant.when && variant.required && variantConditionMatches(handoff, inputs, variant)
+      ? variant.required
+      : []
   );
+}
 
-  // Validate each required input
-  for (const input of requiredInputs) {
-    const key: string = input.key;
-    const type: string = input.type;
-    const value: unknown = inputs[key];
+function manifestInputsToValidate(handoff: HandoffObject, manifest: InputManifest, warningsOut?: string[]): ManifestEntry[] {
+  const inputs = handoff.inputs || {};
+  const providedOptionalIntegers = (manifest.optional || []).filter((input) =>
+    input.type === 'integer' && inputs[input.key] !== undefined && inputs[input.key] !== null
+  );
+  return [
+    ...(manifest.required || []),
+    ...activeVariantInputs(handoff, manifest, warningsOut),
+    ...providedOptionalIntegers
+  ];
+}
 
-    // Check existence
-    if (value === undefined || value === null) {
-      const description: string = input.description ? ` (${input.description})` : '';
-      errors.push(`Missing required input: ${key}${description}`);
-      continue;
-    }
+type ManifestValueValidator = (value: unknown, input: ManifestEntry) => string[];
 
-    const noFillError = validateNoFillInputValue(value, key);
-    if (noFillError) {
-      errors.push(noFillError);
-      continue;
-    }
+function validatePathInput(value: unknown, input: ManifestEntry): string[] {
+  const pathError = validatePathSecurity(value, input.key);
+  if (pathError) return [pathError];
+  if (typeof value !== 'string') return [];
 
-    // Type-specific validation
-    if (type === 'path') {
-      const pathError = validatePathSecurity(value, key);
-      if (pathError) {
-        errors.push(pathError);
-      } else if (typeof value === 'string') {
-        // Path security passed — check file existence (blocking)
-        try {
-          const resolved = resolveRepoPathField(value);
-          if (!fs.existsSync(resolved)) {
-            errors.push(`Input path "${key}" references non-existent file: ${value}`);
-          }
-        } catch {
-          errors.push(`Input path "${key}" could not be resolved: ${value}`);
-        }
-      }
-    } else if (type === 'string') {
-      // String must be non-empty
-      if (typeof value !== 'string') {
-        errors.push(`Invalid type for input ${key}: expected string, got ${typeof value}`);
-      } else if (value.trim() === '') {
-        errors.push(`Invalid value for input ${key}: string cannot be empty`);
-      }
-    } else if (type === 'boolean') {
-      if (typeof value !== 'boolean') {
-        errors.push(`Invalid type for input ${key}: expected boolean, got ${typeof value}`);
-      }
-    } else if (type === 'number') {
-      if (typeof value !== 'number') {
-        errors.push(`Invalid type for input ${key}: expected number, got ${typeof value}`);
-      } else if (!Number.isFinite(value)) {
-        errors.push(`Invalid value for input ${key}: number must be finite`);
-      }
-    } else if (type === 'integer') {
-      if (typeof value !== 'number') {
-        errors.push(`Invalid type for input ${key}: expected integer, got ${typeof value}`);
-      } else if (!Number.isFinite(value) || !Number.isInteger(value)) {
-        errors.push(`Invalid value for input ${key}: integer must be finite and whole`);
-      }
-    } else if (type === 'array') {
-      if (!Array.isArray(value)) {
-        errors.push(`Invalid type for input ${key}: expected array, got ${typeof value}`);
-      } else if (input.items_type === 'path') {
-        for (let i = 0; i < value.length; i++) {
-          const pathError = validatePathSecurity(value[i], `${key}[${i}]`);
-          if (pathError) {
-            errors.push(pathError);
-          } else if (typeof value[i] === 'string') {
-            try {
-              const resolved = resolveRepoPathField(value[i] as string);
-              if (!fs.existsSync(resolved)) {
-                errors.push(`Input path "${key}[${i}]" references non-existent file: ${value[i]}`);
-              }
-            } catch {
-              errors.push(`Input path "${key}[${i}]" could not be resolved: ${value[i]}`);
-            }
-          }
-        }
-      } else if (input.items_type === 'string') {
-        for (let i = 0; i < value.length; i++) {
-          const v = value[i];
-          if (typeof v !== 'string' || v.trim() === '') {
-            errors.push(`Invalid value for input ${key}[${i}]: expected non-empty string`);
-          }
-        }
-      }
-    } else if (type === 'enum' && input.values) {
-      if (!input.values.includes(value as string)) {
-        errors.push(`Invalid value for input ${key}: expected one of [${input.values.join(', ')}], got ${value}`);
-      }
-    } else if (type === 'object') {
-      // Object type: existence check only (no deep validation)
-      if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-        errors.push(`Invalid type for input ${key}: expected object, got ${Array.isArray(value) ? 'array' : typeof value}`);
-      }
-    }
-    // Unknown types: skip validation (forward compatibility)
+  try {
+    return fs.existsSync(resolveRepoPathField(value))
+      ? []
+      : [`Input path "${input.key}" references non-existent file: ${value}`];
+  } catch {
+    return [`Input path "${input.key}" could not be resolved: ${value}`];
+  }
+}
+
+function validateStringInput(value: unknown, input: ManifestEntry): string[] {
+  if (typeof value !== 'string') return [`Invalid type for input ${input.key}: expected string, got ${typeof value}`];
+  return value.trim() === '' ? [`Invalid value for input ${input.key}: string cannot be empty`] : [];
+}
+
+function validateBooleanInput(value: unknown, input: ManifestEntry): string[] {
+  return typeof value === 'boolean' ? [] : [`Invalid type for input ${input.key}: expected boolean, got ${typeof value}`];
+}
+
+function validateNumberInput(value: unknown, input: ManifestEntry): string[] {
+  if (typeof value !== 'number') return [`Invalid type for input ${input.key}: expected number, got ${typeof value}`];
+  return Number.isFinite(value) ? [] : [`Invalid value for input ${input.key}: number must be finite`];
+}
+
+function validateIntegerInput(value: unknown, input: ManifestEntry): string[] {
+  if (typeof value !== 'number') return [`Invalid type for input ${input.key}: expected integer, got ${typeof value}`];
+  return Number.isFinite(value) && Number.isInteger(value)
+    ? []
+    : [`Invalid value for input ${input.key}: integer must be finite and whole`];
+}
+
+function validateArrayPathItem(value: unknown, key: string): string[] {
+  return validatePathInput(value, { key, type: 'path' });
+}
+
+function validateArrayStringItem(value: unknown, key: string): string[] {
+  return typeof value === 'string' && value.trim() !== ''
+    ? []
+    : [`Invalid value for input ${key}: expected non-empty string`];
+}
+
+function validateArrayInput(value: unknown, input: ManifestEntry): string[] {
+  if (!Array.isArray(value)) return [`Invalid type for input ${input.key}: expected array, got ${typeof value}`];
+  if (input.items_type === 'path') {
+    return value.flatMap((item, index) => validateArrayPathItem(item, `${input.key}[${index}]`));
+  }
+  if (input.items_type === 'string') {
+    return value.flatMap((item, index) => validateArrayStringItem(item, `${input.key}[${index}]`));
+  }
+  return [];
+}
+
+function validateEnumInput(value: unknown, input: ManifestEntry): string[] {
+  return input.values && !input.values.includes(value as string)
+    ? [`Invalid value for input ${input.key}: expected one of [${input.values.join(', ')}], got ${value}`]
+    : [];
+}
+
+function validateObjectInput(value: unknown, input: ManifestEntry): string[] {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? []
+    : [`Invalid type for input ${input.key}: expected object, got ${Array.isArray(value) ? 'array' : typeof value}`];
+}
+
+const MANIFEST_VALUE_VALIDATORS: Record<ManifestInputType, ManifestValueValidator> = {
+  path: validatePathInput,
+  string: validateStringInput,
+  boolean: validateBooleanInput,
+  number: validateNumberInput,
+  integer: validateIntegerInput,
+  array: validateArrayInput,
+  enum: validateEnumInput,
+  object: validateObjectInput
+};
+
+function validateManifestInput(input: ManifestEntry, inputs: Record<string, unknown>): string[] {
+  const value = inputs[input.key];
+  if (value === undefined || value === null) {
+    const description = input.description ? ` (${input.description})` : '';
+    return [`Missing required input: ${input.key}${description}`];
   }
 
-  return errors;
+  const noFillError = validateNoFillInputValue(value, input.key);
+  return noFillError ? [noFillError] : MANIFEST_VALUE_VALIDATORS[input.type](value, input);
+}
+
+function validateInputsAgainstManifest(handoff: HandoffObject, manifest: InputManifest, warningsOut?: string[]): string[] {
+  const inputs = handoff.inputs || {};
+  return manifestInputsToValidate(handoff, manifest, warningsOut)
+    .flatMap((input) => validateManifestInput(input, inputs));
 }
 
 // ============================================================================

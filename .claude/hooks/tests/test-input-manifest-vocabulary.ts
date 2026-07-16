@@ -20,6 +20,11 @@ interface IntegerCase {
   valid: boolean;
 }
 
+interface SkillManifestLocation {
+  name: string;
+  path: string;
+}
+
 const INTEGER_CASES: IntegerCase[] = [
   { label: 'integer', value: 7, valid: true },
   { label: 'fraction', value: 7.5, valid: false },
@@ -108,6 +113,27 @@ function deployHandoff(value: unknown): HandoffObject {
   };
 }
 
+function legacyOptionalHandoff(): HandoffObject {
+  return {
+    $schema: 'handoff-v1',
+    id: 'optional-input-compatibility',
+    skill: 'test-audit-technical-seo',
+    mode: 'direct',
+    objective: 'Verify optional-input compatibility.',
+    inputs: {
+      scope: 'setup',
+      ia_path: `${FIXTURE_ROOT_RELATIVE}/missing-ia.md`,
+      target_url: ''
+    },
+    outputs: {
+      log_path: `${FIXTURE_ROOT_RELATIVE}/optional-compatibility.log`,
+      deliverable_path: `${FIXTURE_ROOT_RELATIVE}/optional-compatibility.json`
+    },
+    verified_inputs: ['ia_path'],
+    user_confirmation: { proceed: true }
+  };
+}
+
 function discoverMarkdownFiles(root: string): string[] {
   const files: string[] = [];
   const pending: string[] = [root];
@@ -129,6 +155,43 @@ function discoverMarkdownFiles(root: string): string[] {
 
 function subroutineId(subroutinesRoot: string, filePath: string): string {
   return path.relative(subroutinesRoot, filePath).split(path.sep).join('/').replace(/\.md$/, '');
+}
+
+function scanSubroutineManifests(skill: SkillManifestLocation): string[] {
+  const errors: string[] = [];
+  const skillRoot = path.dirname(resolveInRepo(skill.path));
+  const subroutinesRoot = path.join(skillRoot, 'subroutines');
+  if (!fs.existsSync(subroutinesRoot)) return errors;
+
+  const files = discoverMarkdownFiles(subroutinesRoot);
+  assert(files.length > 0, `Subroutine discovery should find markdown under ${skill.name}/subroutines`);
+
+  for (const filePath of files) {
+    const id = subroutineId(subroutinesRoot, filePath);
+    const identity = `${skill.name}/${id}`;
+    console.log(`  scan subroutine manifest: ${identity}`);
+    const manifest = loadSubroutineInputs(skill.name, id);
+    if (!manifest) continue;
+
+    const manifestErrors = validateManifestStructure(manifest, identity);
+    if (KNOWN_MANIFEST_DEFECTS.has(identity)) {
+      for (const error of manifestErrors) console.warn(`  known manifest defect: ${error}`);
+    } else {
+      errors.push(...manifestErrors);
+    }
+  }
+
+  return errors;
+}
+
+function scanSkillManifests(skill: SkillManifestLocation): string[] {
+  const errors: string[] = [];
+  const skillManifest = getSkillInputs(skill.name);
+  if (skillManifest) {
+    console.log(`  scan skill manifest: ${skill.name}`);
+    errors.push(...validateManifestStructure(skillManifest, skill.name));
+  }
+  return [...errors, ...scanSubroutineManifests(skill)];
 }
 
 console.log('Input Manifest Vocabulary Tests');
@@ -166,40 +229,17 @@ for (const integerCase of INTEGER_CASES) {
   });
 }
 
+test('present non-integer optional inputs retain legacy non-blocking semantics', () => {
+  const result = validateHandoffSchema(legacyOptionalHandoff(), 'test-audit-technical-seo');
+  assert(result.valid, `Optional path/string inputs should not enter required validation: ${result.errors.join('; ')}`);
+});
+
 test('every live skill and subroutine manifest uses the shared vocabulary', () => {
   const errors: string[] = [];
   const registry = getSkillRegistry();
 
   for (const skill of [...registry.skills].sort((left, right) => left.name.localeCompare(right.name))) {
-    const skillManifest = getSkillInputs(skill.name);
-    if (skillManifest) {
-      console.log(`  scan skill manifest: ${skill.name}`);
-      errors.push(...validateManifestStructure(skillManifest, skill.name));
-    }
-
-    const skillRoot = path.dirname(resolveInRepo(skill.path));
-    const subroutinesRoot = path.join(skillRoot, 'subroutines');
-    if (!fs.existsSync(subroutinesRoot)) continue;
-
-    const files = discoverMarkdownFiles(subroutinesRoot);
-    assert(files.length > 0, `Subroutine discovery should find markdown under ${skill.name}/subroutines`);
-
-    for (const filePath of files) {
-      const id = subroutineId(subroutinesRoot, filePath);
-      const identity = `${skill.name}/${id}`;
-      console.log(`  scan subroutine manifest: ${identity}`);
-      const manifest = loadSubroutineInputs(skill.name, id);
-      if (manifest) {
-        const manifestErrors = validateManifestStructure(manifest, identity);
-        if (KNOWN_MANIFEST_DEFECTS.has(identity)) {
-          for (const error of manifestErrors) {
-            console.warn(`  known manifest defect: ${error}`);
-          }
-        } else {
-          errors.push(...manifestErrors);
-        }
-      }
-    }
+    errors.push(...scanSkillManifests(skill));
   }
 
   assertEqual(errors.length, 0, `Live manifest vocabulary errors:\n${errors.join('\n')}`);
