@@ -51,6 +51,10 @@ async function enforceTaskInvocation(
   try {
     const result = await runEnforcement(invocation, { phase: 'pre' });
     if (!result.allowed) exitBlock();
+    if (invocation.handoffPath && invocation.handoff) {
+      const { openDeclaredOutputAuthority } = require('./declared-output-window') as typeof import('./declared-output-window');
+      openDeclaredOutputAuthority(invocation.handoffPath, invocation.handoff);
+    }
     if (result.updatedInput) {
       writeHookSpecificOutput('PreToolUse', {
         permissionDecision: 'allow',

@@ -19,10 +19,12 @@ import { normalizeNewlines } from '../infrastructure/frontmatter-utils';
 import { extractHandoffPathFromText, parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import {
+  closeDeclaredOutputWindow,
   setCheckpointGate,
   shouldEmitNotice,
   withState
 } from '../infrastructure/hook-state';
+import { normalizePath as normalizeGuardPath } from '../validation/validate-orchestrator-work';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
 import { evaluateVerificationDisposition, loadBlueprintPhases, processProgression, analyzeToolOutput } from './posttool-core';
 import type { VerificationDisposition } from './posttool-core';
@@ -251,16 +253,24 @@ async function main(): Promise<void> {
       drainAndExitAllow();
     }
 
-    if (typeof toolOutput !== 'string' || toolOutput.length === 0) {
-      drainAndExitAllow();
-    }
-
     const taskPrompt = typeof toolInput?.prompt === 'string'
       ? toolInput.prompt
       : typeof toolInput?.description === 'string'
         ? toolInput.description
         : '';
     const detectedHandoffPath = extractHandoffPathFromText(taskPrompt);
+    if (detectedHandoffPath) {
+      try {
+        closeDeclaredOutputWindow(normalizeGuardPath(detectedHandoffPath));
+      } catch (error) {
+        console.log(`[posttool-task] Declared-output window close warning: ${(error as Error).message}`);
+      }
+    }
+
+    if (typeof toolOutput !== 'string' || toolOutput.length === 0) {
+      drainAndExitAllow();
+    }
+
     const parsedHandoff = detectedHandoffPath ? parseHandoffFile(detectedHandoffPath) : null;
     const handoff = parsedHandoff?.handoff || null;
 

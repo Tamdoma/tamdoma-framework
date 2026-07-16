@@ -220,6 +220,10 @@ The `outputs` object must include `log_path` and either `deliverable_path` OR `d
 
 Ownership controls runtime deliverable promotion, not where framework files such as `SKILL.md` live. Most handoffs omit it; the hook writes the resolved value before execution.
 
+For the normal worker Write/Edit lane, `log_path` and `deliverable_path` grant exact-file authority while `deliverable_dir` grants recursive authority beneath that directory for the lifetime of the handoff's declared-output window. No undeclared sibling, parent, or arbitrary path-valued input gains authority.
+
+`verified_inputs` normally records input provenance. It also participates in one deliberately narrow write-authority rule: `inputs.run_path` grants a recursive staging root only when the active effective manifest declares `run_path` as `type: path`, the value is present, `verified_inputs` includes `run_path`, and its normalized value is exactly the parent of the exact `outputs.deliverable_path`. An inactive manifest variant, a `deliverable_dir` handoff, or any broader ancestor grants no run-root authority.
+
 **Use `deliverable_path` for single-file outputs (most common):**
 
 ```json

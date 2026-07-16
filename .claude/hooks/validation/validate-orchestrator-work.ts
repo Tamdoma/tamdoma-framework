@@ -23,6 +23,10 @@
  * Resume dispatch boundary:
  * - When workspace runtime state is `awaiting_operator_resume`, Task dispatch
  *   is blocked until the single Workspace Resume State artifact is fresh.
+ *
+ * Declared-output window:
+ * - A validated Task/Agent handoff may temporarily authorize only its declared
+ *   output paths. This is path-scoped authority, never caller identity.
  */
 
 import { emit } from '../infrastructure/hook-logger';
@@ -32,6 +36,7 @@ import { getSkillByExactName, type SkillInfo } from '../infrastructure/skill-reg
 import { activeWorkspace, businessDir, repoRoot, specPath, workspaceSpecRelative } from '../infrastructure/paths';
 import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
+import { matchDeclaredOutputWindow } from '../infrastructure/hook-state';
 
 // ============================================================================
 // Types
@@ -209,7 +214,11 @@ function isSkillOutputPath(filePath: string): SkillCheckResult {
 // ============================================================================
 
 function formatBlockMessage(filePath: string, outputType: string): string {
-  const meta: Record<string, unknown> = { path: filePath, type: outputType };
+  const meta: Record<string, unknown> = {
+    path: filePath,
+    type: outputType,
+    declared_output_window: 'none-matched'
+  };
   emit('BLOCK', 'orchestrator-write', 'Cannot write to skill output path; use Task tool', meta);
   return `[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Task tool path=${filePath} type=${outputType}`;
 }
@@ -277,6 +286,9 @@ function validateOrchestratorWork(toolName: string, toolInput: ToolInput): Orche
 
   const skillCheck = isSkillOutputPath(filePath);
   if (skillCheck.blocked) {
+    if (matchDeclaredOutputWindow(normalizePath(filePath))) {
+      return { allowed: true };
+    }
     return {
       allowed: false,
       type: skillCheck.type,

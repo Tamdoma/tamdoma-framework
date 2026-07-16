@@ -107,6 +107,14 @@ export interface CohortTracker {
   set_at: number;
 }
 
+export interface DeclaredOutputWindow {
+  handoff_path: string;
+  exact_paths: string[];
+  directory_roots: string[];
+  opened_at: number;
+  expires_at: number;
+}
+
 export interface HookStateData {
   pending_log_reads?: Record<string, PendingLogReadState>;
   /** @deprecated Use pending_log_reads instead. Migrated on read. */
@@ -124,6 +132,7 @@ export interface HookStateData {
   spawn_override?: SpawnOverrideState;
   parallel_phase_tracker?: ParallelPhaseTracker;
   cohort_tracker?: CohortTracker;
+  active_declared_output_windows?: Record<string, DeclaredOutputWindow>;
   pending_verification_gate?: PendingVerificationGateState;
   last_fulfilled_skill?: string;
   last_fulfilled_at?: number;
@@ -247,55 +256,98 @@ export function readHookState(bypassCache = false): HookStateData {
     return cachedState;
   }
 
-  try {
-    if (fs.existsSync(statePath)) {
-      const content = fs.readFileSync(statePath, 'utf8');
-      const state = JSON.parse(content) as HookStateData;
-      // Validate state structure
-      if (typeof state !== 'object' || state === null) {
-        throw new Error('Invalid state structure');
-      }
-      // Migrate legacy singleton pending_log_read → pending_log_reads map
-      if (state.pending_log_read && !state.pending_log_reads) {
-        const key = normalizePath(state.pending_log_read.path);
-        state.pending_log_reads = { [key]: state.pending_log_read };
-        delete state.pending_log_read;
-      }
-      delete state.last_routing_decision;
-      delete state.routing_decision_events;
-      // PE3: Update cache
-      cachedState = state;
-      cachedStatePath = statePath;
-      lastCacheRead = now;
-      return state;
-    }
-  } catch (e: any) {
-    // Primary state file corrupted or unreadable - try backup recovery
-    console.log(`[hook-state] Warning: Could not read state file: ${e.message}`);
-    try {
-      const backupPath = getBackupPath();
-      if (fs.existsSync(backupPath)) {
-        console.log('[hook-state] Attempting recovery from backup...');
-        const backupContent = fs.readFileSync(backupPath, 'utf8');
-        const backupState = JSON.parse(backupContent) as HookStateData;
-        if (typeof backupState === 'object' && backupState !== null) {
-          // Backup is valid - restore it
-          console.log('[hook-state] Recovery successful, restoring from backup');
-          // Write recovered state back (will create new backup of corrupted file)
-          writeHookState(backupState);
-          return backupState;
-        }
-      }
-    } catch (backupErr: any) {
-      console.log(`[hook-state] Backup recovery failed: ${backupErr.message}`);
-    }
-    console.log('[hook-state] State corrupted and unrecoverable, resetting to empty');
+  const diskRead = readHookStateFromDisk();
+  if (diskRead.recoveredFromBackup) {
+    writeHookState(diskRead.state);
+    return diskRead.state;
   }
-  // PE3: Cache empty state too
-  cachedState = {};
+  cachedState = diskRead.state;
   cachedStatePath = statePath;
   lastCacheRead = now;
-  return {};
+  return diskRead.state;
+}
+
+interface HookStateDiskRead {
+  state: HookStateData;
+  recoveredFromBackup: boolean;
+}
+
+function normalizeLoadedState(state: HookStateData): HookStateData {
+  if (state.pending_log_read && !state.pending_log_reads) {
+    const key = normalizePath(state.pending_log_read.path);
+    state.pending_log_reads = { [key]: state.pending_log_read };
+    delete state.pending_log_read;
+  }
+  delete state.last_routing_decision;
+  delete state.routing_decision_events;
+  return state;
+}
+
+function parseStateFile(filePath: string): HookStateData {
+  const state = JSON.parse(fs.readFileSync(filePath, 'utf8')) as HookStateData;
+  if (typeof state !== 'object' || state === null) {
+    throw new Error('Invalid state structure');
+  }
+  return normalizeLoadedState(state);
+}
+
+function readHookStateFromDisk(): HookStateDiskRead {
+  const statePath = getStatePath();
+  if (!fs.existsSync(statePath)) {
+    return { state: {}, recoveredFromBackup: false };
+  }
+
+  try {
+    return { state: parseStateFile(statePath), recoveredFromBackup: false };
+  } catch (error) {
+    console.log(`[hook-state] Warning: Could not read state file: ${(error as Error).message}`);
+  }
+
+  const backupPath = getBackupPath();
+  if (fs.existsSync(backupPath)) {
+    console.log('[hook-state] Attempting recovery from backup...');
+    try {
+      const state = parseStateFile(backupPath);
+      console.log('[hook-state] Recovery successful, restoring from backup');
+      return { state, recoveredFromBackup: true };
+    } catch (error) {
+      console.log(`[hook-state] Backup recovery failed: ${(error as Error).message}`);
+    }
+  }
+
+  console.log('[hook-state] State corrupted and unrecoverable, resetting to empty');
+  return { state: {}, recoveredFromBackup: false };
+}
+
+function invalidateStateCache(): void {
+  cachedState = null;
+  cachedStatePath = null;
+  lastCacheRead = 0;
+}
+
+function persistHookStateUnlocked(state: HookStateData): void {
+  invalidateStateCache();
+  delete state.last_routing_decision;
+  delete state.routing_decision_events;
+
+  const statePath = getStatePath();
+  const backupPath = getBackupPath();
+  const tempPath = getTempPath();
+  const dir = path.dirname(statePath);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  if (fs.existsSync(statePath)) {
+    try {
+      fs.copyFileSync(statePath, backupPath);
+    } catch (error) {
+      console.log(`[hook-state] Warning: Could not create backup: ${(error as Error).message}`);
+    }
+  }
+
+  fs.writeFileSync(tempPath, JSON.stringify(state, null, 2));
+  fs.renameSync(tempPath, statePath);
 }
 
 /**
@@ -303,13 +355,7 @@ export function readHookState(bypassCache = false): HookStateData {
  * PE3: Invalidates cache on write
  */
 export function writeHookState(state: HookStateData): void {
-  // PE3: Invalidate cache before write
-  cachedState = null;
-  cachedStatePath = null;
-  lastCacheRead = 0;
-
-  delete state.last_routing_decision;
-  delete state.routing_decision_events;
+  invalidateStateCache();
 
   // Acquire exclusive lock before any file operations
   const lockAcquired = acquireLock();
@@ -318,34 +364,10 @@ export function writeHookState(state: HookStateData): void {
     throw new Error('[hook-state] Write lock acquisition failed — state not persisted');
   }
 
-  const statePath = getStatePath();
-  const backupPath = getBackupPath();
   const tempPath = getTempPath();
 
   try {
-    // Ensure directory exists
-    const dir = path.dirname(statePath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-
-    // Step 1: Backup existing state before overwriting
-    if (fs.existsSync(statePath)) {
-      try {
-        fs.copyFileSync(statePath, backupPath);
-      } catch (backupErr: any) {
-        // Non-fatal - continue with write even if backup fails
-        console.log(`[hook-state] Warning: Could not create backup: ${backupErr.message}`);
-      }
-    }
-
-    // Step 2: Write to temp file first (atomic preparation)
-    const content = JSON.stringify(state, null, 2);
-    fs.writeFileSync(tempPath, content);
-
-    // Step 3: Atomic rename - replaces state file in single operation
-    fs.renameSync(tempPath, statePath);
-
+    persistHookStateUnlocked(state);
   } catch (e: any) {
     // Best effort - don't block on state write failure
     console.log(`[hook-state] Warning: Could not write state file: ${e.message}`);
@@ -362,6 +384,25 @@ export function writeHookState(state: HookStateData): void {
     if (lockAcquired) {
       releaseLock();
     }
+  }
+}
+
+/**
+ * Strict lock-covered mutation for declared-output-window state.
+ * Unlike legacy state writes, lock and persistence failures propagate.
+ */
+export function mutateHookStateStrict<Result>(fn: (state: HookStateData) => Result): Result {
+  if (!acquireLock()) {
+    throw new Error('[hook-state] Strict mutation lock acquisition failed - state not persisted');
+  }
+
+  try {
+    const state = readHookStateFromDisk().state;
+    const result = fn(state);
+    persistHookStateUnlocked(state);
+    return result;
+  } finally {
+    releaseLock();
   }
 }
 
@@ -398,10 +439,7 @@ export function updateToolCallCount(): number {
  * Reset all state (escape hatch)
  */
 export function resetState(): void {
-  // PE3: Invalidate cache on reset
-  cachedState = null;
-  cachedStatePath = null;
-  lastCacheRead = 0;
+  invalidateStateCache();
 
   try {
     const statePath = getStatePath();
@@ -418,9 +456,7 @@ export function resetState(): void {
  * Call this when external changes to state file are expected
  */
 export function invalidateCache(): void {
-  cachedState = null;
-  cachedStatePath = null;
-  lastCacheRead = 0;
+  invalidateStateCache();
 }
 
 /**

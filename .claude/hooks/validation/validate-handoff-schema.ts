@@ -558,6 +558,21 @@ function validateOneOfGroups(handoff: HandoffObject, manifest: InputManifest): s
 // Input Manifest Validation
 // ============================================================================
 
+function isManifestVariantActive(handoff: HandoffObject, variant: ManifestVariant): boolean {
+  const inputs: Record<string, unknown> = handoff.inputs || {};
+  return Object.entries(variant.when).every(([key, value]) => {
+    const resolved = inputs[key] !== undefined ? inputs[key] : handoff[key];
+    return Array.isArray(value) ? value.includes(resolved) : resolved === value;
+  });
+}
+
+function activeManifestEntries(handoff: HandoffObject, manifest: InputManifest): ManifestEntry[] {
+  const variantEntries = (manifest.variants || [])
+    .filter((variant) => variant.when && isManifestVariantActive(handoff, variant))
+    .flatMap((variant) => variant.required || []);
+  return [...(manifest.required || []), ...(manifest.optional || []), ...variantEntries];
+}
+
 /**
  * Validate inputs against skill manifest
  *
@@ -586,19 +601,7 @@ function validateInputsAgainstManifest(handoff: HandoffObject, manifest: InputMa
     for (const variant of manifest.variants) {
       if (!variant.when || !variant.required) continue;
 
-      // Check if variant condition matches
-      // Conditions can reference inputs.* fields OR top-level handoff fields (blueprint, mode, etc.)
-      const conditionMet: boolean = Object.entries(variant.when).every(([key, value]) => {
-        // Check inputs first, then top-level handoff fields
-        const resolved = inputs[key] !== undefined ? inputs[key] : (handoff as Record<string, unknown>)[key];
-        // Support array-valued conditions (e.g., blueprint: ["a", "b"] matches if resolved is in the array)
-        if (Array.isArray(value)) {
-          return value.includes(resolved);
-        }
-        return resolved === value;
-      });
-
-      if (conditionMet) {
+      if (isManifestVariantActive(handoff, variant)) {
         requiredInputs.push(...variant.required);
       }
     }
@@ -976,6 +979,17 @@ function validateDataLedPrResearchBuildHandoff(h: HandoffObject, errors: string[
 // Main Validator
 // ============================================================================
 
+function resolveEffectiveInputManifest(
+  handoff: HandoffObject,
+  subroutineEntries: string[] = getCanonicalSubroutines(handoff).entries
+): InputManifest | null {
+  if (!handoff.skill) return null;
+  const subroutineManifest = subroutineEntries.length > 0
+    ? loadSubroutineInputs(handoff.skill, subroutineEntries[0])
+    : null;
+  return subroutineManifest || getSkillInputs(handoff.skill);
+}
+
 /**
  * Validate a handoff object against the handoff-v1 schema
  */
@@ -1187,12 +1201,7 @@ function validateHandoffSchema(
   // inputs; otherwise we fall through to the parent skill manifest.
   if (h.skill) {
     try {
-      if (canonicalSubroutines.entries.length > 0) {
-        manifest = loadSubroutineInputs(h.skill, canonicalSubroutines.entries[0]);
-      }
-      if (!manifest) {
-        manifest = getSkillInputs(h.skill);
-      }
+      manifest = resolveEffectiveInputManifest(h, canonicalSubroutines.entries);
     } catch (e) {
       // Subroutine file not found or unparseable — fall through to skill manifest
       console.warn(`[validate-handoff-schema] Could not load manifest for ${h.skill}: ${(e as Error).message}`);
@@ -1273,7 +1282,10 @@ function validateHandoffSchema(
 
 export {
   getCanonicalSubroutines,
+  activeManifestEntries,
   createHandoffValidationContext,
+  isManifestVariantActive,
+  resolveEffectiveInputManifest,
   resolveSubroutinePath,
   subroutineFileExists,
   validateHandoffSchema,

@@ -8,13 +8,84 @@
 
 import { normalizePath } from './paths';
 import { emit } from './hook-logger';
-import { readHookState, writeHookState } from './hook-state-core';
+import { mutateHookStateStrict, readHookState, writeHookState } from './hook-state-core';
 import type {
+  DeclaredOutputWindow,
   PendingLogReadState,
   ParallelPhaseTracker,
   CohortTracker,
   PendingVerificationGateState
 } from './hook-state-core';
+
+export const DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000;
+
+type DeclaredOutputAuthority = Pick<DeclaredOutputWindow, 'handoff_path' | 'exact_paths' | 'directory_roots'>;
+
+export function openDeclaredOutputWindow(
+  normalizedHandoffPath: string,
+  authority: DeclaredOutputAuthority,
+  now: number = Date.now()
+): void {
+  mutateHookStateStrict((state) => {
+    state.active_declared_output_windows = state.active_declared_output_windows || {};
+    state.active_declared_output_windows[normalizedHandoffPath] = {
+      ...authority,
+      opened_at: now,
+      expires_at: now + DECLARED_OUTPUT_WINDOW_TTL_MS
+    };
+  });
+}
+
+export function closeDeclaredOutputWindow(normalizedHandoffPath: string): void {
+  mutateHookStateStrict((state) => {
+    if (!state.active_declared_output_windows) return;
+    delete state.active_declared_output_windows[normalizedHandoffPath];
+    if (Object.keys(state.active_declared_output_windows).length === 0) {
+      delete state.active_declared_output_windows;
+    }
+  });
+}
+
+export function pruneExpiredDeclaredOutputWindows(observedKeys: string[], now: number): void {
+  mutateHookStateStrict((state) => {
+    if (!state.active_declared_output_windows) return;
+    for (const key of observedKeys) {
+      const current = state.active_declared_output_windows[key];
+      if (current && current.expires_at <= now) {
+        delete state.active_declared_output_windows[key];
+      }
+    }
+    if (Object.keys(state.active_declared_output_windows).length === 0) {
+      delete state.active_declared_output_windows;
+    }
+  });
+}
+
+export function matchDeclaredOutputWindow(normalizedPath: string, now: number = Date.now()): boolean {
+  const windows = readHookState(true).active_declared_output_windows || {};
+  const expiredKeys: string[] = [];
+  let matched = false;
+
+  for (const [key, window] of Object.entries(windows)) {
+    if (window.expires_at <= now) {
+      expiredKeys.push(key);
+      continue;
+    }
+    if (
+      window.exact_paths.includes(normalizedPath)
+      || window.directory_roots.some(
+        (root) => normalizedPath === root || normalizedPath.startsWith(`${root}/`)
+      )
+    ) {
+      matched = true;
+    }
+  }
+
+  if (expiredKeys.length > 0) {
+    pruneExpiredDeclaredOutputWindows(expiredKeys, now);
+  }
+  return matched;
+}
 
 /**
  * Set pending log read after Task/Skill returns.

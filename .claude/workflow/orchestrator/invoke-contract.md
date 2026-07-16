@@ -133,6 +133,8 @@ Before spawning any phase, confirm the canonical spawn lane (`Agent` in current 
 
 Invoke the skill through the canonical spawn lane using the handoff path. This spawn call is the canonical injectable worker envelope: PreToolUse can validate the handoff, enforce user authority, and inject default-load libraries and principles through `hookSpecificOutput.updatedInput.prompt` before the forked worker runs.
 
+After validation succeeds, PreToolUse opens the handoff's path-scoped declared-output window so the worker's normal Write/Edit calls can reach only its declared outputs. PostToolUse closes the window on success, failure, HALT, or empty output; an absolute 60-minute TTL limits missed closure. Writes performed inside a connector or other child process remain outside PreToolUse Write/Edit observation and do not acquire caller identity from this window.
+
 Minimum canonical spawn-lane prompt pattern:
 
 ```text

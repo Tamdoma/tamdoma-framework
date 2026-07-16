@@ -32,11 +32,14 @@
  *     createdAt: number,         // When gate was set
  *     resolvedAt: number         // When user responded (null if pending)
  *   }
+ *   active_declared_output_windows: { // 60-minute absolute path authority
+ *     [normalizedHandoffPath: string]: DeclaredOutputWindow
+ *   }
  * }
  */
 
 export { STATE_PATH, CACHE_TTL_MS, readHookState, writeHookState, withState, updateToolCallCount, resetState, invalidateCache, shouldEmitNotice, getNoticeStats } from './hook-state-core';
-export type { HookStateData } from './hook-state-core';
+export type { DeclaredOutputWindow, HookStateData } from './hook-state-core';
 
 export {
   SPAWN_GATE_TTL_MS,
@@ -82,7 +85,11 @@ export {
   getPendingVerificationGate,
   resolveVerificationGate,
   setLastTaskArtifact,
-  getLastTaskArtifact
+  getLastTaskArtifact,
+  DECLARED_OUTPUT_WINDOW_TTL_MS,
+  openDeclaredOutputWindow,
+  closeDeclaredOutputWindow,
+  matchDeclaredOutputWindow
 } from './hook-state-tracking';
 
 export {
