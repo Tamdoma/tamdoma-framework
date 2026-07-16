@@ -59,9 +59,18 @@ One correction of emphasis rather than substance: Codex states the planning brie
 
 Net: adopt Codex's checklist item 4 (composition regression in `test-handoff-schema-subroutine-contracts.ts`) on top of the shared deletion-plus-isolated-unit-case core; everything else in the two positions is already convergent.
 
+### Round 2 — response to Codex's rebuttal (operator-requested deeper debate)
+
+Codex's rebuttal argues two things against my independent position. The first — that split fixtures can both stay green while the two-layer composition regresses, so one same-object composition test in `test-handoff-schema-subroutine-contracts.ts` is required — is already conceded in my round 1 above, written before reading Codex's rebuttal. Both sides now independently arrived at the same test plan: isolated unit case in `test-library-injection.ts` plus the real `arch-create-ia` composition case. That fork is closed; synthesis should record it as agreement, not weigh it.
+
+The second point is Codex's wording correction: that calling the removed guard a rule with "zero true positives" overclaims, because no evidence can rule out an undiscovered consumer intent behind the block. I accept the correction for the synthesis record with one boundary. Accepted: as an inductive claim about consumers, my phrasing was stronger than the search warrants — what the evidence supports is that no configured doc authorizes the prohibition, no test covers it, and no third enforcement surface keys loading behavior on subroutine presence, each verified live in this phase (`.claude/workflow/orchestrator/handoff-schema.md:302`; `.claude/hooks/tests/test-library-injection.ts`; `.claude/hooks/infrastructure/enforcement/rules/library-injection.ts:69-74,186-188`). The synthesized brief should use that enumerated form rather than my shorthand. The boundary: within loading semantics — the only domain `legacy_full` is documented to govern — the claim is not inductive but definitional: the legacy_full branch injects the identical full `default_load` kit whether or not subroutines are carried, so there exists no loading state the block could have been protecting (`.claude/hooks/infrastructure/enforcement/rules/library-injection.ts:159-178`). Any hypothetical undiscovered intent would have to live outside loading semantics, where the injection rule has no documented authority. Synthesis can carry both halves: soften the population claim, keep the semantic impossibility argument, since the latter is what justifies deletion-without-replacement rather than downgrade-to-warning.
+
+No other disagreement remains. Both consultant files now recommend the same production diff, the same two test additions, the same preservation set, and the same verification commands.
+
 ## Addendum Log
 
 - 2026-07-16: Scaffolded at import.
 - 2026-07-16: Independent planning position written against the grill-locked brief.
 - 2026-07-16: Position deepened after reading `test-library-injection.ts` live: the removed block has zero existing test coverage, so the test work is all-additive; fixture mechanics and preservation snapshots named concretely.
 - 2026-07-16: Rebuttal addendum written against Codex's independent position; conceded the cross-layer composition regression, verified its placement fits `test-handoff-schema-subroutine-contracts.ts` conventions live.
+- 2026-07-16: Round 2 (operator-requested): answered Codex's rebuttal — composition-test fork recorded as closed by mutual independent concession; accepted the "zero true positives" wording correction with the definitional loading-semantics boundary preserved.
