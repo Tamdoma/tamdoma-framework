@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { createAhrefsClient } from "../index";
+import { createAhrefsClient, deriveQuotaState, extractNamedRows } from "../index";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -32,25 +32,30 @@ const installFetchMock = (route?: MockRoute): void => {
     const routed = route?.(url);
     if (routed !== undefined) return routed;
     if (url.includes("limits-and-usage")) {
-      return jsonResponse({ rows: [{ remaining_units: 900, units_limit: { api_units: 1000 }, units_usage: { api_units: 100 } }] }, "1");
+      return jsonResponse({ limits_and_usage: {
+        units_limit_api_key: 1000,
+        units_usage_api_key: 100,
+        units_limit_workspace: 1200,
+        units_usage_workspace: 200,
+      } }, "1");
     }
     if (url.includes("domain-rating")) return jsonResponse({ domain_rating: { domain_rating: 42, ahrefs_rank: 12345 } }, "50");
     if (url.includes("backlinks-stats")) return jsonResponse({ metrics: { live_refdomains: 210, live: 900 } }, "50");
     if (url.includes("/site-explorer/metrics")) return jsonResponse({ metrics: { org_keywords: 1240, org_traffic: 300, org_cost: 5100 } }, "50");
     if (url.includes("organic-keywords")) {
-      return jsonResponse({ rows: [{ keyword: "repair service", best_position: 4, volume: 900, keyword_difficulty: 17, sum_traffic: 120 }] }, "100");
+      return jsonResponse({ keywords: [{ keyword: "repair service", best_position: 4, volume: 900, keyword_difficulty: 17, sum_traffic: 120 }] }, "100");
     }
     if (url.includes("organic-competitors")) {
-      return jsonResponse({ rows: [{ competitor_domain: "rival.test", common_keywords: 44, share: 0.2 }] }, "50");
+      return jsonResponse({ competitors: [{ competitor_domain: "rival.test", keywords_common: 44, share: 0.2 }] }, "50");
     }
     if (url.includes("matching-terms")) {
-      return jsonResponse({ rows: [{ keyword: "boiler repair", volume: 700, difficulty: 9, cpc: 120, traffic_potential: 850 }] }, "100");
+      return jsonResponse({ keywords: [{ keyword: "boiler repair", volume: 700, difficulty: 9, cpc: 120, traffic_potential: 850 }] }, "100");
     }
     if (url.includes("/keywords-explorer/overview")) {
-      return jsonResponse({ rows: [{ keyword: "boiler repair", volume: 700, difficulty: 9, cpc: 120, traffic_potential: 850, global_volume: 2100 }] }, "50");
+      return jsonResponse({ keywords: [{ keyword: "boiler repair", volume: 700, difficulty: 9, cpc: 120, traffic_potential: 850, global_volume: 2100 }] }, "50");
     }
     if (url.includes("/serp-overview/serp-overview")) {
-      return jsonResponse({ rows: [{ position: 1, url: "https://rival.test/boilers", domain: "rival.test", type: "organic" }] }, "10");
+      return jsonResponse({ positions: [{ position: 1, url: "https://rival.test/boilers", type: ["organic"] }] }, "10");
     }
     return jsonResponse({ error: "missing route" }, undefined, 500);
   };
@@ -75,15 +80,28 @@ test("missing API key uses the shared MISSING_ENV halt", () => {
 
 test("get sends bearer auth and captures the cost header", async () => {
   const client = createAhrefsClient(0);
-  const result = await client.get("/subscription-info/limits-and-usage", new URLSearchParams());
+  const result = await client.get("/keywords-explorer/overview", new URLSearchParams(), {
+    extractRows: extractNamedRows("keywords"),
+  });
   expect(requests[0].authorization).toBe("Bearer ahrefs-shared-secret");
-  expect(requests[0].url.startsWith("https://api.ahrefs.com/v3/subscription-info/limits-and-usage")).toBe(true);
-  expect(result.costUnits).toBe(1);
+  expect(requests[0].url.startsWith("https://api.ahrefs.com/v3/keywords-explorer/overview")).toBe(true);
+  expect(result.costUnits).toBe(50);
   expect(result.costWarning).toBeUndefined();
 });
 
+if (false) {
+  const client = createAhrefsClient(0);
+  // @ts-expect-error Generic get requires an explicit response extractor.
+  void client.get("/keywords-explorer/overview", new URLSearchParams());
+}
+
 test("get reports a cost warning when the cost header is absent", async () => {
-  installFetchMock(() => jsonResponse({ rows: [{ remaining_units: 900 }] }));
+  installFetchMock(() => jsonResponse({ limits_and_usage: {
+    units_limit_api_key: 1000,
+    units_usage_api_key: 100,
+    units_limit_workspace: 1200,
+    units_usage_workspace: 200,
+  } }));
   const client = createAhrefsClient(0);
   const result = await client.limitsAndUsage();
   expect(result.costUnits).toBeNull();
@@ -96,12 +114,17 @@ test("get retries 429 responses and then succeeds", async () => {
     attempt += 1;
     return attempt === 1
       ? jsonResponse({ error: "rate limited" }, undefined, 429, { "Retry-After": "0" })
-      : jsonResponse({ rows: [{ remaining_units: 900 }] }, "1");
+      : jsonResponse({ limits_and_usage: {
+        units_limit_api_key: 1000,
+        units_usage_api_key: 100,
+        units_limit_workspace: 1200,
+        units_usage_workspace: 200,
+      } }, "1");
   });
   const client = createAhrefsClient(1);
   const result = await client.limitsAndUsage();
   expect(attempt).toBe(2);
-  expect(result.rows[0].remaining_units).toBe(900);
+  expect(result.rows[0].units_usage_api_key).toBe(100);
 });
 
 test("get halts INVALID_API_KEY on 401 without retrying", async () => {
@@ -124,14 +147,82 @@ test("get halts API_ERROR on malformed success JSON", async () => {
   await expect(client.limitsAndUsage()).rejects.toThrow("API_ERROR: status=200");
 });
 
-test("limitsAndUsage keeps scalar keys and adds flattened nested keys", async () => {
+test("limitsAndUsage extracts the strict limits_and_usage record", async () => {
   const client = createAhrefsClient(0);
   const result = await client.limitsAndUsage();
   expect(result.rows).toEqual([{
-    remaining_units: 900,
-    units_limit_api_units: 1000,
-    units_usage_api_units: 100,
+    units_limit_api_key: 1000,
+    units_usage_api_key: 100,
+    units_limit_workspace: 1200,
+    units_usage_workspace: 200,
   }]);
+});
+
+test("list endpoints accept empty arrays and reject legacy and non-array envelopes", async () => {
+  const client = createAhrefsClient(0);
+
+  installFetchMock((url) => url.includes("organic-keywords")
+    ? jsonResponse({ keywords: [] }, "1")
+    : undefined);
+  const empty = await client.siteExplorerOrganicKeywords("fixture.test", "us", "2026-07-07");
+  expect(empty.rows).toEqual([]);
+
+  installFetchMock((url) => url.includes("organic-keywords")
+    ? jsonResponse({ zebra: null, rows: [{ keyword: "legacy" }], alpha: null }, "1")
+    : undefined);
+  await expect(client.siteExplorerOrganicKeywords("fixture.test", "us", "2026-07-07"))
+    .rejects.toThrow("expected array member 'keywords'; actual top-level keys: alpha, rows, zebra");
+
+  installFetchMock((url) => url.includes("organic-keywords")
+    ? jsonResponse({ keywords: { keyword: "not-an-array" } }, "1")
+    : undefined);
+  await expect(client.siteExplorerOrganicKeywords("fixture.test", "us", "2026-07-07"))
+    .rejects.toThrow("expected array member 'keywords'; actual top-level keys: keywords");
+});
+
+test("authority snapshot rejects a missing named record", async () => {
+  installFetchMock((url) => url.includes("domain-rating")
+    ? jsonResponse({ unexpected: { domain_rating: 42 } }, "1")
+    : undefined);
+  const client = createAhrefsClient(0);
+  await expect(client.siteExplorerAuthoritySnapshot("fixture.test", "2026-07-07"))
+    .rejects.toThrow("expected object member 'domain_rating'; actual top-level keys: unexpected");
+});
+
+test("deriveQuotaState encodes bounded, unlimited, invalid, and negative states", () => {
+  expect(deriveQuotaState({
+    units_limit_api_key: 1000,
+    units_usage_api_key: 100,
+    units_limit_workspace: 800,
+    units_usage_workspace: 200,
+  })).toEqual({ kind: "bounded", remaining: 600 });
+  expect(deriveQuotaState({
+    units_limit_api_key: null,
+    units_usage_api_key: 100,
+    units_limit_workspace: 800,
+    units_usage_workspace: 200,
+  })).toEqual({ kind: "bounded", remaining: 600 });
+  expect(deriveQuotaState({
+    units_limit_api_key: null,
+    units_usage_api_key: 100,
+    units_limit_workspace: null,
+    units_usage_workspace: null,
+  })).toEqual({ kind: "unlimited" });
+  expect(deriveQuotaState({
+    units_limit_api_key: null,
+    units_usage_api_key: 100,
+    units_limit_workspace: 800,
+    units_usage_workspace: null,
+  })).toEqual({
+    kind: "invalid",
+    reason: "units_usage_workspace must be a number when units_limit_workspace is numeric",
+  });
+  expect(deriveQuotaState({
+    units_limit_api_key: 100,
+    units_usage_api_key: 120,
+    units_limit_workspace: null,
+    units_usage_workspace: null,
+  })).toEqual({ kind: "bounded", remaining: -20 });
 });
 
 test("authority snapshot merges domain rating, backlink stats, and metrics with summed cost", async () => {
@@ -171,7 +262,7 @@ test("organic competitors requests raw competitor fields", async () => {
   const result = await client.siteExplorerOrganicCompetitors("https://fixture.test/", "us", "2026-07-07");
   const url = new URL(requests[0].url);
   expect(url.pathname).toBe("/v3/site-explorer/organic-competitors");
-  expect(url.searchParams.get("select")).toBe("competitor_domain,common_keywords,share");
+  expect(url.searchParams.get("select")).toBe("competitor_domain,keywords_common,share");
   expect(url.searchParams.get("limit")).toBe("10");
   expect(result.rows[0].competitor_domain).toBe("rival.test");
 });
@@ -184,6 +275,7 @@ test("matching terms requests keywords-explorer fields including difficulty", as
   expect(url.searchParams.get("keywords")).toBe("boiler repair,boiler service");
   expect(url.searchParams.get("select")).toBe("keyword,volume,difficulty,cpc,traffic_potential");
   expect(url.searchParams.get("limit")).toBe("50");
+  expect(url.searchParams.get("order_by")).toBe("volume:desc");
   expect(result.rows[0].difficulty).toBe(9);
 });
 
@@ -202,8 +294,9 @@ test("serp overview requests ranking rows and halts SERP_API_ERROR on failure", 
   const url = new URL(requests[0].url);
   expect(url.pathname).toBe("/v3/serp-overview/serp-overview");
   expect(url.searchParams.get("keyword")).toBe("boiler repair");
-  expect(url.searchParams.get("select")).toBe("position,url,domain,type");
-  expect(result.rows[0].domain).toBe("rival.test");
+  expect(url.searchParams.get("select")).toBe("position,url,type");
+  expect(result.rows[0].url).toBe("https://rival.test/boilers");
+  expect(result.rows[0].type).toBeUndefined();
   installFetchMock((mockUrl) =>
     mockUrl.includes("/serp-overview/serp-overview") ? jsonResponse({ error: "denied" }, undefined, 400) : undefined);
   await expect(client.serpOverview("boiler repair", "us")).rejects.toThrow("SERP_API_ERROR");

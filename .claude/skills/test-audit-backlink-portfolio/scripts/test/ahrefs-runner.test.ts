@@ -67,6 +67,59 @@ test("missing API key uses the shared MISSING_ENV halt", () => {
   expect(() => createAhrefsRestClient()).toThrow("MISSING_ENV");
 });
 
+test("credentials doctor halts below the quota threshold", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ahrefs-credentials-quota-"));
+  try {
+    const manifestPath = manifestFor(root);
+    installAhrefsFetchMock(requests, (url) => url.includes("limits-and-usage")
+      ? jsonResponse({ limits_and_usage: {
+        units_limit_api_key: 40,
+        units_usage_api_key: 0,
+        units_limit_workspace: null,
+        units_usage_workspace: null,
+      } })
+      : undefined);
+    await expect(runOperation("credentials-doctor", manifestPath, ["--manifest", manifestPath, "--min-quota-threshold", "50"]))
+      .rejects.toThrow("QUOTA_BELOW_THRESHOLD");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("credentials doctor accepts unlimited quota", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ahrefs-credentials-unlimited-"));
+  try {
+    const manifestPath = manifestFor(root);
+    installAhrefsFetchMock(requests, (url) => url.includes("limits-and-usage")
+      ? jsonResponse({ limits_and_usage: {
+        units_limit_api_key: null,
+        units_usage_api_key: 0,
+        units_limit_workspace: null,
+        units_usage_workspace: null,
+      } })
+      : undefined);
+    await runOperation("credentials-doctor", manifestPath, ["--manifest", manifestPath, "--min-quota-threshold", "50"]);
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { preflight_doctor_notes: string };
+    expect(manifest.preflight_doctor_notes).toBe("quota=unlimited; threshold=50; mode=ahrefs-api");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("credentials doctor rejects the legacy limits envelope", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ahrefs-credentials-legacy-"));
+  try {
+    const manifestPath = manifestFor(root);
+    installAhrefsFetchMock(requests, (url) => url.includes("limits-and-usage")
+      ? jsonResponse({ rows: [{ remaining_units: 100 }] })
+      : undefined);
+    await expect(runOperation("credentials-doctor", manifestPath, ["--manifest", manifestPath, "--min-quota-threshold", "50"]))
+      .rejects.toThrow("expected object member 'limits_and_usage'; actual top-level keys: rows");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("runner writes target CSV and manifest quota line items", async () => {
   const root = mkdtempSync(join(tmpdir(), "ahrefs-runner-"));
   try {
@@ -160,7 +213,7 @@ test("runner records profile bound hits in the manifest", async () => {
     const manifestPath = manifestFor(root);
     installAhrefsFetchMock(requests, (url) =>
       url.includes("anchors")
-        ? jsonResponse({ rows: Array.from({ length: 50 }, (_, index) => ({ anchor: `anchor-${index}`, links_to_target: index + 1, refdomains: 1 })) }, "50")
+        ? jsonResponse({ anchors: Array.from({ length: 50 }, (_, index) => ({ anchor: `anchor-${index}`, links_to_target: index + 1, refdomains: 1 })) }, "50")
         : undefined);
     await runOperation("anchors", manifestPath, ["--manifest", manifestPath]);
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
@@ -243,7 +296,7 @@ test("runner records absent cost headers as manifest warnings", async () => {
     const manifestPath = manifestFor(root);
     installAhrefsFetchMock(requests, (url) =>
       url.includes("anchors")
-        ? jsonResponse({ rows: [{ anchor: "repair", links_to_target: 4, refdomains: 3 }] })
+        ? jsonResponse({ anchors: [{ anchor: "repair", links_to_target: 4, refdomains: 3 }] })
         : undefined);
     await runOperation("anchors", manifestPath, ["--manifest", manifestPath]);
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
@@ -271,7 +324,7 @@ test("runner records competitor failures without top-level halt", async () => {
       competitors: [{ competitor_slug: "broken-test", host: "broken.test", registrable_domain: "broken.test", discovery_rank: 1, source_clusters: [] }],
     }, null, 2)}\n`, "utf8");
     installAhrefsFetchMock(requests, (url) => {
-      if (url.includes("anchors")) return jsonResponse({ rows: [{ anchor: "repair" }] }, "1");
+      if (url.includes("anchors")) return jsonResponse({ anchors: [{ anchor: "repair" }] }, "1");
       return jsonResponse({ error: "endpoint failed" }, undefined, 500);
     });
     await runOperation("competitor-pull", manifestPath, ["--manifest", manifestPath]);
@@ -436,7 +489,7 @@ test("segmented competitor pull applies the cap within each cohort", async () =>
     }, null, 2)}\n`, "utf8");
     await runOperation("competitor-pull", manifestPath, ["--manifest", manifestPath]);
     const updated = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-      discovery: { realised_count: number; pull_excluded: Array<{ competitor_slug: string; source_cluster_id?: string; reason: string }> };
+      discovery: { realised_count: number; pull_excluded: Array<{ competitor_slug: string; discovery_rank: number; source_cluster_id?: string; reason: string }> };
       pulls: Array<{ endpoint: string; cost: number }>;
     };
     expect(updated.discovery.realised_count).toBe(2);
@@ -565,7 +618,7 @@ test("runner persists declared competitor cohorts and skips SERP for declared li
     await runOperation("competitor-discovery", manifestPath, ["--manifest", manifestPath, "--clustered-anchors-json", clusteredAnchorsPath]);
     const updated = JSON.parse(readFileSync(manifestPath, "utf8")) as {
       competitors: Array<{ competitor_slug: string; source_clusters: object[] }>;
-      discovery: { cohorts: Record<string, { cohort_source: string; members: string[]; queried_keyword?: string }> };
+      discovery: { cohorts: Record<string, { cluster_id: string; cohort_source: string; members: string[]; queried_keyword?: string }> };
     };
     expect(requests.filter((request) => request.url.includes("serp-overview"))).toHaveLength(1);
     expect(updated.competitors.map((competitor) => competitor.competitor_slug)).toContain("local-repair-test");

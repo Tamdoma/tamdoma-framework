@@ -6,6 +6,7 @@ import {
   RowExtractor,
   apiErrorBody,
   createAhrefsClient,
+  extractNamedRows,
   toRecord,
   toScalarRecord,
 } from "../../../_shared/libraries/ahrefs-client";
@@ -59,6 +60,12 @@ const endpointPath: Record<PullEndpoint, string> = {
   "referring-domains": "/site-explorer/refdomains",
 };
 
+const endpointResponseKey: Record<PullEndpoint, string> = {
+  anchors: "anchors",
+  backlinks: "backlinks",
+  "referring-domains": "refdomains",
+};
+
 const paramsForProfile = (target: string, profile: QueryProfile): URLSearchParams =>
   new URLSearchParams(Object.entries({
     target,
@@ -89,7 +96,12 @@ export const createAhrefsRestClient = (retries = 2): AhrefsRestClient => {
   const pullEndpoint = async (endpoint: PullEndpoint, target: string, scope: PullScope): Promise<AhrefsResult<AhrefsRow>> => {
     const results: Array<{ profile: QueryProfile; result: SharedAhrefsResult<AhrefsRow> }> = [];
     for (const profile of queryProfilesFor(endpoint, scope)) {
-      results.push({ profile, result: await client.get(endpointPath[endpoint], paramsForProfile(target, profile)) });
+      results.push({
+        profile,
+        result: await client.get(endpointPath[endpoint], paramsForProfile(target, profile), {
+          extractRows: extractNamedRows(endpointResponseKey[endpoint]),
+        }),
+      });
     }
     const costUnits = results.some(({ result }) => result.costUnits === null)
       ? null

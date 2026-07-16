@@ -2,7 +2,7 @@
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync, renameSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { AhrefsClient, AhrefsResult, AhrefsRow, JsonScalar, JsonValue, createAhrefsClient } from "../../_shared/libraries/ahrefs-client";
+import { AhrefsClient, AhrefsResult, AhrefsRow, JsonScalar, JsonValue, createAhrefsClient, deriveQuotaState } from "../../_shared/libraries/ahrefs-client";
 
 type Operation = "authority-snapshot" | "keyword-surfaces";
 
@@ -65,15 +65,6 @@ const readSourceChoice = (runPath: string): SourceChoice => {
   return sourceChoice;
 };
 
-const remainingUnits = (rows: AhrefsRow[]): number => {
-  const values = rows.flatMap((row) => Object.entries(row))
-    .filter(([key]) => /remaining/i.test(key))
-    .map(([, value]) => Number(value))
-    .filter((value) => Number.isFinite(value));
-  if (values.length === 0) throw new RunnerHalt("API_ERROR", "limits-and-usage response does not expose remaining units");
-  return values[0];
-};
-
 const projectedUnitsFor = (operation: Operation): number =>
   operation === "authority-snapshot"
     ? (3 * REQUEST_FLOOR_UNITS)
@@ -83,10 +74,11 @@ const projectedUnitsFor = (operation: Operation): number =>
 
 const preflightQuota = async (client: AhrefsClient, operation: Operation): Promise<number> => {
   const limits = await client.limitsAndUsage();
-  const remaining = remainingUnits(limits.rows);
+  const quota = deriveQuotaState(limits.rows[0]);
+  if (quota.kind === "invalid") throw new RunnerHalt("API_ERROR", quota.reason);
   const projected = projectedUnitsFor(operation);
-  if (remaining < projected) {
-    throw new RunnerHalt("AHREFS_QUOTA_BELOW_PROJECTED_NEED", `remaining=${remaining}; projected=${projected}; operation=${operation}`);
+  if (quota.kind === "bounded" && quota.remaining < projected) {
+    throw new RunnerHalt("AHREFS_QUOTA_BELOW_PROJECTED_NEED", `remaining=${quota.remaining}; projected=${projected}; operation=${operation}`);
   }
   return projected;
 };

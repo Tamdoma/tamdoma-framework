@@ -61,6 +61,7 @@
     "validators:verify-secret-env-index": "bun ./.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts",
     "test:ahrefs-env-runner": "bun test ./.claude/skills/test-audit-backlink-portfolio/scripts/test/ahrefs-runner.test.ts",
     "test:ahrefs-client": "bun test ./.claude/skills/_shared/libraries/ahrefs-client/test/ahrefs-client.test.ts ./.claude/skills/test-audit-journey-strategy/scripts/test/ahrefs-pull-runner.test.ts",
+    "ahrefs:typecheck": "tsc --noEmit -p tsconfig.ahrefs.json",
     "test:index-urls-runner": "bun test ./.claude/skills/dev-index-urls/scripts/test/index-urls-runner.test.ts",
     "validators:rule-consistency": "bun .claude/skills/_shared/libraries/humanizer-validator/scripts/verify-rule-consistency.ts",
     "test:motion-coverage": "node .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js --self-test && node .claude/skills/dev-create-pitch/scripts/verify-pitch-motion-coverage.js --self-test",
