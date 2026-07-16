@@ -137,8 +137,9 @@ After any context clear or session restart in blueprint mode:
 3. Resolve and read the active blueprint from the workspace package first, then the global package fallback.
 4. Verify:
    - `blueprint` in state matches the resolved blueprint filename
-   - `phase` exists in `blueprint.phases[*].name`
-   - `current_phase_index` points at the same phase
+   - derive the effective phase sequence from `blueprint`, `selected_extension_ids`, and the extension registry
+   - `phase` exists in the effective sequence
+   - `current_phase_index` points at the same effective phase
    - any stated next action still matches the blueprint progression
 5. If root `blueprint_call` is non-null, verify the active workspace and resolved blueprint match `callee_workspace` and `callee_blueprint`, and verify the caller fields still resolve to an existing caller phase. If any check fails, halt and repair before spawning anything.
 6. If state and blueprint disagree, repair `state.md` before spawning anything.

@@ -188,7 +188,7 @@ This runbook remains the authoritative human-readable runtime contract.
 ## Non-Goals
 
 - No admin-select-blueprint or operator-surface change.
-- No hook, verify script, schema, or `.ts` change.
+- No extension-selection flow or schema change; hooks derive the effective sequence through the shared resolver.
 - No new handoff field.
 - No persisted composed-sequence state field.
 - No nesting, divergent branch behavior, or runtime skill mutation.

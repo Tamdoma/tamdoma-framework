@@ -1,6 +1,6 @@
 import { emit } from '../infrastructure/hook-logger';
 import {
-  advancePhase,
+  advancePhaseFromSnapshot,
   getCohortTracker,
   getParallelPhaseTracker,
   initCohortTracker,
@@ -14,11 +14,13 @@ import { emitGitCommitSignal, enqueueGitSignal, getGitState } from '../infrastru
 import { runDeliverableVerification } from '../infrastructure/deliverable-verification';
 import {
   computePhaseSlots,
+  formatInvalidSelection,
   getSlotForPhaseIndex,
-  parseBlueprintPhases,
+  readEffectivePhases,
   resolvePhaseActor
 } from '../infrastructure/phase-actor';
-import type { ParsedPhase } from '../infrastructure/phase-actor';
+import type { EffectivePhasesResult, ParsedPhase } from '../infrastructure/phase-actor';
+import type { WorkspaceStateSnapshot } from '../infrastructure/phase-actor';
 import { promoteSharedDeliverableForHandoff } from '../infrastructure/shared-promotion';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import type { ParsedHandoff } from '../types';
@@ -28,6 +30,7 @@ export type VerificationDisposition = 'skip' | 'blocked' | 'finalize-ready';
 export interface VerificationEvalResult {
   disposition: VerificationDisposition;
   blueprintPhases?: ParsedPhase[];
+  phaseResolution?: EffectivePhasesResult;
 }
 
 export interface ProgressionContext {
@@ -39,6 +42,8 @@ export interface ProgressionContext {
   scope?: string;
   phaseIndex?: number;
   blueprintPhases?: ParsedPhase[];
+  phaseSnapshot?: WorkspaceStateSnapshot;
+  phaseStateContent?: string;
   expectedWorkerCount?: number;
   verificationDisposition: VerificationDisposition;
 }
@@ -49,6 +54,7 @@ export interface VerificationEvalParams {
   handoff: ParsedHandoff | null;
   handoffPath: string | null;
   blueprintPhases?: ParsedPhase[];
+  phaseResolution?: EffectivePhasesResult;
 }
 
 export interface ToolOutputAnalysis {
@@ -62,14 +68,19 @@ export interface ToolOutputAnalysis {
 export function loadBlueprintPhases(
   blueprintName: string | undefined,
   existingPhases?: ParsedPhase[]
-): ParsedPhase[] | null {
+): EffectivePhasesResult {
   if (existingPhases && existingPhases.length > 0) {
-    return existingPhases;
+    return {
+      status: 'resolved',
+      blueprint: blueprintName || '',
+      phases: existingPhases,
+      selectionFingerprint: 'provided'
+    };
   }
   if (!blueprintName) {
-    return null;
+    return { status: 'unavailable', reason: 'non-blueprint-mode' };
   }
-  return parseBlueprintPhases(blueprintName);
+  return readEffectivePhases();
 }
 
 function getMatchedBlueprintPhase(
@@ -84,13 +95,14 @@ function getMatchedBlueprintPhase(
 
 function getBlueprintQaDisposition(
   params: VerificationEvalParams
-): { blueprintPhases?: ParsedPhase[]; matchedPhase?: ParsedPhase } {
+): { phaseResolution: EffectivePhasesResult; blueprintPhases?: ParsedPhase[]; matchedPhase?: ParsedPhase } {
   const blueprintName = typeof params.handoff?.blueprint === 'string' ? params.handoff.blueprint : undefined;
   const phaseName = typeof params.handoff?.phase === 'string' ? params.handoff.phase : undefined;
-  const blueprintPhases = loadBlueprintPhases(blueprintName, params.blueprintPhases) ?? undefined;
+  const phaseResolution = params.phaseResolution ?? loadBlueprintPhases(blueprintName, params.blueprintPhases);
+  const blueprintPhases = phaseResolution.status === 'resolved' ? phaseResolution.phases : undefined;
   const matchedPhase = getMatchedBlueprintPhase(blueprintPhases ?? null, phaseName);
 
-  return { blueprintPhases, matchedPhase };
+  return { phaseResolution, blueprintPhases, matchedPhase };
 }
 
 interface BlueprintGitSignalParams {
@@ -163,26 +175,34 @@ function getExpectedWorkerCount(ctx: ProgressionContext, phase: ParsedPhase): nu
 
 export function evaluateVerificationDisposition(params: VerificationEvalParams): VerificationEvalResult {
   const skillName = params.skillName.toLowerCase();
-  const { blueprintPhases, matchedPhase } = getBlueprintQaDisposition(params);
+  const { phaseResolution, blueprintPhases, matchedPhase } = getBlueprintQaDisposition(params);
+
+  if (phaseResolution.status === 'invalid-selection') {
+    emit('BLOCK', 'extension-selection-invalid', formatInvalidSelection(phaseResolution), {
+      blueprint: phaseResolution.blueprint,
+      failures: phaseResolution.failures
+    });
+    return { disposition: 'blocked', phaseResolution };
+  }
 
   if (skillName === 'manual' || skillName === 'internal') {
-    return { disposition: 'skip', blueprintPhases };
+    return { disposition: 'skip', blueprintPhases, phaseResolution };
   }
 
   if (matchedPhase) {
     const actor = resolvePhaseActor(matchedPhase);
     if (actor === 'user' || actor === 'system') {
-      return { disposition: 'skip', blueprintPhases };
+      return { disposition: 'skip', blueprintPhases, phaseResolution };
     }
   }
 
   if (!params.logPath) {
-    return { disposition: 'skip', blueprintPhases };
+    return { disposition: 'skip', blueprintPhases, phaseResolution };
   }
 
   const verificationResult = runDeliverableVerification(params.logPath, params.handoff);
   if (!verificationResult.passed) {
-    return { disposition: 'blocked', blueprintPhases };
+    return { disposition: 'blocked', blueprintPhases, phaseResolution };
   }
 
   const isSharedOutput = params.handoff?.outputs?.ownership === 'shared';
@@ -192,7 +212,7 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
         skill: skillName,
         logPath: params.logPath
       });
-      return { disposition: 'blocked', blueprintPhases };
+      return { disposition: 'blocked', blueprintPhases, phaseResolution };
     }
 
     const promotionResult = promoteSharedDeliverableForHandoff(params.handoffPath);
@@ -201,13 +221,13 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
         skill: skillName,
         logPath: params.logPath
       });
-      return { disposition: 'blocked', blueprintPhases };
+      return { disposition: 'blocked', blueprintPhases, phaseResolution };
     }
 
-    return { disposition: 'finalize-ready', blueprintPhases };
+    return { disposition: 'finalize-ready', blueprintPhases, phaseResolution };
   }
 
-  return { disposition: 'skip', blueprintPhases };
+  return { disposition: 'skip', blueprintPhases, phaseResolution };
 }
 
 const HALT_MISSING_INPUT_PATTERN = /HALT:\s*MISSING_INPUT:\s*\[([^\]]+)\]/i;
@@ -247,10 +267,18 @@ export function processProgression(ctx: ProgressionContext): void {
   }
 
   if (ctx.mode === 'blueprint') {
-    const blueprintPhases = loadBlueprintPhases(ctx.blueprintName, ctx.blueprintPhases);
-    if (!ctx.blueprintName || !blueprintPhases) {
+    const phaseResolution = loadBlueprintPhases(ctx.blueprintName, ctx.blueprintPhases);
+    if (phaseResolution.status === 'invalid-selection') {
+      emit('BLOCK', 'extension-selection-invalid', formatInvalidSelection(phaseResolution), {
+        blueprint: phaseResolution.blueprint,
+        failures: phaseResolution.failures
+      });
       return;
     }
+    if (!ctx.blueprintName || phaseResolution.status === 'unavailable') {
+      return;
+    }
+    const blueprintPhases = phaseResolution.phases;
 
     const matchedIdx = getMatchedPhaseIndex(ctx, blueprintPhases);
     if (matchedIdx < 0) {
@@ -330,9 +358,18 @@ export function processProgression(ctx: ProgressionContext): void {
       logPath: ctx.logPath
     });
 
-    const result = advancePhase();
-    if (result) {
+    if (!ctx.phaseSnapshot || ctx.phaseStateContent === undefined) {
+      emit('BLOCK', 'phase-snapshot-missing', 'Blueprint progression requires the resolved workspace-state snapshot');
+      return;
+    }
+    const result = advancePhaseFromSnapshot(ctx.phaseSnapshot, blueprintPhases, ctx.phaseStateContent);
+    if (result.status === 'advanced') {
       emit('INFO', 'phase-auto-advanced', `Phase ${result.from} completed, advanced to ${result.to}`);
+    } else if (result.status === 'invalid-selection') {
+      emit('BLOCK', 'extension-selection-invalid', formatInvalidSelection(result), {
+        blueprint: result.blueprint,
+        failures: result.failures
+      });
     }
     return;
   }

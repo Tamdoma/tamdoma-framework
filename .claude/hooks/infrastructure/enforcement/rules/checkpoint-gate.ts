@@ -13,7 +13,12 @@
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
 import type { ParsedHandoff, NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
 import { getCheckpointGate } from '../../hook-state';
-import { parseBlueprintPhases, computePhaseSlots, getSlotForPhaseIndex } from '../../phase-actor';
+import {
+  computePhaseSlots,
+  formatInvalidSelection,
+  getSlotForPhaseIndex,
+  readEffectivePhases
+} from '../../phase-actor';
 
 function readHandoffString(handoff: ParsedHandoff | null, key: string): string | null {
   const value = handoff?.[key];
@@ -61,10 +66,18 @@ const rule: Rule = {
     }
 
     try {
-      const phases = parseBlueprintPhases(blueprint as string);
-      if (!phases) {
+      const phaseResolution = readEffectivePhases();
+      if (phaseResolution.status === 'invalid-selection') {
+        pushBlock(result, 'checkpoint-gate', formatInvalidSelection(phaseResolution), {
+          blueprint: phaseResolution.blueprint,
+          failures: phaseResolution.failures
+        });
         return result;
       }
+      if (phaseResolution.status === 'unavailable') {
+        return result;
+      }
+      const phases = phaseResolution.phases;
 
       const handoff = invocation.handoff;
       const spawnedSkill = handoff
@@ -155,7 +168,6 @@ const rule: Rule = {
       }
 
     } catch (e) {
-      // Non-fatal: log warning but don't block
       pushWarn(result, 'checkpoint-check-warning', `Checkpoint gate check warning: ${(e as Error).message}`);
     }
 

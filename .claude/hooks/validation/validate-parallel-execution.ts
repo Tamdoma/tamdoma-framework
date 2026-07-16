@@ -21,7 +21,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { isFrontmatterError, normalizeNewlines } from '../infrastructure/frontmatter-utils';
 import { specPath } from '../infrastructure/paths';
-import { parseBlueprintPhases } from '../infrastructure/phase-actor';
+import {
+  formatInvalidSelection,
+  parseEffectivePhases,
+  parseWorkspaceStateSnapshot,
+  type EffectivePhasesResult
+} from '../infrastructure/phase-actor';
 import { extractFrontmatter } from './validate-yaml-frontmatter';
 
 import type { DiagnosticEntry, Frontmatter, HandoffOptions, ParallelOverride } from '../types';
@@ -286,43 +291,35 @@ function internalParallelModeViolation(
  * Infer default subroutine for blueprint-mode phase when SUBROUTINE is omitted.
  * Deterministic only when active phase has exactly one subroutine and skill matches.
  */
+type InferredSubroutinesResult =
+  | { status: 'resolved'; entries: string[] }
+  | Extract<EffectivePhasesResult, { status: 'invalid-selection' }>;
+
 function inferPhaseDefaultSubroutines(
   skillName: string,
   readState: () => string | null = readOrchestratorStateContent
-): string[] {
-  try {
-    const rawContent = readState();
-    if (rawContent === null) return [];
+): InferredSubroutinesResult {
+  const rawContent = readState();
+  if (rawContent === null) return { status: 'resolved', entries: [] };
 
-    const content = normalizeNewlines(rawContent);
-    const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
-    if (!fmMatch) return [];
-    const fm = fmMatch[1];
-
-    const mode = fm.match(/mode:\s*(\S+)/)?.[1];
-    if (mode !== 'blueprint') return [];
-
-    const blueprint = fm.match(/blueprint:\s*(\S+)/)?.[1];
-    const phaseName = fm.match(/phase:\s*(\S+)/)?.[1];
-    const phaseIndexRaw = fm.match(/current_phase_index:\s*(\d+)/)?.[1];
-    const phaseIndex = phaseIndexRaw ? Number(phaseIndexRaw) : null;
-    if (!blueprint || !phaseName) return [];
-
-    const phases = parseBlueprintPhases(blueprint);
-    if (!phases || phases.length === 0) return [];
-
-    let phase = phases.find((p) => p.name === phaseName) || null;
-    if (phaseIndex !== null && Number.isInteger(phaseIndex) && phaseIndex >= 0 && phaseIndex < phases.length) {
-      const byIndex = phases[phaseIndex];
-      if (byIndex.name === phaseName) phase = byIndex;
-    }
-    if (!phase) return [];
-
-    if ((phase.skill || '').toLowerCase() !== (skillName || '').toLowerCase()) return [];
-    return phase.subroutines || [];
-  } catch {
-    return [];
+  const snapshot = parseWorkspaceStateSnapshot(normalizeNewlines(rawContent), specPath('orchestrator', 'state.md'));
+  if (!snapshot) return { status: 'resolved', entries: [] };
+  const phaseResolution = parseEffectivePhases(snapshot);
+  if (phaseResolution.status === 'invalid-selection') return phaseResolution;
+  if (phaseResolution.status === 'unavailable' || snapshot.phase === null) {
+    return { status: 'resolved', entries: [] };
   }
+
+  const byIndex = snapshot.currentPhaseIndex === null
+    ? null
+    : phaseResolution.phases[snapshot.currentPhaseIndex] ?? null;
+  const phase = byIndex?.name === snapshot.phase
+    ? byIndex
+    : phaseResolution.phases.find((candidate) => candidate.name === snapshot.phase) ?? null;
+  return {
+    status: 'resolved',
+    entries: phase?.skill.toLowerCase() === skillName.toLowerCase() ? phase.subroutines || [] : []
+  };
 }
 
 /**
@@ -401,7 +398,13 @@ function validateUnitExecutionEntries(
   readStateContent: () => string | null = readOrchestratorStateContent
 ): ParallelValidationResult {
   const selectedEntries = resolveSubroutines(handoffSubroutines);
-  const entries = selectedEntries.length > 0 ? selectedEntries : inferPhaseDefaultSubroutines(skillName, readStateContent);
+  const inferred = selectedEntries.length > 0
+    ? { status: 'resolved' as const, entries: selectedEntries }
+    : inferPhaseDefaultSubroutines(skillName, readStateContent);
+  if (inferred.status === 'invalid-selection') {
+    return { allowed: false, message: `[tamdoma][BLOCK][extension-selection-invalid] ${formatInvalidSelection(inferred)}` };
+  }
+  const entries = inferred.entries;
   const skill = skillName || String(fm.name || '');
   const hasBatching = Boolean(fm.unit_execution && typeof fm.unit_execution === 'object' && fm.unit_execution.batching);
 
@@ -490,9 +493,13 @@ function validateNonParallelizableSkill(
 }
 
 function validateInternalParallelSkill(context: ParallelSkillContext): ParallelValidationResult {
-  const entries = context.selectedSubroutines.length > 0
-    ? context.selectedSubroutines
+  const inferred = context.selectedSubroutines.length > 0
+    ? { status: 'resolved' as const, entries: context.selectedSubroutines }
     : inferPhaseDefaultSubroutines(context.params.skillName, context.readStateOnce);
+  if (inferred.status === 'invalid-selection') {
+    return { allowed: false, message: `[tamdoma][BLOCK][extension-selection-invalid] ${formatInvalidSelection(inferred)}` };
+  }
+  const entries = inferred.entries;
   if (!entries.includes('phases/whole-skill-default')) {
     return { allowed: true };
   }

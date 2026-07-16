@@ -61,6 +61,20 @@ function setWorkspace(workspace: string | null): void {
   resetWorkspaceCache();
 }
 
+function setBlueprintState(blueprint: string, phase: string): void {
+  fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
+  fs.writeFileSync(STATE_PATH, [
+    '---',
+    'mode: blueprint',
+    `blueprint: ${blueprint}`,
+    `phase: ${phase}`,
+    'current_phase_index: 0',
+    'selected_extension_ids: []',
+    '---'
+  ].join('\n'), 'utf8');
+  resetWorkspaceCache();
+}
+
 function restoreWorkspace(): void {
   if (ORIGINAL_STATE === null) {
     fs.rmSync(STATE_PATH, { force: true });
@@ -549,6 +563,7 @@ test('page-assembly blueprint phase chosen variant resolves when multiple varian
 });
 
 test('page-assembly real blueprint phase chosen variant resolves from canonical final path', () => {
+  setBlueprintState('website/local-business-website', 'development-page-assembly');
   fs.rmSync(BLUEPRINT_MOCKUP_DIR, { recursive: true, force: true });
   fs.mkdirSync(BLUEPRINT_MOCKUP_DIR, { recursive: true });
   fs.writeFileSync(path.join(BLUEPRINT_MOCKUP_DIR, 'variant-01-clean.html'), '<html><body>clean</body></html>', 'utf8');
@@ -815,6 +830,7 @@ test('CLI rejects removed singular selected-target flag', () => {
 });
 
 test('CLI carries satellite blueprint phase inputs into deploy handoff', () => {
+  setBlueprintState('seo/satellite-network', 'per-site-deploy');
   const result = spawnSync('bun', [
     '.claude/hooks/infrastructure/handoff-resolver.ts',
     'draft',
@@ -837,6 +853,7 @@ test('CLI carries satellite blueprint phase inputs into deploy handoff', () => {
 });
 
 test('CLI carries pitch blueprint phase inputs into deploy handoff', () => {
+  setBlueprintState('pitch/client-pitch-presentation', 'deploy');
   const result = spawnSync('bun', [
     '.claude/hooks/infrastructure/handoff-resolver.ts',
     'draft',
@@ -859,6 +876,7 @@ test('CLI carries pitch blueprint phase inputs into deploy handoff', () => {
 });
 
 test('CLI overlay overrides blueprint phase inputs for required keys', () => {
+  setBlueprintState('pitch/client-pitch-presentation', 'deploy');
   const overlayPath = path.join(TEST_DIR, 'phase-input-overlay.json');
   fs.writeFileSync(overlayPath, JSON.stringify({ inputs: { deploy_mode: 'satellite' } }), 'utf8');
   const result = spawnSync('bun', [

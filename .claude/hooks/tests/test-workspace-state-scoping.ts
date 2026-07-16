@@ -51,7 +51,7 @@ const hookStateModule = require(path.join(__dirname, '..', 'infrastructure', 'ho
   advancePhase: () => { from: string; to: string } | null;
 };
 const phaseActorModule = require(path.join(__dirname, '..', 'infrastructure', 'phase-actor.ts')) as {
-  getCurrentPhaseActor: () => { actor: string; phase: string } | null;
+  getCurrentPhaseActor: () => { status: string; value?: { actor: string; phase: string } | null };
   invalidatePhaseSkillCache: () => void;
 };
 const skillRegistryModule = require(path.join(__dirname, '..', 'infrastructure', 'skill-registry.ts')) as {
@@ -278,7 +278,7 @@ current_phase_index: 1
 active_skill:
 blocked: false`);
 
-    const result = phaseActorModule.getCurrentPhaseActor();
+    const result = phaseActorModule.getCurrentPhaseActor().value;
     assertEqual(result?.actor, 'user', 'workspace phase actor should come from workspace blueprint');
     assertEqual(result?.phase, 'approval', 'workspace phase name should be read');
   });

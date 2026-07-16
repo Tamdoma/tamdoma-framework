@@ -15,7 +15,7 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import { getCurrentPhaseActor } from '../infrastructure/phase-actor';
+import { getCurrentPhaseActor as resolveCurrentPhaseActor } from '../infrastructure/phase-actor';
 import { validateOrchestratorWork } from '../validation/validate-orchestrator-work';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue, assertNull } from './harness/asserts';
@@ -25,6 +25,11 @@ const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state
 const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.upg-test-backup';
 const WORKSPACE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
 const WORKSPACE_STATE_BACKUP = WORKSPACE_STATE_PATH + '.upg-test-backup';
+
+function getCurrentPhaseActor() {
+  const resolution = resolveCurrentPhaseActor();
+  return resolution.status === 'resolved' ? resolution.value : null;
+}
 
 function backupState(): void {
   backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
@@ -128,6 +133,19 @@ test('returns null when workspace state.md is missing and would allow', () => {
   assertNull(phaseInfo, 'Should return null');
 });
 
+test('returns invalid-selection instead of null for a broken selected extension', () => {
+  writeWorkspaceState(`---
+mode: blueprint
+blueprint: local-business-website
+current_phase_index: 0
+phase: project-init
+selected_extension_ids: [not-offered]
+---
+`);
+  const resolution = resolveCurrentPhaseActor();
+  assertEqual(resolution.status, 'invalid-selection', 'Broken selection must remain distinguishable');
+});
+
 test('detects skill phase in advertising-landing-page deployment prep', () => {
   writeWorkspaceState(`---
 mode: blueprint
@@ -189,6 +207,20 @@ test('allows /.spec/shared/business/ write when workspace state.md is missing', 
   removeState();
   const result = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' });
   assertEqual(result.allowed, true, 'Should allow when state missing');
+});
+
+test('blocks /.spec/shared/business/ write when extension selection is invalid', () => {
+  writeWorkspaceState(`---
+mode: blueprint
+blueprint: local-business-website
+current_phase_index: 0
+phase: project-init
+selected_extension_ids: [not-offered]
+---
+`);
+  const result = validateOrchestratorWork('Write', { file_path: '.spec/shared/business/brand/voice.md' });
+  assertEqual(result.allowed, false, 'Should block invalid composition');
+  assertEqual(result.type, 'extension-selection-invalid', 'Should use invalid-selection block type');
 });
 
 test('still blocks deliverables path during user phase', () => {

@@ -13,6 +13,7 @@ import * as fs from 'fs';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { activeWorkspace, specPath } from '../infrastructure/paths';
 import { evaluateResumeReadiness, type WorkspaceStateFrontmatter } from '../validation/freshness-predicates';
+import { formatInvalidSelection } from '../infrastructure/phase-actor';
 
 /**
  * ## Compact Boundary Detection
@@ -143,7 +144,21 @@ async function main(): Promise<void> {
       }
 
       if (checkpointAction) {
-        resolveCheckpointGate({ action: checkpointAction });
+        const checkpointResolution = resolveCheckpointGate({ action: checkpointAction });
+        if (checkpointResolution.status !== 'resolved') {
+          const failureMessage = checkpointResolution.status === 'invalid-selection'
+            ? formatInvalidSelection(checkpointResolution)
+            : checkpointResolution.status === 'invalid-gate'
+              ? checkpointResolution.message
+              : `Checkpoint could not be resolved: ${checkpointResolution.reason}`;
+          emit('BLOCK', 'checkpoint-resolution-blocked', failureMessage, {
+            phase: checkpointGate.phase,
+            skill: checkpointGate.skill,
+            action: checkpointAction
+          });
+          writeHookSpecificOutput('UserPromptSubmit', { additionalContext: failureMessage });
+          exitAllow();
+        }
 
         emit('INFO', 'checkpoint-resolved', `User responded with ${checkpointAction.toUpperCase()} for checkpoint`, {
           phase: checkpointGate.phase,

@@ -6,8 +6,8 @@ at: a real registry-resident definition that inserts an ordered phase boundary
 and contributes to a downstream blueprint phase, verified green by
 `framework:verify` against the live production-clean assertion in
 `.claude/hooks/tests/test-extension-verify-gates.ts`. It ships no production
-content and adds no runtime composition primitive — the effective sequence is
-derived when needed, never persisted (`.claude/workflow/orchestrator/extension-composition.md`).
+content; the effective sequence is derived when needed and never persisted
+(`.claude/workflow/orchestrator/extension-composition.md`).
 
 It attaches to `global/fixture-extension-proof` after the `fixture-setup`
 baseline phase and contributes to that blueprint's `fixture-final-check` phase.
@@ -56,8 +56,8 @@ insert immediately after `fixture-setup`, in manifest order:
 
 ```
 fixture-setup
-  -> fixture-evidence-capture   (inserted; skill test-verify, verify/render-coverage)
-  -> fixture-evidence-review    (inserted; skill test-verify)
+  -> fixture-evidence-capture   (inserted; scoped test-verify phase with fixture_source_path input)
+  -> fixture-evidence-review    (inserted; checkpointed test-verify phase)
   -> fixture-final-check
 ```
 

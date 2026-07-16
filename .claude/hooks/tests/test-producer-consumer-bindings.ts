@@ -210,6 +210,10 @@ test('live blueprints bind declared producer deliverables to consumer inputs', (
     result.violations.length === 0,
     `Expected live producer-consumer scan to pass, got ${JSON.stringify(result.violations, null, 2)}`
   );
+  assert(
+    result.compositionFailures.length === 0,
+    `Expected live all-selectable composition to pass, got ${JSON.stringify(result.compositionFailures, null, 2)}`
+  );
 });
 
 finish();

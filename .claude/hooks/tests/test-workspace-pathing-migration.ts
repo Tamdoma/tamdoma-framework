@@ -140,8 +140,8 @@ const hookStateModule = require(path.join(__dirname, '..', 'infrastructure', 'ho
   invalidateCache: () => void;
 };
 const phaseActorModule = require(path.join(__dirname, '..', 'infrastructure', 'phase-actor.ts')) as {
-  getActivePhaseSkill: () => { skill: string; phase: string } | null;
-  getCurrentPhaseActor: () => { actor: string; phase: string } | null;
+  getActivePhaseSkill: () => { status: string; value?: { skill: string; phase: string } | null };
+  getCurrentPhaseActor: () => { status: string; value?: { actor: string; phase: string } | null };
   invalidatePhaseSkillCache: () => void;
 };
 const blueprintResolutionModule = require(path.join(__dirname, '..', 'infrastructure', 'blueprint-resolution.ts')) as {
@@ -396,7 +396,7 @@ last_updated: null
 ---`);
     resetCaches();
 
-    const activePhaseSkill = phaseActorModule.getActivePhaseSkill();
+    const activePhaseSkill = phaseActorModule.getActivePhaseSkill().value;
     assertEqual(activePhaseSkill?.skill, 'write-content', 'Active phase skill from workspace state');
     assertEqual(activePhaseSkill?.phase, 'drafting', 'Active phase name from workspace state');
 
@@ -409,7 +409,7 @@ last_updated: null
 ---`);
     resetCaches();
 
-    const actor = phaseActorModule.getCurrentPhaseActor();
+    const actor = phaseActorModule.getCurrentPhaseActor().value;
     assertEqual(actor?.actor, 'user', 'User actor inferred from workspace state');
     assertEqual(actor?.phase, 'user-review', 'Current phase from workspace state');
   });

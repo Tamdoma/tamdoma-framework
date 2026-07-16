@@ -25,6 +25,7 @@ import { resolveInRepo } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { getSkillByName } from '../infrastructure/skill-registry';
+import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
 import {
   getPendingVerificationGate,
   resolveVerificationGate,
@@ -393,23 +394,29 @@ async function main(): Promise<void> {
       : false;
 
     if (logPath && !verificationGatesFailed && !hasHaltOrFailedEarly) {
+      const phaseRead = handoff?.mode === 'blueprint' ? readEffectivePhaseSnapshot() : null;
       const verificationResult = evaluateVerificationDisposition({
         skillName: skillName.toLowerCase(),
         logPath,
         handoff,
-        handoffPath: argsPath || null
+        handoffPath: argsPath || null,
+        phaseResolution: phaseRead?.resolution
       });
 
-      processProgression({
-        skillName: skillName.toLowerCase(),
-        logPath,
-        mode: handoff?.mode === 'blueprint' ? 'blueprint' : 'direct',
-        blueprintName: typeof handoff?.blueprint === 'string' ? handoff.blueprint : undefined,
-        phaseName: typeof handoff?.phase === 'string' ? handoff.phase : undefined,
-        scope: typeof handoff?.scope === 'string' ? handoff.scope : undefined,
-        blueprintPhases: verificationResult.blueprintPhases,
-        verificationDisposition: verificationResult.disposition
-      });
+      if (handoff?.mode !== 'blueprint' || phaseRead?.resolution.status === 'resolved') {
+        processProgression({
+          skillName: skillName.toLowerCase(),
+          logPath,
+          mode: handoff?.mode === 'blueprint' ? 'blueprint' : 'direct',
+          blueprintName: typeof handoff?.blueprint === 'string' ? handoff.blueprint : undefined,
+          phaseName: typeof handoff?.phase === 'string' ? handoff.phase : undefined,
+          scope: typeof handoff?.scope === 'string' ? handoff.scope : undefined,
+          blueprintPhases: verificationResult.blueprintPhases,
+          phaseSnapshot: phaseRead?.kind === 'snapshot' ? phaseRead.snapshot : undefined,
+          phaseStateContent: phaseRead?.kind === 'snapshot' ? phaseRead.content : undefined,
+          verificationDisposition: verificationResult.disposition
+        });
+      }
     }
 
     if (typeof toolOutput === 'string') {

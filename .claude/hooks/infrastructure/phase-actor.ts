@@ -10,13 +10,20 @@
  * - user-phase-gate rule (blocks Task/Skill spawns during user phases)
  * - validate-orchestrator-work (blocks /.spec/shared/business/ writes during user phases)
  *
- * Fail-open: returns null if state.md missing, not in blueprint mode, or blueprint unreadable.
+ * Unavailable state remains fail-open. Invalid extension selections are returned
+ * as typed failures so callers can block without demoting the error.
  */
 
 import * as fs from 'fs';
 import { extractFrontmatter, isFrontmatterError, normalizeNewlines } from './frontmatter-utils';
 import { readBlueprint } from './blueprint-resolution';
-import { resolveInClaude, specPath } from './paths';
+import {
+  readExtensionRegistry,
+  type ExtensionDefinition,
+  type ExtensionRegistryFinding,
+  type ExtensionRegistryResult
+} from './extension-registry';
+import { repoRoot, resolveInClaude, specPath } from './paths';
 
 // ============================================================================
 // Types
@@ -54,6 +61,77 @@ export interface PhaseActorResult {
   phaseIndex: number;
   blueprint: string;
   reason: string;
+}
+
+export interface BlueprintExtensionPoint {
+  afterPhase: string;
+  extensionIds: string[];
+}
+
+export interface WorkspaceStateSnapshot {
+  path: string;
+  mode: string | null;
+  blueprint: string | null;
+  phase: string | null;
+  currentPhaseIndex: number | null;
+  selectedExtensionIds: string[];
+}
+
+export interface InvalidSelectionFailure {
+  extensionId: string;
+  reason: 'not-offered' | 'not-in-registry' | 'invalid-manifest';
+  findings: ExtensionRegistryFinding[];
+}
+
+export type EffectivePhasesResult =
+  | {
+      status: 'resolved';
+      blueprint: string;
+      phases: ParsedPhase[];
+      selectionFingerprint: string;
+    }
+  | {
+      status: 'unavailable';
+      reason: 'missing-state' | 'non-blueprint-mode' | 'unreadable-blueprint';
+    }
+  | {
+      status: 'invalid-selection';
+      blueprint: string;
+      failures: InvalidSelectionFailure[];
+    };
+
+export type EffectivePhaseSnapshotResult =
+  | {
+      kind: 'snapshot';
+      snapshot: WorkspaceStateSnapshot;
+      content: string;
+      resolution: EffectivePhasesResult;
+    }
+  | {
+      kind: 'missing-state';
+      resolution: Extract<EffectivePhasesResult, { status: 'unavailable' }>;
+    };
+
+export type ActivePhaseSkillResolution =
+  | { status: 'resolved'; value: ActivePhaseSkill | null }
+  | Extract<EffectivePhasesResult, { status: 'unavailable' | 'invalid-selection' }>;
+
+export type PhaseActorResolution =
+  | { status: 'resolved'; value: PhaseActorResult | null }
+  | Extract<EffectivePhasesResult, { status: 'unavailable' | 'invalid-selection' }>;
+
+export function formatInvalidSelection(
+  failure: Extract<EffectivePhasesResult, { status: 'invalid-selection' }>
+): string {
+  const details = failure.failures.map((item) => {
+    const findings = item.findings
+      .map((finding) => `${finding.file}:${finding.field}: ${finding.reason}`)
+      .join('; ');
+    return findings
+      ? `${item.extensionId} (${item.reason}: ${findings})`
+      : `${item.extensionId} (${item.reason})`;
+  });
+  return `Invalid extension selection for blueprint "${failure.blueprint}": ${details.join(', ')}`;
 }
 
 // ============================================================================
@@ -99,59 +177,223 @@ function readBlueprintFrontmatter(blueprintName: string): Record<string, unknown
   return frontmatter;
 }
 
-export function parseBlueprintPhases(blueprintName: string): ParsedPhase[] | null {
-  const frontmatter = readBlueprintFrontmatter(blueprintName);
-  if (!frontmatter) {
-    return null;
-  }
-
-  const rawPhases = frontmatter.phases;
-  if (!Array.isArray(rawPhases)) {
+export function normalizePhase(phase: Record<string, unknown>): ParsedPhase | null {
+  if (typeof phase.name !== 'string' || typeof phase.skill !== 'string') {
     return null;
   }
 
   const validActors: readonly string[] = ['user', 'system', 'skill'];
-  const phases: ParsedPhase[] = [];
+  const actorValue = typeof phase.actor === 'string' ? phase.actor.toLowerCase() : null;
+  const subroutines = Array.isArray(phase.subroutines)
+    ? phase.subroutines.filter((value): value is string => typeof value === 'string')
+    : [];
+  const browserPacks = Array.isArray(phase.browser_packs)
+    ? phase.browser_packs.filter((value): value is string => typeof value === 'string')
+    : [];
+  const inputs = phase.inputs && typeof phase.inputs === 'object' && !Array.isArray(phase.inputs)
+    ? phase.inputs as Record<string, unknown>
+    : {};
 
-  for (const item of rawPhases) {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) {
-      continue;
-    }
+  return {
+    name: phase.name,
+    skill: phase.skill.toLowerCase(),
+    checkpoint: phase.checkpoint === true,
+    actor: actorValue && validActors.includes(actorValue)
+      ? actorValue as PhaseActor
+      : null,
+    scope: typeof phase.scope === 'string' ? phase.scope : null,
+    parallelizable: phase.parallelizable === true,
+    parallel_with: typeof phase['parallel-with'] === 'string' ? phase['parallel-with'] : null,
+    inputs: Object.keys(inputs).length > 0 ? inputs : undefined,
+    subroutines: subroutines.length > 0 ? subroutines : undefined,
+    browser_packs: browserPacks.length > 0 ? browserPacks : undefined,
+    invokes_blueprint: typeof phase.invokes_blueprint === 'string' ? phase.invokes_blueprint : undefined
+  };
+}
 
-    const phase = item as Record<string, unknown>;
-    if (typeof phase.name !== 'string' || typeof phase.skill !== 'string') {
-      continue;
-    }
-
-    const actorValue = typeof phase.actor === 'string' ? phase.actor.toLowerCase() : null;
-    const subroutines = Array.isArray(phase.subroutines)
-      ? phase.subroutines.filter((value): value is string => typeof value === 'string')
-      : [];
-    const browserPacks = Array.isArray(phase.browser_packs)
-      ? phase.browser_packs.filter((value): value is string => typeof value === 'string')
-      : [];
-    const inputs = phase.inputs && typeof phase.inputs === 'object' && !Array.isArray(phase.inputs)
-      ? phase.inputs as Record<string, unknown>
-      : {};
-
-    phases.push({
-      name: phase.name,
-      skill: phase.skill.toLowerCase(),
-      checkpoint: phase.checkpoint === true,
-      actor: actorValue && validActors.includes(actorValue)
-        ? actorValue as PhaseActor
-        : null,
-      scope: typeof phase.scope === 'string' ? phase.scope : null,
-      parallelizable: phase.parallelizable === true,
-      parallel_with: typeof phase['parallel-with'] === 'string' ? phase['parallel-with'] : null,
-      inputs: Object.keys(inputs).length > 0 ? inputs : undefined,
-      subroutines: subroutines.length > 0 ? subroutines : undefined,
-      browser_packs: browserPacks.length > 0 ? browserPacks : undefined,
-      invokes_blueprint: typeof phase.invokes_blueprint === 'string' ? phase.invokes_blueprint : undefined
-    });
+function parseExtensionPoints(frontmatter: Record<string, unknown>): BlueprintExtensionPoint[] {
+  if (!Array.isArray(frontmatter.extension_points)) {
+    return [];
   }
 
-  return phases.length > 0 ? phases : null;
+  return frontmatter.extension_points.flatMap((item): BlueprintExtensionPoint[] => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return [];
+    }
+    const point = item as Record<string, unknown>;
+    if (typeof point.after_phase !== 'string' || !Array.isArray(point.extension_ids)) {
+      return [];
+    }
+    return [{
+      afterPhase: point.after_phase,
+      extensionIds: point.extension_ids.filter((id): id is string => typeof id === 'string')
+    }];
+  });
+}
+
+function parseBlueprintDefinition(blueprintName: string): {
+  phases: ParsedPhase[];
+  extensionPoints: BlueprintExtensionPoint[];
+} | null {
+  const frontmatter = readBlueprintFrontmatter(blueprintName);
+  if (!frontmatter || !Array.isArray(frontmatter.phases)) {
+    return null;
+  }
+
+  const phases = frontmatter.phases.flatMap((item): ParsedPhase[] => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return [];
+    }
+    const normalized = normalizePhase(item as Record<string, unknown>);
+    return normalized ? [normalized] : [];
+  });
+
+  return phases.length > 0
+    ? { phases, extensionPoints: parseExtensionPoints(frontmatter) }
+    : null;
+}
+
+export function parseBlueprintPhases(blueprintName: string): ParsedPhase[] | null {
+  return parseBlueprintDefinition(blueprintName)?.phases ?? null;
+}
+
+function selectionFailures(
+  extensionPoints: BlueprintExtensionPoint[],
+  selectedExtensionIds: string[],
+  registry: ExtensionRegistryResult
+): InvalidSelectionFailure[] {
+  const offeredIds = new Set(extensionPoints.flatMap((point) => point.extensionIds));
+  const definitions = new Map(registry.extensions.map((extension) => [extension.id, extension]));
+
+  return selectedExtensionIds.flatMap((extensionId): InvalidSelectionFailure[] => {
+    if (!offeredIds.has(extensionId)) {
+      return [{ extensionId, reason: 'not-offered', findings: [] }];
+    }
+    if (definitions.has(extensionId)) {
+      return [];
+    }
+    const findings = registry.findings.filter((finding) => finding.extension_id === extensionId);
+    return [{
+      extensionId,
+      reason: findings.length > 0 ? 'invalid-manifest' : 'not-in-registry',
+      findings
+    }];
+  });
+}
+
+export function composeEffectivePhases(
+  blueprint: string,
+  baselinePhases: ParsedPhase[],
+  extensionPoints: BlueprintExtensionPoint[],
+  selectedExtensionIds: string[],
+  registry: ExtensionRegistryResult
+): EffectivePhasesResult {
+  const failures = selectionFailures(extensionPoints, selectedExtensionIds, registry);
+  if (failures.length > 0) {
+    return { status: 'invalid-selection', blueprint, failures };
+  }
+
+  const selected = new Set(selectedExtensionIds);
+  const definitions = new Map<string, ExtensionDefinition>(
+    registry.extensions.map((extension) => [extension.id, extension])
+  );
+  const phases = baselinePhases.flatMap((phase): ParsedPhase[] => {
+    const inserted = extensionPoints
+      .filter((point) => point.afterPhase === phase.name)
+      .flatMap((point) => point.extensionIds)
+      .filter((extensionId) => selected.has(extensionId))
+      .flatMap((extensionId) => definitions.get(extensionId)!.manifest.phases)
+      .map((extensionPhase) => normalizePhase(extensionPhase as unknown as Record<string, unknown>) as ParsedPhase);
+    return [phase, ...inserted];
+  });
+
+  return {
+    status: 'resolved',
+    blueprint,
+    phases,
+    selectionFingerprint: JSON.stringify(selectedExtensionIds)
+  };
+}
+
+export function parseWorkspaceStateSnapshot(content: string, statePath: string): WorkspaceStateSnapshot | null {
+  const frontmatter = extractFrontmatter(normalizeNewlines(content));
+  if (!frontmatter || isFrontmatterError(frontmatter)) {
+    return null;
+  }
+
+  return {
+    path: statePath,
+    mode: typeof frontmatter.mode === 'string' ? frontmatter.mode : null,
+    blueprint: typeof frontmatter.blueprint === 'string'
+      ? frontmatter.blueprint
+      : typeof frontmatter.schema === 'string' ? frontmatter.schema : null,
+    phase: typeof frontmatter.phase === 'string' ? frontmatter.phase : null,
+    currentPhaseIndex: typeof frontmatter.current_phase_index === 'number'
+      ? frontmatter.current_phase_index
+      : null,
+    selectedExtensionIds: Array.isArray(frontmatter.selected_extension_ids)
+      ? frontmatter.selected_extension_ids.filter((id): id is string => typeof id === 'string')
+      : []
+  };
+}
+
+export function readEffectivePhaseSnapshot(): EffectivePhaseSnapshotResult {
+  const statePath = specPath('orchestrator', 'state.md');
+  if (!fs.existsSync(statePath)) {
+    return {
+      kind: 'missing-state',
+      resolution: { status: 'unavailable', reason: 'missing-state' }
+    };
+  }
+  const content = normalizeNewlines(fs.readFileSync(statePath, 'utf8'));
+  const snapshot = parseWorkspaceStateSnapshot(content, statePath);
+  if (!snapshot) {
+    return {
+      kind: 'missing-state',
+      resolution: { status: 'unavailable', reason: 'missing-state' }
+    };
+  }
+  return { kind: 'snapshot', snapshot, content, resolution: parseEffectivePhases(snapshot) };
+}
+
+export function parseEffectivePhases(snapshot: WorkspaceStateSnapshot): EffectivePhasesResult {
+  if (snapshot.mode !== 'blueprint' || !snapshot.blueprint) {
+    return { status: 'unavailable', reason: 'non-blueprint-mode' };
+  }
+
+  const definition = parseBlueprintDefinition(snapshot.blueprint);
+  if (!definition) {
+    return { status: 'unavailable', reason: 'unreadable-blueprint' };
+  }
+
+  return composeEffectivePhases(
+    snapshot.blueprint,
+    definition.phases,
+    definition.extensionPoints,
+    snapshot.selectedExtensionIds,
+    readExtensionRegistry(repoRoot())
+  );
+}
+
+export function readEffectivePhases(): EffectivePhasesResult {
+  return readEffectivePhaseSnapshot().resolution;
+}
+
+export function parseAllSelectablePhases(blueprintName: string): EffectivePhasesResult {
+  const definition = parseBlueprintDefinition(blueprintName);
+  if (!definition) {
+    return { status: 'unavailable', reason: 'unreadable-blueprint' };
+  }
+  const selectedExtensionIds = [...new Set(
+    definition.extensionPoints.flatMap((point) => point.extensionIds)
+  )];
+  return composeEffectivePhases(
+    blueprintName,
+    definition.phases,
+    definition.extensionPoints,
+    selectedExtensionIds,
+    readExtensionRegistry(repoRoot())
+  );
 }
 
 /**
@@ -256,78 +498,45 @@ function hasRegisteredSkill(skillName: string): boolean {
 /**
  * Get the active blueprint phase skill (if any).
  *
- * Returns the skill mapped to the current phase in the blueprint.
- * Returns null for manual phases, missing state, non-blueprint mode,
- * or phase name inconsistency (fail closed on mismatch).
+ * Returns the skill mapped to the current effective phase. Legitimately
+ * unavailable context preserves the fail-open contract; invalid extension
+ * selections remain distinguishable for callers that must block.
  */
-export function getActivePhaseSkill(): ActivePhaseSkill | null {
-  try {
-    const statePath = specPath('orchestrator', 'state.md');
-    if (!fs.existsSync(statePath)) return null;
-
-    const stateContent = normalizeNewlines(fs.readFileSync(statePath, 'utf8'));
-    const stateFmMatch = stateContent.match(/^---\n([\s\S]*?)\n---/);
-    if (!stateFmMatch) return null;
-
-    const stateFm = stateFmMatch[1];
-
-    const modeMatch = stateFm.match(/mode:\s*(\S+)/);
-    if (!modeMatch || modeMatch[1] !== 'blueprint') return null;
-
-    const blueprintMatch = stateFm.match(/blueprint:\s*(\S+)/);
-    if (!blueprintMatch) return null;
-    const blueprintName = blueprintMatch[1];
-
-    const indexMatch = stateFm.match(/current_phase_index:\s*(\d+)/);
-    if (!indexMatch) return null;
-    const currentPhaseIndex = parseInt(indexMatch[1], 10);
-
-    const cacheKey = `${statePath}:${blueprintName}:${currentPhaseIndex}`;
-    if (phaseSkillCache && phaseSkillCache.key === cacheKey &&
-        (Date.now() - phaseSkillCache.at) < PHASE_SKILL_CACHE_TTL_MS) {
-      return phaseSkillCache.result;
-    }
-
-    const phases = parseBlueprintPhases(blueprintName);
-    if (!phases || currentPhaseIndex >= phases.length) {
-      phaseSkillCache = { key: cacheKey, result: null, at: Date.now() };
-      return null;
-    }
-
-    const currentPhase = phases[currentPhaseIndex];
-
-    // Fail closed: verify phase name from state.md matches blueprint index
-    const phaseMatch = stateFm.match(/phase:\s*(\S+)/);
-    if (phaseMatch && phaseMatch[1] !== currentPhase.name) {
-      phaseSkillCache = { key: cacheKey, result: null, at: Date.now() };
-      return null;
-    }
-
-    // Manual phases don't map to a skill
-    if (currentPhase.skill === 'manual') {
-      phaseSkillCache = { key: cacheKey, result: null, at: Date.now() };
-      return null;
-    }
-
-    // Fail closed if blueprint references a skill that does not exist.
-    if (!hasRegisteredSkill(currentPhase.skill)) {
-      phaseSkillCache = { key: cacheKey, result: null, at: Date.now() };
-      return null;
-    }
-
-    const result: ActivePhaseSkill = {
-      skill: currentPhase.skill,
-      phase: currentPhase.name,
-      phaseIndex: currentPhaseIndex,
-      blueprint: blueprintName,
-      scope: currentPhase.scope,
-    };
-
-    phaseSkillCache = { key: cacheKey, result, at: Date.now() };
-    return result;
-  } catch {
-    return null;
+export function getActivePhaseSkill(): ActivePhaseSkillResolution {
+  const phaseRead = readEffectivePhaseSnapshot();
+  if (phaseRead.kind === 'missing-state') {
+    return phaseRead.resolution;
   }
+  const { snapshot, resolution } = phaseRead;
+  if (resolution.status !== 'resolved') {
+    return resolution;
+  }
+  if (snapshot.currentPhaseIndex === null) {
+    return { status: 'resolved', value: null };
+  }
+
+  const cacheKey = `${snapshot.path}:${resolution.blueprint}:${snapshot.currentPhaseIndex}:${resolution.selectionFingerprint}`;
+  if (phaseSkillCache && phaseSkillCache.key === cacheKey &&
+      (Date.now() - phaseSkillCache.at) < PHASE_SKILL_CACHE_TTL_MS) {
+    return { status: 'resolved', value: phaseSkillCache.result };
+  }
+
+  const currentPhase = resolution.phases[snapshot.currentPhaseIndex];
+  if (!currentPhase || (snapshot.phase && snapshot.phase !== currentPhase.name) ||
+      currentPhase.skill === 'manual' || !hasRegisteredSkill(currentPhase.skill)) {
+    phaseSkillCache = { key: cacheKey, result: null, at: Date.now() };
+    return { status: 'resolved', value: null };
+  }
+
+  const value: ActivePhaseSkill = {
+    skill: currentPhase.skill,
+    phase: currentPhase.name,
+    phaseIndex: snapshot.currentPhaseIndex,
+    blueprint: resolution.blueprint,
+    scope: currentPhase.scope,
+  };
+  phaseSkillCache = { key: cacheKey, result: value, at: Date.now() };
+  return { status: 'resolved', value };
 }
 
 // ============================================================================
@@ -340,62 +549,41 @@ export function getActivePhaseSkill(): ActivePhaseSkill | null {
  * Reads state.md to find current_phase_index and blueprint,
  * then resolves the actor for that phase.
  *
- * Returns null (fail-open) if:
+ * Returns unavailable (fail-open) if:
  * - state.md doesn't exist
  * - Not in blueprint mode
  * - Blueprint unreadable
  * - current_phase_index missing
  */
-export function getCurrentPhaseActor(): PhaseActorResult | null {
-  try {
-    const statePath = specPath('orchestrator', 'state.md');
-    if (!fs.existsSync(statePath)) {
-      return null;
-    }
+export function getCurrentPhaseActor(): PhaseActorResolution {
+  const phaseRead = readEffectivePhaseSnapshot();
+  if (phaseRead.kind === 'missing-state') {
+    return phaseRead.resolution;
+  }
+  const { snapshot, resolution } = phaseRead;
+  if (resolution.status !== 'resolved') {
+    return resolution;
+  }
+  if (snapshot.currentPhaseIndex === null) {
+    return { status: 'resolved', value: null };
+  }
 
-    const stateContent = normalizeNewlines(fs.readFileSync(statePath, 'utf8'));
-    const stateFmMatch = stateContent.match(/^---\n([\s\S]*?)\n---/);
-    if (!stateFmMatch) {
-      return null;
-    }
+  const currentPhase = resolution.phases[snapshot.currentPhaseIndex];
+  if (!currentPhase || (snapshot.phase && snapshot.phase !== currentPhase.name)) {
+    return { status: 'resolved', value: null };
+  }
 
-    const stateFm = stateFmMatch[1];
-
-    const modeMatch = stateFm.match(/mode:\s*(\S+)/);
-    if (!modeMatch || modeMatch[1] !== 'blueprint') {
-      return null;
-    }
-
-    const blueprintMatch = stateFm.match(/blueprint:\s*(\S+)/);
-    if (!blueprintMatch) {
-      return null;
-    }
-    const blueprintName = blueprintMatch[1];
-
-    const indexMatch = stateFm.match(/current_phase_index:\s*(\d+)/);
-    if (!indexMatch) {
-      return null;
-    }
-    const currentPhaseIndex = parseInt(indexMatch[1], 10);
-
-    const phases = parseBlueprintPhases(blueprintName);
-    if (!phases || currentPhaseIndex >= phases.length) {
-      return null;
-    }
-
-    const currentPhase = phases[currentPhaseIndex];
-    const actor = resolvePhaseActor(currentPhase);
-
-    return {
+  const actor = resolvePhaseActor(currentPhase);
+  return {
+    status: 'resolved',
+    value: {
       actor,
       phase: currentPhase.name,
-      phaseIndex: currentPhaseIndex,
-      blueprint: blueprintName,
+      phaseIndex: snapshot.currentPhaseIndex,
+      blueprint: resolution.blueprint,
       reason: currentPhase.actor
         ? `explicit actor: ${actor}`
         : `inferred from skill=${currentPhase.skill}, checkpoint=${currentPhase.checkpoint}`,
-    };
-  } catch {
-    return null;
-  }
+    }
+  };
 }

@@ -249,6 +249,35 @@ blocked: false`);
     assertEqual(getStringField(fm, 'phase'), 'completed', 'phase');
   });
 
+  test('final effective checkpoint approval enqueues merge exactly once', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: url-indexing
+current_phase_index: 37
+active_skill: dev-index-urls
+blocked: false
+selected_extension_ids: [journey-strategy-buildout]`);
+    hookState.setCheckpointGate({
+      blueprint: 'local-business-website',
+      phase: 'url-indexing',
+      phaseIndex: 37,
+      skill: 'dev-index-urls'
+    });
+
+    const result = hookState.resolveCheckpointGate({ action: 'approve' });
+    hookState.resolveCheckpointGate({ action: 'approve' });
+
+    assertEqual(result.status, 'resolved', 'final checkpoint approval status');
+    const fm = readFrontmatter();
+    assertEqual(getIntField(fm, 'current_phase_index'), 38, 'effective completed index');
+    assertEqual(getStringField(fm, 'phase'), 'completed', 'effective completed phase');
+    const persisted = JSON.parse(fs.readFileSync(HOOK_STATE_PATH, 'utf8')) as {
+      git_queue?: Array<{ action: string }>;
+    };
+    const merges = (persisted.git_queue ?? []).filter((signal) => signal.action === 'merge');
+    assertEqual(merges.length, 1, 'merge signal count after repeated approval');
+  });
+
   test('advancePhase is no-op on phase/index mismatch', () => {
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
@@ -259,12 +288,12 @@ blocked: false`);
 
     const before = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
     const result = hookState.advancePhase();
-    assertNull(result, 'advancePhase should return null on mismatch');
+    assertEqual(result.status, 'noop', 'advancePhase should return noop on mismatch');
     const after = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
     assertEqual(after, before, 'state.md should be unchanged');
   });
 
-  test('advancePhase preserves extension selection fields', () => {
+  test('advancePhase blocks invalid extension selection without changing state', () => {
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: seo-planning
@@ -274,10 +303,10 @@ blocked: false
 selected_extension_ids: ["ext-alpha"]
 extension_selection_log: [{action: add, extension_id: ext-alpha, recorded_at: "2026-06-13T10:00:00Z"}]`);
 
+    const before = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
     const result = hookState.advancePhase();
-    assertNotNull(result, 'advancePhase should return result');
-    assertEqual(result.from, 'seo-planning', 'from phase');
-    assertEqual(result.to, 'content-writing-prep', 'to phase');
+    assertEqual(result.status, 'invalid-selection', 'advancePhase should return invalid selection');
+    assertEqual(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8'), before, 'workspace state must remain unchanged');
 
     const fm = readFrontmatter();
     assertEqual(getStringField(fm, 'selected_extension_ids'), '["ext-alpha"]', 'selected_extension_ids');
@@ -286,6 +315,55 @@ extension_selection_log: [{action: add, extension_id: ext-alpha, recorded_at: "2
       '[{action: add, extension_id: ext-alpha, recorded_at: "2026-06-13T10:00:00Z"}]',
       'extension_selection_log'
     );
+  });
+
+  test('checkpoint approval with invalid selection preserves gate, workspace state, and Git signals', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: seo-planning
+current_phase_index: 4
+active_skill: test-audit-technical-seo
+blocked: false
+selected_extension_ids: [ext-alpha]`);
+    hookState.setCheckpointGate({
+      blueprint: 'local-business-website',
+      phase: 'seo-planning',
+      phaseIndex: 4,
+      skill: 'test-audit-technical-seo'
+    });
+    const workspaceBefore = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
+    const hookStateBefore = fs.readFileSync(HOOK_STATE_PATH, 'utf8');
+
+    const result = hookState.resolveCheckpointGate({ action: 'approve' });
+
+    assertEqual(result.status, 'invalid-selection', 'approval should return invalid selection');
+    assertEqual(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8'), workspaceBefore, 'workspace state and pending checkpoint must remain unchanged');
+    assertEqual(fs.readFileSync(HOOK_STATE_PATH, 'utf8'), hookStateBefore, 'gate state and Git signal queue must remain unchanged');
+    assertNotNull(hookState.getCheckpointGate(), 'checkpoint gate must remain active');
+  });
+
+  test('checkpoint approval with stale snapshot index preserves gate, state, and Git signals', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: content-writing-execution
+current_phase_index: 5
+active_skill: write-content
+blocked: false`);
+    hookState.setCheckpointGate({
+      blueprint: 'local-business-website',
+      phase: 'content-writing-execution',
+      phaseIndex: 6,
+      skill: 'write-content'
+    });
+    const workspaceBefore = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
+    const hookStateBefore = fs.readFileSync(HOOK_STATE_PATH, 'utf8');
+
+    const result = hookState.resolveCheckpointGate({ action: 'approve' });
+
+    assertEqual(result.status, 'invalid-gate', 'approval should reject a stale snapshot index');
+    assertEqual(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8'), workspaceBefore, 'workspace state must remain unchanged');
+    assertEqual(fs.readFileSync(HOOK_STATE_PATH, 'utf8'), hookStateBefore, 'gate state and Git signal queue must remain unchanged');
+    assertNotNull(hookState.getCheckpointGate(), 'checkpoint gate must remain active');
   });
 } finally {
   restoreFiles();

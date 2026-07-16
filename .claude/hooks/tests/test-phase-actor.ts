@@ -14,11 +14,16 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import { resolvePhaseActor, parseBlueprintPhases, getCurrentPhaseActor } from '../infrastructure/phase-actor';
+import { resolvePhaseActor, parseBlueprintPhases, getCurrentPhaseActor as resolveCurrentPhaseActor } from '../infrastructure/phase-actor';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertNotNull, assertNull } from './harness/asserts';
 import { backupFile, restoreFile, resetWorkspaceCache } from './harness/state-fixtures';
+
+function getCurrentPhaseActor() {
+  const resolution = resolveCurrentPhaseActor();
+  return resolution.status === 'resolved' ? resolution.value : null;
+}
 
 // ============================================================================
 // State File Helpers

@@ -7,11 +7,14 @@ phases:
   - name: fixture-evidence-capture
     skill: test-verify
     checkpoint: false
+    scope: fixture-evidence
+    inputs:
+      fixture_source_path: fixture-extension-proof/source.md
     subroutines:
       - verify/render-coverage
   - name: fixture-evidence-review
     skill: test-verify
-    checkpoint: false
+    checkpoint: true
 contributions:
   - target_phase: fixture-final-check
     subroutines:

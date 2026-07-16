@@ -11,12 +11,11 @@
  * - `skill: manual` + `checkpoint: true` (inferred user) -> blocked
  * - All other actors (system, skill) -> allowed
  *
- * Fail-open: if state.md is missing, not in blueprint mode, or blueprint
- * unreadable, the rule allows the operation.
+ * Unavailable state remains fail-open. Invalid extension selection blocks.
  */
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';
-import { getCurrentPhaseActor } from '../../phase-actor';
+import { formatInvalidSelection, getCurrentPhaseActor } from '../../phase-actor';
 import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
 
 const rule: Rule = {
@@ -29,9 +28,18 @@ const rule: Rule = {
   run(invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
 
-    const phaseInfo = getCurrentPhaseActor();
+    const phaseResolution = getCurrentPhaseActor();
 
-    // Fail-open: no phase info or not a user phase
+    if (phaseResolution.status === 'invalid-selection') {
+      pushBlock(result, 'extension-selection-invalid', formatInvalidSelection(phaseResolution), {
+        blueprint: phaseResolution.blueprint,
+        failures: phaseResolution.failures,
+        blockedTool: invocation.tool,
+      });
+      return result;
+    }
+
+    const phaseInfo = phaseResolution.status === 'resolved' ? phaseResolution.value : null;
     if (!phaseInfo || phaseInfo.actor !== 'user') {
       return result;
     }

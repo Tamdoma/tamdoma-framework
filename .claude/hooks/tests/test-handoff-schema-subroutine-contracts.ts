@@ -23,9 +23,35 @@ const {
 const libraryInjectionRule = require('../infrastructure/enforcement/rules/library-injection').default;
 const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
 const { repoRoot, resolveInRepo } = require('../infrastructure/paths');
+const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
 
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue } from './harness/asserts';
+
+const ROOT_STATE_PATH = resolveInRepo('.spec', 'orchestrator', 'state.md');
+const ORIGINAL_ROOT_STATE = fs.existsSync(ROOT_STATE_PATH) ? fs.readFileSync(ROOT_STATE_PATH, 'utf8') : null;
+
+function writeBlueprintState(): void {
+  fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
+  fs.writeFileSync(ROOT_STATE_PATH, `---
+mode: blueprint
+blueprint: website/local-business-website
+phase: seo-planning
+current_phase_index: 4
+selected_extension_ids: []
+---
+`, 'utf8');
+  pathsModule.resetWorkspaceCache();
+}
+
+function restoreRootState(): void {
+  if (ORIGINAL_ROOT_STATE === null) {
+    fs.rmSync(ROOT_STATE_PATH, { force: true });
+  } else {
+    fs.writeFileSync(ROOT_STATE_PATH, ORIGINAL_ROOT_STATE, 'utf8');
+  }
+  pathsModule.resetWorkspaceCache();
+}
 
 function assertContains(haystack: string[], needle: string, msg: string): void {
   const found = haystack.some((s: string) => s.includes(needle));
@@ -815,6 +841,8 @@ test('schema-valid national brand IA handoff composes with legacy_full library i
   );
 });
 
+writeBlueprintState();
+
 test('blueprint phase subroutines must be carried verbatim', () => {
   const handoff = {
     $schema: 'handoff-v1',
@@ -1043,4 +1071,5 @@ test('dev-build-astro handoff without subroutine remains valid', () => {
 
 cleanupTestDir();
 
+restoreRootState();
 finish();

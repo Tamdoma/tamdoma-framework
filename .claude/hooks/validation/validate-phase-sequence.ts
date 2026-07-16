@@ -6,11 +6,17 @@
  */
 
 import * as fs from 'fs';
-import { readBlueprint } from '../infrastructure/blueprint-resolution';
 import { specPath } from '../infrastructure/paths';
 import { emit } from '../infrastructure/hook-logger';
 import { normalizeNewlines } from '../infrastructure/frontmatter-utils';
-import { parseBlueprintPhases, computePhaseSlots, getSlotForPhaseIndex } from '../infrastructure/phase-actor';
+import {
+  computePhaseSlots,
+  formatInvalidSelection,
+  getSlotForPhaseIndex,
+  parseBlueprintVersion,
+  parseEffectivePhases,
+  parseWorkspaceStateSnapshot
+} from '../infrastructure/phase-actor';
 let yaml: { load: (str: string) => unknown } | null = null;
 try {
   yaml = require('js-yaml');
@@ -43,14 +49,8 @@ interface StateFileResult {
 interface BlueprintPhase {
   name: string;
   skill: string;
-  scope?: string;
+  scope?: string | null;
   subroutines?: string[];
-}
-
-interface BlueprintFrontmatter {
-  version?: string;
-  phases?: BlueprintPhase[];
-  [key: string]: unknown;
 }
 
 interface RevisionBlock {
@@ -301,23 +301,34 @@ export function validatePhaseSequence(request: PhaseSequenceRequest): PhaseValid
     return { allowed: true, message: 'No blueprint detected - Direct mode' };
   }
 
-  const blueprintSource = readBlueprint(blueprintName);
-  const blueprint = blueprintSource
-    ? extractFrontmatter(blueprintSource.content) as BlueprintFrontmatter | null
-    : null;
-  if (!blueprint || !Array.isArray(blueprint.phases)) {
+  const snapshot = parseWorkspaceStateSnapshot(stateFile.content, stateFile.path);
+  if (!snapshot) {
+    return { allowed: true, message: 'Could not parse state file' };
+  }
+  const phaseResolution = parseEffectivePhases(snapshot);
+  if (phaseResolution.status === 'invalid-selection') {
+    const message = formatInvalidSelection(phaseResolution);
+    emit('BLOCK', 'phase-sequence', message, {
+      blueprint: phaseResolution.blueprint,
+      failures: phaseResolution.failures
+    });
+    return { allowed: false, message: `[tamdoma][BLOCK][phase-sequence] ${message}` };
+  }
+  if (phaseResolution.status === 'unavailable') {
     return { allowed: true, message: 'Could not load blueprint phases' };
   }
 
-  if (state.blueprint_version && blueprint.version && state.blueprint_version !== blueprint.version) {
+  const blueprintVersion = parseBlueprintVersion(blueprintName);
+
+  if (state.blueprint_version && blueprintVersion && state.blueprint_version !== blueprintVersion) {
     emit('WARN', 'blueprint-version', 'Blueprint version mismatch - blueprint may have changed since workflow started', {
       stateVersion: state.blueprint_version,
-      blueprintVersion: blueprint.version,
+      blueprintVersion,
       blueprint: blueprintName
     });
   }
 
-  const phases = blueprint.phases;
+  const phases = phaseResolution.phases;
   const requestedSkill = request.skillName?.toLowerCase() || null;
   const requestedPhaseName = request.phaseName || null;
   const requestedScope = request.scope?.toLowerCase() || null;
@@ -402,15 +413,12 @@ export function validatePhaseSequence(request: PhaseSequenceRequest): PhaseValid
   const lastCompletedIndex = statePhaseIndex - 1;
   const expectedNextIndex = lastCompletedIndex + 1;
 
-  const parsedBlueprintPhases = parseBlueprintPhases(blueprintName);
-  const slots = parsedBlueprintPhases ? computePhaseSlots(parsedBlueprintPhases) : null;
+  const slots = computePhaseSlots(phases);
 
-  const expectedSlot = slots && expectedNextIndex < phases.length
+  const expectedSlot = expectedNextIndex < phases.length
     ? getSlotForPhaseIndex(slots, expectedNextIndex)
     : null;
-  const requestedSlot = slots
-    ? getSlotForPhaseIndex(slots, requestedPhaseIndex)
-    : null;
+  const requestedSlot = getSlotForPhaseIndex(slots, requestedPhaseIndex);
 
   const expectedSlotIdx = expectedSlot?.index ?? expectedNextIndex;
   const requestedSlotIdx = requestedSlot?.index ?? requestedPhaseIndex;

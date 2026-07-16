@@ -19,7 +19,11 @@ import {
   resolveRepoPathField,
 } from '../infrastructure/paths';
 import { normalizeRepoRelativePath, validateOutputPathPolicy, validatePathSecurity } from '../infrastructure/path-security';
-import { parseBlueprintPhases } from '../infrastructure/phase-actor';
+import {
+  formatInvalidSelection,
+  readEffectivePhases,
+  type ParsedPhase
+} from '../infrastructure/phase-actor';
 import { resolveEffectiveOwnership } from '../infrastructure/shared-promotion';
 import {
   declaredOutputShape,
@@ -148,12 +152,16 @@ function validateSubroutineEntries(h: HandoffObject, entries: string[], errors: 
   }
 }
 
-function validateBlueprintContinuity(h: HandoffObject, entries: string[], errors: string[]): void {
+function validateBlueprintContinuity(
+  h: HandoffObject,
+  entries: string[],
+  phases: ParsedPhase[] | null,
+  errors: string[]
+): void {
   if (h.mode !== 'blueprint' || !h.blueprint || !h.phase) {
     return;
   }
 
-  const phases = parseBlueprintPhases(h.blueprint);
   if (!phases) {
     return;
   }
@@ -859,7 +867,12 @@ function loadCachedInvariantDeclarations(workspace: string, context: HandoffVali
   return declarations;
 }
 
-function validateOperatorInvariantPropagation(h: HandoffObject, errors: string[], context: HandoffValidationContext): void {
+function validateOperatorInvariantPropagation(
+  h: HandoffObject,
+  phaseOrder: string[] | undefined,
+  errors: string[],
+  context: HandoffValidationContext
+): void {
   const workspace = activeWorkspace();
   if (!workspace) {
     return;
@@ -919,7 +932,7 @@ function validateOperatorInvariantPropagation(h: HandoffObject, errors: string[]
     phase: h.phase,
     skill: h.skill,
     scope: h.scope,
-    phaseOrder: h.blueprint ? parseBlueprintPhases(h.blueprint)?.map((phase) => phase.name) : undefined
+    phaseOrder
   }, declarations);
   const releasedRefs = new Set(releasedBySupersession(activeRefs, candidateIds, declarations));
   for (const ref of activeRefs) {
@@ -1007,6 +1020,13 @@ function validateHandoffSchema(
   }
 
   const h = handoff as HandoffObject;
+  const effectiveResolution = h.mode === 'blueprint' ? readEffectivePhases() : null;
+  const effectivePhases = effectiveResolution?.status === 'resolved' && effectiveResolution.blueprint === h.blueprint
+    ? effectiveResolution.phases
+    : null;
+  if (effectiveResolution?.status === 'invalid-selection') {
+    errors.push(`handoff-invalid: ${formatInvalidSelection(effectiveResolution)}`);
+  }
 
   // Required: $schema
   if (!h.$schema || h.$schema !== 'handoff-v1') {
@@ -1085,7 +1105,7 @@ function validateHandoffSchema(
   warnings.push(...canonicalSubroutines.warnings);
   errors.push(...canonicalSubroutines.errors);
   validateSubroutineEntries(h, canonicalSubroutines.entries, errors);
-  validateBlueprintContinuity(h, canonicalSubroutines.entries, errors);
+  validateBlueprintContinuity(h, canonicalSubroutines.entries, effectivePhases, errors);
   validateSubroutineOutputParity(h, canonicalSubroutines.entries, errors);
   if (canonicalSubroutines.entries.length > 1 && h.skill) {
     // HandoffObject and ParsedHandoff disagree on inputs value types; ownership
@@ -1211,7 +1231,7 @@ function validateHandoffSchema(
   // Optional: verified_inputs field (verification provenance for path/deliverable inputs)
   validateVerifiedInputs(h, manifest, errors, warnings);
   validateDataLedPrResearchBuildHandoff(h, errors);
-  validateOperatorInvariantPropagation(h, errors, context);
+  validateOperatorInvariantPropagation(h, effectivePhases?.map((phase) => phase.name), errors, context);
 
   // INPUT MANIFEST VALIDATION (if manifest exists)
   // Subroutines without inputs frontmatter fall through to the parent skill manifest.

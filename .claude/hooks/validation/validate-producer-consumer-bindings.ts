@@ -1,5 +1,5 @@
 import { getSkillInputs, getSkillRegistry } from '../infrastructure/skill-registry';
-import { parseBlueprintPhases } from '../infrastructure/phase-actor';
+import { formatInvalidSelection, parseAllSelectablePhases } from '../infrastructure/phase-actor';
 import type { InputManifest, ManifestEntry, ProducesConsumerBinding } from '../types/contracts';
 
 const LIVE_BLUEPRINTS = [
@@ -40,6 +40,12 @@ export interface BindingViolation {
 
 export interface ProducerConsumerBindingCheckResult {
   violations: BindingViolation[];
+  compositionFailures: CompositionFailure[];
+}
+
+export interface CompositionFailure {
+  blueprint: string;
+  message: string;
 }
 
 function manifestEntries(manifest: InputManifest): ManifestEntry[] {
@@ -89,7 +95,7 @@ export function checkProducerConsumerBindings(
     })
   );
 
-  return { violations };
+  return { violations, compositionFailures: [] };
 }
 
 function producerBindingsFromRegistry(): ProducerDeliverableBinding[] {
@@ -111,11 +117,27 @@ function consumerManifestsFor(bindings: ProducerDeliverableBinding[]): Record<st
   );
 }
 
-function liveRoutingInputsFor(bindings: ProducerDeliverableBinding[]): Record<string, ConsumerRoutingInputs[]> {
+function liveRoutingInputsFor(bindings: ProducerDeliverableBinding[]): {
+  routingInputs: Record<string, ConsumerRoutingInputs[]>;
+  compositionFailures: CompositionFailure[];
+} {
   const consumerSkills = new Set(bindings.flatMap((binding) => binding.consumers.map((consumer) => consumer.skill)));
+  const resolutions = LIVE_BLUEPRINTS.map((blueprint) => ({
+    blueprint,
+    resolution: parseAllSelectablePhases(blueprint)
+  }));
+  const compositionFailures = resolutions.flatMap(({ blueprint, resolution }): CompositionFailure[] => {
+    if (resolution.status === 'resolved') return [];
+    return [{
+      blueprint,
+      message: resolution.status === 'invalid-selection'
+        ? formatInvalidSelection(resolution)
+        : `Blueprint ${blueprint} is unavailable: ${resolution.reason}`
+    }];
+  });
   const entries = [...consumerSkills].map((consumerSkill) => {
-    const routes = LIVE_BLUEPRINTS.flatMap((blueprint) =>
-      (parseBlueprintPhases(blueprint) ?? [])
+    const routes = resolutions.flatMap(({ blueprint, resolution }) =>
+      (resolution.status === 'resolved' ? resolution.phases : [])
         .filter((phase) => phase.skill === consumerSkill)
         .map((phase) => ({
           blueprint,
@@ -127,14 +149,16 @@ function liveRoutingInputsFor(bindings: ProducerDeliverableBinding[]): Record<st
     return [consumerSkill, routes] as const;
   });
 
-  return Object.fromEntries(entries);
+  return { routingInputs: Object.fromEntries(entries), compositionFailures };
 }
 
 export function scanLiveProducerConsumerBindings(): ProducerConsumerBindingCheckResult {
   const producerBindings = producerBindingsFromRegistry();
-  return checkProducerConsumerBindings({
+  const liveRouting = liveRoutingInputsFor(producerBindings);
+  const bindingResult = checkProducerConsumerBindings({
     producerBindings,
     consumerManifests: consumerManifestsFor(producerBindings),
-    routingInputs: liveRoutingInputsFor(producerBindings)
+    routingInputs: liveRouting.routingInputs
   });
+  return { ...bindingResult, compositionFailures: liveRouting.compositionFailures };
 }

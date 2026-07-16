@@ -13,9 +13,7 @@
  * Also tracks artifact paths for artifact-read warnings.
  */
 
-import * as fs from 'fs';
-import { normalizePath, specPath } from '../infrastructure/paths';
-import { normalizeNewlines } from '../infrastructure/frontmatter-utils';
+import { normalizePath } from '../infrastructure/paths';
 import { extractHandoffPathFromText, parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import {
@@ -25,8 +23,8 @@ import {
   withState
 } from '../infrastructure/hook-state';
 import { normalizePath as normalizeGuardPath } from '../validation/validate-orchestrator-work';
-import type { ParsedPhase } from '../infrastructure/phase-actor';
-import { evaluateVerificationDisposition, loadBlueprintPhases, processProgression, analyzeToolOutput } from './posttool-core';
+import { formatInvalidSelection, readEffectivePhaseSnapshot, type ParsedPhase } from '../infrastructure/phase-actor';
+import { evaluateVerificationDisposition, processProgression, analyzeToolOutput } from './posttool-core';
 import type { VerificationDisposition } from './posttool-core';
 import type { ParsedHandoff } from '../types';
 import { drainQueue } from '../../workflow/scripts/git-executor';
@@ -111,13 +109,10 @@ function normalizeProgressionMode(value: unknown): 'blueprint' | 'direct' | null
   return null;
 }
 
-function readStateContext(): StateContext {
-  const statePath = specPath('orchestrator', 'state.md');
-  if (!fs.existsSync(statePath)) {
+function parseStateContext(stateContent: string | null): StateContext {
+  if (stateContent === null) {
     return { mode: null };
   }
-
-  const stateContent = normalizeNewlines(fs.readFileSync(statePath, 'utf8'));
   const frontmatterMatch = stateContent.match(/^---\n([\s\S]*?)\n---/);
   if (!frontmatterMatch) {
     return { mode: null };
@@ -299,24 +294,27 @@ async function main(): Promise<void> {
         const hasFailed = /status:\s*failed/i.test(toolOutput);
 
         if (!hasHalt && !hasFailed) {
+          const phaseRead = readEffectivePhaseSnapshot();
+          const stateContext = parseStateContext(phaseRead.kind === 'snapshot' ? phaseRead.content : null);
+          const phaseResolution = stateContext.mode === 'blueprint' ? phaseRead.resolution : null;
           const verificationResult = evaluateVerificationDisposition({
             skillName: completedSkill,
             logPath,
             handoff,
             handoffPath: detectedHandoffPath,
-            blueprintPhases: undefined
+            blueprintPhases: undefined,
+            phaseResolution: phaseResolution ?? undefined
           });
 
-          try {
-            const stateContext = readStateContext();
-
-            if (stateContext.mode === 'blueprint' && stateContext.blueprintName) {
-              const blueprintPhases =
-                typeof handoff?.blueprint === 'string' && handoff.blueprint === stateContext.blueprintName
-                  ? verificationResult.blueprintPhases ?? loadBlueprintPhases(stateContext.blueprintName)
-                  : loadBlueprintPhases(stateContext.blueprintName);
-
-              if (blueprintPhases) {
+          if (phaseResolution?.status === 'invalid-selection') {
+            emit('BLOCK', 'extension-selection-invalid', formatInvalidSelection(phaseResolution), {
+              blueprint: phaseResolution.blueprint,
+              failures: phaseResolution.failures
+            });
+          } else {
+            try {
+              if (stateContext.mode === 'blueprint' && stateContext.blueprintName && phaseResolution?.status === 'resolved') {
+                const blueprintPhases = phaseResolution.phases;
                 const resolution = resolveTaskPhase(
                   completedSkill,
                   handoff,
@@ -355,21 +353,23 @@ async function main(): Promise<void> {
                     scope: resolution.scope,
                     phaseIndex: resolution.phaseIndex,
                     blueprintPhases,
+                    phaseSnapshot: phaseRead.kind === 'snapshot' ? phaseRead.snapshot : undefined,
+                    phaseStateContent: phaseRead.kind === 'snapshot' ? phaseRead.content : undefined,
                     expectedWorkerCount: stateContext.expectedWorkerCount,
                     verificationDisposition: verificationResult.disposition
                   });
                 }
+              } else {
+                processProgression({
+                  skillName: completedSkill,
+                  logPath,
+                  mode: stateContext.mode,
+                  verificationDisposition: verificationResult.disposition
+                });
               }
-            } else {
-              processProgression({
-                skillName: completedSkill,
-                logPath,
-                mode: stateContext.mode,
-                verificationDisposition: verificationResult.disposition
-              });
+            } catch (error) {
+              console.log(`[posttool-task] Checkpoint gate check warning: ${(error as Error).message}`);
             }
-          } catch (error) {
-            console.log(`[posttool-task] Checkpoint gate check warning: ${(error as Error).message}`);
           }
         }
       }

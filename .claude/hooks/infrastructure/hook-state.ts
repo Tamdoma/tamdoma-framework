@@ -99,5 +99,6 @@ export {
   clearCheckpointGate,
   setCheckpointOverride,
   resumeCheckpoint,
+  advancePhaseFromSnapshot,
   advancePhase
 } from './hook-state-checkpoint';

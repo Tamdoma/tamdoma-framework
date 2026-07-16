@@ -12,7 +12,13 @@ import { normalizeNewlines } from '../../frontmatter-utils';
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import { specPath } from '../../paths';
-import { parseBlueprintPhases, computePhaseSlots, getSlotForPhaseIndex } from '../../phase-actor';
+import {
+  computePhaseSlots,
+  formatInvalidSelection,
+  getSlotForPhaseIndex,
+  parseEffectivePhases,
+  parseWorkspaceStateSnapshot
+} from '../../phase-actor';
 import { getCanonicalSubroutines } from '../../subroutine-registry';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
@@ -76,13 +82,23 @@ const rule = {
       }
 
       try {
-        const phases = parseBlueprintPhases(handoff.blueprint);
-        if (!phases || phases.length === 0) {
-          pushBlock(result, 'phase-sequence', `Blueprint ${handoff.blueprint} not found or has no readable phases`);
+        const stateContent = normalizeNewlines(fs.readFileSync(statePath, 'utf8'));
+        const snapshot = parseWorkspaceStateSnapshot(stateContent, statePath);
+        if (!snapshot) {
           return result;
         }
-
-        const stateContent = normalizeNewlines(fs.readFileSync(statePath, 'utf8'));
+        const phaseResolution = parseEffectivePhases(snapshot);
+        if (phaseResolution.status === 'invalid-selection') {
+          pushBlock(result, 'phase-sequence', formatInvalidSelection(phaseResolution), {
+            blueprint: phaseResolution.blueprint,
+            failures: phaseResolution.failures
+          });
+          return result;
+        }
+        if (phaseResolution.status === 'unavailable') {
+          return result;
+        }
+        const phases = phaseResolution.phases;
 
         // Find requested phase index
         let requestedPhaseIndex = -1;
@@ -160,6 +176,7 @@ const rule = {
       } catch (e) {
         pushBlock(result, 'phase-sequence', `Phase sequence check failed: ${(e as Error).message}`);
       }
+
     }
 
     return result;

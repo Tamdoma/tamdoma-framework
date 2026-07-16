@@ -69,6 +69,11 @@ The composition walk is defined by
 [extension-composition.md](../workflow/orchestrator/extension-composition.md).
 A real registry fixture is defined by the fixture-extension leaf.
 
+Runtime hooks that reason about phase identity, order, scope, inputs,
+checkpoints, or advancement consume the derived effective sequence. The
+file-only blueprint phase parser remains limited to blueprint authoring and
+static parser checks; selected extensions must never disappear at a hook seam.
+
 `framework:verify` auto-discovers registry definitions, validates
 `extension.yaml`, and checks `extension.md` Phase Contracts coverage for
 extension-internal phase boundaries. Extension coverage uses a

@@ -9,9 +9,27 @@
 import * as fs from 'fs';
 import { normalizeNewlines } from './frontmatter-utils';
 import { emitGitCommitSignal, enqueueGitSignal } from './git-signals';
-import { parseBlueprintPhases, computePhaseSlots, getSlotForPhaseIndex } from './phase-actor';
+import {
+  computePhaseSlots,
+  getSlotForPhaseIndex,
+  parseEffectivePhases,
+  parseWorkspaceStateSnapshot,
+  type EffectivePhasesResult,
+  type ParsedPhase,
+  type WorkspaceStateSnapshot
+} from './phase-actor';
 import { readHookState, writeHookState, getStateMdPath } from './hook-state-core';
 import type { CheckpointGateState } from './hook-state-core';
+
+export type PhaseAdvanceResult =
+  | { status: 'advanced'; from: string; to: string }
+  | { status: 'noop' }
+  | Extract<EffectivePhasesResult, { status: 'unavailable' | 'invalid-selection' }>;
+
+export type CheckpointResolutionResult =
+  | { status: 'resolved'; gate: CheckpointGateState | null; advancement: PhaseAdvanceResult | null }
+  | { status: 'invalid-gate'; message: string }
+  | Extract<EffectivePhasesResult, { status: 'unavailable' | 'invalid-selection' }>;
 
 
 // ============================================================================
@@ -130,11 +148,11 @@ export function getCheckpointGate(): CheckpointGateState | null {
  */
 export function resolveCheckpointGate({ action }: {
   action: string;
-}): CheckpointGateState | null {
+}): CheckpointResolutionResult {
   const state = readHookState();
   const gate = state.checkpoint_gate;
 
-  if (!gate) return null;
+  if (!gate) return { status: 'resolved', gate: null, advancement: null };
 
   const actionMap: Record<string, string> = {
     'approve': 'approved',
@@ -143,39 +161,62 @@ export function resolveCheckpointGate({ action }: {
     'stop': 'stopped'
   };
 
-  gate.status = actionMap[action] || gate.status;
-  gate.resolvedAt = Date.now();
-
-  // Only clear gate on approval - other states keep it active
   if (action === 'approve') {
+    const stateMdPath = getStateMdPath();
+    if (!fs.existsSync(stateMdPath)) {
+      return { status: 'unavailable', reason: 'missing-state' };
+    }
+    const content = normalizeNewlines(fs.readFileSync(stateMdPath, 'utf8'));
+    const snapshot = parseWorkspaceStateSnapshot(content, stateMdPath);
+    if (!snapshot) {
+      return { status: 'unavailable', reason: 'missing-state' };
+    }
+    const phaseResolution = parseEffectivePhases(snapshot);
+    if (phaseResolution.status !== 'resolved') {
+      return phaseResolution;
+    }
+    const gatedPhase = phaseResolution.phases[gate.phaseIndex];
+    if (phaseResolution.blueprint !== gate.blueprint ||
+        snapshot.currentPhaseIndex !== gate.phaseIndex ||
+        gatedPhase?.name !== gate.phase ||
+        snapshot.phase !== gate.phase) {
+      return {
+        status: 'invalid-gate',
+        message: `Checkpoint gate ${gate.blueprint}:${gate.phaseIndex}:${gate.phase} does not match current effective phase ${phaseResolution.blueprint}:${snapshot.currentPhaseIndex}:${snapshot.phase}`
+      };
+    }
+
+    const advancement = advancePhaseFromSnapshot(snapshot, phaseResolution.phases, content);
+    if (advancement.status !== 'advanced') {
+      return { status: 'invalid-gate', message: 'Checkpoint phase could not advance from the current effective sequence' };
+    }
+
+    gate.status = 'approved';
+    gate.resolvedAt = Date.now();
     delete state.checkpoint_gate;
-    // Sync to state.md - clear pending_checkpoint
+    writeHookState(state);
     syncPendingCheckpointToStateMd(null);
 
-    // Git: emit commit signal for checkpoint phase completion + merge if final
     try {
       emitGitCommitSignal({ phase: gate.phase, skill: gate.skill, blueprint: gate.blueprint });
-
-      // Check if this is the final phase — if so, enqueue merge
-      const phases = parseBlueprintPhases(gate.blueprint);
-      if (phases && gate.phaseIndex + 1 >= phases.length) {
+      if (advancement.to === 'completed') {
         enqueueGitSignal({ action: 'merge', blueprint: gate.blueprint });
       }
     } catch (gitE) {
-      // Non-fatal: git signal emission should never block checkpoint resolution
       console.log(`[hook-state] Git signal warning: ${(gitE as Error).message}`);
     }
 
-    // Deterministic phase advancement: advance frontmatter now that checkpoint is approved
-    advancePhase();
-  } else {
-    state.checkpoint_gate = gate;
-    // Sync to state.md - update status
-    syncPendingCheckpointToStateMd(gate, actionMap[action]);
+    return { status: 'resolved', gate, advancement };
   }
 
+  gate.status = actionMap[action] || gate.status;
+  gate.resolvedAt = Date.now();
+
+  state.checkpoint_gate = gate;
+  syncPendingCheckpointToStateMd(gate, actionMap[action]);
+
   writeHookState(state);
-  return gate;
+  return { status: 'resolved', gate, advancement: null };
 }
 
 /**
@@ -239,35 +280,26 @@ export function resumeCheckpoint(): { resumed: boolean } | null {
  * - resolveCheckpointGate('approve') — checkpoint phases (7/11 in current blueprint)
  * - posttool hooks — non-checkpoint phases (3/11 in current blueprint)
  */
-export function advancePhase(): { advanced: boolean; from: string; to: string } | null {
-  const stateMdPath = getStateMdPath();
-  if (!fs.existsSync(stateMdPath)) return null;
-
-  const content = normalizeNewlines(fs.readFileSync(stateMdPath, 'utf8'));
+export function advancePhaseFromSnapshot(
+  snapshot: WorkspaceStateSnapshot,
+  phases: ParsedPhase[],
+  content: string
+): PhaseAdvanceResult {
   const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
-  if (!fmMatch) return null;
+  if (!fmMatch || snapshot.currentPhaseIndex === null || !snapshot.phase) return { status: 'noop' };
 
   const fm = fmMatch[1];
-  const mode = fm.match(/mode:\s*(\S+)/)?.[1];
-  const blueprint = fm.match(/blueprint:\s*(\S+)/)?.[1];
-  const phase = fm.match(/phase:\s*(\S+)/)?.[1];
-  const indexStr = fm.match(/current_phase_index:\s*(\d+)/)?.[1];
-  if (mode !== 'blueprint' || !blueprint || !phase || !indexStr) return null;
-
-  const phases = parseBlueprintPhases(blueprint);
-  if (!phases) return null;
-
-  const idx = parseInt(indexStr, 10);
+  const idx = snapshot.currentPhaseIndex;
 
   // Idempotency: current phase must be in valid range
-  if (idx >= phases.length) return null;
+  if (idx >= phases.length) return { status: 'noop' };
 
   // Slot-aware advancement: skip past all cohort members to the next slot
   const slots = computePhaseSlots(phases);
   const currentSlot = getSlotForPhaseIndex(slots, idx);
 
   // Verify current phase is in this slot
-  if (!currentSlot || phases[idx].name !== phase) return null;
+  if (!currentSlot || phases[idx].name !== snapshot.phase) return { status: 'noop' };
 
   // Advance to the first phase of the next slot
   const nextSlot = slots.find((s: { index: number }) => s.index === currentSlot.index + 1);
@@ -283,7 +315,24 @@ export function advancePhase(): { advanced: boolean; from: string; to: string } 
   }
 
   const newContent = content.replace(fmMatch[0], `---\n${newFm}\n---`);
-  fs.writeFileSync(stateMdPath, newContent, 'utf8');
+  fs.writeFileSync(snapshot.path, newContent, 'utf8');
 
-  return { advanced: true, from: phase, to: nextPhase };
+  return { status: 'advanced', from: snapshot.phase, to: nextPhase };
+}
+
+export function advancePhase(): PhaseAdvanceResult {
+  const statePath = getStateMdPath();
+  if (!fs.existsSync(statePath)) {
+    return { status: 'unavailable', reason: 'missing-state' };
+  }
+  const content = normalizeNewlines(fs.readFileSync(statePath, 'utf8'));
+  const snapshot = parseWorkspaceStateSnapshot(content, statePath);
+  if (!snapshot) {
+    return { status: 'unavailable', reason: 'missing-state' };
+  }
+  const phaseResolution = parseEffectivePhases(snapshot);
+  if (phaseResolution.status !== 'resolved') {
+    return phaseResolution;
+  }
+  return advancePhaseFromSnapshot(snapshot, phaseResolution.phases, content);
 }
