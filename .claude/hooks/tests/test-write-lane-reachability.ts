@@ -66,6 +66,12 @@ const INTERPRETER_HEREDOC_SEPARATOR_COMMANDS = [
   "node <<'NODE'\nfalse || require('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x')\nNODE",
   "node <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x') | 0\nNODE"
 ];
+const INTERPRETER_HEREDOC_OWNER_COMMANDS = [
+  "node \\\n <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x');\nNODE",
+  "if node <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x');\nNODE\nthen\n  echo done\nfi",
+  "cat <<'TXT'\n\"\nTXT\nnode <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x');\nNODE"
+];
+const QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT = 'python analyze.py "<<EOF\n.spec/user/data.md\nEOF\n"';
 
 console.log('Write Lane Reachability Tests');
 console.log('================================');
@@ -319,7 +325,8 @@ test('Bash classifier shares protected-core decisions and closes stdin interpret
     "python <<'PY'\nopen('.spec/design/homepage/wireframe.md', 'w')\nPY",
     "python <<'123'\nopen('.spec/design/homepage/wireframe.md', 'w')\n123",
     "python <<'EOF-MARK'\nopen('.spec/design/homepage/wireframe.md', 'w')\nEOF-MARK",
-    ...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS
+    ...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS,
+    ...INTERPRETER_HEREDOC_OWNER_COMMANDS
   ]) {
     const result = classifySpecBashMutation(command, 'website');
     assert(!result.allowed && result.code === 'spec-bash-write-unresolved', `Expected stdin interpreter block: ${command}`);
@@ -342,8 +349,8 @@ test('Bash classifier shares protected-core decisions and closes stdin interpret
   );
 });
 
-test('spawned Bash hook blocks interpreter heredocs containing shell separators', () => {
-  for (const command of INTERPRETER_HEREDOC_SEPARATOR_COMMANDS) {
+test('spawned Bash hook blocks interpreter heredocs with separators and compound owners', () => {
+  for (const command of [...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS, ...INTERPRETER_HEREDOC_OWNER_COMMANDS]) {
     const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
       cwd: process.cwd(),
       input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
@@ -517,7 +524,8 @@ test('Bash classifier leaves ordinary and non-mutating mentions unchanged', () =
     "echo '`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`'",
     'echo \\`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md\\`',
     "FOO='`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`' echo done",
-    'echo "literal > .spec/workspaces/website/orchestrator/foo.md"'
+    'echo "literal > .spec/workspaces/website/orchestrator/foo.md"',
+    QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT
   ]) {
     const result = classifySpecBashMutation(command, 'website');
     assert(result.allowed, `Expected non-mutation to allow: ${command}`);
@@ -555,6 +563,7 @@ test('spawned Bash hook allows canonical assignment-prefixed writes, post-termin
     'echo \\`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md\\`',
     "FOO='`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`' echo done",
     'echo "literal > .spec/workspaces/website/orchestrator/foo.md"',
+    QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT,
     'case "$f" in *.md) echo ok;; esac; echo done >> .spec/user/notes.md',
     'cp -- --target-directory .spec/workspaces/website/orchestrator/foo.md output.txt',
     'cp -- -t .spec/workspaces/website/orchestrator/foo.md output.txt',

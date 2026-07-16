@@ -1,8 +1,7 @@
 /**
  * SPEC PATH VALIDATOR
  *
- * Ensures writes to .spec/ follow expected path conventions.
- * BLOCKS writes that don't match known patterns.
+ * Allows unmatched .spec/ writes with catalog guidance while blocking the protected core.
  */
 
 import * as fs from 'fs';

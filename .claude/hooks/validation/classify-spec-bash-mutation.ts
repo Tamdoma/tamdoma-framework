@@ -182,7 +182,6 @@ function containsNestedInterpreter(segment: string): boolean {
   const executable = executableName(command.executable);
   const executionFlag = INTERPRETER_EXECUTION_FLAGS[executable];
   if (!executionFlag) return false;
-  if (heredocContent(segment) !== null) return true;
   for (let index = 0; index < command.arguments.length;) {
     const argument = unquote(command.arguments[index]!);
     if (argument === '--' || isInterpreterEntrypoint(executable, argument)) return false;
@@ -404,22 +403,45 @@ function isInterpreterCommand(segment: string): boolean {
   return command !== null && INTERPRETER_EXECUTION_FLAGS[executableName(command.executable)] !== undefined;
 }
 
+function heredocMarkerAt(command: string, index: number): RegExpMatchArray | null {
+  if (command[index] !== '<' || command[index + 1] !== '<' || command[index + 2] === '<') return null;
+  return command.slice(index).match(/^<<-?[ \t]*(?:'([^'\r\n]+)'|"([^"\r\n]+)"|([^\s<>|;&]+))/);
+}
+
+function isInterpreterHeredocOwner(introducer: string): boolean {
+  const segments = splitShellSegments(introducer);
+  const owner = segments[segments.length - 1]!
+    .trimStart()
+    .replace(/^(?:(?:(?:if|then|elif|else|while|until|do)\b|[!{(])\s*)+/, '');
+  return isInterpreterCommand(owner);
+}
+
 function hasInterpreterHeredoc(command: string): boolean {
-  const markerPattern = /<<-?\s*(?:'([^'\r\n]+)'|"([^"\r\n]+)"|([^\s<>|;&]+))/g;
-  let marker: RegExpExecArray | null;
-  while ((marker = markerPattern.exec(command)) !== null) {
+  let state: ShellQuoteState = { quote: null, escaped: false };
+  let commandStart = 0;
+  for (let index = 0; index < command.length; index++) {
+    const character = command[index]!;
+    const scanned = scanShellQuote(character, state);
+    state = scanned.state;
+    if (scanned.literal) continue;
+    if (character === '\n') {
+      commandStart = index + 1;
+      continue;
+    }
+    const marker = heredocMarkerAt(command, index);
+    if (!marker) continue;
     const delimiter = marker[1] ?? marker[2] ?? marker[3]!;
-    const bodyStart = command.indexOf('\n', marker.index + marker[0].length);
+    const markerEnd = index + marker[0].length;
+    const bodyStart = command.indexOf('\n', markerEnd);
     if (bodyStart < 0) continue;
     const tail = command.slice(bodyStart + 1);
     const closing = new RegExp(`^\\t*${escapeRegex(delimiter)}[ \\t]*\\r?$`, 'm').exec(tail);
     if (!closing) continue;
-    const lineStart = command.lastIndexOf('\n', marker.index - 1) + 1;
-    const introducerSegments = splitShellSegments(command.slice(lineStart, marker.index + marker[0].length));
-    const introducer = introducerSegments[introducerSegments.length - 1]!;
     const body = tail.slice(0, closing.index);
-    markerPattern.lastIndex = bodyStart + 1 + closing.index + closing[0].length;
-    if (isInterpreterCommand(introducer) && (SPEC_PATH_SIGNAL.test(introducer) || SPEC_PATH_SIGNAL.test(body))) {
+    const introducer = command.slice(commandStart, markerEnd);
+    index = bodyStart + closing.index + closing[0].length;
+    if (isInterpreterHeredocOwner(introducer)
+      && (SPEC_PATH_SIGNAL.test(introducer) || SPEC_PATH_SIGNAL.test(body))) {
       return true;
     }
   }
