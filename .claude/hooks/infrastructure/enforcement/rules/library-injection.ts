@@ -148,14 +148,6 @@ const rule = {
 
     if (contract?.mode === 'legacy_full') {
       mode = 'legacy_full';
-      const selectedEntries = getCanonicalSubroutines(handoff).entries;
-      if (Array.isArray(handoff?.subroutines) && selectedEntries.length > 0) {
-        pushBlock(result, 'library-mode-mismatch-plural',
-          `Cannot inject libraries for ${skillName}: legacy_full context loading cannot be combined with selected subroutines: ${selectedEntries.join(', ')}`,
-          { skill: skillName || '', targets: selectedEntries });
-        return result;
-      }
-
       const missingDefaultLoad = contract.libraries.filter(lib => !lib.default_load);
       if (missingDefaultLoad.length > 0) {
         pushBlock(result, 'library-default-load-required',

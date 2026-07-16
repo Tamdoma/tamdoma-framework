@@ -5,7 +5,7 @@ import * as path from 'path';
 import { auditReferenceIndexDriftFromInputs, buildWorktreeAuditPlan, parseWorktreeList, selectWorktreeRoot, type DiffEntry } from '../../../issues/.scripts/audit-reference-index-drift';
 import { classifyMergeForDocsReview } from '../../workflow/scripts/classify-merge-for-docs-review';
 import { checkMergeRecipeCoverageContent } from '../../workflow/scripts/check-merge-recipe-coverage';
-import { classifyIssueRoot, classifyIssueRootEntry, classifyRootSeed, issuePlanCandidates, parseDeliverablePaths } from '../../../issues/.scripts/classify-merged-issue-roots';
+import { classifyIssueRoot, classifyIssueRootEntry, classifyRootSeed, issuePlanCandidates, parseDeliverablePaths, type DeliverableProof } from '../../../issues/.scripts/classify-merged-issue-roots';
 import { assert } from './harness/asserts';
 
 let passed = 0;
@@ -222,31 +222,33 @@ test('recipe coverage rejects incidental D-token mentions outside named recipes'
 });
 
 const ISSUE_ROOT_BASE = { path: 'issues/D-merge-foo', slug: 'foo' };
+const DECLARED_PRESENT_PROOF: DeliverableProof = { kind: 'declared-present', paths: ['src/feature.txt'] };
+const DECLARED_ABSENT_PROOF: DeliverableProof = { kind: 'declared-absent', paths: ['src/feature.txt'], missingPaths: ['src/feature.txt'] };
 
 test('classifier marks branch-gone root with deliverables in HEAD as merged', () => {
-  const result = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
+  const result = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverableProof: DECLARED_PRESENT_PROOF });
   assert(result.verdict === 'merged', `unexpected verdict ${result.verdict}`);
 });
 
 test('classifier marks ancestor branch with deliverables in HEAD as merged', () => {
-  const result = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: true, branchIsAncestorOfHead: true, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
+  const result = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: true, branchIsAncestorOfHead: true, liveWorktreePresent: false, worktreeAheadCount: 0, deliverableProof: DECLARED_PRESENT_PROOF });
   assert(result.verdict === 'merged', `unexpected verdict ${result.verdict}`);
 });
 
 test('classifier marks a live worktree ahead of HEAD as pending', () => {
-  const result = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: true, worktreeAheadCount: 2, deliverablesPresentInHead: true });
+  const result = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: true, worktreeAheadCount: 2, deliverableProof: DECLARED_PRESENT_PROOF });
   assert(result.verdict === 'pending', `unexpected verdict ${result.verdict}`);
 });
 
 test('classifier treats deliverables absent from HEAD as pending, never merged', () => {
-  const merged = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
-  const pending = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: false });
+  const merged = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverableProof: DECLARED_PRESENT_PROOF });
+  const pending = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverableProof: DECLARED_ABSENT_PROOF });
   assert(merged.verdict === 'merged', `expected HEAD-present deliverables to be merged, got ${merged.verdict}`);
   assert(pending.verdict === 'pending', `expected HEAD-absent deliverables to flip to pending, got ${pending.verdict}`);
 });
 
 test('classifier keeps a present-but-unmerged branch as unknown', () => {
-  const result = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
+  const result = classifyIssueRoot({ ...ISSUE_ROOT_BASE, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverableProof: DECLARED_PRESENT_PROOF });
   assert(result.verdict === 'unknown', `unexpected verdict ${result.verdict}`);
 });
 
