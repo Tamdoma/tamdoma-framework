@@ -91,93 +91,93 @@ Both implementation positions plus both rebuttal round-1 addendums converged; ev
 
 ### 1. Establish trusted typed boundaries
 
-- [ ] Add required `id: string` to `ParsedHandoff` and `HandoffObject`; declare optional `phase?: string` on `ParsedHandoff` to match the field `HandoffObject` already carries. Both are structural inputs — neither becomes an independent authorization field.
-- [ ] Validate handoff `id` once in `validateHandoffSchema`: non-empty, bounded, free of control characters, and suitable as an opaque map key. Do not invent a stricter timestamp grammar than the current documented convention guarantees.
-- [ ] Remove the universal validator error for missing or false `user_confirmation.proceed`; add fixtures proving omitted metadata is structurally valid and resume-state `false` remains available to freshness validation.
-- [ ] Parse exact `raw.session_id` into normalized `HookStdinData.sessionId: string | null` in `readHookStdinJson`; reject non-string/blank protocol values at that boundary.
-- [ ] Add `sessionId: string | null` to `EnforcementContext` and pass it from `pretool-task.ts`; make UserPromptSubmit controls consume the same normalized field. After the boundary, no code path reads `raw.session_id` again.
-- [ ] Update all handoff validator fixtures with unique IDs where their purpose is unrelated to identity.
+- [x] Add required `id: string` to `ParsedHandoff` and `HandoffObject`; declare optional `phase?: string` on `ParsedHandoff` to match the field `HandoffObject` already carries. Both are structural inputs — neither becomes an independent authorization field.
+- [x] Validate handoff `id` once in `validateHandoffSchema`: non-empty, bounded, free of control characters, and suitable as an opaque map key. Do not invent a stricter timestamp grammar than the current documented convention guarantees.
+- [x] Remove the universal validator error for missing or false `user_confirmation.proceed`; add fixtures proving omitted metadata is structurally valid and resume-state `false` remains available to freshness validation.
+- [x] Parse exact `raw.session_id` into normalized `HookStdinData.sessionId: string | null` in `readHookStdinJson`; reject non-string/blank protocol values at that boundary.
+- [x] Add `sessionId: string | null` to `EnforcementContext` and pass it from `pretool-task.ts`; make UserPromptSubmit controls consume the same normalized field. After the boundary, no code path reads `raw.session_id` again.
+- [x] Update all handoff validator fixtures with unique IDs where their purpose is unrelated to identity.
 
 ### 2. Share canonical phase resolution
 
-- [ ] Extract one typed phase-target resolution primitive from `validate-phase-sequence.ts` using the active state blueprint and `parseBlueprintPhases`.
-- [ ] Match in the inherited order: exact `phase + skill`, then `scope + skill`, then skill-only when unique.
-- [ ] Carry the resolved `ParsedPhase`, canonical blueprint name, and a diagnostic closed union for direct/no-state/unloadable/ambiguous/mismatched cases.
-- [ ] Have `validatePhaseSequence` retain ownership of explicit target and blueprint mismatch blocks while reusing the shared result.
-- [ ] Have spawn classification consume the same result only for `checkpoint` weight; for any blueprint-mode unresolved result, return `hard-gate/phase-unresolved` before evaluating bypass tiers.
-- [ ] Add a fixture where `handoff.blueprint` points to a checkpoint-free blueprint while active state points to a checkpoint-bearing phase; the phase surface must block the mismatch and the spawn surface must never admit it.
+- [x] Extract one typed phase-target resolution primitive from `validate-phase-sequence.ts` using the active state blueprint and `parseBlueprintPhases`.
+- [x] Match in the inherited order: exact `phase + skill`, then `scope + skill`, then skill-only when unique.
+- [x] Carry the resolved `ParsedPhase`, canonical blueprint name, and a diagnostic closed union for direct/no-state/unloadable/ambiguous/mismatched cases.
+- [x] Have `validatePhaseSequence` retain ownership of explicit target and blueprint mismatch blocks while reusing the shared result.
+- [x] Have spawn classification consume the same result only for `checkpoint` weight; for any blueprint-mode unresolved result, return `hard-gate/phase-unresolved` before evaluating bypass tiers.
+- [x] Add a fixture where `handoff.blueprint` points to a checkpoint-free blueprint while active state points to a checkpoint-bearing phase; the phase surface must block the mismatch and the spawn surface must never admit it.
 
 ### 3. Reshape hook state and provenance
 
-- [ ] Define closed `SpawnAuthorizationSource`, `SpawnAuthorizationRecord`, and session-grant types in `hook-state-core.ts`; add optional persisted `authorized_handoffs` and `spawn_grant` fields for backward-compatible state loading.
-- [ ] Retain authorized handoff records for the lifetime of workspace hook state. Reject reuse of an already admitted current handoff ID instead of overwriting provenance.
-- [ ] Define deterministic intent-gate scope identity: normalized skill plus batch ID when present, otherwise normalized skill plus handoff ID.
-- [ ] On issue, delete older same-scope unconsumed gates and their aliases before recording the replacement; do not delete unrelated scopes.
-- [ ] Remove runtime `expiresAt` from intent-gate issue, confirm, consume, and pending lookup paths; remove `INTENT_GATE_TTL_MS`, the `intent_gate_ttl_ms` default, and `cleanupExpiredIntentGates` exports/tests while leaving unrelated generic gate TTL behavior intact.
-- [ ] Normalize legacy persisted intent-gate expiry fields at state read and verify the next mutation writes the current shape.
-- [ ] Add one specialized admission mutation that can consume a confirmed gate, record provenance, clear pending/alias state, and delete a fully consumed gate in one persisted update. Partial batch consumption retains the gate with its remaining count. The mutation accepts the boundary-validated current handoff ID on every consume — batch members arrive with distinct IDs, so provenance transfers from the admission request, never from gate-issue-time scope. The guarantee is one crash-safe persisted payload; it does not claim inter-process serializability across the `withState` read and write.
-- [ ] Record every admitted handoff with source and parent ID when applicable. The one-shot override remains a separate pre-classifier path but records `spawn-override` provenance after consumption.
-- [ ] Add grant issue, revoke, read-for-session, and stale-session rejection operations. ON overwrites the single stored grant for the current session; OFF clears the stored grant regardless of which session created it.
+- [x] Define closed `SpawnAuthorizationSource`, `SpawnAuthorizationRecord`, and session-grant types in `hook-state-core.ts`; add optional persisted `authorized_handoffs` and `spawn_grant` fields for backward-compatible state loading.
+- [x] Retain authorized handoff records for the lifetime of workspace hook state. Reject reuse of an already admitted current handoff ID instead of overwriting provenance.
+- [x] Define deterministic intent-gate scope identity: normalized skill plus batch ID when present, otherwise normalized skill plus handoff ID.
+- [x] On issue, delete older same-scope unconsumed gates and their aliases before recording the replacement; do not delete unrelated scopes.
+- [x] Remove runtime `expiresAt` from intent-gate issue, confirm, consume, and pending lookup paths; remove `INTENT_GATE_TTL_MS`, the `intent_gate_ttl_ms` default, and `cleanupExpiredIntentGates` exports/tests while leaving unrelated generic gate TTL behavior intact.
+- [x] Normalize legacy persisted intent-gate expiry fields at state read and verify the next mutation writes the current shape.
+- [x] Add one specialized admission mutation that can consume a confirmed gate, record provenance, clear pending/alias state, and delete a fully consumed gate in one persisted update. Partial batch consumption retains the gate with its remaining count. The mutation accepts the boundary-validated current handoff ID on every consume — batch members arrive with distinct IDs, so provenance transfers from the admission request, never from gate-issue-time scope. The guarantee is one crash-safe persisted payload; it does not claim inter-process serializability across the `withState` read and write.
+- [x] Record every admitted handoff with source and parent ID when applicable. The one-shot override remains a separate pre-classifier path but records `spawn-override` provenance after consumption.
+- [x] Add grant issue, revoke, read-for-session, and stale-session rejection operations. ON overwrites the single stored grant for the current session; OFF clears the stored grant regardless of which session created it.
 
 ### 4. Implement the authorization classifier and rule flow
 
-- [ ] Add a pure, closed `classifySpawnAuthorization` whose inputs are normalized invocation data, canonical phase resolution, current session ID, grant state, and ledger lookup results.
-- [ ] Apply precedence exactly: resolved `checkpoint: true` → hard gate; resolved `checkpoint: false` → blueprint continuation; blueprint unresolved → diagnostic hard gate before all bypasses; then authorized immediate delta parent; matching session grant; frozen utility allowlist; default hard gate.
-- [ ] Require `delta.base_handoff_id` to exist in the hook-owned ledger. Record the current handoff with that parent; never treat base shape alone as authority.
-- [ ] Keep the three-skill allowlist frozen in `spawn-gate.ts` and cover exact-match rejection for similarly prefixed admin skills.
-- [ ] Preserve the existing no-handoff behavior and one-shot override semantics.
-- [ ] Use the existing intent-gate path for all hard-gate outcomes. Include the phase-resolution diagnostic in the block text while retaining the ordinary PROCEED instruction.
-- [ ] Emit structured admission logs naming tier, handoff ID, parent ID when present, and canonical phase; emit no continuation success text to chat.
+- [x] Add a pure, closed `classifySpawnAuthorization` whose inputs are normalized invocation data, canonical phase resolution, current session ID, grant state, and ledger lookup results.
+- [x] Apply precedence exactly: resolved `checkpoint: true` → hard gate; resolved `checkpoint: false` → blueprint continuation; blueprint unresolved → diagnostic hard gate before all bypasses; then authorized immediate delta parent; matching session grant; frozen utility allowlist; default hard gate.
+- [x] Require `delta.base_handoff_id` to exist in the hook-owned ledger. Record the current handoff with that parent; never treat base shape alone as authority.
+- [x] Keep the three-skill allowlist frozen in `spawn-gate.ts` and cover exact-match rejection for similarly prefixed admin skills.
+- [x] Preserve the existing no-handoff behavior and one-shot override semantics.
+- [x] Use the existing intent-gate path for all hard-gate outcomes. Include the phase-resolution diagnostic in the block text while retaining the ordinary PROCEED instruction.
+- [x] Emit structured admission logs naming tier, handoff ID, parent ID when present, and canonical phase; emit no continuation success text to chat.
 
 ### 5. Implement user controls and confirmation lifecycle
 
-- [ ] Extract a pure first-token parser from `userprompt-controls.ts` with explicit normalized result types for accepted confirmation, accepted alias, near-miss, and unrelated text.
-- [ ] Strip only leading/trailing punctuation from the first token; accept exact `proceed` or Damerau-Levenshtein distance one. Parse `B<n>` only from the immediately following token after equivalent edge-punctuation stripping.
-- [ ] Define corrective feedback narrowly: while a gate is pending, a rejected first token at distance two from `proceed` receives accepted-form guidance; unrelated prompts remain untouched.
-- [ ] Preserve alias mismatch feedback and plain PROCEED behavior when additional prose follows.
-- [ ] Add exact `SPAWN GRANT: ON` and `SPAWN GRANT: OFF` branches. ON without normalized session identity returns visible failure context and does not write a grant; OFF visibly confirms removal.
-- [ ] Evaluate exact control commands (`SPAWN GRANT`, `SPAWN OVERRIDE`) before the fuzzy PROCEED branch so a control token is never fuzzily consumed as a confirmation.
-- [ ] Keep checkpoint A/B/C/D resolution and other existing control-token branches behaviorally unchanged.
+- [x] Extract a pure first-token parser from `userprompt-controls.ts` with explicit normalized result types for accepted confirmation, accepted alias, near-miss, and unrelated text.
+- [x] Strip only leading/trailing punctuation from the first token; accept exact `proceed` or Damerau-Levenshtein distance one. Parse `B<n>` only from the immediately following token after equivalent edge-punctuation stripping.
+- [x] Define corrective feedback narrowly: while a gate is pending, a rejected first token at distance two from `proceed` receives accepted-form guidance; unrelated prompts remain untouched.
+- [x] Preserve alias mismatch feedback and plain PROCEED behavior when additional prose follows.
+- [x] Add exact `SPAWN GRANT: ON` and `SPAWN GRANT: OFF` branches. ON without normalized session identity returns visible failure context and does not write a grant; OFF visibly confirms removal.
+- [x] Evaluate exact control commands (`SPAWN GRANT`, `SPAWN OVERRIDE`) before the fuzzy PROCEED branch so a control token is never fuzzily consumed as a confirmation.
+- [x] Keep checkpoint A/B/C/D resolution and other existing control-token branches behaviorally unchanged.
 
 ### 6. Align contracts and index
 
-- [ ] Update `handoff-schema.md`: move `user_confirmation` out of universally required core fields, describe it as optional compatibility evidence, and state that hooks never trust it as authority.
-- [ ] Update invoke-contract Step 4 and Step 5 so typed authority is required for hard-gated boundaries, while structurally authorized continuations may write a handoff without claiming fresh confirmation.
-- [ ] Update the pre-phase section of `interaction-checkpoints.md` to distinguish input validation from spawn authority and remove the universal wait-before-every-spawn requirement. Keep post-phase checkpoint and first-item batch approval language intact.
-- [ ] Audit `input-resolution.md`, `mini-blueprint-plan.md`, and other linked orchestration documents found by `rg user_confirmation` or `rg PROCEED`; update only statements that still claim every spawn requires fresh authority. Preserve parked resume handoffs with `proceed: false`.
-- [ ] Add or repair reference-index rows for every changed hook/validation/orchestration surface and include `phases[].checkpoint` in the blueprint schema row.
-- [ ] Add a documentation-contract search assertion or verification checklist proving no normative universal per-spawn confirmation claim remains.
+- [x] Update `handoff-schema.md`: move `user_confirmation` out of universally required core fields, describe it as optional compatibility evidence, and state that hooks never trust it as authority.
+- [x] Update invoke-contract Step 4 and Step 5 so typed authority is required for hard-gated boundaries, while structurally authorized continuations may write a handoff without claiming fresh confirmation.
+- [x] Update the pre-phase section of `interaction-checkpoints.md` to distinguish input validation from spawn authority and remove the universal wait-before-every-spawn requirement. Keep post-phase checkpoint and first-item batch approval language intact.
+- [x] Audit `input-resolution.md`, `mini-blueprint-plan.md`, and other linked orchestration documents found by `rg user_confirmation` or `rg PROCEED`; update only statements that still claim every spawn requires fresh authority. Preserve parked resume handoffs with `proceed: false`.
+- [x] Add or repair reference-index rows for every changed hook/validation/orchestration surface and include `phases[].checkpoint` in the blueprint schema row.
+- [x] Add a documentation-contract search assertion or verification checklist proving no normative universal per-spawn confirmation claim remains.
 
 ### 7. Verify in layers
 
-- [ ] Extend `test-spawn-gate-rule.ts` with the full classifier matrix, including every continuation tier combined with `checkpoint: true`, unresolved blueprint, direct mode, unknown delta base, duplicate current ID, and near-match allowlist names.
-- [ ] Add state-lifecycle fixtures for same-scope supersession, unrelated-scope preservation, confirmed long-delay consumption, partial/final batch consumption, consume-to-ledger transfer, legacy expiry normalization, grant overwrite/revoke, and cross-session mismatch.
-- [ ] Add a process-level UserPromptSubmit/PreToolUse fixture using JSON stdin with `session_id`; cover prose-prefixed acceptance, transposition/insertion typo acceptance, distance-two feedback, unrelated prompts, alias parsing, missing identity, ON/OFF, and checkpoint A/B/C/D preservation.
-- [ ] Add handoff-schema fixtures for required unique IDs and optional confirmation metadata.
-- [ ] Register any new test in `hooks:selftest` and preserve existing process isolation/cleanup conventions.
-- [ ] Run focused tests first, then `bun run hooks:typecheck`, `bun run hooks:verify`, and `bun run framework:verify`.
-- [ ] Inspect `.hook-state.json` fixtures after tests to prove no consumed gate or legacy expiry residue remains and no test state leaked into the working tree.
+- [x] Extend `test-spawn-gate-rule.ts` with the full classifier matrix, including every continuation tier combined with `checkpoint: true`, unresolved blueprint, direct mode, unknown delta base, duplicate current ID, and near-match allowlist names.
+- [x] Add state-lifecycle fixtures for same-scope supersession, unrelated-scope preservation, confirmed long-delay consumption, partial/final batch consumption, consume-to-ledger transfer, legacy expiry normalization, grant overwrite/revoke, and cross-session mismatch.
+- [x] Add a process-level UserPromptSubmit/PreToolUse fixture using JSON stdin with `session_id`; cover prose-prefixed acceptance, transposition/insertion typo acceptance, distance-two feedback, unrelated prompts, alias parsing, missing identity, ON/OFF, and checkpoint A/B/C/D preservation.
+- [x] Add handoff-schema fixtures for required unique IDs and optional confirmation metadata.
+- [x] Register any new test in `hooks:selftest` and preserve existing process isolation/cleanup conventions.
+- [x] Run focused tests first, then `bun run hooks:typecheck`, `bun run hooks:verify`, and `bun run framework:verify`.
+- [x] Inspect `.hook-state.json` fixtures after tests to prove no consumed gate or legacy expiry residue remains and no test state leaked into the working tree.
 
 ## Review Addendum
 
-Synthesized 2026-07-16 from both independent implementation positions and both round-1 rebuttals. All contested points resolved on live-code evidence (see `## Judge Synthesis`); no open fork remains. Awaiting operator approval to make the issue execution-ready.
+Synthesized 2026-07-16 from both independent implementation positions and both round-1 rebuttals. Implementation QA re-reviewed the remediated worktree, verified every implementation and regression checklist item, reproduced the refreshed Quality Self-Check measurements, and signed off with no remaining required defects. Recorded AQ threshold exceedances remain advisory.
 
 ## Regression Checklist
 
-- [ ] A `checkpoint: true` phase hard-gates with an active grant, authorized delta parent, allowlisted skill, or assistant-written `user_confirmation.proceed: true`.
-- [ ] A checkpoint-free phase admitted as blueprint continuation is chat-silent and receives a ledger record.
-- [ ] A forged or mismatched handoff blueprint cannot select checkpoint-free metadata.
-- [ ] Direct-mode framework spawns remain hard-gated unless a later approved tier or explicit one-shot override admits them.
-- [ ] Delta admission requires the immediate parent ID in the hook-owned ledger; unknown, blank, duplicate-current, and never-admitted IDs fail closed.
-- [ ] Intent gates survive arbitrary elapsed time, same-scope retries do not accumulate gates, unrelated aliases remain usable, and final consumption deletes the record after provenance transfer.
-- [ ] `proceed. Continue the work`, `proceeed`, and `procede` confirm; distance-two and unrelated tokens do not silently confirm.
-- [ ] `B<n>` is consumed only from token two, and wrong aliases produce actionable context.
-- [ ] Grant ON is session-bound, stale grants do not admit, OFF revokes, and missing session identity cannot create or use a grant.
-- [ ] Existing SPAWN OVERRIDE remains one-shot and user-originated.
-- [ ] Existing checkpoint A/B/C/D resolution, checkpoint-gate dominance, phase order, revision/reset validation, canonical Agent normalization, library injection, and resume-state freshness tests remain green.
-- [ ] Handoff omission of `user_confirmation` no longer fails schema, but no runtime path gains authority from that omission or from a true value.
-- [ ] Structured logs contain tier/provenance fields without interpolated dynamic strings; routine continuations add no operator-facing confirmation notice.
-- [ ] The reference index points to every changed contract-bearing surface and accurately names the checkpoint field.
+- [x] A `checkpoint: true` phase hard-gates with an active grant, authorized delta parent, allowlisted skill, or assistant-written `user_confirmation.proceed: true`.
+- [x] A checkpoint-free phase admitted as blueprint continuation is chat-silent and receives a ledger record.
+- [x] A forged or mismatched handoff blueprint cannot select checkpoint-free metadata.
+- [x] Direct-mode framework spawns remain hard-gated unless a later approved tier or explicit one-shot override admits them.
+- [x] Delta admission requires the immediate parent ID in the hook-owned ledger; unknown, blank, duplicate-current, and never-admitted IDs fail closed.
+- [x] Intent gates survive arbitrary elapsed time, same-scope retries do not accumulate gates, unrelated aliases remain usable, and final consumption deletes the record after provenance transfer.
+- [x] `proceed. Continue the work`, `proceeed`, and `procede` confirm; distance-two and unrelated tokens do not silently confirm.
+- [x] `B<n>` is consumed only from token two, and wrong aliases produce actionable context.
+- [x] Grant ON is session-bound, stale grants do not admit, OFF revokes, and missing session identity cannot create or use a grant.
+- [x] Existing SPAWN OVERRIDE remains one-shot and user-originated.
+- [x] Existing checkpoint A/B/C/D resolution, checkpoint-gate dominance, phase order, revision/reset validation, canonical Agent normalization, library injection, and resume-state freshness tests remain green.
+- [x] Handoff omission of `user_confirmation` no longer fails schema, but no runtime path gains authority from that omission or from a true value.
+- [x] Structured logs contain tier/provenance fields without interpolated dynamic strings; routine continuations add no operator-facing confirmation notice.
+- [x] The reference index points to every changed contract-bearing surface and accurately names the checkpoint field.
 
 ## Rollout Notes
 
@@ -250,8 +250,33 @@ The operator is asked to type confirmation only at real decision boundaries, rou
 - The implementation phase was already `I-draft` while this file remained a planning-pending scaffold. This pass replaces the scaffold with the inherited execution brief; no lifecycle correction is needed.
 - `HandoffObject` declares optional `phase?: string` (`contracts.ts:96`) but `ParsedHandoff` does not — the two handoff contracts have drifted. Resolve by declaring `phase` on `ParsedHandoff` in the same boundary pass that adds `id`.
 
+### Quality Self-Check
+
+- Assessed inventory — runtime TypeScript: `engine.ts`, enforcement `index.ts`, `spawn-gate.ts`, `phase-sequence.ts`, `gates.ts`, `handoff-resolver.ts`, `hook-logger.ts`, `hook-state-core.ts`, `hook-state-gates.ts`, `hook-state.ts`, the Task/Skill/Bash/Web PreTool adapters, `userprompt-controls.ts`, `validate-handoff-schema.ts`, `validate-phase-sequence.ts`, `types/index.ts`, and `types/contracts.ts`; tests and registration: the seven modified hook fixtures, new `test-spawn-authorization-controls.ts`, and `package.json`; agent Markdown: the six modified orchestrator references and `reference-index.md`.
+- Measurement method — a TypeScript-compiler AST scan compared `HEAD` and worktree function bodies, counting `if`, loops, `catch`, `case`, conditional expressions, and short-circuit `&&`/`||`, plus physical body lines, declared parameters, and lexical control-flow depth. `git --no-pager diff --check`, symbol-reference searches, focused fixtures, `hooks:typecheck`, `hooks:verify`, and `framework:verify` supplied the remaining evidence.
+- AQ-COMPLEXITY-01 — high — newly reshaped control functions exceed the advisory cyclomatic ceiling of 15: `spawn-gate.run` is 34, `resolvePhaseTargetFromState` is 20, and `consumeIntentGateAndAuthorize` is 20. Their smallest remedy is extraction of admission, target-matching, and confirmed-gate selection helpers; the current explicit ordering is retained because it is the issue's security contract and is branch-covered.
+- AQ-COMPLEXITY-02 — high — touched pre-existing functions remain above 15: `phase-sequence.run` 40 from 39, `handoff-resolver.draft` 70 from 69, `userprompt-controls.main` 37 from 33, and `validateHandoffSchema` 102 from 100; the final fail-closed state-read branch leaves `validatePhaseSequence` at 28 versus 42 before this issue. The smallest follow-up is contract-preserving extraction in dedicated issues rather than expanding this authorization diff.
+- AQ-COMPLEXITY-03 — medium — new `issueIntentGate` measures 11, inside the 11–15 justification band; its single state mutation owns scope supersession, alias allocation, and gate creation, so splitting it would divide one persistence transition.
+- AQ-COMPLEXITY-04 — medium — changed `readHookState` measures 15 and final `runEnforcement` measures 12. The read boundary intentionally centralizes cache selection, legacy-shape normalization, corruption recovery, and parsed-state publication; the engine keeps ordered aggregation and fail-closed exception conversion in one loop.
+- AQ-SIZE-01 — medium — changed functions over the 50-line advisory threshold are `spawn-gate.run` 148, `resolvePhaseTargetFromState` 84, `consumeIntentGateAndAuthorize` 75, `validatePhaseSequence` 125, `userprompt-controls.main` 220, `validateHandoffSchema` 290, `handoff-resolver.draft` 224, `phase-sequence.run` 140, `readHookState` 63, `writeHookState` 74, and `runEnforcement` 58. The first four are the smallest authorization-specific extraction candidates; the rest are pre-existing large dispatch/boundary functions touched minimally or one ordered enforcement loop.
+- AQ-NESTING-01 — medium — `userprompt-controls.main` remains at depth 5 and `validateHandoffSchema` at depth 8 versus the threshold of 4; all newly created authorization helpers are at depth 3 or less, and no signature exceeds three parameters.
+- AQ-COGNITIVE-01 — cognitive complexity was not measured because no Sonar-compatible analyzer is installed; optional `eslint-plugin-sonarjs` would produce the exact required algorithm.
+- AQ-DRY-01 — duplicate-line density and 100-token clone families were not numerically measured because `jscpd` is not installed. Manual changed-surface inspection found no re-inlined single-source constants or second authorization classifier; phase targeting and provenance mutation remain centralized.
+- AQ-MAINTAINABILITY-01 — Visual Studio rebased Maintainability Index was not measured because Halstead Volume was not computed; an analyzer producing Halstead Volume is the smallest prerequisite.
+- AQ-DEAD-01 — symbol-reference searches found consumers for the new public state APIs, classifier/resolver exports, union members, test file, and package registration; the parser result and persistence error types remain private implementation details. No dependency was added and no dead representable authorization tier was found.
+- AQ-CHURN-01 — medium — `sourceForTier` is a single-call exhaustive mapping helper without a named future consumer. The smallest remedy is returning the ledger source from the classifier result, but the helper currently prevents a second non-exhaustive tier map.
+- AQ-ELEGANCE-01 — the change passes Beck's tests/intent/no-duplication scan: one canonical phase resolver and one authorization classifier own the decisions, hook state owns provenance, the quality pass removed an override-before-checkpoint ordering defect, and QA fixes made unreadable canonical state plus persistence/rule failures block at their ownership boundaries. No information-free comments or fallback paths were added.
+- AQ-SPEED-01 — low — no timing budget is declared. The final `framework:verify` workload completed successfully in roughly 84 seconds; qualitative hot-loop review found only bounded-by-`PROCEED` Damerau-Levenshtein work and linear gate/ledger scans, with no repeated parsing or I/O inside nested loops.
+- AQ-MARKDOWN-01 — changed orchestration prose preserves one-H1 and heading order and passes the repository mojibake/docs checks plus the new universal-confirmation assertion. Several edited reference files were already longer than 100 lines without short tables of contents; this pass did not create or materially worsen that pre-existing navigation debt.
+- Tier-2 Python, CSS, HTML/accessibility, and web-performance bands are not applicable to this TypeScript and agent-Markdown diff.
+- Verification result — focused authorization, schema, phase, workspace, resume, persistence-failure, and process-isolation fixtures pass; `bun run hooks:typecheck`, `bun run hooks:verify`, and the final post-QA-fix `bun run framework:verify` all pass. Test-created `.spec`, `.temp`, hook-state backup, lock, and legacy-expiry residue were removed after verification, and the working tree contains only scoped source, test, documentation, and issue-artifact changes.
+
 ## Addendum Log
 
 - 2026-07-16: Scaffold created at issue import.
 - 2026-07-16: Rewritten at `I-draft` from the approved planning synthesis and live implementation grounding; added canonical blueprint trust, schema-confirmation compatibility, exact session protocol, state-transition, migration, test, and rollout constraints.
 - 2026-07-16: Implementation synthesis — merged both independent positions and both round-1 rebuttals; all contested points resolved by evidence (optional confirmation field, shared light-variant phase resolver, lifetime ledger retention, top-level state keys, typed structural `phase`, crash-safe per-consume provenance, normalized-session-only reads); awaiting operator approval.
+- 2026-07-16: Implementation quality self-check recorded after focused and full verification; retained measured advisory complexity items, fixed checkpoint dominance over the one-shot override, and made unparseable canonical state fail closed.
+- 2026-07-16: Implementation QA reproduced the focused authorization/resume regressions and reported metrics, checked only evidenced plan items, and withheld sign-off: an existing-but-unreadable canonical state is misclassified as direct mode, persistence/rule exceptions can still produce an allowed spawn without durable provenance, the focused unit suite leaves an empty `.spec/` tree, and the Quality Self-Check omits the changed `readHookState` complexity-15 justification while overstating dead-export and residue evidence.
+- 2026-07-16: Implementation QA remediation made existing-but-unreadable canonical state unresolved, made hook-state persistence and enforcement rule exceptions fail closed, required explicit nullable session context, added the missing unknown-parent/long-delay/unrelated-alias regressions, repaired fixture cleanup, and refreshed the quality evidence before re-review.
+- 2026-07-16: Final implementation QA re-review signed off after reproducing unreadable-state and persistence-failure blocking, the complete authorization/state/prompt regression matrix, explicit nullable session propagation, refreshed quality metrics, focused typecheck, and zero `.spec`/`.temp` residue; no required defects remain.
