@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: Synthesized — awaiting approval to become execution-ready.
+Status: Implemented — awaiting independent review.
 
 ## Inherited Intent Snapshot
 
@@ -81,18 +81,27 @@ Status: Synthesized — awaiting approval to become execution-ready.
 
 ## Review Addendum
 
-Pending.
+### Independent QA reviewer pass — 2026-07-16
+
+- [x] Contract scope matches the four functional script surfaces plus the preservation-only payload rename; no implementation-code overreach or missed target file found.
+- [x] Ownership classification rejects sibling, standalone, seed, and prefix-collision paths while accepting only the leaf artifact root and exact shared `state.yaml`/`SERIES.md` paths.
+- [x] Merge restoration, mixed-conflict abort, prune sibling-dirt refusal, undeclared proof, and physical-leaf-folder container retirement are exercised by passing fixtures.
+- [x] Repo lifecycle, merge, prune, and classifier self-tests plus `bun run hooks:typecheck` pass in the reviewer replay; eight-file SHA-256 identity across `.claude`, `.codex`, and the worktree independently reconfirmed.
+- [x] Signal-literal search reconfirmed that only the three classifier copies contain the changed labels and that `residual-leaf-folder-present` has zero occurrences.
+- [x] Quality Self-Check inventory and threshold evidence reviewed; complexity and function-size exceedances reproduced, unsupported below-threshold wording corrected, and signature-width preservation documented as advisory.
+
+QA verdict: pass — ready for independent `check-issue`; no blocking findings or unresolved implementation items.
 
 ## Regression Checklist
 
-- [ ] Existing standalone merge fixtures (clean, own-delta, blocked, conflict) pass byte-unchanged.
-- [ ] Existing prune fixtures (segment-aware boundary, owned-dirt force-remove, foreign-dirt refusal) pass with only the boundary argument reshaped.
-- [ ] Existing lifecycle self-tests (including all `resolveSlug` assertions and error strings) pass unmodified.
-- [ ] Existing classifier verdicts for declared states unchanged: `deliverables-in-head`/`deliverables-not-in-head` labels and declared-present/declared-absent behavior identical.
-- [ ] `resolveSlug`, `readIssuePhase`, `readSeriesLeafPhase` bodies and error strings byte-identical to pre-change.
-- [ ] `porcelainPaths`, merge `--no-edit --no-ff --no-commit` flow, branch-ancestry calculation, and forced own-delta commit behavior unchanged.
-- [ ] `.claude`/`.codex`/repo byte identity for all eight `PAYLOAD_FILES` after sync.
-- [ ] `bun run hooks:typecheck` clean in the repo.
+- [x] Existing standalone merge fixtures (clean, own-delta, blocked, conflict) pass byte-unchanged.
+- [x] Existing prune fixtures (segment-aware boundary, owned-dirt force-remove, foreign-dirt refusal) pass with only the boundary argument reshaped.
+- [x] Existing lifecycle self-tests (including all `resolveSlug` assertions and error strings) pass unmodified.
+- [x] Existing classifier verdicts for declared states unchanged: `deliverables-in-head`/`deliverables-not-in-head` labels and declared-present/declared-absent behavior identical.
+- [x] `resolveSlug`, `readIssuePhase`, `readSeriesLeafPhase` bodies and error strings byte-identical to pre-change.
+- [x] `porcelainPaths`, merge `--no-edit --no-ff --no-commit` flow, branch-ancestry calculation, and forced own-delta commit behavior unchanged.
+- [x] `.claude`/`.codex`/repo byte identity for all eight `PAYLOAD_FILES` after sync.
+- [x] `bun run hooks:typecheck` clean in the repo.
 
 ## Rollout Notes
 
@@ -105,11 +114,11 @@ A series leaf merges, prunes, and retires through the stamped helpers with zero 
 
 ## Grounding Anchors
 
-- `issues/.scripts/lifecycle.ts` - `resolveSlug` (sole live callers: CLI resolve lane and self-tests), `resolveSeriesLeafArtifact`, `readIssuePhase`/`readSeriesLeafPhase` delegation.
-- `issues/.scripts/merge-branch.ts` - `branchIssueArtifactDeltas`, conflict-scope check, `restoreOwnIssueRoot`, `runMerge`, standalone fixtures.
-- `issues/.scripts/prune-worktree.ts` - `ownedBoundary`, `porcelainPaths`, `dirtOutsideBoundary`, self-test boundary and foreign-dirt assertions.
-- `issues/.scripts/classify-merged-issue-roots.ts` - `parseDeliverablePaths`, `deliverablesPresentInHead`, `classifyIssueRoot`, dead `gatherIssueRoot`.
-- `C:/Users/ijura/.claude/skills/init-issues/payload/issues/.scripts/classify-merged-issue-roots.ts` - live per-leaf collection (`seriesLeafArtifactsByPhase(..., 'D-merge')` → `gatherIssueRoot`), `residualLeafFolderPresent`, self-test input construction.
+- `issues/.scripts/lifecycle.ts` - `resolveSlug`, `resolveSeriesLeafArtifact`, `resolveIssueArtifactOwnership`, `isOwnedIssueArtifactPath`.
+- `issues/.scripts/merge-branch.ts` - `branchIssueArtifactDeltas`, conflict-scope check, `restoreOwnIssueRoot`, `runMerge`, standalone and series fixtures.
+- `issues/.scripts/prune-worktree.ts` - `porcelainPaths`, ownership-shaped `dirtOutsideBoundary`, `removeManagedWorktree`, series dirt fixtures.
+- `issues/.scripts/classify-merged-issue-roots.ts` - `DeliverableProof`, `resolveDeliverableProof`, `classifyIssueRoot`, `seriesLeafArtifactsByPhase`, `createEndToEndFixture`.
+- `C:/Users/ijura/.claude/skills/init-issues/payload/issues/.scripts/classify-merged-issue-roots.ts` - live per-leaf collection (`seriesLeafArtifactsByPhase(..., 'D-merge')` → `gatherIssueRoot`), container eligibility, proof fixtures.
 - `C:/Users/ijura/.claude/skills/init-issues/scripts/sync-payload.ts` - `PAYLOAD_FILES`, `SELF_TEST_FILES`, origin-first self-test run, unconditional copy, `.codex` always a target.
 - `C:/Users/ijura/.claude/skills/init-issues/SKILL.md` - maintainer notes documenting `--into` updates of initialized repos.
 - Eight-file SHA-256 comparison across `.claude`/`.codex`/repo copies - drift gate re-verified during the synthesis pass.
@@ -120,8 +129,26 @@ A series leaf merges, prunes, and retires through the stamped helpers with zero 
 - Confirmed during synthesis: `gatherIssueRoot` in the payload classifier is invoked only for `seriesLeafArtifactsByPhase(..., 'D-merge')` results (`collectIssueRootSignals`), so terminality is a collection-boundary invariant — this settled the terminality-input fork against an explicit signal field.
 - Confirmed during synthesis: `.claude` and `.codex` payload mirrors are byte-identical on all eight `PAYLOAD_FILES`; five diverge from the repo — matching the planning-time drift preflight exactly.
 - Carried from planning: the merge helper's documented own-artifact reconcile contract is unreachable for series leaves in live code; the classifier's proof requires an undeclared plan-format precondition; both are the defects this plan fixes.
+- Confirmed during implementation: the reference-index rows for `issues/.scripts/classify-merged-issue-roots.ts`, `.claude/workflow/scripts/pull-init-issues-payload.ts`, and the Root Artifacts lifecycle authority remain accurate after the edit; no index drift was introduced.
+
+### Quality Self-Check
+
+- Assessed inventory and bands: the changed logical TypeScript surfaces are `lifecycle.ts`, `merge-branch.ts`, `prune-worktree.ts`, and `classify-merged-issue-roots.ts`, mirrored byte-identically across the `.claude` origin, `.codex` payload, and repo; the preservation-only `auto-commit-if-dirty.ts` rename changed the two global copies only. TypeScript has no Tier-2-specific band, so Tier 1 was applied. This `plan.md` uses the Agent Markdown band and remains under the 200-line always-loaded-context threshold. Measurement used `git diff --numstat`, function line locators from `rg`, manual decision-point counts under the sidecar rules, exact-symbol `rg`, SHA-256 comparison, and an 8.298-second timed four-suite self-test run.
+- AQ-COMPLEXITY-01 — high — Complexity — AST-located manual counting under the sidecar rules measured the modified lifecycle `runSelfTest` at 27 (baseline 1, twenty-five short-circuit `&&` expressions, one `if`) and the classifier `runSelfTest` at 11 (baseline 1, nine short-circuit `&&` expressions, one `if`) versus the 10 advisory threshold; these are contract-required fixture sequences, and the smallest optional remedy is fixture-case extraction if promoted. Production `runMerge` measured 14 (baseline 1, eight `if` statements, two conditional expressions, three short-circuit `||` expressions), unchanged in substance because ownership replaced existing prefix checks; other changed production functions measured at or below 7, including `collectIssueRootSignals` at 7, `issueRootSignalLabels` and `classifyIssueRoot` at 6, and `resolveDeliverableProof` and `collectSeriesLeafArtifacts` at 5. The smallest optional production remedy is to extract the own-delta merge lane if this advisory is promoted.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because the repo has no Sonar-compatible analyzer configured; the smallest optional analyzer is `eslint-plugin-sonarjs` against the four logical TypeScript files.
+- AQ-NESTING-01 — low — Nesting — manual lexical inspection measured maximum changed-production nesting at 3 versus the threshold of 4; no remedy indicated.
+- AQ-FUNCTION-SIZE-01 — low — Function size — `runMerge` is 53 physical lines and the modified lifecycle, merge, and classifier `runSelfTest` bodies are 246, 103, and 94 lines respectively versus the 50-line advisory threshold; these fixtures are contract-required scenario sequences, and the smallest optional remedy is fixture-case extraction if promoted.
+- AQ-SIGNATURE-01 — low — Signature width — the new ownership and proof functions have at most 3 parameters, while preserved classifier-lineage signatures exceed the threshold of 3: `seriesLeafArtifactsByPhase` has 4, `gatherIssueRoot` has 5, and `gatherRootSeed` has 6. None was widened by the feature work; the first was copied from the payload origin during reconciliation and the latter two retained their repo signatures. The smallest optional remedy is a typed parameter object if this advisory is promoted.
+- AQ-DRY-01 — high — Duplication — the eight-file SHA-256 gate proves 100% cross-location clone identity for the required `.claude`/`.codex`/repo payload mirrors, exceeding the 3% new-code advisory by design; no same-copy algorithm clone family of at least 100 tokens and 10 lines was introduced, and the smallest remedy would be an out-of-scope single-source runtime distribution model.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — not measured because Halstead Volume was not computed and no installed analyzer provides the required Visual Studio rebased inputs; the smallest optional analyzer is a TypeScript Halstead/MI tool that reports Volume, cyclomatic total, and LOC.
+- AQ-DEAD-CODE-01 — low — Dead code — exact-symbol `rg` confirmed `IssueArtifactOwnership`, `resolveIssueArtifactOwnership`, `isOwnedIssueArtifactPath`, and `DeliverableProof` all have live consumers or public-contract fixtures; measured unused exports and dead union states: zero.
+- AQ-CHURN-01 — low — Churn and clones — `git diff --stat` measured 327 insertions and 55 deletions across four repo files, dominated by required regression fixtures; the resolver and predicate have merge, prune, and fixture consumers, and no information-free comments or single-call-site production abstraction was added.
+- AQ-ELEGANCE-01 — low — Elegance — all declared tests pass, the ownership rule has one predicate, proof states are discriminated, and no parallel resolver or fallback path was added; no Ousterhout red flag was found in the production diff.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared; the origin lifecycle/merge/prune/classifier self-tests completed sequentially in 8.298 seconds, and a qualitative scan found no new unbounded nested-loop recomputation in production paths.
 
 ## Addendum Log
 
 - 2026-07-15: Scaffold created at import.
 - 2026-07-16: Implementation synthesis — both independent positions plus one rebuttal round each merged; five forks resolved on evidence (direct `resolveSlug` composition, no terminality field, ephemeral scratch snapshot retained, no shared-file guard/fixture, rollout note in-plan only); consumer-grep result and mirror identity re-verified live.
+- 2026-07-16: Implementation pass — ownership, merge/prune consumption, deliverable proof, propagation, end-to-end regression coverage, and advisory quality evidence completed; awaiting QA reviewer bookkeeping.
+- 2026-07-16: Independent QA reviewer pass — contract and regression checks passed, all implementation checklist items verified, and Quality Self-Check complexity/signature evidence corrected.
