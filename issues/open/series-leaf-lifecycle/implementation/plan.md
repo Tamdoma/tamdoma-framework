@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: Implemented — awaiting independent review.
+Status: Implemented — independently reviewed, merge-ready awaiting operator approval.
 
 ## Inherited Intent Snapshot
 
@@ -92,6 +92,30 @@ Status: Implemented — awaiting independent review.
 
 QA verdict: pass — ready for independent `check-issue`; no blocking findings or unresolved implementation items.
 
+### Review - Claude
+
+- Last review date: 2026-07-16
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent contract review replayed every verification claim from live surfaces — four self-tests green in worktree, `.claude` origin, and `.codex` mirror; typecheck clean; eight-file SHA-256 identity reconfirmed; signal-literal grep reconfirmed (classifier copies only, zero `residual-leaf-folder-present`); diff matches the plan's deliverables with no overscope. No blocking findings.
+
+#### Fix Checklist
+
+No required-fix items from this review pass.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `runMerge` independently reproduced at 14 (baseline 1, eight `if`, two conditional expressions, three short-circuit `||`) versus the advisory threshold of 10 (McCabe/NIST), within the 11–15 justification band; the implementer's lifecycle/classifier `runSelfTest` counts (27 and 11) are contract-required fixture sequences. Smallest remedy if promoted: extract the own-delta merge lane.
+- AQ-FUNCTION-SIZE-01 — low — Function size — `runMerge` is 53 physical lines (`merge-branch.ts:82-134`) and the self-test bodies exceed the 50-line advisory threshold as fixture sequences; smallest remedy if promoted is fixture-case extraction.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured; no Sonar-compatible analyzer is configured in the repo, and the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — not measured; Halstead Volume inputs were not computed and no installed analyzer provides them.
+- AQ-SPEED-01 — low — Execution speed — no declared timing budget; the four-suite self-test replay completed without noticeable stalls and the diff introduces no unbounded nested-loop recomputation in production paths.
+
 ## Regression Checklist
 
 - [x] Existing standalone merge fixtures (clean, own-delta, blocked, conflict) pass byte-unchanged.
@@ -152,3 +176,4 @@ A series leaf merges, prunes, and retires through the stamped helpers with zero 
 - 2026-07-16: Implementation synthesis — both independent positions plus one rebuttal round each merged; five forks resolved on evidence (direct `resolveSlug` composition, no terminality field, ephemeral scratch snapshot retained, no shared-file guard/fixture, rollout note in-plan only); consumer-grep result and mirror identity re-verified live.
 - 2026-07-16: Implementation pass — ownership, merge/prune consumption, deliverable proof, propagation, end-to-end regression coverage, and advisory quality evidence completed; awaiting QA reviewer bookkeeping.
 - 2026-07-16: Independent QA reviewer pass — contract and regression checks passed, all implementation checklist items verified, and Quality Self-Check complexity/signature evidence corrected.
+- 2026-07-16: Independent check-issue review — Claude (Claude Fable 5); contract, regression, propagation, and consumer-grep claims independently reproduced from live surfaces; 0 blocking findings, 5 advisory items (complexity/function-size reproduced, two `not measured` disclosures, no timing budget); verdict merge-ready, awaiting operator approval; phase held at C-ready.
