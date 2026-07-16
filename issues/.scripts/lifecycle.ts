@@ -826,7 +826,7 @@ export function auditLiveSeries(execRoot: string): void {
   }
 }
 
-function runSelfTest(): void {
+function runParsingSelfTests(): void {
   const parsed = parseIssueRootName('D-merge-01p-foo');
   assert(parsed !== null && parsed.state === 'D-merge' && parsed.slug === '01p-foo', 'expected D-merge prefix stripped to marker slug');
   assert(parseIssueRootName('pr-blueprint-phasing') === null, 'expected non-prefixed name to parse to null');
@@ -863,7 +863,10 @@ function runSelfTest(): void {
   assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\nbroadcast: {}\n', 'missing-discord-config.yaml'), 'missing-discord-config.yaml.broadcast.discord');
   assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\nbroadcast:\n  discord:\n    webhook_env: []\n', 'empty-webhook-env-config.yaml'), 'empty-webhook-env-config.yaml.broadcast.discord.webhook_env');
   assertThrows(() => parseIssuesConfig('issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\nbroadcast:\n  discord:\n    webhook_env: DISCORD_WEBHOOK_URL\n', 'scalar-webhook-env-config.yaml'), 'scalar-webhook-env-config.yaml.broadcast.discord.webhook_env');
+  assert(config.branch_prefix === 'worktree-', 'expected config round-trip');
+}
 
+function runStateSelfTests(): void {
   const issueState = parseIssueState('slug: sample\nphase: I-ready\ncreated: "2026-05-31T08:17:17+02:00"\n', 'fixture-state.yaml');
   assert(issueState.slug === 'sample' && issueState.phase === 'I-ready' && issueState.seed_path === undefined, 'expected issue state round-trip');
   const seededIssueState = parseIssueState('slug: sample\nphase: I-ready\ncreated: "2026-05-31T08:17:17+02:00"\nseed_path: issues/open/sample.md\n', 'seeded-fixture-state.yaml');
@@ -879,7 +882,6 @@ function runSelfTest(): void {
   assertSeriesLeafRetirementAllowed(terminalSeriesState, 'sample');
   assertThrows(() => assertSeriesLeafRetirementAllowed(seriesState, 'sample'), 'Series leaf retirement blocked');
 
-  assert(config.branch_prefix === 'worktree-', 'expected config round-trip');
   assertThrows(
     () => parseSeriesRows('| Order | Mode | State | Leaf | File |\n|---|---|---|---|---|\n| 01 | s | P-draft | sample | `P-draft-01s-sample.md` |\n', 'stateful-series.md'),
     're-materialize state-free'
@@ -888,7 +890,9 @@ function runSelfTest(): void {
     () => parseSeriesRows('| Order | State | Leaf | File |\n|---|---|---|---|\n| 01 | P-draft | sample | `P-draft-01s-sample.md` |\n', 'stateful-series.md'),
     're-materialize state-free'
   );
+}
 
+function runFixtureLifecycleSelfTests(): ReturnType<typeof createFixtureRepo> {
   const fixture = createFixtureRepo();
   assertSeriesMatchesPhysical(fixture.root, fixture.config, parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'), 'issues/open/series/state.yaml'));
   assert(createdFor('issues/open/series/02-folder/02p-folder', fixture.root) === fixture.created, 'expected marker-only folder created to follow a tracked representative file');
@@ -937,7 +941,10 @@ function runSelfTest(): void {
   assertThrows(() => transitionSeriesLeaf(fixture.root, fixture.config, 'series', 'folder', 'D-merge'), 'Illegal series transition');
   assert(JSON.stringify(readSeriesLeafPhase(fixture.root, 'series', 'folder')) === JSON.stringify({ target: 'series', series: 'series', leaf: 'folder', phase: 'P-draft', stateFilePath: 'issues/open/series/state.yaml' }), 'expected series leaf phase read shape');
   assertThrows(() => readSeriesLeafPhase(fixture.root, 'series', 'missing'), 'Expected series:missing in issues/open/series/state.yaml');
+  return fixture;
+}
 
+function runApprovalSelfTests(): void {
   const rootApprovalFixture = createFixtureRepo();
   transitionSeriesLeaf(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'sample', 'C-ready');
   addUntrackedSeriesSibling(rootApprovalFixture.root, rootApprovalFixture.created);
@@ -971,7 +978,9 @@ function runSelfTest(): void {
   assert(publicWorktreeState.leaves.sample.phase === 'C-ready', 'expected single-ledger advance to leave the worktree copy untouched');
   assertThrows(() => runCli(['advance', 'series', 'folder', 'D-merge'], publicApprovalFixture.root), 'Illegal series transition');
   assert(execGitText(publicApprovalFixture.root, ['status', '--short', '--', 'issues/open/series/02-folder/02p-folder']).length === 0, 'expected illegal approval target not to write folder artifact');
+}
 
+function runAuditAndTransitionSelfTests(): void {
   const auditWorktreeFixture = createFixtureRepo();
   execGit(auditWorktreeFixture.root, ['worktree', 'add', '-b', 'worktree-audit', 'issues/worktrees/audit', 'HEAD']);
   const auditWorktreeRoot = path.join(auditWorktreeFixture.root, 'issues', 'worktrees', 'audit');
@@ -1022,7 +1031,9 @@ function runSelfTest(): void {
   assert(execGitText(transitionSeriesFixture.root, ['rev-list', '--count', `${transitionSeriesInitialCommit}..HEAD`]) === '1', 'expected transition series to add one control-root commit');
   assert(execGitText(transitionSeriesFixture.root, ['show', '--name-only', '--format=', 'HEAD']).split('\n').filter((line) => line.length > 0).sort().join(',') === 'issues/open/series/01-sample/01s-sample.md,issues/open/series/state.yaml', 'expected transition series commit to checkpoint the leaf artifact and series state.yaml only');
   assert(execGitText(transitionSeriesFixture.root, ['status', '--short', '--', 'issues/open/series/02-folder/02p-folder/planning/plan.md']).length > 0, 'expected transition series to leave the sibling leaf uncommitted');
+}
 
+function runResolverSelfTests(fixture: ReturnType<typeof createFixtureRepo>): void {
   createSeriesState(fixture.root, 'new-series', ['alpha', 'beta'], fixture.created);
   const createdSeries = parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'new-series', 'state.yaml'), 'utf8'), 'issues/open/new-series/state.yaml');
   assert(createdSeries.leaves.alpha.phase === 'P-draft' && createdSeries.leaves.beta.created === fixture.created && createdSeries.seed_path === undefined, 'expected createSeriesState to write initial leaves');
@@ -1069,7 +1080,15 @@ function runSelfTest(): void {
   let resolveCliOutput = '';
   runCli(['resolve', 'resolver-standalone'], resolveFixture.root, (message) => { resolveCliOutput = message; });
   assert(resolveCliOutput === JSON.stringify({ target: 'issue', slug: 'resolver-standalone', phase: 'P-draft', stateFilePath: 'issues/open/resolver-standalone/state.yaml' }), 'expected resolve CLI to emit the issue phase read JSON');
+}
 
+function runSelfTest(): void {
+  runParsingSelfTests();
+  runStateSelfTests();
+  const fixture = runFixtureLifecycleSelfTests();
+  runApprovalSelfTests();
+  runAuditAndTransitionSelfTests();
+  runResolverSelfTests(fixture);
   console.log('issues lifecycle: self-test ok');
 }
 

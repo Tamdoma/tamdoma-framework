@@ -441,7 +441,7 @@ function createEndToEndFixture(): { root: string; classifications: RootClassific
   return { root, classifications: collectIssueRootSignals(root) };
 }
 
-function runSelfTest(): void {
+function runClassificationSelfTests(): void {
   const declaredPresent: DeliverableProof = { kind: 'declared-present', paths: ['src/feature.txt'] };
   const declaredAbsent: DeliverableProof = { kind: 'declared-absent', paths: ['src/feature.txt'], missingPaths: ['src/feature.txt'] };
   const undeclared: DeliverableProof = { kind: 'undeclared', reason: 'missing-plan' };
@@ -510,7 +510,9 @@ function runSelfTest(): void {
   if (seedDecision.kind !== 'root-seed') throw new Error('expected slug-only seed to be discovered');
   assert(seedDecision.slug === 'bar', 'expected slug-only seed slug from basename');
   assertThrows(() => classifyIssueRootEntry({ name: 'D-merge-stranded', isDirectory: true, hasStateYaml: false }), 'Stranded prefixed migration input');
+}
 
+function runEndToEndProofSelfTests(): void {
   const endToEnd = createEndToEndFixture();
   const leafClassification = endToEnd.classifications.find((classification) => classification.slug === 'leaf');
   const containerClassification = endToEnd.classifications.find((classification) => classification.slug === 'series');
@@ -532,7 +534,11 @@ function runSelfTest(): void {
   const oneMissingProof = resolveDeliverableProof(endToEnd.root, path.join(endToEnd.root, 'proofs/one-missing.md'));
   assert(oneMissingProof.kind === 'declared-absent' && oneMissingProof.missingPaths.join('|') === 'src/missing.txt', 'expected declared-absent proof to name missing paths');
   fs.rmSync(endToEnd.root, { recursive: true, force: true });
+}
 
+function runSelfTest(): void {
+  runClassificationSelfTests();
+  runEndToEndProofSelfTests();
   console.log('classify-merged-issue-roots: self-test ok');
 }
 

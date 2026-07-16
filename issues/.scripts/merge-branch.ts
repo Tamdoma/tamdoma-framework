@@ -79,6 +79,31 @@ function restoreOwnIssueRoot(root: string, preMergeHead: string, ownership: Issu
   }
 }
 
+function mergeOwnIssueArtifactDeltas(execRoot: string, branch: string, ownership: IssueArtifactOwnership): MergeResult {
+  const commitLog = execGitText(execRoot, ["log", `HEAD..${branch}`, "--oneline"]);
+  const commits = commitLog ? commitLog.split("\n").length : 0;
+  const preMergeHead = execGitText(execRoot, ["rev-parse", "HEAD"]);
+  const result = spawnSync("git", ["-C", execRoot, "merge", branch, "--no-edit", "--no-ff", "--no-commit"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  if (result.status !== 0) {
+    if (!mergeFailedWithConflict(result)) {
+      throw new MergeError(`Merge failed: ${result.stderr || result.stdout}`);
+    }
+    const conflicts = conflictedPaths(execRoot);
+    if (!conflicts.every((repoPath) => isOwnedIssueArtifactPath(ownership, repoPath))) {
+      execGitText(execRoot, ["merge", "--abort"]);
+      throw new MergeConflictError({ type: "conflict", commits });
+    }
+  }
+
+  restoreOwnIssueRoot(execRoot, preMergeHead, ownership);
+  execGitText(execRoot, ["commit", "--no-edit"]);
+  return { type: "merge-commit", commits };
+}
+
 function runMerge(execRoot: string, worktreeName: string): MergeResult {
   const config = readConfig(execRoot);
   const branch = branchForSlug(worktreeName, config);
@@ -92,31 +117,13 @@ function runMerge(execRoot: string, worktreeName: string): MergeResult {
     throw new MergeError(`Branch "${branch}" carries cross-issue artifact deltas ${JSON.stringify({ paths: issueArtifactDeltas.cross, remedy: "move or author those issue artifacts from the primary checkout control root" })}`);
   }
 
+  if (issueArtifactDeltas.own.length > 0) {
+    return mergeOwnIssueArtifactDeltas(execRoot, branch, ownership);
+  }
+
   const commitLog = execGitText(execRoot, ["log", `HEAD..${branch}`, "--oneline"]);
   const commits = commitLog ? commitLog.split("\n").length : 0;
   const mergeType = isAncestor(execRoot, branch, "HEAD") || isAncestor(execRoot, "HEAD", branch) ? "fast-forward" : "merge-commit";
-  if (issueArtifactDeltas.own.length > 0) {
-    const preMergeHead = execGitText(execRoot, ["rev-parse", "HEAD"]);
-    const result = spawnSync("git", ["-C", execRoot, "merge", branch, "--no-edit", "--no-ff", "--no-commit"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-
-    if (result.status !== 0) {
-      if (!mergeFailedWithConflict(result)) {
-        throw new MergeError(`Merge failed: ${result.stderr || result.stdout}`);
-      }
-      const conflicts = conflictedPaths(execRoot);
-      if (!conflicts.every((repoPath) => isOwnedIssueArtifactPath(ownership, repoPath))) {
-        execGitText(execRoot, ["merge", "--abort"]);
-        throw new MergeConflictError({ type: "conflict", commits });
-      }
-    }
-
-    restoreOwnIssueRoot(execRoot, preMergeHead, ownership);
-    execGitText(execRoot, ["commit", "--no-edit"]);
-    return { type: "merge-commit", commits };
-  }
 
   const result = spawnSync("git", ["-C", execRoot, "merge", branch, "--no-edit"], {
     encoding: "utf8",
