@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { execFileSync, spawnSync } from 'child_process';
-import { activeIssuesRoot, branchForSlug, discoverSeriesStates, isSeriesContainerRetirementEligible, parseIssueRootName, readConfig, seriesDir, type IssuesConfig, type SeriesState } from './lifecycle';
+import { activeIssuesRoot, branchForSlug, discoverSeriesStates, isSeriesContainerRetirementEligible, parseIssueRootName, readConfig, seriesDir, type IssuePhase, type IssuesConfig, type SeriesState } from './lifecycle';
 
 export type RootVerdict = 'merged' | 'pending' | 'unknown';
 
@@ -21,8 +22,13 @@ export interface IssueRootSignals {
   branchIsAncestorOfHead: boolean;
   liveWorktreePresent: boolean;
   worktreeAheadCount: number;
-  deliverablesPresentInHead: boolean;
+  deliverableProof: DeliverableProof;
 }
+
+export type DeliverableProof =
+  | { kind: 'declared-present'; paths: string[] }
+  | { kind: 'declared-absent'; paths: string[]; missingPaths: string[] }
+  | { kind: 'undeclared'; reason: 'missing-plan' | 'missing-heading' | 'no-parseable-paths' };
 
 export interface RootSeedSignals {
   path: string;
@@ -44,6 +50,11 @@ export interface SeriesContainerSignals {
   allLeafBranchesGoneOrAncestor: boolean;
 }
 
+interface SeriesLeafArtifact {
+  leaf: string;
+  repoPath: string;
+}
+
 export type IssueRootEntryDecision =
   | { kind: 'root-seed'; slug: string }
   | { kind: 'series-candidate' }
@@ -61,13 +72,13 @@ function normalizeRepoPath(value: string): string {
   return value.trim().replace(/\\/g, '/').replace(/^\/+/, '');
 }
 
-function sectionByHeading(content: string, headingText: string): string {
+function sectionByHeading(content: string, headingText: string): string | null {
   const lines = content.split(/\r?\n/);
   const start = lines.findIndex((line) => {
     const match = /^(#{1,6})\s+(.+?)\s*$/.exec(line.trim());
     return match !== null && match[2].toLowerCase() === headingText.toLowerCase();
   });
-  if (start < 0) return '';
+  if (start < 0) return null;
   const startLevel = /^(#{1,6})\s+/.exec(lines[start].trim())![1].length;
   const end = lines.findIndex((line, index) => {
     if (index <= start) return false;
@@ -78,7 +89,7 @@ function sectionByHeading(content: string, headingText: string): string {
 }
 
 export function parseDeliverablePaths(planContent: string): string[] {
-  const section = sectionByHeading(planContent, 'Deliverables');
+  const section = sectionByHeading(planContent, 'Deliverables') ?? '';
   const paths = new Set<string>();
   const pattern = new RegExp(DELIVERABLE_PATH_PATTERN);
   let match: RegExpExecArray | null;
@@ -102,7 +113,11 @@ function issueRootSignalLabels(input: IssueRootSignals): string[] {
     input.branchIsAncestorOfHead ? 'branch-ancestor-of-head' : 'branch-not-ancestor',
     input.liveWorktreePresent ? 'worktree-present' : 'worktree-absent',
     `worktree-ahead:${input.worktreeAheadCount}`,
-    input.deliverablesPresentInHead ? 'deliverables-in-head' : 'deliverables-not-in-head'
+    ...(input.deliverableProof.kind === 'declared-present'
+      ? ['deliverables-in-head']
+      : input.deliverableProof.kind === 'declared-absent'
+        ? ['deliverables-not-in-head', ...input.deliverableProof.missingPaths.map((repoPath) => `missing-deliverable:${repoPath}`)]
+        : ['deliverables-undeclared', `deliverables-undeclared:${input.deliverableProof.reason}`])
   ];
 }
 
@@ -126,7 +141,7 @@ export function classifyIssueRoot(input: IssueRootSignals): RootClassification {
   if (!branchMergedOrGone) {
     return { path: input.path, slug: input.slug, verdict: 'unknown', signals };
   }
-  if (!input.deliverablesPresentInHead) {
+  if (input.deliverableProof.kind === 'declared-absent') {
     return { path: input.path, slug: input.slug, verdict: 'pending', signals };
   }
   return { path: input.path, slug: input.slug, verdict: 'merged', signals };
@@ -213,10 +228,16 @@ function worktreeSlugs(execRoot: string, config: IssuesConfig): Set<string> {
   return slugs;
 }
 
-function deliverablesPresentInHead(execRoot: string, planPath: string): { paths: string[]; allPresent: boolean } {
-  const content = fs.existsSync(planPath) ? fs.readFileSync(planPath, 'utf8') : '';
+function resolveDeliverableProof(execRoot: string, planPath: string): DeliverableProof {
+  if (!fs.existsSync(planPath)) return { kind: 'undeclared', reason: 'missing-plan' };
+  const content = fs.readFileSync(planPath, 'utf8');
+  if (sectionByHeading(content, 'Deliverables') === null) return { kind: 'undeclared', reason: 'missing-heading' };
   const paths = parseDeliverablePaths(content);
-  return { paths, allPresent: paths.length > 0 && paths.every((repoPath) => fileExistsInHead(execRoot, repoPath)) };
+  if (paths.length === 0) return { kind: 'undeclared', reason: 'no-parseable-paths' };
+  const missingPaths = paths.filter((repoPath) => !fileExistsInHead(execRoot, repoPath));
+  return missingPaths.length === 0
+    ? { kind: 'declared-present', paths }
+    : { kind: 'declared-absent', paths, missingPaths };
 }
 
 function resolveIssuePlanPath(execRoot: string, rootPath: string): string {
@@ -228,13 +249,47 @@ function resolveIssuePlanPath(execRoot: string, rootPath: string): string {
   return path.join(execRoot, candidates[0]);
 }
 
+function artifactMarkerSlug(name: string): string | null {
+  const trimmed = name.replace(/\.md$/, '');
+  return /^(\d{2})([ps])-.+$/.test(trimmed) ? trimmed : null;
+}
+
+function markerSlugToLeaf(slug: string): string {
+  const match = /^(\d{2})([ps])-(.+)$/.exec(slug);
+  if (match === null) throw new Error(`Expected marker slug, got ${slug}`);
+  return match[3];
+}
+
+function collectSeriesLeafArtifacts(execRoot: string, relDir: string, results: SeriesLeafArtifact[]): void {
+  const absoluteDir = path.join(execRoot, relDir);
+  for (const entry of fs.readdirSync(absoluteDir, { withFileTypes: true })) {
+    const repoPath = normalizeRepoPath(path.join(relDir, entry.name));
+    const markerSlug = artifactMarkerSlug(entry.name);
+    if (markerSlug !== null) {
+      results.push({ leaf: markerSlugToLeaf(markerSlug), repoPath });
+    }
+    if (entry.isDirectory() && markerSlug === null) {
+      collectSeriesLeafArtifacts(execRoot, repoPath, results);
+    }
+  }
+}
+
+function seriesLeafArtifactsByPhase(execRoot: string, config: IssuesConfig, seriesState: SeriesState, phase: IssuePhase): SeriesLeafArtifact[] {
+  const artifacts: SeriesLeafArtifact[] = [];
+  collectSeriesLeafArtifacts(execRoot, normalizeRepoPath(seriesDir(config, seriesState.series)), artifacts);
+  return artifacts.filter((artifact) => {
+    const leafState = seriesState.leaves[artifact.leaf];
+    return leafState !== undefined && leafState.phase === phase;
+  });
+}
+
 function gatherIssueRoot(execRoot: string, config: IssuesConfig, rootPath: string, slug: string, liveSlugs: Set<string>): RootClassification {
   const branch = branchForSlug(slug, config);
   const branchPresent = gitExitOk(execRoot, ['rev-parse', '--verify', '--quiet', branch]);
   const branchIsAncestorOfHead = branchPresent && gitExitOk(execRoot, ['merge-base', '--is-ancestor', branch, 'HEAD']);
   const liveWorktreePresent = liveSlugs.has(slug);
   const worktreeAheadCount = branchPresent ? Number(gitText(execRoot, ['rev-list', '--count', `HEAD..${branch}`])) : 0;
-  const deliverables = deliverablesPresentInHead(execRoot, resolveIssuePlanPath(execRoot, rootPath));
+  const deliverableProof = resolveDeliverableProof(execRoot, resolveIssuePlanPath(execRoot, rootPath));
 
   return classifyIssueRoot({
     path: rootPath,
@@ -243,14 +298,14 @@ function gatherIssueRoot(execRoot: string, config: IssuesConfig, rootPath: strin
     branchIsAncestorOfHead,
     liveWorktreePresent,
     worktreeAheadCount,
-    deliverablesPresentInHead: deliverables.allPresent
+    deliverableProof
   });
 }
 
 function gatherRootSeed(execRoot: string, config: IssuesConfig, seedPath: string, slug: string, liveSlugs: Set<string>, seriesState?: SeriesState): RootClassification {
   const rootDir = path.join(execRoot, seriesDir(config, slug));
   const folderPresent = fs.existsSync(rootDir);
-  const seed = deliverablesPresentInHead(execRoot, path.join(execRoot, seedPath));
+  const seed = resolveDeliverableProof(execRoot, path.join(execRoot, seedPath));
 
   return classifyRootSeed({
     path: seedPath,
@@ -258,7 +313,7 @@ function gatherRootSeed(execRoot: string, config: IssuesConfig, seedPath: string
     seriesParent: seriesState !== undefined,
     anyLeafNonTerminal: seriesState !== undefined && !isSeriesContainerRetirementEligible(seriesState),
     anyLeafWorktreeLive: seriesState !== undefined && Object.keys(seriesState.leaves).some((leaf) => liveSlugs.has(leaf)),
-    workPresentInHead: seed.allPresent,
+    workPresentInHead: seed.kind === 'declared-present',
     folderPresent,
     liveWorktreePresent: liveSlugs.has(slug)
   });
@@ -304,6 +359,9 @@ function collectIssueRootSignals(execRoot: string): RootClassification[] {
   }
   for (const seriesState of seriesStates) {
     results.push(gatherSeriesContainer(execRoot, config, seriesState, liveSlugs));
+    for (const leaf of seriesLeafArtifactsByPhase(execRoot, config, seriesState, 'D-merge')) {
+      results.push(gatherIssueRoot(execRoot, config, leaf.repoPath, leaf.leaf, liveSlugs));
+    }
   }
 
   return results.sort((left, right) => left.path.localeCompare(right.path));
@@ -342,32 +400,79 @@ function assertThrows(callback: () => void, expectedMessage: string): void {
   throw new Error(`Expected throw containing ${expectedMessage}`);
 }
 
+function writeFixtureFile(root: string, repoPath: string, content: string): void {
+  const absolutePath = path.join(root, repoPath);
+  fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
+  fs.writeFileSync(absolutePath, content, 'utf8');
+}
+
+function execFixtureGit(root: string, args: string[]): void {
+  execFileSync('git', ['-C', root, ...args], { stdio: 'ignore' });
+}
+
+function createEndToEndFixture(): { root: string; classifications: RootClassification[] } {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'issues-series-lifecycle-'));
+  const created = '2026-05-31T08:17:17+02:00';
+  writeFixtureFile(root, 'issues/config.yaml', 'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n');
+  writeFixtureFile(root, 'issues/open/series/state.yaml', `series: series\ncreated: '${created}'\nleaves:\n  leaf: { phase: D-merge, created: '${created}' }\n  sibling: { phase: D-merge, created: '${created}' }\n`);
+  writeFixtureFile(root, 'issues/open/series/SERIES.md', '# series\n\n| Order | Mode | Leaf | File |\n|---|---|---|---|\n| 01 | p | leaf | `01-leaf/01p-leaf/` |\n| 02 | p | sibling | `02-sibling/02p-sibling/` |\n');
+  writeFixtureFile(root, 'issues/open/series/01-leaf/01p-leaf/implementation/plan.md', '# Leaf\n\n## Deliverables\n\n- `src/feature.txt`\n');
+  writeFixtureFile(root, 'issues/open/series/02-sibling/02p-sibling/implementation/plan.md', '# Sibling\n\n## Deliverables\n\n- `src/feature.txt`\n');
+  writeFixtureFile(root, 'src/base.txt', 'base\n');
+  execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  execFixtureGit(root, ['config', 'user.name', 'Fixture']);
+  execFixtureGit(root, ['config', 'user.email', 'fixture@example.com']);
+  execFixtureGit(root, ['add', '.']);
+  execFixtureGit(root, ['commit', '-m', 'fixture']);
+  execFixtureGit(root, ['worktree', 'add', '-b', 'worktree-leaf', 'issues/worktrees/leaf', 'HEAD']);
+
+  const worktreeRoot = path.join(root, 'issues', 'worktrees', 'leaf');
+  writeFixtureFile(worktreeRoot, 'src/feature.txt', 'feature\n');
+  writeFixtureFile(worktreeRoot, 'issues/open/series/01-leaf/01p-leaf/implementation/plan.md', '# Leaf worktree snapshot\n\n## Deliverables\n\n- `src/feature.txt`\n');
+  writeFixtureFile(worktreeRoot, 'issues/open/series/state.yaml', `series: series\ncreated: '${created}'\nleaves:\n  leaf: { phase: C-ready, created: '${created}' }\n  sibling: { phase: D-merge, created: '${created}' }\n`);
+  writeFixtureFile(worktreeRoot, 'issues/open/series/SERIES.md', '# series worktree snapshot\n\n| Order | Mode | Leaf | File |\n|---|---|---|---|\n| 01 | p | leaf | `01-leaf/01p-leaf/` |\n| 02 | p | sibling | `02-sibling/02p-sibling/` |\n');
+  execFixtureGit(worktreeRoot, ['add', '.']);
+  execFixtureGit(worktreeRoot, ['commit', '-m', 'leaf feature']);
+
+  execFileSync('bun', [path.join(__dirname, 'merge-branch.ts'), 'leaf'], { cwd: root, stdio: 'pipe' });
+  writeFixtureFile(worktreeRoot, 'issues/open/series/01-leaf/01p-leaf/implementation/plan.md', '# Dirty leaf snapshot\n');
+  execFileSync('bun', [path.join(__dirname, 'prune-worktree.ts'), 'leaf'], { cwd: root, stdio: 'pipe' });
+  execFixtureGit(root, ['branch', '-d', 'worktree-leaf']);
+  return { root, classifications: collectIssueRootSignals(root) };
+}
+
 function runSelfTest(): void {
-  const baseSignals: Omit<IssueRootSignals, 'branchPresent' | 'branchIsAncestorOfHead' | 'liveWorktreePresent' | 'worktreeAheadCount' | 'deliverablesPresentInHead'> = {
+  const declaredPresent: DeliverableProof = { kind: 'declared-present', paths: ['src/feature.txt'] };
+  const declaredAbsent: DeliverableProof = { kind: 'declared-absent', paths: ['src/feature.txt'], missingPaths: ['src/feature.txt'] };
+  const undeclared: DeliverableProof = { kind: 'undeclared', reason: 'missing-plan' };
+  const baseSignals: Omit<IssueRootSignals, 'branchPresent' | 'branchIsAncestorOfHead' | 'liveWorktreePresent' | 'worktreeAheadCount' | 'deliverableProof'> = {
     path: 'issues/open/D-merge-foo',
     slug: 'foo'
   };
 
-  const merged = classifyIssueRoot({ ...baseSignals, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
+  const merged = classifyIssueRoot({ ...baseSignals, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverableProof: declaredPresent });
   assert(merged.verdict === 'merged', `expected branch-gone + deliverables-in-head to be merged, got ${merged.verdict}`);
 
-  const mergedAncestor = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: true, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
+  const mergedAncestor = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: true, liveWorktreePresent: false, worktreeAheadCount: 0, deliverableProof: declaredPresent });
   assert(mergedAncestor.verdict === 'merged', `expected ancestor branch + deliverables to be merged, got ${mergedAncestor.verdict}`);
 
-  const pendingAhead = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: true, worktreeAheadCount: 3, deliverablesPresentInHead: true });
+  const pendingAhead = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: true, worktreeAheadCount: 3, deliverableProof: declaredPresent });
   assert(pendingAhead.verdict === 'pending', `expected ahead worktree to be pending, got ${pendingAhead.verdict}`);
 
-  const pendingDeliverablesAbsent = classifyIssueRoot({ ...baseSignals, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: false });
+  const pendingDeliverablesAbsent = classifyIssueRoot({ ...baseSignals, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverableProof: declaredAbsent });
   assert(pendingDeliverablesAbsent.verdict === 'pending', `expected absent deliverables to be pending when branch is gone, got ${pendingDeliverablesAbsent.verdict}`);
 
-  const unknown = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: true });
+  const unknown = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverableProof: declaredPresent });
   assert(unknown.verdict === 'unknown', `expected present-but-unmerged branch to be unknown, got ${unknown.verdict}`);
 
-  const pendingAheadDeliverablesAbsent = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: true, worktreeAheadCount: 3, deliverablesPresentInHead: false });
+  const pendingAheadDeliverablesAbsent = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: true, worktreeAheadCount: 3, deliverableProof: declaredAbsent });
   assert(pendingAheadDeliverablesAbsent.verdict === 'pending', `expected ahead worktree with absent deliverables to be pending, got ${pendingAheadDeliverablesAbsent.verdict}`);
 
-  const unknownDeliverablesAbsent = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverablesPresentInHead: false });
+  const unknownDeliverablesAbsent = classifyIssueRoot({ ...baseSignals, branchPresent: true, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverableProof: declaredAbsent });
   assert(unknownDeliverablesAbsent.verdict === 'unknown', `expected present-but-unmerged branch with absent deliverables to be unknown, got ${unknownDeliverablesAbsent.verdict}`);
+
+  const mergedUndeclared = classifyIssueRoot({ ...baseSignals, branchPresent: false, branchIsAncestorOfHead: false, liveWorktreePresent: false, worktreeAheadCount: 0, deliverableProof: undeclared });
+  assert(mergedUndeclared.verdict === 'merged' && mergedUndeclared.signals.includes('deliverables-undeclared') && !mergedUndeclared.signals.includes('deliverables-not-in-head'), 'expected branch-gone undeclared proof to merge with weak evidence visible');
 
   const seriesKeep = classifySeriesContainer({ path: 'issues/open/bar', series: 'bar', anyLeafNonTerminal: true, anyLeafWorktreeLive: false, anyLeafBranchPresentNotAncestor: false, allLeafBranchesGoneOrAncestor: true });
   assert(seriesKeep.verdict === 'pending', `expected active series parent to be pending, got ${seriesKeep.verdict}`);
@@ -405,6 +510,28 @@ function runSelfTest(): void {
   if (seedDecision.kind !== 'root-seed') throw new Error('expected slug-only seed to be discovered');
   assert(seedDecision.slug === 'bar', 'expected slug-only seed slug from basename');
   assertThrows(() => classifyIssueRootEntry({ name: 'D-merge-stranded', isDirectory: true, hasStateYaml: false }), 'Stranded prefixed migration input');
+
+  const endToEnd = createEndToEndFixture();
+  const leafClassification = endToEnd.classifications.find((classification) => classification.slug === 'leaf');
+  const containerClassification = endToEnd.classifications.find((classification) => classification.slug === 'series');
+  assert(leafClassification?.verdict === 'merged' && leafClassification.signals.includes('deliverables-in-head'), 'expected merged and pruned leaf to classify merged');
+  assert(containerClassification?.verdict === 'merged', 'expected fully terminal series container with physical leaf folders to classify merged');
+  assert(fs.existsSync(path.join(endToEnd.root, 'issues/open/series/01-leaf/01p-leaf')), 'expected container retirement proof not to require physical leaf removal');
+
+  const missingPlanProof = resolveDeliverableProof(endToEnd.root, path.join(endToEnd.root, 'issues/open/missing/implementation/plan.md'));
+  assert(missingPlanProof.kind === 'undeclared' && missingPlanProof.reason === 'missing-plan', 'expected missing plan proof reason');
+  writeFixtureFile(endToEnd.root, 'proofs/missing-heading.md', '# Plan\n');
+  const missingHeadingProof = resolveDeliverableProof(endToEnd.root, path.join(endToEnd.root, 'proofs/missing-heading.md'));
+  assert(missingHeadingProof.kind === 'undeclared' && missingHeadingProof.reason === 'missing-heading', 'expected missing heading proof reason');
+  writeFixtureFile(endToEnd.root, 'proofs/prose-only.md', '# Plan\n\n## Deliverables\n\nShip the feature.\n');
+  const proseOnlyProof = resolveDeliverableProof(endToEnd.root, path.join(endToEnd.root, 'proofs/prose-only.md'));
+  assert(proseOnlyProof.kind === 'undeclared' && proseOnlyProof.reason === 'no-parseable-paths', 'expected prose-only proof reason');
+  const presentProof = resolveDeliverableProof(endToEnd.root, path.join(endToEnd.root, 'issues/open/series/01-leaf/01p-leaf/implementation/plan.md'));
+  assert(presentProof.kind === 'declared-present' && presentProof.paths.join('|') === 'src/feature.txt', 'expected all declared deliverables present proof');
+  writeFixtureFile(endToEnd.root, 'proofs/one-missing.md', '# Plan\n\n## Deliverables\n\n- `src/feature.txt`\n- `src/missing.txt`\n');
+  const oneMissingProof = resolveDeliverableProof(endToEnd.root, path.join(endToEnd.root, 'proofs/one-missing.md'));
+  assert(oneMissingProof.kind === 'declared-absent' && oneMissingProof.missingPaths.join('|') === 'src/missing.txt', 'expected declared-absent proof to name missing paths');
+  fs.rmSync(endToEnd.root, { recursive: true, force: true });
 
   console.log('classify-merged-issue-roots: self-test ok');
 }

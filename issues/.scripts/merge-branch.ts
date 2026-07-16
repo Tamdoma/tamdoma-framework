@@ -8,7 +8,7 @@ import * as os from "os";
 import * as path from "path";
 import { execFileSync } from "child_process";
 import { spawnSync } from "child_process";
-import { branchForSlug, readConfig } from "./lifecycle.ts";
+import { branchForSlug, isOwnedIssueArtifactPath, readConfig, resolveIssueArtifactOwnership, type IssueArtifactOwnership } from "./lifecycle.ts";
 
 interface MergeResult {
   type: "fast-forward" | "merge-commit" | "conflict";
@@ -47,15 +47,14 @@ interface BranchIssueArtifactDeltas {
   cross: string[];
 }
 
-// Branch issue artifacts may carry only this worktree's own issue root.
-function branchIssueArtifactDeltas(root: string, branch: string, worktreeName: string): BranchIssueArtifactDeltas {
+// Branch issue artifacts may carry only this worktree's owned issue artifacts.
+function branchIssueArtifactDeltas(root: string, branch: string, ownership: IssueArtifactOwnership): BranchIssueArtifactDeltas {
   const base = execGitText(root, ["merge-base", "HEAD", branch]);
   const raw = execGitText(root, ["diff", "--name-only", base, branch, "--", "issues/open/"]);
   const paths = raw.length === 0 ? [] : raw.split(/\r?\n/);
-  const ownPrefix = `issues/open/${worktreeName}/`;
   return {
-    own: paths.filter((repoPath) => repoPath.startsWith(ownPrefix)),
-    cross: paths.filter((repoPath) => !repoPath.startsWith(ownPrefix))
+    own: paths.filter((repoPath) => isOwnedIssueArtifactPath(ownership, repoPath)),
+    cross: paths.filter((repoPath) => !isOwnedIssueArtifactPath(ownership, repoPath))
   };
 }
 
@@ -72,11 +71,12 @@ function conflictedPaths(root: string): string[] {
   return raw.length === 0 ? [] : raw.split(/\r?\n/);
 }
 
-function restoreOwnIssueRoot(root: string, preMergeHead: string, worktreeName: string): void {
-  const ownRoot = `issues/open/${worktreeName}`;
-  execGitText(root, ["rm", "-r", "--cached", "--ignore-unmatch", "--", ownRoot]);
-  fs.rmSync(path.join(root, ownRoot), { recursive: true, force: true });
-  execGitText(root, ["checkout", preMergeHead, "--", ownRoot]);
+function restoreOwnIssueRoot(root: string, preMergeHead: string, ownership: IssueArtifactOwnership): void {
+  for (const repoPath of [ownership.artifactRoot, ...ownership.sharedArtifactPaths]) {
+    execGitText(root, ["rm", "-r", "--cached", "--ignore-unmatch", "--", repoPath]);
+    fs.rmSync(path.join(root, repoPath), { recursive: true, force: true });
+    execGitText(root, ["checkout", preMergeHead, "--", repoPath]);
+  }
 }
 
 function runMerge(execRoot: string, worktreeName: string): MergeResult {
@@ -85,8 +85,9 @@ function runMerge(execRoot: string, worktreeName: string): MergeResult {
   if (!branchExists(execRoot, branch)) {
     throw new MergeError(`Branch "${branch}" does not exist.`);
   }
+  const ownership = resolveIssueArtifactOwnership(execRoot, worktreeName);
 
-  const issueArtifactDeltas = branchIssueArtifactDeltas(execRoot, branch, worktreeName);
+  const issueArtifactDeltas = branchIssueArtifactDeltas(execRoot, branch, ownership);
   if (issueArtifactDeltas.cross.length > 0) {
     throw new MergeError(`Branch "${branch}" carries cross-issue artifact deltas ${JSON.stringify({ paths: issueArtifactDeltas.cross, remedy: "move or author those issue artifacts from the primary checkout control root" })}`);
   }
@@ -105,15 +106,14 @@ function runMerge(execRoot: string, worktreeName: string): MergeResult {
       if (!mergeFailedWithConflict(result)) {
         throw new MergeError(`Merge failed: ${result.stderr || result.stdout}`);
       }
-      const ownPrefix = `issues/open/${worktreeName}/`;
       const conflicts = conflictedPaths(execRoot);
-      if (!conflicts.every((repoPath) => repoPath.startsWith(ownPrefix))) {
+      if (!conflicts.every((repoPath) => isOwnedIssueArtifactPath(ownership, repoPath))) {
         execGitText(execRoot, ["merge", "--abort"]);
         throw new MergeConflictError({ type: "conflict", commits });
       }
     }
 
-    restoreOwnIssueRoot(execRoot, preMergeHead, worktreeName);
+    restoreOwnIssueRoot(execRoot, preMergeHead, ownership);
     execGitText(execRoot, ["commit", "--no-edit"]);
     return { type: "merge-commit", commits };
   }
@@ -151,6 +151,14 @@ function createFixtureRepo(): string {
   ].join("\n"));
   writeFixtureFile(root, "issues/open/sample/state.yaml", "slug: sample\nphase: I-ready\ncreated: '2026-05-31T08:17:17+02:00'\n");
   writeFixtureFile(root, "issues/open/sample/implementation/plan.md", "# Plan\n\nControl-root plan.\n");
+  writeFixtureFile(root, "issues/open/clean/state.yaml", "slug: clean\nphase: I-ready\ncreated: '2026-05-31T08:17:17+02:00'\n");
+  writeFixtureFile(root, "issues/open/blocked/state.yaml", "slug: blocked\nphase: I-ready\ncreated: '2026-05-31T08:17:17+02:00'\n");
+  writeFixtureFile(root, "issues/open/other/state.yaml", "slug: other\nphase: I-ready\ncreated: '2026-05-31T08:17:17+02:00'\n");
+  writeFixtureFile(root, "issues/open/series/state.yaml", "series: series\ncreated: '2026-05-31T08:17:17+02:00'\nleaves:\n  leaf: { phase: I-ready, created: '2026-05-31T08:17:17+02:00' }\n  sibling: { phase: I-ready, created: '2026-05-31T08:17:17+02:00' }\n");
+  writeFixtureFile(root, "issues/open/series/SERIES.md", "# series\n\n| Order | Mode | Leaf | File |\n|---|---|---|---|\n| 01 | p | leaf | `01-leaf/01p-leaf/` |\n| 02 | p | sibling | `02-sibling/02p-sibling/` |\n");
+  writeFixtureFile(root, "issues/open/series/01-leaf/01p-leaf/implementation/plan.md", "# Leaf plan\n\nControl-root plan.\n");
+  writeFixtureFile(root, "issues/open/series/02-sibling/02p-sibling/implementation/plan.md", "# Sibling plan\n");
+  writeFixtureFile(root, "issues/open/series.md", "# Series seed\n");
   writeFixtureFile(root, "src/base.txt", "base\n");
   execFileSync("git", ["init"], { cwd: root, stdio: "ignore" });
   execGitText(root, ["config", "user.name", "Fixture"]);
@@ -203,6 +211,67 @@ function runSelfTest(): void {
   assert(execGitText(ownRoot, ["show", `${ownPreMergeHead}:issues/open/sample/state.yaml`]) === execGitText(ownRoot, ["show", "HEAD:issues/open/sample/state.yaml"]), "expected own state to keep control-root content");
   assert(execGitText(ownRoot, ["show", `${ownPreMergeHead}:issues/open/sample/implementation/plan.md`]) === execGitText(ownRoot, ["show", "HEAD:issues/open/sample/implementation/plan.md"]), "expected own plan to keep control-root content");
   assert(!fs.existsSync(path.join(ownRoot, "issues/open/sample/implementation/codex.md")), "expected branch-added own artifact to be discarded");
+
+  const seriesRoot = createFixtureRepo();
+  const seriesBaseBranch = execGitText(seriesRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
+  const seriesPreMergeHead = execGitText(seriesRoot, ["rev-parse", "HEAD"]);
+  execGitText(seriesRoot, ["checkout", "-b", "worktree-leaf"]);
+  writeFixtureFile(seriesRoot, "issues/open/series/01-leaf/01p-leaf/implementation/plan.md", "# Leaf plan\n\nWorktree plan.\n");
+  writeFixtureFile(seriesRoot, "issues/open/series/01-leaf/01p-leaf/implementation/codex.md", "# Codex\n");
+  writeFixtureFile(seriesRoot, "issues/open/series/state.yaml", "series: series\ncreated: '2026-05-31T08:17:17+02:00'\nleaves:\n  leaf: { phase: C-ready, created: '2026-05-31T08:17:17+02:00' }\n  sibling: { phase: I-ready, created: '2026-05-31T08:17:17+02:00' }\n");
+  writeFixtureFile(seriesRoot, "issues/open/series/SERIES.md", "# series worktree snapshot\n\n| Order | Mode | Leaf | File |\n|---|---|---|---|\n| 01 | p | leaf | `01-leaf/01p-leaf/` |\n| 02 | p | sibling | `02-sibling/02p-sibling/` |\n");
+  execGitText(seriesRoot, ["add", "issues/open/series"]);
+  execGitText(seriesRoot, ["commit", "-m", "series leaf artifacts"]);
+  const seriesBranchTip = execGitText(seriesRoot, ["rev-parse", "HEAD"]);
+  execGitText(seriesRoot, ["checkout", seriesBaseBranch]);
+  const seriesResult = runMerge(seriesRoot, "leaf");
+  assert(seriesResult.type === "merge-commit" && isAncestor(seriesRoot, seriesBranchTip, "HEAD"), "expected series leaf artifacts to merge without override");
+  for (const repoPath of ["issues/open/series/01-leaf/01p-leaf/implementation/plan.md", "issues/open/series/state.yaml", "issues/open/series/SERIES.md"]) {
+    assert(execGitText(seriesRoot, ["show", `${seriesPreMergeHead}:${repoPath}`]) === execGitText(seriesRoot, ["show", `HEAD:${repoPath}`]), `expected ${repoPath} to keep control-root content`);
+  }
+  assert(!fs.existsSync(path.join(seriesRoot, "issues/open/series/01-leaf/01p-leaf/implementation/codex.md")), "expected branch-added leaf artifact to be discarded");
+
+  const foreignSeriesRoot = createFixtureRepo();
+  const foreignSeriesBaseBranch = execGitText(foreignSeriesRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
+  execGitText(foreignSeriesRoot, ["checkout", "-b", "worktree-leaf"]);
+  writeFixtureFile(foreignSeriesRoot, "issues/open/series/02-sibling/02p-sibling/implementation/plan.md", "# Changed sibling\n");
+  writeFixtureFile(foreignSeriesRoot, "issues/open/other/state.yaml", "slug: other\nphase: C-ready\ncreated: '2026-05-31T08:17:17+02:00'\n");
+  writeFixtureFile(foreignSeriesRoot, "issues/open/series.md", "# Changed series seed\n");
+  writeFixtureFile(foreignSeriesRoot, "issues/open/series/01-leaf/01p-leaf-extra/state.yaml", "foreign\n");
+  execGitText(foreignSeriesRoot, ["add", "issues/open"]);
+  execGitText(foreignSeriesRoot, ["commit", "-m", "foreign artifacts"]);
+  execGitText(foreignSeriesRoot, ["checkout", foreignSeriesBaseBranch]);
+  for (const expectedPath of ["issues/open/series/02-sibling/02p-sibling/implementation/plan.md", "issues/open/other/state.yaml", "issues/open/series.md", "issues/open/series/01-leaf/01p-leaf-extra/state.yaml"]) {
+    assertThrows(() => runMerge(foreignSeriesRoot, "leaf"), expectedPath);
+  }
+
+  const ownConflictRoot = createFixtureRepo();
+  const ownConflictBaseBranch = execGitText(ownConflictRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
+  execGitText(ownConflictRoot, ["checkout", "-b", "worktree-leaf"]);
+  writeFixtureFile(ownConflictRoot, "issues/open/series/01-leaf/01p-leaf/implementation/plan.md", "branch version\n");
+  execGitText(ownConflictRoot, ["add", "."]);
+  execGitText(ownConflictRoot, ["commit", "-m", "branch conflict"]);
+  execGitText(ownConflictRoot, ["checkout", ownConflictBaseBranch]);
+  writeFixtureFile(ownConflictRoot, "issues/open/series/01-leaf/01p-leaf/implementation/plan.md", "control version\n");
+  execGitText(ownConflictRoot, ["add", "."]);
+  execGitText(ownConflictRoot, ["commit", "-m", "control conflict"]);
+  const ownConflictResult = runMerge(ownConflictRoot, "leaf");
+  assert(ownConflictResult.type === "merge-commit" && fs.readFileSync(path.join(ownConflictRoot, "issues/open/series/01-leaf/01p-leaf/implementation/plan.md"), "utf8").trim() === "control version", "expected own-only conflict to keep control-root content");
+
+  const mixedConflictRoot = createFixtureRepo();
+  const mixedConflictBaseBranch = execGitText(mixedConflictRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);
+  execGitText(mixedConflictRoot, ["checkout", "-b", "worktree-leaf"]);
+  writeFixtureFile(mixedConflictRoot, "issues/open/series/01-leaf/01p-leaf/implementation/plan.md", "branch version\n");
+  writeFixtureFile(mixedConflictRoot, "src/base.txt", "branch version\n");
+  execGitText(mixedConflictRoot, ["add", "."]);
+  execGitText(mixedConflictRoot, ["commit", "-m", "branch mixed conflict"]);
+  execGitText(mixedConflictRoot, ["checkout", mixedConflictBaseBranch]);
+  writeFixtureFile(mixedConflictRoot, "issues/open/series/01-leaf/01p-leaf/implementation/plan.md", "control version\n");
+  writeFixtureFile(mixedConflictRoot, "src/base.txt", "control version\n");
+  execGitText(mixedConflictRoot, ["add", "."]);
+  execGitText(mixedConflictRoot, ["commit", "-m", "control mixed conflict"]);
+  assertThrows(() => runMerge(mixedConflictRoot, "leaf"), "Merge conflict");
+  assert(!fs.existsSync(path.join(mixedConflictRoot, ".git", "MERGE_HEAD")), "expected mixed conflict to abort the merge");
 
   const blockedRoot = createFixtureRepo();
   const blockedBaseBranch = execGitText(blockedRoot, ["rev-parse", "--abbrev-ref", "HEAD"]);

@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { branchForSlug, discoverSeriesStates, issueDir, normalizeRepoPath, readConfig, seriesDir, type IssuesConfig } from "./lifecycle.ts";
+import { branchForSlug, isOwnedIssueArtifactPath, normalizeRepoPath, readConfig, resolveIssueArtifactOwnership, type IssueArtifactOwnership } from "./lifecycle.ts";
 
 interface PruneResult {
   name: string;
@@ -20,11 +20,6 @@ function execGit(root: string, args: string[], env: NodeJS.ProcessEnv = process.
 
 function gitText(root: string, args: string[]): string {
   return execFileSync("git", ["-C", root, ...args], { encoding: "utf8" });
-}
-
-function ownedBoundary(execRoot: string, config: IssuesConfig, name: string): string {
-  const owner = discoverSeriesStates(execRoot, config).find((seriesState) => Object.keys(seriesState.leaves).includes(name));
-  return normalizeRepoPath(owner === undefined ? issueDir(config, name) : seriesDir(config, owner.series));
 }
 
 function porcelainPaths(porcelainZ: string): string[] {
@@ -42,22 +37,17 @@ function porcelainPaths(porcelainZ: string): string[] {
   return paths;
 }
 
-function pathInsideBoundary(repoPath: string, boundary: string): boolean {
-  return repoPath === boundary || repoPath.startsWith(`${boundary}/`);
-}
-
-export function dirtOutsideBoundary(porcelainZ: string, boundary: string): string[] {
-  const normalizedBoundary = normalizeRepoPath(boundary).replace(/\/$/, "");
-  return porcelainPaths(porcelainZ).filter((repoPath) => !pathInsideBoundary(repoPath, normalizedBoundary));
+export function dirtOutsideBoundary(porcelainZ: string, ownership: IssueArtifactOwnership): string[] {
+  return porcelainPaths(porcelainZ).filter((repoPath) => !isOwnedIssueArtifactPath(ownership, repoPath));
 }
 
 export function removeManagedWorktree(execRoot: string, name: string): PruneResult {
   const config = readConfig(execRoot);
   const branch = branchForSlug(name, config);
   const dir = path.join(execRoot, config.worktree_root, name);
-  const boundary = ownedBoundary(execRoot, config, name);
+  const ownership = resolveIssueArtifactOwnership(execRoot, name);
   const porcelain = gitText(dir, ["status", "--porcelain", "-z"]);
-  const outside = dirtOutsideBoundary(porcelain, boundary);
+  const outside = dirtOutsideBoundary(porcelain, ownership);
   if (outside.length > 0) {
     throw new Error(`Refusing to remove dirty worktree ${JSON.stringify({ name, path: dir.replace(/\\/g, "/"), branch, offendingPaths: outside })}`);
   }
@@ -98,6 +88,10 @@ function createFixtureRepo(): { root: string; created: string; env: NodeJS.Proce
   ].join("\n"));
   writeFixtureFile(root, "issues/open/sample/state.yaml", `slug: sample\nphase: I-ready\ncreated: '${created}'\n`);
   writeFixtureFile(root, "issues/open/other/state.yaml", `slug: other\nphase: I-ready\ncreated: '${created}'\n`);
+  writeFixtureFile(root, "issues/open/series/state.yaml", `series: series\ncreated: '${created}'\nleaves:\n  leaf: { phase: I-ready, created: '${created}' }\n  sibling: { phase: I-ready, created: '${created}' }\n`);
+  writeFixtureFile(root, "issues/open/series/SERIES.md", "# series\n\n| Order | Mode | Leaf | File |\n|---|---|---|---|\n| 01 | p | leaf | `01-leaf/01p-leaf/` |\n| 02 | p | sibling | `02-sibling/02p-sibling/` |\n");
+  writeFixtureFile(root, "issues/open/series/01-leaf/01p-leaf/implementation/plan.md", "# Leaf plan\n");
+  writeFixtureFile(root, "issues/open/series/02-sibling/02p-sibling/implementation/plan.md", "# Sibling plan\n");
   execFileSync("git", ["init"], { cwd: root, stdio: "ignore" });
   execGit(root, ["config", "user.name", "Fixture"]);
   execGit(root, ["config", "user.email", "fixture@example.com"]);
@@ -121,10 +115,10 @@ function assertThrows(callback: () => void, expectedMessage: string): void {
 }
 
 function runSelfTest(): void {
-  assert(dirtOutsideBoundary(" M issues/open/sample/state.yaml\0", "issues/open/sample").length === 0, "expected owned dirt to be accepted");
-  assert(dirtOutsideBoundary(" M issues/open/sample-extra/state.yaml\0", "issues/open/sample").join("\n") === "issues/open/sample-extra/state.yaml", "expected segment-aware boundary match");
-
   const forceFixture = createFixtureRepo();
+  const standaloneOwnership = resolveIssueArtifactOwnership(forceFixture.root, "sample");
+  assert(dirtOutsideBoundary(" M issues/open/sample/state.yaml\0", standaloneOwnership).length === 0, "expected owned dirt to be accepted");
+  assert(dirtOutsideBoundary(" M issues/open/sample-extra/state.yaml\0", standaloneOwnership).join("\n") === "issues/open/sample-extra/state.yaml", "expected segment-aware boundary match");
   execGit(forceFixture.root, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"], forceFixture.env);
   writeFixtureFile(path.join(forceFixture.root, "issues", "worktrees", "sample"), "issues/open/sample/state.yaml", `slug: sample\nphase: C-ready\ncreated: '${forceFixture.created}'\n`);
   const forceResult = removeManagedWorktree(forceFixture.root, "sample");
@@ -137,6 +131,25 @@ function runSelfTest(): void {
   assertThrows(() => removeManagedWorktree(foreignFixture.root, "sample"), "Refusing to remove dirty worktree");
   assert(fs.existsSync(path.join(foreignFixture.root, "issues", "worktrees", "sample")), "expected foreign dirt to leave worktree in place");
   fs.rmSync(foreignFixture.root, { recursive: true, force: true });
+
+  const seriesForceFixture = createFixtureRepo();
+  execGit(seriesForceFixture.root, ["worktree", "add", "-b", "worktree-leaf", "issues/worktrees/leaf", "HEAD"], seriesForceFixture.env);
+  const seriesForceWorktree = path.join(seriesForceFixture.root, "issues", "worktrees", "leaf");
+  writeFixtureFile(seriesForceWorktree, "issues/open/series/01-leaf/01p-leaf/implementation/plan.md", "# Changed leaf plan\n");
+  writeFixtureFile(seriesForceWorktree, "issues/open/series/state.yaml", `series: series\ncreated: '${seriesForceFixture.created}'\nleaves:\n  leaf: { phase: C-ready, created: '${seriesForceFixture.created}' }\n  sibling: { phase: I-ready, created: '${seriesForceFixture.created}' }\n`);
+  writeFixtureFile(seriesForceWorktree, "issues/open/series/SERIES.md", "# Changed series snapshot\n");
+  const seriesForceResult = removeManagedWorktree(seriesForceFixture.root, "leaf");
+  assert(seriesForceResult.forced && !fs.existsSync(seriesForceWorktree), "expected leaf-local and shared-file dirt to force-remove series worktree");
+  fs.rmSync(seriesForceFixture.root, { recursive: true, force: true });
+
+  const siblingDirtFixture = createFixtureRepo();
+  execGit(siblingDirtFixture.root, ["worktree", "add", "-b", "worktree-leaf", "issues/worktrees/leaf", "HEAD"], siblingDirtFixture.env);
+  const siblingDirtWorktree = path.join(siblingDirtFixture.root, "issues", "worktrees", "leaf");
+  const siblingPath = "issues/open/series/02-sibling/02p-sibling/implementation/plan.md";
+  writeFixtureFile(siblingDirtWorktree, siblingPath, "# Changed sibling plan\n");
+  assertThrows(() => removeManagedWorktree(siblingDirtFixture.root, "leaf"), siblingPath);
+  assert(fs.existsSync(siblingDirtWorktree), "expected sibling-leaf dirt to leave worktree in place");
+  fs.rmSync(siblingDirtFixture.root, { recursive: true, force: true });
 
   console.log("prune-worktree: self-test ok");
 }

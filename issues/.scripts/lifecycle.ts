@@ -60,6 +60,22 @@ export interface SeriesLeafPhaseRead {
   stateFilePath: string;
 }
 
+export type IssueArtifactOwnership =
+  | {
+      kind: 'standalone';
+      slug: string;
+      artifactRoot: string;
+      sharedArtifactPaths: readonly [];
+    }
+  | {
+      kind: 'series-leaf';
+      slug: string;
+      series: string;
+      seriesRoot: string;
+      artifactRoot: string;
+      sharedArtifactPaths: readonly [string, string];
+    };
+
 export interface IssuesConfig {
   issues_root: string;
   scripts_dir: string;
@@ -555,6 +571,37 @@ export function resolveSlug(execRoot: string, slug: string): IssuePhaseRead | Se
     : readSeriesLeafPhase(execRoot, candidate.series, candidate.leaf);
 }
 
+export function resolveIssueArtifactOwnership(execRoot: string, slug: string): IssueArtifactOwnership {
+  const resolved = resolveSlug(execRoot, slug);
+  const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
+  const config = readConfig(controlRoot);
+  if (resolved.target === 'issue') {
+    return {
+      kind: 'standalone',
+      slug: resolved.slug,
+      artifactRoot: normalizeRepoPath(issueDir(config, resolved.slug)),
+      sharedArtifactPaths: []
+    };
+  }
+
+  const seriesRoot = normalizeRepoPath(seriesDir(config, resolved.series));
+  return {
+    kind: 'series-leaf',
+    slug: resolved.leaf,
+    series: resolved.series,
+    seriesRoot,
+    artifactRoot: resolveSeriesLeafArtifact(controlRoot, config, resolved.series, resolved.leaf).repoPath,
+    sharedArtifactPaths: [`${seriesRoot}/state.yaml`, `${seriesRoot}/SERIES.md`]
+  };
+}
+
+export function isOwnedIssueArtifactPath(ownership: IssueArtifactOwnership, repoPath: string): boolean {
+  const normalizedPath = normalizeRepoPath(repoPath);
+  return normalizedPath === ownership.artifactRoot
+    || normalizedPath.startsWith(`${ownership.artifactRoot}/`)
+    || ownership.sharedArtifactPaths.some((sharedPath) => sharedPath === normalizedPath);
+}
+
 export function transitionSeriesLeaf(execRoot: string, config: IssuesConfig, series: string, leaf: string, to: IssuePhase): void {
   const seriesRoot = normalizeRepoPath(seriesDir(config, series));
   const stateFilePath = path.join(execRoot, seriesRoot, 'state.yaml');
@@ -990,6 +1037,18 @@ function runSelfTest(): void {
   assert(JSON.stringify(resolveSlug(resolveFixture.root, 'folder')) === JSON.stringify({ target: 'series', series: 'series', leaf: 'folder', phase: 'P-draft', stateFilePath: 'issues/open/series/state.yaml' }), 'expected resolve series leaf read shape');
   assert(JSON.stringify(resolveSlug(resolveFixture.root, '02p-folder')) === JSON.stringify(resolveSlug(resolveFixture.root, 'folder')), 'expected marker-form resolve to match plain-form resolve');
   createIssueState(resolveFixture.root, 'resolver-standalone', resolveFixture.created);
+  const standaloneOwnership = resolveIssueArtifactOwnership(resolveFixture.root, 'resolver-standalone');
+  assert(standaloneOwnership.kind === 'standalone' && standaloneOwnership.artifactRoot === 'issues/open/resolver-standalone' && standaloneOwnership.sharedArtifactPaths.length === 0, 'expected standalone issue artifact ownership');
+  assert(isOwnedIssueArtifactPath(standaloneOwnership, 'issues\\open\\resolver-standalone\\implementation\\plan.md'), 'expected normalized standalone descendant ownership');
+  assert(!isOwnedIssueArtifactPath(standaloneOwnership, 'issues/open/resolver-standalone-extra/state.yaml'), 'expected standalone prefix collision rejection');
+  const leafOwnership = resolveIssueArtifactOwnership(resolveFixture.root, 'folder');
+  assert(leafOwnership.kind === 'series-leaf' && leafOwnership.seriesRoot === 'issues/open/series' && leafOwnership.artifactRoot === 'issues/open/series/02-folder/02p-folder', 'expected series leaf artifact ownership');
+  assert(leafOwnership.sharedArtifactPaths.join('|') === 'issues/open/series/state.yaml|issues/open/series/SERIES.md', 'expected exact series shared artifact ownership');
+  assert(isOwnedIssueArtifactPath(leafOwnership, 'issues/open/series/02-folder/02p-folder/implementation/plan.md'), 'expected series leaf descendant ownership');
+  assert(isOwnedIssueArtifactPath(leafOwnership, 'issues/open/series/state.yaml') && isOwnedIssueArtifactPath(leafOwnership, 'issues/open/series/SERIES.md'), 'expected exact shared file ownership');
+  assert(!isOwnedIssueArtifactPath(leafOwnership, 'issues/open/series/01-sample/01s-sample.md'), 'expected sibling leaf rejection');
+  assert(!isOwnedIssueArtifactPath(leafOwnership, 'issues/open/series/02-folder/02p-folder-extra/state.yaml'), 'expected series leaf prefix collision rejection');
+  assert(JSON.stringify(resolveIssueArtifactOwnership(resolveFixture.root, '02p-folder')) === JSON.stringify(leafOwnership), 'expected marker-form ownership to match plain-form ownership');
   assert(JSON.stringify(resolveSlug(resolveFixture.root, 'resolver-standalone')) === JSON.stringify(readIssuePhase(resolveFixture.root, 'resolver-standalone')), 'expected resolve to match explicit issue read');
   assertThrows(() => resolveSlug(resolveFixture.root, 'sample'), 'phase issue sample');
   assertThrows(() => resolveSlug(resolveFixture.root, 'sample'), 'phase series series sample');
@@ -997,12 +1056,16 @@ function runSelfTest(): void {
   assertThrows(() => resolveSlug(resolveFixture.root, 'folder'), 'got 2');
   assertThrows(() => resolveSlug(resolveFixture.root, 'folder'), 'phase series series folder');
   assertThrows(() => resolveSlug(resolveFixture.root, 'folder'), 'phase series second-series folder');
+  assertThrows(() => resolveIssueArtifactOwnership(resolveFixture.root, 'folder'), 'got 2');
   assertThrows(() => resolveSlug(resolveFixture.root, 'missing-slug'), 'Expected missing-slug at issues/open/missing-slug/state.yaml or as a leaf in a series state under issues/open');
   assertThrows(() => resolveSlug(resolveFixture.root, '01s-missing-slug'), 'Expected missing-slug (input 01s-missing-slug) at issues/open/missing-slug/state.yaml');
   assertThrows(() => runCli(['resolve'], resolveFixture.root), 'Usage: lifecycle.ts resolve <slug>');
   assertThrows(() => runCli(['resolve', 'a', 'b'], resolveFixture.root), 'Usage: lifecycle.ts resolve <slug>');
   assertThrows(() => readIssuePhase(resolveFixture.root, 'never-created'), 'Expected issue state issues/open/never-created/state.yaml');
   assertThrows(() => readSeriesLeafPhase(resolveFixture.root, 'never-series', 'leaf'), 'Expected series state issues/open/never-series/state.yaml');
+  const malformedSeriesFixture = createFixtureRepo();
+  writeFixtureFile(malformedSeriesFixture.root, 'issues/open/series/SERIES.md', '# series\n\n| Order | Mode | Leaf | File |\n|---|---|---|---|\n| 02 | p | folder | missing-backticks |\n');
+  assertThrows(() => resolveIssueArtifactOwnership(malformedSeriesFixture.root, 'folder'), 'Expected artifact path in issues/open/series/SERIES.md');
   let resolveCliOutput = '';
   runCli(['resolve', 'resolver-standalone'], resolveFixture.root, (message) => { resolveCliOutput = message; });
   assert(resolveCliOutput === JSON.stringify({ target: 'issue', slug: 'resolver-standalone', phase: 'P-draft', stateFilePath: 'issues/open/resolver-standalone/state.yaml' }), 'expected resolve CLI to emit the issue phase read JSON');
