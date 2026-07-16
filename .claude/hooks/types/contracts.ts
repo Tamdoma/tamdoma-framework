@@ -1,6 +1,10 @@
+export const MANIFEST_INPUT_TYPES = ['string', 'path', 'boolean', 'number', 'integer', 'array', 'enum', 'object'] as const;
+
+export type ManifestInputType = (typeof MANIFEST_INPUT_TYPES)[number];
+
 export interface ManifestEntry {
   key: string;
-  type: string;
+  type: ManifestInputType;
   description?: string;
   values?: string[];
   items_type?: string;

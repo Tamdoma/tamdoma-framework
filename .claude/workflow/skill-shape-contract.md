@@ -25,6 +25,8 @@ Partitioned skills must include a `## Subroutines` catalog with enough metadata 
 
 `SKILL.md` must record the chosen plan and rationale in the execution log, including an empty plan when the whole-skill/default path is chosen.
 
+When a skill carries a local handoff JSON Schema, that schema owns only `handoff.inputs`. It must not close or redeclare the canonical envelope; envelope fields and their validation belong to `orchestrator/handoff-schema.md` and the live handoff hook.
+
 Tamdoma follows Claude Code's overview-and-navigation `SKILL.md` shape and adds framework obligations on top: canonical spawn-lane envelope, handoff validation, library injection, log verification, and Direct Mode preservation. The recommended size guideline is a pressure signal owned by issue 04, not a functional limit; obligations move to the right file rather than disappearing to satisfy a line budget.
 
 <a id="subroutine-as-execution-procedure"></a>

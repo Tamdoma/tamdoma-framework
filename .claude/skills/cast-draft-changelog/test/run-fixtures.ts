@@ -91,7 +91,7 @@ function withCwd<T>(cwd: string, action: () => T): T {
   }
 }
 
-function run(): CaseResult[] {
+function dryRunContractCases(): CaseResult[] {
   const results: CaseResult[] = [];
 
   {
@@ -121,6 +121,12 @@ function run(): CaseResult[] {
       runDryRun(handoff(root, '- Checkout guidance is clearer. [area:Checkout] [source:src/pages/checkout.astro]'));
     }));
   }
+
+  return results;
+}
+
+function linkResolutionCases(): CaseResult[] {
+  const results: CaseResult[] = [];
 
   {
     const root = workspace('noncanonical-link');
@@ -164,6 +170,12 @@ function run(): CaseResult[] {
     results.push({ name: 'NON_ROOT_CWD_DATA_PATHS', status: changelog.bodyMarkdown.includes('Pricing rules') ? 'pass' : 'fail' });
   }
 
+  return results;
+}
+
+function canonicalDomainCases(): CaseResult[] {
+  const results: CaseResult[] = [];
+
   {
     const root = workspace('ambiguous-canonical-domain');
     addDeployConfig(root, 'site-a', 'a.example.test');
@@ -202,6 +214,12 @@ function run(): CaseResult[] {
     }));
   }
 
+  return results;
+}
+
+function handoffValidationCases(): CaseResult[] {
+  const results: CaseResult[] = [];
+
   {
     const root = workspace('provided-file-list-unchanged');
     results.push(expectHalt('PROVIDED_FILE_LIST_UNCHANGED_FAIL', 'CLAIMED_FILE_UNCHANGED', () => {
@@ -235,12 +253,19 @@ function run(): CaseResult[] {
           workspace_root: resolve(root),
           mode: 'dry-run',
           change_narrative: '- Pricing display now matches the approved offer. [area:Pricing] [source:src/lib/pricing.ts]',
-          proof_source: { type: 'git-workspace' }
+          proof_source: { type: 'git-workspace' },
+          output_path: 'outside.md'
         },
-        outputs: { output_path: 'outside.md' }
+        outputs: { log_path: '.spec/broadcasting/logs/client-changelog/run.json' }
       }, 'fixture-output-path');
     }));
   }
+
+  return results;
+}
+
+function committedRangePassCases(): CaseResult[] {
+  const results: CaseResult[] = [];
 
   {
     const root = workspace('committed-range-pass');
@@ -256,6 +281,12 @@ function run(): CaseResult[] {
     const writeLog = runChangelog(handoff(root, narrative, { ...rangeInputs, mode: 'write' }));
     results.push({ name: 'COMMITTED_RANGE_WRITE_LOG', status: writeLog.mode === 'write' && writeLog.written && writeLog.renderer_content_hash.length === 64 ? 'pass' : 'fail' });
   }
+
+  return results;
+}
+
+function committedRangeFailureCases(): CaseResult[] {
+  const results: CaseResult[] = [];
 
   {
     const root = workspace('committed-range-bad-ref');
@@ -286,6 +317,12 @@ function run(): CaseResult[] {
     results.push({ name: 'COMMITTED_RANGE_MIXED_STATE_IGNORED', status: log.proof_files.includes('src/lib/pricing.ts') && !log.proof_files.includes('src/pages/checkout.astro') ? 'pass' : 'fail' });
   }
 
+  return results;
+}
+
+function committedRangeFileCases(): CaseResult[] {
+  const results: CaseResult[] = [];
+
   {
     const root = workspace('committed-range-deleted-file');
     rmSync(join(root, 'src', 'lib', 'pricing.ts'));
@@ -305,6 +342,12 @@ function run(): CaseResult[] {
     }));
     results.push({ name: 'COMMITTED_RANGE_RENAME_PASS', status: log.proof_files.includes('src/pages/checkout-page.astro') ? 'pass' : 'fail' });
   }
+
+  return results;
+}
+
+function attestedCases(): CaseResult[] {
+  const results: CaseResult[] = [];
 
   {
     const root = workspace('attested-pass');
@@ -350,6 +393,12 @@ function run(): CaseResult[] {
     }
   }
 
+  return results;
+}
+
+function trustedClaimCases(): CaseResult[] {
+  const results: CaseResult[] = [];
+
   {
     const root = workspace('trusted-claim-set-pass');
     const log = runChangelog(handoff(root, '- Checkout guidance is clearer. [area:Checkout] [source:src/pages/checkout.astro]', {
@@ -366,6 +415,12 @@ function run(): CaseResult[] {
       }));
     }));
   }
+
+  return results;
+}
+
+function schemaDefaultCases(): CaseResult[] {
+  const results: CaseResult[] = [];
 
   {
     const root = workspace('schema-defaults');
@@ -400,6 +455,12 @@ function run(): CaseResult[] {
     }));
   }
 
+  return results;
+}
+
+function workingTreeCases(): CaseResult[] {
+  const results: CaseResult[] = [];
+
   {
     const root = workspace('working-tree-tier');
     change(root, 'src/lib/pricing.ts', 'export const price = 10;\n');
@@ -411,6 +472,22 @@ function run(): CaseResult[] {
   }
 
   return results;
+}
+
+function run(): CaseResult[] {
+  return [
+    ...dryRunContractCases(),
+    ...linkResolutionCases(),
+    ...canonicalDomainCases(),
+    ...handoffValidationCases(),
+    ...committedRangePassCases(),
+    ...committedRangeFailureCases(),
+    ...committedRangeFileCases(),
+    ...attestedCases(),
+    ...trustedClaimCases(),
+    ...schemaDefaultCases(),
+    ...workingTreeCases()
+  ];
 }
 
 rmSync(tempRoot, { recursive: true, force: true });

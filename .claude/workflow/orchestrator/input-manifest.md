@@ -21,18 +21,18 @@ Blueprint phases may also declare an `inputs:` mapping. During blueprint-mode ha
 inputs:
   required:                             # Inputs the skill cannot proceed without
     - key: <handoff_input_key>          # The handoff.inputs.* key name
-      type: <type>                      # string|path|boolean|number|array|enum|object
+      type: <type>                      # string|path|boolean|number|integer|array|enum|object
       description: "<description>"      # Human-readable description
   optional:                             # Inputs with defaults or graceful fallbacks
     - key: <handoff_input_key>
-      type: <type>                      # string|path|boolean|number|array|enum|object
+      type: <type>                      # string|path|boolean|number|integer|array|enum|object
       default: <default_value>          # Value used if not provided
   variants:                             # Conditional requirements
     - when:                             # Condition object (single field match)
         <input_key>: "<value>"          # Matches when handoff.inputs[key] === value
       required:                         # Additional required inputs when condition matches
         - key: <handoff_input_key>
-          type: <type>                  # string|path|boolean|number|array|enum|object
+          type: <type>                  # string|path|boolean|number|integer|array|enum|object
           description: "<description>"
   one_of:                               # "At least one" / "exactly one" constraints (optional)
     - mode: any_of                      # any_of|exactly_one
@@ -49,6 +49,7 @@ inputs:
 | `path` | File or directory path | Security hardened (see below) |
 | `boolean` | true/false | Must be boolean type |
 | `number` | Numeric value | Must be a finite number |
+| `integer` | Whole numeric value | Must be a finite number and satisfy `Number.isInteger` |
 | `array` | List of values | Must be array type |
 | `enum` | One of allowed values | Define `values: [...]` in manifest |
 | `object` | Structured object | Existence check only (typeof === 'object') |
@@ -171,7 +172,7 @@ inputs:
 
 ## CLI Access
 
-Orchestrator retrieves manifests via CLI:
+Orchestrator inspects registered manifests via CLI. This command does not validate manifest structure:
 
 ```bash
 bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>
@@ -214,7 +215,7 @@ To add a manifest to an existing skill:
 2. Identify required vs optional inputs
 3. Identify conditional inputs (if any)
 4. Add `inputs:` block to frontmatter
-5. Test: `bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>`
+5. Inspect the registry entry: `bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>`
 
 ## Related Runbooks
 

@@ -42,7 +42,7 @@ libraries:
 # inputs:
 #   required:
 #     - key: example_path
-#       type: path                        # string|path|boolean|number|array|enum|object
+#       type: path                        # string|path|boolean|number|integer|array|enum|object
 #       description: "Example input file"
 #   optional:
 #     - key: include_nav

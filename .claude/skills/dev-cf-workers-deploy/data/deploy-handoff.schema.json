@@ -2,22 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tamdoma.local/schemas/dev-cf-workers-deploy/deploy-handoff.schema.json",
   "type": "object",
-  "required": ["$schema", "outputs", "inputs"],
+  "required": ["inputs"],
   "properties": {
-    "$schema": { "const": "handoff-v1" },
-    "objective": { "type": "string" },
-    "subroutines": {
-      "type": "array",
-      "items": { "type": "string" }
-    },
-    "outputs": {
-      "type": "object",
-      "required": ["log_path"],
-      "properties": {
-        "log_path": { "type": "string" }
-      },
-      "additionalProperties": false
-    },
     "inputs": {
       "type": "object",
       "required": ["deploy_action"],
@@ -120,6 +106,5 @@
         }
       ]
     }
-  },
-  "additionalProperties": false
+  }
 }

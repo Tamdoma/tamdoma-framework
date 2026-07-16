@@ -2,32 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tamdoma.local/schemas/dev-lens-connector/lens-connector-handoff.schema.json",
   "type": "object",
-  "required": ["$schema", "outputs", "inputs"],
+  "required": ["inputs"],
   "properties": {
-    "$schema": { "const": "handoff-v1" },
-    "objective": { "type": "string" },
-    "mode": { "type": "string" },
-    "subroutines": {
-      "type": "array",
-      "items": {
-        "enum": [
-          "connectors/doctor",
-          "connectors/provision",
-          "connectors/publish",
-          "connectors/pull",
-          "connectors/resolve",
-          "connectors/verify-closures"
-        ]
-      }
-    },
-    "outputs": {
-      "type": "object",
-      "required": ["log_path"],
-      "properties": {
-        "log_path": { "type": "string" }
-      },
-      "additionalProperties": false
-    },
     "inputs": {
       "type": "object",
       "properties": {
@@ -133,6 +109,5 @@
         "properties": { "inputs": { "required": ["deliverable_dir", "applied_annotations_path"] } }
       }
     }
-  ],
-  "additionalProperties": false
+  ]
 }
