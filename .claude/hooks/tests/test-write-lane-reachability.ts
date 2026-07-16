@@ -71,6 +71,10 @@ const INTERPRETER_HEREDOC_OWNER_COMMANDS = [
   "if node <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x');\nNODE\nthen\n  echo done\nfi",
   "cat <<'TXT'\n\"\nTXT\nnode <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x');\nNODE"
 ];
+const INTERPRETER_HEREDOC_EDGE_COMMANDS = [
+  "node <<'FIRST' <<'SECOND'\nconsole.log('safe')\nFIRST\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nSECOND",
+  "case \"$x\" in x) node <<'NODE'\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE\n;; esac"
+];
 const QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT = 'python analyze.py "<<EOF\n.spec/user/data.md\nEOF\n"';
 
 console.log('Write Lane Reachability Tests');
@@ -326,7 +330,8 @@ test('Bash classifier shares protected-core decisions and closes stdin interpret
     "python <<'123'\nopen('.spec/design/homepage/wireframe.md', 'w')\n123",
     "python <<'EOF-MARK'\nopen('.spec/design/homepage/wireframe.md', 'w')\nEOF-MARK",
     ...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS,
-    ...INTERPRETER_HEREDOC_OWNER_COMMANDS
+    ...INTERPRETER_HEREDOC_OWNER_COMMANDS,
+    ...INTERPRETER_HEREDOC_EDGE_COMMANDS
   ]) {
     const result = classifySpecBashMutation(command, 'website');
     assert(!result.allowed && result.code === 'spec-bash-write-unresolved', `Expected stdin interpreter block: ${command}`);
@@ -350,7 +355,11 @@ test('Bash classifier shares protected-core decisions and closes stdin interpret
 });
 
 test('spawned Bash hook blocks interpreter heredocs with separators and compound owners', () => {
-  for (const command of [...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS, ...INTERPRETER_HEREDOC_OWNER_COMMANDS]) {
+  for (const command of [
+    ...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS,
+    ...INTERPRETER_HEREDOC_OWNER_COMMANDS,
+    ...INTERPRETER_HEREDOC_EDGE_COMMANDS
+  ]) {
     const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
       cwd: process.cwd(),
       input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),

@@ -413,7 +413,66 @@ function isInterpreterHeredocOwner(introducer: string): boolean {
   const owner = segments[segments.length - 1]!
     .trimStart()
     .replace(/^(?:(?:(?:if|then|elif|else|while|until|do)\b|[!{(])\s*)+/, '');
-  return isInterpreterCommand(owner);
+  if (isInterpreterCommand(owner)) return true;
+  const tokens = shellTokens(owner);
+  const caseKeyword = tokens[0] === 'case' ? tokens.indexOf('in', 1) : -1;
+  const patternStart = caseKeyword < 0 ? 0 : caseKeyword + 1;
+  const patternEnd = tokens.findIndex((token, index) => index >= patternStart && token.endsWith(')'));
+  return patternEnd >= 0 && isInterpreterCommand(tokens.slice(patternEnd + 1).join(' '));
+}
+
+interface InterpreterHeredocMarker {
+  delimiter: string;
+  interpreterOwner: boolean;
+  introducerHasSpecPath: boolean;
+}
+
+interface InterpreterHeredocGroup {
+  bodyStart: number;
+  markers: InterpreterHeredocMarker[];
+}
+
+function interpreterHeredocGroup(command: string, start: number, commandStart: number): InterpreterHeredocGroup | null {
+  const markers: InterpreterHeredocMarker[] = [];
+  let state: ShellQuoteState = { quote: null, escaped: false };
+  for (let index = start; index < command.length; index++) {
+    const character = command[index]!;
+    const scanned = scanShellQuote(character, state);
+    state = scanned.state;
+    if (scanned.literal) continue;
+    if (character === '\n') return { bodyStart: index + 1, markers };
+    const marker = heredocMarkerAt(command, index);
+    if (!marker) continue;
+    const delimiter = marker[1] ?? marker[2] ?? marker[3]!;
+    const markerEnd = index + marker[0].length;
+    const introducer = command.slice(commandStart, markerEnd);
+    markers.push({
+      delimiter,
+      interpreterOwner: isInterpreterHeredocOwner(introducer),
+      introducerHasSpecPath: SPEC_PATH_SIGNAL.test(introducer)
+    });
+  }
+  return null;
+}
+
+function evaluateInterpreterHeredocGroup(
+  command: string,
+  group: InterpreterHeredocGroup
+): { blocked: boolean; end: number } | null {
+  let bodyStart = group.bodyStart;
+  for (const marker of group.markers) {
+    const tail = command.slice(bodyStart);
+    const delimiter = marker.delimiter;
+    const closing = new RegExp(`^\\t*${escapeRegex(delimiter)}[ \\t]*\\r?$`, 'm').exec(tail);
+    if (!closing) return null;
+    const body = tail.slice(0, closing.index);
+    bodyStart += closing.index + closing[0].length;
+    if (command[bodyStart] === '\n') bodyStart++;
+    if (marker.interpreterOwner && (marker.introducerHasSpecPath || SPEC_PATH_SIGNAL.test(body))) {
+      return { blocked: true, end: bodyStart };
+    }
+  }
+  return { blocked: false, end: bodyStart };
 }
 
 function hasInterpreterHeredoc(command: string): boolean {
@@ -428,22 +487,15 @@ function hasInterpreterHeredoc(command: string): boolean {
       commandStart = index + 1;
       continue;
     }
-    const marker = heredocMarkerAt(command, index);
-    if (!marker) continue;
-    const delimiter = marker[1] ?? marker[2] ?? marker[3]!;
-    const markerEnd = index + marker[0].length;
-    const bodyStart = command.indexOf('\n', markerEnd);
-    if (bodyStart < 0) continue;
-    const tail = command.slice(bodyStart + 1);
-    const closing = new RegExp(`^\\t*${escapeRegex(delimiter)}[ \\t]*\\r?$`, 'm').exec(tail);
-    if (!closing) continue;
-    const body = tail.slice(0, closing.index);
-    const introducer = command.slice(commandStart, markerEnd);
-    index = bodyStart + closing.index + closing[0].length;
-    if (isInterpreterHeredocOwner(introducer)
-      && (SPEC_PATH_SIGNAL.test(introducer) || SPEC_PATH_SIGNAL.test(body))) {
-      return true;
-    }
+    if (!heredocMarkerAt(command, index)) continue;
+    const group = interpreterHeredocGroup(command, index, commandStart);
+    if (!group) continue;
+    const result = evaluateInterpreterHeredocGroup(command, group);
+    if (!result) continue;
+    if (result.blocked) return true;
+    commandStart = result.end;
+    index = result.end - 1;
+    state = { quote: null, escaped: false };
   }
   return false;
 }
