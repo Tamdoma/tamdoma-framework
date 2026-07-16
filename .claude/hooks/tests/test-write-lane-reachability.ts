@@ -18,6 +18,7 @@ import {
 } from '../validation/validate-write-lane-reachability';
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
+import { backupFile, restoreFile } from './harness/state-fixtures';
 
 const RESUME_CONTRACT: WriteLaneContract = {
   name: 'admin-create-resume-state',
@@ -81,6 +82,20 @@ const INTERPRETER_HEREDOC_DELIMITER_COMMANDS = [
   "node <<\\NODE\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
   "node <<N\"O\"'DE'\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
   "node <<-'NODE'\nconsole.log('safe')\n\tNODE \nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\n\tNODE"
+];
+const WRAPPED_INTERPRETER_STDIN_COMMANDS = [
+  "time node <<'NODE'\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "exec node <<'NODE'\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "printf \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\" | time -p node"
+];
+const INTERPRETER_HERE_STRING = "node <<< \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"";
+const EXPLICIT_STDIN_INTERPRETER_COMMANDS = [
+  "node 0<<< \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "node 0<<'NODE'\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE"
+];
+const NON_STDIN_INTERPRETER_REDIRECTIONS = [
+  "node 3<<< \"console.log('.spec/user/notes.md')\"",
+  "node 3<<'NODE'\nconsole.log('.spec/user/notes.md')\nNODE"
 ];
 const SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER = `cat <<'#' > .spec/orchestrator/state.md
 ---
@@ -165,9 +180,26 @@ GOOD`,
     allowed: true,
     code: null,
     message: null
+  },
+  {
+    command: `cat <<'GOOD' >(cat < payload.yaml) > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: true,
+    code: null,
+    message: null
+  },
+  {
+    command: `cat <<'GOOD' \${x:-<payload.yaml} > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: true,
+    code: null,
+    message: null
   }
 ] as const;
 const QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT = 'python analyze.py "<<EOF\n.spec/user/data.md\nEOF\n"';
+const QUOTED_HERE_STRING_LIKE_SCRIPT_ARGUMENT = 'node analyze.js "<<< .spec/workspaces/website/orchestrator/foo.md"';
 
 console.log('Write Lane Reachability Tests');
 console.log('================================');
@@ -398,6 +430,47 @@ test('protected spec core blocks every high-confidence class', () => {
   );
 });
 
+test('workspace namespace boundaries block directly and through Write and Bash hooks', () => {
+  const cases = [
+    { path: '.spec/workspaces', workspace: 'website' },
+    { path: '.spec/workspaces/', workspace: 'website' },
+    { path: '.spec/workspaces/website', workspace: 'website' },
+    { path: '.spec/workspaces/other-ws', workspace: 'website' }
+  ];
+  for (const fixture of cases) {
+    assert(!decideSpecPath(fixture.path, fixture.workspace).allowed, `Expected namespace path block: ${fixture.path}`);
+    const bash = classifySpecBashMutation(`printf bad > ${fixture.path}`, fixture.workspace);
+    assert(!bash.allowed && bash.code === 'spec-bash-write-blocked', `Expected namespace Bash block: ${fixture.path}`);
+  }
+
+  const statePath = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+  const backupPath = `${statePath}.write-lane-reachability-backup`;
+  backupFile(statePath, backupPath);
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, '---\n_schema_version: "1.1.0"\nworkspace: website\n---\n');
+  try {
+    const environment = { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' };
+    for (const fixture of cases) {
+      const write = spawnSync('bun', ['.claude/hooks/index.ts'], {
+        cwd: process.cwd(),
+        input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: fixture.path, content: 'fixture' } }),
+        encoding: 'utf8',
+        env: environment
+      });
+      assert(write.status === 2, `Expected spawned Write namespace block: ${fixture.path}`);
+      const bash = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+        cwd: process.cwd(),
+        input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: `printf bad > ${fixture.path}` } }),
+        encoding: 'utf8',
+        env: environment
+      });
+      assert(bash.status === 2, `Expected spawned Bash namespace block: ${fixture.path}`);
+    }
+  } finally {
+    restoreFile(statePath, backupPath);
+  }
+});
+
 test('pre-write pipeline preserves orchestrator-work gate precedence', () => {
   const result = preWriteValidation('.spec/development/deliverables/x.md', 'fixture');
   assert(!result.allowed, 'Expected guarded deliverable bucket to block');
@@ -454,7 +527,10 @@ test('Bash classifier shares protected-core decisions and closes stdin interpret
     ...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS,
     ...INTERPRETER_HEREDOC_OWNER_COMMANDS,
     ...INTERPRETER_HEREDOC_EDGE_COMMANDS,
-    ...INTERPRETER_HEREDOC_DELIMITER_COMMANDS
+    ...INTERPRETER_HEREDOC_DELIMITER_COMMANDS,
+    ...WRAPPED_INTERPRETER_STDIN_COMMANDS,
+    ...EXPLICIT_STDIN_INTERPRETER_COMMANDS,
+    INTERPRETER_HERE_STRING
   ]) {
     const result = classifySpecBashMutation(command, 'website');
     assert(!result.allowed && result.code === 'spec-bash-write-unresolved', `Expected stdin interpreter block: ${command}`);
@@ -477,12 +553,15 @@ test('Bash classifier shares protected-core decisions and closes stdin interpret
   );
 });
 
-test('spawned Bash hook blocks interpreter heredocs with separators and compound owners', () => {
+test('spawned Bash hook blocks interpreter stdin forms with separators and compound owners', () => {
   for (const command of [
     ...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS,
     ...INTERPRETER_HEREDOC_OWNER_COMMANDS,
     ...INTERPRETER_HEREDOC_EDGE_COMMANDS,
-    ...INTERPRETER_HEREDOC_DELIMITER_COMMANDS
+    ...INTERPRETER_HEREDOC_DELIMITER_COMMANDS,
+    ...WRAPPED_INTERPRETER_STDIN_COMMANDS,
+    ...EXPLICIT_STDIN_INTERPRETER_COMMANDS,
+    INTERPRETER_HERE_STRING
   ]) {
     const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
       cwd: process.cwd(),
@@ -706,7 +785,9 @@ test('Bash classifier leaves ordinary and non-mutating mentions unchanged', () =
     'echo \\`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md\\`',
     "FOO='`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`' echo done",
     'echo "literal > .spec/workspaces/website/orchestrator/foo.md"',
-    QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT
+    QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT,
+    QUOTED_HERE_STRING_LIKE_SCRIPT_ARGUMENT,
+    ...NON_STDIN_INTERPRETER_REDIRECTIONS
   ]) {
     const result = classifySpecBashMutation(command, 'website');
     assert(result.allowed, `Expected non-mutation to allow: ${command}`);
@@ -745,6 +826,8 @@ test('spawned Bash hook allows canonical assignment-prefixed writes, post-termin
     "FOO='`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`' echo done",
     'echo "literal > .spec/workspaces/website/orchestrator/foo.md"',
     QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT,
+    QUOTED_HERE_STRING_LIKE_SCRIPT_ARGUMENT,
+    ...NON_STDIN_INTERPRETER_REDIRECTIONS,
     'case "$f" in *.md) echo ok;; esac; echo done >> .spec/user/notes.md',
     'cp -- --target-directory .spec/workspaces/website/orchestrator/foo.md output.txt',
     'cp -- -t .spec/workspaces/website/orchestrator/foo.md output.txt',

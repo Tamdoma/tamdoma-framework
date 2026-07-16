@@ -513,16 +513,26 @@ function renderLaneCatalog(
     `Use ${userLane} for freeform material.`;
 }
 
+function workspaceNamespaceViolation(normalized: string, workspace: string | null): string | null {
+  const workspaceMatch = normalized.match(/^\.spec\/workspaces(?:\/([^/]+))?(?:\/|$)/);
+  const workspaceName = workspaceMatch?.[1];
+  if (workspaceName && workspaceName !== workspace) {
+    return workspace
+      ? `Cross-workspace write targets "${workspaceName}" while "${workspace}" is active`
+      : `Workspace runtime path targets "${workspaceName}" while no workspace is active`;
+  }
+  return workspaceMatch
+    && (!workspaceName || normalized === `.spec/workspaces/${workspaceName}` || normalized === `.spec/workspaces/${workspaceName}/`)
+    ? 'Malformed workspace runtime namespace path'
+    : null;
+}
+
 function protectedCoreViolation(
   normalized: string,
   workspace: string | null
 ): string | null {
-  const workspaceMatch = normalized.match(/^\.spec\/workspaces\/([^/]+)\//);
-  if (workspaceMatch && workspaceMatch[1] !== workspace) {
-    return workspace
-      ? `Cross-workspace write targets "${workspaceMatch[1]}" while "${workspace}" is active`
-      : `Workspace runtime path targets "${workspaceMatch[1]}" while no workspace is active`;
-  }
+  const workspaceViolation = workspaceNamespaceViolation(normalized, workspace);
+  if (workspaceViolation) return workspaceViolation;
 
   const frameworkFamily = frameworkFamilyFromPath(normalized);
   if (
