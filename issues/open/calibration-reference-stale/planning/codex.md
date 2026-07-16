@@ -1,0 +1,119 @@
+# Position
+
+The issue is valid, but the current brief is not yet safe to implement as a direct category-name swap. The framework has enough evidence to retire `smart-rings`; it does not yet have evidence for a replacement. The staged consumer run measured only the old three-category roster, so those pulls can re-check `video-doorbells` and `cloud-accounting-software` but cannot establish the query mix, supply anchors, language handling, or rank separation of a new category (`issues/open/calibration-reference-stale.md` — `## Observed Symptom`; `issues/open/calibration-reference-stale/planning/plan.md` — `## Decision Framing`).
+
+The replacement must therefore be selected by a bounded two-market evidence gate, not by intuition in `reference-set.md`. A candidate becomes eligible only after US and HR market slices have recorded corpora, explicit languages, supply anchors, deterministic dots, and a stable margin below the middle reference. The existing scorer already requires every reference category to have the requested market slice and refuses to invent a missing slice, so one shared category roster must work in both markets unless the scorer schema is deliberately redesigned; a per-market roster would be scope expansion and is not recommended (`.claude/skills/test-audit-journey-strategy/scripts/score-diffusion-curve.ts` — `marketReferences`, `scoreDiffusionCurve`).
+
+The HR failure should not be solved by a Samsung-specific exception. The general defect is that an umbrella-brand head query can be navigational while still being irrelevant to the target category. The existing codebook already supplies the right primitive — SERP-level resolution or `excluded-ambiguous-head` — but its bare-brand fingerprint does not state a category-relevance precondition (`.claude/skills/_shared/libraries/diffusion-curve-method/tribe-codebook.md` — `## Fingerprints`, `## Classification procedure`). Amend that general rule so a bare brand is `late-majority` only when the observed SERP is predominantly about the target category; a mixed-product umbrella-brand SERP is excluded as category-ambiguous. Category-specific Samsung queries remain valid late-majority evidence. This fixes the cause without biasing HR artificially early.
+
+Market and language must also be kept separate. The codebook currently ships only the English adaptation, while the producer contract requires an adaptation for every market slice's actual language before classification (`.claude/skills/_shared/libraries/diffusion-curve-method/tribe-codebook.md` — frontmatter `languages`, `## Per-language adaptation`; `.claude/skills/test-audit-journey-strategy/subroutines/phases/build-diffusion-curve.md` — `## Procedure`, step 2). The evidence gate must record whether the HR corpus is `hr`, `en`, or another explicitly bounded language. If it is Croatian, this issue must add and calibrate the Croatian adaptation and bump the codebook version; `market: hr` alone is not evidence that every query is Croatian.
+
+The reference roster change is a breaking method-contract revision and should become reference-set v2.0.0. Keep the existing scorer and snapshot shape. Treat versions as three distinct responsibilities:
+
+- `reference-set.md` version: the yardstick definition. Changing category identity, known rank, or known-position rationale is a major bump.
+- `calibration-snapshot.json` `snapshot_version`: the exact tracked dataset revision. Start a new 2.x line when the v2 roster is authored; bump it for every later corpus, anchor, market-slice, status, or codebook-classification content change, because the reproducibility hash identifies snapshot content only through `snapshot_version` rather than hashing the snapshot itself (`.claude/skills/test-audit-journey-strategy/scripts/score-diffusion-curve.ts` — `reproducibilityHash`).
+- `tribe-codebook.md` version and snapshot `codebook_version`: the classifier contract. The category-relevance clarification or a Croatian adaptation requires a codebook bump, reclassification of all reference slices, a snapshot content-version bump, and a rank re-check before client scoring (`.claude/skills/_shared/libraries/diffusion-curve-method/tribe-codebook.md` — `## Versioning and refresh`; `.claude/skills/_shared/libraries/diffusion-curve-method/calibration-reference/reference-set.md` — `## Refresh rule`).
+
+Do not add a scheduled cadence, per-market category rosters, a second snapshot format, or new scorer outcomes. The existing `seed`/`promoted` gate, exact rank-order check, missing-market demotion, and `calibrated-fail` behavior already enforce the operator's safety posture (`.claude/skills/_shared/libraries/diffusion-curve-method/INDEX.md` — `## Provenance label — modeled (semantic-mix)`; `.claude/skills/test-audit-journey-strategy/scripts/score-diffusion-curve.ts` — `calibrationCheck`, `scoreDiffusionCurve`). The revision procedure should add an authoring-quality margin without changing the runtime verdict: require adjacent reference dots to be at least 0.10 apart in both target markets when selecting the v2 roster, then retain the runtime's directional exact-order check. The 0.10 authoring margin is a planning threshold, not a new scorer branch.
+
+# Recommended Direction
+
+Use a four-stage revision path.
+
+1. **Prove the replacement before naming it canonically.** Pull a small, operator-approved candidate shortlist in US and HR under the existing calibration budget rails. Record the actual language, classified corpus, supply anchors, dates, source, and cost. Score each candidate with the same `centerOfMass` implementation used by calibration; reject candidates with sparse/unclassifiable corpora, dominant cross-category umbrella brands, different adoption order between markets, or less than 0.10 separation from `video-doorbells` in either market (`.claude/skills/test-audit-journey-strategy/scripts/score-diffusion-curve.ts` — `centerOfMass`, `calibrationCheck`; `.claude/skills/_shared/libraries/diffusion-curve-method/supply-signal.md` — `## Calibrated normalization`). The chosen category is the candidate that passes this gate, not the first plausible early-adopter label.
+
+2. **Fix corpus eligibility generally.** Update the tribe codebook's ambiguous-term procedure with the category-relevance rule for umbrella-brand queries. Add only the language adaptation actually required by the recorded HR slice. Bump the codebook version and reclassify all six reference market slices — three categories times two markets — under that one version (`.claude/skills/_shared/libraries/diffusion-curve-method/tribe-codebook.md` — `## Classification procedure`, `## Per-language adaptation`, `## Versioning and refresh`).
+
+3. **Author the v2 reference contract without prematurely promoting it.** Replace smart rings in `reference-set.md`, explain the two-market evidence and separation, and add a failure-triggered revision procedure with these branches: first rule out bad inputs or a missing language adaptation; then distinguish category drift from a codebook defect; require operator authorization; collect candidate evidence; reclassify the whole roster under one codebook version; pass both-market order and authoring-margin checks; bump versions; update the snapshot and ledger atomically; leave promotion to the consumer follow-up. The tracked snapshot should remain `seed` in this framework issue but must contain a coherent v2 roster and the evidence-backed US/HR slices needed for the later status promotion (`.claude/skills/_shared/libraries/diffusion-curve-method/calibration-reference/reference-set.md` — `## Tracked snapshot and ledger`, `## Refresh rule`; `.claude/skills/_shared/libraries/diffusion-curve-method/calibration-reference/calibration-snapshot.json`; `.claude/skills/_shared/libraries/diffusion-curve-method/calibration-reference/ledger.md`).
+
+4. **Make the tracked data and tests agree.** Update the ledger for every v2 snapshot content revision, including source dates and actual cost. Update the method-pack index only where its summary needs the new revision-procedure vocabulary. Rewrite scorer fixture expectations for the new category, add a synthetic HR promoted-snapshot pass case, retain US and HR mis-order failures, and keep the tracked-seed demotion assertion. The current fixture derives its promoted case by flipping the tracked snapshot's status, so changing the roster without changing the expected order will fail immediately and correctly (`.claude/skills/test-audit-journey-strategy/scripts/test/diffusion-scorer.test.ts` — `trackedSnapshot`, `promotedSnapshot`, `promoted snapshot passes the rank-order calibration check`).
+
+This direction deliberately makes the implementation depend on the missing candidate evidence. If the evidence cannot be produced, mark the implementation plan blocked rather than authoring an unsupported known position.
+
+# Risks
+
+1. **Unsupported replacement masquerades as calibration.** A prose-only category choice can recreate the exact stale-reference failure under a new name. Smallest safe fix: require recorded two-market candidate evidence and deterministic dots before changing the canonical roster. Verification: preserve the evidence summary and computed order for both markets in the planning/implementation artifacts.
+
+2. **HR gets made to pass by deleting honest late-majority demand.** Excluding all Samsung queries would force the dot left and corrupt the method. Smallest safe fix: exclude only mixed-product umbrella-brand queries whose SERP is not category-specific; retain category-specific brand navigation as late-majority. Verification: add paired classification fixtures/examples for mixed `samsung` versus a category-specific Samsung query (`.claude/skills/_shared/libraries/diffusion-curve-method/tribe-codebook.md` — `## Classification procedure`).
+
+3. **Market is mistaken for language.** Adding an `hr` market slice without a matching language adaptation can violate the producer contract even if the scorer accepts the JSON shape. Smallest safe fix: record `language` explicitly per slice and add only the adaptation the corpus uses. Verification: inspect every v2 slice against codebook frontmatter and the producer's language gate (`.claude/skills/test-audit-journey-strategy/subroutines/phases/build-diffusion-curve.md` — `## Procedure`, step 2).
+
+4. **Snapshot content changes without a version bump.** That can leave two different reference datasets with the same reproducibility hash input because the hash carries `snapshot_version`, not snapshot bytes. Smallest safe fix: make every snapshot content change a ledgered version bump. Verification: assert the new snapshot version and a changed reproducibility hash in the fixture lane (`.claude/skills/test-audit-journey-strategy/scripts/score-diffusion-curve.ts` — `reproducibilityHash`; `.claude/skills/_shared/libraries/diffusion-curve-method/calibration-reference/ledger.md`).
+
+5. **Codebook and snapshot versions drift silently.** The snapshot records `codebook_version`, and client artifacts record one too, but the scorer does not currently compare them before calibration (`.claude/skills/test-audit-journey-strategy/scripts/score-diffusion-curve.ts` — `CalibrationSnapshot`, `RecordedArtifacts`, `scoreDiffusionCurve`). Because scorer-semantics changes are excluded here, the implementation must keep them equal by contract and tests; a later issue may add runtime enforcement if desired.
+
+6. **The test fixture hides an incoherent roster.** The promoted fixture simply changes `snapshot_status` on the tracked seed, so its pass test is coupled to the tracked reference rows and expected category names (`.claude/skills/test-audit-journey-strategy/scripts/test/diffusion-scorer.test.ts` — `promotedSnapshot`, `promoted snapshot passes the rank-order calibration check`). Update the expected order and add HR coverage in the same change as the snapshot.
+
+# Simpler Alternative
+
+The smallest acceptable implementation keeps all existing runtime types and outcomes. It changes only the method documents, codebook rule/adaptation if the evidence requires them, tracked snapshot data, ledger, index wording, and scorer fixtures. It does not introduce per-market rosters, a new schema field, scheduled refreshes, or scorer branches.
+
+A still smaller patch — swap `smart-rings` for a guessed category and edit the prose — is not acceptable. It cannot satisfy the evidence-backed known-position criterion, cannot prove HR viability, and would leave the next consumer exposed to the same permanent-demotion loop.
+
+# Checklist
+
+## Evidence and decision gate
+
+- [ ] Recover the old-roster US/HR evidence from the consumer run and record its exact languages, dates, sources, costs, corpora, supply anchors, dots, and order.
+- [ ] Define a bounded replacement-candidate shortlist without editing canonical framework files yet.
+- [ ] Pull and classify each candidate in both US and HR under the existing budget preflight and hard ceiling.
+- [ ] Apply the category-relevance rule consistently before weighting any umbrella-brand query.
+- [ ] Compute every candidate dot with the live `centerOfMass` function.
+- [ ] Reject any candidate that does not rank below `video-doorbells` in both markets.
+- [ ] Reject any candidate with less than 0.10 adjacent-dot separation in either market.
+- [ ] Record the chosen category, rejected candidates, and evidence-backed rationale in the implementation plan; do not invent missing measurements.
+
+## Codebook coherence
+
+- [ ] Amend `.claude/skills/_shared/libraries/diffusion-curve-method/tribe-codebook.md` so bare-brand classification requires category-specific SERP intent.
+- [ ] Preserve category-specific brand navigation as `late-majority`.
+- [ ] Route mixed-product umbrella-brand queries through the existing SERP-resolution/exclusion path.
+- [ ] Confirm the actual language of each US and HR slice.
+- [ ] Add a Croatian adaptation only if the HR evidence uses Croatian; otherwise document the evidence-backed language choice.
+- [ ] Bump the codebook version for any codebook edit.
+- [ ] Reclassify every v2 reference slice under exactly that codebook version.
+
+## Reference-set revision contract
+
+- [ ] Bump `.claude/skills/_shared/libraries/diffusion-curve-method/calibration-reference/reference-set.md` to v2.0.0.
+- [ ] Replace smart rings with the evidence-gated category and update the exact rank-order expression.
+- [ ] Preserve three shared categories spanning early, middle, and late adoption in both markets.
+- [ ] Add the 0.10 authoring-margin requirement without changing the scorer's exact-order runtime verdict.
+- [ ] Add the failure-triggered diagnosis sequence: input/language check, category-drift versus codebook-defect attribution, operator authorization, candidate evaluation, full-roster reclassification, both-market verification, versioning, ledger, then later promotion.
+- [ ] State explicitly that a reference-set revision invalidates the old roster's snapshot content.
+- [ ] State explicitly that a codebook bump requires reclassifying all retained and replacement reference slices before rank verification.
+- [ ] Keep calendar-based revalidation out of scope.
+
+## Snapshot, ledger, and index
+
+- [ ] Start the snapshot's 2.x content-version line and keep `snapshot_status: seed` in this framework-side change.
+- [ ] Replace the smart-rings entry; do not leave old-roster rows under the v2 reference-set contract.
+- [ ] Add complete, evidence-backed US and HR slices for all three v2 categories.
+- [ ] Set each slice's explicit language and observation date.
+- [ ] Set snapshot `codebook_version` to the version used for all recorded classifications.
+- [ ] Verify both market orders and the 0.10 authoring margin from the committed rows.
+- [ ] Add a ledger row for each snapshot content version with market, language, source, date, and actual cost.
+- [ ] Update `.claude/skills/_shared/libraries/diffusion-curve-method/INDEX.md` only where the calibration-reference summary must mention the sanctioned revision path.
+- [ ] Leave the actual `seed` to `promoted` status change and consumer bundle re-score to the follow-up run.
+
+## Regression verification
+
+- [ ] Update `.claude/skills/test-audit-journey-strategy/scripts/test/diffusion-scorer.test.ts` expected category order for v2.
+- [ ] Add a promoted US v2 pass case.
+- [ ] Add a promoted HR v2 pass case using all three HR slices.
+- [ ] Keep a mis-ordered-reference case that stamps `calibrated-fail`.
+- [ ] Keep a missing-HR-slice case that demotes rather than guessing.
+- [ ] Keep tracked-seed demotion unchanged.
+- [ ] Add focused classification examples/fixtures for mixed umbrella-brand exclusion and category-specific brand retention if the codebook test surface supports them; otherwise make them explicit manual verification cases.
+- [ ] Run `bun test ./.claude/skills/test-audit-journey-strategy/scripts/test/diffusion-scorer.test.ts`.
+- [ ] Run `bun run hooks:verify` and the repository's required framework verification lane.
+- [ ] Inspect the final non-interactive diff and confirm no scorer outcome, demotion rule, refresh mechanics, or consumer deliverable was changed.
+
+## Rebuttal Addendum
+
+Pending rebuttal against Claude's independent planning position.
+
+## Addendum Log
+
+- 2026-07-16: Scaffold created at issue import.
+- 2026-07-16: Wrote detailed independent Codex planning position from the canonical brief and live method-pack/scorer contracts; peer position was not read.
