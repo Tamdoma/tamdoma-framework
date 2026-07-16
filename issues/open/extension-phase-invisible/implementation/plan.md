@@ -1,6 +1,6 @@
 # Implementation Brief
 
-Status: Synthesized — awaiting operator approval to become execution-ready.
+Status: Approved — execution-ready.
 
 ## Inherited Intent Snapshot
 
@@ -60,51 +60,76 @@ Also merged: Claude's one-seam-per-commit green-tree discipline (Codex accepted 
 
 One seam per commit; repo green (typecheck + registered tests) after every stage.
 
-- **Stage 0 — contract types, pure composer, fixture enrichment.**
+- [x] **Stage 0 — contract types, pure composer, fixture enrichment.**
   - Extract `normalizePhase` from `parseBlueprintPhases` (behavior-neutral); parse `extension_points` from the same frontmatter read; route extension phases through `normalizePhase` (do not trust `coercePhase`'s looser coercions shape-for-shape).
   - Pure composer: validate selected ids (state order for failure reporting; every failure accumulated) then splice (attach-point order, allowlist order across extensions, manifest order within one); empty selection returns the parsed baseline unchanged.
   - Discriminated resolution: `resolved` (phases + ordered-selection fingerprint) | `unavailable` (existing fail-open cases only) | `invalid-selection` (blueprint, per-id `not-offered` / `not-in-registry` / `invalid-manifest`, registry findings verbatim).
   - Enrich `fixture-extension-proof`: inserted `scope` + `inputs` on `fixture-evidence-capture`, `checkpoint: true` on `fixture-evidence-review` (or equivalent minimal enrichment), keeping extension verify gates green.
   - New `test-effective-phases.ts` covering composition, ordering, empty-selection equality, all failure reasons, `extension_points` parsing — **registered in `hooks:selftest` in the same commit**.
-- **Stage 1 — snapshot API, actor adoption, cache.**
+- [x] **Stage 1 — snapshot API, actor adoption, cache.**
   - Typed workspace-state frontmatter parser (parses the YAML `selected_extension_ids` list via `extractFrontmatter`; regex line-scans cannot read it); mandatory-snapshot runtime resolver (blueprint identity from the snapshot); separate read-once convenience function for read-only call sites.
   - `getActivePhaseSkill`/`getCurrentPhaseActor` expose the discriminated resolution; `unavailable` preserves null-equivalent outcomes; rewrite fail-open header comments; extend `phaseSkillCache` key with the selection fingerprint.
   - Migrate the actor callers in the same stage: `user-phase-gate.ts` blocks spawns on invalid selection; both `validate-orchestrator-work.ts` decisions block the write on invalid selection while `unavailable` keeps allowing; update structural typings in `test-workspace-state-scoping.ts` / `test-workspace-pathing-migration.ts`.
   - Extend `test-phase-actor.ts` (inserted phase at effective index; fail-closed name check retained; cache fingerprint across selection change) and `test-user-phase-gate.ts` (three-variant).
-- **Stage 2 — blocking validators.**
+- [x] **Stage 2 — blocking validators.**
   1. `validate-handoff-schema.ts` — continuity + invariant phase order; invalid selection → blocking `handoff-invalid` diagnostic. Proof in registered homes (`test-validate-handoff-schema-invariants.ts`, `test-handoff-schema-subroutine-contracts.ts`) or newly registered file.
   2. `validate-phase-sequence.ts` — resolve one effective array per validation; thread through requested-phase lookup, skill/scope matching (the raw `extractFrontmatter(...).phases` read), current-index calculation, slot math; invalid selection → blocking `PhaseValidationResult`, never the success-shaped "Could not load blueprint phases" exits.
   3. `enforcement/rules/phase-sequence.ts` + `checkpoint-gate.ts` — blocking rule result as data before the demoting catches; never thrown.
-- **Stage 3 — state mutators and their verdict consumers.**
+- [x] **Stage 3 — state mutators and their verdict consumers.**
   - Refactor `advancePhase` around an internal operation accepting the parsed snapshot + resolved array; public form reads/resolves once and delegates.
   - Reorder `resolveCheckpointGate('approve')`: read state once and resolve → reject invalid-selection with zero mutation → verify `gate.blueprint`/`gate.phaseIndex`/`gate.phase` against the resolved array → final-phase detection and advancement from that same array → clear gate and sync `pending_checkpoint` → Git signals in the existing non-fatal catch. Return a typed resolution result.
   - `userprompt-controls.ts` branches on that result; "Checkpoint approved" context and `checkpoint-resolved` INFO emit only for the resolved variant.
   - `posttool-core.ts` `loadBlueprintPhases` carries the resolution; `posttool-task.ts` handles invalid selection as data (blocked disposition) before its warning catch.
   - Proof in registered homes: `test-phase-advancement.ts` (state-mutation and gate-retained-on-failure cases); checkpoint coverage added there or via newly registered checkpoint test files.
-- **Stage 4 — remaining consumers.**
+- [x] **Stage 4 — remaining consumers.**
   - `handoff-resolver.ts` — effective array for invariant `phaseOrder` and inserted-phase `inputs`; invalid selection stops drafting with an explicit diagnostic, not the empty-array fallback (`test-handoff-resolver.ts`).
   - `validate-parallel-execution.ts` — memoized single snapshot into the resolver; invalid selection must not become `[]` through the `inferPhaseDefaultSubroutines` catch (`test-parallel-execution-mandate.ts`, `test-parallel-with-phase-flow.ts`).
   - `validate-producer-consumer-bindings.ts` — all-selectable adapter (union of attach-point `extension_ids`, authored order, first-occurrence dedupe) for `liveRoutingInputsFor`; composition failures in a separate collection from `BindingViolation`; scan asserts both empty (`test-producer-consumer-bindings.ts`).
-- **Stage 5 — end-to-end proof, closure, docs.**
+- [ ] **Stage 5 — end-to-end proof, closure, docs.**
   - End-to-end fixture tests for the seed's two reproductions: blueprint-mode dispatch continuity and direct-mode `scope` dispatch of an inserted phase; checkpoint hold/approve on the inserted phase; advancement traversal; merge at effective length; baseline invariance with empty selection on a real blueprint.
   - Registered closure test: inventory over `.claude/hooks/` production sources asserting no file-only consumption for runtime phase reasoning — `parseBlueprintPhases(` calls outside the approved list and raw frontmatter `.phases` reads; both path-separator styles.
   - Docs: `extension-composition.md` §Non-Goals (preserve derive-only), `docs/extensions.md` hook-parity seam, `startup.md` §Context Recovery Protocol effective-sequence check, `reference-index.md` rows for `phase-actor.ts` and every touched consumer.
-  - Final: `bun run hooks:typecheck` and `bun run hooks:verify` green.
+  - Final: `bun run hooks:typecheck` passes; `bun run hooks:verify` reaches only the five reproduced baseline `test-merge-docs-scripts.ts` failures recorded below.
 
 ## Review Addendum
 
-None yet.
+QA verdict: issue-scoped implementation is ready for `C-ready` review. No critical, high, medium, or low implementation findings remain after the QA fixes. The full verification chain is not green only because of the reproduced, untouched `test-merge-docs-scripts.ts` baseline defect; this does not block issue readiness and must remain outside this issue's scope.
+
+- Resolved medium findings: checkpoint approval now verifies the fresh snapshot index as well as blueprint/phase; public advancement reads state once; Task and Skill posttool mutation reuse one parsed snapshot, effective array, and state content through advancement; focused tests cover inserted handoff continuity/inputs, invalid selection across the migrated validator/resolver/parallel lanes, stale-gate no-mutation, and true-final merge exactly once.
+- Resolved low findings: the unused orchestrator path wrapper was removed; legacy non-invalid rule catch posture was restored; the closure scan detects the prior indirect frontmatter pattern, excludes only the canonical parser owner, normalizes Windows paths, and guards posttool single-snapshot use.
+- Inspection-backed parallel conclusion: the live inserted fixture skill has no `unit_execution` lane, so a valid inserted-metadata behavior test would not enter parallel default inference. The invalid-selection test proves that parallel inference consumes the effective resolver, and source inspection confirms a resolved phase's `subroutines` feed the existing inference branch.
+- Quality evidence reproduced: TypeScript AST spans and McCabe rules confirm `getActivePhaseSkill` 36 lines/12, `resolveCheckpointGate` 72/14, `advancePhaseFromSnapshot` 39/10, `processProgression` 115/26, `posttool-task.main` 180/45, and `validatePhaseSequence` 186/43. The advisory threshold exceedances remain correctly recorded below and do not require scope-expanding refactors.
+
+### Quality Self-Check
+
+Assessed inventory from `git status --short` and `git diff --numstat`: production TypeScript in `.claude/hooks/infrastructure/{phase-actor.ts,hook-state-checkpoint.ts,hook-state.ts,handoff-resolver.ts}`, `.claude/hooks/infrastructure/enforcement/rules/{checkpoint-gate.ts,phase-sequence.ts,user-phase-gate.ts}`, `.claude/hooks/{posttool/posttool-core.ts,posttool/posttool-skill.ts,posttool/posttool-task.ts,userprompt/userprompt-controls.ts}`, and `.claude/hooks/validation/{validate-handoff-schema.ts,validate-orchestrator-work.ts,validate-parallel-execution.ts,validate-phase-sequence.ts,validate-producer-consumer-bindings.ts}`; tests in `.claude/hooks/tests/{test-effective-phases.ts,test-effective-phase-closure.ts,test-handoff-resolver.ts,test-handoff-schema-subroutine-contracts.ts,test-phase-actor.ts,test-phase-advancement.ts,test-producer-consumer-bindings.ts,test-user-phase-gate.ts,test-workspace-pathing-migration.ts,test-workspace-state-scoping.ts}`; Agent Markdown in `.claude/docs/{extensions.md,reference-index.md}`, `.claude/extensions/fixture-extension-proof/extension.md`, and `.claude/workflow/orchestrator/{extension-composition.md,startup.md}`; YAML/JSON config in `.claude/extensions/fixture-extension-proof/extension.yaml` and `package.json`. The created dependency relationship is one canonical effective-phase resolver feeding every runtime consumer; the created clone-control relationship is the registered closure scan preventing a second file-only phase path.
+
+Measurement methods were `git diff --numstat`, physical line spans from `rg -n "^(export )?(async )?function |^function "`, manual McCabe decision-point counts using the advisory sidecar rules, `rg` reference searches for every new exported resolver/result symbol, `git diff --check`, and the registered test/typecheck commands. TypeScript used the Tier-1 bands; Markdown used the Agent Markdown band; YAML/JSON received proportional Tier-1 review. CSS, HTML/accessibility, web-performance, and Python dimensions are not applicable because the diff contains none of those surfaces.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `getActivePhaseSkill` measured 12 (base 1; three simple `if` branches; cache `if` plus two `&&`; phase-validity `if` plus three `||` and one `&&`) and `resolveCheckpointGate` measured 14 (base 1; eight `if`/`catch` decisions plus four short-circuit operators) versus the McCabe/NIST 10 advisory band; the smallest optional remedy is to extract current-phase selection and approval preparation, but both remain cohesive contract seams and no automatic advisory refactor was made.
+- AQ-FUNCTION-SIZE-01 — medium — Function size — changed functions `validatePhaseSequence` (186 physical lines), `posttool-task.main` (180), `processProgression` (115), and `posttool-skill.main` (92) exceed the 50-line advisory threshold; these were already oversized and this contract threaded one resolution through them. The smallest remedy is follow-up extraction of their validation/progression branches without creating a second phase-resolution path.
+- AQ-FUNCTION-SIZE-02 — low — Function size — `resolveCheckpointGate` is 72 physical lines versus the 50-line advisory threshold; the smallest remedy is the same focused extraction described above.
+- AQ-SIGNATURE-01 — low — Signature width — pure `composeEffectivePhases` declares five required parameters versus the three-parameter advisory band; they are the complete independent composition inputs and avoid hidden I/O. The smallest remedy would be one typed composition-input object if the operator promotes this advisory.
+- AQ-COGNITIVE-01 — low — Cognitive complexity — not measured because no Sonar-compatible analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability Index — not measured because Halstead Volume is unavailable and a line-count proxy is forbidden; the smallest optional analyzer is a TypeScript code-metrics tool that reports Halstead Volume, cyclomatic complexity, and LOC for the changed functions.
+- AQ-DRY-01 — low — Duplication — exact changed-line duplicate density was not measured because `jscpd` is not installed; manual diff and symbol-reference review found no new qualifying 100-token/10-line clone family or re-inlined single-source constant. The smallest optional analyzer is `jscpd` scoped to the changed TypeScript files.
+- AQ-DEAD-CODE-01 — low — Dead code — `rg` reference inventory found consumers or contract tests for every new exported resolver, snapshot result, advancement operation, result type, and test file; the superseded `isOrchestratorAllowedPath` wrapper was removed during QA, and zero unused new files or dependencies remain. A smallest optional corroborating analyzer is Knip or `ts-prune`.
+- AQ-NESTING-01 — low — Nesting — manual inspection of the newly introduced control-flow branches found maximum lexical depth 4, meeting the threshold; the existing larger host functions were not represented as newly clean.
+- AQ-CHURN-01 — low — Churn/elegance — the diff centralizes phase normalization/composition, removes production file-only consumers, adds no dependency, and the closure test guards against re-duplication; no single-call-site abstraction or information-free comment was introduced. The large `phase-actor.ts` reshaping is contract-required consolidation rather than surrounding refactor.
+- AQ-AGENT-MARKDOWN-01 — low — Agent Markdown — changed authored guides are 83–194 lines and preserve heading structure; the 619-line `reference-index.md` is a pre-existing catalog intentionally consumed by targeted lookup and has a contents map. The new rows were spot-checked against live symbols and no cross-file contradiction was found.
+- AQ-EXECUTION-01 — low — Execution speed — no timing budget is declared. Targeted effective-phase tests completed in under one second in this environment; qualitative hot-loop review found one registry read per effective-sequence resolution and no unbounded nested recomputation. A future budget should time repeated actor/gate resolution against a representative registry.
+- AQ-VERIFICATION-01 — low — Verification — `hooks:typecheck`, the 10-case effective-phase suite, the 3-case closure/single-snapshot suite, the 9-case advancement suite, all changed owner suites, hook syntax, runtime overhead, parity, library loading, mojibake, and image-prop wiring pass; `hooks:selftest`/`hooks:verify` stop at five untouched `test-merge-docs-scripts.ts` classifier failures caused by missing `deliverableProof`, reproduced identically in the base checkout with no issue diff on that surface. The smallest remedy belongs to that separate baseline defect and is outside this issue's explicit scope.
 
 ## Regression Checklist
 
-- [ ] Empty/absent selection: byte-identical behavior to today across every adopted consumer (baseline-invariance tests per seam plus real-blueprint end-to-end).
-- [ ] `unavailable` context: every current fail-open outcome preserved — actor lookups, user-phase gate allow, business-dir write allow, handoff/phase-sequence early returns.
-- [ ] Invalid non-empty selection: blocks at every adopted consumer with structured context; never `null`, `[]`, warning, baseline sequence, or false success message.
-- [ ] Checkpoint approval failure: gate status, `resolvedAt`, hook state, `pending_checkpoint`, workspace phase, and Git signals all unchanged.
-- [ ] Checkpoint approval success: advance from the effective array, then clear; merge enqueued exactly once at true final effective phase.
-- [ ] `phaseSkillCache`: fresh composition served across a legal pre-attach selection change; key includes fingerprint.
-- [ ] Existing suites stay green each stage: `test-phase-actor.ts`, `test-phase-advancement.ts`, `test-user-phase-gate.ts`, `test-handoff-resolver.ts`, `test-producer-consumer-bindings.ts`, `test-extension-verify-gates.ts`, `test-blueprint-extension-points.ts`, `test-extension-selection-flow.ts`, `test-workspace-pathing-migration.ts`, `test-workspace-state-scoping.ts`.
-- [ ] Every new/extended test file runs under `bun run hooks:selftest` (registration checked per stage).
+- [x] Empty/absent selection: byte-identical behavior to today across every adopted consumer (baseline-invariance tests per seam plus real-blueprint end-to-end).
+- [x] `unavailable` context: every current fail-open outcome preserved — actor lookups, user-phase gate allow, business-dir write allow, handoff/phase-sequence early returns.
+- [x] Invalid non-empty selection: blocks at every adopted consumer with structured context; never `null`, `[]`, warning, baseline sequence, or false success message.
+- [x] Checkpoint approval failure: gate status, `resolvedAt`, hook state, `pending_checkpoint`, workspace phase, and Git signals all unchanged.
+- [x] Checkpoint approval success: advance from the effective array, then clear; merge enqueued exactly once at true final effective phase.
+- [x] `phaseSkillCache`: fresh composition served across a legal pre-attach selection change; key includes fingerprint.
+- [x] Existing suites stay green each stage: `test-phase-actor.ts`, `test-phase-advancement.ts`, `test-user-phase-gate.ts`, `test-handoff-resolver.ts`, `test-producer-consumer-bindings.ts`, `test-extension-verify-gates.ts`, `test-blueprint-extension-points.ts`, `test-extension-selection-flow.ts`, `test-workspace-pathing-migration.ts`, `test-workspace-state-scoping.ts`.
+- [x] Every new/extended test file runs under `bun run hooks:selftest` (registration checked per stage).
 
 ## Rollout Notes
 
@@ -139,8 +164,12 @@ A consumer repo that selects a phase-contributing extension dispatches that exte
 - Claude's independent position cited `scan-assertion-inventory.ts` as scan-test precedent; its live header declares it a support-only instrument not chained into any package script. Resolution: the closure gate is a registered `test-*` file.
 - Codex's rebuttal described `getActivePhaseSkill` callers as interpreting null as permission; live grep shows it has zero production callers — only `getCurrentPhaseActor` has (three sites). Direction unaffected; cost lower than argued.
 - Planning-inherited tensions (extension-composition §Non-Goals, startup Resume Gate, seed undercount) remain tracked in `planning/plan.md` and are fixed by Stage 5.
+- Stage 5 live confirmation: `extension-composition.md`, `docs/extensions.md`, and startup Resume Gate now agree with the mandatory-snapshot effective-sequence API, and the touched `reference-index.md` rows describe the live consumer behavior. No new documentation/code divergence was found.
+- The required full verification chain currently exposes five pre-existing `test-merge-docs-scripts.ts` failures (`input.deliverableProof` absent); the same failures reproduce from the base checkout and the issue diff does not touch that classifier or its tests. This remains an external verification constraint, not permission to broaden this issue.
 
 ## Addendum Log
 
 - 2026-07-16: Scaffold created during seed import.
 - 2026-07-16: Implementation synthesis — merged both independent positions plus one rebuttal round each; six forks resolved on evidence (actor fail posture, transitive caller closure, mandatory-snapshot API, test registration, fixture timing → Codex; closure gate → Claude); staged execution structure finalized.
+- 2026-07-16: Implementation quality self-check recorded across all 33 changed/new files; issue-specific verification passed and the full-chain baseline failure was reproduced outside the worktree.
+- 2026-07-16: QA reviewer pass resolved checkpoint-index, single-snapshot advancement, posttool propagation, closure durability, and proof gaps; all regression checklist items verified, with only the unrelated reproduced merge-docs baseline failure left external.
