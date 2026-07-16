@@ -1,18 +1,18 @@
 ---
-version: "1.0.0"
+version: "1.1.0"
 type: codebook
 title: Diffusion Curve — Tribe Codebook
 description: The adopter-segment query fingerprints used to classify measured queries, the ambiguous head-term rule, and the per-language adaptation and contribution-back rule.
 tags: [diffusion, codebook, tribes, classification]
-languages: [en]
-timestamp: 2026-07-09
+languages: [en, hr]
+timestamp: 2026-07-16
 ---
 
 # Tribe Codebook
 
 Adopter-segment fingerprints for classifying measured queries. This is a specialization of the Schwartz awareness-stage read the substrate method already performs (element 7d in `../audience-concept-substrate/audience-concept-substrate.md`): awareness stages track how well a searcher understands the solution; adopter tribes track when on the diffusion curve that searcher type buys.
 
-## Fingerprints (en, v1.0.0)
+## Fingerprints (en, v1.1.0)
 
 | tribe | anchor question | query fingerprint | example shapes |
 |---|---|---|---|
@@ -27,7 +27,12 @@ Laggards are deliberately not fingerprinted: they do not search the category; th
 
 1. Classify each measured query against the fingerprints in fingerprint order; record `classification_basis` (the fingerprint feature that matched).
 2. **Ambiguous head-term rule.** A head term matching no fingerprint or several (e.g. the bare category noun) is resolved at SERP level: classify by what the ranking results collectively answer (a mechanism explainer SERP → innovator; a best-of/review SERP → pragmatist), or EXCLUDE the term with `classification_basis: "excluded-ambiguous-head"` when the SERP read is itself mixed. Never guess from the term alone.
-3. Output the classified rows as the recorded corpus artifact (deterministic boundary, `INDEX.md`): `keyword`, `volume`, `tribe`, `classification_basis`.
+3. **Category-relevance rule.** A brand query is late-majority evidence only when the observed market SERP is dominated by the reference category. Exclude an umbrella-brand query whose SERP mixes unrelated product categories with `tribe: "excluded"` and `classification_basis: "excluded-category-ambiguous-brand"`. For example, bare `samsung` is excluded from a robot-vacuum corpus when its SERP spans phones, televisions, and appliances; `samsung robot vacuum` remains late-majority when its SERP is category-specific.
+4. Output the classified rows as the recorded corpus artifact (deterministic boundary, `INDEX.md`): `keyword`, `volume`, `tribe`, `classification_basis`.
+
+## Fingerprints (hr, v1.1.0)
+
+The Croatian adaptation follows search intent rather than literal translation. Common market forms include `kako radi` / `sam svoj majstor` for mechanism intent, `umjesto` / `zamjena za` / `u odnosu na` for replacement intent, `najbolji` / `recenzija` / `iskustva` / `cijena` / `usporedba` / `akcija` for proof and purchase comparison, and category-specific bare brands or models plus `upute` / `servis` / `podrska` for default-option navigation. Apply the same SERP-level ambiguous-head and category-relevance rules used for English; Croatian queries may contain English brand and model names without changing their intent.
 
 ## Per-language adaptation
 

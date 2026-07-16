@@ -44,6 +44,8 @@ const REQUEST_FLOOR_UNITS = 50;
 const ORGANIC_KEYWORDS_LIMIT = 100;
 const ORGANIC_COMPETITORS_LIMIT = 10;
 const MATCHING_TERMS_LIMIT = 100;
+// keyword + cpc cost 1 each; volume, difficulty, and traffic_potential cost 10 each.
+const MATCHING_TERMS_ROW_UNITS = 32;
 
 const readJsonFile = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
 
@@ -70,7 +72,7 @@ const projectedUnitsFor = (operation: Operation): number =>
     ? (3 * REQUEST_FLOOR_UNITS)
       + Math.max(REQUEST_FLOOR_UNITS, ORGANIC_KEYWORDS_LIMIT)
       + Math.max(REQUEST_FLOOR_UNITS, ORGANIC_COMPETITORS_LIMIT)
-    : Math.max(REQUEST_FLOOR_UNITS, MATCHING_TERMS_LIMIT);
+    : Math.max(REQUEST_FLOOR_UNITS, MATCHING_TERMS_LIMIT * MATCHING_TERMS_ROW_UNITS);
 
 const preflightQuota = async (client: AhrefsClient, operation: Operation): Promise<number> => {
   const limits = await client.limitsAndUsage();

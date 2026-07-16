@@ -18,6 +18,11 @@ const TRACKED_SNAPSHOT_PATH = join(
   "../../../_shared/libraries/diffusion-curve-method/calibration-reference/calibration-snapshot.json",
 );
 
+const CODEBOOK_PATH = join(
+  import.meta.dir,
+  "../../../_shared/libraries/diffusion-curve-method/tribe-codebook.md",
+);
+
 const trackedSnapshot = (): CalibrationSnapshot =>
   JSON.parse(readFileSync(TRACKED_SNAPSHOT_PATH, "utf8")) as CalibrationSnapshot;
 
@@ -65,7 +70,7 @@ const artifacts = (overrides: Partial<RecordedArtifacts> = {}): RecordedArtifact
   market: "us",
   language: "en",
   scored_at: "2026-07-09",
-  codebook_version: "1.0.0",
+  codebook_version: "1.1.0",
   budget: { projected_units: 4200, actual_units: 4650 },
   curves: [mechanismCurve(), offerCurve()],
   ...overrides,
@@ -81,20 +86,41 @@ test("same recorded input produces the same band and hash", () => {
 
 test("hash changes when the recorded input changes", () => {
   const base = scoreDiffusionCurve(artifacts(), promotedSnapshot());
-  const shifted = scoreDiffusionCurve(artifacts({ codebook_version: "1.1.0" }), promotedSnapshot());
+  const shifted = scoreDiffusionCurve(artifacts({ codebook_version: "1.1.1" }), promotedSnapshot());
   expect(shifted.reproducibility_hash).not.toBe(base.reproducibility_hash);
 });
 
 test("promoted snapshot passes the rank-order calibration check", () => {
-  const bundle = scoreDiffusionCurve(artifacts(), promotedSnapshot());
-  expect(bundle.calibration).toEqual({
-    verdict: "pass",
-    scored_order: ["smart-rings", "video-doorbells", "cloud-accounting-software"],
-    expected_order: ["smart-rings", "video-doorbells", "cloud-accounting-software"],
-  });
-  expect(bundle.outcome).toEqual({ state: "calibrated-pass", provenance: "modeled (semantic-mix)" });
-  expect(bundle.reference_set.snapshot_status).toBe("promoted");
-  expect(bundle.curves.map((curve) => curve.curve)).toEqual(["mechanism", "offer"]);
+  for (const market of ["us", "hr"]) {
+    const bundle = scoreDiffusionCurve(artifacts({ market }), promotedSnapshot());
+    expect(bundle.calibration).toEqual({
+      verdict: "pass",
+      scored_order: ["cold-plunge-tubs", "robot-vacuums", "game-consoles"],
+      expected_order: ["cold-plunge-tubs", "robot-vacuums", "game-consoles"],
+    });
+    expect(bundle.outcome).toEqual({ state: "calibrated-pass", provenance: "modeled (semantic-mix)" });
+    expect(bundle.reference_set.snapshot_status).toBe("promoted");
+    expect(bundle.curves.map((curve) => curve.curve)).toEqual(["mechanism", "offer"]);
+  }
+});
+
+test("fixture, snapshot, and codebook versions are equal", () => {
+  const frontmatterVersion = readFileSync(CODEBOOK_PATH, "utf8").match(/^version: "([^"]+)"$/m)?.[1];
+  expect(frontmatterVersion).toBe("1.1.0");
+  expect(trackedSnapshot().codebook_version).toBe(frontmatterVersion);
+  expect(artifacts().codebook_version).toBe(frontmatterVersion);
+});
+
+test("authored v2 ladder has complete shared-market slices and authoring margins", () => {
+  const snapshot = trackedSnapshot();
+  for (const market of ["us", "hr"]) {
+    const dots = snapshot.reference_categories.map((reference) =>
+      centerOfMass(reference.markets[market].classified_corpus).dot
+    );
+    expect(dots).toEqual([0.2675, 0.575, 0.775]);
+    expect(dots[1] - dots[0]).toBeGreaterThanOrEqual(0.1);
+    expect(dots[2] - dots[1]).toBeGreaterThanOrEqual(0.1);
+  }
 });
 
 test("tracked seed snapshot demotes instead of shipping modeled provenance", () => {
@@ -173,9 +199,9 @@ test("absent snapshot demotes with the scorer-stamped reason", () => {
 });
 
 test("market without a reference slice demotes instead of guessing", () => {
-  const bundle = scoreDiffusionCurve(artifacts({ market: "hr" }), promotedSnapshot());
+  const bundle = scoreDiffusionCurve(artifacts({ market: "de" }), promotedSnapshot());
   expect(bundle.outcome.state).toBe("demoted");
-  expect(bundle.calibration).toEqual({ verdict: "not-run", reason: "snapshot has no reference slice for market=hr" });
+  expect(bundle.calibration).toEqual({ verdict: "not-run", reason: "snapshot has no reference slice for market=de" });
 });
 
 test("stale reference slice carries a staleness warning without demoting", () => {
@@ -184,17 +210,23 @@ test("stale reference slice carries a staleness warning without demoting", () =>
   expect(bundle.reference_set.staleness_warnings.length).toBe(3);
 });
 
-test("excluded ambiguous head terms are dropped from weighting and counted", () => {
+test("ambiguous umbrella brands are excluded while category-specific brands remain weighted", () => {
   const input = artifacts();
   input.curves[0].classified_corpus.push({
-    keyword: "mechanism",
+    keyword: "samsung",
     volume: 99_000,
     tribe: "excluded",
-    classification_basis: "excluded-ambiguous-head",
+    classification_basis: "excluded-category-ambiguous-brand",
+  });
+  input.curves[0].classified_corpus.push({
+    keyword: "samsung robot vacuum",
+    volume: 100,
+    tribe: "late-majority",
+    classification_basis: "category-specific default/brand words",
   });
   const bundle = scoreDiffusionCurve(input, promotedSnapshot());
   expect(bundle.curves[0].excluded_rows).toBe(1);
-  expect(bundle.curves[0].dot).toBeCloseTo(centerOfMass(earlyCorpus()).dot, 12);
+  expect(bundle.curves[0].dot).toBeCloseTo(centerOfMass(input.curves[0].classified_corpus).dot, 12);
 });
 
 test("runScorer writes the bundle beside the part and round-trips the hash", () => {

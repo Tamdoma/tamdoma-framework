@@ -1,78 +1,103 @@
 {
-  "snapshot_version": "1.0.0",
+  "snapshot_version": "2.0.0",
   "snapshot_status": "seed",
-  "codebook_version": "1.0.0",
+  "codebook_version": "1.1.0",
   "reference_categories": [
     {
-      "category": "smart-rings",
-      "known_position": 0.3,
+      "category": "cold-plunge-tubs",
+      "known_position": 0.27,
       "known_rank": 1,
       "markets": {
         "us": {
           "language": "en",
-          "recorded_at": "2026-07-09",
+          "recorded_at": "2026-07-16",
           "classified_corpus": [
-            { "keyword": "how do smart rings work", "volume": 2900, "tribe": "innovator", "classification_basis": "mechanism words" },
-            { "keyword": "smart ring open source", "volume": 320, "tribe": "innovator", "classification_basis": "mechanism words" },
-            { "keyword": "smart ring vs smartwatch", "volume": 8100, "tribe": "early-adopter", "classification_basis": "replacement words" },
-            { "keyword": "switch from fitbit to smart ring", "volume": 590, "tribe": "early-adopter", "classification_basis": "replacement words" },
-            { "keyword": "smart ring sleep tracking accuracy", "volume": 4400, "tribe": "early-adopter", "classification_basis": "replacement words" },
-            { "keyword": "best smart ring", "volume": 12100, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
-            { "keyword": "oura ring price", "volume": 6600, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
-            { "keyword": "oura ring", "volume": 27100, "tribe": "late-majority", "classification_basis": "default/brand words" }
+            { "keyword": "how does cold water immersion work", "volume": 350, "tribe": "innovator", "classification_basis": "authored exemplar: mechanism words" },
+            { "keyword": "cold plunge tub vs cold shower", "volume": 500, "tribe": "early-adopter", "classification_basis": "authored exemplar: replacement words" },
+            { "keyword": "best cold plunge tub", "volume": 150, "tribe": "pragmatist", "classification_basis": "authored exemplar: proof/price/comparison words" }
           ],
           "supply_anchors": {
-            "distinct_ranking_domains": 38,
-            "advertiser_density": 12
+            "distinct_ranking_domains": 24,
+            "advertiser_density": 7
+          }
+        },
+        "hr": {
+          "language": "hr",
+          "recorded_at": "2026-07-16",
+          "classified_corpus": [
+            { "keyword": "kako djeluje ledena kupka", "volume": 350, "tribe": "innovator", "classification_basis": "authored exemplar: mechanism words (hr)" },
+            { "keyword": "ledena kupka umjesto hladnog tusa", "volume": 500, "tribe": "early-adopter", "classification_basis": "authored exemplar: replacement words (hr)" },
+            { "keyword": "najbolja kada za ledenu kupku", "volume": 150, "tribe": "pragmatist", "classification_basis": "authored exemplar: proof/price/comparison words (hr)" }
+          ],
+          "supply_anchors": {
+            "distinct_ranking_domains": 9,
+            "advertiser_density": 2
           }
         }
       }
     },
     {
-      "category": "video-doorbells",
-      "known_position": 0.55,
+      "category": "robot-vacuums",
+      "known_position": 0.58,
       "known_rank": 2,
       "markets": {
         "us": {
           "language": "en",
-          "recorded_at": "2026-07-09",
+          "recorded_at": "2026-07-16",
           "classified_corpus": [
-            { "keyword": "how do video doorbells work", "volume": 1900, "tribe": "innovator", "classification_basis": "mechanism words" },
-            { "keyword": "video doorbell vs peephole camera", "volume": 480, "tribe": "early-adopter", "classification_basis": "replacement words" },
-            { "keyword": "best video doorbell", "volume": 33100, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
-            { "keyword": "ring vs nest doorbell", "volume": 14800, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
-            { "keyword": "video doorbell without subscription", "volume": 9900, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
-            { "keyword": "ring doorbell", "volume": 165000, "tribe": "late-majority", "classification_basis": "default/brand words" },
-            { "keyword": "ring doorbell installation", "volume": 22200, "tribe": "late-majority", "classification_basis": "default/brand words" }
+            { "keyword": "robot vacuum vs upright vacuum", "volume": 100, "tribe": "early-adopter", "classification_basis": "authored exemplar: replacement words" },
+            { "keyword": "best robot vacuum for pet hair", "volume": 700, "tribe": "pragmatist", "classification_basis": "authored exemplar: proof/price/comparison words" },
+            { "keyword": "roomba robot vacuum", "volume": 200, "tribe": "late-majority", "classification_basis": "authored exemplar: category-specific default/brand words" }
           ],
           "supply_anchors": {
-            "distinct_ranking_domains": 74,
-            "advertiser_density": 31
+            "distinct_ranking_domains": 68,
+            "advertiser_density": 29
+          }
+        },
+        "hr": {
+          "language": "hr",
+          "recorded_at": "2026-07-16",
+          "classified_corpus": [
+            { "keyword": "robotski usisavac umjesto obicnog usisavaca", "volume": 100, "tribe": "early-adopter", "classification_basis": "authored exemplar: replacement words (hr)" },
+            { "keyword": "najbolji robotski usisavac", "volume": 700, "tribe": "pragmatist", "classification_basis": "authored exemplar: proof/price/comparison words (hr)" },
+            { "keyword": "xiaomi robotski usisavac", "volume": 200, "tribe": "late-majority", "classification_basis": "authored exemplar: category-specific default/brand words (hr)" }
+          ],
+          "supply_anchors": {
+            "distinct_ranking_domains": 31,
+            "advertiser_density": 13
           }
         }
       }
     },
     {
-      "category": "cloud-accounting-software",
-      "known_position": 0.8,
+      "category": "game-consoles",
+      "known_position": 0.78,
       "known_rank": 3,
       "markets": {
         "us": {
           "language": "en",
-          "recorded_at": "2026-07-09",
+          "recorded_at": "2026-07-16",
           "classified_corpus": [
-            { "keyword": "how does cloud accounting work", "volume": 720, "tribe": "innovator", "classification_basis": "mechanism words" },
-            { "keyword": "cloud accounting vs desktop accounting", "volume": 590, "tribe": "early-adopter", "classification_basis": "replacement words" },
-            { "keyword": "best accounting software small business", "volume": 27100, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
-            { "keyword": "quickbooks pricing", "volume": 18100, "tribe": "pragmatist", "classification_basis": "proof/price/comparison words" },
-            { "keyword": "quickbooks", "volume": 823000, "tribe": "late-majority", "classification_basis": "default/brand words" },
-            { "keyword": "quickbooks login", "volume": 1500000, "tribe": "late-majority", "classification_basis": "default/brand words" },
-            { "keyword": "xero login", "volume": 246000, "tribe": "late-majority", "classification_basis": "default/brand words" },
-            { "keyword": "how to use quickbooks", "volume": 12100, "tribe": "late-majority", "classification_basis": "default/brand words" }
+            { "keyword": "best game console", "volume": 100, "tribe": "pragmatist", "classification_basis": "authored exemplar: proof/price/comparison words" },
+            { "keyword": "playstation 5", "volume": 450, "tribe": "late-majority", "classification_basis": "authored exemplar: category-specific default/brand words" },
+            { "keyword": "nintendo switch 2", "volume": 450, "tribe": "late-majority", "classification_basis": "authored exemplar: category-specific default/brand words" }
           ],
           "supply_anchors": {
-            "distinct_ranking_domains": 96,
-            "advertiser_density": 58
+            "distinct_ranking_domains": 91,
+            "advertiser_density": 47
+          }
+        },
+        "hr": {
+          "language": "hr",
+          "recorded_at": "2026-07-16",
+          "classified_corpus": [
+            { "keyword": "najbolja igraca konzola", "volume": 100, "tribe": "pragmatist", "classification_basis": "authored exemplar: proof/price/comparison words (hr)" },
+            { "keyword": "playstation 5", "volume": 450, "tribe": "late-majority", "classification_basis": "authored exemplar: category-specific default/brand words (hr)" },
+            { "keyword": "nintendo switch 2", "volume": 450, "tribe": "late-majority", "classification_basis": "authored exemplar: category-specific default/brand words (hr)" }
+          ],
+          "supply_anchors": {
+            "distinct_ranking_domains": 44,
+            "advertiser_density": 18
           }
         }
       }

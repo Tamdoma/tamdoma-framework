@@ -128,6 +128,28 @@ test("runner accepts an unlimited quota state", async () => {
   }
 });
 
+test("keyword pull honors the API-key cap and 3200-unit projection", async () => {
+  const runPath = mkdtempSync(join(tmpdir(), "ahrefs-pull-key-quota-"));
+  try {
+    writeSourceChoice(runPath, "ahrefs");
+    installFetchMock((url) =>
+      url.includes("limits-and-usage")
+        ? jsonResponse({
+          limits_and_usage: {
+            units_limit_workspace: 10_000,
+            units_usage_workspace: 1_000,
+            units_limit_api_key: 4_000,
+            units_usage_api_key: 1_000,
+          },
+        }, "1")
+        : undefined);
+    await expect(runOperation("keyword-surfaces", runPath, ["--keywords", "boiler repair"]))
+      .rejects.toThrow("remaining=3000; projected=3200; operation=keyword-surfaces");
+  } finally {
+    rmSync(runPath, { recursive: true, force: true });
+  }
+});
+
 test("missing API key surfaces the shared MISSING_ENV halt", async () => {
   const runPath = mkdtempSync(join(tmpdir(), "ahrefs-pull-missing-env-"));
   try {
@@ -202,7 +224,7 @@ test("keyword-surfaces normalizes kd from difficulty and appends to an existing 
     });
     const pullLog = JSON.parse(readFileSync(join(runPath, "ahrefs", "pull-log.json"), "utf8")) as Array<{ operation: string; projected_units: number; actual_units: number | null }>;
     expect(pullLog.map((entry) => entry.operation)).toEqual(["authority-snapshot", "keyword-surfaces"]);
-    expect(pullLog[1]).toMatchObject({ projected_units: 100, actual_units: 100 });
+    expect(pullLog[1]).toMatchObject({ projected_units: 3200, actual_units: 100 });
   } finally {
     rmSync(runPath, { recursive: true, force: true });
   }

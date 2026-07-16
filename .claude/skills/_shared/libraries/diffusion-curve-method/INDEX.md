@@ -18,7 +18,7 @@ The measured adoption-curve placement method: per client-declared market, two cu
 - `supply-signal.md` — market saturation: distinct ranking domains plus ads-libraries-first advertiser density, normalized against the calibration reference anchors.
 - `geo-emulation.md` — per-market observation dressing: `gl`/`hl` (+`uule`) parameters plus CDP locale/timezone/geolocation overrides, with the real-IP bias stated.
 - `tribe-codebook.md` — the adopter-segment fingerprints (versioned), the ambiguous head-term rule, and the per-language adaptation and contribution-back rule.
-- `calibration-reference/` — the shipped reference set (2–3 categories with known curve positions), the tracked calibration snapshot, its ledger, and the refresh rule with the mandatory promotion step; seed snapshots are not eligible for the modeled label.
+- `calibration-reference/` — the shipped shared-market reference ladder, tracked calibration snapshot, slice-grain ledger, mandatory promotion step, and failure-triggered versioned revision procedure; seed snapshots are not eligible for the modeled label.
 
 ## Provenance label — `modeled (semantic-mix)` (owning definition)
 
