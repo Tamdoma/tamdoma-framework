@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { DEFAULT_COMPETITOR_PULL_CAP, DISCOVERY_CANDIDATE_CAP, ProjectedPull, PullBoundHit, PullScope, projectAhrefsRunCost } from "./libraries/ahrefs-cost";
-import { AhrefsHalt, AhrefsRow, JsonValue } from "../../_shared/libraries/ahrefs-client";
+import { AhrefsHalt, AhrefsRow, JsonValue, deriveQuotaState } from "../../_shared/libraries/ahrefs-client";
 import { AhrefsRestClient, AhrefsResult, createAhrefsRestClient } from "./libraries/ahrefs-pull";
 
 type Operation =
@@ -289,24 +289,20 @@ const pullEndpoint = async (client: AhrefsRestClient, context: PullContext): Pro
   writeJsonAtomic(context.manifestPath, context.manifest);
 };
 
-const remainingUnits = (rows: AhrefsRow[]): number => {
-  const values = rows.flatMap((row) => Object.entries(row))
-    .filter(([key]) => /remaining/i.test(key))
-    .map(([, value]) => Number(value))
-    .filter((value) => Number.isFinite(value));
-  if (values.length === 0) throw new RunnerHalt("API_ERROR", "limits-and-usage response does not expose remaining units");
-  return values[0];
-};
-
 const credentialsDoctor = async (client: AhrefsRestClient, manifestPath: string, minQuotaThreshold: number): Promise<void> => {
   const manifest = readJsonFile<Manifest>(manifestPath);
   assertApiMode(manifest);
   if (!Number.isFinite(minQuotaThreshold)) throw new RunnerHalt("MISSING_QUOTA_THRESHOLD", "min_quota_threshold is required for API mode");
   const result = await client.limitsAndUsage();
-  const remaining = remainingUnits(result.rows);
-  if (remaining < minQuotaThreshold) throw new RunnerHalt("QUOTA_BELOW_THRESHOLD", `remaining=${remaining}; threshold=${minQuotaThreshold}`);
+  const quota = deriveQuotaState(result.rows[0]);
+  if (quota.kind === "invalid") throw new RunnerHalt("API_ERROR", quota.reason);
+  if (quota.kind === "bounded" && quota.remaining < minQuotaThreshold) {
+    throw new RunnerHalt("QUOTA_BELOW_THRESHOLD", `remaining=${quota.remaining}; threshold=${minQuotaThreshold}`);
+  }
   manifest.preflight_doctor_status = "ok";
-  manifest.preflight_doctor_notes = `quota=${remaining}; threshold=${minQuotaThreshold}; mode=ahrefs-api`;
+  manifest.preflight_doctor_notes = quota.kind === "unlimited"
+    ? `quota=unlimited; threshold=${minQuotaThreshold}; mode=ahrefs-api`
+    : `quota=${quota.remaining}; threshold=${minQuotaThreshold}; mode=ahrefs-api`;
   writeJsonAtomic(manifestPath, manifest);
 };
 
@@ -412,19 +408,20 @@ const competitorPull = async (client: AhrefsRestClient, manifestPath: string): P
   const manifest = readJsonFile<Manifest>(manifestPath);
   assertApiMode(manifest);
   const competitors = manifest.competitors ?? [];
+  const competitorPullCap = manifest.discovery?.competitor_pull_cap ?? DEFAULT_COMPETITOR_PULL_CAP;
   manifest.discovery = {
     ...(manifest.discovery ?? { discovery_cap: 15 }),
     realised_count: 0,
     discovery_cap: manifest.discovery?.discovery_cap ?? 15,
-    competitor_pull_cap: manifest.discovery?.competitor_pull_cap ?? DEFAULT_COMPETITOR_PULL_CAP,
+    competitor_pull_cap: competitorPullCap,
   };
   if (competitors.length === 0) {
     writeJsonAtomic(manifestPath, manifest);
     return;
   }
   const selection = manifest.discovery.cohorts === undefined
-    ? selectedLegacyCompetitors(competitors, manifest.discovery.competitor_pull_cap)
-    : selectedSegmentedCompetitors(competitors, manifest.discovery.cohorts, manifest.discovery.competitor_pull_cap);
+    ? selectedLegacyCompetitors(competitors, competitorPullCap)
+    : selectedSegmentedCompetitors(competitors, manifest.discovery.cohorts, competitorPullCap);
   const selectedCompetitors = selection.selected;
   manifest.discovery.pull_excluded = selection.excluded;
   const failures = manifest.discovery.competitor_pull_failures ?? [];

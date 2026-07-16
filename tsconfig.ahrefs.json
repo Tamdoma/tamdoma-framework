@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "types": ["bun"]
+  },
+  "include": [
+    ".claude/skills/_shared/libraries/ahrefs-client/**/*.ts",
+    ".claude/skills/test-audit-backlink-portfolio/scripts/**/*.ts",
+    ".claude/skills/test-audit-journey-strategy/scripts/run-ahrefs-pull.ts",
+    ".claude/skills/test-audit-journey-strategy/scripts/test/ahrefs-pull-runner.test.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

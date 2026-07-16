@@ -18,10 +18,15 @@ export type AhrefsResult<T extends AhrefsRow> = {
 export type RowExtractor = (value: JsonValue, context: string, status: number, body: string) => AhrefsRow[];
 
 export type AhrefsRequestOptions = {
+  extractRows: RowExtractor;
   code?: AhrefsHaltCode;
   validateRows?: (rows: AhrefsRow[], status: number, body: string, context: string) => void;
-  extractRows?: RowExtractor;
 };
+
+export type AhrefsQuotaState =
+  | { kind: "bounded"; remaining: number }
+  | { kind: "unlimited" }
+  | { kind: "invalid"; reason: string };
 
 export class AhrefsHalt extends Error {
   readonly code: AhrefsHaltCode;
@@ -55,42 +60,60 @@ export const toScalarRecord = (value: JsonValue, context: string, status: number
   ) as AhrefsRow;
 };
 
-export const toRows: RowExtractor = (value, context, status, body) => {
-  const record = toRecord(value, context, status, body);
-  const candidate = record.rows ?? record.data ?? record.result;
-  if (Array.isArray(candidate)) return candidate.map((row, index) => toScalarRecord(row, `${context}.rows[${index}]`, status, body));
-  if (candidate !== undefined) return [toScalarRecord(candidate, `${context}.result`, status, body)];
-  return [toScalarRecord(record, context, status, body)];
-};
+const actualTopLevelKeys = (record: Record<string, JsonValue>): string =>
+  Object.keys(record).sort((left, right) => left.localeCompare(right)).join(", ");
 
-const isScalar = (value: JsonValue | undefined): value is JsonScalar =>
-  value === null || ["string", "number", "boolean"].includes(typeof value);
-
-// Additive flatten: top-level scalars pass through exactly as toScalarRecord, then scalar
-// children of one-level-nested objects (units_limit, units_usage) are added as `<key>_<child>`.
-const toFlattenedScalarRecord = (value: JsonValue, context: string, status: number, body: string): AhrefsRow => {
+export const extractNamedRows = (key: string): RowExtractor => (value, context, status, body) => {
   const record = toRecord(value, context, status, body);
-  const flattened = Object.entries(record)
-    .filter(([, entry]) => entry !== null && typeof entry === "object" && !Array.isArray(entry))
-    .flatMap(([key, entry]) => Object.entries(entry as Record<string, JsonValue>)
-      .filter(([, child]) => isScalar(child))
-      .map(([childKey, child]) => [`${key}_${childKey}`, child as JsonScalar] as const));
-  return { ...toScalarRecord(value, context, status, body), ...Object.fromEntries(flattened) };
-};
-
-const extractFlattenedRows: RowExtractor = (value, context, status, body) => {
-  const record = toRecord(value, context, status, body);
-  const candidate = record.rows ?? record.data ?? record.result;
-  if (Array.isArray(candidate)) return candidate.map((row, index) => toFlattenedScalarRecord(row, `${context}.rows[${index}]`, status, body));
-  if (candidate !== undefined) return [toFlattenedScalarRecord(candidate, `${context}.result`, status, body)];
-  return [toFlattenedScalarRecord(record, context, status, body)];
+  const candidate = record[key];
+  if (!Array.isArray(candidate)) {
+    throw new AhrefsHalt(
+      "API_ERROR",
+      status,
+      apiErrorBody(context, `expected array member '${key}'; actual top-level keys: ${actualTopLevelKeys(record)}`, body),
+    );
+  }
+  return candidate.map((row, index) => toScalarRecord(row, `${context}.${key}[${index}]`, status, body));
 };
 
 const extractNamedRecord = (key: string): RowExtractor => (value, context, status, body) => {
   const record = toRecord(value, context, status, body);
   const candidate = record[key];
-  if (candidate === undefined) return toRows(value, context, status, body);
+  if (candidate === undefined) {
+    throw new AhrefsHalt(
+      "API_ERROR",
+      status,
+      apiErrorBody(context, `expected object member '${key}'; actual top-level keys: ${actualTopLevelKeys(record)}`, body),
+    );
+  }
   return [toScalarRecord(candidate, `${context}.${key}`, status, body)];
+};
+
+type QuotaAxisState =
+  | { kind: "bounded"; remaining: number }
+  | { kind: "removed" }
+  | { kind: "invalid"; reason: string };
+
+const deriveQuotaAxis = (row: AhrefsRow, axis: "api_key" | "workspace"): QuotaAxisState => {
+  const limitField = `units_limit_${axis}`;
+  const usageField = `units_usage_${axis}`;
+  const limit = row[limitField];
+  if (limit === undefined || limit === null) return { kind: "removed" };
+  if (typeof limit !== "number") return { kind: "invalid", reason: `${limitField} must be a number or null` };
+  const usage = row[usageField];
+  return typeof usage === "number"
+    ? { kind: "bounded", remaining: limit - usage }
+    : { kind: "invalid", reason: `${usageField} must be a number when ${limitField} is numeric` };
+};
+
+export const deriveQuotaState = (row: AhrefsRow): AhrefsQuotaState => {
+  const axes = [deriveQuotaAxis(row, "api_key"), deriveQuotaAxis(row, "workspace")];
+  const invalid = axes.find((axis): axis is Extract<QuotaAxisState, { kind: "invalid" }> => axis.kind === "invalid");
+  if (invalid !== undefined) return invalid;
+  const remainders = axes.flatMap((axis) => axis.kind === "bounded" ? [axis.remaining] : []);
+  return remainders.length === 0
+    ? { kind: "unlimited" }
+    : { kind: "bounded", remaining: Math.min(...remainders) };
 };
 
 export const parseJsonBody = (body: string, status: number, context: string): JsonValue => {
@@ -123,13 +146,13 @@ const shouldRetry = (status: number): boolean => status === 429 || status >= 500
 // `difficulty`. Both are 0-100 competition intensity and are returned raw; normalization
 // is the consuming leaf's job.
 const organicKeywordsSelect = ["keyword", "best_position", "volume", "keyword_difficulty", "sum_traffic"] as const;
-const organicCompetitorsSelect = ["competitor_domain", "common_keywords", "share"] as const;
+const organicCompetitorsSelect = ["competitor_domain", "keywords_common", "share"] as const;
 const matchingTermsSelect = ["keyword", "volume", "difficulty", "cpc", "traffic_potential"] as const;
 const keywordsOverviewSelect = ["keyword", "volume", "difficulty", "cpc", "traffic_potential", "global_volume"] as const;
-const serpOverviewSelect = ["position", "url", "domain", "type"] as const;
+export const serpOverviewSelect = ["position", "url", "type"] as const;
 
 export type AhrefsClient = {
-  get<T extends AhrefsRow>(path: string, params: URLSearchParams, options?: AhrefsRequestOptions): Promise<AhrefsResult<T>>;
+  get<T extends AhrefsRow>(path: string, params: URLSearchParams, options: AhrefsRequestOptions): Promise<AhrefsResult<T>>;
   limitsAndUsage(): Promise<AhrefsResult<AhrefsRow>>;
   siteExplorerAuthoritySnapshot(target: string, date: string): Promise<AhrefsResult<AhrefsRow>>;
   siteExplorerOrganicKeywords(target: string, country: string, date: string, limit?: number): Promise<AhrefsResult<AhrefsRow>>;
@@ -145,11 +168,11 @@ export const createAhrefsClient = (retries = 2): AhrefsClient => {
   const get = async <T extends AhrefsRow>(
     path: string,
     params: URLSearchParams,
-    options: AhrefsRequestOptions = {},
+    options: AhrefsRequestOptions,
   ): Promise<AhrefsResult<T>> => {
     const code = options.code ?? "API_ERROR";
     const validateRows = options.validateRows ?? ((): void => undefined);
-    const extractRows = options.extractRows ?? toRows;
+    const extractRows = options.extractRows;
     let lastBody = "";
     let lastStatus: number | null = null;
     for (let attempt = 0; attempt <= retries; attempt += 1) {
@@ -200,7 +223,9 @@ export const createAhrefsClient = (retries = 2): AhrefsClient => {
   return {
     get,
     limitsAndUsage(): Promise<AhrefsResult<AhrefsRow>> {
-      return get("/subscription-info/limits-and-usage", new URLSearchParams(), { extractRows: extractFlattenedRows });
+      return get("/subscription-info/limits-and-usage", new URLSearchParams(), {
+        extractRows: extractNamedRecord("limits_and_usage"),
+      });
     },
     async siteExplorerAuthoritySnapshot(target: string, date: string): Promise<AhrefsResult<AhrefsRow>> {
       const results: Array<AhrefsResult<AhrefsRow>> = [];
@@ -222,7 +247,7 @@ export const createAhrefsClient = (retries = 2): AhrefsClient => {
         date,
         select: organicKeywordsSelect.join(","),
         limit: String(limit),
-      }));
+      }), { extractRows: extractNamedRows("keywords") });
     },
     siteExplorerOrganicCompetitors(target: string, country: string, date: string, limit = 10): Promise<AhrefsResult<AhrefsRow>> {
       return get("/site-explorer/organic-competitors", new URLSearchParams({
@@ -231,7 +256,7 @@ export const createAhrefsClient = (retries = 2): AhrefsClient => {
         date,
         select: organicCompetitorsSelect.join(","),
         limit: String(limit),
-      }));
+      }), { extractRows: extractNamedRows("competitors") });
     },
     keywordsExplorerMatchingTerms(keywords: string[], country: string, limit = 100): Promise<AhrefsResult<AhrefsRow>> {
       return get("/keywords-explorer/matching-terms", new URLSearchParams({
@@ -239,21 +264,22 @@ export const createAhrefsClient = (retries = 2): AhrefsClient => {
         country,
         select: matchingTermsSelect.join(","),
         limit: String(limit),
-      }));
+        order_by: "volume:desc",
+      }), { extractRows: extractNamedRows("keywords") });
     },
     keywordsExplorerOverview(keywords: string[], country: string): Promise<AhrefsResult<AhrefsRow>> {
       return get("/keywords-explorer/overview", new URLSearchParams({
         keywords: keywords.join(","),
         country,
         select: keywordsOverviewSelect.join(","),
-      }));
+      }), { extractRows: extractNamedRows("keywords") });
     },
     serpOverview(keyword: string, country: string): Promise<AhrefsResult<AhrefsRow>> {
       return get("/serp-overview/serp-overview", new URLSearchParams({
         keyword,
         country,
         select: serpOverviewSelect.join(","),
-      }), { code: "SERP_API_ERROR" });
+      }), { code: "SERP_API_ERROR", extractRows: extractNamedRows("positions") });
     },
   };
 };

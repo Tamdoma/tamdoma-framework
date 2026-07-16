@@ -9,6 +9,20 @@ const originalFetch = globalThis.fetch;
 
 type MockRoute = (url: string) => Response | undefined;
 
+type LimitsFixture = {
+  units_limit_api_key: number | null;
+  units_usage_api_key: number;
+  units_limit_workspace: number | null;
+  units_usage_workspace: number | null;
+};
+
+const defaultLimits: LimitsFixture = {
+  units_limit_api_key: 5000,
+  units_usage_api_key: 0,
+  units_limit_workspace: null,
+  units_usage_workspace: null,
+};
+
 const jsonResponse = (body: object, cost?: string, status = 200): Response =>
   new Response(JSON.stringify(body), {
     status,
@@ -20,18 +34,18 @@ const installFetchMock = (route?: MockRoute): void => {
     const url = String(input);
     const routed = route?.(url);
     if (routed !== undefined) return routed;
-    if (url.includes("limits-and-usage")) return jsonResponse({ rows: [{ remaining_units: 5000 }] }, "1");
+    if (url.includes("limits-and-usage")) return jsonResponse({ limits_and_usage: defaultLimits }, "1");
     if (url.includes("domain-rating")) return jsonResponse({ domain_rating: { domain_rating: 0, ahrefs_rank: 0 } }, "50");
     if (url.includes("backlinks-stats")) return jsonResponse({ metrics: { live_refdomains: 0, live: 0 } }, "50");
     if (url.includes("/site-explorer/metrics")) return jsonResponse({ metrics: { org_keywords: 0, org_traffic: 0, org_cost: 0 } }, "50");
     if (url.includes("organic-keywords")) {
-      return jsonResponse({ rows: [{ keyword: "repair service", best_position: 4, volume: 900, keyword_difficulty: 17, sum_traffic: 120 }] }, "100");
+      return jsonResponse({ keywords: [{ keyword: "repair service", best_position: 4, volume: 900, keyword_difficulty: 17, sum_traffic: 120 }] }, "100");
     }
     if (url.includes("organic-competitors")) {
-      return jsonResponse({ rows: [{ competitor_domain: "rival.test", common_keywords: 44, share: 0.2 }] }, "50");
+      return jsonResponse({ competitors: [{ competitor_domain: "rival.test", keywords_common: 44, share: 0.2 }] }, "50");
     }
     if (url.includes("matching-terms")) {
-      return jsonResponse({ rows: [{ keyword: "boiler repair", volume: 700, difficulty: 9, cpc: 120, traffic_potential: 850 }] }, "100");
+      return jsonResponse({ keywords: [{ keyword: "boiler repair", volume: 700, difficulty: 9, cpc: 120, traffic_potential: 850 }] }, "100");
     }
     return jsonResponse({ error: "missing route" }, undefined, 500);
   };
@@ -84,9 +98,31 @@ test("runner halts when remaining quota is below the projected need", async () =
   try {
     writeSourceChoice(runPath, "ahrefs");
     installFetchMock((url) =>
-      url.includes("limits-and-usage") ? jsonResponse({ rows: [{ remaining_units: 10 }] }, "1") : undefined);
+      url.includes("limits-and-usage")
+        ? jsonResponse({ limits_and_usage: { ...defaultLimits, units_limit_api_key: 10 } }, "1")
+        : undefined);
     await expect(runOperation("authority-snapshot", runPath, ["--target", "https://fixture.test/"]))
       .rejects.toThrow("AHREFS_QUOTA_BELOW_PROJECTED_NEED");
+  } finally {
+    rmSync(runPath, { recursive: true, force: true });
+  }
+});
+
+test("runner accepts an unlimited quota state", async () => {
+  const runPath = mkdtempSync(join(tmpdir(), "ahrefs-pull-unlimited-"));
+  try {
+    writeSourceChoice(runPath, "ahrefs");
+    installFetchMock((url) => url.includes("limits-and-usage")
+      ? jsonResponse({ limits_and_usage: {
+        units_limit_api_key: null,
+        units_usage_api_key: 0,
+        units_limit_workspace: null,
+        units_usage_workspace: null,
+      } }, "1")
+      : undefined);
+    await runOperation("keyword-surfaces", runPath, ["--keywords", "boiler repair", "--date", "2026-07-07"]);
+    const surfaces = JSON.parse(readFileSync(join(runPath, "ahrefs", "keyword-surfaces.json"), "utf8")) as { matching_terms: object[] };
+    expect(surfaces.matching_terms).toHaveLength(1);
   } finally {
     rmSync(runPath, { recursive: true, force: true });
   }
@@ -178,7 +214,7 @@ test("keyword-surfaces records cost warnings when the cost header is absent", as
     writeSourceChoice(runPath, "ahrefs");
     installFetchMock((url) =>
       url.includes("matching-terms")
-        ? jsonResponse({ rows: [{ keyword: "boiler repair", volume: 700, difficulty: 9 }] })
+        ? jsonResponse({ keywords: [{ keyword: "boiler repair", volume: 700, difficulty: 9 }] })
         : undefined);
     await runOperation("keyword-surfaces", runPath, ["--keywords", "boiler repair", "--date", "2026-07-07"]);
     const pullLog = JSON.parse(readFileSync(join(runPath, "ahrefs", "pull-log.json"), "utf8")) as Array<Record<string, unknown>>;
