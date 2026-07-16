@@ -55,12 +55,11 @@ These fields are required in every handoff. A contributor writing their first in
 | Field | Type | Description |
 |-------|------|-------------|
 | `$schema` | string | Must be `handoff-v1`. |
-| `id` | string | Unique identifier: `[timestamp]__[phase-or-task-name]`. |
+| `id` | string | Required opaque handoff identity. It must be non-empty, at most 200 characters, contain no ASCII control characters, and remain unique within the workspace authorization ledger. |
 | `mode` | string | `blueprint` (blueprint-governed) or `direct` (ad-hoc/manual). |
 | `skill` | string | Skill name, for example `arch-create-ia`. |
 | `inputs` | object | Resolved input payload for the skill. Use explicit file paths unless the manifest declares a directory contract. |
 | `outputs` | object | Output paths the skill will write. See Outputs below for `deliverable_path` vs `deliverable_dir`, plus optional ownership resolution. |
-| `user_confirmation` | object | Must include `proceed: true` before invoke. This records evidence that the user already supplied PROCEED-family authority; it is not an independent authorization channel. |
 
 ### Contextual Fields
 
@@ -149,6 +148,7 @@ These fields are real and supported. They serve specialized skills and revision 
 | `options` | object | Skill-specific execution options such as feature toggles or behavior flags. |
 | `options.parallel_override` | object | Compatibility override for a parallel-execution-declared skill that must run a collapsed non-parallel target. Required fields when present: `reason`, `authorized_by`, `applies_to_round`. Hooks refuse invalid overrides, emit `PARALLEL_EXECUTION_MANDATE_VIOLATION` without a valid override, and record valid uses as structured `parallel-mandate-override` notice metadata. See [parallel.md](./parallel.md) and [skill-shape-contract.md#parallel-execution-mandate-carve-out](../skill-shape-contract.md#parallel-execution-mandate-carve-out). |
 | `inputs.asset_map` | object | Include when design or layout work needs per-section asset metadata instead of falling back to a directory-only asset path. |
+| `user_confirmation` | object | Optional compatibility metadata. When present, `proceed` is required and must be boolean; optional `confirmed_at` must be a string. `proceed: true` may record a prior user decision and `proceed: false` remains valid for parked resume handoffs, but hooks never treat either value as spawn authority. |
 
 #### Compatibility
 
@@ -432,7 +432,7 @@ Page-assembly example handoff:
 
 ## User Confirmation
 
-`user_confirmation` records evidence after the user has already supplied PROCEED-family authority.
+`user_confirmation` is optional compatibility evidence. When present, it is an object with required boolean `proceed`; it may record a prior user decision, but it is not required for a structurally authorized continuation and it never grants spawn authority.
 
 When orchestrator receives PROCEED from user:
 
@@ -443,7 +443,7 @@ When orchestrator receives PROCEED from user:
 }
 ```
 
-PreToolUse hooks check this field as evidence. Spawn authority still comes from the user-facing PROCEED flow, not from the JSON field alone.
+PreToolUse validates the field only as handoff data. Spawn authority comes from hook-observed user controls or hook-owned continuation provenance; assistant-writable handoff JSON cannot authorize itself.
 
 ## Example Handoffs
 

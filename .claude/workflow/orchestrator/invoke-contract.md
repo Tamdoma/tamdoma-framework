@@ -67,19 +67,17 @@ Before writing the handoff JSON, verify every path-backed input against the file
 - Verify every `source: deliverable` input against the deliverable path on disk.
 - Record the verified input keys in `verified_inputs` when the manifest declares any path-backed or deliverable-backed inputs.
 
-### Step 4: User Authority Gate
+### Step 4: Spawn Authority Classification
 
-Do not invoke the skill until the user has supplied explicit spawn authority.
+Step 3 input verification always runs before the handoff is written. At spawn time, the hook classifies the handoff into one closed authorization tier.
 
-Allowed authority sources:
-- `PROCEED`
-- `PROCEED B<n>`
-- `SPAWN OVERRIDE: NO PROCEED`
+- A resolved `checkpoint: true` phase or unresolved blueprint target is hard-gated. Present the input checklist and wait for hook-observed `PROCEED` or `PROCEED B<n>`; a pending one-shot override is preserved for a later eligible default spawn.
+- An otherwise unauthorized default spawn is also hard-gated and may be satisfied by the same PROCEED controls or the user-issued one-shot `SPAWN OVERRIDE: NO PROCEED` control.
+- A resolved `checkpoint: false` blueprint continuation, a delta whose immediate parent is in the hook-owned authorization ledger, a matching session grant, or one of the fixed utility skills proceeds without a fresh confirmation ritual.
+- `checkpoint: true` and unresolved blueprint targets dominate every continuation tier, standing grant, and one-shot override.
+- `user_confirmation.proceed` is optional compatibility metadata, not an authorization channel.
 
-Rules:
-- `user_confirmation.proceed` is evidence recorded after the user's approval. It is not an independent authorization channel.
-- Step 3 input verification still runs before the handoff is written.
-- If authority is missing or ambiguous, stop and wait for the user to provide it.
+`SPAWN GRANT: ON` enables a session-bound standing grant for eligible non-checkpoint spawns; `SPAWN GRANT: OFF` revokes it. If a hard gate remains unresolved, stop and wait for user input.
 
 ### Step 5: Write the Handoff
 
@@ -92,6 +90,7 @@ Include `blueprint` and `phase` in Blueprint mode.
 
 - Keep the handoff aligned to the field tiers in [handoff-schema.md](./handoff-schema.md).
 - Include `verified_inputs` whenever the manifest declares path-backed or deliverable-backed inputs.
+- Omit `user_confirmation` for ordinary authorized continuations. If compatibility or resume metadata requires it, record the value without treating it as authority.
 - Include `subroutines` only when the controller has selected exact targets. A non-empty ordered array is mandatory exact execution. Omitted or empty `subroutines` delegates local planning to `SKILL.md`, which requires an actionable `objective`.
 - Leave `outputs.ownership` unset for the normal project-local path. Write it only when the blueprint phase or user chose shared promotion or an explicit override; otherwise the pre-execution hook resolves ownership from the subroutine contract, skill manifest `output_scope`, or workspace fallback. See the resolution chain in [handoff-schema.md](./handoff-schema.md).
 
@@ -124,7 +123,7 @@ Use these sparingly in the user prompt, not in the handoff:
 | Override | When to Use |
 |----------|-------------|
 | `CHECKPOINT OVERRIDE: SKIP` | Skip checkpoint gate |
-| `SPAWN OVERRIDE: NO PROCEED` | Bypass the next spawn confirmation |
+| `SPAWN OVERRIDE: NO PROCEED` | Bypass the next eligible default spawn confirmation; checkpoint and unresolved-phase hard gates preserve it for later |
 | `PARALLEL OVERRIDE: ALLOW_SEQUENTIAL` | Allow sequential execution when parallel would normally be required |
 
 ### Step 6: Spawn
@@ -204,7 +203,7 @@ When verification passes, update the workspace-aware execution state at `specPat
 1. Choose the correct skill before spawning.
 2. Resolve inputs before writing the handoff.
 3. Verify all path-backed inputs before writing the handoff.
-4. Do not invoke without explicit user authority from the PROCEED family tokens or a user-issued spawn override.
+4. Let the hook-owned classifier require fresh authority at hard boundaries and admit only provenance-backed continuation tiers elsewhere.
 5. Write the handoff before the spawn call.
 6. Read the execution log and verify deliverables before advancing state.
 

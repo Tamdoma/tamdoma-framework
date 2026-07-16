@@ -29,6 +29,20 @@ interface NoticeEntry {
   count: number;
 }
 
+class HookStateWriteError extends Error {
+  readonly statePath: string;
+
+  constructor(statePath: string, cause: unknown, cleanupError: unknown | null = null) {
+    const causeMessage = cause instanceof Error ? cause.message : String(cause);
+    const cleanupMessage = cleanupError === null
+      ? ''
+      : `; temporary-file cleanup failed: ${cleanupError instanceof Error ? cleanupError.message : String(cleanupError)}`;
+    super(`Could not persist hook state at ${statePath}: ${causeMessage}${cleanupMessage}`);
+    this.name = 'HookStateWriteError';
+    this.statePath = statePath;
+  }
+}
+
 export interface SpawnGateState {
   skill: string;
   awaitingProceed: boolean;
@@ -42,9 +56,8 @@ export interface IntentGateState {
   type: string;
   kind: string;
   alias: string | null;
-  scope: { skill?: string; batchId?: string | null; handoffIds?: string[] };
+  scope: { skill?: string; batchId?: string | null; handoffId?: string; scopeKey: string };
   createdAt: number;
-  expiresAt: number;
   confirmedAt: number | null;
   consumedAt: number | null;
   consumeCount: number;
@@ -81,6 +94,26 @@ export interface ParallelOverrideState {
 export interface SpawnOverrideState {
   type: string;
   createdAt: number;
+}
+
+export type SpawnAuthorizationSource =
+  | 'confirmed-gate'
+  | 'blueprint-continuation'
+  | 'authorized-delta'
+  | 'session-grant'
+  | 'utility-allowlist'
+  | 'spawn-override';
+
+export interface SpawnAuthorizationRecord {
+  source: SpawnAuthorizationSource;
+  parentHandoffId?: string;
+  authorizedAt: number;
+  sessionId?: string;
+}
+
+export interface SpawnGrantState {
+  sessionId: string;
+  grantedAt: number;
 }
 
 export interface PendingVerificationGateState {
@@ -130,6 +163,8 @@ export interface HookStateData {
   pending_halt?: PendingHaltState;
   parallel_override?: ParallelOverrideState;
   spawn_override?: SpawnOverrideState;
+  authorized_handoffs?: Record<string, SpawnAuthorizationRecord>;
+  spawn_grant?: SpawnGrantState;
   parallel_phase_tracker?: ParallelPhaseTracker;
   cohort_tracker?: CohortTracker;
   active_declared_output_windows?: Record<string, DeclaredOutputWindow>;
@@ -182,6 +217,56 @@ let cachedState: HookStateData | null = null;
 let lastCacheRead = 0;
 let cachedStatePath: string | null = null;
 export const CACHE_TTL_MS = 1000; // 1 second cache TTL
+
+function cacheState(state: HookStateData, statePath: string, readAt: number): HookStateData {
+  cachedState = state;
+  cachedStatePath = statePath;
+  lastCacheRead = readAt;
+  return state;
+}
+
+function normalizeHookState(state: HookStateData): HookStateData {
+  if (state.pending_log_read && !state.pending_log_reads) {
+    const key = normalizePath(state.pending_log_read.path);
+    state.pending_log_reads = { [key]: state.pending_log_read };
+    delete state.pending_log_read;
+  }
+  normalizeIntentGates(state);
+  normalizeAuthorizedHandoffs(state);
+  delete state.last_routing_decision;
+  delete state.routing_decision_events;
+  return state;
+}
+
+function normalizeIntentGates(state: HookStateData): void {
+  for (const [gateId, gate] of Object.entries(state.intent_gates || {})) {
+    delete (gate as IntentGateState & { expiresAt?: number }).expiresAt;
+    if (!gate.scope.scopeKey) {
+      if (!gate.scope.batchId && !gate.scope.handoffId) {
+        delete state.intent_gates![gateId];
+        if (state.pending_spawn_gate_id === gateId) {
+          delete state.pending_spawn_gate_id;
+        }
+        continue;
+      }
+      gate.scope.scopeKey = JSON.stringify([
+        (gate.scope.skill || '').toLowerCase(),
+        gate.scope.batchId ? `batch:${gate.scope.batchId}` : `handoff:${gate.scope.handoffId}`
+      ]);
+    }
+  }
+}
+
+function normalizeAuthorizedHandoffs(state: HookStateData): void {
+  if (!state.authorized_handoffs) {
+    return;
+  }
+  const records: Record<string, SpawnAuthorizationRecord> = Object.create(null);
+  for (const [handoffId, record] of Object.entries(state.authorized_handoffs)) {
+    records[handoffId] = record;
+  }
+  state.authorized_handoffs = records;
+}
 
 /**
  * Acquire exclusive lock for state file operations
@@ -246,34 +331,23 @@ function releaseLock(): void {
  * PE3: Caching reduces 5 parallel reads to 1 actual read
  */
 export function readHookState(bypassCache = false): HookStateData {
-  // PE3: Return cached state if within TTL and not bypassing
-  const now = Date.now();
+  const readAt = Date.now();
   const statePath = getStatePath();
-  if (!bypassCache &&
-      cachedState &&
-      cachedStatePath === statePath &&
-      (now - lastCacheRead) < CACHE_TTL_MS) {
+  if (!bypassCache && cachedState && cachedStatePath === statePath && readAt - lastCacheRead < CACHE_TTL_MS) {
     return cachedState;
   }
-
   const diskRead = readHookStateFromDisk();
   if (diskRead.recoveredFromBackup) {
     try {
       writeHookState(diskRead.state);
-      return diskRead.state;
+      return cacheState(diskRead.state, statePath, readAt);
     } catch (error) {
-      console.log(`[hook-state] Backup recovery failed: ${(error as Error).message}`);
+      console.log(`[hook-state] Backup recovery failed: ${error instanceof Error ? error.message : String(error)}`);
       console.log('[hook-state] State corrupted and unrecoverable, resetting to empty');
-      cachedState = {};
-      cachedStatePath = statePath;
-      lastCacheRead = now;
-      return {};
+      return cacheState({}, statePath, readAt);
     }
   }
-  cachedState = diskRead.state;
-  cachedStatePath = statePath;
-  lastCacheRead = now;
-  return diskRead.state;
+  return cacheState(diskRead.state, statePath, readAt);
 }
 
 interface HookStateDiskRead {
@@ -281,23 +355,12 @@ interface HookStateDiskRead {
   recoveredFromBackup: boolean;
 }
 
-function normalizeLoadedState(state: HookStateData): HookStateData {
-  if (state.pending_log_read && !state.pending_log_reads) {
-    const key = normalizePath(state.pending_log_read.path);
-    state.pending_log_reads = { [key]: state.pending_log_read };
-    delete state.pending_log_read;
-  }
-  delete state.last_routing_decision;
-  delete state.routing_decision_events;
-  return state;
-}
-
 function parseStateFile(filePath: string): HookStateData {
   const state = JSON.parse(fs.readFileSync(filePath, 'utf8')) as HookStateData;
   if (typeof state !== 'object' || state === null) {
     throw new Error('Invalid state structure');
   }
-  return normalizeLoadedState(state);
+  return normalizeHookState(state);
 }
 
 function readHookStateFromDisk(): HookStateDiskRead {
@@ -334,6 +397,31 @@ function invalidateStateCache(): void {
   lastCacheRead = 0;
 }
 
+function backupStateFile(statePath: string, backupPath: string): void {
+  if (!fs.existsSync(statePath)) {
+    return;
+  }
+  try {
+    fs.copyFileSync(statePath, backupPath);
+  } catch (error) {
+    emit('WARN', 'hook-state-backup', 'Could not create hook state backup', {
+      backupPath,
+      error: error instanceof Error ? error.message : String(error)
+    });
+  }
+}
+
+function removeTemporaryState(tempPath: string): unknown | null {
+  try {
+    if (fs.existsSync(tempPath)) {
+      fs.unlinkSync(tempPath);
+    }
+    return null;
+  } catch (error) {
+    return error;
+  }
+}
+
 function persistHookStateUnlocked(state: HookStateData): void {
   invalidateStateCache();
   delete state.last_routing_decision;
@@ -347,14 +435,7 @@ function persistHookStateUnlocked(state: HookStateData): void {
     fs.mkdirSync(dir, { recursive: true });
   }
 
-  if (fs.existsSync(statePath)) {
-    try {
-      fs.copyFileSync(statePath, backupPath);
-    } catch (error) {
-      console.log(`[hook-state] Warning: Could not create backup: ${(error as Error).message}`);
-    }
-  }
-
+  backupStateFile(statePath, backupPath);
   fs.writeFileSync(tempPath, JSON.stringify(state, null, 2));
   fs.renameSync(tempPath, statePath);
 }
@@ -378,35 +459,35 @@ function preserveDeclaredOutputWindows(
  */
 export function writeHookState(state: HookStateData): void {
   invalidateStateCache();
-
-  // Acquire exclusive lock before any file operations
+  const statePath = getStatePath();
+  const stateDirectory = path.dirname(statePath);
+  if (!fs.existsSync(stateDirectory)) {
+    fs.mkdirSync(stateDirectory, { recursive: true });
+  }
   const lockAcquired = acquireLock();
   if (!lockAcquired) {
-    emit('ERROR', 'hook-state', 'Could not acquire lock for write, aborting write to prevent corruption');
-    throw new Error('[hook-state] Write lock acquisition failed — state not persisted');
+    const error = new HookStateWriteError(statePath, new Error('write lock acquisition failed'));
+    emit('ERROR', 'hook-state', 'Could not acquire lock for state write', {
+      statePath,
+      error: error.message
+    });
+    throw error;
   }
-
   const tempPath = getTempPath();
-
   try {
     const currentState = readHookStateFromDisk().state;
     persistHookStateUnlocked(preserveDeclaredOutputWindows(state, currentState));
-  } catch (e: any) {
-    // Best effort - don't block on state write failure
-    console.log(`[hook-state] Warning: Could not write state file: ${e.message}`);
-    // Clean up temp file if it exists
-    try {
-      if (fs.existsSync(tempPath)) {
-        fs.unlinkSync(tempPath);
-      }
-    } catch (cleanupErr) {
-      // Ignore cleanup errors
-    }
+  } catch (error) {
+    const cleanupError = removeTemporaryState(tempPath);
+    const writeError = new HookStateWriteError(statePath, error, cleanupError);
+    emit('ERROR', 'hook-state', 'Hook state persistence failed', {
+      statePath,
+      tempPath,
+      error: writeError.message
+    });
+    throw writeError;
   } finally {
-    // Only release lock if we acquired it
-    if (lockAcquired) {
-      releaseLock();
-    }
+    releaseLock();
   }
 }
 
@@ -465,9 +546,10 @@ export function resetState(): void {
   invalidateStateCache();
 
   try {
-    const statePath = getStatePath();
-    if (fs.existsSync(statePath)) {
-      fs.unlinkSync(statePath);
+    for (const statePath of [getStatePath(), getBackupPath(), getTempPath(), getLockPath()]) {
+      if (fs.existsSync(statePath)) {
+        fs.unlinkSync(statePath);
+      }
     }
   } catch (e: any) {
     console.log(`[hook-state] Warning: Could not reset state: ${e.message}`);

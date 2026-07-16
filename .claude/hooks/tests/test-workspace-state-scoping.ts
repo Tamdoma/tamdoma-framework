@@ -307,6 +307,7 @@ workspace: website`);
 
     const result = validateHandoffSchema({
       $schema: 'handoff-v1',
+      id: 'website-write-content-project',
       skill: 'write-content',
       mode: 'direct',
       outputs: {
@@ -466,6 +467,7 @@ last_updated: null`);
 
     const result = validateHandoffSchema({
       $schema: 'handoff-v1',
+      id: 'seo-pr-angle-review',
       skill: 'manual',
       mode: 'blueprint',
       blueprint: '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md',
@@ -510,6 +512,7 @@ last_updated: null`);
 
     const result = validateHandoffSchema({
       $schema: 'handoff-v1',
+      id: 'seo-pr-research-build',
       skill: 'browser-core',
       mode: 'blueprint',
       blueprint: '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md',

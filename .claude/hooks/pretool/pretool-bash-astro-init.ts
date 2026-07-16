@@ -128,7 +128,7 @@ async function main(): Promise<void> {
   }
 
   try {
-    const { toolName, toolInput } = stdinResult.data;
+    const { toolName, toolInput, sessionId } = stdinResult.data;
 
     // Only check Bash commands
     if (toolName !== 'Bash') {
@@ -140,7 +140,7 @@ async function main(): Promise<void> {
     const { normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');
     const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
     try {
-      const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre' });
+      const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre', sessionId });
       if (!result.allowed) {
         exitBlock();
       }

@@ -11,7 +11,7 @@ This document covers two distinct checkpoint mechanisms with different enforceme
 
 | Checkpoint Type | When | Conditional? | Enforcement |
 |-----------------|------|--------------|-------------|
-| **Pre-Phase Validation** | Before spawning agent | Always; compact when all inputs are resolved | Spawn gate (hook-enforced) |
+| **Pre-Phase Validation** | Before spawning agent | Always; blocks only unresolved input or hard authority boundaries | Input/schema validation plus spawn authorization classifier |
 | **Post-Phase Checkpoint** | After agent completes | **NO** - mandatory when `checkpoint: true` | **Hard checkpoint gate (hook-enforced)** |
 
 ### Pre-Phase Validation (Conditional)
@@ -22,8 +22,8 @@ This document covers two distinct checkpoint mechanisms with different enforceme
 
 **When inputs are already resolved from workflow context:**
 - Show the compact checklist
-- Still wait for explicit PROCEED-family authority before spawn
 - Mark the checklist status as `ALL VERIFIED`
+- Continue immediately when the hook classifies the handoff as an authorized continuation; otherwise wait at the resulting hard gate
 
 This prevents over-prompting when the orchestrator has sufficient context from `/.spec/` deliverables or prior user input.
 
@@ -41,7 +41,7 @@ This makes checkpoint skipping structurally impossible, even if the orchestrator
 
 ## User Interaction Points (CRITICAL)
 
-**UNIVERSAL RULE:** The orchestrator MUST pause for user input at defined interaction points. This applies to ALL projects, ALL modes, ALL times.
+**BOUNDARY RULE:** The orchestrator pauses at unresolved input decisions, hard spawn gates, and mandatory post-phase checkpoints. A verified checklist alone does not create a new decision boundary.
 
 ### Interaction Types
 
@@ -61,7 +61,7 @@ This makes checkpoint skipping structurally impossible, even if the orchestrator
 
 ## Pre-Phase Validation Protocol
 
-**BLOCKING REQUIREMENT - MANDATORY USER CONFIRMATION BEFORE spawning any skill:**
+Input validation is mandatory before every skill spawn. Fresh user confirmation is mandatory only when the spawn classifier returns a hard gate.
 
 ### V1: Development Phase Pre-Validation (BLOCKING)
 
@@ -138,25 +138,22 @@ This prevents building pages without composition maps, which causes incomplete d
    [MISSING] [Input 3]: MISSING - [what is needed]
    [UNCLEAR] [Input 4]: UNCLEAR - [what needs clarification]
 
-   Please provide the missing information, or confirm I should proceed.
+   Please provide any missing information. If all inputs are verified, I will submit the handoff to the spawn authorization classifier.
 
-   >> Type "PROCEED" to continue with available inputs. <<
+   >> If the hook returns a hard gate, type "PROCEED" to continue. <<
    ```
-4. **WAIT FOR USER:** The orchestrator MUST pause and wait for the user to type a response
-   - Do NOT spawn the skill until the user explicitly responds
-   - Do NOT continue to Step 5 without user confirmation
-   - The user will type "PROCEED" or provide missing inputs
+4. **RESOLVE THE BOUNDARY:** If inputs are missing or unclear, pause for the user to provide them. If all inputs are verified, write the handoff and let the spawn classifier decide whether fresh authority is required.
 5. **BLOCKING:** Do NOT proceed with placeholders, invented data, or unverified assumptions
-6. **VALIDATION:** If user provides "PROCEED", only then spawn the skill
+6. **VALIDATION:** If the hook returns a hard gate, spawn only after the user confirms that gate
    - If user provides missing inputs, acknowledge and update checklist, then ask again
    - If user declines, do not spawn the skill
 
 **CRITICAL ENFORCEMENT:** This checklist is NON-SKIPPABLE. The orchestrator MUST:
 1. SHOW the input status checklist to the user (Step 3)
-2. PAUSE and WAIT for the user to respond (Step 4)
-3. RECEIVE explicit confirmation ("PROCEED" or complete inputs) before spawning any skill (Step 6)
+2. Resolve missing or unclear inputs before spawning
+3. Wait for explicit confirmation only when the hook returns a hard spawn gate
 
-Spawning skills without showing this checklist and waiting for user confirmation violates the framework's input validation protocol.
+Spawning without input validation, or bypassing a returned hard gate, violates the framework protocol.
 
 ## Mid-Task Question Protocol
 

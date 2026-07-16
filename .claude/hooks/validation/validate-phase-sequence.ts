@@ -15,9 +15,9 @@ import {
   getSlotForPhaseIndex,
   parseBlueprintVersion,
   parseEffectivePhases,
-  parseWorkspaceStateSnapshot,
-  type ParsedPhase
+  parseWorkspaceStateSnapshot
 } from '../infrastructure/phase-actor';
+import type { ParsedPhase } from '../infrastructure/phase-actor';
 let yaml: { load: (str: string) => unknown } | null = null;
 try {
   yaml = require('js-yaml');
@@ -45,6 +45,13 @@ try {
 interface StateFileResult {
   path: string;
   content: string;
+}
+
+interface BlueprintPhase {
+  name: string;
+  skill: string;
+  scope?: string | null;
+  subroutines?: string[];
 }
 
 interface RevisionBlock {
@@ -80,6 +87,7 @@ interface PhaseValidationResult {
 
 export interface PhaseSequenceRequest {
   skillName?: string | null;
+  blueprintName?: string | null;
   phaseName?: string | null;
   scope?: string | null;
   subroutine?: string | null;
@@ -88,20 +96,59 @@ export interface PhaseSequenceRequest {
   pageToWrite?: string | string[] | null;
 }
 
+export type CanonicalPhaseTargetResolution =
+  | {
+      kind: 'resolved';
+      blueprint: string;
+      phase: ParsedPhase;
+      phaseIndex: number;
+    }
+  | {
+      kind: 'direct';
+      blueprint: null;
+      reason: 'no-state' | 'direct-mode' | 'no-target';
+    }
+  | {
+      kind: 'outside-blueprint';
+      blueprint: string;
+      reason: 'skill-not-in-blueprint';
+    }
+  | {
+      kind: 'unresolved';
+      blueprint: string | null;
+      reason: 'state-unreadable' | 'state-unparseable' | 'blueprint-state-missing' | 'blueprint-unloadable' | 'invalid-extension-selection' | 'blueprint-mismatch' | 'unknown-phase' | 'phase-skill-mismatch' | 'unknown-scope' | 'ambiguous-skill';
+      message: string;
+    };
+
+class CanonicalStateReadError extends Error {
+  readonly statePath: string;
+
+  constructor(statePath: string, cause: unknown) {
+    const causeMessage = cause instanceof Error ? cause.message : String(cause);
+    super(`Could not read canonical runtime state at ${statePath}: ${causeMessage}`);
+    this.name = 'CanonicalStateReadError';
+    this.statePath = statePath;
+  }
+}
+
 
 const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---/;
+
+function readStateFile(statePath: string): StateFileResult {
+  try {
+    return {
+      path: statePath,
+      content: fs.readFileSync(statePath, 'utf8')
+    };
+  } catch (error) {
+    throw new CanonicalStateReadError(statePath, error);
+  }
+}
 
 export function findStateFile(): StateFileResult | null {
   const envStatePath = process.env.TAMDOMA_STATE_PATH;
   if (envStatePath && fs.existsSync(envStatePath)) {
-    try {
-      return {
-        path: envStatePath,
-        content: fs.readFileSync(envStatePath, 'utf8')
-      };
-    } catch {
-      // Fall through.
-    }
+    return readStateFile(envStatePath);
   }
 
   const statePath = specPath('orchestrator', 'state.md');
@@ -109,14 +156,7 @@ export function findStateFile(): StateFileResult | null {
     return null;
   }
 
-  try {
-    return {
-      path: statePath,
-      content: fs.readFileSync(statePath, 'utf8')
-    };
-  } catch {
-    return null;
-  }
+  return readStateFile(statePath);
 }
 
 function extractFrontmatter(content: string): StateFrontmatter | null {
@@ -155,7 +195,7 @@ function matchesRevisionItem(candidate: string, revisionItem: string): boolean {
   return left === right || left.includes(right) || right.includes(left);
 }
 
-function getCurrentPhaseIndex(state: StateFrontmatter, phases: ParsedPhase[]): number {
+function getCurrentPhaseIndex(state: StateFrontmatter, phases: BlueprintPhase[]): number {
   if (typeof state.current_phase_index === 'number') {
     const index = state.current_phase_index;
 
@@ -195,6 +235,190 @@ function getCurrentPhaseIndex(state: StateFrontmatter, phases: ParsedPhase[]): n
   }
 
   return -1;
+}
+
+function resolveMissingCanonicalBlueprint(
+  request: PhaseSequenceRequest,
+  reason: 'no-state' | 'direct-mode'
+): CanonicalPhaseTargetResolution {
+  if (request.blueprintName || request.phaseName) {
+    return {
+      kind: 'unresolved',
+      blueprint: null,
+      reason: 'blueprint-state-missing',
+      message: reason === 'no-state'
+        ? 'Handoff claims a blueprint phase but canonical runtime state is absent'
+        : 'Handoff claims a blueprint phase but canonical runtime state is in Direct mode'
+    };
+  }
+  return { kind: 'direct', blueprint: null, reason };
+}
+
+function unresolvedTarget(
+  blueprint: string,
+  reason: Extract<CanonicalPhaseTargetResolution, { kind: 'unresolved' }>['reason'],
+  message: string
+): CanonicalPhaseTargetResolution {
+  return { kind: 'unresolved', blueprint, reason, message };
+}
+
+interface NamedPhaseRequest {
+  phases: ParsedPhase[];
+  blueprintName: string;
+  requestedPhaseName: string;
+  requestedSkill: string | null;
+}
+
+function resolveNamedPhase(request: NamedPhaseRequest): CanonicalPhaseTargetResolution {
+  const { phases, blueprintName, requestedPhaseName, requestedSkill } = request;
+  const phaseIndex = phases.findIndex((phase) => phase.name === requestedPhaseName);
+  if (phaseIndex < 0) {
+    return unresolvedTarget(blueprintName, 'unknown-phase', `Unknown phase "${requestedPhaseName}"`);
+  }
+  const phase = phases[phaseIndex];
+  return requestedSkill && phase.skill !== requestedSkill
+    ? unresolvedTarget(
+        blueprintName,
+        'phase-skill-mismatch',
+        `Phase "${requestedPhaseName}" uses ${phase.skill}, not ${requestedSkill}`
+      )
+    : { kind: 'resolved', blueprint: blueprintName, phase, phaseIndex };
+}
+
+interface ScopedPhaseRequest {
+  phases: ParsedPhase[];
+  blueprintName: string;
+  requestedScope: string;
+  requestedSkill: string;
+}
+
+function resolveScopedPhase(request: ScopedPhaseRequest): CanonicalPhaseTargetResolution {
+  const { phases, blueprintName, requestedScope, requestedSkill } = request;
+  const phaseIndex = phases.findIndex((phase) =>
+    phase.skill === requestedSkill && (phase.scope || '').toLowerCase() === requestedScope
+  );
+  return phaseIndex >= 0
+    ? { kind: 'resolved', blueprint: blueprintName, phase: phases[phaseIndex], phaseIndex }
+    : unresolvedTarget(
+        blueprintName,
+        'unknown-scope',
+        `Unknown scope "${requestedScope}" for skill ${requestedSkill}`
+      );
+}
+
+function resolveSkillPhase(
+  phases: ParsedPhase[],
+  blueprintName: string,
+  requestedSkill: string
+): CanonicalPhaseTargetResolution {
+  const matches = phases.filter((phase) => phase.skill === requestedSkill);
+  if (matches.length === 0) {
+    return { kind: 'outside-blueprint', blueprint: blueprintName, reason: 'skill-not-in-blueprint' };
+  }
+  if (matches.length > 1) {
+    return unresolvedTarget(
+      blueprintName,
+      'ambiguous-skill',
+      `Skill ${requestedSkill} appears in ${matches.length} phases (${matches.map((phase) => phase.name).join(', ')}). Add phase or scope to disambiguate.`
+    );
+  }
+  const phaseIndex = phases.indexOf(matches[0]);
+  return { kind: 'resolved', blueprint: blueprintName, phase: matches[0], phaseIndex };
+}
+
+interface CanonicalTargetOutcome {
+  target: CanonicalPhaseTargetResolution;
+  phases: ParsedPhase[] | null;
+}
+
+function blueprintNamesEquivalent(requested: string, active: string): boolean {
+  return requested === active
+    || (!requested.includes('/') && active.endsWith(`/${requested}`))
+    || (!active.includes('/') && requested.endsWith(`/${active}`));
+}
+
+function resolvePhaseTargetFromState(
+  state: StateFrontmatter,
+  stateFile: StateFileResult,
+  request: PhaseSequenceRequest
+): CanonicalTargetOutcome {
+  const blueprintName = state.blueprint ?? state.schema ?? null;
+  if (!blueprintName) {
+    return { target: resolveMissingCanonicalBlueprint(request, 'direct-mode'), phases: null };
+  }
+  if (request.blueprintName && !blueprintNamesEquivalent(request.blueprintName, blueprintName)) {
+    return {
+      target: unresolvedTarget(
+        blueprintName,
+        'blueprint-mismatch',
+        `Handoff blueprint "${request.blueprintName}" does not match active blueprint "${blueprintName}"`
+      ),
+      phases: null
+    };
+  }
+  const snapshot = parseWorkspaceStateSnapshot(stateFile.content, stateFile.path);
+  if (!snapshot) {
+    return {
+      target: unresolvedTarget(blueprintName, 'state-unparseable', 'Could not parse canonical runtime state'),
+      phases: null
+    };
+  }
+  const effective = parseEffectivePhases(snapshot);
+  if (effective.status === 'invalid-selection') {
+    return {
+      target: unresolvedTarget(blueprintName, 'invalid-extension-selection', formatInvalidSelection(effective)),
+      phases: null
+    };
+  }
+  if (effective.status === 'unavailable') {
+    return {
+      target: unresolvedTarget(blueprintName, 'blueprint-unloadable', `Could not load blueprint phases for ${blueprintName}`),
+      phases: null
+    };
+  }
+  const phases = effective.phases;
+  const requestedSkill = request.skillName?.toLowerCase() ?? null;
+  const requestedPhaseName = request.phaseName ?? null;
+  const requestedScope = request.scope?.toLowerCase() ?? null;
+  if (requestedPhaseName) {
+    return { target: resolveNamedPhase({ phases, blueprintName, requestedPhaseName, requestedSkill }), phases };
+  }
+  if (requestedScope && requestedSkill) {
+    return { target: resolveScopedPhase({ phases, blueprintName, requestedScope, requestedSkill }), phases };
+  }
+  if (!requestedSkill) {
+    return { target: { kind: 'direct', blueprint: null, reason: 'no-target' }, phases };
+  }
+  return { target: resolveSkillPhase(phases, blueprintName, requestedSkill), phases };
+}
+
+export function resolveCanonicalPhaseTarget(request: PhaseSequenceRequest): CanonicalPhaseTargetResolution {
+  let stateFile: StateFileResult | null;
+  try {
+    stateFile = findStateFile();
+  } catch (error) {
+    if (!(error instanceof CanonicalStateReadError)) {
+      throw error;
+    }
+    return {
+      kind: 'unresolved',
+      blueprint: null,
+      reason: 'state-unreadable',
+      message: error.message
+    };
+  }
+  if (!stateFile) {
+    return resolveMissingCanonicalBlueprint(request, 'no-state');
+  }
+  const state = extractFrontmatter(stateFile.content);
+  return state
+    ? resolvePhaseTargetFromState(state, stateFile, request).target
+    : {
+        kind: 'unresolved',
+        blueprint: null,
+        reason: 'state-unparseable',
+        message: 'Could not parse canonical runtime state'
+      };
 }
 
 function checkRevisionScope(state: StateFrontmatter, request: PhaseSequenceRequest): PhaseValidationResult | null {
@@ -269,220 +493,163 @@ function checkPhaseResetInvariants(state: StateFrontmatter): PhaseValidationResu
   return null;
 }
 
-type ValidationStateResult =
-  | { kind: 'ready'; stateFile: StateFileResult; state: StateFrontmatter }
-  | { kind: 'result'; result: PhaseValidationResult };
-
-interface PhaseSequenceContext {
-  state: StateFrontmatter;
-  blueprintName: string;
-  phases: ParsedPhase[];
+function readValidationState(): StateFileResult | CanonicalStateReadError | null {
+  try {
+    return findStateFile();
+  } catch (error) {
+    if (error instanceof CanonicalStateReadError) {
+      return error;
+    }
+    throw error;
+  }
 }
 
-type PhaseContextResult =
-  | { kind: 'ready'; context: PhaseSequenceContext }
-  | { kind: 'result'; result: PhaseValidationResult };
-
-type PhaseIndexResult =
-  | { kind: 'index'; index: number }
-  | { kind: 'result'; result: PhaseValidationResult };
-
-function loadValidationState(request: PhaseSequenceRequest): ValidationStateResult {
-  const stateFile = findStateFile();
-  if (!stateFile) {
-    return { kind: 'result', result: { allowed: true, message: 'No state file found - not in Blueprint mode' } };
+function missingStateResult(request: PhaseSequenceRequest): PhaseValidationResult {
+  const target = resolveMissingCanonicalBlueprint(request, 'no-state');
+  if (target.kind !== 'unresolved') {
+    return { allowed: true, message: 'No state file found - not in Blueprint mode' };
   }
-  const state = extractFrontmatter(stateFile.content);
-  if (!state) {
-    return { kind: 'result', result: { allowed: true, message: 'Could not parse state file' } };
-  }
-  const resetBlock = checkPhaseResetInvariants(state);
-  if (resetBlock) {
-    return { kind: 'result', result: resetBlock };
-  }
-  const revisionBlock = checkRevisionScope(state, request);
-  return revisionBlock
-    ? { kind: 'result', result: revisionBlock }
-    : { kind: 'ready', stateFile, state };
+  emit('BLOCK', 'phase-sequence', target.message, {
+    skill: request.skillName || undefined,
+    phase: request.phaseName || undefined,
+    reason: target.reason
+  });
+  return { allowed: false, message: `[tamdoma][BLOCK][phase-sequence] ${target.message}` };
 }
 
-function loadPhaseSequenceContext(stateFile: StateFileResult, state: StateFrontmatter): PhaseContextResult {
-  if (!state.blueprint && !state.schema) {
-    return { kind: 'result', result: { allowed: true, message: 'No blueprint detected - Direct mode' } };
-  }
-  const snapshot = parseWorkspaceStateSnapshot(stateFile.content, stateFile.path);
-  if (!snapshot) {
-    return { kind: 'result', result: { allowed: true, message: 'Could not parse state file' } };
-  }
-  const resolution = parseEffectivePhases(snapshot);
-  if (resolution.status === 'invalid-selection') {
-    const message = formatInvalidSelection(resolution);
-    emit('BLOCK', 'phase-sequence', message, {
-      blueprint: resolution.blueprint,
-      failures: resolution.failures
-    });
-    return {
-      kind: 'result',
-      result: { allowed: false, message: `[tamdoma][BLOCK][phase-sequence] ${message}` }
-    };
-  }
-  if (resolution.status === 'unavailable') {
-    return { kind: 'result', result: { allowed: true, message: 'Could not load blueprint phases' } };
-  }
-  const blueprintVersion = parseBlueprintVersion(resolution.blueprint);
+function unresolvedTargetResult(
+  target: Extract<CanonicalPhaseTargetResolution, { kind: 'unresolved' }>,
+  request: PhaseSequenceRequest
+): PhaseValidationResult {
+  emit('BLOCK', 'phase-sequence', target.message, {
+    blueprint: target.blueprint,
+    skill: request.skillName || undefined,
+    phase: request.phaseName || undefined,
+    scope: request.scope || undefined,
+    reason: target.reason
+  });
+  return { allowed: false, message: `[tamdoma][BLOCK][phase-sequence] ${target.message}` };
+}
+
+function warnBlueprintVersion(state: StateFrontmatter, blueprintName: string): void {
+  const blueprintVersion = parseBlueprintVersion(blueprintName);
   if (state.blueprint_version && blueprintVersion && state.blueprint_version !== blueprintVersion) {
     emit('WARN', 'blueprint-version', 'Blueprint version mismatch - blueprint may have changed since workflow started', {
       stateVersion: state.blueprint_version,
       blueprintVersion,
-      blueprint: resolution.blueprint
+      blueprint: blueprintName
     });
   }
-  return {
-    kind: 'ready',
-    context: { state, blueprintName: resolution.blueprint, phases: resolution.phases }
-  };
 }
 
-function resolveNamedPhaseRequest(
-  request: PhaseSequenceRequest,
-  context: PhaseSequenceContext,
-  requestedSkill: string | null
-): PhaseIndexResult {
-  const phaseName = request.phaseName!;
-  const index = context.phases.findIndex((phase) => phase.name === phaseName);
-  if (index < 0) {
-    emit('BLOCK', 'phase-sequence', 'Phase request references unknown phase', {
-      phaseName,
-      blueprint: context.blueprintName
+function warnUnknownSubroutine(
+  target: Extract<CanonicalPhaseTargetResolution, { kind: 'resolved' }>,
+  requestedSubroutine: string | null
+): void {
+  if (requestedSubroutine && Array.isArray(target.phase.subroutines) && !target.phase.subroutines.includes(requestedSubroutine)) {
+    emit('WARN', 'subroutine-unknown', 'Subroutine not declared in phase', {
+      phase: target.phase.name,
+      subroutine: requestedSubroutine,
+      available: target.phase.subroutines
     });
-    return { kind: 'result', result: { allowed: false, message: `[tamdoma][BLOCK][phase-sequence] Unknown phase "${phaseName}"` } };
   }
-  if (requestedSkill && context.phases[index].skill !== requestedSkill) {
-    emit('BLOCK', 'phase-sequence', 'Skill does not match declared phase', {
-      phase: phaseName,
-      expectedSkill: context.phases[index].skill,
-      actualSkill: requestedSkill
-    });
+}
+
+interface PhaseSlotPosition {
+  phases: ParsedPhase[];
+  blueprintName: string;
+  requestedPhaseIndex: number;
+  expectedNextIndex: number;
+  expectedSlotIndex: number;
+  requestedSlotIndex: number;
+}
+
+function validateSlotPosition(position: PhaseSlotPosition): PhaseValidationResult {
+  const { phases, blueprintName, requestedPhaseIndex, expectedNextIndex, expectedSlotIndex, requestedSlotIndex } = position;
+  if (requestedSlotIndex === expectedSlotIndex) {
     return {
-      kind: 'result',
-      result: { allowed: false, message: `[tamdoma][BLOCK][phase-sequence] Phase "${phaseName}" uses ${context.phases[index].skill}, not ${requestedSkill}` }
+      allowed: true,
+      message: `Valid: Executing phase ${requestedPhaseIndex + 1} (${phases[requestedPhaseIndex].name})`
     };
   }
-  const subroutine = request.subroutine;
-  const phase = context.phases[index];
-  if (subroutine && Array.isArray(phase.subroutines) && !phase.subroutines.includes(subroutine)) {
-    emit('WARN', 'subroutine-unknown', 'Subroutine not declared in phase', {
-      phase: phase.name,
-      subroutine,
-      available: phase.subroutines
-    });
+  if (requestedSlotIndex < expectedSlotIndex) {
+    return {
+      allowed: true,
+      message: `Valid: Returning to phase ${requestedPhaseIndex + 1} (${phases[requestedPhaseIndex].name})`
+    };
   }
-  return { kind: 'index', index };
-}
-
-function resolveScopedPhaseRequest(
-  context: PhaseSequenceContext,
-  requestedSkill: string,
-  requestedScope: string
-): PhaseIndexResult {
-  const index = context.phases.findIndex((phase) =>
-    phase.skill === requestedSkill && (phase.scope || '').toLowerCase() === requestedScope
-  );
-  if (index >= 0) {
-    return { kind: 'index', index };
-  }
-  emit('BLOCK', 'phase-sequence', 'Scope request references unknown phase for skill', {
-    scope: requestedScope,
-    skill: requestedSkill,
-    blueprint: context.blueprintName
+  const skippedCount = requestedSlotIndex - expectedSlotIndex;
+  const expectedName = expectedNextIndex >= 0 ? phases[expectedNextIndex]?.name : phases[0]?.name;
+  emit('BLOCK', 'phase-sequence', 'Skipped phases in blueprint sequence', {
+    blueprint: blueprintName,
+    attempted: phases[requestedPhaseIndex].name,
+    expected: expectedName || 'unknown',
+    skipped: skippedCount
   });
   return {
-    kind: 'result',
-    result: { allowed: false, message: `[tamdoma][BLOCK][phase-sequence] Unknown scope “${requestedScope}” for skill ${requestedSkill}` }
+    allowed: false,
+    message: `[tamdoma][BLOCK][phase-sequence] Skipped ${skippedCount} phase(s); expected ${expectedName || 'first phase'}`
   };
 }
 
-function resolveSkillPhaseRequest(context: PhaseSequenceContext, requestedSkill: string): PhaseIndexResult {
-  const matches = context.phases.filter((phase) => phase.skill === requestedSkill);
-  if (matches.length === 0) {
-    return { kind: 'result', result: { allowed: true, message: `Skill ${requestedSkill} not in blueprint phases` } };
-  }
-  if (matches.length > 1) {
-    emit('BLOCK', 'phase-sequence', 'Duplicate skill requires phase or scope disambiguation', {
-      blueprint: context.blueprintName,
-      skill: requestedSkill,
-      phases: matches.map((phase) => phase.name)
-    });
-    return {
-      kind: 'result',
-      result: {
-        allowed: false,
-        message: `[tamdoma][BLOCK][phase-sequence] Skill ${requestedSkill} appears in ${matches.length} phases (${matches.map((phase) => phase.name).join(', ')}). Add phase or scope to disambiguate.`
-      }
-    };
-  }
-  return { kind: 'index', index: context.phases.indexOf(matches[0]) };
-}
-
-function resolveRequestedPhase(request: PhaseSequenceRequest, context: PhaseSequenceContext): PhaseIndexResult {
-  const requestedSkill = request.skillName?.toLowerCase() || null;
-  if (request.phaseName) {
-    return resolveNamedPhaseRequest(request, context, requestedSkill);
-  }
-  const requestedScope = request.scope?.toLowerCase() || null;
-  if (requestedScope && requestedSkill) {
-    return resolveScopedPhaseRequest(context, requestedSkill, requestedScope);
-  }
-  return requestedSkill
-    ? resolveSkillPhaseRequest(context, requestedSkill)
-    : { kind: 'result', result: { allowed: true, message: 'No handoff-derived phase target provided' } };
-}
-
-function validateSlotOrder(context: PhaseSequenceContext, requestedPhaseIndex: number): PhaseValidationResult {
-  const statePhaseIndex = getCurrentPhaseIndex(context.state, context.phases);
-  const expectedNextIndex = statePhaseIndex;
-  const slots = computePhaseSlots(context.phases);
-  const expectedSlot = expectedNextIndex < context.phases.length
+function validateResolvedTarget(
+  state: StateFrontmatter,
+  request: PhaseSequenceRequest,
+  target: Extract<CanonicalPhaseTargetResolution, { kind: 'resolved' }>,
+  phases: ParsedPhase[]
+): PhaseValidationResult {
+  warnBlueprintVersion(state, target.blueprint);
+  warnUnknownSubroutine(target, request.subroutine || null);
+  const expectedNextIndex = getCurrentPhaseIndex(state, phases) - 1 + 1;
+  const slots = computePhaseSlots(phases);
+  const expectedSlot = expectedNextIndex < phases.length
     ? getSlotForPhaseIndex(slots, expectedNextIndex)
     : null;
-  const requestedSlot = getSlotForPhaseIndex(slots, requestedPhaseIndex);
-  const expectedSlotIdx = expectedSlot?.index ?? expectedNextIndex;
-  const requestedSlotIdx = requestedSlot?.index ?? requestedPhaseIndex;
-  if (requestedSlotIdx === expectedSlotIdx) {
-    return { allowed: true, message: `Valid: Executing phase ${requestedPhaseIndex + 1} (${context.phases[requestedPhaseIndex].name})` };
-  }
-  if (requestedSlotIdx < expectedSlotIdx) {
-    return { allowed: true, message: `Valid: Returning to phase ${requestedPhaseIndex + 1} (${context.phases[requestedPhaseIndex].name})` };
-  }
-  if (requestedSlotIdx > expectedSlotIdx) {
-    const skippedCount = requestedSlotIdx - expectedSlotIdx;
-    const expectedName = expectedNextIndex >= 0 ? context.phases[expectedNextIndex]?.name : context.phases[0]?.name;
-    emit('BLOCK', 'phase-sequence', 'Skipped phases in blueprint sequence', {
-      blueprint: context.blueprintName,
-      attempted: context.phases[requestedPhaseIndex].name,
-      expected: expectedName || 'unknown',
-      skipped: skippedCount
-    });
-    return { allowed: false, message: `[tamdoma][BLOCK][phase-sequence] Skipped ${skippedCount} phase(s); expected ${expectedName || 'first phase'}` };
-  }
-  emit('BLOCK', 'phase-sequence', 'Phase not reachable yet', {
-    attempted: context.phases[requestedPhaseIndex].name,
-    current: context.phases[expectedNextIndex]?.name || 'unknown'
+  const requestedSlot = getSlotForPhaseIndex(slots, target.phaseIndex);
+  return validateSlotPosition({
+    phases,
+    blueprintName: target.blueprint,
+    requestedPhaseIndex: target.phaseIndex,
+    expectedNextIndex,
+    expectedSlotIndex: expectedSlot?.index ?? expectedNextIndex,
+    requestedSlotIndex: requestedSlot?.index ?? target.phaseIndex
   });
-  return { allowed: false, message: `[tamdoma][BLOCK][phase-sequence] Cannot execute phase "${context.phases[requestedPhaseIndex].name}" yet` };
 }
 
 export function validatePhaseSequence(request: PhaseSequenceRequest): PhaseValidationResult {
-  const stateResult = loadValidationState(request);
-  if (stateResult.kind === 'result') {
-    return stateResult.result;
+  const stateFile = readValidationState();
+  if (stateFile instanceof CanonicalStateReadError) {
+    emit('BLOCK', 'phase-sequence-state', stateFile.message, { statePath: stateFile.statePath });
+    return {
+      allowed: false,
+      message: `[tamdoma][BLOCK][phase-sequence-state] ${stateFile.message}`
+    };
   }
-  const contextResult = loadPhaseSequenceContext(stateResult.stateFile, stateResult.state);
-  if (contextResult.kind === 'result') {
-    return contextResult.result;
+  if (!stateFile) {
+    return missingStateResult(request);
   }
-  const phaseResult = resolveRequestedPhase(request, contextResult.context);
-  return phaseResult.kind === 'result'
-    ? phaseResult.result
-    : validateSlotOrder(contextResult.context, phaseResult.index);
+  const state = extractFrontmatter(stateFile.content);
+  if (!state) {
+    return { allowed: true, message: 'Could not parse state file' };
+  }
+  const resetBlock = checkPhaseResetInvariants(state);
+  if (resetBlock) {
+    return resetBlock;
+  }
+  const revisionBlock = checkRevisionScope(state, request);
+  if (revisionBlock) {
+    return revisionBlock;
+  }
+  const outcome = resolvePhaseTargetFromState(state, stateFile, request);
+  const target = outcome.target;
+  if (target.kind === 'direct') {
+    return { allowed: true, message: 'No blueprint detected - Direct mode' };
+  }
+  if (target.kind === 'outside-blueprint') {
+    return { allowed: true, message: `Skill ${request.skillName?.toLowerCase()} not in blueprint phases` };
+  }
+  if (target.kind === 'unresolved') {
+    return unresolvedTargetResult(target, request);
+  }
+  return validateResolvedTarget(state, request, target, outcome.phases!);
 }

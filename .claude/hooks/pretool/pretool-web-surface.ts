@@ -3,21 +3,31 @@
 import {
   exitAllow,
   exitBlock,
-  readHookStdinJson,
+  emit,
+  readHookStdinJsonResult,
   writeHookSpecificOutput,
 } from '../infrastructure/hook-logger';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 async function main(): Promise<void> {
-  const hookData = await readHookStdinJson();
-  if (!hookData) exitAllow();
+  const hookResult = await readHookStdinJsonResult();
+  if (!hookResult.ok) {
+    emit('BLOCK', 'hook-input-invalid', 'PreToolUse hook input rejected', {
+      error: hookResult.error.message
+    });
+    exitBlock();
+  }
+  const hookData = hookResult.data;
 
   const { toolName, toolInput } = hookData;
   const { formatResult, normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');
   const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
 
   try {
-    const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre' });
+    const result: EnforcementResult = await runEnforcement(invocation, {
+      phase: 'pre',
+      sessionId: hookData.sessionId
+    });
     if (!result.allowed) {
       exitBlock();
     }

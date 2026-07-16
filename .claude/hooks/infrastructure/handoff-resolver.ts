@@ -2,6 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { randomUUID } from 'crypto';
 import * as yaml from 'js-yaml';
 import { getSkillInputs } from './skill-registry';
 import { loadSubroutineInputs } from './subroutine-registry';
@@ -508,228 +509,329 @@ function applyDraftBlueprintIdentity(
   }
 }
 
-export function draft(input: ResolverInput): ResolverReport {
-  const fileExists = input.fileExists || defaultFileExists;
-  const overlay = input.userOverlay;
-  const existing = input.existingHandoff || {};
-  const blueprintContext = resolveDraftBlueprintContext(input);
-  const blueprintPhases = blueprintContext?.phases;
-  const phaseInputs = input.phaseInputs || blueprintPhases?.find((phase) => phase.name === input.phase)?.inputs || {};
-  const phaseInputKeys = new Set(Object.keys(phaseInputs));
-  const dependencies = input.dependencyRegistry?.input_producers || {};
+function effectivePhaseInputs(
+  input: ResolverInput,
+  blueprintContext: EffectiveBlueprintContext | undefined
+): Record<string, unknown> {
+  return input.phaseInputs
+    || blueprintContext?.phases.find((phase) => phase.name === input.phase)?.inputs
+    || {};
+}
+
+interface DraftResolutionContext {
+  input: ResolverInput;
+  fileExists: (repoRelativePath: string) => boolean;
+  overlay: UserOverlay | undefined;
+  existing: Partial<HandoffObject>;
+  phaseInputKeys: Set<string>;
+  dependencies: Record<string, DependencyEntry>;
+  draftHandoff: HandoffObject;
+  resolvedFields: ResolverField[];
+  ambiguousFields: ResolverField[];
+  missingFields: ResolverField[];
+  verificationActions: VerificationAction[];
+  nextSteps: OrchestratorNextStep[];
+  manifestEntriesByKey: Map<string, ManifestEntry>;
+  handledInputKeys: Set<string>;
+  excludedKeys: Set<string>;
+}
+
+function createDraftHandoff(
+  input: ResolverInput,
+  blueprintContext: EffectiveBlueprintContext | undefined
+): HandoffObject {
+  const existing: Partial<HandoffObject> = input.existingHandoff || {};
   const draftHandoff: HandoffObject = {
     $schema: 'handoff-v1',
+    id: existing.id || randomUUID(),
     mode: input.mode,
     skill: input.skillName,
-    inputs: { ...phaseInputs, ...(existing.inputs || {}) },
+    inputs: { ...effectivePhaseInputs(input, blueprintContext), ...(existing.inputs || {}) },
     outputs: existing.outputs ? { ...existing.outputs } : undefined
   };
   applyDraftBlueprintIdentity(draftHandoff, input, blueprintContext);
   if (input.phase) draftHandoff.phase = input.phase;
-  const selectedSubroutines = input.subroutines || [];
-  if (selectedSubroutines.length > 0) {
-    draftHandoff.subroutines = selectedSubroutines;
-  }
-  if (existing.objective !== undefined) draftHandoff.objective = existing.objective;
-  if (existing.libraries !== undefined) draftHandoff.libraries = existing.libraries;
-  if (existing.fidelity_sources !== undefined) draftHandoff.fidelity_sources = existing.fidelity_sources;
-  if (existing.work !== undefined) draftHandoff.work = existing.work;
-  if (existing.options !== undefined) draftHandoff.options = existing.options;
-  if (existing.delta !== undefined) draftHandoff.delta = existing.delta;
+  if (input.subroutines?.length) draftHandoff.subroutines = input.subroutines;
+  applyPassThroughFields(draftHandoff, existing);
   if (input.deltaScope !== undefined) draftHandoff.delta = input.deltaScope;
+  applyPassThroughFields(draftHandoff, input.userOverlay);
+  return draftHandoff;
+}
 
-  applyPassThroughFields(draftHandoff, overlay);
+function applyOperatorInvariantRefs(
+  input: ResolverInput,
+  draftHandoff: HandoffObject,
+  blueprintContext: EffectiveBlueprintContext | undefined
+): void {
   const workspace = activeWorkspace();
-  if (workspace) {
-    const declarations = input.loadInvariants ? input.loadInvariants(workspace) : loadActiveInvariants(workspace);
-    const phaseOrder = blueprintPhases?.map((phase) => phase.name);
-    const applicableRefs = activeApplicableRefs(workspace, {
-      phase: input.phase,
-      skill: input.skillName,
-      scope: input.scope,
-      phaseOrder
-    }, declarations);
-    const releasedRefs = new Set(releasedBySupersession(applicableRefs, applicableRefs, declarations));
-    const refs = applicableRefs.filter((ref) => !releasedRefs.has(ref));
-    if (refs.length > 0) {
-      draftHandoff.operator_invariant_refs = refs;
+  if (!workspace) {
+    return;
+  }
+  const declarations = input.loadInvariants ? input.loadInvariants(workspace) : loadActiveInvariants(workspace);
+  const phaseOrder = blueprintContext?.phases.map((phase) => phase.name);
+  const applicableRefs = activeApplicableRefs(workspace, {
+    phase: input.phase,
+    skill: input.skillName,
+    scope: input.scope,
+    phaseOrder
+  }, declarations);
+  const releasedRefs = new Set(releasedBySupersession(applicableRefs, applicableRefs, declarations));
+  const refs = applicableRefs.filter((ref) => !releasedRefs.has(ref));
+  if (refs.length > 0) {
+    draftHandoff.operator_invariant_refs = refs;
+  }
+}
+
+function createDraftContext(
+  input: ResolverInput,
+  draftHandoff: HandoffObject,
+  blueprintContext: EffectiveBlueprintContext | undefined
+): DraftResolutionContext {
+  const manifest = input.manifest || null;
+  const overlay = input.userOverlay;
+  return {
+    input,
+    fileExists: input.fileExists || defaultFileExists,
+    overlay,
+    existing: input.existingHandoff || {},
+    phaseInputKeys: new Set(Object.keys(effectivePhaseInputs(input, blueprintContext))),
+    dependencies: input.dependencyRegistry?.input_producers || {},
+    draftHandoff,
+    resolvedFields: [],
+    ambiguousFields: [],
+    missingFields: [],
+    verificationActions: [],
+    nextSteps: [],
+    manifestEntriesByKey: new Map(allManifestEntries(manifest).map((entry) => [entry.key, entry])),
+    handledInputKeys: new Set<string>(),
+    excludedKeys: deltaExcludedKeys(draftHandoff.delta)
+  };
+}
+
+function resolveOverlayEntry(entry: ManifestEntry, value: unknown, context: DraftResolutionContext): void {
+  const verificationRequired = requiresVerification(entry);
+  const pathError = overlayPathError(entry, value);
+  if (pathError) {
+    addOverlayPathSecurityAmbiguity(context.ambiguousFields, context.nextSteps, entry, value, verificationRequired, pathError);
+    return;
+  }
+  if (entry.type === 'path' && typeof value === 'string' && !context.fileExists(repoRelative(value))) {
+    addOverlayMissingAmbiguity(
+      context.ambiguousFields,
+      context.verificationActions,
+      context.nextSteps,
+      entry,
+      value,
+      verificationRequired
+    );
+    return;
+  }
+  context.draftHandoff.inputs = { ...(context.draftHandoff.inputs || {}), [entry.key]: value };
+  context.resolvedFields.push(makeField(entry.key, 'RESOLVED', 'user_overlay', verificationRequired, { value }));
+  if (verificationRequired && typeof value === 'string') {
+    addVerification(context.verificationActions, entry.key, value, 'user overlay path-backed input must be verified before spawn');
+  }
+}
+
+function resolveExcludedOrSkipped(entry: ManifestEntry, context: DraftResolutionContext): boolean {
+  const verificationRequired = requiresVerification(entry);
+  if (context.excludedKeys.has(entry.key)) {
+    context.resolvedFields.push(makeField(entry.key, 'RESOLVED', 'existing_handoff', verificationRequired));
+    return true;
+  }
+  if (context.dependencies[entry.key]?.resolver_skip) {
+    context.resolvedFields.push(makeField(entry.key, 'RESOLVED', 'resolver_skip', verificationRequired));
+    return true;
+  }
+  return false;
+}
+
+function resolveImmediateEntry(entry: ManifestEntry, context: DraftResolutionContext): boolean {
+  const verificationRequired = requiresVerification(entry);
+  if (resolveExcludedOrSkipped(entry, context)) {
+    return true;
+  }
+  const existingValue = context.existing.inputs?.[entry.key];
+  if (hasValue(existingValue)) {
+    context.resolvedFields.push(makeField(entry.key, 'RESOLVED', 'existing_handoff', verificationRequired, { value: existingValue }));
+    if (verificationRequired && typeof existingValue === 'string') {
+      addVerification(context.verificationActions, entry.key, existingValue, 'existing handoff path-backed input must be verified before spawn');
+    }
+    return true;
+  }
+  const overlayValue = overlayInputValue(context.overlay, entry.key);
+  if (hasValue(overlayValue)) {
+    resolveOverlayEntry(entry, overlayValue, context);
+    return true;
+  }
+  const draftValue = context.draftHandoff.inputs?.[entry.key];
+  if (!hasValue(draftValue)) {
+    return false;
+  }
+  const source: ResolverSource = context.phaseInputKeys.has(entry.key) ? 'blueprint_phase' : 'existing_handoff';
+  context.resolvedFields.push(makeField(entry.key, 'RESOLVED', source, verificationRequired, { value: draftValue }));
+  if (verificationRequired && typeof draftValue === 'string') {
+    addVerification(context.verificationActions, entry.key, draftValue, 'existing handoff path-backed input must be verified before spawn');
+  }
+  return true;
+}
+
+function resolveCanonicalCandidate(
+  entry: ManifestEntry,
+  value: string,
+  context: DraftResolutionContext
+): void {
+  const verificationRequired = requiresVerification(entry);
+  context.draftHandoff.inputs = { ...(context.draftHandoff.inputs || {}), [entry.key]: value };
+  const dependency = context.dependencies[entry.key];
+  const source: ResolverSource = dependency?.shared_business_mode === 'exact' ? 'shared_business' : 'canonical_path';
+  context.resolvedFields.push(makeField(entry.key, 'RESOLVED', source, verificationRequired, { value }));
+  if (verificationRequired) {
+    addVerification(context.verificationActions, entry.key, value, 'canonical path-backed input must be verified before spawn');
+  }
+}
+
+function resolveDependencyEntry(entry: ManifestEntry, context: DraftResolutionContext): void {
+  const dependency = context.dependencies[entry.key];
+  const verificationRequired = requiresVerification(entry);
+  if (dependency?.shared_business_mode && dependency.shared_business_mode !== 'exact') {
+    context.ambiguousFields.push(makeField(entry.key, 'AMBIGUOUS', 'shared_business', verificationRequired, {
+      reason: 'no_contract_for_shared_business_candidate'
+    }));
+    addNextStep(context.nextSteps, {
+      type: 'ask_user',
+      field: entry.key,
+      message: `Shared-business input ${entry.key} has no exact canonical contract`
+    });
+    return;
+  }
+  const candidates = candidatePaths(dependency, context.input);
+  const existingCandidates = candidates.filter((candidate) => context.fileExists(repoRelative(candidate)));
+  if (existingCandidates.length === 1) {
+    resolveCanonicalCandidate(entry, existingCandidates[0], context);
+    return;
+  }
+  if (existingCandidates.length > 1) {
+    context.ambiguousFields.push(makeField(entry.key, 'AMBIGUOUS', 'canonical_path', verificationRequired, {
+      reason: 'multiple_candidates',
+      candidates: existingCandidates
+    }));
+    addNextStep(context.nextSteps, {
+      type: 'ask_user',
+      field: entry.key,
+      candidates: existingCandidates,
+      message: `Multiple candidates found for ${entry.key}`
+    });
+    return;
+  }
+  candidates.forEach((candidate) => {
+    addVerification(context.verificationActions, entry.key, candidate, 'candidate path must be verified before handoff writing');
+  });
+  context.missingFields.push(makeField(entry.key, 'MISSING', 'skill_manifest', verificationRequired, {
+    producer_skill: dependency?.producer_skill || null
+  }));
+  addNextStep(context.nextSteps, {
+    type: dependency?.producer_skill ? 'producer_skill' : 'ask_user',
+    field: entry.key,
+    producer_skill: dependency?.producer_skill || null,
+    message: `Resolve required input ${entry.key}`
+  });
+}
+
+function resolveRequiredEntries(entries: ManifestEntry[], context: DraftResolutionContext): void {
+  for (const entry of entries) {
+    context.handledInputKeys.add(entry.key);
+    if (!resolveImmediateEntry(entry, context)) {
+      resolveDependencyEntry(entry, context);
     }
   }
-  const resolvedFields: ResolverField[] = [];
-  const ambiguousFields: ResolverField[] = [];
-  const missingFields: ResolverField[] = [];
-  const verificationActions: VerificationAction[] = [];
-  const nextSteps: OrchestratorNextStep[] = [];
-  const manifest = input.manifest || null;
-  const requiredEntries = activeRequiredEntries(manifest, overlay?.inputs
-    ? { ...draftHandoff, inputs: { ...(draftHandoff.inputs || {}), ...overlay.inputs } }
-    : draftHandoff);
-  const manifestEntriesByKey = new Map(allManifestEntries(manifest).map(entry => [entry.key, entry]));
-  const handledInputKeys = new Set<string>();
-  const excludedKeys = deltaExcludedKeys(draftHandoff.delta);
+}
 
+function validateRemainingOverlayEntry(
+  entry: ManifestEntry,
+  value: unknown,
+  context: DraftResolutionContext
+): boolean {
+  const verificationRequired = requiresVerification(entry);
+  const pathError = overlayPathError(entry, value);
+  if (pathError) {
+    addOverlayPathSecurityAmbiguity(context.ambiguousFields, context.nextSteps, entry, value, verificationRequired, pathError);
+    return false;
+  }
+  if (entry.type === 'path' && typeof value === 'string' && !context.fileExists(repoRelative(value))) {
+    addOverlayMissingAmbiguity(
+      context.ambiguousFields,
+      context.verificationActions,
+      context.nextSteps,
+      entry,
+      value,
+      verificationRequired
+    );
+    return false;
+  }
+  if (verificationRequired && typeof value === 'string') {
+    addVerification(context.verificationActions, entry.key, value, 'user overlay path-backed input must be verified before spawn');
+  }
+  return true;
+}
+
+function applyRemainingOverlayInputs(context: DraftResolutionContext): void {
+  for (const [key, value] of Object.entries(context.overlay?.inputs || {})) {
+    if (context.handledInputKeys.has(key)) {
+      continue;
+    }
+    const entry = context.manifestEntriesByKey.get(key);
+    if (entry && !validateRemainingOverlayEntry(entry, value, context)) {
+      continue;
+    }
+    context.draftHandoff.inputs = { ...(context.draftHandoff.inputs || {}), [key]: value };
+  }
+}
+
+function resolverReport(context: DraftResolutionContext): ResolverReport {
+  const status = context.ambiguousFields.length > 0
+    ? 'AMBIGUOUS'
+    : context.missingFields.length > 0 ? 'MISSING' : 'RESOLVED';
+  return {
+    status,
+    draft_handoff: context.draftHandoff,
+    resolved_fields: context.resolvedFields,
+    ambiguous_fields: context.ambiguousFields,
+    missing_fields: context.missingFields,
+    verification_actions: context.verificationActions,
+    orchestrator_next_steps: context.nextSteps
+  };
+}
+
+export function draft(input: ResolverInput): ResolverReport {
+  const blueprintContext = resolveDraftBlueprintContext(input);
+  const draftHandoff = createDraftHandoff(input, blueprintContext);
+  applyOperatorInvariantRefs(input, draftHandoff, blueprintContext);
+  const context = createDraftContext(input, draftHandoff, blueprintContext);
+  const manifest = input.manifest || null;
+  const requiredEntries = activeRequiredEntries(manifest, context.overlay?.inputs
+    ? { ...draftHandoff, inputs: { ...(draftHandoff.inputs || {}), ...context.overlay.inputs } }
+    : draftHandoff);
   applyPageAssemblyFidelityDerivation({
     input,
     draftHandoff,
-    dependencies,
-    resolvedFields,
-    ambiguousFields,
-    missingFields,
-    verificationActions,
-    nextSteps,
-    fileExists
+    dependencies: context.dependencies,
+    resolvedFields: context.resolvedFields,
+    ambiguousFields: context.ambiguousFields,
+    missingFields: context.missingFields,
+    verificationActions: context.verificationActions,
+    nextSteps: context.nextSteps,
+    fileExists: context.fileExists
   });
 
-  for (const entry of requiredEntries) {
-    handledInputKeys.add(entry.key);
-    const dependency = dependencies[entry.key];
-    const verificationRequired = requiresVerification(entry);
+  resolveRequiredEntries(requiredEntries, context);
 
-    if (excludedKeys.has(entry.key)) {
-      resolvedFields.push(makeField(entry.key, 'RESOLVED', 'existing_handoff', verificationRequired));
-      continue;
-    }
-
-    if (dependency?.resolver_skip) {
-      resolvedFields.push(makeField(entry.key, 'RESOLVED', 'resolver_skip', verificationRequired));
-      continue;
-    }
-
-    const overlaidValue = overlayInputValue(overlay, entry.key);
-    const existingInputValue = existing.inputs?.[entry.key];
-    const draftValue = draftHandoff.inputs?.[entry.key];
-    if (hasValue(existingInputValue)) {
-      resolvedFields.push(makeField(entry.key, 'RESOLVED', 'existing_handoff', verificationRequired, { value: existingInputValue }));
-      if (verificationRequired && typeof existingInputValue === 'string') {
-        addVerification(verificationActions, entry.key, existingInputValue, 'existing handoff path-backed input must be verified before spawn');
-      }
-      continue;
-    }
-
-    if (hasValue(overlaidValue)) {
-      const pathError = overlayPathError(entry, overlaidValue);
-      if (pathError) {
-        addOverlayPathSecurityAmbiguity(ambiguousFields, nextSteps, entry, overlaidValue, verificationRequired, pathError);
-        continue;
-      }
-
-      if (entry.type === 'path' && typeof overlaidValue === 'string' && !fileExists(repoRelative(overlaidValue))) {
-        addOverlayMissingAmbiguity(ambiguousFields, verificationActions, nextSteps, entry, overlaidValue, verificationRequired);
-        continue;
-      }
-
-      draftHandoff.inputs = { ...(draftHandoff.inputs || {}), [entry.key]: overlaidValue };
-      resolvedFields.push(makeField(entry.key, 'RESOLVED', 'user_overlay', verificationRequired, { value: overlaidValue }));
-      if (verificationRequired && typeof overlaidValue === 'string') {
-        addVerification(verificationActions, entry.key, overlaidValue, 'user overlay path-backed input must be verified before spawn');
-      }
-      continue;
-    }
-
-    if (hasValue(draftValue)) {
-      const source: ResolverSource = phaseInputKeys.has(entry.key) ? 'blueprint_phase' : 'existing_handoff';
-      resolvedFields.push(makeField(entry.key, 'RESOLVED', source, verificationRequired, { value: draftValue }));
-      if (verificationRequired && typeof draftValue === 'string') {
-        addVerification(verificationActions, entry.key, draftValue, 'existing handoff path-backed input must be verified before spawn');
-      }
-      continue;
-    }
-
-    if (dependency?.shared_business_mode && dependency.shared_business_mode !== 'exact') {
-      ambiguousFields.push(makeField(entry.key, 'AMBIGUOUS', 'shared_business', verificationRequired, {
-        reason: 'no_contract_for_shared_business_candidate'
-      }));
-      addNextStep(nextSteps, {
-        type: 'ask_user',
-        field: entry.key,
-        message: `Shared-business input ${entry.key} has no exact canonical contract`
-      });
-      continue;
-    }
-
-    const candidates = candidatePaths(dependency, input);
-    const existingCandidates = candidates.filter(candidate => fileExists(repoRelative(candidate)));
-    if (existingCandidates.length === 1) {
-      const value = existingCandidates[0];
-      draftHandoff.inputs = { ...(draftHandoff.inputs || {}), [entry.key]: value };
-      const source: ResolverSource = dependency?.shared_business_mode === 'exact' ? 'shared_business' : 'canonical_path';
-      resolvedFields.push(makeField(entry.key, 'RESOLVED', source, verificationRequired, { value }));
-      if (verificationRequired) {
-        addVerification(verificationActions, entry.key, value, 'canonical path-backed input must be verified before spawn');
-      }
-      continue;
-    }
-
-    if (existingCandidates.length > 1) {
-      ambiguousFields.push(makeField(entry.key, 'AMBIGUOUS', 'canonical_path', verificationRequired, {
-        reason: 'multiple_candidates',
-        candidates: existingCandidates
-      }));
-      addNextStep(nextSteps, {
-        type: 'ask_user',
-        field: entry.key,
-        candidates: existingCandidates,
-        message: `Multiple candidates found for ${entry.key}`
-      });
-      continue;
-    }
-
-    if (candidates.length > 0) {
-      for (const candidate of candidates) {
-        addVerification(verificationActions, entry.key, candidate, 'candidate path must be verified before handoff writing');
-      }
-    }
-
-    missingFields.push(makeField(entry.key, 'MISSING', 'skill_manifest', verificationRequired, {
-      producer_skill: dependency?.producer_skill || null
-    }));
-    addNextStep(nextSteps, {
-      type: dependency?.producer_skill ? 'producer_skill' : 'ask_user',
-      field: entry.key,
-      producer_skill: dependency?.producer_skill || null,
-      message: `Resolve required input ${entry.key}`
-    });
-  }
-
-  for (const [key, value] of Object.entries(overlay?.inputs || {})) {
-    if (handledInputKeys.has(key)) continue;
-    const manifestEntry = manifestEntriesByKey.get(key);
-    if (manifestEntry) {
-      const verificationRequired = requiresVerification(manifestEntry);
-      const pathError = overlayPathError(manifestEntry, value);
-      if (pathError) {
-        addOverlayPathSecurityAmbiguity(ambiguousFields, nextSteps, manifestEntry, value, verificationRequired, pathError);
-        continue;
-      }
-
-      if (manifestEntry.type === 'path' && typeof value === 'string' && !fileExists(repoRelative(value))) {
-        addOverlayMissingAmbiguity(ambiguousFields, verificationActions, nextSteps, manifestEntry, value, verificationRequired);
-        continue;
-      }
-
-      if (verificationRequired && typeof value === 'string') {
-        addVerification(verificationActions, manifestEntry.key, value, 'user overlay path-backed input must be verified before spawn');
-      }
-    }
-    draftHandoff.inputs = { ...(draftHandoff.inputs || {}), [key]: value };
-  }
-
+  applyRemainingOverlayInputs(context);
   const outputError = outputOverlayError(draftHandoff.outputs);
   if (outputError) {
     throw new Error(outputError);
   }
-
-  const status = ambiguousFields.length > 0 ? 'AMBIGUOUS' : missingFields.length > 0 ? 'MISSING' : 'RESOLVED';
-
-  return {
-    status,
-    draft_handoff: draftHandoff,
-    resolved_fields: resolvedFields,
-    ambiguous_fields: ambiguousFields,
-    missing_fields: missingFields,
-    verification_actions: verificationActions,
-    orchestrator_next_steps: nextSteps
-  };
+  return resolverReport(context);
 }
 
 function readJsonFile<T>(filePath: string): T {

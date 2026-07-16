@@ -16,6 +16,7 @@ export interface HookStdinData {
   toolName: string;
   toolInput: Record<string, unknown>;
   toolOutput: string;
+  sessionId: string | null;
   raw: Record<string, unknown>;
 }
 
@@ -70,6 +71,7 @@ export interface Rule {
 
 export interface EnforcementContext {
   phase: 'pre' | 'post';
+  sessionId: string | null;
   state?: HookState;
 }
 
@@ -222,13 +224,21 @@ export interface HandoffOptions {
 }
 
 export interface ParsedHandoff {
+  id: string;
   skill: string;
   mode?: string;
+  blueprint?: string;
+  phase?: string;
+  scope?: string;
   subroutines?: string[];
   inputs: Record<string, string>;
   outputs: HandoffOutputs;
   options?: HandoffOptions;
-  user_confirmation?: { proceed: boolean };
+  user_confirmation?: {
+    proceed: boolean;
+    confirmed_at?: string;
+    [key: string]: unknown;
+  };
   delta?: HandoffDelta;
   [key: string]: unknown;
 }

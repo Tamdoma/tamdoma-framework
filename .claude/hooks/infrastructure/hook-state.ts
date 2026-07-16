@@ -39,7 +39,13 @@
  */
 
 export { STATE_PATH, CACHE_TTL_MS, readHookState, writeHookState, withState, updateToolCallCount, resetState, invalidateCache, shouldEmitNotice, getNoticeStats } from './hook-state-core';
-export type { DeclaredOutputWindow, HookStateData } from './hook-state-core';
+export type {
+  DeclaredOutputWindow,
+  HookStateData,
+  SpawnAuthorizationRecord,
+  SpawnAuthorizationSource,
+  SpawnGrantState
+} from './hook-state-core';
 
 export {
   SPAWN_GATE_TTL_MS,
@@ -48,13 +54,18 @@ export {
   confirmSpawnProceed,
   getSpawnGate,
   clearSpawnGate,
-  INTENT_GATE_TTL_MS,
   issueIntentGate,
   confirmIntentGate,
-  consumeIntentGate,
+  consumeIntentGateAndAuthorize,
   getPendingIntentGate,
+  getDefaultPendingIntentGate,
   cleanupPendingIntentGates,
-  cleanupExpiredIntentGates,
+  getAuthorizedHandoff,
+  getAuthorizedHandoffCount,
+  recordAuthorizedHandoff,
+  setSpawnGrant,
+  clearSpawnGrant,
+  getSpawnGrantForSession,
   setPendingHalt,
   getPendingHalt,
   clearPendingHalt,
@@ -64,7 +75,8 @@ export {
   clearParallelOverride,
   setSpawnOverride,
   getSpawnOverride,
-  clearSpawnOverride
+  clearSpawnOverride,
+  consumeSpawnOverrideAndAuthorize
 } from './hook-state-gates';
 
 export {

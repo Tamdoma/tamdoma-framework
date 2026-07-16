@@ -69,6 +69,10 @@ export type RequiredHookStdinResult =
   | { ok: true; data: HookStdinData }
   | { ok: false; error: Error };
 
+export type HookStdinReadResult =
+  | { ok: true; data: HookStdinData }
+  | { ok: false; error: Error; raw: RawHookStdin | null };
+
 function firstString(values: unknown[]): string {
   return values.find((value): value is string => typeof value === 'string' && Boolean(value)) ?? '';
 }
@@ -113,10 +117,15 @@ function hookStdinData(
   toolName: string,
   toolInput: Record<string, unknown>
 ): HookStdinData {
+  const rawSessionId = data.session_id;
+  if (rawSessionId !== undefined && (typeof rawSessionId !== 'string' || rawSessionId.trim().length === 0)) {
+    throw new TypeError('Hook stdin session_id must be a non-empty string when provided');
+  }
   return {
     toolName,
     toolInput,
     toolOutput: firstString([data.tool_output, data.toolOutput, data.output, data.result]),
+    sessionId: typeof rawSessionId === 'string' ? rawSessionId : null,
     raw: data
   };
 }
@@ -151,6 +160,27 @@ export async function readHookStdinJson(): Promise<HookStdinData | null> {
     return parseHookStdin(await readHookStdin());
   } catch {
     return null;
+  }
+}
+
+export async function readHookStdinJsonResult(): Promise<HookStdinReadResult> {
+  let raw: RawHookStdin | null = null;
+  try {
+    raw = parseRawHookStdin(await readHookStdin());
+    return {
+      ok: true,
+      data: hookStdinData(
+        raw,
+        firstString([raw.tool_name, raw.toolName, raw.tool]),
+        firstRecord([raw.tool_input, raw.toolInput, raw.input])
+      )
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error : new Error(String(error)),
+      raw
+    };
   }
 }
 

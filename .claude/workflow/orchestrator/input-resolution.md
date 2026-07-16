@@ -153,7 +153,7 @@ For skills with optional `media_path` input (`design-create-design-system`, `arc
 3. If directory doesn't exist or is empty:
    - Leave `media_path` unset (null) -- the skill gracefully degrades to no-photo behavior
 
-This auto-resolution runs during Step 1 of spawning (input validation) before the PROCEED gate. The orchestrator does not prompt the user about `media_path` -- it is resolved automatically from the project state.
+This auto-resolution runs during Step 1 of spawning (input validation) before spawn-authority classification. The orchestrator does not prompt the user about `media_path` -- it is resolved automatically from the project state.
 
 ### Pre-Handoff Path Verification
 
@@ -215,7 +215,7 @@ When invoking a skill, write resolved inputs to handoff JSON (see [handoff-schem
 - Input paths must be explicit files unless the skill manifest or `skill-dependencies.yaml` declares the input as `format: directory` (e.g., `composition_maps_path`, `brand_assets_path` are directory inputs)
 - All output paths must be explicit files
 - `outputs.ownership` is resolved at execution time from subroutine contract, explicit handoff value, skill manifest `output_scope: shared`, or `workspace` fallback. Omit it for the normal project-local path; set it only for intentional shared promotion or an explicit override.
-- `user_confirmation.proceed: true` required after PROCEED confirmation
+- `user_confirmation` is optional compatibility metadata and never supplies spawn authority
 - **Path inputs** with `type: path` are validated by hooks (no `..`, no absolute Windows paths)
 - **Deliverable-sourced inputs** with `source: deliverable` must be listed in `verified_inputs` -- hooks enforce verification for object inputs backed by disk deliverables
 - **Delta handoffs**: For revision/followup/retry, include `delta` field -- see [kit/delta-handoff-checklist.md](./kit/delta-handoff-checklist.md)

@@ -8,13 +8,15 @@
  * exception, see ## Compact Boundary Detection below.
  */
 
-import { emit, readHookStdinJson, writeHookSpecificOutput, exitAllow } from '../infrastructure/hook-logger';
+import { emit, readHookStdinJsonResult, writeHookSpecificOutput, exitAllow } from '../infrastructure/hook-logger';
 import * as fs from 'fs';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { activeWorkspace, specPath } from '../infrastructure/paths';
 import { evaluateResumeReadiness, type WorkspaceStateFrontmatter } from '../validation/freshness-predicates';
 import { formatInvalidSelection } from '../infrastructure/phase-actor';
-import { getCheckpointGate, resolveCheckpointGate } from '../infrastructure/hook-state';
+
+type HookStateControls = typeof import('../infrastructure/hook-state');
+type HookReadResult = Awaited<ReturnType<typeof readHookStdinJsonResult>>;
 
 /**
  * ## Compact Boundary Detection
@@ -35,21 +37,201 @@ function loadWorkspaceState(): WorkspaceStateFrontmatter | null {
   if (!activeWorkspace()) {
     return null;
   }
-
   const statePath = specPath('orchestrator', 'state.md');
   if (!fs.existsSync(statePath)) {
     return null;
   }
-
   const frontmatter = extractFrontmatter(fs.readFileSync(statePath, 'utf8'));
-  if (!frontmatter || isFrontmatterError(frontmatter)) {
-    return null;
-  }
-
-  return frontmatter as WorkspaceStateFrontmatter;
+  return !frontmatter || isFrontmatterError(frontmatter)
+    ? null
+    : frontmatter as WorkspaceStateFrontmatter;
 }
 
-function checkpointActionForPrompt(prompt: string, phase: string): { action: string; message: string } | null {
+type ProceedPromptResult =
+  | { kind: 'accepted'; alias: string | null }
+  | { kind: 'near-miss'; token: string }
+  | { kind: 'unrelated' };
+
+function stripTokenPunctuation(token: string): string {
+  return token.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+}
+
+function damerauLevenshteinDistance(left: string, right: string): number {
+  const distances: number[][] = Array.from(
+    { length: left.length + 1 },
+    (_, row) => Array.from({ length: right.length + 1 }, (_, column) => row === 0 ? column : row)
+  );
+  for (let row = 1; row <= left.length; row++) {
+    for (let column = 1; column <= right.length; column++) {
+      const substitutionCost = left[row - 1] === right[column - 1] ? 0 : 1;
+      distances[row][column] = Math.min(
+        distances[row - 1][column] + 1,
+        distances[row][column - 1] + 1,
+        distances[row - 1][column - 1] + substitutionCost
+      );
+      if (
+        row > 1 &&
+        column > 1 &&
+        left[row - 1] === right[column - 2] &&
+        left[row - 2] === right[column - 1]
+      ) {
+        distances[row][column] = Math.min(
+          distances[row][column],
+          distances[row - 2][column - 2] + 1
+        );
+      }
+    }
+  }
+  return distances[left.length][right.length];
+}
+
+export function parseProceedPrompt(prompt: string): ProceedPromptResult {
+  const tokens = prompt.trim().split(/\s+/);
+  const firstToken = stripTokenPunctuation(tokens[0] || '').toLowerCase();
+  const distance = damerauLevenshteinDistance(firstToken, 'proceed');
+  if (distance <= 1) {
+    const secondToken = stripTokenPunctuation(tokens[1] || '');
+    return {
+      kind: 'accepted',
+      alias: /^B\d+$/i.test(secondToken) ? secondToken.toUpperCase() : null
+    };
+  }
+  return distance === 2
+    ? { kind: 'near-miss', token: firstToken }
+    : { kind: 'unrelated' };
+}
+
+function rejectInvalidInput(result: Extract<HookReadResult, { ok: false }>): never {
+  const prompt = typeof result.raw?.prompt === 'string' ? result.raw.prompt.trim() : '';
+  emit('WARN', 'hook-input-invalid', 'UserPromptSubmit hook input rejected', {
+    error: result.error.message
+  });
+  writeHookSpecificOutput('UserPromptSubmit', {
+    additionalContext: /^SPAWN GRANT:\s*ON$/i.test(prompt)
+      ? 'SPAWN GRANT: ON was not applied because session identity was malformed.'
+      : `Hook input was rejected: ${result.error.message}`
+  });
+  exitAllow();
+}
+
+function handleCompactBoundary(prompt: string): boolean {
+  const workspaceState = loadWorkspaceState();
+  if (!workspaceState || !isCompactBoundaryPrompt(prompt)) {
+    return false;
+  }
+  const readiness = workspaceState.workflow_state === 'awaiting_operator_resume'
+    ? evaluateResumeReadiness(workspaceState)
+    : { ok: false, failed: { predicate: 'workflow_state', message: 'workspace is not awaiting_operator_resume' } };
+  if (readiness.ok) {
+    return false;
+  }
+  emit('WARN', 'compact-boundary', 'Compact-class prompt before fresh Workspace Resume State', {
+    predicate: readiness.failed?.predicate,
+    workspace: activeWorkspace()
+  });
+  writeHookSpecificOutput('UserPromptSubmit', {
+    additionalContext: 'Before compacting this workspace, run admin-create-resume-state so the next session can resume from a fresh Workspace Resume State.'
+  });
+  return true;
+}
+
+function handleSpawnGrant(
+  prompt: string,
+  sessionId: string | null,
+  controls: HookStateControls
+): boolean {
+  if (/^SPAWN GRANT:\s*OFF$/i.test(prompt)) {
+    controls.clearSpawnGrant();
+    emit('INFO', 'spawn-grant-off', 'Session-bound spawn grant disabled');
+    writeHookSpecificOutput('UserPromptSubmit', { additionalContext: 'SPAWN GRANT disabled.' });
+    return true;
+  }
+  if (!/^SPAWN GRANT:\s*ON$/i.test(prompt)) {
+    return false;
+  }
+  if (!sessionId) {
+    emit('WARN', 'spawn-grant-missing-session', 'Spawn grant not created because session identity is unavailable');
+    writeHookSpecificOutput('UserPromptSubmit', {
+      additionalContext: 'SPAWN GRANT: ON was not applied because this hook input has no session identity.'
+    });
+    return true;
+  }
+  controls.setSpawnGrant(sessionId);
+  emit('INFO', 'spawn-grant-on', 'Session-bound spawn grant enabled', { sessionId });
+  writeHookSpecificOutput('UserPromptSubmit', {
+    additionalContext: 'SPAWN GRANT enabled for this session.'
+  });
+  return true;
+}
+
+function handleSpawnOverride(prompt: string, controls: HookStateControls): boolean {
+  if (!/^SPAWN OVERRIDE:\s*NO PROCEED$/i.test(prompt)) {
+    return false;
+  }
+  controls.setSpawnOverride('no_proceed');
+  emit('INFO', 'spawn-override', 'User explicitly bypassed spawn confirmation');
+  writeHookSpecificOutput('UserPromptSubmit', {
+    additionalContext: 'SPAWN OVERRIDE accepted. The next eligible default spawn will bypass confirmation.'
+  });
+  return true;
+}
+
+function handleAcceptedProceed(
+  result: Extract<ProceedPromptResult, { kind: 'accepted' }>,
+  controls: HookStateControls
+): void {
+  const intentResult = controls.confirmIntentGate({ alias: result.alias || undefined });
+  if (intentResult.ok && intentResult.gate) {
+    const description = result.alias ? `batch ${result.alias}` : intentResult.gate.scope.skill || 'spawn';
+    emit('INFO', 'intent-gate-confirmed', 'User confirmed intent gate', {
+      gateId: intentResult.gate.id,
+      alias: intentResult.gate.alias,
+      skill: intentResult.gate.scope.skill,
+      batchId: intentResult.gate.scope.batchId
+    });
+    writeHookSpecificOutput('UserPromptSubmit', {
+      additionalContext: `PROCEED confirmed for ${description}. Spawn authorized.`
+    });
+  } else if (!result.alias) {
+    emit('INFO', 'proceed-no-gate', 'PROCEED typed but no pending spawn gate', {});
+    writeHookSpecificOutput('UserPromptSubmit', {
+      additionalContext: 'PROCEED acknowledged but no pending spawn. Continue normally.'
+    });
+  } else {
+    emit('WARN', 'proceed-invalid-alias', `PROCEED ${result.alias} did not match any pending batch`, {
+      alias: result.alias
+    });
+    writeHookSpecificOutput('UserPromptSubmit', {
+      additionalContext: `PROCEED ${result.alias} did not match any pending batch. Check batch ID.`
+    });
+  }
+}
+
+function handleProceed(prompt: string, controls: HookStateControls): boolean {
+  const result = parseProceedPrompt(prompt);
+  if (result.kind === 'accepted') {
+    handleAcceptedProceed(result, controls);
+    return true;
+  }
+  if (result.kind !== 'near-miss' || !controls.getDefaultPendingIntentGate()) {
+    return false;
+  }
+  emit('WARN', 'proceed-near-miss', 'Spawn confirmation token was not accepted', {
+    token: result.token,
+    expected: 'PROCEED'
+  });
+  writeHookSpecificOutput('UserPromptSubmit', {
+    additionalContext: `"${result.token}" did not confirm the pending spawn. Type PROCEED, optionally followed by its B<n> alias.`
+  });
+  return true;
+}
+
+type CheckpointDecision = {
+  action: 'approve' | 'review' | 'changes' | 'stop';
+  message: string;
+};
+
+function checkpointDecision(prompt: string, phase: string): CheckpointDecision | null {
   if (/^(A|APPROVE|APPROVED?)[.!]?$/i.test(prompt)) {
     return { action: 'approve', message: `Checkpoint approved for "${phase}"; next phase may proceed.` };
   }
@@ -64,16 +246,17 @@ function checkpointActionForPrompt(prompt: string, phase: string): { action: str
     : null;
 }
 
-function handleCheckpointControl(prompt: string): void {
-  const gate = getCheckpointGate();
-  if (!gate || !['awaiting_user', 'reviewing', 'changes_requested'].includes(gate.status)) {
-    return;
+function handleCheckpoint(prompt: string, controls: HookStateControls): boolean {
+  const gate = controls.getCheckpointGate();
+  const actionable = gate && ['awaiting_user', 'reviewing', 'changes_requested'].includes(gate.status);
+  if (!actionable) {
+    return false;
   }
-  const checkpointAction = checkpointActionForPrompt(prompt, gate.phase);
-  if (!checkpointAction) {
-    return;
+  const decision = checkpointDecision(prompt, gate.phase);
+  if (!decision) {
+    return false;
   }
-  const resolution = resolveCheckpointGate({ action: checkpointAction.action });
+  const resolution = controls.resolveCheckpointGate({ action: decision.action });
   if (resolution.status !== 'resolved') {
     const failureMessage = resolution.status === 'invalid-selection'
       ? formatInvalidSelection(resolution)
@@ -83,163 +266,106 @@ function handleCheckpointControl(prompt: string): void {
     emit('BLOCK', 'checkpoint-resolution-blocked', failureMessage, {
       phase: gate.phase,
       skill: gate.skill,
-      action: checkpointAction.action
+      action: decision.action
     });
     writeHookSpecificOutput('UserPromptSubmit', { additionalContext: failureMessage });
-    exitAllow();
+    return true;
   }
-  emit('INFO', 'checkpoint-resolved', `User responded with ${checkpointAction.action.toUpperCase()} for checkpoint`, {
+  emit('INFO', 'checkpoint-resolved', `User responded with ${decision.action.toUpperCase()} for checkpoint`, {
     phase: gate.phase,
     skill: gate.skill,
-    action: checkpointAction.action
+    action: decision.action
   });
-  writeHookSpecificOutput('UserPromptSubmit', { additionalContext: checkpointAction.message });
+  writeHookSpecificOutput('UserPromptSubmit', { additionalContext: decision.message });
+  return true;
+}
+
+function handleResume(prompt: string, controls: HookStateControls): boolean {
+  if (!/^RESUME[.!]?$/i.test(prompt)) {
+    return false;
+  }
+  const gate = controls.getCheckpointGate();
+  if (gate?.status === 'stopped') {
+    controls.resumeCheckpoint();
+    emit('INFO', 'checkpoint-resumed', 'User resumed stopped workflow', {
+      phase: gate.phase,
+      skill: gate.skill
+    });
+    writeHookSpecificOutput('UserPromptSubmit', {
+      additionalContext: `Workflow resumed from stopped state for "${gate.phase}". Checkpoint cleared.`
+    });
+  }
+  return true;
+}
+
+function handleCheckpointOverride(prompt: string, controls: HookStateControls): boolean {
+  if (!/^\s*CHECKPOINT OVERRIDE:\s*SKIP\s*$/im.test(prompt)) {
+    return false;
+  }
+  const gate = controls.getCheckpointGate();
+  if (gate && gate.status !== 'approved') {
+    controls.setCheckpointOverride('skip');
+    emit('INFO', 'checkpoint-override', 'User explicitly skipped checkpoint', {
+      phase: gate.phase,
+      skill: gate.skill
+    });
+    writeHookSpecificOutput('UserPromptSubmit', {
+      additionalContext: `Checkpoint override accepted for "${gate.phase}". Next phase may proceed.`
+    });
+  }
+  return true;
+}
+
+function handleParallelOverride(prompt: string, controls: HookStateControls): boolean {
+  if (!/^\s*PARALLEL OVERRIDE:\s*ALLOW_SEQUENTIAL\s*$/im.test(prompt)) {
+    return false;
+  }
+  controls.setParallelOverride('allow_sequential');
+  emit('INFO', 'parallel-override', 'User explicitly allowed sequential execution');
+  writeHookSpecificOutput('UserPromptSubmit', {
+    additionalContext: 'PARALLEL OVERRIDE accepted. Sequential execution allowed for next spawn.'
+  });
+  return true;
+}
+
+function dispatchPrompt(prompt: string, sessionId: string | null, controls: HookStateControls): void {
+  if (handleCompactBoundary(prompt)) exitAllow();
+  if (handleSpawnGrant(prompt, sessionId, controls)) exitAllow();
+  if (handleSpawnOverride(prompt, controls)) exitAllow();
+  if (handleProceed(prompt, controls)) exitAllow();
+  if (handleCheckpoint(prompt, controls)) exitAllow();
+  if (handleResume(prompt, controls)) exitAllow();
+  if (handleCheckpointOverride(prompt, controls)) exitAllow();
+  if (handleParallelOverride(prompt, controls)) exitAllow();
+  exitAllow();
+}
+
+function reportHookError(error: unknown): never {
+  try {
+    emit('WARN', 'userprompt-controls-error', `Hook error: ${(error as Error).message}`);
+  } catch {
+    console.error(`[userprompt-controls] Error: ${(error as Error).message}`);
+  }
   exitAllow();
 }
 
 async function main(): Promise<void> {
-  const hookData = await readHookStdinJson();
-  if (!hookData) exitAllow();
-
+  const result = await readHookStdinJsonResult();
+  if (!result.ok) {
+    rejectInvalidInput(result);
+  }
   try {
-    const prompt = String(hookData.raw.prompt || '').trim();
+    const prompt = String(result.data.raw.prompt || '').trim();
     if (!prompt) {
       exitAllow();
     }
-
-    const {
-      setCheckpointOverride,
-      resumeCheckpoint,
-      setParallelOverride,
-      setSpawnOverride,
-      confirmIntentGate
-    } = require('../infrastructure/hook-state');
-
-    const workspaceState = loadWorkspaceState();
-    if (workspaceState && isCompactBoundaryPrompt(prompt)) {
-      const readiness = workspaceState.workflow_state === 'awaiting_operator_resume'
-        ? evaluateResumeReadiness(workspaceState)
-        : { ok: false, failed: { predicate: 'workflow_state', message: 'workspace is not awaiting_operator_resume' } };
-
-      if (!readiness.ok) {
-        emit('WARN', 'compact-boundary', 'Compact-class prompt before fresh Workspace Resume State', {
-          predicate: readiness.failed?.predicate,
-          workspace: activeWorkspace()
-        });
-        writeHookSpecificOutput('UserPromptSubmit', {
-          additionalContext: 'Before compacting this workspace, run admin-create-resume-state so the next session can resume from a fresh Workspace Resume State.'
-        });
-        exitAllow();
-      }
-    }
-
-    const proceedMatch = prompt.match(/^PROCEED(?:\s+(B\d+))?[.!]?$/i);
-    if (proceedMatch) {
-      const alias = proceedMatch[1] || null;
-      const intentResult = confirmIntentGate({ alias });
-
-      if (intentResult?.ok) {
-        const desc = alias
-          ? `batch ${alias}`
-          : intentResult.gate.scope?.skill || 'spawn';
-
-        emit('INFO', 'intent-gate-confirmed', 'User confirmed intent gate', {
-          gateId: intentResult.gate.id,
-          alias: intentResult.gate.alias,
-          skill: intentResult.gate.scope?.skill,
-          batchId: intentResult.gate.scope?.batchId
-        });
-
-        writeHookSpecificOutput('UserPromptSubmit', {
-          additionalContext: `PROCEED confirmed for ${desc}. Spawn authorized.`
-        });
-      } else if (!alias) {
-        emit('INFO', 'proceed-no-gate', 'PROCEED typed but no pending spawn gate', {});
-        writeHookSpecificOutput('UserPromptSubmit', {
-          additionalContext: 'PROCEED acknowledged but no pending spawn. Continue normally.'
-        });
-      } else {
-        emit('WARN', 'proceed-invalid-alias', `PROCEED ${alias} did not match any pending batch`, {
-          alias
-        });
-        writeHookSpecificOutput('UserPromptSubmit', {
-          additionalContext: `PROCEED ${alias} did not match any pending batch. Check batch ID.`
-        });
-      }
-
-      exitAllow();
-    }
-
-    handleCheckpointControl(prompt);
-
-    if (/^RESUME[.!]?$/i.test(prompt)) {
-      const checkpointGateForResume = getCheckpointGate();
-      if (checkpointGateForResume && checkpointGateForResume.status === 'stopped') {
-        resumeCheckpoint();
-
-        emit('INFO', 'checkpoint-resumed', 'User resumed stopped workflow', {
-          phase: checkpointGateForResume.phase,
-          skill: checkpointGateForResume.skill
-        });
-
-        writeHookSpecificOutput('UserPromptSubmit', {
-          additionalContext: `Workflow resumed from stopped state for "${checkpointGateForResume.phase}". Checkpoint cleared.`
-        });
-      }
-
-      exitAllow();
-    }
-
-    if (/^\s*CHECKPOINT OVERRIDE:\s*SKIP\s*$/im.test(prompt)) {
-      const checkpointGateForOverride = getCheckpointGate();
-      if (checkpointGateForOverride && checkpointGateForOverride.status !== 'approved') {
-        setCheckpointOverride('skip');
-
-        emit('INFO', 'checkpoint-override', 'User explicitly skipped checkpoint', {
-          phase: checkpointGateForOverride.phase,
-          skill: checkpointGateForOverride.skill
-        });
-
-        writeHookSpecificOutput('UserPromptSubmit', {
-          additionalContext: `Checkpoint override accepted for "${checkpointGateForOverride.phase}". Next phase may proceed.`
-        });
-      }
-
-      exitAllow();
-    }
-
-    if (/^\s*SPAWN OVERRIDE:\s*NO PROCEED\s*$/im.test(prompt)) {
-      setSpawnOverride('no_proceed');
-
-      emit('INFO', 'spawn-override', 'User explicitly bypassed spawn confirmation');
-
-      writeHookSpecificOutput('UserPromptSubmit', {
-        additionalContext: 'SPAWN OVERRIDE accepted. Next spawn will bypass confirmation.'
-      });
-
-      exitAllow();
-    }
-
-    if (/^\s*PARALLEL OVERRIDE:\s*ALLOW_SEQUENTIAL\s*$/im.test(prompt)) {
-      setParallelOverride('allow_sequential');
-
-      emit('INFO', 'parallel-override', 'User explicitly allowed sequential execution');
-
-      writeHookSpecificOutput('UserPromptSubmit', {
-        additionalContext: 'PARALLEL OVERRIDE accepted. Sequential execution allowed for next spawn.'
-      });
-    }
-
-    exitAllow();
-  } catch (e) {
-    try {
-      const { emit } = require('../infrastructure/hook-logger');
-      emit('WARN', 'userprompt-controls-error', `Hook error: ${(e as Error).message}`);
-    } catch {
-      console.error(`[userprompt-controls] Error: ${(e as Error).message}`);
-    }
-    exitAllow();
+    const controls = require('../infrastructure/hook-state') as HookStateControls;
+    dispatchPrompt(prompt, result.data.sessionId, controls);
+  } catch (error) {
+    reportHookError(error);
   }
 }
 
-main();
+if (require.main === module) {
+  main();
+}

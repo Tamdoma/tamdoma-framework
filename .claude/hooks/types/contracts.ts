@@ -92,6 +92,7 @@ export type OperatorInvariantDeclaration =
 
 export interface HandoffObject {
   $schema?: string;
+  id: string;
   skill?: string;
   mode?: string;
   objective?: string;
@@ -114,10 +115,12 @@ export interface HandoffObject {
   fidelity_sources?: unknown;
   work?: {
     items?: unknown[];
+    batchId?: string;
   };
   options?: unknown;
   user_confirmation?: {
-    proceed?: boolean;
+    proceed: boolean;
+    confirmed_at?: string;
     [key: string]: unknown;
   };
   delta?: {

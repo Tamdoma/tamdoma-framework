@@ -9,12 +9,13 @@
  *
  * Usage:
  *   const { runEnforcement } = require('./engine');
- *   const result = await runEnforcement(invocation, { phase: 'pre' });
+ *   const result = await runEnforcement(invocation, { phase: 'pre', sessionId: null });
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
-import type { Rule, EnforcementResult, EnforcementContext, NormalizedInvocation } from '../../types';
+import type { Rule, RuleResult, EnforcementResult, EnforcementContext, NormalizedInvocation } from '../../types';
+import { emit } from '../hook-logger';
 
 /**
  * Rule priority definitions
@@ -116,54 +117,63 @@ function getApplicableRules(tool: string, phase: string): Rule[] {
 /**
  * Run enforcement rules for an invocation
  */
-async function runEnforcement(invocation: NormalizedInvocation, ctx: EnforcementContext): Promise<EnforcementResult> {
-  const result: EnforcementResult = {
+function makeEnforcementResult(): EnforcementResult {
+  return {
     allowed: true,
     blocks: [],
     warnings: [],
     notices: [],
     updatedInput: null
   };
+}
+
+function mergeRuleResult(result: EnforcementResult, ruleResult: RuleResult | null | undefined): boolean {
+  if (!ruleResult) {
+    return false;
+  }
+  const stopsPipeline = ruleResult.blocks.length > 0 && !ruleResult.continueOnBlock;
+  if (ruleResult.blocks.length > 0) {
+    result.blocks.push(...ruleResult.blocks);
+    result.allowed = false;
+  }
+  if (stopsPipeline) {
+    return true;
+  }
+  result.warnings.push(...ruleResult.warnings);
+  result.notices.push(...ruleResult.notices);
+  if (ruleResult.updatedInput && ruleResult.blocks.length === 0) {
+    result.updatedInput = ruleResult.updatedInput;
+  }
+  return false;
+}
+
+function blockRuleFailure(result: EnforcementResult, rule: Rule, error: unknown): void {
+  const errorMessage = error instanceof Error ? error.message : String(error);
+  emit('ERROR', 'enforcement-rule-error', 'Enforcement rule failed', {
+    ruleId: rule.id,
+    error: errorMessage
+  });
+  result.blocks.push({
+    code: `${rule.id}-error`,
+    message: `Rule execution failed: ${errorMessage}`
+  });
+  result.allowed = false;
+}
+
+async function runEnforcement(invocation: NormalizedInvocation, ctx: EnforcementContext): Promise<EnforcementResult> {
+  const result = makeEnforcementResult();
 
   const rules = getApplicableRules(invocation.tool, ctx.phase);
 
   for (const rule of rules) {
     try {
       const ruleResult = await rule.run(invocation, ctx);
-
-      if (ruleResult) {
-        if (ruleResult.blocks && ruleResult.blocks.length > 0) {
-          result.blocks.push(...ruleResult.blocks);
-          result.allowed = false;
-
-          // Stop on first block (fail fast)
-          // Unless rule indicates to continue
-          if (!ruleResult.continueOnBlock) {
-            break;
-          }
-        }
-
-        if (ruleResult.warnings) {
-          result.warnings.push(...ruleResult.warnings);
-        }
-
-        if (ruleResult.notices) {
-          result.notices.push(...ruleResult.notices);
-        }
-
-        // Collect updatedInput (last rule with updatedInput wins)
-        // Only accept if rule didn't block
-        if (ruleResult.updatedInput && !ruleResult.blocks?.length) {
-          result.updatedInput = ruleResult.updatedInput;
-        }
+      if (mergeRuleResult(result, ruleResult)) {
+        break;
       }
-    } catch (e) {
-      // Rule execution error - log but continue
-      console.error(`[engine] Rule ${rule.id} error: ${(e as Error).message}`);
-      result.warnings.push({
-        code: `${rule.id}-error`,
-        message: `Rule execution failed: ${(e as Error).message}`
-      });
+    } catch (error) {
+      blockRuleFailure(result, rule, error);
+      break;
     }
   }
 

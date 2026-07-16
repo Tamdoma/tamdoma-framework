@@ -25,7 +25,7 @@ async function main(): Promise<void> {
   }
 
   try {
-    const { toolName, toolInput } = stdinResult.data;
+    const { toolName, toolInput, sessionId } = stdinResult.data;
 
     // Only validate Skill tool
     if (toolName !== 'Skill') {
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
 
     const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
     try {
-      const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre' });
+      const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre', sessionId });
 
       // Handle blocks
       if (!result.allowed) {

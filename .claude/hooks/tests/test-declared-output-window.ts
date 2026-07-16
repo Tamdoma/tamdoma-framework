@@ -78,6 +78,11 @@ fs.copyFileSync(
   path.join(SOURCE_ROOT, '.claude', 'schemas', 'operator-invariant.schema.yaml'),
   path.join(TEMP_ROOT, '.claude', 'schemas', 'operator-invariant.schema.yaml')
 );
+fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'skills', 'dev-lens-connector', 'data'), { recursive: true });
+fs.copyFileSync(
+  path.join(SOURCE_ROOT, '.claude', 'skills', 'dev-lens-connector', 'data', 'lens-connector-handoff.schema.json'),
+  path.join(TEMP_ROOT, '.claude', 'skills', 'dev-lens-connector', 'data', 'lens-connector-handoff.schema.json')
+);
 writeFile(
   path.join(TEMP_ROOT, '.spec', 'config.md'),
   fs.readFileSync(path.join(SOURCE_ROOT, '.claude', 'workflow', '.spec-template', 'config.md'), 'utf8')
@@ -182,7 +187,7 @@ function writeAdapterHandoff(
 function authorizeAdapterDispatch(): void {
   const gate = issueIntentGate({
     kind: 'spawn',
-    scope: { skill: 'test-audit-journey-strategy' },
+    scope: { skill: 'test-audit-journey-strategy', handoffId: 'adapter-window' },
     consumeLimit: 1
   });
   const confirmation = confirmIntentGate({ id: gate.id });
@@ -365,7 +370,7 @@ test('utility, no-handoff, blocked, malformed, and persistence-failure dispatche
   const persistenceFailure = runPretool('Task', `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
   assertEqual(persistenceFailure.status, 2, 'persistence-failure dispatch status');
   assert(
-    `${persistenceFailure.stdout || ''}${persistenceFailure.stderr || ''}`.includes('[declared-output-window]'),
+    `${persistenceFailure.stdout || ''}${persistenceFailure.stderr || ''}`.includes('Hook state persistence failed'),
     'persistence-failure diagnostic'
   );
   assertEqual(readState().active_declared_output_windows, undefined, 'persistence-failure window');

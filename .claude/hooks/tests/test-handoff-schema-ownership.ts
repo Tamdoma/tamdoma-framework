@@ -22,6 +22,7 @@ function assertContains(haystack: string[], needle: string, message: string): vo
 function makeHandoff(ownership?: string): Record<string, unknown> {
   return {
     $schema: 'handoff-v1',
+    id: `ownership-${ownership || 'omitted'}`,
     skill: 'write-content',
     mode: 'direct',
     inputs: {

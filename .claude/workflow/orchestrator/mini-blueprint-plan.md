@@ -40,7 +40,7 @@ Present the parsed phases to the operator and wait for one authority token befor
 Do not invoke the skill until the user has supplied explicit spawn authority.
 ```
 
-Allowed authority sources remain `PROCEED`, `PROCEED B<n>`, and user-issued `SPAWN OVERRIDE: NO PROCEED`. The planner log itself is not authority.
+Allowed plan-approval sources remain `PROCEED`, `PROCEED B<n>`, and user-issued `SPAWN OVERRIDE: NO PROCEED`. The planner log itself is not authority. That approval authorizes the checkpoint-free planned continuation; each phase handoff does not claim a new user decision.
 
 ## Plan Walking
 
@@ -71,7 +71,8 @@ Required handoff fields:
 - `inputs`
 - `outputs.log_path`
 - exactly one of `outputs.deliverable_path` or `outputs.deliverable_dir`
-- `user_confirmation.proceed: true`
+
+`user_confirmation` may be included as optional compatibility metadata, but it is not a required field and does not authorize the walk.
 
 Use `outputs.deliverable_dir` whenever `work.items[]` is expanded into multi-item work. Do not copy `work.items[]` into a handoff with `outputs.deliverable_path`.
 

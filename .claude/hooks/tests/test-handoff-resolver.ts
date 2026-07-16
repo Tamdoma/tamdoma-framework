@@ -737,6 +737,7 @@ test('canonical-path drift source includes the IA verification runbook path', ()
 test('complete synthetic handoff isolates verified_inputs hook parity', () => {
   const handoff: HandoffObject = {
     $schema: 'handoff-v1',
+    id: 'resolver-complete-synthetic',
     skill: 'dev-build-astro',
     mode: 'direct',
     inputs: {

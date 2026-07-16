@@ -7,13 +7,17 @@
 
 import * as gates from './gates';
 import { TIMING_DEFAULTS } from './gates';
-import { readHookState, writeHookState } from './hook-state-core';
+import { readHookState, writeHookState, withState } from './hook-state-core';
 import type {
   SpawnGateState,
   IntentGateState,
   PendingHaltState,
   ParallelOverrideState,
-  SpawnOverrideState
+  SpawnOverrideState,
+  SpawnAuthorizationRecord,
+  SpawnAuthorizationSource,
+  SpawnGrantState,
+  HookStateData
 } from './hook-state-core';
 
 const getTiming = (key: string): number => TIMING_DEFAULTS[key] || 0;
@@ -110,38 +114,121 @@ export function clearSpawnGate(): void {
 // only be set by the UserPromptSubmit hook, not by orchestrator file writes.
 // ============================================================================
 
-export const INTENT_GATE_TTL_MS = getTiming('intent_gate_ttl_ms') || 300000; // 5 min default
+function intentScopeKey(skill: string, batchId: string | null, handoffId: string): string {
+  return JSON.stringify([skill.toLowerCase(), batchId ? `batch:${batchId}` : `handoff:${handoffId}`]);
+}
+
+function authorizationRecord(
+  source: SpawnAuthorizationSource,
+  parentHandoffId?: string,
+  sessionId?: string
+): SpawnAuthorizationRecord {
+  return {
+    source,
+    authorizedAt: Date.now(),
+    ...(parentHandoffId ? { parentHandoffId } : {}),
+    ...(sessionId ? { sessionId } : {})
+  };
+}
+
+function recordAuthorization(
+  state: HookStateData,
+  handoffId: string,
+  record: SpawnAuthorizationRecord
+): boolean {
+  const records: Record<string, SpawnAuthorizationRecord> = state.authorized_handoffs || Object.create(null);
+  state.authorized_handoffs = records;
+  if (Object.prototype.hasOwnProperty.call(records, handoffId)) {
+    return false;
+  }
+  records[handoffId] = record;
+  return true;
+}
+
+interface IntentGateMatch {
+  skill: string;
+  batchId: string | null;
+  handoffId: string;
+}
+
+function gateMatchesRequest(gate: IntentGateState, request: IntentGateMatch): boolean {
+  if (!gate.confirmedAt || gate.scope.skill?.toLowerCase() !== request.skill.toLowerCase()) {
+    return false;
+  }
+  return gate.scope.batchId
+    ? gate.scope.batchId === request.batchId
+    : gate.scope.handoffId === request.handoffId;
+}
+
+function findConfirmedGate(state: HookStateData, request: IntentGateMatch): IntentGateState | null {
+  const pendingId = state.pending_spawn_gate_id;
+  const pending = pendingId ? state.intent_gates?.[pendingId] : undefined;
+  if (pending && gateMatchesRequest(pending, request)) {
+    return pending;
+  }
+  return Object.values(state.intent_gates || {}).find((gate) =>
+    gateMatchesRequest(gate, request) && gate.consumeCount < gate.consumeLimit
+  ) || null;
+}
+
+function consumeConfirmedGate(state: HookStateData, gate: IntentGateState, skill: string): void {
+  gate.consumeCount++;
+  gate.lastConsumedFor = skill;
+  gate.lastConsumedAt = Date.now();
+  if (gate.consumeCount < gate.consumeLimit) {
+    state.intent_gates![gate.id] = gate;
+    return;
+  }
+  gate.consumedAt = Date.now();
+  if (state.pending_spawn_gate_id === gate.id) {
+    delete state.pending_spawn_gate_id;
+  }
+  delete state.intent_gates![gate.id];
+}
+
+function removeSupersededIntentGates(state: HookStateData, scopeKey: string): void {
+  for (const [gateId, gate] of Object.entries(state.intent_gates || {})) {
+    if (gate.scope.scopeKey !== scopeKey || gate.consumeCount >= gate.consumeLimit) {
+      continue;
+    }
+    delete state.intent_gates![gateId];
+    if (state.pending_spawn_gate_id === gateId) {
+      delete state.pending_spawn_gate_id;
+    }
+  }
+}
+
+function nextIntentGateAlias(state: HookStateData, batchId: string | null, consumeLimit: number): string | null {
+  if (!batchId && consumeLimit <= 1) {
+    return null;
+  }
+  state.batch_alias_counter = (state.batch_alias_counter || 0) + 1;
+  return `B${state.batch_alias_counter}`;
+}
 
 /**
  * Issue a new intent gate for spawn confirmation
  */
 export function issueIntentGate({ kind, scope, consumeLimit = 1 }: {
   kind: string;
-  scope: { skill?: string; batchId?: string | null; handoffIds?: string[] };
+  scope: { skill: string; batchId?: string | null; handoffId: string };
   consumeLimit?: number;
 }): IntentGateState {
   const state = readHookState(true); // bypass cache for atomic read-modify-write
   state.intent_gates = state.intent_gates || {};
-
-  // Generate unguessable ID
+  const batchId = scope.batchId || null;
+  const scopeKey = intentScopeKey(scope.skill, batchId, scope.handoffId);
+  removeSupersededIntentGates(state, scopeKey);
   const id = `ig_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const now = Date.now();
-
-  // Generate human-friendly alias for batch spawns (B1, B2, etc.)
-  let alias: string | null = null;
-  if (scope.batchId || consumeLimit > 1) {
-    state.batch_alias_counter = (state.batch_alias_counter || 0) + 1;
-    alias = `B${state.batch_alias_counter}`;
-  }
-
+  const alias = nextIntentGateAlias(state, batchId, consumeLimit);
   const gate: IntentGateState = {
     id,
     type: 'intent_gate',
     kind,
     alias,
-    scope,
+    scope: { skill: scope.skill, batchId, handoffId: scope.handoffId, scopeKey },
     createdAt: now,
-    expiresAt: now + INTENT_GATE_TTL_MS,
     confirmedAt: null,
     consumedAt: null,
     consumeCount: 0,
@@ -191,16 +278,6 @@ export function confirmIntentGate({ id, alias }: {
     return { ok: false, reason: 'no_pending_gate' };
   }
 
-  // Check expiry
-  if (Date.now() > gate.expiresAt) {
-    delete state.intent_gates[gate.id];
-    if (state.pending_spawn_gate_id === gate.id) {
-      delete state.pending_spawn_gate_id;
-    }
-    writeHookState(state);
-    return { ok: false, reason: 'expired' };
-  }
-
   // Already confirmed is idempotent success
   if (gate.confirmedAt) {
     return { ok: true, gate };
@@ -217,102 +294,54 @@ export function confirmIntentGate({ id, alias }: {
 /**
  * Consume an intent gate (called by spawn-gate when spawn is allowed)
  */
-export function consumeIntentGate({ skill, batchId }: {
+export function consumeIntentGateAndAuthorize({ skill, batchId, handoffId }: {
   skill: string;
   batchId?: string | null;
+  handoffId: string;
 }): { ok: boolean; reason?: string; gate?: IntentGateState } {
-  const state = readHookState(true); // bypass cache
+  const state = readHookState(true);
   state.intent_gates = state.intent_gates || {};
-
-  // Find matching confirmed gate
-  let gate: IntentGateState | null = null;
-
-  // First try pending_spawn_gate_id for single spawns
-  const pendingId = state.pending_spawn_gate_id;
-  if (pendingId && state.intent_gates[pendingId]) {
-    const pending = state.intent_gates[pendingId];
-    // Require BOTH skill match AND batchId match (when gate has batchId)
-    if (pending.confirmedAt &&
-        pending.scope.skill?.toLowerCase() === skill?.toLowerCase() &&
-        (!pending.scope.batchId || pending.scope.batchId === batchId)) {
-      gate = pending;
-    }
+  if (state.authorized_handoffs && Object.prototype.hasOwnProperty.call(state.authorized_handoffs, handoffId)) {
+    return { ok: false, reason: 'duplicate_handoff_id' };
   }
-
-  // If not found, search by batchId + skill match
-  if (!gate && batchId) {
-    gate = Object.values(state.intent_gates).find(
-      (g: IntentGateState) => g.confirmedAt &&
-           g.scope.batchId === batchId &&
-           g.scope.skill?.toLowerCase() === skill?.toLowerCase() &&
-           g.consumeCount < g.consumeLimit
-    ) || null;
-  }
-
-  // If still not found, search by skill name (only for non-batch flows)
-  // Restrict to gates without batchId to prevent cross-batch consumption
-  if (!gate && !batchId) {
-    gate = Object.values(state.intent_gates).find(
-      (g: IntentGateState) => g.confirmedAt &&
-           !g.scope.batchId &&
-           g.scope.skill?.toLowerCase() === skill?.toLowerCase() &&
-           g.consumeCount < g.consumeLimit
-    ) || null;
-  }
-
+  const gate = findConfirmedGate(state, { skill, batchId: batchId || null, handoffId });
   if (!gate) {
     return { ok: false, reason: 'not_confirmed' };
   }
-
-  // Check expiry
-  if (Date.now() > gate.expiresAt) {
-    delete state.intent_gates[gate.id];
-    if (state.pending_spawn_gate_id === gate.id) {
-      delete state.pending_spawn_gate_id;
-    }
-    writeHookState(state);
-    return { ok: false, reason: 'expired' };
-  }
-
-  // Check if already fully consumed
   if (gate.consumedAt && gate.consumeCount >= gate.consumeLimit) {
     return { ok: false, reason: 'already_consumed' };
   }
-
-  // Consume one use
-  gate.consumeCount++;
-  gate.lastConsumedFor = skill;
-  gate.lastConsumedAt = Date.now();
-
-  if (gate.consumeCount >= gate.consumeLimit) {
-    gate.consumedAt = Date.now();
-    // Clear from pending
-    if (state.pending_spawn_gate_id === gate.id) {
-      delete state.pending_spawn_gate_id;
-    }
-    // Keep gate for audit trail, will be cleaned by TTL
-  }
-
-  state.intent_gates[gate.id] = gate;
+  consumeConfirmedGate(state, gate, skill);
+  recordAuthorization(state, handoffId, authorizationRecord('confirmed-gate'));
   writeHookState(state);
-
   return { ok: true, gate };
 }
 
 /**
  * Get pending intent gate for current spawn (if any)
  */
-export function getPendingIntentGate(): IntentGateState | null {
+export function getPendingIntentGate({ skill, batchId, handoffId }: {
+  skill: string;
+  batchId?: string | null;
+  handoffId: string;
+}): IntentGateState | null {
   const state = readHookState();
-  if (!state.pending_spawn_gate_id) return null;
+  const scopeKey = intentScopeKey(skill, batchId || null, handoffId);
+  return Object.values(state.intent_gates || {}).find(
+    (gate) => gate.scope.scopeKey === scopeKey && gate.consumeCount < gate.consumeLimit
+  ) || null;
+}
 
-  const gate = state.intent_gates?.[state.pending_spawn_gate_id];
-  if (!gate) return null;
+export function getDefaultPendingIntentGate(): IntentGateState | null {
+  const state = readHookState();
+  const pendingId = state.pending_spawn_gate_id;
+  if (pendingId && state.intent_gates?.[pendingId]) {
+    return state.intent_gates[pendingId];
+  }
 
-  // Check expiry
-  if (Date.now() > gate.expiresAt) return null;
-
-  return gate;
+  return Object.values(state.intent_gates || {}).find(
+    (gate) => gate.consumeCount < gate.consumeLimit
+  ) || null;
 }
 
 /**
@@ -336,30 +365,71 @@ export function cleanupPendingIntentGates(): void {
   if (changed) writeHookState(state);
 }
 
-/**
- * Clear all expired intent gates (housekeeping)
- * Called periodically to prevent state bloat
- */
-export function cleanupExpiredIntentGates(): void {
-  const state = readHookState(true);
-  if (!state.intent_gates) return;
+export function getAuthorizedHandoff(handoffId: string): SpawnAuthorizationRecord | null {
+  const records = readHookState().authorized_handoffs;
+  return records && Object.prototype.hasOwnProperty.call(records, handoffId)
+    ? records[handoffId]
+    : null;
+}
 
-  const now = Date.now();
-  let changed = false;
+export function getAuthorizedHandoffCount(): number {
+  return Object.keys(readHookState().authorized_handoffs || {}).length;
+}
 
-  for (const id of Object.keys(state.intent_gates)) {
-    if (now > state.intent_gates[id].expiresAt) {
-      delete state.intent_gates[id];
-      if (state.pending_spawn_gate_id === id) {
-        delete state.pending_spawn_gate_id;
+export function recordAuthorizedHandoff({
+  handoffId,
+  source,
+  parentHandoffId,
+  sessionId,
+  intentScope
+}: {
+  handoffId: string;
+  source: SpawnAuthorizationSource;
+  parentHandoffId?: string;
+  sessionId?: string;
+  intentScope?: { skill: string; batchId?: string | null };
+}): { ok: boolean; reason?: 'duplicate_handoff_id'; record?: SpawnAuthorizationRecord } {
+  const record = authorizationRecord(source, parentHandoffId, sessionId);
+  let recorded = false;
+  withState((state) => {
+    recorded = recordAuthorization(state, handoffId, record);
+    if (recorded && intentScope) {
+      const scopeKey = intentScopeKey(intentScope.skill, intentScope.batchId || null, handoffId);
+      for (const [gateId, gate] of Object.entries(state.intent_gates || {})) {
+        if (gate.scope.scopeKey === scopeKey) {
+          delete state.intent_gates![gateId];
+          if (state.pending_spawn_gate_id === gateId) {
+            delete state.pending_spawn_gate_id;
+          }
+        }
       }
-      changed = true;
     }
-  }
+  });
+  return recorded
+    ? { ok: true, record }
+    : { ok: false, reason: 'duplicate_handoff_id' };
+}
 
-  if (changed) {
-    writeHookState(state);
-  }
+export function setSpawnGrant(sessionId: string): SpawnGrantState {
+  const grant: SpawnGrantState = { sessionId, grantedAt: Date.now() };
+  withState((state) => {
+    state.spawn_grant = grant;
+  });
+  return grant;
+}
+
+export function clearSpawnGrant(): boolean {
+  let cleared = false;
+  withState((state) => {
+    cleared = Boolean(state.spawn_grant);
+    delete state.spawn_grant;
+  });
+  return cleared;
+}
+
+export function getSpawnGrantForSession(sessionId: string | null): SpawnGrantState | null {
+  const grant = readHookState().spawn_grant;
+  return sessionId && grant?.sessionId === sessionId ? grant : null;
 }
 
 // ============================================================================
@@ -510,4 +580,22 @@ export function clearSpawnOverride(): void {
   const state = readHookState();
   delete state.spawn_override;
   writeHookState(state);
+}
+
+export function consumeSpawnOverrideAndAuthorize(handoffId: string): {
+  ok: boolean;
+  reason?: 'no_override' | 'duplicate_handoff_id';
+} {
+  const state = readHookState(true);
+  const override = state.spawn_override;
+  const gate = override ? gates.fromLegacyFormat('spawn_gate', override) : null;
+  if (!override || !gate || !gates.isGateActive(gate)) {
+    return { ok: false, reason: 'no_override' };
+  }
+  if (!recordAuthorization(state, handoffId, authorizationRecord('spawn-override'))) {
+    return { ok: false, reason: 'duplicate_handoff_id' };
+  }
+  delete state.spawn_override;
+  writeHookState(state);
+  return { ok: true };
 }

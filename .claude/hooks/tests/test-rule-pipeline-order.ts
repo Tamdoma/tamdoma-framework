@@ -22,6 +22,8 @@ function assertOrderedSubset(haystack: string[], expected: string[], msg: string
 
 const STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', '.hook-state.json');
 const STATE_BACKUP = STATE_PATH + '.pipeline-order-backup';
+const STATE_ATOMIC_BACKUP_PATH = STATE_PATH + '.bak';
+const STATE_ATOMIC_BACKUP_SAVED = STATE_ATOMIC_BACKUP_PATH + '.pipeline-order-backup';
 const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.pipeline-order-backup';
 const CONFIG_PATH = path.join(process.cwd(), '.spec', 'config.md');
@@ -34,6 +36,9 @@ function backupState(): void {
   if (fs.existsSync(STATE_PATH)) {
     fs.mkdirSync(path.dirname(STATE_BACKUP), { recursive: true });
     fs.copyFileSync(STATE_PATH, STATE_BACKUP);
+  }
+  if (fs.existsSync(STATE_ATOMIC_BACKUP_PATH)) {
+    fs.copyFileSync(STATE_ATOMIC_BACKUP_PATH, STATE_ATOMIC_BACKUP_SAVED);
   }
   if (fs.existsSync(ROOT_STATE_PATH)) {
     fs.mkdirSync(path.dirname(ROOT_STATE_BACKUP), { recursive: true });
@@ -51,6 +56,13 @@ function restoreState(): void {
     fs.unlinkSync(STATE_BACKUP);
   } else if (fs.existsSync(STATE_PATH)) {
     fs.unlinkSync(STATE_PATH);
+  }
+
+  if (fs.existsSync(STATE_ATOMIC_BACKUP_SAVED)) {
+    fs.copyFileSync(STATE_ATOMIC_BACKUP_SAVED, STATE_ATOMIC_BACKUP_PATH);
+    fs.unlinkSync(STATE_ATOMIC_BACKUP_SAVED);
+  } else if (fs.existsSync(STATE_ATOMIC_BACKUP_PATH)) {
+    fs.unlinkSync(STATE_ATOMIC_BACKUP_PATH);
   }
 
   if (fs.existsSync(ROOT_STATE_BACKUP)) {
@@ -173,6 +185,14 @@ function cleanup(): void {
   restoreState();
   fs.rmSync(TEST_ROOT, { recursive: true, force: true });
   fs.rmSync(TEST_SKILL_ROOT, { recursive: true, force: true });
+  const orchestratorDirectory = path.dirname(STATE_PATH);
+  const specDirectory = path.dirname(CONFIG_PATH);
+  if (fs.existsSync(orchestratorDirectory) && fs.readdirSync(orchestratorDirectory).length === 0) {
+    fs.rmdirSync(orchestratorDirectory);
+  }
+  if (fs.existsSync(specDirectory) && fs.readdirSync(specDirectory).length === 0) {
+    fs.rmdirSync(specDirectory);
+  }
   invalidateCache();
 }
 
@@ -224,6 +244,7 @@ async function main(): Promise<void> {
 
     const handoff = {
       $schema: 'handoff-v1',
+      id: 'rule-pipeline-order',
       skill: TEST_SKILL_NAME,
       mode: 'direct',
       subroutines: ['units/service-page'],
@@ -262,7 +283,7 @@ async function main(): Promise<void> {
       model: null,
       command: null,
       raw: {}
-    }, { phase: 'pre' });
+    }, { phase: 'pre', sessionId: null });
 
     assertEqual(result.blocks.length, 0, 'Expected no blocks when spawn override is active');
     assertOrderedSubset(
@@ -270,6 +291,41 @@ async function main(): Promise<void> {
       ['library-injected', 'manifest-validated', 'context-embed-validated'],
       'Expected ordered notices from the schema/contract rule band'
     );
+  });
+
+  await test('engine omits advisory output from the fail-fast blocking rule', async () => {
+    setupSkill();
+    const invocation = {
+      tool: 'Task',
+      skillName: TEST_SKILL_NAME,
+      skillNameFromText: null,
+      subagentType: 'general-purpose',
+      taskPrompt: `${TEST_SKILL_NAME} invalid handoff`,
+      handoffPath: '.spec/_test-rule-pipeline/invalid-handoff.json',
+      handoff: {
+        skill: TEST_SKILL_NAME,
+        mode: 'direct',
+        objective: ''
+      },
+      skillPath: `.claude/skills/${TEST_SKILL_NAME}/SKILL.md`,
+      filePath: null,
+      content: null,
+      model: null,
+      command: null,
+      raw: {}
+    };
+    const context = { phase: 'pre', sessionId: null };
+    const handoffSchemaRule = require('../infrastructure/enforcement/rules/handoff-schema').default;
+    const ruleResult = handoffSchemaRule.run(invocation, context);
+
+    assertEqual(ruleResult.blocks.length > 0, true, 'Expected the fixture rule result to block');
+    assertEqual(ruleResult.warnings.length > 0, true, 'Expected the fixture rule result to carry a warning');
+
+    const result = await runEnforcement(invocation, context);
+
+    assertEqual(result.blocks.length, 1, 'Expected the engine to retain the fail-fast block');
+    assertEqual(result.warnings.length, 0, 'Expected the engine to omit the blocking rule warning');
+    assertEqual(result.notices.length, 0, 'Expected the engine to omit the blocking rule notices');
   });
 
   finish();

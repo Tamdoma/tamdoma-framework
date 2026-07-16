@@ -462,6 +462,7 @@ last_updated: null
 
     const result = handoffModule.validateHandoffSchema({
       $schema: 'handoff-v1',
+      id: 'workspace-write-content-home',
       skill: 'write-content',
       mode: 'direct',
       objective: 'Draft the home page',

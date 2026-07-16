@@ -14,12 +14,9 @@
 
 import type { Gate, GateType, GateStatusValue, GateTypeDef, GateClearOn } from '../types';
 
-// Single source for gate TTL defaults. intent_gate_ttl_ms is consumed only by
-// hook-state.ts exports; gate expiry here reads just the GATE_TYPES ttlKeys.
 export const TIMING_DEFAULTS: Record<string, number> = {
   spawn_gate_ttl_ms: 300000,
   pending_halt_ttl_ms: 1800000,
-  intent_gate_ttl_ms: 300000,
   parallel_override_ttl_ms: 300000
 };
 

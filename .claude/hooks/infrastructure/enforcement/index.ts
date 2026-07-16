@@ -8,7 +8,7 @@
  *   const { normalizeInvocation, runEnforcement, formatResult } = require('./enforcement');
  *
  *   const invocation = normalizeInvocation(tool_name, tool_input);
- *   const result = await runEnforcement(invocation, { phase: 'pre' });
+ *   const result = await runEnforcement(invocation, { phase: 'pre', sessionId: null });
  *   if (!result.allowed) {
  *     console.error(formatResult(result));
  *     process.exit(1);

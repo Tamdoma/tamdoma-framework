@@ -129,6 +129,8 @@ function validateNoFillInputValue(value: unknown, key: string): string | null {
 const SUBROUTINE_ID_PATTERN = /^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/;
 
 const VALID_DELTA_REASONS: string[] = ['revision', 'followup', 'retry'];
+const HANDOFF_ID_MAX_LENGTH = 200;
+const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F]/;
 
 /** Framework/operational skill prefixes exempt from the business_data_path check */
 const BUSINESS_DATA_EXEMPT_PREFIXES: string[] = ['admin-', 'meta-', 'improve-', 'cast-'];
@@ -1069,6 +1071,273 @@ function resolveEffectiveInputManifest(
   return subroutineManifest || getSkillInputs(handoff.skill);
 }
 
+function validateHandoffIdentity(h: HandoffObject, errors: string[]): void {
+  if (typeof h.id !== 'string' || h.id.trim().length === 0) {
+    errors.push('Missing id (required non-empty handoff identity)');
+  } else if (h.id.length > HANDOFF_ID_MAX_LENGTH) {
+    errors.push(`Handoff id exceeds ${HANDOFF_ID_MAX_LENGTH} characters`);
+  } else if (CONTROL_CHARACTER_PATTERN.test(h.id)) {
+    errors.push('Handoff id must not contain control characters');
+  }
+}
+
+function validateHandoffSkill(h: HandoffObject, invokedSkill: string | undefined, errors: string[]): void {
+  if (!h.skill) {
+    errors.push('Missing skill field (required for deterministic handoffs)');
+  } else if (invokedSkill && h.skill.toLowerCase() !== invokedSkill.toLowerCase()) {
+    errors.push(`Handoff skill mismatch: handoff declares ${h.skill} but invoking ${invokedSkill}`);
+  }
+}
+
+function validateBatchOutputs(h: HandoffObject, errors: string[]): void {
+  if (!Array.isArray(h.work?.items) || h.work.items.length === 0) {
+    return;
+  }
+  if (!h.outputs?.deliverable_dir) {
+    errors.push('work.items requires outputs.deliverable_dir (batch/multi-file output)');
+  }
+  if (h.outputs?.deliverable_path) {
+    errors.push('Do not use outputs.deliverable_path with work.items; use outputs.deliverable_dir');
+  }
+}
+
+function validateHandoffOutputs(h: HandoffObject, errors: string[]): void {
+  if (!h.outputs?.log_path) {
+    errors.push('Missing outputs.log_path (required for log enforcement)');
+  }
+  const hasDeliverablePath = Boolean(h.outputs?.deliverable_path);
+  const hasDeliverableDir = Boolean(h.outputs?.deliverable_dir);
+  if (!hasDeliverablePath && !hasDeliverableDir) {
+    errors.push('Missing outputs.deliverable_path (file) or outputs.deliverable_dir (dir)');
+  }
+  if (hasDeliverablePath && hasDeliverableDir) {
+    errors.push('Do not include both outputs.deliverable_path and outputs.deliverable_dir; choose one');
+  }
+  if (h.outputs?.ownership !== undefined && h.outputs.ownership !== 'workspace' && h.outputs.ownership !== 'shared') {
+    errors.push(`Invalid outputs.ownership "${h.outputs.ownership}". Must be "workspace" or "shared".`);
+  }
+  validateBatchOutputs(h, errors);
+}
+
+function validateHandoffMode(h: HandoffObject, errors: string[]): void {
+  if (h.mode === 'blueprint' && !h.blueprint) {
+    errors.push('Blueprint mode requires blueprint field');
+  }
+  if (h.mode === 'blueprint' && !h.phase) {
+    errors.push('Blueprint mode requires phase field');
+  }
+  if (h.mode && h.mode !== 'blueprint' && h.mode !== 'direct') {
+    errors.push(`Invalid mode "${h.mode}". Must be "blueprint" or "direct".`);
+  }
+}
+
+function validateUserConfirmation(h: HandoffObject, errors: string[]): void {
+  const value: unknown = h.user_confirmation;
+  if (value === undefined) {
+    return;
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    errors.push('user_confirmation must be an object when provided');
+    return;
+  }
+  const confirmation = value as Record<string, unknown>;
+  if (typeof confirmation.proceed !== 'boolean') {
+    errors.push('user_confirmation.proceed must be a boolean when user_confirmation is provided');
+  } else if (confirmation.confirmed_at !== undefined && typeof confirmation.confirmed_at !== 'string') {
+    errors.push('user_confirmation.confirmed_at must be a string when provided');
+  }
+}
+
+function validateObjective(h: HandoffObject, errors: string[], warnings: string[]): void {
+  const objectiveMissing = !h.objective || typeof h.objective !== 'string' || h.objective.trim() === '';
+  if (h.mode === 'blueprint' && objectiveMissing) {
+    errors.push('Blueprint mode requires a non-empty objective field');
+  } else if (h.mode !== 'blueprint' && h.objective !== undefined && objectiveMissing) {
+    warnings.push('objective field is present but empty — consider providing a meaningful objective or omitting it');
+  }
+}
+
+function validateSubroutineContracts(
+  h: HandoffObject,
+  phaseContext: HandoffPhaseContext,
+  errors: string[],
+  warnings: string[]
+): string[] {
+  const canonical = getCanonicalSubroutines(h);
+  warnings.push(...canonical.warnings);
+  errors.push(...canonical.errors);
+  validateSubroutineEntries(h, canonical.entries, errors);
+  validateBlueprintContinuity({ handoff: h, entries: canonical.entries, phaseContext, errors });
+  validateSubroutineOutputParity(h, canonical.entries, errors);
+  if (canonical.entries.length > 1 && h.skill) {
+    const ownership = resolveEffectiveOwnership(
+      h as unknown as Parameters<typeof resolveEffectiveOwnership>[0],
+      h.skill
+    );
+    if (ownership.source === 'subroutine-conflict') {
+      errors.push('cross-entry-ownership-conflict: selected subroutines declare conflicting output ownership for this handoff output');
+    }
+  }
+  return canonical.entries;
+}
+
+function validateRequiredDeltaItems(value: unknown, errors: string[]): void {
+  if (!Array.isArray(value) || value.length === 0) {
+    errors.push('delta.items_in_scope must be a non-empty array');
+    return;
+  }
+  value.forEach((item, index) => {
+    if (typeof item !== 'string' || item.trim() === '') {
+      errors.push(`delta.items_in_scope[${index}] must be a non-empty string`);
+    }
+  });
+}
+
+function validateDeltaContextSources(value: unknown, errors: string[]): void {
+  if (value === undefined) {
+    return;
+  }
+  if (!Array.isArray(value)) {
+    errors.push('delta.context_sources must be an array when provided');
+    return;
+  }
+  if (value.length === 0) {
+    errors.push('delta.context_sources must be non-empty when provided');
+    return;
+  }
+  value.forEach((item, index) => {
+    if (typeof item !== 'string' || item.trim() === '') {
+      errors.push(`delta.context_sources[${index}] must be a non-empty string`);
+    }
+  });
+}
+
+function validateDeltaAuthority(delta: NonNullable<HandoffObject['delta']>, errors: string[]): void {
+  if (delta.enabled !== true) {
+    errors.push('delta.enabled must be true when delta object is present');
+  }
+  if (!delta.reason || !VALID_DELTA_REASONS.includes(delta.reason)) {
+    errors.push(`delta.reason must be one of [${VALID_DELTA_REASONS.join(', ')}], got: ${delta.reason || 'undefined'}`);
+  }
+  if (!delta.base_handoff_id || typeof delta.base_handoff_id !== 'string' || delta.base_handoff_id.trim() === '') {
+    errors.push('delta.base_handoff_id is required and must be a non-empty string');
+  }
+}
+
+function validateDeltaScope(delta: NonNullable<HandoffObject['delta']>, errors: string[]): void {
+  validateRequiredDeltaItems(delta.items_in_scope, errors);
+  if (delta.items_excluded !== undefined && !Array.isArray(delta.items_excluded)) {
+    errors.push('delta.items_excluded must be an array when provided');
+  }
+}
+
+function validateDeltaMetadata(delta: NonNullable<HandoffObject['delta']>, errors: string[]): void {
+  if (!delta.apply_to || typeof delta.apply_to !== 'string' || delta.apply_to.trim() === '') {
+    errors.push('delta.apply_to is required and must be a non-empty string');
+  }
+  if (!delta.selection_reason || typeof delta.selection_reason !== 'string' || delta.selection_reason.trim() === '') {
+    errors.push('delta.selection_reason is required and must be a non-empty string');
+  }
+  if (!delta.generated_at || typeof delta.generated_at !== 'string') {
+    errors.push('delta.generated_at is required and must be an ISO timestamp string');
+  } else if (isNaN(Date.parse(delta.generated_at))) {
+    errors.push('delta.generated_at must be a valid ISO timestamp');
+  }
+  validateDeltaContextSources(delta.context_sources, errors);
+}
+
+function validateDelta(h: HandoffObject, errors: string[]): void {
+  if (!h.delta) {
+    return;
+  }
+  validateDeltaAuthority(h.delta, errors);
+  validateDeltaScope(h.delta, errors);
+  validateDeltaMetadata(h.delta, errors);
+}
+
+function validateOutputPaths(h: HandoffObject, errors: string[], warnings: string[]): void {
+  const outputPaths: Array<{ key: string; value: string | undefined }> = [
+    { key: 'log_path', value: h.outputs?.log_path },
+    { key: 'deliverable_path', value: h.outputs?.deliverable_path },
+    { key: 'deliverable_dir', value: h.outputs?.deliverable_dir }
+  ];
+  for (const { key, value } of outputPaths) {
+    if (!value) {
+      continue;
+    }
+    const pathError = validatePathSecurity(value, `outputs.${key}`);
+    const policyError = pathError || validateOutputPathPolicy(value, `outputs.${key}`);
+    if (policyError) {
+      errors.push(policyError);
+      continue;
+    }
+    try {
+      const parentDir = path.dirname(resolveRepoPathField(value));
+      if (!fs.existsSync(parentDir)) {
+        warnings.push(`Output path outputs.${key} parent directory does not exist: ${path.dirname(value)}`);
+      }
+    } catch {
+      // Resolve failure is not blocking
+    }
+  }
+}
+
+function loadEffectiveManifest(h: HandoffObject, subroutines: string[]): InputManifest | null {
+  try {
+    return resolveEffectiveInputManifest(h, subroutines);
+  } catch (error) {
+    console.warn(`[validate-handoff-schema] Could not load manifest for ${h.skill}: ${(error as Error).message}`);
+    return null;
+  }
+}
+
+function manifestShapeError(manifest: InputManifest, skill: string): string | null {
+  if (typeof manifest !== 'object') return `Malformed manifest for ${skill}: expected object, got ${typeof manifest}`;
+  if (manifest.required && !Array.isArray(manifest.required)) return `Malformed manifest for ${skill}: 'required' must be an array`;
+  if (manifest.optional && !Array.isArray(manifest.optional)) return `Malformed manifest for ${skill}: 'optional' must be an array`;
+  if (manifest.variants && !Array.isArray(manifest.variants)) return `Malformed manifest for ${skill}: 'variants' must be an array`;
+  if (manifest.one_of && !Array.isArray(manifest.one_of)) return `Malformed manifest for ${skill}: 'one_of' must be an array`;
+  return null;
+}
+
+interface ValidationMessages {
+  errors: string[];
+  warnings: string[];
+}
+
+function validateManifestInputs(h: HandoffObject, manifest: InputManifest | null, messages: ValidationMessages): void {
+  const { errors, warnings } = messages;
+  if (!manifest || !h.skill) {
+    return;
+  }
+  try {
+    const shapeError = manifestShapeError(manifest, h.skill);
+    const structureErrors = shapeError ? [shapeError] : validateManifestStructure(manifest, h.skill);
+    if (structureErrors.length > 0) {
+      errors.push(...structureErrors);
+      return;
+    }
+    errors.push(...validateInputsAgainstManifest(h, manifest, warnings));
+    errors.push(...validateOneOfGroups(h, manifest));
+  } catch (error) {
+    console.warn(`[validate-handoff-schema] Could not load manifest for ${h.skill}: ${(error as Error).message}`);
+  }
+}
+
+function validateBusinessDataPath(h: HandoffObject, errors: string[], warnings: string[]): void {
+  if (!h.skill || !h.inputs || BUSINESS_DATA_EXEMPT_PREFIXES.some((prefix) => h.skill!.startsWith(prefix))) {
+    return;
+  }
+  if (!h.inputs.business_data_path) {
+    warnings.push('Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this');
+    return;
+  }
+  const normalized = normalizeRepoRelativePath(String(h.inputs.business_data_path));
+  if (normalized !== normalizeRepoRelativePath('.spec/shared/business/')) {
+    errors.push(`Invalid business_data_path value: "${h.inputs.business_data_path}" — must target the repo-root ".spec/shared/business/" directory`);
+  }
+}
+
 /**
  * Validate a handoff object against the handoff-v1 schema
  */
@@ -1087,271 +1356,27 @@ function validateHandoffSchema(
 
   const h = handoff as HandoffObject;
   const phaseContext = resolveHandoffPhaseContext(h, errors);
-  // Required: $schema
   if (!h.$schema || h.$schema !== 'handoff-v1') {
     errors.push(
       `Invalid or missing $schema (expected: handoff-v1, got: ${h.$schema || 'undefined'})`
     );
   }
+  validateHandoffIdentity(h, errors);
+  validateHandoffSkill(h, invokedSkill, errors);
+  validateHandoffOutputs(h, errors);
+  validateHandoffMode(h, errors);
+  validateUserConfirmation(h, errors);
+  validateObjective(h, errors, warnings);
+  const canonicalSubroutines = validateSubroutineContracts(h, phaseContext, errors, warnings);
 
-  // Required: skill field (deterministic handoffs)
-  if (!h.skill) {
-    errors.push('Missing skill field (required for deterministic handoffs)');
-  } else if (invokedSkill && h.skill.toLowerCase() !== invokedSkill.toLowerCase()) {
-    errors.push(`Handoff skill mismatch: handoff declares ${h.skill} but invoking ${invokedSkill}`);
-  }
-
-  // Required: outputs.log_path (pending log enforcement)
-  if (!h.outputs || !h.outputs.log_path) {
-    errors.push('Missing outputs.log_path (required for log enforcement)');
-  }
-
-  // Required: outputs.deliverable_path XOR outputs.deliverable_dir
-  const hasDeliverablePath: boolean = Boolean(h.outputs?.deliverable_path);
-  const hasDeliverableDir: boolean = Boolean(h.outputs?.deliverable_dir);
-
-  if (!h.outputs || (!hasDeliverablePath && !hasDeliverableDir)) {
-    errors.push('Missing outputs.deliverable_path (file) or outputs.deliverable_dir (dir)');
-  }
-
-  if (hasDeliverablePath && hasDeliverableDir) {
-    errors.push('Do not include both outputs.deliverable_path and outputs.deliverable_dir; choose one');
-  }
-
-  if (h.outputs?.ownership !== undefined &&
-      h.outputs.ownership !== 'workspace' &&
-      h.outputs.ownership !== 'shared') {
-    errors.push(`Invalid outputs.ownership "${h.outputs.ownership}". Must be "workspace" or "shared".`);
-  }
-
-  // Batch contract: work.items requires deliverable_dir and must not use deliverable_path
-  if (Array.isArray(h.work?.items) && h.work!.items!.length > 0) {
-    if (!hasDeliverableDir) {
-      errors.push('work.items requires outputs.deliverable_dir (batch/multi-file output)');
-    }
-    if (hasDeliverablePath) {
-      errors.push('Do not use outputs.deliverable_path with work.items; use outputs.deliverable_dir');
-    }
-  }
-
-  // Blueprint mode requires blueprint and phase
-  if (h.mode === 'blueprint') {
-    if (!h.blueprint) {
-      errors.push('Blueprint mode requires blueprint field');
-    }
-    if (!h.phase) {
-      errors.push('Blueprint mode requires phase field');
-    }
-  }
-
-  // Reject invalid mode values (only "blueprint" and "direct" are allowed)
-  if (h.mode && h.mode !== 'blueprint' && h.mode !== 'direct') {
-    errors.push(`Invalid mode "${h.mode}". Must be "blueprint" or "direct".`);
-  }
-
-  // Objective field: required for blueprint mode, advisory for direct mode
-  if (h.mode === 'blueprint') {
-    if (!h.objective || typeof h.objective !== 'string' || h.objective.trim() === '') {
-      errors.push('Blueprint mode requires a non-empty objective field');
-    }
-  } else if (h.objective !== undefined) {
-    if (typeof h.objective !== 'string' || h.objective.trim() === '') {
-      warnings.push('objective field is present but empty — consider providing a meaningful objective or omitting it');
-    }
-  }
-
-  const canonicalSubroutines = getCanonicalSubroutines(h);
-  warnings.push(...canonicalSubroutines.warnings);
-  errors.push(...canonicalSubroutines.errors);
-  validateSubroutineEntries(h, canonicalSubroutines.entries, errors);
-  validateBlueprintContinuity({ handoff: h, entries: canonicalSubroutines.entries, phaseContext, errors });
-  validateSubroutineOutputParity(h, canonicalSubroutines.entries, errors);
-  if (canonicalSubroutines.entries.length > 1 && h.skill) {
-    // HandoffObject and ParsedHandoff disagree on inputs value types; ownership
-    // resolution only reads structural fields, so the bridge cast is safe here.
-    const ownership = resolveEffectiveOwnership(
-      h as unknown as Parameters<typeof resolveEffectiveOwnership>[0],
-      h.skill
-    );
-    if (ownership.source === 'subroutine-conflict') {
-      errors.push('cross-entry-ownership-conflict: selected subroutines declare conflicting output ownership for this handoff output');
-    }
-  }
-
-  // Delta field validation (optional extension — backward compatible)
-  if (h.delta) {
-    const d = h.delta;
-
-    if (d.enabled !== true) {
-      errors.push('delta.enabled must be true when delta object is present');
-    }
-    if (!d.reason || !VALID_DELTA_REASONS.includes(d.reason)) {
-      errors.push(`delta.reason must be one of [${VALID_DELTA_REASONS.join(', ')}], got: ${d.reason || 'undefined'}`);
-    }
-    if (!d.base_handoff_id || typeof d.base_handoff_id !== 'string' || d.base_handoff_id.trim() === '') {
-      errors.push('delta.base_handoff_id is required and must be a non-empty string');
-    }
-    if (!Array.isArray(d.items_in_scope) || d.items_in_scope.length === 0) {
-      errors.push('delta.items_in_scope must be a non-empty array');
-    } else {
-      for (let i = 0; i < d.items_in_scope.length; i++) {
-        if (typeof d.items_in_scope[i] !== 'string' || d.items_in_scope[i].trim() === '') {
-          errors.push(`delta.items_in_scope[${i}] must be a non-empty string`);
-        }
-      }
-    }
-    if (d.items_excluded !== undefined && !Array.isArray(d.items_excluded)) {
-      errors.push('delta.items_excluded must be an array when provided');
-    }
-    if (!d.apply_to || typeof d.apply_to !== 'string' || d.apply_to.trim() === '') {
-      errors.push('delta.apply_to is required and must be a non-empty string');
-    }
-    if (!d.selection_reason || typeof d.selection_reason !== 'string' || d.selection_reason.trim() === '') {
-      errors.push('delta.selection_reason is required and must be a non-empty string');
-    }
-    if (!d.generated_at || typeof d.generated_at !== 'string') {
-      errors.push('delta.generated_at is required and must be an ISO timestamp string');
-    } else {
-      const parsed = Date.parse(d.generated_at);
-      if (isNaN(parsed)) {
-        errors.push('delta.generated_at must be a valid ISO timestamp');
-      }
-    }
-    if (d.context_sources !== undefined) {
-      if (!Array.isArray(d.context_sources)) {
-        errors.push('delta.context_sources must be an array when provided');
-      } else if (d.context_sources.length === 0) {
-        errors.push('delta.context_sources must be non-empty when provided');
-      } else {
-        for (let i = 0; i < d.context_sources.length; i++) {
-          if (typeof d.context_sources[i] !== 'string' || d.context_sources[i].trim() === '') {
-            errors.push(`delta.context_sources[${i}] must be a non-empty string`);
-          }
-        }
-      }
-    }
-  }
-
-  // Required: user_confirmation.proceed (hard gate)
-  if (!h.user_confirmation || h.user_confirmation.proceed !== true) {
-    errors.push('Missing user_confirmation.proceed: true (required for all skill invocations)');
-  }
-
-  // OUTPUT PATH VALIDATION
-  // Apply general security rules + output-specific boundary policy
-  if (h.outputs) {
-    const outputPaths: Array<{ key: string; value: string | undefined }> = [
-      { key: 'log_path', value: h.outputs.log_path },
-      { key: 'deliverable_path', value: h.outputs.deliverable_path },
-      { key: 'deliverable_dir', value: h.outputs.deliverable_dir }
-    ];
-
-    for (const { key, value } of outputPaths) {
-      if (value) {
-        const pathError = validatePathSecurity(value, `outputs.${key}`);
-        if (pathError) {
-          errors.push(pathError);
-          continue;
-        }
-
-        // Output-specific policy: restrict to artifact destinations only
-        const policyError = validateOutputPathPolicy(value, `outputs.${key}`);
-        if (policyError) {
-          errors.push(policyError);
-          continue;
-        }
-
-        // Check parent directory existence (warning only)
-        try {
-          const resolved = resolveRepoPathField(value);
-          const parentDir = path.dirname(resolved);
-          if (!fs.existsSync(parentDir)) {
-            warnings.push(`Output path outputs.${key} parent directory does not exist: ${path.dirname(value)}`);
-          }
-        } catch {
-          // Resolve failure is not blocking
-        }
-      }
-    }
-  }
-
-  // Resolve the effective manifest once for both verified_inputs enforcement
-  // and full manifest validation. The subroutine manifest wins when it declares
-  // inputs; otherwise we fall through to the parent skill manifest.
-  if (h.skill) {
-    try {
-      manifest = resolveEffectiveInputManifest(h, canonicalSubroutines.entries);
-    } catch (e) {
-      // Subroutine file not found or unparseable — fall through to skill manifest
-      console.warn(`[validate-handoff-schema] Could not load manifest for ${h.skill}: ${(e as Error).message}`);
-    }
-  }
-
-  // Optional: verified_inputs field (verification provenance for path/deliverable inputs)
+  validateDelta(h, errors);
+  validateOutputPaths(h, errors, warnings);
+  manifest = loadEffectiveManifest(h, canonicalSubroutines);
   validateVerifiedInputs(h, manifest, errors, warnings);
   validateDataLedPrResearchBuildHandoff(h, errors);
   validateOperatorInvariantPropagation({ handoff: h, phaseContext, errors, context });
-
-  // INPUT MANIFEST VALIDATION (if manifest exists)
-  // Subroutines without inputs frontmatter fall through to the parent skill manifest.
-  // This is backward-compatible: skills without manifests skip this validation
-  if (h.skill) {
-    try {
-      if (manifest) {
-        // Validate manifest structure before using it
-        if (typeof manifest !== 'object') {
-          errors.push(`Malformed manifest for ${h.skill}: expected object, got ${typeof manifest}`);
-        } else if (manifest.required && !Array.isArray(manifest.required)) {
-          errors.push(`Malformed manifest for ${h.skill}: 'required' must be an array`);
-        } else if (manifest.optional && !Array.isArray(manifest.optional)) {
-          errors.push(`Malformed manifest for ${h.skill}: 'optional' must be an array`);
-        } else if (manifest.variants && !Array.isArray(manifest.variants)) {
-          errors.push(`Malformed manifest for ${h.skill}: 'variants' must be an array`);
-        } else if (manifest.one_of && !Array.isArray(manifest.one_of)) {
-          errors.push(`Malformed manifest for ${h.skill}: 'one_of' must be an array`);
-        } else {
-          // Validate manifest entry shapes (key, type, etc.)
-          const structureErrors = validateManifestStructure(manifest, h.skill);
-          if (structureErrors.length > 0) {
-            errors.push(...structureErrors);
-          } else {
-            // Only validate inputs if manifest structure is valid
-            const inputErrors = validateInputsAgainstManifest(h, manifest, warnings);
-            errors.push(...inputErrors);
-            const oneOfErrors = validateOneOfGroups(h, manifest);
-            errors.push(...oneOfErrors);
-          }
-        }
-      }
-      // If manifest is null, skip input validation (backward compatible)
-    } catch (e) {
-      // Registry error - warn but don't block (skill might not exist yet or registry issue)
-      // This preserves backward compatibility while logging the issue
-      console.warn(`[validate-handoff-schema] Could not load manifest for ${h.skill}: ${(e as Error).message}`);
-    }
-  }
-
-  // FRAMEWORK INPUT CHECK: business_data_path (warning mode)
-  // Production skills should always receive business_data_path from the orchestrator.
-  // Exempt prefixes: admin, meta, improve, cast (framework/operational skills)
-  if (h.skill && h.inputs) {
-    const isExempt = BUSINESS_DATA_EXEMPT_PREFIXES.some(p => h.skill!.startsWith(p));
-    if (!isExempt) {
-      if (!h.inputs.business_data_path) {
-        warnings.push('Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this');
-      } else {
-        // Value anchoring: business_data_path must resolve to the repo-root shared business directory.
-        const normalized = normalizeRepoRelativePath(String(h.inputs.business_data_path));
-        const allowedAnchors = new Set<string>([
-          normalizeRepoRelativePath('.spec/shared/business/')
-        ]);
-        if (!allowedAnchors.has(normalized)) {
-          errors.push(`Invalid business_data_path value: "${h.inputs.business_data_path}" — must target the repo-root ".spec/shared/business/" directory`);
-        }
-      }
-    }
-  }
-
+  validateManifestInputs(h, manifest, { errors, warnings });
+  validateBusinessDataPath(h, errors, warnings);
   return {
     valid: errors.length === 0,
     errors,

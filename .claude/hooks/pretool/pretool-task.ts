@@ -14,7 +14,7 @@ import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 type RunEnforcement = (
   invocation: NormalizedInvocation,
-  context: { phase: 'pre' }
+  context: { phase: 'pre'; sessionId: string | null }
 ) => Promise<EnforcementResult>;
 
 function prepareTaskInvocation(
@@ -46,10 +46,11 @@ function prepareTaskInvocation(
 
 async function enforceTaskInvocation(
   invocation: NormalizedInvocation,
-  runEnforcement: RunEnforcement
+  runEnforcement: RunEnforcement,
+  sessionId: string | null
 ): Promise<void> {
   try {
-    const result = await runEnforcement(invocation, { phase: 'pre' });
+    const result = await runEnforcement(invocation, { phase: 'pre', sessionId });
     if (!result.allowed) exitBlock();
     if (invocation.handoffPath && invocation.handoff) {
       const { openDeclaredOutputAuthority } = require('./declared-output-window') as typeof import('./declared-output-window');
@@ -87,7 +88,7 @@ async function main(): Promise<void> {
     }
 
     const { invocation, runEnforcement } = prepareTaskInvocation(toolName, toolInput);
-    await enforceTaskInvocation(invocation, runEnforcement);
+    await enforceTaskInvocation(invocation, runEnforcement, stdinResult.data.sessionId);
 
   } catch (error) {
     emit('BLOCK', 'pretool-task-error', 'Task pre-enforcement error, blocking', {

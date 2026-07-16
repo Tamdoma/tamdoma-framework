@@ -1,15 +1,37 @@
 #!/usr/bin/env bun
 
-const rule = require('../infrastructure/enforcement/rules/spawn-gate').default;
-const {
-  clearSpawnOverride,
-  confirmIntentGate,
-  issueIntentGate,
-  resetState,
-  setSpawnOverride
-} = require('../infrastructure/hook-state');
-
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { test as runTest, finish } from './harness/test-harness';
+import { specPath } from '../infrastructure/paths';
+import type { ParsedPhase } from '../infrastructure/phase-actor';
+import {
+  resolveCanonicalPhaseTarget,
+  validatePhaseSequence,
+  type CanonicalPhaseTargetResolution
+} from '../validation/validate-phase-sequence';
+import spawnGateRule, {
+  classifySpawnAuthorization,
+  SPAWN_UTILITY_ALLOWLIST
+} from '../infrastructure/enforcement/rules/spawn-gate';
+import {
+  clearSpawnGrant,
+  confirmIntentGate,
+  consumeIntentGateAndAuthorize,
+  getAuthorizedHandoff,
+  getPendingIntentGate,
+  getSpawnGrantForSession,
+  getSpawnOverride,
+  invalidateCache,
+  issueIntentGate,
+  readHookState,
+  recordAuthorizedHandoff,
+  resetState,
+  setSpawnGrant,
+  setSpawnOverride,
+  writeHookState
+} from '../infrastructure/hook-state';
 
 function test(name: string, fn: () => void): void {
   runTest(name, () => {
@@ -17,53 +39,86 @@ function test(name: string, fn: () => void): void {
       resetState();
       fn();
     } finally {
-      clearSpawnOverride();
       resetState();
     }
   });
 }
 
-function assertHasBlock(result: { blocks?: Array<{ code: string }> }, code: string): void {
-  const blocks = result.blocks || [];
-  if (!blocks.some((block) => block.code === code)) {
-    throw new Error(`Expected block ${code}, got ${JSON.stringify(blocks)}`);
-  }
+function assert(condition: boolean, message: string): void {
+  if (!condition) throw new Error(message);
 }
 
-function assertNoBlocks(result: { blocks?: Array<{ code: string }> }): void {
-  const blocks = result.blocks || [];
-  if (blocks.length > 0) {
-    throw new Error(`Expected no blocks, got ${JSON.stringify(blocks)}`);
-  }
+function assertEqual(actual: unknown, expected: unknown, message: string): void {
+  assert(actual === expected, `${message}: expected ${String(expected)}, got ${String(actual)}`);
 }
 
-function assertNotice(result: { notices?: Array<{ code: string }> }, code: string): void {
-  const notices = result.notices || [];
-  if (!notices.some((notice) => notice.code === code)) {
-    throw new Error(`Expected notice ${code}, got ${JSON.stringify(notices)}`);
-  }
+function assertHasBlock(result: { blocks: Array<{ code: string }> }, code: string): void {
+  assert(result.blocks.some((block) => block.code === code), `Expected block ${code}: ${JSON.stringify(result.blocks)}`);
 }
 
-function makeInvocation(): Record<string, unknown> {
+function assertNoBlocks(result: { blocks: Array<{ code: string }> }): void {
+  assertEqual(result.blocks.length, 0, `Expected no blocks: ${JSON.stringify(result.blocks)}`);
+}
+
+function phase(checkpoint: boolean): ParsedPhase {
+  return {
+    name: 'content-writing',
+    skill: 'write-content',
+    checkpoint,
+    actor: 'skill',
+    scope: null,
+    parallelizable: false,
+    parallel_with: null
+  };
+}
+
+function resolved(checkpoint: boolean): CanonicalPhaseTargetResolution {
+  return {
+    kind: 'resolved',
+    blueprint: 'website/local-business-website',
+    phase: phase(checkpoint),
+    phaseIndex: 1
+  };
+}
+
+const direct: CanonicalPhaseTargetResolution = {
+  kind: 'direct',
+  blueprint: null,
+  reason: 'no-state'
+};
+
+function classify(overrides: Partial<Parameters<typeof classifySpawnAuthorization>[0]> = {}) {
+  return classifySpawnAuthorization({
+    phaseTarget: direct,
+    currentHandoffAuthorized: false,
+    deltaParentId: null,
+    deltaParentAuthorized: false,
+    sessionGrantMatches: false,
+    utilityAllowlisted: false,
+    ...overrides
+  });
+}
+
+function invocation(id: string, skill = 'write-content'): Record<string, unknown> {
   return {
     tool: 'Task',
-    skillName: 'write-content',
+    skillName: skill,
     skillNameFromText: null,
     subagentType: 'general-purpose',
-    taskPrompt: 'Execute write-content',
+    taskPrompt: `Execute ${skill}`,
     handoffPath: '.spec/testing/handoff.json',
     handoff: {
       $schema: 'handoff-v1',
-      skill: 'write-content',
+      id,
+      skill,
       mode: 'direct',
       inputs: {},
       outputs: {
-        log_path: '.spec/testing/logs/write-content.md',
+        log_path: `.spec/testing/logs/${skill}.md`,
         deliverable_dir: '.spec/testing/deliverables/'
-      },
-      user_confirmation: { proceed: true }
+      }
     },
-    skillPath: '.claude/skills/write-content/SKILL.md',
+    skillPath: `.claude/skills/${skill}/SKILL.md`,
     filePath: null,
     content: null,
     model: null,
@@ -71,38 +126,459 @@ function makeInvocation(): Record<string, unknown> {
   };
 }
 
+function blueprintInvocation(id: string, skill = 'write-content', phaseName = 'content-writing-prep'): Record<string, unknown> {
+  const value = invocation(id, skill);
+  Object.assign(value.handoff as Record<string, unknown>, {
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: phaseName
+  });
+  return value;
+}
+
 console.log('Spawn Gate Rule Tests');
 console.log('=====================\n');
 
-test('handoff proceed true does not bypass missing user intent gate', () => {
-  const result = rule.run(makeInvocation(), { phase: 'pre' });
-  assertHasBlock(result, 'spawn-confirmation-required');
+test('checkpoint phases dominate every continuation tier', () => {
+  const combinations = [
+    { deltaParentId: 'base', deltaParentAuthorized: true },
+    { sessionGrantMatches: true },
+    { utilityAllowlisted: true },
+    { deltaParentId: 'base', deltaParentAuthorized: true, sessionGrantMatches: true, utilityAllowlisted: true }
+  ];
+  for (const combination of combinations) {
+    assertEqual(classify({ phaseTarget: resolved(true), ...combination }).tier, 'hard-gate', 'checkpoint result');
+  }
 });
 
-test('pending unconfirmed intent gate still blocks', () => {
-  issueIntentGate({ kind: 'spawn', scope: { skill: 'write-content' } });
-  const result = rule.run(makeInvocation(), { phase: 'pre' });
-  assertHasBlock(result, 'spawn-confirmation-required');
+test('checkpoint-free blueprint phase is a silent continuation tier', () => {
+  assertEqual(classify({ phaseTarget: resolved(false) }).tier, 'blueprint-continuation', 'continuation tier');
 });
 
-test('confirmed intent gate is consumed and allows spawn', () => {
-  const gate = issueIntentGate({ kind: 'spawn', scope: { skill: 'write-content' } });
+test('unresolved blueprint phase dominates all bypasses', () => {
+  const target: CanonicalPhaseTargetResolution = {
+    kind: 'unresolved',
+    blueprint: 'website/local-business-website',
+    reason: 'unknown-phase',
+    message: 'Unknown phase'
+  };
+  assertEqual(classify({
+    phaseTarget: target,
+    deltaParentId: 'base',
+    deltaParentAuthorized: true,
+    sessionGrantMatches: true,
+    utilityAllowlisted: true
+  }).tier, 'hard-gate', 'unresolved result');
+});
+
+test('blueprint claims without matching canonical state block every bypass tier', () => {
+  const directStatePath = path.join(os.tmpdir(), `tamdoma-direct-state-${process.pid}.md`);
+  const canonicalStatePath = specPath('orchestrator', 'state.md');
+  const canonicalStateContent = fs.existsSync(canonicalStatePath)
+    ? fs.readFileSync(canonicalStatePath, 'utf8')
+    : null;
+  fs.writeFileSync(directStatePath, ['---', 'mode: direct', '---', '# State'].join('\n'), 'utf8');
+
+  const exercise = (label: string): void => {
+    const target = resolveCanonicalPhaseTarget({
+      skillName: 'arch-create-ia',
+      blueprintName: 'website/local-business-website',
+      phaseName: 'information-architecture'
+    });
+    assert(target.kind === 'unresolved' && target.reason === 'blueprint-state-missing', `${label} target must be unresolved`);
+    assert(!validatePhaseSequence({
+      skillName: 'arch-create-ia',
+      blueprintName: 'website/local-business-website',
+      phaseName: 'information-architecture'
+    }).allowed, `${label} phase owner must block`);
+
+    assert(recordAuthorizedHandoff({ handoffId: `${label}-base`, source: 'confirmed-gate' }).ok, `${label} base admission`);
+    const delta = blueprintInvocation(`${label}-delta`);
+    (delta.handoff as Record<string, unknown>).delta = {
+      enabled: true,
+      base_handoff_id: `${label}-base`
+    };
+    assertHasBlock(spawnGateRule.run(delta as never, { phase: 'pre', sessionId: null }), 'spawn-confirmation-required');
+
+    setSpawnGrant(`${label}-session`);
+    assertHasBlock(
+      spawnGateRule.run(blueprintInvocation(`${label}-grant`) as never, {
+        phase: 'pre',
+        sessionId: `${label}-session`
+      }),
+      'spawn-confirmation-required'
+    );
+
+    assertHasBlock(
+      spawnGateRule.run(blueprintInvocation(
+        `${label}-utility`,
+        'admin-project-status',
+        'information-architecture'
+      ) as never, { phase: 'pre', sessionId: null }),
+      'spawn-confirmation-required'
+    );
+
+    setSpawnOverride('NO PROCEED');
+    assertHasBlock(
+      spawnGateRule.run(blueprintInvocation(
+        `${label}-override`,
+        'arch-create-ia',
+        'information-architecture'
+      ) as never, { phase: 'pre', sessionId: null }),
+      'spawn-confirmation-required'
+    );
+    assert(Boolean(getSpawnOverride()), `${label} unresolved target must preserve one-shot override`);
+  };
+
+  try {
+    fs.rmSync(canonicalStatePath, { force: true });
+    delete process.env.TAMDOMA_STATE_PATH;
+    exercise('no-state');
+    resetState();
+    process.env.TAMDOMA_STATE_PATH = directStatePath;
+    exercise('direct-state');
+  } finally {
+    delete process.env.TAMDOMA_STATE_PATH;
+    fs.rmSync(directStatePath, { force: true });
+    if (canonicalStateContent !== null) {
+      fs.mkdirSync(path.dirname(canonicalStatePath), { recursive: true });
+      fs.writeFileSync(canonicalStatePath, canonicalStateContent, 'utf8');
+    }
+  }
+});
+
+test('canonical phase resolver matches phase, scope, and unique skill and blocks blueprint mismatch', () => {
+  const statePath = path.join(os.tmpdir(), `tamdoma-phase-target-${process.pid}.md`);
+  fs.writeFileSync(statePath, [
+    '---',
+    'mode: blueprint',
+    'blueprint: website/local-business-website',
+    'phase: content-writing-prep',
+    'current_phase_index: 5',
+    '---',
+    '# State'
+  ].join('\n'), 'utf8');
+  process.env.TAMDOMA_STATE_PATH = statePath;
+  try {
+    const byPhase = resolveCanonicalPhaseTarget({
+      skillName: 'write-content',
+      phaseName: 'content-writing-prep'
+    });
+    assert(byPhase.kind === 'resolved' && byPhase.phase.name === 'content-writing-prep', 'phase + skill target');
+
+    const byScope = resolveCanonicalPhaseTarget({
+      skillName: 'write-content',
+      scope: 'execution'
+    });
+    assert(byScope.kind === 'resolved' && byScope.phase.name === 'content-writing-execution', 'scope + skill target');
+
+    const byUniqueSkill = resolveCanonicalPhaseTarget({ skillName: 'arch-create-wireframe' });
+    assert(byUniqueSkill.kind === 'resolved' && byUniqueSkill.phase.name === 'wireframing', 'unique skill target');
+
+    const mismatch = resolveCanonicalPhaseTarget({
+      skillName: 'write-content',
+      blueprintName: 'landing-pages/advertising-landing-page',
+      phaseName: 'content-writing-prep'
+    });
+    assert(mismatch.kind === 'unresolved' && mismatch.reason === 'blueprint-mismatch', 'blueprint mismatch target');
+    const validation = validatePhaseSequence({
+      skillName: 'write-content',
+      blueprintName: 'landing-pages/advertising-landing-page',
+      phaseName: 'content-writing-prep'
+    });
+    assert(!validation.allowed && validation.message.includes('does not match active blueprint'), 'phase surface mismatch block');
+  } finally {
+    delete process.env.TAMDOMA_STATE_PATH;
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('unparseable canonical state is unresolved and cannot select a bypass tier', () => {
+  const statePath = path.join(os.tmpdir(), `tamdoma-phase-state-invalid-${process.pid}.md`);
+  fs.writeFileSync(statePath, 'not frontmatter\n', 'utf8');
+  process.env.TAMDOMA_STATE_PATH = statePath;
+  try {
+    const target = resolveCanonicalPhaseTarget({ skillName: 'admin-project-status' });
+    assert(target.kind === 'unresolved' && target.reason === 'state-unparseable', 'invalid state must be unresolved');
+    assertEqual(classify({ phaseTarget: target, utilityAllowlisted: true }).tier, 'hard-gate', 'invalid state bypass');
+  } finally {
+    delete process.env.TAMDOMA_STATE_PATH;
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('unreadable canonical state is unresolved and blocks utility admission', () => {
+  const statePath = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-phase-state-unreadable-'));
+  process.env.TAMDOMA_STATE_PATH = statePath;
+  try {
+    const target = resolveCanonicalPhaseTarget({ skillName: 'admin-project-status' });
+    assert(target.kind === 'unresolved' && target.reason === 'state-unreadable', 'unreadable state must be unresolved');
+    const validation = validatePhaseSequence({ skillName: 'admin-project-status' });
+    assert(!validation.allowed && validation.message.includes('Could not read canonical runtime state'), 'phase validation must block');
+    assertHasBlock(
+      spawnGateRule.run(invocation('unreadable-state', 'admin-project-status') as never, {
+        phase: 'pre',
+        sessionId: null
+      }),
+      'spawn-confirmation-required'
+    );
+    assertEqual(getAuthorizedHandoff('unreadable-state'), null, 'unreadable state must not create admission provenance');
+  } finally {
+    delete process.env.TAMDOMA_STATE_PATH;
+    fs.rmSync(statePath, { recursive: true, force: true });
+  }
+});
+
+test('direct mode applies delta, session grant, utility, then default tiers', () => {
+  assertEqual(classify({ deltaParentId: 'base', deltaParentAuthorized: true }).tier, 'authorized-delta', 'delta tier');
+  assertEqual(classify({ sessionGrantMatches: true }).tier, 'session-grant', 'grant tier');
+  assertEqual(classify({ utilityAllowlisted: true }).tier, 'utility-allowlist', 'utility tier');
+  assertEqual(classify().tier, 'hard-gate', 'default tier');
+});
+
+test('unknown delta parent remains in the hard-gate tier', () => {
+  assertEqual(classify({ deltaParentId: 'never-admitted', deltaParentAuthorized: false }).tier, 'hard-gate', 'unknown parent tier');
+  const deltaInvocation = invocation('unknown-parent-child') as Record<string, unknown>;
+  (deltaInvocation.handoff as Record<string, unknown>).delta = {
+    enabled: true,
+    base_handoff_id: 'never-admitted'
+  };
+  assertHasBlock(
+    spawnGateRule.run(deltaInvocation as never, { phase: 'pre', sessionId: null }),
+    'spawn-confirmation-required'
+  );
+  assertEqual(getAuthorizedHandoff('unknown-parent-child'), null, 'unknown parent must not create admission provenance');
+});
+
+test('utility allowlist is exact and frozen', () => {
+  assert(SPAWN_UTILITY_ALLOWLIST.has('admin-project-status'), 'expected exact utility');
+  assert(!SPAWN_UTILITY_ALLOWLIST.has('admin-project-status-extra'), 'near-match utility must be rejected');
+});
+
+test('same-scope issue supersedes an older gate but preserves unrelated scope', () => {
+  const oldGate = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'write-content', handoffId: 'handoff-a' }
+  });
+  const unrelated = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'dev-build-astro', handoffId: 'handoff-b' }
+  });
+  const replacement = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'write-content', handoffId: 'handoff-a' }
+  });
+  const state = readHookState(true);
+  assert(!state.intent_gates?.[oldGate.id], 'old same-scope gate should be removed');
+  assert(Boolean(state.intent_gates?.[unrelated.id]), 'unrelated gate should remain');
+  assert(Boolean(state.intent_gates?.[replacement.id]), 'replacement gate should remain');
+});
+
+test('confirmed gate transfers provenance and deletes final gate without expiry', () => {
+  const gate = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'write-content', handoffId: 'handoff-confirmed' }
+  });
   confirmIntentGate({ id: gate.id });
-
-  const result = rule.run(makeInvocation(), { phase: 'pre' });
-  assertNoBlocks(result);
-  assertNotice(result, 'spawn-confirmed');
+  const result = consumeIntentGateAndAuthorize({
+    skill: 'write-content',
+    handoffId: 'handoff-confirmed'
+  });
+  assert(result.ok, `expected consume success: ${result.reason}`);
+  const state = readHookState(true);
+  assert(!state.intent_gates?.[gate.id], 'fully consumed gate should be deleted');
+  assertEqual(getAuthorizedHandoff('handoff-confirmed')?.source, 'confirmed-gate', 'ledger source');
 });
 
-test('spawn override is one-shot', () => {
+test('confirmed gate remains consumable after arbitrary elapsed time', () => {
+  const gate = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'write-content', handoffId: 'long-delay' }
+  });
+  const state = readHookState(true);
+  state.intent_gates![gate.id].createdAt = 1;
+  writeHookState(state);
+  confirmIntentGate({ id: gate.id });
+  const result = consumeIntentGateAndAuthorize({ skill: 'write-content', handoffId: 'long-delay' });
+  assert(result.ok, `long-delay consume: ${result.reason}`);
+  assertEqual(getAuthorizedHandoff('long-delay')?.source, 'confirmed-gate', 'long-delay provenance');
+});
+
+test('confirming one batch alias leaves unrelated aliases usable', () => {
+  const first = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'write-content', batchId: 'batch-first', handoffId: 'first-item' },
+    consumeLimit: 2
+  });
+  const second = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'dev-build-astro', batchId: 'batch-second', handoffId: 'second-item' },
+    consumeLimit: 2
+  });
+  assert(confirmIntentGate({ alias: first.alias! }).ok, 'first alias should confirm');
+  assert(!readHookState(true).intent_gates![second.id].confirmedAt, 'unrelated alias should remain pending');
+  assert(confirmIntentGate({ alias: second.alias! }).ok, 'unrelated alias should remain usable');
+});
+
+test('batch gate retains partial state and records each current handoff ID', () => {
+  const gate = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'write-content', batchId: 'batch-1', handoffId: 'batch-item-1' },
+    consumeLimit: 2
+  });
+  confirmIntentGate({ alias: gate.alias || undefined });
+  assert(consumeIntentGateAndAuthorize({ skill: 'write-content', batchId: 'batch-1', handoffId: 'batch-item-1' }).ok, 'first batch consume');
+  assert(Boolean(readHookState(true).intent_gates?.[gate.id]), 'partial gate should remain');
+  assert(consumeIntentGateAndAuthorize({ skill: 'write-content', batchId: 'batch-1', handoffId: 'batch-item-2' }).ok, 'second batch consume');
+  assert(!readHookState(true).intent_gates?.[gate.id], 'final batch consume should delete gate');
+  assert(Boolean(getAuthorizedHandoff('batch-item-1')), 'first batch provenance');
+  assert(Boolean(getAuthorizedHandoff('batch-item-2')), 'second batch provenance');
+});
+
+test('real legacy non-batch intent gate is retired and omitted on the next mutation', () => {
+  writeHookState({
+    pending_spawn_gate_id: 'legacy',
+    intent_gates: {
+      legacy: {
+        id: 'legacy',
+        type: 'intent_gate',
+        kind: 'spawn',
+        alias: null,
+        scope: { skill: 'write-content' },
+        createdAt: 1,
+        expiresAt: 2,
+        confirmedAt: null,
+        consumedAt: null,
+        consumeCount: 0,
+        consumeLimit: 1
+      } as never
+    }
+  });
+  invalidateCache();
+  const normalized = readHookState(true);
+  assert(!normalized.intent_gates?.legacy, 'unidentifiable legacy gate should be retired');
+  assert(!normalized.pending_spawn_gate_id, 'retired legacy gate should clear pending pointer');
+  setSpawnGrant('session-normalize');
+  const persisted = JSON.parse(fs.readFileSync(specPath('orchestrator', '.hook-state.json'), 'utf8')) as Record<string, unknown>;
+  assert(!JSON.stringify(persisted).includes('legacy'), 'next mutation should omit retired legacy gate');
+  assert(!JSON.stringify(persisted).includes('expiresAt'), 'next mutation should persist normalized shape');
+});
+
+test('authorization ledger ignores inherited keys while accepting them as explicit opaque IDs', () => {
+  assert(recordAuthorizedHandoff({ handoffId: 'ordinary', source: 'confirmed-gate' }).ok, 'seed ledger');
+  const reservedIds = ['constructor', 'toString', '__proto__'];
+  for (const [index, reservedId] of reservedIds.entries()) {
+    assertEqual(getAuthorizedHandoff(reservedId), null, `${reservedId} must not be inherited authorization`);
+    const delta = invocation(`reserved-parent-${index}`) as Record<string, unknown>;
+    (delta.handoff as Record<string, unknown>).delta = {
+      enabled: true,
+      base_handoff_id: reservedId
+    };
+    assertHasBlock(
+      spawnGateRule.run(delta as never, { phase: 'pre', sessionId: null }),
+      'spawn-confirmation-required'
+    );
+  }
+
+  for (const reservedId of reservedIds) {
+    assert(recordAuthorizedHandoff({ handoffId: reservedId, source: 'confirmed-gate' }).ok, `${reservedId} explicit admission`);
+    assertEqual(getAuthorizedHandoff(reservedId)?.source, 'confirmed-gate', `${reservedId} explicit lookup`);
+  }
+});
+
+test('session grant overwrites, rejects cross-session use, and revokes globally', () => {
+  setSpawnGrant('session-a');
+  assert(Boolean(getSpawnGrantForSession('session-a')), 'matching session grant');
+  assertEqual(getSpawnGrantForSession('session-b'), null, 'cross-session grant');
+  setSpawnGrant('session-b');
+  assertEqual(getSpawnGrantForSession('session-a'), null, 'overwritten session grant');
+  assert(Boolean(getSpawnGrantForSession('session-b')), 'new session grant');
+  assert(clearSpawnGrant(), 'grant should be cleared');
+  assertEqual(getSpawnGrantForSession('session-b'), null, 'revoked grant');
+});
+
+test('rule consumes a confirmed gate and refuses duplicate handoff admission', () => {
+  const gate = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'write-content', handoffId: 'rule-confirmed' }
+  });
+  confirmIntentGate({ id: gate.id });
+  const first = spawnGateRule.run(invocation('rule-confirmed') as never, { phase: 'pre', sessionId: null });
+  assertNoBlocks(first);
+  const second = spawnGateRule.run(invocation('rule-confirmed') as never, { phase: 'pre', sessionId: null });
+  assertHasBlock(second, 'spawn-duplicate-handoff');
+});
+
+test('spawn override is one-shot and records provenance', () => {
   setSpawnOverride('NO PROCEED');
-
-  const firstResult = rule.run(makeInvocation(), { phase: 'pre' });
-  assertNoBlocks(firstResult);
-  assertNotice(firstResult, 'spawn-override');
-
-  const secondResult = rule.run(makeInvocation(), { phase: 'pre' });
-  assertHasBlock(secondResult, 'spawn-confirmation-required');
+  const first = spawnGateRule.run(invocation('override-1') as never, { phase: 'pre', sessionId: null });
+  assertNoBlocks(first);
+  assertEqual(getAuthorizedHandoff('override-1')?.source, 'spawn-override', 'override provenance');
+  const second = spawnGateRule.run(invocation('override-2') as never, { phase: 'pre', sessionId: null });
+  assertHasBlock(second, 'spawn-confirmation-required');
 });
+
+test('checkpoint hard gate dominates and preserves a one-shot spawn override', () => {
+  const statePath = path.join(os.tmpdir(), `tamdoma-checkpoint-override-${process.pid}.md`);
+  fs.writeFileSync(statePath, [
+    '---',
+    'blueprint: website/local-business-website',
+    'phase: information-architecture',
+    'current_phase_index: 2',
+    '---',
+    '# State'
+  ].join('\n'), 'utf8');
+  process.env.TAMDOMA_STATE_PATH = statePath;
+  try {
+    setSpawnOverride('NO PROCEED');
+    const checkpointInvocation = invocation('checkpoint-override', 'arch-create-ia');
+    Object.assign(checkpointInvocation.handoff as Record<string, unknown>, {
+      mode: 'blueprint',
+      blueprint: 'website/local-business-website',
+      phase: 'information-architecture'
+    });
+    assertHasBlock(
+      spawnGateRule.run(checkpointInvocation as never, { phase: 'pre', sessionId: null }),
+      'spawn-confirmation-required'
+    );
+  } finally {
+    delete process.env.TAMDOMA_STATE_PATH;
+    fs.rmSync(statePath, { force: true });
+  }
+
+  const directResult = spawnGateRule.run(invocation('override-after-checkpoint') as never, {
+    phase: 'pre',
+    sessionId: null
+  });
+  assertNoBlocks(directResult);
+  assertEqual(getAuthorizedHandoff('override-after-checkpoint')?.source, 'spawn-override', 'preserved override provenance');
+});
+
+test('authorized delta records its immediate parent', () => {
+  assert(recordAuthorizedHandoff({ handoffId: 'base', source: 'confirmed-gate' }).ok, 'base admission');
+  const deltaInvocation = invocation('delta-child') as Record<string, unknown>;
+  (deltaInvocation.handoff as Record<string, unknown>).delta = {
+    enabled: true,
+    base_handoff_id: 'base'
+  };
+  const result = spawnGateRule.run(deltaInvocation as never, { phase: 'pre', sessionId: null });
+  assertNoBlocks(result);
+  assertEqual(getAuthorizedHandoff('delta-child')?.parentHandoffId, 'base', 'delta parent');
+});
+
+test('pending lookup is scoped by skill and handoff identity', () => {
+  issueIntentGate({ kind: 'spawn', scope: { skill: 'write-content', handoffId: 'scope-a' } });
+  assert(Boolean(getPendingIntentGate({ skill: 'write-content', handoffId: 'scope-a' })), 'matching pending gate');
+  assertEqual(getPendingIntentGate({ skill: 'write-content', handoffId: 'scope-b' }), null, 'different handoff scope');
+});
+
+const orchestratorFixtureDirectory = specPath('orchestrator');
+const specFixtureDirectory = specPath();
+if (fs.existsSync(orchestratorFixtureDirectory) && fs.readdirSync(orchestratorFixtureDirectory).length === 0) {
+  fs.rmdirSync(orchestratorFixtureDirectory);
+}
+if (fs.existsSync(specFixtureDirectory) && fs.readdirSync(specFixtureDirectory).length === 0) {
+  fs.rmdirSync(specFixtureDirectory);
+}
 
 finish();

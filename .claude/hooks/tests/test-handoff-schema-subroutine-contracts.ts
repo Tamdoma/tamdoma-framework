@@ -309,6 +309,7 @@ function makeSubroutineHandoff(
 
   return {
     $schema: 'handoff-v1',
+    id: 'subroutine-structure-a',
     skill: SKILL_NAME,
     mode: 'direct',
     subroutines: [STRUCTURE_A_SUBROUTINE_ID],
@@ -341,6 +342,7 @@ function makeSkillManifestHandoff(inputOverrides: Record<string, unknown> = {}):
 
   return {
     $schema: 'handoff-v1',
+    id: 'subroutine-skill-manifest',
     skill: SKILL_NAME,
     mode: 'direct',
     inputs,
@@ -362,6 +364,7 @@ function makeFallbackSubroutineHandoff(subroutineId: string, inputOverrides: Rec
 function makeFakeSkillHandoff(): Record<string, unknown> {
   return {
     $schema: 'handoff-v1',
+    id: 'subroutine-fake-skill',
     skill: FAKE_SKILL_NAME,
     mode: 'direct',
     subroutines: ['prep/some-subroutine'],
@@ -384,6 +387,7 @@ function makeJourneyStrategyHandoff(
   const runPath = createPlaceholderDir('journey-strategy-acme');
   return {
     $schema: 'handoff-v1',
+    id: `journey-strategy-${subroutines.join('-')}`,
     skill: 'test-audit-journey-strategy',
     mode: 'direct',
     subroutines,
@@ -469,6 +473,7 @@ test('real supported partition paths do not trigger subroutine file-not-found va
   for (const testCase of CANONICAL_PARTITION_CASES) {
     const result = validateHandoffSchema({
       $schema: 'handoff-v1',
+      id: `supported-partition-${testCase.id}`,
       skill: testCase.skill,
       mode: 'direct',
       subroutines: [testCase.subroutine],
@@ -751,6 +756,7 @@ test('plural selected subroutines with conflicting output ownership block valida
   writeConflictSubroutine();
   const result = validateHandoffSchema({
     $schema: 'handoff-v1',
+    id: 'ownership-conflict',
     skill: 'design-create-design-system',
     mode: 'direct',
     subroutines: ['finalize/brand-tokens', 'finalize/workspace-conflict-test'],
@@ -771,6 +777,7 @@ test('plural selected subroutines with conflicting output ownership block valida
 test('schema-valid national brand IA handoff composes with legacy_full library injection', () => {
   const handoff = {
     $schema: 'handoff-v1',
+    id: 'national-brand-ia',
     skill: 'arch-create-ia',
     mode: 'blueprint',
     blueprint: 'website/national-brand-website',
@@ -846,6 +853,7 @@ writeBlueprintState();
 test('blueprint phase subroutines must be carried verbatim', () => {
   const handoff = {
     $schema: 'handoff-v1',
+    id: 'phase-subroutines-verbatim',
     skill: 'test-audit-technical-seo',
     mode: 'blueprint',
     blueprint: 'website/local-business-website',
@@ -870,6 +878,7 @@ test('blueprint phase subroutines must be carried verbatim', () => {
 test('blueprint phase blocks whitespace-padded handoff target instead of normalizing it', () => {
   const handoff = {
     $schema: 'handoff-v1',
+    id: 'phase-subroutines-whitespace',
     skill: 'test-audit-technical-seo',
     mode: 'blueprint',
     blueprint: 'website/local-business-website',
@@ -895,6 +904,7 @@ test('blueprint phase blocks whitespace-padded handoff target instead of normali
 test('blueprint phase with subroutines blocks omitted handoff targets', () => {
   const handoff = {
     $schema: 'handoff-v1',
+    id: 'phase-subroutines-omitted',
     skill: 'test-audit-technical-seo',
     mode: 'blueprint',
     blueprint: 'website/local-business-website',
@@ -918,6 +928,7 @@ test('blueprint phase with subroutines blocks omitted handoff targets', () => {
 test('blueprint phase without subroutines blocks unexpected handoff targets', () => {
   const handoff = {
     $schema: 'handoff-v1',
+    id: 'phase-subroutines-unexpected',
     skill: 'arch-create-wireframe',
     mode: 'blueprint',
     blueprint: 'website/local-business-website',
@@ -937,6 +948,7 @@ test('blueprint phase without subroutines blocks unexpected handoff targets', ()
 test('blueprint phase lookup failure blocks with phase-not-in-blueprint', () => {
   const handoff = {
     $schema: 'handoff-v1',
+    id: 'phase-lookup-failure',
     skill: 'test-audit-technical-seo',
     mode: 'blueprint',
     blueprint: 'website/local-business-website',
@@ -1032,13 +1044,57 @@ test('no-fill validator allows JSON-serialized null string', () => {
   assertEqual(error, null, 'Expected JSON-serialized null string to pass');
 });
 
-test('subroutine handoff still enforces base schema fields', () => {
+test('subroutine handoff accepts optional false confirmation metadata', () => {
   const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {}, {
     user_confirmation: { proceed: false }
   });
   const result = validateHandoffSchema(handoff, SKILL_NAME);
-  assertEqual(result.valid, false, 'Should fail validation');
-  assertContains(result.errors, 'user_confirmation', 'Should still enforce user_confirmation base schema field');
+  assertEqual(result.valid, true, `Should accept compatibility metadata. Errors: ${JSON.stringify(result.errors)}`);
+});
+
+test('subroutine handoff accepts omitted confirmation metadata', () => {
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs);
+  delete handoff.user_confirmation;
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertEqual(result.valid, true, `Should accept omitted compatibility metadata. Errors: ${JSON.stringify(result.errors)}`);
+});
+
+test('subroutine handoff rejects malformed present confirmation metadata', () => {
+  const invalidValues: Array<{ value: unknown; expected: string }> = [
+    { value: null, expected: 'must be an object' },
+    { value: true, expected: 'must be an object' },
+    { value: [], expected: 'must be an object' },
+    { value: {}, expected: 'proceed must be a boolean' },
+    { value: { proceed: 'true' }, expected: 'proceed must be a boolean' },
+    { value: { proceed: true, confirmed_at: 7 }, expected: 'confirmed_at must be a string' }
+  ];
+  for (const invalid of invalidValues) {
+    const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {}, {
+      user_confirmation: invalid.value
+    });
+    const result = validateHandoffSchema(handoff, SKILL_NAME);
+    assertContains(result.errors, invalid.expected, `Expected confirmation error for ${JSON.stringify(invalid.value)}`);
+  }
+});
+
+test('handoff identity rejects missing, blank, oversized, and control-character values', () => {
+  const invalidIds: Array<{ value: unknown; expected: string }> = [
+    { value: undefined, expected: 'Missing id' },
+    { value: '   ', expected: 'Missing id' },
+    { value: 'x'.repeat(201), expected: 'exceeds 200' },
+    { value: 'bad\nid', expected: 'control characters' }
+  ];
+  for (const invalidId of invalidIds) {
+    const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {}, { id: invalidId.value });
+    const result = validateHandoffSchema(handoff, SKILL_NAME);
+    assertContains(result.errors, invalidId.expected, `Expected identity error for ${JSON.stringify(invalidId.value)}`);
+  }
+});
+
+test('handoff identity accepts an opaque 200-character map key', () => {
+  const handoff = makeSubroutineHandoff(subroutineRequiredInputs, {}, { id: 'x'.repeat(200) });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertEqual(result.valid, true, `Expected bounded opaque ID to pass. Errors: ${JSON.stringify(result.errors)}`);
 });
 
 test('subroutine handoff still enforces output path policy', () => {
@@ -1069,6 +1125,7 @@ test('structure A subroutine with all inputs removed fails for each input', () =
 test('dev-build-astro handoff without subroutine remains valid', () => {
   const handoff = {
     $schema: 'handoff-v1',
+    id: 'dev-build-astro-no-subroutine',
     skill: 'dev-build-astro',
     mode: 'direct',
     inputs: {

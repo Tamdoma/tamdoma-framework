@@ -94,6 +94,7 @@ function createFixture(): void {
 function deployHandoff(value: unknown): HandoffObject {
   return {
     $schema: 'handoff-v1',
+    id: 'deploy-integer-vocabulary',
     skill: 'dev-cf-workers-deploy',
     mode: 'direct',
     inputs: {
