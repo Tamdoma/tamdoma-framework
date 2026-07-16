@@ -116,6 +116,10 @@ A drifted Ahrefs v3 response can no longer silently produce empty rows; the repa
 
 - `.claude/docs/reference-index.md` — index rows for `ahrefs-client` and its consumers (Shared section; partial read of the 607-line index bounded to the Skills and Shared rows relevant to this issue).
 - `.claude/skills/_shared/libraries/ahrefs-client/index.ts` — live contract truth for extractors, select lists, and request builders.
+- `.claude/skills/_shared/libraries/ahrefs-client/test/ahrefs-client.test.ts` — current offline response-envelope and request-construction fixtures.
+- `.claude/skills/test-audit-journey-strategy/scripts/run-ahrefs-pull.ts` — direct shared-client consumer and quota-preflight behavior.
+- `.claude/skills/test-audit-backlink-portfolio/scripts/libraries/ahrefs-pull.ts` — generic `get()` consumer and existing strict SERP extraction pattern.
+- `package.json` — registered Ahrefs offline suites and framework verification wiring.
 - `issues/.scripts/lifecycle.ts` — lifecycle state creation and phase authority.
 - `issues/config.yaml` — grounding configuration and issues layout.
 
@@ -125,8 +129,13 @@ A drifted Ahrefs v3 response can no longer silently produce empty rows; the repa
 - Seed cites evidence at `.spec/workspaces/strategy/deliverables/audit/journey-strategy/tamdoma/data/diffusion/pull-log.json`; no such file exists in this checkout (no `pull-log.json` anywhere under `.spec/`). The run evidence presumably lives in a consumer repo. Operator confirmed it will not be provided; v3 docs plus the live smoke run replace it as verification.
 - Seed says extractors "expect the previous key" for matching-terms; the live extractor is generic (`rows ?? data ?? result`), not endpoint-keyed — the drift is that `keywords` is not among the generic candidates, and the silent fallback masks it.
 - `.claude/docs/reference-index.md:288` describes the client accurately (seven endpoint methods, row-extraction hooks); no index drift observed on the consulted rows.
+- Current official Ahrefs v3 schemas use `keywords`, `competitors`, and `positions` as list response members, while the shared-client offline fixtures use `{ rows: [...] }` for those endpoints (diverged; implementation must replace the fixtures with endpoint-real envelopes rather than adding `keywords` as another generic fallback).
+- `organicCompetitorsSelect` requests `common_keywords`, while the official v3 Organic competitors schema exposes `keywords_common` (diverged; resolve to `keywords_common` in the repair scope).
+- `limitsAndUsage()` and its fixtures assume a list-like `rows` response with a discoverable `remaining_units`, while the official v3 schema returns one `limits_and_usage` object containing separate limit and usage fields (diverged; strict extraction and the Journey Strategy remainder calculation must change together).
+- The shared SERP fixture models `type` as a scalar string, while the official v3 schema and the backlink consumer's strict extractor model `type` as an array of strings (diverged; use the array shape in shared fixtures without widening the scalar output-row contract).
 
 ## Addendum Log
 
 - 2026-07-16: Imported from seed `issues/open/shared-ahrefs-client-v3-drift.md`; slug shortened to `ahrefs-client-drift` per the three-word rule.
 - 2026-07-16: Planning grill round 1 — operator settled fail-loud breadth (all list endpoints), verification (fixtures + live smoke script), evidence source (v3 docs, no consumer-repo evidence), ordering (volume:desc, matching-terms only), and serp-overview select derivation (docs-derived, smoke-confirmed).
+- 2026-07-16: Codex grounding pass recorded additional official-v3 tensions in organic-competitor fields, limits-and-usage shape, and SERP fixture typing before the independent position.
