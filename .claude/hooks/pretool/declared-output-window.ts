@@ -20,6 +20,32 @@ function normalizeDirectoryRoot(filePath: string): string {
   return normalizePath(filePath).replace(/\/+$/, '');
 }
 
+function resolveQualifiedRunRoot(handoff: DeclaredOutputHandoff): string | null {
+  if (handoff.outputs.deliverable_dir) return null;
+
+  const runPath = handoff.inputs.run_path;
+  if (typeof runPath !== 'string') return null;
+  if (!handoff.verified_inputs?.includes('run_path')) return null;
+
+  const deliverablePath = handoff.outputs.deliverable_path;
+  if (typeof deliverablePath !== 'string') return null;
+
+  const manifestHandoff = handoff as unknown as HandoffObject;
+  const manifest = resolveEffectiveInputManifest(manifestHandoff);
+  if (!manifest) return null;
+
+  const runPathDeclared = activeManifestEntries(manifestHandoff, manifest).some(
+    (entry) => entry.key === 'run_path' && entry.type === 'path'
+  );
+  if (!runPathDeclared) return null;
+
+  const normalizedRunPath = normalizeDirectoryRoot(runPath);
+  const normalizedDeliverablePath = normalizePath(deliverablePath);
+  return normalizedRunPath === path.posix.dirname(normalizedDeliverablePath)
+    ? normalizedRunPath
+    : null;
+}
+
 export function buildDeclaredOutputAuthority(
   handoffPath: string,
   handoff: DeclaredOutputHandoff
@@ -30,30 +56,8 @@ export function buildDeclaredOutputAuthority(
   const directoryRoots = typeof handoff.outputs.deliverable_dir === 'string'
     ? [normalizeDirectoryRoot(handoff.outputs.deliverable_dir)]
     : [];
-  const manifestHandoff = handoff as unknown as HandoffObject;
-  const manifest = resolveEffectiveInputManifest(manifestHandoff);
-  const runPath = handoff.inputs.run_path;
-  const deliverablePath = handoff.outputs.deliverable_path;
-  const runPathDeclared = manifest
-    ? activeManifestEntries(manifestHandoff, manifest).some(
-      (entry) => entry.key === 'run_path' && entry.type === 'path'
-    )
-    : false;
-  const normalizedRunPath = typeof runPath === 'string' ? normalizeDirectoryRoot(runPath) : null;
-  const normalizedDeliverablePath = typeof deliverablePath === 'string'
-    ? normalizePath(deliverablePath)
-    : null;
-
-  if (
-    !handoff.outputs.deliverable_dir
-    && runPathDeclared
-    && normalizedRunPath
-    && handoff.verified_inputs?.includes('run_path')
-    && normalizedDeliverablePath
-    && normalizedRunPath === path.posix.dirname(normalizedDeliverablePath)
-  ) {
-    directoryRoots.push(normalizedRunPath);
-  }
+  const qualifiedRunRoot = resolveQualifiedRunRoot(handoff);
+  if (qualifiedRunRoot) directoryRoots.push(qualifiedRunRoot);
 
   return {
     handoff_path: handoffPath,

@@ -21,6 +21,9 @@ const BACKUP_PATH = `${STATE_PATH}.bak`;
 const TEMP_PATH = `${STATE_PATH}.tmp`;
 const LOCK_PATH = `${STATE_PATH}.lock`;
 const HANDOFF_PATH = '/.spec/orchestrator/handoffs/window.json';
+const ADAPTER_HANDOFF_PATH = '/.spec/orchestrator/handoffs/adapter-window.json';
+const ADAPTER_DELIVERABLE_PATH = '/.spec/testing/deliverables/test-audit-journey-strategy/adapter-window.md';
+const ADAPTER_LOG_PATH = '/.spec/testing/logs/unregistered-skill/2026-07-16-adapter-window.md';
 
 function writeFile(filePath: string, content: string): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -75,6 +78,10 @@ fs.copyFileSync(
   path.join(SOURCE_ROOT, '.claude', 'schemas', 'operator-invariant.schema.yaml'),
   path.join(TEMP_ROOT, '.claude', 'schemas', 'operator-invariant.schema.yaml')
 );
+writeFile(
+  path.join(TEMP_ROOT, '.spec', 'config.md'),
+  fs.readFileSync(path.join(SOURCE_ROOT, '.claude', 'workflow', '.spec-template', 'config.md'), 'utf8')
+);
 
 const {
   invalidateCache,
@@ -88,6 +95,10 @@ const {
   openDeclaredOutputWindow,
   pruneExpiredDeclaredOutputWindows
 } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
+const {
+  confirmIntentGate,
+  issueIntentGate
+} = require('../infrastructure/hook-state-gates') as typeof import('../infrastructure/hook-state-gates');
 const {
   activeManifestEntries
 } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
@@ -143,6 +154,75 @@ function handoff(overrides: Partial<WindowHandoff> = {}): WindowHandoff {
   };
 }
 
+function adapterHandoff(overrides: Partial<HandoffObject> = {}): HandoffObject {
+  return {
+    $schema: 'handoff-v1',
+    id: 'adapter-window',
+    mode: 'direct',
+    skill: 'test-audit-journey-strategy',
+    objective: 'Exercise the declared-output adapter boundary',
+    inputs: { scope: 'fixture' },
+    verified_inputs: [],
+    outputs: {
+      log_path: ADAPTER_LOG_PATH,
+      deliverable_path: ADAPTER_DELIVERABLE_PATH
+    },
+    user_confirmation: { proceed: true },
+    ...overrides
+  };
+}
+
+function writeAdapterHandoff(
+  value: HandoffObject = adapterHandoff(),
+  handoffPath: string = ADAPTER_HANDOFF_PATH
+): void {
+  writeFile(path.join(TEMP_ROOT, handoffPath.replace(/^\/+/, '')), `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function authorizeAdapterDispatch(): void {
+  const gate = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'test-audit-journey-strategy' },
+    consumeLimit: 1
+  });
+  const confirmation = confirmIntentGate({ id: gate.id });
+  assertEqual(confirmation.ok, true, 'adapter intent-gate confirmation');
+}
+
+function runPretool(toolName: 'Task' | 'Agent', prompt: string): ReturnType<typeof spawnSync> {
+  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'pretool', 'pretool-task.ts')], {
+    cwd: TEMP_ROOT,
+    input: JSON.stringify({
+      tool_name: toolName,
+      tool_input: { prompt, subagent_type: 'general-purpose' }
+    }),
+    encoding: 'utf8',
+    timeout: 10000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: TEMP_ROOT,
+      TAMDOMA_TEST_MODE: 'true'
+    }
+  });
+}
+
+function runWriteLane(toolName: 'Write' | 'Edit', filePath: string): ReturnType<typeof spawnSync> {
+  const toolInput = toolName === 'Write'
+    ? { file_path: filePath, content: '# Fixture\n' }
+    : { file_path: filePath, old_string: 'before', new_string: 'after' };
+  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'index.ts')], {
+    cwd: TEMP_ROOT,
+    input: JSON.stringify({ tool_name: toolName, tool_input: toolInput }),
+    encoding: 'utf8',
+    timeout: 10000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: TEMP_ROOT,
+      TAMDOMA_TEST_MODE: 'true'
+    }
+  });
+}
+
 function runPosttool(toolName: 'Task' | 'Agent', toolOutput: string): ReturnType<typeof spawnSync> {
   const hookPath = path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'posttool-task.ts');
   return spawnSync('bun', [hookPath], {
@@ -172,6 +252,14 @@ function waitForChild(child: ChildProcess): Promise<void> {
       else reject(new Error(`child exited ${code}: ${stderr}`));
     });
   });
+}
+
+async function waitForPath(filePath: string): Promise<void> {
+  const deadline = Date.now() + 5000;
+  while (!fs.existsSync(filePath)) {
+    if (Date.now() >= deadline) throw new Error(`Timed out waiting for ${filePath}`);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
 }
 
 console.log('Declared Output Window Tests');
@@ -232,6 +320,75 @@ test('active variant declarations are the only variant declarations with authori
   assertEqual(entries.some((entry) => entry.key === 'other_path'), true, 'active variant declaration');
 });
 
+test('Task and Agent PreToolUse open a window only after validated enforcement allows', () => {
+  writeAdapterHandoff();
+  for (const toolName of ['Task', 'Agent'] as const) {
+    clearStateArtifacts();
+    authorizeAdapterDispatch();
+    const result = runPretool(toolName, `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
+    assertEqual(result.status, 0, `${toolName} validated dispatch status: ${result.stderr}`);
+    assertEqual(
+      readState().active_declared_output_windows?.[normalizePath(ADAPTER_HANDOFF_PATH)].handoff_path,
+      ADAPTER_HANDOFF_PATH,
+      `${toolName} opened window`
+    );
+  }
+});
+
+test('utility, no-handoff, blocked, malformed, and persistence-failure dispatches open no window', () => {
+  clearStateArtifacts();
+  const utility = runPretool('Task', 'Summarize the fixture without invoking a framework skill.');
+  assertEqual(utility.status, 0, `utility dispatch status: ${utility.stderr}`);
+  assertEqual(readState().active_declared_output_windows, undefined, 'utility window');
+
+  clearStateArtifacts();
+  const noHandoff = runPretool('Task', 'Run test-audit-journey-strategy now.');
+  assertEqual(noHandoff.status, 2, 'framework no-handoff dispatch status');
+  assertEqual(readState().active_declared_output_windows, undefined, 'no-handoff window');
+
+  clearStateArtifacts();
+  writeAdapterHandoff(adapterHandoff({ user_confirmation: { proceed: false } }));
+  const blocked = runPretool('Agent', `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
+  assertEqual(blocked.status, 2, 'blocked dispatch status');
+  assertEqual(readState().active_declared_output_windows, undefined, 'blocked window');
+
+  clearStateArtifacts();
+  writeFile(path.join(TEMP_ROOT, ADAPTER_HANDOFF_PATH.replace(/^\/+/, '')), '{');
+  const malformed = runPretool('Task', `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
+  assertEqual(malformed.status, 2, 'malformed dispatch status');
+  assertEqual(readState().active_declared_output_windows, undefined, 'malformed window');
+
+  clearStateArtifacts();
+  writeAdapterHandoff();
+  authorizeAdapterDispatch();
+  fs.mkdirSync(TEMP_PATH, { recursive: true });
+  const persistenceFailure = runPretool('Task', `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
+  assertEqual(persistenceFailure.status, 2, 'persistence-failure dispatch status');
+  assert(
+    `${persistenceFailure.stdout || ''}${persistenceFailure.stderr || ''}`.includes('[declared-output-window]'),
+    'persistence-failure diagnostic'
+  );
+  assertEqual(readState().active_declared_output_windows, undefined, 'persistence-failure window');
+  fs.rmSync(TEMP_PATH, { recursive: true, force: true });
+});
+
+test('real Write and Edit lanes allow declared files and non-canonical logs only in-window', () => {
+  clearStateArtifacts();
+  assertEqual(runWriteLane('Write', ADAPTER_DELIVERABLE_PATH).status, 2, 'no-window Write block');
+  assertEqual(runWriteLane('Edit', ADAPTER_LOG_PATH).status, 2, 'no-window Edit block');
+
+  writeAdapterHandoff();
+  authorizeAdapterDispatch();
+  const dispatch = runPretool('Task', `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
+  assertEqual(dispatch.status, 0, `Write-lane dispatch status: ${dispatch.stderr}`);
+  assertEqual(runWriteLane('Write', ADAPTER_DELIVERABLE_PATH).status, 0, 'in-window Write allow');
+  assertEqual(runWriteLane('Edit', ADAPTER_LOG_PATH).status, 0, 'in-window Edit allow');
+
+  closeDeclaredOutputWindow(normalizePath(ADAPTER_HANDOFF_PATH));
+  assertEqual(runWriteLane('Write', ADAPTER_DELIVERABLE_PATH).status, 2, 'post-close Write block');
+  assertEqual(runWriteLane('Edit', ADAPTER_LOG_PATH).status, 2, 'post-close Edit block');
+});
+
 test('exact, recursive, run-root, normalization, and case matching stay path-scoped', () => {
   clearStateArtifacts();
   const built = buildDeclaredOutputAuthority(HANDOFF_PATH, handoff());
@@ -257,7 +414,23 @@ test('no-window block message and canonical-log carve-out are unchanged', () => 
   assertEqual(validateOrchestratorWork('Write', {
     file_path: '/.spec/testing/logs/test-audit-journey-strategy/canonical.md'
   }).allowed, true, 'canonical log carve-out');
+  assertEqual(validateOrchestratorWork('Write', {
+    file_path: ADAPTER_LOG_PATH
+  }).allowed, false, 'non-canonical log baseline');
   assertEqual(validateOrchestratorWork('Write', { file_path: '/.spec/testing/qa/no-window.md' }).allowed, false, 'QA baseline');
+});
+
+test('guard blocks immediately after an allowed window is closed', () => {
+  clearStateArtifacts();
+  const filePath = '/.spec/testing/deliverables/immediate-close.md';
+  openDeclaredOutputWindow('immediate-close', {
+    handoff_path: HANDOFF_PATH,
+    exact_paths: [normalizePath(filePath)],
+    directory_roots: []
+  });
+  assertEqual(validateOrchestratorWork('Write', { file_path: filePath }).allowed, true, 'pre-close allow');
+  closeDeclaredOutputWindow('immediate-close');
+  assertEqual(validateOrchestratorWork('Write', { file_path: filePath }).allowed, false, 'immediate post-close block');
 });
 
 test('user-phase business denial and workspace browser-automation denial precede windows', () => {
@@ -372,20 +545,36 @@ test('strict corrupted-primary recovery honors backup without lock recursion or 
   assertEqual(state.active_declared_output_windows?.recovery.handoff_path, `${HANDOFF_PATH}.recovery`, 'window persisted');
 });
 
-test('deterministic stale-snapshot write loses an entry while strict mutations preserve both', () => {
+test('legacy backup recovery keeps its fail-open empty-state posture when restoration cannot lock', () => {
   clearStateArtifacts();
-  const first = readHookState(true);
-  const second = readHookState(true);
-  first.active_declared_output_windows = { first: { ...authority('first'), opened_at: 1, expires_at: 2 } };
-  second.active_declared_output_windows = { second: { ...authority('second'), opened_at: 1, expires_at: 2 } };
-  writeHookState(first);
-  writeHookState(second);
-  assertDeepEqual(Object.keys(readState().active_declared_output_windows || {}), ['second'], 'stale snapshot loss');
+  fs.writeFileSync(STATE_PATH, '{corrupt', 'utf8');
+  fs.writeFileSync(BACKUP_PATH, JSON.stringify({ notices: { recovered: { last: 1, count: 1 } } }), 'utf8');
+  fs.writeFileSync(LOCK_PATH, 'other-process', 'utf8');
+  const state = readHookState(true);
+  fs.rmSync(LOCK_PATH, { force: true });
+  assertEqual(state.notices, undefined, 'failed legacy restoration returns empty state');
+});
 
+test('stale legacy writers cannot erase a strict open or resurrect a strict close', () => {
   clearStateArtifacts();
-  openDeclaredOutputWindow('first', authority('first'));
-  openDeclaredOutputWindow('second', authority('second'));
-  assertDeepEqual(Object.keys(readState().active_declared_output_windows || {}).sort(), ['first', 'second'], 'strict preservation');
+  const staleBeforeOpen = readHookState(true);
+  openDeclaredOutputWindow('strict-open', authority('strict-open'));
+  staleBeforeOpen.notices = { legacy: { last: 1, count: 1 } };
+  writeHookState(staleBeforeOpen);
+  assertEqual(
+    readState().active_declared_output_windows?.['strict-open'].handoff_path,
+    `${HANDOFF_PATH}.strict-open`,
+    'strict open survives stale legacy write'
+  );
+
+  openDeclaredOutputWindow('strict-close', authority('strict-close'));
+  const staleBeforeClose = readHookState(true);
+  closeDeclaredOutputWindow('strict-close');
+  staleBeforeClose.notices = { legacy: { last: 2, count: 2 } };
+  writeHookState(staleBeforeClose);
+  const state = readState();
+  assertEqual(state.active_declared_output_windows?.['strict-close'], undefined, 'strict close survives stale legacy write');
+  assertEqual(state.notices?.legacy.count, 2, 'legacy mutation persists');
 });
 
 await test('two child processes contend on one state file and preserve both keys', async () => {
@@ -417,6 +606,59 @@ mutateHookStateStrict((state) => {
   const second = spawn('bun', [workerPath, 'child-b'], options);
   await Promise.all([waitForChild(first), waitForChild(second)]);
   assertDeepEqual(Object.keys(readState().active_declared_output_windows || {}).sort(), ['child-a', 'child-b'], 'child-process keys');
+});
+
+await test('strict and stale legacy child processes contend without losing either mutation', async () => {
+  clearStateArtifacts();
+  const coreUrl = pathToFileURL(path.join(SOURCE_ROOT, '.claude', 'hooks', 'infrastructure', 'hook-state-core.ts')).href;
+  const workerPath = path.join(TEMP_ROOT, 'mixed-state-worker.ts');
+  const readyPath = path.join(TEMP_ROOT, 'legacy-ready');
+  const lockHeldPath = path.join(TEMP_ROOT, 'strict-lock-held');
+  const continuePath = path.join(TEMP_ROOT, 'legacy-continue');
+  writeFile(workerPath, `
+import * as fs from 'fs';
+import { mutateHookStateStrict, readHookState, writeHookState } from ${JSON.stringify(coreUrl)};
+const mode = process.argv[2];
+const readyPath = ${JSON.stringify(readyPath)};
+const lockHeldPath = ${JSON.stringify(lockHeldPath)};
+const continuePath = ${JSON.stringify(continuePath)};
+if (mode === 'legacy') {
+  const state = readHookState(true);
+  fs.writeFileSync(readyPath, 'ready');
+  while (!fs.existsSync(continuePath)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+  state.notices = { legacy: { last: 1, count: 1 } };
+  writeHookState(state);
+} else {
+  mutateHookStateStrict((state) => {
+    fs.writeFileSync(lockHeldPath, 'held');
+    const until = Date.now() + 250;
+    while (Date.now() < until) {}
+    state.active_declared_output_windows = {
+      mixed: {
+        handoff_path: 'mixed',
+        exact_paths: ['mixed'],
+        directory_roots: [],
+        opened_at: 1,
+        expires_at: 2
+      }
+    };
+  });
+}
+`);
+  const options = {
+    cwd: TEMP_ROOT,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT },
+    stdio: ['ignore', 'pipe', 'pipe'] as const
+  };
+  const legacy = spawn('bun', [workerPath, 'legacy'], options);
+  await waitForPath(readyPath);
+  const strict = spawn('bun', [workerPath, 'strict'], options);
+  await waitForPath(lockHeldPath);
+  fs.writeFileSync(continuePath, 'continue', 'utf8');
+  await Promise.all([waitForChild(legacy), waitForChild(strict)]);
+  const state = readState();
+  assertEqual(state.active_declared_output_windows?.mixed.handoff_path, 'mixed', 'strict child mutation');
+  assertEqual(state.notices?.legacy.count, 1, 'legacy child mutation');
 });
 
 test('strict persistence failure propagates and the dispatch boundary blocks with a specific diagnostic', () => {

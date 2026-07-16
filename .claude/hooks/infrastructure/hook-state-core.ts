@@ -258,8 +258,17 @@ export function readHookState(bypassCache = false): HookStateData {
 
   const diskRead = readHookStateFromDisk();
   if (diskRead.recoveredFromBackup) {
-    writeHookState(diskRead.state);
-    return diskRead.state;
+    try {
+      writeHookState(diskRead.state);
+      return diskRead.state;
+    } catch (error) {
+      console.log(`[hook-state] Backup recovery failed: ${(error as Error).message}`);
+      console.log('[hook-state] State corrupted and unrecoverable, resetting to empty');
+      cachedState = {};
+      cachedStatePath = statePath;
+      lastCacheRead = now;
+      return {};
+    }
   }
   cachedState = diskRead.state;
   cachedStatePath = statePath;
@@ -350,6 +359,19 @@ function persistHookStateUnlocked(state: HookStateData): void {
   fs.renameSync(tempPath, statePath);
 }
 
+function preserveDeclaredOutputWindows(
+  state: HookStateData,
+  currentState: HookStateData
+): HookStateData {
+  const mergedState: HookStateData = { ...state };
+  if (currentState.active_declared_output_windows !== undefined) {
+    mergedState.active_declared_output_windows = currentState.active_declared_output_windows;
+  } else {
+    delete mergedState.active_declared_output_windows;
+  }
+  return mergedState;
+}
+
 /**
  * Write hook state to disk with locking, backup, and atomic write
  * PE3: Invalidates cache on write
@@ -367,7 +389,8 @@ export function writeHookState(state: HookStateData): void {
   const tempPath = getTempPath();
 
   try {
-    persistHookStateUnlocked(state);
+    const currentState = readHookStateFromDisk().state;
+    persistHookStateUnlocked(preserveDeclaredOutputWindows(state, currentState));
   } catch (e: any) {
     // Best effort - don't block on state write failure
     console.log(`[hook-state] Warning: Could not write state file: ${e.message}`);

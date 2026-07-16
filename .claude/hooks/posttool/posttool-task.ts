@@ -242,6 +242,18 @@ function drainAndExitAllow(): never {
   exitAllow();
 }
 
+function closeDetectedDeclaredOutputWindow(taskPrompt: string): string | null {
+  const handoffPath = extractHandoffPathFromText(taskPrompt);
+  if (!handoffPath) return null;
+
+  try {
+    closeDeclaredOutputWindow(normalizeGuardPath(handoffPath));
+  } catch (error) {
+    console.log(`[posttool-task] Declared-output window close warning: ${(error as Error).message}`);
+  }
+  return handoffPath;
+}
+
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
   if (!hookData) exitAllow();
@@ -258,14 +270,7 @@ async function main(): Promise<void> {
       : typeof toolInput?.description === 'string'
         ? toolInput.description
         : '';
-    const detectedHandoffPath = extractHandoffPathFromText(taskPrompt);
-    if (detectedHandoffPath) {
-      try {
-        closeDeclaredOutputWindow(normalizeGuardPath(detectedHandoffPath));
-      } catch (error) {
-        console.log(`[posttool-task] Declared-output window close warning: ${(error as Error).message}`);
-      }
-    }
+    const detectedHandoffPath = closeDetectedDeclaredOutputWindow(taskPrompt);
 
     if (typeof toolOutput !== 'string' || toolOutput.length === 0) {
       drainAndExitAllow();

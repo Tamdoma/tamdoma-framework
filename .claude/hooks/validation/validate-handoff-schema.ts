@@ -1284,7 +1284,6 @@ export {
   getCanonicalSubroutines,
   activeManifestEntries,
   createHandoffValidationContext,
-  isManifestVariantActive,
   resolveEffectiveInputManifest,
   resolveSubroutinePath,
   subroutineFileExists,
