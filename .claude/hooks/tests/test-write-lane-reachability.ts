@@ -95,7 +95,36 @@ const EXPLICIT_STDIN_INTERPRETER_COMMANDS = [
 ];
 const NON_STDIN_INTERPRETER_REDIRECTIONS = [
   "node 3<<< \"console.log('.spec/user/notes.md')\"",
-  "node 3<<'NODE'\nconsole.log('.spec/user/notes.md')\nNODE"
+  "node 3<<'NODE'\nconsole.log('.spec/user/notes.md')\nNODE",
+  "3<<< \"console.log('.spec/user/notes.md')\" node",
+  "3<<'NODE' node\nconsole.log('.spec/user/notes.md')\nNODE",
+  "{input}<<< \"console.log('.spec/user/notes.md')\" node",
+  "2&>/dev/null node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "{sink}&>>/dev/null node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\""
+];
+const LEADING_REDIRECTION_INTERPRETER_COMMANDS = [
+  "0<<< \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\" node",
+  "0<<'NODE' node\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "0<<'NODE' \\\n node\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "0<< \\\n'NODE' node\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "2>/dev/null time -p node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "2>/dev/null time -- node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "&>/dev/null node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "&>>/dev/null node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "{sink}>/dev/null time -p node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\""
+];
+const BACKGROUND_INTERPRETER_COMMANDS = [
+  "echo ok & node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "echo ok & 0<<< \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\" node",
+  "echo foo\\\n# & node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "echo foo\\ \\\n# & node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "echo foo\\;\\\n# & node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "echo ok\nnode -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "echo ok\n0<<< \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\" node",
+  "( node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\" )",
+  "{ node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"; }",
+  "if true; then node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"; fi",
+  "case \"$x\" in x) node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\";; esac"
 ];
 const SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER = `cat <<'#' > .spec/orchestrator/state.md
 ---
@@ -200,6 +229,9 @@ GOOD`,
 ] as const;
 const QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT = 'python analyze.py "<<EOF\n.spec/user/data.md\nEOF\n"';
 const QUOTED_HERE_STRING_LIKE_SCRIPT_ARGUMENT = 'node analyze.js "<<< .spec/workspaces/website/orchestrator/foo.md"';
+const COMMENTED_BACKGROUND_INTERPRETER = 'echo ok # & node -e ".spec/workspaces/website/orchestrator/foo.md"';
+const COMMENTED_EVEN_BACKSLASH_INTERPRETER = 'echo foo\\\\\n# & node -e ".spec/workspaces/website/orchestrator/foo.md"';
+const COMMENTED_WHITESPACE_CONTINUATION = 'echo ok \\\n# & node -e ".spec/workspaces/website/orchestrator/foo.md"';
 
 console.log('Write Lane Reachability Tests');
 console.log('================================');
@@ -530,6 +562,8 @@ test('Bash classifier shares protected-core decisions and closes stdin interpret
     ...INTERPRETER_HEREDOC_DELIMITER_COMMANDS,
     ...WRAPPED_INTERPRETER_STDIN_COMMANDS,
     ...EXPLICIT_STDIN_INTERPRETER_COMMANDS,
+    ...LEADING_REDIRECTION_INTERPRETER_COMMANDS,
+    ...BACKGROUND_INTERPRETER_COMMANDS,
     INTERPRETER_HERE_STRING
   ]) {
     const result = classifySpecBashMutation(command, 'website');
@@ -561,6 +595,8 @@ test('spawned Bash hook blocks interpreter stdin forms with separators and compo
     ...INTERPRETER_HEREDOC_DELIMITER_COMMANDS,
     ...WRAPPED_INTERPRETER_STDIN_COMMANDS,
     ...EXPLICIT_STDIN_INTERPRETER_COMMANDS,
+    ...LEADING_REDIRECTION_INTERPRETER_COMMANDS,
+    ...BACKGROUND_INTERPRETER_COMMANDS,
     INTERPRETER_HERE_STRING
   ]) {
     const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
@@ -787,6 +823,9 @@ test('Bash classifier leaves ordinary and non-mutating mentions unchanged', () =
     'echo "literal > .spec/workspaces/website/orchestrator/foo.md"',
     QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT,
     QUOTED_HERE_STRING_LIKE_SCRIPT_ARGUMENT,
+    COMMENTED_BACKGROUND_INTERPRETER,
+    COMMENTED_EVEN_BACKSLASH_INTERPRETER,
+    COMMENTED_WHITESPACE_CONTINUATION,
     ...NON_STDIN_INTERPRETER_REDIRECTIONS
   ]) {
     const result = classifySpecBashMutation(command, 'website');
@@ -827,6 +866,9 @@ test('spawned Bash hook allows canonical assignment-prefixed writes, post-termin
     'echo "literal > .spec/workspaces/website/orchestrator/foo.md"',
     QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT,
     QUOTED_HERE_STRING_LIKE_SCRIPT_ARGUMENT,
+    COMMENTED_BACKGROUND_INTERPRETER,
+    COMMENTED_EVEN_BACKSLASH_INTERPRETER,
+    COMMENTED_WHITESPACE_CONTINUATION,
     ...NON_STDIN_INTERPRETER_REDIRECTIONS,
     'case "$f" in *.md) echo ok;; esac; echo done >> .spec/user/notes.md',
     'cp -- --target-directory .spec/workspaces/website/orchestrator/foo.md output.txt',

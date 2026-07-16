@@ -198,6 +198,20 @@ function simpleCommand(segment: string): SimpleCommand | null {
   return simpleCommandFromTokens(shellTokens(segment.trim()));
 }
 
+function redirectionFreeTokens(tokens: string[]): string[] {
+  const commandTokens: string[] = [];
+  for (let index = 0; index < tokens.length;) {
+    const redirection = tokens[index]!.match(/^(?:&>>|&>|(?:\d+|\{[A-Za-z_][A-Za-z0-9_]*\})?(?:<<<|<<-?|<>|<&|>>|>\||>&|<|>))(.*)$/);
+    if (!redirection) {
+      commandTokens.push(tokens[index]!);
+      index++;
+      continue;
+    }
+    index += redirection[1] ? 1 : 2;
+  }
+  return commandTokens;
+}
+
 function execPayload(arguments_: string[]): string[] | null {
   let index = 0;
   while (index < arguments_.length) {
@@ -220,11 +234,23 @@ function execPayload(arguments_: string[]): string[] | null {
 function timePayload(arguments_: string[]): string[] | null {
   let index = 0;
   while (unquote(arguments_[index] ?? '') === '-p') index++;
+  if (unquote(arguments_[index] ?? '') === '--') index++;
   return arguments_[index] === undefined ? null : arguments_.slice(index);
 }
 
+function interpreterOwnerTokens(segment: string): string[] {
+  const owner = segment
+    .trimStart()
+    .replace(/^(?:(?:if|then|elif|else|while|until|do)\b\s*|[!{]\s+|\(\s*)+/, '');
+  const tokens = shellTokens(owner);
+  if (tokens[0] !== 'case') return tokens;
+  const caseKeyword = tokens.indexOf('in', 1);
+  const patternEnd = tokens.findIndex((token, index) => index > caseKeyword && token.endsWith(')'));
+  return caseKeyword >= 0 && patternEnd >= 0 ? tokens.slice(patternEnd + 1) : tokens;
+}
+
 function interpreterCommand(segment: string): SimpleCommand | null {
-  let command = simpleCommand(segment);
+  let command = simpleCommandFromTokens(redirectionFreeTokens(interpreterOwnerTokens(segment)));
   while (command) {
     const executable = executableName(command.executable);
     if (INTERPRETER_EXECUTION_FLAGS[executable]) return command;
@@ -234,7 +260,7 @@ function interpreterCommand(segment: string): SimpleCommand | null {
         ? timePayload(command.arguments)
         : null;
     if (!payload) return null;
-    command = simpleCommandFromTokens(payload);
+    command = simpleCommandFromTokens(redirectionFreeTokens(payload));
   }
   return null;
 }
@@ -347,6 +373,7 @@ function commandSubstitutions(value: string): string[] {
 }
 
 function inputRedirectionFileDescriptor(segment: string, operatorIndex: number): number {
+  if (/(?:^|[\s;&|()])\{[A-Za-z_][A-Za-z0-9_]*\}$/.test(segment.slice(0, operatorIndex))) return -1;
   let start = operatorIndex;
   while (start > 0 && /\d/.test(segment[start - 1]!)) start--;
   if (start === operatorIndex) return 0;
@@ -367,6 +394,68 @@ function inputExpansionEnd(segment: string, index: number, state: ShellQuoteStat
   return /^[<>]\($/.test(segment.slice(index, index + 2))
     ? commandSubstitutionEnd(segment, index)
     : index;
+}
+
+function isBackgroundSeparator(segment: string, index: number): boolean {
+  return segment[index] === '&'
+    && segment.slice(0, index).trim().length > 0
+    && !/[&|<>]/.test(segment[index - 1] ?? '')
+    && !/[&>]/.test(segment[index + 1] ?? '');
+}
+
+function isInterpreterSeparator(segment: string, index: number): boolean {
+  return segment[index] === '\n' || isBackgroundSeparator(segment, index);
+}
+
+function wordStartAfterLiteral(atWordStart: boolean, character: string, wasEscaped: boolean): boolean {
+  if (character === '\\' && !wasEscaped) return atWordStart;
+  return wasEscaped && character === '\n' ? atWordStart : false;
+}
+
+function splitAdditionalSegments(
+  segment: string,
+  isSeparator: (segment: string, index: number) => boolean
+): string[] {
+  const segments: string[] = [];
+  let segmentStart = 0;
+  let atWordStart = true;
+  let state: ShellQuoteState = { quote: null, escaped: false };
+  for (let index = 0; index < segment.length; index++) {
+    const character = segment[index]!;
+    const expansionEnd = inputExpansionEnd(segment, index, state);
+    if (expansionEnd < 0) return segments;
+    if (expansionEnd > index) {
+      atWordStart = false;
+      index = expansionEnd;
+      continue;
+    }
+    const wasEscaped = state.escaped;
+    const scanned = scanShellQuote(character, state);
+    state = scanned.state;
+    if (!scanned.literal) {
+      if (character === '#' && atWordStart) {
+        const newline = segment.indexOf('\n', index + 1);
+        index = newline < 0 ? segment.length : newline - 1;
+        continue;
+      }
+      if (isSeparator(segment, index)) {
+        segments.push(segment.slice(segmentStart, index));
+        segmentStart = index + 1;
+        atWordStart = true;
+        continue;
+      }
+      atWordStart = /[\s;&|()<>]/.test(character);
+      continue;
+    }
+    atWordStart = wordStartAfterLiteral(atWordStart, character, wasEscaped);
+  }
+  segments.push(segment.slice(segmentStart));
+  return segments;
+}
+
+function commandSegments(command: string): string[] {
+  return splitShellSegments(command)
+    .flatMap((segment) => splitAdditionalSegments(segment, isBackgroundSeparator));
 }
 
 function stdinRedirectionGroup(segment: string): StdinRedirectionGroup | null {
@@ -602,11 +691,18 @@ function heredocDelimiterWord(command: string, start: number): HeredocWordPart |
   return cursor === start ? null : { value, end: cursor };
 }
 
+function heredocDelimiterStart(command: string, start: number): number {
+  let cursor = start;
+  while (command[cursor] === ' ' || command[cursor] === '\t' || (command[cursor] === '\\' && command[cursor + 1] === '\n')) {
+    cursor += command[cursor] === '\\' ? 2 : 1;
+  }
+  return cursor;
+}
+
 function heredocMarkerAt(command: string, index: number): HeredocMarker | null {
   if (command[index] !== '<' || command[index + 1] !== '<' || command[index + 2] === '<') return null;
   const stripTabs = command[index + 2] === '-';
-  let cursor = index + (stripTabs ? 3 : 2);
-  while (command[cursor] === ' ' || command[cursor] === '\t') cursor++;
+  const cursor = heredocDelimiterStart(command, index + (stripTabs ? 3 : 2));
   const word = heredocDelimiterWord(command, cursor);
   return word ? { delimiter: word.value, stripTabs, end: word.end } : null;
 }
@@ -639,17 +735,23 @@ function heredocBodyAt(command: string, bodyStart: number, marker: HeredocDelimi
   return null;
 }
 
+function shellSegmentAt(command: string, offset: number): string {
+  const segments = commandSegments(command);
+  let segmentStart = 0;
+  for (let index = 0; index < segments.length; index++) {
+    const segment = segments[index]!;
+    const segmentEnd = segmentStart + segment.length;
+    if (offset < segmentEnd) return segment;
+    const separator = command.slice(segmentEnd).match(/^(?:&&|\|\||;;|;|\||&)/);
+    if (!separator) throw new Error(`Missing shell separator after segment ${index} at offset ${segmentEnd}`);
+    segmentStart = segmentEnd + separator[0].length;
+  }
+  throw new Error(`No shell segment contains offset ${offset}`);
+}
+
 function isInterpreterHeredocOwner(introducer: string): boolean {
-  const segments = splitShellSegments(introducer);
-  const owner = segments[segments.length - 1]!
-    .trimStart()
-    .replace(/^(?:(?:(?:if|then|elif|else|while|until|do)\b|[!{(])\s*)+/, '');
-  if (isInterpreterCommand(owner)) return true;
-  const tokens = shellTokens(owner);
-  const caseKeyword = tokens[0] === 'case' ? tokens.indexOf('in', 1) : -1;
-  const patternStart = caseKeyword < 0 ? 0 : caseKeyword + 1;
-  const patternEnd = tokens.findIndex((token, index) => index >= patternStart && token.endsWith(')'));
-  return patternEnd >= 0 && isInterpreterCommand(tokens.slice(patternEnd + 1).join(' '));
+  const segments = commandSegments(introducer);
+  return isInterpreterCommand(segments[segments.length - 1]!);
 }
 
 function hasInterpreterHereString(segment: string): boolean {
@@ -667,7 +769,7 @@ function hasInterpreterHereString(segment: string): boolean {
     if (scanned.literal || segment.slice(index, index + 3) !== '<<<') continue;
     if (
       inputRedirectionFileDescriptor(segment, index) === 0
-      && isInterpreterHeredocOwner(segment.slice(0, index + 3))
+      && isInterpreterHeredocOwner(segment)
       && SPEC_PATH_SIGNAL.test(segment)
     ) return true;
     index += 2;
@@ -687,28 +789,42 @@ interface InterpreterHeredocGroup {
   markers: InterpreterHeredocMarker[];
 }
 
-function interpreterHeredocGroup(command: string, start: number, commandStart: number): InterpreterHeredocGroup | null {
-  const markers: InterpreterHeredocMarker[] = [];
+function logicalCommandEnd(command: string, start: number): number {
   let state: ShellQuoteState = { quote: null, escaped: false };
   for (let index = start; index < command.length; index++) {
     const character = command[index]!;
     const scanned = scanShellQuote(character, state);
     state = scanned.state;
+    if (!scanned.literal && character === '\n') return index;
+  }
+  return -1;
+}
+
+function interpreterHeredocGroup(command: string, start: number, commandStart: number): InterpreterHeredocGroup | null {
+  const markers: InterpreterHeredocMarker[] = [];
+  const lineEnd = logicalCommandEnd(command, start);
+  if (lineEnd < 0) return null;
+  const logicalCommand = command.slice(commandStart, lineEnd);
+  let state: ShellQuoteState = { quote: null, escaped: false };
+  for (let index = start; index < lineEnd; index++) {
+    const character = command[index]!;
+    const scanned = scanShellQuote(character, state);
+    state = scanned.state;
     if (scanned.literal) continue;
-    if (character === '\n') return { bodyStart: index + 1, markers };
     const marker = heredocMarkerAt(command, index);
     if (!marker) continue;
     const introducer = command.slice(commandStart, marker.end);
+    const owner = shellSegmentAt(logicalCommand, index - commandStart);
     markers.push({
       delimiter: marker.delimiter,
       stripTabs: marker.stripTabs,
       interpreterOwner: inputRedirectionFileDescriptor(command, index) === 0
-        && isInterpreterHeredocOwner(introducer),
+        && isInterpreterHeredocOwner(owner),
       introducerHasSpecPath: SPEC_PATH_SIGNAL.test(introducer)
     });
     index = marker.end - 1;
   }
-  return null;
+  return { bodyStart: lineEnd + 1, markers };
 }
 
 function evaluateInterpreterHeredocGroup(
@@ -727,9 +843,16 @@ function evaluateInterpreterHeredocGroup(
   return { blocked: false, end: bodyStart };
 }
 
-function hasInterpreterHeredoc(command: string): boolean {
+interface InterpreterHeredocScan {
+  blocked: boolean;
+  commandText: string;
+}
+
+function scanInterpreterHeredocs(command: string): InterpreterHeredocScan {
   let state: ShellQuoteState = { quote: null, escaped: false };
   let commandStart = 0;
+  let retainedStart = 0;
+  let commandText = '';
   for (let index = 0; index < command.length; index++) {
     const character = command[index]!;
     const scanned = scanShellQuote(character, state);
@@ -744,12 +867,14 @@ function hasInterpreterHeredoc(command: string): boolean {
     if (!group) continue;
     const result = evaluateInterpreterHeredocGroup(command, group);
     if (!result) continue;
-    if (result.blocked) return true;
+    commandText += command.slice(retainedStart, group.bodyStart);
+    retainedStart = result.end;
+    if (result.blocked) return { blocked: true, commandText };
     commandStart = result.end;
     index = result.end - 1;
     state = { quote: null, escaped: false };
   }
-  return false;
+  return { blocked: false, commandText: commandText + command.slice(retainedStart) };
 }
 
 function shellSeparators(command: string, segments: string[]): Array<'pipe' | 'other' | null> {
@@ -757,7 +882,7 @@ function shellSeparators(command: string, segments: string[]): Array<'pipe' | 'o
   let offset = 0;
   for (let index = 0; index < segments.length - 1; index++) {
     offset += segments[index]!.length;
-    const separator = command.slice(offset).match(/^(?:&&|\|\||;;|;|\|)/)![0];
+    const separator = command.slice(offset).match(/^(?:\r?\n|&&|\|\||;;|;|\||&)/)![0];
     separators.push(separator === '|' ? 'pipe' : 'other');
     offset += separator.length;
   }
@@ -775,11 +900,14 @@ function hasPipeConnectedInterpreter(command: string, segments: string[]): boole
   });
 }
 
-function hasOpaqueInterpreter(command: string, segments: string[]): boolean {
-  return hasInterpreterHeredoc(command)
-    || segments.some((segment) => SPEC_PATH_SIGNAL.test(segment) && containsNestedInterpreter(segment))
+function hasOpaqueInterpreter(command: string): boolean {
+  const heredocScan = scanInterpreterHeredocs(command);
+  if (heredocScan.blocked) return true;
+  const segments = splitShellSegments(heredocScan.commandText)
+    .flatMap((segment) => splitAdditionalSegments(segment, isInterpreterSeparator));
+  return segments.some((segment) => SPEC_PATH_SIGNAL.test(segment) && containsNestedInterpreter(segment))
     || segments.some(hasInterpreterHereString)
-    || hasPipeConnectedInterpreter(command, segments);
+    || hasPipeConnectedInterpreter(heredocScan.commandText, segments);
 }
 
 function decideCommandSubstitutions(command: string, workspace: string | null): SpecBashMutationResult {
@@ -844,10 +972,10 @@ export function classifySpecBashMutation(
   if (!SPEC_PATH_SIGNAL.test(command)) return ALLOW;
   const substitutionResult = decideCommandSubstitutions(command, workspace);
   if (!substitutionResult.allowed) return substitutionResult;
-  const segments = splitShellSegments(command);
-  if (hasOpaqueInterpreter(command, segments)) {
+  if (hasOpaqueInterpreter(command)) {
     return block('spec-bash-write-unresolved', 'Opaque nested interpreter references .spec/; use canonical Write/Edit');
   }
+  const segments = commandSegments(command);
 
   for (const segment of segments) {
     const targets = mutationTargets(segment);
