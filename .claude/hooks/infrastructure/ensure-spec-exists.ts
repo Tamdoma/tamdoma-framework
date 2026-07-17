@@ -122,6 +122,18 @@ function filesHaveEqualBytes(leftPath: string, rightPath: string): boolean {
   return fs.readFileSync(leftPath).equals(fs.readFileSync(rightPath));
 }
 
+function assertNoPatchArchiveCollisions(archiveFiles: PatchArchiveFile[]): void {
+  for (const archiveFile of archiveFiles) {
+    if (
+      fs.existsSync(archiveFile.destinationPath)
+      && (!fs.statSync(archiveFile.destinationPath).isFile()
+        || !filesHaveEqualBytes(archiveFile.sourcePath, archiveFile.destinationPath))
+    ) {
+      throw new PatchArchiveCollisionError(archiveFile.sourcePath, archiveFile.destinationPath);
+    }
+  }
+}
+
 export function migratePatchArchive(): PatchArchiveMigration {
   const legacyRoot = rootSpecPath('learnings');
   if (!fs.existsSync(legacyRoot)) {
@@ -147,15 +159,7 @@ export function migratePatchArchive(): PatchArchiveMigration {
       destinationPath: rootSpecPath('patches', path.relative(legacyPatchesRoot, sourcePath)),
     }));
 
-  for (const archiveFile of archiveFiles) {
-    if (
-      fs.existsSync(archiveFile.destinationPath)
-      && (!fs.statSync(archiveFile.destinationPath).isFile()
-        || !filesHaveEqualBytes(archiveFile.sourcePath, archiveFile.destinationPath))
-    ) {
-      throw new PatchArchiveCollisionError(archiveFile.sourcePath, archiveFile.destinationPath);
-    }
-  }
+  assertNoPatchArchiveCollisions(archiveFiles);
 
   for (const archiveFile of archiveFiles) {
     if (!fs.existsSync(archiveFile.destinationPath)) {

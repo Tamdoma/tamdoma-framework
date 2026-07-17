@@ -373,6 +373,7 @@ Read this section when an issue changes orchestration, lifecycle state, routing,
 
 | Path | Purpose | Related Docs |
 |---|---|---|
+| `.claude/workflow/.spec-template/patches/.gitkeep` | Zero-byte root patch-archive marker copied into consumer `.spec/patches/` during initialization and additive framework-update convergence. | `.claude/hooks/infrastructure/ensure-spec-exists.ts`; `.claude/skills/admin-project-init/SKILL.md`; `.claude/skills/admin-pre-update-check/SKILL.md` |
 | `.claude/workflow/orchestrator.md` | Main orchestrator contract and execution model, including the canonical spawn lane, canonical browser-access directive, blueprint-call trigger map, and mandatory parallel-work trigger map. | `.claude/docs/architecture.md`; `.claude/docs/framework-overview.md`; `.claude/docs/semantic-routing.md`; `.claude/docs/browser-default.md`; `.claude/workflow/orchestrator/blueprint-call.md`; `.claude/workflow/orchestrator/parallel.md` |
 | `.claude/workflow/patterns.md` | Defines shared orchestration patterns such as sequential handoff and parallel work, with all inter-skill communication routed through the orchestrator. | `---` |
 | `.claude/workflow/phase-decomposition-rules.md` | Rules for decomposing work into phases. | `---` |

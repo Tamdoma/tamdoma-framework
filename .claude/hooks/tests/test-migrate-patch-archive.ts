@@ -8,6 +8,7 @@ import { assertContains, assertEqual } from './harness/asserts';
 
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'migrate-patch-archive-'));
+const shippedTemplateMarkerPath = path.join(__dirname, '..', '..', 'workflow', '.spec-template', 'patches', '.gitkeep');
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
 
 const migrationModule = require(path.join(__dirname, '..', 'infrastructure', 'ensure-spec-exists.ts')) as {
@@ -88,12 +89,17 @@ try {
   });
 
   test('deduplicates a byte-identical destination', () => {
-    writeFile(legacyPath('patches', 'same.patch'), 'same bytes\n');
-    writeFile(archivePath('same.patch'), 'same bytes\n');
+    const legacyMarkerPath = legacyPath('patches', '.gitkeep');
+    const destinationMarkerPath = archivePath('.gitkeep');
+    writeFile(legacyMarkerPath, '');
+    fs.mkdirSync(path.dirname(destinationMarkerPath), { recursive: true });
+    fs.copyFileSync(shippedTemplateMarkerPath, destinationMarkerPath);
+
+    assertEqual(fs.readFileSync(shippedTemplateMarkerPath).length, 0, 'shipped template marker should be empty');
 
     migrationModule.migratePatchArchive();
 
-    assertEqual(fs.readFileSync(archivePath('same.patch'), 'utf8'), 'same bytes\n', 'identical destination should remain');
+    assertEqual(fs.readFileSync(destinationMarkerPath).length, 0, 'identical scaffolded marker should remain empty');
     assertEqual(fs.existsSync(legacyPath()), false, 'duplicate source should be removed after verification');
   });
 
