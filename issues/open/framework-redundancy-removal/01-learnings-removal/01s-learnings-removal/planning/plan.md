@@ -13,7 +13,7 @@ Remove the never-exercised learnings/corrections concept everywhere while reloca
 - Outcome sought: no framework surface advertises or scaffolds learnings state; the patch archive survives at a sanctioned, validator-writable location; consumer projects are migrated losslessly by the update flow.
 - Why this matters now: every orchestrator session pays a mandatory startup read on permanently empty state, and the framework's own issue tooling grounds planning in docs that advertise the dead concept.
 - Constraints and exclusions: the patch concept must never be homeless mid-change; the framework-update chain stays functional; the open `framework-patch-durability` and `local-patch-preservation` issues re-anchor rather than close.
-- Decision trigger: planning is decided when the sentinel-log destination, the migration owner, and the removal inventory are settled and both consultants have converged.
+- Decision trigger: the sentinel destination and migration owner were settled by the operator in the materialization grill round; planning is decided when both consultants have converged on the removal inventory.
 
 ## Observed Symptom
 
@@ -60,7 +60,7 @@ Named-surface inventory:
 
 - Template: learnings folder removed; `patches/` template folder in its place.
 - `validate-spec-path.ts`: learnings family and both lanes removed; `patches` family with a writable `.spec/patches/` lane added.
-- `validate-orchestrator-work.ts`, `ensure-spec-exists.ts`: learnings checks and corrections scaffolding removed; sentinel re-pointed or retired per the settled fork.
+- `validate-orchestrator-work.ts`, `ensure-spec-exists.ts`: learnings checks and corrections scaffolding removed; sentinel breadcrumb retired with its guard; session-start patch-archive auto-migration added.
 - `admin-project-init`, `admin-pre-update-check`: corrections copy step removed; patch paths re-pointed to `.spec/patches/`.
 - `startup.md`, `orchestrator.md`: corrections reads and responsibility 7 removed.
 - Four hook tests updated or retired with their subject behavior.
@@ -90,9 +90,10 @@ Reasoning: the seed's audit shows zero COR-N entries anywhere and a live patch a
 
 ## Decision Framing
 
-- Fork 1 — sentinel destination: where does the mode-drift migration sentinel go once `corrections.md` is gone? Options: retire the sentinel logging entirely (migration stays, its log line goes); or append to an infrastructure-owned log surface. Operator answer pending in the grill round.
-- Fork 2 — migration owner: which update-flow unit performs the consumer patch-archive move — the set-aware reconciliation step in `admin-apply-framework-update`, or session-start auto-migration in `ensure-spec-exists.ts`? Operator answer pending in the grill round.
+- Settled (operator, grill round): the mode-drift sentinel breadcrumb is retired entirely — the legacy mode-field strip in `ensure-spec-exists.ts` keeps running but writes no marker anywhere; the `legacyRootModeMigrationAlreadyLogged` guard goes with it, so a reappearing legacy `mode:` field is simply stripped again silently.
+- Settled (operator, grill round): the consumer patch-archive migration is session-start auto-migration owned by `ensure-spec-exists.ts` — it idempotently moves `.spec/learnings/patches/*` to `.spec/patches/` and retires `.spec/learnings/` on the first session after the updated framework code lands.
 - Settled (inherited): the relocation target is `.spec/patches/`; the two open patch issues re-anchor rather than close.
+- Remaining for consultants: the exact removal inventory and test coverage shape, including the workspace-scoped learnings path noted under `## Doc/Code Tensions`.
 
 ## Detailed Checklist
 
@@ -103,7 +104,8 @@ Reasoning: the seed's audit shows zero COR-N entries anywhere and a live patch a
   - [ ] Remove `.spec/learnings/` checks from `validate-orchestrator-work.ts` (lines 11, 304, 386); add `.spec/patches/` handling if orchestrator-writable.
 - [ ] Workstream B — scaffolding and sentinel:
   - [ ] Remove corrections scaffolding from `ensure-spec-exists.ts`; scaffold `.spec/patches/` instead.
-  - [ ] Apply the settled Fork 1 outcome to the sentinel append and to `test-migrate-mode-source.ts` / `test-mode-drift-pretool.ts` assertions.
+  - [ ] Remove the sentinel append (`appendCorrectionLog`) and the `legacyRootModeMigrationAlreadyLogged` guard; the mode strip stays and runs whenever a legacy `mode:` field is present.
+  - [ ] Update `test-migrate-mode-source.ts` / `test-mode-drift-pretool.ts` to assert the strip without any marker (including the strip-again-on-reappearance behavior).
 - [ ] Workstream C — template and skills:
   - [ ] Move `.spec-template/learnings/patches/` to `.spec-template/patches/`; delete `.spec-template/learnings/`.
   - [ ] Remove the corrections copy step and terminal signal from `admin-project-init/SKILL.md`.
@@ -113,7 +115,7 @@ Reasoning: the seed's audit shows zero COR-N entries anywhere and a live patch a
   - [ ] Remove responsibility 7 from `orchestrator.md:61` and renumber if needed.
   - [ ] Rewrite or remove learnings mentions in `concepts.md`, `architecture.md`, `getting-started.md`, `framework-overview.md`.
 - [ ] Workstream E — migration and tests:
-  - [ ] Implement the consumer migration step per the settled Fork 2 owner; move `patches/*` losslessly, retire `.spec/learnings/`.
+  - [ ] Implement session-start auto-migration in `ensure-spec-exists.ts`: move `.spec/learnings/patches/*` losslessly to `.spec/patches/`, retire `.spec/learnings/`, idempotent on re-run.
   - [ ] Cover the migration with a test or fixture (populated archive, empty archive, already-migrated idempotence).
   - [ ] Update `test-workspace-state-scoping.ts` and `test-write-lane-reachability.ts` learnings fixtures to the new lane.
 - [ ] Verification:
@@ -173,3 +175,4 @@ A fresh session starts without reading corrections, patches are writable at `.sp
 ## Addendum Log
 
 - 2026-07-17: Materialized from parent seed `issues/open/framework-redundancy-removal.md` during series import; planning grill round pending in the same invocation.
+- 2026-07-17: Grill round 1 settled the sentinel retirement and the session-start migration owner; answers integrated into the brief.

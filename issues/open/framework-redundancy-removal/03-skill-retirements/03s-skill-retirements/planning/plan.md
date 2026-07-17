@@ -13,7 +13,7 @@ Retire test-review-code and admin-review-handoff, the two skills with zero bluep
 - Outcome sought: code review and pre-merge checking are owned by the global issue lifecycle; no table routes work to a skill nothing invokes.
 - Why this matters now: routing tables pointing at dead skills corrupt doc-grounded planning, and harness fixtures using a dead skill as their baseline re-teach it to future agents.
 - Constraints and exclusions: `test-verify`, `test-audit-*` skills, `cast-draft-changelog`, and the entire framework-update chain stay untouched.
-- Decision trigger: planning is decided when the code-review routing disposition and the harness-fixture baseline replacement are settled and both consultants have converged.
+- Decision trigger: the operator settled the routing disposition (row removed) and the fixture baseline (`test-verify`) in the materialization grill round; planning is decided when both consultants have converged.
 
 ## Observed Symptom
 
@@ -57,9 +57,9 @@ Named-surface inventory (grounded; wider than the seed's list):
 ## Deliverables
 
 - Both skill folders deleted.
-- Routing row, delegation example, category-table example, and command row removed (routing disposition per settled Fork 1).
+- Routing row (dropped entirely, operator-settled), delegation example, category-table example, and command row removed.
 - `spawn-gate.ts` allowlist entry removed with its tests.
-- All eight harness fixtures retargeted to a live baseline skill (per settled Fork 2); dependent hook tests green.
+- All eight harness fixtures retargeted to `test-verify` (operator-settled); dependent hook tests green.
 - Registry/canonicalization tests updated.
 - Doc mentions purged across the six named docs plus `meta-create-skill` and `test-audit-deliverable` subroutine references; both `reference-index.md` rows removed.
 
@@ -84,9 +84,10 @@ Reasoning: both skills have zero blueprint wiring and zero observed usage; the f
 
 ## Decision Framing
 
-- Fork 1 — code-review routing disposition: does `domain-routing.md` drop the "Code review" row entirely (leaving code review unrouted), or replace it with an explicit note that code review is owned by the global issue lifecycle? Operator answer pending in the grill round.
-- Fork 2 — harness-fixture baseline: which live skill replaces `test-review-code` as the fixtures' baseline name? Candidates must be real and spawn-plausible (e.g. `test-verify`, `admin-project-status`). Operator answer pending in the grill round.
+- Settled (operator, grill round): the "Code review" row is removed from `domain-routing.md` entirely — code review stops being a routed domain and the table lists only skill-routed domains.
+- Settled (operator, grill round): `test-verify` replaces `test-review-code` as the baseline skill name in all eight harness fixtures.
 - Settled (inherited): both skills retire; no replacement skill is created.
+- Remaining for consultants: which live skill replaces the `delegation.md:38` and `orchestrator.md:49` examples, and how the spawn-gate allowlist tests adjust.
 
 ## Detailed Checklist
 
@@ -94,12 +95,12 @@ Reasoning: both skills have zero blueprint wiring and zero observed usage; the f
   - [ ] Delete `.claude/skills/test-review-code/` (all seven files).
   - [ ] Delete `.claude/skills/admin-review-handoff/`.
 - [ ] Workstream B — orchestrator and enforcement:
-  - [ ] Apply the settled Fork 1 outcome to `domain-routing.md:48`.
+  - [ ] Remove the "Code review" row at `domain-routing.md:48` entirely (operator-settled).
   - [ ] Remove the `delegation.md:38` example (replace with a live skill example).
   - [ ] Replace the `orchestrator.md:49` test-category example with a live `test-*` skill; remove the command row at `:131`.
   - [ ] Remove `admin-review-handoff` from `spawn-gate.ts` `SPAWN_UTILITY_ALLOWLIST`; update any test pinning the allowlist.
 - [ ] Workstream C — fixtures and tests:
-  - [ ] Retarget all eight harness fixtures to the settled Fork 2 baseline skill.
+  - [ ] Retarget all eight harness fixtures to `test-verify` as the baseline skill name (operator-settled).
   - [ ] Update `test-registry-path-normalization.ts` and `test-normalize-agent-canonicalization.ts`.
   - [ ] Update `context-loading-coverage.md` references.
 - [ ] Workstream D — docs and skill internals:
@@ -123,7 +124,7 @@ Individually checkable expansion:
 - [ ] `bun run hooks:verify` passes with the retargeted fixtures.
 - [ ] `bun run hooks:typecheck` passes.
 - [ ] Repo-wide scan (excluding `issues/`) returns zero matches for `test-review-code` and `admin-review-handoff`.
-- [ ] `domain-routing.md` reflects the settled Fork 1 disposition.
+- [ ] `domain-routing.md` carries no "Code review" row.
 - [ ] `spawn-gate.ts` allowlist contains only live skills.
 
 ## Constraints And Exclusions
@@ -158,3 +159,4 @@ Neither retired skill exists anywhere outside `issues/`, every table and fixture
 ## Addendum Log
 
 - 2026-07-17: Materialized from parent seed `issues/open/framework-redundancy-removal.md` during series import; planning grill round pending in the same invocation.
+- 2026-07-17: Grill round 1 settled the routing-row removal and the test-verify fixture baseline; answers integrated into the brief.

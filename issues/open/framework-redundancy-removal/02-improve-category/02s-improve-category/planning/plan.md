@@ -13,7 +13,7 @@ Remove the improve skill category that has zero skills, zero usage, and a lane r
 - Outcome sought: every prefix registry lists the identical live prefix set, and no surface teaches agents a category that cannot be exercised.
 - Why this matters now: the prefix registries have already drifted (`llm-context.md` omits `improve` while three other surfaces include it), which is the predictable end state of unexercised contracts.
 - Constraints and exclusions: other category rows and unrelated prefix handling stay untouched; incidental `improve` substrings in URLs or prose are out of scope.
-- Decision trigger: planning is decided when the removal breadth across all hook prefix registries is settled and both consultants have converged.
+- Decision trigger: the operator settled full-breadth removal across all hook prefix registries in the materialization grill round; planning is decided when both consultants have converged.
 
 ## Observed Symptom
 
@@ -55,7 +55,7 @@ Named-surface inventory (grounded, wider than the seed's list — see Fork 1):
 
 - Category-table row removed from `orchestrator.md`; naming row removed from `naming-convention.md`; `improve` removed from the root `CLAUDE.md` prefix list.
 - `_principles/principles-improve.md` deleted; its `reference-index.md` row removed.
-- `improve`/`improvement` removed from every hook prefix regex, category map, and exemption list in scope (breadth per settled Fork 1).
+- `improve`/`improvement` removed from every hook prefix regex, category map, and exemption list across all nine grounded hook files (full breadth, operator-settled).
 - `test-git-messages.ts` improve cases removed or retargeted; any prefix-set assertions in other hook tests updated.
 - All prefix registries verified identical, with `llm-context.md:145` as the canonical set.
 
@@ -79,8 +79,9 @@ Reasoning: zero `improve-*` skills exist, zero usage traces appear in any observ
 
 ## Decision Framing
 
-- Fork 1 — removal breadth: does this leaf strip `improve`/`improvement` from all nine hook prefix regexes and category maps found in grounding, or only the seed-named surfaces (`git-messages.ts`, `validate-handoff-schema.ts`) leaving the tolerant regexes as-is? The acceptance criterion favors full breadth. Operator answer pending in the grill round.
+- Settled (operator, grill round): full-breadth removal — this leaf strips `improve`/`improvement` from all nine hook files found in grounding (prefix regexes, category maps, and exemption lists), not just the seed-named surfaces.
 - Settled (inherited): `llm-context.md`'s prefix list is canonical; other category rows stay untouched.
+- Remaining for consultants: sequencing of the regex edits against their tests and any prefix-set assertion the grounding pass has not yet enumerated.
 
 ## Detailed Checklist
 
@@ -93,7 +94,7 @@ Reasoning: zero `improve-*` skills exist, zero usage traces appear in any observ
   - [ ] Remove `improve-` mappings from `git-messages.ts:23,191`.
   - [ ] Remove `improve-` from `BUSINESS_DATA_EXEMPT_PREFIXES` in `validate-handoff-schema.ts:136`.
   - [ ] Remove or retarget `test-git-messages.ts:48-49,143` cases.
-- [ ] Workstream C — prefix registries (per settled Fork 1 breadth):
+- [ ] Workstream C — prefix registries (full breadth, operator-settled):
   - [ ] `validate-batch.ts:99` AGENT_PREFIX_PATTERN.
   - [ ] `skill-naming.ts:13,61,109` (comment, prefix list, SKILL_NAME_PATTERN).
   - [ ] `posttool-task.ts:47` SKILL_PREFIX_PATTERN.
@@ -151,3 +152,4 @@ No framework surface advertises or special-cases an `improve` category, and ever
 ## Addendum Log
 
 - 2026-07-17: Materialized from parent seed `issues/open/framework-redundancy-removal.md` during series import; planning grill round pending in the same invocation.
+- 2026-07-17: Grill round 1 settled full-breadth prefix-registry removal; answer integrated into the brief.

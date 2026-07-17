@@ -121,3 +121,4 @@ The recorded scans prove zero residue of every removed concept, all verification
 ## Addendum Log
 
 - 2026-07-17: Materialized from parent seed `issues/open/framework-redundancy-removal.md` during series import; planning grill round pending in the same invocation.
+- 2026-07-17: Grill round 1 raised no questions for this leaf; all inherited decisions settled on leaves 01-03.
