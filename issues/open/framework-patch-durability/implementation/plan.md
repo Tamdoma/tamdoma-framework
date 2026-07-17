@@ -1,7 +1,7 @@
 # Implementation Brief
 
 Issue root: `issues/open/framework-patch-durability/`
-Status: Synthesized — awaiting operator approval to make the issue execution-ready.
+Status: Implemented — required review repairs applied; awaiting independent review.
 
 ## Inherited Intent Snapshot
 
@@ -29,7 +29,7 @@ Inherited unchanged from `planning/plan.md` `## Non-Goals`: no orchestrator-writ
 
 ## Deliverables
 
-1. All archive references target the predecessor-owned root `patches/[a-z0-9][a-z0-9-]*\.patch` lane without recreating the retired learnings family.
+1. All archive references target the predecessor-owned root `patches/[a-z0-9][a-z0-9._-]*\.patch` lane without recreating the retired learnings family.
 2. `run-risk-scan.ts`: deterministic analyzer, explicit SHAs in, typed provenance-separated verdict out, fail-closed exit semantics.
 3. Rewritten `admin-pre-update-check` skill owning the halt/confirmation policy; `SAFE` retired everywhere.
 4. Mandatory blocking preflight inside `admin-fetchmerge`'s transaction; merge of the exact analyzed `upstream_sha` object ID.
@@ -155,11 +155,11 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 
 #### Fix Checklist
 
-- [ ] Align the documented archive filename grammar with the predecessor-owned live validator contract.
-  - [ ] Replace the stricter `patches/[a-z0-9][a-z0-9-]*\.patch` claim in Deliverable 1 and `.claude/docs/validation.md` with the predecessor's actual flat root lane (`patches/[a-z0-9][a-z0-9._-]*\.patch`, or non-regex `[name].patch` wording that does not narrow it).
-  - [ ] Preserve the lowercase explicit export examples and do not edit or duplicate the predecessor-owned validator or archive-lane fixtures.
-  - [ ] Re-run `bun run docs:audit-drift` and `bun .claude/hooks/tests/test-write-lane-reachability.ts`.
-- [ ] Refresh the implementation brief's top-level `Status:` line so it describes implemented work under contract review instead of awaiting approval to become execution-ready.
+- [x] Align the documented archive filename grammar with the predecessor-owned live validator contract.
+  - [x] Replace the stricter `patches/[a-z0-9][a-z0-9-]*\.patch` claim in Deliverable 1 and `.claude/docs/validation.md` with the predecessor's actual flat root lane (`patches/[a-z0-9][a-z0-9._-]*\.patch`, or non-regex `[name].patch` wording that does not narrow it).
+  - [x] Preserve the lowercase explicit export examples and do not edit or duplicate the predecessor-owned validator or archive-lane fixtures.
+  - [x] Re-run `bun run docs:audit-drift` and `bun .claude/hooks/tests/test-write-lane-reachability.ts`.
+- [x] Refresh the implementation brief's top-level `Status:` line so it describes implemented work under contract review instead of awaiting approval to become execution-ready.
 
 #### Advisory (non-blocking)
 
@@ -195,7 +195,7 @@ The `learnings-removal` predecessor leaf moved the durable archive contract to r
 
 Assessed inventory: TypeScript — `.claude/hooks/tests/test-write-lane-reachability.ts`, `.claude/skills/admin-pre-update-check/scripts/run-risk-scan.ts`, and `.claude/skills/admin-pre-update-check/test/run-fixtures.ts`; Agent Markdown — the three admin skill files, the three target docs, and this plan; JSON — `package.json`. The new dependency edges are the fixture-to-analyzer import, fetchmerge-to-pre-update policy composition, package-script verification wiring, hook-test doc bindings, and reference-index rows. TypeScript uses Tier 1; Agent Markdown uses its Tier-2 band; JSON has no additional Tier-2 band. HTML, CSS, Python, accessibility, and web-performance dimensions are not applicable to this diff because it adds no such surfaces.
 
-Measurement used `rg -n` function/export/reference inventories, `Get-Content` physical line and heading counts, `git diff` review, manual McCabe decision-point and nesting counts, the scoped TypeScript compiler command, and `Measure-Command { bun run test:pre-update-risk-scan }`. Diff-bounded review excludes unchanged pre-existing debt.
+Measurement used `rg -n` function/export/reference inventories, `Get-Content` physical line and heading counts, `git diff` review, manual McCabe decision-point and nesting counts, the scoped TypeScript compiler command, and `Measure-Command { bun run test:pre-update-risk-scan }`. The review-repair refresh additionally used exact grammar searches and `git diff --check`; it changed only Agent Markdown surfaces and created no new code, dependency edge, or clone relationship. Diff-bounded review excludes unchanged pre-existing debt.
 
 - AQ-COMPLEXITY-01 — low — Complexity — changed TypeScript functions measured manually at a maximum cyclomatic complexity of 7 in `classifyRisk` (one `if`, two conditional expressions, and three short-circuit operators, plus the base path), below the at-most-10 McCabe/NIST threshold; no remedy indicated.
 - AQ-READABILITY-01 — low — Readability — Sonar cognitive complexity was not measured because no compatible analyzer is installed; the threshold is 15 (SonarSource), and the smallest optional analyzer is `eslint-plugin-sonarjs` over the three changed TypeScript files.
@@ -248,7 +248,7 @@ An operator can park a framework patch in the predecessor-owned `/.spec/patches/
 7. **Commands overview advisory wording (recorded, not expanded).** `.claude/docs/commands.md` still calls factory step 2 advisory. The live factory and fetchmerge skills are authoritative for the new blocking composition; editing that non-target document would broaden the synthesized file scope.
 8. **First QA pass superseded for archive references.** Its analyzer, composition, package, and quality findings remain valid, but archive-path conclusions require the second pass after re-anchoring.
 9. **Second QA re-anchor confirmation.** The current worktree intentionally does not contain the predecessor's lane implementation: this issue has no validator content diff, no retired nested archive references, and no archive-grammar fixture ownership. Its root-path prose and bindings comply with the explicit addendum without importing another worktree.
-10. **Archive filename grammar (diverged; required review repair).** This plan's Deliverable 1 and the changed `.claude/docs/validation.md` claim `patches/[a-z0-9][a-z0-9-]*\.patch`, but the predecessor-owned live `buildRootControlPatterns` entry is `patches/[a-z0-9][a-z0-9._-]*\.patch` and advertises `.spec/patches/[name].patch`. The current issue must correct its prose without editing or duplicating the predecessor's validator ownership.
+10. **Archive filename grammar (resolved).** Deliverable 1 and `.claude/docs/validation.md` now match the predecessor-owned live `buildRootControlPatterns` entry, `patches/[a-z0-9][a-z0-9._-]*\.patch`, while preserving `.spec/patches/[name].patch` as the display form and leaving the predecessor's validator and fixtures untouched.
 11. **Reference-index spot-check (confirmed; partial coverage).** The `## Skills` rows for `admin-pre-update-check`, `run-risk-scan.ts`, its fixture harness, `admin-fetchmerge`, and `admin-factory-update` match the live worktree skills, analyzer, tests, and package wiring. Unrelated index sections were omitted because this issue changes no surfaces they catalog.
 
 ## Addendum Log
@@ -261,3 +261,5 @@ An operator can park a framework patch in the predecessor-owned `/.spec/patches/
 - 2026-07-17: Second mandatory QA review — confirmed the predecessor-owned root archive re-anchor, passed the seven scoped checks, refreshed quality inventory and timing, and found no remaining implementation defect.
 - 2026-07-17: Contract review — Claude (Claude Fable 5): no blocking findings; merge-ready, awaiting operator approval; 7 advisory items (all low, 3 `not measured` disclosures); pre-existing parity failure behind open V3 reproduced on the primary checkout.
 - 2026-07-17: Contract review — Codex (GPT-5 (Codex)): 2 required documentation/artifact fixes; not yet merge-ready; 5 advisory items (all low, 3 `not measured` disclosures); focused checks green and the full suite stopped only at the independently reproduced parity baseline failure.
+- 2026-07-17: Review repair pass — aligned the archive grammar prose with the predecessor-owned validator contract and refreshed the implementation status; focused verification and mandatory QA follow.
+- 2026-07-17: Mandatory repair QA review — verified both required fixes, exact archive grammar and ownership boundaries, focused regression checks, and proportional Quality Self-Check evidence; no new defect found.
