@@ -3,6 +3,7 @@
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { preWriteValidation } from '../index';
 import { getSkillContract, getSkillByExactName, getSkillByName, getSkillRegistry, invalidateCache } from '../infrastructure/skill-registry';
 import { decideSkillOutputPath } from '../validation/validate-orchestrator-work';
 import { decideSpecPath } from '../validation/validate-spec-path';
@@ -17,6 +18,7 @@ import {
 } from '../validation/validate-write-lane-reachability';
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
+import { backupFile, restoreFile } from './harness/state-fixtures';
 
 const RESUME_CONTRACT: WriteLaneContract = {
   name: 'admin-create-resume-state',
@@ -58,6 +60,178 @@ last_updated: "2026-07-15T10:00:00.000Z"
 function heredoc(content: string, target: string): string {
   return `cat <<'EOF' > ${target}\n${content}\nEOF`;
 }
+
+const INTERPRETER_HEREDOC_SEPARATOR_COMMANDS = [
+  "node <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x');\nNODE",
+  "node <<'NODE'\ntrue && require('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x')\nNODE",
+  "node <<'NODE'\nfalse || require('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x')\nNODE",
+  "node <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x') | 0\nNODE"
+];
+const INTERPRETER_HEREDOC_OWNER_COMMANDS = [
+  "node \\\n <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x');\nNODE",
+  "if node <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x');\nNODE\nthen\n  echo done\nfi",
+  "cat <<'TXT'\n\"\nTXT\nnode <<'NODE'\nrequire('fs').writeFileSync('.spec/design/homepage/wireframe.md', 'x');\nNODE"
+];
+const INTERPRETER_HEREDOC_EDGE_COMMANDS = [
+  "node <<'FIRST' <<'SECOND'\nconsole.log('safe')\nFIRST\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nSECOND",
+  "case \"$x\" in x) node <<'NODE'\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE\n;; esac"
+];
+const INTERPRETER_HEREDOC_DELIMITER_COMMANDS = [
+  "node <<'NODE'\nconsole.log('safe')\n\tNODE\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "node <<'NODE'\nconsole.log('safe')\nNODE \nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "node <<\\NODE\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "node <<N\"O\"'DE'\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "node <<-'NODE'\nconsole.log('safe')\n\tNODE \nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\n\tNODE"
+];
+const WRAPPED_INTERPRETER_STDIN_COMMANDS = [
+  "time node <<'NODE'\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "exec node <<'NODE'\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "printf \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\" | time -p node"
+];
+const INTERPRETER_HERE_STRING = "node <<< \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"";
+const EXPLICIT_STDIN_INTERPRETER_COMMANDS = [
+  "node 0<<< \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "node 0<<'NODE'\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE"
+];
+const NON_STDIN_INTERPRETER_REDIRECTIONS = [
+  "node 3<<< \"console.log('.spec/user/notes.md')\"",
+  "node 3<<'NODE'\nconsole.log('.spec/user/notes.md')\nNODE",
+  "3<<< \"console.log('.spec/user/notes.md')\" node",
+  "3<<'NODE' node\nconsole.log('.spec/user/notes.md')\nNODE",
+  "{input}<<< \"console.log('.spec/user/notes.md')\" node",
+  "2&>/dev/null node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "{sink}&>>/dev/null node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\""
+];
+const LEADING_REDIRECTION_INTERPRETER_COMMANDS = [
+  "0<<< \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\" node",
+  "0<<'NODE' node\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "0<<'NODE' \\\n node\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "0<< \\\n'NODE' node\nrequire('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\nNODE",
+  "2>/dev/null time -p node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "2>/dev/null time -- node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "&>/dev/null node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "&>>/dev/null node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "{sink}>/dev/null time -p node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\""
+];
+const BACKGROUND_INTERPRETER_COMMANDS = [
+  "echo ok & node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "echo ok & 0<<< \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\" node",
+  "echo foo\\\n# & node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "echo foo\\ \\\n# & node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "echo foo\\;\\\n# & node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "echo ok\nnode -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"",
+  "echo ok\n0<<< \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\" node",
+  "( node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\" )",
+  "{ node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"; }",
+  "if true; then node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\"; fi",
+  "case \"$x\" in x) node -e \"require('fs').writeFileSync('.spec/workspaces/website/orchestrator/foo.md', 'x')\";; esac"
+];
+const SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER = `cat <<'#' > .spec/orchestrator/state.md
+---
+${'# '}
+_schema_version: "1.1.0"
+_created_with: test-write-lane-reachability
+last_updated: "2026-07-15T10:00:00.000Z"
+workspace: null
+---
+
+# State
+#`;
+const INVALID_SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER = `cat <<'#' > .spec/orchestrator/state.md
+---
+${'# '}
+_schema_version: [
+---
+#`;
+const VALID_ROOT_STATE = `---
+_schema_version: "1.1.0"
+_created_with: test-write-lane-reachability
+last_updated: "2026-07-15T10:00:00.000Z"
+workspace: null
+---
+
+# State`;
+const SCHEMA_EFFECTIVE_STDIN_CASES = [
+  {
+    command: `cat <<'GOOD' <<'BAD' > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD
+---
+_schema_version: [
+---
+BAD`,
+    allowed: false,
+    code: 'spec-bash-write-blocked',
+    message: 'Invalid YAML'
+  },
+  {
+    command: `cat <<'GOOD' < payload.yaml > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: false,
+    code: 'spec-bash-write-unresolved',
+    message: 'not reconstructable'
+  },
+  {
+    command: `cat < payload.yaml <<'GOOD' > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: true,
+    code: null,
+    message: null
+  },
+  {
+    command: `cat <<'GOOD' $(cat < payload.yaml) > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: true,
+    code: null,
+    message: null
+  },
+  {
+    command: `cat <<'GOOD' $((1 < 2)) > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: true,
+    code: null,
+    message: null
+  },
+  {
+    command: "cat <<'GOOD' `cat < payload.yaml` > .spec/orchestrator/state.md\n" + VALID_ROOT_STATE + '\nGOOD',
+    allowed: true,
+    code: null,
+    message: null
+  },
+  {
+    command: `cat <<'GOOD' <(printf x) > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: true,
+    code: null,
+    message: null
+  },
+  {
+    command: `cat <<'GOOD' >(cat < payload.yaml) > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: true,
+    code: null,
+    message: null
+  },
+  {
+    command: `cat <<'GOOD' \${x:-<payload.yaml} > .spec/orchestrator/state.md
+${VALID_ROOT_STATE}
+GOOD`,
+    allowed: true,
+    code: null,
+    message: null
+  }
+] as const;
+const QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT = 'python analyze.py "<<EOF\n.spec/user/data.md\nEOF\n"';
+const QUOTED_HERE_STRING_LIKE_SCRIPT_ARGUMENT = 'node analyze.js "<<< .spec/workspaces/website/orchestrator/foo.md"';
+const COMMENTED_BACKGROUND_INTERPRETER = 'echo ok # & node -e ".spec/workspaces/website/orchestrator/foo.md"';
+const COMMENTED_EVEN_BACKSLASH_INTERPRETER = 'echo foo\\\\\n# & node -e ".spec/workspaces/website/orchestrator/foo.md"';
+const COMMENTED_WHITESPACE_CONTINUATION = 'echo ok \\\n# & node -e ".spec/workspaces/website/orchestrator/foo.md"';
 
 console.log('Write Lane Reachability Tests');
 console.log('================================');
@@ -207,6 +381,283 @@ test('mapped schema load failures block with original context', () => {
   assert(result.message.includes('fixture schema read failed'), 'Expected original schema error in diagnostic');
 });
 
+test('unmatched consumer spec paths allow with catalog-derived advisory', () => {
+  for (const path of [
+    '.spec/design/homepage/wireframe.md',
+    '.spec/misc/notes.txt',
+    '.spec/designs/anything.md',
+    '.spec/workspaces/website/scratch.md'
+  ]) {
+    const result = decideSpecPath(path, 'website');
+    assert(result.allowed, `Expected unmatched consumer path to allow: ${path}`);
+    assert(result.advisory?.includes('user/[path]') === true, `Expected user lane advisory: ${path}`);
+  }
+
+  const root = decideSpecPath('.spec/design/homepage/wireframe.md', 'website');
+  assert(root.advisory?.includes('.spec/[category]/deliverables/') === true, 'Expected relevant root catalog lanes');
+  const workspace = decideSpecPath('.spec/workspaces/website/scratch.md', 'website');
+  assert(workspace.advisory?.includes('.spec/workspaces/[workspace]/deliverables/') === true, 'Expected workspace catalog lanes');
+  assert(workspace.advisory?.includes('.spec/workspaces/website/user/[path]') === true, 'Expected active workspace user recommendation');
+  const nearAgent = decideSpecPath('.spec/designs/anything.md', 'website');
+  assert(nearAgent.advisory?.includes('Did you mean agent "design"') === true, 'Expected advisory-only agent-distance suggestion');
+  assert(decideSpecPath('.spec/schema.md', 'website').advisory === undefined, 'Expected exact structured path to stay silent');
+});
+
+test('catalog guidance preserves family-specific gitkeep lanes', () => {
+  const rootQa = decideSpecPath('.spec/testing/qa/not-valid.txt', 'website');
+  const workspaceQa = decideSpecPath('.spec/workspaces/website/qa/testing/not-valid.txt', 'website');
+  const rootDeliverables = decideSpecPath('.spec/testing/deliverables/not-valid.txt', 'website');
+  const workspaceDeliverables = decideSpecPath('.spec/workspaces/website/deliverables/testing/not-valid.txt', 'website');
+  assert(rootQa.message.includes('.spec/[category]/qa/[skill?]/.gitkeep'), 'Expected root QA gitkeep guidance');
+  assert(workspaceQa.message.includes('.spec/workspaces/[workspace]/qa/[category]/[skill?]/.gitkeep'), 'Expected workspace QA gitkeep guidance');
+  assert(rootDeliverables.message.includes('.spec/[category]/deliverables/[skill?]/.gitkeep'), 'Expected root deliverables gitkeep guidance');
+  assert(workspaceDeliverables.message.includes('.spec/workspaces/[workspace]/deliverables/[category]/[skill?]/.gitkeep'), 'Expected workspace deliverables gitkeep guidance');
+  for (const path of [
+    '.spec/testing/qa/.gitkeep',
+    '.spec/testing/deliverables/.gitkeep',
+    '.spec/workspaces/website/qa/testing/.gitkeep',
+    '.spec/workspaces/website/deliverables/testing/.gitkeep'
+  ]) {
+    const result = decideSpecPath(path, 'website');
+    assert(result.allowed && result.advisory === undefined, `Expected exact gitkeep lane to allow silently: ${path}`);
+  }
+});
+
+test('framework-family catalog guidance stays within the requested scope', () => {
+  const root = decideSpecPath('.spec/orchestrator/not-valid.md', 'website').message;
+  const workspace = decideSpecPath('.spec/workspaces/website/orchestrator/not-valid.md', 'website').message;
+  assert(root.includes('  - .spec/orchestrator/(state|decisions).md'), 'Expected root orchestrator guidance');
+  assert(!root.includes('.spec/workspaces/[workspace]/orchestrator/'), 'Expected root guidance to omit workspace lanes');
+  assert(workspace.includes('  - .spec/workspaces/[workspace]/orchestrator/(state|decisions).md'), 'Expected workspace orchestrator guidance');
+  assert(!workspace.includes('  - .spec/orchestrator/'), 'Expected workspace guidance to omit root lanes');
+  assert(root.includes('.spec/user/[path]') && workspace.includes('.spec/workspaces/website/user/[path]'), 'Expected scope-specific user recommendations');
+});
+
+test('protected spec core blocks every high-confidence class', () => {
+  const cases = [
+    { path: '.spec/workspaces/website/orchestrator/../foo.md', workspace: 'website' },
+    { path: '.spec/workspaces/other-ws/notes.md', workspace: 'website' },
+    { path: '.spec/workspaces/any/notes.md', workspace: null },
+    { path: '.spec/workspaces/website/orchestrator/foo.md', workspace: 'website' },
+    { path: '.spec/browser-automation/foo.md', workspace: 'website' },
+    { path: '.spec/data-led-pr-campaign/foo.md', workspace: 'website' },
+    { path: '.spec/workspaces/website/learnings/foo.md', workspace: 'website' },
+    { path: '.spec/workspaces/website/shared/infrastructure/partner.yaml', workspace: 'website' },
+    { path: '.spec/development/deliverables/x.md', workspace: 'website' },
+    { path: '.spec/deliverable/foo.md', workspace: 'website' },
+    { path: '.spec/workspaces/website/development/deliverables/x.md', workspace: 'website' },
+    { path: '.spec/not-real/deliverables/example/file.md', workspace: 'website' }
+  ];
+  for (const fixture of cases) {
+    const result = decideSpecPath(fixture.path, fixture.workspace);
+    assert(!result.allowed, `Expected protected-core block: ${fixture.path}`);
+  }
+  assert(
+    decideSpecPath('.spec/deliverable/foo.md', 'website').message.includes('should be "deliverables/"'),
+    'Expected typo correction on protected-core block'
+  );
+  assert(
+    decideSpecPath('.spec/workspaces/website/development/deliverables/x.md', 'website').message.includes('deliverables-first layout'),
+    'Expected workspace-layout correction on protected-core block'
+  );
+});
+
+test('workspace namespace boundaries block directly and through Write and Bash hooks', () => {
+  const cases = [
+    { path: '.spec/workspaces', workspace: 'website' },
+    { path: '.spec/workspaces/', workspace: 'website' },
+    { path: '.spec/workspaces/website', workspace: 'website' },
+    { path: '.spec/workspaces/other-ws', workspace: 'website' }
+  ];
+  for (const fixture of cases) {
+    assert(!decideSpecPath(fixture.path, fixture.workspace).allowed, `Expected namespace path block: ${fixture.path}`);
+    const bash = classifySpecBashMutation(`printf bad > ${fixture.path}`, fixture.workspace);
+    assert(!bash.allowed && bash.code === 'spec-bash-write-blocked', `Expected namespace Bash block: ${fixture.path}`);
+  }
+
+  const statePath = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+  const backupPath = `${statePath}.write-lane-reachability-backup`;
+  backupFile(statePath, backupPath);
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, '---\n_schema_version: "1.1.0"\nworkspace: website\n---\n');
+  try {
+    const environment = { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' };
+    for (const fixture of cases) {
+      const write = spawnSync('bun', ['.claude/hooks/index.ts'], {
+        cwd: process.cwd(),
+        input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: fixture.path, content: 'fixture' } }),
+        encoding: 'utf8',
+        env: environment
+      });
+      assert(write.status === 2, `Expected spawned Write namespace block: ${fixture.path}`);
+      const bash = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+        cwd: process.cwd(),
+        input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: `printf bad > ${fixture.path}` } }),
+        encoding: 'utf8',
+        env: environment
+      });
+      assert(bash.status === 2, `Expected spawned Bash namespace block: ${fixture.path}`);
+    }
+  } finally {
+    restoreFile(statePath, backupPath);
+  }
+});
+
+test('pre-write pipeline preserves orchestrator-work gate precedence', () => {
+  const result = preWriteValidation('.spec/development/deliverables/x.md', 'fixture');
+  assert(!result.allowed, 'Expected guarded deliverable bucket to block');
+  assert(result.results[0]?.hook === 'orchestrator-work', 'Expected orchestrator-work to answer before spec-path');
+  assert(result.results.length === 1, 'Expected pipeline to stop at the first gate');
+});
+
+test('spawned Write and Edit hooks emit structured unmatched-path advisory', () => {
+  const environment = { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' };
+  for (const toolName of ['Write', 'Edit']) {
+    const toolInput = toolName === 'Write'
+      ? { file_path: '.spec/design/homepage/wireframe.md', content: 'fixture' }
+      : { file_path: '.spec/design/homepage/wireframe.md', new_content: 'fixture' };
+    const result = spawnSync('bun', ['.claude/hooks/index.ts'], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ tool_name: toolName, tool_input: toolInput }),
+      encoding: 'utf8',
+      env: environment
+    });
+    assert(result.status === 0, `Expected ${toolName} advisory path to allow: ${result.stderr}`);
+    assert(result.stdout.includes('hookSpecificOutput'), `Expected ${toolName} structured hook output`);
+    assert(result.stdout.includes('additionalContext'), `Expected ${toolName} advisory additionalContext`);
+    assert(result.stdout.includes('systemMessage'), `Expected ${toolName} advisory systemMessage`);
+    assert(result.stdout.includes('Unmatched .spec/ path is allowed'), `Expected ${toolName} advisory text`);
+  }
+});
+
+test('Bash classifier shares protected-core decisions and closes stdin interpreters', () => {
+  assert(
+    classifySpecBashMutation('printf done > .spec/design/homepage/wireframe.md', 'website').allowed,
+    'Expected arbitrary literal consumer redirect to allow'
+  );
+  for (const fixture of [
+    { command: 'printf bad > .spec/workspaces/website/orchestrator/../foo.md', workspace: 'website' },
+    { command: 'printf bad > .spec/workspaces/other-ws/notes.md', workspace: 'website' },
+    { command: 'printf bad > .spec/workspaces/any/notes.md', workspace: null },
+    { command: 'printf bad > .spec/workspaces/website/orchestrator/foo.md', workspace: 'website' },
+    { command: 'printf bad > .spec/browser-automation/foo.md', workspace: 'website' },
+    { command: 'printf bad > .spec/development/deliverables/x.md', workspace: 'website' },
+    { command: 'printf bad > .spec/deliverable/foo.md', workspace: 'website' },
+    { command: 'printf bad > .spec/workspaces/website/development/deliverables/x.md', workspace: 'website' }
+  ]) {
+    const result = classifySpecBashMutation(fixture.command, fixture.workspace);
+    assert(!result.allowed && result.code === 'spec-bash-write-blocked', `Expected Bash protected-core block: ${fixture.command}`);
+  }
+
+  for (const command of [
+    "printf \"open('.spec/design/homepage/wireframe.md', 'w')\" | python",
+    "printf \"open('.spec/design/homepage/wireframe.md', 'w')\" |& python",
+    "python - '.spec/design/homepage/wireframe.md'",
+    "python <<'PY'\nopen('.spec/design/homepage/wireframe.md', 'w')\nPY",
+    "python <<'123'\nopen('.spec/design/homepage/wireframe.md', 'w')\n123",
+    "python <<'EOF-MARK'\nopen('.spec/design/homepage/wireframe.md', 'w')\nEOF-MARK",
+    ...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS,
+    ...INTERPRETER_HEREDOC_OWNER_COMMANDS,
+    ...INTERPRETER_HEREDOC_EDGE_COMMANDS,
+    ...INTERPRETER_HEREDOC_DELIMITER_COMMANDS,
+    ...WRAPPED_INTERPRETER_STDIN_COMMANDS,
+    ...EXPLICIT_STDIN_INTERPRETER_COMMANDS,
+    ...LEADING_REDIRECTION_INTERPRETER_COMMANDS,
+    ...BACKGROUND_INTERPRETER_COMMANDS,
+    INTERPRETER_HERE_STRING
+  ]) {
+    const result = classifySpecBashMutation(command, 'website');
+    assert(!result.allowed && result.code === 'spec-bash-write-unresolved', `Expected stdin interpreter block: ${command}`);
+  }
+  assert(
+    classifySpecBashMutation('ls .spec/workspaces/website && printf x | python', 'website').allowed,
+    'Expected unrelated compound-command interpreter to remain allowed'
+  );
+  assert(
+    classifySpecBashMutation('case "$f" in *.md) echo ok;; esac; echo done >> .spec/user/notes.md', 'website').allowed,
+    'Expected consumer case-statement redirect to classify without crashing'
+  );
+  const protectedCase = classifySpecBashMutation(
+    'case "$f" in *.md) echo ok;; esac; echo done >> .spec/workspaces/website/orchestrator/foo.md',
+    'website'
+  );
+  assert(
+    !protectedCase.allowed && protectedCase.code === 'spec-bash-write-blocked',
+    'Expected protected-core case-statement redirect to return the path-policy block'
+  );
+});
+
+test('spawned Bash hook blocks interpreter stdin forms with separators and compound owners', () => {
+  for (const command of [
+    ...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS,
+    ...INTERPRETER_HEREDOC_OWNER_COMMANDS,
+    ...INTERPRETER_HEREDOC_EDGE_COMMANDS,
+    ...INTERPRETER_HEREDOC_DELIMITER_COMMANDS,
+    ...WRAPPED_INTERPRETER_STDIN_COMMANDS,
+    ...EXPLICIT_STDIN_INTERPRETER_COMMANDS,
+    ...LEADING_REDIRECTION_INTERPRETER_COMMANDS,
+    ...BACKGROUND_INTERPRETER_COMMANDS,
+    INTERPRETER_HERE_STRING
+  ]) {
+    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+    });
+    assert(result.status === 2, `Expected spawned heredoc interpreter block: ${command}`);
+    assert(result.stderr.includes('spec-bash-write-unresolved'), `Expected unresolved diagnostic: ${command}`);
+  }
+});
+
+test('schema heredoc pseudo-closers retain following content directly and through the hook', () => {
+  assert(
+    classifySpecBashMutation(SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, 'website').allowed,
+    'Expected schema validation to include the valid content after a pseudo-closer'
+  );
+  const invalid = classifySpecBashMutation(INVALID_SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, 'website');
+  assert(!invalid.allowed && invalid.message?.includes('Invalid YAML') === true, 'Expected invalid YAML after a pseudo-closer to block');
+  for (const fixture of [
+    { command: SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, status: 0, message: null },
+    { command: INVALID_SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, status: 2, message: 'Invalid YAML' }
+  ]) {
+    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: fixture.command } }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+    });
+    assert(result.status === fixture.status, `Expected spawned schema heredoc status ${fixture.status}: ${result.stderr}`);
+    if (fixture.message !== null) {
+      assert(result.stderr.includes(fixture.message), `Expected spawned schema heredoc message: ${fixture.message}`);
+    }
+  }
+});
+
+test('schema writes validate the final effective stdin redirection', () => {
+  for (const fixture of SCHEMA_EFFECTIVE_STDIN_CASES) {
+    const result = classifySpecBashMutation(fixture.command, 'website');
+    assert(result.allowed === fixture.allowed, `Expected effective stdin decision: ${fixture.command}`);
+    if (!fixture.allowed) {
+      assert(result.code === fixture.code, `Expected effective stdin diagnostic code: ${fixture.code}`);
+      assert(result.message?.includes(fixture.message) === true, `Expected effective stdin diagnostic: ${fixture.message}`);
+    }
+  }
+});
+
+test('spawned Bash hook validates the final effective stdin redirection', () => {
+  for (const fixture of SCHEMA_EFFECTIVE_STDIN_CASES) {
+    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: fixture.command } }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+    });
+    assert(result.status === (fixture.allowed ? 0 : 2), `Expected spawned effective stdin status: ${result.stderr}`);
+    if (fixture.message !== null) assert(result.stderr.includes(fixture.message), `Expected spawned effective stdin diagnostic: ${fixture.message}`);
+  }
+});
+
 test('Bash classifier allows canonical resume, state, and log writes', () => {
   const commands = [
     heredoc(VALID_RESUME_STATE, '.spec/workspaces/website/orchestrator/resume-state.md'),
@@ -256,6 +707,7 @@ test('Bash classifier blocks invalid, traversal, unresolved, and opaque mutation
     '/usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-first.md .spec/workspaces/website/orchestrator/foo.md <<< bad',
     'tee output.txt < input.txt .spec/workspaces/website/orchestrator/foo.md',
     'printf x | /usr/bin/tee output.txt <<< input .spec/workspaces/website/orchestrator/foo.md',
+    'case "$f" in *.md) echo ok;; esac; echo done >> .spec/workspaces/website/orchestrator/foo.md',
     '\\cp source.json .spec/workspaces/website/orchestrator/foo.md',
     'pwsh -Command "Set-Content .spec/workspaces/website/orchestrator/state.md x"',
     'node -e "writeFileSync(\'.spec/workspaces/website/orchestrator/foo.md\', \'x\')"',
@@ -368,7 +820,13 @@ test('Bash classifier leaves ordinary and non-mutating mentions unchanged', () =
     "echo '`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`'",
     'echo \\`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md\\`',
     "FOO='`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`' echo done",
-    'echo "literal > .spec/workspaces/website/orchestrator/foo.md"'
+    'echo "literal > .spec/workspaces/website/orchestrator/foo.md"',
+    QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT,
+    QUOTED_HERE_STRING_LIKE_SCRIPT_ARGUMENT,
+    COMMENTED_BACKGROUND_INTERPRETER,
+    COMMENTED_EVEN_BACKSLASH_INTERPRETER,
+    COMMENTED_WHITESPACE_CONTINUATION,
+    ...NON_STDIN_INTERPRETER_REDIRECTIONS
   ]) {
     const result = classifySpecBashMutation(command, 'website');
     assert(result.allowed, `Expected non-mutation to allow: ${command}`);
@@ -406,6 +864,13 @@ test('spawned Bash hook allows canonical assignment-prefixed writes, post-termin
     'echo \\`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md\\`',
     "FOO='`/bin/cp source.json .spec/workspaces/website/orchestrator/foo.md`' echo done",
     'echo "literal > .spec/workspaces/website/orchestrator/foo.md"',
+    QUOTED_HEREDOC_LIKE_SCRIPT_ARGUMENT,
+    QUOTED_HERE_STRING_LIKE_SCRIPT_ARGUMENT,
+    COMMENTED_BACKGROUND_INTERPRETER,
+    COMMENTED_EVEN_BACKSLASH_INTERPRETER,
+    COMMENTED_WHITESPACE_CONTINUATION,
+    ...NON_STDIN_INTERPRETER_REDIRECTIONS,
+    'case "$f" in *.md) echo ok;; esac; echo done >> .spec/user/notes.md',
     'cp -- --target-directory .spec/workspaces/website/orchestrator/foo.md output.txt',
     'cp -- -t .spec/workspaces/website/orchestrator/foo.md output.txt',
     'mv -- --target-directory=.spec/workspaces/website/orchestrator/foo.md output.txt'
