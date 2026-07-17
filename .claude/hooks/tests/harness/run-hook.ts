@@ -15,8 +15,9 @@
  * - Used by parity tests to compare legacy vs v2 behavior
  */
 import { spawnSync } from 'child_process';
-import * as path from 'path';
 import * as fs from 'fs';
+import * as path from 'path';
+import { resolveRepoPathField, rootSpecDir } from '../../infrastructure/paths';
 
 export interface HookResult {
   exitCode: number | null;
@@ -61,7 +62,7 @@ export interface TestCaseResult {
 
 // Paths
 export const HOOKS_DIR = path.join(__dirname, '..', '..');
-export const STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', '.hook-state.json');
+export const STATE_PATH = path.join(rootSpecDir(), 'orchestrator', '.hook-state.json');
 const BACKUP_PATH = STATE_PATH + '.test-backup';
 const REPO_ROOT = process.cwd();
 const SETUP_REPO_FILES_KEY = 'repo_files';
@@ -217,8 +218,7 @@ function setupTestRepoFiles(stateOverrides: Record<string, unknown>): void {
   }
 
   for (const [repoRelativePath, content] of Object.entries(repoFiles as Record<string, unknown>)) {
-    const normalized = repoRelativePath.replace(/^\/+/, '').replace(/\//g, path.sep);
-    const fullPath = path.join(REPO_ROOT, normalized);
+    const fullPath = resolveRepoPathField(repoRelativePath);
     fs.mkdirSync(path.dirname(fullPath), { recursive: true });
 
     const serialized = typeof content === 'string'

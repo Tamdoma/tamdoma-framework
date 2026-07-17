@@ -52,7 +52,11 @@ const normalizeModuleUrl = pathToFileURL(path.join(worktreeRoot, '.claude', 'hoo
 function runProbe(source: string, projectDir: string): ReturnType<typeof spawnSync> {
   return spawnSync(process.execPath, ['-e', source], {
     cwd: worktreeRoot,
-    env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: projectDir,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(projectDir, '.spec')
+    },
     encoding: 'utf8'
   });
 }

@@ -12,11 +12,13 @@ import * as os from 'os';
 import * as path from 'path';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue, assertFalse } from './harness/asserts';
+import { setTestSpecRoot } from '../infrastructure/paths';
 
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'workspace-pathing-migration-'));
 
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
+setTestSpecRoot(path.join(tempRoot, '.spec'));
 
 function writeFile(target: string, content: string): void {
   fs.mkdirSync(path.dirname(target), { recursive: true });

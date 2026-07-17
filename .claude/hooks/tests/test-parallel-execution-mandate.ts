@@ -2,6 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { resolveRepoPathField } from '../infrastructure/paths';
 
 const parallelRule = require('../infrastructure/enforcement/rules/parallel-execution').default;
 const { normalizeInvocation } = require('../infrastructure/enforcement/normalize');
@@ -224,7 +225,7 @@ test('(h) Direct-mode Skill invocation for non-parallelizable arch-create-ia is 
 
 test('(i) Agent spawn canonicalizes to Task and receives the same mandate refusal', () => {
   const handoffRepoPath = '/.spec/orchestrator/handoffs/parallel-execution-mandate-agent.json';
-  const handoffFullPath = path.join(process.cwd(), handoffRepoPath.replace(/^\//, ''));
+  const handoffFullPath = resolveRepoPathField(handoffRepoPath);
   fs.mkdirSync(path.dirname(handoffFullPath), { recursive: true });
   fs.writeFileSync(handoffFullPath, `${JSON.stringify(designHandoff(), null, 2)}\n`, 'utf8');
 

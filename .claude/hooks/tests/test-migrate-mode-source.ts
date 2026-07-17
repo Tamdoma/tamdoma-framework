@@ -5,6 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { test as runTest, finish } from './harness/test-harness';
 import { assertEqual, assertContains, assertFalse } from './harness/asserts';
+import { setTestSpecRoot } from '../infrastructure/paths';
 
 function test(name: string, fn: () => void): void {
   runTest(name, () => {
@@ -16,6 +17,7 @@ function test(name: string, fn: () => void): void {
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'migrate-mode-source-'));
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
+setTestSpecRoot(path.join(tempRoot, '.spec'));
 
 const migrateModule = require(path.join(__dirname, '..', 'infrastructure', 'ensure-spec-exists.ts')) as {
   migrateLegacyRootMode: () => { migrated: boolean; mode: string | null };

@@ -38,7 +38,7 @@ import {
   type PhaseActorResolution
 } from '../infrastructure/phase-actor';
 import { getSkillByExactName, type SkillInfo } from '../infrastructure/skill-registry';
-import { activeWorkspace, businessDir, repoRoot, specPath, workspaceSpecRelative } from '../infrastructure/paths';
+import { activeWorkspace, businessDir, repoRoot, rootSpecDir, specPath, workspaceSpecRelative } from '../infrastructure/paths';
 import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
 import { matchDeclaredOutputWindow } from '../infrastructure/hook-state';
@@ -86,7 +86,14 @@ function currentWorkspaceRuntimePrefix(): string | null {
  */
 function normalizePath(filePath: string): string {
   let normalized = filePath.replace(/\\/g, '/').replace(/^\.\//, '');
+  const specRoot = rootSpecDir().replace(/\\/g, '/').replace(/\/+$/, '');
   const root = repoRoot().replace(/\\/g, '/').replace(/\/+$/, '');
+  if (normalized.toLowerCase() === specRoot.toLowerCase()) {
+    return '.spec';
+  }
+  if (normalized.toLowerCase().startsWith(`${specRoot.toLowerCase()}/`)) {
+    return `.spec/${normalized.slice(specRoot.length + 1)}`;
+  }
   if (normalized.toLowerCase().startsWith(`${root.toLowerCase()}/`)) {
     normalized = normalized.slice(root.length + 1);
   }

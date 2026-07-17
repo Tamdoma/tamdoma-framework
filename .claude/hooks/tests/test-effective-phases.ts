@@ -16,17 +16,16 @@ import {
 import type { ExtensionDefinition, ExtensionRegistryResult } from '../infrastructure/extension-registry';
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
+import { seedWorkspaceState } from './harness/state-fixtures';
 import { draft } from '../infrastructure/handoff-resolver';
+import { rootSpecDir } from '../infrastructure/paths';
 import { validateHandoffSchema } from '../validation/validate-handoff-schema';
 import { validateParallelExecution } from '../validation/validate-parallel-execution';
 import { validatePhaseSequence } from '../validation/validate-phase-sequence';
 
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-const WORKSPACE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', 'global', 'orchestrator', 'state.md');
-const HOOK_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', 'global', 'orchestrator', '.hook-state.json');
-const originalRootState = fs.existsSync(ROOT_STATE_PATH) ? fs.readFileSync(ROOT_STATE_PATH, 'utf8') : null;
-const originalWorkspaceState = fs.existsSync(WORKSPACE_STATE_PATH) ? fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8') : null;
-const originalHookState = fs.existsSync(HOOK_STATE_PATH) ? fs.readFileSync(HOOK_STATE_PATH, 'utf8') : null;
+const ROOT_STATE_PATH = path.join(rootSpecDir(), 'orchestrator', 'state.md');
+const WORKSPACE_STATE_PATH = path.join(rootSpecDir(), 'workspaces', 'global', 'orchestrator', 'state.md');
+const HOOK_STATE_PATH = path.join(rootSpecDir(), 'workspaces', 'global', 'orchestrator', '.hook-state.json');
 
 function resetCaches(): void {
   const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
@@ -35,30 +34,15 @@ function resetCaches(): void {
 }
 
 function activateFixtureState(phase: string, phaseIndex: number, selectedExtensionIds: string[]): void {
-  fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
-  fs.writeFileSync(ROOT_STATE_PATH, `---
-workspace: global
----
-`, 'utf8');
-  fs.mkdirSync(path.dirname(WORKSPACE_STATE_PATH), { recursive: true });
-  fs.writeFileSync(WORKSPACE_STATE_PATH, `---
-mode: blueprint
-blueprint: global/fixture-extension-proof
-phase: ${phase}
-current_phase_index: ${phaseIndex}
-selected_extension_ids: [${selectedExtensionIds.join(', ')}]
----
-`, 'utf8');
+  seedWorkspaceState({
+    workspace: 'global',
+    mode: 'blueprint',
+    blueprint: 'global/fixture-extension-proof',
+    phase,
+    currentPhaseIndex: phaseIndex,
+    selectedExtensionIds
+  });
   resetCaches();
-}
-
-function restoreFile(filePath: string, content: string | null): void {
-  if (content === null) {
-    fs.rmSync(filePath, { force: true });
-  } else {
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, content, 'utf8');
-  }
 }
 
 const baseline: ParsedPhase[] = [
@@ -295,10 +279,5 @@ test('checkpoint approval advances through inserted effective phase before clear
   assert(state?.phase === 'fixture-final-check' && state.currentPhaseIndex === 3, `unexpected advanced state: ${JSON.stringify(state)}`);
   assert(hookState.getCheckpointGate() === null, 'checkpoint gate must clear after successful advance');
 });
-
-restoreFile(ROOT_STATE_PATH, originalRootState);
-restoreFile(WORKSPACE_STATE_PATH, originalWorkspaceState);
-restoreFile(HOOK_STATE_PATH, originalHookState);
-resetCaches();
 
 finish();

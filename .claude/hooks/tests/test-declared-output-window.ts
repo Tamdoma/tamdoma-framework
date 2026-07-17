@@ -8,12 +8,14 @@ import { pathToFileURL } from 'url';
 import type { ChildProcess } from 'child_process';
 import type { HandoffObject, InputManifest } from '../types/contracts';
 import type { ParsedHandoff } from '../types';
+import { setTestSpecRoot } from '../infrastructure/paths';
 import { test, finish } from './harness/test-harness';
 import { assert, assertDeepEqual, assertEqual } from './harness/asserts';
 
 const SOURCE_ROOT = process.cwd();
 const TEMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'declared-output-window-'));
 process.env.CLAUDE_PROJECT_DIR = TEMP_ROOT;
+setTestSpecRoot(path.join(TEMP_ROOT, '.spec'));
 
 const STATE_DIR = path.join(TEMP_ROOT, '.spec', 'orchestrator');
 const STATE_PATH = path.join(STATE_DIR, '.hook-state.json');

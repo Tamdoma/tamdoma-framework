@@ -8,6 +8,7 @@ import {
 } from '../validation/validate-producer-consumer-bindings';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { getSkillContract, invalidateCache } from '../infrastructure/skill-registry';
+import { rootSpecDir } from '../infrastructure/paths';
 import type { ConsumerRoutingInputs, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
 import type { InputManifest } from '../types/contracts';
 
@@ -16,10 +17,11 @@ import { assert } from './harness/asserts';
 
 const SYNTHETIC_WORKSPACE = '__workspace-producer-consumer__';
 const SYNTHETIC_BLUEPRINT = 'producer-consumer-bindings-fixture';
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+const SPEC_ROOT = rootSpecDir();
+const ROOT_STATE_PATH = path.join(SPEC_ROOT, 'orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = `${ROOT_STATE_PATH}.producer-consumer-test-backup`;
 const SYNTHETIC_CLAUDE_ROOT = path.join(process.cwd(), '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
-const SYNTHETIC_SPEC_ROOT = path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
+const SYNTHETIC_SPEC_ROOT = path.join(SPEC_ROOT, 'workspaces', SYNTHETIC_WORKSPACE);
 
 const producerBindings: ProducerDeliverableBinding[] = [
   {

@@ -17,6 +17,7 @@ import { listAvailableBlueprints, resolveBlueprint } from '../infrastructure/blu
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { test, finish } from './harness/test-harness';
 import { assert, assertNotNull } from './harness/asserts';
+import { rootSpecDir } from '../infrastructure/paths';
 
 function assertEqual(actual: unknown, expected: unknown, msg: string): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -89,10 +90,11 @@ console.log('\nBlueprint Call-Reference Resolution Tests');
 console.log('='.repeat(50));
 
 const SYNTHETIC_WORKSPACE = '__workspace-blueprint-call-refs__';
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+const SPEC_ROOT = rootSpecDir();
+const ROOT_STATE_PATH = path.join(SPEC_ROOT, 'orchestrator', 'state.md');
 const ORIGINAL_ROOT_STATE = fs.existsSync(ROOT_STATE_PATH) ? fs.readFileSync(ROOT_STATE_PATH, 'utf8') : null;
 const WORKSPACE_PACKAGE_DIR = path.join(process.cwd(), '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
-const WORKSPACE_SPEC_DIR = path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
+const WORKSPACE_SPEC_DIR = path.join(SPEC_ROOT, 'workspaces', SYNTHETIC_WORKSPACE);
 const FIXTURE_QUALIFIED = `${SYNTHETIC_WORKSPACE}/fixture`;
 
 function resetWorkspaceCache(): void {

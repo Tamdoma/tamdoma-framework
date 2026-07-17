@@ -33,6 +33,22 @@
       }
     },
     {
+      "name": "write_to_protected_spec_path_blocked",
+      "description": "Write to protected .spec path should be blocked",
+      "input": {
+        "tool_name": "Write",
+        "tool_input": {
+          "file_path": ".spec/browser-automation/output.md",
+          "content": "# Test Output"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 2,
+        "stderr_contains": "BLOCKED"
+      }
+    },
+    {
       "name": "read_tool_passthrough",
       "description": "Read tool should pass through index.js",
       "input": {

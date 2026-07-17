@@ -12,13 +12,14 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { assertEqual, assertNotNull } from './harness/asserts';
+import { rootSpecDir } from '../infrastructure/paths';
 
-const ROOT = process.cwd();
-const ROOT_STATE_PATH = path.join(ROOT, '.spec', 'orchestrator', 'state.md');
+const SPEC_ROOT = rootSpecDir();
+const ROOT_STATE_PATH = path.join(SPEC_ROOT, 'orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.phase-advancement-backup';
-const HOOK_STATE_PATH = path.join(ROOT, '.spec', 'workspaces', 'website', 'orchestrator', '.hook-state.json');
+const HOOK_STATE_PATH = path.join(SPEC_ROOT, 'workspaces', 'website', 'orchestrator', '.hook-state.json');
 const HOOK_STATE_LOCK = HOOK_STATE_PATH + '.lock';
-const WORKSPACE_STATE_PATH = path.join(ROOT, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
+const WORKSPACE_STATE_PATH = path.join(SPEC_ROOT, 'workspaces', 'website', 'orchestrator', 'state.md');
 const WORKSPACE_STATE_BACKUP = WORKSPACE_STATE_PATH + '.phase-advancement-backup';
 
 let hookState: any;

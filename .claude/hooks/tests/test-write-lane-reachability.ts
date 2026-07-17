@@ -4,6 +4,7 @@ import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { preWriteValidation } from '../index';
+import { rootSpecDir, TEST_SPEC_ROOT_ENV } from '../infrastructure/paths';
 import { getSkillContract, getSkillByExactName, getSkillByName, getSkillRegistry, invalidateCache } from '../infrastructure/skill-registry';
 import { decideSkillOutputPath } from '../validation/validate-orchestrator-work';
 import { decideSpecPath } from '../validation/validate-spec-path';
@@ -490,7 +491,7 @@ test('workspace namespace boundaries block directly and through Write and Bash h
     assert(!bash.allowed && bash.code === 'spec-bash-write-blocked', `Expected namespace Bash block: ${fixture.path}`);
   }
 
-  const statePath = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+  const statePath = path.join(rootSpecDir(), 'orchestrator', 'state.md');
   const backupPath = `${statePath}.write-lane-reachability-backup`;
   backupFile(statePath, backupPath);
   fs.mkdirSync(path.dirname(statePath), { recursive: true });
@@ -918,7 +919,12 @@ test('enforcement PreToolUse entrypoints block malformed JSON and protocol shape
       { input: JSON.stringify({ tool_name: script.toolName, tool_input: 'invalid' }), error: 'tool input (tool_input)' }
     ];
     for (const invalid of invalidInputs) {
-      const result = spawnSync('bun', [script.path], { cwd: process.cwd(), input: invalid.input, encoding: 'utf8' });
+      const result = spawnSync('bun', [script.path], {
+        cwd: process.cwd(),
+        input: invalid.input,
+        encoding: 'utf8',
+        env: { ...process.env }
+      });
       assert(result.status === 2, `Expected malformed stdin to block in ${script.path}, got ${result.status}`);
       assert(result.stderr.includes('hook-input-invalid'), `Expected structured malformed-stdin code from ${script.path}`);
       if (invalid.error) {
@@ -970,6 +976,8 @@ test('hook stdin aliases preserve precedence and observational readers stay fail
 
 test('enforcement entrypoints block framework resolution failures', () => {
   const invalidRoot = path.join(process.cwd(), 'package.json');
+  const invalidEnvironment = { ...process.env };
+  invalidEnvironment[TEST_SPEC_ROOT_ENV] = invalidRoot;
   const cases = [
     {
       script: '.claude/hooks/index.ts',
@@ -987,7 +995,7 @@ test('enforcement entrypoints block framework resolution failures', () => {
       cwd: process.cwd(),
       input: fixture.input,
       encoding: 'utf8',
-      env: { ...process.env, CLAUDE_PROJECT_DIR: invalidRoot }
+      env: { ...invalidEnvironment, CLAUDE_PROJECT_DIR: invalidRoot }
     });
     assert(result.status === 2, `Expected resolution failure to block in ${fixture.script}, got ${result.status}`);
     assert(result.stderr.includes(fixture.code), `Expected ${fixture.code} from ${fixture.script}, got ${result.stderr}`);

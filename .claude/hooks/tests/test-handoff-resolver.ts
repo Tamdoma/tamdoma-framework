@@ -2,7 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { spawnSync } from 'child_process';
+import { spawnSync as nodeSpawnSync, type SpawnSyncReturns } from 'child_process';
 import {
   draft,
   loadSkillDependencies,
@@ -10,10 +10,18 @@ import {
 } from '../infrastructure/handoff-resolver';
 import { loadSubroutineInputs } from '../infrastructure/subroutine-registry';
 import { validateHandoffSchema } from '../validation/validate-handoff-schema';
-import { resetWorkspaceCache, resolveInRepo } from '../infrastructure/paths';
+import { resetWorkspaceCache, resolveInRepo, rootSpecDir } from '../infrastructure/paths';
 import type { HandoffObject, InputManifest, OperatorInvariantDeclaration, ResolverReport } from '../types/contracts';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue } from './harness/asserts';
+
+function spawnSync(
+  command: 'bun',
+  args: string[],
+  options: { cwd: string; encoding: 'utf8' }
+): SpawnSyncReturns<string> {
+  return nodeSpawnSync(command, args, { ...options, env: { ...process.env } });
+}
 
 function assertContains(haystack: string, needle: string, msg: string): void {
   if (!haystack.includes(needle)) {
@@ -35,8 +43,8 @@ interface TestPageAssemblyFidelitySource {
 }
 
 const TEST_DIR = resolveInRepo('.temp', 'handoff-resolver-tests');
-const BLUEPRINT_MOCKUP_DIR = resolveInRepo('.spec', 'workspaces', 'website', 'deliverables', 'design', 'mockups', 'handoff-resolver-tests');
-const STATE_PATH = resolveInRepo('.spec', 'orchestrator', 'state.md');
+const BLUEPRINT_MOCKUP_DIR = path.join(rootSpecDir(), 'workspaces', 'website', 'deliverables', 'design', 'mockups', 'handoff-resolver-tests');
+const STATE_PATH = path.join(rootSpecDir(), 'orchestrator', 'state.md');
 const ORIGINAL_STATE = fs.existsSync(STATE_PATH) ? fs.readFileSync(STATE_PATH, 'utf8') : null;
 
 function setup(): void {
@@ -753,7 +761,7 @@ test('complete synthetic handoff isolates verified_inputs hook parity', () => {
     user_confirmation: { proceed: true }
   };
 
-  fs.mkdirSync(resolveInRepo('.spec', 'shared', 'business'), { recursive: true });
+  fs.mkdirSync(path.join(rootSpecDir(), 'shared', 'business'), { recursive: true });
   const valid = validateHandoffSchema(handoff, 'dev-build-astro');
   assertEqual(valid.valid, true, `Expected verified handoff to pass: ${JSON.stringify(valid.errors)}`);
 

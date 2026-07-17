@@ -8,17 +8,17 @@
  * - Concurrent writers don't corrupt state
  *
  * How to invoke:
- *   bun .claude/hooks/tests/test-lock-ownership.ts
+ *   bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-lock-ownership.ts
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 import { spawn } from 'child_process';
-import { repoRoot } from '../infrastructure/paths';
+import { repoRoot, rootSpecDir } from '../infrastructure/paths';
 import { test, finish } from './harness/test-harness';
 import { assert, assertEqual } from './harness/asserts';
 
-const STATE_PATH = path.join(repoRoot(), '.spec', 'orchestrator', '.hook-state.json');
+const STATE_PATH = path.join(rootSpecDir(), 'orchestrator', '.hook-state.json');
 const LOCK_PATH = STATE_PATH + '.lock';
 const BACKUP_PATH = STATE_PATH + '.bak';
 
@@ -61,6 +61,7 @@ function cleanLock(): void {
 
 console.log('Lock Ownership Tests\n');
 
+fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
 saveOriginalState();
 
 // Test 1: writeHookState aborts when lock cannot be acquired
@@ -120,17 +121,6 @@ await test('concurrent writers produce valid JSON state', async () => {
 
   // Create a helper script that writes to state
   const helperScript = path.join(repoRoot(), '.claude', 'hooks', 'tests', '_concurrent-writer-helper.ts');
-  const helperContent = `
-import { readHookState, writeHookState } from '../infrastructure/hook-state';
-const writerId = process.argv[2] || 'unknown';
-const state = readHookState(true);
-state.writer = writerId;
-state.count = (state.count as number || 0) + 1;
-state.pid = process.pid;
-writeHookState(state);
-console.log(JSON.stringify({ writerId, pid: process.pid, success: true }));
-`;
-  fs.writeFileSync(helperScript, helperContent);
 
   // Spawn two concurrent writers
   const runWriter = (id: string): Promise<{ stdout: string; exitCode: number }> => {
@@ -167,9 +157,6 @@ console.log(JSON.stringify({ writerId, pid: process.pid, success: true }));
     finalState.writer === 'writer-A' || finalState.writer === 'writer-B',
     `State writer should be A or B, got: ${finalState.writer}`
   );
-
-  // Clean up helper script
-  try { fs.unlinkSync(helperScript); } catch (e) { /* ignore */ }
 });
 
 // Test 4: Lock stale threshold works

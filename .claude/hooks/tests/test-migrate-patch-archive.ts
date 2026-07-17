@@ -5,11 +5,13 @@ import * as os from 'os';
 import * as path from 'path';
 import { test as runTest, finish } from './harness/test-harness';
 import { assertContains, assertEqual } from './harness/asserts';
+import { setTestSpecRoot } from '../infrastructure/paths';
 
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'migrate-patch-archive-'));
 const shippedTemplateMarkerPath = path.join(__dirname, '..', '..', 'workflow', '.spec-template', 'patches', '.gitkeep');
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
+setTestSpecRoot(path.join(tempRoot, '.spec'));
 
 const migrationModule = require(path.join(__dirname, '..', 'infrastructure', 'ensure-spec-exists.ts')) as {
   migratePatchArchive: () => { migrated: boolean; archivedFiles: number };
