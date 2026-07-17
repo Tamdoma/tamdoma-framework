@@ -2,7 +2,7 @@
 
 Seed: `issues/open/postbuild-artifact-authority.md`
 Issue root: `issues/open/postbuild-artifact-authority/`
-Status: Synthesized — awaiting operator approval to make the issue execution-ready.
+Status: QA-cleared — ready for C-ready lifecycle advance.
 
 ## Inherited Intent Snapshot
 
@@ -34,7 +34,7 @@ Execution trigger: Operator approval of this synthesis advances the issue to `I-
 3. Rewrapped `scripts/prune-sitemap-noindex.js` — retained at its existing path as a thin CJS caller (`require`) of the kit module: argv handling, exit codes, `--self-test` orchestrating the four existing fixtures plus new malformed-head and no-noindex-index-shape fixtures. Load-time `process.exit` removed.
 4. Single-sourced indexability reading — `verify-sitemap.js` swaps its `extractMetaSlice`-based noindex classification for the reader exported by the kit finalizer (synchronous `require`; both files are CJS), so the local gate and the consumer build classify routes with identical semantics.
 5. Named "sitemap finalizer migration" step in `environment-check.md`, gated before the Step 4 "Config exists → start at `tailwind`" skip: for an existing config carrying the recognized legacy `single-sitemap-output` hook, patch the hook to the finalizer import/call and copy the finalizer; for any unrecognized shape, halt with a specific migration diagnostic. Phase 2 setup materializes the finalizer for new projects.
-6. Architecture Check 26 — `scripts/lib/architecture/sitemap-finalizer-check.js`, invoked from `verify-astro-architecture.js`: requires the sibling `sitemap-finalizer.cjs` byte-equal to the kit copy, the config import, the hook call, and the expected contract version. Fixtures: current pair, missing helper, missing import, missing hook call, stale helper.
+6. Architecture Check 26 — `scripts/lib/architecture/sitemap-finalizer-check.js`, invoked from `verify-astro-architecture.js`: requires the sibling `sitemap-finalizer.cjs` byte-equal to the kit copy, the config import, an AST-bound call inside `astro:build:done`, and the expected contract version. Fixtures cover the current pair, missing helper/import/hook call, misplaced and comment/string-only calls, and a stale helper.
 7. Typed authority declaration — required `worker.artifact_authority` object in `ProjectDeployConfig`, `project-deploy.schema.json`, and `projectConfigFromPrep`: `{ mode: "canonical_build_closure", finalizer_contract_version: <semver> }` — machine-checked fields only. Prep stamps it only after preflight proves the configured root contains the exact config/finalizer pair and the configured `build_command` resolves to a package script invoking `astro build` (custom scripts like `astro check && astro build` pass unmodified); otherwise it halts. The mutator enumeration and classification live in the authority prose beside the schema field, not as inert schema data.
 8. Rewritten `verifyDeployedSitemap` — pure classifier (root-status matrix, XML container/`<loc>` extraction, absolute-URL and canonical-host validation) plus I/O coordinator: fetch `/sitemap.xml` and `/sitemap-index.xml` concurrently from `baseUrl`; one 200 + one 404 resolves; 200/200 halts `SITEMAP_MULTIPLE_ARTIFACTS`; 404/404 halts `SITEMAP_MISSING`; index chunks fetched by pathname from the deployed base (`workers_dev_url` pre-cutover) with index and leaf `<loc>` hosts validated against the canonical host; `SITEMAP_HOST_MISMATCH` only for a valid absolute URL with the wrong host. Bounded warning-emitting retries for transport errors, 429, and 5xx; root 404s are unretried topology observations. Keep the classifier in `deploy-core.ts` unless extraction yields independently tested code.
 9. Halt codes registered atomically across all six surfaces (`halt-codes.ts::HALT_CODES`, `deploy-error.schema.json#error_code`, quickref, reference-index, `deploy-core.test.ts` parity, deploy-core emit sites): `SITEMAP_MISSING`, `SITEMAP_EMPTY`, `SITEMAP_MALFORMED`, `SITEMAP_MULTIPLE_ARTIFACTS`, `SITEMAP_HTTP_ERROR` (server answered with a still-unexpected status after bounded retries; both root statuses in context), `SITEMAP_FETCH_FAILED` (retrieval never completed after bounded retries; last failure context).
@@ -67,12 +67,82 @@ Order is load-bearing: the finalizer half lands before the probe half so probe f
 
 Independent QA found and resolved three contract defects: setup handoff prose pointed at a nonexistent `outputs.project_config_path`, the dev-build-astro reference-index update removed unrelated established routing coverage, and missing/malformed consumer `package.json` files escaped prep as raw errors instead of typed `INVALID_CONFIG` halts. The corrected paths and minimally additive index rows were re-inspected; the package boundary now preserves build-root/package-path context, writes structured failure evidence, and leaves the project config absent. No open implementation finding remains. The aggregate `framework:verify` gap is unrelated: standalone `hooks:parity` reproduces the stale `write_to_invalid_spec_path_blocked` expectation against the live advisory-ALLOW unmatched `.spec` policy, and no changed implementation surface participates in that decision.
 
+### Review - Claude
+
+- Last review date: 2026-07-17
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Implementation matches all twelve deliverables, the six-step execution order, and the binding exclusions; suites re-run green from the worktree (finalizer/Check 26/sitemap-shape self-tests, 94/94 deploy+setup). One required fix: the finalizer port dropped the prune's replacer-function guard in `replaceContainerEntries`, reintroducing `$`-substitution corruption the original code deliberately defused.
+
+#### Fix Checklist
+- [x] `kit/pattern-sitemap-finalizer.cjs::replaceContainerEntries` calls `xml.replace(container[0], \`...\`)` with a string replacement built from kept XML entries; the pre-change `prune-sitemap-noindex.js` deliberately used a replacer function (`xml.replace(container[0], () => ...)`) so `$&`, `` $` ``, `$'`, and `$$` sequences inside `<loc>`/entry content cannot corrupt the rewritten sitemap. Plan Deliverable 1 mandates porting the prune algorithm; this is a port regression. Smallest fix: restore the replacer-function form in the kit module (fixtures copy the kit file at runtime, so no fixture edits are needed; Check 26 byte-equality follows the kit copy).
+  - [x] Re-run `bun run test:sitemap-finalizer` and `bun run test:sitemap-shape` green after the fix.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-DEAD-CODE-01 — high — Dead code — `scripts/prune-sitemap-noindex.js` exports `module.exports = { selfTest }` but a repo sweep found no importer; the script is invoked only as a CLI with `--self-test` (Knip/ts-prune convention: zero unused exports). Smallest remedy: drop the export.
+- AQ-COMPLEXITY-01 — high — Complexity/function size — `verify-astro-architecture.js::main` is pre-existing monolithic CLI debt far above the 15/50 bands (implementer measured cyclomatic 128, 581 lines); this change grows it by one self-test dispatcher and one Check 26 result branch while keeping the behavior isolated in `sitemap-finalizer-check.js`. Smallest remedy remains a follow-up dispatcher extraction outside this issue.
+- AQ-COMPLEXITY-02 — medium — Complexity — `pattern-sitemap-finalizer.cjs::finalizeSitemapOutput` reproduced at cyclomatic 12 by manual decision-point count (start 1; five `if`, one loop, one `&&`, two `||`, two nested result branches) versus the 10 advisory target; the 11-15 band justification holds because each branch is an exclusive artifact-shape transition with load-bearing mutation order.
+- AQ-SIGNATURE-01 — medium — Signature width — `warnSitemapRetry`, `sitemapLocs`, and `canonicalSitemapUrls` in `deploy-core.ts` each declare four parameters versus the three-parameter target; the fourth carries required failure context. Smallest optional remedy: a typed probe-context object if context grows.
+- AQ-READABILITY-01 — informational — Cognitive complexity — not measured; no Sonar-compatible analyzer is installed (`eslint-plugin-sonarjs` is the smallest optional analyzer). Maximum lexical nesting observed in new code is two.
+- AQ-DRY-01 — informational — Duplication/MI — jscpd density and Halstead-based MI not measured (inputs absent). Manual changed-surface review found no qualifying clone family; the reader is single-sourced and the duplicate setup config producer was deleted.
+- AQ-EXECUTION-SPEED-01 — low — Execution speed — no timing budget is declared; the combined deploy+setup suites measured 1.49 s for 94 tests in this review pass, and retries/head reads are bounded.
+
+### Review - Codex
+
+- Last review date: 2026-07-17
+- Checked by agent: Codex
+- Checker LLM: GPT-5 Codex session
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Codex found two core false-positive paths and stale grounding capture. The peer subsection also retains one open required fix for replacement-string corruption, so the composed review remains `C-fix`.
+
+#### Fix Checklist
+
+- [x] High — `.claude/skills/dev-build-astro/scripts/lib/architecture/sitemap-finalizer-check.js::checkSitemapFinalizer` can approve a config whose only `finalizeSitemapOutput(fileURLToPath(dir))` call occurs after or outside the `astro:build:done` handler because the hook regex is unbounded across the rest of the file; the reproduced misplaced-call config returned `{ ok: true }`. Deliverables 6 and 7 require Check 26 to prove the hook call before prep stamps artifact authority. Smallest fix: bind the call check to the parsed `astro:build:done` handler body and add failing fixtures for an out-of-hook call and a comment/string-only call.
+  - [x] Re-run `bun run test:sitemap-finalizer` and the deploy prep tests after the bounded hook proof lands.
+- [x] High — `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::sitemapLocs` accepts malformed child structure as valid XML; `<urlset><url><loc>https://www.example.test/</loc></urlset>` reproduced a successful `{ status: "ok" }` result despite the unclosed `<url>`. Deliverables 8-10 and the regression checklist require malformed XML to halt `SITEMAP_MALFORMED`, not emit success evidence. Smallest fix: validate well-formed sitemap XML/container-entry structure before extracting `<loc>` values and add malformed root and chunk fixtures that preserve a closed outer container while breaking an entry.
+  - [x] Re-run all 75 deploy tests and confirm the new malformed root/chunk cases halt `SITEMAP_MALFORMED`.
+- [x] Medium — grounding capture is stale after implementation: `implementation/plan.md` still says architecture checks end at Check 25 and `planning/plan.md` still describes the removed inline hook/Phase 15 prune as live with "repair planned" tensions. The check-issue grounding contract requires current `## Grounding Anchors` and `## Doc/Code Tensions`. Smallest fix: refresh both plans to describe the post-implementation live surfaces and resolve the historical repair wording without removing the decision history.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-DEAD-CODE-01 — high — Dead code — a repository reference sweep found no importer of `scripts/prune-sitemap-noindex.js::{ selfTest }`; only the CLI path in `package.json` remains, versus the zero-unused-export target. Smallest remedy: remove the unused export while retaining the `--self-test` CLI.
+- AQ-COMPLEXITY-01 — high — Complexity/function size — a Babel-AST decision-point scan measured modified `verify-astro-architecture.js::main` at cyclomatic 128 and 581 physical body lines versus the 15/50 hard bands; this diff adds one self-test dispatcher and one Check 26 branch. Smallest remedy: extract the existing self-test dispatch lane in a separate quality pass.
+- AQ-COMPLEXITY-02 — medium — Complexity — the same scan measured new `finalizeSitemapOutput` at cyclomatic 12 (start 1; five `if`, one loop, one `&&`, two `||`, and two result branches) versus the advisory target of 10, with maximum nesting two and 38 body lines. Smallest remedy: split flat and indexed finalization after artifact classification.
+- AQ-FUNCTION-SIZE-01 — medium — Function size — modified deploy-test `createFixture` measures 90 physical body lines versus the 50-line threshold after authority fixture setup was added. Smallest remedy: materialize the repeated consumer authority files from a dedicated on-disk fixture copied by `createFixture`.
+- AQ-SIGNATURE-01 — medium — Signature width — new probe helpers `warnSitemapRetry`, `sitemapLocs`, and `canonicalSitemapUrls` each declare four parameters versus the three-parameter target. Smallest remedy: pass a typed probe-context object if these signatures are revised.
+- AQ-EXECUTION-SPEED-01 — low — Execution speed — no timing budget is declared. Focused review runs measured 75 deploy tests in 1.30 s and 19 setup tests in 0.45 s; retry counts and head reads are bounded and the qualitative hot-loop scan found no unbounded nested recomputation.
+- AQ-READABILITY-01 — informational — Cognitive complexity — not measured because no compatible Sonar analyzer is installed; `eslint-plugin-sonarjs` is the smallest optional analyzer. The AST scan covered 97 changed functions across 19 JS/TS files for cyclomatic complexity, nesting, function size, and parameters.
+- AQ-DRY-01 — informational — Duplication/maintainability — duplicate-line density and Visual Studio MI were not measured because `jscpd` and Halstead inputs are absent. Manual diff review found no qualifying 100-token/10-line clone family; the finalizer reader and Check 26 logic are single-sourced.
+
+### QA Repair Review
+
+- Last review date: 2026-07-17
+- Checked by agent: Codex QA reviewer
+- Issue state: C-fix
+- Merge readiness: repair pass QA-cleared; ready for C-ready lifecycle advance
+- Summary: The replacement callback, strict XML validation, grounding refresh, every operator-promoted high/medium advisory remedy, and the exported-config ownership repair are independently verified. Check 26 accepts the representative `defineConfig` integration and rejects the decoy hook outside the exported config authority path.
+
+#### Fix Checklist
+
+- [x] High — `sitemap-finalizer-check.js::analyzeConfig` previously treated any string-keyed `"astro:build:done"` function in the module as authoritative. The repair binds accepted hooks to the exported config root or its named `sitemap-finalizer` integration; the representative positive fixture passes and the decoy-object fixture with an empty exported `hooks` object fails.
+  - [x] Re-run `bun run test:sitemap-finalizer` and the deploy prep tests after the exported-config binding lands.
+
 ## Regression Checklist
 
-- [x] Finalizer self-test: `flat-prune`, `flat-noop`, `multifile-prune`, `multifile-collapse`, malformed-head, no-noindex-index-shape — all passing against the kit module from a consumer-shaped fixture without `.claude/`.
+- [x] Finalizer self-test: `flat-prune`, `flat-noop`, `multifile-prune`, `multifile-collapse`, replacement-token preservation, malformed-head, no-noindex-index-shape — all passing against the kit module from a consumer-shaped fixture without `.claude/`.
 - [x] `verify-sitemap.js` self-test (`test:sitemap-shape`) green using the single-sourced reader; flat-plus-index ambiguity still rejected.
-- [x] Check 26 fixtures: current pair passes; missing helper, missing import, missing hook call, stale helper each fail.
-- [x] Probe tests: flat success, indexed success with chunks, 404/404, 200/200, 500/200 (halts `SITEMAP_HTTP_ERROR` after bounded retries), exhausted transport failure (`SITEMAP_FETCH_FAILED`), empty urlset, malformed XML, relative `<loc>`, wrong index host, wrong leaf host, missing/failing chunk; retry never fires on 404.
+- [x] Check 26 fixtures: current pair passes; missing helper, missing import, missing hook call, stale helper, misplaced out-of-hook call, and comment/string-only call each fail; the exported-config binding rejects a decoy-object hook.
+- [x] Probe tests: flat success, indexed success with chunks, 404/404, 200/200, 500/200 (halts `SITEMAP_HTTP_ERROR` after bounded retries), exhausted transport failure (`SITEMAP_FETCH_FAILED`), empty urlset, malformed XML including malformed root and malformed chunk cases, relative `<loc>`, wrong index host, wrong leaf host, missing/failing chunk; retry never fires on 404.
 - [x] Halt-code parity test covers all six new codes; no undocumented code and no orphaned schema entry.
 - [x] Evidence fixtures validate against the bumped `deploy-log.schema.json`; no consumer still reads `sitemap_url`.
 - [ ] `bun run framework:verify` green end to end; Workers deploy test suite green. Workers deploy is green (75/75); aggregate verification remains red only at the unrelated stale hook-parity fixture documented in the Review Addendum.
@@ -95,7 +165,7 @@ The consumer build itself finalizes the sitemap through one kit-materialized mod
 - `.claude/skills/dev-build-astro/kit/` - directory listing: `pattern-` prefix is the kit's runtime-file materialization convention (`pattern-motion-observer.js`); no unprefixed runtime JS exists.
 - `.claude/skills/dev-build-astro/kit/README.md` - Template Adaptation Process wording (read/adapt pattern templates); tension with copy-unchanged recorded below.
 - `.claude/skills/dev-build-astro/scripts/verify-sitemap.js` - CJS module (`require` of `meta-slice` and `sitemap-slice`); grounds the synchronous single-sourced-reader substitution and the `.cjs` format pick.
-- `.claude/skills/dev-build-astro/scripts/verify-astro-architecture.js` - checks end at Check 25 ("BaseLayout Head Slot Carrier"); Check 26 is the next slot.
+- `.claude/skills/dev-build-astro/scripts/verify-astro-architecture.js` - live checks 1-26, with extracted self-test dispatch and a focused Check 26 report path.
 - `.claude/skills/dev-build-astro/scripts/lib/architecture/` - existing per-area check-module home for `sitemap-finalizer-check.js`.
 - `.claude/skills/dev-build-astro/subroutines/phases/environment-check.md` - Step 4 decision table ("Config exists | Start at `tailwind`"): the seam the migration step gates.
 - `.claude/skills/admin-schema-sync/scripts/run-producer-gate.ts` - all three git scans filter on `.claude/schemas/`; skill-local `data/*.schema.json` bumps are manual.
@@ -109,17 +179,20 @@ The consumer build itself finalizes the sitemap through one kit-materialized mod
 - `kit/README.md` describes `pattern-*` assets as read/adapt/write templates, while `pattern-sitemap-finalizer.cjs` (like `pattern-motion-observer.js`) must be copied byte-unchanged — Check 26 enforces byte equality. The kit precedent already uses the prefix for copy-unchanged runtime files, so the naming follows the convention and the module's header comment states the copy-unchanged contract.
 - The automated schema-version producer gate scans only `.claude/schemas/` (`run-producer-gate.ts` git filters), so the `_schema_version` bumps in the deploy skill's `data/*.schema.json` files are not machine-enforced; this brief carries them as explicit checklist items.
 - The framework-side `sitemap-shape` gate is a local development gate and does not execute inside a remote Workers Build; it is therefore not a backstop for consumer-build extraction divergence — the single-sourced reader closes that class instead.
+- Review divergence resolved: Check 26 binds the only finalizer call to the parsed `astro:build:done` handler, and deployed root/chunk bodies pass strict XML well-formedness validation before `<loc>` extraction.
+- Review index coverage classification: confirmed partial — the `dev-build-astro`, finalizer fixture, `dev-cf-workers-deploy`, `dev-cf-workers-setup`, and `package.json` rows were consulted and updated where behavior changed; unrelated catalog areas were omitted.
 
 ### Quality Self-Check
 
 Assessed inventory: the changed build runtime/config/gates (`pattern-sitemap-finalizer.cjs`, `pattern-astro-config-template.mjs`, `prune-sitemap-noindex.js`, `verify-sitemap.js`, `verify-astro-architecture.js`, `sitemap-finalizer-check.js`), their sitemap and Check 26 fixture groups, deploy runtime/contracts/schemas/tests, setup runtime/contracts/tests, changed skill/phase/quickref/SEO prose, the prompt snapshot, reference index, and `package.json`. JavaScript/TypeScript used the Tier 1 code bands; Markdown/JSON used the Agent Markdown and schema-contract bands. A TypeScript-AST decision-point scan over every changed/new JS/TS function measured cyclomatic complexity, physical function lines, nesting, and parameter count; `git diff --check`, reference searches, the focused suites, and the relevant framework scanners supplied the remaining evidence.
 
-- AQ-COMPLEXITY-01 — high — Complexity/function size — `verify-astro-architecture.js::main` measures cyclomatic 128 and 581 physical lines versus the 15/50 hard bands. This is pre-existing monolithic CLI debt that this change increases by one flag-dispatch branch and one fixture lane; the Check 26 behavior itself is isolated in `sitemap-finalizer-check.js`. The smallest optional remedy is a separate follow-up extracting all existing self-test dispatchers, not a scope-expanding refactor in this issue.
-- AQ-COMPLEXITY-02 — medium — Complexity — the new atomic finalizer transaction measures cyclomatic 12 (start 1; five `if` statements, one loop, one `&&`, two `||`, and two nested result branches) versus the 10 advisory target. The 11-15 band is justified because each branch names an exclusive flat/index/empty artifact transition and mutation order is load-bearing; the smallest remedy would split flat and indexed finalization after artifact classification.
-- AQ-SIGNATURE-01 — medium — Signature width — new probe helpers `warnSitemapRetry`, `sitemapLocs`, and `canonicalSitemapUrls` each declare four parameters versus the three-parameter target. The fourth value carries required failure context (`phase` or resolved URL); the smallest optional remedy is a typed probe-context object if more context fields are added.
+- AQ-COMPLEXITY-01 — high remedy applied — `verify-astro-architecture.js` now extracts all existing self-test lanes into named runners, dispatches them through `runArchitectureSelfTest`, and isolates Check 26 reporting. The same Babel-AST scan measures `main` at cyclomatic 111 and 497 physical lines, down from 128/581; the remaining monolithic check sequence predates this issue and no issue-added self-test or Check 26 branch remains inside it.
+- AQ-COMPLEXITY-02 — medium resolved — artifact-shape assertion, flat finalization, and indexed finalization are separate functions. `finalizeSitemapOutput` is now a 10-line dispatcher, and each extracted path is below cyclomatic 10.
+- AQ-FUNCTION-SIZE-01 — medium resolved — static consumer authority files live in `test/fixtures/artifact-authority-project/`, contract-specific writers own each handoff, and `createFixture` measures 10 physical lines (down from 90).
+- AQ-SIGNATURE-01 — medium resolved — typed retry/resource/canonical context objects reduce `warnSitemapRetry`, `sitemapLocs`, and `canonicalSitemapUrls` to one, three, and two parameters respectively.
 - AQ-READABILITY-01 — informational — Cognitive complexity — not measured because no compatible Sonar cognitive-complexity analyzer is installed; `eslint-plugin-sonarjs` is the smallest optional analyzer. Maximum measured lexical nesting in new finalizer/probe code is two, below the depth-four threshold.
 - AQ-DRY-01 — informational — Duplication/maintainability — duplicate-line density and Visual Studio MI were not measured because `jscpd`/Halstead inputs are not present. Manual changed-surface review found no qualifying 100-token/10-line clone: the finalizer reader is imported by the local verifier, Check 26 is reused by deploy prep, and the duplicate setup project-config producer was deleted. `jscpd` plus a Halstead-capable analyzer are the smallest optional measurements.
-- AQ-DEAD-CODE-01 — informational — Dead code/elegance — reference sweeps found consumers for the new finalizer exports, Check 26, authority field, evidence fields, schema versions, and all six halt codes; no new dependency, unused export, representable orphan state, single-call abstraction, or information-free comment was found. Tests pass and the implementation keeps one sitemap mutator and one project-config producer.
+- AQ-DEAD-CODE-01 — high resolved — the unreferenced `prune-sitemap-noindex.js::{ selfTest }` export is removed; the self-test remains reachable only through the intentional `--self-test` CLI lane.
 - AQ-AGENT-MARKDOWN-01 — informational — Agent Markdown — changed skill bodies remain below 500 lines, headings remain ordered, identifiers and machine-parsed catalog rows are preserved, and the always-loaded SEO snapshot was updated byte-for-byte with its source. No new always-loaded file or contradictory contract was introduced; the longer pre-existing references were not expanded materially.
 - AQ-EXECUTION-SPEED-01 — low — Execution speed — no timing budget is declared. Focused verification completed in about two seconds (75 deploy tests in 1.04 s and 19 setup tests in 0.43 s); the finalizer bounds each HTML head read to 256 KiB, the probe bounds retries to three attempts, and the hot-loop scan found no unbounded nested recomputation.
 
@@ -130,3 +203,7 @@ Verification result: all implementation-focused suites, hook typecheck/self-test
 - 2026-07-17: Scaffold created at seed import.
 - 2026-07-17: Implementation synthesis from both consultant positions and rebuttals: `.cjs` finalizer format (Codex) under the kit `pattern-` naming convention (Claude); single-sourced indexability reader replacing the gate-as-backstop posture; environment-check migration step plus architecture Check 26; typed `worker.artifact_authority` limited to machine-checked fields with preflight proof; strict dual-root probe with bounded retries and the six-code split; finalizer-before-probe ordering; retained `prune-sitemap-noindex.js` path as the thin CLI.
 - 2026-07-17: Implementation completed with the portable finalizer, Check 26, prep-owned authority proof, strict served-sitemap taxonomy/evidence, setup producer removal, documentation/index alignment, focused verification, and advisory quality measurements; aggregate verification retains the unrelated stale unmatched-`.spec` parity expectation noted above.
+- 2026-07-17: Contract review by Claude (Claude Fable 5): one required fix (finalizer `replaceContainerEntries` dropped the ported replacer-function guard against `$`-substitution corruption), seven advisory items (one new: unused `selfTest` export), suites re-verified green from the worktree; issue moved C-ready -> C-fix.
+- 2026-07-17: Contract review by Codex (GPT-5 Codex session): three required fixes added (unbounded Check 26 hook proof, malformed-XML false success, stale grounding capture); eight advisory items recorded, with cognitive complexity, duplicate density, and maintainability index not measured; composed issue state held at C-fix.
+- 2026-07-17: Review repair pass implemented all Claude/Codex required findings and every operator-promoted high/medium advisory: replacer callback plus literal-token regression, AST-bound Check 26 proof and negative fixtures, strict root/chunk XML validation, current grounding capture, unused-export removal, self-test/Check 26 extraction, finalizer path split, typed probe contexts, and on-disk authority fixtures. Focused finalizer, sitemap-shape, and 75-case deploy suites pass; independent QA remains pending.
+- 2026-07-17: Independent QA cleared every required repair and promoted high/medium remedy; finalizer, sitemap-shape, and 75/75 deploy tests pass, including representative `defineConfig` integration acceptance and decoy exported-config rejection. Aggregate `framework:verify` remains unchecked only for the documented unrelated stale `write_to_invalid_spec_path_blocked` hook-parity expectation; ready for C-ready lifecycle advance.
