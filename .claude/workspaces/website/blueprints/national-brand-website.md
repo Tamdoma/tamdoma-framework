@@ -1505,15 +1505,14 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 ## Constraints
 
 1. One deliverable per phase
-2. Check corrections.md before starting each phase
-3. Include Handoff Notes in all outputs
-4. Solutions MUST appear before Industries in navigation
-5. Content hub pages (resources/blog) go after core sections in nav
-6. All pages must have assigned keywords from IA
-7. Internal links must follow content cluster map
-8. max-retries: 3
-9. require-qa-logs: true
-10. require-handoff-notes: true
+2. Include Handoff Notes in all outputs
+3. Solutions MUST appear before Industries in navigation
+4. Content hub pages (resources/blog) go after core sections in nav
+5. All pages must have assigned keywords from IA
+6. Internal links must follow content cluster map
+7. max-retries: 3
+8. require-qa-logs: true
+9. require-handoff-notes: true
 
 ## Prerequisites
 

@@ -82,23 +82,96 @@ interface LegacyRootModeMigration {
   mode: string | null;
 }
 
-const MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD = 'MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD';
-
-function legacyRootModeMigrationAlreadyLogged(): boolean {
-  const correctionsPath = rootSpecPath('learnings', 'corrections.md');
-  if (!fs.existsSync(correctionsPath)) {
-    return false;
-  }
-
-  const content = fs.readFileSync(correctionsPath, 'utf8');
-  return new RegExp(`(^|\\n)${MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD} \\|`).test(content);
+interface PatchArchiveMigration {
+  migrated: boolean;
+  archivedFiles: number;
 }
 
-function appendCorrectionLog(mode: string): void {
-  const correctionsPath = rootSpecPath('learnings', 'corrections.md');
-  ensureDirExists(path.dirname(correctionsPath));
-  const line = `${MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD} | ${new Date().toISOString()} | stripped mode: ${mode || 'null'} | path: .spec/orchestrator/state.md\n`;
-  fs.appendFileSync(correctionsPath, line, 'utf8');
+interface PatchArchiveFile {
+  sourcePath: string;
+  destinationPath: string;
+}
+
+export class PatchArchiveCollisionError extends Error {
+  constructor(
+    public readonly sourcePath: string,
+    public readonly destinationPath: string,
+  ) {
+    super(`Patch archive collision between ${sourcePath} and ${destinationPath}`);
+    this.name = 'PatchArchiveCollisionError';
+  }
+}
+
+export class PatchArchiveResidueError extends Error {
+  constructor(public readonly residuePath: string) {
+    super(`Unexpected legacy learnings residue at ${residuePath}`);
+    this.name = 'PatchArchiveResidueError';
+  }
+}
+
+function listFilesRecursively(directoryPath: string): string[] {
+  return fs.readdirSync(directoryPath, { withFileTypes: true })
+    .sort((left, right) => left.name.localeCompare(right.name))
+    .flatMap((entry) => {
+      const entryPath = path.join(directoryPath, entry.name);
+      return entry.isDirectory() ? listFilesRecursively(entryPath) : [entryPath];
+    });
+}
+
+function filesHaveEqualBytes(leftPath: string, rightPath: string): boolean {
+  return fs.readFileSync(leftPath).equals(fs.readFileSync(rightPath));
+}
+
+export function migratePatchArchive(): PatchArchiveMigration {
+  const legacyRoot = rootSpecPath('learnings');
+  if (!fs.existsSync(legacyRoot)) {
+    return { migrated: false, archivedFiles: 0 };
+  }
+
+  const legacyPatchesRoot = path.join(legacyRoot, 'patches');
+  const correctionsPath = path.join(legacyRoot, 'corrections.md');
+  const sourceFiles = listFilesRecursively(legacyRoot);
+  const residuePath = sourceFiles.find((sourcePath) => {
+    const relativePath = path.relative(legacyRoot, sourcePath);
+    return relativePath !== 'corrections.md'
+      && !relativePath.startsWith(`patches${path.sep}`);
+  });
+  if (residuePath) {
+    throw new PatchArchiveResidueError(residuePath);
+  }
+
+  const archiveFiles: PatchArchiveFile[] = sourceFiles
+    .filter((sourcePath) => sourcePath !== correctionsPath)
+    .map((sourcePath) => ({
+      sourcePath,
+      destinationPath: rootSpecPath('patches', path.relative(legacyPatchesRoot, sourcePath)),
+    }));
+
+  for (const archiveFile of archiveFiles) {
+    if (
+      fs.existsSync(archiveFile.destinationPath)
+      && (!fs.statSync(archiveFile.destinationPath).isFile()
+        || !filesHaveEqualBytes(archiveFile.sourcePath, archiveFile.destinationPath))
+    ) {
+      throw new PatchArchiveCollisionError(archiveFile.sourcePath, archiveFile.destinationPath);
+    }
+  }
+
+  for (const archiveFile of archiveFiles) {
+    if (!fs.existsSync(archiveFile.destinationPath)) {
+      ensureDirExists(path.dirname(archiveFile.destinationPath));
+      fs.copyFileSync(archiveFile.sourcePath, archiveFile.destinationPath);
+    }
+  }
+
+  for (const archiveFile of archiveFiles) {
+    if (!filesHaveEqualBytes(archiveFile.sourcePath, archiveFile.destinationPath)) {
+      throw new PatchArchiveCollisionError(archiveFile.sourcePath, archiveFile.destinationPath);
+    }
+  }
+
+  fs.rmSync(legacyRoot, { recursive: true });
+  return { migrated: true, archivedFiles: archiveFiles.length };
 }
 
 function migrateLegacyRootMode(): LegacyRootModeMigration {
@@ -119,14 +192,9 @@ function migrateLegacyRootMode(): LegacyRootModeMigration {
   }
 
   const mode = modeMatch[1].trim().replace(/^["']|["']$/g, '');
-  if (legacyRootModeMigrationAlreadyLogged()) {
-    return { migrated: false, mode };
-  }
-
   const migratedFrontmatter = frontmatterMatch[2].replace(/^mode:\s*[^\r\n]*\r?\n?/m, '');
   const migratedContent = `${frontmatterMatch[1]}${migratedFrontmatter}${content.slice(frontmatterMatch[1].length + frontmatterMatch[2].length)}`;
   fs.writeFileSync(statePath, migratedContent, 'utf8');
-  appendCorrectionLog(mode);
   console.log('[hook] Migrated legacy root state: stripped mode:');
   return { migrated: true, mode };
 }
@@ -151,6 +219,8 @@ export function ensureSpecExists(): { created: boolean; warning?: string } {
       return { created: false, warning: 'Template not found' };
     }
   }
+
+  migratePatchArchive();
 
   if (isWorkspaceScoped()) {
     const workspaceSpecRoot = workspaceSpecDir();

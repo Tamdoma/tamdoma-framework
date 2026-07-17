@@ -18,7 +18,7 @@ PROJECT ROOT
 │   ├── workspaces/<name>/           workspace runtime state
 │   ├── shared/business/             shared business truth
 │   ├── shared/deliverables/         shared promoted deliverables
-│   └── learnings/                   corrections and patch artifacts
+│   └── patches/                     durable framework patch archive
 ├── integrations/                    external app bridges such as Lens
 └── <workspace>/                     real workspace artifacts only
 ```

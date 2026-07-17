@@ -1,7 +1,7 @@
 ---
 name: admin-pre-update-check
 description: |
-  Checks for uncommitted changes in .claude/ before a framework update so local improvements are not lost to git pull. Reports a SAFE verdict when the tree is clean; otherwise lists the at-risk files with stash or patch-reapply options and reminds the operator that patches stored under /.spec/learnings/patches/ survive updates even when inline .claude/ edits are lost.
+  Checks for uncommitted changes in .claude/ before a framework update so local improvements are not lost to git pull. Reports a SAFE verdict when the tree is clean; otherwise lists the at-risk files with stash or patch-reapply options and reminds the operator that patches stored under /.spec/patches/ survive updates even when inline .claude/ edits are lost.
 disable-model-invocation: true
 user-invocable: true
 ---
@@ -45,18 +45,18 @@ These changes will be LOST or cause CONFLICTS on git pull.
 
 Your options:
 1. Stash changes:     git stash && git pull origin main && git stash pop
-2. Re-apply patches:  git checkout -- .claude/ && git pull && git apply .spec/learnings/patches/*.patch
+2. Re-apply patches:  git checkout -- .claude/ && git pull && git apply .spec/patches/*.patch
 
-Patches are safe - they're stored in /.spec/learnings/patches/ (gitignored).
+Patches are safe - they're stored in /.spec/patches/ (gitignored).
 ```
 
 4. **Check for patches**:
-   - List files in `/.spec/learnings/patches/`
+   - List files in `/.spec/patches/`
    - Remind user these are preserved even if inline edits are lost
 
 ## Key Points
 
 - `.claude/` is git-tracked (framework code)
 - `/.spec/` is gitignored (user state, safe)
-- Corrections edit `.claude/` directly AND create patches in `/.spec/`
+- Local framework changes edit `.claude/` directly and can be preserved as patches in `/.spec/patches/`
 - Patches can be re-applied after updates

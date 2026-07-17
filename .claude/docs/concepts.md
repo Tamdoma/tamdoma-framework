@@ -20,4 +20,4 @@ Blueprints declare cross-phase promises in `## Phase Contracts` with `### Blocki
 
 ## Operator Invariants
 
-Operator invariants are proactive run-scoped contracts declared under `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. They bind subsequent active-workspace handoffs through resolver-owned `operator_invariant_refs[]` and hook validation. They differ from `COR-N` corrections: corrections are cross-run reactive learnings, while invariants are workspace-run obligations that remain active until explicitly superseded.
+Operator invariants are proactive run-scoped contracts declared under `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. They bind subsequent active-workspace handoffs through resolver-owned `operator_invariant_refs[]` and hook validation, remaining active until explicitly superseded.

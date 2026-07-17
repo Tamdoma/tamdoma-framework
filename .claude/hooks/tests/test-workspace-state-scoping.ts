@@ -91,7 +91,7 @@ function resetRepo(): void {
   }
 
   fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'orchestrator'), { recursive: true });
-  fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'learnings', 'patches'), { recursive: true });
+  fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'patches'), { recursive: true });
   fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', 'templates'), { recursive: true });
   fs.mkdirSync(path.join(tempRoot, '.claude', 'workspaces'), { recursive: true });
   fs.mkdirSync(path.join(tempRoot, '.claude', 'workspaces', 'global', 'blueprints'), { recursive: true });
@@ -122,7 +122,7 @@ last_updated: null
 
 # Workspace State
 `, 'utf8');
-  fs.writeFileSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'learnings', 'corrections.md'), '# Corrections\n', 'utf8');
+  fs.writeFileSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'patches', '.gitkeep'), '', 'utf8');
   fs.writeFileSync(path.join(tempRoot, '.claude', 'workspaces', 'website', 'manifest.yaml'), `name: website
 scope: named
 default_artifact_root: website/
@@ -419,6 +419,11 @@ blocked: false`);
       file_path: '.spec/workspaces/website/browser-automation/runs/run-1/manifest.json'
     });
     assertFalse(browserAutomationResult.allowed, 'orchestrator should be blocked from workspace browser-automation outputs');
+
+    const patchArchiveResult = validateOrchestratorWork('Write', {
+      file_path: '.spec/patches/local.patch'
+    });
+    assertTrue(patchArchiveResult.allowed, 'orchestrator should own the root patch archive');
 
     const userResult = validateOrchestratorWork('Write', {
       file_path: '.spec/shared/business/business/info.md'
