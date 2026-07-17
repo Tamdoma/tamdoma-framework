@@ -10,13 +10,12 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import * as os from 'os';
 import { test, finish } from './harness/test-harness';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import { assertNotNull } from './harness/asserts';
 
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-packs-phase-field-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('browser-packs-phase-field-');
+const tempRoot = project.root;
 const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 
 function assertEqual(actual: unknown, expected: unknown, msg: string): void {
@@ -73,12 +72,7 @@ function teardownSyntheticWorkspace(): void {
 }
 
 function cleanupFixture(): void {
-  if (originalProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-  }
-  fs.rmSync(tempRoot, { recursive: true });
+  project.cleanup();
 }
 
 // ============================================================================

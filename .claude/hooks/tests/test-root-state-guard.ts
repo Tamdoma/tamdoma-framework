@@ -31,6 +31,28 @@ function runBun(root: string, code: string): SpawnSyncReturns<string> {
   return runGuard(root, 'bun', ['-e', code]);
 }
 
+function runDirectBun(code: string): SpawnSyncReturns<string> {
+  return spawnSync('bun', ['-e', code], {
+    cwd: sourceRoot,
+    env: process.env,
+    encoding: 'utf8'
+  });
+}
+
+function normalizedTermination(result: SpawnSyncReturns<string>): string {
+  return result.signal ? `signal:${result.signal}` : `status:${result.status}`;
+}
+
+function childTerminationFact(result: SpawnSyncReturns<string>): string {
+  return result.signal
+    ? `child terminated by signal ${result.signal}`
+    : `child exited with code ${result.status}`;
+}
+
+function occurrenceCount(value: string, needle: string): number {
+  return value.split(needle).length - 1;
+}
+
 function writeSentinel(sentinelPath: string, content: Buffer | string): void {
   fs.mkdirSync(path.dirname(sentinelPath), { recursive: true });
   fs.writeFileSync(sentinelPath, content);
@@ -129,25 +151,58 @@ test('child nonzero plus sentinel mutation reports both facts once', () => {
   });
 });
 
-test('terminated child still triggers sentinel comparison with portable assertions', () => {
+test('terminated child mutation reports state drift and the normalized child outcome once', () => {
   withProjectRoot((root, sentinelPath) => {
+    const terminationCode = `process.kill(process.pid, 'SIGTERM')`;
+    const direct = runDirectBun(terminationCode);
+    const childFact = childTerminationFact(direct);
     writeSentinel(sentinelPath, 'original');
+
     const result = runBun(
       root,
-      `require('fs').writeFileSync(${JSON.stringify(sentinelPath)}, 'changed');process.kill(process.pid, 'SIGTERM')`
+      `require('fs').writeFileSync(${JSON.stringify(sentinelPath)}, 'changed');${terminationCode}`
     );
 
-    assertTrue(result.status !== 0 || result.signal !== null, 'terminated child should not report success');
+    assertEqual(result.status, 1, 'terminated mutation guard status');
     assertContains(result.stderr, 'bytes changed', 'terminated child should still report sentinel mutation');
+    assertContains(result.stderr, childFact, 'terminated child diagnostic should report normalized child outcome');
+    assertEqual(
+      occurrenceCount(result.stderr, 'Root activation sentinel preservation violation'),
+      1,
+      'terminated mutation should emit one preservation diagnostic'
+    );
+    assertEqual(
+      occurrenceCount(result.stderr, childFact),
+      1,
+      'terminated mutation should emit the child outcome once'
+    );
   });
 });
 
-test('unchanged terminated child preserves a portable non-success outcome', () => {
+test('unchanged terminated child preserves the direct normalized outcome', () => {
   withProjectRoot((root) => {
-    const result = runBun(root, `process.kill(process.pid, 'SIGTERM')`);
+    const terminationCode = `process.kill(process.pid, 'SIGTERM')`;
+    const direct = runDirectBun(terminationCode);
+    const guarded = runBun(root, terminationCode);
 
-    assertTrue(result.status !== 0 || result.signal !== null, 'terminated child outcome should remain non-success');
-    assertFalse(result.stderr.includes('preservation violation'), 'unchanged terminated child should not report state drift');
+    assertEqual(
+      normalizedTermination(guarded),
+      normalizedTermination(direct),
+      'guarded termination outcome should match direct child outcome'
+    );
+    assertFalse(guarded.stderr.includes('preservation violation'), 'unchanged terminated child should not report state drift');
+  });
+});
+
+test('child cwd remains the repository while the guarded root comes from CLAUDE_PROJECT_DIR', () => {
+  withProjectRoot((root) => {
+    assertFalse(root === sourceRoot, 'guarded root should be distinct from repository cwd');
+    const result = runBun(
+      root,
+      `if(process.cwd()!==${JSON.stringify(sourceRoot)})process.exit(41);if(process.env.CLAUDE_PROJECT_DIR!==${JSON.stringify(root)})process.exit(42)`
+    );
+
+    assertEqual(result.status, 0, 'separated cwd and guarded-root status');
   });
 });
 

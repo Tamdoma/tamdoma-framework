@@ -11,33 +11,27 @@
  */
 
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
+import { createTempProjectRoot } from './harness/temp-project-root';
 
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'parallel-tracker-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('parallel-tracker-');
+const tempRoot = project.root;
 const STATE_DIR = path.join(tempRoot, '.spec', 'orchestrator');
 const HOOK_STATE_PATH = path.join(STATE_DIR, '.hook-state.json');
 const HOOK_STATE_LOCK = HOOK_STATE_PATH + '.lock';
 
-let hookState: any;
+let hookState: typeof import('../infrastructure/hook-state');
 
 let passed = 0;
 let failed = 0;
 
 function loadModule(): void {
   delete require.cache[require.resolve('../infrastructure/hook-state')];
-  hookState = require('../infrastructure/hook-state');
+  hookState = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 }
 
 function cleanupFixture(): void {
-  fs.rmSync(tempRoot, { recursive: true, force: true });
-  if (originalProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-  }
+  project.cleanup();
 }
 
 function assert(condition: boolean, label: string): void {

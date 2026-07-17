@@ -1,17 +1,16 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
 import type { BlueprintExtensionPoint, ParsedPhase } from '../infrastructure/phase-actor';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import type { ExtensionDefinition, ExtensionRegistryResult } from '../infrastructure/extension-registry';
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'effective-phases-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('effective-phases-');
+const tempRoot = project.root;
 for (const subtree of [
   ['workspaces', 'global'],
   ['extensions'],
@@ -70,12 +69,7 @@ selected_extension_ids: [${selectedExtensionIds.join(', ')}]
 
 function cleanupFixture(): void {
   resetCaches();
-  if (originalProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-  }
-  fs.rmSync(tempRoot, { recursive: true });
+  project.cleanup();
 }
 
 const baseline: ParsedPhase[] = [

@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import type { ConsumerRoutingInputs, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
 import type { InputManifest } from '../types/contracts';
 
@@ -10,9 +10,8 @@ import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'producer-consumer-bindings-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('producer-consumer-bindings-');
+const tempRoot = project.root;
 for (const subtree of [['workspaces'], ['skills'], ['extensions'], ['schemas']]) {
   fs.cpSync(
     path.join(sourceRoot, '.claude', ...subtree),
@@ -73,12 +72,7 @@ function removeSyntheticFixture(): void {
 }
 
 function cleanupFixture(): void {
-  if (originalProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-  }
-  fs.rmSync(tempRoot, { recursive: true });
+  project.cleanup();
 }
 
 function writeFile(targetPath: string, content: string): void {

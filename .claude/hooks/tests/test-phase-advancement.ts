@@ -10,14 +10,13 @@
  */
 
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
 import { assertEqual, assertNotNull } from './harness/asserts';
+import { createTempProjectRoot } from './harness/temp-project-root';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'phase-advancement-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('phase-advancement-');
+const tempRoot = project.root;
 for (const subtree of [
   ['workspaces', 'website'],
   ['extensions'],
@@ -35,29 +34,24 @@ const HOOK_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'o
 const HOOK_STATE_LOCK = HOOK_STATE_PATH + '.lock';
 const WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
 
-let hookState: any;
+let hookState: typeof import('../infrastructure/hook-state');
 
 let passed = 0;
 let failed = 0;
 
 function resetWorkspaceCache(): void {
-  const pathsModule = require('../infrastructure/paths');
+  const pathsModule = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
   pathsModule.resetWorkspaceCache();
 }
 
 function loadModule(): void {
   delete require.cache[require.resolve('../infrastructure/hook-state')];
-  hookState = require('../infrastructure/hook-state');
+  hookState = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 }
 
 function cleanupFixture(): void {
   resetWorkspaceCache();
-  if (originalProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-  }
-  fs.rmSync(tempRoot, { recursive: true, force: true });
+  project.cleanup();
 }
 
 function clearFiles(): void {

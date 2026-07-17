@@ -19,19 +19,18 @@
  */
 
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
+import { createTempProjectRoot } from './harness/temp-project-root';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
-const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'enforcement-parity-'));
+const project = createTempProjectRoot('enforcement-parity-');
+const fixtureRoot = project.root;
 const originalCwd = process.cwd();
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 fs.symlinkSync(
   path.join(sourceRoot, '.claude'),
   path.join(fixtureRoot, '.claude'),
   process.platform === 'win32' ? 'junction' : 'dir'
 );
-process.env.CLAUDE_PROJECT_DIR = fixtureRoot;
 process.chdir(fixtureRoot);
 
 const {
@@ -246,12 +245,7 @@ async function main(): Promise<void> {
       console.log(`${colors.dim}Restored original hook state${colors.reset}`);
     }
     process.chdir(originalCwd);
-    if (originalProjectDir === undefined) {
-      delete process.env.CLAUDE_PROJECT_DIR;
-    } else {
-      process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-    }
-    fs.rmSync(fixtureRoot, { recursive: true, force: true });
+    project.cleanup();
   }
 }
 

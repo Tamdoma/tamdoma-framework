@@ -15,15 +15,14 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import * as os from 'os';
 import { test, finish } from './harness/test-harness';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import { assertEqual, assertTrue, assertNull } from './harness/asserts';
 import { resetWorkspaceCache } from './harness/state-fixtures';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'user-phase-gate-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('user-phase-gate-');
+const tempRoot = project.root;
 for (const subtree of [
   ['workspaces', 'website'],
   ['workspaces', 'landing-pages'],
@@ -49,12 +48,7 @@ function getCurrentPhaseActor() {
 
 function cleanupFixture(): void {
   resetWorkspaceCache();
-  if (originalProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-  }
-  fs.rmSync(tempRoot, { recursive: true });
+  project.cleanup();
 }
 
 function activateWebsiteWorkspace(): void {

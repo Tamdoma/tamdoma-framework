@@ -17,8 +17,8 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import * as os from 'os';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import { assertEqual, assertNotNull } from './harness/asserts';
 import { backupFile, restoreFile, resetWorkspaceCache } from './harness/state-fixtures';
 
@@ -27,9 +27,13 @@ import { backupFile, restoreFile, resetWorkspaceCache } from './harness/state-fi
 // ============================================================================
 
 const sourceRoot = path.resolve(__dirname, '../../..');
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'phase-decomposition-rules-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('phase-decomposition-rules-');
+const tempRoot = project.root;
+let passed = 0;
+let failed = 0;
+const results: Array<{ name: string; status: string; error?: string }> = [];
+
+try {
 for (const workspace of ['website', 'landing-pages']) {
   fs.cpSync(
     path.join(sourceRoot, '.claude', 'workspaces', workspace),
@@ -62,15 +66,9 @@ workspace: website
   resetWorkspaceCache();
 }
 
-activateWebsiteWorkspace();
-
 // ============================================================================
 // Test Harness
 // ============================================================================
-
-let passed = 0;
-let failed = 0;
-const results: Array<{ name: string; status: string; error?: string }> = [];
 
 function test(name: string, fn: () => void): void {
   try {
@@ -115,16 +113,15 @@ function writeTempBlueprint(content: string): void {
 // ============================================================================
 
 try {
+activateWebsiteWorkspace();
 const lbwPhases = parseBlueprintPhases('local-business-website');
 const alpPhases = parseBlueprintPhases('advertising-landing-page');
 
 if (!lbwPhases) {
-  console.error('FATAL: Could not parse local-business-website blueprint');
-  process.exit(1);
+  throw new Error('Could not parse local-business-website blueprint');
 }
 if (!alpPhases) {
-  console.error('FATAL: Could not parse advertising-landing-page blueprint');
-  process.exit(1);
+  throw new Error('Could not parse advertising-landing-page blueprint');
 }
 
 function findPhase(phases: ParsedPhase[], name: string): ParsedPhase | undefined {
@@ -537,13 +534,10 @@ phases:
   });
 } finally {
   restoreFile(rootStateHandle);
+}
+} finally {
   resetWorkspaceCache();
-  if (originalProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-  }
-  fs.rmSync(tempRoot, { recursive: true, force: true });
+  project.cleanup();
 }
 
 console.log('\n' + '='.repeat(50));

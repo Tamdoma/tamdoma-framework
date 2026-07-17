@@ -124,6 +124,19 @@ test('pre-existing backup artifact is a path-rich hard error', () => {
   });
 });
 
+test('dangling backup symlink is rejected and preserved', () => {
+  withFixture((source, backup) => {
+    fs.mkdirSync(path.dirname(backup), { recursive: true });
+    fs.symlinkSync(path.join(path.dirname(backup), 'missing-target'), backup, 'file');
+
+    const error = captureError(() => backupFile(source, backup));
+
+    assertContains(error.message, source, 'dangling-backup error should name source');
+    assertContains(error.message, backup, 'dangling-backup error should name backup');
+    assertTrue(fs.lstatSync(backup).isSymbolicLink(), 'dangling backup symlink should be preserved');
+  });
+});
+
 test('historical finally and exit-handler sequence is safe for a present original', () => {
   withFixture((source, backup) => {
     fs.writeFileSync(source, 'original');

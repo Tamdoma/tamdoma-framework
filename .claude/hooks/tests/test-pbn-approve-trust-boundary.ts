@@ -1,17 +1,16 @@
 #!/usr/bin/env bun
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, cpSync, symlinkSync } from 'node:fs';
-import * as os from 'node:os';
+import { mkdirSync, rmSync, writeFileSync, readFileSync, cpSync, symlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import { test as runTest, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
 
 const sourceRoot = resolve(__dirname, '../../..');
 const nodeModulesRoot = dirname(dirname(require.resolve('js-yaml/package.json')));
 const originalCwd = process.cwd();
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = mkdtempSync(join(os.tmpdir(), 'pbn-approve-trust-boundary-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('pbn-approve-trust-boundary-');
+const tempRoot = project.root;
 for (const subtree of [
   ['workspaces', 'seo'],
   ['extensions'],
@@ -119,13 +118,8 @@ function resetFixture(): void {
 
 function cleanupFixture(): void {
   require('../infrastructure/paths').resetWorkspaceCache();
-  if (originalProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-  }
   process.chdir(originalCwd);
-  rmSync(tempRoot, { recursive: true });
+  project.cleanup();
 }
 
 async function test(name: string, fn: () => Promise<void> | void): Promise<void> {

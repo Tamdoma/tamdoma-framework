@@ -11,16 +11,15 @@
  */
 
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
 import { test, finish } from './harness/test-harness';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import { assertEqual } from './harness/asserts';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const originalCwd = process.cwd();
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'batch-prep-enforcement-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('batch-prep-enforcement-');
+const tempRoot = project.root;
 for (const subtree of [
   ['skills', 'design-create-components'],
   ['skills', 'write-content'],
@@ -201,13 +200,8 @@ function resetWorkspaceCache(): void {
 
 function cleanupFixture(): void {
   resetWorkspaceCache();
-  if (originalProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-  }
   process.chdir(originalCwd);
-  fs.rmSync(tempRoot, { recursive: true });
+  project.cleanup();
 }
 
 function writeState(content: string): void {

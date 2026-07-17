@@ -1,17 +1,16 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import type { HandoffObject, OperatorInvariantDeclaration } from '../types/contracts';
 
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-schema-invariants-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('handoff-schema-invariants-');
+const tempRoot = project.root;
 for (const subtree of [['skills'], ['schemas'], ['workflow']]) {
   fs.cpSync(
     path.join(sourceRoot, '.claude', ...subtree),
@@ -263,11 +262,6 @@ test('repeated validation in one hook invocation uses cached active declarations
 });
 
 resetWorkspaceCache();
-if (originalProjectDir === undefined) {
-  delete process.env.CLAUDE_PROJECT_DIR;
-} else {
-  process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-}
-fs.rmSync(tempRoot, { recursive: true });
+project.cleanup();
 
 finish();

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
@@ -19,6 +19,7 @@ import { fixtureBrowserSnapshot } from '../../workspaces/seo/satellite-network/t
 import { FixtureClock } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-clock';
 import { recordDeploy } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-deployer';
 import { recordPurchase } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-domain-purchaser';
+import { createTempProjectRoot } from '../../hooks/tests/harness/temp-project-root';
 
 interface Result {
   name: string;
@@ -672,6 +673,30 @@ async function run(): Promise<void> {
   }
 }
 
-run().catch((error) => {
+async function main(): Promise<void> {
+  const sourceRoot = join(__dirname, '../../..');
+  const originalCwd = process.cwd();
+  const project = createTempProjectRoot('satellite-network-blueprint-');
+
+  try {
+    symlinkSync(
+      join(sourceRoot, '.claude'),
+      join(project.root, '.claude'),
+      process.platform === 'win32' ? 'junction' : 'dir'
+    );
+    symlinkSync(
+      join(sourceRoot, 'issues'),
+      join(project.root, 'issues'),
+      process.platform === 'win32' ? 'junction' : 'dir'
+    );
+    process.chdir(project.root);
+    await run();
+  } finally {
+    process.chdir(originalCwd);
+    project.cleanup();
+  }
+}
+
+main().catch((error) => {
   throw error;
 });

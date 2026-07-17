@@ -12,16 +12,15 @@
  */
 
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import type { NormalizedInvocation, ParsedHandoff } from '../types';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue } from './harness/asserts';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-schema-subroutine-contracts-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('handoff-schema-subroutine-contracts-');
+const tempRoot = project.root;
 for (const subtree of [['skills'], ['schemas'], ['workflow'], ['workspaces'], ['extensions']]) {
   fs.cpSync(
     path.join(sourceRoot, '.claude', ...subtree),
@@ -56,12 +55,7 @@ selected_extension_ids: []
 
 function cleanupFixture(): void {
   pathsModule.resetWorkspaceCache();
-  if (originalProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-  }
-  fs.rmSync(tempRoot, { recursive: true });
+  project.cleanup();
 }
 
 function assertContains(haystack: string[], needle: string, msg: string): void {

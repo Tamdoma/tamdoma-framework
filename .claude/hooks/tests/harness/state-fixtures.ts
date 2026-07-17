@@ -38,6 +38,23 @@ function runFileOperation(
   }
 }
 
+function backupEntryExists(paths: { source: string; backup: string }): boolean {
+  try {
+    fs.lstatSync(paths.backup);
+    return true;
+  } catch (error) {
+    if (error instanceof Error && (error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return false;
+    }
+    if (error instanceof Error) {
+      throw new Error(
+        `Backup artifact check failed for source "${paths.source}" and backup "${paths.backup}": ${error.message}`
+      );
+    }
+    throw error;
+  }
+}
+
 function createHandle(initialState: PendingBackup): BackupHandle {
   let state: BackupLifecycle = initialState;
 
@@ -71,7 +88,7 @@ function createHandle(initialState: PendingBackup): BackupHandle {
 }
 
 export function backupFile(source: string, backup: string): BackupHandle {
-  if (fs.existsSync(backup)) {
+  if (backupEntryExists({ source, backup })) {
     throw new Error(
       `Cannot back up source "${source}": backup artifact "${backup}" already exists`
     );

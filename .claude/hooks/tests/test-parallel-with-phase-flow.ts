@@ -7,14 +7,13 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import * as os from 'os';
 import { assertEqual } from './harness/asserts';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import type { EnforcementContext, NormalizedInvocation } from '../types';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'parallel-with-phase-flow-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('parallel-with-phase-flow-');
+const tempRoot = project.root;
 for (const subtree of [
   ['workspaces', 'website'],
   ['extensions'],
@@ -57,18 +56,13 @@ const WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website
 const ORIGINAL_STATE_ENV = process.env.TAMDOMA_STATE_PATH;
 
 function resetWorkspaceCache(): void {
-  const pathsModule = require('../infrastructure/paths');
+  const pathsModule = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
   pathsModule.resetWorkspaceCache();
 }
 
 function cleanupFixture(): void {
   resetWorkspaceCache();
-  if (originalProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-  }
-  fs.rmSync(tempRoot, { recursive: true, force: true });
+  project.cleanup();
 }
 
 function activateWebsiteWorkspace(): void {
@@ -90,9 +84,9 @@ function writeWorkspaceStateMd(content: string): void {
   resetWorkspaceCache();
 }
 
-function loadPhaseSequence(): any {
+function loadPhaseSequence(): typeof import('../validation/validate-phase-sequence') {
   delete require.cache[require.resolve('../validation/validate-phase-sequence')];
-  return require('../validation/validate-phase-sequence');
+  return require('../validation/validate-phase-sequence') as typeof import('../validation/validate-phase-sequence');
 }
 
 function skillInvocation(phase: string): NormalizedInvocation {
@@ -218,7 +212,7 @@ phase: development-page-assembly
 
   test('6. Skill-path unknown handoff.phase blocks in Blueprint mode', () => {
     delete require.cache[require.resolve('../infrastructure/enforcement/rules/phase-sequence')];
-    const ruleModule = require('../infrastructure/enforcement/rules/phase-sequence');
+    const ruleModule = require('../infrastructure/enforcement/rules/phase-sequence') as typeof import('../infrastructure/enforcement/rules/phase-sequence');
     const rule = ruleModule.default || ruleModule;
 
     writeWorkspaceStateMd(`---
@@ -241,7 +235,7 @@ phase: development-data-extraction
 
   test('7. Skill path returns invalid extension selection as a blocking rule result', () => {
     delete require.cache[require.resolve('../infrastructure/enforcement/rules/phase-sequence')];
-    const ruleModule = require('../infrastructure/enforcement/rules/phase-sequence');
+    const ruleModule = require('../infrastructure/enforcement/rules/phase-sequence') as typeof import('../infrastructure/enforcement/rules/phase-sequence');
     const rule = ruleModule.default || ruleModule;
 
     writeWorkspaceStateMd(`---

@@ -1,16 +1,15 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
 import { test, finish } from './harness/test-harness';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import { assertEqual } from './harness/asserts';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const originalCwd = process.cwd();
-const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
-const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'rule-pipeline-order-'));
-process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const project = createTempProjectRoot('rule-pipeline-order-');
+const tempRoot = project.root;
 for (const subtree of [
   ['schemas'],
   ['workflow'],
@@ -25,9 +24,9 @@ for (const subtree of [
 }
 process.chdir(tempRoot);
 
-const { getApplicableRules, listRules, runEnforcement } = require('../infrastructure/enforcement/engine');
-const { setSpawnOverride, clearSpawnOverride } = require('../infrastructure/hook-state');
-const { invalidateCache } = require('../infrastructure/skill-registry');
+const { getApplicableRules, listRules, runEnforcement } = require('../infrastructure/enforcement/engine') as typeof import('../infrastructure/enforcement/engine');
+const { setSpawnOverride, clearSpawnOverride } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const { invalidateCache } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 
 function assertOrderedSubset(haystack: string[], expected: string[], msg: string): void {
   let cursor = -1;
@@ -150,13 +149,8 @@ context_loading:
 function cleanup(): void {
   clearSpawnOverride();
   invalidateCache();
-  if (originalProjectDir === undefined) {
-    delete process.env.CLAUDE_PROJECT_DIR;
-  } else {
-    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
-  }
   process.chdir(originalCwd);
-  fs.rmSync(tempRoot, { recursive: true });
+  project.cleanup();
 }
 
 function repoRelative(filePath: string): string {
