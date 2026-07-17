@@ -28,6 +28,7 @@ PROJECT ROOT
 - `/.claude/` is framework software.
 - `/.claude/workspaces/<name>/` is the framework-owned package for one workspace.
 - `/.spec/` is mutable root-owned project state and is gitignored in this repo.
+- `/.spec/patches/<lowercase-name>.patch` is the root-owned archive for framework patch artifacts; bootstrap patches may use `/.spec/user/` before this lane exists.
 - `/.spec/workspaces/<name>/` is the canonical home for workspace runtime state.
 - `/.spec/workspaces/<name>/orchestrator/invariants/` is the workspace runtime declaration directory for operator-authored `INV-N.md` invariants.
 - `/.spec/shared/business/` is the canonical shared business root.

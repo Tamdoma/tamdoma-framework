@@ -403,6 +403,34 @@ test('unmatched consumer spec paths allow with catalog-derived advisory', () => 
   assert(decideSpecPath('.spec/schema.md', 'website').advisory === undefined, 'Expected exact structured path to stay silent');
 });
 
+test('framework patch documentation stays bound to reachable lanes and captured-SHA merge', () => {
+  const preUpdateSkill = fs.readFileSync(
+    path.join(process.cwd(), '.claude', 'skills', 'admin-pre-update-check', 'SKILL.md'),
+    'utf8',
+  );
+  const fetchMergeSkill = fs.readFileSync(
+    path.join(process.cwd(), '.claude', 'skills', 'admin-fetchmerge', 'SKILL.md'),
+    'utf8',
+  );
+
+  assert(
+    preUpdateSkill.includes('/.spec/patches/<lowercase-name>.patch'),
+    'Expected pre-update remedies to document the canonical patch lane',
+  );
+  assert(
+    decideSpecPath('.spec/patches/lowercase-name.patch', 'website').allowed,
+    'Expected the documented patch lane example to be writable',
+  );
+  assert(
+    fetchMergeSkill.includes('git merge "$upstream_sha"'),
+    'Expected fetchmerge to merge the exact analyzed upstream SHA',
+  );
+  assert(
+    decideSpecPath('.spec/user/framework-patch-bootstrap.patch', 'website').allowed,
+    'Expected the bootstrap patch to remain writable through the root user lane',
+  );
+});
+
 test('catalog guidance preserves family-specific gitkeep lanes', () => {
   const rootQa = decideSpecPath('.spec/testing/qa/not-valid.txt', 'website');
   const workspaceQa = decideSpecPath('.spec/workspaces/website/qa/testing/not-valid.txt', 'website');

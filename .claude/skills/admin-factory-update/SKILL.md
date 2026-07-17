@@ -35,11 +35,14 @@ afterward — never a guessed `HEAD~N..HEAD` lookback:
 pre_merge_sha=$(git rev-parse HEAD)
 ```
 
-### 2. Pre-update check (advisory)
+### 2. Blocking pre-update policy (fetchmerge-owned)
 
-Run `admin-pre-update-check`. If it reports at-risk local `.claude/` edits,
-surface them and let the operator decide before merging. This step is advisory;
-it does not gate the merge.
+`admin-fetchmerge` owns and invokes `admin-pre-update-check` inside its exact-SHA
+transaction after fetching and its already-up-to-date short-circuit. Do not
+invoke the check a second time here. The composed preflight blocks before a
+merge on `NOT_DETERMINED` or mutable at-risk overlap and requires one aggregate
+operator confirmation for committed-only `AT_RISK`. If fetchmerge halts, stop
+the factory update under the existing Step 3 contract.
 
 ### 3. Fetch and merge (connector-owned transaction)
 
@@ -131,6 +134,7 @@ untouched, and HALTs with a specific diagnostic on an unparseable state.
 Emit one report:
 
 - merge range and changed-file count
+- preflight verdict; for `AT_RISK`, whether the committed-only confirmation was accepted
 - structural delta: yes/no, and which categories changed
 - schema sync: ran / skipped
 - reconciliation: repaired / hard-blocked / manual-attention / untouched counts, with the owner's log path
