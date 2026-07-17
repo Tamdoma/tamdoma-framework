@@ -14,7 +14,7 @@ import * as path from 'path';
 import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import { parseYamlObject } from '../../frontmatter-utils';
-import { repoRoot, rootSpecDir, workspaceSpecDir } from '../../paths';
+import { repoRoot, resolveRepoPathField, rootSpecDir, workspaceSpecDir } from '../../paths';
 import { getCanonicalSubroutines } from '../../subroutine-registry';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
@@ -33,6 +33,10 @@ interface ParsedManifest {
 // and backslash-prefixed inputs pass through unchanged here, and unifying that
 // away would flip the enforcement decision for absolute manifest paths.
 function resolveRepoRelativePath(inputPath: string): string {
+  const normalized = inputPath.replace(/\\/g, '/').replace(/^\/+/, '');
+  if (normalized === '.spec' || normalized.startsWith('.spec/')) {
+    return resolveRepoPathField(inputPath);
+  }
   if (inputPath.startsWith('/')) {
     return path.join(repoRoot(), inputPath.slice(1));
   }

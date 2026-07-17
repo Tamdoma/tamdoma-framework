@@ -75,6 +75,7 @@ function runPretool(extraEnv: Record<string, string> = {}): SpawnSyncReturns<str
     env: {
       ...process.env,
       CLAUDE_PROJECT_DIR: tempRoot,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(tempRoot, '.spec'),
       ...extraEnv
     },
     input: JSON.stringify({

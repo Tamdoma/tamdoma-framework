@@ -13,11 +13,13 @@ import {
   setCheckpointGate
 } from '../infrastructure/hook-state';
 import { parseProceedPrompt } from '../userprompt/userprompt-controls';
+import { setTestSpecRoot } from '../infrastructure/paths';
 
 const frameworkRoot = process.cwd();
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spawn-controls-'));
 fs.symlinkSync(path.join(frameworkRoot, '.claude'), path.join(root, '.claude'), 'junction');
 process.env.CLAUDE_PROJECT_DIR = root;
+setTestSpecRoot(path.join(root, '.spec'));
 const userPromptScript = path.join(frameworkRoot, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts');
 const pretoolScript = path.join(frameworkRoot, '.claude', 'hooks', 'pretool', 'pretool-task.ts');
 const pretoolWebScript = path.join(frameworkRoot, '.claude', 'hooks', 'pretool', 'pretool-web-surface.ts');

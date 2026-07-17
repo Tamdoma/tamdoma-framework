@@ -9,6 +9,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { assertEqual } from './harness/asserts';
 import type { EnforcementContext, NormalizedInvocation } from '../types';
+import { rootSpecDir } from '../infrastructure/paths';
 
 process.chdir(path.join(__dirname, '../../..'));
 
@@ -36,9 +37,10 @@ function assertContains(haystack: string, needle: string, msg: string): void {
   }
 }
 
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+const SPEC_ROOT = rootSpecDir();
+const ROOT_STATE_PATH = path.join(SPEC_ROOT, 'orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.parallel-with-test-backup';
-const WORKSPACE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
+const WORKSPACE_STATE_PATH = path.join(SPEC_ROOT, 'workspaces', 'website', 'orchestrator', 'state.md');
 const WORKSPACE_STATE_BACKUP = WORKSPACE_STATE_PATH + '.parallel-with-test-backup';
 const ORIGINAL_STATE_ENV = process.env.TAMDOMA_STATE_PATH;
 

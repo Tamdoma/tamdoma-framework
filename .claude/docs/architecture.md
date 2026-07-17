@@ -161,7 +161,7 @@ Main verification entry points:
 
 The browser lane is separate because live browser automation readiness is not covered by the default framework verification pass.
 
-Scripts wired into `bun run framework:verify` must not source canonical data from `issues/`. Verification fixtures live under `.claude/` or under tracked `.spec/` fixture paths; `issues/` is the working surface of the `consult-issue` / `implement-issue` / `check-issue` / `merge-issue` skill lifecycle and is licensed to mutate or delete its own folders.
+Scripts wired into `bun run framework:verify` must not source canonical data from `issues/` or the consumer's live `.spec/`. Static verification fixtures live under `.claude/`; mutable hook-test state is seeded into the fresh temporary `.spec/` root installed for each `hooks:selftest` command. Production hook processes retain the consumer's live `.spec/` as their default. `issues/` is the working surface of the `consult-issue` / `implement-issue` / `check-issue` / `merge-issue` skill lifecycle and is licensed to mutate or delete its own folders.
 
 ## Next Steps
 

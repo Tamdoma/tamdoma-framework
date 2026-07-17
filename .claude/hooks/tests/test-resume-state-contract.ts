@@ -23,7 +23,11 @@ for (const schema of ['resume-state.schema.yaml', 'state-workspace.schema.yaml']
   );
 }
 
-const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
+const pathsModule = require('../infrastructure/paths') as {
+  resetWorkspaceCache: () => void;
+  setTestSpecRoot: (specRoot: string) => void;
+};
+pathsModule.setTestSpecRoot(path.join(tempRoot, '.spec'));
 const { validateResumeDispatch } = require('../validation/validate-orchestrator-work') as {
   validateResumeDispatch: (toolInput: Record<string, unknown>, skillName?: string | null) => { allowed: boolean; type?: string; message?: string };
 };

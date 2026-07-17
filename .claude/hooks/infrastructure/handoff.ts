@@ -11,7 +11,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { repoRoot } from './paths';
+import { repoRoot, resolveRepoPathField } from './paths';
 import type { ParsedHandoff } from '../types';
 
 function stripBom(content: string): string {
@@ -30,6 +30,10 @@ export function resolveRepoPath(inputPath: string): string | null {
   if (!p0) return null;
 
   const p = p0.replace(/\\/g, '/');
+
+  if (/^\/?\.spec(?:\/|$)/.test(p)) {
+    return resolveRepoPathField(p0);
+  }
 
   if (p.startsWith('/')) {
     return path.join(repoRoot(), p.replace(/^\//, ''));

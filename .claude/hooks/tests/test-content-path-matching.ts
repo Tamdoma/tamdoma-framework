@@ -10,11 +10,13 @@ import * as os from 'os';
 import * as path from 'path';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue, assertFalse } from './harness/asserts';
+import { setTestSpecRoot } from '../infrastructure/paths';
 
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'content-path-matching-'));
 
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
+setTestSpecRoot(path.join(tempRoot, '.spec'));
 
 const pathsModule = require(path.join(__dirname, '..', 'infrastructure', 'paths.ts')) as {
   CONTENT_PATHS: {

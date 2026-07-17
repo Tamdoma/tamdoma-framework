@@ -17,6 +17,7 @@ import * as path from 'path';
 import { spawnSync, SpawnSyncReturns } from 'child_process';
 import { test as runTest, finish } from './harness/test-harness';
 import { assertEqual, assertTrue, assertFalse } from './harness/asserts';
+import { setTestSpecRoot } from '../infrastructure/paths';
 
 function test(name: string, fn: () => void): void {
   runTest(name, () => {
@@ -34,6 +35,7 @@ function assertContains(actual: string, needle: string, message: string): void {
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'workspace-state-scoping-'));
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
+setTestSpecRoot(path.join(tempRoot, '.spec'));
 fs.mkdirSync(path.join(tempRoot, '.claude', 'schemas'), { recursive: true });
 fs.copyFileSync(
   path.join(__dirname, '..', '..', 'schemas', 'operator-invariant.schema.yaml'),

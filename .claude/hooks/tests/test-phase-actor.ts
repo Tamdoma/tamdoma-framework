@@ -16,6 +16,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { resolvePhaseActor, parseBlueprintPhases, getCurrentPhaseActor as resolveCurrentPhaseActor } from '../infrastructure/phase-actor';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
+import { rootSpecDir } from '../infrastructure/paths';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertNotNull, assertNull } from './harness/asserts';
 import { backupFile, restoreFile, resetWorkspaceCache } from './harness/state-fixtures';
@@ -31,11 +32,12 @@ function getCurrentPhaseActor() {
 
 const WEBSITE_WORKSPACE = 'website';
 const SYNTHETIC_WORKSPACE = '__workspace-phase-actor__';
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+const SPEC_ROOT = rootSpecDir();
+const ROOT_STATE_PATH = path.join(SPEC_ROOT, 'orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.phase-actor-test-backup';
-const WEBSITE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', WEBSITE_WORKSPACE, 'orchestrator', 'state.md');
+const WEBSITE_STATE_PATH = path.join(SPEC_ROOT, 'workspaces', WEBSITE_WORKSPACE, 'orchestrator', 'state.md');
 const WEBSITE_STATE_BACKUP = WEBSITE_STATE_PATH + '.phase-actor-test-backup';
-const SYNTHETIC_WORKSPACE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE, 'orchestrator', 'state.md');
+const SYNTHETIC_WORKSPACE_STATE_PATH = path.join(SPEC_ROOT, 'workspaces', SYNTHETIC_WORKSPACE, 'orchestrator', 'state.md');
 const SYNTHETIC_WORKSPACE_STATE_BACKUP = SYNTHETIC_WORKSPACE_STATE_PATH + '.phase-actor-test-backup';
 
 function backupState(): void {
@@ -49,7 +51,7 @@ function restoreState(): void {
   restoreFile(WEBSITE_STATE_PATH, WEBSITE_STATE_BACKUP);
   restoreFile(SYNTHETIC_WORKSPACE_STATE_PATH, SYNTHETIC_WORKSPACE_STATE_BACKUP);
   fs.rmSync(path.join(process.cwd(), '.claude', 'workspaces', SYNTHETIC_WORKSPACE), { recursive: true, force: true });
-  fs.rmSync(path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE), { recursive: true, force: true });
+  fs.rmSync(path.join(SPEC_ROOT, 'workspaces', SYNTHETIC_WORKSPACE), { recursive: true, force: true });
   resetWorkspaceCache();
 }
 
@@ -70,7 +72,7 @@ workspace: ${workspace}
 }
 
 function writeWorkspaceState(workspace: string, content: string): void {
-  writeFile(path.join(process.cwd(), '.spec', 'workspaces', workspace, 'orchestrator', 'state.md'), content);
+  writeFile(path.join(SPEC_ROOT, 'workspaces', workspace, 'orchestrator', 'state.md'), content);
 }
 
 function writeSyntheticWorkspaceBlueprint(workspace: string): void {

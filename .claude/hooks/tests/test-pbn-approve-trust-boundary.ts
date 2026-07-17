@@ -9,15 +9,17 @@ import { rejectPbnGate } from '../../skills/admin-pbn-reject/scripts/resolve-gat
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
 import { test as runTest, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
+import { rootSpecDir } from '../infrastructure/paths';
 
-const rootStateMdPath = join('.spec', 'orchestrator', 'state.md');
-const statePath = join('.spec', 'workspaces', 'seo', 'orchestrator', '.hook-state.json');
-const stateMdPath = join('.spec', 'workspaces', 'seo', 'orchestrator', 'state.md');
+const specRoot = rootSpecDir();
+const rootStateMdPath = join(specRoot, 'orchestrator', 'state.md');
+const statePath = join(specRoot, 'workspaces', 'seo', 'orchestrator', '.hook-state.json');
+const stateMdPath = join(specRoot, 'workspaces', 'seo', 'orchestrator', 'state.md');
 const backupStatePath = `${statePath}.pbn-backup`;
 const backupStateMdPath = `${stateMdPath}.pbn-backup`;
 const backupRootStateMdPath = `${rootStateMdPath}.pbn-backup`;
 const networkId = 'fixture-network-2026-q2';
-const networkRoot = join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
+const networkRoot = join(specRoot, 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
 
 function writeJson(path: string, value: object): void {
   mkdirSync(dirname(path), { recursive: true });

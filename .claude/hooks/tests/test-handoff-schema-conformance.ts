@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
-import { resolveInRepo } from '../infrastructure/paths';
+import { resolveInRepo, resolveRepoPathField } from '../infrastructure/paths';
 import type { HandoffObject } from '../types/contracts';
 import { validateHandoffSchema } from '../validation/validate-handoff-schema';
 import { assert, assertDeepEqual, assertEqual } from './harness/asserts';
@@ -19,7 +19,7 @@ interface FixtureDefinition {
 }
 
 const FIXTURE_ROOT_RELATIVE = '.spec/_test-handoff-schema-conformance';
-const FIXTURE_ROOT = resolveInRepo(FIXTURE_ROOT_RELATIVE);
+const FIXTURE_ROOT = resolveRepoPathField(FIXTURE_ROOT_RELATIVE);
 
 const LEGACY_STRICT_ROOT_SCHEMA: JsonObject = {
   type: 'object',

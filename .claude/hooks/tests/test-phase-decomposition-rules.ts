@@ -20,6 +20,7 @@ import * as fs from 'fs';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
 import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
+import { rootSpecDir } from '../infrastructure/paths';
 import { assertEqual, assertNotNull } from './harness/asserts';
 
 process.chdir(path.join(__dirname, '../../..'));
@@ -28,7 +29,7 @@ process.chdir(path.join(__dirname, '../../..'));
 // Workspace Setup
 // ============================================================================
 
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+const ROOT_STATE_PATH = path.join(rootSpecDir(), 'orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.phase-decomposition-test-backup';
 const WEBSITE_BLUEPRINT_DIR = path.join(process.cwd(), '.claude', 'workspaces', 'website', 'blueprints');
 

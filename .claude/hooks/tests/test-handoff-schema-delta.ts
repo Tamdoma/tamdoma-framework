@@ -14,8 +14,45 @@
 
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue } from './harness/asserts';
+import { resolvedEffectivePhases } from './harness/state-fixtures';
+import type { EffectivePhasesResult, ParsedPhase } from '../infrastructure/phase-actor';
+import type { OperatorInvariantDeclaration } from '../types/contracts';
 
-const { validateHandoffSchema } = require('../validation/validate-handoff-schema');
+interface FixtureValidationContext {
+  invariantDeclarationsByWorkspace: Map<string, OperatorInvariantDeclaration[]>;
+  resolveEffectivePhases: () => EffectivePhasesResult;
+}
+
+const handoffValidator = require('../validation/validate-handoff-schema') as {
+  createHandoffValidationContext: (
+    resolveEffectivePhases?: () => EffectivePhasesResult
+  ) => FixtureValidationContext;
+  validateHandoffSchema: (
+    handoff: unknown,
+    invokedSkill?: string,
+    context?: FixtureValidationContext
+  ) => { valid: boolean; errors: string[]; warnings: string[] };
+};
+
+const CONTENT_PHASE: ParsedPhase = {
+  name: 'content-writing-execution',
+  skill: 'test-delta-stub',
+  checkpoint: false,
+  actor: 'skill',
+  scope: null,
+  parallelizable: false,
+  parallel_with: null
+};
+const VALIDATION_CONTEXT = handoffValidator.createHandoffValidationContext(() =>
+  resolvedEffectivePhases('website/local-business-website', [CONTENT_PHASE])
+);
+
+function validateHandoffSchema(
+  handoff: unknown,
+  invokedSkill?: string
+): ReturnType<typeof handoffValidator.validateHandoffSchema> {
+  return handoffValidator.validateHandoffSchema(handoff, invokedSkill, VALIDATION_CONTEXT);
+}
 
 function assertContains(haystack: string[], needle: string, msg: string): void {
   const found = haystack.some((s: string) => s.includes(needle));
@@ -31,10 +68,12 @@ function assertContains(haystack: string[], needle: string, msg: string): void {
 function makeValidHandoff(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     $schema: 'handoff-v1',
+    id: 'delta-validation-fixture',
     skill: 'test-delta-stub',
     mode: 'blueprint',
-    blueprint: 'local-business-website',
-    phase: 'content',
+    blueprint: 'website/local-business-website',
+    phase: 'content-writing-execution',
+    objective: 'Validate delta handoff behavior.',
     inputs: {
       ia_path: '.spec/architecture/deliverables/local-business-ia/project.md'
     },
@@ -77,7 +116,7 @@ console.log('Backward Compatibility:');
 test('no delta field passes (backward compat)', () => {
   const handoff = makeValidHandoff();
   const result = validateHandoffSchema(handoff, 'test-delta-stub');
-  assertEqual(result.valid, true, 'Should be valid');
+  assertEqual(result.valid, true, `Should be valid: ${JSON.stringify(result.errors)}`);
   assertEqual(result.errors.length, 0, 'Should have no errors');
 });
 
@@ -91,6 +130,13 @@ test('valid delta handoff passes', () => {
   const result = validateHandoffSchema(handoff, 'test-delta-stub');
   assertEqual(result.valid, true, 'Should be valid');
   assertEqual(result.errors.length, 0, 'Should have no errors');
+});
+
+test('blueprint mismatch remains a blocking runtime rule', () => {
+  const handoff = makeValidHandoff({ blueprint: 'website/ecommerce-website' });
+  const result = validateHandoffSchema(handoff, 'test-delta-stub');
+  assertEqual(result.valid, false, 'Should be invalid');
+  assertContains(result.errors, 'handoff-blueprint-mismatch', 'Should preserve blueprint mismatch enforcement');
 });
 
 test('valid delta with reason=followup passes', () => {
@@ -341,7 +387,7 @@ console.log('');
 console.log('Objective Field:');
 
 test('handoff without objective passes', () => {
-  const handoff = makeValidHandoff();
+  const handoff = makeValidHandoff({ mode: 'direct', blueprint: null, phase: null, objective: undefined });
   const result = validateHandoffSchema(handoff, 'test-delta-stub');
   assertEqual(result.valid, true, 'Should be valid');
 });
@@ -353,14 +399,14 @@ test('handoff with valid objective passes', () => {
 });
 
 test('handoff with empty objective produces warning', () => {
-  const handoff = makeValidHandoff({ objective: '' });
+  const handoff = makeValidHandoff({ mode: 'direct', blueprint: null, phase: null, objective: '' });
   const result = validateHandoffSchema(handoff, 'test-delta-stub');
   assertEqual(result.valid, true, 'Should still be valid');
   assertTrue(result.warnings.some((w: string) => w.includes('objective')), 'Should warn about empty objective');
 });
 
 test('handoff with whitespace-only objective produces warning', () => {
-  const handoff = makeValidHandoff({ objective: '   ' });
+  const handoff = makeValidHandoff({ mode: 'direct', blueprint: null, phase: null, objective: '   ' });
   const result = validateHandoffSchema(handoff, 'test-delta-stub');
   assertEqual(result.valid, true, 'Should still be valid');
   assertTrue(result.warnings.some((w: string) => w.includes('objective')), 'Should warn about empty objective');
@@ -378,7 +424,12 @@ test('handoff without subroutines passes', () => {
 });
 
 test('handoff with valid subroutines passes', () => {
-  const handoff = makeValidHandoff({ subroutines: ['prep/extract-unit-specs'] });
+  const handoff = makeValidHandoff({
+    mode: 'direct',
+    blueprint: null,
+    phase: null,
+    subroutines: ['prep/extract-unit-specs']
+  });
   const result = validateHandoffSchema(handoff, 'test-delta-stub');
   assertEqual(result.valid, true, 'Should be valid');
 });
