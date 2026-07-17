@@ -4,7 +4,7 @@
  * Usage:
  *   bun verify-astro-architecture.js <project-path> [--mockup-path <path>] [--component-library-path <path>] [--composition-maps-path <path>] [--strict] [--skip-render-report-check]
  *
- * Checks (1-25):
+ * Checks (1-26):
  * BLOCKING (always fail):
  *  1. No prohibited centralized bundles (pages.json, services.ts, etc.)
  *  2. No disallowed HTML tags in page files (composition-only rule)
@@ -22,6 +22,7 @@
  * 23. Motion observer mounted at layout level with global CSS, reduced-motion CSS, and View Transitions teardown
  * 24. No inline URL synthesis from sibling slugs in components or pages
  * 25. BaseLayout.astro must preserve the page-specific named head slot carrier
+ * 26. astro.config.mjs and sitemap-finalizer.cjs must match the framework contract pair
  *
  * WARNING by default (BLOCKING with --strict):
  *  5. No literal text content in pages (text should come from data files)
@@ -45,6 +46,7 @@
  *   1 = Architecture violation found (BLOCKING)
  */
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const {
   checkProhibitedFiles,
@@ -78,63 +80,119 @@ const {
 const { checkMotionMount } = require('./lib/architecture/motion-check.js');
 const { checkInlineUrlSynthesis } = require('./lib/architecture/url-synthesis-check.js');
 const { checkHeadSlotCarrier } = require('./lib/architecture/head-slot-check.js');
+const { checkSitemapFinalizer } = require('./lib/architecture/sitemap-finalizer-check.js');
+
+function runMarkdownFieldSelfTest() {
+  const fixtureRoot = path.join(__dirname, '..', 'test', 'markdown-field-fixtures');
+  const pass = checkBareProseInterpolation(
+    path.join(fixtureRoot, 'pass', 'project'),
+    path.join(fixtureRoot, 'pass', 'component-library'),
+    null
+  );
+  if (!pass.ok) {
+    console.error(`[FAIL] markdown field positive fixture failed: ${pass.message}`);
+    return 1;
+  }
+  const fail = checkBareProseInterpolation(
+    path.join(fixtureRoot, 'fail', 'project'),
+    path.join(fixtureRoot, 'fail', 'component-library'),
+    null
+  );
+  if (fail.ok || !fail.message.includes('component-map markdownFields')) {
+    console.error('[FAIL] markdown field negative fixture should fail');
+    return 1;
+  }
+  const missingMap = checkBareProseInterpolation(
+    path.join(fixtureRoot, 'fail-missing-map', 'project'),
+    path.join(fixtureRoot, 'fail-missing-map', 'component-library'),
+    null
+  );
+  if (missingMap.ok || !missingMap.message.includes('Missing _component-map.json')) {
+    console.error('[FAIL] markdown field missing-map fixture should fail');
+    return 1;
+  }
+  const nestedMdInline = checkNestedParagraphSetHtml(
+    path.join(fixtureRoot, 'fail-nested-mdinline', 'project')
+  );
+  if (nestedMdInline.ok || !nestedMdInline.message.includes('md()/mdInline()')) {
+    console.error('[FAIL] nested mdInline paragraph fixture should fail');
+    return 1;
+  }
+  console.log('[PASS] markdown field fixtures verified');
+  return 0;
+}
+
+function runLayoutHeadSlotSelfTest() {
+  const fixtureRoot = path.join(__dirname, '..', 'test', 'layout-head-slot-fixtures');
+  const pass = checkHeadSlotCarrier(path.join(fixtureRoot, 'pass', 'project'));
+  if (!pass.ok) {
+    console.error(`[FAIL] layout head slot positive fixture failed: ${pass.message}`);
+    return 1;
+  }
+  const fail = checkHeadSlotCarrier(path.join(fixtureRoot, 'fail', 'project'));
+  if (fail.ok || !fail.message.includes('LAYOUT_HEADSLOT_MISSING')) {
+    console.error('[FAIL] layout head slot negative fixture should fail');
+    return 1;
+  }
+  console.log('[PASS] layout head slot fixtures verified');
+  return 0;
+}
+
+function runSitemapFinalizerSelfTest() {
+  const fixtureRoot = path.join(__dirname, '..', 'test', 'sitemap-finalizer-fixtures');
+  const helperTemplate = path.join(__dirname, '..', 'kit', 'pattern-sitemap-finalizer.cjs');
+  const cases = [
+    ['current', true, true],
+    ['missing-helper', false, false],
+    ['missing-import', true, false],
+    ['missing-hook-call', true, false],
+    ['misplaced-call', true, false],
+    ['comment-only-call', true, false],
+    ['decoy-exported-config', true, false],
+    ['stale-helper', false, false],
+  ];
+  for (const [name, copyHelper, expectedOk] of cases) {
+    const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), `sitemap-finalizer-check-${name}-`));
+    fs.cpSync(path.join(fixtureRoot, name), projectPath, { recursive: true });
+    if (copyHelper) fs.copyFileSync(helperTemplate, path.join(projectPath, 'sitemap-finalizer.cjs'));
+    const result = checkSitemapFinalizer(projectPath);
+    if (result.ok !== expectedOk) {
+      console.error(`[FAIL] sitemap finalizer fixture ${name}: ${result.message}`);
+      return 1;
+    }
+  }
+  console.log('[PASS] sitemap finalizer architecture fixtures verified');
+  return 0;
+}
+
+function runArchitectureSelfTest(args) {
+  const selfTest = [
+    ['--self-test-markdown-fields', runMarkdownFieldSelfTest],
+    ['--self-test-layout-head-slot', runLayoutHeadSlotSelfTest],
+    ['--self-test-sitemap-finalizer', runSitemapFinalizerSelfTest],
+  ].find(([flag]) => args.includes(flag));
+  return selfTest === undefined ? null : selfTest[1]();
+}
+
+function reportSitemapFinalizerCheck(projectPath) {
+  console.log('--- Check 26: Sitemap Finalizer Contract Pair ---');
+  const check = checkSitemapFinalizer(projectPath);
+  if (!check.ok) {
+    console.log(`[FAIL] ${check.message}`);
+    for (const violation of check.files) {
+      console.log(`   - ${violation.file}:${violation.line} - ${violation.detail}`);
+    }
+  } else {
+    console.log(`[PASS] ${check.message}`);
+  }
+  console.log('');
+  return { check, failures: check.ok ? 0 : 1 };
+}
 
 function main() {
   const args = process.argv.slice(2);
-  if (args.includes('--self-test-markdown-fields')) {
-    const fixtureRoot = path.join(__dirname, '..', 'test', 'markdown-field-fixtures');
-    const pass = checkBareProseInterpolation(
-      path.join(fixtureRoot, 'pass', 'project'),
-      path.join(fixtureRoot, 'pass', 'component-library'),
-      null
-    );
-    if (!pass.ok) {
-      console.error(`[FAIL] markdown field positive fixture failed: ${pass.message}`);
-      process.exit(1);
-    }
-    const fail = checkBareProseInterpolation(
-      path.join(fixtureRoot, 'fail', 'project'),
-      path.join(fixtureRoot, 'fail', 'component-library'),
-      null
-    );
-    if (fail.ok || !fail.message.includes('component-map markdownFields')) {
-      console.error('[FAIL] markdown field negative fixture should fail');
-      process.exit(1);
-    }
-    const missingMap = checkBareProseInterpolation(
-      path.join(fixtureRoot, 'fail-missing-map', 'project'),
-      path.join(fixtureRoot, 'fail-missing-map', 'component-library'),
-      null
-    );
-    if (missingMap.ok || !missingMap.message.includes('Missing _component-map.json')) {
-      console.error('[FAIL] markdown field missing-map fixture should fail');
-      process.exit(1);
-    }
-    const nestedMdInline = checkNestedParagraphSetHtml(
-      path.join(fixtureRoot, 'fail-nested-mdinline', 'project')
-    );
-    if (nestedMdInline.ok || !nestedMdInline.message.includes('md()/mdInline()')) {
-      console.error('[FAIL] nested mdInline paragraph fixture should fail');
-      process.exit(1);
-    }
-    console.log('[PASS] markdown field fixtures verified');
-    process.exit(0);
-  }
-  if (args.includes('--self-test-layout-head-slot')) {
-    const fixtureRoot = path.join(__dirname, '..', 'test', 'layout-head-slot-fixtures');
-    const pass = checkHeadSlotCarrier(path.join(fixtureRoot, 'pass', 'project'));
-    if (!pass.ok) {
-      console.error(`[FAIL] layout head slot positive fixture failed: ${pass.message}`);
-      process.exit(1);
-    }
-    const fail = checkHeadSlotCarrier(path.join(fixtureRoot, 'fail', 'project'));
-    if (fail.ok || !fail.message.includes('LAYOUT_HEADSLOT_MISSING')) {
-      console.error('[FAIL] layout head slot negative fixture should fail');
-      process.exit(1);
-    }
-    console.log('[PASS] layout head slot fixtures verified');
-    process.exit(0);
-  }
+  const selfTestStatus = runArchitectureSelfTest(args);
+  if (selfTestStatus !== null) return selfTestStatus;
   const projectPath = path.resolve(args.find(a => !a.startsWith('--')) || '.');
   const mockupIdx = args.indexOf('--mockup-path');
   const mockupPath = mockupIdx >= 0 ? args[mockupIdx + 1] : null;
@@ -581,6 +639,11 @@ function main() {
   }
   console.log('');
 
+  // Check 26: Consumer-local sitemap finalizer pair (BLOCKING)
+  const sitemapFinalizerReport = reportSitemapFinalizerCheck(projectPath);
+  const sitemapFinalizerCheck = sitemapFinalizerReport.check;
+  failures += sitemapFinalizerReport.failures;
+
   // Summary
   console.log('================================================================');
   if (failures > 0) {
@@ -611,20 +674,21 @@ function main() {
     if (!motionMountCheck.ok) console.log('   - Motion observer mount contract violation');
     if (!inlineUrlSynthesisCheck.ok) console.log('   - Inline URL synthesis found in components or pages');
     if (!headSlotCarrierCheck.ok) console.log('   - BaseLayout.astro dropped the page-specific head slot carrier');
+    if (!sitemapFinalizerCheck.ok) console.log('   - Sitemap finalizer config/helper pair is missing or stale');
     console.log('\nRefer to skill specification for correction guidance.');
-    process.exit(1);
+    return 1;
   } else {
     console.log(`\n[PASSED] Architecture verification passed`);
     if (warnings > 0) {
       console.log(`   ${warnings} warning(s) (non-blocking)`);
     }
     console.log('   Component-first architecture compliant.');
-    process.exit(0);
+    return 0;
   }
 }
 
 if (require.main === module) {
-  main();
+  process.exit(main());
 }
 
-module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis };
+module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis, checkSitemapFinalizer };

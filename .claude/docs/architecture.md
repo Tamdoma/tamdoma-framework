@@ -18,7 +18,7 @@ PROJECT ROOT
 │   ├── workspaces/<name>/           workspace runtime state
 │   ├── shared/business/             shared business truth
 │   ├── shared/deliverables/         shared promoted deliverables
-│   └── learnings/                   corrections and patch artifacts
+│   └── patches/                     durable framework patch archive
 ├── integrations/                    external app bridges such as Lens
 └── <workspace>/                     real workspace artifacts only
 ```
@@ -28,6 +28,7 @@ PROJECT ROOT
 - `/.claude/` is framework software.
 - `/.claude/workspaces/<name>/` is the framework-owned package for one workspace.
 - `/.spec/` is mutable root-owned project state and is gitignored in this repo.
+- `/.spec/patches/<lowercase-name>.patch` is the root-owned archive for framework patch artifacts; bootstrap patches may use `/.spec/user/` before this lane exists.
 - `/.spec/workspaces/<name>/` is the canonical home for workspace runtime state.
 - `/.spec/workspaces/<name>/orchestrator/invariants/` is the workspace runtime declaration directory for operator-authored `INV-N.md` invariants.
 - `/.spec/shared/business/` is the canonical shared business root.
@@ -160,7 +161,7 @@ Main verification entry points:
 
 The browser lane is separate because live browser automation readiness is not covered by the default framework verification pass.
 
-Scripts wired into `bun run framework:verify` must not source canonical data from `issues/`. Verification fixtures live under `.claude/` or under tracked `.spec/` fixture paths; `issues/` is the working surface of the `consult-issue` / `implement-issue` / `check-issue` / `merge-issue` skill lifecycle and is licensed to mutate or delete its own folders.
+Scripts wired into `bun run framework:verify` must not source canonical data from `issues/` or the consumer's live `.spec/`. Static verification fixtures live under `.claude/`; mutable hook-test state is seeded into the fresh temporary `.spec/` root installed for each `hooks:selftest` command. Production hook processes retain the consumer's live `.spec/` as their default. `issues/` is the working surface of the `consult-issue` / `implement-issue` / `check-issue` / `merge-issue` skill lifecycle and is licensed to mutate or delete its own folders.
 
 ## Next Steps
 

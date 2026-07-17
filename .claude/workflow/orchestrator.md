@@ -58,8 +58,7 @@ Skills use flat category prefixes. Each prefix maps to a workspace and principle
 4. Track progress and update state after deliverables.
 5. Cross-check deliverables before handoffs.
 6. Communicate with the user at checkpoints.
-7. Handle corrections and coordinate learning.
-8. Version deliverables before overwrites.
+7. Version deliverables before overwrites.
 
 ## Browser Access
 

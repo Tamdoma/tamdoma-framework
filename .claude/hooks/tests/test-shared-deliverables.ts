@@ -13,12 +13,14 @@ import * as os from 'os';
 import * as path from 'path';
 import { test, finish } from './harness/test-harness';
 import { assertEqual } from './harness/asserts';
+import { setTestSpecRoot } from '../infrastructure/paths';
 
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'shared-deliverables-'));
 const modulePath = path.join(__dirname, '..', 'infrastructure', 'paths.ts');
 
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
+setTestSpecRoot(path.join(tempRoot, '.spec'));
 
 const pathsModule = require(modulePath) as {
   resolveDeliverable: (category: string, name: string) => string | null;

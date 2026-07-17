@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 
 const path = require('path');
-const {
-  extractMetaSlice,
-  MetaSliceDistError
-} = require('../../_shared/libraries/meta-slice');
+const { readBuiltRouteIndexability } = require('../kit/pattern-sitemap-finalizer.cjs');
 const {
   expectedRoutes,
   normalizePathname,
@@ -66,9 +63,9 @@ function verifyDist(projectPath) {
   const distPath = path.join(projectPath, 'dist');
   let records;
   try {
-    records = extractMetaSlice(distPath);
+    records = readBuiltRouteIndexability(distPath);
   } catch (error) {
-    if (error instanceof MetaSliceDistError) {
+    if (error instanceof Error && error.message.startsWith('sitemap-finalize:')) {
       console.error(error.message);
       return 1;
     }
@@ -139,8 +136,8 @@ function selfTest() {
   const fixtureRoot = path.join(__dirname, 'fixtures', 'sitemap');
   const cases = [
     ['pass', path.join(fixtureRoot, 'pass'), 0],
-    ['missing', path.join(fixtureRoot, 'missing'), 1, 'MISSING_DIST'],
-    ['empty', path.join(fixtureRoot, 'empty'), 1, 'EMPTY_DIST'],
+    ['missing', path.join(fixtureRoot, 'missing'), 1, 'sitemap-finalize: MISSING_DIST'],
+    ['empty', path.join(fixtureRoot, 'empty'), 1, 'sitemap-finalize: EMPTY_DIST'],
     ['unnecessarily-split', path.join(fixtureRoot, 'unnecessarily-split'), 1, 'SITEMAP_UNNECESSARILY_SPLIT'],
     ['malformed', path.join(fixtureRoot, 'malformed'), 1, 'SITEMAP_MALFORMED'],
     ['missing-route', path.join(fixtureRoot, 'missing-route'), 1, 'SITEMAP_MISSING_ROUTE'],

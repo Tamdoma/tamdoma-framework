@@ -9,6 +9,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 
 const CLAUDE_REL = process.env.CLAUDE_PATH || '.claude';
+export const TEST_SPEC_ROOT_ENV = 'TAMDOMA_TEST_SPEC_ROOT';
 
 let cachedRepoRoot: string | null = null;
 let cachedClaudeDir: string | null = null;
@@ -119,6 +120,15 @@ export function resolveInRepo(...segments: string[]): string {
   return path.join(repoRoot(), ...segments);
 }
 
+function specBaseDir(): string {
+  const testRoot = process.env[TEST_SPEC_ROOT_ENV];
+  return testRoot ? path.resolve(testRoot) : resolveInRepo('.spec');
+}
+
+function resolveSpecRelative(repoRelative: string): string {
+  return path.join(specBaseDir(), ...repoRelative.split('/').slice(1));
+}
+
 export const REPO_ROOT_MARKERS: ReadonlySet<string> = new Set(['.spec', '.claude', '.temp']);
 
 /**
@@ -133,13 +143,20 @@ export function resolveRepoPathField(inputPath: string): string {
   }
 
   if (normalized.startsWith('/')) {
-    const firstSegment = normalized.replace(/^\/+/, '').split('/')[0];
+    const repoRelative = repoRelativePath(normalized);
+    const firstSegment = repoRelative.split('/')[0];
+    if (firstSegment === '.spec') {
+      return resolveSpecRelative(repoRelative);
+    }
     return REPO_ROOT_MARKERS.has(firstSegment)
-      ? resolveInRepo(repoRelativePath(normalized))
+      ? resolveInRepo(repoRelative)
       : path.resolve(inputPath);
   }
 
-  return resolveInRepo(repoRelativePath(normalized));
+  const repoRelative = repoRelativePath(normalized);
+  return repoRelative.split('/')[0] === '.spec'
+    ? resolveSpecRelative(repoRelative)
+    : resolveInRepo(repoRelative);
 }
 
 /**
@@ -147,7 +164,7 @@ export function resolveRepoPathField(inputPath: string): string {
  * Global - not workspace-scoped. All workspaces share one .spec/shared/business root.
  */
 export function businessDir(): string {
-  return resolveInRepo('.spec', 'shared', 'business');
+  return path.join(specBaseDir(), 'shared', 'business');
 }
 
 /**
@@ -162,7 +179,7 @@ export function businessPath(...segments: string[]): string {
  * This must stay root-only even when a workspace is active.
  */
 export function rootSpecDir(): string {
-  return resolveInRepo('.spec');
+  return specBaseDir();
 }
 
 /**
@@ -283,7 +300,7 @@ export function resolveInWorkspace(...segments: string[]): string {
 export function workspaceSpecDir(): string {
   const workspace = activeWorkspace();
   if (workspace) {
-    return path.join(repoRoot(), '.spec', 'workspaces', workspace);
+    return path.join(specBaseDir(), 'workspaces', workspace);
   }
   return rootSpecDir();
 }
@@ -361,7 +378,15 @@ export function matchesContentPath(normalizedRepoRelPath: string, contentPath: s
  */
 export function repoRelativePath(inputPath: string): string {
   let normalized = normalizePath(inputPath);
+  const normalizedSpecRoot = normalizePath(specBaseDir());
   const normalizedRoot = normalizePath(repoRoot());
+
+  if (normalized.toLowerCase() === normalizedSpecRoot.toLowerCase()) {
+    return '.spec';
+  }
+  if (normalized.toLowerCase().startsWith(`${normalizedSpecRoot.toLowerCase()}/`)) {
+    return `.spec/${normalized.slice(normalizedSpecRoot.length + 1)}`;
+  }
 
   if (normalizedRoot) {
     const rootedPrefix = `${normalizedRoot}/`;
@@ -409,4 +434,14 @@ export function isWorkspaceScoped(): boolean {
  */
 export function resetWorkspaceCache(): void {
   cachedWorkspace = undefined;
+}
+
+export function setTestSpecRoot(specRoot: string): void {
+  process.env[TEST_SPEC_ROOT_ENV] = path.resolve(specRoot);
+  resetWorkspaceCache();
+}
+
+export function resetTestSpecRoot(): void {
+  delete process.env[TEST_SPEC_ROOT_ENV];
+  resetWorkspaceCache();
 }

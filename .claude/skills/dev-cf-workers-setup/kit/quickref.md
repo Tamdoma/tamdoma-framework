@@ -4,7 +4,7 @@
 
 - `doctor`: read-only readiness report for Cloudflare, GitHub, env visibility, doc anchors, zone discovery, and smoke prerequisites.
 - `repair_registry`: write non-secret account identity fields to `.spec/shared/infrastructure/deploy-accounts.yaml`, bootstrapping the registry when it does not exist yet.
-- `smoke_handoff`: generate schema-valid deploy project config plus `prep` and `bring_up` handoffs.
+- `smoke_handoff`: generate schema-valid deploy `prep` and `bring_up` handoffs; deploy prep owns project-config emission.
 - `provision_handoff`: resolve the GitHub repo, or explicitly create/push it through the deploy-owned provisioning primitive, and generate a production `prep` handoff with the numeric `repo_id`.
 - `guarded_smoke`: dispatch only deploy `prep` or `bring_up`; refuse `go_live`.
 
@@ -27,3 +27,5 @@ Registry files store env var names only. Never write Cloudflare API tokens, buil
 ## Smoke Rule
 
 Setup can generate and run `prep` plus `bring_up` smoke handoffs. `smoke_handoff` requires `inputs.approved_public_hostname` to be the only `inputs.smoke.custom_domains` entry and match `inputs.smoke.canonical_host`. It must not run `go_live`.
+
+Setup reserves the project-config path but never writes it. Deploy `prep` writes the config only after proving the consumer-local sitemap finalizer pair and the configured Astro build script.

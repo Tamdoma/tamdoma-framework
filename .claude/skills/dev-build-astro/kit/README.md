@@ -29,6 +29,14 @@ This directory contains template files for dev-build-astro skill. Templates ensu
 
 **When to use:** Setup phase, once per project
 
+### sitemap-finalizer.cjs
+
+**Purpose:** Consumer-local post-build sitemap authority used by the Astro config hook.
+
+**Usage:** Copy `pattern-sitemap-finalizer.cjs` byte-unchanged to `./sitemap-finalizer.cjs` beside `astro.config.mjs`. Do not adapt it; architecture Check 26 enforces exact kit parity and contract version `1.0.0`.
+
+**When to use:** Setup phase and the named sitemap-finalizer migration step.
+
 ### component-template.astro
 
 **Purpose:** Reusable .astro component structure

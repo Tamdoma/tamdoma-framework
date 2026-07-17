@@ -1,7 +1,7 @@
 # Implementation Plan
 
 Issue root: `issues/open/fixture-state-isolation/`
-Status: C-ready — merge-ready, awaiting operator approval.
+Status: C-ready — implementation and independent QA complete.
 
 ## Inherited Intent Snapshot
 
@@ -99,11 +99,11 @@ No fork remains that needs an operator call.
 
 - Last review date: 2026-07-17
 - Checked by agent: Claude
-- Checker LLM: Claude Fable 5 (claude-fable-5); prior review cycle in this subsection ran on GPT-5.6 Sol
+- Checker LLM: GPT-5.6 Sol
 - Addendum authored by: Claude
-- Issue state: C-ready
-- Merge readiness: merge-ready, awaiting operator approval
-- Summary: Re-check verified all five repaired fix groups plus operator-promoted AQ-DRY-01 against the live worktree surfaces and reran guarded `hooks:verify` (exit 0, absent-sentinel case, control-root sentinel byte-identical before and after). No new findings; every required item stays checked.
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The public/core graph and primary isolation architecture remain sound. The repair pass addresses the five required-fix groups plus operator-promoted AQ-DRY-01; independent QA verified the cumulative implementation and C-fix evidence.
 
 #### Fix Checklist
 - [x] Make `test-phase-decomposition-rules.ts` cleanup own fixture setup and every fatal path.
@@ -138,37 +138,6 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 
 No other advisory threshold was exceeded in the reproduced diff-bounded measurements.
 
-### Review - Codex
-
-- Last review date: 2026-07-17
-- Checked by agent: Codex
-- Checker LLM: GPT-5
-- Addendum authored by: Codex
-- Issue state: C-ready
-- Merge readiness: merge-ready, awaiting operator approval
-- Summary: Re-check verified both repair groups against the committed worktree: framework verification no longer sources live mutable issue data, and the guard now enforces its separator contract through Bun-correct public wrappers. No blocking findings remain.
-
-#### Fix Checklist
-- [x] Remove live mutable issue data from `test-satellite-network-blueprint.ts` execution under `framework:verify`.
-  - [x] Replace the `issues` symlink and recursive live scan with fixture-only coverage, or move the live inventory audit to an explicit command outside `framework:verify`, while preserving the registry-prohibition assertion.
-  - [x] Align `.claude/docs/reference-index.md`, `## Grounding Anchors`, and `## Doc/Code Tensions` with the resolved verification boundary.
-  - [x] Re-run `bun run framework:verify` with the worktree sentinel present and absent, confirming byte identity/non-materialization.
-- [x] Enforce the guard's documented `--` separator instead of accepting a separator-less command fallback.
-  - [x] Reject invocations whose first argument is not `--` with the existing usage error.
-  - [x] Add a focused regression for missing-separator rejection and re-run `test-root-state-guard.ts` plus `test-verify-script-graph.ts`.
-
-#### Advisory (non-blocking)
-
-These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
-
-- AQ-FUNCTION-SIZE-01 — low — Function size — an AST measurement over 168 changed-line-intersecting TypeScript functions found `test-parallel-tracker.ts` `main` at 62 lines, a `test-handoff-resolver.ts` callback at 53, and a `test-write-lane-reachability.ts` callback at 52 versus the advisory threshold 50; split each scenario/setup block if this is promoted.
-- AQ-READABILITY-01 — low — Cognitive complexity — not measured because `eslint-plugin-sonarjs` is not installed and the exact Sonar algorithm was not reproduced; the smallest optional analyzer is `eslint-plugin-sonarjs` with `sonarjs/cognitive-complexity`.
-- AQ-DRY-01 — low — DRY — exact duplicate-line density was not measured because `jscpd` is not installed; targeted scans confirmed the prior temporary-root lifecycle family now routes through `createTempProjectRoot`, with no new qualifying clone family observed.
-- AQ-MAINTAINABILITY-01 — low — Maintainability — not measured because Halstead Volume inputs and a compatible TypeScript Maintainability Index analyzer are unavailable; the smallest optional analyzer is an MI-capable TypeScript metrics tool using the Visual Studio rebased formula.
-- AQ-SPEED-01 — low — Execution speed — no timing budget is declared; implementation and independent QA completed the public present/absent verification matrix, and the qualitative hot-loop scan found no new unbounded recomputation. The smallest optional analyzer is `hyperfine` over `hooks:selftest`, `hooks:verify`, and `framework:verify`.
-
-Cyclomatic complexity peaked at 8 versus threshold 10, lexical nesting at 3 versus threshold 4, and declared parameters at 3 versus threshold 3; no other measured advisory threshold was exceeded. TypeScript Tier 2 covered the changed `.ts` surfaces, Agent Markdown Tier 2 covered the index and plan, and structured-data checks covered `package.json`, the parity fixture, and checksums.
-
 ## Regression Checklist
 
 - [x] Helper matrix green including historical two-call sequence for both original states and complete pre-existing-backup artifact rejection.
@@ -193,15 +162,14 @@ Inherited from `planning/plan.md` `## Done Means`: every documented verification
 - `.claude/hooks/tests/test-phase-decomposition-rules.ts` - live temp-root migration and shared handle adoption; review found setup before `try` and fatal `process.exit` paths bypass the sole cleanup owner.
 - `.claude/hooks/tests/test-workspace-state-scoping.ts` - migration template: env-first, minimal fixture copies, late `require`, child env forwarding.
 - `.claude/hooks/infrastructure/paths.ts` - `detectRepoRoot` env-first caching; `resetWorkspaceCache` root-cache retention.
-- `package.json` - `hooks:selftest`/`hooks:verify`/`framework:verify` chains; Bun consumes its runner separator, so each public wrapper uses `-- --` to deliver the required command separator to the guard.
+- `package.json` - `hooks:selftest`/`hooks:verify`/`framework:verify` chains; wiring surface for the split and new tests.
 - `tsconfig.hooks.json`, `tsconfig.tests.json` - test-tree exclusion and non-strict test config; grounds the focused strict check.
 - `.claude/hooks/checksums.json`, `.claude/hooks/scripts/generate-checksums.ts`, `.claude/hooks/README.md` - checksum regeneration obligation after hook edits.
 - `.claude/hooks/scripts/` - placement precedent for the guard runner.
 - `.claude/hooks/tests/test-handoff-resolver.ts`, `.claude/hooks/tests/test-validate-handoff-schema-invariants.ts`, `.claude/hooks/tests/test-pbn-approve-trust-boundary.ts` - live-root sentinel couplings discovered beyond the planning inventory and migrated in the implementation pass.
 - `.claude/hooks/tests/harness/fixtures/write-edit-baseline.json` - parity fixture whose unmatched `.spec/` expectation was coupled to ambient root state instead of the live default-allow contract.
 - `.claude/hooks/tests/test-enforcement-parity.ts`, `.claude/hooks/tests/harness/run-hook.ts` - parity runner and child-hook harness whose process-cwd project root remained coupled to an ambient present sentinel until finalization verification isolated the runner.
-- `.claude/workflow/scripts/test-satellite-network-blueprint.ts` - framework verifier now owns a temporary project root, links only the stable live `.claude` framework, and exercises issue-registry prohibition through synthetic content without sourcing live issue data.
-- `.claude/docs/framework-overview.md` `## Verification` - public verification scripts must not source mutable `issues/open/` data, live issue folders, series rows, or root seeds.
+- `.claude/workflow/scripts/test-satellite-network-blueprint.ts` - framework verifier whose checkpoint fixtures resolved synthetic gates against the caller's root sentinel until the C-fix continuation isolated its project root.
 
 ## Doc/Code Tensions
 
@@ -217,27 +185,25 @@ Inherited from `planning/plan.md` `## Done Means`: every documented verification
 - Contract-review resolution: guard regressions now compare direct versus guarded normalized termination outcomes, assert combined mutation/termination facts exactly once, and prove repository cwd remains distinct from the guarded `CLAUDE_PROJECT_DIR`.
 - Contract-review resolution: the Write/Edit parity fixture now asserts `ADVISORY` for the unmatched default-allow path and separately asserts exit code 2 plus `BLOCKED` on a malformed protected orchestrator path.
 - Quality-review resolution: operator-promoted AQ-DRY-01 is implemented by `harness/temp-project-root.ts`, adopted by the twenty changed process-global temp-root tests, directly regression-tested, strictly compiled, and indexed without absorbing file-specific fixture behavior.
-- C-fix continuation divergence: a fresh present-sentinel `framework:verify` run exposed `.claude/workflow/scripts/test-satellite-network-blueprint.ts` resolving synthetic checkpoint gates against the caller's root state after `hooks:verify:core` had passed. The verifier now owns a temporary project root, links only the live `.claude` framework, restores cwd/environment through the shared owner, and never links live issue data.
-- Codex review resolution: `.claude/workflow/scripts/test-satellite-network-blueprint.ts` no longer links or recursively scans the live `issues` tree. Its Coordination Ask Registry prohibition parser is covered by positive and negative synthetic content inside the temporary verifier root, the reference-index row now states the fixture-only boundary, and guarded `framework:verify` passes with present and absent sentinels.
-- Codex review resolution: `run-with-root-state-guard.ts` requires its first visible argument to be `--` and rejects the separator-less form with the existing usage error. Because Bun consumes its runner separator, `package.json` and the package-script regression use `-- --` so the second separator reaches the guard; the 14-case guard matrix includes missing-separator rejection.
+- C-fix continuation divergence: a fresh present-sentinel `framework:verify` run exposed `.claude/workflow/scripts/test-satellite-network-blueprint.ts` resolving synthetic checkpoint gates against the caller's root state after `hooks:verify:core` had passed. The verifier now owns a temporary project root, links the live `.claude` and `issues` inventories for its production scans, and restores cwd/environment through the shared owner.
 
 ### Quality Self-Check
 
-Assessed inventory and bands: TypeScript Tier 2 applies to the twenty-one temp-root adopters (`test-batch-prep-enforcement.ts`, `test-blueprint-call-refs.ts`, `test-blueprint-pack-refs.ts`, `test-browser-packs-phase-field.ts`, `test-effective-phases.ts`, `test-enforcement-parity.ts`, `test-handoff-resolver.ts`, `test-handoff-schema-subroutine-contracts.ts`, `test-manifest-enforcement-batch.ts`, `test-parallel-tracker.ts`, `test-parallel-with-phase-flow.ts`, `test-pbn-approve-trust-boundary.ts`, `test-phase-actor.ts`, `test-phase-advancement.ts`, `test-phase-decomposition-rules.ts`, `test-producer-consumer-bindings.ts`, `test-rule-pipeline-order.ts`, `test-user-phase-gate.ts`, `test-validate-handoff-schema-invariants.ts`, `test-write-lane-reachability.ts`, `.claude/workflow/scripts/test-satellite-network-blueprint.ts`), repaired regressions (`test-root-state-guard.ts`, `test-state-fixtures.ts`, `test-verify-script-graph.ts`), the guard (`run-with-root-state-guard.ts`), and new shared surfaces (`harness/temp-project-root.ts`, `test-temp-project-root.ts`). The current C-fix repair modifies the guard, its two regressions, the satellite verifier, `.claude/docs/reference-index.md`, `package.json`, `.claude/hooks/checksums.json`, and this plan. Agent Markdown Tier 2 applies to the index and plan; structured-data review applies to the package manifest, parity fixture, and checksums. Measurement used `git diff --numstat`, `git diff --check`, manual decision-point/function-line counts over changed functions, targeted `rg` scans for removed live-issue reads, removed temp-root clones, references, and typed late loads, focused strict compilation, affected direct regressions, aggregate selftests and parity through the public wrappers, guarded `hooks:verify` in both sentinel states, and guarded `framework:verify` in both sentinel states.
+Assessed inventory and bands: TypeScript Tier 2 applies to the twenty-one temp-root adopters (`test-batch-prep-enforcement.ts`, `test-blueprint-call-refs.ts`, `test-blueprint-pack-refs.ts`, `test-browser-packs-phase-field.ts`, `test-effective-phases.ts`, `test-enforcement-parity.ts`, `test-handoff-resolver.ts`, `test-handoff-schema-subroutine-contracts.ts`, `test-manifest-enforcement-batch.ts`, `test-parallel-tracker.ts`, `test-parallel-with-phase-flow.ts`, `test-pbn-approve-trust-boundary.ts`, `test-phase-actor.ts`, `test-phase-advancement.ts`, `test-phase-decomposition-rules.ts`, `test-producer-consumer-bindings.ts`, `test-rule-pipeline-order.ts`, `test-user-phase-gate.ts`, `test-validate-handoff-schema-invariants.ts`, `test-write-lane-reachability.ts`, `.claude/workflow/scripts/test-satellite-network-blueprint.ts`), repaired regressions (`test-root-state-guard.ts`, `test-state-fixtures.ts`), and new shared surfaces (`harness/temp-project-root.ts`, `test-temp-project-root.ts`). Agent Markdown Tier 2 applies to `.claude/docs/reference-index.md` and this implementation plan. Structured-data review applies to `package.json`, `.claude/hooks/tests/harness/fixtures/write-edit-baseline.json`, and `.claude/hooks/checksums.json`. Measurement used `git diff --numstat`, `git diff --check`, manual decision-point/function-line counts over changed functions, targeted `Grep` scans for the removed temp-root clone family and typed late loads, focused strict compilation, all affected direct regressions, aggregate `hooks:selftest`, parity, guarded `hooks:verify` in both sentinel states, and guarded `framework:verify` in both sentinel states after the present-sentinel run exposed the final workflow-verifier coupling for repair.
 
-- AQ-COMPLEXITY-01 — low — Complexity — manual decision-point count found the current repair's `containsRegistryHeader` at 4 (base + loop + two `if` branches) and `validateNoParallelArtifacts` at 4 (base + three short-circuit conditions), below threshold 10 (McCabe/NIST); the branch-wide prior maximum of 8 remains unchanged.
+- AQ-COMPLEXITY-01 — low — Complexity — manual decision-point count found the highest function changed in this repair at cyclomatic complexity 4 (`backupEntryExists`: base + `catch` + two `if` branches), below the threshold 10 (McCabe/NIST); the branch-wide prior maximum of 8 remains unchanged.
 - AQ-READABILITY-01 — low — Cognitive complexity — not measured because `eslint-plugin-sonarjs` is not installed and the exact Sonar algorithm was not reproduced; smallest optional analyzer is `eslint-plugin-sonarjs` with `sonarjs/cognitive-complexity`.
 - AQ-NESTING-01 — low — Nesting — new and materially changed functions have maximum lexical control-flow depth 2 by the AST/manual scan versus threshold 4; no remedy required.
-- AQ-FUNCTION-SIZE-01 — low — Function size — the current repair's largest new function/test callback is the 13-line missing-separator regression, below threshold 50; the cumulative implementation retains the previously reported three low-severity 52-62-line test functions as advisory context.
+- AQ-FUNCTION-SIZE-01 — low — Function size — `test-enforcement-parity.ts` `main` now measures 46 physical lines (205-250) after shared root cleanup extraction, below threshold 50; all new helper and regression functions are shorter, so the prior exceedance is resolved.
 - AQ-SIGNATURE-01 — low — Signature width — new and materially changed functions declare at most 3 parameters after consolidating fixture-operation paths into one object, meeting the threshold 3; unchanged legacy helpers with 4 parameters remain pre-existing context.
 - AQ-DRY-01 — medium, operator-promoted and resolved — DRY — the reported 100-token/10-line process-global temp-root lifecycle was replaced in all twenty changed adopters by `createTempProjectRoot`; targeted scans show one helper call per adopter and no prior `originalProjectDir`/owned-root setup family in that set. Exact duplicate-line density remains not measured because `jscpd` is not installed, but the reported clone family is removed without centralizing copies, cwd, caches, symlinks, or late module loading.
 - AQ-MAINTAINABILITY-01 — low — Maintainability — not measured because Halstead Volume inputs and a compatible Maintainability Index analyzer are unavailable; smallest optional analyzer is an MI-capable TypeScript metrics tool using the Visual Studio rebased formula.
-- AQ-DEAD-CODE-01 — low — Dead code — targeted reference scans find `temp-project-root.ts` imported by all twenty-one adopters plus its focused regression, every prior new file still wired, `containsRegistryHeader` consumed by the satellite verifier, and the removed live-scan-only `normalizeRepoPath` import absent; threshold zero unused exports/files/dependencies is met.
+- AQ-DEAD-CODE-01 — low — Dead code — targeted reference scans find `temp-project-root.ts` imported by all twenty-one adopters plus its focused regression, `test-temp-project-root.ts` wired through `hooks:selftest` and strict compilation, and every prior new file still wired; threshold zero unused exports/files/dependencies is met.
 - AQ-CHURN-01 — low — Churn and clones — no dependency was added; the new test-only root owner has twenty production-test consumers plus one focused regression, while file-specific fixture setup remains explicit. No single-call-site abstraction or information-free comment was introduced.
 - AQ-ELEGANCE-01 — low — Elegance — guarded public/core composition, one closure-owned backup lifecycle, detection-only failure behavior, and direct temp-root cleanup pass the Beck/Ousterhout qualitative scan; no information-free comments or parallel shadow codepaths were added.
-- AQ-SPEED-01 — low — Execution speed — no timing budget is declared. The removed recursive issue-tree walk reduces verifier work; the synthetic parser scan is bounded to two short strings, and all four public present/absent verification runs completed. Smallest optional analyzer is `hyperfine` over `hooks:selftest`, `hooks:verify`, and `framework:verify`.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared. Qualitative hot-loop scan found no new unbounded recomputation; fixture copies are bounded repository subtrees and both full public verification commands completed within the 600-second command timeout. Smallest optional analyzer is `hyperfine` over `hooks:selftest`, `hooks:verify`, and `framework:verify`.
 - AQ-AGENT-MARKDOWN-01 — low — Agent Markdown — reference-index edits preserve the existing table structure and heading hierarchy; the implementation plan retains exactly one prose-only Quality Self-Check block. The index is a long reference by pre-existing design and already has a table of contents/section structure; no new contradiction remains after the added tension records.
-- AQ-STRUCTURED-DATA-01 — low — JSON/package scripts — `package.json` parses and its doubled Bun/script separator composition passes the 6-case graph regression; `.claude/hooks/checksums.json` was regenerated after the final hook edits and contains 211 entries.
+- AQ-STRUCTURED-DATA-01 — low — JSON/package scripts — `package.json` and the parity fixture parse and execute through the script-graph and parity regressions, and `.claude/hooks/checksums.json` was regenerated after the final hook edit with entries for both new TypeScript files.
 
 ## Addendum Log
 
@@ -250,8 +216,4 @@ Assessed inventory and bands: TypeScript Tier 2 applies to the twenty-one temp-r
 - 2026-07-17: C-fix repair pass — fixed all five contract-review groups, promoted and resolved AQ-DRY-01 with a typed twenty-adopter temp-project owner plus focused regression, regenerated checksums, and passed direct tests, aggregate selftests, parity, and both guarded public verification commands with present and absent sentinels; independent QA remains pending.
 - 2026-07-17: C-fix continuation — present-sentinel `framework:verify` exposed the satellite-network blueprint verifier's synthetic checkpoint fixtures mutating caller-owned root state; isolated that verifier while preserving its live framework and issue-inventory scans, then resumed full acceptance verification.
 - 2026-07-17: Independent QA - Codex (GPT-5) — reviewed the cumulative implementation plus dirty C-fix diff, found no blocking or advisory defects, reproduced focused repair matrices and strict checks, passed the serialized aggregate `hooks:selftest`, and confirmed the worktree sentinel remained absent while the control-root sentinel hash stayed byte-identical.
-- 2026-07-17: Re-check - Claude (checker Claude, Claude Fable 5) — verified all repaired fix groups on live surfaces (setup-inside-`try` and throw-not-exit in `test-phase-decomposition-rules.ts`, `lstatSync`/ENOENT-only backup detection with the dangling-symlink regression, direct-vs-guarded normalized outcomes and separated-root case in `test-root-state-guard.ts`, `typeof import(...)` late loads in the four named files, ADVISORY/BLOCKED parity fixture split, twenty-adopter `createTempProjectRoot` owner, satellite verifier isolation, guarded public/core script graph, reference-index rows for all six new surfaces); reran guarded `hooks:verify` in the worktree with exit 0, no materialized worktree sentinel, and a byte-identical control-root sentinel; zero new advisory items beyond the retained not-measured disclosures. Verdict: merge-ready, awaiting operator approval; held at `C-ready` with no transition.
-- 2026-07-17: Review - Codex (checker Codex, GPT-5) — found two required-fix groups, recorded five advisory items with cognitive-complexity, duplicate-density, Maintainability Index, and timing-budget gaps, reproduced focused regressions/typechecks and full `framework:verify` with present and absent worktree sentinels, and targeted `C-fix`.
-- 2026-07-17: C-fix repair continuation — removed the satellite verifier's live issue link/scan in favor of fixture-only registry-prohibition coverage, enforced the guard's visible `--` contract with Bun-correct `-- --` public wrappers, aligned the reference index and grounding records, regenerated 211 hook checksums, and passed `hooks:verify` plus `framework:verify` with present and absent sentinels; independent QA remains pending.
-- 2026-07-17: Fresh independent QA - Codex (GPT-5) — reviewed the cumulative implementation and latest C-fix diff, found no defects, reproduced the focused guard, script-graph, satellite, and typecheck checks, passed `framework:verify` with present and absent worktree sentinels, and confirmed byte preservation plus no control-root sentinel drift.
-- 2026-07-17: Re-check - Codex (checker Codex, GPT-5) — verified both Codex repair groups in commit `7c8fddfa`, reproduced the 14-case guard, 6-case script graph, satellite verifier, strict typechecks, and diff checks, accepted independent QA's present/absent full-framework evidence, retained five non-blocking advisory items with four measurement gaps, and found the issue merge-ready at `C-ready` pending operator approval.
+- 2026-07-18: Merge blocked at NORMALIZE — rebasing `worktree-fixture-state-isolation` (tip `1b5ec539`, fork point `8bb4725e`) onto `main` (`f5cdbc5f`) conflicts in 21 files because `fixture-live-coupling` (`22c855ef`, `02fc5568`), `framework-patch-durability`, `learnings-removal`, and `postbuild-artifact-authority` (`8cbdb147`, `6984bb7d`) merged into `main` after this branch forked and semantically changed the same surfaces: the migrated hook tests (e.g. `test-phase-advancement.ts`, `test-blueprint-pack-refs.ts`, `test-phase-decomposition-rules.ts`), `package.json`, `.claude/docs/reference-index.md`, and `harness/fixtures/write-edit-baseline.json`. Both sides changed semantics (SHARED-LOGIC class); a blanket worktree-side resolution would drop the sibling issues' merged behavior, so the rebase was aborted, the branch and worktree preserved, and the issue held in `D-merge`. Remedy: reconcile the branch onto current `main` inside the worktree (per-file semantic merge of the temp-root migration with the fixture-live-coupling edits, then rerun `hooks:selftest` and both guarded public verifies), then re-run merge-issue. The final C-ready re-check addendum was committed to the branch as `1b5ec539` during this pass.

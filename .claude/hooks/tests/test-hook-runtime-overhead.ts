@@ -11,10 +11,11 @@ import * as os from 'os';
 import * as path from 'path';
 import { getNoticeStats, invalidateCache, resetState } from '../infrastructure/hook-state';
 import { analyzeToolOutput } from '../posttool/posttool-core';
+import { rootSpecDir } from '../infrastructure/paths';
 import { test as runTest, finish } from './harness/test-harness';
 import { assert, assertEqual } from './harness/asserts';
 
-const STATE_DIR = path.join(process.cwd(), '.spec', 'orchestrator');
+const STATE_DIR = path.join(rootSpecDir(), 'orchestrator');
 
 function test(name: string, fn: () => void): void {
   runTest(name, () => {
@@ -133,6 +134,7 @@ test('posttool-task early exit still surfaces git drain failures and preserves t
       env: {
         ...process.env,
         CLAUDE_PROJECT_DIR: tempDir,
+        TAMDOMA_TEST_SPEC_ROOT: path.join(tempDir, '.spec'),
         TAMDOMA_TEST_MODE: 'true'
       }
     });

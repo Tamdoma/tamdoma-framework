@@ -14,11 +14,13 @@ import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue } from './harness/asserts';
+import { setTestSpecRoot } from '../infrastructure/paths';
 
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const sourceRepoRoot = process.cwd();
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'shared-promotion-automation-'));
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
+setTestSpecRoot(path.join(tempRoot, '.spec'));
 
 const modulePath = path.join(__dirname, '..', 'infrastructure', 'shared-promotion.ts');
 const promotionModule = require(modulePath) as {

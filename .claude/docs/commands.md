@@ -30,7 +30,7 @@ skippable manual follow-up.
 The command composes the existing units in order, keeping each independently
 invocable:
 1. Captures the pre-merge ref so the exact merge range is known.
-2. Runs `/admin-pre-update-check` (advisory).
+2. Blocking pre-update risk preflight, owned and invoked by `/admin-fetchmerge` inside its exact-SHA transaction (not invoked separately here).
 3. Runs `/admin-fetchmerge` through its protected-root transaction and captures the post-merge ref only after commit.
 4. Runs a deterministic delta scan over the two-tree merge range.
 5. If schemas changed, runs `/admin-schema-sync <pre_merge_sha> <post_merge_sha>` with the captured refs before reconciliation.

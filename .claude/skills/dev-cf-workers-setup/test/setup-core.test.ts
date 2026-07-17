@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { existsSync } from "fs";
 import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { dump, load } from "js-yaml";
 import deployHandoffSchema from "../../dev-cf-workers-deploy/data/deploy-handoff.schema.json";
-import projectDeploySchema from "../../dev-cf-workers-deploy/data/project-deploy.schema.json";
 import setupReadinessSchema from "../data/setup-readiness.schema.json";
 import { buildReadiness, runSetup } from "../scripts/setup-core";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
@@ -538,25 +538,23 @@ test("doctor raises setup halt for missing Cloudflare token permission", async (
   }))).rejects.toThrow("PROVIDER_ACCESS_FAILED");
 });
 
-test("smoke_handoff writes schema-valid project config and prep plus bring_up handoffs", async () => {
+test("smoke_handoff reserves the prep-owned project config and writes prep plus bring_up handoffs", async () => {
   const fixture = await createFixture("smoke");
   await runSetup(fixture.smokeHandoffPath);
   const smokeHandoff = JSON.parse(await readFile(fixture.smokeHandoffPath, "utf8")) as {
     inputs: { smoke: { project_config_path: string; prep_handoff_path: string; bring_up_handoff_path: string } };
   };
-  const projectConfig = load(await readFile(smokeHandoff.inputs.smoke.project_config_path, "utf8"));
   const prepHandoff = JSON.parse(await readFile(smokeHandoff.inputs.smoke.prep_handoff_path, "utf8")) as { inputs: { deploy_action: string } };
   const bringUpHandoff = JSON.parse(await readFile(smokeHandoff.inputs.smoke.bring_up_handoff_path, "utf8")) as { inputs: { deploy_action: string } };
 
-  expect(validateWithSchema(projectDeploySchema, projectConfig)).toBe(true);
+  expect(existsSync(smokeHandoff.inputs.smoke.project_config_path)).toBe(false);
   expect(validateWithSchema(deployHandoffSchema, prepHandoff)).toBe(true);
   expect(validateWithSchema(deployHandoffSchema, bringUpHandoff)).toBe(true);
   expect(prepHandoff.inputs.deploy_action).toBe("prep");
   expect(bringUpHandoff.inputs.deploy_action).toBe("bring_up");
-  expect(JSON.stringify(projectConfig)).not.toContain("CF_WORKERS_API_TOKEN");
 });
 
-test("provision_handoff writes schema-valid project config and production prep handoff", async () => {
+test("provision_handoff reserves the prep-owned project config and writes a production prep handoff", async () => {
   const fixture = await createFixture("provision");
   process.env.GITHUB_REPO_TOKEN = "secret-github-token";
 
@@ -564,18 +562,16 @@ test("provision_handoff writes schema-valid project config and production prep h
   const setupHandoff = JSON.parse(await readFile(fixture.provisionHandoffPath, "utf8")) as {
     inputs: { provision: { project_config_path: string; prep_handoff_path: string } };
   };
-  const projectConfig = load(await readFile(setupHandoff.inputs.provision.project_config_path, "utf8")) as { repo: { id: string } };
   const prepHandoff = JSON.parse(await readFile(setupHandoff.inputs.provision.prep_handoff_path, "utf8")) as { inputs: { deploy_action: string; repo_id: string; dry_run?: boolean } };
   const log = await readFile(path.join(fixture.logsDir, "provision-handoff.log"), "utf8");
 
-  expect(validateWithSchema(projectDeploySchema, projectConfig)).toBe(true);
+  expect(existsSync(setupHandoff.inputs.provision.project_config_path)).toBe(false);
   expect(validateWithSchema(deployHandoffSchema, prepHandoff)).toBe(true);
-  expect(projectConfig.repo.id).toBe("987654");
   expect(prepHandoff.inputs.deploy_action).toBe("prep");
   expect(prepHandoff.inputs.repo_id).toBe("987654");
   expect(prepHandoff.inputs.dry_run).toBe(false);
   expect(log).toContain("Repo id: 987654");
-  expect(JSON.stringify(projectConfig)).not.toContain("secret-github-token");
+  expect(JSON.stringify(prepHandoff)).not.toContain("secret-github-token");
 });
 
 test("provision_handoff preserves manual repo_id when github_token_env is absent", async () => {
@@ -590,9 +586,9 @@ test("provision_handoff preserves manual repo_id when github_token_env is absent
   await writeJson(fixture.provisionHandoffPath, handoff);
 
   await runSetup(fixture.provisionHandoffPath);
-  const projectConfig = load(await readFile(path.join(fixture.root, ".spec", "workspaces", "website", "infrastructure", "deploy.yaml"), "utf8")) as { repo: { id: string } };
+  const prepHandoff = JSON.parse(await readFile(path.join(fixture.root, "workers-prep.json"), "utf8")) as { inputs: { repo_id: string } };
 
-  expect(projectConfig.repo.id).toBe("manual-987654");
+  expect(prepHandoff.inputs.repo_id).toBe("manual-987654");
 });
 
 test("provision_handoff does not create an absent repo without explicit greenfield policy", async () => {
@@ -622,9 +618,9 @@ test("provision_handoff creates an absent repo only with explicit greenfield pol
   await writeJson(fixture.provisionHandoffPath, handoff);
 
   await runSetup(fixture.provisionHandoffPath);
-  const projectConfig = load(await readFile(path.join(fixture.root, ".spec", "workspaces", "website", "infrastructure", "deploy.yaml"), "utf8")) as { repo: { id: string } };
+  const prepHandoff = JSON.parse(await readFile(path.join(fixture.root, "workers-prep.json"), "utf8")) as { inputs: { repo_id: string } };
 
-  expect(projectConfig.repo.id).toBe("987654");
+  expect(prepHandoff.inputs.repo_id).toBe("987654");
 });
 
 test("smoke_handoff refuses public hostname writes without matching approval", async () => {

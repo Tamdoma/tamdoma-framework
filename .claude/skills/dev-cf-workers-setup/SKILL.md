@@ -30,8 +30,8 @@ Prepare a Cloudflare Workers deploy account for `dev-cf-workers-deploy` by autom
 |---|---|---|---|
 | `phases/doctor` | Read-only readiness report. | Before account mutation or deploy smoke. | `setup-readiness.json` |
 | `prep/registry-repair` | Write non-secret account registry fields. | Registry entries are missing or stale. | repaired `deploy-accounts.yaml` |
-| `prep/smoke-handoff` | Generate deploy `prep` and `bring_up` smoke handoffs. | Readiness allows a disposable smoke. | project config and handoff JSON |
-| `prep/provision-handoff` | Resolve the GitHub repo, or explicitly create/push it through the deploy-owned primitive, and write a production prep handoff. | `github_token_env` is configured, or the manual path supplies `repo_id`. | project config and prep handoff JSON |
+| `prep/smoke-handoff` | Generate deploy `prep` and `bring_up` smoke handoffs. | Readiness allows a disposable smoke. | handoff JSON |
+| `prep/provision-handoff` | Resolve the GitHub repo, or explicitly create/push it through the deploy-owned primitive, and write a production prep handoff. | `github_token_env` is configured, or the manual path supplies `repo_id`. | prep handoff JSON |
 | `validation/guarded-smoke` | Run deploy smoke only for `prep` and `bring_up`. | Smoke handoff is approved. | deploy log or setup halt |
 | `connectors/browser-automation` | Route dashboard-only setup. | Provider UI action is required. | operator action record |
 
@@ -55,7 +55,7 @@ Optional routing:
 2. Read env-var names from the registry; never ask for or persist secret values.
 3. Emit a five-class readiness report: `automated`, `operator_secret`, `operator_approval`, `operator_dashboard_action`, `blocked_external_state`.
 4. Repair only non-secret registry fields when `setup_action` is `repair_registry`.
-5. Generate schema-valid smoke config and `prep` plus `bring_up` deploy handoffs when `setup_action` is `smoke_handoff`.
+5. Generate schema-valid `prep` plus `bring_up` smoke handoffs when `setup_action` is `smoke_handoff`; reserve the project-config path for deploy prep.
 6. Generate a production `prep` handoff with a resolved numeric GitHub repo id when `setup_action` is `provision_handoff`; create an absent repository only when the handoff explicitly sets `repo_create_policy: create-then-read-id`.
 7. Refuse `go_live` in `guarded_smoke`; only dispatch deploy `prep` or `bring_up`.
 8. Write the execution log at `handoff.outputs.log_path`.
@@ -76,11 +76,11 @@ Log: [handoff.outputs.log_path]
 - [ ] Every readiness item uses exactly one of the five automation-boundary classes.
 - [ ] Secret values are absent from artifacts, logs, and generated handoffs.
 - [ ] Registry repair writes only non-secret account fields.
-- [ ] Smoke config validates against `dev-cf-workers-deploy/data/project-deploy.schema.json`.
+- [ ] Setup does not write the prep-owned project config; generated smoke handoffs validate against their deploy handoff schemas.
 - [ ] Production provision handoff writes `dry_run: false`, preserves manual `repo_id` when `github_token_env` is absent, requires explicit `repo_create_policy: create-then-read-id` for repo creation, and never writes GitHub token values.
 - [ ] Guarded smoke refuses `go_live`.
 - [ ] Handoff Notes section is included in generated operator-facing artifacts.
 
 ## Handoff Requirements
 
-Provide the log path and any generated readiness, registry, project config, or smoke handoff paths to the next operator or skill.
+Provide the log path and any generated readiness, registry, or smoke handoff paths to the next operator or skill. The deploy `prep` action owns project-config emission after proving build authority.

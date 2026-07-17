@@ -131,6 +131,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
    - `BaseLayout.astro` preserves `<slot name="head" />` for page-specific robots/preload/meta tags
    - Motion observer is mounted at layout level, `motion.css` is imported once through `app.css`, reduced-motion CSS is present, and component files do not create duplicate reveal observers
    - Check 24 Inline URL Synthesis Detector blocks `.replace()` href derivation, template-literal sibling-slug href construction, and local href/url/route variables derived from sibling slugs. Fixture coverage lives in `scripts/verify-route-source-fixtures.js` and the seven cases under `test/route-source-fixtures/`.
+   - Check 26 proves `astro.config.mjs` imports and invokes the sibling sitemap finalizer exactly once and that `sitemap-finalizer.cjs` is byte-equal to the framework kit contract.
 
 2. **Data Granularity:**
    - No dist JSON > 200KB
@@ -139,7 +140,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
 3. **Content Safety:**
    - `markdown-leak-dist` finds no raw markdown syntax in built HTML output
    - `h1-meta-content` finds exactly one non-empty H1 in each built HTML route
-   - `sitemap-shape` finds one flat `dist/sitemap.xml` for below-limit builds, structural sitemap sanity, indexable-route parity, and no duplicate, relative, mixed-host, or `noindex`-listed `<loc>` entries
+   - `sitemap-shape` uses the finalizer's shared built-route reader to prove local output shape and indexable-route parity, with no duplicate, relative, mixed-host, or `noindex`-listed `<loc>` entries; it does not prove remote build authority
    - `archetype-intent` verifies every route in `.indexability-intent.json` was built and carries robots `noindex`
    - `nav-closure` verifies every indexable built route is navigation-resident or declared in `.navigation-closure-intent.json`, and every internal navigation href resolves to a built route
    - `consent-lifecycle` finds no analytics Consent Mode lifecycle that can
@@ -184,9 +185,6 @@ bun .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js <project-path
 
 bun .claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js <project-path>
 # Expect: exit 0 - exactly one non-empty H1 in each built HTML route
-
-bun .claude/skills/dev-build-astro/scripts/prune-sitemap-noindex.js <project-path>
-# Expect: exit 0 - noindex routes are removed from sitemap artifacts before sitemap-shape runs
 
 bun .claude/skills/dev-build-astro/scripts/verify-sitemap.js <project-path>
 # Expect: exit 0 - below-limit builds expose one flat sitemap.xml with indexable-route parity, or legitimate multi-file sitemap output
@@ -293,7 +291,7 @@ Verification gates are enforced by the posttool-skill hook via `verification-gat
 - **`phases` array matching**: Gates use `"phases": ["development"]` (array) instead of the legacy `"phase"` string. The hook supports both formats for backward compatibility.
 - **Fail-closed**: Missing scripts and malformed JSON set a pending gate (block), rather than silently skipping.
 - **Evidence gates**: In addition to `type: "script"` (default), the hook supports `type: "evidence"` for non-script BLOCKING checks using required evidence assertions from files/logs.
-- **Architecture markdown, font, layout CSS, sitemap, archetype-intent, nav-closure, consent, and schema checks**: `verify-astro-architecture.js` Check 13 and checks 20-22 plus the head-slot carrier check are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `sitemap-shape`, `archetype-intent`, `nav-closure`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
+- **Architecture markdown, font, layout CSS, sitemap authority, archetype-intent, nav-closure, consent, and schema checks**: `verify-astro-architecture.js` Check 13, checks 20-22, the head-slot carrier check, and Check 26's byte-exact sitemap finalizer/config-pair proof are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `sitemap-shape`, `archetype-intent`, `nav-closure`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
 - **Navigation closure**: `nav-closure` is a co-equal built-output gate. Missing `_navigation-spec.json` produces a vacuous pass with a printed notice; present-but-invalid specs, orphaned indexable routes, dangling internal nav hrefs, and stale `.navigation-closure-intent.json` rows block.
 
 **TypeScript composition binding (composition-coverage gate):**
@@ -331,8 +329,8 @@ The `composition-coverage` gate covers both JSON and TypeScript composition path
 | Post-build | External font @import | Return to Phase 5, run font-setup subroutine |
 | Post-build | No font delivery evidence | Return to Phase 5, verify Fontsource install succeeded |
 | Post-build | Root-layout CSS import violation | Return to Phase 8, move the stylesheet import to BaseLayout frontmatter per `tailwind-integration.md` |
-| Post-build | Missing or unnecessarily split sitemap | Run the build with the default sitemap merge hook and verify `dist/sitemap.xml` is the only sitemap artifact for below-limit builds |
-| Post-build | `SITEMAP_NOINDEX_LISTED` | Re-run the Phase 15 prune: `bun .claude/skills/dev-build-astro/scripts/prune-sitemap-noindex.js <project-path>`. Do not hand-edit `sitemap({ filter })`; if the page should be indexed, remove the page-level robots `noindex` source instead. |
+| Post-build | Missing or unnecessarily split sitemap | Verify the Check 26 config/finalizer pair, then rerun the canonical Astro build closure; below-limit builds must leave only `dist/sitemap.xml` |
+| Post-build | `SITEMAP_NOINDEX_LISTED` | Repair the Check 26 config/finalizer pair and rerun the canonical Astro build closure. Do not hand-edit `sitemap({ filter })`; if the page should be indexed, remove the page-level robots `noindex` source instead. |
 | Post-build | Relative, duplicate, mixed-host, malformed, or out-of-parity sitemap `<loc>` | Fix sitemap generation so `dist/sitemap.xml` contains one absolute `<loc>` per indexable route |
 | Post-build | Open analytics consent lifecycle | Return to analytics implementation, emit the configured default and mode-appropriate opener |
 

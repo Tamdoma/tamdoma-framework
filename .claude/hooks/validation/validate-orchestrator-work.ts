@@ -8,7 +8,7 @@
  *
  * ALLOWED (orchestrator state files):
  * - /.spec/orchestrator/* - State tracking
- * - /.spec/learnings/* - Corrections, patches
+ * - /.spec/patches/* - Durable framework patches
  * - /.spec/config.md - Project configuration
  *
  * BLOCKED (skill output paths):
@@ -38,7 +38,7 @@ import {
   type PhaseActorResolution
 } from '../infrastructure/phase-actor';
 import { getSkillByExactName, type SkillInfo } from '../infrastructure/skill-registry';
-import { activeWorkspace, businessDir, repoRoot, specPath, workspaceSpecRelative } from '../infrastructure/paths';
+import { activeWorkspace, businessDir, repoRoot, rootSpecDir, specPath, workspaceSpecRelative } from '../infrastructure/paths';
 import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
 import { matchDeclaredOutputWindow } from '../infrastructure/hook-state';
@@ -86,7 +86,14 @@ function currentWorkspaceRuntimePrefix(): string | null {
  */
 function normalizePath(filePath: string): string {
   let normalized = filePath.replace(/\\/g, '/').replace(/^\.\//, '');
+  const specRoot = rootSpecDir().replace(/\\/g, '/').replace(/\/+$/, '');
   const root = repoRoot().replace(/\\/g, '/').replace(/\/+$/, '');
+  if (normalized.toLowerCase() === specRoot.toLowerCase()) {
+    return '.spec';
+  }
+  if (normalized.toLowerCase().startsWith(`${specRoot.toLowerCase()}/`)) {
+    return `.spec/${normalized.slice(specRoot.length + 1)}`;
+  }
   if (normalized.toLowerCase().startsWith(`${root.toLowerCase()}/`)) {
     normalized = normalized.slice(root.length + 1);
   }
@@ -301,7 +308,7 @@ function formatResumeDispatchBlock(predicate: string, message: string): string {
 
 function isOrchestratorOwnedPath(normalizedPath: string): boolean {
   return matchesSpecPath(normalizedPath, '.spec/orchestrator/', { workspaceAware: true }) ||
-    matchesSpecPath(normalizedPath, '.spec/learnings/') ||
+    matchesSpecPath(normalizedPath, '.spec/patches/') ||
     matchesSpecPath(normalizedPath, '.spec/config.md', { exact: true }) ||
     matchesSpecPath(normalizedPath, '.spec/schema.md', { exact: true });
 }
@@ -383,7 +390,7 @@ function validateResumeDispatch(toolInput: ToolInput, skillName: string | null =
 if (require.main === module) {
   const testPaths: string[] = [
     '.spec/orchestrator/state.md',
-    '.spec/learnings/corrections.md',
+    '.spec/patches/local.patch',
     '.spec/config.md',
     '.spec/architecture/deliverables/ia/test.md',
     '.spec/writing/logs/content/2025-01-17-homepage.md',

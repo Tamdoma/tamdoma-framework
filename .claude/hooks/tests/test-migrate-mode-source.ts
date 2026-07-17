@@ -5,6 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { test as runTest, finish } from './harness/test-harness';
 import { assertEqual, assertContains, assertFalse } from './harness/asserts';
+import { setTestSpecRoot } from '../infrastructure/paths';
 
 function test(name: string, fn: () => void): void {
   runTest(name, () => {
@@ -16,6 +17,7 @@ function test(name: string, fn: () => void): void {
 const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'migrate-mode-source-'));
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
+setTestSpecRoot(path.join(tempRoot, '.spec'));
 
 const migrateModule = require(path.join(__dirname, '..', 'infrastructure', 'ensure-spec-exists.ts')) as {
   migrateLegacyRootMode: () => { migrated: boolean; mode: string | null };
@@ -42,7 +44,7 @@ console.log('\nMode Source Migration Tests');
 console.log('='.repeat(50));
 
 try {
-  test('strips legacy root mode and logs original value', () => {
+  test('strips legacy root mode without creating a corrections file', () => {
     writeFile(rootStatePath(), `---
 mode: direct
 last_updated: null
@@ -54,14 +56,12 @@ workspace: website
 
     const result = migrateModule.migrateLegacyRootMode();
     const state = fs.readFileSync(rootStatePath(), 'utf8');
-    const corrections = fs.readFileSync(correctionsPath(), 'utf8');
 
     assertEqual(result.migrated, true, 'migration should run');
     assertEqual(result.mode, 'direct', 'original mode should be returned');
     assertFalse(state.includes('mode:'), 'root state mode line should be removed');
     assertContains(state, 'workspace: website', 'workspace field should be preserved');
-    assertContains(corrections, 'MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD |', 'correction entry should carry stable code');
-    assertContains(corrections, 'stripped mode: direct', 'correction entry should record original mode');
+    assertEqual(fs.existsSync(correctionsPath()), false, 'migration should not create a corrections file');
   });
 
   test('is idempotent on a clean root sentinel', () => {
@@ -91,7 +91,7 @@ workspace: website
     assertContains(state, 'last_updated: null', 'following field should be preserved');
   });
 
-  test('does not re-migrate after the legacy correction marker exists', () => {
+  test('strips root mode again when it reappears', () => {
     writeFile(rootStatePath(), `---
 mode: direct
 last_updated: null
@@ -113,13 +113,12 @@ workspace: website
 
     const secondResult = migrateModule.migrateLegacyRootMode();
     const state = fs.readFileSync(rootStatePath(), 'utf8');
-    const corrections = fs.readFileSync(correctionsPath(), 'utf8');
 
     assertEqual(firstResult.migrated, true, 'first legacy encounter should migrate');
-    assertEqual(secondResult.migrated, false, 'second legacy encounter should not be auto-healed');
+    assertEqual(secondResult.migrated, true, 'second legacy encounter should migrate again');
     assertEqual(secondResult.mode, 'direct', 'second encounter should report observed mode');
-    assertContains(state, 'mode: direct', 'reintroduced root mode should remain for enforcement to block');
-    assertEqual(corrections.match(/MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD \|/g)?.length, 1, 'correction marker should be written once');
+    assertFalse(state.includes('mode:'), 'reintroduced root mode should be stripped again');
+    assertEqual(fs.existsSync(correctionsPath()), false, 'repeated migration should not create a corrections file');
   });
 } finally {
   if (originalProjectDir === undefined) {

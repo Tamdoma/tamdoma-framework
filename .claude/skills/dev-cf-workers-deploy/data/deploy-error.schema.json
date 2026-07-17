@@ -4,7 +4,7 @@
   "type": "object",
   "required": ["_schema_version", "error_code", "error_message", "phase", "_deploy_run_id", "iso_timestamp"],
   "properties": {
-    "_schema_version": { "const": "1.0.0" },
+    "_schema_version": { "const": "1.1.0" },
     "error_code": {
       "enum": [
         "INVALID_HANDOFF",
@@ -25,6 +25,12 @@
         "CF_ACCOUNT_QUOTA_EXHAUSTED",
         "WORKERS_DEV_LIVENESS_FAILED",
         "SITEMAP_HOST_MISMATCH",
+        "SITEMAP_MISSING",
+        "SITEMAP_EMPTY",
+        "SITEMAP_MALFORMED",
+        "SITEMAP_MULTIPLE_ARTIFACTS",
+        "SITEMAP_HTTP_ERROR",
+        "SITEMAP_FETCH_FAILED",
         "DNS_CUTOVER_BLOCKED",
         "CF_CUSTOM_DOMAIN_FAILED",
         "CANONICAL_REDIRECT_FAILED",

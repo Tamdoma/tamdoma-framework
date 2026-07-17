@@ -19,10 +19,10 @@
 import svelte from '@astrojs/svelte';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
-import { readdirSync, renameSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
+import finalizeSitemapOutput from './sitemap-finalizer.cjs';
 
 // Deployment adapters (uncomment ONE as needed)
 // import vercel from '@astrojs/vercel';
@@ -53,17 +53,10 @@ export default defineConfig({
     sitemap(),
 
     {
-      name: 'single-sitemap-output',
+      name: 'sitemap-finalizer',
       hooks: {
         'astro:build:done': ({ dir }) => {
-          const outputDir = fileURLToPath(dir);
-          const sitemapFiles = readdirSync(outputDir)
-            .filter((fileName) => /^sitemap-\d+\.xml$/.test(fileName));
-
-          if (sitemapFiles.length === 1) {
-            renameSync(new URL(sitemapFiles[0], dir), new URL('sitemap.xml', dir));
-            rmSync(new URL('sitemap-index.xml', dir));
-          }
+          finalizeSitemapOutput(fileURLToPath(dir));
         },
       },
     },

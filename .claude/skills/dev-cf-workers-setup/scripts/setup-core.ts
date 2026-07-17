@@ -5,7 +5,6 @@ import { dump, load } from "js-yaml";
 import setupReadinessSchema from "../data/setup-readiness.schema.json";
 import docAnchors from "../data/doc-anchors.json";
 import deployAccountsSchema from "../../dev-cf-workers-deploy/data/deploy-accounts.schema.json";
-import projectDeploySchema from "../../dev-cf-workers-deploy/data/project-deploy.schema.json";
 import { readJsonFile, writeJsonAtomic } from "../../_shared/libraries/atomic-write";
 import { readSecret } from "../../_shared/libraries/secret-env";
 import { provisionRepository, resolveGithubToken } from "../../dev-cf-workers-deploy/scripts/libraries/repo-provision";
@@ -16,7 +15,6 @@ import {
   DeployAccount,
   DeployAccountInput,
   DeployAccountsRegistry,
-  ProjectDeployConfig,
   ProvisionProjectInput,
   ReadinessClass,
   SetupHandoff,
@@ -561,34 +559,6 @@ const runRegistryRepair = async (handoff: SetupHandoff, envTemplatePath: string)
 
 type DeployProjectInput = SmokeProjectInput | (ProvisionProjectInput & { repo_id: string });
 
-const projectConfigFromProject = (project: DeployProjectInput): ProjectDeployConfig => ({
-  _schema_version: "1.0.0",
-  account_label: project.account_label,
-  repo: {
-    owner: project.repo_owner,
-    name: project.repo_name,
-    id: project.repo_id,
-  },
-  worker: {
-    name: project.worker_name,
-    production_branch: project.production_branch,
-    compatibility_date: project.compatibility_date,
-    build_command: project.build_command,
-    output_dir: project.output_dir,
-    root_directory: project.root_directory,
-    workers_dev_url: project.workers_dev_url,
-    zone_id: project.zone_id,
-    custom_domains: project.custom_domains,
-    canonical_host: project.canonical_host,
-    workers_dev_post_go_live: "keep_enabled",
-    ...(project.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: project.build_poll_budget_seconds }),
-  },
-  builds: {},
-  go_live: {
-    durability_model: "config_declared",
-  },
-});
-
 const writePrepHandoff = async (project: DeployProjectInput, logPath: string, dryRun: boolean): Promise<void> => {
   await writeJsonAtomic(project.prep_handoff_path, {
     $schema: "handoff-v1",
@@ -630,8 +600,6 @@ const runSmokeHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
       custom_domains: smoke.custom_domains,
     });
   }
-  const config = projectConfigFromProject(smoke);
-  await writeYaml(smoke.project_config_path, config, projectDeploySchema);
   await writePrepHandoff(smoke, handoff.outputs.log_path, true);
   await writeJsonAtomic(smoke.bring_up_handoff_path, {
     $schema: "handoff-v1",
@@ -645,7 +613,7 @@ const runSmokeHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
     },
     outputs: { log_path: path.join(path.dirname(handoff.outputs.log_path), "workers-smoke-bring-up.log") },
   }, {});
-  return [smoke.project_config_path, smoke.prep_handoff_path, smoke.bring_up_handoff_path];
+  return [`Project config (prep-owned): ${smoke.project_config_path}`, smoke.prep_handoff_path, smoke.bring_up_handoff_path];
 };
 
 const runProvisionHandoff = async (handoff: SetupHandoff): Promise<string[]> => {
@@ -668,10 +636,8 @@ const runProvisionHandoff = async (handoff: SetupHandoff): Promise<string[]> => 
         : { mode: "resolve-only" },
     })).repo_id;
   const project = { ...provision, repo_id: repoId };
-  const config = projectConfigFromProject(project);
-  await writeYaml(project.project_config_path, config, projectDeploySchema);
   await writePrepHandoff(project, handoff.outputs.log_path, false);
-  return [project.project_config_path, project.prep_handoff_path, `Repo id: ${repoId}`];
+  return [`Project config (prep-owned): ${project.project_config_path}`, project.prep_handoff_path, `Repo id: ${repoId}`];
 };
 
 const runGuardedSmoke = async (handoff: SetupHandoff): Promise<string> => {

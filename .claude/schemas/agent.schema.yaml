@@ -1,5 +1,5 @@
 name: agent-schema
-version: "2.0.0"
+version: "2.0.1"
 description: Validates agent.md frontmatter with semantic description format
 
 required_fields:
@@ -30,9 +30,8 @@ fields:
       AVOID: Generic categories, keyword lists, "Use when:", "expert in X"
       PREFER: Dense prose with action verbs + outputs + domain terms + methods
     example: |
-      Transforms knowledge artifacts into reusable skills and improvements. Converts user
-      corrections into prevention patterns stored in corrections.md. Distills documentation
-      into structured skill templates with semantic descriptions. Creates agent definitions
+      Transforms knowledge artifacts into reusable skills and agent definitions. Distills
+      documentation into structured skill templates with semantic descriptions. Creates agents
       from domain expertise using clear descriptions that distinguish the agent from nearby options.
 
   tools:

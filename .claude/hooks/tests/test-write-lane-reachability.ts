@@ -30,6 +30,7 @@ const {
 } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 const { decideSkillOutputPath } = require('../validation/validate-orchestrator-work') as typeof import('../validation/validate-orchestrator-work');
 const { decideSpecPath } = require('../validation/validate-spec-path') as typeof import('../validation/validate-spec-path');
+const { TEST_SPEC_ROOT_ENV } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 const { classifySpecBashMutation } = require('../validation/classify-spec-bash-mutation') as typeof import('../validation/classify-spec-bash-mutation');
 const { validateYamlFrontmatter } = require('../validation/validate-yaml-frontmatter') as typeof import('../validation/validate-yaml-frontmatter');
 const {
@@ -270,6 +271,21 @@ test('explicit-workspace spec core allows resume and state paths', () => {
   assert(!decideSpecPath('.spec/workspaces/website/orchestrator/../foo.md', 'website').allowed, 'Expected traversal to block');
 });
 
+test('root patch archive exposes only flat patch and placeholder lanes', () => {
+  for (const path of ['.spec/patches/local.patch', '.spec/patches/.gitkeep']) {
+    const result = decideSpecPath(path, 'website');
+    assert(result.allowed && result.advisory === undefined, `Expected root patch lane to allow silently: ${path}`);
+  }
+
+  for (const path of ['.spec/patches/nested/local.patch', '.spec/workspaces/website/patches/local.patch']) {
+    const result = decideSpecPath(path, 'website');
+    assert(!result.allowed && result.message.includes('Malformed framework-owned patches path'), `Expected malformed patch lane to block: ${path}`);
+  }
+
+  const legacy = decideSpecPath('.spec/learnings/corrections.md', 'website');
+  assert(legacy.allowed && legacy.advisory?.includes('ADVISORY') === true, 'Expected retired learnings path to default-allow with advisory');
+});
+
 test('contract-bound log lane allows only exact canonical owner', () => {
   invalidateCache();
   const valid = decideSkillOutputPath(
@@ -426,6 +442,34 @@ test('unmatched consumer spec paths allow with catalog-derived advisory', () => 
   assert(decideSpecPath('.spec/schema.md', 'website').advisory === undefined, 'Expected exact structured path to stay silent');
 });
 
+test('framework patch documentation stays bound to reachable lanes and captured-SHA merge', () => {
+  const preUpdateSkill = fs.readFileSync(
+    path.join(sourceRoot, '.claude', 'skills', 'admin-pre-update-check', 'SKILL.md'),
+    'utf8',
+  );
+  const fetchMergeSkill = fs.readFileSync(
+    path.join(sourceRoot, '.claude', 'skills', 'admin-fetchmerge', 'SKILL.md'),
+    'utf8',
+  );
+
+  assert(
+    preUpdateSkill.includes('/.spec/patches/<lowercase-name>.patch'),
+    'Expected pre-update remedies to document the canonical patch lane',
+  );
+  assert(
+    decideSpecPath('.spec/patches/lowercase-name.patch', 'website').allowed,
+    'Expected the documented patch lane example to be writable',
+  );
+  assert(
+    fetchMergeSkill.includes('git merge "$upstream_sha"'),
+    'Expected fetchmerge to merge the exact analyzed upstream SHA',
+  );
+  assert(
+    decideSpecPath('.spec/user/framework-patch-bootstrap.patch', 'website').allowed,
+    'Expected the bootstrap patch to remain writable through the root user lane',
+  );
+});
+
 test('catalog guidance preserves family-specific gitkeep lanes', () => {
   const rootQa = decideSpecPath('.spec/testing/qa/not-valid.txt', 'website');
   const workspaceQa = decideSpecPath('.spec/workspaces/website/qa/testing/not-valid.txt', 'website');
@@ -464,7 +508,7 @@ test('protected spec core blocks every high-confidence class', () => {
     { path: '.spec/workspaces/website/orchestrator/foo.md', workspace: 'website' },
     { path: '.spec/browser-automation/foo.md', workspace: 'website' },
     { path: '.spec/data-led-pr-campaign/foo.md', workspace: 'website' },
-    { path: '.spec/workspaces/website/learnings/foo.md', workspace: 'website' },
+    { path: '.spec/workspaces/website/patches/foo.md', workspace: 'website' },
     { path: '.spec/workspaces/website/shared/infrastructure/partner.yaml', workspace: 'website' },
     { path: '.spec/development/deliverables/x.md', workspace: 'website' },
     { path: '.spec/deliverable/foo.md', workspace: 'website' },
@@ -977,6 +1021,8 @@ test('hook stdin aliases preserve precedence and observational readers stay fail
 
 test('enforcement entrypoints block framework resolution failures', () => {
   const invalidRoot = path.join(tempRoot, 'package.json');
+  const invalidEnvironment = { ...process.env };
+  invalidEnvironment[TEST_SPEC_ROOT_ENV] = invalidRoot;
   const cases = [
     {
       script: '.claude/hooks/index.ts',
@@ -994,7 +1040,7 @@ test('enforcement entrypoints block framework resolution failures', () => {
       cwd: sourceRoot,
       input: fixture.input,
       encoding: 'utf8',
-      env: { ...process.env, CLAUDE_PROJECT_DIR: invalidRoot }
+      env: { ...invalidEnvironment, CLAUDE_PROJECT_DIR: invalidRoot }
     });
     assert(result.status === 2, `Expected resolution failure to block in ${fixture.script}, got ${result.status}`);
     assert(result.stderr.includes(fixture.code), `Expected ${fixture.code} from ${fixture.script}, got ${result.stderr}`);

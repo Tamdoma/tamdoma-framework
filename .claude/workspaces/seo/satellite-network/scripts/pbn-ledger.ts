@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { stableJsonForHash } from '../../../../hooks/infrastructure/hash-canonical';
+import { rootSpecDir } from '../../../../hooks/infrastructure/paths';
 
 export interface PhaseLogEntry {
   phase: string;
@@ -50,7 +51,7 @@ export interface PbnConfig {
 }
 
 function networkRoot(networkId: string): string {
-  return join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
+  return join(rootSpecDir(), 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
 }
 
 async function readJson<T>(path: string): Promise<T> {

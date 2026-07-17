@@ -168,7 +168,7 @@ Validate project state before any operations:
 
 **Decision Logic:**
 - NO project: Proceed to `setup`
-- Config exists: Start at `tailwind`
+- Config exists: Run the named sitemap finalizer migration in `environment-check.md`; start at `tailwind` only after it passes
 - src/ exists: Start at `mockup_analysis`
 - Pages exist: Start at `optimize`
 
@@ -202,7 +202,7 @@ Create project structure manually (no interactive wizards):
 \-- package.json        # Dependencies
 ```
 
-**Use templates:** Load `../../kit/pattern-astro-config-template.mjs`
+**Use templates:** Load `../../kit/pattern-astro-config-template.mjs` and copy `../../kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `[output_path]/sitemap-finalizer.cjs`.
 
 **Create `.env` files:** Copy from `../../kit/pattern-env.development` and `../../kit/pattern-env.example`.
 
@@ -1324,14 +1324,10 @@ Run production build and verify:
 npm run build
 ```
 
-Then run the skill-side sitemap prune before any post-build gates. This step mutates
-the built sitemap artifacts from the rendered robots meta in `dist/**/*.html`; do not
-hand-edit `sitemap({ filter })` in `astro.config.mjs`, and leave the
-`single-sitemap-output` hook unchanged.
-
-```bash
-bun .claude/skills/dev-build-astro/scripts/prune-sitemap-noindex.js .
-```
+The `astro:build:done` sitemap finalizer is the only post-build sitemap mutator. It
+prunes rendered noindex routes and collapses a single remaining chunk before the
+build command returns. Do not run a second prune command or hand-edit
+`sitemap({ filter })` in `astro.config.mjs`.
 
 **Verification:**
 - 0 build errors

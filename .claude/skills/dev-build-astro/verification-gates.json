@@ -35,7 +35,7 @@
       "blocking": true,
       "script": "scripts/verify-astro-architecture.js",
       "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--component-library-path", "${component_library_path}", "--strict"],
-      "description": "Verifies no prohibited files, per-page data, component coverage, composition parity, overflow compliance, CUSTOM page file strategy, content truncation patterns (expanded to all .astro files), and inline URL synthesis from sibling slugs. Consumes render-coverage report from composition-coverage gate.",
+      "description": "Verifies no prohibited files, per-page data, component coverage, composition parity, overflow compliance, CUSTOM page file strategy, content truncation patterns (expanded to all .astro files), inline URL synthesis from sibling slugs, and the byte-exact sitemap finalizer/config pair. Consumes render-coverage report from composition-coverage gate.",
       "timeout_ms": 30000
     },
     {
@@ -71,7 +71,7 @@
       "blocking": true,
       "script": "scripts/verify-sitemap.js",
       "args": ["${project_path}"],
-      "description": "Verifies flat dist/sitemap.xml output for below-limit builds, rejects missing, unnecessarily split, structurally broken, duplicate, relative, mixed-host, noindex-listed, or route-parity sitemap defects, and recognizes legitimate multi-file sitemap output.",
+      "description": "Verifies built sitemap shape and indexable-route parity using the finalizer's shared robots reader; rejects missing, unnecessarily split, structurally broken, duplicate, relative, mixed-host, noindex-listed, or route-parity defects and recognizes legitimate multi-file output.",
       "timeout_ms": 15000
     },
     {

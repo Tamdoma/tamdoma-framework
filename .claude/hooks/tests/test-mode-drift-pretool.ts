@@ -49,7 +49,7 @@ workspace:
 
 # Root State
 `);
-  writeFile(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'learnings', 'corrections.md'), '# Corrections\n');
+  writeFile(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'patches', '.gitkeep'), '');
   writeFile(path.join(tempRoot, '.claude', 'workflow', 'templates', 'workspace-state-template.md'), `---
 mode: direct
 workspace: null
@@ -75,6 +75,7 @@ function runPretool(extraEnv: Record<string, string> = {}): SpawnSyncReturns<str
     env: {
       ...process.env,
       CLAUDE_PROJECT_DIR: tempRoot,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(tempRoot, '.spec'),
       ...extraEnv
     },
     input: JSON.stringify({
@@ -102,16 +103,19 @@ phase: null
 active_agent: null
 blocked: false
 last_updated: null`);
+    writeFile(path.join(tempRoot, '.spec', 'learnings', 'patches', 'hooked.patch'), 'hooked bytes\n');
 
     const result = runPretool();
     const rootState = fs.readFileSync(path.join(tempRoot, '.spec', 'orchestrator', 'state.md'), 'utf8');
 
     assertEqual(result.status, 0, result.stderr || result.stdout);
     assertFalse(rootState.includes('mode:'), 'migration should remove root mode before enforcement');
-    assertContains(fs.readFileSync(path.join(tempRoot, '.spec', 'learnings', 'corrections.md'), 'utf8'), 'MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD |', 'migration should log correction');
+    assertEqual(fs.existsSync(path.join(tempRoot, '.spec', 'learnings', 'corrections.md')), false, 'migration should not create a corrections file');
+    assertEqual(fs.readFileSync(path.join(tempRoot, '.spec', 'patches', 'hooked.patch'), 'utf8'), 'hooked bytes\n', 'Task prehook should migrate the patch archive');
+    assertEqual(fs.existsSync(path.join(tempRoot, '.spec', 'learnings')), false, 'Task prehook should remove the verified legacy tree');
   });
 
-  test('Task prehook blocks reintroduced root mode after first migration', () => {
+  test('Task prehook strips reintroduced root mode again', () => {
     writeConfig('direct');
     writeState('.spec/orchestrator/state.md', `mode: direct
 last_updated: null
@@ -131,9 +135,9 @@ workspace: website`);
     const rootState = fs.readFileSync(path.join(tempRoot, '.spec', 'orchestrator', 'state.md'), 'utf8');
 
     assertEqual(firstResult.status, 0, firstResult.stderr || firstResult.stdout);
-    assertEqual(secondResult.status, 2, 'reintroduced root mode should block on default Task path');
-    assertContains(secondResult.stderr, 'MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD', 'stderr should include stable legacy code');
-    assertContains(rootState, 'mode: direct', 'reintroduced root mode should not be auto-healed');
+    assertEqual(secondResult.status, 0, secondResult.stderr || secondResult.stdout);
+    assertFalse(rootState.includes('mode:'), 'reintroduced root mode should be stripped again');
+    assertEqual(fs.existsSync(path.join(tempRoot, '.spec', 'learnings', 'corrections.md')), false, 'repeated migration should not create a corrections file');
   });
 
   test('Task prehook blocks legacy root mode when migration is test-disabled', () => {

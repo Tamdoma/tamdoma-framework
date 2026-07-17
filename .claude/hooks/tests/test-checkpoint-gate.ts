@@ -13,9 +13,10 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import { assertEqual, assertNotNull, assertTrue } from './harness/asserts';
+import { rootSpecDir } from '../infrastructure/paths';
 
 // Setup: Point to test state file to avoid affecting real state
-const STATE_DIR = path.join(process.cwd(), '.spec', 'orchestrator');
+const STATE_DIR = path.join(rootSpecDir(), 'orchestrator');
 const STATE_PATH = path.join(STATE_DIR, '.hook-state.json');
 const BACKUP_PATH = STATE_PATH + '.test-backup';
 

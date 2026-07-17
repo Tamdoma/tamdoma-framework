@@ -48,7 +48,7 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 - `admin-schema-sync` — Check for and apply schema updates
 - `admin-fetchmerge` — Fetch and merge latest framework updates
 - `admin-apply-framework-update` — Reconcile project state with upstream framework changes
-- `admin-pre-update-check` — Check for uncommitted changes before updating
+- `admin-pre-update-check` — Analyze committed and mutable local `.claude/` divergence against the exact upstream commit before updating
 - `admin-pbn-network-teardown` — Two-stage operator-triggered tear-down for satellite networks with a cooldown window (Stage 1 snapshot + graceful-decay link removal, Stage 2 domain retirement + CF Pages archival)
 
 **arch/** — information architecture

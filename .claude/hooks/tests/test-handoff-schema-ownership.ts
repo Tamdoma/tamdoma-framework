@@ -6,7 +6,8 @@
  */
 
 const { validateHandoffSchema } = require('../validation/validate-handoff-schema');
-const { resolveInRepo } = require('../infrastructure/paths');
+const { rootSpecDir } = require('../infrastructure/paths') as { rootSpecDir: () => string };
+const path = require('path') as typeof import('path');
 const fs = require('fs');
 
 import { test, finish } from './harness/test-harness';
@@ -41,7 +42,7 @@ function makeHandoff(ownership?: string): Record<string, unknown> {
   };
 }
 
-const TEST_DIR = resolveInRepo('.spec', '_test-handoff-ownership');
+const TEST_DIR = path.join(rootSpecDir(), '_test-handoff-ownership');
 
 function setupTestDir(): void {
   fs.mkdirSync(TEST_DIR, { recursive: true });

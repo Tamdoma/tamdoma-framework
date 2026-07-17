@@ -237,12 +237,13 @@ export default defineConfig({
 
 A page's robots indexability and sitemap membership are one contract. Pages that
 carry `<meta name="robots" content="noindex" />` in built HTML must not be listed in
-the built sitemap. The dev-build-astro Phase 15 prune enforces this from rendered
-robots meta after `npm run build`, before the `sitemap-shape` gate.
+the built sitemap. The consumer-local sitemap finalizer runs once inside
+`astro:build:done`, reads rendered robots meta, removes noindex routes, and collapses
+an unnecessary one-chunk sitemap index before the build completes.
 
 Do not hand-edit `sitemap({ filter })` for page-level noindex exclusions. Use the
 page-level bare `noindex` head-slot directive as the declaration, let
-`prune-sitemap-noindex.js` remove it from the built sitemap, and let
+the config/finalizer pair remove it from the built sitemap, and let
 `verify-sitemap.js` fail if sitemap membership drifts.
 
 The `BaseLayout` `noIndex` prop emits `noindex, nofollow`; that prop remains
