@@ -117,6 +117,62 @@ Execute A → B → C → D. A and B are file-disjoint and may interleave; C dep
 
 ## Review Addendum
 
+### Review - Claude
+
+- Last review date: 2026-07-17
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: All B1–B6, C1–C3, D1–D5 contract items verified against the live worktree diff; focused verification re-run green (hooks typecheck, scoped skills typecheck, 31 write-lane assertions, 40 risk assertions, 119 fetchmerge assertions). The open V3 item is the pre-existing `write_to_invalid_spec_path_blocked` parity failure, independently reproduced in the primary checkout (which carries 7 parity failures vs. the worktree's 1) — not a regression of this diff.
+
+#### Fix Checklist
+
+No required-fix items. Residual risk: the full `framework:verify` chain cannot go green on this checkout until the pre-existing parity failure is repaired under its own issue; the new `skills:typecheck` and `test:pre-update-risk-scan` links in that chain were verified individually.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-FUNCTION-SIZE-01 — low — Function size — `classifyRisk` (60 physical lines) and `runRiskScan` (58) exceed the 50-line advisory band (ESLint/Clean Code/Sandi Metz), independently recounted; smallest remedy is extracting determinate evidence assembly, at the cost of the single-file ownership boundary.
+- AQ-MARKDOWN-02 — low — Agent Markdown contradiction — `.claude/docs/llm-context.md` still says "uncommitted changes" and `.claude/docs/commands.md` still calls the preflight advisory while the live contract is committed-plus-mutable and blocking; both are outside the plan's three documentation targets and durably recorded under `## Doc/Code Tensions`; smallest remedy is a separately authorized update to those two docs.
+- AQ-COMPLEXITY-01 — low — Complexity — maximum manual McCabe count is 7 in `classifyRisk` (one `if`, two conditional expressions, three short-circuit operators, plus base), independently reproduced below the at-most-10 threshold; no remedy indicated.
+- AQ-READABILITY-01 — low — Readability — Sonar cognitive complexity not measured (no compatible analyzer installed); threshold 15; smallest optional analyzer is `eslint-plugin-sonarjs` over the three changed TypeScript files.
+- AQ-DRY-01 — low — DRY — numeric duplicate-line density not measured (no clone analyzer installed); manual review of the changed surface found no clone family meeting 100 tokens and 10 lines; smallest optional analyzer is `jscpd`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — rebased MI not measured (Halstead inputs not computed); smallest optional remedy is a TypeScript Halstead/MI analyzer over the two new files.
+- AQ-SPEED-01 — low — Execution speed — the fixture harness asserts and met its declared 20,000 ms budget in this review's re-run; no unbounded nested-loop recomputation observed in the classifier.
+
+### Review - Codex
+
+- Last review date: 2026-07-17
+- Checked by agent: Codex
+- Checker LLM: GPT-5 (Codex)
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The analyzer, exact-SHA update composition, focused fixtures, package wiring, and index rows satisfy the implementation contract. Two issue-artifact/documentation drifts remain: the changed validation guide overstates the predecessor's filename grammar, and the implementation brief still identifies itself as awaiting execution approval.
+
+#### Fix Checklist
+
+- [ ] Align the documented archive filename grammar with the predecessor-owned live validator contract.
+  - [ ] Replace the stricter `patches/[a-z0-9][a-z0-9-]*\.patch` claim in Deliverable 1 and `.claude/docs/validation.md` with the predecessor's actual flat root lane (`patches/[a-z0-9][a-z0-9._-]*\.patch`, or non-regex `[name].patch` wording that does not narrow it).
+  - [ ] Preserve the lowercase explicit export examples and do not edit or duplicate the predecessor-owned validator or archive-lane fixtures.
+  - [ ] Re-run `bun run docs:audit-drift` and `bun .claude/hooks/tests/test-write-lane-reachability.ts`.
+- [ ] Refresh the implementation brief's top-level `Status:` line so it describes implemented work under contract review instead of awaiting approval to become execution-ready.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-FUNCTION-SIZE-01 — low — Function size — `classifyRisk` measured 60 physical lines and `runRiskScan` 58 versus the 50-line advisory band (line-delimiter count from `.claude/skills/admin-pre-update-check/scripts/run-risk-scan.ts`; ESLint/Clean Code/Sandi Metz); extract determinate evidence assembly if promoted.
+- AQ-MARKDOWN-01 — low — Agent Markdown contradiction — `.claude/docs/llm-context.md` still says "uncommitted changes" and `.claude/docs/commands.md` still calls the preflight advisory while the live skill contract is committed-plus-mutable and blocking; update those two separately scoped docs if promoted.
+- AQ-READABILITY-01 — low — Readability — Sonar cognitive complexity was not measured because no compatible analyzer is installed; threshold 15 (SonarSource), and the smallest optional analyzer is `eslint-plugin-sonarjs` over the three changed TypeScript files.
+- AQ-DRY-01 — low — DRY — duplicate-line density was not measured because no clone analyzer is installed; manual diff review found no clone family meeting 100 tokens and 10 lines, and the smallest optional analyzer is `jscpd` over the three changed TypeScript files.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — rebased MI was not measured because Halstead Volume inputs were not computed; red is 0–9, and the smallest optional remedy is a TypeScript Halstead/MI analyzer over the two new files.
+
+Measured passing bands: maximum manual McCabe complexity 7, maximum nesting 2, maximum signature width 3, zero observed unused new exports/files, and the 40-assertion risk fixture completed in 5,365 ms against its 20,000 ms budget. Churn/elegance review found no new single-use abstraction, re-inlined constant, information-free comment, or unbounded nested-loop recomputation. CSS, HTML/accessibility, Python, and web-performance bands are not applicable to this diff.
+
 ### 2026-07-17 archive-family re-anchor
 
 The `learnings-removal` predecessor leaf moved the durable archive contract to root `/.spec/patches/` and removed the former family from the template, validator catalog, ownership grant, skills, and docs. Execute this issue against that current authority:
@@ -192,6 +248,8 @@ An operator can park a framework patch in the predecessor-owned `/.spec/patches/
 7. **Commands overview advisory wording (recorded, not expanded).** `.claude/docs/commands.md` still calls factory step 2 advisory. The live factory and fetchmerge skills are authoritative for the new blocking composition; editing that non-target document would broaden the synthesized file scope.
 8. **First QA pass superseded for archive references.** Its analyzer, composition, package, and quality findings remain valid, but archive-path conclusions require the second pass after re-anchoring.
 9. **Second QA re-anchor confirmation.** The current worktree intentionally does not contain the predecessor's lane implementation: this issue has no validator content diff, no retired nested archive references, and no archive-grammar fixture ownership. Its root-path prose and bindings comply with the explicit addendum without importing another worktree.
+10. **Archive filename grammar (diverged; required review repair).** This plan's Deliverable 1 and the changed `.claude/docs/validation.md` claim `patches/[a-z0-9][a-z0-9-]*\.patch`, but the predecessor-owned live `buildRootControlPatterns` entry is `patches/[a-z0-9][a-z0-9._-]*\.patch` and advertises `.spec/patches/[name].patch`. The current issue must correct its prose without editing or duplicating the predecessor's validator ownership.
+11. **Reference-index spot-check (confirmed; partial coverage).** The `## Skills` rows for `admin-pre-update-check`, `run-risk-scan.ts`, its fixture harness, `admin-fetchmerge`, and `admin-factory-update` match the live worktree skills, analyzer, tests, and package wiring. Unrelated index sections were omitted because this issue changes no surfaces they catalog.
 
 ## Addendum Log
 
@@ -201,3 +259,5 @@ An operator can park a framework patch in the predecessor-owned `/.spec/patches/
 - 2026-07-17: Mandatory QA review — verified the current diff and Quality Self-Check evidence, corrected standalone zero-argument wording, checked completed workstream and regression items, and retained V3 open for the reproduced pre-existing parity failure.
 - 2026-07-17: Re-anchored the implementation to the canonical root `/.spec/patches/` authority, removed the duplicate learnings-lane guard/test work, and queued a second QA pass.
 - 2026-07-17: Second mandatory QA review — confirmed the predecessor-owned root archive re-anchor, passed the seven scoped checks, refreshed quality inventory and timing, and found no remaining implementation defect.
+- 2026-07-17: Contract review — Claude (Claude Fable 5): no blocking findings; merge-ready, awaiting operator approval; 7 advisory items (all low, 3 `not measured` disclosures); pre-existing parity failure behind open V3 reproduced on the primary checkout.
+- 2026-07-17: Contract review — Codex (GPT-5 (Codex)): 2 required documentation/artifact fixes; not yet merge-ready; 5 advisory items (all low, 3 `not measured` disclosures); focused checks green and the full suite stopped only at the independently reproduced parity baseline failure.
