@@ -1,19 +1,33 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
-import {
-  draft,
-  loadSkillDependencies,
-  validateUserOverlayShape
-} from '../infrastructure/handoff-resolver';
-import { loadSubroutineInputs } from '../infrastructure/subroutine-registry';
-import { validateHandoffSchema } from '../validation/validate-handoff-schema';
-import { resetWorkspaceCache, resolveInRepo } from '../infrastructure/paths';
 import type { HandoffObject, InputManifest, OperatorInvariantDeclaration, ResolverReport } from '../types/contracts';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue } from './harness/asserts';
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-resolver-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [['skills'], ['workspaces'], ['extensions'], ['schemas'], ['workflow']]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+
+const {
+  draft,
+  loadSkillDependencies,
+  validateUserOverlayShape
+} = require('../infrastructure/handoff-resolver') as typeof import('../infrastructure/handoff-resolver');
+const { loadSubroutineInputs } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
+const { validateHandoffSchema } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
+const { resetWorkspaceCache, resolveInRepo } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 
 function assertContains(haystack: string, needle: string, msg: string): void {
   if (!haystack.includes(needle)) {
@@ -36,8 +50,9 @@ interface TestPageAssemblyFidelitySource {
 
 const TEST_DIR = resolveInRepo('.temp', 'handoff-resolver-tests');
 const BLUEPRINT_MOCKUP_DIR = resolveInRepo('.spec', 'workspaces', 'website', 'deliverables', 'design', 'mockups', 'handoff-resolver-tests');
+const CONFIG_PATH = resolveInRepo('.spec', 'config.md');
 const STATE_PATH = resolveInRepo('.spec', 'orchestrator', 'state.md');
-const ORIGINAL_STATE = fs.existsSync(STATE_PATH) ? fs.readFileSync(STATE_PATH, 'utf8') : null;
+const childEnvironment = { ...process.env, CLAUDE_PROJECT_DIR: tempRoot };
 
 function setup(): void {
   fs.rmSync(TEST_DIR, { recursive: true, force: true });
@@ -57,12 +72,14 @@ function existsFromSet(paths: string[]): (repoRelativePath: string) => boolean {
 
 function setWorkspace(workspace: string | null): void {
   fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: direct', '---'].join('\n'), 'utf8');
   fs.writeFileSync(STATE_PATH, ['---', `workspace: ${workspace || ''}`, '---'].join('\n'), 'utf8');
   resetWorkspaceCache();
 }
 
 function setBlueprintState(blueprint: string, phase: string): void {
   fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
+  fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
   fs.writeFileSync(STATE_PATH, [
     '---',
     'mode: blueprint',
@@ -76,12 +93,19 @@ function setBlueprintState(blueprint: string, phase: string): void {
 }
 
 function restoreWorkspace(): void {
-  if (ORIGINAL_STATE === null) {
-    fs.rmSync(STATE_PATH, { force: true });
-  } else {
-    fs.writeFileSync(STATE_PATH, ORIGINAL_STATE, 'utf8');
-  }
+  fs.rmSync(CONFIG_PATH, { force: true });
+  fs.rmSync(STATE_PATH, { force: true });
   resetWorkspaceCache();
+}
+
+function cleanupFixture(): void {
+  resetWorkspaceCache();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true });
 }
 
 const dependencyRegistry = {
@@ -601,8 +625,9 @@ test('page-assembly real blueprint phase chosen variant resolves from canonical 
     '--existing-handoff',
     existingHandoffPath
   ], {
-    cwd: resolveInRepo(),
-    encoding: 'utf8'
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    env: childEnvironment
   });
 
   assertEqual(result.status, 0, `CLI should pass: ${result.stderr}`);
@@ -629,8 +654,9 @@ test('resolver documented command surfaces expose project interpolation flag', (
   }
 
   const result = spawnSync('bun', ['.claude/hooks/infrastructure/handoff-resolver.ts'], {
-    cwd: resolveInRepo(),
-    encoding: 'utf8'
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    env: childEnvironment
   });
 
   assertTrue(result.status !== 0, 'CLI usage should fail without draft args');
@@ -767,8 +793,9 @@ test('unknown overlay top-level key makes CLI exit non-zero without stdout JSON'
   const overlayPath = path.join(TEST_DIR, 'unknown-overlay.json');
   fs.writeFileSync(overlayPath, JSON.stringify({ bad_key: true }), 'utf8');
   const result = spawnSync('bun', ['.claude/hooks/infrastructure/handoff-resolver.ts', 'draft', 'write-content', '--mode', 'direct', '--overlay', overlayPath], {
-    cwd: resolveInRepo(),
-    encoding: 'utf8'
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    env: childEnvironment
   });
 
   assertTrue(result.status !== 0, 'CLI should fail');
@@ -789,8 +816,9 @@ test('CLI rejects a requested blueprint that differs from the active effective s
     '--phase',
     'fixture-base-start'
   ], {
-    cwd: resolveInRepo(),
-    encoding: 'utf8'
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    env: childEnvironment
   });
 
   assertTrue(result.status !== 0, 'CLI should reject blueprint identity mismatch');
@@ -806,8 +834,9 @@ test('path-security-invalid overlay output makes CLI exit non-zero', () => {
     }
   }), 'utf8');
   const result = spawnSync('bun', ['.claude/hooks/infrastructure/handoff-resolver.ts', 'draft', 'write-content', '--mode', 'direct', '--overlay', overlayPath], {
-    cwd: resolveInRepo(),
-    encoding: 'utf8'
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    env: childEnvironment
   });
 
   assertTrue(result.status !== 0, 'CLI should fail');
@@ -826,8 +855,9 @@ test('CLI writes repeatable --subroutines as ordered plural field without mirror
     '--subroutines',
     'units/core-homepage'
   ], {
-    cwd: resolveInRepo(),
-    encoding: 'utf8'
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    env: childEnvironment
   });
 
   assertEqual(result.status, 0, `CLI should pass: ${result.stderr}`);
@@ -845,8 +875,9 @@ test('CLI rejects removed singular selected-target flag', () => {
     '--subroutine',
     'prep/extract-unit-specs'
   ], {
-    cwd: resolveInRepo(),
-    encoding: 'utf8'
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    env: childEnvironment
   });
 
   assertTrue(result.status !== 0, 'CLI should fail');
@@ -866,8 +897,9 @@ test('CLI carries satellite blueprint phase inputs into deploy handoff', () => {
     '--phase',
     'per-site-deploy'
   ], {
-    cwd: resolveInRepo(),
-    encoding: 'utf8'
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    env: childEnvironment
   });
 
   assertEqual(result.status, 0, `CLI should pass: ${result.stderr}`);
@@ -889,8 +921,9 @@ test('CLI carries pitch blueprint phase inputs into deploy handoff', () => {
     '--phase',
     'deploy'
   ], {
-    cwd: resolveInRepo(),
-    encoding: 'utf8'
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    env: childEnvironment
   });
 
   assertEqual(result.status, 0, `CLI should pass: ${result.stderr}`);
@@ -916,8 +949,9 @@ test('CLI overlay overrides blueprint phase inputs for required keys', () => {
     '--overlay',
     overlayPath
   ], {
-    cwd: resolveInRepo(),
-    encoding: 'utf8'
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    env: childEnvironment
   });
 
   assertEqual(result.status, 0, `CLI should pass: ${result.stderr}`);
@@ -929,5 +963,6 @@ test('CLI overlay overrides blueprint phase inputs for required keys', () => {
 });
 
 cleanup();
+cleanupFixture();
 
 finish();

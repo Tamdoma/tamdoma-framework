@@ -1,9 +1,29 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { test, finish } from './harness/test-harness';
 import { assertEqual } from './harness/asserts';
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalCwd = process.cwd();
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'rule-pipeline-order-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [
+  ['schemas'],
+  ['workflow'],
+  ['skills', '_principles'],
+  ['skills', 'dev-lens-connector']
+]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+process.chdir(tempRoot);
 
 const { getApplicableRules, listRules, runEnforcement } = require('../infrastructure/enforcement/engine');
 const { setSpawnOverride, clearSpawnOverride } = require('../infrastructure/hook-state');
@@ -20,65 +40,12 @@ function assertOrderedSubset(haystack: string[], expected: string[], msg: string
   }
 }
 
-const STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', '.hook-state.json');
-const STATE_BACKUP = STATE_PATH + '.pipeline-order-backup';
-const STATE_ATOMIC_BACKUP_PATH = STATE_PATH + '.bak';
-const STATE_ATOMIC_BACKUP_SAVED = STATE_ATOMIC_BACKUP_PATH + '.pipeline-order-backup';
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.pipeline-order-backup';
-const CONFIG_PATH = path.join(process.cwd(), '.spec', 'config.md');
-const CONFIG_BACKUP = CONFIG_PATH + '.pipeline-order-backup';
-const TEST_ROOT = path.join(process.cwd(), '.spec', '_test-rule-pipeline');
+const STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', '.hook-state.json');
+const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const CONFIG_PATH = path.join(tempRoot, '.spec', 'config.md');
+const TEST_ROOT = path.join(tempRoot, '.spec', '_test-rule-pipeline');
 const TEST_SKILL_NAME = 'test-rule-pipeline-skill';
-const TEST_SKILL_ROOT = path.join(process.cwd(), '.claude', 'skills', TEST_SKILL_NAME);
-
-function backupState(): void {
-  if (fs.existsSync(STATE_PATH)) {
-    fs.mkdirSync(path.dirname(STATE_BACKUP), { recursive: true });
-    fs.copyFileSync(STATE_PATH, STATE_BACKUP);
-  }
-  if (fs.existsSync(STATE_ATOMIC_BACKUP_PATH)) {
-    fs.copyFileSync(STATE_ATOMIC_BACKUP_PATH, STATE_ATOMIC_BACKUP_SAVED);
-  }
-  if (fs.existsSync(ROOT_STATE_PATH)) {
-    fs.mkdirSync(path.dirname(ROOT_STATE_BACKUP), { recursive: true });
-    fs.copyFileSync(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  }
-  if (fs.existsSync(CONFIG_PATH)) {
-    fs.mkdirSync(path.dirname(CONFIG_BACKUP), { recursive: true });
-    fs.copyFileSync(CONFIG_PATH, CONFIG_BACKUP);
-  }
-}
-
-function restoreState(): void {
-  if (fs.existsSync(STATE_BACKUP)) {
-    fs.copyFileSync(STATE_BACKUP, STATE_PATH);
-    fs.unlinkSync(STATE_BACKUP);
-  } else if (fs.existsSync(STATE_PATH)) {
-    fs.unlinkSync(STATE_PATH);
-  }
-
-  if (fs.existsSync(STATE_ATOMIC_BACKUP_SAVED)) {
-    fs.copyFileSync(STATE_ATOMIC_BACKUP_SAVED, STATE_ATOMIC_BACKUP_PATH);
-    fs.unlinkSync(STATE_ATOMIC_BACKUP_SAVED);
-  } else if (fs.existsSync(STATE_ATOMIC_BACKUP_PATH)) {
-    fs.unlinkSync(STATE_ATOMIC_BACKUP_PATH);
-  }
-
-  if (fs.existsSync(ROOT_STATE_BACKUP)) {
-    fs.copyFileSync(ROOT_STATE_BACKUP, ROOT_STATE_PATH);
-    fs.unlinkSync(ROOT_STATE_BACKUP);
-  } else if (fs.existsSync(ROOT_STATE_PATH)) {
-    fs.unlinkSync(ROOT_STATE_PATH);
-  }
-
-  if (fs.existsSync(CONFIG_BACKUP)) {
-    fs.copyFileSync(CONFIG_BACKUP, CONFIG_PATH);
-    fs.unlinkSync(CONFIG_BACKUP);
-  } else if (fs.existsSync(CONFIG_PATH)) {
-    fs.unlinkSync(CONFIG_PATH);
-  }
-}
+const TEST_SKILL_ROOT = path.join(tempRoot, '.claude', 'skills', TEST_SKILL_NAME);
 
 function setupFiles(): Record<string, string> {
   fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
@@ -182,29 +149,23 @@ context_loading:
 
 function cleanup(): void {
   clearSpawnOverride();
-  restoreState();
-  fs.rmSync(TEST_ROOT, { recursive: true, force: true });
-  fs.rmSync(TEST_SKILL_ROOT, { recursive: true, force: true });
-  const orchestratorDirectory = path.dirname(STATE_PATH);
-  const specDirectory = path.dirname(CONFIG_PATH);
-  if (fs.existsSync(orchestratorDirectory) && fs.readdirSync(orchestratorDirectory).length === 0) {
-    fs.rmdirSync(orchestratorDirectory);
-  }
-  if (fs.existsSync(specDirectory) && fs.readdirSync(specDirectory).length === 0) {
-    fs.rmdirSync(specDirectory);
-  }
   invalidateCache();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  process.chdir(originalCwd);
+  fs.rmSync(tempRoot, { recursive: true });
 }
 
 function repoRelative(filePath: string): string {
-  return path.relative(process.cwd(), filePath).replace(/\\/g, '/');
+  return path.relative(tempRoot, filePath).replace(/\\/g, '/');
 }
 
 console.log('Rule Pipeline Order Tests');
 console.log('=========================\n');
 
-backupState();
-fs.rmSync(TEST_ROOT, { recursive: true, force: true });
 process.on('exit', cleanup);
 
 async function main(): Promise<void> {

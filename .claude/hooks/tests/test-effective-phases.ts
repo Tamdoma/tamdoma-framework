@@ -1,32 +1,48 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
-import {
+import type { BlueprintExtensionPoint, ParsedPhase } from '../infrastructure/phase-actor';
+import type { ExtensionDefinition, ExtensionRegistryResult } from '../infrastructure/extension-registry';
+import { test, finish } from './harness/test-harness';
+import { assert } from './harness/asserts';
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'effective-phases-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [
+  ['workspaces', 'global'],
+  ['extensions'],
+  ['schemas'],
+  ['skills'],
+  ['workflow']
+]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+
+const {
   composeEffectivePhases,
   parseAllSelectablePhases,
   parseBlueprintPhases,
   getActivePhaseSkill,
   getCurrentPhaseActor,
   invalidatePhaseSkillCache,
-  parseWorkspaceStateSnapshot,
-  type BlueprintExtensionPoint,
-  type ParsedPhase
-} from '../infrastructure/phase-actor';
-import type { ExtensionDefinition, ExtensionRegistryResult } from '../infrastructure/extension-registry';
-import { test, finish } from './harness/test-harness';
-import { assert } from './harness/asserts';
-import { draft } from '../infrastructure/handoff-resolver';
-import { validateHandoffSchema } from '../validation/validate-handoff-schema';
-import { validateParallelExecution } from '../validation/validate-parallel-execution';
-import { validatePhaseSequence } from '../validation/validate-phase-sequence';
+  parseWorkspaceStateSnapshot
+} = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const { draft } = require('../infrastructure/handoff-resolver') as typeof import('../infrastructure/handoff-resolver');
+const { validateHandoffSchema } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
+const { validateParallelExecution } = require('../validation/validate-parallel-execution') as typeof import('../validation/validate-parallel-execution');
+const { validatePhaseSequence } = require('../validation/validate-phase-sequence') as typeof import('../validation/validate-phase-sequence');
 
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-const WORKSPACE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', 'global', 'orchestrator', 'state.md');
-const HOOK_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', 'global', 'orchestrator', '.hook-state.json');
-const originalRootState = fs.existsSync(ROOT_STATE_PATH) ? fs.readFileSync(ROOT_STATE_PATH, 'utf8') : null;
-const originalWorkspaceState = fs.existsSync(WORKSPACE_STATE_PATH) ? fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8') : null;
-const originalHookState = fs.existsSync(HOOK_STATE_PATH) ? fs.readFileSync(HOOK_STATE_PATH, 'utf8') : null;
+const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'global', 'orchestrator', 'state.md');
+const HOOK_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'global', 'orchestrator', '.hook-state.json');
 
 function resetCaches(): void {
   const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
@@ -52,13 +68,14 @@ selected_extension_ids: [${selectedExtensionIds.join(', ')}]
   resetCaches();
 }
 
-function restoreFile(filePath: string, content: string | null): void {
-  if (content === null) {
-    fs.rmSync(filePath, { force: true });
+function cleanupFixture(): void {
+  resetCaches();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
   } else {
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, content, 'utf8');
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
   }
+  fs.rmSync(tempRoot, { recursive: true });
 }
 
 const baseline: ParsedPhase[] = [
@@ -296,9 +313,6 @@ test('checkpoint approval advances through inserted effective phase before clear
   assert(hookState.getCheckpointGate() === null, 'checkpoint gate must clear after successful advance');
 });
 
-restoreFile(ROOT_STATE_PATH, originalRootState);
-restoreFile(WORKSPACE_STATE_PATH, originalWorkspaceState);
-restoreFile(HOOK_STATE_PATH, originalHookState);
-resetCaches();
+cleanupFixture();
 
 finish();

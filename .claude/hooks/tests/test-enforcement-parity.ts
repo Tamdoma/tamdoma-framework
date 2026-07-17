@@ -19,15 +19,29 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
-import {
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'enforcement-parity-'));
+const originalCwd = process.cwd();
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+fs.symlinkSync(
+  path.join(sourceRoot, '.claude'),
+  path.join(fixtureRoot, '.claude'),
+  process.platform === 'win32' ? 'junction' : 'dir'
+);
+process.env.CLAUDE_PROJECT_DIR = fixtureRoot;
+process.chdir(fixtureRoot);
+
+const {
   runCliHook,
   backupHookState,
   restoreHookState,
   setupTestState,
   clearTestState,
   matchExpected
-} from './harness/run-hook';
+} = require('./harness/run-hook') as typeof import('./harness/run-hook');
 
 // Configuration
 const FIXTURES_DIR = path.join(__dirname, 'harness', 'fixtures');
@@ -222,7 +236,7 @@ async function main(): Promise<void> {
     console.log(`${statusColor}Tests: ${totalPassed} passed, ${totalFailed} failed${colors.reset}`);
 
     // Exit with error if any tests failed
-    process.exit(totalFailed > 0 ? 1 : 0);
+    process.exitCode = totalFailed > 0 ? 1 : 0;
 
   } finally {
     // Always restore original state
@@ -231,6 +245,13 @@ async function main(): Promise<void> {
     if (hadState) {
       console.log(`${colors.dim}Restored original hook state${colors.reset}`);
     }
+    process.chdir(originalCwd);
+    if (originalProjectDir === undefined) {
+      delete process.env.CLAUDE_PROJECT_DIR;
+    } else {
+      process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+    }
+    fs.rmSync(fixtureRoot, { recursive: true, force: true });
   }
 }
 

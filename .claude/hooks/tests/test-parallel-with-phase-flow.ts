@@ -7,10 +7,26 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
+import * as os from 'os';
 import { assertEqual } from './harness/asserts';
 import type { EnforcementContext, NormalizedInvocation } from '../types';
 
-process.chdir(path.join(__dirname, '../../..'));
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'parallel-with-phase-flow-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [
+  ['workspaces', 'website'],
+  ['extensions'],
+  ['schemas'],
+  ['skills', 'dev-build-astro']
+]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
 
 let passed = 0;
 let failed = 0;
@@ -36,10 +52,8 @@ function assertContains(haystack: string, needle: string, msg: string): void {
   }
 }
 
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.parallel-with-test-backup';
-const WORKSPACE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
-const WORKSPACE_STATE_BACKUP = WORKSPACE_STATE_PATH + '.parallel-with-test-backup';
+const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
 const ORIGINAL_STATE_ENV = process.env.TAMDOMA_STATE_PATH;
 
 function resetWorkspaceCache(): void {
@@ -47,41 +61,23 @@ function resetWorkspaceCache(): void {
   pathsModule.resetWorkspaceCache();
 }
 
-function backupFile(source: string, backup: string): void {
-  if (!fs.existsSync(source)) {
-    return;
-  }
-  fs.mkdirSync(path.dirname(backup), { recursive: true });
-  fs.copyFileSync(source, backup);
-}
-
-function restoreFile(source: string, backup: string): void {
-  if (fs.existsSync(backup)) {
-    fs.mkdirSync(path.dirname(source), { recursive: true });
-    fs.copyFileSync(backup, source);
-    fs.unlinkSync(backup);
-    return;
-  }
-  if (fs.existsSync(source)) {
-    fs.rmSync(source, { force: true });
-  }
-}
-
-function backupState(): void {
-  backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  backupFile(WORKSPACE_STATE_PATH, WORKSPACE_STATE_BACKUP);
-}
-
-function restoreState(): void {
-  restoreFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  restoreFile(WORKSPACE_STATE_PATH, WORKSPACE_STATE_BACKUP);
+function cleanupFixture(): void {
   resetWorkspaceCache();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true, force: true });
 }
 
 function activateWebsiteWorkspace(): void {
   fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
+  fs.writeFileSync(path.join(tempRoot, '.spec', 'config.md'), `---
+mode: blueprint
+---
+`, 'utf8');
   fs.writeFileSync(ROOT_STATE_PATH, `---
-mode: direct
 workspace: website
 ---
 `, 'utf8');
@@ -128,7 +124,6 @@ function skillInvocation(phase: string): NormalizedInvocation {
 console.log('\nParallel-With Phase Flow Tests');
 console.log('='.repeat(50));
 
-backupState();
 activateWebsiteWorkspace();
 process.env.TAMDOMA_STATE_PATH = WORKSPACE_STATE_PATH;
 
@@ -267,12 +262,12 @@ selected_extension_ids:
     assertEqual(result.blocks[0].message.includes('Phase sequence check failed'), false, 'Invalid selection should not enter the exception catch');
   });
 } finally {
-  restoreState();
   if (ORIGINAL_STATE_ENV === undefined) {
     delete process.env.TAMDOMA_STATE_PATH;
   } else {
     process.env.TAMDOMA_STATE_PATH = ORIGINAL_STATE_ENV;
   }
+  cleanupFixture();
 }
 
 console.log('\n' + '='.repeat(50));

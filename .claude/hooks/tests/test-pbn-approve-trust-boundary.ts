@@ -1,23 +1,48 @@
 #!/usr/bin/env bun
 
-import { mkdirSync, rmSync, writeFileSync, existsSync, copyFileSync, unlinkSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import checkpointGateRule from '../infrastructure/enforcement/rules/checkpoint-gate';
-import { setCheckpointGate, getCheckpointGate, readHookState } from '../infrastructure/hook-state';
-import { approvePbnGate } from '../../skills/admin-pbn-approve/scripts/resolve-gate';
-import { rejectPbnGate } from '../../skills/admin-pbn-reject/scripts/resolve-gate';
-import { stableJsonForHash } from '../infrastructure/hash-canonical';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, cpSync, symlinkSync } from 'node:fs';
+import * as os from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { test as runTest, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
 
-const rootStateMdPath = join('.spec', 'orchestrator', 'state.md');
-const statePath = join('.spec', 'workspaces', 'seo', 'orchestrator', '.hook-state.json');
-const stateMdPath = join('.spec', 'workspaces', 'seo', 'orchestrator', 'state.md');
-const backupStatePath = `${statePath}.pbn-backup`;
-const backupStateMdPath = `${stateMdPath}.pbn-backup`;
-const backupRootStateMdPath = `${rootStateMdPath}.pbn-backup`;
+const sourceRoot = resolve(__dirname, '../../..');
+const nodeModulesRoot = dirname(dirname(require.resolve('js-yaml/package.json')));
+const originalCwd = process.cwd();
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = mkdtempSync(join(os.tmpdir(), 'pbn-approve-trust-boundary-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [
+  ['workspaces', 'seo'],
+  ['extensions'],
+  ['schemas'],
+  ['skills', 'admin-pbn-approve'],
+  ['skills', 'admin-pbn-reject']
+]) {
+  cpSync(
+    join(sourceRoot, '.claude', ...subtree),
+    join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+symlinkSync(
+  nodeModulesRoot,
+  join(tempRoot, 'node_modules'),
+  'junction'
+);
+process.chdir(tempRoot);
+
+const checkpointGateRule = require('../infrastructure/enforcement/rules/checkpoint-gate').default as typeof import('../infrastructure/enforcement/rules/checkpoint-gate').default;
+const { setCheckpointGate, getCheckpointGate, readHookState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const { approvePbnGate } = require('../../skills/admin-pbn-approve/scripts/resolve-gate') as typeof import('../../skills/admin-pbn-approve/scripts/resolve-gate');
+const { rejectPbnGate } = require('../../skills/admin-pbn-reject/scripts/resolve-gate') as typeof import('../../skills/admin-pbn-reject/scripts/resolve-gate');
+const { stableJsonForHash } = require('../infrastructure/hash-canonical') as typeof import('../infrastructure/hash-canonical');
+
+const rootStateMdPath = join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const statePath = join(tempRoot, '.spec', 'workspaces', 'seo', 'orchestrator', '.hook-state.json');
+const stateMdPath = join(tempRoot, '.spec', 'workspaces', 'seo', 'orchestrator', 'state.md');
 const networkId = 'fixture-network-2026-q2';
-const networkRoot = join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
+const networkRoot = join(tempRoot, '.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
 
 function writeJson(path: string, value: object): void {
   mkdirSync(dirname(path), { recursive: true });
@@ -52,8 +77,11 @@ function writeWorkspaceStateMd(content: string): void {
 
 function writeStateMd(): void {
   mkdirSync(dirname(rootStateMdPath), { recursive: true });
+  writeFileSync(join(tempRoot, '.spec', 'config.md'), `---
+mode: blueprint
+---
+`, 'utf8');
   writeFileSync(rootStateMdPath, `---
-mode: direct
 workspace: seo
 ---
 
@@ -84,39 +112,25 @@ function invocationForDomainPurchase(): Record<string, unknown> {
   };
 }
 
-function backup(): void {
-  if (existsSync(statePath)) copyFileSync(statePath, backupStatePath);
-  if (existsSync(stateMdPath)) copyFileSync(stateMdPath, backupStateMdPath);
-  if (existsSync(rootStateMdPath)) copyFileSync(rootStateMdPath, backupRootStateMdPath);
+function resetFixture(): void {
+  rmSync(join(tempRoot, '.spec'), { recursive: true, force: true });
+  require('../infrastructure/paths').resetWorkspaceCache();
 }
 
-function restore(): void {
-  rmSync(networkRoot, { recursive: true, force: true });
-  if (existsSync(backupStatePath)) {
-    copyFileSync(backupStatePath, statePath);
-    unlinkSync(backupStatePath);
-  } else {
-    rmSync(statePath, { force: true });
-  }
-  if (existsSync(backupStateMdPath)) {
-    copyFileSync(backupStateMdPath, stateMdPath);
-    unlinkSync(backupStateMdPath);
-  } else {
-    rmSync(stateMdPath, { force: true });
-  }
-  if (existsSync(backupRootStateMdPath)) {
-    copyFileSync(backupRootStateMdPath, rootStateMdPath);
-    unlinkSync(backupRootStateMdPath);
-  } else {
-    rmSync(rootStateMdPath, { force: true });
-  }
-  rmSync(`${statePath}.lock`, { force: true });
+function cleanupFixture(): void {
   require('../infrastructure/paths').resetWorkspaceCache();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  process.chdir(originalCwd);
+  rmSync(tempRoot, { recursive: true });
 }
 
 async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
   await runTest(name, async () => {
-    restore();
+    resetFixture();
     writeFixture();
     writeStateMd();
     await fn();
@@ -124,7 +138,6 @@ async function test(name: string, fn: () => Promise<void> | void): Promise<void>
 }
 
 console.log('\nPBN Approve Trust Boundary Tests\n');
-backup();
 
 await test('approve clears gate and advances to domain purchase', async () => {
   setCheckpointGate({
@@ -188,5 +201,5 @@ await test('reject all leaves stopped gate active', async () => {
   assert(result.blocks.some((block) => block.code === 'checkpoint-stopped'), 'expected checkpoint-stopped block');
 });
 
-restore();
+cleanupFixture();
 finish();

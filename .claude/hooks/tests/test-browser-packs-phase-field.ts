@@ -10,10 +10,14 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import { parseBlueprintPhases } from '../infrastructure/phase-actor';
+import * as os from 'os';
 import { test, finish } from './harness/test-harness';
 import { assertNotNull } from './harness/asserts';
-import { backupFile, restoreFile } from './harness/state-fixtures';
+
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-packs-phase-field-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 
 function assertEqual(actual: unknown, expected: unknown, msg: string): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -26,10 +30,9 @@ function assertEqual(actual: unknown, expected: unknown, msg: string): void {
 // ============================================================================
 
 const SYNTHETIC_WORKSPACE = '__workspace-browser-packs-field__';
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.browser-packs-test-backup';
-const WORKSPACE_PACKAGE_DIR = path.join(process.cwd(), '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
-const WORKSPACE_SPEC_DIR = path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
+const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const WORKSPACE_PACKAGE_DIR = path.join(tempRoot, '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
+const WORKSPACE_SPEC_DIR = path.join(tempRoot, '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
 
 function resetWorkspaceCache(): void {
   const pathsModule = require('../infrastructure/paths');
@@ -43,9 +46,7 @@ function writeFile(targetPath: string, content: string): void {
 }
 
 function setupSyntheticWorkspace(blueprintBody: string): void {
-  backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
   writeFile(ROOT_STATE_PATH, `---
-mode: direct
 workspace: ${SYNTHETIC_WORKSPACE}
 ---
 
@@ -66,10 +67,18 @@ default_planning_root: .spec/workspaces/${SYNTHETIC_WORKSPACE}/
 }
 
 function teardownSyntheticWorkspace(): void {
-  restoreFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
   fs.rmSync(WORKSPACE_PACKAGE_DIR, { recursive: true, force: true });
   fs.rmSync(WORKSPACE_SPEC_DIR, { recursive: true, force: true });
   resetWorkspaceCache();
+}
+
+function cleanupFixture(): void {
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true });
 }
 
 // ============================================================================
@@ -188,4 +197,5 @@ phases:
   }
 });
 
+cleanupFixture();
 finish();

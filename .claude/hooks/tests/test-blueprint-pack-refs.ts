@@ -19,12 +19,25 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import { listAvailableBlueprints } from '../infrastructure/blueprint-resolution';
-import { parseBlueprintPhases } from '../infrastructure/phase-actor';
-import { getPack, invalidateCache, listPackDirectories } from '../infrastructure/pack-registry';
+import * as os from 'os';
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
-import { backupFile, restoreFile } from './harness/state-fixtures';
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'blueprint-pack-refs-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [['workspaces'], ['browser-packs'], ['extensions'], ['schemas']]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+
+const { listAvailableBlueprints } = require('../infrastructure/blueprint-resolution') as typeof import('../infrastructure/blueprint-resolution');
+const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const { getPack, invalidateCache, listPackDirectories } = require('../infrastructure/pack-registry') as typeof import('../infrastructure/pack-registry');
 
 const PACK_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 
@@ -77,10 +90,9 @@ console.log('='.repeat(50));
 // ============================================================================
 
 const SYNTHETIC_WORKSPACE = '__workspace-pack-refs-test__';
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.pack-refs-test-backup';
-const WORKSPACE_PACKAGE_DIR = path.join(process.cwd(), '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
-const WORKSPACE_SPEC_DIR = path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
+const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const WORKSPACE_PACKAGE_DIR = path.join(tempRoot, '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
+const WORKSPACE_SPEC_DIR = path.join(tempRoot, '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
 
 function resetWorkspaceCache(): void {
   const pathsModule = require('../infrastructure/paths');
@@ -94,9 +106,7 @@ function writeFile(p: string, content: string): void {
 }
 
 function setupFixtureBlueprint(body: string): void {
-  backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
   writeFile(ROOT_STATE_PATH, `---
-mode: direct
 workspace: ${SYNTHETIC_WORKSPACE}
 ---
 
@@ -114,10 +124,18 @@ default_planning_root: .spec/workspaces/${SYNTHETIC_WORKSPACE}/
 }
 
 function teardownFixtureBlueprint(): void {
-  restoreFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
   fs.rmSync(WORKSPACE_PACKAGE_DIR, { recursive: true, force: true });
   fs.rmSync(WORKSPACE_SPEC_DIR, { recursive: true, force: true });
   resetWorkspaceCache();
+}
+
+function cleanupFixture(): void {
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true });
 }
 
 console.log('\nunit:');
@@ -183,7 +201,7 @@ phases:
 });
 
 const FIXTURE_PACK_ID = 'fixture-blueprint-ref-pack';
-const FIXTURE_PACK_DIR = path.join(process.cwd(), '.claude', 'browser-packs', FIXTURE_PACK_ID);
+const FIXTURE_PACK_DIR = path.join(tempRoot, '.claude', 'browser-packs', FIXTURE_PACK_ID);
 
 function setupFixturePack(): void {
   fs.mkdirSync(FIXTURE_PACK_DIR, { recursive: true });
@@ -290,4 +308,5 @@ test('every production blueprint browser_packs reference resolves', () => {
   throw new Error(`unresolved pack references:${detail}`);
 });
 
+cleanupFixture();
 finish();

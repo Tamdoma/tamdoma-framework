@@ -10,8 +10,32 @@
  * - Cross-skill safety: write-content prep follows allowed_prep
  */
 
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { test, finish } from './harness/test-harness';
 import { assertEqual } from './harness/asserts';
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalCwd = process.cwd();
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'batch-prep-enforcement-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [
+  ['skills', 'design-create-components'],
+  ['skills', 'write-content'],
+  ['skills', 'design-create-mockup'],
+  ['workspaces', 'website'],
+  ['extensions'],
+  ['schemas']
+]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+process.chdir(tempRoot);
 
 const v = require('../validation/validate-parallel-execution');
 
@@ -154,8 +178,6 @@ test('all three batch inputs present is valid', () => {
 
 // --- Section 5: Structural contract tests (parallelizable requires batching/internal) ---
 
-const fs = require('fs');
-const path = require('path');
 const TEMP_DIR = path.join(process.cwd(), '.temp', '_test-structural-contract');
 const TEMP_SKILL = path.join(TEMP_DIR, 'SKILL.md');
 
@@ -165,49 +187,27 @@ function writeTestSkill(frontmatter: string): void {
 }
 
 function cleanupTestSkill(): void {
-  try {
-    if (fs.existsSync(TEMP_DIR)) fs.rmSync(TEMP_DIR, { recursive: true });
-  } catch { /* ignore */ }
+  if (fs.existsSync(TEMP_DIR)) fs.rmSync(TEMP_DIR, { recursive: true });
 }
 
-const ROOT_STATE_DIR = path.join(process.cwd(), '.spec', 'orchestrator');
+const ROOT_STATE_DIR = path.join(tempRoot, '.spec', 'orchestrator');
 const ROOT_STATE_PATH = path.join(ROOT_STATE_DIR, 'state.md');
-const ROOT_STATE_BACKUP = path.join(ROOT_STATE_DIR, 'state.md.batch-prep-test-backup');
-const WORKSPACE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
-const WORKSPACE_STATE_BACKUP = WORKSPACE_STATE_PATH + '.batch-prep-test-backup';
+const WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
 
 function resetWorkspaceCache(): void {
   const pathsModule = require('../infrastructure/paths');
   pathsModule.resetWorkspaceCache();
 }
 
-function backupState(): void {
-  if (fs.existsSync(ROOT_STATE_PATH)) {
-    fs.copyFileSync(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  }
-  if (fs.existsSync(WORKSPACE_STATE_PATH)) {
-    fs.mkdirSync(path.dirname(WORKSPACE_STATE_BACKUP), { recursive: true });
-    fs.copyFileSync(WORKSPACE_STATE_PATH, WORKSPACE_STATE_BACKUP);
-  }
-}
-
-function restoreState(): void {
-  if (fs.existsSync(ROOT_STATE_BACKUP)) {
-    fs.copyFileSync(ROOT_STATE_BACKUP, ROOT_STATE_PATH);
-    fs.unlinkSync(ROOT_STATE_BACKUP);
-  } else if (fs.existsSync(ROOT_STATE_PATH)) {
-    fs.rmSync(ROOT_STATE_PATH);
-  }
-
-  if (fs.existsSync(WORKSPACE_STATE_BACKUP)) {
-    fs.mkdirSync(path.dirname(WORKSPACE_STATE_PATH), { recursive: true });
-    fs.copyFileSync(WORKSPACE_STATE_BACKUP, WORKSPACE_STATE_PATH);
-    fs.unlinkSync(WORKSPACE_STATE_BACKUP);
-  } else if (fs.existsSync(WORKSPACE_STATE_PATH)) {
-    fs.rmSync(WORKSPACE_STATE_PATH);
-  }
-
+function cleanupFixture(): void {
   resetWorkspaceCache();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  process.chdir(originalCwd);
+  fs.rmSync(tempRoot, { recursive: true });
 }
 
 function writeState(content: string): void {
@@ -218,7 +218,6 @@ function writeState(content: string): void {
 
 function activateWebsiteWorkspace(): void {
   writeState(`---
-mode: direct
 workspace: website
 ---`);
 }
@@ -303,7 +302,6 @@ test('parallelizable: false is not subject to structural check', () => {
 });
 
 console.log('\nSection 6: blueprint-mode default subroutine inference');
-backupState();
 
 test('blueprint-mode phase infers mockup prep subroutine when omitted', () => {
   activateWebsiteWorkspace();
@@ -339,7 +337,7 @@ test('direct-mode style spawn without subroutine stays blocked', () => {
   assertIncludes(r.message, 'unit-execution-required', 'error code');
 });
 
-restoreState();
 cleanupTestSkill();
+cleanupFixture();
 
 finish();

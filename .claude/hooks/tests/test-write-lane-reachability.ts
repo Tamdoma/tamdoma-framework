@@ -2,23 +2,52 @@
 
 import { spawnSync } from 'child_process';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
-import { preWriteValidation } from '../index';
-import { getSkillContract, getSkillByExactName, getSkillByName, getSkillRegistry, invalidateCache } from '../infrastructure/skill-registry';
-import { decideSkillOutputPath } from '../validation/validate-orchestrator-work';
-import { decideSpecPath } from '../validation/validate-spec-path';
-import { classifySpecBashMutation } from '../validation/classify-spec-bash-mutation';
-import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
-import {
-  checkSkillWriteLanes,
-  evaluateLiveWriteLaneProbe,
-  scanLiveWriteLaneReachability,
-  type WriteLaneContract,
-  type WriteLaneEvaluator
-} from '../validation/validate-write-lane-reachability';
+import type { WriteLaneContract, WriteLaneEvaluator } from '../validation/validate-write-lane-reachability';
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
-import { backupFile, restoreFile } from './harness/state-fixtures';
+import { resetWorkspaceCache } from './harness/state-fixtures';
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'write-lane-reachability-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [['skills'], ['workspaces'], ['schemas'], ['workflow'], ['extensions'], ['browser-packs']]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+
+const { preWriteValidation } = require('../index') as typeof import('../index');
+const {
+  getSkillContract,
+  getSkillByExactName,
+  getSkillByName,
+  getSkillRegistry,
+  invalidateCache
+} = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+const { decideSkillOutputPath } = require('../validation/validate-orchestrator-work') as typeof import('../validation/validate-orchestrator-work');
+const { decideSpecPath } = require('../validation/validate-spec-path') as typeof import('../validation/validate-spec-path');
+const { classifySpecBashMutation } = require('../validation/classify-spec-bash-mutation') as typeof import('../validation/classify-spec-bash-mutation');
+const { validateYamlFrontmatter } = require('../validation/validate-yaml-frontmatter') as typeof import('../validation/validate-yaml-frontmatter');
+const {
+  checkSkillWriteLanes,
+  evaluateLiveWriteLaneProbe,
+  scanLiveWriteLaneReachability
+} = require('../validation/validate-write-lane-reachability') as typeof import('../validation/validate-write-lane-reachability');
+
+function cleanupFixture(): void {
+  resetWorkspaceCache();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true });
+}
 
 const RESUME_CONTRACT: WriteLaneContract = {
   name: 'admin-create-resume-state',
@@ -288,7 +317,7 @@ test('artifact-typed and malformed contracts cannot authorize logs', () => {
 });
 
 test('malformed skill frontmatter cannot grant a log lane', () => {
-  const fixtureDir = path.join(process.cwd(), '.claude', 'skills', 'test-malformed-log-contract');
+  const fixtureDir = path.join(tempRoot, '.claude', 'skills', 'test-malformed-log-contract');
   fs.mkdirSync(fixtureDir, { recursive: true });
   fs.writeFileSync(path.join(fixtureDir, 'SKILL.md'), '---\nname: test-malformed-log-contract\noutput-type: log\nbroken: [\n---\n', 'utf8');
   try {
@@ -475,23 +504,21 @@ test('workspace namespace boundaries block directly and through Write and Bash h
     assert(!bash.allowed && bash.code === 'spec-bash-write-blocked', `Expected namespace Bash block: ${fixture.path}`);
   }
 
-  const statePath = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-  const backupPath = `${statePath}.write-lane-reachability-backup`;
-  backupFile(statePath, backupPath);
+  const statePath = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
   fs.mkdirSync(path.dirname(statePath), { recursive: true });
   fs.writeFileSync(statePath, '---\n_schema_version: "1.1.0"\nworkspace: website\n---\n');
   try {
-    const environment = { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' };
+    const environment = { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' };
     for (const fixture of cases) {
       const write = spawnSync('bun', ['.claude/hooks/index.ts'], {
-        cwd: process.cwd(),
+        cwd: sourceRoot,
         input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: fixture.path, content: 'fixture' } }),
         encoding: 'utf8',
         env: environment
       });
       assert(write.status === 2, `Expected spawned Write namespace block: ${fixture.path}`);
       const bash = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
-        cwd: process.cwd(),
+        cwd: sourceRoot,
         input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: `printf bad > ${fixture.path}` } }),
         encoding: 'utf8',
         env: environment
@@ -499,7 +526,8 @@ test('workspace namespace boundaries block directly and through Write and Bash h
       assert(bash.status === 2, `Expected spawned Bash namespace block: ${fixture.path}`);
     }
   } finally {
-    restoreFile(statePath, backupPath);
+    fs.rmSync(statePath, { force: true });
+    resetWorkspaceCache();
   }
 });
 
@@ -511,13 +539,13 @@ test('pre-write pipeline preserves orchestrator-work gate precedence', () => {
 });
 
 test('spawned Write and Edit hooks emit structured unmatched-path advisory', () => {
-  const environment = { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' };
+  const environment = { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' };
   for (const toolName of ['Write', 'Edit']) {
     const toolInput = toolName === 'Write'
       ? { file_path: '.spec/design/homepage/wireframe.md', content: 'fixture' }
       : { file_path: '.spec/design/homepage/wireframe.md', new_content: 'fixture' };
     const result = spawnSync('bun', ['.claude/hooks/index.ts'], {
-      cwd: process.cwd(),
+      cwd: sourceRoot,
       input: JSON.stringify({ tool_name: toolName, tool_input: toolInput }),
       encoding: 'utf8',
       env: environment
@@ -600,10 +628,10 @@ test('spawned Bash hook blocks interpreter stdin forms with separators and compo
     INTERPRETER_HERE_STRING
   ]) {
     const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
-      cwd: process.cwd(),
+      cwd: sourceRoot,
       input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
       encoding: 'utf8',
-      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+      env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' }
     });
     assert(result.status === 2, `Expected spawned heredoc interpreter block: ${command}`);
     assert(result.stderr.includes('spec-bash-write-unresolved'), `Expected unresolved diagnostic: ${command}`);
@@ -622,10 +650,10 @@ test('schema heredoc pseudo-closers retain following content directly and throug
     { command: INVALID_SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, status: 2, message: 'Invalid YAML' }
   ]) {
     const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
-      cwd: process.cwd(),
+      cwd: sourceRoot,
       input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: fixture.command } }),
       encoding: 'utf8',
-      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+      env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' }
     });
     assert(result.status === fixture.status, `Expected spawned schema heredoc status ${fixture.status}: ${result.stderr}`);
     if (fixture.message !== null) {
@@ -648,10 +676,10 @@ test('schema writes validate the final effective stdin redirection', () => {
 test('spawned Bash hook validates the final effective stdin redirection', () => {
   for (const fixture of SCHEMA_EFFECTIVE_STDIN_CASES) {
     const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
-      cwd: process.cwd(),
+      cwd: sourceRoot,
       input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: fixture.command } }),
       encoding: 'utf8',
-      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+      env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' }
     });
     assert(result.status === (fixture.allowed ? 0 : 2), `Expected spawned effective stdin status: ${result.stderr}`);
     if (fixture.message !== null) assert(result.stderr.includes(fixture.message), `Expected spawned effective stdin diagnostic: ${fixture.message}`);
@@ -783,10 +811,10 @@ test('spawned Bash hook blocks compact, option-addressed, path-qualified, assign
   ];
   for (const command of commands) {
     const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
-      cwd: process.cwd(),
+      cwd: sourceRoot,
       input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
       encoding: 'utf8',
-      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+      env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' }
     });
     assert(result.status === 2, `Expected spawned Bash hook to block: ${command}`);
     assert(result.stderr.includes('spec-bash-write-'), `Expected structured Bash mutation diagnostic: ${command}`);
@@ -877,10 +905,10 @@ test('spawned Bash hook allows canonical assignment-prefixed writes, post-termin
   ];
   for (const command of commands) {
     const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
-      cwd: process.cwd(),
+      cwd: sourceRoot,
       input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
       encoding: 'utf8',
-      env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
+      env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' }
     });
     assert(result.status === 0, `Expected spawned Bash hook to allow: ${command}; stderr=${result.stderr}`);
   }
@@ -903,7 +931,7 @@ test('enforcement PreToolUse entrypoints block malformed JSON and protocol shape
       { input: JSON.stringify({ tool_name: script.toolName, tool_input: 'invalid' }), error: 'tool input (tool_input)' }
     ];
     for (const invalid of invalidInputs) {
-      const result = spawnSync('bun', [script.path], { cwd: process.cwd(), input: invalid.input, encoding: 'utf8' });
+      const result = spawnSync('bun', [script.path], { cwd: sourceRoot, input: invalid.input, encoding: 'utf8' });
       assert(result.status === 2, `Expected malformed stdin to block in ${script.path}, got ${result.status}`);
       assert(result.stderr.includes('hook-input-invalid'), `Expected structured malformed-stdin code from ${script.path}`);
       if (invalid.error) {
@@ -914,9 +942,9 @@ test('enforcement PreToolUse entrypoints block malformed JSON and protocol shape
 });
 
 test('hook stdin aliases preserve precedence and observational readers stay fail-open', () => {
-  const environment = { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' };
+  const environment = { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' };
   const snakeCaseWins = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
-    cwd: process.cwd(),
+    cwd: sourceRoot,
     input: JSON.stringify({
       tool_name: 'Bash',
       toolName: 'Read',
@@ -929,7 +957,7 @@ test('hook stdin aliases preserve precedence and observational readers stay fail
   assert(snakeCaseWins.status === 2, 'Expected snake_case hook fields to retain precedence');
 
   const camelCase = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
-    cwd: process.cwd(),
+    cwd: sourceRoot,
     input: JSON.stringify({ toolName: 'Bash', toolInput: { command: 'echo hello' } }),
     encoding: 'utf8',
     env: environment
@@ -937,14 +965,14 @@ test('hook stdin aliases preserve precedence and observational readers stay fail
   assert(camelCase.status === 0, `Expected camelCase hook aliases to remain valid: ${camelCase.stderr}`);
 
   const observational = spawnSync('bun', ['.claude/hooks/pretool/pretool-read.ts'], {
-    cwd: process.cwd(),
+    cwd: sourceRoot,
     input: '42',
     encoding: 'utf8'
   });
   assert(observational.status === 0, 'Expected nullable observational reader to remain fail-open');
 
   const userPrompt = spawnSync('bun', ['.claude/hooks/userprompt/userprompt-controls.ts'], {
-    cwd: process.cwd(),
+    cwd: sourceRoot,
     input: JSON.stringify({ prompt: 'PROCEED' }),
     encoding: 'utf8',
     env: environment
@@ -954,7 +982,7 @@ test('hook stdin aliases preserve precedence and observational readers stay fail
 });
 
 test('enforcement entrypoints block framework resolution failures', () => {
-  const invalidRoot = path.join(process.cwd(), 'package.json');
+  const invalidRoot = path.join(tempRoot, 'package.json');
   const cases = [
     {
       script: '.claude/hooks/index.ts',
@@ -969,7 +997,7 @@ test('enforcement entrypoints block framework resolution failures', () => {
   ];
   for (const fixture of cases) {
     const result = spawnSync('bun', [fixture.script], {
-      cwd: process.cwd(),
+      cwd: sourceRoot,
       input: fixture.input,
       encoding: 'utf8',
       env: { ...process.env, CLAUDE_PROJECT_DIR: invalidRoot }
@@ -979,4 +1007,5 @@ test('enforcement entrypoints block framework resolution failures', () => {
   }
 });
 
+cleanupFixture();
 finish();

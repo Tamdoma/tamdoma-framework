@@ -11,14 +11,15 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
-const ROOT = process.cwd();
-const STATE_DIR = path.join(ROOT, '.spec', 'orchestrator');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'parallel-tracker-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+const STATE_DIR = path.join(tempRoot, '.spec', 'orchestrator');
 const HOOK_STATE_PATH = path.join(STATE_DIR, '.hook-state.json');
 const HOOK_STATE_LOCK = HOOK_STATE_PATH + '.lock';
-
-const HOOK_STATE_BACKUP = HOOK_STATE_PATH + '.parallel-tracker-backup';
 
 let hookState: any;
 
@@ -30,22 +31,12 @@ function loadModule(): void {
   hookState = require('../infrastructure/hook-state');
 }
 
-function backupFiles(): void {
-  if (fs.existsSync(HOOK_STATE_PATH)) {
-    fs.copyFileSync(HOOK_STATE_PATH, HOOK_STATE_BACKUP);
-  }
-}
-
-function restoreFiles(): void {
-  if (fs.existsSync(HOOK_STATE_BACKUP)) {
-    fs.copyFileSync(HOOK_STATE_BACKUP, HOOK_STATE_PATH);
-    fs.unlinkSync(HOOK_STATE_BACKUP);
-  } else if (fs.existsSync(HOOK_STATE_PATH)) {
-    fs.unlinkSync(HOOK_STATE_PATH);
-  }
-  // Clean up stale lock
-  if (fs.existsSync(HOOK_STATE_LOCK)) {
-    try { fs.unlinkSync(HOOK_STATE_LOCK); } catch {}
+function cleanupFixture(): void {
+  fs.rmSync(tempRoot, { recursive: true, force: true });
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
   }
 }
 
@@ -66,8 +57,6 @@ function resetState(): void {
 
 function main(): void {
   console.log('Parallel Phase Tracker Regression Tests\n');
-
-  backupFiles();
 
   try {
     loadModule();
@@ -123,7 +112,7 @@ function main(): void {
 
     console.log(`\nResults: ${passed} passed, ${failed} failed`);
   } finally {
-    restoreFiles();
+    cleanupFixture();
   }
 
   process.exit(failed > 0 ? 1 : 0);

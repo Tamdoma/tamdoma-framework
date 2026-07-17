@@ -1,13 +1,31 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
-import { createHandoffValidationContext, validateHandoffSchema } from '../validation/validate-handoff-schema';
-import { activeApplicableRefs } from '../infrastructure/operator-invariants';
-import { resolveInRepo, resetWorkspaceCache } from '../infrastructure/paths';
+import * as os from 'os';
+import * as path from 'path';
 import type { HandoffObject, OperatorInvariantDeclaration } from '../types/contracts';
 
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-schema-invariants-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [['skills'], ['schemas'], ['workflow']]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+
+const {
+  createHandoffValidationContext,
+  validateHandoffSchema
+} = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
+const { activeApplicableRefs } = require('../infrastructure/operator-invariants') as typeof import('../infrastructure/operator-invariants');
+const { resolveInRepo, resetWorkspaceCache } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 
 function assertNoInvariantError(handoff: HandoffObject): void {
   const result = validateHandoffSchema(handoff, handoff.skill);
@@ -21,7 +39,6 @@ function assertInvariantError(handoff: HandoffObject, code: string): void {
 }
 
 const STATE_PATH = resolveInRepo('.spec', 'orchestrator', 'state.md');
-const ORIGINAL_STATE = fs.existsSync(STATE_PATH) ? fs.readFileSync(STATE_PATH, 'utf8') : null;
 const WORKSPACE_ROOT = resolveInRepo('.spec', 'workspaces', 'invariant-fixture');
 const OTHER_WORKSPACE_ROOT = resolveInRepo('.spec', 'workspaces', 'other-invariant-fixture');
 
@@ -245,13 +262,12 @@ test('repeated validation in one hook invocation uses cached active declarations
   assert(second.errors.some((error) => error.includes('INV_MISSING_ACTIVE_REF')), `Expected second validation to use cached INV-1, got ${JSON.stringify(second.errors)}`);
 });
 
-fs.rmSync(WORKSPACE_ROOT, { recursive: true, force: true });
-fs.rmSync(OTHER_WORKSPACE_ROOT, { recursive: true, force: true });
-if (ORIGINAL_STATE === null) {
-  fs.rmSync(STATE_PATH, { force: true });
-} else {
-  fs.writeFileSync(STATE_PATH, ORIGINAL_STATE, 'utf8');
-}
 resetWorkspaceCache();
+if (originalProjectDir === undefined) {
+  delete process.env.CLAUDE_PROJECT_DIR;
+} else {
+  process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+}
+fs.rmSync(tempRoot, { recursive: true });
 
 finish();

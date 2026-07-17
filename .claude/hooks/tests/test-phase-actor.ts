@@ -14,11 +14,34 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import { resolvePhaseActor, parseBlueprintPhases, getCurrentPhaseActor as resolveCurrentPhaseActor } from '../infrastructure/phase-actor';
+import * as os from 'os';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertNotNull, assertNull } from './harness/asserts';
-import { backupFile, restoreFile, resetWorkspaceCache } from './harness/state-fixtures';
+import { resetWorkspaceCache } from './harness/state-fixtures';
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'phase-actor-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [
+  ['workspaces', 'website'],
+  ['workspaces', 'landing-pages'],
+  ['extensions'],
+  ['schemas']
+]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+
+const {
+  resolvePhaseActor,
+  parseBlueprintPhases,
+  getCurrentPhaseActor: resolveCurrentPhaseActor
+} = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 
 function getCurrentPhaseActor() {
   const resolution = resolveCurrentPhaseActor();
@@ -31,26 +54,18 @@ function getCurrentPhaseActor() {
 
 const WEBSITE_WORKSPACE = 'website';
 const SYNTHETIC_WORKSPACE = '__workspace-phase-actor__';
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.phase-actor-test-backup';
-const WEBSITE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', WEBSITE_WORKSPACE, 'orchestrator', 'state.md');
-const WEBSITE_STATE_BACKUP = WEBSITE_STATE_PATH + '.phase-actor-test-backup';
-const SYNTHETIC_WORKSPACE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE, 'orchestrator', 'state.md');
-const SYNTHETIC_WORKSPACE_STATE_BACKUP = SYNTHETIC_WORKSPACE_STATE_PATH + '.phase-actor-test-backup';
+const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const WEBSITE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', WEBSITE_WORKSPACE, 'orchestrator', 'state.md');
+const SYNTHETIC_WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', SYNTHETIC_WORKSPACE, 'orchestrator', 'state.md');
 
-function backupState(): void {
-  backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  backupFile(WEBSITE_STATE_PATH, WEBSITE_STATE_BACKUP);
-  backupFile(SYNTHETIC_WORKSPACE_STATE_PATH, SYNTHETIC_WORKSPACE_STATE_BACKUP);
-}
-
-function restoreState(): void {
-  restoreFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  restoreFile(WEBSITE_STATE_PATH, WEBSITE_STATE_BACKUP);
-  restoreFile(SYNTHETIC_WORKSPACE_STATE_PATH, SYNTHETIC_WORKSPACE_STATE_BACKUP);
-  fs.rmSync(path.join(process.cwd(), '.claude', 'workspaces', SYNTHETIC_WORKSPACE), { recursive: true, force: true });
-  fs.rmSync(path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE), { recursive: true, force: true });
+function cleanupFixture(): void {
   resetWorkspaceCache();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true });
 }
 
 function writeFile(targetPath: string, content: string): void {
@@ -61,7 +76,6 @@ function writeFile(targetPath: string, content: string): void {
 
 function activateWorkspace(workspace: string): void {
   writeFile(ROOT_STATE_PATH, `---
-mode: direct
 workspace: ${workspace}
 ---
 
@@ -70,16 +84,16 @@ workspace: ${workspace}
 }
 
 function writeWorkspaceState(workspace: string, content: string): void {
-  writeFile(path.join(process.cwd(), '.spec', 'workspaces', workspace, 'orchestrator', 'state.md'), content);
+  writeFile(path.join(tempRoot, '.spec', 'workspaces', workspace, 'orchestrator', 'state.md'), content);
 }
 
 function writeSyntheticWorkspaceBlueprint(workspace: string): void {
-  writeFile(path.join(process.cwd(), '.claude', 'workspaces', workspace, 'manifest.yaml'), `name: ${workspace}
+  writeFile(path.join(tempRoot, '.claude', 'workspaces', workspace, 'manifest.yaml'), `name: ${workspace}
 scope: named
 default_artifact_root: ${workspace}/
 default_planning_root: .spec/workspaces/${workspace}/
 `);
-  writeFile(path.join(process.cwd(), '.claude', 'workspaces', workspace, 'blueprints', 'local-business-website.md'), `---
+  writeFile(path.join(tempRoot, '.claude', 'workspaces', workspace, 'blueprints', 'local-business-website.md'), `---
 name: local-business-website
 version: "1.0.0"
 workspace_package: ${workspace}
@@ -150,7 +164,6 @@ test('inferred: internal skill -> skill', () => {
 
 console.log('\nparseBlueprintPhases:');
 
-backupState();
 activateWorkspace(WEBSITE_WORKSPACE);
 
 test('parses local-business-website blueprint', () => {
@@ -366,6 +379,6 @@ current_phase_index: 1
 // Cleanup & Summary
 // ============================================================================
 
-restoreState();
+cleanupFixture();
 
 finish();

@@ -12,8 +12,23 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import type { NormalizedInvocation, ParsedHandoff } from '../types';
+import { test, finish } from './harness/test-harness';
+import { assertEqual, assertTrue } from './harness/asserts';
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-schema-subroutine-contracts-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [['skills'], ['schemas'], ['workflow'], ['workspaces'], ['extensions']]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
 
 const {
   subroutineFileExists,
@@ -24,12 +39,7 @@ const libraryInjectionRule = require('../infrastructure/enforcement/rules/librar
 const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
 const { repoRoot, resolveInRepo } = require('../infrastructure/paths');
 const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
-
-import { test, finish } from './harness/test-harness';
-import { assertEqual, assertTrue } from './harness/asserts';
-
 const ROOT_STATE_PATH = resolveInRepo('.spec', 'orchestrator', 'state.md');
-const ORIGINAL_ROOT_STATE = fs.existsSync(ROOT_STATE_PATH) ? fs.readFileSync(ROOT_STATE_PATH, 'utf8') : null;
 
 function writeBlueprintState(): void {
   fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
@@ -44,13 +54,14 @@ selected_extension_ids: []
   pathsModule.resetWorkspaceCache();
 }
 
-function restoreRootState(): void {
-  if (ORIGINAL_ROOT_STATE === null) {
-    fs.rmSync(ROOT_STATE_PATH, { force: true });
-  } else {
-    fs.writeFileSync(ROOT_STATE_PATH, ORIGINAL_ROOT_STATE, 'utf8');
-  }
+function cleanupFixture(): void {
   pathsModule.resetWorkspaceCache();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true });
 }
 
 function assertContains(haystack: string[], needle: string, msg: string): void {
@@ -433,6 +444,7 @@ try {
 } catch (e) {
   console.log(`FATAL: Could not parse subroutine file: ${(e as Error).message}`);
   cleanupTestDir();
+  cleanupFixture();
   process.exit(1);
 }
 
@@ -1147,6 +1159,5 @@ test('dev-build-astro handoff without subroutine remains valid', () => {
 });
 
 cleanupTestDir();
-
-restoreRootState();
+cleanupFixture();
 finish();

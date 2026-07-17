@@ -17,33 +17,38 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import { parseBlueprintPhases } from '../infrastructure/phase-actor';
+import * as os from 'os';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
-import { validateYamlFrontmatter } from '../validation/validate-yaml-frontmatter';
 import { assertEqual, assertNotNull } from './harness/asserts';
-
-process.chdir(path.join(__dirname, '../../..'));
+import { backupFile, restoreFile, resetWorkspaceCache } from './harness/state-fixtures';
 
 // ============================================================================
 // Workspace Setup
 // ============================================================================
 
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.phase-decomposition-test-backup';
-const WEBSITE_BLUEPRINT_DIR = path.join(process.cwd(), '.claude', 'workspaces', 'website', 'blueprints');
-
-function resetWorkspaceCache(): void {
-  const pathsModule = require('../infrastructure/paths');
-  pathsModule.resetWorkspaceCache();
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'phase-decomposition-rules-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const workspace of ['website', 'landing-pages']) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', 'workspaces', workspace),
+    path.join(tempRoot, '.claude', 'workspaces', workspace),
+    { recursive: true }
+  );
 }
+fs.cpSync(
+  path.join(sourceRoot, '.claude', 'schemas'),
+  path.join(tempRoot, '.claude', 'schemas'),
+  { recursive: true }
+);
 
-function backupRootState(): void {
-  if (!fs.existsSync(ROOT_STATE_PATH)) {
-    return;
-  }
-  fs.mkdirSync(path.dirname(ROOT_STATE_BACKUP), { recursive: true });
-  fs.copyFileSync(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-}
+const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const { validateYamlFrontmatter } = require('../validation/validate-yaml-frontmatter') as typeof import('../validation/validate-yaml-frontmatter');
+const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const ROOT_STATE_BACKUP = path.join(tempRoot, '.fixture-backups', 'root-state.md');
+const WEBSITE_BLUEPRINT_DIR = path.join(tempRoot, '.claude', 'workspaces', 'website', 'blueprints');
+const rootStateHandle = backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
 
 function activateWebsiteWorkspace(): void {
   fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
@@ -54,23 +59,10 @@ workspace: website
 
 # Root State
 `, 'utf8');
-  fs.mkdirSync(WEBSITE_BLUEPRINT_DIR, { recursive: true });
   resetWorkspaceCache();
 }
 
-function restoreRootState(): void {
-  if (fs.existsSync(ROOT_STATE_BACKUP)) {
-    fs.copyFileSync(ROOT_STATE_BACKUP, ROOT_STATE_PATH);
-    fs.unlinkSync(ROOT_STATE_BACKUP);
-  } else if (fs.existsSync(ROOT_STATE_PATH)) {
-    fs.rmSync(ROOT_STATE_PATH, { force: true });
-  }
-  resetWorkspaceCache();
-}
-
-backupRootState();
 activateWebsiteWorkspace();
-process.on('exit', restoreRootState);
 
 // ============================================================================
 // Test Harness
@@ -118,16 +110,11 @@ function writeTempBlueprint(content: string): void {
   fs.writeFileSync(TEMP_FILE, content, 'utf8');
 }
 
-function cleanupTemp(): void {
-  if (fs.existsSync(TEMP_FILE)) {
-    fs.unlinkSync(TEMP_FILE);
-  }
-}
-
 // ============================================================================
 // Load blueprints once
 // ============================================================================
 
+try {
 const lbwPhases = parseBlueprintPhases('local-business-website');
 const alpPhases = parseBlueprintPhases('advertising-landing-page');
 
@@ -360,8 +347,7 @@ test('8. Every parallel-with target references an existing phase in the blueprin
 
 console.log('\nSection 5: parallel-with referential integrity in validator');
 
-try {
-  test('9. Valid parallel-with passes validation', () => {
+test('9. Valid parallel-with passes validation', () => {
     const content = `---
 name: test-valid-pw
 version: 1.0.0
@@ -550,8 +536,14 @@ phases:
     assertContains(result.message, 'object', 'Error should mention object');
   });
 } finally {
-  cleanupTemp();
-  restoreRootState();
+  restoreFile(rootStateHandle);
+  resetWorkspaceCache();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true, force: true });
 }
 
 console.log('\n' + '='.repeat(50));

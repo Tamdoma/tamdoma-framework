@@ -1,25 +1,38 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
-import {
-  checkProducerConsumerBindings,
-  scanLiveProducerConsumerBindings
-} from '../validation/validate-producer-consumer-bindings';
-import { parseBlueprintPhases } from '../infrastructure/phase-actor';
-import { getSkillContract, invalidateCache } from '../infrastructure/skill-registry';
 import type { ConsumerRoutingInputs, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
 import type { InputManifest } from '../types/contracts';
 
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
 
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'producer-consumer-bindings-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [['workspaces'], ['skills'], ['extensions'], ['schemas']]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+
+const {
+  checkProducerConsumerBindings,
+  scanLiveProducerConsumerBindings
+} = require('../validation/validate-producer-consumer-bindings') as typeof import('../validation/validate-producer-consumer-bindings');
+const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const { getSkillContract, invalidateCache } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+
 const SYNTHETIC_WORKSPACE = '__workspace-producer-consumer__';
 const SYNTHETIC_BLUEPRINT = 'producer-consumer-bindings-fixture';
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-const ROOT_STATE_BACKUP = `${ROOT_STATE_PATH}.producer-consumer-test-backup`;
-const SYNTHETIC_CLAUDE_ROOT = path.join(process.cwd(), '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
-const SYNTHETIC_SPEC_ROOT = path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
+const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const SYNTHETIC_CLAUDE_ROOT = path.join(tempRoot, '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
+const SYNTHETIC_SPEC_ROOT = path.join(tempRoot, '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
 
 const producerBindings: ProducerDeliverableBinding[] = [
   {
@@ -52,22 +65,20 @@ function resetWorkspaceCache(): void {
   pathsModule.resetWorkspaceCache();
 }
 
-function backupState(): void {
-  if (!fs.existsSync(ROOT_STATE_PATH)) return;
-  fs.mkdirSync(path.dirname(ROOT_STATE_BACKUP), { recursive: true });
-  fs.copyFileSync(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-}
-
-function restoreState(): void {
-  if (fs.existsSync(ROOT_STATE_BACKUP)) {
-    fs.copyFileSync(ROOT_STATE_BACKUP, ROOT_STATE_PATH);
-    fs.unlinkSync(ROOT_STATE_BACKUP);
-  } else {
-    fs.rmSync(ROOT_STATE_PATH, { force: true });
-  }
+function removeSyntheticFixture(): void {
+  fs.rmSync(ROOT_STATE_PATH, { force: true });
   fs.rmSync(SYNTHETIC_CLAUDE_ROOT, { recursive: true, force: true });
   fs.rmSync(SYNTHETIC_SPEC_ROOT, { recursive: true, force: true });
   resetWorkspaceCache();
+}
+
+function cleanupFixture(): void {
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true });
 }
 
 function writeFile(targetPath: string, content: string): void {
@@ -78,7 +89,6 @@ function writeFile(targetPath: string, content: string): void {
 
 function activateSyntheticWorkspace(): void {
   writeFile(ROOT_STATE_PATH, `---
-mode: direct
 workspace: ${SYNTHETIC_WORKSPACE}
 ---
 
@@ -152,8 +162,6 @@ console.log('Producer Consumer Binding Tests');
 console.log('================================');
 console.log('');
 
-backupState();
-
 test('unbound schema recommendations fires BLUEPRINT_KEY_MISSING', () => {
   const codes = codesFor(inputBlock(['meta_mapping_path']));
   assert(codes.includes('BLUEPRINT_KEY_MISSING'), `Expected BLUEPRINT_KEY_MISSING, got ${JSON.stringify(codes)}`);
@@ -202,7 +210,7 @@ test('registry parse preserves produces consumer bindings', () => {
   );
 });
 
-restoreState();
+removeSyntheticFixture();
 
 test('live blueprints bind declared producer deliverables to consumer inputs', () => {
   const result = scanLiveProducerConsumerBindings();
@@ -216,4 +224,5 @@ test('live blueprints bind declared producer deliverables to consumer inputs', (
   );
 });
 
+cleanupFixture();
 finish();

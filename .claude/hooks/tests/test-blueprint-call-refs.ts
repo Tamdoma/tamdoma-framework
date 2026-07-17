@@ -13,10 +13,24 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import { listAvailableBlueprints, resolveBlueprint } from '../infrastructure/blueprint-resolution';
-import { parseBlueprintPhases } from '../infrastructure/phase-actor';
+import * as os from 'os';
 import { test, finish } from './harness/test-harness';
 import { assert, assertNotNull } from './harness/asserts';
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'blueprint-call-refs-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [['workspaces'], ['extensions'], ['schemas']]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+
+const { listAvailableBlueprints, resolveBlueprint } = require('../infrastructure/blueprint-resolution') as typeof import('../infrastructure/blueprint-resolution');
+const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 
 function assertEqual(actual: unknown, expected: unknown, msg: string): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -89,10 +103,9 @@ console.log('\nBlueprint Call-Reference Resolution Tests');
 console.log('='.repeat(50));
 
 const SYNTHETIC_WORKSPACE = '__workspace-blueprint-call-refs__';
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-const ORIGINAL_ROOT_STATE = fs.existsSync(ROOT_STATE_PATH) ? fs.readFileSync(ROOT_STATE_PATH, 'utf8') : null;
-const WORKSPACE_PACKAGE_DIR = path.join(process.cwd(), '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
-const WORKSPACE_SPEC_DIR = path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
+const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const WORKSPACE_PACKAGE_DIR = path.join(tempRoot, '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
+const WORKSPACE_SPEC_DIR = path.join(tempRoot, '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
 const FIXTURE_QUALIFIED = `${SYNTHETIC_WORKSPACE}/fixture`;
 
 function resetWorkspaceCache(): void {
@@ -108,7 +121,6 @@ function writeFile(targetPath: string, content: string): void {
 
 function setupSyntheticWorkspace(blueprints: Record<string, string>): void {
   writeFile(ROOT_STATE_PATH, `---
-mode: direct
 workspace: ${SYNTHETIC_WORKSPACE}
 ---
 
@@ -129,14 +141,18 @@ default_planning_root: .spec/workspaces/${SYNTHETIC_WORKSPACE}/
 }
 
 function teardownSyntheticWorkspace(): void {
-  if (ORIGINAL_ROOT_STATE === null) {
-    fs.rmSync(ROOT_STATE_PATH, { force: true });
-  } else {
-    writeFile(ROOT_STATE_PATH, ORIGINAL_ROOT_STATE);
-  }
   fs.rmSync(WORKSPACE_PACKAGE_DIR, { recursive: true, force: true });
   fs.rmSync(WORKSPACE_SPEC_DIR, { recursive: true, force: true });
   resetWorkspaceCache();
+}
+
+function cleanupFixture(): void {
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true });
 }
 
 function fixtureBlueprint(phaseBlock: string): string {
@@ -400,4 +416,5 @@ test('every production blueprint call reference resolves and stays one-level/man
   throw new Error(`invalid blueprint call references:${detail}`);
 });
 
+cleanupFixture();
 finish();

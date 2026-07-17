@@ -15,37 +15,55 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import { getCurrentPhaseActor as resolveCurrentPhaseActor } from '../infrastructure/phase-actor';
-import { validateOrchestratorWork } from '../validation/validate-orchestrator-work';
+import * as os from 'os';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue, assertNull } from './harness/asserts';
-import { backupFile, restoreFile, resetWorkspaceCache } from './harness/state-fixtures';
+import { resetWorkspaceCache } from './harness/state-fixtures';
 
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.upg-test-backup';
-const WORKSPACE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
-const WORKSPACE_STATE_BACKUP = WORKSPACE_STATE_PATH + '.upg-test-backup';
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'user-phase-gate-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [
+  ['workspaces', 'website'],
+  ['workspaces', 'landing-pages'],
+  ['extensions'],
+  ['schemas']
+]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+
+const { getCurrentPhaseActor: resolveCurrentPhaseActor } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const { validateOrchestratorWork } = require('../validation/validate-orchestrator-work') as typeof import('../validation/validate-orchestrator-work');
+const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
 
 function getCurrentPhaseActor() {
   const resolution = resolveCurrentPhaseActor();
   return resolution.status === 'resolved' ? resolution.value : null;
 }
 
-function backupState(): void {
-  backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  backupFile(WORKSPACE_STATE_PATH, WORKSPACE_STATE_BACKUP);
-}
-
-function restoreState(): void {
-  restoreFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  restoreFile(WORKSPACE_STATE_PATH, WORKSPACE_STATE_BACKUP);
+function cleanupFixture(): void {
   resetWorkspaceCache();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true });
 }
 
 function activateWebsiteWorkspace(): void {
   fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
+  fs.writeFileSync(path.join(tempRoot, '.spec', 'config.md'), `---
+mode: blueprint
+---
+`, 'utf8');
   fs.writeFileSync(ROOT_STATE_PATH, `---
-mode: direct
 workspace: website
 ---
 `, 'utf8');
@@ -68,7 +86,6 @@ function removeState(): void {
 console.log('\nUser Phase Gate Tests');
 console.log('='.repeat(50));
 
-backupState();
 activateWebsiteWorkspace();
 
 console.log('\nRule Logic (via getCurrentPhaseActor):');
@@ -247,6 +264,6 @@ phase: info-gathering
   assertEqual(result.allowed, true, 'Should allow orchestrator paths');
 });
 
-restoreState();
+cleanupFixture();
 
 finish();

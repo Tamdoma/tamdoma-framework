@@ -9,24 +9,87 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-export function backupFile(source: string, backup: string): void {
-  if (!fs.existsSync(source)) {
-    return;
-  }
-  fs.mkdirSync(path.dirname(backup), { recursive: true });
-  fs.copyFileSync(source, backup);
+const restoreHandle = Symbol('restoreHandle');
+
+type PendingBackup =
+  | { kind: 'original-present'; source: string; backup: string }
+  | { kind: 'original-absent'; source: string; backup: string };
+
+type BackupLifecycle = PendingBackup | { kind: 'completed' };
+
+export interface BackupHandle {
+  readonly [restoreHandle]: () => void;
 }
 
-export function restoreFile(source: string, backup: string): void {
+function runFileOperation(
+  operation: string,
+  paths: { source: string; backup: string },
+  action: () => void
+): void {
+  try {
+    action();
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error(
+        `${operation} failed for source "${paths.source}" and backup "${paths.backup}": ${error.message}`
+      );
+    }
+    throw error;
+  }
+}
+
+function createHandle(initialState: PendingBackup): BackupHandle {
+  let state: BackupLifecycle = initialState;
+
+  return Object.freeze({
+    [restoreHandle]: (): void => {
+      if (state.kind === 'completed') {
+        return;
+      }
+
+      const { source, backup } = state;
+      if (state.kind === 'original-present') {
+        if (!fs.existsSync(backup)) {
+          throw new Error(
+            `Cannot restore source "${source}": recorded backup "${backup}" is missing`
+          );
+        }
+        runFileOperation('Restore copy', { source, backup }, () => {
+          fs.mkdirSync(path.dirname(source), { recursive: true });
+          fs.copyFileSync(backup, source);
+        });
+        runFileOperation('Backup removal', { source, backup }, () => fs.unlinkSync(backup));
+      } else {
+        runFileOperation('Fixture source removal', { source, backup }, () => {
+          fs.rmSync(source, { force: true });
+        });
+      }
+
+      state = { kind: 'completed' };
+    }
+  });
+}
+
+export function backupFile(source: string, backup: string): BackupHandle {
   if (fs.existsSync(backup)) {
-    fs.mkdirSync(path.dirname(source), { recursive: true });
-    fs.copyFileSync(backup, source);
-    fs.unlinkSync(backup);
-    return;
+    throw new Error(
+      `Cannot back up source "${source}": backup artifact "${backup}" already exists`
+    );
   }
-  if (fs.existsSync(source)) {
-    fs.rmSync(source, { force: true });
+
+  if (!fs.existsSync(source)) {
+    return createHandle({ kind: 'original-absent', source, backup });
   }
+
+  runFileOperation('Backup copy', { source, backup }, () => {
+    fs.mkdirSync(path.dirname(backup), { recursive: true });
+    fs.copyFileSync(source, backup);
+  });
+  return createHandle({ kind: 'original-present', source, backup });
+}
+
+export function restoreFile(handle: BackupHandle): void {
+  handle[restoreHandle]();
 }
 
 export function resetWorkspaceCache(): void {

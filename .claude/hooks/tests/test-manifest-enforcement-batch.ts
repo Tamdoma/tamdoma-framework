@@ -14,13 +14,24 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
 import { test, finish } from './harness/test-harness';
 
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'manifest-enforcement-batch-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const skill of ['design-create-components', 'write-content']) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', 'skills', skill),
+    path.join(tempRoot, '.claude', 'skills', skill),
+    { recursive: true }
+  );
+}
 const rule = require('../infrastructure/enforcement/rules/manifest-enforcement').default;
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
-const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.manifest-enforcement-backup';
+const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
 const WORKSPACE_NAME = '__workspace-manifest-enforcement__';
 
 function assertHasBlock(result: any, blockCode: string): void {
@@ -45,22 +56,14 @@ function resetWorkspaceCache(): void {
   pathsModule.resetWorkspaceCache();
 }
 
-function backupRootState(): void {
-  if (fs.existsSync(ROOT_STATE_PATH)) {
-    fs.copyFileSync(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  }
-}
-
-function restoreRootState(): void {
-  if (fs.existsSync(ROOT_STATE_BACKUP)) {
-    fs.copyFileSync(ROOT_STATE_BACKUP, ROOT_STATE_PATH);
-    fs.unlinkSync(ROOT_STATE_BACKUP);
-  } else if (fs.existsSync(ROOT_STATE_PATH)) {
-    fs.unlinkSync(ROOT_STATE_PATH);
-  }
-  fs.rmSync(path.join(process.cwd(), WORKSPACE_NAME), { recursive: true, force: true });
-  fs.rmSync(path.join(process.cwd(), '.spec', 'workspaces', WORKSPACE_NAME), { recursive: true, force: true });
+function cleanupFixture(): void {
   resetWorkspaceCache();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true });
 }
 
 function writeRootState(frontmatter: string): void {
@@ -121,9 +124,6 @@ function makeUnitInvocation(skillName: string, subroutine: string, inputs: Recor
 }
 
 const ctx = { phase: 'pre' as const };
-
-backupRootState();
-process.on('exit', restoreRootState);
 
 console.log('\nManifest Enforcement Tests');
 console.log('==================================================\n');
@@ -190,7 +190,7 @@ test('missing batch_assignments_path is rejected', () => {
 
 test('batch_assignments_path outside .spec/ is rejected', () => {
   // Create a temp file outside .spec to test containment
-  const outsidePath = path.join(process.cwd(), '.temp', '_test-batch-containment.yaml');
+  const outsidePath = path.join(tempRoot, '.temp', '_test-batch-containment.yaml');
   const outsideDir = path.dirname(outsidePath);
   fs.mkdirSync(outsideDir, { recursive: true });
   fs.writeFileSync(outsidePath, 'batch_id: 1\n', 'utf-8');
@@ -209,12 +209,12 @@ test('batch_assignments_path outside .spec/ is rejected', () => {
 });
 
 test('batch_assignments_path symlink under .spec/ that resolves outside is rejected', () => {
-  const outsideDir = path.join(process.cwd(), '.temp', '_test-batch-link-outside');
+  const outsideDir = path.join(tempRoot, '.temp', '_test-batch-link-outside');
   const outsideFile = path.join(outsideDir, '_batch-assignments.yaml');
   fs.mkdirSync(outsideDir, { recursive: true });
   fs.writeFileSync(outsideFile, 'batches:\n  - \n    batch_id: 1\n    page_count: 1\n', 'utf-8');
 
-  const specDir = path.join(process.cwd(), '.spec', 'design', '_test-batch-link');
+  const specDir = path.join(tempRoot, '.spec', 'design', '_test-batch-link');
   fs.mkdirSync(specDir, { recursive: true });
 
   const fileLinkPath = path.join(specDir, 'batch-link.yaml');
@@ -271,7 +271,7 @@ test('non-existent batch_assignments_path under .spec/ is rejected', () => {
 console.log('\nSection 3: valid batch execution');
 test('valid batch with existing file and matching batch_id passes', () => {
   // Create a temp batch assignments file under .spec/
-  const specDir = path.join(process.cwd(), '.spec', 'design', '_test-batch');
+  const specDir = path.join(tempRoot, '.spec', 'design', '_test-batch');
   fs.mkdirSync(specDir, { recursive: true });
   const batchFile = path.join(specDir, '_batch-assignments.yaml');
   fs.writeFileSync(batchFile, 'batches:\n  - \n    batch_id: 1\n    page_count: 3\n  - \n    batch_id: 2\n    page_count: 4\n', 'utf-8');
@@ -291,7 +291,7 @@ test('valid batch with existing file and matching batch_id passes', () => {
 });
 
 test('valid batch_id=2 in multi-batch file passes', () => {
-  const specDir = path.join(process.cwd(), '.spec', 'design', '_test-batch2');
+  const specDir = path.join(tempRoot, '.spec', 'design', '_test-batch2');
   fs.mkdirSync(specDir, { recursive: true });
   const batchFile = path.join(specDir, '_batch-assignments.yaml');
   fs.writeFileSync(batchFile, 'batches:\n  - \n    batch_id: 1\n    page_count: 3\n  - \n    batch_id: 2\n    page_count: 4\n', 'utf-8');
@@ -311,9 +311,8 @@ test('valid batch_id=2 in multi-batch file passes', () => {
 });
 
 test('workspace-scoped batch assignments path under active workspace .spec passes', () => {
-  writeRootState(`mode: direct
-workspace: ${WORKSPACE_NAME}`);
-  const specDir = path.join(process.cwd(), '.spec', 'workspaces', WORKSPACE_NAME, 'design', '_test-batch-workspace');
+  writeRootState(`workspace: ${WORKSPACE_NAME}`);
+  const specDir = path.join(tempRoot, '.spec', 'workspaces', WORKSPACE_NAME, 'design', '_test-batch-workspace');
   fs.mkdirSync(specDir, { recursive: true });
   const batchFile = path.join(specDir, '_batch-assignments.yaml');
   fs.writeFileSync(batchFile, 'batches:\n  - \n    batch_id: 1\n    page_count: 2\n', 'utf-8');
@@ -334,7 +333,7 @@ workspace: ${WORKSPACE_NAME}`);
 });
 
 test('batch_id not in file is rejected', () => {
-  const specDir = path.join(process.cwd(), '.spec', 'design', '_test-batch3');
+  const specDir = path.join(tempRoot, '.spec', 'design', '_test-batch3');
   fs.mkdirSync(specDir, { recursive: true });
   const batchFile = path.join(specDir, '_batch-assignments.yaml');
   fs.writeFileSync(batchFile, 'batches:\n  - \n    batch_id: 1\n    page_count: 3\n  - \n    batch_id: 2\n    page_count: 4\n', 'utf-8');
@@ -372,7 +371,7 @@ test('plural batch subroutine is checked by manifest enforcement', () => {
 
 console.log('\nSection 5: unit manifest_path containment');
 test('unit manifest_path outside .spec/ is rejected', () => {
-  const outsidePath = path.join(process.cwd(), '.temp', '_test-unit-manifest-outside.yaml');
+  const outsidePath = path.join(tempRoot, '.temp', '_test-unit-manifest-outside.yaml');
   const outsideDir = path.dirname(outsidePath);
   fs.mkdirSync(outsideDir, { recursive: true });
   fs.writeFileSync(outsidePath, 'units:\n  - unit_id: home\n    status: pending\n', 'utf-8');
@@ -390,12 +389,12 @@ test('unit manifest_path outside .spec/ is rejected', () => {
 });
 
 test('unit manifest_path symlink under .spec/ that resolves outside is rejected', () => {
-  const outsideDir = path.join(process.cwd(), '.temp', '_test-unit-manifest-link-outside');
+  const outsideDir = path.join(tempRoot, '.temp', '_test-unit-manifest-link-outside');
   const outsideFile = path.join(outsideDir, 'manifest.yaml');
   fs.mkdirSync(outsideDir, { recursive: true });
   fs.writeFileSync(outsideFile, 'units:\n  - unit_id: home\n    status: pending\n', 'utf-8');
 
-  const specDir = path.join(process.cwd(), '.spec', 'writing', '_test-unit-manifest-link');
+  const specDir = path.join(tempRoot, '.spec', 'writing', '_test-unit-manifest-link');
   fs.mkdirSync(specDir, { recursive: true });
 
   const fileLinkPath = path.join(specDir, 'manifest-link.yaml');
@@ -436,7 +435,7 @@ test('unit manifest_path symlink under .spec/ that resolves outside is rejected'
 });
 
 test('valid unit manifest_path under .spec/ with pending unit passes', () => {
-  const specDir = path.join(process.cwd(), '.spec', 'writing', '_test-unit-manifest');
+  const specDir = path.join(tempRoot, '.spec', 'writing', '_test-unit-manifest');
   fs.mkdirSync(specDir, { recursive: true });
   const manifestFile = path.join(specDir, 'manifest.yaml');
   fs.writeFileSync(
@@ -459,7 +458,7 @@ test('valid unit manifest_path under .spec/ with pending unit passes', () => {
 });
 
 test('malformed manifest YAML blocks instead of crashing', () => {
-  const specDir = path.join(process.cwd(), '.spec', 'writing', '_test-unit-manifest-malformed');
+  const specDir = path.join(tempRoot, '.spec', 'writing', '_test-unit-manifest-malformed');
   fs.mkdirSync(specDir, { recursive: true });
   const manifestFile = path.join(specDir, 'manifest.yaml');
   fs.writeFileSync(manifestFile, 'units:\n  - unit_id: home\n    status: [\n', 'utf-8');
@@ -478,7 +477,7 @@ test('malformed manifest YAML blocks instead of crashing', () => {
 });
 
 test('valid YAML without units array blocks instead of crashing', () => {
-  const specDir = path.join(process.cwd(), '.spec', 'writing', '_test-unit-manifest-missing-units');
+  const specDir = path.join(tempRoot, '.spec', 'writing', '_test-unit-manifest-missing-units');
   fs.mkdirSync(specDir, { recursive: true });
   const manifestFile = path.join(specDir, 'manifest.yaml');
   fs.writeFileSync(manifestFile, 'batch_id: 7\nsummary: no units here\n', 'utf-8');
@@ -497,9 +496,8 @@ test('valid YAML without units array blocks instead of crashing', () => {
 });
 
 test('workspace-scoped unit manifest_path under active workspace .spec with pending unit passes', () => {
-  writeRootState(`mode: direct
-workspace: ${WORKSPACE_NAME}`);
-  const specDir = path.join(process.cwd(), '.spec', 'workspaces', WORKSPACE_NAME, 'writing', '_test-unit-manifest-workspace');
+  writeRootState(`workspace: ${WORKSPACE_NAME}`);
+  const specDir = path.join(tempRoot, '.spec', 'workspaces', WORKSPACE_NAME, 'writing', '_test-unit-manifest-workspace');
   fs.mkdirSync(specDir, { recursive: true });
   const manifestFile = path.join(specDir, 'manifest.yaml');
   fs.writeFileSync(
@@ -522,4 +520,5 @@ workspace: ${WORKSPACE_NAME}`);
   }
 });
 
+cleanupFixture();
 finish();

@@ -10,16 +10,30 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { assertEqual, assertNotNull } from './harness/asserts';
 
-const ROOT = process.cwd();
-const ROOT_STATE_PATH = path.join(ROOT, '.spec', 'orchestrator', 'state.md');
-const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.phase-advancement-backup';
-const HOOK_STATE_PATH = path.join(ROOT, '.spec', 'workspaces', 'website', 'orchestrator', '.hook-state.json');
+const sourceRoot = path.resolve(__dirname, '../../..');
+const originalProjectDir = process.env.CLAUDE_PROJECT_DIR;
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'phase-advancement-'));
+process.env.CLAUDE_PROJECT_DIR = tempRoot;
+for (const subtree of [
+  ['workspaces', 'website'],
+  ['extensions'],
+  ['schemas']
+]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+
+const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const HOOK_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', '.hook-state.json');
 const HOOK_STATE_LOCK = HOOK_STATE_PATH + '.lock';
-const WORKSPACE_STATE_PATH = path.join(ROOT, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
-const WORKSPACE_STATE_BACKUP = WORKSPACE_STATE_PATH + '.phase-advancement-backup';
+const WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
 
 let hookState: any;
 
@@ -36,41 +50,14 @@ function loadModule(): void {
   hookState = require('../infrastructure/hook-state');
 }
 
-function backupFile(source: string, backup: string): void {
-  if (!fs.existsSync(source)) {
-    return;
-  }
-  fs.mkdirSync(path.dirname(backup), { recursive: true });
-  fs.copyFileSync(source, backup);
-}
-
-function restoreFile(source: string, backup: string): void {
-  if (fs.existsSync(backup)) {
-    fs.mkdirSync(path.dirname(source), { recursive: true });
-    fs.copyFileSync(backup, source);
-    fs.unlinkSync(backup);
-    return;
-  }
-  if (fs.existsSync(source)) {
-    fs.rmSync(source, { force: true });
-  }
-}
-
-function backupFiles(): void {
-  backupFile(HOOK_STATE_PATH, HOOK_STATE_PATH + '.phase-advancement-backup');
-  backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  backupFile(WORKSPACE_STATE_PATH, WORKSPACE_STATE_BACKUP);
-}
-
-function restoreFiles(): void {
-  restoreFile(HOOK_STATE_PATH, HOOK_STATE_PATH + '.phase-advancement-backup');
-  restoreFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  restoreFile(WORKSPACE_STATE_PATH, WORKSPACE_STATE_BACKUP);
-
-  if (fs.existsSync(HOOK_STATE_LOCK)) {
-    fs.unlinkSync(HOOK_STATE_LOCK);
-  }
+function cleanupFixture(): void {
   resetWorkspaceCache();
+  if (originalProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = originalProjectDir;
+  }
+  fs.rmSync(tempRoot, { recursive: true, force: true });
 }
 
 function clearFiles(): void {
@@ -162,8 +149,6 @@ function test(name: string, fn: () => void): void {
 }
 
 console.log('\nPhase Advancement Regression Tests\n');
-
-backupFiles();
 
 try {
   test('advancePhase moves non-checkpoint phase forward', () => {
@@ -394,7 +379,7 @@ blocked: false`);
     assertNotNull(hookState.getCheckpointGate(), 'checkpoint gate must remain active');
   });
 } finally {
-  restoreFiles();
+  cleanupFixture();
 }
 
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);
