@@ -1,27 +1,86 @@
 # Position
 
-Pending independent implementation position from Claude.
+The approved planning decisions (dual seams, mandatory launcher, construction+assertion+scan guard, instance migration, consumer-shaped regression, ownership docs) are implementable as specified, with one implementation-level refinement the planning brief does not resolve: **the spec-root override must be environment-variable-backed, not an in-process setter alone.** The harness's `run-hook.ts` executes hooks by spawning child processes (`spawnSync`, `.claude/hooks/tests/harness/run-hook.ts`), and a child process cannot see a setter called in the parent test module — only inherited environment. Any state-fixture test that drives a hook through `runCliHook` while seeding sandbox state would silently split-brain: the test module resolves the sandbox while the spawned hook resolves the live `.spec/`. That is the exact undeclared-live-reach class this issue exists to kill, reintroduced through the delivery mechanism itself.
+
+The natural fit already exists in `paths.ts`: the module reads `process.env.CLAUDE_PATH` and `process.env.CLAUDE_PROJECT_DIR` as its two existing environment overrides (`CLAUDE_REL` at paths.ts:11; `detectRepoRoot` at paths.ts:42-46). A third sibling — a spec-root override env var consulted lazily inside the one centralized `.spec` base resolver — follows the established convention exactly, propagates to every spawned child for free, and still satisfies planning Decision 1's "lazily consulted test override." An exported in-process setter in the `resetWorkspaceCache` convention (paths.ts:410-412) remains useful as sugar over the env var for same-process cache coherence, but the env var is the carrier of record.
+
+Everything else in the inherited plan maps cleanly onto existing primitives verified live this pass:
+
+- `resolveHandoffPhaseContext` calls the module-level `readEffectivePhases()` directly (validate-handoff-schema.ts:171) and is invoked from `validateHandoffSchema` at line 1358, where the `context` parameter is already in scope (validate-handoff-schema.ts:1344-1358). Adding `resolveEffectivePhases: () => EffectivePhasesResult` to `HandoffValidationContext` (validate-handoff-schema.ts:56-58), defaulting it in `createHandoffValidationContext` (line 80), and passing `context` into `resolveHandoffPhaseContext` is a three-site change. The enforcement caller builds its context via `createHandoffValidationContext()` (enforcement/rules/handoff-schema.ts:27) and inherits the runtime default untouched.
+- The pure/IO split planning relies on is real: only `readEffectivePhaseSnapshot` touches disk via `specPath(...)`; `parseEffectivePhases`/`composeEffectivePhases` take data (phase-actor.ts:378-418). Fixture constructors for resolved and invalid-selection `EffectivePhasesResult` values can be built against these semantics without duplicating them.
+- The three `.spec` base constructions to centralize are exactly `businessDir` (paths.ts:149-151), `rootSpecDir` (paths.ts:164-166), and `workspaceSpecDir` (paths.ts:283-289); everything else (`specPath`, `rootSpecPath`, `sharedDeliverablePath`, `workspaceAwareSpecDirs`) already composes from these three, so one internal resolver behind them covers the whole module. `activeWorkspace()` reads root state through `rootSpecPath` (paths.ts:247), so workspace selection redirects into the sandbox automatically once the base moves — no separate workspace-selection seam is needed.
+- The launcher slot exists: `.claude/hooks/tests/harness/` already holds the shared harness family (`test-harness.ts`, `state-fixtures.ts`, `asserts.ts`, `run-hook.ts`), and `test-harness.ts` documents the per-file exit-code contract the launcher must preserve (`finish()`, test-harness.ts:47-50).
+- The scan idiom to mirror is `test-workflow-forbidden-phrases.ts`: walk files, match patterns, print per-hit `FAIL <path> -> <pattern>`, exit 1 on any hit (test-workflow-forbidden-phrases.ts:34-60).
 
 # Recommended Direction
 
-Pending.
+Execute in four ordered stages; guards land after migration so the chain never passes through a knowingly-red intermediate state.
+
+**Stage 1 — Seams (planning A1-A3).**
+1. In `paths.ts`, add one internal `specBaseDir()` resolver: lazily consult the spec-root override env var on each call; when absent, return the current `resolveInRepo('.spec')` semantics unchanged. Route `rootSpecDir`, `businessDir`, and `workspaceSpecDir` through it (paths.ts:149-151, 164-166, 283-289). Export a test setter in the `resetWorkspaceCache` naming convention that sets the env var and resets the workspace cache in one call. `resolveInRepo` stays generic (paths.ts:118-120).
+2. In `validate-handoff-schema.ts`, extend `HandoffValidationContext` with the effective-phase resolver, default it to `readEffectivePhases` in `createHandoffValidationContext`, and thread `context` into `resolveHandoffPhaseContext` (validate-handoff-schema.ts:56-58, 80-84, 167-187, 1358). Add fixture constructors (resolved / invalid-selection; never `unavailable`) colocated with the harness, typed against `EffectivePhasesResult` from phase-actor.ts.
+3. In `.claude/hooks/tests/harness/`, add the sandbox primitive: `mkdtemp` a per-process temp spec root, install the env override, reset the workspace cache, and expose `seedWorkspaceState(...)` writing root and workspace-scoped `state.md` frontmatter into the sandbox — the exact shapes `test-effective-phases.ts` hand-writes today (test-effective-phases.ts:37-53) become the helper's contract. No restore step exists by design.
+
+**Stage 2 — Launcher (planning B1).**
+Build the launcher in `.claude/hooks/tests/harness/` taking one argument (the registered test path), installing the sandbox env + cache reset before `await import(...)` of the test module, and preserving the module's exit semantics (modules self-exit via `finish()` or `process.exit`; the launcher must not add its own exit path that could mask a failure). Rewrite the `hooks:selftest` chain (package.json:8) mechanically: every `bun <test>.ts` becomes `bun <launcher> <test>.ts`, preserving order and `&&` fail-fast. The chain includes both `test-*.ts` and `*.test.ts` names (`default-browser-policy.test.ts`, `browser-default-chain.test.ts`, package.json:8); the launcher is name-agnostic.
+
+**Stage 3 — Instance migration (planning C1-C5).**
+Run C5 first, before migration erases the evidence: seed a mismatching workspace state locally and record which wired tests go red, confirming coverage by the migration set. Then migrate `test-effective-phases.ts` (drop the lines 24-62 save/restore machinery onto `seedWorkspaceState`), migrate `test-handoff-schema-subroutine-contracts.ts` (delete `writeBlueprintState`/`restoreRootState` and the `resolveInRepo('.spec', ...)` constructions at 31, 147-148), repair and register the delta test with canonical `website/local-business-website` and both resolver branches, then run the C4 lane-wide audit using the same pattern set B3 will enforce — the audit is a dry run of the scan, so scan and audit cannot disagree.
+
+**Stage 4 — Guards, regression, docs (planning B2-B3, D1-D3).**
+The wiring assertion parses the live `package.json` `hooks:selftest` string and fails on any entry not routed through the launcher (including itself). The static scan mirrors the forbidden-phrases walk over `.claude/hooks/tests/*.ts` plus `paths.ts`, targeting filesystem-reaching `.spec` constructions (`resolveInRepo('.spec'`, `process.cwd()`/`repoRoot()` joins with `.spec`, literal `.spec` segments feeding `fs` calls) outside the sanctioned helpers. The consumer-shaped regression seeds the sandbox with a different real blueprint from `.claude/workspaces/**` — blueprint definitions stay real because only `.spec` is redirected; the sandbox never relocates `claudeDir()`. Docs per planning D3.
 
 # Risks
 
-Pending.
+- **Repo-relative string forms vs. sandboxed absolute paths.** `workspaceSpecRelative()` returns literal `.spec/...` strings (paths.ts:294-299) and `repoRelativePath`/`matchesContentPath` reason over `.spec/` prefixes (paths.ts:321-377). A temp-dir sandbox outside the repo root means sandbox absolute paths do not reduce to `.spec/...` repo-relative forms. Most fixture assertions consume absolute paths from the same helpers, so this is expected inert — but any test asserting repo-relative `.spec` forms against sandboxed files will surface it. Mitigation: run V1 after each migration batch; if a real collision appears, place the sandbox under the repo's `.temp/` (already a `REPO_ROOT_MARKERS` member, paths.ts:122, and cleaned by `clean:scratch`, package.json:71) instead of OS tmpdir.
+- **Uniform sandbox for tests that expect live-`.spec` absence.** The launcher installs the sandbox for every registered test, including the 15 harness-less scanners that never touch `.spec`. The sandbox starts empty, so `unavailable` semantics are preserved unless a test seeds state (readEffectivePhaseSnapshot early-returns on missing state, phase-actor.ts:380-385); V1's three-condition matrix is the backstop.
+- **`resetWorkspaceCache` scope.** It resets only `cachedWorkspace`, intentionally leaving `cachedRepoRoot`/`cachedClaudeDir` intact (paths.ts:406-412); the spec override and its setter must similarly not disturb repo-root caching.
+- **Wall-clock.** The launcher adds one module-resolution hop per process; with 80 processes the overhead is bounded and measured under V4. No mitigation expected to be needed.
+- **C5 may implicate a test outside the known three.** The C4 audit runs before guards land, so any newly implicated test joins Stage 3 rather than breaking Stage 4.
 
 # Simpler Alternative
 
-Pending.
+Skip the exported setter entirely: the env var is the only override surface, and the sandbox primitive plus launcher assign `process.env` directly before import. This removes one exported symbol from `paths.ts` and makes the env var the visibly single source of truth. Cost: none structural — the lazily-consulted-per-call resolver (no memoization of the base) is required by the recommended direction anyway. I would accept this simplification if the peer position or synthesis prefers it; the setter is convenience, not architecture.
 
 # Checklist
 
-Pending.
+- [ ] 1. `paths.ts`: internal `specBaseDir()` resolver with lazily consulted env-var override in the `CLAUDE_PATH`/`CLAUDE_PROJECT_DIR` naming convention; `rootSpecDir`/`businessDir`/`workspaceSpecDir` routed through it; optional setter in the `resetWorkspaceCache` convention (paths.ts:11, 42-46, 149-151, 164-166, 283-289, 410-412).
+- [ ] 2. `validate-handoff-schema.ts`: `resolveEffectivePhases` on `HandoffValidationContext`, defaulted in `createHandoffValidationContext`, threaded into `resolveHandoffPhaseContext`; enforcement caller untouched (validate-handoff-schema.ts:56-84, 167-187, 1344-1358; enforcement/rules/handoff-schema.ts:16-27).
+- [ ] 3. Harness fixture constructors for resolved / invalid-selection `EffectivePhasesResult` (typed from phase-actor.ts:397-418).
+- [ ] 4. Harness sandbox primitive with `seedWorkspaceState(...)` writing root + workspace `state.md` shapes (contract from test-effective-phases.ts:37-53); no restore machinery.
+- [ ] 5. Launcher in `.claude/hooks/tests/harness/`: env install + cache reset before dynamic import; preserves per-file exit semantics (test-harness.ts:47-50).
+- [ ] 6. `package.json` `hooks:selftest` chain rewritten through the launcher, order and `&&` fail-fast preserved (package.json:8).
+- [ ] 7. C5 reproduction pass before migration: seed mismatching live state locally, record which wired tests go red, confirm migration-set coverage.
+- [ ] 8. Migrate `test-effective-phases.ts` (lines 24-62) onto the sandbox.
+- [ ] 9. Migrate `test-handoff-schema-subroutine-contracts.ts` (`writeBlueprintState`/`restoreRootState`; `resolveInRepo('.spec', ...)` at 31, 147-148) onto the sandbox.
+- [ ] 10. Repair + register `test-handoff-schema-delta.ts`: canonical `website/local-business-website`, injected resolver, match + mismatch branches; audit `test-handoff-schema-blueprint-variant.ts` alongside.
+- [ ] 11. C4 lane-wide audit using the B3 pattern set as a dry run; migrate every hit per the shape rule (planning Decision 3).
+- [ ] 12. Wiring-assertion selftest over the live `package.json` chain; registered in the chain itself.
+- [ ] 13. Static hermeticity scan selftest (forbidden-phrases idiom, test-workflow-forbidden-phrases.ts:34-60) over `.claude/hooks/tests/*.ts` + `paths.ts`; registered.
+- [ ] 14. Consumer-shaped regression + runtime-rule preservation selftests (planning D1-D2); registered.
+- [ ] 15. Docs: framework-overview.md:534 ownership class rule; validation.md contract promotion; architecture.md:163 correction; touched reference-index rows.
+- [ ] 16. Verification matrix V1-V4, including `bun run hooks:typecheck` and the three-condition verdict-identity run.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent implementation position.
+Codex's independent implementation position and mine converge on the load-bearing architecture: environment-variable transport as the process-tree carrier (both positions derived it independently from `run-hook.ts` child spawning), the identical three-site validator seam (`resolveEffectivePhases` on `HandoffValidationContext`, defaulted in `createHandoffValidationContext`, threaded into `resolveHandoffPhaseContext`), fixture builders typed to exclude `unavailable`, guards landing after migration, and canonical `website/local-business-website` identity. The disagreements that remain are real but narrow, and on the largest one Codex is right.
+
+**Concede: the Bun preload beats my dynamic-import launcher — on evidence my own design would have broken.** I verified this pass that registered selftests gate their execution on `require.main === module`: `test-hook-syntax.ts:273` and `test-analytics-config-contracts.ts:239` are both in the `hooks:selftest` chain (package.json:8). Under my `await import(...)` launcher, `require.main` is the launcher module, those main blocks never run, and both tests exit 0 having asserted nothing — the exact vacuous-pass class this issue exists to kill, manufactured by the delivery mechanism. Codex's preload keeps the test file as Bun's real entrypoint, so `require.main`, `process.argv`, and per-file isolation need no emulation. Adopt the preload.
+
+**Concede and confirm: `resolveRepoPathField` is a genuine sandbox bypass I missed.** Its `.spec` marker branch routes through `resolveInRepo(repoRelativePath(...))` (paths.ts:135-142, `REPO_ROOT_MARKERS` at 122), so handoff-carried `/.spec/...` values would resolve to the live repo `.spec` even after the three directory helpers redirect. Routing that one branch through the canonical spec base — production-default identical, `resolveInRepo` untouched — closes it. Same for Codex's `run-hook.ts` finding: `STATE_PATH` is a module-scope live `.spec` construction (`path.join(process.cwd(), '.spec', ...)`, run-hook.ts:64), so the migration and the B3 scan must cover `harness/` recursively, not just `tests/*.ts`. Both are additive scope corrections to my checklist items 1, 11, and 13.
+
+**Confirm Codex's child-env risk with a live instance.** `test-declared-output-window.ts` spawns hooks with `env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT }` (test-declared-output-window.ts:206-210, 223-227): the spread preserves an inherited sandbox variable, but the explicit `CLAUDE_PROJECT_DIR` rebind is exactly the deliberate-rebind spawn-site class Codex says must be explicit. The spawn-site audit belongs in the execution plan as its own item, and Codex's child-propagation contract test (a hook launched through `run-hook.ts` asserting it resolves the sandbox root) is the right mechanical proof.
+
+**Challenge 1 — the preload must be delivered per-command, never via `bunfig.toml`.** Codex's position says "preload module used by every `hooks:selftest` command" without pinning the delivery vehicle. A `bunfig.toml` `preload` entry applies to every `bun` invocation in the repo — production hooks, `framework:verify` scripts, the lifecycle CLI — which would install a test-only spec sandbox into non-test processes. The wiring assertion (Codex's own package-wiring selftest) must therefore assert the flag form `bun --preload <harness-module> <test>.ts` per registered entry *and* assert no repo `bunfig.toml` carries a preload of the sandbox module. Cheap to state now, expensive to discover later.
+
+**Challenge 2 — Codex's checklist drops planning C5.** The inherited plan requires re-establishing by reproduction which wired test produced the consumer's red `hooks:verify` (planning/plan.md, Detailed Checklist C5) — Codex's otherwise thorough checklist has no such item. My position sequences it first in the migration stage, before the live-coupling evidence is migrated away; that ordering should survive synthesis regardless of whose delivery mechanism wins.
+
+**Endorse without reservation:** Codex's final byte-identical live-`.spec` verification (a stronger form of my "no live writes remain" check) and its scan requirement to distinguish filesystem constructions from `.spec` strings used as handoff data — both should enter the execution plan as written.
+
+Net: adopt Codex's preload delivery, `resolveRepoPathField` routing, recursive harness coverage, and spawn-site audit; retain my C5-first sequencing, the per-command-flag constraint on preload delivery, and the guards-last ordering both positions share.
 
 ## Addendum Log
 
-- 2026-07-17: Scaffold created at issue import.
+- 2026-07-17: Implementation scaffold created at issue import.
+- 2026-07-17: Claude independent implementation position — inherited planning decisions confirmed implementable; env-var carrier identified as required (run-hook.ts child-process spawning defeats an in-process-only override); four-stage ordered execution proposed with C5 reproduction moved ahead of migration.
+- 2026-07-17: Claude implementation rebuttal round 1 — conceded the Bun preload over the dynamic-import launcher (live `require.main === module` gates at test-hook-syntax.ts:273 and test-analytics-config-contracts.ts:239 would vacuate under dynamic import); confirmed the `resolveRepoPathField` bypass and run-hook.ts:64 live path; added the per-command-flag/no-bunfig constraint; flagged Codex's missing C5 item.
