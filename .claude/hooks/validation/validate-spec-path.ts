@@ -43,14 +43,14 @@ type SpecPatternFamily =
   | 'user'
   | 'orchestrator'
   | 'control-plane'
-  | 'learnings'
+  | 'patches'
   | 'browser-automation'
   | 'runtime-pack';
 
 const FRAMEWORK_OWNED_FAMILIES: ReadonlySet<SpecPatternFamily> = new Set([
   'orchestrator',
   'control-plane',
-  'learnings',
+  'patches',
   'browser-automation',
   'runtime-pack'
 ]);
@@ -60,8 +60,8 @@ const FRAMEWORK_FAMILY_BY_FIRST_SEGMENT: Readonly<Record<string, SpecPatternFami
   'checksums.json': 'control-plane',
   'config.md': 'control-plane',
   'data-led-pr-campaign': 'runtime-pack',
-  'learnings': 'learnings',
   'orchestrator': 'orchestrator',
+  'patches': 'patches',
   'schema.md': 'control-plane'
 };
 
@@ -120,7 +120,7 @@ function loadKnownAgents(): string[] {
     for (const cat of [
       'administration', 'architecture', 'broadcasting', 'design', 'development',
       'improvement', 'meta', 'testing', 'writing',
-      'orchestrator', 'learnings', 'user'
+      'orchestrator', 'user'
     ]) {
       categories.add(cat);
     }
@@ -130,7 +130,7 @@ function loadKnownAgents(): string[] {
     return [
       'administration', 'architecture', 'broadcasting', 'design', 'development',
       'improvement', 'meta', 'testing', 'writing',
-      'orchestrator', 'learnings', 'user'
+      'orchestrator', 'user'
     ];
   }
 }
@@ -318,8 +318,12 @@ function buildRootControlPatterns(prefix: string): SpecPatternDef[] {
       displayPattern: '.spec/orchestrator/git-config.yaml', scope: 'root', family: 'orchestrator', extractAgent: () => null
     }),
     prefixedPattern(prefix, {
-      pattern: /learnings\/(corrections|improvements)\.md/, description: 'learnings file',
-      displayPattern: '.spec/learnings/(corrections|improvements).md', scope: 'root', family: 'learnings', extractAgent: () => null
+      pattern: /patches\/[a-z0-9][a-z0-9._-]*\.patch/, description: 'framework patch archive file',
+      displayPattern: '.spec/patches/[name].patch', scope: 'root', family: 'patches', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
+      pattern: /patches\/\.gitkeep/, description: 'framework patch archive placeholder',
+      displayPattern: '.spec/patches/.gitkeep', scope: 'root', family: 'patches', extractAgent: () => null
     }),
     prefixedPattern(prefix, {
       pattern: /config\.md/, description: 'config file',

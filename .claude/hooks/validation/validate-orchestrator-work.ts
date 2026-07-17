@@ -8,7 +8,7 @@
  *
  * ALLOWED (orchestrator state files):
  * - /.spec/orchestrator/* - State tracking
- * - /.spec/learnings/* - Corrections, patches
+ * - /.spec/patches/* - Durable framework patches
  * - /.spec/config.md - Project configuration
  *
  * BLOCKED (skill output paths):
@@ -301,7 +301,7 @@ function formatResumeDispatchBlock(predicate: string, message: string): string {
 
 function isOrchestratorOwnedPath(normalizedPath: string): boolean {
   return matchesSpecPath(normalizedPath, '.spec/orchestrator/', { workspaceAware: true }) ||
-    matchesSpecPath(normalizedPath, '.spec/learnings/') ||
+    matchesSpecPath(normalizedPath, '.spec/patches/') ||
     matchesSpecPath(normalizedPath, '.spec/config.md', { exact: true }) ||
     matchesSpecPath(normalizedPath, '.spec/schema.md', { exact: true });
 }
@@ -383,7 +383,7 @@ function validateResumeDispatch(toolInput: ToolInput, skillName: string | null =
 if (require.main === module) {
   const testPaths: string[] = [
     '.spec/orchestrator/state.md',
-    '.spec/learnings/corrections.md',
+    '.spec/patches/local.patch',
     '.spec/config.md',
     '.spec/architecture/deliverables/ia/test.md',
     '.spec/writing/logs/content/2025-01-17-homepage.md',

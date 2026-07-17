@@ -247,6 +247,21 @@ test('explicit-workspace spec core allows resume and state paths', () => {
   assert(!decideSpecPath('.spec/workspaces/website/orchestrator/../foo.md', 'website').allowed, 'Expected traversal to block');
 });
 
+test('root patch archive exposes only flat patch and placeholder lanes', () => {
+  for (const path of ['.spec/patches/local.patch', '.spec/patches/.gitkeep']) {
+    const result = decideSpecPath(path, 'website');
+    assert(result.allowed && result.advisory === undefined, `Expected root patch lane to allow silently: ${path}`);
+  }
+
+  for (const path of ['.spec/patches/nested/local.patch', '.spec/workspaces/website/patches/local.patch']) {
+    const result = decideSpecPath(path, 'website');
+    assert(!result.allowed && result.message.includes('Malformed framework-owned patches path'), `Expected malformed patch lane to block: ${path}`);
+  }
+
+  const legacy = decideSpecPath('.spec/learnings/corrections.md', 'website');
+  assert(legacy.allowed && legacy.advisory?.includes('ADVISORY') === true, 'Expected retired learnings path to default-allow with advisory');
+});
+
 test('contract-bound log lane allows only exact canonical owner', () => {
   invalidateCache();
   const valid = decideSkillOutputPath(
@@ -469,7 +484,7 @@ test('protected spec core blocks every high-confidence class', () => {
     { path: '.spec/workspaces/website/orchestrator/foo.md', workspace: 'website' },
     { path: '.spec/browser-automation/foo.md', workspace: 'website' },
     { path: '.spec/data-led-pr-campaign/foo.md', workspace: 'website' },
-    { path: '.spec/workspaces/website/learnings/foo.md', workspace: 'website' },
+    { path: '.spec/workspaces/website/patches/foo.md', workspace: 'website' },
     { path: '.spec/workspaces/website/shared/infrastructure/partner.yaml', workspace: 'website' },
     { path: '.spec/development/deliverables/x.md', workspace: 'website' },
     { path: '.spec/deliverable/foo.md', workspace: 'website' },

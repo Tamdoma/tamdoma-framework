@@ -26,12 +26,11 @@ After that staged setup succeeds:
 2. Read the root activation sentinel at `/.spec/orchestrator/state.md`.
 3. Read the workspace-aware execution state at `specPath('orchestrator', 'state.md')` to recover `blueprint`, `phase`, `current_phase_index`, `selected_extension_ids`, and `extension_selection_log`.
 4. If a workspace is active, enumerate `/.spec/workspaces/<workspace>/orchestrator/invariants/` through `loadActiveInvariants`.
-5. Read `/.spec/learnings/corrections.md`.
-6. Resolve the active blueprint through the workspace-package model:
+5. Resolve the active blueprint through the workspace-package model:
    - if `workspace:` is set in root `state.md`, prefer `/.claude/workspaces/<workspace>/blueprints/<blueprint>.md`
    - if it is missing there, fall back to `/.claude/workspaces/global/blueprints/<blueprint>.md`
    - `_template.md` remains global-package only and is never a user-selected blueprint
-7. If this is a brand-new project, gather the project overview before phase execution.
+6. If this is a brand-new project, gather the project overview before phase execution.
 
 ## Project Overview Gathering
 
@@ -109,8 +108,7 @@ If a later phase reveals missing information:
 
 1. Read `/.spec/config.md` and confirm `mode: direct`.
 2. Read the root activation sentinel at `/.spec/orchestrator/state.md`.
-3. Read `/.spec/learnings/corrections.md`.
-4. Skip blueprint resolution unless the task explicitly requires blueprint context.
+3. Skip blueprint resolution unless the task explicitly requires blueprint context.
 
 ## Direct Mode (Framework Not Yet Initialized)
 
@@ -122,7 +120,7 @@ If `/.spec/config.md` does not exist yet:
 /.spec/
 ├── config.md
 ├── orchestrator/state.md
-└── learnings/corrections.md
+└── patches/.gitkeep
 ```
 
 2. Set `mode: direct` in `config.md`.

@@ -1423,15 +1423,14 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 ## Constraints
 
 1. One deliverable per phase
-2. Check corrections.md before starting each phase
-3. Include Handoff Notes in all outputs
-4. Departments/categories MUST appear before content pages (buying guides) in navigation
-5. Commerce functional pages (cart, checkout, account) go in utility nav, not main nav
-6. All pages must have assigned keywords from IA
-7. Product descriptions must be unique (no duplicate manufacturer copy)
-8. max-retries: 3
-9. require-qa-logs: true
-10. require-handoff-notes: true
+2. Include Handoff Notes in all outputs
+3. Departments/categories MUST appear before content pages (buying guides) in navigation
+4. Commerce functional pages (cart, checkout, account) go in utility nav, not main nav
+5. All pages must have assigned keywords from IA
+6. Product descriptions must be unique (no duplicate manufacturer copy)
+7. max-retries: 3
+8. require-qa-logs: true
+9. require-handoff-notes: true
 
 ## Prerequisites
 

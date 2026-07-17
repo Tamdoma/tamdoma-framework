@@ -59,7 +59,7 @@ The framework separates root control-plane state from workspace runtime state.
 ├── shared/
 │   ├── business/                 shared business truth
 │   └── deliverables/             shared promoted deliverables
-└── learnings/
+└── patches/                        durable framework patch archive
 ```
 
 Important:

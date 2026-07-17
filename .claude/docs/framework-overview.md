@@ -74,7 +74,7 @@ YOUR PROJECT ROOT
 │       workspace handoffs, logs, and deliverables            │
 │     - Shared assets (.spec/shared/) — brand info and        │
 │       cross-workspace deliverables                          │
-│     - Learnings the AI picks up along the way               │
+│     - Durable framework patches (.spec/patches/)            │
 │                                                             │
 │   Root owns the control plane. Workspaces own runtime.      │
 │                                                             │
@@ -418,11 +418,9 @@ Integrations declare no kind taxonomy. Each config carries the universal `integr
 
 ---
 
-## Operator Invariants, Handoffs, Corrections, And Deferrals
+## Operator Invariants, Handoffs, And Deferrals
 
-Operator invariants are workspace-run obligations declared as `INV-N.md` files under `/.spec/workspaces/<workspace>/orchestrator/invariants/`. They are proactive: once declared, the resolver writes applicable refs into subsequent active-workspace handoffs as `operator_invariant_refs[]`, and the handoff validator blocks silent drops.
-
-Corrections are different. `/.spec/learnings/corrections.md` records reactive cross-run learnings after something went wrong or was corrected. Phase deferrals are also different: they move known work to a later phase through blueprint and handoff planning. Operator invariants bind the current run until they are explicitly superseded.
+Operator invariants are workspace-run obligations declared as `INV-N.md` files under `/.spec/workspaces/<workspace>/orchestrator/invariants/`. Once declared, the resolver writes applicable refs into subsequent active-workspace handoffs as `operator_invariant_refs[]`, and the handoff validator blocks silent drops. Phase deferrals move known work to a later phase through blueprint and handoff planning; invariants bind the current run until explicitly superseded.
 
 ### Session-Boundary Continuity
 

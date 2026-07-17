@@ -1,7 +1,7 @@
 ---
 name: admin-project-init
 description: |
-  Initializes a new Tamdoma project by creating the root control-plane state for Direct mode. Adds the framework marker to root CLAUDE.md and copies /.spec/config.md, /.spec/orchestrator/state.md, and /.spec/learnings/corrections.md from the spec template, converging additively without overwriting existing files. Reports "Framework already configured" only when all four terminal signals are already true. Never writes workspace runtime state.
+  Initializes a new Tamdoma project by creating the root control-plane state for Direct mode. Adds the framework marker to root CLAUDE.md and copies /.spec/config.md, /.spec/orchestrator/state.md, and /.spec/patches/.gitkeep from the spec template, converging additively without overwriting existing files. Reports "Framework already configured" only when all four terminal signals are already true. Never writes workspace runtime state.
 disable-model-invocation: true
 user-invocable: true
 ---
@@ -15,7 +15,7 @@ Initialize a new Tamdoma project. Defaults to Direct mode.
 Owns:
 - `/.spec/config.md` from `.claude/workflow/.spec-template/config.md`
 - `/.spec/orchestrator/state.md` from `.claude/workflow/.spec-template/orchestrator/state.md`
-- `/.spec/learnings/corrections.md` from `.claude/workflow/.spec-template/learnings/corrections.md`
+- `/.spec/patches/.gitkeep` from `.claude/workflow/.spec-template/patches/.gitkeep`
 
 Does not write:
 - `mode:` to `/.spec/orchestrator/state.md`
@@ -28,7 +28,7 @@ After a successful non-error run, all four signals are true:
 - Root `CLAUDE.md` contains `<!-- TAMDOMA-FRAMEWORK`
 - `/.spec/config.md` exists
 - `/.spec/orchestrator/state.md` exists
-- `/.spec/learnings/corrections.md` exists
+- `/.spec/patches/.gitkeep` exists
 
 Report exactly "Framework already configured" only when all four signals are true on entry.
 
@@ -49,7 +49,7 @@ Otherwise, apply each rule independently. Never overwrite an existing file:
 - If the marker is absent, add it using the framework's existing marker format from this repo's root `CLAUDE.md`: `<!-- TAMDOMA-FRAMEWORK v2.0.0 -->` at the top and `<!-- /TAMDOMA-FRAMEWORK -->` at the bottom. Preserve existing `CLAUDE.md` content between the markers; do not delete or reorder it.
 - If `/.spec/config.md` is missing, copy it byte-for-byte from `.claude/workflow/.spec-template/config.md`. If present, preserve it.
 - If `/.spec/orchestrator/state.md` is missing, copy it byte-for-byte from `.claude/workflow/.spec-template/orchestrator/state.md`. If present, preserve it.
-- If `/.spec/learnings/corrections.md` is missing, copy it byte-for-byte from `.claude/workflow/.spec-template/learnings/corrections.md`. If present, preserve it.
+- If `/.spec/patches/.gitkeep` is missing, copy it byte-for-byte from `.claude/workflow/.spec-template/patches/.gitkeep`. If present, preserve it.
 
 Report enough to distinguish created required artifacts from already-present ones, whether the marker was added, and a summary distinct from the terminal string.
 

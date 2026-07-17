@@ -191,8 +191,7 @@ Upkeep owner for the parallelizable skill spawn handoff row: `meta-update-skill-
 ## Constraints
 
 1. One deliverable per phase
-2. Check corrections.md before starting
-3. Include Handoff Notes in all outputs
+2. Include Handoff Notes in all outputs
 
 ---
 

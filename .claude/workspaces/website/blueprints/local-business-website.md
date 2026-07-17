@@ -1428,14 +1428,13 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 ## Constraints
 
 1. One deliverable per phase
-2. Check corrections.md before starting each phase
-3. Include Handoff Notes in all outputs
-4. PLB-specific: Locations must appear before Services in navigation
-5. SAB-specific: Service areas follow service pages
-6. All pages must have assigned keywords from IA
-7. max-retries: 3
-8. require-qa-logs: true
-9. require-handoff-notes: true
+2. Include Handoff Notes in all outputs
+3. PLB-specific: Locations must appear before Services in navigation
+4. SAB-specific: Service areas follow service pages
+5. All pages must have assigned keywords from IA
+6. max-retries: 3
+7. require-qa-logs: true
+8. require-handoff-notes: true
 
 ## Prerequisites
 

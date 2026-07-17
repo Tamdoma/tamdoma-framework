@@ -18,8 +18,8 @@
       }
     },
     {
-      "name": "write_to_invalid_spec_path_blocked",
-      "description": "Write to invalid .spec path should be blocked",
+      "name": "write_to_unmatched_spec_path_allowed",
+      "description": "Write to an unmatched .spec path should be advisory-allowed",
       "input": {
         "tool_name": "Write",
         "tool_input": {
@@ -29,8 +29,7 @@
       },
       "setup": {},
       "expected": {
-        "exitCode": 2,
-        "stderr_contains": "BLOCKED"
+        "exitCode": 0
       }
     },
     {

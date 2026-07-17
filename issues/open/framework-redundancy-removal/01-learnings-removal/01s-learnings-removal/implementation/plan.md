@@ -113,27 +113,117 @@ Execute in the managed issue worktree. Each commit ends with `bun run hooks:type
 
 ## Review Addendum
 
-Pending; populated by check-issue.
+### 2026-07-17 mandatory implementation QA pass
+
+- [x] Contract inventory reviewed against the live worktree: migration owner and hook placement, root-only validator lanes, orchestrator ownership, template move, skills, docs, blueprints, schema, fixtures, package registration, reference-index row, and cross-issue re-anchor are present and scoped to this leaf.
+- [x] Focused QA rerun passed: migration matrix 8/8, mode migration 4/4, hooked mode/archive integration 4/4, write-lane reachability 31/31, workspace scoping 15/15, mode-source validator 13/13, and `hooks:typecheck`.
+- [x] Quality evidence sampled: the 51-line function-size exceedance, nesting/signature values, Agent Markdown line bands, compatibility-only retired-source strings, and no-timing-budget basis were reproduced; the focused matrix reran in 112 ms.
+- [x] Removed the unnecessary public `export` from the internally consumed `PatchArchiveMigration` type, reran `hooks:typecheck`, and refreshed `AQ-DEAD-CODE-01`.
+
+### Review - Claude
+
+- Last review date: 2026-07-17
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5, Claude Code CLI session)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check verified both repairs: the shipped template `patches/.gitkeep` is zero bytes (blob `e69de29b`), the dedupe fixture now scaffolds the destination from the live shipped bytes with an explicit empty-marker assertion, the commit-collapse rationale is recorded in `## Addendum Log`, and the operator-promoted complexity extraction is behavior-preserving. `hooks:verify` and `framework:verify` independently re-verified green on the repaired tree.
+
+#### Fix Checklist
+- [x] `.claude/workflow/.spec-template/patches/.gitkeep` contains one newline (blob `8b137891`) while every legacy consumer's `.spec/learnings/patches/.gitkeep` is empty (blob `e69de29b`). Plan Commit 3 mandated `git mv` precisely to preserve bytes. Failure path: `admin-project-init` additive convergence copies the template `.gitkeep` byte-for-byte onto a legacy project (or `copyFolderSync` scaffolds it on a tree missing `.spec/config.md` but holding `.spec/learnings/`); the next hooked boundary maps legacy `patches/.gitkeep` onto the differing destination and `migratePatchArchive` throws `PatchArchiveCollisionError`, bricking every hooked Write/Edit/Task until manual cleanup. The pretool fixture writes the template `.gitkeep` as empty, masking the divergence from the shipped template.
+  - [x] Truncate `.claude/workflow/.spec-template/patches/.gitkeep` to zero bytes (byte-identical to the legacy blob).
+  - [x] Add a regression assertion that the shipped template `patches/.gitkeep` is empty, or a migration test case where the destination `.gitkeep` was scaffolded from the shipped template while the legacy `.gitkeep` is empty, converging through the byte-identical dedupe lane.
+  - [x] Rerun `bun run hooks:verify` green.
+- [x] The four-commit green-gated execution structure (`## Ordered Execution Structure`) was not executed: the branch holds one squashed `feat(learnings-removal): finalize changes` commit, and the plan sanctions collapse only "if an intermediate green state proves impossible" — no such rationale is recorded. Smallest safe fix: append the collapse rationale to `## Addendum Log`; no history rewrite is requested.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — low — Complexity — originally measured 12 versus the 10 advisory band; operator-promoted, repaired via the `assertNoPatchArchiveCollisions` extraction, and re-check reproduced `migratePatchArchive` at 7–8 (±1 on the residue-callback short-circuit) with the helper at 5, both at or below the 10 band (McCabe/NIST). No remedy required.
+- AQ-FUNCTION-SIZE-01 — low — Function size — originally 51 physical lines versus the 50-line threshold; re-check reproduced 43 lines for `migratePatchArchive` and 11 for `assertNoPatchArchiveCollisions`. No remedy required.
+- AQ-COGNITIVE-01 / AQ-MAINTAINABILITY-01 / AQ-DRY-01 — low — not measured: no Sonar-compatible analyzer, Halstead computation, or clone analyzer is installed; smallest optional analyzers are `eslint-plugin-sonarjs`, a TypeScript metrics tool reporting Halstead Volume, and `jscpd`.
+- AQ-EXECUTION-SPEED-01 — low — no declared timing budget exists for the migration fixture; qualitative hot-loop scan found tree walks and byte reads bounded by archive size with no repeated pure recomputation.
+
+### Review - Codex
+
+- Last review date: 2026-07-17
+- Checked by agent: Codex
+- Checker LLM: GPT-5 (Codex)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent re-check found no blocking contract, regression, scope, naming, placement, or verification defect. The repaired marker bytes, shipped-byte migration fixture, reference-index coverage, promoted complexity limit, and single-commit rationale all satisfy the plan; `hooks:verify` and `framework:verify` are green.
+
+#### Fix Checklist
+
+- [x] No blocking findings remain across the implementation contract and every present reviewer subsection has no unchecked required-fix item.
+- [x] The shipped `.spec-template/patches/.gitkeep` and legacy marker both hash to zero-byte blob `e69de29b`; the focused matrix exercises the live shipped bytes and passes 8/8.
+- [x] The reference-index drift audit returns `rows: []` and `unscriptable_reasons: []`; the exact marker and migration-test rows match their live surfaces.
+- [x] The operator-promoted complexity repair remains within the required band: `migratePatchArchive` measures McCabe 7 and `assertNoPatchArchiveCollisions` measures 5, with copy-verify-delete ordering preserved.
+- [x] `bun run hooks:typecheck`, `bun run hooks:verify`, and `bun run framework:verify` pass on the reviewed worktree.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-FUNCTION-SIZE-01 — low — Function size — TypeScript AST physical-delimiter counting measured the touched `resetRepo` fixture helper at 74 lines and the touched `workspace runtime paths pass spec-path validation and browser automation paths are task-owned` test callback at 54 versus the 50-line advisory band (ESLint/Clean Code/Sandi Metz); if promoted, extract the repeated fixture seeding and the path-ownership assertion group.
+- AQ-COGNITIVE-01 — low — Readability — Sonar cognitive complexity was not measured because no compatible analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs` over the changed TypeScript surfaces.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — Visual Studio rebased MI was not measured because Halstead Volume was not computed; the smallest optional analyzer is a TypeScript metrics tool reporting Halstead Volume, cyclomatic complexity, and LOC together.
+- AQ-DRY-01 — low — DRY — duplicate-line density was not measured because no clone analyzer is configured; manual changed-line review found no clone family meeting both 100 tokens and 10 lines, and the smallest optional analyzer is `jscpd` over the changed files.
+- AQ-EXECUTION-SPEED-01 — low — Execution speed — the eight-case migration matrix completed in 98 ms, but no timing budget is declared; the hot-loop scan found only deterministic archive-size-bounded walks and byte reads, and the smallest optional remedy is declaring a fixture budget if archive scale becomes operationally significant.
+
+Measured passing bands: changed production functions peak at McCabe 8, nesting depth 2, 2 parameters, and 45 physical lines; unused new exports/files/dependencies measured 0; changed skills are 68 and 62 lines and always-loaded orchestrator surfaces are 140 and 191, within their Agent Markdown bands. CSS, HTML/accessibility, Python, and web-performance bands are not applicable to this diff.
+
+### 2026-07-17 implementation repair pass
+
+- [x] Fix Claude's high-severity template-byte finding by restoring the shipped `patches/.gitkeep` marker to zero bytes, exercising those shipped bytes through the byte-identical migration lane, and rerunning hook verification.
+- [x] Fix Codex's medium-severity reference-index finding by indexing `.claude/workflow/.spec-template/patches/.gitkeep` and rerunning the reference-index drift audit to an empty result.
+- [x] Fix operator-promoted `AQ-COMPLEXITY-01` by reducing every changed migration function to cyclomatic complexity 10 or lower without changing copy-verify-delete behavior.
+- [x] Record the reviewed single-commit execution deviation in `## Addendum Log` without rewriting branch history.
+
+### 2026-07-17 mandatory repair QA pass
+
+- [x] Reproduced the shipped marker contract at zero bytes and exercised its real bytes through the focused eight-case migration matrix; the matrix passed in 110 ms.
+- [x] Reproduced the reference-index repair: the exact template-marker row matches the live zero-byte surface and the worktree drift audit returned `rows: []` with no unscriptable reasons.
+- [x] Reproduced the promoted complexity and size evidence: `migratePatchArchive` measures McCabe 7 and 43 physical lines; `assertNoPatchArchiveCollisions` measures McCabe 5 and 11 physical lines; both have maximum nesting 2 and compliant signature widths.
+- [x] Reviewed the complete branch diff for contract compliance, copy-verify-delete ordering, regressions, scope, naming, placement, duplication, dead code, and verification gaps; `hooks:typecheck` and `hooks:verify` passed and no blocking QA finding remains.
 
 ## Regression Checklist
 
-- [ ] Focused migration matrix: all eight cases pass; collision and residue errors name the involved absolute paths.
-- [ ] Copy-first property: a copy-stage failure leaves the complete source archive; a cleanup-stage failure leaves byte-identical duplicates; a rerun converges.
-- [ ] Mode migration: strip without marker, strip-again-on-reappearance, no corrections file created, console signal retained, disabled-case block via the validator's stable error code intact.
-- [ ] `validate-mode-source.ts` exported `MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD` and its stderr assertions unchanged.
-- [ ] Lane behavior: flat `.spec/patches/<name>.patch` and `.spec/patches/.gitkeep` validate silently; nested `patches/` paths blocked as malformed framework-owned; workspace-scoped `patches/` blocked; `.spec/learnings/…` advisory-allowed (no tombstone).
-- [ ] Orchestrator lane may write under `.spec/patches/`; grant no longer references `.spec/learnings/`.
-- [ ] Hooked Task/Agent boundary fires the archive migration (pretool fixture assertion).
-- [ ] `hooks:selftest` chain contains the new test; `hooks:typecheck`, `hooks:verify`, `framework:verify` all green on the final tree.
-- [ ] Zero-reference scan (excluding `issues/`) returns no matches for the four terms.
-- [ ] Framework-update chain skills remain invocable end to end; `admin-pre-update-check` names `.spec/patches/` exclusively.
-- [ ] No `loadKnownAgents` list contains `patches`; agent-category behavior unchanged apart from `learnings` removal.
+- [x] Focused migration matrix: all eight cases pass; collision and residue errors name the involved absolute paths.
+- [x] Copy-first property: a copy-stage failure leaves the complete source archive; a cleanup-stage failure leaves byte-identical duplicates; a rerun converges.
+- [x] Mode migration: strip without marker, strip-again-on-reappearance, no corrections file created, console signal retained, disabled-case block via the validator's stable error code intact.
+- [x] `validate-mode-source.ts` exported `MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD` and its stderr assertions unchanged.
+- [x] Lane behavior: flat `.spec/patches/<name>.patch` and `.spec/patches/.gitkeep` validate silently; nested `patches/` paths blocked as malformed framework-owned; workspace-scoped `patches/` blocked; `.spec/learnings/…` advisory-allowed (no tombstone).
+- [x] Orchestrator lane may write under `.spec/patches/`; grant no longer references `.spec/learnings/`.
+- [x] Hooked Task/Agent boundary fires the archive migration (pretool fixture assertion).
+- [x] `hooks:selftest` chain contains the new test; `hooks:typecheck`, `hooks:verify`, `framework:verify` all green on the final tree.
+- [x] Zero-reference scan (excluding `issues/`) returns no matches for the four terms.
+- [x] Framework-update chain skills remain invocable end to end; `admin-pre-update-check` names `.spec/patches/` exclusively.
+- [x] No `loadKnownAgents` list contains `patches`; agent-category behavior unchanged apart from `learnings` removal.
 
 ## Rollout Notes
 
 - Consumer migration happens at each consumer's first hooked Write/Edit or Task/Agent boundary after the updated framework lands; read-only sessions migrate nothing. A migration error blocks that boundary loudly until resolved — intended durability behavior; the error message carries both paths for one-step manual resolution.
 - Standing executor constraint (cross-issue preservation): capture the dirty-worktree baseline before starting; the working tree carries untracked sibling issue files and peer-owned consultant edits that must not be overwritten; route the `framework-patch-durability` re-anchor through that issue's canonical plan/addendum lane; treat this framework repo's own `.spec/learnings/` cleanup as incidental migration fallout, not a deliverable.
 - Fallback if an intermediate green state proves impossible: collapse toward the single integrated commit (planning's atomic shape) rather than exposing an incoherent tree.
+
+### Quality Self-Check
+
+Assessed changed-file inventory and bands: TypeScript/code and test surfaces `.claude/hooks/infrastructure/ensure-spec-exists.ts`, `.claude/hooks/validation/{validate-spec-path,validate-orchestrator-work}.ts`, `.claude/hooks/tests/{test-migrate-patch-archive,test-migrate-mode-source,test-mode-drift-pretool,test-workspace-state-scoping,test-write-lane-reachability}.ts`, and the JSON parity fixture; Agent Markdown surfaces `.claude/skills/{admin-project-init,admin-pre-update-check}/SKILL.md`, `.claude/workflow/{orchestrator.md,orchestrator/startup.md}`, four blueprint files, `.claude/docs/{architecture,concepts,framework-overview,getting-started,reference-index}.md`, this plan, and the `framework-patch-durability` implementation plan; YAML/JSON/config surfaces `.claude/schemas/agent.schema.yaml` and `package.json`; template movement deletes `.spec-template/learnings/{corrections.md,patches/.gitkeep}` and adds the zero-byte `.spec-template/patches/.gitkeep`. Measurement used `git diff --numstat`, symbol/path `rg`, manual McCabe decision counting per function, physical line positions, the reference-index drift audit, full verification gates, and `Measure-Command` for the focused migration matrix.
+
+- AQ-COMPLEXITY-01 — low — Complexity — after the operator-promoted repair, `migratePatchArchive` measures 7 by manual McCabe count (base 1; absent-root and residue `if` branches 2; copy and verify `for` loops 2; their nested `if` branches 2), while `assertNoPatchArchiveCollisions` measures 5 (base 1; one `for`; one `if`; `&&`; `||`), both at or below the 10 advisory band (McCabe/NIST). No remedy required.
+- AQ-FUNCTION-SIZE-01 — low — Function size — `migratePatchArchive` now spans 43 physical lines and `assertNoPatchArchiveCollisions` spans 11 versus the 50-line advisory threshold. No remedy required.
+- AQ-NESTING-01 — low — Nesting and signature width — the changed production path has maximum control-flow nesting 2 versus 4; `migratePatchArchive` has 0 parameters and `assertNoPatchArchiveCollisions` has 1 versus 3. No remedy required.
+- AQ-COGNITIVE-01 — low — Readability — Sonar cognitive complexity was not measured because no compatible analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs` against the changed TypeScript functions.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — Visual Studio rebased MI was not measured because Halstead Volume was not computed; the smallest optional analyzer is a TypeScript metrics tool that reports Halstead Volume, cyclomatic complexity, and LOC together.
+- AQ-DRY-01 — low — DRY and churn — duplicate-line density was not measured because no clone analyzer is configured; manual changed-line review found no new clone family meeting both 100 tokens and 10 lines, and the promoted collision-preflight extraction moves existing logic into one owner without duplicating it. The smallest optional analyzer is `jscpd` over the changed files.
+- AQ-DEAD-CODE-01 — low — Dead code — `PatchArchiveMigration` is private to its module; symbol/path `rg` found consumers for the remaining new exports, the new test is registered in `hooks:selftest` and the reference index, and the new template path is consumed by init prose; measured unused exports/files/dependencies: 0. No remedy required.
+- AQ-AGENT-MARKDOWN-01 — low — Agent Markdown — changed skill bodies are 68 and 62 lines, while always-loaded `orchestrator.md` and `startup.md` are 140 and 191 lines, all within their 500/200 bands; longer pre-existing docs and blueprints only lost or repointed lines, so table-of-contents growth is not applicable to this diff. No remedy required.
+- AQ-ELEGANCE-01 — low — Elegance — the change uses one migration owner, one collision-preflight helper required by the promoted complexity remedy, two specific error types, the existing root-path helper, the existing pretool fixture, and the existing catalog/ownership seams; no new dependency, feature flag, fallback, catch-and-continue path, or parallel archive abstraction was introduced. No remedy required.
+- AQ-EXECUTION-SPEED-01 — low — Execution speed — the eight-case migration matrix completed in 183 ms under `Measure-Command`; no timing budget exists, and the qualitative hot-loop scan found deterministic tree walks and byte reads bounded by archive size with no repeated pure recomputation. The smallest optional remedy is declaring a fixture budget if archive scale becomes operationally significant.
 
 ## Done Means
 
@@ -164,7 +254,28 @@ All four commits are merged with every gate green: a fresh init scaffolds `.spec
 - Codex's step-1 "test before production change" is literally unrunnable (the test imports a nonexistent function); resolved as test+function in one inert commit, focused test green before the broad suite is trusted.
 - All line numbers cited in this brief were confirmed live during the implementation passes but drift under edit; execution anchors by symbol.
 
+- Implementation closure sharpened the zero-reference criterion: literal retired-source strings necessarily remain in `migratePatchArchive` and its regression fixtures, so the executable scan is zero advertised/current-state references outside those compatibility surfaces. All docs, templates, skills, blueprints, schema examples, catalogs, and ownership grants are clean.
+- The reference index had no row for the new migration test even though `.claude/hooks/tests/` is indexed; the implementation added the required row in the same pass.
+- The parity fixture expected an unmatched `.spec/random/output.md` write to block while the indexed/live validator contract default-allows unmatched consumer paths with advisory guidance. The family-swap pass reconciled that stale fixture to the live contract before the integrated green gate.
+- The control checkout's `issues/open/local-patch-preservation.md` was absent at the implementation baseline. Its inert worktree snapshot was neither edited nor used, and the seed was not recreated; the durable follow-on was re-anchored through `framework-patch-durability/implementation/plan.md` instead.
+
+- Repair pass (Codex) resolved configured index drift: `.claude/workflow/.spec-template/patches/.gitkeep` is an added file inside a configured indexed scope; the pre-repair audit returned `route-back-required`, and its new exact row makes the current audit return no rows.
+
+- Review pass (Claude) found that `.claude/workflow/.spec-template/patches/.gitkeep` shipped one newline while the plan's `git mv` instruction and the legacy `learnings/patches/.gitkeep` blob both implied zero bytes; the repair restored blob `e69de29b` at zero bytes and made the focused dedupe fixture copy those live shipped bytes before migrating an empty legacy marker.
+- Review pass (Claude) confirmed: the stale-parity-fixture claim is accurate — replaying the pre-change `write_to_invalid_spec_path_blocked` expectation against main's own pipeline fails (`expected 2, got 0`), so the reconciled `write_to_unmatched_spec_path_allowed` expectation matches the live default-allow contract, not a behavior change from this leaf.
+- Review pass (Claude) environment note: the managed worktree had no installed `node_modules`, making the verification gates nondeterministic (spawned subprocess `js-yaml` resolution failures, `tsc` not found); after `bun install --frozen-lockfile` in the worktree, `hooks:verify` and `framework:verify` both pass green on the final tree.
+- Review pass (Codex) confirmed current-state alignment across the configured index and live contracts: the zero-byte template marker row matches the shipped blob, the migration-test row matches its registered eight-case suite, `ensureSpecExists` runs the archive migration before Write/Edit and Task/Agent enforcement, and the root-only validator and orchestrator ownership lanes both use `.spec/patches/`.
+
 ## Addendum Log
 
 - 2026-07-17: Scaffold created at series materialization; implementation planning pending.
 - 2026-07-17: Implementation synthesis from both independent positions plus one rebuttal round each: adopted Codex's copy-verify-before-delete mechanics, atomicity grouping, and pretool-fixture hooked-path coverage; adopted Claude's per-commit green gates, two-constant sentinel split, and test+function-in-one-commit correction; ordered as four commits (migration primitive → sentinel retirement → integrated contract swap → prose sweep and closure); promoted cross-issue preservation to a standing executor constraint. No operator fork remained.
+- 2026-07-17: Implemented the archive migration, markerless mode strip, root patches-family swap, template/skill/doc closure, cross-issue re-anchor, and advisory Quality Self-Check; integrated hook verification is green.
+- 2026-07-17: Mandatory QA reproduced the focused regression set and advisory evidence; one unsupported unused-export claim remains open in the Review Addendum.
+- 2026-07-17: Resolved the QA finding by making `PatchArchiveMigration` module-private and rerunning the affected verification; no blocking findings remain.
+- 2026-07-17: Contract review by Claude (Claude Fable 5): one high-severity finding (template `patches/.gitkeep` byte divergence arming `PatchArchiveCollisionError` for legacy consumers) and one low-severity finding (four-commit execution structure collapsed to a single commit without recorded rationale); gates independently re-verified green after installing worktree dependencies; advisory pass reproduced 2 measured items with 4 measurement-gap disclosures. Composed target `C-fix`; the control root was already at `C-fix` (peer review transition `04c29636`), so this pass held without a state write.
+- 2026-07-17: The implementation accumulated and verified the integrated contract tree before the required final auto-commit, so the branch records one atomic implementation checkpoint rather than the planned four intermediate green checkpoints; this preserves the delivered code boundary but is an execution-structure deviation, and review requested documentation instead of history rewriting.
+- 2026-07-17: Implementation repair restored the shipped marker's zero-byte contract, covered the real template bytes in the migration matrix, added exact reference-index coverage, and reduced the promoted migration complexity item below threshold; hook verification and mandatory QA remained to close the pass.
+- 2026-07-17: Mandatory repair QA reproduced the zero-byte marker, shipped-byte dedupe fixture, empty reference-index audit, promoted complexity measurements, and hook gates; no blocking findings remain.
+- 2026-07-17: Re-check by Claude (Claude Fable 5): both Fix Checklist repairs verified against the live repaired tree (zero-byte shipped marker, shipped-byte dedupe assertion, recorded collapse rationale, behavior-preserving preflight extraction); `hooks:verify` and `framework:verify` independently rerun green; advisory pass holds 2 repaired-below-threshold items and 4 measurement-gap disclosures. Composed target `C-ready` equals the control-root phase — merge-ready, awaiting operator approval; no state write.
+- 2026-07-17: Contract re-check by Codex (GPT-5 (Codex)): no blocking findings; merge-ready, awaiting operator approval; 5 advisory items with 3 measurement gaps; focused matrix, typecheck, hook verification, full framework verification, marker bytes, and reference-index drift audit all green. Composed target `C-ready` equals the control-root phase, so no lifecycle state write was made.
