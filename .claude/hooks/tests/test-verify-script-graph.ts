@@ -11,7 +11,7 @@ interface PackageManifest {
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const manifest = JSON.parse(fs.readFileSync(path.join(sourceRoot, 'package.json'), 'utf8')) as PackageManifest;
-const guardCommand = 'bun .claude/hooks/scripts/run-with-root-state-guard.ts --';
+const guardCommand = 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- --';
 
 function script(name: string): string {
   const value = manifest.scripts[name];

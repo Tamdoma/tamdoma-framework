@@ -20,7 +20,7 @@ function withProjectRoot(run: (root: string, sentinelPath: string) => void): voi
 }
 
 function runGuard(root: string, command: string, args: string[]): SpawnSyncReturns<string> {
-  return spawnSync('bun', [guardScript, '--', command, ...args], {
+  return spawnSync('bun', [guardScript, '--', '--', command, ...args], {
     cwd: sourceRoot,
     env: { ...process.env, CLAUDE_PROJECT_DIR: root },
     encoding: 'utf8'
@@ -76,6 +76,19 @@ test('absent sentinel remains absent when child leaves it unchanged', () => {
 
     assertEqual(result.status, 0, 'unchanged-absent guard status');
     assertFalse(fs.existsSync(sentinelPath), 'absent sentinel should remain absent');
+  });
+});
+
+test('missing command separator is rejected with the usage error', () => {
+  withProjectRoot((root) => {
+    const result = spawnSync('bun', [guardScript, 'bun', '-e', 'process.exit(0)'], {
+      cwd: sourceRoot,
+      env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+      encoding: 'utf8'
+    });
+
+    assertEqual(result.status, 1, 'missing-separator guard status');
+    assertContains(result.stderr, 'Usage: run-with-root-state-guard.ts -- <command> [args...]', 'missing-separator usage error');
   });
 });
 
@@ -235,9 +248,9 @@ test('destructive child fails both guarded public package entry points', () => {
       path.join(root, 'package.json'),
       JSON.stringify({
         scripts: {
-          'hooks:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- bun run hooks:verify:core',
+          'hooks:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run hooks:verify:core',
           'hooks:verify:core': 'bun destructive.ts',
-          'framework:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- bun run framework:verify:core',
+          'framework:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run framework:verify:core',
           'framework:verify:core': 'bun destructive.ts'
         }
       }),

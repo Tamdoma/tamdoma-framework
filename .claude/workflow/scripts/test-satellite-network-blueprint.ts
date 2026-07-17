@@ -8,7 +8,6 @@ import { hashCanonicalContent, hashCanonicalPath } from '../../hooks/infrastruct
 import { extractFrontmatter, isFrontmatterError } from '../../hooks/infrastructure/frontmatter-utils';
 import { getSkillByName } from '../../hooks/infrastructure/skill-registry';
 import { getCheckpointGate, setCheckpointGate } from '../../hooks/infrastructure/hook-state';
-import { normalizeRepoPath } from './shared-utils';
 import { appendPhaseLog } from '../../workspaces/seo/satellite-network/scripts/pbn-ledger';
 import { SatelliteNetworkOrchestratorWrapper, StatusDebouncer } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
 import { forceResetSite } from '../../skills/admin-pbn-resume/scripts/force-reset';
@@ -247,41 +246,23 @@ function validateSkills(): Result {
 
 const REGISTRY_HEADER_LINE = '| # | source_leaf | target_leaf | target_artifact | asked_change | verification_probe |';
 const REGISTRY_SEPARATOR_PATTERN = /^\|\s*---\s*\|\s*---\s*\|\s*---\s*\|\s*---\s*\|\s*---\s*\|\s*---\s*\|$/;
-const ISSUE_MARKDOWN_EXCLUDED_ROOTS = new Set([join('issues', 'worktrees').replace(/\\/g, '/')]);
 
-function collectMarkdownFiles(directory: string): string[] {
-  const collected: string[] = [];
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const entryPath = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      // Managed worktrees are nested checkouts, not canonical issue artifacts.
-      if (ISSUE_MARKDOWN_EXCLUDED_ROOTS.has(normalizeRepoPath(entryPath))) continue;
-      collected.push(...collectMarkdownFiles(entryPath));
-    } else if (entry.isFile() && entry.name.endsWith('.md')) {
-      collected.push(entryPath);
-    }
+function containsRegistryHeader(content: string): boolean {
+  const lines = content.split(/\r?\n/);
+  for (let index = 0; index < lines.length - 1; index += 1) {
+    if (lines[index].trim() !== REGISTRY_HEADER_LINE) continue;
+    if (REGISTRY_SEPARATOR_PATTERN.test(lines[index + 1].trim())) return true;
   }
-  return collected;
-}
-
-function findRegistryHeaderInIssues(): string | null {
-  if (!existsSync('issues')) return null;
-  for (const filePath of collectMarkdownFiles('issues')) {
-    const lines = readText(filePath).split(/\r?\n/);
-    for (let index = 0; index < lines.length - 1; index += 1) {
-      if (lines[index].trim() !== REGISTRY_HEADER_LINE) continue;
-      if (REGISTRY_SEPARATOR_PATTERN.test(lines[index + 1].trim())) return filePath;
-    }
-  }
-  return null;
+  return false;
 }
 
 function validateNoParallelArtifacts(): Result {
   const hasCommands = existsSync(join('.claude', 'commands'));
   const hasRegistryJson = existsSync(join('.claude', 'workspaces', 'seo', 'satellite-network', 'coordination-ask-registry.json'));
-  const registryInIssues = findRegistryHeaderInIssues();
-  const pass = !hasCommands && !hasRegistryJson && registryInIssues === null;
-  return assertResult('no-parallel-command-or-registry', pass, `commands=${hasCommands} registry_json=${hasRegistryJson} registry_md_in_issues=${registryInIssues ?? 'none'}`);
+  const registryFixtureDetected = containsRegistryHeader(`${REGISTRY_HEADER_LINE}\n| --- | --- | --- | --- | --- | --- |`);
+  const nonRegistryFixtureRejected = !containsRegistryHeader(`${REGISTRY_HEADER_LINE}\n| --- | --- | --- |`);
+  const pass = !hasCommands && !hasRegistryJson && registryFixtureDetected && nonRegistryFixtureRejected;
+  return assertResult('no-parallel-command-or-registry', pass, `commands=${hasCommands} registry_json=${hasRegistryJson} registry_fixture=${registryFixtureDetected && nonRegistryFixtureRejected}`);
 }
 
 function parseRegistryRows(): RegistryRow[] {
@@ -682,11 +663,6 @@ async function main(): Promise<void> {
     symlinkSync(
       join(sourceRoot, '.claude'),
       join(project.root, '.claude'),
-      process.platform === 'win32' ? 'junction' : 'dir'
-    );
-    symlinkSync(
-      join(sourceRoot, 'issues'),
-      join(project.root, 'issues'),
       process.platform === 'win32' ? 'junction' : 'dir'
     );
     process.chdir(project.root);

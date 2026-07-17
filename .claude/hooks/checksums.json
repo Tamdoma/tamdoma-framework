@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-07-17T20:57:14.455Z",
+  "_generated": "2026-07-17T21:47:23.657Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "d14eca87df8576a23341329d559dbf13b92b67b8211ca0000029ca39a68d388c",
@@ -162,7 +162,7 @@
     "tests/test-recipe-pack-id-collision.ts": "00aef7fa4b7803259d4b940abb801318bee6a97eadedcd5745e1b430eeb47a88",
     "tests/test-registry-path-normalization.ts": "718fcecf60aebfe031e67dc9bf3c00a0980bd374f066ce5ac5032c0737b28082",
     "tests/test-resume-state-contract.ts": "d3deab877402dc0f25373d5df7b68e1d77c7c4ad8dfe3061770f6040aa4bb1ca",
-    "tests/test-root-state-guard.ts": "dade9166f38e5b4db7d79815ecd3ee1461af28bf4f6812eb82bf4f1876ef0675",
+    "tests/test-root-state-guard.ts": "7b32265bce88b5fe23aa9130e7614483d2281c8cd0ce22e164e7c9a0ceaea189",
     "tests/test-rule-pipeline-order.ts": "efb8679c397e1c1a7c5a3853d126c1f964c43b25cbadfc6de296a82166a7e7f5",
     "tests/test-satellite-network-orchestrator-wrapper.ts": "5aba0be354cf8092476f6ad88772e32b824f410085f63346cf1d19df12bcf417",
     "tests/test-scan-section-shape-alignment.ts": "14d2801e4b1e936d1d7ff9ef2cf8abef6056d1ede37e64b4ff55a32a4b75d67e",
@@ -181,7 +181,7 @@
     "tests/test-validate-handoff-schema-invariants.ts": "794b2e85ec827a0e196d7a2ea7de469fa592ad172b55cd1ba0fe8b296a945f6d",
     "tests/test-validate-mode-source.ts": "42e3904e50ce3e230722301fde1ed34251e00660939cfe6297b2ac20ed42515e",
     "tests/test-verification-gates.ts": "792fa16cd5d6663fb3d60de85bf56c37ce1b2d089b8217206fd2d7850c5b69e8",
-    "tests/test-verify-script-graph.ts": "7c4876c96e52a13b445004ce5c7b732ed11b4a15bc0f53e60da986846843b9b4",
+    "tests/test-verify-script-graph.ts": "6c893bb6f4c7712c7d37b5196a2c0166088be28431c052986116c85b67d1fe92",
     "tests/test-workflow-forbidden-phrases.ts": "093ad88d9fe229133953f10d978d42bc313c3e047d74c806ddc9118eae738cdd",
     "tests/test-workspace-pathing-migration.ts": "721377950ee42af1a3f10e8fc294a13b3c816c7830a22b10c543052c0e7b3139",
     "tests/test-workspace-paths.ts": "93792056dc726fb47fc2fed5ee115bfbe66fe50cbf358a8329d221c9fd471096",

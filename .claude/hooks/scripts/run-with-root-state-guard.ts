@@ -46,10 +46,10 @@ function childFailure(
 }
 
 const rawArgs = process.argv.slice(2);
-const args = rawArgs[0] === '--' ? rawArgs.slice(1) : rawArgs;
-if (args.length === 0) {
+if (rawArgs[0] !== '--' || rawArgs.length === 1) {
   throw new TypeError('Usage: run-with-root-state-guard.ts -- <command> [args...]');
 }
+const args = rawArgs.slice(1);
 
 const [command, ...commandArgs] = args;
 const sentinelPath = path.join(detectRepoRoot(), '.spec', 'orchestrator', 'state.md');
