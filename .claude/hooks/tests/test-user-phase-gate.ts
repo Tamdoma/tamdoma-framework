@@ -16,14 +16,16 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import { getCurrentPhaseActor as resolveCurrentPhaseActor } from '../infrastructure/phase-actor';
+import { rootSpecDir } from '../infrastructure/paths';
 import { validateOrchestratorWork } from '../validation/validate-orchestrator-work';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue, assertNull } from './harness/asserts';
 import { backupFile, restoreFile, resetWorkspaceCache } from './harness/state-fixtures';
 
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+const SPEC_ROOT = rootSpecDir();
+const ROOT_STATE_PATH = path.join(SPEC_ROOT, 'orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.upg-test-backup';
-const WORKSPACE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
+const WORKSPACE_STATE_PATH = path.join(SPEC_ROOT, 'workspaces', 'website', 'orchestrator', 'state.md');
 const WORKSPACE_STATE_BACKUP = WORKSPACE_STATE_PATH + '.upg-test-backup';
 
 function getCurrentPhaseActor() {

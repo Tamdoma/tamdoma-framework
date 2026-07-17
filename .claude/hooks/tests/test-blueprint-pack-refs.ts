@@ -25,6 +25,7 @@ import { getPack, invalidateCache, listPackDirectories } from '../infrastructure
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
 import { backupFile, restoreFile } from './harness/state-fixtures';
+import { rootSpecDir } from '../infrastructure/paths';
 
 const PACK_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 
@@ -77,10 +78,11 @@ console.log('='.repeat(50));
 // ============================================================================
 
 const SYNTHETIC_WORKSPACE = '__workspace-pack-refs-test__';
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+const SPEC_ROOT = rootSpecDir();
+const ROOT_STATE_PATH = path.join(SPEC_ROOT, 'orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.pack-refs-test-backup';
 const WORKSPACE_PACKAGE_DIR = path.join(process.cwd(), '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
-const WORKSPACE_SPEC_DIR = path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
+const WORKSPACE_SPEC_DIR = path.join(SPEC_ROOT, 'workspaces', SYNTHETIC_WORKSPACE);
 
 function resetWorkspaceCache(): void {
   const pathsModule = require('../infrastructure/paths');

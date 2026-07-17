@@ -2,6 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { resolveRepoPathField } from '../infrastructure/paths';
 
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertDeepEqual } from './harness/asserts';
@@ -9,7 +10,7 @@ import { assertEqual, assertDeepEqual } from './harness/asserts';
 const { normalizeInvocation } = require('../infrastructure/enforcement/normalize');
 
 const handoffRepoPath = '/.spec/orchestrator/handoffs/normalize-agent-canonicalization.json';
-const handoffFullPath = path.join(process.cwd(), handoffRepoPath.replace(/^\//, ''));
+const handoffFullPath = resolveRepoPathField(handoffRepoPath);
 
 function writeHandoff(): void {
   fs.mkdirSync(path.dirname(handoffFullPath), { recursive: true });

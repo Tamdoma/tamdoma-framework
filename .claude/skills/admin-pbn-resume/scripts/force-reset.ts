@@ -1,6 +1,7 @@
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { appendPhaseLog, readNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/pbn-ledger';
+import { rootSpecDir } from '../../../hooks/infrastructure/paths';
 
 const allowedForceResetPhases = [
   'per-site-persona',
@@ -22,7 +23,7 @@ const inProcessTickets = new Map<string, number>();
 const inProcessServing = new Map<string, number>();
 
 function networkRoot(networkId: string): string {
-  return join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
+  return join(rootSpecDir(), 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
 }
 
 function siteRoot(networkId: string, siteId: string): string {

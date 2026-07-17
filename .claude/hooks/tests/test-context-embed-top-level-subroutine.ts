@@ -2,6 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { repoRelativePath, rootSpecDir } from '../infrastructure/paths';
 
 import { test, finish } from './harness/test-harness';
 
@@ -21,7 +22,7 @@ function assertHasNotice(result: any, code: string): void {
   }
 }
 
-const TEST_ROOT = path.join(process.cwd(), '.spec', '_test-context-embed');
+const TEST_ROOT = path.join(rootSpecDir(), '_test-context-embed');
 
 function setupFiles(): { unitSpecPath: string; brandVoicePath: string } {
   fs.mkdirSync(TEST_ROOT, { recursive: true });
@@ -67,8 +68,8 @@ test('top-level plural subroutines trigger unit execution context checks', () =>
       skill: 'write-content',
       subroutines: ['units/service-page'],
       inputs: {
-        unit_spec_path: path.relative(process.cwd(), unitSpecPath).replace(/\\/g, '/'),
-        brand_voice_path: path.relative(process.cwd(), brandVoicePath).replace(/\\/g, '/')
+        unit_spec_path: repoRelativePath(unitSpecPath),
+        brand_voice_path: repoRelativePath(brandVoicePath)
       }
     },
     skillPath: '.claude/skills/write-content/SKILL.md',
@@ -96,8 +97,8 @@ test('plural mixed subroutines trigger unit execution context checks', () => {
       skill: 'write-content',
       subroutines: ['prep/extract-unit-specs', 'units/service-page'],
       inputs: {
-        unit_spec_path: path.relative(process.cwd(), unitSpecPath).replace(/\\/g, '/'),
-        brand_voice_path: path.relative(process.cwd(), brandVoicePath).replace(/\\/g, '/')
+        unit_spec_path: repoRelativePath(unitSpecPath),
+        brand_voice_path: repoRelativePath(brandVoicePath)
       }
     },
     skillPath: '.claude/skills/write-content/SKILL.md',

@@ -80,6 +80,7 @@ function runHook(
     env: {
       ...process.env,
       CLAUDE_PROJECT_DIR: rootDir,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(rootDir, '.spec'),
       TAMDOMA_TEST_MODE: 'true',
     },
   });

@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { test, finish } from './harness/test-harness';
 import { assertEqual } from './harness/asserts';
+import { repoRelativePath, rootSpecDir } from '../infrastructure/paths';
 
 const { getApplicableRules, listRules, runEnforcement } = require('../infrastructure/enforcement/engine');
 const { setSpawnOverride, clearSpawnOverride } = require('../infrastructure/hook-state');
@@ -20,15 +21,16 @@ function assertOrderedSubset(haystack: string[], expected: string[], msg: string
   }
 }
 
-const STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', '.hook-state.json');
+const SPEC_ROOT = rootSpecDir();
+const STATE_PATH = path.join(SPEC_ROOT, 'orchestrator', '.hook-state.json');
 const STATE_BACKUP = STATE_PATH + '.pipeline-order-backup';
 const STATE_ATOMIC_BACKUP_PATH = STATE_PATH + '.bak';
 const STATE_ATOMIC_BACKUP_SAVED = STATE_ATOMIC_BACKUP_PATH + '.pipeline-order-backup';
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+const ROOT_STATE_PATH = path.join(SPEC_ROOT, 'orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.pipeline-order-backup';
-const CONFIG_PATH = path.join(process.cwd(), '.spec', 'config.md');
+const CONFIG_PATH = path.join(SPEC_ROOT, 'config.md');
 const CONFIG_BACKUP = CONFIG_PATH + '.pipeline-order-backup';
-const TEST_ROOT = path.join(process.cwd(), '.spec', '_test-rule-pipeline');
+const TEST_ROOT = path.join(SPEC_ROOT, '_test-rule-pipeline');
 const TEST_SKILL_NAME = 'test-rule-pipeline-skill';
 const TEST_SKILL_ROOT = path.join(process.cwd(), '.claude', 'skills', TEST_SKILL_NAME);
 
@@ -197,7 +199,7 @@ function cleanup(): void {
 }
 
 function repoRelative(filePath: string): string {
-  return path.relative(process.cwd(), filePath).replace(/\\/g, '/');
+  return repoRelativePath(filePath);
 }
 
 console.log('Rule Pipeline Order Tests');

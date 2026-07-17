@@ -4,11 +4,12 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
+import { rootSpecDir } from '../infrastructure/paths';
 import { forceResetSite } from '../../skills/admin-pbn-resume/scripts/force-reset';
 import { assert } from './harness/asserts';
 
 const networkId = 'pbn-resume-force-reset-fixture';
-const networkRoot = join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
+const networkRoot = join(rootSpecDir(), 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
 
 interface FixtureLedger {
   network_id: string;

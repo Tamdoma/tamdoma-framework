@@ -22,36 +22,15 @@ const {
 } = require('../validation/validate-handoff-schema');
 const libraryInjectionRule = require('../infrastructure/enforcement/rules/library-injection').default;
 const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
-const { repoRoot, resolveInRepo } = require('../infrastructure/paths');
-const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
+const { repoRoot, rootSpecDir } = require('../infrastructure/paths') as {
+  repoRoot: () => string;
+  rootSpecDir: () => string;
+};
 
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue } from './harness/asserts';
+import { seedWorkspaceState } from './harness/state-fixtures';
 
-const ROOT_STATE_PATH = resolveInRepo('.spec', 'orchestrator', 'state.md');
-const ORIGINAL_ROOT_STATE = fs.existsSync(ROOT_STATE_PATH) ? fs.readFileSync(ROOT_STATE_PATH, 'utf8') : null;
-
-function writeBlueprintState(): void {
-  fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
-  fs.writeFileSync(ROOT_STATE_PATH, `---
-mode: blueprint
-blueprint: website/local-business-website
-phase: seo-planning
-current_phase_index: 4
-selected_extension_ids: []
----
-`, 'utf8');
-  pathsModule.resetWorkspaceCache();
-}
-
-function restoreRootState(): void {
-  if (ORIGINAL_ROOT_STATE === null) {
-    fs.rmSync(ROOT_STATE_PATH, { force: true });
-  } else {
-    fs.writeFileSync(ROOT_STATE_PATH, ORIGINAL_ROOT_STATE, 'utf8');
-  }
-  pathsModule.resetWorkspaceCache();
-}
 
 function assertContains(haystack: string[], needle: string, msg: string): void {
   const found = haystack.some((s: string) => s.includes(needle));
@@ -144,8 +123,8 @@ function parseSubroutineOutputsWritten(skillName: string, subroutineId: string):
     }));
 }
 
-const TEST_DIR = resolveInRepo('.spec', '_test-subroutine-contracts');
-const SHARED_BUSINESS_DIR = resolveInRepo('.spec', 'shared', 'business');
+const TEST_DIR = path.join(rootSpecDir(), '_test-subroutine-contracts');
+const SHARED_BUSINESS_DIR = path.join(rootSpecDir(), 'shared', 'business');
 
 function setupTestDir(): void {
   if (!fs.existsSync(TEST_DIR)) {
@@ -848,7 +827,14 @@ test('schema-valid national brand IA handoff composes with legacy_full library i
   );
 });
 
-writeBlueprintState();
+seedWorkspaceState({
+  workspace: null,
+  mode: 'blueprint',
+  blueprint: 'website/local-business-website',
+  phase: 'seo-planning',
+  currentPhaseIndex: 4,
+  selectedExtensionIds: []
+});
 
 test('blueprint phase subroutines must be carried verbatim', () => {
   const handoff = {
@@ -1147,6 +1133,4 @@ test('dev-build-astro handoff without subroutine remains valid', () => {
 });
 
 cleanupTestDir();
-
-restoreRootState();
 finish();

@@ -531,6 +531,8 @@ Blueprints also carry a `## Phase Contracts` section that classifies phase bound
 
 Scripts wired into `bun run framework:verify` must not source canonical live issue data from `issues/open/`: live `issues/open/<slug>/state.yaml`, live issue folders, `SERIES.md` rows, and root seeds are mutable lifecycle surfaces, not fixtures. The registered Root Artifacts `issues/.scripts/lifecycle.ts` and `issues/config.yaml` may be imported/read as durable lifecycle law and configuration; the lifecycle module's `--self-test` lane is fixture-only and verification-safe, while `--audit-bridge` remains an explicit live-issue audit outside `framework:verify`.
 
+Hook tests wired through `hooks:selftest` and `hooks:parity` run with a per-command preload that redirects the framework-owned `.spec/` fixture root to a fresh temporary directory. Tests seed state through the shared fixture helpers or inject an effective-phase resolver; production hook processes still default to the consumer's live `.spec/`. Verification must not read from or write to the consumer's live `.spec/` tree.
+
 For issue worktree flows, the primary checkout is the lifecycle control root for authoritative `issues/open/**` writes and checkpoint commits. Managed worktrees are implementation roots: their copied `issues/open/**` artifacts are inert snapshots that may be stale or absent, while lifecycle tooling resolves authoritative state writes back to the control root and the merge path reconciles worktree-carried issue artifacts to the control-root version, stopping only on cross-issue artifact deltas.
 
 ---

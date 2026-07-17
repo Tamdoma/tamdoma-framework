@@ -22,6 +22,7 @@ import { normalizeRepoRelativePath, validateOutputPathPolicy, validatePathSecuri
 import {
   formatInvalidSelection,
   readEffectivePhases,
+  type EffectivePhasesResult,
   type ParsedPhase
 } from '../infrastructure/phase-actor';
 import { resolveEffectiveOwnership } from '../infrastructure/shared-promotion';
@@ -55,6 +56,7 @@ interface HandoffValidationResult {
 
 interface HandoffValidationContext {
   invariantDeclarationsByWorkspace: Map<string, OperatorInvariantDeclaration[]>;
+  resolveEffectivePhases: () => EffectivePhasesResult;
 }
 
 interface HandoffPhaseContext {
@@ -77,9 +79,12 @@ interface SubroutineOutputCandidate {
   shape: DeclaredOutputShape;
 }
 
-function createHandoffValidationContext(): HandoffValidationContext {
+function createHandoffValidationContext(
+  resolveEffectivePhases: () => EffectivePhasesResult = readEffectivePhases
+): HandoffValidationContext {
   return {
-    invariantDeclarationsByWorkspace: new Map()
+    invariantDeclarationsByWorkspace: new Map(),
+    resolveEffectivePhases
   };
 }
 
@@ -164,11 +169,15 @@ function validateSubroutineEntries(h: HandoffObject, entries: string[], errors: 
   }
 }
 
-function resolveHandoffPhaseContext(h: HandoffObject, errors: string[]): HandoffPhaseContext {
+function resolveHandoffPhaseContext(
+  h: HandoffObject,
+  errors: string[],
+  context: HandoffValidationContext
+): HandoffPhaseContext {
   if (h.mode !== 'blueprint') {
     return { phases: null, phaseOrder: undefined };
   }
-  const resolution = readEffectivePhases();
+  const resolution = context.resolveEffectivePhases();
   if (resolution.status === 'invalid-selection') {
     errors.push(`handoff-invalid: ${formatInvalidSelection(resolution)}`);
     return { phases: null, phaseOrder: undefined };
@@ -975,7 +984,7 @@ function validateOperatorInvariantPropagation(input: OperatorInvariantPropagatio
       errors.push(`INV_DECLARATION_OUT_OF_WORKSPACE: ${ref} is outside .spec/workspaces/${workspace}/orchestrator/invariants/`);
       continue;
     }
-    if (!fs.existsSync(resolveInRepo(resolved.repoRelativePath))) {
+    if (!fs.existsSync(resolveRepoPathField(resolved.repoRelativePath))) {
       errors.push(`INV_DECLARATION_NOT_FOUND: ${ref} expected at ${resolved.repoRelativePath}`);
       continue;
     }
@@ -1355,7 +1364,7 @@ function validateHandoffSchema(
   }
 
   const h = handoff as HandoffObject;
-  const phaseContext = resolveHandoffPhaseContext(h, errors);
+  const phaseContext = resolveHandoffPhaseContext(h, errors, context);
   if (!h.$schema || h.$schema !== 'handoff-v1') {
     errors.push(
       `Invalid or missing $schema (expected: handoff-v1, got: ${h.$schema || 'undefined'})`

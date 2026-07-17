@@ -6,7 +6,7 @@ import { randomUUID } from 'crypto';
 import * as yaml from 'js-yaml';
 import { getSkillInputs } from './skill-registry';
 import { loadSubroutineInputs } from './subroutine-registry';
-import { activeWorkspace, repoRoot, resolveInRepo } from './paths';
+import { activeWorkspace, repoRoot, resolveInRepo, resolveRepoPathField } from './paths';
 import { validateOutputPathPolicy, validatePathSecurity } from './path-security';
 import { formatInvalidSelection, readEffectivePhases, type ParsedPhase } from './phase-actor';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
@@ -201,7 +201,7 @@ function repoRelative(value: string): string {
 }
 
 function defaultFileExists(repoRelativePath: string): boolean {
-  return fs.existsSync(resolveInRepo(repoRelativePath));
+  return fs.existsSync(resolveRepoPathField(repoRelativePath));
 }
 
 function wildcardSegmentMatches(pattern: string, value: string): boolean {

@@ -11,6 +11,7 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
+import { rootSpecDir } from '../infrastructure/paths';
 import { test, finish } from './harness/test-harness';
 import { assertNotNull } from './harness/asserts';
 import { backupFile, restoreFile } from './harness/state-fixtures';
@@ -26,10 +27,11 @@ function assertEqual(actual: unknown, expected: unknown, msg: string): void {
 // ============================================================================
 
 const SYNTHETIC_WORKSPACE = '__workspace-browser-packs-field__';
-const ROOT_STATE_PATH = path.join(process.cwd(), '.spec', 'orchestrator', 'state.md');
+const SPEC_ROOT = rootSpecDir();
+const ROOT_STATE_PATH = path.join(SPEC_ROOT, 'orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = ROOT_STATE_PATH + '.browser-packs-test-backup';
 const WORKSPACE_PACKAGE_DIR = path.join(process.cwd(), '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
-const WORKSPACE_SPEC_DIR = path.join(process.cwd(), '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
+const WORKSPACE_SPEC_DIR = path.join(SPEC_ROOT, 'workspaces', SYNTHETIC_WORKSPACE);
 
 function resetWorkspaceCache(): void {
   const pathsModule = require('../infrastructure/paths');

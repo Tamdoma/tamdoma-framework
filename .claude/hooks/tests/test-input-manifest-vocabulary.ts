@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { getSkillInputs, getSkillRegistry } from '../infrastructure/skill-registry';
-import { resolveInRepo } from '../infrastructure/paths';
+import { resolveInRepo, resolveRepoPathField } from '../infrastructure/paths';
 import { loadSubroutineInputs } from '../infrastructure/subroutine-registry';
 import type { HandoffObject, InputManifest } from '../types/contracts';
 import {
@@ -76,7 +76,7 @@ const KNOWN_MANIFEST_DEFECTS = new Set<string>([
 ]);
 
 const FIXTURE_ROOT_RELATIVE = '.spec/_test-input-manifest-vocabulary';
-const FIXTURE_ROOT = resolveInRepo(FIXTURE_ROOT_RELATIVE);
+const FIXTURE_ROOT = resolveRepoPathField(FIXTURE_ROOT_RELATIVE);
 const PROJECT_CONFIG_RELATIVE = `${FIXTURE_ROOT_RELATIVE}/deploy.yaml`;
 const REGISTRY_RELATIVE = `${FIXTURE_ROOT_RELATIVE}/deploy-accounts.yaml`;
 
@@ -87,8 +87,8 @@ function cleanupFixture(): void {
 function createFixture(): void {
   cleanupFixture();
   fs.mkdirSync(FIXTURE_ROOT, { recursive: true });
-  fs.writeFileSync(resolveInRepo(PROJECT_CONFIG_RELATIVE), 'workspace: website\n', 'utf8');
-  fs.writeFileSync(resolveInRepo(REGISTRY_RELATIVE), 'accounts: []\n', 'utf8');
+  fs.writeFileSync(resolveRepoPathField(PROJECT_CONFIG_RELATIVE), 'workspace: website\n', 'utf8');
+  fs.writeFileSync(resolveRepoPathField(REGISTRY_RELATIVE), 'accounts: []\n', 'utf8');
 }
 
 function deployHandoff(value: unknown): HandoffObject {

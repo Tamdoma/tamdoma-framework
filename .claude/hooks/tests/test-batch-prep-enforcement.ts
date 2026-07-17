@@ -12,6 +12,7 @@
 
 import { test, finish } from './harness/test-harness';
 import { assertEqual } from './harness/asserts';
+import { rootSpecDir } from '../infrastructure/paths';
 
 const v = require('../validation/validate-parallel-execution');
 
@@ -170,10 +171,11 @@ function cleanupTestSkill(): void {
   } catch { /* ignore */ }
 }
 
-const ROOT_STATE_DIR = path.join(process.cwd(), '.spec', 'orchestrator');
+const SPEC_ROOT = rootSpecDir();
+const ROOT_STATE_DIR = path.join(SPEC_ROOT, 'orchestrator');
 const ROOT_STATE_PATH = path.join(ROOT_STATE_DIR, 'state.md');
 const ROOT_STATE_BACKUP = path.join(ROOT_STATE_DIR, 'state.md.batch-prep-test-backup');
-const WORKSPACE_STATE_PATH = path.join(process.cwd(), '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
+const WORKSPACE_STATE_PATH = path.join(SPEC_ROOT, 'workspaces', 'website', 'orchestrator', 'state.md');
 const WORKSPACE_STATE_BACKUP = WORKSPACE_STATE_PATH + '.batch-prep-test-backup';
 
 function resetWorkspaceCache(): void {

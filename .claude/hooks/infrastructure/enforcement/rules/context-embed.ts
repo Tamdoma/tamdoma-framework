@@ -19,7 +19,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
-import { repoRoot } from '../../paths';
+import { resolveRepoPathField } from '../../paths';
 import { extractFrontmatter, isFrontmatterError } from '../../frontmatter-utils';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
@@ -49,13 +49,7 @@ function getNestedValue(obj: Record<string, unknown>, dotPath: string): unknown 
  */
 function readUnitSpec(specPath: string): Record<string, unknown> | null {
   try {
-    // Resolve path (framework convention: / = repo root)
-    let resolvedPath = specPath;
-    if (specPath.startsWith('/')) {
-      resolvedPath = path.join(repoRoot(), specPath.slice(1));
-    } else if (!path.isAbsolute(specPath)) {
-      resolvedPath = path.join(repoRoot(), specPath);
-    }
+    const resolvedPath = resolveRepoPathField(specPath);
 
     if (!fs.existsSync(resolvedPath)) {
       return null;

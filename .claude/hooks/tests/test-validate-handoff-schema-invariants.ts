@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
+import * as path from 'path';
 import { createHandoffValidationContext, validateHandoffSchema } from '../validation/validate-handoff-schema';
 import { activeApplicableRefs } from '../infrastructure/operator-invariants';
-import { resolveInRepo, resetWorkspaceCache } from '../infrastructure/paths';
+import { resetWorkspaceCache, rootSpecDir } from '../infrastructure/paths';
 import type { HandoffObject, OperatorInvariantDeclaration } from '../types/contracts';
 
 import { test, finish } from './harness/test-harness';
@@ -20,13 +21,14 @@ function assertInvariantError(handoff: HandoffObject, code: string): void {
   assert(result.errors.some((error) => error.includes(code)), `Expected ${code}, got ${JSON.stringify(result.errors)}`);
 }
 
-const STATE_PATH = resolveInRepo('.spec', 'orchestrator', 'state.md');
+const SPEC_ROOT = rootSpecDir();
+const STATE_PATH = path.join(SPEC_ROOT, 'orchestrator', 'state.md');
 const ORIGINAL_STATE = fs.existsSync(STATE_PATH) ? fs.readFileSync(STATE_PATH, 'utf8') : null;
-const WORKSPACE_ROOT = resolveInRepo('.spec', 'workspaces', 'invariant-fixture');
-const OTHER_WORKSPACE_ROOT = resolveInRepo('.spec', 'workspaces', 'other-invariant-fixture');
+const WORKSPACE_ROOT = path.join(SPEC_ROOT, 'workspaces', 'invariant-fixture');
+const OTHER_WORKSPACE_ROOT = path.join(SPEC_ROOT, 'workspaces', 'other-invariant-fixture');
 
 function setWorkspace(workspace: string | null): void {
-  fs.mkdirSync(resolveInRepo('.spec', 'orchestrator'), { recursive: true });
+  fs.mkdirSync(path.join(SPEC_ROOT, 'orchestrator'), { recursive: true });
   fs.writeFileSync(STATE_PATH, [
     '---',
     `workspace: ${workspace || ''}`,
@@ -44,9 +46,9 @@ function resetFixtures(workspace: string | null = 'invariant-fixture'): void {
 }
 
 function writeInvariant(workspace: string, id: string, body: string): void {
-  const dir = resolveInRepo('.spec', 'workspaces', workspace, 'orchestrator', 'invariants');
+  const dir = path.join(SPEC_ROOT, 'workspaces', workspace, 'orchestrator', 'invariants');
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(resolveInRepo('.spec', 'workspaces', workspace, 'orchestrator', 'invariants', `${id}.md`), body, 'utf8');
+  fs.writeFileSync(path.join(SPEC_ROOT, 'workspaces', workspace, 'orchestrator', 'invariants', `${id}.md`), body, 'utf8');
 }
 
 function declaration(id: string, extra = ''): string {
@@ -240,7 +242,7 @@ test('repeated validation in one hook invocation uses cached active declarations
   const first = validateHandoffSchema(handoff(), 'admin-project-status', context);
   assert(first.errors.some((error) => error.includes('INV_MISSING_ACTIVE_REF')), `Expected first validation to see INV-1, got ${JSON.stringify(first.errors)}`);
 
-  fs.rmSync(resolveInRepo('.spec', 'workspaces', 'invariant-fixture', 'orchestrator', 'invariants'), { recursive: true, force: true });
+  fs.rmSync(path.join(SPEC_ROOT, 'workspaces', 'invariant-fixture', 'orchestrator', 'invariants'), { recursive: true, force: true });
   const second = validateHandoffSchema(handoff(), 'admin-project-status', context);
   assert(second.errors.some((error) => error.includes('INV_MISSING_ACTIVE_REF')), `Expected second validation to use cached INV-1, got ${JSON.stringify(second.errors)}`);
 });

@@ -4,7 +4,8 @@ import Ajv2020 from 'ajv/dist/2020';
 import * as yaml from 'js-yaml';
 import {
   repoRelativePath,
-  resolveInRepo
+  resolveInRepo,
+  resolveRepoPathField
 } from './paths';
 import type { OperatorInvariantDeclaration } from '../types/contracts';
 
@@ -31,15 +32,15 @@ const INVARIANT_ID_PATTERN = /^INV-[0-9]+$/;
 const SUPPORTED_RECIPE_KINDS: ReadonlySet<string> = new Set(['artifact-matrix', 'artifact-presence']);
 
 function defaultFileExists(relativePath: string): boolean {
-  return fs.existsSync(resolveInRepo(relativePath));
+  return fs.existsSync(resolveRepoPathField(relativePath));
 }
 
 function defaultReadFile(relativePath: string): string {
-  return fs.readFileSync(resolveInRepo(relativePath), 'utf8');
+  return fs.readFileSync(resolveRepoPathField(relativePath), 'utf8');
 }
 
 function defaultListFiles(relativePath: string): string[] {
-  return fs.readdirSync(resolveInRepo(relativePath));
+  return fs.readdirSync(resolveRepoPathField(relativePath));
 }
 
 function invariantsDir(workspace: string): string {
@@ -139,11 +140,15 @@ export function resolveInvariantRef(workspace: string, ref: string): ResolvedInv
 
   const normalized = repoRelativePath(ref);
   const repoRootAbsolute = path.resolve(resolveInRepo());
-  const inputAbsolute = path.isAbsolute(ref) ? path.resolve(ref) : path.resolve(resolveInRepo(normalized));
-  const inRepo = inputAbsolute === repoRootAbsolute || isResolvedInsideDir(repoRootAbsolute, inputAbsolute);
-  const canonicalRepoRelativePath = inRepo ? repoRelativePath(inputAbsolute) : normalized;
+  const inputAbsolute = path.isAbsolute(ref) ? path.resolve(ref) : path.resolve(resolveRepoPathField(normalized));
+  const normalizedAbsolute = repoRelativePath(inputAbsolute);
+  const inRepo = inputAbsolute === repoRootAbsolute
+    || isResolvedInsideDir(repoRootAbsolute, inputAbsolute)
+    || normalizedAbsolute === '.spec'
+    || normalizedAbsolute.startsWith('.spec/');
+  const canonicalRepoRelativePath = inRepo ? normalizedAbsolute : normalized;
   const id = path.basename(canonicalRepoRelativePath, '.md');
-  const expectedDirAbsolute = path.resolve(resolveInRepo(expectedDir));
+  const expectedDirAbsolute = path.resolve(resolveRepoPathField(expectedDir));
   return {
     id,
     repoRelativePath: canonicalRepoRelativePath,
