@@ -13,6 +13,22 @@ interface SourceMatch {
 
 const TEST_ROOT = path.join(process.cwd(), '.claude', 'hooks', 'tests');
 const PATHS_FILE = path.join(process.cwd(), '.claude', 'hooks', 'infrastructure', 'paths.ts');
+const SANCTIONED_CONSTRUCTION_PROOFS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ['.claude/hooks/tests/fixtures/spec-root-probe.ts', new Set(["path.join(repoRoot(), '.spec'"])],
+  ['.claude/hooks/tests/test-spec-sandbox-paths.ts', new Set(["path.join(repoRoot(), '.spec'"])],
+  ['.claude/hooks/tests/test-workspace-paths.ts', new Set(["path.join('.spec'"])]
+]);
+const FILESYSTEM_SPEC_PATTERNS: readonly RegExp[] = [
+  /\bfs\.(?:promises\.)?[A-Za-z]\w*\(\s*['"]\/?\.spec(?:[/\\][^'"]*)?['"]/g,
+  /\bfs\.(?:promises\.)?[A-Za-z]\w*\(\s*path\.join\(\s*['"]\/?\.spec(?:[/\\][^'"]*)?['"]/g,
+  /\bBun\.(?:file|write)\(\s*['"]\/?\.spec(?:[/\\][^'"]*)?['"]/g,
+  /\bBun\.(?:file|write)\(\s*path\.join\(\s*['"]\/?\.spec(?:[/\\][^'"]*)?['"]/g,
+  /\bpath\.(?:join|resolve)\(\s*['"]\/?\.spec(?:[/\\][^'"]*)?['"]/g,
+  /\bpath\.(?:join|resolve)\(\s*(?:process\.cwd\(\)|repoRoot\(\))\s*,\s*['"]\.spec['"]/g,
+  /\bresolveInRepo\(\s*['"]\.spec['"]/g,
+  /\bprocess\.cwd\(\)\s*\+\s*['"][/\\]\.spec/g,
+  /\bpath\.join\(\s*process\.cwd\(\)\s*,\s*\w+\.replace\(/g
+];
 
 function tsFiles(directory: string): string[] {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -32,17 +48,64 @@ function matches(filePath: string, pattern: RegExp): SourceMatch[] {
   );
 }
 
-test('fixture lane has no direct control-root spec construction', () => {
-  const patterns: RegExp[] = [
-    /path\.join\(\s*process\.cwd\(\)\s*,\s*['"]\.spec['"]/,
-    /path\.join\(\s*process\.cwd\(\)\s*,\s*\w+\.replace\(/,
-    /resolveInRepo\(\s*['"]\.spec['"]/,
-    /process\.cwd\(\)\s*\+\s*['"][/\\]\.spec/
-  ];
-  const offenders = tsFiles(TEST_ROOT).flatMap((filePath) =>
-    patterns.flatMap((pattern) => matches(filePath, pattern))
+function filesystemSpecMatches(filePath: string, source: string): SourceMatch[] {
+  return FILESYSTEM_SPEC_PATTERNS.flatMap((expression) =>
+    Array.from(source.matchAll(expression), (match) => {
+      const matchIndex = match.index ?? 0;
+      return {
+        file: path.relative(process.cwd(), filePath).replace(/\\/g, '/'),
+        line: source.slice(0, matchIndex).split(/\r?\n/).length,
+        source: match[0].replace(/\s+/g, ' ').trim()
+      };
+    })
   );
+}
+
+function isSanctionedConstructionProof(match: SourceMatch): boolean {
+  return SANCTIONED_CONSTRUCTION_PROOFS.get(match.file)?.has(match.source) === true;
+}
+
+test('fixture lane has no direct control-root spec construction', () => {
+  const offenders = tsFiles(TEST_ROOT)
+    .filter((filePath) => path.resolve(filePath) !== path.resolve(__filename))
+    .flatMap((filePath) =>
+      filesystemSpecMatches(filePath, fs.readFileSync(filePath, 'utf8'))
+    )
+    .filter((match) => !isSanctionedConstructionProof(match));
   assert(offenders.length === 0, `live .spec construction found: ${JSON.stringify(offenders)}`);
+});
+
+test('hermeticity classifier rejects every filesystem-reaching construction family', () => {
+  const redFixtures: readonly { name: string; source: string }[] = [
+    { name: 'filesystem API literal', source: "fs.readFileSync('.spec/orchestrator/state.md', 'utf8');" },
+    { name: 'filesystem API with joined literal', source: "fs.writeFileSync(path.join('.spec', 'state.md'), content);" },
+    { name: 'Bun file literal', source: "Bun.file('.spec/orchestrator/state.md');" },
+    { name: 'Bun write literal', source: "Bun.write('.spec/orchestrator/state.md', content);" },
+    { name: 'Bun file with joined literal', source: "Bun.file(path.join('.spec', 'state.md'));" },
+    { name: 'Bun write with joined literal', source: "Bun.write(path.join('.spec', 'state.md'), content);" },
+    { name: 'joined path literal', source: "const statePath = path.join('.spec', 'state.md');" },
+    { name: 'resolved path literal', source: "path.resolve('.spec/workspaces/website');" },
+    { name: 'repo-root path construction', source: "path.join(repoRoot(), '.spec', 'orchestrator');" },
+    { name: 'cwd-root path construction', source: "path.join(process.cwd(), '.spec', 'orchestrator');" },
+    { name: 'resolveInRepo construction', source: "resolveInRepo('.spec', 'orchestrator');" },
+    { name: 'cwd concatenation', source: "process.cwd() + '/.spec/orchestrator/state.md';" },
+    { name: 'cwd plus rewritten path construction', source: "path.join(process.cwd(), handoffPath.replace(/^\\//, ''));" }
+  ];
+  for (const fixture of redFixtures) {
+    const offenders = filesystemSpecMatches(`${fixture.name}.ts`, fixture.source);
+    assert(offenders.length > 0, `hermeticity classifier missed ${fixture.name}`);
+  }
+});
+
+test('hermeticity classifier permits logical handoff data strings', () => {
+  const logicalData = `const handoff = {
+    inputs: { unit_spec_path: '.spec/workspaces/website/unit-spec.md' },
+    output: '/.spec/workspaces/website/deliverables/result.md'
+  };`;
+  assert(
+    filesystemSpecMatches('logical-handoff-data.ts', logicalData).length === 0,
+    'logical .spec data strings must remain permitted'
+  );
 });
 
 test('paths owns the only production-default resolveInRepo spec construction', () => {
