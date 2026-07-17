@@ -26,7 +26,7 @@ const {
 } = require('../infrastructure/handoff-resolver') as typeof import('../infrastructure/handoff-resolver');
 const { loadSubroutineInputs } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 const { validateHandoffSchema } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
-const { resetWorkspaceCache, resolveInRepo } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+const { resetWorkspaceCache, resolveInRepo, rootSpecPath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 
 function assertContains(haystack: string, needle: string, msg: string): void {
   if (!haystack.includes(needle)) {
@@ -48,9 +48,9 @@ interface TestPageAssemblyFidelitySource {
 }
 
 const TEST_DIR = resolveInRepo('.temp', 'handoff-resolver-tests');
-const BLUEPRINT_MOCKUP_DIR = resolveInRepo('.spec', 'workspaces', 'website', 'deliverables', 'design', 'mockups', 'handoff-resolver-tests');
-const CONFIG_PATH = resolveInRepo('.spec', 'config.md');
-const STATE_PATH = resolveInRepo('.spec', 'orchestrator', 'state.md');
+const BLUEPRINT_MOCKUP_DIR = rootSpecPath('workspaces', 'website', 'deliverables', 'design', 'mockups', 'handoff-resolver-tests');
+const CONFIG_PATH = rootSpecPath('config.md');
+const STATE_PATH = rootSpecPath('orchestrator', 'state.md');
 const childEnvironment = { ...process.env, CLAUDE_PROJECT_DIR: tempRoot };
 
 function setup(): void {
@@ -773,7 +773,7 @@ test('complete synthetic handoff isolates verified_inputs hook parity', () => {
     user_confirmation: { proceed: true }
   };
 
-  fs.mkdirSync(resolveInRepo('.spec', 'shared', 'business'), { recursive: true });
+  fs.mkdirSync(rootSpecPath('shared', 'business'), { recursive: true });
   const valid = validateHandoffSchema(handoff, 'dev-build-astro');
   assertEqual(valid.valid, true, `Expected verified handoff to pass: ${JSON.stringify(valid.errors)}`);
 

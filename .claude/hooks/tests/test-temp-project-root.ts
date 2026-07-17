@@ -24,7 +24,7 @@ function snapshotVariable(name: string): VariableSnapshot {
 function snapshotEnvironment(): EnvironmentSnapshot {
   return {
     CLAUDE_PROJECT_DIR: snapshotVariable('CLAUDE_PROJECT_DIR'),
-    [TEST_SPEC_ROOT_ENV]: snapshotVariable(TEST_SPEC_ROOT_ENV)
+    TAMDOMA_TEST_SPEC_ROOT: snapshotVariable(TEST_SPEC_ROOT_ENV)
   };
 }
 

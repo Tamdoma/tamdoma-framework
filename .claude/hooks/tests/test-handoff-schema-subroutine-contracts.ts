@@ -36,9 +36,9 @@ const {
 } = require('../validation/validate-handoff-schema');
 const libraryInjectionRule = require('../infrastructure/enforcement/rules/library-injection').default;
 const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
-const { repoRoot, resolveInRepo } = require('../infrastructure/paths');
+const { repoRoot, rootSpecPath } = require('../infrastructure/paths');
 const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
-const ROOT_STATE_PATH = resolveInRepo('.spec', 'orchestrator', 'state.md');
+const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
 
 function writeBlueprintState(): void {
   fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
@@ -149,8 +149,8 @@ function parseSubroutineOutputsWritten(skillName: string, subroutineId: string):
     }));
 }
 
-const TEST_DIR = resolveInRepo('.spec', '_test-subroutine-contracts');
-const SHARED_BUSINESS_DIR = resolveInRepo('.spec', 'shared', 'business');
+const TEST_DIR = rootSpecPath('_test-subroutine-contracts');
+const SHARED_BUSINESS_DIR = rootSpecPath('shared', 'business');
 
 function setupTestDir(): void {
   if (!fs.existsSync(TEST_DIR)) {
