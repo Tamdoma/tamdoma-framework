@@ -127,7 +127,13 @@ Execute A → B → C → D. A and B are file-disjoint and may interleave; C dep
 
 ## Review Addendum
 
-Pending.
+### 2026-07-17 archive-family re-anchor
+
+The `learnings-removal` predecessor leaf moved the durable archive contract to root `/.spec/patches/` and removed the former family from the template, validator catalog, ownership grant, skills, and docs. Execute this issue against that current authority:
+
+- Treat Workstream A as already satisfied by the predecessor; do not recreate the former family or its lanes.
+- Repoint every archive command, bootstrap move, fixture, acceptance criterion, and doc binding in Workstreams B-D from the retired nested path to `/.spec/patches/<lowercase-name>.patch`.
+- Preserve this issue's remaining purpose unchanged: merge-risk analysis, fail-closed verdicts, exact analyzed-SHA composition, and update-gate wiring.
 
 ## Rollout Notes
 
@@ -167,3 +173,4 @@ An operator can park a framework patch in `/.spec/learnings/patches/` through sa
 
 - 2026-07-17: Scaffold created at issue import; awaiting planning approval.
 - 2026-07-17: Implementation synthesis — merged both independent positions and both rebuttal addendums into the execution brief: single-file analyzer with exported pure classifier (Codex), fail-closed nonzero `NOT_DETERMINED` with typed stdout evidence (merged), provenance-separated `AT_RISK` with committed-only confirmation (Codex + Claude's scoping), by-construction SHA identity with pre-merge `HEAD` re-check (Codex + Claude), literal-anchor doc bindings only (Claude), `skills:typecheck` wiring resolved (Claude's gap), lowercase patch-export remedies (Claude).
+- 2026-07-17: Re-anchored the archive-dependent work to the predecessor leaf's root `/.spec/patches/` authority; the risk-analysis and update-gate scope is unchanged.
