@@ -53,13 +53,13 @@ inputs:
           description: "Wrangler compatibility date."
         - key: build_command
           type: string
-          description: "Workers Builds command."
+          description: "Workers Builds command; prep resolves it to a package script that invokes astro build."
         - key: output_dir
           type: path
-          description: "Static assets directory for Wrangler assets.directory."
+          description: "Static assets directory governed by the proven Astro build/finalizer closure."
         - key: root_directory
           type: path
-          description: "Repository root directory for Workers Builds."
+          description: "Repository root containing the byte-exact sitemap finalizer pair and package script."
         - key: workers_dev_url
           type: string
           description: "Expected workers.dev base URL."
@@ -122,14 +122,14 @@ libraries:
 
 ## Purpose
 
-Deploy a built website to Cloudflare Workers static assets through explicit operator touchpoints. `prep` writes the preview-safe `wrangler.jsonc` and project deploy config. The setup-owned `provision_handoff` action may call the deploy-owned `provisionRepository` primitive first to resolve/create/push the GitHub repository and write the numeric repo id into the prep handoff. `bring_up` runs `wrangler deploy`, wires Workers Builds to the pushed GitHub repository, triggers the first production build, verifies the configured liveness routes on `workers.dev`, and records the resulting config-sync smoke gate. `go_live` is separate, previews occupied-zone DNS actions, requires explicit cutover confirmation before mutation, snapshots/deletes only conflicting apex web records, applies the settled durability model (`api_preserved` REST attach or `config_declared` Wrangler config), restores deleted records on attach failure, writes the canonical redirect, and records layered custom-domain readiness across the configured liveness routes on the canonical host.
+Deploy a website to Cloudflare Workers static assets through explicit operator touchpoints. `prep` proves that the configured root contains the byte-exact sitemap finalizer/config pair and that `build_command` resolves to a package script invoking `astro build`; only then does it write the preview-safe `wrangler.jsonc` and authoritative project deploy config. The setup-owned `provision_handoff` action may call the deploy-owned `provisionRepository` primitive first to resolve/create/push the GitHub repository and write the numeric repo id into the prep handoff. `bring_up` bootstrap-deploys the Worker, wires Workers Builds to the pushed source repository, triggers and polls the first production source build, verifies liveness plus the strict served sitemap shape on `workers.dev`, and records the resulting config-sync smoke gate. `go_live` is separate, previews occupied-zone DNS actions, requires explicit cutover confirmation before mutation, snapshots/deletes only conflicting apex web records, applies the settled durability model (`api_preserved` REST attach or `config_declared` Wrangler config), restores deleted records on attach failure, writes the canonical redirect, and records layered custom-domain readiness across the configured liveness routes on the canonical host.
 
 ## Subroutines
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `prep/resolve-deploy-target` | Resolve the account label, GitHub repo identity, Worker name, and deploy paths. | Before prep writes config. | yes | prep handoff | deploy target inputs |
-| `prep/emit-deploy-config` | Emit `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`. | The operator is about to push deploy config. | yes | prep handoff | prep evidence |
+| `prep/emit-deploy-config` | Prove the consumer build closure, then emit `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`. | The operator is about to push deploy config. | yes | prep handoff | prep evidence |
 | `validation/preflight` | Validate env, registry, config schema, Wrangler version, and prerequisite tokens. | Before bring-up or go-live mutation. | yes | registry/config paths | typed halt or preflight pass |
 | `connectors/worker-establish` | Establish the Worker with Wrangler using explicit env. | Bring-up begins after the operator push. | yes | project config | Worker tag |
 | `connectors/builds-wiring` | Connect GitHub repository, create production/preview Workers Builds triggers, and trigger the first build. | Worker exists and repo was pushed. | yes | repo + Worker tag | trigger/build ids |
@@ -183,9 +183,11 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 ## Invariants
 
 - The skill resolves, creates, and pushes the GitHub repository only through the deploy-owned provisioning primitive when `github_token_env` is configured; otherwise it preserves the manual repo creation, first push, and numeric `repo_id` path.
+- `prep` is the only project-config producer and stamps `worker.artifact_authority` only after the configured build root passes the byte-exact finalizer-pair check and the selected package script invokes `astro build`.
 - Cloudflare authentication uses explicit process env passed to `Bun.spawn`; cached Wrangler login state is omitted.
 - `prep` must not emit `routes`, `custom_domains`, or `workers_dev` in Phase A `wrangler.jsonc`.
 - Non-dry-run `bring_up` records `go_live.config_sync_smoke` from the actual successful workers.dev liveness probe; dry-run bring-up never records smoke.
+- Non-dry-run `bring_up` requires exactly one served sitemap root and records its resolved shape, URL, canonical host, chunk count, and leaf-entry count; missing, empty, malformed, ambiguous, unexpected-HTTP, transport-failure, and valid wrong-host states halt distinctly.
 - Mutating `go_live` is operator-invoked and requires `confirm_cutover: true`; unconfirmed go-live emits the cutover plan without mutation.
 - Non-dry-run `go_live` requires recorded config-sync smoke evidence, classifies occupied-zone apex web records, writes a secret-free pre-cutover snapshot before the first delete, deletes only confirmed exact-host `A`/`AAAA`/`CNAME` conflicts, and restores deleted records if the attach fails.
 - `config_declared` renders the go-live Wrangler config to a temporary deploy config first and writes durable `wrangler.jsonc` only after deploy succeeds.

@@ -282,6 +282,7 @@ const installLiveBringUpStubs = async (
     requests.push(request);
     if (request.url === "https://fixture-site.tamdoma.workers.dev/") return livenessResponse();
     if (request.url === "https://fixture-site.tamdoma.workers.dev/sitemap.xml") return sitemapResponse();
+    if (request.url === "https://fixture-site.tamdoma.workers.dev/sitemap-index.xml") return new Response("", { status: 404 });
     if (request.url.endsWith("/workers/scripts")) {
       return new Response(JSON.stringify({ success: true, result: [{ id: "fixture-site", tag: "worker-tag-1" }] }), { status: 200 });
     }
@@ -318,6 +319,17 @@ const createFixture = async (name: string): Promise<Fixture> => {
   const goLiveHandoffPath = path.join(root, "go-live-handoff.json");
   await rm(root, { recursive: true, force: true });
   await mkdir(projectRoot, { recursive: true });
+  await writeJson(path.join(projectRoot, "package.json"), { scripts: { build: "astro build" } });
+  await writeFile(path.join(projectRoot, "astro.config.mjs"), [
+    "import { fileURLToPath } from 'node:url';",
+    "import finalizeSitemapOutput from './sitemap-finalizer.cjs';",
+    "export default { hooks: { 'astro:build:done': ({ dir }) => { finalizeSitemapOutput(fileURLToPath(dir)); } } };",
+    "",
+  ].join("\n"));
+  await writeFile(
+    path.join(projectRoot, "sitemap-finalizer.cjs"),
+    await readFile(path.join(".claude", "skills", "dev-build-astro", "kit", "pattern-sitemap-finalizer.cjs")),
+  );
   await writeYaml(registryPath, {
     _schema_version: "1.0.0",
     accounts: [
@@ -442,6 +454,10 @@ test("prep writes preview-safe wrangler config and project deploy config", async
   expect(Object.keys(wranglerConfig)).not.toContain("workers_dev");
   expect(validateWithSchema(projectDeploySchema, projectConfig)).toBe(true);
   expect(Object.keys(projectConfig as Record<string, unknown>).sort()).toEqual(["_schema_version", "account_label", "builds", "go_live", "repo", "worker"]);
+  expect((projectConfig as { worker: { artifact_authority: object } }).worker.artifact_authority).toEqual({
+    mode: "canonical_build_closure",
+    finalizer_contract_version: "1.0.0",
+  });
   expect(await readFile(fixture.projectConfigPath, "utf8")).toContain("account_label: primary");
   expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
 });
@@ -523,43 +539,191 @@ test("liveness halts on the first failing route with path context", async () => 
   throw new Error("expected liveness halt");
 });
 
-test("sitemap host verifier accepts only canonical absolute loc entries", async () => {
-  const responses = [
-    { body: "<urlset><url><loc>https://www.example.test/</loc></url><url><loc>https://www.example.test/about</loc></url></urlset>", status: 200 },
-  ];
-  globalThis.fetch = (async () => {
-    const response = responses.shift();
-    return new Response(response?.body ?? "", { status: response?.status ?? 500 });
+test("sitemap verifier accepts the flat root and records expanded evidence", async () => {
+  const requests: string[] = [];
+  globalThis.fetch = (async (input: FetchInput) => {
+    const url = String(input);
+    requests.push(url);
+    return url.endsWith("/sitemap.xml")
+      ? new Response("<urlset><url><loc>https://www.example.test/</loc></url><url><loc>https://www.example.test/about</loc></url></urlset>", { status: 200 })
+      : new Response("", { status: 404 });
   }) as unknown as typeof fetch;
   await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host")).resolves.toEqual({
     skipped: false,
-    sitemap_url: "https://fixture-site.tamdoma.workers.dev/sitemap.xml",
+    shape: "flat",
+    resolved_url: "https://fixture-site.tamdoma.workers.dev/sitemap.xml",
     expected_host: "www.example.test",
-    checked_entry_count: 2,
+    chunk_count: 0,
+    leaf_entry_count: 2,
     status: "ok",
   });
+  expect(requests.sort()).toEqual([
+    "https://fixture-site.tamdoma.workers.dev/sitemap-index.xml",
+    "https://fixture-site.tamdoma.workers.dev/sitemap.xml",
+  ]);
 });
 
-test("sitemap host verifier fails closed for wrong-host sitemap shapes", async () => {
-  const fixtures = [
-    { body: "<urlset><url><loc>https://fixture-site.tamdoma.workers.dev/</loc></url></urlset>", context: "fixture-site.tamdoma.workers.dev" },
-    { body: "<urlset><url><loc>https://[your-domain].com/</loc></url></urlset>", context: "https://[your-domain].com/" },
-    { body: "<urlset><url><loc>/relative</loc></url></urlset>", context: "/relative" },
-    { body: "<urlset></urlset>", context: 0 },
-    { body: "not found", status: 404, context: 404 },
+test("prep proves custom build scripts without rewriting them", async () => {
+  const fixture = await createFixture("custom-build-script");
+  await writeJson(path.join(fixture.projectRoot, "package.json"), { scripts: { build: "astro check && astro build" } });
+  await runPrep(fixture.prepHandoffPath);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { worker: { build_command: string; artifact_authority: object } };
+  expect(config.worker.build_command).toBe("bun run build");
+  expect(config.worker.artifact_authority).toEqual({ mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" });
+});
+
+test("prep refuses to stamp artifact authority for a stale finalizer or non-Astro package script", async () => {
+  const staleFixture = await createFixture("stale-finalizer");
+  await writeFile(path.join(staleFixture.projectRoot, "sitemap-finalizer.cjs"), "module.exports = () => {};\n");
+  await expect(runPrep(staleFixture.prepHandoffPath)).rejects.toThrow("SITEMAP_FINALIZER_STALE");
+  expect(existsSync(staleFixture.projectConfigPath)).toBe(false);
+
+  const scriptFixture = await createFixture("non-astro-build");
+  await writeJson(path.join(scriptFixture.projectRoot, "package.json"), { scripts: { build: "vite build" } });
+  await expect(runPrep(scriptFixture.prepHandoffPath)).rejects.toThrow("resolved package script must invoke `astro build`");
+  expect(existsSync(scriptFixture.projectConfigPath)).toBe(false);
+});
+
+test("prep maps missing and malformed package manifests to typed preflight failures", async () => {
+  const missingFixture = await createFixture("missing-package-manifest");
+  const missingPackagePath = path.join(missingFixture.projectRoot, "package.json");
+  await rm(missingPackagePath);
+  await expect(runPrep(missingFixture.prepHandoffPath)).rejects.toMatchObject({
+    code: "INVALID_CONFIG",
+    phase: "validation/preflight",
+    context: {
+      build_root: missingFixture.projectRoot,
+      package_path: missingPackagePath,
+    },
+  });
+  expect(existsSync(missingFixture.projectConfigPath)).toBe(false);
+  expect(existsSync(path.join(missingFixture.logsDir, "workers-deploy-error.json"))).toBe(true);
+
+  const malformedFixture = await createFixture("malformed-package-manifest");
+  const malformedPackagePath = path.join(malformedFixture.projectRoot, "package.json");
+  await writeFile(malformedPackagePath, "{\n");
+  await expect(runPrep(malformedFixture.prepHandoffPath)).rejects.toMatchObject({
+    code: "INVALID_CONFIG",
+    phase: "validation/preflight",
+    context: {
+      build_root: malformedFixture.projectRoot,
+      package_path: malformedPackagePath,
+    },
+  });
+  expect(existsSync(malformedFixture.projectConfigPath)).toBe(false);
+  expect(existsSync(path.join(malformedFixture.logsDir, "workers-deploy-error.json"))).toBe(true);
+});
+
+test("sitemap verifier resolves an index and fetches chunks from the deployed origin", async () => {
+  const requests: string[] = [];
+  globalThis.fetch = (async (input: FetchInput) => {
+    const url = String(input);
+    requests.push(url);
+    const pathname = new URL(url).pathname;
+    if (pathname === "/sitemap.xml") return new Response("", { status: 404 });
+    if (pathname === "/sitemap-index.xml") return new Response("<sitemapindex><sitemap><loc>https://www.example.test/sitemap-0.xml</loc></sitemap><sitemap><loc>https://www.example.test/sitemap-1.xml</loc></sitemap></sitemapindex>", { status: 200 });
+    if (pathname === "/sitemap-0.xml") return new Response("<urlset><url><loc>https://www.example.test/</loc></url></urlset>", { status: 200 });
+    return new Response("<urlset><url><loc>https://www.example.test/about</loc></url></urlset>", { status: 200 });
+  }) as unknown as typeof fetch;
+  await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host")).resolves.toEqual({
+    skipped: false,
+    shape: "index",
+    resolved_url: "https://fixture-site.tamdoma.workers.dev/sitemap-index.xml",
+    expected_host: "www.example.test",
+    chunk_count: 2,
+    leaf_entry_count: 2,
+    status: "ok",
+  });
+  expect(requests).toContain("https://fixture-site.tamdoma.workers.dev/sitemap-0.xml");
+  expect(requests).toContain("https://fixture-site.tamdoma.workers.dev/sitemap-1.xml");
+});
+
+test("sitemap verifier classifies root topology and does not retry 404", async () => {
+  const fixtures: Array<{ flat: number; index: number; code: DeployHalt["code"] }> = [
+    { flat: 404, index: 404, code: "SITEMAP_MISSING" },
+    { flat: 200, index: 200, code: "SITEMAP_MULTIPLE_ARTIFACTS" },
   ];
   for (const fixture of fixtures) {
-    globalThis.fetch = (async () => new Response(fixture.body, { status: fixture.status ?? 200 })) as unknown as typeof fetch;
+    const requests: string[] = [];
+    globalThis.fetch = (async (input: FetchInput) => {
+      const url = String(input);
+      requests.push(url);
+      return new Response("<urlset><url><loc>https://www.example.test/</loc></url></urlset>", {
+        status: url.endsWith("/sitemap.xml") ? fixture.flat : fixture.index,
+      });
+    }) as unknown as typeof fetch;
     try {
       await verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host");
     } catch (error) {
       expect(error).toBeInstanceOf(DeployHalt);
-      expect((error as DeployHalt).code).toBe("SITEMAP_HOST_MISMATCH");
-      expect(JSON.stringify((error as DeployHalt).context)).toContain(String(fixture.context));
+      expect((error as DeployHalt).code).toBe(fixture.code);
+      expect(requests).toHaveLength(2);
       continue;
     }
-    throw new Error("expected sitemap host mismatch halt");
+    throw new Error("expected sitemap topology halt");
   }
+});
+
+test("sitemap verifier separates malformed, empty, and host mismatch conditions", async () => {
+  const fixtures: Array<{ body: string; code: string }> = [
+    { body: "", code: "SITEMAP_EMPTY" },
+    { body: "<urlset>", code: "SITEMAP_MALFORMED" },
+    { body: '<urlset><url><loc>https://www.example.test/</loc></url></urlset><sitemapindex><sitemap><loc>https://www.example.test/sitemap-0.xml</loc></sitemap></sitemapindex>', code: "SITEMAP_MALFORMED" },
+    { body: "<urlset><url><loc>/relative</loc></url></urlset>", code: "SITEMAP_MALFORMED" },
+    { body: "<urlset><url><loc>https://fixture-site.tamdoma.workers.dev/</loc></url></urlset>", code: "SITEMAP_HOST_MISMATCH" },
+  ];
+  for (const fixture of fixtures) {
+    globalThis.fetch = (async (input: FetchInput) => String(input).endsWith("/sitemap.xml")
+      ? new Response(fixture.body, { status: 200 })
+      : new Response("", { status: 404 })) as unknown as typeof fetch;
+    await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host"))
+      .rejects.toThrow(fixture.code);
+  }
+});
+
+test("sitemap verifier validates index and leaf hosts and chunk retrieval", async () => {
+  const fixtures: Array<{ indexLoc: string; chunkStatus: number; chunkBody: string; code: string }> = [
+    { indexLoc: "https://wrong.example/sitemap-0.xml", chunkStatus: 200, chunkBody: "", code: "SITEMAP_HOST_MISMATCH" },
+    { indexLoc: "https://www.example.test/sitemap-0.xml", chunkStatus: 200, chunkBody: "<urlset><url><loc>https://wrong.example/</loc></url></urlset>", code: "SITEMAP_HOST_MISMATCH" },
+    { indexLoc: "https://www.example.test/sitemap-0.xml", chunkStatus: 404, chunkBody: "", code: "SITEMAP_HTTP_ERROR" },
+  ];
+  for (const fixture of fixtures) {
+    globalThis.fetch = (async (input: FetchInput) => {
+      const pathname = new URL(String(input)).pathname;
+      if (pathname === "/sitemap.xml") return new Response("", { status: 404 });
+      if (pathname === "/sitemap-index.xml") return new Response(`<sitemapindex><sitemap><loc>${fixture.indexLoc}</loc></sitemap></sitemapindex>`, { status: 200 });
+      return new Response(fixture.chunkBody, { status: fixture.chunkStatus });
+    }) as unknown as typeof fetch;
+    await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host"))
+      .rejects.toThrow(fixture.code);
+  }
+});
+
+test("sitemap verifier retries transient HTTP and transport failures with distinct halt codes", async () => {
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  let flatHttpAttempts = 0;
+  globalThis.fetch = (async (input: FetchInput) => {
+    if (String(input).endsWith("/sitemap.xml")) {
+      flatHttpAttempts += 1;
+      return new Response("", { status: 500 });
+    }
+    return new Response("<sitemapindex><sitemap><loc>https://www.example.test/sitemap-0.xml</loc></sitemap></sitemapindex>", { status: 200 });
+  }) as unknown as typeof fetch;
+  await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host"))
+    .rejects.toThrow("SITEMAP_HTTP_ERROR");
+  expect(flatHttpAttempts).toBe(3);
+
+  let flatTransportAttempts = 0;
+  globalThis.fetch = (async (input: FetchInput) => {
+    if (String(input).endsWith("/sitemap.xml")) {
+      flatTransportAttempts += 1;
+      throw new Error("fixture transport failure");
+    }
+    return new Response("", { status: 404 });
+  }) as unknown as typeof fetch;
+  await expect(verifyDeployedSitemap("https://fixture-site.tamdoma.workers.dev/", "www.example.test", "validation/sitemap-host"))
+    .rejects.toThrow("SITEMAP_FETCH_FAILED");
+  expect(flatTransportAttempts).toBe(3);
 });
 
 test("bring_up liveness and go_live readiness consume configured liveness routes", async () => {
@@ -687,9 +851,11 @@ test("bring_up live liveness produces config-sync smoke evidence", async () => {
   expect(evidence.liveness_check.skipped).toBe(false);
   expect(evidence.sitemap_verification).toEqual({
     skipped: false,
-    sitemap_url: "https://fixture-site.tamdoma.workers.dev/sitemap.xml",
+    shape: "flat",
+    resolved_url: "https://fixture-site.tamdoma.workers.dev/sitemap.xml",
     expected_host: "www.example.test",
-    checked_entry_count: 1,
+    chunk_count: 0,
+    leaf_entry_count: 1,
     status: "ok",
   });
   if (!evidence.liveness_check.skipped) expect(config.go_live.config_sync_smoke.smoke_target).toBe(evidence.liveness_check.url);
@@ -1475,7 +1641,7 @@ test("REST dry run performs no fetch for mutating methods", async () => {
     resolved_build_token_uuid: "build-token-1",
   }, true);
   const status = await client.attachCustomDomain({
-    _schema_version: "1.0.0",
+    _schema_version: "2.0.0",
     account_label: "primary",
     repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
     worker: {
@@ -1485,6 +1651,7 @@ test("REST dry run performs no fetch for mutating methods", async () => {
       build_command: "bun run build",
       output_dir: "./dist",
       root_directory: "/",
+      artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
       workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
       zone_id: "zone-1",
       custom_domains: ["www.example.test"],
@@ -1669,7 +1836,7 @@ test("REST canonical redirect skips mutation when only the canonical host exists
     resolved_build_token_uuid: "build-token-1",
   }, false);
   const status = await client.createCanonicalRedirect({
-    _schema_version: "1.0.0",
+    _schema_version: "2.0.0",
     account_label: "primary",
     repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
     worker: {
@@ -1679,6 +1846,7 @@ test("REST canonical redirect skips mutation when only the canonical host exists
       build_command: "bun run build",
       output_dir: "./dist",
       root_directory: "/",
+      artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
       workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
       zone_id: "zone-1",
       custom_domains: ["www.example.test"],
@@ -1714,7 +1882,7 @@ test("REST canonical redirect sends only rules for populated redirect hosts", as
     resolved_build_token_uuid: "build-token-1",
   }, false);
   const status = await client.createCanonicalRedirect({
-    _schema_version: "1.0.0",
+    _schema_version: "2.0.0",
     account_label: "primary",
     repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
     worker: {
@@ -1724,6 +1892,7 @@ test("REST canonical redirect sends only rules for populated redirect hosts", as
       build_command: "bun run build",
       output_dir: "./dist",
       root_directory: "/",
+      artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
       workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
       zone_id: "zone-1",
       custom_domains: ["www.example.test", "example.test"],
@@ -1802,7 +1971,7 @@ test("REST live mode maps missing GitHub App setup to a prerequisite halt", asyn
     resolved_build_token_uuid: "build-token-1",
   }, false);
   await expect(client.connectRepository({
-    _schema_version: "1.0.0",
+    _schema_version: "2.0.0",
     account_label: "primary",
     repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
     worker: {
@@ -1812,6 +1981,7 @@ test("REST live mode maps missing GitHub App setup to a prerequisite halt", asyn
       build_command: "bun run build",
       output_dir: "./dist",
       root_directory: "/",
+      artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
       workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
       zone_id: "zone-1",
       custom_domains: ["www.example.test"],
@@ -2109,7 +2279,7 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
   expect(deployErrorSchema.properties.error_code.enum.sort()).toEqual([...HALT_CODES].sort());
   for (const code of HALT_CODES) expect(quickref).toContain(code);
   expect(validateWithSchema(deployErrorSchema, {
-    _schema_version: "1.0.0",
+    _schema_version: "1.1.0",
     error_code: "CONFIG_SYNC_SMOKE_REQUIRED",
     error_message: "CONFIG_SYNC_SMOKE_REQUIRED: go_live requires recorded config-sync smoke evidence before external mutation",
     phase: "validation/preflight",
@@ -2117,7 +2287,7 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
     iso_timestamp: "2026-06-11T00:00:00.000Z",
   })).toBe(true);
   expect(validateWithSchema(deployLogSchema, {
-    _schema_version: "1.0.0",
+    _schema_version: "2.0.0",
     _deploy_run_id: "go-live-1",
     deploy_action: "go_live",
     dry_run: true,
@@ -2133,7 +2303,7 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
     iso_timestamp: "2026-06-11T00:00:00.000Z",
   })).toBe(true);
   expect(validateWithSchema(deployErrorSchema, {
-    _schema_version: "1.0.0",
+    _schema_version: "1.1.0",
     error_code: "WORKERS_DEV_LIVENESS_FAILED",
     error_message: "WORKERS_DEV_LIVENESS_FAILED: failed to fetch https://fixture-site.tamdoma.workers.dev/",
     phase: "validation/workers-dev-liveness",

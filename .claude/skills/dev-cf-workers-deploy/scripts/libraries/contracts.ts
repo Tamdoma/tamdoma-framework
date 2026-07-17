@@ -19,7 +19,7 @@ export type DeployAccountsRegistry = {
 };
 
 export type ProjectDeployConfig = {
-  _schema_version: "1.0.0";
+  _schema_version: "2.0.0";
   account_label: string;
   repo: {
     owner: string;
@@ -33,6 +33,10 @@ export type ProjectDeployConfig = {
     build_command: string;
     output_dir: string;
     root_directory: string;
+    artifact_authority: {
+      mode: "canonical_build_closure";
+      finalizer_contract_version: "1.0.0";
+    };
     workers_dev_url: string;
     liveness_routes?: string[];
     zone_id: string;
@@ -191,9 +195,11 @@ export type HttpLivenessCheck =
 export type SitemapVerification =
   | {
     skipped: false;
-    sitemap_url: string;
+    shape: "flat" | "index";
+    resolved_url: string;
     expected_host: string;
-    checked_entry_count: number;
+    chunk_count: number;
+    leaf_entry_count: number;
     status: "ok";
   }
   | {
@@ -247,7 +253,7 @@ export type CustomDomainReadiness =
   };
 
 export type PrepEvidence = {
-  _schema_version: "1.0.0";
+  _schema_version: "2.0.0";
   _deploy_run_id: string;
   deploy_action: "prep";
   dry_run: boolean;
@@ -259,7 +265,7 @@ export type PrepEvidence = {
 };
 
 export type BringUpEvidence = {
-  _schema_version: "1.0.0";
+  _schema_version: "2.0.0";
   _deploy_run_id: string;
   deploy_action: "bring_up";
   dry_run: boolean;
@@ -281,7 +287,7 @@ export type BringUpEvidence = {
 };
 
 export type GoLiveEvidence = {
-  _schema_version: "1.0.0";
+  _schema_version: "2.0.0";
   _deploy_run_id: string;
   deploy_action: "go_live";
   dry_run: boolean;
@@ -305,7 +311,7 @@ export type GoLiveEvidence = {
 };
 
 export type DeployError = {
-  _schema_version: "1.0.0";
+  _schema_version: "1.1.0";
   error_code: HaltCode;
   error_message: string;
   phase: string;

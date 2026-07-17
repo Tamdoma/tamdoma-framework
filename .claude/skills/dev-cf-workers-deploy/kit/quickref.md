@@ -3,7 +3,7 @@
 ## Actions
 
 - `prep`: write `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`.
-- `bring_up`: `wrangler deploy`, Workers Builds connection, first build poll, `workers.dev` liveness.
+- `bring_up`: bootstrap `wrangler deploy`, Workers Builds connection, triggered source build poll, `workers.dev` liveness, and strict served-sitemap verification.
 - `go_live`: occupied DNS preview, confirmed durability-model cutover, canonical redirect, layered custom-domain readiness.
 
 ## Required Shared Config
@@ -47,6 +47,12 @@ accounts:
 - `CF_ACCOUNT_QUOTA_EXHAUSTED`
 - `WORKERS_DEV_LIVENESS_FAILED`
 - `SITEMAP_HOST_MISMATCH`
+- `SITEMAP_MISSING`
+- `SITEMAP_EMPTY`
+- `SITEMAP_MALFORMED`
+- `SITEMAP_MULTIPLE_ARTIFACTS`
+- `SITEMAP_HTTP_ERROR`
+- `SITEMAP_FETCH_FAILED`
 - `DNS_CUTOVER_BLOCKED`
 - `CF_CUSTOM_DOMAIN_FAILED`
 - `CANONICAL_REDIRECT_FAILED`
@@ -64,5 +70,7 @@ accounts:
 Pass `dry_run: true` to any action to produce shaped evidence without invoking Wrangler mutation or Cloudflare REST mutation.
 
 `worker.build_poll_budget_seconds` defaults to 1200 when omitted.
+
+`worker.artifact_authority` is required and fixed to `mode: canonical_build_closure` plus the current finalizer contract version. Prep writes this declaration only after the configured build root contains the byte-exact `sitemap-finalizer.cjs` and matching Astro build hook, and after `worker.build_command` resolves to a package script that invokes `astro build`. The closure is authoritative over `worker.output_dir`: Astro emits the site and sitemap, then the consumer-local finalizer is the only post-build sitemap mutator before Workers deploys that directory.
 
 Unconfirmed non-dry-run `go_live` emits the occupied-zone cutover plan without mutation. Confirmed non-dry-run `go_live` requires `go_live.config_sync_smoke` evidence matching the configured durability model and `workers_dev_post_go_live` policy. `go_live.durability_model: api_preserved` uses REST custom-domain attach. `go_live.durability_model: config_declared` deploys a temporary go-live config and writes durable domain routes into `wrangler.jsonc` only after attach succeeds.

@@ -1,4 +1,5 @@
 import { mkdir, readFile, rm, writeFile } from "fs/promises";
+import { createRequire } from "module";
 import path from "path";
 import { dump, load } from "js-yaml";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
@@ -47,6 +48,30 @@ import { renderWorkersStaticAssetsConfig, WorkersStaticAssetsConfig } from "../.
 
 type WranglerStaticAssetsConfig = Omit<WorkersStaticAssetsConfig, "routes" | "workers_dev">;
 type WranglerGoLiveConfig = WorkersStaticAssetsConfig;
+type PackageScripts = { scripts: Record<string, string> };
+type SitemapFinalizerCheck = {
+  ok: boolean;
+  message: string;
+  files: Array<{ file: string; line: number; detail: string }>;
+};
+
+const { checkSitemapFinalizer, EXPECTED_FINALIZER_CONTRACT_VERSION } = createRequire(import.meta.url)(
+  "../../dev-build-astro/scripts/lib/architecture/sitemap-finalizer-check.js",
+) as {
+  checkSitemapFinalizer: (projectPath: string) => SitemapFinalizerCheck;
+  EXPECTED_FINALIZER_CONTRACT_VERSION: string;
+};
+const finalizerContractVersion = EXPECTED_FINALIZER_CONTRACT_VERSION as "1.0.0";
+const packageScriptsSchema = {
+  type: "object",
+  required: ["scripts"],
+  properties: {
+    scripts: {
+      type: "object",
+      additionalProperties: { type: "string" },
+    },
+  },
+};
 
 const requiredWranglerVersion = async (): Promise<string> =>
   (await readFile(new URL("../data/wrangler-version.txt", import.meta.url), "utf8")).trim();
@@ -95,7 +120,7 @@ const writeFailure = async (
   wranglerInvocations?: BringUpEvidence["wrangler_invocations"],
 ): Promise<void> => {
   const payload: DeployError = {
-    _schema_version: "1.0.0",
+    _schema_version: "1.1.0",
     error_code: error.code,
     error_message: error.message,
     phase: error.phase,
@@ -121,7 +146,7 @@ const readYaml = async <T>(filePath: string, schema: object): Promise<T> => {
 };
 
 const projectConfigFromPrep = (handoff: PrepHandoff): ProjectDeployConfig => ({
-  _schema_version: "1.0.0",
+  _schema_version: "2.0.0",
   account_label: handoff.inputs.account_label,
   repo: {
     owner: handoff.inputs.repo_owner,
@@ -135,6 +160,10 @@ const projectConfigFromPrep = (handoff: PrepHandoff): ProjectDeployConfig => ({
     build_command: handoff.inputs.build_command,
     output_dir: handoff.inputs.output_dir,
     root_directory: handoff.inputs.root_directory,
+    artifact_authority: {
+      mode: "canonical_build_closure",
+      finalizer_contract_version: finalizerContractVersion,
+    },
     workers_dev_url: handoff.inputs.workers_dev_url,
     ...(handoff.inputs.liveness_routes === undefined ? {} : { liveness_routes: handoff.inputs.liveness_routes }),
     zone_id: handoff.inputs.zone_id,
@@ -148,6 +177,69 @@ const projectConfigFromPrep = (handoff: PrepHandoff): ProjectDeployConfig => ({
     durability_model: "config_declared",
   },
 });
+
+const configuredBuildRoot = (projectRoot: string, rootDirectory: string): string =>
+  rootDirectory === "/" ? projectRoot : path.resolve(projectRoot, rootDirectory);
+
+const packageScriptName = (buildCommand: string): string => {
+  const match = /^(?:bun|npm) run ([A-Za-z0-9:_-]+)$/.exec(buildCommand.trim());
+  return match?.[1] ?? halt("INVALID_CONFIG", "build_command must be `bun run <script>` or `npm run <script>` for artifact-authority proof", "validation/preflight", {
+    build_command: buildCommand,
+  });
+};
+
+const readPackageScripts = async (buildRoot: string): Promise<PackageScripts> => {
+  const packagePath = path.join(buildRoot, "package.json");
+  let source: string;
+  try {
+    source = await readFile(packagePath, "utf8");
+  } catch (error) {
+    halt("INVALID_CONFIG", `failed to read package.json: ${error instanceof Error ? error.message : String(error)}`, "validation/preflight", {
+      build_root: buildRoot,
+      package_path: packagePath,
+    });
+  }
+
+  let packageJson: PackageScripts;
+  try {
+    packageJson = JSON.parse(source) as PackageScripts;
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      halt("INVALID_CONFIG", `package.json is not valid JSON: ${error.message}`, "validation/preflight", {
+        build_root: buildRoot,
+        package_path: packagePath,
+      });
+    }
+    throw error;
+  }
+
+  const validation = validateForHalt(packageScriptsSchema, packageJson);
+  if (!validation.ok) halt("INVALID_CONFIG", `package.json scripts validation failed: ${validation.errors}`, "validation/preflight", {
+    build_root: buildRoot,
+    package_path: packagePath,
+  });
+  return packageJson;
+};
+
+const assertArtifactAuthority = async (handoff: PrepHandoff): Promise<void> => {
+  const buildRoot = configuredBuildRoot(handoff.inputs.project_root, handoff.inputs.root_directory);
+  const pair = checkSitemapFinalizer(buildRoot);
+  if (!pair.ok) halt("INVALID_CONFIG", pair.message, "validation/preflight", {
+    build_root: buildRoot,
+    finalizer_findings: pair.files.map((entry) => `${entry.file}: ${entry.detail}`).join("; "),
+  });
+
+  const packageJson = await readPackageScripts(buildRoot);
+  const scriptName = packageScriptName(handoff.inputs.build_command);
+  const script = packageJson.scripts[scriptName];
+  if (script === undefined || !/(?:^|&&\s*|\|\|\s*|;\s*)astro\s+build(?:\s|$)/.test(script)) {
+    halt("INVALID_CONFIG", "resolved package script must invoke `astro build`", "validation/preflight", {
+      build_command: handoff.inputs.build_command,
+      package_script: scriptName,
+      resolved_script: script ?? null,
+    });
+  }
+};
 
 const wranglerConfigFromProject = (config: ProjectDeployConfig): WranglerStaticAssetsConfig => {
   const rendered = renderWorkersStaticAssetsConfig({
@@ -308,46 +400,176 @@ export const checkLiveness = async (baseUrl: string, routes: string[], phase: st
   };
 };
 
-const sitemapLocPattern = /<loc>\s*([^<\s]+)\s*<\/loc>/g;
+type SitemapFetchResult =
+  | { kind: "response"; url: string; status: number; body: string; attempts: number }
+  | { kind: "transport_failure"; url: string; attempts: number; last_error: string };
 
-export const verifyDeployedSitemap = async (baseUrl: string, canonicalHost: string, phase: string): Promise<BringUpEvidence["sitemap_verification"]> => {
-  const sitemapUrl = new URL("/sitemap.xml", baseUrl).toString();
-  const response = await fetch(sitemapUrl, { signal: AbortSignal.timeout(30000) });
-  if (response.status !== 200) halt("SITEMAP_HOST_MISMATCH", `expected HTTP 200 from ${sitemapUrl}, got ${response.status}`, phase, {
-    sitemap_url: sitemapUrl,
-    expected_host: canonicalHost,
-    status_code: response.status,
-  });
-  const body = await response.text();
-  const entries = [...body.matchAll(sitemapLocPattern)].map((match) => match[1]);
-  if (entries.length === 0) halt("SITEMAP_HOST_MISMATCH", "sitemap contained no loc entries", phase, {
-    sitemap_url: sitemapUrl,
-    expected_host: canonicalHost,
-    checked_entry_count: 0,
-  });
-  for (const entry of entries) {
-    let url: URL;
+const sitemapFetchAttempts = 3;
+const sitemapFetchRetryDelayMs = 1000;
+
+const retryableSitemapStatus = (status: number): boolean => status === 429 || status >= 500;
+
+const warnSitemapRetry = (url: string, attempt: number, status: number | null, error: string | null): void => {
+  console.warn(JSON.stringify({ event: "sitemap_fetch_retry", url, attempt, status, error }));
+};
+
+const fetchSitemapResource = async (url: string): Promise<SitemapFetchResult> => {
+  let lastError = "transport failed without an error message";
+  for (let attempt = 1; attempt <= sitemapFetchAttempts; attempt += 1) {
     try {
-      url = new URL(entry);
-    } catch {
-      halt("SITEMAP_HOST_MISMATCH", "sitemap loc entry is not an absolute URL", phase, {
-        sitemap_url: sitemapUrl,
-        expected_host: canonicalHost,
-        observed_entry: entry,
-      });
+      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      if (retryableSitemapStatus(response.status) && attempt < sitemapFetchAttempts) {
+        warnSitemapRetry(url, attempt, response.status, null);
+        await Bun.sleep(sitemapFetchRetryDelayMs);
+        continue;
+      }
+      return {
+        kind: "response",
+        url,
+        status: response.status,
+        body: response.status === 200 ? await response.text() : "",
+        attempts: attempt,
+      };
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+      if (attempt < sitemapFetchAttempts) {
+        warnSitemapRetry(url, attempt, null, lastError);
+        await Bun.sleep(sitemapFetchRetryDelayMs);
+      }
     }
+  }
+  return { kind: "transport_failure", url, attempts: sitemapFetchAttempts, last_error: lastError };
+};
+
+const requireSitemapResponses = (
+  flat: SitemapFetchResult,
+  index: SitemapFetchResult,
+  phase: string,
+): { flat: Extract<SitemapFetchResult, { kind: "response" }>; index: Extract<SitemapFetchResult, { kind: "response" }> } => {
+  if (flat.kind === "transport_failure") {
+    return halt("SITEMAP_FETCH_FAILED", "sitemap root retrieval exhausted its transport retries", phase, {
+      failed_url: flat.url,
+      attempts: flat.attempts,
+      last_error: flat.last_error,
+    });
+  }
+  if (index.kind === "transport_failure") {
+    return halt("SITEMAP_FETCH_FAILED", "sitemap root retrieval exhausted its transport retries", phase, {
+      failed_url: index.url,
+      attempts: index.attempts,
+      last_error: index.last_error,
+    });
+  }
+  return { flat, index };
+};
+
+const classifySitemapRoots = (
+  flat: Extract<SitemapFetchResult, { kind: "response" }>,
+  index: Extract<SitemapFetchResult, { kind: "response" }>,
+  phase: string,
+): { shape: "flat"; root: typeof flat } | { shape: "index"; root: typeof index } => {
+  if (flat.status === 200 && index.status === 404) return { shape: "flat", root: flat };
+  if (flat.status === 404 && index.status === 200) return { shape: "index", root: index };
+  if (flat.status === 200 && index.status === 200) halt("SITEMAP_MULTIPLE_ARTIFACTS", "both sitemap root artifacts are served", phase, {
+    flat_status: flat.status,
+    index_status: index.status,
+  });
+  if (flat.status === 404 && index.status === 404) halt("SITEMAP_MISSING", "neither sitemap root artifact is served", phase, {
+    flat_status: flat.status,
+    index_status: index.status,
+  });
+  return halt("SITEMAP_HTTP_ERROR", "sitemap root request returned an unexpected HTTP status", phase, {
+    flat_status: flat.status,
+    index_status: index.status,
+  });
+};
+
+const sitemapLocs = (body: string, container: "urlset" | "sitemapindex", resolvedUrl: string, phase: string): string[] => {
+  if (body.trim() === "") halt("SITEMAP_EMPTY", "sitemap response body is empty", phase, { resolved_url: resolvedUrl });
+  const containers = body.match(new RegExp(`<${container}\\b[\\s\\S]*?<\\/${container}>`, "gi")) ?? [];
+  const otherContainer = container === "urlset" ? "sitemapindex" : "urlset";
+  const otherContainers = body.match(new RegExp(`<${otherContainer}\\b[\\s\\S]*?<\\/${otherContainer}>`, "gi")) ?? [];
+  if (containers.length !== 1 || otherContainers.length !== 0) halt("SITEMAP_MALFORMED", `expected exactly one ${container} container`, phase, {
+    resolved_url: resolvedUrl,
+    container_count: containers.length,
+    other_container_count: otherContainers.length,
+  });
+  const locs = [...containers[0]!.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/gi)].map((match) => match[1].trim());
+  if (locs.length === 0) halt("SITEMAP_EMPTY", "sitemap container has no loc entries", phase, { resolved_url: resolvedUrl });
+  return locs;
+};
+
+const canonicalSitemapUrls = (locs: string[], canonicalHost: string, resolvedUrl: string, phase: string): URL[] =>
+  locs.map((entry) => {
+    if (!URL.canParse(entry)) halt("SITEMAP_MALFORMED", "sitemap loc entry is not an absolute URL", phase, {
+      resolved_url: resolvedUrl,
+      observed_entry: entry,
+    });
+    const url = new URL(entry);
+    if (url.protocol !== "http:" && url.protocol !== "https:") halt("SITEMAP_MALFORMED", "sitemap loc entry must use HTTP or HTTPS", phase, {
+      resolved_url: resolvedUrl,
+      observed_entry: entry,
+    });
     if (url.host !== canonicalHost) halt("SITEMAP_HOST_MISMATCH", "sitemap loc host does not match the canonical host", phase, {
-      sitemap_url: sitemapUrl,
+      resolved_url: resolvedUrl,
       expected_host: canonicalHost,
       observed_entry: entry,
       observed_host: url.host,
     });
+    return url;
+  });
+
+const requireChunkResponse = (result: SitemapFetchResult, phase: string): Extract<SitemapFetchResult, { kind: "response" }> => {
+  if (result.kind === "transport_failure") return halt("SITEMAP_FETCH_FAILED", "sitemap chunk retrieval exhausted its transport retries", phase, {
+    failed_url: result.url,
+    attempts: result.attempts,
+    last_error: result.last_error,
+  });
+  if (result.status !== 200) return halt("SITEMAP_HTTP_ERROR", "sitemap chunk request returned an unexpected HTTP status", phase, {
+    chunk_url: result.url,
+    status_code: result.status,
+  });
+  return result;
+};
+
+export const verifyDeployedSitemap = async (baseUrl: string, canonicalHost: string, phase: string): Promise<BringUpEvidence["sitemap_verification"]> => {
+  const flatUrl = new URL("/sitemap.xml", baseUrl).toString();
+  const indexUrl = new URL("/sitemap-index.xml", baseUrl).toString();
+  const [flatResult, indexResult] = await Promise.all([fetchSitemapResource(flatUrl), fetchSitemapResource(indexUrl)]);
+  const roots = requireSitemapResponses(flatResult, indexResult, phase);
+  const artifact = classifySitemapRoots(roots.flat, roots.index, phase);
+  if (artifact.shape === "flat") {
+    const locs = sitemapLocs(artifact.root.body, "urlset", artifact.root.url, phase);
+    canonicalSitemapUrls(locs, canonicalHost, artifact.root.url, phase);
+    return {
+      skipped: false,
+      shape: "flat",
+      resolved_url: artifact.root.url,
+      expected_host: canonicalHost,
+      chunk_count: 0,
+      leaf_entry_count: locs.length,
+      status: "ok",
+    };
+  }
+
+  const chunkLocs = sitemapLocs(artifact.root.body, "sitemapindex", artifact.root.url, phase);
+  const canonicalChunkUrls = canonicalSitemapUrls(chunkLocs, canonicalHost, artifact.root.url, phase);
+  const chunkResults = await Promise.all(canonicalChunkUrls.map((url) =>
+    fetchSitemapResource(new URL(url.pathname, baseUrl).toString())));
+  let leafEntryCount = 0;
+  for (const result of chunkResults) {
+    const chunk = requireChunkResponse(result, phase);
+    const leafLocs = sitemapLocs(chunk.body, "urlset", chunk.url, phase);
+    canonicalSitemapUrls(leafLocs, canonicalHost, chunk.url, phase);
+    leafEntryCount += leafLocs.length;
   }
   return {
     skipped: false,
-    sitemap_url: sitemapUrl,
+    shape: "index",
+    resolved_url: artifact.root.url,
     expected_host: canonicalHost,
-    checked_entry_count: entries.length,
+    chunk_count: chunkResults.length,
+    leaf_entry_count: leafEntryCount,
     status: "ok",
   };
 };
@@ -474,6 +696,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
   const runId = deployRunId("prep");
   const handoff = await requirePrepHandoff(handoffPath);
   try {
+    await assertArtifactAuthority(handoff);
     const projectConfig = projectConfigFromPrep(handoff);
     const wranglerConfig = wranglerConfigFromProject(projectConfig);
     assertValidSchema(projectDeploySchema, projectConfig, handoff.inputs.project_config_path);
@@ -482,7 +705,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
     await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
     await writeYaml(handoff.inputs.project_config_path, projectConfig);
     const evidence: PrepEvidence = {
-      _schema_version: "1.0.0",
+      _schema_version: "2.0.0",
       _deploy_run_id: runId,
       deploy_action: "prep",
       dry_run: handoff.inputs.dry_run === true,
@@ -571,7 +794,7 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
       });
     }
     const evidence: BringUpEvidence = {
-      _schema_version: "1.0.0",
+      _schema_version: "2.0.0",
       _deploy_run_id: runId,
       deploy_action: "bring_up",
       dry_run: dryRun,
@@ -641,7 +864,7 @@ export const runGoLive = async (
       precutoverSnapshotPath?: string,
     ): Promise<GoLiveEvidence> => {
       const evidence: GoLiveEvidence = {
-        _schema_version: "1.0.0",
+        _schema_version: "2.0.0",
         _deploy_run_id: runId,
         deploy_action: "go_live",
         dry_run: dryRun,

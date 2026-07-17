@@ -88,12 +88,21 @@ Ensure the three standard Astro runtime scripts are present in `<output_path>/pa
 3. Check for existing `astro.config.mjs`
 4. Check for existing `src/` directory
 
+### Step 3B: Sitemap Finalizer Migration (BLOCKING)
+
+Run this migration before Step 4 can skip an existing config:
+
+1. If `astro.config.mjs` does not exist, continue to Step 4; Phase 2 owns new-project materialization.
+2. If the config imports `./sitemap-finalizer.cjs`, calls `finalizeSitemapOutput(fileURLToPath(dir))` from `astro:build:done`, and the sibling helper is byte-equal to `kit/pattern-sitemap-finalizer.cjs`, the migration is complete.
+3. If the config carries the recognized legacy `single-sitemap-output` integration with its `readdirSync` / `renameSync` / `rmSync` collapse hook, replace only that integration and its Node imports with the import and hook from `kit/pattern-astro-config-template.mjs`, then copy `kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `<output_path>/sitemap-finalizer.cjs`.
+4. For every other existing config/helper shape, **HALT** with `SITEMAP_FINALIZER_MIGRATION_REQUIRED` and name the config/helper mismatch. Never regenerate or overwrite an unrecognized project-authored config.
+
 ### Step 4: Decision Logic
 
 | State | Action |
 |-------|--------|
 | NO project | Proceed to `setup` |
-| Config exists | Start at `tailwind` |
+| Config exists and Step 3B passes | Start at `tailwind` |
 | src/ exists | Start at `mockup_analysis` |
 | Pages exist | Start at `optimize` |
 

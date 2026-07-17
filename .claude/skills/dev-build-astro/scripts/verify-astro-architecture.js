@@ -4,7 +4,7 @@
  * Usage:
  *   bun verify-astro-architecture.js <project-path> [--mockup-path <path>] [--component-library-path <path>] [--composition-maps-path <path>] [--strict] [--skip-render-report-check]
  *
- * Checks (1-25):
+ * Checks (1-26):
  * BLOCKING (always fail):
  *  1. No prohibited centralized bundles (pages.json, services.ts, etc.)
  *  2. No disallowed HTML tags in page files (composition-only rule)
@@ -22,6 +22,7 @@
  * 23. Motion observer mounted at layout level with global CSS, reduced-motion CSS, and View Transitions teardown
  * 24. No inline URL synthesis from sibling slugs in components or pages
  * 25. BaseLayout.astro must preserve the page-specific named head slot carrier
+ * 26. astro.config.mjs and sitemap-finalizer.cjs must match the framework contract pair
  *
  * WARNING by default (BLOCKING with --strict):
  *  5. No literal text content in pages (text should come from data files)
@@ -45,6 +46,7 @@
  *   1 = Architecture violation found (BLOCKING)
  */
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const {
   checkProhibitedFiles,
@@ -78,6 +80,7 @@ const {
 const { checkMotionMount } = require('./lib/architecture/motion-check.js');
 const { checkInlineUrlSynthesis } = require('./lib/architecture/url-synthesis-check.js');
 const { checkHeadSlotCarrier } = require('./lib/architecture/head-slot-check.js');
+const { checkSitemapFinalizer } = require('./lib/architecture/sitemap-finalizer-check.js');
 
 function main() {
   const args = process.argv.slice(2);
@@ -133,6 +136,29 @@ function main() {
       process.exit(1);
     }
     console.log('[PASS] layout head slot fixtures verified');
+    process.exit(0);
+  }
+  if (args.includes('--self-test-sitemap-finalizer')) {
+    const fixtureRoot = path.join(__dirname, '..', 'test', 'sitemap-finalizer-fixtures');
+    const helperTemplate = path.join(__dirname, '..', 'kit', 'pattern-sitemap-finalizer.cjs');
+    const cases = [
+      ['current', true, true],
+      ['missing-helper', false, false],
+      ['missing-import', true, false],
+      ['missing-hook-call', true, false],
+      ['stale-helper', false, false],
+    ];
+    for (const [name, copyHelper, expectedOk] of cases) {
+      const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), `sitemap-finalizer-check-${name}-`));
+      fs.cpSync(path.join(fixtureRoot, name), projectPath, { recursive: true });
+      if (copyHelper) fs.copyFileSync(helperTemplate, path.join(projectPath, 'sitemap-finalizer.cjs'));
+      const result = checkSitemapFinalizer(projectPath);
+      if (result.ok !== expectedOk) {
+        console.error(`[FAIL] sitemap finalizer fixture ${name}: ${result.message}`);
+        process.exit(1);
+      }
+    }
+    console.log('[PASS] sitemap finalizer architecture fixtures verified');
     process.exit(0);
   }
   const projectPath = path.resolve(args.find(a => !a.startsWith('--')) || '.');
@@ -581,6 +607,20 @@ function main() {
   }
   console.log('');
 
+  // Check 26: Consumer-local sitemap finalizer pair (BLOCKING)
+  console.log('--- Check 26: Sitemap Finalizer Contract Pair ---');
+  const sitemapFinalizerCheck = checkSitemapFinalizer(projectPath);
+  if (!sitemapFinalizerCheck.ok) {
+    console.log(`[FAIL] ${sitemapFinalizerCheck.message}`);
+    for (const v of sitemapFinalizerCheck.files) {
+      console.log(`   - ${v.file}:${v.line} - ${v.detail}`);
+    }
+    failures++;
+  } else {
+    console.log(`[PASS] ${sitemapFinalizerCheck.message}`);
+  }
+  console.log('');
+
   // Summary
   console.log('================================================================');
   if (failures > 0) {
@@ -611,6 +651,7 @@ function main() {
     if (!motionMountCheck.ok) console.log('   - Motion observer mount contract violation');
     if (!inlineUrlSynthesisCheck.ok) console.log('   - Inline URL synthesis found in components or pages');
     if (!headSlotCarrierCheck.ok) console.log('   - BaseLayout.astro dropped the page-specific head slot carrier');
+    if (!sitemapFinalizerCheck.ok) console.log('   - Sitemap finalizer config/helper pair is missing or stale');
     console.log('\nRefer to skill specification for correction guidance.');
     process.exit(1);
   } else {
@@ -627,4 +668,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis };
+module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis, checkSitemapFinalizer };

@@ -97,33 +97,3 @@ export type SetupHandoff = {
     operator_guidance_path?: string;
   };
 };
-
-export type ProjectDeployConfig = {
-  _schema_version: "1.0.0";
-  account_label: string;
-  repo: {
-    owner: string;
-    name: string;
-    id: string;
-  };
-  worker: {
-    name: string;
-    production_branch: string;
-    compatibility_date: string;
-    build_command: string;
-    output_dir: string;
-    root_directory: string;
-    workers_dev_url: string;
-    zone_id: string;
-    custom_domains: string[];
-    canonical_host: string;
-    workers_dev_post_go_live: "keep_enabled" | "disable_after_config_sync";
-    build_poll_budget_seconds?: number;
-  };
-  builds: {
-    build_token_uuid?: string;
-  };
-  go_live: {
-    durability_model: "api_preserved" | "config_declared";
-  };
-};
