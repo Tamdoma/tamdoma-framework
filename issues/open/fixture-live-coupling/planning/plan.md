@@ -147,33 +147,32 @@ The tripwire is recorded as deferred hardening: if a bypass of the static scan i
 
 ## Grounding Anchors
 
-- `.claude/docs/reference-index.md` - first lookup surface; rows for hooks tests, workflow handoff docs, and package.json (read, partial: rows relevant to handoff validation; unrelated rows omitted).
-- `.claude/docs/framework-overview.md` - the `framework:verify` mutable-surface prohibition to generalize (line 534).
-- `.claude/docs/architecture.md` - ownership model (lines 28-30) and the tracked-`.spec/`-fixture-paths contradiction (line 163).
-- `.claude/docs/validation.md` - named live-scan precedent (line 48) and the Write-Lane Enforcement static-classification limit (line 68).
-- `.claude/hooks/validation/validate-handoff-schema.ts` - `resolveHandoffPhaseContext` (167-187), `HandoffValidationContext` (1344-1348).
-- `.claude/hooks/infrastructure/phase-actor.ts` - `readEffectivePhases`/`readEffectivePhaseSnapshot`/`parseEffectivePhases` (378-418).
-- `.claude/hooks/infrastructure/paths.ts` - `resolveInRepo` (118), `rootSpecDir`/`businessDir` (149-151, 164-166), `workspaceSpecDir` (283-289), `resetWorkspaceCache` (410-412).
-- `.claude/hooks/infrastructure/blueprint-resolution.ts` - workspace-package enumeration under `claudeDir()` (324-338); the temp-root blueprint hole.
-- `.claude/hooks/tests/test-handoff-schema-delta.ts` - unwired latent read-side instance; unqualified identity.
-- `.claude/hooks/tests/test-handoff-schema-subroutine-contracts.ts` - wired write-side instance (`writeBlueprintState`/`restoreRootState`; hand-rolled `.spec` paths at 31, 147-148).
-- `.claude/hooks/tests/test-effective-phases.ts` - wired write-side instance via `process.cwd()` joins (24-53).
-- `.claude/hooks/tests/test-hook-syntax.ts`, `.claude/hooks/tests/test-workflow-forbidden-phrases.ts` - registered harness-less counterexamples grounding the mandatory-launcher decision.
-- `.claude/hooks/tests/test-workspace-paths.ts` - the `CLAUDE_PROJECT_DIR` temp-root idiom's legitimate domain (15-22).
-- `package.json` - `hooks:selftest` 80-process chain (line 8); `hooks:verify` short-circuit (line 78).
+- `.claude/docs/reference-index.md` — `Hooks, Validation, And Enforcement` rows for the path seam, context-embed rule, sandbox harness, construction guards, migrated fixtures, and package-script consumers (read, partial: unrelated index areas omitted).
+- `.claude/docs/framework-overview.md` (`Verification`) and `.claude/docs/architecture.md` (`Verification`) — verification may use temporary fixture state but must not source or mutate consumer live `.spec`.
+- `.claude/docs/validation.md` (`Static Contract Gates`) — the binding fixture sandbox wiring and hermeticity contracts; `Write-Lane Enforcement` retains the static-classification limit.
+- `.claude/hooks/validation/validate-handoff-schema.ts` — `HandoffValidationContext.resolveEffectivePhases`, `createHandoffValidationContext`, `resolveHandoffPhaseContext`, and `validateHandoffSchema` carry the injected fixture seam and production default.
+- `.claude/hooks/infrastructure/phase-actor.ts` — `readEffectivePhases`, `readEffectivePhaseSnapshot`, and pure parse/compose helpers carry live effective-phase resolution.
+- `.claude/hooks/infrastructure/paths.ts` — `specBaseDir`, `resolveRepoPathField`, the spec directory helpers, and the typed test-root setter/reset carry the canonical redirection seam without changing `resolveInRepo`.
+- `.claude/hooks/infrastructure/enforcement/rules/context-embed.ts` — `readUnitSpec` routes only `.spec` unit paths through the sandbox-aware resolver and preserves rooted non-marker repository semantics.
+- `.claude/hooks/tests/harness/spec-sandbox-preload.ts`, `state-fixtures.ts`, and `run-hook.ts` — per-process sandbox installation, typed state seeding, and child propagation; harness state derives from `rootSpecDir`.
+- `.claude/hooks/tests/test-spec-sandbox-paths.ts`, `test-hooks-selftest-sandbox-wiring.ts`, and `test-hooks-selftest-hermeticity.ts` — construction, wiring, failure-isolation, adversarial scan, logical-data, and child-env proofs.
+- `.claude/hooks/tests/test-handoff-schema-delta.ts`, `test-handoff-schema-subroutine-contracts.ts`, `test-effective-phases.ts`, and `test-fixture-consumer-state-isolation.ts` — current registered injected/sandboxed cases replacing the pre-implementation live-state instances.
+- `.claude/hooks/tests/test-context-embed-top-level-subroutine.ts` and `test-lock-ownership.ts` — sandboxed rooted-path and recursive-audit regressions discovered or extended during review repair.
+- `package.json` — the 85-process `hooks:selftest` preload chain and `hooks:verify` fail-fast composition.
 
 ## Doc/Code Tensions
 
-- **Prohibition under-generalized (confirmed live).** framework-overview.md:534 forbids `framework:verify`-wired scripts from sourcing live mutable data but names only `issues/open/` surfaces; the fixture lane reads and writes `/.spec/` with no stated rule. Resolved by Decision 7 (ownership-based class rule).
-- **Fixture/live-lane separation is documented as fact, not law.** validation.md:48 describes the fixture-plus-named-live-scan pattern without binding new tests. Resolved by Decision 7 (promoted to contract).
-- **architecture.md internal contradiction (confirmed at synthesis).** Line 163 permits verification fixtures under "tracked `.spec/` fixture paths" while line 30 declares `.spec/` root-owned, mutable, and gitignored. Resolved by Decision 7 (correction).
-- **Seed premise diverged from live wiring (verified rounds 1-2).** The delta test is not verification-wired; the wired instances of the class are the two write-side tests. Corrected in Observed Symptom; the consumer-red reproduction is checklist item C5.
-- **Fixture blueprint identity unqualified.** The delta fixture's bare `local-business-website` versus canonical `website/local-business-website`. Resolved in C1.
-- **Static-classification limit (confirmed at validation.md:68).** A destination assembled without a literal surface is invisible to static scanning — grounding the scan's demotion to secondary layer beneath redirection-by-construction.
-- **Terminology resolution (carried from seed).** "Environment-dependent test" resolves to **fixture-enforced lane with an undeclared live-repository dependency**; a named live scan reading the same state would be legitimate — the defect is the undeclared coupling.
+- **Ownership and fixture contract resolved.** The `Verification` and `Static Contract Gates` sections now name consumer live `.spec` as prohibited verification input and make the per-command sandbox plus source guard binding.
+- **Architecture contradiction resolved.** Static fixtures live under `.claude`; mutable hook-test state is seeded into a fresh temporary `.spec` root, matching the root-owned, mutable, gitignored ownership model.
+- **Seed/wiring and identity drift resolved.** The delta test is registered, uses canonical `website/local-business-website`, and injects its effective-phase fixture; the previously wired write-side tests use the sandbox state helpers.
+- **Review re-grounding resolved.** The validator uses `context.resolveEffectivePhases`, `run-hook.ts` derives state from `rootSpecDir`, migrated tests no longer construct live state, and the reference index contains the dedicated relied-on rows.
+- **Context-embed path convention resolved.** Only `.spec` unit paths use `resolveRepoPathField`; rooted non-marker values retain the rule's `/ = repo root` convention and have a focused regression.
+- **Recursive scan scope sharpened.** The broader classifier exposed `test-lock-ownership.ts` outside the registered chain; it now uses the sandbox seam, documents the required preload invocation, and reuses its tracked child fixture. Dynamic destinations without a recognized literal remain outside static classification, so construction-time redirection remains primary.
+- **Terminology resolution retained.** "Environment-dependent test" means **fixture-enforced lane with an undeclared live-repository dependency**; explicitly named live scans remain legitimate only outside fixture verdicts.
 
 ## Addendum Log
 
+- 2026-07-17: Review-repair re-grounding refreshed stale anchors and tensions against the shipped validator, sandbox harness, guards, context-embed rule, lock fixture, docs, and reference index.
 - 2026-07-17: Issue imported from portable seed `issues/open/fixture-live-coupling.md`; planning brief seeded and grounded against live hook surfaces.
 - 2026-07-17: Planning grill round 1 — operator locked lane-wide guard breadth, write-side coupling in scope, enforced regression posture, and an automated consumer-shaped verification bar.
 - 2026-07-17: Claude independent position pass — third coupling instance recorded (`test-effective-phases.ts` live root+workspace state writes); Doc/Code Tensions updated.
