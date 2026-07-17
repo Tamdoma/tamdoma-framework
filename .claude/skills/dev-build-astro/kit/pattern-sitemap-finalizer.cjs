@@ -105,7 +105,7 @@ function replaceContainerEntries(xml, containerName, keptEntries) {
   const container = containerPattern.exec(xml);
   if (container === null) throw finalizerError('SITEMAP_MALFORMED', `missing ${containerName}`);
   const nextBody = keptEntries.length === 0 ? '' : `\n${keptEntries.join('\n')}\n`;
-  return xml.replace(container[0], `${container[1]}${nextBody}${container[3]}`);
+  return xml.replace(container[0], () => `${container[1]}${nextBody}${container[3]}`);
 }
 
 function pruneUrlsetFile(filePath, excludedRoutes) {
@@ -156,44 +156,54 @@ function pruneSitemapIndex(indexPath, removedChunks) {
   }
 }
 
+function assertSitemapArtifactShape(artifacts, distDir) {
+  if (artifacts.hasFlat && (artifacts.hasIndex || artifacts.chunks.length > 0)) {
+    throw finalizerError('SITEMAP_MALFORMED', 'multiple sitemap artifact shapes');
+  }
+  if (!artifacts.hasFlat && (!artifacts.hasIndex || artifacts.chunks.length === 0)) {
+    throw finalizerError('SITEMAP_MISSING', distDir);
+  }
+}
+
+function finalizeFlatSitemap(artifacts, excludedRoutes) {
+  const result = pruneUrlsetFile(artifacts.flatPath, excludedRoutes);
+  if (result.remaining === 0) throw finalizerError('SITEMAP_EMPTY_URLSET', artifacts.flatPath);
+  return { shape: 'flat', removed: result.removed };
+}
+
+function finalizeIndexedSitemap(distDir, artifacts, excludedRoutes) {
+  let removed = 0;
+  const removedChunks = new Set();
+  const remainingChunks = [];
+  for (const chunk of artifacts.chunks) {
+    const chunkPath = path.join(distDir, chunk);
+    const result = pruneUrlsetFile(chunkPath, excludedRoutes);
+    removed += result.removed;
+    if (result.remaining === 0) {
+      fs.rmSync(chunkPath);
+      removedChunks.add(chunk);
+    } else {
+      remainingChunks.push(chunk);
+    }
+  }
+  if (remainingChunks.length === 0) throw finalizerError('SITEMAP_EMPTY_INDEX', artifacts.indexPath);
+  pruneSitemapIndex(artifacts.indexPath, removedChunks);
+  if (remainingChunks.length === 1) {
+    fs.renameSync(path.join(distDir, remainingChunks[0]), path.join(distDir, 'sitemap.xml'));
+    fs.rmSync(artifacts.indexPath);
+    return { shape: 'flat', removed };
+  }
+  return { shape: 'index', removed };
+}
+
 function finalizeSitemapOutput(distDir) {
   return withFinalizerPrefix(() => {
     const excludedRoutes = noindexRoutes(readBuiltRouteIndexability(distDir));
     const artifacts = sitemapArtifacts(distDir);
-    if (artifacts.hasFlat && (artifacts.hasIndex || artifacts.chunks.length > 0)) {
-      throw finalizerError('SITEMAP_MALFORMED', 'multiple sitemap artifact shapes');
-    }
-    if (artifacts.hasFlat) {
-      const result = pruneUrlsetFile(artifacts.flatPath, excludedRoutes);
-      if (result.remaining === 0) throw finalizerError('SITEMAP_EMPTY_URLSET', artifacts.flatPath);
-      return { shape: 'flat', removed: result.removed };
-    }
-    if (!artifacts.hasIndex || artifacts.chunks.length === 0) {
-      throw finalizerError('SITEMAP_MISSING', distDir);
-    }
-
-    let removed = 0;
-    const removedChunks = new Set();
-    const remainingChunks = [];
-    for (const chunk of artifacts.chunks) {
-      const chunkPath = path.join(distDir, chunk);
-      const result = pruneUrlsetFile(chunkPath, excludedRoutes);
-      removed += result.removed;
-      if (result.remaining === 0) {
-        fs.rmSync(chunkPath);
-        removedChunks.add(chunk);
-      } else {
-        remainingChunks.push(chunk);
-      }
-    }
-    if (remainingChunks.length === 0) throw finalizerError('SITEMAP_EMPTY_INDEX', artifacts.indexPath);
-    pruneSitemapIndex(artifacts.indexPath, removedChunks);
-    if (remainingChunks.length === 1) {
-      fs.renameSync(path.join(distDir, remainingChunks[0]), path.join(distDir, 'sitemap.xml'));
-      fs.rmSync(artifacts.indexPath);
-      return { shape: 'flat', removed };
-    }
-    return { shape: 'index', removed };
+    assertSitemapArtifactShape(artifacts, distDir);
+    return artifacts.hasFlat
+      ? finalizeFlatSitemap(artifacts, excludedRoutes)
+      : finalizeIndexedSitemap(distDir, artifacts, excludedRoutes);
   });
 }
 

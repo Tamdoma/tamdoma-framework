@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import { createRequire } from "module";
 import path from "path";
+import { XMLValidator } from "fast-xml-parser";
 import { dump, load } from "js-yaml";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import deployErrorSchema from "../data/deploy-error.schema.json";
@@ -404,13 +405,29 @@ type SitemapFetchResult =
   | { kind: "response"; url: string; status: number; body: string; attempts: number }
   | { kind: "transport_failure"; url: string; attempts: number; last_error: string };
 
+type SitemapRetryWarning = {
+  url: string;
+  attempt: number;
+  status: number | null;
+  error: string | null;
+};
+
+type SitemapResourceContext = {
+  resolvedUrl: string;
+  phase: string;
+};
+
+type SitemapCanonicalContext = SitemapResourceContext & {
+  canonicalHost: string;
+};
+
 const sitemapFetchAttempts = 3;
 const sitemapFetchRetryDelayMs = 1000;
 
 const retryableSitemapStatus = (status: number): boolean => status === 429 || status >= 500;
 
-const warnSitemapRetry = (url: string, attempt: number, status: number | null, error: string | null): void => {
-  console.warn(JSON.stringify({ event: "sitemap_fetch_retry", url, attempt, status, error }));
+const warnSitemapRetry = (warning: SitemapRetryWarning): void => {
+  console.warn(JSON.stringify({ event: "sitemap_fetch_retry", ...warning }));
 };
 
 const fetchSitemapResource = async (url: string): Promise<SitemapFetchResult> => {
@@ -419,7 +436,7 @@ const fetchSitemapResource = async (url: string): Promise<SitemapFetchResult> =>
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
       if (retryableSitemapStatus(response.status) && attempt < sitemapFetchAttempts) {
-        warnSitemapRetry(url, attempt, response.status, null);
+        warnSitemapRetry({ url, attempt, status: response.status, error: null });
         await Bun.sleep(sitemapFetchRetryDelayMs);
         continue;
       }
@@ -433,7 +450,7 @@ const fetchSitemapResource = async (url: string): Promise<SitemapFetchResult> =>
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
       if (attempt < sitemapFetchAttempts) {
-        warnSitemapRetry(url, attempt, null, lastError);
+        warnSitemapRetry({ url, attempt, status: null, error: lastError });
         await Bun.sleep(sitemapFetchRetryDelayMs);
       }
     }
@@ -484,35 +501,46 @@ const classifySitemapRoots = (
   });
 };
 
-const sitemapLocs = (body: string, container: "urlset" | "sitemapindex", resolvedUrl: string, phase: string): string[] => {
-  if (body.trim() === "") halt("SITEMAP_EMPTY", "sitemap response body is empty", phase, { resolved_url: resolvedUrl });
+const assertWellFormedSitemapXml = (body: string, context: SitemapResourceContext): void => {
+  const validation = XMLValidator.validate(body);
+  if (validation !== true) halt("SITEMAP_MALFORMED", "sitemap response is not well-formed XML", context.phase, {
+    resolved_url: context.resolvedUrl,
+    xml_error_code: validation.err.code,
+    xml_error_line: validation.err.line,
+    xml_error_column: validation.err.col,
+  });
+};
+
+const sitemapLocs = (body: string, container: "urlset" | "sitemapindex", context: SitemapResourceContext): string[] => {
+  if (body.trim() === "") halt("SITEMAP_EMPTY", "sitemap response body is empty", context.phase, { resolved_url: context.resolvedUrl });
+  assertWellFormedSitemapXml(body, context);
   const containers = body.match(new RegExp(`<${container}\\b[\\s\\S]*?<\\/${container}>`, "gi")) ?? [];
   const otherContainer = container === "urlset" ? "sitemapindex" : "urlset";
   const otherContainers = body.match(new RegExp(`<${otherContainer}\\b[\\s\\S]*?<\\/${otherContainer}>`, "gi")) ?? [];
-  if (containers.length !== 1 || otherContainers.length !== 0) halt("SITEMAP_MALFORMED", `expected exactly one ${container} container`, phase, {
-    resolved_url: resolvedUrl,
+  if (containers.length !== 1 || otherContainers.length !== 0) halt("SITEMAP_MALFORMED", `expected exactly one ${container} container`, context.phase, {
+    resolved_url: context.resolvedUrl,
     container_count: containers.length,
     other_container_count: otherContainers.length,
   });
   const locs = [...containers[0]!.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/gi)].map((match) => match[1].trim());
-  if (locs.length === 0) halt("SITEMAP_EMPTY", "sitemap container has no loc entries", phase, { resolved_url: resolvedUrl });
+  if (locs.length === 0) halt("SITEMAP_EMPTY", "sitemap container has no loc entries", context.phase, { resolved_url: context.resolvedUrl });
   return locs;
 };
 
-const canonicalSitemapUrls = (locs: string[], canonicalHost: string, resolvedUrl: string, phase: string): URL[] =>
+const canonicalSitemapUrls = (locs: string[], context: SitemapCanonicalContext): URL[] =>
   locs.map((entry) => {
-    if (!URL.canParse(entry)) halt("SITEMAP_MALFORMED", "sitemap loc entry is not an absolute URL", phase, {
-      resolved_url: resolvedUrl,
+    if (!URL.canParse(entry)) halt("SITEMAP_MALFORMED", "sitemap loc entry is not an absolute URL", context.phase, {
+      resolved_url: context.resolvedUrl,
       observed_entry: entry,
     });
     const url = new URL(entry);
-    if (url.protocol !== "http:" && url.protocol !== "https:") halt("SITEMAP_MALFORMED", "sitemap loc entry must use HTTP or HTTPS", phase, {
-      resolved_url: resolvedUrl,
+    if (url.protocol !== "http:" && url.protocol !== "https:") halt("SITEMAP_MALFORMED", "sitemap loc entry must use HTTP or HTTPS", context.phase, {
+      resolved_url: context.resolvedUrl,
       observed_entry: entry,
     });
-    if (url.host !== canonicalHost) halt("SITEMAP_HOST_MISMATCH", "sitemap loc host does not match the canonical host", phase, {
-      resolved_url: resolvedUrl,
-      expected_host: canonicalHost,
+    if (url.host !== context.canonicalHost) halt("SITEMAP_HOST_MISMATCH", "sitemap loc host does not match the canonical host", context.phase, {
+      resolved_url: context.resolvedUrl,
+      expected_host: context.canonicalHost,
       observed_entry: entry,
       observed_host: url.host,
     });
@@ -539,8 +567,9 @@ export const verifyDeployedSitemap = async (baseUrl: string, canonicalHost: stri
   const roots = requireSitemapResponses(flatResult, indexResult, phase);
   const artifact = classifySitemapRoots(roots.flat, roots.index, phase);
   if (artifact.shape === "flat") {
-    const locs = sitemapLocs(artifact.root.body, "urlset", artifact.root.url, phase);
-    canonicalSitemapUrls(locs, canonicalHost, artifact.root.url, phase);
+    const context = { resolvedUrl: artifact.root.url, canonicalHost, phase };
+    const locs = sitemapLocs(artifact.root.body, "urlset", context);
+    canonicalSitemapUrls(locs, context);
     return {
       skipped: false,
       shape: "flat",
@@ -552,15 +581,17 @@ export const verifyDeployedSitemap = async (baseUrl: string, canonicalHost: stri
     };
   }
 
-  const chunkLocs = sitemapLocs(artifact.root.body, "sitemapindex", artifact.root.url, phase);
-  const canonicalChunkUrls = canonicalSitemapUrls(chunkLocs, canonicalHost, artifact.root.url, phase);
+  const indexContext = { resolvedUrl: artifact.root.url, canonicalHost, phase };
+  const chunkLocs = sitemapLocs(artifact.root.body, "sitemapindex", indexContext);
+  const canonicalChunkUrls = canonicalSitemapUrls(chunkLocs, indexContext);
   const chunkResults = await Promise.all(canonicalChunkUrls.map((url) =>
     fetchSitemapResource(new URL(url.pathname, baseUrl).toString())));
   let leafEntryCount = 0;
   for (const result of chunkResults) {
     const chunk = requireChunkResponse(result, phase);
-    const leafLocs = sitemapLocs(chunk.body, "urlset", chunk.url, phase);
-    canonicalSitemapUrls(leafLocs, canonicalHost, chunk.url, phase);
+    const chunkContext = { resolvedUrl: chunk.url, canonicalHost, phase };
+    const leafLocs = sitemapLocs(chunk.body, "urlset", chunkContext);
+    canonicalSitemapUrls(leafLocs, chunkContext);
     leafEntryCount += leafLocs.length;
   }
   return {

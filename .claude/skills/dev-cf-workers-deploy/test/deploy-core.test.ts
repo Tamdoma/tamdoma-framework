@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync } from "fs";
-import { mkdir, readFile, rm, writeFile } from "fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { dump, load } from "js-yaml";
 import deployErrorSchema from "../data/deploy-error.schema.json";
@@ -308,28 +308,33 @@ const installLiveBringUpStubs = async (
   return requests;
 };
 
-const createFixture = async (name: string): Promise<Fixture> => {
+const fixturePaths = (name: string): Fixture => {
   const root = path.join(".temp", "dev-cf-workers-deploy-tests", `${name}-${process.pid}-${Date.now()}`);
-  const projectRoot = path.join(root, "project");
-  const logsDir = path.join(root, "logs");
-  const registryPath = path.join(root, ".spec", "shared", "infrastructure", "deploy-accounts.yaml");
-  const projectConfigPath = path.join(root, ".spec", "workspaces", "website", "infrastructure", "deploy.yaml");
-  const prepHandoffPath = path.join(root, "prep-handoff.json");
-  const bringUpHandoffPath = path.join(root, "bring-up-handoff.json");
-  const goLiveHandoffPath = path.join(root, "go-live-handoff.json");
-  await rm(root, { recursive: true, force: true });
-  await mkdir(projectRoot, { recursive: true });
-  await writeJson(path.join(projectRoot, "package.json"), { scripts: { build: "astro build" } });
-  await writeFile(path.join(projectRoot, "astro.config.mjs"), [
-    "import { fileURLToPath } from 'node:url';",
-    "import finalizeSitemapOutput from './sitemap-finalizer.cjs';",
-    "export default { hooks: { 'astro:build:done': ({ dir }) => { finalizeSitemapOutput(fileURLToPath(dir)); } } };",
-    "",
-  ].join("\n"));
+  return {
+    root,
+    projectRoot: path.join(root, "project"),
+    registryPath: path.join(root, ".spec", "shared", "infrastructure", "deploy-accounts.yaml"),
+    projectConfigPath: path.join(root, ".spec", "workspaces", "website", "infrastructure", "deploy.yaml"),
+    prepHandoffPath: path.join(root, "prep-handoff.json"),
+    bringUpHandoffPath: path.join(root, "bring-up-handoff.json"),
+    goLiveHandoffPath: path.join(root, "go-live-handoff.json"),
+    logsDir: path.join(root, "logs"),
+  };
+};
+
+const materializeArtifactAuthorityProject = async (projectRoot: string): Promise<void> => {
+  await cp(
+    path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "artifact-authority-project"),
+    projectRoot,
+    { recursive: true },
+  );
   await writeFile(
     path.join(projectRoot, "sitemap-finalizer.cjs"),
     await readFile(path.join(".claude", "skills", "dev-build-astro", "kit", "pattern-sitemap-finalizer.cjs")),
   );
+};
+
+const writeFixtureRegistry = async (registryPath: string): Promise<void> => {
   await writeYaml(registryPath, {
     _schema_version: "1.0.0",
     accounts: [
@@ -345,13 +350,16 @@ const createFixture = async (name: string): Promise<Fixture> => {
       },
     ],
   });
-  await writeJson(prepHandoffPath, {
+};
+
+const writePrepFixtureHandoff = async (fixture: Fixture): Promise<void> => {
+  await writeJson(fixture.prepHandoffPath, {
     $schema: "handoff-v1",
     objective: "emit Workers deploy config",
     inputs: {
       deploy_action: "prep",
-      project_root: projectRoot,
-      project_config_path: projectConfigPath,
+      project_root: fixture.projectRoot,
+      project_config_path: fixture.projectConfigPath,
       workspace: "website",
       account_label: "primary",
       repo_owner: "tamdoma",
@@ -369,34 +377,50 @@ const createFixture = async (name: string): Promise<Fixture> => {
       canonical_host: "www.example.test",
       dry_run: true,
     },
-    outputs: { log_path: path.join(logsDir, "prep.log") },
+    outputs: { log_path: path.join(fixture.logsDir, "prep.log") },
   });
-  await writeJson(bringUpHandoffPath, {
+};
+
+const writeBringUpFixtureHandoff = async (fixture: Fixture): Promise<void> => {
+  await writeJson(fixture.bringUpHandoffPath, {
     $schema: "handoff-v1",
     objective: "bring up Workers deploy",
     inputs: {
       deploy_action: "bring_up",
-      project_root: projectRoot,
-      project_config_path: projectConfigPath,
-      registry_path: registryPath,
+      project_root: fixture.projectRoot,
+      project_config_path: fixture.projectConfigPath,
+      registry_path: fixture.registryPath,
       dry_run: true,
     },
-    outputs: { log_path: path.join(logsDir, "bring-up.log") },
+    outputs: { log_path: path.join(fixture.logsDir, "bring-up.log") },
   });
-  await writeJson(goLiveHandoffPath, {
+};
+
+const writeGoLiveFixtureHandoff = async (fixture: Fixture): Promise<void> => {
+  await writeJson(fixture.goLiveHandoffPath, {
     $schema: "handoff-v1",
     objective: "go live on custom domain",
     inputs: {
       deploy_action: "go_live",
-      project_root: projectRoot,
-      project_config_path: projectConfigPath,
-      registry_path: registryPath,
+      project_root: fixture.projectRoot,
+      project_config_path: fixture.projectConfigPath,
+      registry_path: fixture.registryPath,
       confirm_cutover: true,
       dry_run: true,
     },
-    outputs: { log_path: path.join(logsDir, "go-live.log") },
+    outputs: { log_path: path.join(fixture.logsDir, "go-live.log") },
   });
-  return { root, projectRoot, registryPath, projectConfigPath, prepHandoffPath, bringUpHandoffPath, goLiveHandoffPath, logsDir };
+};
+
+const createFixture = async (name: string): Promise<Fixture> => {
+  const fixture = fixturePaths(name);
+  await rm(fixture.root, { recursive: true, force: true });
+  await materializeArtifactAuthorityProject(fixture.projectRoot);
+  await writeFixtureRegistry(fixture.registryPath);
+  await writePrepFixtureHandoff(fixture);
+  await writeBringUpFixtureHandoff(fixture);
+  await writeGoLiveFixtureHandoff(fixture);
+  return fixture;
 };
 
 beforeEach(() => {
@@ -668,6 +692,7 @@ test("sitemap verifier separates malformed, empty, and host mismatch conditions"
   const fixtures: Array<{ body: string; code: string }> = [
     { body: "", code: "SITEMAP_EMPTY" },
     { body: "<urlset>", code: "SITEMAP_MALFORMED" },
+    { body: "<urlset><url><loc>https://www.example.test/</loc></urlset>", code: "SITEMAP_MALFORMED" },
     { body: '<urlset><url><loc>https://www.example.test/</loc></url></urlset><sitemapindex><sitemap><loc>https://www.example.test/sitemap-0.xml</loc></sitemap></sitemapindex>', code: "SITEMAP_MALFORMED" },
     { body: "<urlset><url><loc>/relative</loc></url></urlset>", code: "SITEMAP_MALFORMED" },
     { body: "<urlset><url><loc>https://fixture-site.tamdoma.workers.dev/</loc></url></urlset>", code: "SITEMAP_HOST_MISMATCH" },
@@ -685,6 +710,7 @@ test("sitemap verifier validates index and leaf hosts and chunk retrieval", asyn
   const fixtures: Array<{ indexLoc: string; chunkStatus: number; chunkBody: string; code: string }> = [
     { indexLoc: "https://wrong.example/sitemap-0.xml", chunkStatus: 200, chunkBody: "", code: "SITEMAP_HOST_MISMATCH" },
     { indexLoc: "https://www.example.test/sitemap-0.xml", chunkStatus: 200, chunkBody: "<urlset><url><loc>https://wrong.example/</loc></url></urlset>", code: "SITEMAP_HOST_MISMATCH" },
+    { indexLoc: "https://www.example.test/sitemap-0.xml", chunkStatus: 200, chunkBody: "<urlset><url><loc>https://www.example.test/</loc></urlset>", code: "SITEMAP_MALFORMED" },
     { indexLoc: "https://www.example.test/sitemap-0.xml", chunkStatus: 404, chunkBody: "", code: "SITEMAP_HTTP_ERROR" },
   ];
   for (const fixture of fixtures) {

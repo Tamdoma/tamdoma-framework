@@ -73,6 +73,12 @@ function selfTest() {
   assertFixture(fs.existsSync(path.join(noNoindexIndex.projectPath, 'dist', 'sitemap.xml')), 'no-noindex-index-shape expected sitemap.xml');
   assertFixture(!fs.existsSync(path.join(noNoindexIndex.projectPath, 'dist', 'sitemap-index.xml')), 'no-noindex-index-shape expected sitemap-index removed');
 
+  const replacementTokens = runFixture('replacement-tokens');
+  const replacementTokensXml = readFixtureFile(replacementTokens.projectPath, 'dist/sitemap.xml');
+  assertFixture(replacementTokens.result.removed === 1, 'replacement-tokens expected one removed URL');
+  assertFixture(replacementTokensXml.includes('https://example.com/$&'), 'replacement-tokens expected literal replacement tokens retained');
+  assertFixture(!replacementTokensXml.includes('/thank-you'), 'replacement-tokens expected thank-you removed');
+
   console.log('[PASS] sitemap finalizer fixtures verified');
   return 0;
 }
@@ -86,5 +92,3 @@ if (require.main === module) {
   const result = finalizeSitemapOutput(path.join(projectPath, 'dist'));
   console.log(`prune-sitemap-noindex: ok (${result.removed} urls removed, ${result.shape} sitemap)`);
 }
-
-module.exports = { selfTest };
