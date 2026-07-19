@@ -1,5 +1,5 @@
 name: skill-schema
-version: "3.0.0"
+version: "3.0.1"
 description: Validates SKILL.md frontmatter with semantic description format and kit/libraries support
 
 required_fields:
@@ -10,7 +10,7 @@ required_fields:
 fields:
   name:
     type: string
-    pattern: "^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$"
+    pattern: "^(admin|arch|cast|design|dev|meta|test|write)-[a-z0-9-]+$"
 
   version:
     type: string

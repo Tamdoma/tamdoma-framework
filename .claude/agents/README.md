@@ -23,7 +23,6 @@ Agent categories typically mirror skill workspaces:
 - `writing`
 - `broadcasting`
 - `testing`
-- `improvement`
 
 ## Related
 

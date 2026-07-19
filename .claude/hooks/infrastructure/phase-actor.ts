@@ -526,7 +526,7 @@ function hasRegisteredSkill(skillName: string): boolean {
   const flatPath = resolveInClaude(normalized);
   if (fs.existsSync(flatPath)) return true;
 
-  const categories = ['architecture', 'meta', 'design', 'development', 'writing', 'broadcasting', 'testing', 'improvement'];
+  const categories = ['architecture', 'meta', 'design', 'development', 'writing', 'broadcasting', 'testing'];
   return categories.some((category) => {
     const skillPath = resolveInClaude(category, normalized);
     return fs.existsSync(skillPath);

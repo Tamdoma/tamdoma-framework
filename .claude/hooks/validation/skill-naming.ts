@@ -10,7 +10,6 @@
  * - cast: Broadcasting
  * - design: Design
  * - dev: Development
- * - improve: Improvement
  * - meta: Meta (framework skills)
  * - test: Testing
  * - write: Writing
@@ -58,7 +57,6 @@ export const VALID_PREFIXES: Set<string> = new Set([
   'cast',
   'design',
   'dev',
-  'improve',
   'meta',
   'test',
   'write'
@@ -106,7 +104,7 @@ export const EXCEPTION_LIST: Set<string> = new Set([
 
 // Pattern for valid skill names: <prefix>-<action>[-<object>][-<qualifier>]
 // More flexible than verb-first to accommodate admin skills like "admin-project-status"
-export const SKILL_NAME_PATTERN: RegExp = /^(admin|arch|cast|design|dev|improve|meta|test|write)-([a-z0-9]+)(?:-([a-z0-9-]+))?$/;
+export const SKILL_NAME_PATTERN: RegExp = /^(admin|arch|cast|design|dev|meta|test|write)-([a-z0-9]+)(?:-([a-z0-9-]+))?$/;
 
 const FRONTMATTER_BLOCK_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---/;
 const FRONTMATTER_NAME_PATTERN = /^name:\s*([^\s\n]+)/m;

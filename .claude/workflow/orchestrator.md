@@ -47,7 +47,6 @@ Skills use flat category prefixes. Each prefix maps to a workspace and principle
 | write | writing | `/.spec/writing/` | `_principles/principles-write.md` | write-content, write-draft-landing-copy |
 | cast | broadcasting | `/.spec/broadcasting/` | `_principles/principles-cast.md` | cast-pbn-status-report |
 | test | testing | `/.spec/testing/` | `_principles/principles-test.md` | test-review-code, test-audit-deliverable |
-| improve | improvement | `/.spec/improvement/` | `_principles/principles-improve.md` | improve-harden-hooks |
 | admin | administration | N/A | N/A | admin-project-status |
 
 ## Core Responsibilities

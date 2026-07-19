@@ -103,7 +103,6 @@ target_skill_path: /.claude/skills/fake     # Non-existent skill
 - `architecture`
 - `testing`
 - `broadcasting`
-- `improvement`
 
 **Validation**: Must match the category segment in `target_skill_path`.
 

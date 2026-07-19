@@ -1,5 +1,5 @@
 name: agent-schema
-version: "2.0.1"
+version: "2.0.2"
 description: Validates agent.md frontmatter with semantic description format
 
 required_fields:
@@ -11,7 +11,7 @@ required_fields:
 fields:
   name:
     type: string
-    pattern: "^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$"
+    pattern: "^(admin|arch|cast|design|dev|meta|test|write)-[a-z0-9-]+$"
 
   description:
     type: string

@@ -128,7 +128,7 @@ description: |
 model: sonnet  # opus|sonnet|haiku
 tools: Read, Write, Glob, Grep
 output-type: artifact  # artifact|log
-workspace: [prefix]  # arch|cast|design|dev|improve|meta|test|write
+workspace: [prefix]  # arch|cast|design|dev|meta|test|write
 
 # CC2.x Skill Tool Configuration
 context: fork
@@ -201,7 +201,7 @@ If question 1 is yes and question 2 is no, generate the whole-skill shape from `
 
 Verify:
 - **Scope Fit Gate:** Read `## Scope Fit Gates` from `_principles/principles-meta.md`. Evaluate the proposed skill against the 3 skill gates. If any gate fails: `HALT: SCOPE_GATE_FAILED: [gate] - [reason]`
-- Name follows pattern: `[prefix]-[a-z0-9-]+` (prefix: admin|arch|cast|design|dev|improve|meta|test|write)
+- Name follows pattern: `[prefix]-[a-z0-9-]+` (prefix: admin|arch|cast|design|dev|meta|test|write)
 - Description is substantial (10+ characters)
 - output-type is either `artifact` or `log`
 - At least 5 process steps provided
@@ -534,7 +534,7 @@ Before completing, verify:
 ### Skill Creation Validation
 - [ ] Target folder created at `/.claude/skills/[prefix]-[name]/`
 - [ ] SKILL.md exists with all required sections
-- [ ] YAML frontmatter: name matches `[prefix]-[a-z0-9-]+` (prefix: admin|arch|cast|design|dev|improve|meta|test|write)
+- [ ] YAML frontmatter: name matches `[prefix]-[a-z0-9-]+` (prefix: admin|arch|cast|design|dev|meta|test|write)
 - [ ] YAML frontmatter: description is 40-80 words (semantic optimization)
 - [ ] YAML frontmatter: description uses specific domain examples (not generic categories)
 - [ ] YAML frontmatter: description has clear SPO structure (Subject -> Verb -> Object)

@@ -25,7 +25,6 @@ Standardized naming for skills, subroutines, and units.
 | `cast` | Broadcasting & notifications | `cast-pbn-status-report` |
 | `design` | Visual design | `design-create-mockup`, `design-create-design-system` |
 | `dev` | Development | `dev-build-astro` |
-| `improve` | Optimization | `improve-optimize-routing` |
 | `meta` | Framework components | `meta-create-blueprint`, `meta-create-skill` |
 | `test` | Quality assurance | `test-review-code`, `test-audit-deliverable` |
 | `write` | Content creation | `write-local-content`, `write-draft-landing-copy` |

@@ -234,7 +234,6 @@ Read this section when an issue changes category-level standards, quality gates,
 | `.claude/skills/_principles/principles-cast.md` | Broadcast and external communication standards. | `---` |
 | `.claude/skills/_principles/principles-design.md` | Design quality standards for visual and component work. | `.claude/skills/_shared/libraries/impeccable-design-contract/` |
 | `.claude/skills/_principles/principles-dev.md` | Development standards for build and implementation work. | `---` |
-| `.claude/skills/_principles/principles-improve.md` | Improvement and refinement standards. | `---` |
 | `.claude/skills/_principles/principles-intel.md` | Intelligence and intake standards for intel-* skills (R0 intake & intelligence): capability-registry-first probing, graceful degradation to labeled estimates, per-indicator provenance + timestamp, direct-vs-indirect labeling, and secrets read at dispatch only. | `---` |
 | `.claude/skills/_principles/principles-meta.md` | Meta-skill creation and maintenance standards. | `---` |
 | `.claude/skills/_principles/principles-test.md` | Testing, audit, and verification standards. | `---` |

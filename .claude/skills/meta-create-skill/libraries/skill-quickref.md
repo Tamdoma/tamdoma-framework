@@ -58,7 +58,7 @@ Minimum 7 items including:
 **Good:**
 ```
 ### 3. Validate Input
-- Name follows pattern: [prefix]-[a-z0-9-]+ (prefix: admin|arch|cast|design|dev|improve|meta|test|write)
+- Name follows pattern: [prefix]-[a-z0-9-]+ (prefix: admin|arch|cast|design|dev|meta|test|write)
 - Description is 10+ characters
 - No existing folder at target
 ```

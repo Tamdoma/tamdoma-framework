@@ -7,7 +7,7 @@ description: |
 model: sonnet
 tools: Read, Write, Glob, Grep
 output-type: artifact
-workspace: [arch|cast|design|dev|improve|meta|test|write]
+workspace: [arch|cast|design|dev|meta|test|write]
 
 # CC2.x Skill Tool Configuration
 context: fork

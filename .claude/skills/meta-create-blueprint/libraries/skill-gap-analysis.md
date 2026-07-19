@@ -33,7 +33,7 @@ When suggesting a new skill:
 
 - **Name**: `[prefix]-[verb]-[domain]` (e.g., `test-audit-accessibility`)
 - **Purpose**: One sentence describing the deliverable
-- **Category**: Match existing folders (architecture, design, development, writing, testing, broadcasting, meta, improvement)
+- **Category**: Match existing folders (architecture, design, development, writing, testing, broadcasting, meta)
 - **Priority**:
   - **High**: Blocks a phase - no existing skill can handle it
   - **Medium**: Enhances quality - existing skills partially cover it

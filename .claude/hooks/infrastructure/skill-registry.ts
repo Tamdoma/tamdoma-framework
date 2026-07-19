@@ -60,14 +60,13 @@ interface SelfTestResults {
   details: Array<{ test: string; status: string; info: string }>;
 }
 
-const SKILL_NAME_PATTERN = /^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$/;
+const SKILL_NAME_PATTERN = /^(admin|arch|cast|design|dev|meta|test|write)-[a-z0-9-]+$/;
 const PREFIX_TO_CATEGORY: Record<string, string> = {
   admin: 'administration',
   arch: 'architecture',
   cast: 'broadcasting',
   design: 'design',
   dev: 'development',
-  improve: 'improvement',
   meta: 'meta',
   test: 'testing',
   write: 'writing'
@@ -106,9 +105,9 @@ export function findSkillFiles(dir: string, files: string[] = []): string[] {
 }
 
 function extractCategory(filePath: string): string {
-  const match = filePath.match(/\.claude[/\\]skills[/\\]((?:admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+)[/\\]/);
+  const match = filePath.match(/\.claude[/\\]skills[/\\]((?:admin|arch|cast|design|dev|meta|test|write)-[a-z0-9-]+)[/\\]/);
   if (!match) return 'uncategorized';
-  const prefix = match[1].match(/^(admin|arch|cast|design|dev|improve|meta|test|write)-/)?.[1];
+  const prefix = match[1].match(/^(admin|arch|cast|design|dev|meta|test|write)-/)?.[1];
   return prefix ? PREFIX_TO_CATEGORY[prefix] || prefix : 'uncategorized';
 }
 

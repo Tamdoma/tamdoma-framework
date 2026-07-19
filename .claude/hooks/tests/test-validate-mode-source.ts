@@ -221,7 +221,7 @@ blueprint_call: "not an object"
     const result = yamlFrontmatterModule.validateYamlFrontmatter(
       path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md'),
       `---
-_schema_version: "1.1.0"
+_schema_version: "1.1.1"
 _created_with: "tamdoma-framework/1.0.0"
 mode: blueprint
 workflow_state: ready
@@ -242,7 +242,7 @@ last_updated: "2026-06-13T10:00:00Z"
     const result = yamlFrontmatterModule.validateYamlFrontmatter(
       path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md'),
       `---
-_schema_version: "1.1.0"
+_schema_version: "1.1.1"
 _created_with: "tamdoma-framework/1.0.0"
 mode: blueprint
 workflow_state: ready
@@ -271,7 +271,7 @@ extension_selection_log:
     const result = yamlFrontmatterModule.validateYamlFrontmatter(
       path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md'),
       `---
-_schema_version: "1.1.0"
+_schema_version: "1.1.1"
 _created_with: "tamdoma-framework/1.0.0"
 mode: blueprint
 workflow_state: ready

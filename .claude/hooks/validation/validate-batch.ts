@@ -96,7 +96,7 @@ const VALID_STATUS_VALUES: string[] = ['in_progress', 'complete', 'failed'];
 const BATCH_FILE_PATTERN = /\/batch-\d{3}\.md$/;
 const MANIFEST_STATUS_PATTERN = /^status:\s*(\S+)/m;
 const MANIFEST_AGENT_PATTERN = /^agent:\s*(\S+)/m;
-const AGENT_PREFIX_PATTERN = /^(admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$/;
+const AGENT_PREFIX_PATTERN = /^(admin|arch|cast|design|dev|meta|test|write)-[a-z0-9-]+$/;
 const SPEC_PATH_PATTERN = /^(?:[^/]+\/)?\.spec\//i;
 
 const REQUIRED_FIELD_PATTERNS: ReadonlyArray<{ field: string; pattern: RegExp }> =

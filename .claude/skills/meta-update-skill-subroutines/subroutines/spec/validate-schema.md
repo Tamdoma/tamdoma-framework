@@ -74,7 +74,7 @@ Validate required content fields:
 3. **Check `use_when`**: Must be non-empty string
 4. **Check `multi_fit`**: Must be `yes`, `no`, or `ordered-only`
 5. **Check `target_category`**: Must be valid category name
-   - Valid: `meta`, `development`, `writing`, `design`, `architecture`, `testing`, `broadcasting`, `improvement`
+   - Valid: `meta`, `development`, `writing`, `design`, `architecture`, `testing`, `broadcasting`
 6. **Check `inputs_required`**: Must be non-empty array
    - Each item must have `name`, `type`, `description`
 7. **Check `inputs_optional`**: If present, must be an array with valid items

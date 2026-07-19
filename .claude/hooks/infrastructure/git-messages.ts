@@ -14,13 +14,12 @@ import { sanitizeBranchName } from './git-ops';
 /**
  * Map skill prefix to git branch type prefix.
  */
-export function resolveBranchType(skillName: string): 'bugfix/' | 'feature/' | 'refactor/' | 'test/' | 'chore/' {
+export function resolveBranchType(skillName: string): 'bugfix/' | 'feature/' | 'test/' | 'chore/' {
   const lower = skillName.toLowerCase();
 
   if (lower.startsWith('dev-fix-')) return 'bugfix/';
   if (lower.startsWith('dev-')) return 'feature/';
   if (lower.startsWith('arch-') || lower.startsWith('design-') || lower.startsWith('write-')) return 'feature/';
-  if (lower.startsWith('improve-')) return 'refactor/';
   if (lower.startsWith('test-')) return 'test/';
   if (lower.startsWith('admin-') || lower.startsWith('meta-')) return 'chore/';
   if (lower.startsWith('cast-')) return 'chore/';
@@ -181,14 +180,13 @@ export function extractLogSummary(logContent: string): string {
 /**
  * Map skill prefix to conventional commit type.
  */
-function resolveCommitType(skillName: string): 'fix' | 'feat' | 'docs' | 'refactor' | 'test' | 'chore' {
+function resolveCommitType(skillName: string): 'fix' | 'feat' | 'docs' | 'test' | 'chore' {
   const lower = skillName.toLowerCase();
 
   if (lower.startsWith('dev-fix-')) return 'fix';
   if (lower.startsWith('dev-')) return 'feat';
   if (lower.startsWith('arch-') || lower.startsWith('design-')) return 'feat';
   if (lower.startsWith('write-')) return 'docs';
-  if (lower.startsWith('improve-')) return 'refactor';
   if (lower.startsWith('test-')) return 'test';
   if (lower.startsWith('admin-') || lower.startsWith('meta-')) return 'chore';
   if (lower.startsWith('cast-')) return 'chore';

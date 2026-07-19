@@ -44,7 +44,7 @@ const ARTIFACT_PATH_PATTERNS: RegExp[] = [
   /deliverables[\/\\][^\/\\]+[\/\\][^\/\\]+\.md/i,
 ];
 
-const SKILL_PREFIX_PATTERN = '(?:admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+';
+const SKILL_PREFIX_PATTERN = '(?:admin|arch|cast|design|dev|meta|test|write)-[a-z0-9-]+';
 
 interface StateContext {
   mode: 'blueprint' | 'direct' | null;

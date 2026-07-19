@@ -9,7 +9,7 @@ On session start:
 
 ## Conventions
 
-- Skill names: `[prefix]-[name]` where prefix is one of `admin`, `arch`, `cast`, `design`, `dev`, `improve`, `meta`, `test`, `write`
+- Skill names: `[prefix]-[name]` where prefix is one of `admin`, `arch`, `cast`, `design`, `dev`, `meta`, `test`, `write`
 - State files: YAML frontmatter + markdown
 - ALWAYS use available appropriate skills before solving specialist work alone
 

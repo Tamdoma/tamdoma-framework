@@ -138,7 +138,7 @@ const HANDOFF_ID_MAX_LENGTH = 200;
 const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F]/;
 
 /** Framework/operational skill prefixes exempt from the business_data_path check */
-const BUSINESS_DATA_EXEMPT_PREFIXES: string[] = ['admin-', 'meta-', 'improve-', 'cast-'];
+const BUSINESS_DATA_EXEMPT_PREFIXES: string[] = ['admin-', 'meta-', 'cast-'];
 
 function formatSubroutineFileNotFound(skillName: string, entry: string): string {
   return [

@@ -26,7 +26,7 @@ model: sonnet                        # opus|sonnet|haiku - reasoning capability 
 tools: Read, Write, Glob, Grep       # Tools available when executing this skill
 output-type: [artifact|log]          # artifact = deliverable IS the work
                                      # log = work elsewhere, this documents it
-workspace: [arch|meta|design|dev|write|cast|test|improve]
+workspace: [arch|meta|design|dev|write|cast|test]
                                      # Category-based workspace matching skill folder
 
 # CC2.x Skill Tool Configuration

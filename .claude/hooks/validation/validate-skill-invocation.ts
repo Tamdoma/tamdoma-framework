@@ -28,10 +28,10 @@ interface SkillInvocationResult {
 // ============================================================================
 
 /** Skill name pattern with category prefixes */
-const SKILL_PREFIX_PATTERN: RegExp = /^(?:admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+$/;
+const SKILL_PREFIX_PATTERN: RegExp = /^(?:admin|arch|cast|design|dev|meta|test|write)-[a-z0-9-]+$/;
 
 /** "You are {skill}" declaration in a task prompt */
-const YOU_ARE_SKILL_PATTERN = /You are ((?:admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+)/i;
+const YOU_ARE_SKILL_PATTERN = /You are ((?:admin|arch|cast|design|dev|meta|test|write)-[a-z0-9-]+)/i;
 
 /**
  * Development skills that require explicit inputs to prevent nested project incidents

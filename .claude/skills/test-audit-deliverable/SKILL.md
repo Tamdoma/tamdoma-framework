@@ -41,8 +41,6 @@ libraries:
       default_load: true
     - path: libraries/rules/development.md
       default_load: true
-    - path: libraries/rules/improvement.md
-      default_load: true
     - path: libraries/rules/meta.md
       default_load: true
     - path: libraries/rules/testing.md

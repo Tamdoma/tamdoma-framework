@@ -21,7 +21,7 @@ target_skill_path: "/.claude/skills/[prefix]-[skill-name]"  # [REQUIRED]
 target_skill_name: "[prefix]-[skill-name]"  # [REQUIRED]
 
 target_category: "[prefix]"  # [REQUIRED] Must match prefix in skill name
-# Options: admin, arch, cast, design, dev, improve, meta, test, write
+# Options: admin, arch, cast, design, dev, meta, test, write
 
 # TYPE
 # ----

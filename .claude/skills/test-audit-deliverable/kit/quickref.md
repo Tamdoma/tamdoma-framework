@@ -5,7 +5,6 @@ bindings:
   - path: libraries/rules/architecture.md
   - path: libraries/rules/design.md
   - path: libraries/rules/development.md
-  - path: libraries/rules/improvement.md
   - path: libraries/rules/meta.md
   - path: libraries/rules/testing.md
   - path: libraries/rules/writing.md

@@ -21,7 +21,7 @@ Create a new skill when you need:
 cp -r .claude/skills/_template .claude/skills/[prefix]-yourskill
 ```
 
-Prefixes: `arch`, `design`, `dev`, `write`, `meta`, `improve`, `test`, `cast`, `admin`
+Prefixes: `arch`, `design`, `dev`, `write`, `meta`, `test`, `cast`, `admin`
 
 This creates:
 ```

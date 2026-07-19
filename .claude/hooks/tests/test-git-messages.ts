@@ -45,10 +45,6 @@ function runTests(): TestResult[] {
     assert(resolveBranchType('dev-fix-login-bug') === 'bugfix/', 'dev-fix => bugfix');
   });
 
-  test('resolveBranchType: improve-* => refactor/', () => {
-    assert(resolveBranchType('improve-performance') === 'refactor/', 'improve => refactor');
-  });
-
   test('resolveBranchType: test-* => test/', () => {
     assert(resolveBranchType('test-audit-seo') === 'test/', 'test => test');
   });
@@ -140,11 +136,11 @@ function runTests(): TestResult[] {
 
   test('buildTaskCommitMessage: with summary', () => {
     const msg = buildTaskCommitMessage({
-      skill: 'improve-perf',
+      skill: 'dev-optimize-queries',
       summary: 'optimize database queries',
       coAuthor: 'Claude <noreply@anthropic.com>'
     });
-    assert(msg.includes('refactor: optimize database queries'), `got: ${msg}`);
+    assert(msg.includes('feat: optimize database queries'), `got: ${msg}`);
     assert(msg.includes('Co-Authored-By:'), 'co-author');
   });
 

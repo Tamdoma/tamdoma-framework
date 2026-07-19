@@ -14,7 +14,6 @@ const PREFIX_TO_CATEGORY: Record<string, string> = {
   cast: 'broadcasting',
   design: 'design',
   dev: 'development',
-  improve: 'improvement',
   meta: 'meta',
   test: 'testing',
   write: 'writing'
@@ -106,7 +105,7 @@ function loadKnownAgents(): string[] {
   try {
     const orchestratorPath = resolveInClaude('workflow', 'orchestrator.md');
     const content = fs.readFileSync(orchestratorPath, 'utf8');
-    const skillPattern = /\|\s*((?:admin|arch|cast|design|dev|improve|meta|test|write)-[a-z0-9-]+)\s*\|/g;
+    const skillPattern = /\|\s*((?:admin|arch|cast|design|dev|meta|test|write)-[a-z0-9-]+)\s*\|/g;
     const categories = new Set<string>();
     let match: RegExpExecArray | null;
 
@@ -119,7 +118,7 @@ function loadKnownAgents(): string[] {
 
     for (const cat of [
       'administration', 'architecture', 'broadcasting', 'design', 'development',
-      'improvement', 'meta', 'testing', 'writing',
+      'meta', 'testing', 'writing',
       'orchestrator', 'user'
     ]) {
       categories.add(cat);
@@ -129,7 +128,7 @@ function loadKnownAgents(): string[] {
   } catch {
     return [
       'administration', 'architecture', 'broadcasting', 'design', 'development',
-      'improvement', 'meta', 'testing', 'writing',
+      'meta', 'testing', 'writing',
       'orchestrator', 'user'
     ];
   }
