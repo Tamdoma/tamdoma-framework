@@ -1,7 +1,7 @@
 ---
 name: write-draft-landing-copy
 version: "1.1.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Writes conversion-focused landing page copy using Joanna Wiebe's Copyhackers methodology.
   Applies Voice of Customer (VOC) research, the Rule of One, PAS formula, and the 7 Sweeps

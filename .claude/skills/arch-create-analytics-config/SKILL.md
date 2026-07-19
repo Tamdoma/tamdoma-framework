@@ -1,7 +1,7 @@
 ---
 name: arch-create-analytics-config
 version: "3.1.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Creates analytics configuration for websites with goal-based tracking.
   Creates GTM containers and GA4 properties via API (when credentials configured).

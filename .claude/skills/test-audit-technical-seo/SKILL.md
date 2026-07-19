@@ -1,7 +1,7 @@
 ---
 name: test-audit-technical-seo
 version: "2.2.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Runs technical SEO planning, validation, and SEO Spider workflow support from handoff inputs. Planning produces title tags, meta descriptions, and schema recommendations for local, national, and e-commerce scopes; validation audits built sites for crawlability, indexation, architecture, canonical behavior, redirects, hreflang, security headers, and mobile readiness; spider modes drive doctor-first remote crawl execution.
 model: opus

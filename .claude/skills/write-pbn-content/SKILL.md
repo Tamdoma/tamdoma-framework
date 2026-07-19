@@ -1,7 +1,7 @@
 ---
 name: write-pbn-content
 version: "0.1.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: Per-site satellite-network content weaver that consumes persona, sitemap, link-plan, dilutor, layout, and banned-token inputs, generates deterministic Markdown page bodies for every canonical page_kind, injects planned client and dilutor links through sentinels only, records refusals, writes audit manifests, and supports dry-run feasibility checks without prose generation.
 model: opus
 tools: Read, Write, Glob, Grep, Bash

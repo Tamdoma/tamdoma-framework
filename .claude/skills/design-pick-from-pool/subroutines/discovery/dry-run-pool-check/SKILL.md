@@ -3,7 +3,7 @@ name: dry-run-pool-check
 parent_skill: design-pick-from-pool
 description: Reports design-system pool capacity and exhaustion risk without writing artifacts.
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: opus
 tools: Read, Glob, Grep, Bash
 output-type: log

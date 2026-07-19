@@ -1,7 +1,7 @@
 ---
 name: test-audit-backlink-portfolio
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Dispatches backlink portfolio audit phases for the seo workspace. Setup validates input source, target resolution, source credentials, and justification; pull ingests target and competitor data; analysis runs detector, reporting, and validation lanes; review promotes approved curated outputs without changing the source-agnostic audit contract.
 model: sonnet

@@ -1,7 +1,7 @@
 ---
 name: write-draft-pitch-copy
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Drafts client pitch presentation copy from approved outline, source evidence, and shared Copyhackers methodology. It writes reader-facing section copy and TTS-friendly narration scripts for the pitch workspace, applying Voice of Customer language, Rule of One discipline, PAS framing, and the Seven Sweeps editing pass.
 model: opus

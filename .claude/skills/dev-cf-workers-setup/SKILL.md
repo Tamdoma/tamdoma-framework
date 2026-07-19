@@ -1,7 +1,7 @@
 ---
 name: dev-cf-workers-setup
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Prepares Cloudflare Workers deploy accounts for beginner-friendly framework use. It verifies env-bound account credentials, repairs non-secret account registry fields, checks GitHub and Cloudflare prerequisites, generates guarded smoke handoffs, emits production provision handoffs, and routes dashboard-only setup through explicit operator actions without storing secrets.
 model: opus

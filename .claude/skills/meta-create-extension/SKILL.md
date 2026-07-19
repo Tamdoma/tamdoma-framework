@@ -3,7 +3,7 @@ name: meta-create-extension
 description: |
   Creates declarative extension definitions for blueprint composition. Normalizes extension intent into inserted phases and target-phase contributions, validates referenced skills and subroutines before writing, routes missing capabilities to the owning meta skill, and emits only the two registry files required for a schema-valid extension.
 version: 1.0.0
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: opus
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

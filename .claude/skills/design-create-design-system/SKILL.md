@@ -3,7 +3,7 @@ name: design-create-design-system
 description: |
   Creates the brand design system for a client: color palette, design tokens with full brand color scales, typography scale with font families, and a semantic Tailwind CSS token palette. Establishes the visual identity foundation that mockups, components, and builds consume.
 version: "3.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: opus
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

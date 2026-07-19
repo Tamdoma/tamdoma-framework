@@ -1,7 +1,7 @@
 ---
 name: test-review-code
 version: "2.1.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Performs systematic code review with a three-pass workflow: overview, main components, then systematic review. It identifies bugs, security vulnerabilities, maintainability risks, standards violations, and architectural drift; classifies findings by severity and feedback prefix; and returns the existing approve, block, or fix-required verdict before merge approval.
 model: opus

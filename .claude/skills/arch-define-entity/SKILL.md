@@ -3,7 +3,7 @@ name: arch-define-entity
 description: |
   Generates one persona.json artifact for a satellite-network site, assigning a deterministic business name, brand archetype, temperament, tone of voice, writing instructions, and structured voice seed. Uses a Bun TypeScript core plus curated local JSON pools, with no LLM calls, so identical normalized inputs produce byte-identical output.
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: opus
 tools: Read, Write, Bash
 output-type: artifact

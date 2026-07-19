@@ -1,7 +1,7 @@
 ---
 name: design-bootstrap-image-slots
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Creates deterministic SVG logo, background, and OG-card reference assets for satellite-network sites. Builds a 06-images folder, image-manifest JSON, helper prompt, and per-page image slot folders from persona, anatomy, and design-token inputs without raster generation, image APIs, external fonts, or model-emitted SVG.
 model: opus

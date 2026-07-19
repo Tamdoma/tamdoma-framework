@@ -76,7 +76,7 @@ This command requires Claude Code to run from inside the `tamdoma-framework` fol
 5. Write blueprint execution state to `specPath('orchestrator', 'state.md')`, which resolves to the active workspace runtime state when a workspace is active:
    ```yaml
    ---
-   _schema_version: "1.1.0"
+   _schema_version: "1.1.1"
    _created_with: "tamdoma-framework/1.0.0"
    mode: blueprint
    blueprint: <blueprint-name>

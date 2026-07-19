@@ -1,7 +1,7 @@
 ---
 name: admin-apply-framework-update
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Applies upstream Tamdoma framework updates to the active project state. Detects renamed skills,
   new handoff schema fields, blueprint phase changes, and new admin capabilities. Updates state.md

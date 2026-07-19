@@ -1,7 +1,7 @@
 ---
 name: dev-anonymize-dom
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Post-build sanitizer for satellite-network sites. Strips Astro generator fingerprints, hashes Tailwind class names per site, renames asset directories, and re-salts inner content hashes from post-mutation bytes. Emits audit-readable summaries, forensic reports, and distinct failure artifacts while preserving deterministic per-site output.
 model: sonnet

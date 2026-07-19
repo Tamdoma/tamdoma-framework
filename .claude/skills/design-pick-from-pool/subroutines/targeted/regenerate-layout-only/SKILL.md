@@ -3,7 +3,7 @@ name: regenerate-layout-only
 parent_skill: design-pick-from-pool
 description: Rebuilds only layout-plan.json from existing chosen-ds.json when site anatomy changed but the selected design system remains valid.
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: opus
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

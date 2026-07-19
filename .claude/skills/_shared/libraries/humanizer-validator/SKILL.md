@@ -2,7 +2,7 @@
 name: humanizer-validator
 description: Shared deterministic validator for pass-1 humanizer-contract rules plus paragraph-structure rules. Consumed by content-quality testing skills; not directly invoked as a production skill.
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: opus
 tools: Read, Bash
 output-type: log

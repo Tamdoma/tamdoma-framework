@@ -2,7 +2,7 @@
 name: test-content-quality
 description: Runs the deterministic content-quality gate after write-content finishes. It validates markdown page deliverables against pass-1 humanizer-contract rules, paragraph structure, proper-noun evidence, audience-language boundaries, content-depth advisories, and unit-spec SEO metadata, then emits grouped reports and blocks downstream phases until violations are resolved or approved at checkpoint.
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: opus
 tools: Read, Glob, Grep, Bash
 output-type: log

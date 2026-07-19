@@ -3,7 +3,7 @@ name: arch-create-ia
 description: |
   Designs website information architecture for any business scope: local (PLB/SAB), national (B2B/B2C), and e-commerce. Creates URL hierarchies, page taxonomy, and navigation structure. Detects business scope automatically and loads the appropriate process kit. Does not write page content — this skill only defines site structure.
 version: "3.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: opus
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

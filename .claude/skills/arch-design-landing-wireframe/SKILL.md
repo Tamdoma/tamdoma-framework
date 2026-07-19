@@ -3,7 +3,7 @@ name: arch-design-landing-wireframe
 description: |
   Creates conversion-optimized wireframes for advertising landing pages designed to receive paid traffic. Focuses on single-page conversion funnels with no navigation, strong above-the-fold CTAs, compressed page length, and strategic social proof placement. Produces wireframe structures optimized for ad campaigns that guide content writing and mockup creation.
 version: "1.1.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: opus
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

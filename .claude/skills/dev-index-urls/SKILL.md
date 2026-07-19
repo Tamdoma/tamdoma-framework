@@ -1,7 +1,7 @@
 ---
 name: dev-index-urls
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Submits approved URL lists to Monkey Indexer API v1 for SEO indexing. Direct Mode accepts operator-provided URLs from any source; Blueprint Mode uses the sitemap subroutine to validate canonical hosts first. The Bun runner owns credentials, health and credit preflights, batching, rate pacing, and one parseable JSON result.
 model: sonnet

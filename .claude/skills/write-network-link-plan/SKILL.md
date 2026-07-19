@@ -1,7 +1,7 @@
 ---
 name: write-network-link-plan
 version: "0.1.0"
-_schema_version: "0.1.0"
+_schema_version: "3.0.1"
 description: Per-site link-payload planner for satellite-network blueprints. Sources verified non-niche local-authority dilutors, plans one client link per page in footer-xor-body position, allocates anchor types via deterministic deficit/quota with seeded shuffle, and emits 04-content/dilutors.json plus 04-content/link-plan.json for Production or Direct Mode.
 model: opus
 tools: Read, Write, Bash, WebSearch

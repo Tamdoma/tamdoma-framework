@@ -70,7 +70,7 @@ mini_blueprints_completed: []
 
 # Resume State`;
 const VALID_WORKSPACE_STATE = `---
-_schema_version: "1.1.0"
+_schema_version: "1.1.1"
 mode: blueprint
 workflow_state: awaiting_operator_resume
 phase: parked

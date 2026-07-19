@@ -1,7 +1,7 @@
 ---
 name: test-audit-journey-strategy
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Dispatches the strategy workspace Journey Strategy audit producers from one scoped handoff. It records R0 intelligence, places the measured diffusion curve, builds each R1-R7 audit part, renders the client report, and declares post-approval shared promotion for audit/journey-strategy through scope-keyed leaf subroutines with explicit deliverable paths.
 model: sonnet

@@ -3,7 +3,7 @@ name: cast-draft-changelog
 description: |
   Drafts client-facing changelog artifacts from a session narrative and real workspace file changes. It reconciles every claim to changed files, derives canonical links when site URLs are needed, runs deterministic humanizer validation, and writes an unpublished markdown deliverable for operator review. Use it for honest client update notes, not developer release notes or Discord broadcast sending.
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: sonnet
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

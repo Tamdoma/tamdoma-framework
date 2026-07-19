@@ -41,7 +41,7 @@ This creates:
 ---
 name: [prefix]-yourskill
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Semantic description optimized for routing. Use specific domain examples
   (plumber, dentist) not generic terms (business). 2-4 sentences, 40-80 words.

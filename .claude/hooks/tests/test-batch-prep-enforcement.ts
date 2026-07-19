@@ -245,7 +245,7 @@ console.log('\nSection 5: Structural contract (parallelizable requires batching/
 
 test('parallelizable: true without batching or internal â†’ BLOCK', () => {
   const r = validateStructural(
-    'name: test-structural\nversion: "1.0.0"\n_schema_version: "3.0.0"\ndescription: "test skill for structural contract validation"\nparallelizable: true'
+    'name: test-structural\nversion: "1.0.0"\n_schema_version: "3.0.1"\ndescription: "test skill for structural contract validation"\nparallelizable: true'
   );
   assertEqual(r.allowed, false, 'should block');
   assertIncludes(r.message, 'missing-batch-infrastructure', 'error code');
@@ -253,7 +253,7 @@ test('parallelizable: true without batching or internal â†’ BLOCK', () => {
 
 test('parallelizable: true with parallel_mode: internal â†’ ALLOW', () => {
   const r = validateStructural(
-    'name: test-structural\nversion: "1.0.0"\n_schema_version: "3.0.0"\ndescription: "test skill for structural contract validation"\nparallelizable: true\nparallel_mode: internal',
+    'name: test-structural\nversion: "1.0.0"\n_schema_version: "3.0.1"\ndescription: "test skill for structural contract validation"\nparallelizable: true\nparallel_mode: internal',
     'batch/test'
   );
   assertEqual(r.allowed, true, 'should allow');
@@ -261,7 +261,7 @@ test('parallelizable: true with parallel_mode: internal â†’ ALLOW', () => {
 
 test('parallelizable: true with parallel_mode: internal and whole-skill fallback â†’ BLOCK', () => {
   const r = validateStructural(
-    'name: test-structural\nversion: "1.0.0"\n_schema_version: "3.0.0"\ndescription: "test skill for structural contract validation"\nparallelizable: true\nparallel_mode: internal',
+    'name: test-structural\nversion: "1.0.0"\n_schema_version: "3.0.1"\ndescription: "test skill for structural contract validation"\nparallelizable: true\nparallel_mode: internal',
     'phases/whole-skill-default'
   );
   assertEqual(r.allowed, false, 'should block whole-skill fallback');
@@ -270,7 +270,7 @@ test('parallelizable: true with parallel_mode: internal and whole-skill fallback
 
 test('parallel_mode: internal + unit_execution â†’ BLOCK (mixed mode)', () => {
   const r = validateStructural(
-    'name: test-structural\nversion: "1.0.0"\n_schema_version: "3.0.0"\ndescription: "test skill for structural contract validation"\nparallelizable: true\nparallel_mode: internal\nunit_execution:\n  subroutine_path: "subroutines/batch/"\n  batching:\n    units_per_agent_per_round: 5\n  allowed_prep:\n    - "prep/compute-batch-assignments"',
+    'name: test-structural\nversion: "1.0.0"\n_schema_version: "3.0.1"\ndescription: "test skill for structural contract validation"\nparallelizable: true\nparallel_mode: internal\nunit_execution:\n  subroutine_path: "subroutines/batch/"\n  batching:\n    units_per_agent_per_round: 5\n  allowed_prep:\n    - "prep/compute-batch-assignments"',
     'batch/test'
   );
   assertEqual(r.allowed, false, 'should block mixed mode');
@@ -288,7 +288,7 @@ test('parallelizable: true with unit_execution.batching â†’ ALLOW (existing
 
 test('parallelizable: false is not subject to structural check', () => {
   const r = validateStructural(
-    'name: test-structural\nversion: "1.0.0"\n_schema_version: "3.0.0"\ndescription: "test skill non-parallel"\nparallelizable: false',
+    'name: test-structural\nversion: "1.0.0"\n_schema_version: "3.0.1"\ndescription: "test skill non-parallel"\nparallelizable: false',
     'batch/test'
   );
   // Non-parallelizable skills without unit_execution are allowed

@@ -3,7 +3,7 @@ name: admin-activate-workspace
 aliases:
   - admin-launch-workspace
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Activates or reuses workspace runtime state from the resolved workspace package before blueprint execution.
   Handles package-qualified and unambiguous bare blueprint inputs, preserves the root-owned package model,

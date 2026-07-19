@@ -19,7 +19,7 @@ const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-mode-source-'))
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
 setTestSpecRoot(path.join(tempRoot, '.spec'));
 fs.mkdirSync(path.join(tempRoot, '.claude', 'schemas'), { recursive: true });
-for (const schemaName of ['state-root.schema.yaml', 'state-workspace.schema.yaml']) {
+for (const schemaName of ['skill.schema.yaml', 'state-root.schema.yaml', 'state-workspace.schema.yaml']) {
   fs.copyFileSync(
     path.join(__dirname, '..', '..', 'schemas', schemaName),
     path.join(tempRoot, '.claude', 'schemas', schemaName)
@@ -215,6 +215,43 @@ blueprint_call: "not an object"
     );
 
     assertTrue(result.allowed, result.message);
+    assertEqual(result.message, 'Frontmatter valid', 'workspace template should use the current schema version');
+  });
+
+  test('skill schema rejects current-version retired prefix', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.claude', 'skills', 'improve-harden-hooks', 'SKILL.md'),
+      `---
+name: improve-harden-hooks
+version: "1.0.0"
+_schema_version: "3.0.1"
+description: Retired-category fixture with enough semantic detail to satisfy the description length contract while proving that current skill frontmatter rejects improve-prefixed names instead of entering compatibility mode and silently accepting the removed framework category.
+---
+
+# Fixture Skill
+`
+    );
+
+    assertEqual(result.allowed, false, 'retired current-version skill prefix should block');
+    assertContains(result.message, 'name: doesn\'t match pattern', 'retired skill prefix message');
+  });
+
+  test('skill schema strictly validates current-version surviving prefix', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.claude', 'skills', 'dev-harden-hooks', 'SKILL.md'),
+      `---
+name: dev-harden-hooks
+version: "1.0.0"
+_schema_version: "3.0.1"
+description: Surviving-category fixture with enough semantic detail to satisfy the description length contract while proving that current skill frontmatter reaches strict validation for a live development prefix rather than returning a compatibility-mode warning.
+---
+
+# Fixture Skill
+`
+    );
+
+    assertTrue(result.allowed, result.message);
+    assertEqual(result.message, 'Frontmatter valid', 'surviving skill prefix should fully validate');
   });
 
   test('workspace state schema allows current-version state without extension selection fields', () => {
@@ -236,6 +273,50 @@ last_updated: "2026-06-13T10:00:00Z"
     );
 
     assertTrue(result.allowed, result.message);
+  });
+
+  test('workspace state schema rejects current-version retired active agent prefix', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md'),
+      `---
+_schema_version: "1.1.1"
+_created_with: "tamdoma-framework/1.0.0"
+mode: blueprint
+workflow_state: phase_active
+phase: planning
+active_agent: improve-harden-hooks
+blocked: false
+last_updated: "2026-06-13T10:00:00Z"
+---
+
+# Workspace State
+`
+    );
+
+    assertEqual(result.allowed, false, 'retired current-version workspace agent prefix should block');
+    assertContains(result.message, 'active_agent: doesn\'t match pattern', 'retired workspace agent prefix message');
+  });
+
+  test('workspace state schema strictly validates current-version surviving agent prefix', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md'),
+      `---
+_schema_version: "1.1.1"
+_created_with: "tamdoma-framework/1.0.0"
+mode: blueprint
+workflow_state: phase_active
+phase: planning
+active_agent: dev-harden-hooks
+blocked: false
+last_updated: "2026-06-13T10:00:00Z"
+---
+
+# Workspace State
+`
+    );
+
+    assertTrue(result.allowed, result.message);
+    assertEqual(result.message, 'Frontmatter valid', 'surviving workspace agent prefix should fully validate');
   });
 
   test('workspace state schema allows current-version extension selection fields', () => {

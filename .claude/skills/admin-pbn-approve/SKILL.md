@@ -5,7 +5,7 @@ aliases:
 description: |
   Approves a satellite network at the network-human-gate checkpoint after deploy-readiness passes. Runs scripts/resolve-gate.ts, which requires overall_status pass, enforces the strategy.audit_evidence_ttl_days freshness window so stale audit evidence is never approved, writes gate_opened_at when absent, resolves the checkpoint gate with the approve action, and records current_state approved for the network.
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: sonnet
 tools: Read, Write, Bash
 output-type: log

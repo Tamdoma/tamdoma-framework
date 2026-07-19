@@ -3,7 +3,7 @@ name: design-pick-from-pool
 description: |
   Selects one design system per satellite-network site from a shared industry pool with hash-seeded no-repeat selection. Emits chosen-ds.json with token snapshot hashes and layout-plan.json with deterministic per-page section variance. Supports POOL.md manifest mode and hand-curated tokens.yaml pools, mode-locked with loud halts for drift, incompleteness, and variance-floor failures.
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: opus
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

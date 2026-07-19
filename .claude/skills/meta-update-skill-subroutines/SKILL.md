@@ -1,7 +1,7 @@
 ---
 name: meta-update-skill-subroutines
 version: 1.1.0
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Adds and updates subroutines in existing tamdoma skills deterministically. Enforces dispatcher-compatible paths with exactly two kebab-case segments like analytics/ga4 or units/service-page. Validates YAML specs against hard gates for ID format, target path, and required sections. Updates SKILL.md subroutine tables with lexicographic ordering. Creates feature subroutines, prep subroutines for unit extraction, and unit writers for parallel execution. Halts on missing inputs rather than inferring or improvising.
 output-type: artifact

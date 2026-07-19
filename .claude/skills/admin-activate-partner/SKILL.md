@@ -1,7 +1,7 @@
 ---
 name: admin-activate-partner
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Records the install's unique partner identity (the Lens partner id) in `.spec/shared/infrastructure/partner.yaml`.
   Idempotent activation: writes once on first run, reuses on rerun, and rewrites only behind an explicit

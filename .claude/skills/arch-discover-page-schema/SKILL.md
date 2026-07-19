@@ -3,7 +3,7 @@ name: arch-discover-page-schema
 description: |
   Produces a per-site JSON-LD schema map for satellite-network pages by combining site type, sitemap page kinds, persona, geography, seed, and site base URL. The skill writes `02-schema/schema.json` with page-slug keys, producer-bound literal values, and content-weaver `$ref` markers while preserving strict type-purity by site type.
 version: "0.1.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 model: opus
 tools: Read, Write
 output-type: artifact

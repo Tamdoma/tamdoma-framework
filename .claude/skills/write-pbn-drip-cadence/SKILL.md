@@ -1,7 +1,7 @@
 ---
 name: write-pbn-drip-cadence
 version: "0.1.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: Emits per-site quarterly maintenance idea bundles for satellite-network sites. Reads network config, ledger, personas, page inventories, drip history, and approved authority/dilutor pools; produces five-class drip-suggestions artifacts plus a network audit log. Enforces no satellite sibling targets, no self-targets, banned-domain exclusions, hard caps, prompt-version provenance, and dry-run/wrapper ledger boundaries.
 model: sonnet
 tools: Read, Write, Bash

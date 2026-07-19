@@ -1,7 +1,7 @@
 ---
 name: dev-cf-workers-deploy
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   Automates Cloudflare Workers static-assets deployment for website projects. It can resolve/create/push the GitHub repository through the deploy-owned provisioning primitive when a GitHub token env name is configured, emits preview-safe Wrangler config, wires Workers Builds, verifies workers.dev, and runs a separate confirmed custom-domain go-live.
 model: opus

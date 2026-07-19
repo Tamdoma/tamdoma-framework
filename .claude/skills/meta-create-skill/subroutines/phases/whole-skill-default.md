@@ -121,7 +121,7 @@ Use the canonical template from `/.claude/skills/_template/SKILL.md`. Key frontm
 ---
 name: [prefix]-[action]-[object]  # e.g., arch-create-wireframe, dev-build-astro
 version: "1.0.0"
-_schema_version: "3.0.0"
+_schema_version: "3.0.1"
 description: |
   [Semantic description clear and discoverable. 40-80 words, 2-4 sentences.
   Include specific domain examples users would search for.]
