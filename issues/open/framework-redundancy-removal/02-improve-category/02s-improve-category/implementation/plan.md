@@ -67,26 +67,50 @@ Commit shape: per-workstream commits in the order above are the recommended mech
 
 ## Review Addendum
 
-Pending first `check-issue` pass.
+The environment exposed no agent-spawn tool, so the mandatory additional reviewer pass was completed as degraded self-QA against the final worktree diff and verification evidence.
+
+- [x] Contract compliance: all four workstreams landed, including the two required deletion/binding coupling boundaries and the generated context-loading count.
+- [x] Missed-file sweep: the full-stem scan found zero category-semantic residue; every remaining match is ordinary-English prose classified under `## Rollout Notes`.
+- [x] Regression and preservation review: surviving git-message mappings, prefix entries, schema alternatives, audit rule bindings, and strict workspace-schema validation remained intact; focused tests and all three final gates passed.
+- [x] Scope review: no new abstraction, helper, dependency, compatibility layer, or sibling-leaf change was introduced. Schema patch-version bumps, strict current-version fixture updates, and the generated coverage count are direct verification-contract consequences of the requested removals.
+- [x] Duplication and naming review: no new clone family or naming convention was introduced; every executable prefix registry now uses the canonical eight-prefix set.
+- [x] Quality evidence review: the 35-path inventory matches `git diff --name-status`; manual complexity and structure counts were reproduced from the two changed decision functions; unavailable cognitive, clone-density, and maintainability measurements are explicitly labeled with optional analyzers.
+- [x] Verification-gap review: no unresolved checklist item or verification gap remains. Independent implementation review is still required through `check-issue`.
+
+### Quality Self-Check
+
+Assessed inventory from `git diff --name-status`, `git diff --numstat`, and the final worktree diff: 35 changed paths, 44 insertions, and 102 deletions. The TypeScript band covers the ten hook/runtime/test files plus `test-validate-mode-source.ts`; the schema/config band covers four schema YAML files and `subroutine-spec-template.yaml`; the Agent Markdown band covers the remaining modified Markdown contracts, templates, generated coverage report, root `CLAUDE.md`, and the two deleted category-owned Markdown files. No file, export, dependency, abstraction, or clone family was added. The direct dependency changes are the deleted principles file with its index row, the deleted audit rule pack with both bindings and generated coverage count, the narrowed workspace schema with its strict current-version fixtures, and the removed git-message branches with their pinning tests.
+
+- AQ-COMPLEXITY-01 — low — Complexity — manual McCabe counting on the only changed decision functions measured `resolveBranchType` at 10 and `resolveCommitType` at 10 after branch removal, at the advisory threshold of 10; counted constructs were each `if` plus each short-circuit `||`, with no remedy required.
+- AQ-STRUCTURE-01 — low — Nesting, function size, and signature width — manual inspection measured both changed decision functions at maximum nesting 1, under 20 physical lines, and one declared parameter, below thresholds of 4, 50, and 3; all other TypeScript changes are constants, regexes, fixture values, or deleted branches.
+- AQ-COGNITIVE-01 — low — Readability — Sonar cognitive complexity was not measured because the repository has no configured Sonar-compatible analyzer; the smallest optional analyzer is `eslint-plugin-sonarjs`, and the diff removes rather than adds control flow.
+- AQ-DRY-01 — low — Duplication — numeric duplicate-line density was not measured because the repository has no configured clone analyzer; `jscpd` is the smallest optional analyzer. The diff updates existing parallel prefix registries in place and introduces no new clone family or re-inlined constant.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — Visual Studio rebased Maintainability Index was not measured because no configured tool produced Halstead Volume for the changed TypeScript; the diff removes two branches and no function grows.
+- AQ-DEAD-CODE-01 — low — Dead code — `git grep -n -I -E 'principles-improve|\.spec/improvement|improve-' -- . ':(exclude)issues/**'` returned zero hits; the two unreachable `refactor` union members, two dead files, and their bindings were removed, with no new exports or dependencies.
+- AQ-CHURN-01 — low — Churn and elegance — `git diff --shortstat` measured net deletion (44 insertions, 102 deletions); there are no new abstractions, comments, or moved/copied blocks, and the changes preserve existing seams.
+- AQ-MARKDOWN-01 — low — Agent Markdown — size growth is not applicable to this diff because every hand-authored Agent Markdown change removes a category token, row, or binding; heading structure is unchanged, and the only generated-report edit changes the audit library count from 7 to 6.
+- AQ-PERFORMANCE-01 — low — Execution speed — no timing budget applies to this registry cleanup; qualitative hot-loop inspection found no added loop, allocation, I/O, or recomputation, and runtime branch counts decrease.
 
 ## Regression Checklist
 
-- [ ] Workstream B: nine hook files edited; both `git-messages.ts` unions narrowed; test case deleted and fixture retargeted to `dev-optimize-queries` => `feat:`; `bun run hooks:typecheck` green.
-- [ ] Workstream C: seven schema pattern sites across four files reduced to the eight-prefix set.
-- [ ] Workstream A: four registry docs edited; `principles-improve.md` deleted with its `reference-index.md` row.
-- [ ] Workstream D: `_template/SKILL.md`, five `meta-create-skill` surfaces, three `meta-update-skill-subroutines` surfaces, `skill-gap-analysis.md`, `agents/README.md` edited; rule pack deleted with both bindings removed.
-- [ ] Bounded test sweep: `rg -n 'improve' .claude/hooks/tests/` — every hit classified against the planning `## Decision` criteria.
-- [ ] Full-stem residue scan (covers bare `improve` in alternations and registries, not just `improve-`/`improvement`):
-  - [ ] `rg -n --hidden -g '!issues/**' -g '!.git/**' 'improve' .` — every hit classifies as allowed prose per the planning criteria; blocking hits must be zero.
-  - [ ] `rg -n --hidden -g '!issues/**' -g '!.git/**' 'principles-improve|\.spec/improvement' .` — zero hits.
-  - [ ] `git status --short` — no untracked residue.
-- [ ] `bun run hooks:typecheck`, `bun run hooks:verify`, `bun run framework:verify` all green on the final tree.
-- [ ] Every prefix registry (root `CLAUDE.md`, `orchestrator.md`, `naming-convention.md`, `creating-components.md`, `llm-context.md`, hook regexes, schema patterns, authoring templates) lists exactly `admin`, `arch`, `cast`, `design`, `dev`, `meta`, `test`, `write`.
-- [ ] Preservation: `git diff` shows only removed tokens/rows on every multi-entry surface; `git-messages.ts` behavior for every surviving prefix unchanged and pinned by remaining tests; `test-audit-deliverable` still loads its remaining rule packs.
+- [x] Workstream B: nine hook files edited; both `git-messages.ts` unions narrowed; test case deleted and fixture retargeted to `dev-optimize-queries` => `feat:`; `bun run hooks:typecheck` green.
+- [x] Workstream C: seven schema pattern sites across four files reduced to the eight-prefix set; patch versions bumped and strict current-version workspace fixtures updated.
+- [x] Workstream A: four registry docs edited; `principles-improve.md` deleted with its `reference-index.md` row.
+- [x] Workstream D: `_template/SKILL.md`, five `meta-create-skill` surfaces, three `meta-update-skill-subroutines` surfaces, `skill-gap-analysis.md`, `agents/README.md` edited; rule pack deleted with both bindings removed; generated context-loading coverage updated from 7 to 6 libraries.
+- [x] Bounded test sweep: `git grep -n -I 'improve' -- .claude/hooks/tests/` — every hit classified against the planning `## Decision` criteria.
+- [x] Full-stem residue scan (covers bare `improve` in alternations and registries, not just `improve-`/`improvement`):
+  - [x] `git grep -n -I -E 'improve|improvement' -- . ':(exclude)issues/**'` — every hit classifies as allowed prose per the planning criteria; blocking hits are zero.
+  - [x] `git grep -n -I -E 'principles-improve|\.spec/improvement|improve-' -- . ':(exclude)issues/**'` — zero hits.
+  - [x] `git status --short --untracked-files=all` — no untracked residue.
+- [x] `bun run hooks:typecheck`, `bun run hooks:verify`, `bun run framework:verify` all green on the final tree.
+- [x] Every prefix registry (root `CLAUDE.md`, `orchestrator.md`, `naming-convention.md`, `creating-components.md`, `llm-context.md`, hook regexes, schema patterns, authoring templates) lists exactly `admin`, `arch`, `cast`, `design`, `dev`, `meta`, `test`, `write`.
+- [x] Preservation: `git diff` shows only required category-token/row removals plus schema patch-version and strict-fixture updates; `git-messages.ts` behavior for every surviving prefix is unchanged and pinned by remaining tests; `test-audit-deliverable` still loads its six remaining rule packs.
 
 ## Rollout Notes
 
-To be filled at execution: the classified allowed-prose residue list and any `framework:verify` triage findings. No deployment surface exists; rollout is the merge itself via `merge-issue` after `check-issue` sign-off.
+The blocking scan `git grep -n -I -E 'principles-improve|\.spec/improvement|improve-' -- . ':(exclude)issues/**'` returned zero hits. The full-stem scan's remaining matches are ordinary-English prose only: controlled-verb guidance and quality prose under `.claude/docs/`; legacy snapshot prose under `.claude/hooks/tests/fixtures/`; surviving category principles; shared methodology/design libraries; skill guidance, examples, audit recommendation prose, and workspace reference packs. None registers, validates, routes, templates, or loads an `improve` category.
+
+Final `hooks:typecheck`, `hooks:verify`, and `framework:verify` runs passed. Triage during execution found two live-contract requirements omitted by the brief: the schema producer gate required patch-version bumps on all four changed schemas, and strict workspace-schema fixtures had to move to `1.1.1` so they did not enter compatibility mode. An initial `hooks:verify` run also materialized the ignored root sentinel from an absent state; rerunning against the stable sentinel passed, and the final framework gate passed under the same root-state guard. No deployment surface exists; rollout is the merge itself via `merge-issue` after `check-issue` sign-off.
 
 ## Done Means
 
@@ -106,10 +130,13 @@ No framework surface — doc, hook, schema, template, or rule pack — advertise
 
 ## Doc/Code Tensions
 
-- Codex's implementation rebuttal asserted `rg` is unavailable in this checkout and proposed `git grep` as the executable scan form; verified diverged — ripgrep 14.1.1 is on PATH (`where.exe rg` in the synthesis pass), so the brief keeps `rg` commands. Codex's underlying coverage correction (full-stem `improve` scan, not just `improve-`/`improvement`) is adopted regardless.
+- The synthesis pass found ripgrep 14.1.1 through `where.exe rg`, but the managed implementation worktree's Git Bash environment returns `rg: command not found`; implementation uses equivalent `git grep` scans plus `git status --short` for untracked residue while preserving the full-stem coverage requirement.
+- The brief required schema pattern edits without naming version changes, while the live `test:schema-version-bumps` gate rejects content changes without top-level version bumps. The four schemas receive patch-version bumps, matching the repository's prior dead-contract cleanup precedent; no live `improve-*` artifact requires migration. The workspace-schema current-version fixtures move with that bump so strict validation remains exercised instead of silently entering compatibility mode.
 - Planning-brief line references drifted twice in two days; this brief therefore carries no line numbers as edit instructions — token/symbol location only (inherited resolution from planning synthesis).
 
 ## Addendum Log
 
 - 2026-07-17: Scaffold created at series materialization; implementation planning pending.
 - 2026-07-19: Implementation synthesis merged both consultant positions and rebuttals into this execution brief: workstream order B→C→A→D→scan→gates, `dev-optimize-queries` => `feat:` fixture retarget, full-stem residue scan with rg (Codex's rg-unavailable claim diverged on verification), coupling constraints made commit-shape-independent, all three gates recorded on the final tree.
+- 2026-07-19: Implementation quality self-check recorded the 35-path deletion-focused diff, measured changed-function complexity, and documented non-applicable or unavailable advisory dimensions.
+- 2026-07-19: Mandatory QA ran as degraded self-review because no agent-spawn tool was available; all implementation and regression checklist items were verified and closed.
