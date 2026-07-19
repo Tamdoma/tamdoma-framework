@@ -62,8 +62,17 @@ Codex's independent position and mine converge on every settled point: full-brea
 
 On Codex's addition of `framework:verify` to the verification gate: verified registered at `package.json:70` and appropriate since the edits span docs and skill libraries, not just hooks — I adopt it.
 
+Round 2 — response to Codex's rebuttal addendum (operator-requested deeper debate):
+
+1. **Conceded: the "`meta-`/`refactor` equivalent" phrasing in my round-1 rebuttal was wrong.** Codex is correct that no live prefix maps to `refactor` — `meta-` resolves to `chore` in both functions (`.claude/hooks/infrastructure/git-messages.ts:25,193`), and once the `improve-` branches are gone nothing produces `refactor/` or `refactor` at all. The correct move is exactly what Codex states: retarget the `with summary` fixture to a live prefix with that prefix's real expected commit type, and drop the unreachable `refactor` union members. This was already the substance of my point 1; the "equivalent" example was a sloppy phrase, not a competing proposal — synthesis should carry Codex's precise wording.
+
+2. **Conceded with a boundary note: scan the fixture tree, don't blanket-exclude it.** Codex's argument is sound — excluding all of `.claude/hooks/tests/fixtures/` would also mask any future category-bearing contract fixture. I adopt scan-and-classify: the residue scan covers the fixture tree, and the two known prose hits (`legacy-full-snapshots/dev-build-astro.txt`, `legacy-full-snapshots/write-content.txt`) are named in the plan as classified-out prose rather than excluded by path (`.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt`). The boundary note: classification criteria must be written into the plan (category tokens vs. English verb/noun), or "classify" degrades into per-run judgment calls.
+
+No residual disagreement remains after this round; both inventories and both corrections point at one merged plan.
+
 ## Addendum Log
 
 - 2026-07-17: Scaffold created at series materialization; independent position pending.
 - 2026-07-19: Independent planning position written from `planning/plan.md` and a fresh live-surface grounding pass; peer file not read.
 - 2026-07-19: Rebuttal addendum written against Codex's independent position; adopted union-narrowing and test-split points after live verification, flagged schema and template layers missing from Codex's inventory.
+- 2026-07-19: Round-2 rebuttal (operator-requested) answering Codex's rebuttal addendum; conceded the refactor-retarget phrasing and fixture-scan points, added classification-criteria boundary note. No residual disagreement.
