@@ -19,7 +19,7 @@ const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-mode-source-'))
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
 setTestSpecRoot(path.join(tempRoot, '.spec'));
 fs.mkdirSync(path.join(tempRoot, '.claude', 'schemas'), { recursive: true });
-for (const schemaName of ['skill.schema.yaml', 'state-root.schema.yaml', 'state-workspace.schema.yaml']) {
+for (const schemaName of ['agent.schema.yaml', 'skill.schema.yaml', 'state-root.schema.yaml', 'state-workspace.schema.yaml']) {
   fs.copyFileSync(
     path.join(__dirname, '..', '..', 'schemas', schemaName),
     path.join(tempRoot, '.claude', 'schemas', schemaName)
@@ -252,6 +252,52 @@ description: Surviving-category fixture with enough semantic detail to satisfy t
 
     assertTrue(result.allowed, result.message);
     assertEqual(result.message, 'Frontmatter valid', 'surviving skill prefix should fully validate');
+  });
+
+  test('agent schema rejects current-version retired prefix', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.claude', 'agents', 'improve-harden-hooks', 'agent.md'),
+      `---
+_schema_version: "2.0.2"
+name: improve-harden-hooks
+description: Retired-category fixture with enough semantic detail to satisfy the agent description length contract while proving that current agent frontmatter rejects improve-prefixed names instead of entering compatibility mode and silently accepting the removed framework category.
+tools: Read, Write
+model: sonnet
+---
+
+# Fixture Agent
+`
+    );
+
+    assertEqual(result.allowed, false, 'retired current-version agent prefix should block');
+    assertContains(result.message, 'name: doesn\'t match pattern', 'retired agent prefix message');
+  });
+
+  test('agent schema strictly validates current-version surviving prefix', () => {
+    const result = yamlFrontmatterModule.validateYamlFrontmatter(
+      path.join(tempRoot, '.claude', 'agents', 'dev-harden-hooks', 'agent.md'),
+      `---
+_schema_version: "2.0.2"
+name: dev-harden-hooks
+description: Surviving-category fixture with enough semantic detail to satisfy the agent description length contract while proving that current agent frontmatter reaches strict validation for a live development prefix rather than returning a compatibility-mode warning.
+tools: Read, Write
+model: sonnet
+---
+
+# Fixture Agent
+`
+    );
+
+    assertTrue(result.allowed, result.message);
+    assertEqual(result.message, 'Frontmatter valid', 'surviving agent prefix should fully validate');
+  });
+
+  test('agent authoring surfaces carry the current schema stamp', () => {
+    const agentTemplate = fs.readFileSync(path.join(__dirname, '..', '..', 'agents', '_template', 'agent.md'), 'utf8');
+    const agentGuide = fs.readFileSync(path.join(__dirname, '..', '..', 'guides', 'creating-agents.md'), 'utf8');
+
+    assertContains(agentTemplate, '_schema_version: "2.0.2"', 'agent template schema stamp');
+    assertContains(agentGuide, '_schema_version: "2.0.2"', 'agent guide schema stamp');
   });
 
   test('workspace state schema allows current-version state without extension selection fields', () => {

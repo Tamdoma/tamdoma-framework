@@ -2,6 +2,7 @@
 # TEMPLATE INSTRUCTIONS:
 # 1. Replace all [BRACKETED] values
 # 2. Delete these instruction comments after filling
+_schema_version: "2.0.2"
 name: [prefix]-[agent-name]   # lowercase, hyphenated
 description: |
   [Semantic description optimized for ColBERT token-level matching. Write 2-4 sentences (40-80 words) with specific domain examples and clear deliverables.]

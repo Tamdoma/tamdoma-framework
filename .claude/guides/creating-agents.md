@@ -27,6 +27,7 @@ If it's longer, you're probably including skill-level detail.
 
 ```yaml
 ---
+_schema_version: "2.0.2"
 name: [prefix]-[agent-name]     # lowercase, hyphenated
 description: "..."             # 40-80 word semantic description (see agent.schema.yaml)
 tools: Read, Write, Glob, Grep # comma-separated tool list
