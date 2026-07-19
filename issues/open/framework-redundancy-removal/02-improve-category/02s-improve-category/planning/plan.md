@@ -141,15 +141,30 @@ No framework surface advertises or special-cases an `improve` category, and ever
 - `.claude/hooks/validation/validate-handoff-schema.ts` - exempt-prefix entry.
 - `.claude/hooks/tests/test-git-messages.ts` - pinned improve cases.
 - `.claude/hooks/validation/validate-batch.ts`, `.claude/hooks/validation/skill-naming.ts`, `.claude/hooks/posttool/posttool-task.ts`, `.claude/hooks/validation/validate-skill-invocation.ts`, `.claude/hooks/validation/validate-spec-path.ts`, `.claude/hooks/infrastructure/phase-actor.ts`, `.claude/hooks/infrastructure/skill-registry.ts` - additional live prefix registries found during grounding.
+- `.claude/agents/README.md` - agent-category registry that still lists the orphaned improvement category.
+- `.claude/skills/meta-create-blueprint/libraries/skill-gap-analysis.md` - skill-category guidance that still offers improvement as an existing folder.
+- `.claude/skills/meta-update-skill-subroutines/libraries/subroutine-spec-schema.md` and `.claude/skills/meta-update-skill-subroutines/subroutines/spec/validate-schema.md` - duplicated target-category value lists that still accept improvement.
+- `.claude/skills/test-audit-deliverable/SKILL.md`, `.claude/skills/test-audit-deliverable/kit/quickref.md`, and `.claude/skills/test-audit-deliverable/libraries/rules/improvement.md` - default-loaded category rule pack and its two bindings.
+- `.claude/schemas/agent.schema.yaml`, `.claude/schemas/batch.schema.yaml`, `.claude/schemas/skill.schema.yaml`, and `.claude/schemas/state-workspace.schema.yaml` - schema-level prefix patterns that still accept `improve-*` names.
+- `.claude/docs/creating-components.md`, `.claude/skills/_template/SKILL.md`, `.claude/skills/meta-create-skill/kit/skill-template.md`, `.claude/skills/meta-create-skill/kit/partitioned-skill-template.md`, `.claude/skills/meta-create-skill/libraries/skill-quickref.md`, and `.claude/skills/meta-create-skill/subroutines/phases/whole-skill-default.md` - skill-authoring guidance and templates that still teach the removed prefix.
+- `.claude/skills/meta-update-skill-subroutines/kit/subroutine-spec-template.yaml` - subroutine-authoring template that still offers `improve` as a target category.
+- `package.json` - registered hook and framework verification commands relevant to the expanded contract surface.
 - `issue-series-structure.md` - the structural reference this series materialization honors.
 
 ## Doc/Code Tensions
 
 - Seed scope names only `git-messages.ts` and `validate-handoff-schema.ts` as hook surfaces, but the `improve` prefix appears in prefix regexes/category maps across nine hook files (`validate-batch.ts:99`, `skill-naming.ts:13,61,109`, `posttool-task.ts:47`, `validate-skill-invocation.ts:31,34`, `validate-spec-path.ts:17,109,120-135`, `phase-actor.ts:529`, `skill-registry.ts:63,70,109,111`) — the seed's own acceptance criterion implies these must be swept too (confirmed divergence; Fork 1).
+- The current leaf scope omits four live category registries: `.claude/agents/README.md`, `.claude/skills/meta-create-blueprint/libraries/skill-gap-analysis.md`, and both target-category lists under `.claude/skills/meta-update-skill-subroutines/`; each still names `improvement` as a valid framework category and must be included to satisfy the leaf's zero-category-reference acceptance criterion (confirmed divergence during the independent Codex pass).
+- `test-audit-deliverable` still default-loads `libraries/rules/improvement.md` through both `SKILL.md` and `kit/quickref.md`; the rule file explicitly targets improvement skills, so deleting only the principles file would leave an executable category-specific contract behind (confirmed divergence during the independent Codex pass).
 - `llm-context.md:145` omits `improve` while `orchestrator.md:50`, `naming-convention.md:28`, and root `CLAUDE.md` include it — the seed's registry-drift claim is confirmed against live surfaces.
 - `orchestrator.md:50` advertises example skill `improve-harden-hooks` and lane `/.spec/improvement/`; neither exists anywhere on disk (confirmed).
+- The leaf scope omits the schema layer: `.claude/schemas/agent.schema.yaml:14`, `.claude/schemas/batch.schema.yaml:28`, `.claude/schemas/skill.schema.yaml:13`, and `.claude/schemas/state-workspace.schema.yaml:64,99,159,167` all carry `improve` in their prefix patterns; schemas are an indexed scope and a prefix registry under the leaf's own acceptance criterion (confirmed divergence during the independent Claude pass).
+- The leaf scope omits skill-authoring template surfaces that re-teach the prefix: `.claude/docs/creating-components.md:24`, `.claude/skills/_template/SKILL.md:29`, `.claude/skills/meta-create-skill/kit/skill-template.md:10`, `.claude/skills/meta-create-skill/kit/partitioned-skill-template.md:10`, `.claude/skills/meta-create-skill/libraries/skill-quickref.md:61`, `.claude/skills/meta-create-skill/subroutines/phases/whole-skill-default.md:131,204,537`, and `.claude/skills/meta-update-skill-subroutines/kit/subroutine-spec-template.yaml:24` (confirmed divergence during the independent Claude pass).
+- Brief line references have drifted against live code: the exempt-prefix list is at `validate-handoff-schema.ts:141`, not 136, and the principles-improve index row is at `reference-index.md:237`, not 232 (confirmed divergence during the independent Claude pass; locate edits by token, not line).
 
 ## Addendum Log
 
 - 2026-07-17: Materialized from parent seed `issues/open/framework-redundancy-removal.md` during series import; planning grill round pending in the same invocation.
 - 2026-07-17: Grill round 1 settled full-breadth prefix-registry removal; answer integrated into the brief.
+- 2026-07-18: Codex independent grounding identified omitted agent/meta category registries and the default-loaded audit rule pack; recorded under Doc/Code Tensions for synthesis.
+- 2026-07-19: Claude independent grounding identified the omitted schema layer, skill-authoring template surfaces, and two stale line references; recorded under Doc/Code Tensions for synthesis.
