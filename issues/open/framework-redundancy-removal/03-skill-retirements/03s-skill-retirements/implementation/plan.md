@@ -97,18 +97,42 @@ Branch-preservation check: after each rewrite, confirm the case's `expected.stde
 
 ## Review Addendum
 
-Pending; populated by check-issue if fixes are found.
+Degraded self-QA completed because this environment exposes no reviewer-agent spawn tool.
+
+- [x] Contract compliance: all four ordered workstreams are present in the diff and no target surface is missing.
+- [x] Fixture integrity: the 44 baseline retiree references across the eight named fixtures are zero after the rewrite; all 34 enforcement parity cases pass on their original branches.
+- [x] Regression preservation: invalid contracts still report `handoff-invalid`, the disallowed-subagent case still reports `subagent-skill-bypass`, and positive/near-match detection cases retain their expected outcomes.
+- [x] Scope control: no new files, validators, aliases, shims, replacement skills, or unrelated test-audit/update-chain changes were introduced.
+- [x] Documentation and index integrity: exact-name scan excluding `issues/` is empty; both retired index rows and all named prose references are gone.
+- [x] Verification evidence: `hooks:typecheck`, `hooks:verify`, the 72-skill context-loading scan, `git diff --check`, and the exact-name scan pass.
+- [x] Quality evidence: the changed-file inventory and every Quality Self-Check claim were reproduced; `AQ-MARKDOWN-01` and `AQ-PERFORMANCE-01` remain advisory pre-existing/no-budget observations and do not indicate an implementation defect.
+
+QA findings: none blocking and no implementation repair required.
 
 ## Regression Checklist
 
-- [ ] Every valid fixture's `stderr_contains` names its original branch, not a schema/path/output validation error.
-- [ ] Both invalid-contract cases still fail at `handoff-invalid`; the Explore-subagent case still fails at `subagent-skill-bypass`.
-- [ ] Token-boundary cases (`my-test-verify-thing`, `run_test-verify`) still resolve as negatives; direct mentions still resolve as positives.
-- [ ] `test-spawn-gate-rule.ts` passes unchanged after the allowlist deletion.
-- [ ] Registry/canonicalization assertions unchanged in intent; only skill data retargeted.
-- [ ] `context-loading-coverage.md` matches a fresh scanner run; no hand edits.
-- [ ] `test-verify`, `test-audit-*` (apart from the single retiree-section removal in its testing rules), `cast-draft-changelog`, `admin-pre-update-check`, and the update chain are byte-identical.
-- [ ] No new files, aliases, shims, or validator changes anywhere in the diff.
+- [x] Every valid fixture's `stderr_contains` names its original branch, not a schema/path/output validation error.
+- [x] Both invalid-contract cases still fail at `handoff-invalid`; the Explore-subagent case still fails at `subagent-skill-bypass`.
+- [x] Token-boundary cases (`my-test-verify-thing`, `run_test-verify`) still resolve as negatives; direct mentions still resolve as positives.
+- [x] `test-spawn-gate-rule.ts` passes unchanged after the allowlist deletion.
+- [x] Registry/canonicalization assertions unchanged in intent; only skill data retargeted.
+- [x] `context-loading-coverage.md` matches a fresh scanner run; no hand edits.
+- [x] `test-verify`, `test-audit-*` (apart from the single retiree-section removal in its testing rules), `cast-draft-changelog`, `admin-pre-update-check`, and the update chain are byte-identical.
+- [x] No new files, aliases, shims, or validator changes anywhere in the diff.
+
+### Quality Self-Check
+
+Assessed changed-file inventory: three TypeScript files (`spawn-gate.ts`, `test-normalize-agent-canonicalization.ts`, `test-registry-path-normalization.ts`); eight JSON harness fixtures named in the implementation scope; thirteen modified Agent Markdown files (`commands.md`, `creating-components.md`, `llm-context.md`, `naming-convention.md`, `reference-index.md`, `troubleshooting.md`, `context-loading-coverage.md`, `whole-skill-default.md`, `testing.md`, `orchestrator.md`, `delegation.md`, `domain-routing.md`, and this implementation plan); eight deleted Agent Markdown files under the two retired skill trees; and two deleted `.gitkeep` markers. Measurement used `git diff --name-status`, `git diff --numstat`, `wc -l`, heading scans, `git diff --check`, the context-loading scanner, and an exact-name `git grep` excluding `issues/`.
+
+- AQ-COMPLEXITY-01 — none — Complexity, cognitive complexity, nesting, function size, and signature width are not applicable to this diff because the three TypeScript edits change only fixture data or one set literal and modify no executable function control flow or declarations; no analyzer is needed for a numeric value.
+- AQ-DRY-01 — none — DRY duplicate-line density was not measured because the repeated JSON envelope fields are existing independent fixture cases and the contract explicitly forbids introducing a fixture factory; manual diff review found no new helper, constant, or behavior block copied into production code. The smallest optional analyzer is `jscpd` over the eight changed fixture files.
+- AQ-MAINTAINABILITY-01 — none — Maintainability Index was not measured because no executable function body changed and Halstead inputs would not represent the data-only edits; the smallest optional analyzer is a TypeScript-capable Halstead/MI tool over the three touched TypeScript files.
+- AQ-DEADCODE-01 — none — Dead code and dependency scan found zero new exports, files, dependencies, or representable states; both retired trees were deleted and `git grep -E 'test-review-code|admin-review-handoff' -- . ':(exclude)issues'` returned no matches.
+- AQ-CHURN-01 — none — Churn and clone review measured 112 additions and 1,018 deletions across 34 files by `git diff --stat`; the pass removes two complete skill trees, introduces no abstraction or comment, and does not re-inline a single-source constant.
+- AQ-MARKDOWN-01 — low — Agent Markdown — six modified pre-existing references remain above 100 lines without a short contents table: `creating-components.md` 365, `llm-context.md` 171, `naming-convention.md` 190, `troubleshooting.md` 253, `whole-skill-default.md` 607, and `testing.md` 109, versus the Agent Markdown reference threshold. This pass only deletes or substitutes retiree mentions and does not worsen their structure; the smallest remedy is a separate documentation-maintenance pass adding concise contents tables.
+- AQ-MARKDOWN-02 — none — Agent Markdown — modified always-loaded context remains within the 200-line threshold (`llm-context.md` 171 and `orchestrator.md` 138), headings were not added or reordered, machine-parsed identifiers stayed scoped to the approved retirement, and `reference-index.md` retains its contents table.
+- AQ-ELEGANCE-01 — none — Elegance and execution shape pass the deletion test: no replacement skill, shim, alias, validator branch, or parallel path was added; the implementation uses the fewest elements required by the plan.
+- AQ-PERFORMANCE-01 — low — Execution speed has no declared timing budget; the qualitative hot-loop scan found no changed loop, allocation, I/O, or runtime computation because production code changed only one allowlist literal. No benchmark is warranted unless a future runtime change introduces executable behavior.
 
 ## Rollout Notes
 
@@ -145,3 +169,5 @@ Neither retired skill exists anywhere outside `issues/`; every fixture validates
 - 2026-07-17: Scaffold created at series materialization; implementation planning pending.
 - 2026-07-20: Claude and Codex independent implementation positions written; one rebuttal round completed each way.
 - 2026-07-20: Implementation synthesis: merged both positions and rebuttals into this execution brief; adopted Codex's compatibility-`deliverable_path` correction over the planning brief's log-only wording, Claude's per-workstream gate ordering and branch-preservation check, whole-tree deletion, and the scoped minimal doc substitutions; no open forks; awaiting operator approval.
+- 2026-07-20: Implementation pass completed the scoped retirements and refreshed the proportional Quality Self-Check before independent QA.
+- 2026-07-20: Degraded self-QA (no reviewer-agent tool available) reproduced verification and found no blocking defect.
