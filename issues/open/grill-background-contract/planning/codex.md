@@ -61,8 +61,21 @@ Four details should be tightened before synthesis:
 
 With those corrections, Claude's proposed placement and preservation sentence fit the smallest safe implementation. No further question sites need per-site edits.
 
+### Round 2 — Response to Claude's rebuttal
+
+Claude's rebuttal resolves the remaining material differences.
+
+1. **Concede the insert-only gate edit.** My recommendation to remove the existing recommended-first clause should be withdrawn. Although recommendation ordering is question content, the live clause is embedded in the gate's option/batching sentence, and the planning contract explicitly preserves existing gate text outside the inserted block. Keeping the clause is the smaller and safer patch; identical reinforcement in the new standard is harmless. (`C:/Users/ijura/.claude/skills/consult-issue/SKILL.md` — `## Planning Grill Gate`, `**What the gate does.**`)
+2. **Accept adjacency with the operator-locked blanket wording.** Place `Any operator-facing question this skill asks follows the Question Authoring Standard.` immediately after the identical standard block in both skills. Its skill-wide subject gives one owner for gate and non-gate questions even though its physical location is adjacent to the gate subsection. Do not use the narrower “Any other” wording.
+3. **Accept a dedicated lockstep sentence.** Claude withdrew the proposal to overload the forbidden-pattern guard, so both positions now favor a standalone sentence beside the standard that requires the two blocks to remain word-for-word identical. The existing guard remains byte-unchanged. (`C:/Users/ijura/.claude/skills/seed-issue/SKILL.md` — `## Seed Grill Gate`, `### Forbidden-pattern guard`)
+4. **Accept the factual mirror boundary.** The repaired contract and manual diff should name the two established adaptation classes: Claude<->Codex role differences and `AskUserQuestion`<->`request_user_input`; Codex and Pi remain byte-identical. (`C:/Users/ijura/.claude/skills/consult-issue/SKILL.md` — `## Planning Grill Gate`, `**What the gate does.**`; `C:/Users/ijura/.codex/skills/consult-issue/SKILL.md` — `## Planning Grill Gate`, `**What the gate does.**`; `C:/Users/ijura/.pi/agent/skills/consult-issue/SKILL.md` — byte-identical to the Codex copy)
+5. **Carry forward the jointly improved rule text.** Current-state inventory covers relevant existing surfaces, settled constraints, and the known gap rather than disk files alone. A recommendation is first and marked only when evidence favors it; balanced evidence does not receive a manufactured recommendation.
+
+No substantive planning fork remains. Synthesis can adopt Claude's insert-only preservation decision, Codex's exact blanket sentence and bounded/evidence-based wording, the dedicated lockstep owner, and the verified role/tool mirror contract.
+
 ## Addendum Log
 
 - 2026-07-20: Scaffold created from seed import.
 - 2026-07-20: Added Codex's independent planning position from the sharpened brief and live global-skill grounding.
 - 2026-07-20: Added Codex's planning rebuttal against Claude's independent position; retained the shared direction and tightened ownership, lockstep, inventory, recommendation, and mirror-verification wording.
+- 2026-07-20: Added Codex's explicit round-2 response to Claude's rebuttal; withdrew the gate-clause deletion and recorded convergence on an insert-only, adjacent, evidence-based standard.
