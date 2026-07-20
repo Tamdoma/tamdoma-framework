@@ -1,27 +1,59 @@
 # Position
 
-Pending independent position from the phase `plan.md`.
+Proceed with both retirements as one atomic deletion-and-reference-cleanup change. The important boundary is that `test-verify` is a deterministic, handoff-driven cross-reference verifier, not an open-ended code-review replacement; removing the `Code review` routing row must therefore leave that domain unrouted rather than silently assigning it to `test-verify`. (`.claude/skills/test-verify/SKILL.md`; `.claude/workflow/orchestrator/domain-routing.md`)
+
+The remaining planning forks do not require new machinery. Delete the obsolete delegation example instead of replacing it, use `test-verify` beside `test-audit-deliverable` as the testing-category examples, and remove `admin-review-handoff` from the utility allowlist without adding a successor. The delegation table already contains live examples for skill creation and Astro work, while the spawn-gate classifier and its tests exercise the utility tier independently of the retiring entry. (`.claude/workflow/orchestrator/delegation.md`; `.claude/workflow/orchestrator.md`; `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts`; `.claude/hooks/tests/test-spawn-gate-rule.ts`)
 
 # Recommended Direction
 
-Pending independent position.
+1. Delete both skill folders and every direct reference in the same change so no registry, documentation, or enforcement surface can point at a missing skill. The live index and quick-reference inventory currently advertise both retirees. (`.claude/docs/reference-index.md`, `## Skills`; `.claude/docs/llm-context.md`, `## Skill Inventory`)
+2. Remove the `Code review` row from `domain-routing.md` and delete the matching first row in `delegation.md`'s mistake table. Do not substitute `test-verify`: its declared purpose explicitly excludes open-ended review, and the routing fallback already permits manual work where no owner is listed. (`.claude/skills/test-verify/SKILL.md`, `## Purpose`; `.claude/workflow/orchestrator/domain-routing.md`, `## No-Owner Fallback`; `.claude/workflow/orchestrator/delegation.md`, `## Common Delegation Mistakes`)
+3. Change the testing examples in `orchestrator.md` to `test-verify, test-audit-deliverable`, then remove the `/admin-review-handoff` command row. Both replacement examples are live testing skills, while orchestrator verification remains a manager responsibility and has its own post-spawn runbook. (`.claude/workflow/orchestrator.md`, `## Skill-Category Mapping`; `.claude/workflow/orchestrator.md`, `## Core Responsibilities`; `.claude/workflow/orchestrator.md`, `## Runbook Trigger Map`)
+4. Remove `admin-review-handoff` from `SPAWN_UTILITY_ALLOWLIST`. Keep the existing spawn-gate test unless implementation reveals a direct assertion on the retired name: the present test pins exact membership behavior through `admin-project-status` and a rejected near-match, not through `admin-review-handoff`. (`.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts`, `SPAWN_UTILITY_ALLOWLIST`; `.claude/hooks/tests/test-spawn-gate-rule.ts`, `utility allowlist is exact and frozen`)
+5. Retarget the eight harness fixture files and the two TypeScript normalization tests to `test-verify`, but update valid fixture handoffs to use `phase_handoff_path`, `verified_inputs: ["phase_handoff_path"]`, and log-only output semantics instead of mechanically retaining the retired skill's `review_paths`, `review_scope`, and deliverable paths. Invalid-handoff fixtures should remain intentionally invalid so their tested failure branch does not change. (`.claude/skills/test-verify/SKILL.md`, `inputs` and `output-type`; `.claude/hooks/tests/harness/fixtures/pretool-task-baseline.json`; `.claude/hooks/tests/harness/fixtures/pretool-task-contract-block-no-emit.json`; `.claude/hooks/tests/harness/fixtures/pretool-task-contract-subagent-bypass.json`; `.claude/hooks/tests/test-normalize-agent-canonicalization.ts`; `.claude/hooks/tests/test-registry-path-normalization.ts`)
+6. Remove retiree-only documentation rather than inventing semantic replacements. In particular, delete the retired target-specific rules from `test-audit-deliverable`, regenerate context-loading coverage after deleting the folders, and make skill-authoring guidance use its existing template or another live skill only where a concrete example is still needed. (`.claude/skills/test-audit-deliverable/libraries/rules/testing.md`; `.claude/hooks/tests/scan-context-loading.ts`; `.claude/skills/meta-create-skill/kit/skill-template.md`; `.claude/docs/creating-components.md`)
 
 # Risks
 
-Pending independent position.
+- **Fixture semantic drift:** A global text replacement would leave `test-verify` handoffs carrying inputs and outputs from `test-review-code`; tests might then fail for schema reasons unrelated to the behavior each fixture is meant to pin. (`.claude/skills/test-verify/SKILL.md`, `inputs`; `.claude/hooks/tests/harness/fixtures/posttool-task-baseline.json`; `.claude/hooks/tests/harness/fixtures/pretool-task-baseline.json`)
+- **False ownership transfer:** Replacing the routing row or delegation example with `test-verify` would advertise open-ended review behavior that the live skill explicitly disclaims. (`.claude/skills/test-verify/SKILL.md`, `## Purpose`; `.claude/workflow/orchestrator/domain-routing.md`, `## Testing Domains`)
+- **Stale generated inventory:** Hand-editing only the two rows in `context-loading-coverage.md` can hide drift; the repository has a scanner that owns that inventory and should regenerate it after folder deletion. (`.claude/hooks/tests/scan-context-loading.ts`; `.claude/hooks/tests/context-loading-coverage.md`)
+- **Over-broad collateral edits:** The testing rules file contains target-specific sections for live audit skills after the retired section, so implementation must remove only the `test-review-code` section. (`.claude/skills/test-audit-deliverable/libraries/rules/testing.md`)
+- **Planning inventory drift:** The current exact-name scan of `.claude/` no longer finds the planned incidental mention in `admin-pre-update-check`; implementation should use a fresh bounded scan rather than editing that protected update-chain skill without a live match. (`.claude/skills/admin-pre-update-check/SKILL.md`; `.claude/docs/reference-index.md`, `## Skills`)
 
 # Simpler Alternative
 
-Pending independent position.
+The smallest safe implementation is direct deletion plus targeted substitutions: delete both skill trees; delete the routing, delegation, command, allowlist, target-rule, and index rows; replace only genuine example/baseline uses with live equivalents; regenerate the coverage inventory; then run the required scans and hook gates. Do not create aliases, tombstones, compatibility shims, replacement commands, or a new review skill.
 
 # Checklist
 
-Pending independent position.
+- [ ] Delete `.claude/skills/test-review-code/` and `.claude/skills/admin-review-handoff/`.
+- [ ] Remove the code-review routing row and delete, rather than replace, the dead delegation mistake row.
+- [ ] Use `test-verify, test-audit-deliverable` in the orchestrator testing example; remove the obsolete command row.
+- [ ] Remove only `admin-review-handoff` from `SPAWN_UTILITY_ALLOWLIST`; retain the existing generic utility-tier test unless a direct-name assertion is found.
+- [ ] Retarget all eight harness fixture files to schema-coherent `test-verify` handoffs while preserving each fixture's intended valid or invalid branch.
+- [ ] Retarget `test-normalize-agent-canonicalization.ts` and `test-registry-path-normalization.ts` to a live skill without weakening their canonicalization, resolution, or fail-closed assertions.
+- [ ] Remove retiree-specific documentation, testing rules, and authoring examples; regenerate `context-loading-coverage.md` through its scanner.
+- [ ] Confirm a fresh scan outside `issues/` has zero `test-review-code` and `admin-review-handoff` matches.
+- [ ] Run `bun run hooks:typecheck` and `bun run hooks:verify`.
+- [ ] Confirm no behavioral edits landed in `test-verify`, the remaining `test-audit-*` skills, `cast-draft-changelog`, or the framework-update chain.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent position.
+Claude is right that both retirements should land atomically, that the current spawn-gate test needs no edit, and that the stale index line numbers should be refreshed. I also accept Claude's single `test-audit-deliverable` testing-category example as the smallest valid orchestrator edit; using both live skills would be more representative, but that distinction does not justify extra churn. The existing utility test asserts `admin-project-status` plus a rejected near-match rather than the retiring allowlist member. (`.claude/hooks/tests/test-spawn-gate-rule.ts`, `utility allowlist is exact and frozen`; `.claude/workflow/orchestrator.md`, `## Skill-Category Mapping`)
+
+The fixture change is not, however, mechanically safe as a name-only substitution. Valid Task fixtures currently declare `review_paths`, `review_scope`, and `verified_inputs: ["review_paths"]`, whereas `test-verify` requires the path input `phase_handoff_path`. Handoff validation loads the selected skill's manifest, rejects missing required inputs, and requires declared path inputs in `verified_inputs`; a blind rename would therefore change these fixtures into schema failures before they reach the behavior they are intended to test. (`.claude/hooks/tests/harness/fixtures/pretool-task-baseline.json`; `.claude/hooks/tests/harness/fixtures/pretool-task-contract-subagent-bypass.json`; `.claude/hooks/tests/harness/fixtures/posttool-task-baseline.json`; `.claude/skills/test-verify/SKILL.md`, `inputs`; `.claude/hooks/validation/validate-handoff-schema.ts`, `validateInputsAgainstManifest` and `validateVerifiedInputs`)
+
+The merged plan should retain the stronger rule from my position: convert valid fixtures into schema-coherent `test-verify` handoffs, preserve intentionally invalid fixtures as invalid, and update post-tool names, paths, and log expectations coherently. This preserves the branch each fixture tests instead of accepting failures caused by obsolete payload fields. (`.claude/skills/test-verify/SKILL.md`, `output-type` and `inputs`; `.claude/hooks/tests/harness/fixtures/posttool-task-baseline.json`; `.claude/hooks/validation/validate-handoff-schema.ts`, `validateHandoffSchema`)
+
+Claude's proposed delegation-table substitution also needs narrowing. The existing row says all "specialist test work" should use the retiring code-review skill, while live routing assigns `test-audit-deliverable` specifically to deliverable QA audits and separately recognizes other testing domains. Replacing only the skill name would falsely make one audit skill the owner of every specialist testing task. The smallest safe choice remains deleting the redundant row; if synthesis retains an example, both cells should instead be rewritten specifically as "Orchestrator audits a deliverable directly" and "Spawn `test-audit-deliverable`." (`.claude/workflow/orchestrator/delegation.md`, `## Common Delegation Mistakes`; `.claude/workflow/orchestrator/domain-routing.md`, `## Testing Domains`; `.claude/skills/test-audit-deliverable/SKILL.md`, `description` and `inputs`)
+
+Finally, the requested purge from `admin-pre-update-check` is based on stale planning inventory: a fresh exact-name check finds neither retiree in that live skill. Because the issue expressly protects the framework-update chain, synthesis should remove that file from the implementation edit list unless the implementation-time scan finds a real match. (`.claude/skills/admin-pre-update-check/SKILL.md`; `.claude/docs/reference-index.md`, `## Skills`)
+
+Claude's index observation is useful but is locator drift in the planning brief, not evidence that the live index rows misdescribe the files: the indexed skill paths still resolve to the current retiree definitions. Prefer stable path or heading anchors in the synthesized plan rather than freezing another set of line numbers. (`.claude/docs/reference-index.md`, `## Skills`; `.claude/skills/test-review-code/SKILL.md`; `.claude/skills/admin-review-handoff/SKILL.md`)
 
 ## Addendum Log
 
 - 2026-07-17: Scaffold created at series materialization; independent position pending.
+- 2026-07-17: Added Codex's independent planning position from the grounded phase brief and live retirement surfaces.
+- 2026-07-17: Added Codex's planning rebuttal to preserve fixture schema validity and narrow replacement guidance to live skill ownership.
