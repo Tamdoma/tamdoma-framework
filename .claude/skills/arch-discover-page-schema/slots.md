@@ -8,7 +8,7 @@ The slot vocabulary is closed. Every `$ref` marker emitted by this skill must us
 - `content-weaver:about_body` - about page body content.
 - `content-weaver:contact_body` - contact page body content.
 - `content-weaver:article_body` - informational article body content.
-- `content-weaver:blog_post_body` - fake-business blog post body content.
+- `content-weaver:blog_post_body` - partner-business blog post body content.
 - `content-weaver:faq_pairs` - page FAQ question and answer pairs.
 - `content-weaver:aggregate_rating_value` - aggregate rating value.
 - `content-weaver:aggregate_rating_count` - aggregate rating count.

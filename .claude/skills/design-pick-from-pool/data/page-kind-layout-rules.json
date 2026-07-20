@@ -1,7 +1,7 @@
 {
   "_schema_version": "1.0.0",
   "page_kinds": {
-    "fake_business/home": {
+    "partner_business/home": {
       "anchored_start": [
         "Header",
         "Hero"
@@ -34,7 +34,7 @@
         }
       ]
     },
-    "fake_business/service": {
+    "partner_business/service": {
       "anchored_start": [
         "Header",
         "ServiceHero"
@@ -70,7 +70,7 @@
         }
       ]
     },
-    "fake_business/service_city": {
+    "partner_business/service_city": {
       "anchored_start": [
         "Header",
         "LocalServiceHero"
@@ -103,7 +103,7 @@
         }
       ]
     },
-    "fake_business/about": {
+    "partner_business/about": {
       "anchored_start": [
         "Header",
         "AboutHero"
@@ -135,7 +135,7 @@
         }
       ]
     },
-    "fake_business/contact": {
+    "partner_business/contact": {
       "anchored_start": [
         "Header",
         "ContactHero"
@@ -166,7 +166,7 @@
         }
       ]
     },
-    "fake_business/blog_post": {
+    "partner_business/blog_post": {
       "anchored_start": [
         "Header",
         "ArticleHero"

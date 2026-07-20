@@ -8,7 +8,7 @@
   "sites": [
     {
       "site_id": "site-1",
-      "site_type": "fake_business",
+      "site_type": "partner_business",
       "current_state": "planned",
       "artifact_root": "seo/satellite-network/chicago-hvac-2026-q2/site-1",
       "domain": null,
@@ -46,7 +46,7 @@
     },
     {
       "site_id": "site-4",
-      "site_type": "fake_business",
+      "site_type": "partner_business",
       "current_state": "planned",
       "artifact_root": "seo/satellite-network/chicago-hvac-2026-q2/site-4",
       "domain": null,

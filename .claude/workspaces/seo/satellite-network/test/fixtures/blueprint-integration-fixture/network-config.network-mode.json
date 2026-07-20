@@ -8,7 +8,7 @@
   "strategy": {
     "network_theme": "local roofing",
     "site_type_distribution": {
-      "fake_business": 5,
+      "partner_business": 5,
       "info_or_blog": 0,
       "review_or_comparison": 0
     },

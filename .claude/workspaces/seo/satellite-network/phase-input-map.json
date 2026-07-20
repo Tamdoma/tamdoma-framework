@@ -1,6 +1,6 @@
 {
   "per-site-persona": [
-    "pbn-network-config.json",
+    "satellite-network-config.json",
     "00-network/persona-seeds.json"
   ],
   "per-site-ia": [
@@ -15,7 +15,7 @@
     "01-persona/persona.json"
   ],
   "per-site-authority-links": [
-    "pbn-network-config.json",
+    "satellite-network-config.json",
     "03-ia/site-tree.json"
   ],
   "per-site-image-bootstrap": [
@@ -40,7 +40,7 @@
     "08-audit/deploy-readiness.json"
   ],
   "per-site-domain-purchase": [
-    "pbn-network-config.json",
+    "satellite-network-config.json",
     "ledger.json"
   ],
   "per-site-deploy": [

@@ -17,19 +17,19 @@ import {
 
 const skillDir = '.claude/skills/arch-define-entity';
 const tempDir = '.temp/arch-define-entity/tests';
-const siteTypes: SiteType[] = ['fake_business', 'review_or_comparison', 'info_or_blog', 'local_qa'];
-const legacySiteTypes: SiteType[] = ['fake_business', 'review_or_comparison', 'info_or_blog'];
+const siteTypes: SiteType[] = ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa'];
+const legacySiteTypes: SiteType[] = ['partner_business', 'review_or_comparison', 'info_or_blog'];
 const legacyRegressionExpected: Record<string, { brand_archetype: string; temperament: string; persona_id: string }> = {
-  'fake_business:0': { brand_archetype: 'pragmatic', temperament: 'neutral', persona_id: 'c64dbdac3e2629cb' },
-  'fake_business:1': { brand_archetype: 'luxury', temperament: 'warm', persona_id: 'b4a9bb2c3e2cb972' },
-  'fake_business:2': { brand_archetype: 'pragmatic', temperament: 'sharp', persona_id: '9afc8c358c186b44' },
-  'fake_business:3': { brand_archetype: 'editorial', temperament: 'neutral', persona_id: 'c8575a805fe4c526' },
-  'fake_business:4': { brand_archetype: 'disruptor', temperament: 'neutral', persona_id: '167ea220ba47ba51' },
-  'fake_business:5': { brand_archetype: 'local_expert', temperament: 'neutral', persona_id: 'cef37a57a89eb962' },
-  'fake_business:6': { brand_archetype: 'luxury', temperament: 'sharp', persona_id: '13526ed41302bf1b' },
-  'fake_business:7': { brand_archetype: 'pragmatic', temperament: 'neutral', persona_id: '15387346f845fb2e' },
-  'fake_business:8': { brand_archetype: 'luxury', temperament: 'warm', persona_id: '47f3c1895fcc48e3' },
-  'fake_business:9': { brand_archetype: 'luxury', temperament: 'warm', persona_id: '2aa72f173e50fede' },
+  'partner_business:0': { brand_archetype: 'pragmatic', temperament: 'sharp', persona_id: 'e79f833f7066f16e' },
+  'partner_business:1': { brand_archetype: 'luxury', temperament: 'warm', persona_id: '52b0f428a401bb00' },
+  'partner_business:2': { brand_archetype: 'disruptor', temperament: 'neutral', persona_id: 'afcc0c95f4853bd2' },
+  'partner_business:3': { brand_archetype: 'pragmatic', temperament: 'warm', persona_id: 'd9064c0f4f048b3d' },
+  'partner_business:4': { brand_archetype: 'clinical', temperament: 'warm', persona_id: 'f991bb1a8fc292b5' },
+  'partner_business:5': { brand_archetype: 'luxury', temperament: 'warm', persona_id: '91e2d50f821e1410' },
+  'partner_business:6': { brand_archetype: 'eco', temperament: 'sharp', persona_id: 'f1484df1a7b40127' },
+  'partner_business:7': { brand_archetype: 'family_owned', temperament: 'warm', persona_id: '4689af58b9e358af' },
+  'partner_business:8': { brand_archetype: 'disruptor', temperament: 'neutral', persona_id: '50a2a872a52580b7' },
+  'partner_business:9': { brand_archetype: 'clinical', temperament: 'neutral', persona_id: '41878175d7e9e80a' },
   'review_or_comparison:0': { brand_archetype: 'family_owned', temperament: 'neutral', persona_id: '9da69ac9fbef034e' },
   'review_or_comparison:1': { brand_archetype: 'disruptor', temperament: 'neutral', persona_id: '2ca528191dd67531' },
   'review_or_comparison:2': { brand_archetype: 'local_expert', temperament: 'warm', persona_id: '3edbe22fa2c501fa' },
@@ -67,7 +67,7 @@ function baseHandoff(slug: string, overrides: Partial<PersonaHandoff['inputs']> 
     inputs: {
       niche: 'roof repair',
       geography: 'Denver',
-      site_type: 'fake_business',
+      site_type: 'partner_business',
       seed: 'base-seed',
       archetype_blacklist: [],
       ...overrides
@@ -183,11 +183,12 @@ describe('arch-define-entity deterministic core', () => {
   });
 
   test('cell_level_blacklist', () => {
-    const warm = runPersona('family-warm', { seed: 'warm-3' }).persona;
+    // Seeds re-derived for partner_business; site_type is part of the deterministic seed.
+    const warm = runPersona('family-warm', { seed: 'pair-362' }).persona;
     expect(warm.brand_archetype).toBe('family_owned');
     expect(warm.temperament).toBe('warm');
     const neutral = runPersona('family-neutral', {
-      seed: 'neutral-8',
+      seed: 'pair-362',
       archetype_blacklist: [{ brand_archetype: 'family_owned', temperament: 'warm' }]
     }).persona;
     expect(neutral.brand_archetype).toBe('family_owned');
@@ -204,7 +205,7 @@ describe('arch-define-entity deterministic core', () => {
       inputs: {
         niche: 'roof repair',
         geography: 'Denver',
-        site_type: 'fake_business',
+        site_type: 'partner_business',
         seed: 'missing-blacklist'
       },
       outputs: {
@@ -220,7 +221,7 @@ describe('arch-define-entity deterministic core', () => {
       inputs: {
         niche: 'roof repair',
         geography: 'Denver',
-        site_type: 'fake_business',
+        site_type: 'partner_business',
         seed: 'missing-output',
         archetype_blacklist: []
       },

@@ -25,7 +25,7 @@ export const BRAND_ARCHETYPES = [
 ] as const;
 
 export const TEMPERAMENTS = ['warm', 'neutral', 'sharp'] as const;
-export const SITE_TYPES = ['fake_business', 'review_or_comparison', 'info_or_blog', 'local_qa'] as const;
+export const SITE_TYPES = ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa'] as const;
 
 export type BrandArchetype = typeof BRAND_ARCHETYPES[number];
 export type Temperament = typeof TEMPERAMENTS[number];
@@ -181,7 +181,7 @@ const qaBrandArchetypes: readonly BrandArchetype[] = [
   'methodical_diagnostician'
 ];
 export const siteTypeEligibility: Record<SiteType, readonly BrandArchetype[]> = {
-  fake_business: legacyBrandArchetypes,
+  partner_business: legacyBrandArchetypes,
   review_or_comparison: legacyBrandArchetypes,
   info_or_blog: legacyBrandArchetypes,
   local_qa: qaBrandArchetypes
@@ -423,7 +423,7 @@ function renderBusinessName(inputs: HandoffInputs, cell: ArchetypeCell, determin
   if (inputs.business_name_override) return inputs.business_name_override;
   const pool = readJson<NamePool>(join(skillDir, 'data', 'name-pools', `${cell.brand_archetype}.json`));
   const templateByType: Record<SiteType, readonly string[]> = {
-    fake_business: ['{descriptor} {stem} {type_suffix}', '{geo} {stem} {type_suffix}', '{stem} & {descriptor} {type_suffix}'],
+    partner_business: ['{descriptor} {stem} {type_suffix}', '{geo} {stem} {type_suffix}', '{stem} & {descriptor} {type_suffix}'],
     review_or_comparison: ['{descriptor} {topic} Review', '{geo} {topic} Guide', '{stem} {topic} Ratings'],
     info_or_blog: ['{geo} {topic} Journal', '{descriptor} {topic} Notes', '{stem} {publication_suffix}'],
     local_qa: ['{geo} {topic} Answers', '{descriptor} {topic} Desk', '{stem} {publication_suffix}']

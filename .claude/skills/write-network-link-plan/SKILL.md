@@ -2,7 +2,7 @@
 name: write-network-link-plan
 version: "0.1.0"
 _schema_version: "3.0.1"
-description: Per-site link-payload planner for satellite-network blueprints. Sources verified non-niche local-authority dilutors, plans one client link per page in footer-xor-body position, allocates anchor types via deterministic deficit/quota with seeded shuffle, and emits 04-content/dilutors.json plus 04-content/link-plan.json for Production or Direct Mode.
+description: Per-site link-payload planner for client satellite-network blueprints. Sources verified non-niche local/industry authority citations, plans one primary-client referral per page in footer-xor-body position, allocates brand-safe anchor types via deterministic deficit/quota with seeded shuffle, and emits 04-content/dilutors.json (outbound authorities) plus 04-content/link-plan.json for Production or Direct Mode.
 model: opus
 tools: Read, Write, Bash, WebSearch
 output-type: artifact
@@ -53,7 +53,7 @@ inputs:
   optional:
     - key: excluded_slugs
       type: array
-      description: "Body-position slugs refused by content-weaver during re-invocation."
+      description: "Body-position slugs refused by write-satellite-content during re-invocation."
     - key: site_type
       type: string
       description: "Optional handoff mirror of sitemap.site_type; when provided, it must match the sitemap value."

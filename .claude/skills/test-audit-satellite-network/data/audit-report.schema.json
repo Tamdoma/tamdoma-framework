@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/test-audit-satellite-network/audit-report.schema.json",
+  "title": "satellite network Per-Site Audit Readiness",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "audit_skill_version",
+    "audit_run_id",
+    "audit_input_hash",
+    "site_id",
+    "network_id",
+    "mode",
+    "checks",
+    "overall_status"
+  ],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "audit_skill_version": { "type": "string", "minLength": 1 },
+    "_lighthouse_version": { "type": "string" },
+    "_exiftool_version": { "type": "string" },
+    "_tokenizer_version": { "type": "string" },
+    "_sentence_segmenter_version": { "type": "string" },
+    "embedding_model_id": { "type": "string" },
+    "embedding_provider": { "type": "string", "enum": ["cf-workers-ai", "local-sentence-transformers", "openai"] },
+    "embedding_fixture_hash": { "type": "string" },
+    "audit_run_id": { "type": "string", "minLength": 64, "maxLength": 64 },
+    "audit_input_hash": { "type": "string", "minLength": 64, "maxLength": 64 },
+    "site_id": { "type": "string", "minLength": 1 },
+    "network_id": { "type": "string", "minLength": 1 },
+    "mode": { "const": "per-site" },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "status", "severity", "details", "evidence_paths"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "status": { "type": "string", "enum": ["pass", "fail", "skipped"] },
+          "severity": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
+          "details": { "type": "string" },
+          "evidence_paths": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "overall_status": { "type": "string", "enum": ["pass", "fail", "blocked"] },
+    "halt_code": { "type": "string" }
+  }
+}

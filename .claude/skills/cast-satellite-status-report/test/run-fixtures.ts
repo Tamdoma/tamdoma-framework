@@ -1,0 +1,461 @@
+#!/usr/bin/env bun
+
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { runDryRun } from '../scripts/run-dry-run';
+import { runPerNetwork } from '../scripts/run-per-network';
+import { gatherNetworkState } from '../scripts/gather-network-state';
+import { postRender } from '../scripts/post-render';
+import { StatusHalt } from '../scripts/lib/halt-codes';
+import { stableJson } from '../scripts/lib/hash';
+import { assertXssProbeEscaped } from './asserters/xss-probe-escaped';
+import { wallClockMedian } from './asserters/wall-clock-median';
+import type { StatusHandoff } from '../scripts/lib/state-types';
+
+const tempRoot = '.temp/cast-satellite-status-report';
+const repoRoot = process.cwd();
+const networkId = 'fixture-network-2026-q2';
+const networkRoot = join(tempRoot, 'network');
+const dsRoot = join(tempRoot, 'operator-ds');
+const artifactRoot = join('seo', 'satellite-network', networkId);
+const outputPath = join(artifactRoot, 'STATUS.html');
+
+function canonicalRepoPath(path: string): string {
+  return `/${resolve(repoRoot, path).slice(resolve(repoRoot).length + 1).replace(/\\/g, '/')}`;
+}
+
+interface CaseResult {
+  name: string;
+  status: 'pass' | 'fail';
+}
+
+interface FixtureLedger {
+  current_state: string;
+  sites: Array<{ current_state: string }>;
+}
+
+function writeText(path: string, value: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, value);
+}
+
+function writeJson(path: string, value: object): void {
+  writeText(path, stableJson(value));
+}
+
+function updateLedger(mutator: (ledger: FixtureLedger) => void): void {
+  const ledger = JSON.parse(readFileSync(join(networkRoot, 'ledger.json'), 'utf8')) as FixtureLedger;
+  mutator(ledger);
+  writeJson(join(networkRoot, 'ledger.json'), ledger);
+}
+
+function withTemporaryText(path: string, value: string, action: () => CaseResult): CaseResult {
+  const original = readFileSync(path, 'utf8');
+  writeText(path, value);
+  try {
+    return action();
+  } finally {
+    writeText(path, original);
+  }
+}
+
+function withNodeEnv(value: string | undefined, action: () => CaseResult): CaseResult {
+  const original = process.env.NODE_ENV;
+  if (value === undefined) delete process.env.NODE_ENV;
+  else process.env.NODE_ENV = value;
+  try {
+    return action();
+  } finally {
+    if (original === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = original;
+  }
+}
+
+function withCwd(path: string, action: () => CaseResult): CaseResult {
+  const original = process.cwd();
+  mkdirSync(path, { recursive: true });
+  process.chdir(path);
+  try {
+    return action();
+  } finally {
+    process.chdir(original);
+  }
+}
+
+function reset(siteCount = 10): void {
+  rmSync(tempRoot, { recursive: true, force: true });
+  rmSync(artifactRoot, { recursive: true, force: true });
+  mkdirSync(networkRoot, { recursive: true });
+  writeDs('1.0.0');
+  writeConfig(siteCount);
+  writeLedger(siteCount);
+  for (let index = 1; index <= siteCount; index += 1) writeSite(`site-${index}`, index);
+}
+
+function writeDs(version: string): void {
+  writeText(join(dsRoot, 'design-system.md'), '# Operator DS\n');
+  writeText(join(dsRoot, 'tokens.yaml'), [
+    `schema_version: "${version}"`,
+    'light:',
+    '  colors:',
+    '    text: "#17202a"',
+    '    bg: "#ffffff"',
+    '    border: "#d8dee4"',
+    'dark:',
+    '  colors:',
+    '    text: "#f6f8fa"',
+    '    bg: "#111827"',
+    '    border: "#4b5563"',
+    ''
+  ].join('\n'));
+}
+
+function writeConfig(siteCount: number): void {
+  writeJson(join(networkRoot, 'network-config.json'), {
+    _schema_version: '0.5.0',
+    network_id: networkId,
+    package: { size: siteCount <= 5 ? 5 : siteCount <= 10 ? 10 : 15, tier: 'standard' },
+    client: { name: 'Fixture Client', industry: 'roofing', source: 'manual', primary_site: 'https://client.example/', target_offer: 'roof repair' },
+    geography: { country: 'US', region: 'CA', city: 'Fresno', service_area: ['Fresno'] },
+    strategy: { network_theme: 'local roofing', site_type_distribution: { partner_business: siteCount, info_or_blog: 0, review_or_comparison: 0, local_qa: 0 }, authority_linking: 'client_only', approval_mode: 'network' },
+    link_payload_config: { body_link_rate_per_site: 0.4, body_link_excluded_kinds: ['home'] },
+    anchor_distribution: { branded: 0.6, partial_match: 0.25, naked: 0.1, exact_match: 0.05 },
+    cross_link_mode: 'mesh',
+    body_link_target_unsatisfied_policy: 'halt',
+    dilutor_count_range: { min: 2, max: 4 },
+    weaver_reroll_ceiling_per_run: 5,
+    prose_generation_temperature: 0,
+    dilutor_placeholder_token: '[[DILUTOR_PLACEHOLDER_<N>]]',
+    body_link_anchor_probe_enabled: true,
+    network_dilutor_ledger_path: 'dilutors.json',
+    drip_cadence: {
+      quarter_length_days: 90,
+      new_article_count_per_quarter: [1, 2],
+      refresh_cap_per_page_days: 30,
+      internal_link_count_per_quarter: [1, 2],
+      internal_link_recency_window_days: 180,
+      outbound_authority_count_per_quarter: [1, 2],
+      dilutor_refresh_quarter_days: 90,
+      page_inventory_freshness_threshold_days: 30,
+      approved_authority_pool_path: 'approved-authority-pool.json',
+      approved_dilutor_pool_path: 'approved-dilutor-pool.json',
+      banned_outbound_domains_path: 'banned-outbound-domains.json',
+      site_domain_list_path: 'site-domains.json',
+      page_inventory_path_pattern: '<site_id>/page-inventory.json'
+    },
+    weaver_voice_seed_shape_version: '1.0.0',
+    niche_stopwords_override: [],
+    exact_match_anchor_pool: ['roof repair'],
+    infrastructure: { registrar: 'cloudflare', hosting: 'cloudflare_pages', rotation_strategy: 'balanced', cf_hosting_pool: [{ cf_hosting_label: 'cf-a', account_id: 'a', account_id_env: 'CF_ACCOUNT_ID', api_token_env: 'CF_API_TOKEN' }] },
+    content: { language: 'en', tone: 'local_service', pages_per_site: 5, rewrite_policy: 'unique' },
+    images: { strategy: 'generated', folder_mode: 'per_page', alt_text_policy: 'local_relevant' },
+    indexing: { provider: 'manual', submission_mode: 'manual' },
+    deployment: { strategy: 'cloudflare_pages', hosting_provider: 'cloudflare_pages', domain_mode: 'new_domains' },
+    sites: Array.from({ length: siteCount }, (_, index) => ({ site_id: `site-${index + 1}`, site_type: 'partner_business', working_title: `Fixture ${index + 1}`, persona_angle: 'local', target_city: 'Fresno', target_keywords: ['roofing'], domain: { mode: 'new', preferred_name: `fixture-${index + 1}.example` } })),
+    per_site_overrides: []
+  });
+}
+
+function writeLedger(siteCount: number): void {
+  writeJson(join(networkRoot, 'ledger.json'), {
+      _schema_version: '0.3.0',
+    network_id: networkId,
+    config_hash: 'hash',
+    current_state: 'building',
+    created_at: '2026-05-10T00:00:00.000Z',
+    updated_at: '2026-05-10T00:00:00.000Z',
+    sites: Array.from({ length: siteCount }, (_, index) => {
+      const siteId = `site-${index + 1}`;
+      const state = index % 5 === 0 ? 'handed_off' : index % 5 === 1 ? 'domain_ready' : index % 5 === 2 ? 'halted' : index % 5 === 3 ? 'tearing_down' : 'archived';
+      return {
+        site_id: siteId,
+        site_type: 'partner_business',
+        current_state: state,
+        artifact_root: join(artifactRoot, siteId).replace(/\\/g, '/'),
+        domain: { mode: 'new', name: `${siteId}.example`, status: 'configured' },
+        drip_state: 'pending',
+        drip_last_run_ts: null,
+        last_updated_at: '2026-05-10T00:00:00.000Z',
+        live_url: `https://${siteId}.example/`
+      };
+    }),
+    phase_log: [{ phase: 'fixture', site_id: 'site-3', started_at: '2026-05-10T00:00:00.000Z', completed_at: null, status: 'failed', input_hash: 'in', output_hash: 'out', deliverables: [], error: 'fixture halt' }],
+    drip_history: [],
+    teardown: null,
+    indexing: [],
+    operator_intents: []
+  });
+}
+
+function writeSite(siteId: string, index: number): void {
+  const root = join(artifactRoot, siteId);
+  writeJson(join(root, '01-persona', 'persona.json'), { business_name: `Business ${siteId}`, tone: 'practical', biography: `Local operator for ${siteId}` });
+  writeJson(join(root, '09-deploy', 'deploy_log.json'), { deployment_id: `deploy-${index}`, live_url: `https://${siteId}.example/`, cf_account_label: 'cf-a' });
+  writeJson(join(root, '08-audit', 'deploy-readiness.json'), { overall_status: index % 3 === 0 ? 'fail' : 'pass' });
+  writeJson(join(root, '09-maintenance', 'drip-suggestions.json'), { next_topics: [`Topic ${index}`, `Refresh ${index}`], next_article_due_at: '2026-06-01T00:00:00.000Z' });
+}
+
+function handoff(overrides: Partial<StatusHandoff['inputs']> = {}, output = outputPath): StatusHandoff {
+  return {
+    $schema: 'handoff-v1',
+    inputs: {
+      mode: 'per-network',
+      network_id: networkId,
+      network_root: networkRoot,
+      ds_root_override: dsRoot,
+      frozen_time_iso: '2026-05-10T00:00:00.000Z',
+      ...overrides
+    },
+    outputs: {
+      output_path: output,
+      log_path: join(tempRoot, 'status-report.log.json')
+    }
+  };
+}
+
+function absoluteHandoff(overrides: Partial<StatusHandoff['inputs']> = {}, output = outputPath): StatusHandoff {
+  return {
+    $schema: 'handoff-v1',
+    inputs: {
+      mode: 'per-network',
+      network_id: networkId,
+      network_root: resolve(repoRoot, networkRoot),
+      ds_root_override: resolve(repoRoot, dsRoot),
+      frozen_time_iso: '2026-05-10T00:00:00.000Z',
+      ...overrides
+    },
+    outputs: {
+      output_path: resolve(repoRoot, output),
+      log_path: resolve(repoRoot, join(tempRoot, 'status-report.log.json'))
+    }
+  };
+}
+
+function canonicalHandoff(): StatusHandoff {
+  const canonicalOutputPath = join(tempRoot, 'canonical-output', 'STATUS.html');
+  return {
+    $schema: 'handoff-v1',
+    inputs: {
+      mode: 'per-network',
+      network_id: networkId,
+      network_root: canonicalRepoPath(networkRoot),
+      network_config_path: canonicalRepoPath(join(networkRoot, 'network-config.json')),
+      ledger_path: canonicalRepoPath(join(networkRoot, 'ledger.json')),
+      ds_root_override: canonicalRepoPath(dsRoot),
+      frozen_time_iso: '2026-05-10T00:00:00.000Z'
+    },
+    outputs: {
+      output_path: canonicalRepoPath(canonicalOutputPath),
+      log_path: canonicalRepoPath(join(tempRoot, 'canonical-status-report.log.json'))
+    }
+  };
+}
+
+function expectHalt(name: string, code: string, action: () => void): CaseResult {
+  try {
+    action();
+    return { name, status: 'fail' };
+  } catch (error) {
+    if (error instanceof StatusHalt && error.code === code) return { name, status: 'pass' };
+    throw error;
+  }
+}
+
+function expectThrow(name: string, action: () => void): CaseResult {
+  try {
+    action();
+    return { name, status: 'fail' };
+  } catch (error) {
+    if (error instanceof TypeError) return { name, status: 'pass' };
+    throw error;
+  }
+}
+
+function run(): CaseResult[] {
+  const results: CaseResult[] = [];
+
+  reset();
+  const first = runPerNetwork(handoff());
+  const html = readFileSync(outputPath, 'utf8');
+  results.push({ name: 'HEALTHY_10_SITE', status: first.written && html.includes('section-risk-register') ? 'pass' : 'fail' });
+  results.push({ name: 'NO_EXTERNAL_RESOURCES', status: (() => { postRender(html); return 'pass'; })() });
+
+  reset();
+  const dry = runDryRun(handoff({ mode: 'dry-run' }));
+  results.push({ name: 'DRY_RUN', status: dry.includes('section-site-table') && !existsSync(outputPath) ? 'pass' : 'fail' });
+
+  reset();
+  const write1 = runPerNetwork(handoff());
+  const mtime1 = statSync(outputPath).mtimeMs;
+  const write2 = runPerNetwork(handoff());
+  const mtime2 = statSync(outputPath).mtimeMs;
+  writeJson(join(artifactRoot, 'site-1', '09-maintenance', 'drip-suggestions.json'), { next_topics: ['Changed topic'] });
+  const write3 = runPerNetwork(handoff());
+  results.push({ name: 'CONTENT_HASH_NO_OP', status: write1.written && !write2.written && mtime1 === mtime2 && write3.written ? 'pass' : 'fail' });
+
+  reset();
+  writeText(join(artifactRoot, 'site-2', '01-persona', 'persona.json'), '{bad');
+  const partial = runDryRun(handoff({ mode: 'dry-run' }));
+  results.push({ name: 'MALFORMED_PERSONA', status: partial.includes('partial-render-banner') && partial.includes('partial_render_active') ? 'pass' : 'fail' });
+
+  reset();
+  writeJson(join(artifactRoot, 'site-2', '09-deploy', 'deploy_log.json'), { live_url: 42 });
+  const malformedOptional = runDryRun(handoff({ mode: 'dry-run' }));
+  results.push({ name: 'MALFORMED_OPTIONAL_ARTIFACT', status: malformedOptional.includes('partial-render-banner') && malformedOptional.includes('ARTIFACT_VALIDATION_FAILED') ? 'pass' : 'fail' });
+
+  reset();
+  rmSync(join(artifactRoot, 'site-2', '09-deploy'), { recursive: true, force: true });
+  results.push({ name: 'MISSING_DEPLOY_LOG', status: runDryRun(handoff({ mode: 'dry-run' })).includes('not yet deployed') ? 'pass' : 'fail' });
+
+  reset(50);
+  const median = wallClockMedian(() => { runDryRun(handoff({ mode: 'dry-run' })); });
+  results.push({ name: 'SCALE_50_SITE', status: median < 5000 ? 'pass' : 'fail' });
+
+  reset();
+  writeJson(join(networkRoot, 'ledger.json'), { bad: true });
+  results.push(expectHalt('INVALID_LEDGER', 'INVALID_LEDGER', () => runDryRun(handoff({ mode: 'dry-run' }))));
+
+  reset();
+  writeText(join(networkRoot, 'network-config.json'), '{bad');
+  results.push(expectHalt('MALFORMED_NETWORK_CONFIG', 'INVALID_NETWORK_CONFIG', () => runDryRun(handoff({ mode: 'dry-run' }))));
+
+  reset();
+  writeText(join(networkRoot, 'ledger.json'), '{bad');
+  results.push(expectHalt('MALFORMED_LEDGER', 'INVALID_LEDGER', () => runDryRun(handoff({ mode: 'dry-run' }))));
+
+  reset();
+  rmSync(dsRoot, { recursive: true, force: true });
+  results.push(expectHalt('OPERATOR_DS_MISSING', 'OPERATOR_DS_MISSING', () => runDryRun(handoff({ mode: 'dry-run' }))));
+
+  reset();
+  writeDs('2.0.0');
+  results.push(expectHalt('OPERATOR_DS_TOKEN_VERSION_DRIFT', 'OPERATOR_DS_TOKEN_VERSION_DRIFT', () => runDryRun(handoff({ mode: 'dry-run' }))));
+
+  reset();
+  writeJson(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), { business_name: '<script>alert(1)</script>', tone: '"><img src=x onerror=alert(1)>', biography: 'javascript:alert(1)' });
+  const xss = runDryRun(handoff({ mode: 'dry-run' }));
+  assertXssProbeEscaped(xss);
+  results.push({ name: 'XSS_PROBE_ESCAPED', status: 'pass' });
+
+  results.push(expectHalt('FORBIDDEN_SCRIPT', 'STATUS_HTML_FORBIDDEN_ELEMENT', () => postRender('<!doctype html><html><body><section id="section-network-header"></section><section id="section-site-table"></section><section id="section-per-site-cards"></section><section id="section-maintenance"></section><section id="section-risk-register"></section><script></script></body></html>')));
+  results.push(expectHalt('FORBIDDEN_IFRAME', 'STATUS_HTML_FORBIDDEN_ELEMENT', () => postRender('<!doctype html><html><body><section id="section-network-header"></section><section id="section-site-table"></section><section id="section-per-site-cards"></section><section id="section-maintenance"></section><section id="section-risk-register"></section><iframe></iframe></body></html>')));
+  results.push(expectHalt('FORBIDDEN_INLINE_HANDLER', 'STATUS_HTML_FORBIDDEN_ATTRIBUTE', () => postRender('<!doctype html><html><body><section id="section-network-header"></section><section id="section-site-table"></section><section id="section-per-site-cards"></section><section id="section-maintenance"></section><section id="section-risk-register"></section><div onclick="x"></div></body></html>')));
+  results.push(expectHalt('FORBIDDEN_JAVASCRIPT_URL', 'STATUS_HTML_FORBIDDEN_ATTRIBUTE', () => postRender('<!doctype html><html><body><section id="section-network-header"></section><section id="section-site-table"></section><section id="section-per-site-cards"></section><section id="section-maintenance"></section><section id="section-risk-register"></section><a href="javascript:x">x</a></body></html>')));
+  results.push(expectHalt('FORBIDDEN_EXTERNAL_RESOURCE', 'STATUS_HTML_EXTERNAL_RESOURCE', () => postRender('<!doctype html><html><body><section id="section-network-header"></section><section id="section-site-table"></section><section id="section-per-site-cards"></section><section id="section-maintenance"></section><section id="section-risk-register"></section><img src="https://example.com/a.png"></body></html>')));
+
+  reset();
+  writeJson(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), { business_name: 'marker --> marker', tone: 'safe', biography: 'safe' });
+  results.push({ name: 'FORBIDDEN_COMMENT_INJECTION', status: runDryRun(handoff({ mode: 'dry-run' })).includes('marker --&gt; marker') ? 'pass' : 'fail' });
+
+  reset();
+  writeJson(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), { business_name: 'trigger-typeerror', tone: 'safe', biography: 'safe' });
+  results.push(expectThrow('UNRECOGNIZED_EXCEPTION_PROPAGATES', () => runDryRun(handoff({ mode: 'dry-run' }))));
+
+  reset();
+  writeJson(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), { business_name: 'trigger-typeerror', tone: 'safe', biography: 'safe' });
+  results.push(withNodeEnv(undefined, () => {
+    const html = runDryRun(handoff({ mode: 'dry-run', ds_root_override: undefined, operator_ds_root: dsRoot }));
+    return { name: 'PRODUCTION_TRIGGER_TEXT_ESCAPED', status: html.includes('trigger-typeerror') ? 'pass' : 'fail' };
+  }));
+
+  const networkStates = ['pending', 'planning', 'building', 'audited', 'awaiting_approval', 'approved', 'deploying', 'live', 'halted', 'tearing_down', 'cooldown', 'archived', 'aborted'];
+  const siteStates = ['planned', 'building', 'built', 'audited', 'awaiting_approval', 'approved', 'domain_ready', 'deploying', 'live', 'handed_off', 'halted', 'tearing_down', 'archived', 'aborted'];
+  const networkVocabularyPreserved = networkStates.every((state) => {
+    reset();
+    updateLedger((ledger) => { ledger.current_state = state; });
+    return runDryRun(handoff({ mode: 'dry-run' })).includes(`is ${state}.`);
+  });
+  const siteVocabularyPreserved = siteStates.every((state) => {
+    reset();
+    updateLedger((ledger) => { ledger.sites[0].current_state = state; });
+    return runDryRun(handoff({ mode: 'dry-run' })).includes(`${state}</td>`);
+  });
+  results.push({ name: 'STATE_VOCABULARY_DRIFT', status: networkVocabularyPreserved && siteVocabularyPreserved ? 'pass' : 'fail' });
+
+  reset();
+  updateLedger((ledger) => { ledger.current_state = 'invented_network_state'; });
+  results.push(expectHalt('UNKNOWN_NETWORK_STATE_REJECTED', 'NETWORK_STATE_MODEL_VERSION_DRIFT', () => {
+    gatherNetworkState(handoff());
+  }));
+
+  reset();
+  updateLedger((ledger) => { ledger.sites[0].current_state = 'invented_site_state'; });
+  results.push(expectHalt('UNKNOWN_SITE_STATE_REJECTED', 'NETWORK_STATE_MODEL_VERSION_DRIFT', () => {
+    gatherNetworkState(handoff());
+  }));
+
+  reset();
+  const lockedWrite = expectHalt('CONCURRENT_WRITE', 'STATUS_HTML_LOCKED', () => runPerNetwork(handoff({ simulate_locked_write: true })));
+  const tempFiles = readdirSync(artifactRoot).filter((entry) => entry.startsWith('STATUS.html.tmp.'));
+  results.push({ name: 'CONCURRENT_WRITE', status: lockedWrite.status === 'pass' && tempFiles.length === 0 ? 'pass' : 'fail' });
+
+  reset();
+  results.push(withNodeEnv(undefined, () => (
+    expectHalt('SIMULATE_LOCKED_WRITE_OUTSIDE_TEST_MODE', 'SIMULATE_LOCKED_WRITE_OUTSIDE_TEST_MODE', () => (
+      runPerNetwork(handoff({ simulate_locked_write: true, ds_root_override: undefined, operator_ds_root: dsRoot }))
+    ))
+  )));
+
+  reset();
+  writeText(join(tempRoot, 'not-a-directory'), 'file blocks output directory');
+  results.push(expectHalt('OUTPUT_DIR_NOT_WRITABLE', 'OUTPUT_DIR_NOT_WRITABLE', () => (
+    runPerNetwork(handoff({}, join(tempRoot, 'not-a-directory', 'STATUS.html')))
+  )));
+
+  reset();
+  results.push(withCwd(join(tempRoot, 'cwd-subdir'), () => {
+    const html = runDryRun(absoluteHandoff({ mode: 'dry-run' }));
+    return { name: 'NON_ROOT_CWD_DATA_PATHS', status: html.includes('section-risk-register') ? 'pass' : 'fail' };
+  }));
+
+  reset();
+  const canonical = runPerNetwork(canonicalHandoff());
+  results.push({ name: 'CANONICAL_HANDOFF_PATH_FIELDS', status: canonical.written && existsSync(join(tempRoot, 'canonical-output', 'STATUS.html')) && existsSync(join(tempRoot, 'canonical-status-report.log.json')) ? 'pass' : 'fail' });
+
+  reset();
+  const rulesPath = join('.claude', 'skills', 'cast-satellite-status-report', 'data', 'risk-register-defaults.json');
+  const rules = readFileSync(rulesPath, 'utf8');
+  results.push(withTemporaryText(rulesPath, rules.replace('"_rules_version": "1.0.0"', '"_rules_version": "2.0.0"'), () => (
+    expectHalt('RULES_VERSION_DRIFT', 'RULES_VERSION_DRIFT', () => runDryRun(handoff({ mode: 'dry-run' })))
+  )));
+  const stateSchemaPath = join('.claude', 'skills', 'cast-satellite-status-report', 'data', 'network-state.schema.json');
+  const stateSchema = readFileSync(stateSchemaPath, 'utf8');
+  results.push(withTemporaryText(stateSchemaPath, stateSchema.replace('"_state_model_version": { "const": "1.0.0" }', '"_state_model_version": { "const": "2.0.0" }'), () => (
+    expectHalt('STATE_MODEL_VERSION_DRIFT', 'NETWORK_STATE_MODEL_VERSION_DRIFT', () => runDryRun(handoff({ mode: 'dry-run' })))
+  )));
+
+  return results;
+}
+
+// ledger.schema.json pins artifact_root to ^seo/satellite-network/..., so the
+// fixture must live at the repo root; prune the parents it leaves behind.
+function removeFixtureArtifacts(): void {
+  rmSync(artifactRoot, { recursive: true, force: true });
+  for (const dir of [dirname(artifactRoot), dirname(dirname(artifactRoot))]) {
+    if (existsSync(dir) && readdirSync(dir).length === 0) rmdirSync(dir);
+  }
+}
+
+const previousNodeEnv = process.env.NODE_ENV;
+process.env.NODE_ENV = 'test';
+let results: CaseResult[];
+let runCompleted = false;
+try {
+  results = run();
+  runCompleted = true;
+} finally {
+  if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+  else process.env.NODE_ENV = previousNodeEnv;
+  try {
+    rmSync(tempRoot, { recursive: true, force: true });
+    removeFixtureArtifacts();
+  } catch (cleanupError) {
+    // A cleanup failure must not mask the test error already propagating.
+    if (runCompleted) throw cleanupError;
+    console.error('fixture cleanup failed:', cleanupError);
+  }
+}
+
+const failed = results.filter((result) => result.status === 'fail');
+for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}`);
+if (failed.length > 0) throw new Error(`fixture failures: ${failed.map((result) => result.name).join(', ')}`);

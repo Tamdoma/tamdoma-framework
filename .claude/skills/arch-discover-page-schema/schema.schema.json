@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "required": [
     "_schema_version",
-    "_fabrication_seed",
+    "_identity_binding_hash",
     "site_id",
     "site_type",
     "pages"
@@ -15,7 +15,7 @@
     "_schema_version": {
       "const": "0.1.0"
     },
-    "_fabrication_seed": {
+    "_identity_binding_hash": {
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
     },
@@ -26,7 +26,7 @@
     "site_type": {
       "type": "string",
       "enum": [
-        "fake_business",
+        "partner_business",
         "review_or_comparison",
         "info_or_blog",
         "local_qa"

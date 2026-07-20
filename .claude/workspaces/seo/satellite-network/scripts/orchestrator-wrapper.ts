@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { evaluatePhaseInputs } from '../../../../hooks/infrastructure/phase-precondition';
-import { appendPhaseLog, readLatestLedgerPhaseHash, readPbnConfig } from './pbn-ledger';
+import { appendPhaseLog, readLatestLedgerPhaseHash, readSatelliteConfig } from './satellite-ledger';
 
 interface PhaseInputMap {
   [phase: string]: string[];
@@ -131,6 +131,6 @@ export class SatelliteNetworkOrchestratorWrapper {
 }
 
 export async function readNetworkConcurrencyCap(networkId: string): Promise<number> {
-  const config = await readPbnConfig(networkId);
+  const config = await readSatelliteConfig(networkId);
   return config.network_concurrency_cap ?? 4;
 }

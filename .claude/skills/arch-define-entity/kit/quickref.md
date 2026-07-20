@@ -59,12 +59,12 @@ The dependency check is not part of default verification until Leaf 9 publishes 
 
 ## Downstream Consumers
 
-`arch-create-ia`, `image-folder-bootstrap-and-helper-prompt`, `content-weaver`, `test-audit-pbn-network`, and `drip-content-cadence` consume this persona contract downstream.
+`arch-create-ia`, `design-bootstrap-image-slots`, `write-satellite-content`, `test-audit-satellite-network`, and `write-satellite-publish-cadence` consume this persona contract downstream.
 
 ## Reproducible Fixtures
 
 Reference examples are generated from fixed fixtures:
 
-- `persona.fake_business.json`: residential plumbing, Portland, `fake_business`, seed `fixture-fake-business`.
+- `persona.partner_business.json`: residential plumbing, Portland, `partner_business`, seed `fixture-partner-business`.
 - `persona.review_or_comparison.json`: solar installers, Phoenix, `review_or_comparison`, seed `fixture-review`.
 - `persona.info_or_blog.json`: indoor gardening, Madison, `info_or_blog`, seed `fixture-info`.

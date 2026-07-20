@@ -2,7 +2,7 @@
 
 ## Scope
 
-This protocol coordinates `write-network-link-plan`, `content-weaver`, the satellite-network orchestrator, and `test-audit-pbn-network` for body-position client links.
+This protocol coordinates `write-network-link-plan`, `write-satellite-content` (content weaver), the satellite-network orchestrator, and `test-audit-satellite-network` for body-position client links.
 
 ## Body Link Planning Record
 
@@ -19,7 +19,7 @@ This protocol coordinates `write-network-link-plan`, `content-weaver`, the satel
 
 ## Refusal Error
 
-`content-weaver` refuses an unnatural body placement with:
+`write-satellite-content` refuses an unnatural body placement with:
 
 ```json
 {
@@ -51,7 +51,7 @@ When the budget is exhausted before the configured body-position count is met, `
 }
 ```
 
-The orchestrator surfaces this to `test-audit-pbn-network`.
+The orchestrator surfaces this to `test-audit-satellite-network`.
 
 ## Audit Policy
 

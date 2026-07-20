@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/test-audit-satellite-network/per-site-comparison-payload.schema.json",
+  "title": "satellite network Per-Site Comparison Payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "site_id",
+    "audit_run_id",
+    "source_artifact_hashes",
+    "paragraph_embeddings",
+    "structural_digests",
+    "url_slugs",
+    "archetype",
+    "voice_seed",
+    "design_system_slug"
+  ],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "site_id": { "type": "string", "minLength": 1 },
+    "audit_run_id": { "type": "string", "minLength": 64, "maxLength": 64 },
+    "source_artifact_hashes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dist_tree_hash", "image_manifest_hash", "anonymizer_summary_hash", "link_plan_hash", "persona_hash"],
+      "properties": {
+        "dist_tree_hash": { "type": "string" },
+        "image_manifest_hash": { "type": "string" },
+        "anonymizer_summary_hash": { "type": "string" },
+        "link_plan_hash": { "type": "string" },
+        "persona_hash": { "type": "string" }
+      }
+    },
+    "paragraph_embeddings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["page_slug", "vector", "vector_sha256"],
+        "properties": {
+          "page_slug": { "type": "string" },
+          "vector": { "type": "array", "items": { "type": "number" } },
+          "vector_sha256": { "type": "string" }
+        }
+      }
+    },
+    "structural_digests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["page_slug", "hash"],
+        "properties": {
+          "page_slug": { "type": "string" },
+          "hash": { "type": "string" }
+        }
+      }
+    },
+    "url_slugs": { "type": "array", "items": { "type": "string" } },
+    "archetype": { "type": "string" },
+    "voice_seed": { "type": "string" },
+    "design_system_slug": { "type": "string" }
+  }
+}

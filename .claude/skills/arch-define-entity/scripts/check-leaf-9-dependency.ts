@@ -2,7 +2,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 
-const schemaPath = '.claude/workspaces/seo/satellite-network/schemas/pbn-network-config.schema.json';
+const schemaPath = '.claude/workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json';
 const requiredFields = [
   'cross_site_semantic_similarity_threshold',
   'embedding_provider',

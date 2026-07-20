@@ -6,7 +6,7 @@
     "seed_hex": "0x0001"
   },
   "expected": {
-    "_fabrication_seed": "1111111111111111111111111111111111111111111111111111111111111111",
+    "_identity_binding_hash": "1111111111111111111111111111111111111111111111111111111111111111",
     "address": {
       "streetAddress": "8426 Aster Ridge",
       "addressLocality": "Phoenix",
@@ -20,5 +20,5 @@
       "longitude": "-112.071330"
     }
   },
-  "manual_walkthrough": "Two invocations with the same persona id, canonical geography, and seed produce byte-identical NAP and _fabrication_seed."
+  "manual_walkthrough": "Two invocations with the same persona id, canonical geography, and seed produce byte-identical NAP and _identity_binding_hash."
 }

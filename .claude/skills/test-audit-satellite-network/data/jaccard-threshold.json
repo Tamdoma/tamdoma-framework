@@ -1,0 +1,11 @@
+{
+  "_schema_version": "0.1.0",
+  "threshold": 0.6,
+  "metric": "url_slug_set_jaccard",
+  "owner_leaf": "test-audit-satellite-network",
+  "canonical_config_field": "url_slug_jaccard_threshold",
+  "consumed_by": [
+    "arch-differentiate-satellite-anatomy"
+  ],
+  "calibration_status": "compatibility mirror only; satellite-network-config.json is the runtime source of truth"
+}

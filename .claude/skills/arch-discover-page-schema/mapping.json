@@ -1,14 +1,14 @@
 {
   "site_types": [
-    "fake_business",
+    "partner_business",
     "review_or_comparison",
     "info_or_blog",
     "local_qa"
   ],
   "cells": {
-    "fake_business": {
+    "partner_business": {
       "home": {
-        "template_id": "fake-business-home",
+        "template_id": "partner-business-home",
         "top_entity": "LocalBusiness",
         "entities": [
           "LocalBusiness",
@@ -17,7 +17,7 @@
         ]
       },
       "service": {
-        "template_id": "fake-business-service",
+        "template_id": "partner-business-service",
         "top_entity": "LocalBusiness",
         "entities": [
           "LocalBusiness",
@@ -26,7 +26,7 @@
         ]
       },
       "service_city": {
-        "template_id": "fake-business-service-city",
+        "template_id": "partner-business-service-city",
         "top_entity": "LocalBusiness",
         "entities": [
           "LocalBusiness",
@@ -35,7 +35,7 @@
         ]
       },
       "about": {
-        "template_id": "fake-business-about",
+        "template_id": "partner-business-about",
         "top_entity": "LocalBusiness",
         "entities": [
           "LocalBusiness",
@@ -43,7 +43,7 @@
         ]
       },
       "contact": {
-        "template_id": "fake-business-contact",
+        "template_id": "partner-business-contact",
         "top_entity": "LocalBusiness",
         "entities": [
           "LocalBusiness",
@@ -51,7 +51,7 @@
         ]
       },
       "blog_post": {
-        "template_id": "fake-business-blog-post",
+        "template_id": "partner-business-blog-post",
         "top_entity": "LocalBusiness",
         "entities": [
           "LocalBusiness",
@@ -194,7 +194,7 @@
     }
   },
   "forbidden_entities_per_site_type": {
-    "fake_business": [],
+    "partner_business": [],
     "review_or_comparison": [
       {
         "type": "LocalBusiness",

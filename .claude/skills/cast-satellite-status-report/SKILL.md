@@ -1,0 +1,92 @@
+---
+name: cast-satellite-status-report
+aliases:
+  - cast-pbn-status-report
+description: |
+  Renders one self-contained HTML status report per satellite-network at STATUS.html for direct browser open. Reads ledger plus per-site purchase, deploy, audit, drip artifacts and the operator-tooling design system, then composes network header, site table, per-site cards, maintenance suggestions, and risk-register summary. Atomic write, content-hash no-op, no scripts, no external resources.
+version: "1.0.0"
+_schema_version: "3.0.1"
+model: sonnet
+tools: Read, Write, Glob, Grep, Bash
+output-type: artifact
+workspace: seo
+context: fork
+allowed-tools: [Read, Write, Glob, Grep, Bash]
+disable-model-invocation: true
+argument-hint: "[handoff-json-path]"
+kit:
+  quickref: kit/quickref.md
+libraries:
+  required: []
+context_loading:
+  mode: legacy_full
+---
+
+# satellite network Status HTML Report
+
+## Subroutines
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|----|---------|----------|-----------|------------|-------------|
+| `phases/per-network` | Run the full status-report pipeline and write STATUS.html. | The operator wants the canonical report refreshed. | ordered-only | network_id, ledger, DS tokens | STATUS.html, log |
+| `phases/dry-run` | Render the report string without writing STATUS.html. | Tests or orchestrator preview need HTML only. | ordered-only | network_id, ledger, DS tokens | rendered HTML |
+| `prep/gather-network-state` | Normalize ledger, config, and per-site artifacts into typed report state. | Rendering needs current network state. | ordered-only | ledger, config, artifacts | network-state object |
+| `mapping/render-network-header` | Render the report header section. | The network summary block is needed. | yes | network-state | HTML fragment |
+| `mapping/render-site-table` | Render the sortable-by-source site table. | The operator needs site scanability. | yes | network-state | HTML fragment |
+| `mapping/render-per-site-card` | Render per-site details with partial-render boundaries. | Site-level detail cards are needed. | yes | network-state | HTML fragment |
+| `mapping/render-maintenance-block` | Render drip and maintenance suggestions. | Maintenance summary is needed. | yes | network-state | HTML fragment |
+| `mapping/render-risk-register` | Render static and runtime risk entries. | Risk summary is needed. | yes | network-state | HTML fragment |
+| `finalize/assemble-html` | Compose document shell, CSS, icon sprite, metadata, and sections. | Blocks have been rendered. | ordered-only | fragments, state | HTML document |
+| `finalize/atomic-write` | Write STATUS.html atomically with content-hash no-op. | Per-network mode produced validated HTML. | ordered-only | HTML, output path | write result |
+| `validation/preflight` | Validate inputs, schemas, output directory, and DS presence. | Every invocation before gather/render. | ordered-only | handoff | preflight evidence |
+| `validation/post-render` | Parse rendered HTML and enforce no-JS/no-external-resource rules. | HTML has been assembled. | ordered-only | HTML | validation result |
+
+When `handoff.subroutines` is omitted or empty, use `handoff.inputs.mode` or the operator objective to select `phases/per-network` or `phases/dry-run`. Non-empty `handoff.subroutines` arrays execute exact targets in order. Never use `Task` from inside this leaf skill.
+
+## Dispatch
+
+Run startup before dispatch. Read the handoff JSON from `$ARGUMENTS`, validate `$schema: "handoff-v1"`, extract `handoff.inputs.*` and `handoff.outputs.*`, then run the selected subroutine procedure.
+
+## Purpose
+
+This skill is a read-only observability surface for satellite networks. It turns framework-owned ledger and artifact JSON into a deterministic browser-openable HTML report without mutating ledger state.
+
+## Input
+
+Required handoff inputs:
+- `network_id`
+- `network_root`
+
+Optional handoff inputs:
+- `mode`: `per-network` or `dry-run`
+- `ledger_path`
+- `network_config_path`
+- `operator_ds_root`
+- `ds_root_override` only when `NODE_ENV=test`
+- `frozen_time_iso` for deterministic tests
+
+Required outputs for per-network mode:
+- `log_path`
+
+Optional outputs:
+- `output_path`, defaulting to `seo/satellite-network/<network_id>/STATUS.html`
+
+## Process
+
+1. Run `scripts/preflight.ts`.
+2. Run `scripts/gather-network-state.ts`.
+3. Render the five section fragments.
+4. Run `scripts/assemble-html.ts`.
+5. Run `scripts/post-render.ts`.
+6. In per-network mode, run `scripts/atomic-write.ts`.
+7. Write the execution log and return `DONE`.
+
+## Validation Checklist
+
+- [ ] Handoff JSON was read before work began.
+- [ ] Preflight halts on malformed ledger, malformed config, missing DS files, or unwritable output.
+- [ ] Rendered HTML contains all five section ids.
+- [ ] No `<script>`, inline event handlers, iframe/object/embed, external resource URLs, `javascript:` URLs, or `data:` image URLs are present.
+- [ ] Partial render emits banner, header count, warning cards, and `partial_render_active`.
+- [ ] Content-hash no-op preserves existing mtime.
+- [ ] `bun run test:cast-satellite-status-report` passes.

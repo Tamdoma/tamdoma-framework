@@ -1,7 +1,7 @@
 ---
 name: arch-define-entity
 description: |
-  Generates one persona.json artifact for a satellite-network site, assigning a deterministic business name, brand archetype, temperament, tone of voice, writing instructions, and structured voice seed. Uses a Bun TypeScript core plus curated local JSON pools, with no LLM calls, so identical normalized inputs produce byte-identical output.
+  Generates one persona.json artifact for a client satellite property: brand archetype, temperament, tone of voice, writing instructions, and structured voice seed. For partner_business sites, pass business_name_override from operator entity_intake.display_name / legal name so the display name is never invented when the operator already supplied identity. Uses a Bun TypeScript core plus curated local JSON pools, with no LLM calls, so identical normalized inputs produce byte-identical output.
 version: "1.0.0"
 _schema_version: "3.0.1"
 model: opus
@@ -22,7 +22,7 @@ inputs:
       description: "Target geography used for deterministic naming."
     - key: site_type
       type: enum
-      values: [fake_business, review_or_comparison, info_or_blog, local_qa]
+      values: [partner_business, review_or_comparison, info_or_blog, local_qa]
       description: "Satellite site type."
     - key: seed
       type: string
@@ -36,7 +36,7 @@ inputs:
       description: "Optional full or partial archetype override. Operator override beats blacklist."
     - key: business_name_override
       type: string
-      description: "Optional deterministic display-name override."
+      description: "Operator-supplied display name. Required in practice for partner_business so identity matches entity_intake."
 kit:
   quickref: kit/quickref.md
 libraries:

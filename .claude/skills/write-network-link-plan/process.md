@@ -24,9 +24,9 @@ For identical inputs, outputs are byte-deterministic after normalizing `verified
 
 ## Downstream Contracts
 
-`content-weaver` and `test-audit-pbn-network` reject `mode: "direct"` artifacts in production network builds.
+`write-satellite-content` and `test-audit-satellite-network` reject `mode: "direct"` artifacts in production network builds.
 
-Editorial-justification coordination is defined in `.claude/workflow/protocols/editorial-justification.md`. The key behavior is full re-derivation after `excluded_slugs`; body-link assignments may move when content-weaver refuses a body placement.
+Editorial-justification coordination is defined in `.claude/workflow/protocols/editorial-justification.md`. The key behavior is full re-derivation after `excluded_slugs`; body-link assignments may move when `write-satellite-content` refuses a body placement.
 
 Cross-links are deferred. This skill writes `cross_links: []` on every page record; Leaf 17 post-populates items when `cross_link_mode != "off"`.
 

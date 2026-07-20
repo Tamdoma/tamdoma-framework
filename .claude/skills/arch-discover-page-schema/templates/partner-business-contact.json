@@ -1,0 +1,28 @@
+{
+  "template_id": "partner-business-contact",
+  "page_kind": "contact",
+  "@graph": [
+    {
+      "@type": "LocalBusiness",
+      "@id": "{{site.base_url}}#organization",
+      "name": "{{persona.business_name}}",
+      "url": "{{site.base_url}}/",
+      "telephone": "{{nap.telephone}}",
+      "address": {
+        "streetAddress": "{{nap.streetAddress}}",
+        "addressLocality": "{{geography.city}}",
+        "addressRegion": "{{geography.region}}",
+        "postalCode": "{{nap.postalCode}}",
+        "addressCountry": "{{geography.country}}"
+      }
+    },
+    {
+      "@type": "ContactPage",
+      "@id": "{{site.base_url}}{{page.path}}#webpage",
+      "url": "{{site.base_url}}{{page.path}}",
+      "name": "{{page.display_title}}",
+      "about": {"@id": "{{site.base_url}}#organization"},
+      "description": {"$ref": "content-weaver:contact_body"}
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "$schema": "handoff-v1",
   "inputs": {
     "name": "satellite-network",
-    "description": "End-to-end SEO satellite-network blueprint that assembles the sixteen upstream PBN leaves into one operator-driven workflow.",
+    "description": "End-to-end SEO satellite-network blueprint that assembles the sixteen upstream satellite leaves into one operator-driven workflow.",
     "version": "1.0.0",
     "package": "seo",
     "phases": [
@@ -30,7 +30,7 @@
     ],
     "prerequisites": [
       "Active seo workspace",
-      "Operator-supplied pbn-network-config.json",
+      "Operator-supplied satellite-network-config.json",
       "Upstream satellite-network leaf skills installed",
       "Operator design-system bootstrap available"
     ]

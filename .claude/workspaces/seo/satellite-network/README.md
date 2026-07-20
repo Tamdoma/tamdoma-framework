@@ -8,11 +8,11 @@ The foundation ships these artifacts:
 
 | Artifact | Purpose |
 |---|---|
-| `schemas/pbn-network-config.schema.json` | Draft 2020-12 schema for operator-supplied network config. |
+| `schemas/satellite-network-config.schema.json` | Draft 2020-12 schema for operator-supplied network config (includes `entity_intake` for partner properties). |
 | `schemas/ledger.schema.json` | Draft 2020-12 schema for the per-network ledger. |
-| `schemas/page-inventory.schema.json` | Draft 2020-12 schema for per-site page inventories consumed by drip cadence. |
+| `schemas/page-inventory.schema.json` | Draft 2020-12 schema for per-site page inventories consumed by publish cadence. |
 | `schemas/site-domains.schema.json` | Draft 2020-12 schema for the per-network site-domain list used to exclude sibling satellite sites. |
-| `examples/pbn-network-config.example.json` | Valid 5-site Chicago HVAC 2026-Q2 network config. |
+| `examples/satellite-network-config.example.json` | Valid 5-site Chicago HVAC 2026-Q2 network config. |
 | `examples/ledger.example.json` | Initial post-init ledger for the example config. |
 | `per-site-template/` | Read-only source template copied into each runtime site artifact folder by Leaf 17. |
 | `README.md` | Canonical prose contract for paths, states, ownership, and operator intents. |
@@ -42,7 +42,7 @@ Invalid examples:
 
 Foundation schema versions are migration boundaries. Current versions:
 
-- `schemas/pbn-network-config.schema.json`: `_schema_version: "0.5.0"`
+- `schemas/satellite-network-config.schema.json`: `_schema_version: "0.5.0"`
 - `schemas/ledger.schema.json`: `_schema_version: "0.3.0"`
 - `schemas/page-inventory.schema.json`: `_schema_version: "1.0.0"`
 - `schemas/site-domains.schema.json`: `_schema_version: "1.0.0"`

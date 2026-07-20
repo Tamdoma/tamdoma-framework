@@ -18,7 +18,7 @@ test("concurrent ledger writes keep valid JSON on Windows", async () => {
     sites: [
       {
         site_id: "site-1",
-        site_type: "fake_business",
+        site_type: "partner_business",
         current_state: "built",
         artifact_root: "seo/satellite-network/test-network-2026-q2/site-1",
         domain: null,

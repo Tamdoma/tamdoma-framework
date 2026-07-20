@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
 import { rootSpecDir } from '../infrastructure/paths';
-import { appendPhaseLog } from '../../workspaces/seo/satellite-network/scripts/pbn-ledger';
+import { appendPhaseLog } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { buildDevBuildAstroHandoffInputs, SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
 import { assert } from './harness/asserts';
 
@@ -18,7 +18,7 @@ function writeJson(path: string, value: object): void {
 
 function writeFixture(): void {
   rmSync(networkRoot, { recursive: true, force: true });
-  writeJson(join(networkRoot, 'pbn-network-config.json'), {
+  writeJson(join(networkRoot, 'satellite-network-config.json'), {
     network_id: networkId,
     network_concurrency_cap: 3,
     strategy: {

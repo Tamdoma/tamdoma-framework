@@ -22,7 +22,7 @@ Standardized naming for skills, subroutines, and units.
 |--------|----------|----------------|
 | `admin` | User-only commands | `admin-project-init`, `admin-project-status` |
 | `arch` | Architecture & planning | `arch-create-local-business-ia`, `arch-design-landing-wireframe` |
-| `cast` | Broadcasting & notifications | `cast-pbn-status-report` |
+| `cast` | Broadcasting & notifications | `cast-satellite-status-report` |
 | `design` | Visual design | `design-create-mockup`, `design-create-design-system` |
 | `dev` | Development | `dev-build-astro` |
 | `meta` | Framework components | `meta-create-blueprint`, `meta-create-skill` |

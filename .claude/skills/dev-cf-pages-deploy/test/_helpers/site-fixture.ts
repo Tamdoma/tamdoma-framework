@@ -90,7 +90,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
       {
         site_id: siteId,
         current_state: options.state ?? "built",
-        site_type: "fake_business",
+        site_type: "partner_business",
         artifact_root: `seo/satellite-network/test-network-2026-q2/${siteId}`,
         domain: { mode: "new", name: `${siteId}.example.test`, status: "configured" },
         drip_state: "pending",

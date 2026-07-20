@@ -87,7 +87,7 @@ The plan's Phase-1 grep target `.claude/hooks/schemas/handoffs/` is not present 
 
 ## Satellite-Network Exclusion
 
-Website and landing-page blueprints wire this verifier into `development-render-verify`. The satellite-network blueprint stays excluded because `.claude/skills/test-audit-pbn-network/subroutines/validation/check-image-slots-and-exif.md` already owns the rendered image-slot and EXIF audit lane for that workspace.
+Website and landing-page blueprints wire this verifier into `development-render-verify`. The satellite-network blueprint stays excluded because `.claude/skills/test-audit-satellite-network/subroutines/validation/check-image-slots-and-exif.md` already owns the rendered image-slot and EXIF audit lane for that workspace.
 
 ## V1 Limits
 

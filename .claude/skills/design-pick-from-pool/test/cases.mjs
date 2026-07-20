@@ -401,11 +401,11 @@ function anatomy(siteId = "site-1") {
   return {
     site_id: siteId,
     pages: [
-      { slug: "home", kind: "fake_business/home" },
-      { slug: "service", kind: "fake_business/service" },
-      { slug: "service-city", kind: "fake_business/service_city" },
-      { slug: "about", kind: "fake_business/about" },
-      { slug: "contact", kind: "fake_business/contact" }
+      { slug: "home", kind: "partner_business/home" },
+      { slug: "service", kind: "partner_business/service" },
+      { slug: "service-city", kind: "partner_business/service_city" },
+      { slug: "about", kind: "partner_business/about" },
+      { slug: "contact", kind: "partner_business/contact" }
     ]
   };
 }

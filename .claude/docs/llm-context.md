@@ -49,7 +49,7 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 - `admin-fetchmerge` — Fetch and merge latest framework updates
 - `admin-apply-framework-update` — Reconcile project state with upstream framework changes
 - `admin-pre-update-check` — Analyze committed and mutable local `.claude/` divergence against the exact upstream commit before updating
-- `admin-pbn-network-teardown` — Two-stage operator-triggered tear-down for satellite networks with a cooldown window (Stage 1 snapshot + graceful-decay link removal, Stage 2 domain retirement + CF Pages archival)
+- `admin-satellite-network-decommission` — Two-stage operator-triggered tear-down for satellite networks with a cooldown window (Stage 1 snapshot + graceful-decay link removal, Stage 2 domain retirement + CF Pages archival)
 
 **arch/** — information architecture
 - `arch-create-ia` — Design URL hierarchy, page taxonomy, navigation (does NOT write content)
@@ -84,7 +84,7 @@ Key rule: Local-business projects with `business_scope` `PLB` or `SAB`, supporte
 - `meta-update-skill-subroutines` — Add/update subroutines in existing skills
 
 **cast/** — team communications
-- `cast-pbn-status-report` — Render a no-JS HTML status report for a satellite network at `seo/satellite-network/<network_id>/STATUS.html`
+- `cast-satellite-status-report` — Render a no-JS HTML status report for a satellite network at `seo/satellite-network/<network_id>/STATUS.html`
 - `cast-draft-changelog` — Draft an honest client-facing changelog from the session narrative and real modified files, emitted under `.spec/broadcasting/deliverables/client-changelog/`
 
 ## Init Lifecycle

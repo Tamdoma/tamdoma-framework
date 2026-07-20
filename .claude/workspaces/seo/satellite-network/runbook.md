@@ -4,13 +4,13 @@
 
 1. Run `/admin-activate-workspace seo`.
 2. Run `/admin-select-blueprint satellite-network`.
-3. Provide `pbn-network-config.json` when phase `foundation-init` asks for the network config.
+3. Provide `satellite-network-config.json` when phase `foundation-init` asks for the network config. Every `partner_business` site must include complete operator-supplied `entity_intake` (NAP, geo, hours, relationship, authorization note). The framework does not invent business identity.
 
 ## Prerequisites
 
 - Workspace: `seo`.
 - Blueprint: `.claude/workspaces/seo/blueprints/satellite-network.md`.
-- Network config: `pbn-network-config.json` with `strategy.audit_evidence_ttl_days` and optional `network_concurrency_cap`.
+- Network config: `satellite-network-config.json` with `strategy.audit_evidence_ttl_days`, optional `network_concurrency_cap`, and `entity_intake` on each partner property.
 - Operator design system: prepared by `admin-bootstrap-operator-ds` before every status-report invocation.
 - Prerequisite skill-version convention: pin each upstream leaf skill version in the operator handoff notes before Stage B; v1 records this convention in the runbook rather than enforcing it in the manifest.
 
@@ -33,54 +33,54 @@ tearing_down|cooldown -> aborted
 | 3 | `per-site-ia` | `arch-create-ia` | no | Builds the site tree. |
 | 4 | `per-site-design-system` | `design-create-design-system` | no | Produces per-site tokens. |
 | 5 | `per-site-design-system-impeccable-audit` | `test-audit-design-impeccable` | no | Audits the design system for AI design smells. |
-| 6 | `per-site-schema-discovery` | `arch-discover-page-schema` | no | Reads IA and persona. |
-| 7 | `per-site-authority-links` | `write-network-link-plan` | no | Writes link plan inputs. |
+| 6 | `per-site-schema-discovery` | `arch-discover-page-schema` | no | Binds operator entity intake into JSON-LD; never invents NAP. |
+| 7 | `per-site-authority-links` | `write-network-link-plan` | no | Plans primary-client referrals and outbound authority citations. |
 | 8 | `per-site-image-bootstrap` | `design-bootstrap-image-slots` | no | Prepares image slots. |
 | 9 | `per-site-image-bootstrap-impeccable-audit` | `test-audit-design-impeccable` | no | Audits image bootstrap output for AI design smells. |
-| 10 | `per-site-content-weave` | `write-pbn-content` | no | Produces content pages. |
+| 10 | `per-site-content-weave` | `write-satellite-content` | no | Produces content pages. |
 | 11 | `per-site-build` | `dev-build-astro` | no | Stage A may use the fixture Astro builder; Stage B uses real Astro. |
-| 12 | `per-site-dom-anonymize` | `dev-anonymize-dom` | no | Can run beside build where inputs allow. |
-| 13 | `per-site-audit` | `test-audit-pbn-network` | no | Writes deploy-readiness evidence. |
-| 14 | `network-preapproval-status` | `cast-pbn-status-report` | no | Regenerates `STATUS.html` before the human gate. |
+| 12 | `per-site-dom-anonymize` | `dev-anonymize-dom` | no | Per-property DOM differentiation; can run beside build where inputs allow. |
+| 13 | `per-site-audit` | `test-audit-satellite-network` | no | Writes deploy-readiness evidence. |
+| 14 | `network-preapproval-status` | `cast-satellite-status-report` | no | Regenerates `STATUS.html` before the human gate. |
 | 15 | `network-human-gate` | `manual` | yes | Operator approves or rejects through the checkpoint gate. |
 | 16 | `per-site-domain-purchase` | `dev-cf-domain-purchase` | no | Uses sequential default ordering unless a concurrency-safe account plan is present. |
 | 17 | `per-site-deploy` | `dev-cf-pages-deploy` | no | Partial deploys leave successful sites recorded. |
-| 18 | `network-status-and-drip` | `cast-pbn-status-report` | no | Final status refresh and drip handoff. |
+| 18 | `network-status-and-drip` | `cast-satellite-status-report` | no | Final status refresh and publish-cadence handoff. |
 
 ## Commands
 
 | Command | Intent | Preconditions | Writes |
 |---|---|---|---|
-| `/pbn-status` | status | Active network exists | None |
-| `/pbn-resume` | resume | Halted site, or non-live reset target | Phase log and archived failed evidence |
-| `/pbn-approve` | approve | Rollup pass, fresh audit, checkpoint gate open | `gate_opened_at`, `current_state: approved` |
-| `/pbn-reject` | reject_or_halt | Checkpoint gate open | Per-site `halt_reason`, or stopped gate |
-| `/pbn-drip` | drip | At least one live or handed-off site | `drip_history` |
-| `/pbn-teardown` | teardown stage1 | Network live, `--confirm` | `current_state: tearing_down` |
-| `/pbn-teardown-stage2` | teardown stage2 | Cooldown elapsed | `current_state: archived` |
-| `/pbn-teardown-abort` | teardown abort | Teardown before stage2 | Abort event |
-| `/pbn-mark-handoff` | mark_handoff | Site live | Site `handed_off` |
-| `/pbn-help` | documentation | None | None |
+| `/satellite-status` | status | Active network exists | None |
+| `/satellite-resume` | resume | Halted site, or non-live reset target | Phase log and archived failed evidence |
+| `/satellite-approve` | approve | Rollup pass, fresh audit, checkpoint gate open | `gate_opened_at`, `current_state: approved` |
+| `/satellite-reject` | reject_or_halt | Checkpoint gate open | Per-site `halt_reason`, or stopped gate |
+| `/satellite-publish-cadence` | drip | At least one live or handed-off site | `drip_history` |
+| `/satellite-decommission` | teardown stage1 | Network live, `--confirm` | `current_state: tearing_down` |
+| `/satellite-decommission-stage2` | teardown stage2 | Cooldown elapsed | `current_state: archived` |
+| `/satellite-decommission-abort` | teardown abort | Teardown before stage2 | Abort event |
+| `/satellite-mark-handoff` | mark_handoff | Site live | Site `handed_off` |
+| `/satellite-help` | documentation | None | None |
 
-Alias-smoke-check status: the integration runner verifies that `getSkillByName('pbn-status')` resolves through the live skill registry alias map. If alias exposure is unavailable in a runtime, use the canonical `/admin-pbn-*` command names.
+Alias-smoke-check status: the integration runner verifies that `getSkillByName('satellite-status')` resolves through the live skill registry alias map. Canonical commands are `/admin-satellite-*`. Deprecated `/pbn-*` aliases still resolve during the migration window.
 
 ## Failure Modes
 
 | Phase | Common failure | Recovery |
 |---|---|---|
-| `foundation-init` | Missing or schema-invalid config | Fix `pbn-network-config.json`, then resume from phase 1. |
+| `foundation-init` | Missing or schema-invalid config | Fix `satellite-network-config.json`, then resume from phase 1. |
 | `per-site-persona` | Persona seed invalid | Correct seed input, then resume the halted site. |
 | `per-site-ia` | Site tree cannot be derived | Correct persona/IA inputs, then resume. |
 | `per-site-design-system` | Token output invalid | Regenerate the site design system. |
-| `per-site-schema-discovery` | Page schema incomplete | Correct IA/persona inputs and rerun discovery. |
+| `per-site-schema-discovery` | Page schema incomplete or missing entity intake | Supply complete `entity_intake` for partner_business; correct IA/persona; resume. |
 | `per-site-authority-links` | Link target unsatisfied | Update network link plan inputs. |
 | `per-site-image-bootstrap` | Image slot inventory missing | Recreate slot manifest. |
-| `per-site-content-weave` | Dilutor or link-plan mismatch | Fix content inputs and rerun content weave. |
+| `per-site-content-weave` | Authority-citation or link-plan mismatch | Fix content inputs and rerun content weave. |
 | `per-site-build` | Astro build failure | Fix content/design inputs; Stage A can replay with fixture builder. |
 | `per-site-dom-anonymize` | DOM anonymization drift | Rerun after build output is corrected. |
 | `per-site-audit` | Deploy-readiness fails | Review `08-audit/deploy-readiness.json`; use force-reset only for intentional invalidation. |
 | `network-preapproval-status` | Status renderer halt | Bootstrap operator DS, then rerun status generation. |
-| `network-human-gate` | Stale audit evidence | Rerun audit/status before `/pbn-approve`. |
+| `network-human-gate` | Stale audit evidence | Rerun audit/status before `/satellite-approve`. |
 | `per-site-domain-purchase` | Registrar failure | Resume the failed site; purchases run sequential by default. |
 | `per-site-deploy` | Partial deploy | Preserve successful deploy logs and resume only failed sites. |
 | `network-status-and-drip` | Final status or drip handoff failure | Rerun final status after correcting ledger/readiness inputs. |
@@ -92,7 +92,7 @@ Default resume re-enters a halted site after its upstream prerequisites validate
 Force reset is deliberate invalidation:
 
 ```bash
-/pbn-resume --from-phase per-site-audit --confirm-reset
+/satellite-resume --from-phase per-site-audit --confirm-reset
 ```
 
 The force-reset script refuses `live` or `handed_off` sites, refuses unknown phase ids with the allowed phase list, archives `08-audit/` to `08-audit.failed.event-<N>/`, and appends a `phase_log` event with `event_type: force_reset`.
@@ -103,7 +103,7 @@ When phase 17 (`per-site-deploy`) deploys some sites and halts others, keep succ
 
 ## Cooldown Recovery
 
-If teardown cooldown is overdue, run `/pbn-teardown-stage2` after confirming the cooldown window. If the operator aborts before stage 2, run `/pbn-teardown-abort`; do not re-enter build phases from teardown commands.
+If teardown cooldown is overdue, run `/satellite-decommission-stage2` after confirming the cooldown window. If the operator aborts before stage 2, run `/satellite-decommission-abort`; do not re-enter build phases from teardown commands.
 
 ## Idempotency
 
@@ -111,13 +111,13 @@ Phase preconditions hash one deterministic aggregate over canonical input paths.
 
 ## Status Refresh
 
-`cast-pbn-status-report` remains deterministic when called directly. The satellite-network wrapper debounces ledger-transition-triggered refreshes with a two-second stable window and a thirty-second hard cap.
+`cast-satellite-status-report` remains deterministic when called directly. The satellite-network wrapper debounces ledger-transition-triggered refreshes with a two-second stable window and a thirty-second hard cap.
 
 Before each status-report invocation, the orchestrator pre-invokes `admin-bootstrap-operator-ds`. Repeated invocations are expected to be an idempotent no-op when the operator design-system deliverable already exists.
 
 ## Approval
 
-Approval requires `09-network/network-deploy-readiness.json` to report `overall_status: pass`. `network_audit_completed_at` must be within `strategy.audit_evidence_ttl_days`. `/pbn-approve` delegates to `resolveCheckpointGate({ action: 'approve' })`; `/pbn-reject` writes per-site halt reasons and delegates to the same framework checkpoint-gate primitive.
+Approval requires `09-network/network-deploy-readiness.json` to report `overall_status: pass`. `network_audit_completed_at` must be within `strategy.audit_evidence_ttl_days`. `/satellite-approve` delegates to `resolveCheckpointGate({ action: 'approve' })`; `/satellite-reject` writes per-site halt reasons and delegates to the same framework checkpoint-gate primitive.
 
 ## Domain Purchase
 

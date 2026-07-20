@@ -1,0 +1,38 @@
+---
+name: admin-satellite-help
+aliases:
+  - satellite-help
+  - admin-pbn-help
+  - pbn-help
+description: |
+  Shows the operator command reference for client satellite-network workflows: status, resume, approve, reject, publish cadence, decommission staging, decommission abort, and handoff marking. Read-only; when alias exposure is unavailable, use the canonical /admin-satellite-* command names. Deprecated /pbn-* aliases still resolve during migration.
+version: "1.0.0"
+_schema_version: "3.0.1"
+model: sonnet
+tools: Read
+output-type: log
+workspace: admin
+context: fork
+allowed-tools: [Read]
+disable-model-invocation: true
+user-invocable: true
+---
+
+# admin-satellite-help
+
+Shows the operator commands, their intent ids, and their preconditions from the satellite-network runbook.
+
+## Commands
+
+- `/satellite-status`
+- `/satellite-resume`
+- `/satellite-approve`
+- `/satellite-reject`
+- `/satellite-publish-cadence`
+- `/satellite-decommission`
+- `/satellite-decommission-stage2`
+- `/satellite-decommission-abort`
+- `/satellite-mark-handoff`
+- `/satellite-help`
+
+Canonical skill names are `/admin-satellite-*`. Deprecated `/pbn-*` aliases still resolve during the migration window.

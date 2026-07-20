@@ -8,11 +8,11 @@ import { hashCanonicalContent, hashCanonicalPath } from '../../hooks/infrastruct
 import { extractFrontmatter, isFrontmatterError } from '../../hooks/infrastructure/frontmatter-utils';
 import { getSkillByName } from '../../hooks/infrastructure/skill-registry';
 import { getCheckpointGate, setCheckpointGate } from '../../hooks/infrastructure/hook-state';
-import { appendPhaseLog } from '../../workspaces/seo/satellite-network/scripts/pbn-ledger';
+import { appendPhaseLog } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { SatelliteNetworkOrchestratorWrapper, StatusDebouncer } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
-import { forceResetSite } from '../../skills/admin-pbn-resume/scripts/force-reset';
-import { approvePbnGate } from '../../skills/admin-pbn-approve/scripts/resolve-gate';
-import { rejectPbnGate } from '../../skills/admin-pbn-reject/scripts/resolve-gate';
+import { forceResetSite } from '../../skills/admin-satellite-resume/scripts/force-reset';
+import { approveSatelliteGate } from '../../skills/admin-satellite-approve/scripts/resolve-gate';
+import { rejectSatelliteGate } from '../../skills/admin-satellite-reject/scripts/resolve-gate';
 import { buildFixtureSite } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-astro-builder';
 import { fixtureBrowserSnapshot } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-browser-core';
 import { FixtureClock } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-clock';
@@ -55,41 +55,41 @@ const expectedPhases: BlueprintPhase[] = [
   { name: 'per-site-authority-links', skill: 'write-network-link-plan', checkpoint: false, parallelizable: true },
   { name: 'per-site-image-bootstrap', skill: 'design-bootstrap-image-slots', checkpoint: false },
   { name: 'per-site-image-bootstrap-impeccable-audit', skill: 'test-audit-design-impeccable', checkpoint: false },
-  { name: 'per-site-content-weave', skill: 'write-pbn-content', checkpoint: false },
+  { name: 'per-site-content-weave', skill: 'write-satellite-content', checkpoint: false },
   { name: 'per-site-build', skill: 'dev-build-astro', checkpoint: false, scope: 'satellite-network', parallelizable: true, 'parallel-with': 'per-site-dom-anonymize' },
   { name: 'per-site-dom-anonymize', skill: 'dev-anonymize-dom', checkpoint: false, parallelizable: true },
-  { name: 'per-site-audit', skill: 'test-audit-pbn-network', checkpoint: false, scope: 'per-site', parallelizable: true },
-  { name: 'network-preapproval-status', skill: 'cast-pbn-status-report', checkpoint: false, scope: 'preapproval' },
+  { name: 'per-site-audit', skill: 'test-audit-satellite-network', checkpoint: false, scope: 'per-site', parallelizable: true },
+  { name: 'network-preapproval-status', skill: 'cast-satellite-status-report', checkpoint: false, scope: 'preapproval' },
   { name: 'network-human-gate', skill: 'manual', checkpoint: true, actor: 'user' },
   { name: 'per-site-domain-purchase', skill: 'dev-cf-domain-purchase', checkpoint: false },
   { name: 'per-site-deploy', skill: 'dev-cf-pages-deploy', checkpoint: false, parallelizable: true },
-  { name: 'network-status-and-drip', skill: 'cast-pbn-status-report', checkpoint: false, scope: 'final' }
+  { name: 'network-status-and-drip', skill: 'cast-satellite-status-report', checkpoint: false, scope: 'final' }
 ];
 
-const pbnSkillNames = [
-  'admin-pbn-status',
-  'admin-pbn-resume',
-  'admin-pbn-approve',
-  'admin-pbn-reject',
-  'admin-pbn-drip',
-  'admin-pbn-teardown',
-  'admin-pbn-teardown-stage2',
-  'admin-pbn-teardown-abort',
-  'admin-pbn-mark-handoff',
-  'admin-pbn-help'
+const satelliteSkillNames = [
+  'admin-satellite-status',
+  'admin-satellite-resume',
+  'admin-satellite-approve',
+  'admin-satellite-reject',
+  'admin-satellite-publish-cadence',
+  'admin-satellite-decommission',
+  'admin-satellite-decommission-stage2',
+  'admin-satellite-decommission-abort',
+  'admin-satellite-mark-handoff',
+  'admin-satellite-help'
 ];
 
-const pbnAliases = [
-  'pbn-status',
-  'pbn-resume',
-  'pbn-approve',
-  'pbn-reject',
-  'pbn-drip',
-  'pbn-teardown',
-  'pbn-teardown-stage2',
-  'pbn-teardown-abort',
-  'pbn-mark-handoff',
-  'pbn-help'
+const satelliteAliases = [
+  'satellite-status',
+  'satellite-resume',
+  'satellite-approve',
+  'satellite-reject',
+  'satellite-publish-cadence',
+  'satellite-decommission',
+  'satellite-decommission-stage2',
+  'satellite-decommission-abort',
+  'satellite-mark-handoff',
+  'satellite-help'
 ];
 
 function assertResult(name: string, pass: boolean, detail: string): Result {
@@ -131,7 +131,7 @@ function sampleLedger(currentState: string, siteState = 'building'): object {
     gate_opened_at: '2026-05-10T00:00:00.000Z',
     sites: [{
       site_id: 'site-1',
-      site_type: 'fake_business',
+      site_type: 'partner_business',
       current_state: siteState,
       artifact_root: 'seo/satellite-network/fixture-network-2026-q2/site-1',
       domain: { mode: 'new', name: 'site-1.example', status: 'configured' },
@@ -177,8 +177,8 @@ function validateConfigFieldBehavior(): boolean {
 }
 
 function validateStatusHeaderBehavior(): boolean {
-  const headerSource = readText(join('.claude', 'skills', 'cast-pbn-status-report', 'scripts', 'render-network-header.ts'));
-  return pbnAliases.every((alias) => headerSource.includes(`/${alias}`));
+  const headerSource = readText(join('.claude', 'skills', 'cast-satellite-status-report', 'scripts', 'render-network-header.ts'));
+  return satelliteAliases.every((alias) => headerSource.includes(`/${alias}`));
 }
 
 function validateDebounceBehavior(): boolean {
@@ -230,9 +230,9 @@ function validateHandoff(): Result {
 }
 
 function validateSkills(): Result {
-  const missing = pbnSkillNames.filter((name) => !getSkillByName(name));
-  const missingAliases = pbnAliases.filter((alias) => !getSkillByName(alias));
-  const badFrontmatter = pbnSkillNames.filter((name) => {
+  const missing = satelliteSkillNames.filter((name) => !getSkillByName(name));
+  const missingAliases = satelliteAliases.filter((alias) => !getSkillByName(alias));
+  const badFrontmatter = satelliteSkillNames.filter((name) => {
     const path = join('.claude', 'skills', name, 'SKILL.md');
     const frontmatter = extractFrontmatter(readText(path));
     return !frontmatter
@@ -241,7 +241,7 @@ function validateSkills(): Result {
       || frontmatter['user-invocable'] !== true
       || frontmatter['disable-model-invocation'] !== true;
   });
-  return assertResult('admin-pbn-skills', missing.length === 0 && missingAliases.length === 0 && badFrontmatter.length === 0, `missing=${missing.join(',')} aliases=${missingAliases.join(',')} frontmatter=${badFrontmatter.join(',')}`);
+  return assertResult('admin-satellite-skills', missing.length === 0 && missingAliases.length === 0 && badFrontmatter.length === 0, `missing=${missing.join(',')} aliases=${missingAliases.join(',')} frontmatter=${badFrontmatter.join(',')}`);
 }
 
 const REGISTRY_HEADER_LINE = '| # | source_leaf | target_leaf | target_artifact | asked_change | verification_probe |';
@@ -294,7 +294,7 @@ async function validateCheckpointBehavior(): Promise<boolean> {
   const networkId = 'coordination-registry-2026-q2';
   const networkRoot = join('.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
   rmSync(networkRoot, { recursive: true, force: true });
-  writeJson(join(networkRoot, 'pbn-network-config.json'), {
+  writeJson(join(networkRoot, 'satellite-network-config.json'), {
     network_id: networkId,
     strategy: { audit_evidence_ttl_days: 30 }
   });
@@ -317,7 +317,7 @@ async function validateCheckpointBehavior(): Promise<boolean> {
     phaseIndex: 14,
     skill: 'manual'
   });
-  await approvePbnGate(networkId, '2026-05-11T00:00:00.000Z');
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
   const approveCleared = getCheckpointGate() === null;
   setCheckpointGate({
     blueprint: 'satellite-network',
@@ -325,7 +325,7 @@ async function validateCheckpointBehavior(): Promise<boolean> {
     phaseIndex: 14,
     skill: 'manual'
   });
-  await rejectPbnGate(networkId, ['site-1'], 'operator rejected');
+  await rejectSatelliteGate(networkId, ['site-1'], 'operator rejected');
   const ledger = readJson<{ sites: Array<{ site_id: string; current_state: string; halt_reason?: string }> }>(join(networkRoot, 'ledger.json'));
   const siteOne = ledger.sites.find((site) => site.site_id === 'site-1');
   const siteTwo = ledger.sites.find((site) => site.site_id === 'site-2');
@@ -338,18 +338,18 @@ async function validateCheckpointBehavior(): Promise<boolean> {
 
 async function validateCoordinationRegistry(): Promise<Result> {
   const rows = parseRegistryRows();
-  const auditCore = readText(join('.claude', 'skills', 'test-audit-pbn-network', 'scripts', 'audit-core.ts'));
+  const auditCore = readText(join('.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
   const runbook = readText(join('.claude', 'workspaces', 'seo', 'satellite-network', 'runbook.md'));
-  const dripSkill = readText(join('.claude', 'skills', 'write-pbn-drip-cadence', 'SKILL.md'));
+  const dripSkill = readText(join('.claude', 'skills', 'write-satellite-publish-cadence', 'SKILL.md'));
   const checkpointBehavior = await validateCheckpointBehavior();
   const unhonored = rows.filter((row) => {
     if (row.row === 1) return !validateLedgerStateBehavior();
     if (row.row === 2) return !validateConfigFieldBehavior();
     if (row.row === 3) return !includesAll(auditCore, ['network_audit_completed_at', 'validateNetworkReadiness', 'frozen_time_iso']);
     if (row.row === 4) return !validateStatusHeaderBehavior() || !validateDebounceBehavior();
-    if (row.row === 5) return !getSkillByName('pbn-drip') || !includesAll(dripSkill, ['phases/per-network', 'drip-suggestions.json']);
+    if (row.row === 5) return !getSkillByName('satellite-publish-cadence') || !includesAll(dripSkill, ['phases/per-network', 'drip-suggestions.json']);
     if (row.row === 6) {
-      return !['admin-pbn-teardown', 'admin-pbn-teardown-stage2', 'admin-pbn-teardown-abort'].every((name) => {
+      return !['admin-satellite-decommission', 'admin-satellite-decommission-stage2', 'admin-satellite-decommission-abort'].every((name) => {
         const frontmatter = extractFrontmatter(readText(join('.claude', 'skills', name, 'SKILL.md')));
         return !!frontmatter && !isFrontmatterError(frontmatter) && frontmatter.intent_id === 'teardown';
       });
@@ -404,7 +404,7 @@ function setUpFixtureRun(): FixtureRun {
   const siteIds = readJson<{ sites: string[] }>(join(root, 'seeds', 'persona-seeds.json')).sites;
 
   rmSync(networkRoot, { recursive: true, force: true });
-  writeJson(join(networkRoot, 'pbn-network-config.json'), {
+  writeJson(join(networkRoot, 'satellite-network-config.json'), {
     network_id: networkId,
     network_concurrency_cap: networkConfig.network_concurrency_cap,
     strategy: {
@@ -449,7 +449,7 @@ async function validatePhaseWalk(run: FixtureRun): Promise<Result> {
         phaseIndex: 14,
         skill: 'manual'
       });
-      await approvePbnGate(run.networkId, '2026-05-11T00:00:00.000Z');
+      await approveSatelliteGate(run.networkId, '2026-05-11T00:00:00.000Z');
     }
     await appendPhaseLog(run.networkId, {
       phase: phase.name,
@@ -475,7 +475,7 @@ async function validatePerSiteRejection(run: FixtureRun): Promise<Result> {
     phaseIndex: 14,
     skill: 'manual'
   });
-  await rejectPbnGate(run.networkId, ['site-4'], 'operator rejected site');
+  await rejectSatelliteGate(run.networkId, ['site-4'], 'operator rejected site');
   const rejectionLedger = readJson<{ sites: Array<{ site_id: string; current_state: string; halt_reason?: string }> }>(join(run.networkRoot, 'ledger.json'));
   const rejectedSite = rejectionLedger.sites.find((site) => site.site_id === 'site-4');
   const unrejectedSite = rejectionLedger.sites.find((site) => site.site_id === 'site-5');
@@ -489,7 +489,7 @@ async function validateMultiSiteHalt(run: FixtureRun): Promise<Result> {
     phaseIndex: 14,
     skill: 'manual'
   });
-  await rejectPbnGate(run.networkId, ['site-1', 'site-5'], 'operator halted multiple sites');
+  await rejectSatelliteGate(run.networkId, ['site-1', 'site-5'], 'operator halted multiple sites');
   const rejectionLedger = readJson<{ sites: Array<{ site_id: string; current_state: string; halt_reason?: string }> }>(join(run.networkRoot, 'ledger.json'));
   const haltedSites = rejectionLedger.sites.filter((site) => ['site-1', 'site-5'].includes(site.site_id) && site.current_state === 'halted');
   return assertResult('multi-site-simultaneous-halt', haltedSites.length === 2, `halted=${haltedSites.map((site) => site.site_id).join(',')}`);
@@ -538,7 +538,7 @@ async function validateForceResetLiveRefusal(run: FixtureRun): Promise<Result> {
   ledgerBeforeLiveRefusal.sites = ledgerBeforeLiveRefusal.sites.map((site) => site.site_id === 'site-3' ? { ...site, current_state: 'live' } : site);
   writeJson(join(run.networkRoot, 'ledger.json'), ledgerBeforeLiveRefusal);
   const liveRefusal = await forceResetSite(run.networkId, 'site-3', 'per-site-audit')
-    .then(() => false, (error) => (error as Error).message.includes('PBN_FORCE_RESET_REFUSED'));
+    .then(() => false, (error) => (error as Error).message.includes('SATELLITE_FORCE_RESET_REFUSED'));
   return assertResult('force-reset-live-refusal', liveRefusal, `refused=${liveRefusal}`);
 }
 
@@ -564,11 +564,11 @@ function validatePartialDeployRecovery(deploys: FixtureDeploys): Result {
 
 function validateLifecycleIsolation(): Result {
   const phaseSkills = expectedPhases.map((phase) => phase.skill);
-  return assertResult('lifecycle-isolation', !phaseSkills.includes('admin-pbn-drip') && !phaseSkills.includes('admin-pbn-teardown'), 'lifecycle commands absent from build phases');
+  return assertResult('lifecycle-isolation', !phaseSkills.includes('admin-satellite-publish-cadence') && !phaseSkills.includes('admin-satellite-decommission'), 'lifecycle commands absent from build phases');
 }
 
 function validateDiscoverability(): Result {
-  return assertResult('discoverability', pbnAliases.every((alias) => getSkillByName(alias)) && readText(join('.claude', 'skills', 'admin-pbn-help', 'SKILL.md')).includes('pbn-help'), 'aliases resolve through skill registry');
+  return assertResult('discoverability', satelliteAliases.every((alias) => getSkillByName(alias)) && readText(join('.claude', 'skills', 'admin-satellite-help', 'SKILL.md')).includes('satellite-help'), 'aliases resolve through skill registry');
 }
 
 async function validateFixtureBehavior(): Promise<Result[]> {
