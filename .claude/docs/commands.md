@@ -13,7 +13,6 @@ Type these in Claude Code to trigger framework actions.
 | `/admin-select-extensions` | Adds or removes an allowed extension before its attach point in the active blueprint walk | After selecting a blueprint, before the extension's attach point passes |
 | `/admin-project-status` | Shows current project state from `config.md` and workspace-aware `state.md`, including mode, phase, active agent, blockers, and next action | Check where you are |
 | `/admin-pre-update-check` | Checks for at-risk framework edits before updating | Before pull or fetchmerge |
-| `/admin-review-handoff` | Validates that a handoff is ready for the next phase | Between phases |
 | `/admin-schema-sync <pre_merge_sha> <post_merge_sha>` | Verifies and synchronizes schema definitions over an explicit merge range | After schema updates |
 | `/admin-fetchmerge` | Fetches from `tamdomasource` and merges upstream framework changes | Low-level merge step; prefer `/admin-factory-update` |
 | `/admin-factory-update` | Gated framework update: capture merge range → fetch/merge → delta scan → conditional schema sync → conditional reconciliation → one report | Pulling framework updates (the gated entrypoint) |

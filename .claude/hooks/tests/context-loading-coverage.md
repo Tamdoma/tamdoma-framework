@@ -25,7 +25,6 @@
 | admin-pre-update-check | no_libraries | 0 | 0 | - |
 | admin-project-init | no_libraries | 0 | 0 | - |
 | admin-project-status | no_libraries | 0 | 0 | - |
-| admin-review-handoff | no_libraries | 0 | 0 | - |
 | admin-schema-sync | no_libraries | 0 | 0 | - |
 | admin-select-blueprint | no_libraries | 0 | 0 | - |
 | admin-select-extensions | no_libraries | 0 | 0 | - |
@@ -68,7 +67,6 @@
 | test-audit-pbn-network | no_libraries | 0 | 0 | - |
 | test-audit-technical-seo | legacy_full | 8 | 0 | - |
 | test-content-quality | legacy_full | 1 | 0 | - |
-| test-review-code | no_libraries | 0 | 0 | - |
 | test-verify | no_libraries | 0 | 0 | - |
 | write-content | legacy_full | 3 | 0 | - |
 | write-draft-landing-copy | legacy_full | 1 | 0 | - |

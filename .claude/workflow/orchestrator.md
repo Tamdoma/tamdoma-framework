@@ -46,7 +46,7 @@ Skills use flat category prefixes. Each prefix maps to a workspace and principle
 | dev | development | `/.spec/development/` | `_principles/principles-dev.md` | dev-build-astro |
 | write | writing | `/.spec/writing/` | `_principles/principles-write.md` | write-content, write-draft-landing-copy |
 | cast | broadcasting | `/.spec/broadcasting/` | `_principles/principles-cast.md` | cast-pbn-status-report |
-| test | testing | `/.spec/testing/` | `_principles/principles-test.md` | test-review-code, test-audit-deliverable |
+| test | testing | `/.spec/testing/` | `_principles/principles-test.md` | test-audit-deliverable |
 | admin | administration | N/A | N/A | admin-project-status |
 
 ## Core Responsibilities
@@ -126,7 +126,6 @@ Read [delegation.md](./orchestrator/delegation.md) for the detailed procedure. T
 | /admin-activate-partner | Record the install's unique partner identity (Lens partner id) |
 | /admin-select-blueprint | Select a blueprint inside the active workspace |
 | /admin-project-status | Show current state |
-| /admin-review-handoff | Validate handoffs (Blueprint mode) |
 | /admin-schema-sync | Update workflow schema |
 
 ## Reference Files

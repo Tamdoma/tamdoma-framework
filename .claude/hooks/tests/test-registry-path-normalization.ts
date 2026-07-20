@@ -230,7 +230,7 @@ console.log('WARN_REPORT:' + JSON.stringify({
 function diagnosticInvocation(skillPath: string): NormalizedInvocation {
   return {
     tool: 'Task',
-    skillName: 'test-review-code',
+    skillName: 'test-verify',
     skillNameFromText: null,
     subagentType: 'general-purpose',
     taskPrompt: '',
@@ -339,7 +339,7 @@ try {
 }
 
 test('resolver returns a regular registered SKILL.md file and null for an unknown skill', () => {
-  const resolvedPath = resolveSkillPath('test-review-code');
+  const resolvedPath = resolveSkillPath('test-verify');
   assert(resolvedPath !== null, 'registered skill should resolve');
   assertTrue(fs.statSync(resolvedPath).isFile(), 'registered skill should resolve to a file');
   assertNull(resolveSkillPath('test-registry-path-normalization-missing'), 'unknown skill should not resolve');
@@ -376,7 +376,7 @@ try {
       const validation = validateParallelExecution({
         taskContent: '',
         fullSkillPath: expectation.path,
-        skillName: 'test-review-code'
+        skillName: 'test-verify'
       });
       assertEqual(validation.allowed, false, `${expectation.code} allowed`);
       assertEqual(validation.code, expectation.code, `${expectation.code} validator code`);

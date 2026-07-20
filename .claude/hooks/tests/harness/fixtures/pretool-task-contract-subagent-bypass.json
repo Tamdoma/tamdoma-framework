@@ -17,21 +17,18 @@
           "/.spec/orchestrator/handoffs/subagent-bypass-contract.json": {
             "$schema": "handoff-v1",
             "id": "fixture-subagent-bypass-contract",
-            "skill": "test-review-code",
+            "skill": "test-verify",
             "mode": "direct",
             "objective": "Fixture handoff for subagent bypass tests",
             "inputs": {
-              "review_paths": [
-                "/.claude/"
-              ],
-              "review_scope": "full"
+              "phase_handoff_path": "/.spec/orchestrator/handoffs/subagent-bypass-contract.json"
             },
             "verified_inputs": [
-              "review_paths"
+              "phase_handoff_path"
             ],
             "outputs": {
-              "log_path": "/.spec/testing/logs/test-review-code.md",
-              "deliverable_path": "/.spec/testing/deliverables/test-review-code.md"
+              "log_path": "/.spec/testing/logs/test-verify.md",
+              "deliverable_path": "/.spec/testing/deliverables/test-verify.md"
             },
             "user_confirmation": {
               "proceed": true

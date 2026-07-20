@@ -17,17 +17,14 @@
           "/.spec/orchestrator/handoffs/posttool-pending-log-contract.json": {
             "$schema": "handoff-v1",
             "id": "fixture-posttool-pending-log",
-            "skill": "test-review-code",
+            "skill": "test-verify",
             "mode": "direct",
             "objective": "Fixture handoff for posttool pending log",
             "inputs": {
-              "review_paths": [
-                "/.claude/"
-              ],
-              "review_scope": "full"
+              "phase_handoff_path": "/.spec/orchestrator/handoffs/posttool-pending-log-contract.json"
             },
             "verified_inputs": [
-              "review_paths"
+              "phase_handoff_path"
             ],
             "outputs": {
               "log_path": "/.spec/testing/logs/posttool-pending-log.md",

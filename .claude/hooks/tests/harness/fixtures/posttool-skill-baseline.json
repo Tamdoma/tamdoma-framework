@@ -8,7 +8,7 @@
       "input": {
         "tool_name": "Skill",
         "tool_input": {
-          "skill": "test-review-code"
+          "skill": "test-verify"
         },
         "tool_result": "DONE\nLog: /.spec/orchestrator/logs/skill-123.log"
       },
@@ -23,9 +23,9 @@
       "input": {
         "tool_name": "Skill",
         "tool_input": {
-          "skill": "test-review-code"
+          "skill": "test-verify"
         },
-        "tool_result": "HALT: MISSING_INPUT\n- review_paths: Required\n- review_scope: Required"
+        "tool_result": "HALT: MISSING_INPUT\n- phase_handoff_path: Required"
       },
       "setup": {},
       "expected": {

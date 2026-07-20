@@ -17,7 +17,7 @@
           "/.spec/orchestrator/handoffs/invalid-contract.json": {
             "$schema": "handoff-v1",
             "id": "fixture-invalid-contract",
-            "skill": "test-review-code",
+            "skill": "test-verify",
             "mode": "direct",
             "inputs": {},
             "outputs": {
@@ -50,7 +50,7 @@
           "/.spec/orchestrator/handoffs/invalid-contract-agent.json": {
             "$schema": "handoff-v1",
             "id": "fixture-invalid-contract-agent",
-            "skill": "test-review-code",
+            "skill": "test-verify",
             "mode": "direct",
             "inputs": {},
             "outputs": {
