@@ -9,7 +9,7 @@ leaves:
     phase: D-merge
     created: '2026-07-17T10:01:00+02:00'
   skill-retirements:
-    phase: P-synth
+    phase: I-draft
     created: '2026-07-17T10:01:00+02:00'
   removal-verify:
     phase: P-draft
