@@ -211,7 +211,7 @@ Verify:
 ### 2. Read Existing Skill Patterns
 
 Read for pattern matching (adjust paths based on project root):
-- `/.claude/skills/test-review-code/SKILL.md`
+- `/.claude/skills/meta-create-skill/kit/skill-template.md`
 
 Extract patterns:
 - Section order and structure

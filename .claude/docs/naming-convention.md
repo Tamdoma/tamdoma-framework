@@ -26,7 +26,7 @@ Standardized naming for skills, subroutines, and units.
 | `design` | Visual design | `design-create-mockup`, `design-create-design-system` |
 | `dev` | Development | `dev-build-astro` |
 | `meta` | Framework components | `meta-create-blueprint`, `meta-create-skill` |
-| `test` | Quality assurance | `test-review-code`, `test-audit-deliverable` |
+| `test` | Quality assurance | `test-audit-deliverable`, `test-audit-technical-seo` |
 | `write` | Content creation | `write-local-content`, `write-draft-landing-copy` |
 
 ### Hard Rules
@@ -73,7 +73,7 @@ Only these widely-recognized abbreviations are permitted:
 **Correct:**
 - `arch-create-wireframe`
 - `arch-create-analytics-config`
-- `test-review-code`
+- `test-audit-deliverable`
 - `meta-create-blueprint`
 - `write-draft-landing-copy`
 

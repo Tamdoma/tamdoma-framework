@@ -4,35 +4,6 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 
 ---
 
-## When `target_skill = test-review-code`
-
-### Summary Table Present
-- **Rule:** Report includes Summary table with severity counts and verdict
-- **Check:** Search for "Summary" heading with table
-- **Severity:** High
-
-### Findings Use Prefixes
-- **Rule:** Findings use Issue/Suggestion/Nit/Question prefixes
-- **Check:** Verify prefix pattern matches severity
-- **Severity:** Medium
-
-### Critical/High Have Evidence
-- **Rule:** Critical/High findings include file:line and evidence
-- **Check:** Spot-check Critical/High for path:line format
-- **Severity:** Critical
-
-### Verdict Follows Rules
-- **Rule:** Verdict matches finding counts (Critical>0 => block)
-- **Check:** Compare verdict to severity distribution
-- **Severity:** Critical
-
-### Files Reviewed Documented
-- **Rule:** Report lists files reviewed with paths
-- **Check:** Search for "Files Reviewed" section
-- **Severity:** Medium
-
----
-
 ## When `target_skill = test-audit-deliverable`
 
 ### Report Sections Complete

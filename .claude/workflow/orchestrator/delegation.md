@@ -35,7 +35,7 @@ This is a domain-ownership test. Artifact types and file paths can be supporting
 
 | Wrong | Right |
 |-------|-------|
-| Orchestrator runs specialist test work directly | Spawn `test-review-code` |
+| Orchestrator audits a deliverable directly | Spawn `test-audit-deliverable` |
 | Orchestrator creates a new skill directly | Spawn `meta-create-skill` |
 | Orchestrator performs Astro code changes directly | Spawn `dev-build-astro` via `targeted/apply-change` |
 | Orchestrator ignores a blueprint phase skill | Follow the active blueprint phase |

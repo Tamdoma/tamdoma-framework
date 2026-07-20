@@ -58,7 +58,7 @@ Common issues and frequently asked questions.
 **Fix:**
 1. Run `/admin-project-status` to see current state
 2. Complete required work for current phase
-3. Run `/admin-review-handoff` to validate and transition
+3. Follow the next action reported by `/admin-project-status`
 
 ---
 

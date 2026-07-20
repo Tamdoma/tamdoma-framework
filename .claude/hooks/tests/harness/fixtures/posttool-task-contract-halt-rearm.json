@@ -10,24 +10,21 @@
           "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/posttool-halt-contract.json",
           "subagent_type": "general-purpose"
         },
-        "tool_output": "skill: test-review-code\nHALT: MISSING_INPUT: [review_paths]\nLog: /.spec/testing/logs/posttool-halt.md"
+        "tool_output": "skill: test-verify\nHALT: MISSING_INPUT: [phase_handoff_path]\nLog: /.spec/testing/logs/posttool-halt.md"
       },
       "setup": {
         "repo_files": {
           "/.spec/orchestrator/handoffs/posttool-halt-contract.json": {
             "$schema": "handoff-v1",
             "id": "fixture-posttool-halt",
-            "skill": "test-review-code",
+            "skill": "test-verify",
             "mode": "direct",
             "objective": "Fixture handoff for posttool halt",
             "inputs": {
-              "review_paths": [
-                "/.claude/"
-              ],
-              "review_scope": "full"
+              "phase_handoff_path": "/.spec/orchestrator/handoffs/posttool-halt-contract.json"
             },
             "verified_inputs": [
-              "review_paths"
+              "phase_handoff_path"
             ],
             "outputs": {
               "log_path": "/.spec/testing/logs/posttool-halt.md",
@@ -50,14 +47,14 @@
             }
           },
           "pending_halt": {
-            "skill": "test-review-code",
+            "skill": "test-verify",
             "missingInputs": [
-              "review_paths"
+              "phase_handoff_path"
             ],
             "reason": "missing_input"
           },
           "spawn_gate": {
-            "skill": "test-review-code",
+            "skill": "test-verify",
             "awaitingProceed": true,
             "proceedConfirmedAt": null,
             "reason": "halt"

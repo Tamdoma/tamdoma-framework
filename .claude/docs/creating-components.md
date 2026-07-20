@@ -284,7 +284,7 @@ For the complete guide, see:
 
 ## Example Skill Definition
 
-See `/.claude/skills/test-review-code/SKILL.md` for a complete example of:
+See `/.claude/skills/meta-create-skill/kit/skill-template.md` for the canonical example of:
 - YAML frontmatter structure
 - Process steps that are actionable
 - Validation checklist with binary checks

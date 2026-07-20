@@ -44,7 +44,6 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 - `admin-select-blueprint` — Select a blueprint to start a guided workflow
 - `admin-select-extensions` — Add or remove an allowed extension before its attach point in the active blueprint walk
 - `admin-project-status` — Display current project status
-- `admin-review-handoff` — Cross-check deliverables before spawning the next phase
 - `admin-schema-sync` — Check for and apply schema updates
 - `admin-fetchmerge` — Fetch and merge latest framework updates
 - `admin-apply-framework-update` — Reconcile project state with upstream framework changes
@@ -76,7 +75,6 @@ Key rule: Local-business projects with `business_scope` `PLB` or `SAB`, supporte
 - `test-verify` — Verify phase outputs against upstream artifacts, including render-layer slices such as `verify/render-coverage` for body/meta-presence and `verify/meta-content-coverage` for deterministic meta semantics
 - `test-audit-deliverable` — Validate deliverables against specs with structured QA reports
 - `test-audit-technical-seo` — SEO planning, validation, and crawlability audits
-- `test-review-code` — Systematic code review (bugs, security, standards)
 
 **meta/** — framework self-authoring
 - `meta-create-skill` — Build new skills with folder structures and definitions

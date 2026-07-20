@@ -45,7 +45,6 @@ Admin skills are intentionally excluded. They are orchestrator tools, not specia
 |--------|------------------|-------------------------|---------------|
 | Deliverable QA audit | `test-audit-deliverable` | spec compliance review, phase-gate verification, deliverable completeness or quality audit | Use for output QA across skill categories |
 | Technical SEO planning and validation | `test-audit-technical-seo` | title/meta/schema planning, crawlability audit, canonical or redirect review, technical SEO findings | Use for SEO planning or SEO validation work |
-| Code review | `test-review-code` | bug review, security review, maintainability review, merge-readiness review | Use for source review, not browser-flow test authoring |
 
 ## Writing Domains
 

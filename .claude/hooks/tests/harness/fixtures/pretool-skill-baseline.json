@@ -8,7 +8,7 @@
       "input": {
         "tool_name": "Skill",
         "tool_input": {
-          "skill": "test-review-code"
+          "skill": "test-verify"
         }
       },
       "setup": {},
@@ -23,7 +23,7 @@
       "input": {
         "tool_name": "Skill",
         "tool_input": {
-          "skill": "test-review-code",
+          "skill": "test-verify",
           "args": "/.spec/orchestrator/handoffs/nonexistent.json"
         }
       },

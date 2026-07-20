@@ -17,21 +17,18 @@ function writeHandoff(): void {
   fs.writeFileSync(handoffFullPath, `${JSON.stringify({
     $schema: 'handoff-v1',
     id: 'fixture-normalize-agent-canonicalization',
-    skill: 'test-review-code',
+    skill: 'test-verify',
     mode: 'direct',
     objective: 'Fixture handoff for Agent canonicalization tests',
     inputs: {
-      review_paths: [
-        '/.claude/hooks/'
-      ],
-      review_scope: 'full'
+      phase_handoff_path: handoffRepoPath
     },
     verified_inputs: [
-      'review_paths'
+      'phase_handoff_path'
     ],
     outputs: {
-      log_path: '/.spec/testing/logs/test-review-code.md',
-      deliverable_path: '/.spec/testing/deliverables/test-review-code.md'
+      log_path: '/.spec/testing/logs/test-verify.md',
+      deliverable_path: '/.spec/testing/deliverables/test-verify.md'
     },
     user_confirmation: {
       proceed: true

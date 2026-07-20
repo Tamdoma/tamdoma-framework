@@ -40,8 +40,7 @@ export interface SpawnAuthorizationInput {
 
 export const SPAWN_UTILITY_ALLOWLIST: ReadonlySet<string> = new Set([
   'admin-create-resume-state',
-  'admin-project-status',
-  'admin-review-handoff'
+  'admin-project-status'
 ]);
 
 export function classifySpawnAuthorization(input: SpawnAuthorizationInput): SpawnAuthorizationResult {

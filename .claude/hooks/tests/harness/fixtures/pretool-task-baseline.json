@@ -8,31 +8,28 @@
       "input": {
         "tool_name": "Task",
         "tool_input": {
-          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/test-review-code.json\n\n## INPUT VALIDATION\n- review_paths: /.claude/\n- review_scope: full",
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/test-verify.json\n\n## INPUT VALIDATION\n- phase_handoff_path: /.spec/orchestrator/handoffs/test-verify.json",
           "subagent_type": "general-purpose",
           "description": "Run code review"
         }
       },
       "setup": {
         "repo_files": {
-          "/.spec/orchestrator/handoffs/test-review-code.json": {
+          "/.spec/orchestrator/handoffs/test-verify.json": {
             "$schema": "handoff-v1",
-            "id": "fixture-test-review-code",
-            "skill": "test-review-code",
+            "id": "fixture-test-verify",
+            "skill": "test-verify",
             "mode": "direct",
             "objective": "Fixture handoff for parity tests",
             "inputs": {
-              "review_paths": [
-                "/.claude/"
-              ],
-              "review_scope": "full"
+              "phase_handoff_path": "/.spec/orchestrator/handoffs/test-verify.json"
             },
             "verified_inputs": [
-              "review_paths"
+              "phase_handoff_path"
             ],
             "outputs": {
-              "log_path": "/.spec/orchestrator/logs/test-review-code.md",
-              "deliverable_path": "/.spec/orchestrator/deliverables/test-review-code.md"
+              "log_path": "/.spec/orchestrator/logs/test-verify.md",
+              "deliverable_path": "/.spec/orchestrator/deliverables/test-verify.md"
             },
             "user_confirmation": {
               "proceed": true
@@ -56,31 +53,28 @@
       "input": {
         "tool_name": "Task",
         "tool_input": {
-          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/test-review-code.json\n\n## INPUT VALIDATION\n- review_paths: /.claude/\n- review_scope: full",
+          "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/test-verify.json\n\n## INPUT VALIDATION\n- phase_handoff_path: /.spec/orchestrator/handoffs/test-verify.json",
           "subagent_type": "general-purpose",
           "description": "Run code review"
         }
       },
       "setup": {
         "repo_files": {
-          "/.spec/orchestrator/handoffs/test-review-code.json": {
+          "/.spec/orchestrator/handoffs/test-verify.json": {
             "$schema": "handoff-v1",
-            "id": "fixture-test-review-code",
-            "skill": "test-review-code",
+            "id": "fixture-test-verify",
+            "skill": "test-verify",
             "mode": "direct",
             "objective": "Fixture handoff for parity tests",
             "inputs": {
-              "review_paths": [
-                "/.claude/"
-              ],
-              "review_scope": "full"
+              "phase_handoff_path": "/.spec/orchestrator/handoffs/test-verify.json"
             },
             "verified_inputs": [
-              "review_paths"
+              "phase_handoff_path"
             ],
             "outputs": {
-              "log_path": "/.spec/orchestrator/logs/test-review-code.md",
-              "deliverable_path": "/.spec/orchestrator/deliverables/test-review-code.md"
+              "log_path": "/.spec/orchestrator/logs/test-verify.md",
+              "deliverable_path": "/.spec/orchestrator/deliverables/test-verify.md"
             },
             "user_confirmation": {
               "proceed": true
@@ -123,7 +117,7 @@
       "input": {
         "tool_name": "Task",
         "tool_input": {
-          "prompt": "Run test-review-code against /.claude/ and return findings.",
+          "prompt": "Run test-verify against /.claude/ and return findings.",
           "subagent_type": "general-purpose",
           "description": "Run code review"
         }
@@ -140,7 +134,7 @@
       "input": {
         "tool_name": "Task",
         "tool_input": {
-          "prompt": "Read /.claude/skills/test-review-code/SKILL.md and execute it.",
+          "prompt": "Read /.claude/skills/test-verify/SKILL.md and execute it.",
           "subagent_type": "general-purpose",
           "description": "Run code review"
         }
@@ -157,7 +151,7 @@
       "input": {
         "tool_name": "Task",
         "tool_input": {
-          "prompt": "Read \\.claude\\skills\\test-review-code\\SKILL.md and execute it.",
+          "prompt": "Read \\.claude\\skills\\test-verify\\SKILL.md and execute it.",
           "subagent_type": "general-purpose",
           "description": "Run code review"
         }
@@ -174,7 +168,7 @@
       "input": {
         "tool_name": "Task",
         "tool_input": {
-          "prompt": "Review my-test-review-code-thing and summarize what it is.",
+          "prompt": "Review my-test-verify-thing and summarize what it is.",
           "subagent_type": "general-purpose",
           "description": "Summarize identifier"
         }
@@ -190,7 +184,7 @@
       "input": {
         "tool_name": "Task",
         "tool_input": {
-          "prompt": "Explain what run_test-review-code does in this helper.",
+          "prompt": "Explain what run_test-verify does in this helper.",
           "subagent_type": "general-purpose",
           "description": "Explain helper"
         }
@@ -237,7 +231,7 @@
       "input": {
         "tool_name": "Task",
         "tool_input": {
-          "prompt": "Run test-review-code and summarize risks.",
+          "prompt": "Run test-verify and summarize risks.",
           "subagent_type": "Explore",
           "description": "Review code"
         }
