@@ -1,27 +1,62 @@
 # Position
 
-Pending independent position from the phase `plan.md`.
+The approved planning brief is execution-grade; implementation planning's job is ordering, gate placement, and pinning the fixture-rewrite mechanics that planning left at the schema-rule level. A fresh grounding pass adds five execution-relevant facts:
+
+1. **Path-type inputs are disk-verified.** `validatePathInput` runs `fs.existsSync(resolveRepoPathField(value))` and returns `Input path "<key>" references non-existent file` on a miss, and `phase_handoff_path` is `test-verify`'s required path input — so every rewritten valid fixture must add a `repo_files` entry for the file `phase_handoff_path` points at, or the fixture fails on path existence instead of exercising its tested branch (`.claude/hooks/validation/validate-handoff-schema.ts`, `validatePathInput`; `.claude/skills/test-verify/SKILL.md`, `inputs.required`).
+2. **The reference inventory is exact and bounded.** 44 `test-review-code` occurrences across exactly the eight fixtures the brief names — per-file counts: `pretool-task-baseline` 18, `posttool-task-baseline` 12, `posttool-task-contract-halt-rearm` 4, `pretool-task-contract-subagent-bypass` 3, `posttool-skill-baseline` 2, `pretool-skill-baseline` 2, `pretool-task-contract-block-no-emit` 2, `posttool-task-contract-pending-log` 1; `pretool-task-contract-canonical.json` and `write-edit-baseline.json` are already clean (`.claude/hooks/tests/harness/fixtures/`).
+3. **The rewrite propagates beyond `skill:` fields.** The retiree name also lives in prompt `## INPUT VALIDATION` blocks (`review_paths`/`review_scope` lines), handoff filenames and `id` values, log/deliverable output paths, tokenization-boundary prompts (`my-test-review-code-thing`, `run_test-review-code`) that exist to test near-match rejection, and `posttool-task-contract-halt-rearm`'s `tool_output` string `HALT: MISSING_INPUT: [review_paths]` — the last must become `[phase_handoff_path]` to stay coherent with the new manifest (`.claude/hooks/tests/harness/fixtures/pretool-task-baseline.json`; `.claude/hooks/tests/harness/fixtures/posttool-task-contract-halt-rearm.json`).
+4. **Rewritten handoff outputs are log-only.** `test-verify` is `output-type: log`; coherent handoffs carry `log_path` and drop the `deliverable_path` the retiree fixtures include (`.claude/skills/test-verify/SKILL.md`, frontmatter).
+5. **Coverage regeneration is a single scripted command.** `scan-context-loading.ts` unconditionally rewrites `context-loading-coverage.md` on every run and is wired as `bun run hooks:verify-libraries` (`package.json`, `hooks:verify-libraries`; `.claude/hooks/tests/scan-context-loading.ts:261`).
 
 # Recommended Direction
 
-Pending independent position.
+Execute as one atomic pass in the issue worktree, ordered C → B → A → D exactly as planned, with a verification gate closing each workstream so the suite never goes red across a boundary:
+
+1. **Workstream C — fixtures and tests.** Apply a uniform rewrite recipe to each valid fixture: handoff file renamed to a `test-verify` name, `skill: "test-verify"`, `inputs: { "phase_handoff_path": "<path>" }`, that path added to the fixture's `repo_files` so the disk check passes, `verified_inputs: ["phase_handoff_path"]`, `outputs` reduced to `log_path`, prompt `## INPUT VALIDATION` block rewritten to the new input, and near-match prompts renamed to `test-verify` equivalents (`my-test-verify-thing`, `run_test-verify`) so the boundary cases still test the boundary. Intentionally invalid fixtures change only the name-bearing text required to keep their original failure branch firing. Swap the name at the six known lines in `test-registry-path-normalization.ts` (233, 342, 379) and `test-normalize-agent-canonicalization.ts` (20, 33-34) without touching assertions. Gate: `bun run hooks:verify`.
+2. **Workstream B — orchestrator and enforcement.** Remove the `domain-routing.md` "Code review" row; narrow the `delegation.md` mistake row to "Orchestrator audits a deliverable directly" / "Spawn `test-audit-deliverable`"; trim the `orchestrator.md` category example to `test-audit-deliverable` and delete the `/admin-review-handoff` command row; delete the `'admin-review-handoff'` line from `SPAWN_UTILITY_ALLOWLIST`. Gate: `bun run hooks:typecheck` + `hooks:verify` (no spawn-gate test edit expected).
+3. **Workstream A — folder deletion and coverage.** Delete both skill folders, then run `bun run hooks:verify-libraries` to regenerate `context-loading-coverage.md`. Gate: `hooks:verify`.
+4. **Workstream D — docs and skill internals.** Purge the five docs, remove both `reference-index.md` `## Skills` rows (located by path), remove only the `## When target_skill = test-review-code` section from `test-audit-deliverable`'s testing rules, and replace the `meta-create-skill` example with a live skill. Final gates: `hooks:typecheck`, `hooks:verify`, and a fresh repo-wide scan excluding `issues/` returning zero matches for either retiree.
+
+After each valid-fixture rewrite, confirm the case's `expected.stderr_contains` still matches the failure the case is about — not a schema error — before moving on; that check is the difference between preserving a tested branch and silently retesting handoff validation eight times.
 
 # Risks
 
-Pending independent position.
+- **Silent tested-branch drift.** A rewritten fixture that fails schema or path validation still exits 2, so `stderr_contains` values like `pending-log` or `checkpoint-stopped` are the only signal that the intended branch fired. Mitigation: the per-fixture `stderr_contains` confirmation step above; do not rely on exit codes alone.
+- **Posttool DONE-contract mismatch.** Posttool fixtures assert on worker output text; `test-verify`'s log-only contract means `DONE`/`Log:` lines change shape relative to the retiree's deliverable-bearing output. Verify each posttool fixture's `tool_output` and `expected` pair against the actual posttool parsing rules during the rewrite, not after.
+- **Enforcement-order coupling.** Some tested branches (pending-log, checkpoint gate) may fire before handoff schema validation, so an incoherent payload could pass today by accident. Keep every valid payload schema-coherent anyway so the fixtures do not depend on check ordering.
+- **Sentence-carrying prose edits.** The `meta-create-skill` and `test-audit-deliverable` references sit inside instructive prose; the inherited rule stands — substitute a live example where the sentence teaches a pattern, delete only where it exists solely to name the retiree.
+- **Recorded line numbers drift.** All line references above (registry tests, allowlist) are execution-time hints; re-grep each surface before editing, per the inherited locator rule.
 
 # Simpler Alternative
 
-Pending independent position.
+The tempting shortcut — keep each fixture's payload and swap only the `skill` field — is already ruled out by planning: `validateInputsAgainstManifest` loads `test-verify`'s manifest and rejects the missing `phase_handoff_path` before the tested branch runs (`.claude/hooks/validation/validate-handoff-schema.ts`, `validateInputsAgainstManifest`). The next-smallest coherent shape is the uniform recipe above applied per fixture; no further simplification survives the disk-checked path input. Workstream order and single-pass atomicity are already the minimum that keeps `hooks:verify` green at every boundary.
 
 # Checklist
 
-Pending independent position.
+- [ ] Worktree pass, Workstream C: rewrite eight fixtures per the recipe (skill name, `phase_handoff_path` + `repo_files` entry, `verified_inputs`, log-only outputs, prompt blocks, near-match renames, halt-rearm HALT string); confirm each case's `stderr_contains` reflects its original branch; retarget the two registry tests; `bun run hooks:verify`.
+- [ ] Workstream B: four orchestrator-doc edits + `SPAWN_UTILITY_ALLOWLIST` deletion; `hooks:typecheck` + `hooks:verify`.
+- [ ] Workstream A: delete both skill folders; `bun run hooks:verify-libraries` to regenerate coverage; `hooks:verify`.
+- [ ] Workstream D: purge five docs, two `reference-index.md` rows, retiree section in `test-audit-deliverable` testing rules, `meta-create-skill` example; skip `admin-pre-update-check` unless a fresh scan matches.
+- [ ] Final: `hooks:typecheck` + `hooks:verify` green; repo scan excluding `issues/` returns zero matches for either retiree; preservation constraints (test-verify untouched, fixture branch semantics intact) confirmed.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent position.
+Codex's independent position lands one correction that invalidates a line of my recipe, and I concede it fully; the rest of the two positions converge, with two refinements worth recording.
+
+**Conceded (critical): rewritten handoffs keep a `deliverable_path` — my log-only outputs instruction was wrong.** I read `test-verify`'s `output-type: log` as license to drop the deliverable field; Codex is right that `validateHandoffOutputs` unconditionally requires `outputs.log_path` plus exactly one of `outputs.deliverable_path` or `outputs.deliverable_dir`, with no branch on the skill's declared output type — verified live at the function body (errors `Missing outputs.deliverable_path (file) or outputs.deliverable_dir (dir)`) and wired into `validateHandoffSchema` (`.claude/hooks/validation/validate-handoff-schema.ts`, `validateHandoffOutputs`). Had my recipe run as written, every rewritten valid fixture would have failed generic output validation instead of its tested branch — exactly the silent-branch-drift failure my own risk section warned about. Merged shape: `log_path` plus a compatibility `deliverable_path`, and this planning-brief line ("log-only output paths") must be corrected in the synthesized execution brief as a recorded doc/code tension.
+
+**Conceded: whole-tree deletion, not counted-file deletion.** The tracked `test-review-code` tree carries `libraries/.gitkeep` and `scripts/.gitkeep` beyond its seven markdown files (nine tracked paths total, per `git ls-files`); the planning brief's "all seven files" undercounts. Delete both directories as trees rather than enumerating files (`.claude/skills/test-review-code/libraries/.gitkeep`; `.claude/skills/test-review-code/scripts/.gitkeep`).
+
+**Convergent, adopting Codex's extra state detail.** We independently reached the same core mechanics: `phase_handoff_path` must resolve to a file seeded through `setup.repo_files` because path inputs are disk-checked; invalid fixtures stay pinned to their original `stderr_contains` branch (`handoff-invalid`, `subagent-skill-bypass` — the latter verified in the live fixture); token-boundary cases stay lexically parallel after the rename. Codex's adaptation matrix additionally names the posttool state surfaces (`pending_halt`, `spawn_gate` expected state) that duplicate the skill and input names outside the handoff payload — adopt that as an explicit rewrite item so no assertion stays pinned to the retiree (`.claude/hooks/tests/harness/fixtures/posttool-task-contract-halt-rearm.json`).
+
+**Verified refinement: the scanner already runs inside the gate.** `hooks:verify` chains `hooks:verify-libraries` through `hooks:verify:core`, so coverage regeneration happens inside the final gate automatically (`package.json`, `hooks:verify:core`). Keep Codex's explicit scanner run plus diff inspection after folder deletion — the standalone run is what surfaces the coverage delta for review; the gate run only proves consistency.
+
+**Held, narrowly: the troubleshooting edit stays a minimal live replacement.** Codex's rewrite of the dead troubleshooting instruction toward "follow the next action reported by `/admin-project-status`" is directionally fine, but the synthesized brief should scope it as the smallest live substitution that unbreaks the sentence, per the inherited sentence-carrying rule — the purge mandate does not authorize new guidance authoring in docs (`.claude/docs/troubleshooting.md`). My per-workstream gate ordering (C → B → A → D with `hooks:verify` closing each workstream) is compatible with Codex's verify-last framing and should carry into the brief as the execution order.
+
+No open disagreements remain; the deliverable-field correction is the one merged-plan change synthesis must make against both the planning brief and my independent recipe.
 
 ## Addendum Log
 
 - 2026-07-17: Scaffold created at series materialization; independent position pending.
+- 2026-07-20: Independent implementation position written from the approved planning brief and fresh live-surface grounding; pinned the disk-checked `phase_handoff_path` constraint, the exact 44-reference fixture inventory, the log-only output shape, and the `hooks:verify-libraries` regeneration command.
+- 2026-07-20: Rebuttal addendum written against Codex's independent implementation position; conceded the unconditional deliverable-output requirement (log-only recipe line withdrawn) and whole-tree deletion, adopted the posttool state-surface rewrite items, verified the scanner runs inside `hooks:verify`, and scoped the troubleshooting edit to a minimal live replacement.
