@@ -12,5 +12,5 @@ leaves:
     phase: D-merge
     created: '2026-07-17T10:01:00+02:00'
   removal-verify:
-    phase: P-draft
+    phase: P-synth
     created: '2026-07-17T10:01:00+02:00'

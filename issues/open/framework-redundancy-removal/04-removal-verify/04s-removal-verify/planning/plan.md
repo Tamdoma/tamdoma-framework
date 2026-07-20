@@ -111,14 +111,24 @@ The recorded scans prove zero residue of every removed concept, all verification
 
 - `.claude/docs/reference-index.md` - configured grounding index consulted for residue rows (partial read plus targeted row greps).
 - `.claude/docs/llm-context.md` - canonical prefix registry the final state must match.
+- `.claude/docs/framework-overview.md` - user-facing category vocabulary and framework verification contract.
+- `.claude/hooks/infrastructure/ensure-spec-exists.ts` - live patch-archive migration that necessarily names the retired source tree.
+- `.claude/hooks/tests/test-migrate-patch-archive.ts` - focused compatibility matrix proving lossless migration from the retired source.
+- `.claude/hooks/tests/test-mode-drift-pretool.ts`, `.claude/hooks/tests/test-migrate-mode-source.ts` - hooked-path integration assertions that legacy state is removed without recreating corrections state.
+- `.claude/hooks/tests/test-write-lane-reachability.ts` - no-tombstone advisory assertion for the retired path.
+- `.claude/hooks/tests/test-validate-mode-source.ts` - negative schema fixtures proving the retired `improve-*` prefix remains invalid.
 - `package.json` scripts `hooks:verify` / `hooks:typecheck` (via project instructions) - the verification gates this leaf runs.
+- `.gitignore` - repository-owned boundary for ignored dependencies, runtime state, local settings, and generated browser artifacts that the residue candidate set should not scan.
 - `issue-series-structure.md` - the structural reference this series materialization honors.
 
 ## Doc/Code Tensions
 
-- None observed during the materialization grounding pass beyond those recorded on leaves 01-03; this leaf exists because such tensions historically survive per-surface maintenance.
+- The brief's literal zero-reference requirement conflicts with two intentional live compatibility contracts: the patch-archive migration must name the retired `.spec/learnings/` source, and schema regression tests name `improve-*` to prove the retired prefix is rejected. Planning must distinguish zero active/advertising residue from a finite, justified set of migration and negative-test references rather than deleting those protections to make a raw grep empty. (`.claude/hooks/infrastructure/ensure-spec-exists.ts`: `migratePatchArchive`; `.claude/hooks/tests/test-migrate-patch-archive.ts`; `.claude/hooks/tests/test-validate-mode-source.ts`: retired-prefix cases)
+- The brief's "whole repository excluding `issues/`" wording is broader than the repository's contract-bearing candidate set because ignored consumer runtime state, dependencies, local settings, temporary files, and generated browser artifacts are intentionally outside versioned framework review. Resolve the scan root as tracked plus non-ignored untracked files outside `issues/`, preserving tracked ignored-by-pattern files such as root instructions while excluding local/generated noise. (`.gitignore`: `Framework state`, `Dependencies`, `Local settings`, `Browser core dev-home local artifacts`)
 
 ## Addendum Log
 
 - 2026-07-17: Materialized from parent seed `issues/open/framework-redundancy-removal.md` during series import; planning grill round pending in the same invocation.
 - 2026-07-17: Grill round 1 raised no questions for this leaf; all inherited decisions settled on leaves 01-03.
+- 2026-07-20: Codex grounding found that literal zero raw matches would remove required migration and rejection-regression coverage; recorded for synthesis as a zero-active-residue classification requirement.
+- 2026-07-20: Deeper rebuttal round resolved "whole repository" to the Git candidate set and converged on one three-class exemption ledger with mechanical zero-unexempted acceptance.
