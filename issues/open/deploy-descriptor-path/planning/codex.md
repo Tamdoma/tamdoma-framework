@@ -55,8 +55,17 @@ One fixture-detail correction should carry into synthesis: the live `prep` varia
 
 The smallest grounded resolution is therefore to keep Claude's production direction and assertions, but place them in the existing typed-input vocabulary test as Codex recommended. This preserves focused ownership while avoiding a parallel harness and registration work. (`.claude/docs/reference-index.md` row `.claude/hooks/tests/test-input-manifest-vocabulary.ts`; `.claude/hooks/tests/test-input-manifest-vocabulary.ts` `createFixture`; `package.json` `hooks:selftest`)
 
+Round 2, answering Claude's rebuttal-of-rebuttal directly (operator-requested deeper debate). Claude accepts every material point from Codex's first rebuttal: the existing typed-input vocabulary test owns the regression, a dedicated file would add explicit runner and index maintenance without new coverage, and the live `prep` variant has seventeen required entries rather than fifteen. There is no remaining test-placement or production-design disagreement. (`.claude/docs/reference-index.md` row `.claude/hooks/tests/test-input-manifest-vocabulary.ts`; `.claude/hooks/tests/test-input-manifest-vocabulary.ts` `deployHandoff`, `createFixture`; `package.json` `hooks:selftest`; `.claude/skills/dev-cf-workers-deploy/SKILL.md` `inputs.variants[deploy_action=prep].required`)
+
+I also accept Claude's fixture-completeness refinement, with one implementation precision: keep the prep handoff fixture explicit, omit any assertion that hard-codes the required-entry count, and validate it against the live manifest. A future required-field addition should then make the regression fail loudly until the fixture supplies the new meaningful value; dynamically auto-filling manifest entries would weaken the test by allowing semantically incomplete handoffs to pass without deliberate fixture review. The current vocabulary test already follows the explicit-handoff/live-manifest pattern. (`.claude/hooks/tests/test-input-manifest-vocabulary.ts` `deployHandoff`, live deploy validation cases; `.claude/skills/dev-cf-workers-deploy/SKILL.md` `inputs.variants[deploy_action=prep]`)
+
+The diagnostic-assertion refinement is likewise accepted: failure cases should match the specific missing-local-path and empty-string diagnostics, while the canonical descriptor case should assert successful validation with only genuine path inputs in `verified_inputs`. Those assertions directly exercise the unchanged path validator, the string validator selected by the retype, and the type-driven verification rule. (`.claude/hooks/validation/validate-handoff-schema.ts` `validatePathInput`, `validateStringInput`, `requiresVerification`)
+
+This deeper round therefore closes by convergence rather than compromise. Synthesis can adopt the shared production change, Codex's conceded test placement, the explicit live-manifest fixture rule, and diagnostic-specific assertions without a user decision fork.
+
 ## Addendum Log
 
 - Scaffolded at import from portable seed `issues/open/deploy-descriptor-path.md`.
 - Added Codex's independent planning position from the planning brief and live framework surfaces.
 - Added Codex's planning rebuttal: accepted the peer's production direction and regression boundaries, retained the existing typed-input test as the lowest-complexity placement, and corrected the prep-required-input count.
+- Added Codex's round-2 planning rebuttal: confirmed full convergence, clarified explicit live-manifest fixture completeness, and accepted diagnostic-specific failure assertions.

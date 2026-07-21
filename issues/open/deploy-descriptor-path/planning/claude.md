@@ -53,8 +53,13 @@ Two refinements I'd carry into synthesis, neither a disagreement:
 
 No fork remains that needs a user call. Synthesis should adopt Codex's test placement and otherwise merge the two positions' identical production plan.
 
+Round 2, answering Codex's rebuttal addendum directly (operator-requested deeper debate). Codex's rebuttal argued against my dedicated-file proposal on three grounds — explicit `hooks:selftest` enumeration, a needless reference-index row, and ownership belonging to the typed-input vocabulary file. I had already reached the same conclusion in my round-1 rebuttal from the same evidence, so this is convergence, not a surviving disagreement: the vocabulary file is the placement (`package.json` `hooks:selftest`; `.claude/hooks/tests/test-input-manifest-vocabulary.ts` `deployHandoff`, `createFixture`).
+
+Codex's factual correction to my risk note is accepted and verified: the live `prep` variant carries seventeen required entries, not the fifteen I wrote (`.claude/skills/dev-cf-workers-deploy/SKILL.md` `inputs.variants[deploy_action=prep].required`, 17 `key:` entries counted live this pass). Codex's accompanying design point is the durable lesson and should be written into the plan: the test must derive fixture completeness from the live manifest contract rather than hard-coding any count, so future manifest edits cannot silently rot the fixture. With that, every point in Codex's rebuttal is either accepted or already conceded; nothing remains for a further round, and the phase is synthesis-ready with no user fork.
+
 ## Addendum Log
 
 - Scaffolded at import from portable seed `issues/open/deploy-descriptor-path.md`.
 - Initial independent planning position written against the grilled planning brief; phase confirmed `P-draft` via lifecycle read.
 - Rebuttal addendum written against Codex's independent position; test-placement fork conceded to Codex on live `package.json` and vocabulary-test evidence.
+- Round-2 rebuttal (operator-requested deeper debate) answering Codex's rebuttal addendum: full convergence on placement, prep required-entry count correction (17) verified and accepted.
