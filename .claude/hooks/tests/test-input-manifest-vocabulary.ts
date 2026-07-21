@@ -164,7 +164,7 @@ function prepDeployHandoff(overrides: Record<string, unknown> = {}): HandoffObje
     mode: 'direct',
     inputs: {
       deploy_action: 'prep',
-      project_root: FIXTURE_ROOT_RELATIVE,
+      project_root: ARTIFACT_ROOT_RELATIVE,
       project_config_path: PROJECT_CONFIG_RELATIVE,
       workspace: 'website',
       account_label: 'primary',
@@ -373,15 +373,15 @@ test('deploy prep accepts Cloudflare descriptor strings without path verificatio
   assert(!diagnostic.includes('root_directory'), 'Canonical prep validation should not report root_directory');
 });
 
-test('deploy prep retains local existence validation for project_root', () => {
+test('deploy prep enforces workspace artifact-root classing for project_root', () => {
   const result = validateHandoffSchema(
     prepDeployHandoff({ project_root: '.spec/_does-not-exist' }),
     'dev-cf-workers-deploy'
   );
-  assert(!result.valid, 'A non-existent prep project_root should fail validation');
+  assert(!result.valid, 'A non-workspace prep project_root should fail validation');
   assert(
-    result.errors.join('\n').includes('Input path "project_root" references non-existent file: .spec/_does-not-exist'),
-    `A non-existent prep project_root should report the path diagnostic: ${result.errors.join('; ')}`
+    result.errors.join('\n').includes('Invalid workspace artifact root for input project_root'),
+    `A non-workspace prep project_root should report the artifact-root diagnostic: ${result.errors.join('; ')}`
   );
 });
 
