@@ -44,40 +44,40 @@ Codex also closed Claude's open dependency question: `js-yaml` and `@types/js-ya
 
 ## Ordered Execution Structure
 
-- [ ] **Stage 1 — Browser-core operation (W0; blocking prerequisite, first):**
-  - [ ] Implement `extract_text_style_evidence <html-file|url|-> [--color-scheme light|dark] [viewport flags]` in `render.mjs`, reusing the existing render-session lifecycle and `evaluateValue` plumbing.
-  - [ ] Send `Emulation.setEmulatedMedia` with `features: [{ name: 'prefers-color-scheme', value: <scheme> }]` after session attach and before `Page.navigate`; omit emulation entirely when the flag is absent.
-  - [ ] After load/fonts readiness, evaluate visible text elements into compact typed records: stable selector, text excerpt (capped), computed foreground, font size, font weight, opacity, background/compositing input chain, typed unresolved reason. No WCAG thresholds or verdicts in browser-core.
-  - [ ] Structured JSON result protocol (stdout, `--output` optional); if the result cannot be returned, fail with structured context — never silently cap the element set.
-  - [ ] Registration set in one batch: `COMMAND_MAP` entry + self-check/help, `adapter.test.mjs` canonical set, `SKILL.md` Phase D/operation table/count, browser-pack schema op enum, `browser-pack-authoring.md` canonical list.
-  - [ ] Unit tests (flag normalization, defaults) + integration tests via `tests/helpers/render-harness.mjs`: forced-dark media query actually matches in extracted evidence; evidence round-trips; all existing render operations unchanged.
-- [ ] **Stage 2 — Producer contracts (W1/W2/W4; atomic batch, independent of Stage 1):**
-  - [ ] `design-system-template.md`: §4.1 four-pairing matrix → reachable rendered cross-product rule (per-system matrix becomes generated coverage output); tri-state `theme_mode` binding in frontmatter + §2.3/§2.4; section-derived foreground rule; deterministic-background/scrim rule with worst-case-composite proof.
-  - [ ] `pattern-tokens-template.yaml`: additive surface-to-foreground role map under the existing `semantic.colors.<scheme>` blocks; strict-parse expectations documented (reject missing role references, incomplete dark mappings, unknown surface roles, duplicate wrapper classes, unproven image/gradient surfaces).
-  - [ ] Large-text ≥18px normal / ≥14px bold canonicalized across `design-system-template.md`, `quickref.md`, `wcag-contrast.md`, `subroutines/tokens/color-system.md`.
-  - [ ] `design-create-compositions/kit/contracts.md`: composition `background` → closed semantic surface-class vocabulary, one role-bearing class per text-bearing wrapper. `design-create-components/kit/contracts.md`: `contentArea.proseClasses` constrained to the surface's paired role set.
-  - [ ] `dev-build-astro/libraries/tailwind-integration.md` dark guidance conditioned on the token-driven precondition; `dev-build-astro/subroutines/phases/whole-skill-default.md` consumption wording verified against the constrained vocabulary.
-  - [ ] `.claude/workspaces/seo/blueprints/satellite-network.md`: Phase Contract row `per-site-design-system → per-site-build → per-site-audit` naming the semantic surface carrier and `check-rendered-contrast` as enforcement owner.
-- [ ] **Stage 3 — Audit check (W3; depends on Stage 1 for the rendered layer):**
-  - [ ] `scripts/contrast-core.ts` with the pure functions and the strict one-boundary token parser producing the discriminated `light`/`dark`/`both` model; static and rendered layers consume the parsed model, never re-read YAML.
-  - [ ] `checkRenderedContrast` in `audit-core.ts`; id in `perSiteCheckIds()`; `runNamedCheck` branch; `tokens.yaml` parsed with `js-yaml` (declared root dependency).
-  - [ ] Add `05-design-system/tokens.yaml` to `requiredInputPaths` (existence-only preflight); `chosen-ds.json` retained for existing consumers.
-  - [ ] Layer 1 (every `dist/**/*.html` page, `node-html-parser`): every non-empty rendered-text region inherits exactly one closed semantic surface class; identity resolves in the parsed model for every declared scheme; explicit text/link/heading color classes belong to that surface's allowed role set. No cascade simulation.
-  - [ ] Layer 2 (sampled): extract `lighthouseSampleFiles` into shared `sampledPageFiles` with byte-identical selection semantics; both checks consume it; `lighthouse_sample_size_per_site` is the only bound.
-  - [ ] Scheme-pass table: `light` = one default pass, any dark media output → `CONTRAST_DARK_SCHEME_INVALID`; `dark` = one default pass rendering the dark base, no duplicate forced pass; `both` = default pass + forced-dark pass, matching `prefers-color-scheme: dark` block required; any declaration/emission mismatch halts.
-  - [ ] Invoke `extract_text_style_evidence` per sampled page × applicable scheme; evaluate every returned record in `contrast-core.ts`; halt on first invalid category while retaining all findings for that page.
-  - [ ] Generalize the check-carrying halt: shared halt subclass carrying a `CheckResult`, `failureChecks` testing the base; `LinkPayloadHalt` migrates onto it; `CONTRAST_BELOW_AA`, `CONTRAST_BACKGROUND_UNRESOLVED`, `CONTRAST_DARK_SCHEME_INVALID`, `CONTRAST_SAMPLE_DRIFT` join the inventory with evidence rows (route, scheme, selector, excerpt, foreground, background, measured ratio, required ratio, unresolved reason).
-  - [ ] `contrast_recorded_output` input beside `lighthouse_recorded_output`; JSON shape validated once; recorded routes/schemes compared to the live shared sample → `CONTRAST_SAMPLE_DRIFT` on drift.
-  - [ ] Registration completeness: thin `check-rendered-contrast.ts` wrapper (three-line header convention + `runCli`); `subroutines/validation/check-rendered-contrast.md`; `SKILL.md` + `phases/per-site.md` + reference-index 10→11; `run-per-site.ts` halt header; `audit-report.schema.json` if constrained.
-- [ ] **Stage 4 — Fixtures (W5; depends on Stage 3):**
-  - [ ] Recorded audit-boundary fixtures in `test/run-fixtures.ts` (mirroring the `lighthouse-recorded.json` pattern): dark-desync failing, link-on-dark failing, passing, sample-drift, light-only (proves no dark pass), dark-only (proves single dark pass, no duplicate), malformed-dark structural halt.
-  - [ ] Pure evaluator fixtures importing `contrast-core.ts`: body-vs-large and bold boundaries, inherited/alpha backgrounds, hidden text, transparent ancestors, unresolved gradients/images.
-  - [ ] Browser-core integration coverage lands in Stage 1, not here; recorded fixtures are never treated as proof of emulation, extraction, compositing, or ratio math.
-- [ ] **Stage 5 — Verification and rollout (W5/W6):**
-  - [ ] `bun run test:audit-satellite-network`; browser-core unit + integration suites; `bun run hooks:typecheck`; `bun run hooks:verify`.
-  - [ ] `bun run browser-core:install` + `bun run browser-core:install-verify` as pre-sign-off verification — the shipped global copies must be verified before `C-ready`.
-  - [ ] `dev-build-astro/verification-gates.json` byte-unchanged; sample selection deterministic across runs; no silent element skips; existing Lighthouse recorded fixtures pass unchanged (sampler-extraction proof).
-  - [ ] Forward-only rollout; live networks not re-processed; client-path enforcement deferral recorded in done notes.
+- [x] **Stage 1 — Browser-core operation (W0; blocking prerequisite, first):**
+  - [x] Implement `extract_text_style_evidence <html-file|url|-> [--color-scheme light|dark] [viewport flags]` in `render.mjs`, reusing the existing render-session lifecycle and `evaluateValue` plumbing.
+  - [x] Send `Emulation.setEmulatedMedia` with `features: [{ name: 'prefers-color-scheme', value: <scheme> }]` after session attach and before `Page.navigate`; omit emulation entirely when the flag is absent.
+  - [x] After load/fonts readiness, evaluate visible text elements into compact typed records: stable selector, text excerpt (capped), computed foreground, font size, font weight, opacity, background/compositing input chain, typed unresolved reason. No WCAG thresholds or verdicts in browser-core.
+  - [x] Structured JSON result protocol (stdout, `--output` optional); if the result cannot be returned, fail with structured context — never silently cap the element set.
+  - [x] Registration set in one batch: `COMMAND_MAP` entry + self-check/help, `adapter.test.mjs` canonical set, `SKILL.md` Phase D/operation table/count, browser-pack schema op enum, `browser-pack-authoring.md` canonical list.
+  - [x] Unit tests (flag normalization, defaults) + integration tests via `tests/helpers/render-harness.mjs`: forced-dark media query actually matches in extracted evidence; evidence round-trips; all existing render operations unchanged.
+- [x] **Stage 2 — Producer contracts (W1/W2/W4; atomic batch, independent of Stage 1):**
+  - [x] `design-system-template.md`: §4.1 four-pairing matrix → reachable rendered cross-product rule (per-system matrix becomes generated coverage output); tri-state `theme_mode` binding in frontmatter + §2.3/§2.4; section-derived foreground rule; deterministic-background/scrim rule with worst-case-composite proof.
+  - [x] `pattern-tokens-template.yaml`: additive surface-to-foreground role map under the existing `semantic.colors.<scheme>` blocks; strict-parse expectations documented (reject missing role references, incomplete dark mappings, unknown surface roles, duplicate wrapper classes, unproven image/gradient surfaces).
+  - [x] Large-text ≥18px normal / ≥14px bold canonicalized across `design-system-template.md`, `quickref.md`, `wcag-contrast.md`, `subroutines/tokens/color-system.md`.
+  - [x] `design-create-compositions/kit/contracts.md`: composition `background` → closed semantic surface-class vocabulary, one role-bearing class per text-bearing wrapper. `design-create-components/kit/contracts.md`: `contentArea.proseClasses` constrained to the surface's paired role set.
+  - [x] `dev-build-astro/libraries/tailwind-integration.md` dark guidance conditioned on the token-driven precondition; `dev-build-astro/subroutines/phases/whole-skill-default.md` consumption wording verified against the constrained vocabulary.
+  - [x] `.claude/workspaces/seo/blueprints/satellite-network.md`: Phase Contract row `per-site-design-system → per-site-build → per-site-audit` naming the semantic surface carrier and `check-rendered-contrast` as enforcement owner.
+- [x] **Stage 3 — Audit check (W3; depends on Stage 1 for the rendered layer):**
+  - [x] `scripts/contrast-core.ts` with the pure functions and the strict one-boundary token parser producing the discriminated `light`/`dark`/`both` model; static and rendered layers consume the parsed model, never re-read YAML.
+  - [x] `checkRenderedContrast` in `audit-core.ts`; id in `perSiteCheckIds()`; `runNamedCheck` branch; `tokens.yaml` parsed with `js-yaml` (declared root dependency).
+  - [x] Add `05-design-system/tokens.yaml` to `requiredInputPaths` (existence-only preflight); `chosen-ds.json` retained for existing consumers.
+  - [x] Layer 1 (every `dist/**/*.html` page, `node-html-parser`): every non-empty rendered-text region inherits exactly one closed semantic surface class; identity resolves in the parsed model for every declared scheme; explicit text/link/heading color classes belong to that surface's allowed role set. No cascade simulation.
+  - [x] Layer 2 (sampled): extract `lighthouseSampleFiles` into shared `sampledPageFiles` with byte-identical selection semantics; both checks consume it; `lighthouse_sample_size_per_site` is the only bound.
+  - [x] Scheme-pass table: `light` = one default pass, any dark media output → `CONTRAST_DARK_SCHEME_INVALID`; `dark` = one default pass rendering the dark base, no duplicate forced pass; `both` = default pass + forced-dark pass, matching `prefers-color-scheme: dark` block required; any declaration/emission mismatch halts.
+  - [x] Invoke `extract_text_style_evidence` per sampled page × applicable scheme; evaluate every returned record in `contrast-core.ts`; halt on first invalid category while retaining all findings for that page.
+  - [x] Generalize the check-carrying halt: shared halt subclass carrying a `CheckResult`, `failureChecks` testing the base; `LinkPayloadHalt` migrates onto it; `CONTRAST_BELOW_AA`, `CONTRAST_BACKGROUND_UNRESOLVED`, `CONTRAST_DARK_SCHEME_INVALID`, `CONTRAST_SAMPLE_DRIFT` join the inventory with evidence rows (route, scheme, selector, excerpt, foreground, background, measured ratio, required ratio, unresolved reason).
+  - [x] `contrast_recorded_output` input beside `lighthouse_recorded_output`; JSON shape validated once; recorded routes/schemes compared to the live shared sample → `CONTRAST_SAMPLE_DRIFT` on drift.
+  - [x] Registration completeness: thin `check-rendered-contrast.ts` wrapper (three-line header convention + `runCli`); `subroutines/validation/check-rendered-contrast.md`; `SKILL.md` + `phases/per-site.md` + reference-index 10→11; `run-per-site.ts` halt header; `audit-report.schema.json` if constrained.
+- [x] **Stage 4 — Fixtures (W5; depends on Stage 3):**
+  - [x] Recorded audit-boundary fixtures in `test/run-fixtures.ts` (mirroring the `lighthouse-recorded.json` pattern): dark-desync failing, link-on-dark failing, passing, sample-drift, light-only (proves no dark pass), dark-only (proves single dark pass, no duplicate), malformed-dark structural halt.
+  - [x] Pure evaluator fixtures importing `contrast-core.ts`: body-vs-large and bold boundaries, inherited/alpha backgrounds, hidden text, transparent ancestors, unresolved gradients/images.
+  - [x] Browser-core integration coverage lands in Stage 1, not here; recorded fixtures are never treated as proof of emulation, extraction, compositing, or ratio math.
+- [x] **Stage 5 — Verification and rollout (W5/W6):**
+  - [x] `bun run test:audit-satellite-network`; browser-core unit + integration suites; `bun run hooks:typecheck`; `bun run hooks:verify`.
+  - [x] `bun run browser-core:install` + `bun run browser-core:install-verify` as pre-sign-off verification — the shipped global copies must be verified before `C-ready`.
+  - [x] `dev-build-astro/verification-gates.json` byte-unchanged; sample selection deterministic across runs; no silent element skips; existing Lighthouse recorded fixtures pass unchanged (sampler-extraction proof).
+  - [x] Forward-only rollout; live networks not re-processed; client-path enforcement deferral recorded in done notes.
 
 ## Risks
 
@@ -91,15 +91,27 @@ Codex also closed Claude's open dependency question: `js-yaml` and `@types/js-ya
 
 ## Review Addendum
 
-Pending.
+The required additional QA-agent tool is unavailable in this environment, so this pass used the documented degraded self-QA lane. The review checked the implementation against every ordered stage, the changed-file inventory, registration counts, host naming/placement conventions, and the regression checklist. It found one concrete boundary defect: the browser CLI silently ignored an invalid `--color-scheme`; the implementation now forwards any supplied value to the strict normalizer and includes a CLI regression test proving `invalid_options` before browser launch. No unresolved implementation defect remained after the fix and rerun.
+
+Verification limitations are pre-existing rather than issue regressions: the browser-core aggregate `npm test` path includes a parity fixture hard-coded to an issue path absent from managed worktrees, and its aggregate `npm run typecheck` path has existing malformed-jsconfig/imported-PNG errors. The issue-relevant browser unit/integration set, strict focused TypeScript check, satellite fixture suite, full hook verification, and installed-copy parity all pass.
+
+### Quality Self-Check
+
+The changed-file inventory used two Tier-2 bands. The TypeScript/JavaScript band covers `.claude/browser-core/scripts/{browser-core,render}.mjs`, browser unit/integration tests, `.claude/skills/test-audit-satellite-network/scripts/{audit-core,audit-rules,check-rendered-contrast,contrast-core,run-per-site}.ts`, and `test/run-fixtures.ts`. The Agent Markdown/YAML/JSON/snapshot band covers the browser skill/schema/authoring/index surfaces; design-system, component, composition, Tailwind, and whole-skill contracts; satellite skill/subroutine/blueprint/count inventories; cross-leaf fixture inventory; and the legacy full-injection snapshot. Direct dependency relationships are `COMMAND_MAP → extractTextStyleEvidence → checkRenderedContrast`, `contrast-core.ts → audit-core.ts and fixture tests`, `surface_foreground tokens → producer classes and the strict parser`, and the Tailwind source → the byte-mirrored legacy injection snapshot. No new package dependency was added.
+
+Measurements used a temporary TypeScript Compiler API AST walk over every changed-function line intersection, counting `if`, loop, `catch`, `case`, ternary, `&&`, and `||` decisions, plus manual changed-file and clone/dependency inspection. AQ-COMPLEXITY-01 is high: `checkRenderedContrast` measured cyclomatic complexity 17 against the Tier-2 threshold 15; the smallest optional remedy is extraction of token/emission, static, and sampled-render phases. AQ-COMPLEXITY-02 is high: pre-existing `render.mjs` `main` measured 22 against 15 and this diff adds one dispatch branch; the smallest optional remedy is a command-handler table. AQ-COMPLEXITY-03 is medium: `contrastRecordedOutput` measured 12 and `parseColor` 11 against 10; the smallest optional remedies are named record/background predicates and separate hex/RGB parsers.
+
+AQ-SIZE-01 is low: `checkRenderedContrast` measured 71 lines against 60, existing `render.mjs` `main` measured 95, and the pre-existing fixture `run` monolith measured 364 after extension; phase extraction is the smallest optional remedy. AQ-NESTING-01 is medium: the AST walk reported depth 7 for `contrastRecordedOutput` against 4 because its compound shape guard expands nested logical operators; named predicates are the smallest remedy. AQ-SIGNATURE-01 is low: `writeContrastFixture` and the extended `perSiteHandoff` each take four parameters against the preferred maximum three; an options object is the smallest remedy. These measured exceedances remain advisory and were not promoted into implementation scope.
+
+AQ-COGNITIVE-01 and AQ-MAINTAINABILITY-01 were not measured because no cognitive-complexity or maintainability-index analyzer is installed; the smallest optional analyzers are ESLint SonarJS and a TypeScript-compatible MI tool. AQ-DRY-01 was not measured mechanically because no token-clone analyzer is installed; manual inspection found no newly copied 100-token implementation clone, and the intentionally mirrored snapshot is machine-validated. AQ-DEADCODE-01 found zero unregistered new exports or operations by registration grep, canonical-op tests, and full hook scans. AQ-EXECUTION-01 is low because no performance budget is declared; the satellite suite completed successfully and the browser target suite completed 27 tests in about 15.3 seconds, with no new unbounded pure recomputation observed. Agent Markdown changes add bounded contract text without new heading-shape violations; full context-loading, mojibake, library-injection, and hook verification passed.
 
 ## Regression Checklist
 
-- [ ] The two observed failure shapes (dark-mode foreground/background desync; fixed link color on dark section) fail the gate as fixtures.
-- [ ] All existing browser-core render operations and their tests unchanged.
-- [ ] Existing Lighthouse sampling, floors, and recorded fixtures pass unchanged after sampler extraction.
-- [ ] `chosen-ds.json` consumers unaffected by the additive preflight entry.
-- [ ] `dev-build-astro/verification-gates.json` byte-identical.
+- [x] The two observed failure shapes (dark-mode foreground/background desync; fixed link color on dark section) fail the gate as fixtures.
+- [x] All existing browser-core render operations and their tests unchanged.
+- [x] Existing Lighthouse sampling, floors, and recorded fixtures pass unchanged after sampler extraction.
+- [x] `chosen-ds.json` consumers unaffected by the additive preflight entry.
+- [x] `dev-build-astro/verification-gates.json` byte-identical.
 
 ## Rollout Notes
 
@@ -138,3 +150,4 @@ All five stages complete and verified: the bounded evidence operation ships full
 
 - 2026-07-21: Scaffold created at seed import; awaiting planning approval.
 - 2026-07-22: Implementation synthesis — merged both independent positions and both round-1 rebuttals into this execution brief. Forks resolved on live evidence: bounded contrast-agnostic browser operation (Codex, with Claude's timing/no-truncation constraints), additive `tokens.yaml` preflight entry (Codex), pre-sign-off install parity (Codex); five-stage order and `contrast-core.ts` placement (Claude, accepted by Codex); tri-state scheme semantics and check-carrying halt generalization (Codex, conceded by Claude). Awaiting operator approval for `I-ready`.
+- 2026-07-22: Implementation and degraded self-QA completed; fixed strict CLI color-scheme validation, refreshed the Quality Self-Check, and verified all issue-specific suites, full hooks, and browser-core install parity.
