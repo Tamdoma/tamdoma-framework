@@ -4,7 +4,7 @@ import patterns from "../data/generator-fingerprint-patterns.json";
 import reportSchema from "../schemas/anonymizer-report.schema.json";
 import summarySchema from "../schemas/anonymizer-summary.schema.json";
 import failureSchema from "../schemas/anonymizer-failure.schema.json";
-import { collectStructuralSignature, getAttr, HtmlNode, parseHtml, walkHtml } from "../libraries/dom-utils";
+import { collectStructuralSignature, getAttr, HtmlNode, parseHtml, StructuralSignature, walkHtml } from "../libraries/dom-utils";
 import { ErrorContext, haltPipelineFailed } from "../libraries/halt";
 import { validateWithSchema } from "../libraries/json-schema";
 import { listFiles } from "../libraries/tree-hash";
@@ -84,43 +84,46 @@ const residualAstroReferences = async (distPath: string, pages: HtmlPage[]): Pro
 const directElementChild = (node: HtmlNode, tagName: string): HtmlNode | undefined =>
   node.childNodes?.find((child) => child.tagName === tagName);
 
+const signatureFailureDetail = (signature: StructuralSignature): string | null => {
+  if (!signature.valid) return `scanner invalid: ${signature.errors.join(",")}`;
+  if (signature.close.head !== 1) return `head.close expected 1 actual ${signature.close.head}`;
+  if (signature.open.body !== 1) return `body.open expected 1 actual ${signature.open.body}`;
+  const unbalanced = Object.keys(signature.open).find((tagName) =>
+    signature.open[tagName as keyof typeof signature.open] !== signature.close[tagName as keyof typeof signature.close]);
+  if (!unbalanced) return null;
+  return `${unbalanced}.open ${signature.open[unbalanced as keyof typeof signature.open]} != ${unbalanced}.close ${signature.close[unbalanced as keyof typeof signature.close]}`;
+};
+
+const parsedStructureFailureDetail = (document: HtmlNode): string | null => {
+  const html = directElementChild(document, "html");
+  if (!html) return "parsed html must directly own head and body";
+  const head = directElementChild(html, "head");
+  const body = directElementChild(html, "body");
+  if (!head || !body) return "parsed html must directly own head and body";
+
+  const pageContainerTags = new Set(["header", "main", "footer"]);
+  let headOwnsPageContainer = false;
+  walkHtml(head, (node) => {
+    if (pageContainerTags.has(node.tagName ?? "")) headOwnsPageContainer = true;
+  });
+  return headOwnsPageContainer ? "head contains a page container" : null;
+};
+
 const htmlStructureIntact = (pages: HtmlPage[]): CheckResult => {
   for (const page of pages) {
-    const signature = collectStructuralSignature(page.source);
-    const unbalanced = Object.keys(signature.open).find((tagName) =>
-      signature.open[tagName as keyof typeof signature.open] !== signature.close[tagName as keyof typeof signature.close]);
-    if (!signature.valid || signature.close.head !== 1 || signature.open.body !== 1 || unbalanced) {
+    const signatureDetail = signatureFailureDetail(collectStructuralSignature(page.source));
+    if (signatureDetail) {
       return {
         passed: false,
-        context: {
-          page: page.pagePath,
-          detail: !signature.valid
-            ? `scanner invalid: ${signature.errors.join(",")}`
-            : signature.close.head !== 1
-              ? `head.close expected 1 actual ${signature.close.head}`
-              : signature.open.body !== 1
-                ? `body.open expected 1 actual ${signature.open.body}`
-                : `${unbalanced}.open ${signature.open[unbalanced as keyof typeof signature.open]} != ${unbalanced}.close ${signature.close[unbalanced as keyof typeof signature.close]}`,
-        },
+        context: { page: page.pagePath, detail: signatureDetail },
       };
     }
 
-    const html = directElementChild(page.document, "html");
-    const head = html && directElementChild(html, "head");
-    const body = html && directElementChild(html, "body");
-    let headOwnsPageContainer = false;
-    if (head) {
-      walkHtml(head, (node) => {
-        if (node.tagName === "header" || node.tagName === "main" || node.tagName === "footer") headOwnsPageContainer = true;
-      });
-    }
-    if (!html || !head || !body || headOwnsPageContainer) {
+    const parsedDetail = parsedStructureFailureDetail(page.document);
+    if (parsedDetail) {
       return {
         passed: false,
-        context: {
-          page: page.pagePath,
-          detail: headOwnsPageContainer ? "head contains a page container" : "parsed html must directly own head and body",
-        },
+        context: { page: page.pagePath, detail: parsedDetail },
       };
     }
   }

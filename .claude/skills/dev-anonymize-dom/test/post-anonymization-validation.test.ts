@@ -3,7 +3,7 @@ import { appendFile, readFile, writeFile } from "fs/promises";
 import { AnonymizerHaltError } from "../libraries/halt";
 import { runPipeline } from "../scripts/run-pipeline";
 import { verifyPostAnonymization } from "../scripts/verify-post-anonymization";
-import { buildDistFixture } from "./_fixtures/build-dist-fixture";
+import { buildDistFixture, structuralFixtureHtml } from "./_fixtures/build-dist-fixture";
 
 test("standalone post-anonymization validation emits report and fails residual references", async () => {
   const fixture = await buildDistFixture("post-validation", "seed-post-validation");
@@ -76,6 +76,24 @@ test("standalone validation rejects raw structural corruption repaired by the pa
   } catch (error) {
     if (error instanceof AnonymizerHaltError) structuralError = error;
   }
+  expect(structuralError?.errorContext.reason).toBe("html_structure_intact");
+  expect(structuralError?.errorContext.page).toBe("index.html");
+});
+
+test("standalone validation rejects the observed corruption fixture", async () => {
+  const fixture = await buildDistFixture("post-validation-observed-corruption", "seed-observed-validation");
+  await writeFile(`${fixture.distPath}/index.html`, structuralFixtureHtml.observedCorrupt);
+  let structuralError: AnonymizerHaltError | undefined;
+  try {
+    await verifyPostAnonymization(fixture.distPath, {
+      artifactRoot: `${fixture.root}/07-build`,
+      ledgerPath: fixture.ledgerPath,
+      requireSuccessArtifacts: false,
+    });
+  } catch (error) {
+    if (error instanceof AnonymizerHaltError) structuralError = error;
+  }
+  expect(structuralError?.errorCode).toBe("VERIFY_FAILED");
   expect(structuralError?.errorContext.reason).toBe("html_structure_intact");
   expect(structuralError?.errorContext.page).toBe("index.html");
 });

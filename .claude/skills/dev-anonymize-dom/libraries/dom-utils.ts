@@ -107,6 +107,50 @@ const findRawTextClose = (lowerSource: string, tagName: string, start: number): 
   return -1;
 };
 
+type StructuralScanStep =
+  | { kind: "advance"; nextIndex: number }
+  | { kind: "structural"; nextIndex: number; tagName: StructuralTag; closing: boolean }
+  | { kind: "error"; error: string };
+
+const isRawTextOpening = (tagName: string | undefined, closing: boolean, contents: string): tagName is string =>
+  Boolean(tagName) && !closing && rawTextTags.has(tagName as string) && !contents.endsWith("/");
+
+const scanRawTextClose = (source: string, lowerSource: string, tagName: string, tagEnd: number): StructuralScanStep => {
+  const closeStart = findRawTextClose(lowerSource, tagName, tagEnd + 1);
+  if (closeStart < 0) return { kind: "error", error: `unterminated_raw_text:${tagName}` };
+  const closeEnd = findTagEnd(source, closeStart + 2 + tagName.length);
+  return closeEnd < 0
+    ? { kind: "error", error: `unterminated_raw_text_close:${tagName}` }
+    : { kind: "advance", nextIndex: closeEnd + 1 };
+};
+
+const scanStructuralToken = (source: string, lowerSource: string, index: number): StructuralScanStep => {
+  if (lowerSource.startsWith("<!--", index)) {
+    const commentEnd = lowerSource.indexOf("-->", index + 4);
+    if (commentEnd < 0) return { kind: "error", error: "unterminated_comment" };
+    return { kind: "advance", nextIndex: commentEnd + 3 };
+  }
+  if (source[index] !== "<") return { kind: "advance", nextIndex: index + 1 };
+
+  const tagEnd = findTagEnd(source, index + 1);
+  if (tagEnd < 0) return { kind: "error", error: "unterminated_tag" };
+  const contents = lowerSource.slice(index + 1, tagEnd).trim();
+  const closing = contents.startsWith("/");
+  const nameMatch = (closing ? contents.slice(1).trimStart() : contents).match(/^([a-z][a-z0-9:-]*)/);
+  const tagName = nameMatch?.[1];
+  let nextIndex = tagEnd + 1;
+  if (isRawTextOpening(tagName, closing, contents)) {
+    const rawTextClose = scanRawTextClose(source, lowerSource, tagName, tagEnd);
+    if (rawTextClose.kind === "error") return rawTextClose;
+    nextIndex = rawTextClose.nextIndex;
+  }
+
+  const structuralTag = structuralTags.find((candidate) => candidate === tagName);
+  return structuralTag
+    ? { kind: "structural", nextIndex, tagName: structuralTag, closing }
+    : { kind: "advance", nextIndex };
+};
+
 export const collectStructuralSignature = (source: string): StructuralSignature => {
   const lowerSource = source.toLowerCase();
   const open = emptyStructuralCounts();
@@ -115,48 +159,13 @@ export const collectStructuralSignature = (source: string): StructuralSignature 
   let index = 0;
 
   while (index < source.length) {
-    if (lowerSource.startsWith("<!--", index)) {
-      const commentEnd = lowerSource.indexOf("-->", index + 4);
-      if (commentEnd < 0) {
-        errors.push("unterminated_comment");
-        break;
-      }
-      index = commentEnd + 3;
-      continue;
-    }
-    if (source[index] !== "<") {
-      index += 1;
-      continue;
-    }
-
-    const tagEnd = findTagEnd(source, index + 1);
-    if (tagEnd < 0) {
-      errors.push("unterminated_tag");
+    const step = scanStructuralToken(source, lowerSource, index);
+    if (step.kind === "error") {
+      errors.push(step.error);
       break;
     }
-    const contents = lowerSource.slice(index + 1, tagEnd).trim();
-    const closing = contents.startsWith("/");
-    const nameMatch = (closing ? contents.slice(1).trimStart() : contents).match(/^([a-z][a-z0-9:-]*)/);
-    const tagName = nameMatch?.[1];
-    if (tagName && structuralTags.includes(tagName as StructuralTag)) {
-      (closing ? close : open)[tagName as StructuralTag] += 1;
-    }
-
-    if (tagName && !closing && rawTextTags.has(tagName) && !contents.endsWith("/")) {
-      const closeStart = findRawTextClose(lowerSource, tagName, tagEnd + 1);
-      if (closeStart < 0) {
-        errors.push(`unterminated_raw_text:${tagName}`);
-        break;
-      }
-      const closeEnd = findTagEnd(source, closeStart + 2 + tagName.length);
-      if (closeEnd < 0) {
-        errors.push(`unterminated_raw_text_close:${tagName}`);
-        break;
-      }
-      index = closeEnd + 1;
-      continue;
-    }
-    index = tagEnd + 1;
+    if (step.kind === "structural") (step.closing ? close : open)[step.tagName] += 1;
+    index = step.nextIndex;
   }
 
   return { open, close, valid: errors.length === 0, errors };

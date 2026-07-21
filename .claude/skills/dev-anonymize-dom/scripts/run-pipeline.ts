@@ -57,7 +57,7 @@ const domShapeHash = async (distPath: string): Promise<string> => {
   return sha256Hex(shapes.sort().join("\n"));
 };
 
-const stylesheetCounts = async (distPath: string): Promise<Map<string, number>> => {
+export const stylesheetCounts = async (distPath: string): Promise<Map<string, number>> => {
   const counts = new Map<string, number>();
   for (const filePath of (await listFiles(distPath, [])).filter((value) => value.endsWith(".html"))) {
     const document = parseHtml(await readFile(filePath, "utf8"));
@@ -71,7 +71,7 @@ const stylesheetCounts = async (distPath: string): Promise<Map<string, number>> 
   return counts;
 };
 
-const verifyStylesheetCounts = (expected: Map<string, number>, actual: Map<string, number>): void => {
+export const verifyStylesheetCounts = (expected: Map<string, number>, actual: Map<string, number>): void => {
   const pages = [...new Set([...expected.keys(), ...actual.keys()])].sort();
   const page = pages.find((value) => expected.get(value) !== actual.get(value));
   if (page) {

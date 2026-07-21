@@ -2,10 +2,20 @@ import { expect, test } from "bun:test";
 import { readFile, stat, writeFile } from "fs/promises";
 import { collectStructuralSignature, parseHtml, serializeHtmlChecked, walkHtml } from "../libraries/dom-utils";
 import { AnonymizerHaltError } from "../libraries/halt";
-import { runPipeline } from "../scripts/run-pipeline";
+import { runPipeline, stylesheetCounts, verifyStylesheetCounts } from "../scripts/run-pipeline";
 import { buildDistFixture, structuralFixtureHtml } from "./_fixtures/build-dist-fixture";
 
 const exists = async (filePath: string): Promise<boolean> => stat(filePath).then(() => true).catch(() => false);
+
+const captureStylesheetCountError = (expected: Map<string, number>, actual: Map<string, number>): AnonymizerHaltError => {
+  try {
+    verifyStylesheetCounts(expected, actual);
+  } catch (error) {
+    if (error instanceof AnonymizerHaltError) return error;
+    throw error;
+  }
+  throw new Error("Expected stylesheet count verification to halt");
+};
 
 test("structural scanner ignores tag-like text in comments and raw-text elements", () => {
   const source = "<!doctype html><html><head><script>const value = '</head><body>';</script><!-- </head><body> --></head><body><main>Content</main></body></html>";
@@ -90,6 +100,37 @@ test("intact multi-stylesheet fixture completes the full pipeline", async () => 
   };
   expect(verification.checks.html_structure_intact).toBe(true);
   expect(verification.checks.stylesheets_resolvable).toBe(true);
+});
+
+test("stylesheet count baseline rejects partial loss and page-key drift in both directions", async () => {
+  const fixture = await buildDistFixture("stylesheet-count-baseline", "seed-stylesheet-baseline");
+  await writeFile(`${fixture.distPath}/index.html`, structuralFixtureHtml.intactMultiStylesheet);
+  await writeFile(`${fixture.distPath}/extra.css`, "header{display:block}");
+  const twoStylesheets = await stylesheetCounts(fixture.distPath);
+  const html = await readFile(`${fixture.distPath}/index.html`, "utf8");
+  await writeFile(`${fixture.distPath}/index.html`, html.replace('<link rel="stylesheet" href="/extra.css">', ""));
+  const oneStylesheet = await stylesheetCounts(fixture.distPath);
+
+  const partialLoss = captureStylesheetCountError(twoStylesheets, oneStylesheet);
+  expect(partialLoss.errorCode).toBe("STRUCTURAL_INTEGRITY_VIOLATION");
+  expect(partialLoss.failedPass).toBe("stylesheet-count-baseline");
+  expect(partialLoss.errorContext).toEqual({
+    page: "index.html",
+    expected_stylesheet_count: "2",
+    actual_stylesheet_count: "1",
+  });
+
+  const partialAddition = captureStylesheetCountError(oneStylesheet, twoStylesheets);
+  expect(partialAddition.errorContext.expected_stylesheet_count).toBe("1");
+  expect(partialAddition.errorContext.actual_stylesheet_count).toBe("2");
+
+  const missingActualPage = captureStylesheetCountError(twoStylesheets, new Map<string, number>());
+  expect(missingActualPage.errorContext.expected_stylesheet_count).toBe("2");
+  expect(missingActualPage.errorContext.actual_stylesheet_count).toBe("missing");
+
+  const missingExpectedPage = captureStylesheetCountError(new Map<string, number>(), twoStylesheets);
+  expect(missingExpectedPage.errorContext.expected_stylesheet_count).toBe("missing");
+  expect(missingExpectedPage.errorContext.actual_stylesheet_count).toBe("2");
 });
 
 test("standalone svg keeps the existing unchecked serialization behavior", async () => {
