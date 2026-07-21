@@ -55,11 +55,11 @@ inputs:
           type: string
           description: "Workers Builds command; prep resolves it to a package script that invokes astro build."
         - key: output_dir
-          type: path
-          description: "Static assets directory governed by the proven Astro build/finalizer closure."
+          type: string
+          description: "Cloudflare Workers Builds static-assets directory inside the connected repo clone; written verbatim into wrangler assets.directory."
         - key: root_directory
-          type: path
-          description: "Repository root containing the byte-exact sitemap finalizer pair and package script."
+          type: string
+          description: "Cloudflare Workers Builds root-directory descriptor; '/' means the connected repo root containing the finalizer pair and package script."
         - key: workers_dev_url
           type: string
           description: "Expected workers.dev base URL."

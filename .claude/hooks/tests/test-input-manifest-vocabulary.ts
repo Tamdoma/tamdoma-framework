@@ -114,6 +114,42 @@ function deployHandoff(value: unknown): HandoffObject {
   };
 }
 
+function prepDeployHandoff(overrides: Record<string, unknown> = {}): HandoffObject {
+  return {
+    $schema: 'handoff-v1',
+    id: 'deploy-descriptor-vocabulary',
+    skill: 'dev-cf-workers-deploy',
+    mode: 'direct',
+    inputs: {
+      deploy_action: 'prep',
+      project_root: FIXTURE_ROOT_RELATIVE,
+      project_config_path: PROJECT_CONFIG_RELATIVE,
+      workspace: 'website',
+      account_label: 'primary',
+      repo_owner: 'example-owner',
+      repo_name: 'example-repo',
+      repo_id: '123456',
+      worker_name: 'example-worker',
+      production_branch: 'main',
+      compatibility_date: '2025-01-01',
+      build_command: 'bun run build',
+      output_dir: 'dist',
+      root_directory: '/',
+      workers_dev_url: 'https://example-worker.workers.dev',
+      zone_id: 'example-zone-id',
+      custom_domains: ['example.com'],
+      canonical_host: 'example.com',
+      ...overrides
+    },
+    outputs: {
+      log_path: `${FIXTURE_ROOT_RELATIVE}/deploy-prep.log`,
+      deliverable_path: PROJECT_CONFIG_RELATIVE
+    },
+    verified_inputs: ['project_root', 'project_config_path'],
+    user_confirmation: { proceed: true }
+  };
+}
+
 function legacyOptionalHandoff(): HandoffObject {
   return {
     $schema: 'handoff-v1',
@@ -229,6 +265,44 @@ for (const integerCase of INTEGER_CASES) {
     assertEqual(result.valid, integerCase.valid, `Typed-input validity for ${integerCase.label}: ${result.errors.join('; ')}`);
   });
 }
+
+test('deploy prep accepts Cloudflare descriptor strings without path verification', () => {
+  const result = validateHandoffSchema(prepDeployHandoff(), 'dev-cf-workers-deploy');
+  const diagnostic = result.errors.join('\n');
+  assert(result.valid, `Canonical prep descriptor inputs should validate: ${diagnostic}`);
+  assert(!diagnostic.includes('output_dir'), 'Canonical prep validation should not report output_dir');
+  assert(!diagnostic.includes('root_directory'), 'Canonical prep validation should not report root_directory');
+});
+
+test('deploy prep retains local existence validation for project_root', () => {
+  const result = validateHandoffSchema(
+    prepDeployHandoff({ project_root: '.spec/_does-not-exist' }),
+    'dev-cf-workers-deploy'
+  );
+  assert(!result.valid, 'A non-existent prep project_root should fail validation');
+  assert(
+    result.errors.join('\n').includes('Input path "project_root" references non-existent file: .spec/_does-not-exist'),
+    `A non-existent prep project_root should report the path diagnostic: ${result.errors.join('; ')}`
+  );
+});
+
+test('deploy prep rejects an empty output_dir descriptor', () => {
+  const result = validateHandoffSchema(prepDeployHandoff({ output_dir: '' }), 'dev-cf-workers-deploy');
+  assert(!result.valid, 'An empty prep output_dir should fail validation');
+  assert(
+    result.errors.join('\n').includes('Invalid value for input output_dir: string cannot be empty'),
+    `An empty prep output_dir should report the string diagnostic: ${result.errors.join('; ')}`
+  );
+});
+
+test('deploy prep rejects an empty root_directory descriptor', () => {
+  const result = validateHandoffSchema(prepDeployHandoff({ root_directory: '' }), 'dev-cf-workers-deploy');
+  assert(!result.valid, 'An empty prep root_directory should fail validation');
+  assert(
+    result.errors.join('\n').includes('Invalid value for input root_directory: string cannot be empty'),
+    `An empty prep root_directory should report the string diagnostic: ${result.errors.join('; ')}`
+  );
+});
 
 test('present non-integer optional inputs retain legacy non-blocking semantics', () => {
   const result = validateHandoffSchema(legacyOptionalHandoff(), 'test-audit-technical-seo');
