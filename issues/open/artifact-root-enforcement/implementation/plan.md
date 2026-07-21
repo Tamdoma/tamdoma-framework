@@ -54,22 +54,43 @@ Every step leaves `bun run hooks:typecheck` and `bun run hooks:verify` green. St
 
 ## Review Addendum
 
-None yet.
+Status: Complete through degraded self-QA because this environment exposes no agent-spawn tool.
+
+- [x] Contract compliance: the closed path class, structure validation, workspace-root enforcement, optional-value coverage, required `environment-check.output_path`, manifest sweep, and guidance migration match the synthesized plan.
+- [x] Scope and placement: all 30 changed files are named implementation surfaces; no output-lane policy, deviation lane, new hook file, dependency, or unrelated worktree file changed.
+- [x] Regression and verification: focused boundary, resolver, vocabulary, and conformance suites passed; full typecheck and hook verification passed; the root sentinel was absent after verification.
+- [x] Duplication and host fit: runtime changes reuse `ManifestEntry`, `validatePathInput`, `activeWorkspace`, and `normalizeRepoRelativePath`; no parallel validator or path-policy abstraction was introduced.
+- [x] Quality evidence: the Quality Self-Check covers all six TypeScript and 24 Agent Markdown files, records two advisory threshold findings, and identifies no blocking defect.
+- [x] Unresolved blocking findings: none.
+
+### Quality Self-Check
+
+Changed-file inventory and bands: 30 files measured from `git diff --name-only`/`--numstat` (361 additions, 50 deletions): six TypeScript files under the cross-language/TypeScript band and 24 skill, subroutine, or orchestrator documents under Agent Markdown. No new files, dependencies, or clone relationships were introduced. Function metrics used a temporary TypeScript-compiler-API scanner over every function whose body intersects an added-line range; it assessed 37 functions and callbacks.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `collectWorkspaceArtifactRootBindings` measured cyclomatic complexity 13 against the advisory 10 threshold (11–15 justification band) by counting its `for`/`if`, conditional-expression, and short-circuit constructs with `/tmp/measure-changed-functions.js`; it is test-only registry-pin collection with maximum nesting 3 and 18 physical body lines, and the smallest optional remedy is to extract required/optional/variant collectors if this advisory is promoted.
+- AQ-DRY-01 — medium — DRY — an exact normalized added-line scan measured 111 duplicated occurrences among 311 nonblank, non-structural added lines (35.69%) against the less-than-3% advisory threshold; 27 occurrences are the required machine-readable `path_class` annotation and the remainder is test/sentinel boilerplate. A separate contiguous scan found zero exact clone families meeting both 10 lines and 100 tokens. The smallest remedy would be manifest generation or shared fixture reshaping, but neither is applied because explicit per-entry frontmatter and existing suite-local fixtures are the implementation contract.
+- AQ-MARKDOWN-01 — low — Agent Markdown — `wc -l` measured 24 changed documents; four canonical orchestrator references are 230–780 lines and the edited `whole-skill-default.md` is 1,511 lines, above the approximately-100-line reference/TOC advisory, with no short contents block near the top. This is pre-existing organization debt; this diff adds only the required contract wording and removes stale instructions. The smallest optional remedy is a separate contents/splitting pass rather than scope expansion here.
+- AQ-SPEED-01 — low — Execution speed — no validator timing budget exists. Qualitative inspection found one bounded optional-input filter and constant-time normalization/equality/prefix checks, with no new unbounded nested-loop recomputation; the smallest optional measurement is a handoff-validation throughput benchmark with a declared fixture count and budget.
+- AQ-COGNITIVE-01 — not measured — Readability — no compatible Sonar cognitive-complexity analyzer is configured, so no substitute score was invented; the smallest optional analyzer is `eslint-plugin-sonarjs` over the six changed TypeScript files.
+- AQ-MAINTAINABILITY-01 — not measured — Maintainability — Halstead Volume was not computed, so the Visual Studio rebased Maintainability Index cannot be calculated honestly; the smallest optional analyzer is a TypeScript Halstead/MI tool over the two runtime files and four test files.
+- AQ-STRUCTURE-01 — pass — Nesting, size, and signatures — the TypeScript AST scan measured maximum nesting 3 against 4 and maximum parameters 3 against 3. Its 53-line maximum belongs to a pre-existing resolver test callback whose size was unchanged by the one-line fixture-value edit; all newly added or structurally changed functions remain at or below 27 lines.
+- AQ-DEADCODE-01 — pass — Dead code — recursive reference search confirms `MANIFEST_PATH_CLASSES`, `ManifestPathClass`, and `path_class` are consumed by the validator, 26 live manifest bindings, canonical docs, and tests; there are zero new unused exports, files, dependencies, or dead representable class values.
+- AQ-ELEGANCE-01 — pass — Elegance/churn — the runtime diff adds one closed constant/type, one optional contract field, one sibling value helper, and branches at the existing validator seam; tests pass, intent is explicit, no single-call-site abstraction with a speculative consumer was added, and the only repeated machine value is required at each independently parsed manifest boundary.
 
 ## Regression Checklist
 
-- [ ] Seed reproduction: classed `site/` rejected under workspace `website`, diagnostic names `website/`.
-- [ ] Exact root, existing descendant, and not-yet-existing descendant pass (no existence check for classed entries).
-- [ ] Prefix lookalike `websites/x`, `.`, missing sentinel, and `global` each rejected with their specific diagnostic (content asserted).
-- [ ] Provided optional classed path is value-validated; missing-input errors stay scoped to required and active-variant entries.
-- [ ] Omitted `environment-check.output_path` fails as missing required input (omission bypass closed).
-- [ ] Subroutine-manifest dispatch enforces the class; parent fallback enforces when subroutine frontmatter is absent/unparsable.
-- [ ] Unclassed `type: path` inputs keep existence checks and all current behavior; `verified_inputs` enforcement unchanged; `validateOutputPathPolicy` untouched.
-- [ ] `scope: global` blueprints with no classed artifact-root input keep working.
-- [ ] Vocabulary test rejects `path_class` on non-`path` types and unknown values; pinned binding-set assertion matches the swept manifests.
-- [ ] Three migrated `'.'` fixtures pass with seeded `workspace: website` sentinel; no cross-case cache contamination.
-- [ ] No live surface still prescribes `output_path: "."` (four sites migrated).
-- [ ] `bun run hooks:typecheck` and `bun run hooks:verify` green.
+- [x] Seed reproduction: classed `site/` rejected under workspace `website`, diagnostic names `website/`.
+- [x] Exact root, existing descendant, and not-yet-existing descendant pass (no existence check for classed entries).
+- [x] Prefix lookalike `websites/x`, `.`, missing sentinel, and `global` each rejected with their specific diagnostic (content asserted).
+- [x] Provided optional classed path is value-validated; missing-input errors stay scoped to required and active-variant entries.
+- [x] Omitted `environment-check.output_path` fails as missing required input (omission bypass closed).
+- [x] Subroutine-manifest dispatch enforces the class; parent fallback enforces when subroutine frontmatter is absent/unparsable.
+- [x] Unclassed `type: path` inputs keep existence checks and all current behavior; `verified_inputs` enforcement unchanged; `validateOutputPathPolicy` untouched.
+- [x] `scope: global` blueprints with no classed artifact-root input keep working.
+- [x] Vocabulary test rejects `path_class` on non-`path` types and unknown values; pinned binding-set assertion matches the swept manifests.
+- [x] Three migrated `'.'` fixtures pass with seeded `workspace: website` sentinel; no cross-case cache contamination.
+- [x] No live surface still prescribes `output_path: "."` (four sites migrated).
+- [x] `bun run hooks:typecheck` and `bun run hooks:verify` green.
 
 ## Rollout Notes
 
@@ -99,12 +120,13 @@ Enforcement is live at the handoff choke point: a non-canonical artifact root �
 - `.claude/hooks/tests/test-input-manifest-vocabulary.ts` - manifest-structure lane and `scanSkillManifests`/`scanSubroutineManifests` live discovery.
 - `.claude/hooks/tests/test-handoff-schema-subroutine-contracts.ts` - effective-manifest validation fixtures, `writeBlueprintState`, existing `resetWorkspaceCache` plumbing.
 - `.claude/hooks/tests/test-handoff-resolver.ts` - resolver parity fixtures, `setBlueprintState`, existing `resetWorkspaceCache` plumbing.
+- `.claude/hooks/tests/test-handoff-schema-conformance.ts` - live-manifest conformance fixtures that require an activated workspace once classed bindings are marked.
 - `.claude/hooks/tests/harness/state-fixtures.ts` - shared `resetWorkspaceCache` helper.
 
 ## Doc/Code Tensions
 
-- `environment-check.md` declares `output_path` optional with a worker-side `.` default while the parent `dev-build-astro` manifest declares the same key required — a shadowing contradiction that is also the live omission bypass: merely adding `path_class` would still let an omitted path bypass handoff validation and resolve to the forbidden repository root. Resolved: the subroutine entry is promoted to `required` and its `.` default removed in step 3; genuinely optional classed entries elsewhere remain supported by the selection extension only when omission has no worker-side path default (diverged; repair scheduled).
-- The parent `dev-build-astro` manifest's `output_path` description still prescribes `"use '.' for single-project"` — a fourth stale `.` site beyond the three pinned at planning. Resolved: added to the step 3 guidance migration (diverged; repair scheduled).
+- `environment-check.md` declared `output_path` optional with a worker-side `.` default while the parent `dev-build-astro` manifest declared the same key required — a shadowing contradiction that was also the live omission bypass. Resolved in implementation: the subroutine entry is now required, its `.` default is removed, and genuinely optional classed entries remain supported only when provided.
+- The parent `dev-build-astro` manifest's `output_path` description prescribed `"use '.' for single-project"` — a fourth stale `.` site beyond the three pinned at planning. Resolved in implementation together with the other stale prescriptions.
 - Planning recorded the enforcement/fixture atomicity boundary as the validator change; implementation review corrected it to the manifest-marking change — the three `'.'` fixtures dispatch against live manifests and break at marking, not at branch landing (resolved at implementation synthesis; step 3 is the atomic unit).
 - The pre-synthesis scaffold tension ("implementation scaffold still says planning synthesis is pending") is resolved by this rewrite.
 - All remaining tensions inherited from `planning/plan.md` stand as recorded there.
@@ -114,3 +136,4 @@ Enforcement is live at the handoff choke point: a non-canonical artifact root �
 - 2026-07-21: Scaffold created at issue import.
 - 2026-07-21: Implementation grounding identified the optional `environment-check.output_path` omission bypass and recorded the required manifest/default repair for synthesis.
 - 2026-07-21: Implementation synthesis — both independent positions plus both round-1 rebuttals merged. Adopted from Codex: the omission-bypass required-promotion fix, the marking-boundary atomicity correction, the vocabulary-test binding-set pin, the four-slice order. Adopted from Claude: frontmatter edit surfaces, parent-fallback safety net with dedicated fixture, sweep-wide optionality audit generalization, parent-manifest parity evidence, fourth `.` guidance site, helper placement beside manifest value validators, seeding-only fixture refinement. No operator fork remained.
+- 2026-07-21: Implementation and degraded self-QA completed; all regression items verified, full hook checks green, and advisory quality evidence recorded without promoting advisory findings into scope.
