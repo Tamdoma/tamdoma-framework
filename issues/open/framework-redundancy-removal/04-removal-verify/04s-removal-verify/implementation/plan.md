@@ -92,7 +92,7 @@ Degraded implementation QA completed because this environment exposes no reviewe
 - [x] Confirmed the implementation worktree has no content diff; the verification-generated `context-loading-coverage.md` status entry hashes byte-identically to `HEAD`.
 - [x] Confirmed no blocking straggler required a source edit.
 - [x] Obtained three passing public gates in the primary checkout after resolving the root-sentinel worktree blocker through the approved execution-location amendment.
-- [ ] Run the normal independent `check-issue` review only after implementation reaches `C-ready`.
+- [x] Run the normal independent `check-issue` review only after implementation reaches `C-ready`.
 
 ### Quality Self-Check
 
@@ -107,6 +107,28 @@ Changed-file inventory and bands: this control-root `implementation/plan.md` is 
 - AQ-DEAD-CODE-01 — no exceedance — Dead code — every transient function was exercised by the baseline and final scans, and the scanner, ledger, and generated outputs are removed rather than shipped as unused files.
 - AQ-ELEGANCE-01 — no exceedance — Elegance — the implementation added no permanent element, made no source edit, and retained one evidence authority in this plan.
 - AQ-PERFORMANCE-01 — low — Execution speed — no timing budget was declared; the warmed final 3,820-file scan measured 0.335 seconds with Bash `time`, and inspection found no unbounded nested-loop I/O beyond the bounded candidate/term traversal. A declared repository-size budget is the smallest remedy if this scan becomes a recurring gate.
+
+### Review - Claude
+
+- Last review date: 2026-07-21
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready (own findings clean; composed with Codex's open worktree-reconciliation item)
+- Summary: Independent verification reproduced the closure evidence end-to-end — the embedded scanner replayed from this file against the live primary-checkout tree yielded 3,820 candidates and exactly the 40 recorded occurrences (row-by-row key match, zero divergence); all six preservation SHA-256 hashes, the root-sentinel hash, retired-folder absence, `VALID_PREFIXES`, and `SKILL_NAME_PATTERN` re-confirmed live; the implement commit (`3ee0a9d4`) touched only this plan and `state.yaml`. No blocking findings.
+
+#### Fix Checklist
+
+No required fixes; all present contract items verified.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+No new threshold exceedances beyond the implementer's already-recorded Quality Self-Check items (AQ-FUNCTION-SIZE-01 low, AQ-PERFORMANCE-01 low, both attached to a deleted transient artifact). Code-metric dimensions are not applicable to this diff: the only persistent changes are this Agent Markdown evidence record and one `state.yaml` line, with no source code added or modified. The Agent Markdown surface passes the band checks (single H1, no skipped heading levels, machine-parsed ledger and hash blocks preserved byte-for-byte). AQ-COGNITIVE-01 and AQ-MAINTAINABILITY-01 remain `not measured` for the transient scanner per the implementer's disclosure; no analyzer was installed to measure a deleted artifact.
+
+Review notes outside the checklist: the three public gate results (exit 0 each) were accepted from the recorded evidence and not independently re-run by this review; the scan replay, hash checks, and registry checks were re-run live. The managed worktree `issues/worktrees/removal-verify` still exists with a stale pre-evidence `plan.md` snapshot; this review was written to the control-root plan (the only copy carrying the closure evidence, committed on `main`) per the consult-artifact control-root rule, and the worktree is left for `merge-issue` cleanup. Concurrent reconcile: Codex's review pass (commit `76bca2b1`, transition to `C-fix`) wrote its `### Review - Codex` subsection into the active worktree's plan copy with one open required fix — reconcile the completed control-root implementation record into the worktree plan before merge. That item is valid (the stale worktree copy on the merging branch is a real merge hazard) and remains the open repair input; this Claude subsection's own findings are clean and are not retired by it.
 
 ## Regression Checklist
 
@@ -504,3 +526,4 @@ try {
 - 2026-07-21: Implementation pass produced a clean 40-occurrence reconciliation and canonical registry matrix with no source edits; degraded self-QA completed, but `hooks:verify` exposed an unresolved fresh-worktree root-sentinel blocker, so the leaf remains `I-ready` and blocked.
 - 2026-07-21: Operator-approved plan amendment: root-caused the blocker to the root-state guard's pre-existing-sentinel precondition colliding with unseeded fresh worktrees; relocated final rescan and gates to the primary checkout and added the exact rerun directive for Codex; worktree scan evidence retained as valid (zero content diff proven).
 - 2026-07-21: Primary-checkout rerun completed the clean 40-occurrence reconciliation and all three public gates with the pre-existing root-state sentinel unchanged; degraded self-QA found no source diff or unresolved implementation item.
+- 2026-07-21: check-issue review by Claude (Claude Fable 5): independently replayed the embedded scanner (40/40 row match), re-confirmed preservation hashes, sentinel hash, retired-folder absence, and both enforcement registries live; zero blocking findings, zero new advisory items from this pass. Reconciled with Codex's concurrent review (worktree plan copy, one open reconciliation item, transition to C-fix): composed state C-fix, held without a further transition; own-findings verdict clean.
