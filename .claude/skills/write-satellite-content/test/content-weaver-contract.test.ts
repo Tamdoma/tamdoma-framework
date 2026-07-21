@@ -537,6 +537,17 @@ await assertAsyncTest("replay fixture cache contains one canonical response per 
   }
 });
 
+assertTest("per-site dispatch success path invokes both post-weave client-link guards", () => {
+  const dispatchSource = fs.readFileSync(path.join(skillDir, "scripts", "per-site-dispatch.ts"), "utf8");
+  const dropGuardCall = "assertNoSilentlyDroppedClientLinks(handoff.pages, manifestLinksBySlug, refusals);";
+  const parityGuardCall = "assertClientLinkSourceParity(handoff.pages, emittedSourceBySlug, refusals);";
+  const serializedSourceRead = "fs.readFileSync(path.join(pagesDir, `${page.slug}.md`), \"utf8\")";
+  assert.equal(dispatchSource.split(dropGuardCall).length - 1, 1);
+  assert.equal(dispatchSource.split(parityGuardCall).length - 1, 1);
+  assert.equal(dispatchSource.indexOf(dropGuardCall) > dispatchSource.indexOf(serializedSourceRead), true);
+  assert.equal(dispatchSource.indexOf(parityGuardCall) > dispatchSource.indexOf(dropGuardCall), true);
+});
+
 await assertAsyncTest("per-site dispatch fixture uses replay provider and writes weave outputs", async () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "content-weaver-dispatch-"));
   const outputDir = path.join(tempDir, "04-content");

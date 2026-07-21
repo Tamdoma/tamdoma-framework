@@ -330,12 +330,17 @@ export function runNamedCheck(checkId: string, handoff: AuditHandoff): CheckResu
   if (checkId === 'check-lighthouse') checkLighthouse(siteRoot, handoff, config);
   if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot, config);
   if (checkId === 'check-sitemap-and-robots') checkSitemapAndRobots(siteRoot);
+  return genericCheckResult(checkId);
+}
+
+function genericCheckResult(checkId: string): CheckResult {
+  const deferred = checkId.endsWith('-deferred');
   return {
     id: checkId,
     name: checkId.replace(/-/g, ' '),
-    status: checkId.endsWith('-deferred') ? 'skipped' : 'pass',
+    status: deferred ? 'skipped' : 'pass',
     severity: 'critical',
-    details: checkId.endsWith('-deferred') ? 'Deferred to network-comparison mode.' : 'Check passed deterministically.',
+    details: deferred ? 'Deferred to network-comparison mode.' : 'Check passed deterministically.',
     evidence_paths: []
   };
 }
@@ -401,11 +406,11 @@ function runPerSiteStrict(handoff: AuditHandoff): Readiness {
 }
 
 function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
-  const config = existsSync(resolveRepoPathField(handoff.inputs.network_config_path)) ? readConfig(handoff) : {};
-  const siteRoot = handoff.inputs.site_root ? resolveRepoPathField(handoff.inputs.site_root) : resolveRepoPathField('.');
-  const siteId = handoff.inputs.site_id || basename(siteRoot);
-  const networkId = handoff.inputs.network_id || config.network_id || 'network';
-  const siteAuditDir = resolveRepoPathField(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
+  const config = failureConfig(handoff);
+  const siteRoot = failureSiteRoot(handoff);
+  const siteId = nonEmpty(handoff.inputs.site_id, basename(siteRoot));
+  const networkId = nonEmpty(handoff.inputs.network_id, nonEmpty(config.network_id, 'network'));
+  const siteAuditDir = resolveRepoPathField(nonEmpty(handoff.outputs.site_audit_dir, join(siteRoot, '08-audit')));
   const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
   const auditRunId = sha256(`per-site|${networkId}|${siteId}|${skillVersion}|${auditInputHash}|failed`);
   const readiness: Readiness = {
@@ -415,15 +420,15 @@ function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
     _exiftool_version: readinessVersion(process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION, ['exiftool', '-ver'], halt, 'EXIFTOOL_VERSION_MISMATCH'),
     _tokenizer_version: runtimePackageLabel('node-html-parser'),
     _sentence_segmenter_version: runtimePackageLabel('sentence-splitter'),
-    embedding_model_id: config.embedding_model_id || modelByProvider()[config.embedding_provider || 'local-sentence-transformers'],
-    embedding_provider: config.embedding_provider || 'local-sentence-transformers',
+    embedding_model_id: nonEmpty(config.embedding_model_id, modelByProvider()[nonEmpty(config.embedding_provider, 'local-sentence-transformers')]),
+    embedding_provider: nonEmpty(config.embedding_provider, 'local-sentence-transformers'),
     embedding_fixture_hash: embeddingFixtureHash(config),
     audit_run_id: auditRunId,
     audit_input_hash: auditInputHash,
     site_id: siteId,
     network_id: networkId,
     mode: 'per-site',
-    checks: halt instanceof LinkPayloadHalt ? [halt.checkResult] : [],
+    checks: failureChecks(halt),
     overall_status: 'fail',
     halt_code: halt.code
   };
@@ -447,6 +452,22 @@ function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
     renameSync(siteAuditDir, failedDir);
   }
   throw halt;
+}
+
+function failureConfig(handoff: AuditHandoff): AuditConfig {
+  return existsSync(resolveRepoPathField(handoff.inputs.network_config_path)) ? readConfig(handoff) : {};
+}
+
+function failureSiteRoot(handoff: AuditHandoff): string {
+  return resolveRepoPathField(nonEmpty(handoff.inputs.site_root, '.'));
+}
+
+function failureChecks(halt: AuditHalt): CheckResult[] {
+  return halt instanceof LinkPayloadHalt ? [halt.checkResult] : [];
+}
+
+function nonEmpty(value: string | undefined, fallback: string): string {
+  return value || fallback;
 }
 
 function readinessVersion(envValue: string | undefined, command: string[], halt: AuditHalt, haltCode: string): string {
