@@ -8,6 +8,7 @@ const {
   BODY_LINK_SENTINEL,
   CANONICAL_PAGE_KINDS,
   assertCanonicalPageKind,
+  assertClientLinkSourceParity,
   assertNoCrossLinks,
   assertNoDilutorCollision,
   assertNoSilentlyDroppedClientLinks,
@@ -182,6 +183,63 @@ assertTest("client links use sentinel-or-refuse contract", () => {
   const refused = injectClientLink("Helpful paragraph without host.", page);
   assert.equal(refused.refusal.reason, "no_natural_host");
   assert.throws(() => injectClientLink(`${BODY_LINK_SENTINEL} and ${BODY_LINK_SENTINEL}`, page), /MULTIPLE_BODY_LINK_HOSTS_EMITTED/);
+});
+
+assertTest("footer client links emit explicit context-escaped anchors", () => {
+  const page = {
+    slug: "home",
+    page_kind: "home",
+    client_link: {
+      url: `https://client.example/path?amp=1&quote="double"&apostrophe='single'&angle=<tag>`,
+      anchor_type: "branded",
+      anchor_text: `Client & <Best> "Quoted" 'Apostrophe'`,
+      position: "footer"
+    },
+    cross_links: []
+  };
+  const placed = injectClientLink("Home body.", page);
+  assert.equal(placed.refusal, null);
+  assert.equal(
+    placed.body,
+    `Home body.\n\n<footer><a href="https://client.example/path?amp=1&amp;quote=&quot;double&quot;&amp;apostrophe=&#39;single&#39;&amp;angle=&lt;tag&gt;">Client &amp; &lt;Best&gt; "Quoted" 'Apostrophe'</a></footer>\n`
+  );
+  assert.equal(placed.body.includes("[Client"), false);
+});
+
+assertTest("client-link source parity requires the exact injected form", () => {
+  const footerPage = {
+    slug: "home",
+    page_kind: "home",
+    client_link: { url: "https://client.example/?a=1&b=2", anchor_type: "branded", anchor_text: "Client & Co", position: "footer" },
+    cross_links: []
+  };
+  const bodyPage = {
+    slug: "service",
+    page_kind: "service",
+    client_link: { url: "https://client.example/service", anchor_type: "partial_match", anchor_text: "Client service", position: "body" },
+    cross_links: []
+  };
+  const footerSource = injectClientLink("Home body.", footerPage).body;
+  const bodySource = injectClientLink(`Service body ${BODY_LINK_SENTINEL}.`, bodyPage).body;
+  assertClientLinkSourceParity([footerPage, bodyPage], { home: footerSource, service: bodySource }, []);
+  assert.throws(
+    () => assertClientLinkSourceParity([footerPage], { home: "https://client.example/?a=1&b=2" }, []),
+    /CLIENT_LINK_SOURCE_MISMATCH: home/
+  );
+  assert.throws(
+    () => assertClientLinkSourceParity([bodyPage], { service: `Service body ${BODY_LINK_SENTINEL}.` }, []),
+    /BODY_LINK_SENTINEL_NOT_REPLACED: service/
+  );
+  assertClientLinkSourceParity([bodyPage], { service: "Service body without a host." }, [{
+    page_slug: "service",
+    planned_anchor: "Client service",
+    planned_position: "body",
+    planned_target_url: "https://client.example/service",
+    reason: "no_natural_host",
+    candidate_section_excerpt: "",
+    probe_response: null,
+    weaver_recommended_action: "Replan."
+  }]);
 });
 
 assertTest("local_qa cluster body links halt as link-plan regressions", () => {
@@ -477,6 +535,17 @@ await assertAsyncTest("replay fixture cache contains one canonical response per 
   } else {
     process.env.LLM_REPLAY_CACHE_PATH = previousCachePath;
   }
+});
+
+assertTest("per-site dispatch success path invokes both post-weave client-link guards", () => {
+  const dispatchSource = fs.readFileSync(path.join(skillDir, "scripts", "per-site-dispatch.ts"), "utf8");
+  const dropGuardCall = "assertNoSilentlyDroppedClientLinks(handoff.pages, manifestLinksBySlug, refusals);";
+  const parityGuardCall = "assertClientLinkSourceParity(handoff.pages, emittedSourceBySlug, refusals);";
+  const serializedSourceRead = "fs.readFileSync(path.join(pagesDir, `${page.slug}.md`), \"utf8\")";
+  assert.equal(dispatchSource.split(dropGuardCall).length - 1, 1);
+  assert.equal(dispatchSource.split(parityGuardCall).length - 1, 1);
+  assert.equal(dispatchSource.indexOf(dropGuardCall) > dispatchSource.indexOf(serializedSourceRead), true);
+  assert.equal(dispatchSource.indexOf(parityGuardCall) > dispatchSource.indexOf(dropGuardCall), true);
 });
 
 await assertAsyncTest("per-site dispatch fixture uses replay provider and writes weave outputs", async () => {

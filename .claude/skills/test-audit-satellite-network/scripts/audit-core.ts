@@ -7,6 +7,7 @@
 import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
+import { parse } from 'node-html-parser';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { auditRuleFor } from './audit-rules';
@@ -95,14 +96,15 @@ interface CheckResult {
 }
 
 export interface LinkPlan {
-  links?: Array<{ url: string; required?: boolean }>;
-  pages?: Array<{
+  pages: Array<{
     slug: string;
     page_kind: string;
     qa_client_cta?: boolean;
-    client_link?: {
+    client_link: {
       url: string;
-      position: string;
+      anchor_type: string;
+      anchor_text: string;
+      position: 'footer' | 'body';
     };
   }>;
 }
@@ -228,6 +230,15 @@ export class AuditHalt extends Error {
   }
 }
 
+class LinkPayloadHalt extends AuditHalt {
+  readonly checkResult: CheckResult;
+
+  constructor(checkResult: CheckResult) {
+    super('CLIENT_LINK_PAYLOAD_MISSING', checkResult.details);
+    this.checkResult = checkResult;
+  }
+}
+
 const skillVersion = '1.0.0';
 const requiredThresholdFields = [
   'cross_site_semantic_similarity_threshold',
@@ -311,7 +322,7 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
 export function runNamedCheck(checkId: string, handoff: AuditHandoff): CheckResult {
   const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
   const config = readConfig(handoff);
-  if (checkId === 'check-link-payload') checkLinkPayload(siteRoot);
+  if (checkId === 'check-link-payload') return checkLinkPayload(siteRoot);
   if (checkId === 'check-dilutor-liveness') checkDilutorLiveness(siteRoot);
   if (checkId === 'check-llm-tic') checkLlmTic(siteRoot, config);
   if (checkId === 'check-generator-metadata') checkGeneratorMetadata(siteRoot);
@@ -319,12 +330,17 @@ export function runNamedCheck(checkId: string, handoff: AuditHandoff): CheckResu
   if (checkId === 'check-lighthouse') checkLighthouse(siteRoot, handoff, config);
   if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot, config);
   if (checkId === 'check-sitemap-and-robots') checkSitemapAndRobots(siteRoot);
+  return genericCheckResult(checkId);
+}
+
+function genericCheckResult(checkId: string): CheckResult {
+  const deferred = checkId.endsWith('-deferred');
   return {
     id: checkId,
     name: checkId.replace(/-/g, ' '),
-    status: checkId.endsWith('-deferred') ? 'skipped' : 'pass',
+    status: deferred ? 'skipped' : 'pass',
     severity: 'critical',
-    details: checkId.endsWith('-deferred') ? 'Deferred to network-comparison mode.' : 'Check passed deterministically.',
+    details: deferred ? 'Deferred to network-comparison mode.' : 'Check passed deterministically.',
     evidence_paths: []
   };
 }
@@ -390,11 +406,11 @@ function runPerSiteStrict(handoff: AuditHandoff): Readiness {
 }
 
 function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
-  const config = existsSync(resolveRepoPathField(handoff.inputs.network_config_path)) ? readConfig(handoff) : {};
-  const siteRoot = handoff.inputs.site_root ? resolveRepoPathField(handoff.inputs.site_root) : resolveRepoPathField('.');
-  const siteId = handoff.inputs.site_id || basename(siteRoot);
-  const networkId = handoff.inputs.network_id || config.network_id || 'network';
-  const siteAuditDir = resolveRepoPathField(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
+  const config = failureConfig(handoff);
+  const siteRoot = failureSiteRoot(handoff);
+  const siteId = nonEmpty(handoff.inputs.site_id, basename(siteRoot));
+  const networkId = nonEmpty(handoff.inputs.network_id, nonEmpty(config.network_id, 'network'));
+  const siteAuditDir = resolveRepoPathField(nonEmpty(handoff.outputs.site_audit_dir, join(siteRoot, '08-audit')));
   const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
   const auditRunId = sha256(`per-site|${networkId}|${siteId}|${skillVersion}|${auditInputHash}|failed`);
   const readiness: Readiness = {
@@ -404,15 +420,15 @@ function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
     _exiftool_version: readinessVersion(process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION, ['exiftool', '-ver'], halt, 'EXIFTOOL_VERSION_MISMATCH'),
     _tokenizer_version: runtimePackageLabel('node-html-parser'),
     _sentence_segmenter_version: runtimePackageLabel('sentence-splitter'),
-    embedding_model_id: config.embedding_model_id || modelByProvider()[config.embedding_provider || 'local-sentence-transformers'],
-    embedding_provider: config.embedding_provider || 'local-sentence-transformers',
+    embedding_model_id: nonEmpty(config.embedding_model_id, modelByProvider()[nonEmpty(config.embedding_provider, 'local-sentence-transformers')]),
+    embedding_provider: nonEmpty(config.embedding_provider, 'local-sentence-transformers'),
     embedding_fixture_hash: embeddingFixtureHash(config),
     audit_run_id: auditRunId,
     audit_input_hash: auditInputHash,
     site_id: siteId,
     network_id: networkId,
     mode: 'per-site',
-    checks: [],
+    checks: failureChecks(halt),
     overall_status: 'fail',
     halt_code: halt.code
   };
@@ -436,6 +452,22 @@ function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
     renameSync(siteAuditDir, failedDir);
   }
   throw halt;
+}
+
+function failureConfig(handoff: AuditHandoff): AuditConfig {
+  return existsSync(resolveRepoPathField(handoff.inputs.network_config_path)) ? readConfig(handoff) : {};
+}
+
+function failureSiteRoot(handoff: AuditHandoff): string {
+  return resolveRepoPathField(nonEmpty(handoff.inputs.site_root, '.'));
+}
+
+function failureChecks(halt: AuditHalt): CheckResult[] {
+  return halt instanceof LinkPayloadHalt ? [halt.checkResult] : [];
+}
+
+function nonEmpty(value: string | undefined, fallback: string): string {
+  return value || fallback;
 }
 
 function readinessVersion(envValue: string | undefined, command: string[], halt: AuditHalt, haltCode: string): string {
@@ -615,11 +647,63 @@ function designSystemSlug(siteRoot: string, siteId: string): string {
   return chosen.design_system_slug || chosen.slug || `ds-${siteId}`;
 }
 
-function checkLinkPayload(siteRoot: string): void {
+interface PlannedClientLink {
+  slug: string;
+  url: string;
+  position: 'footer' | 'body';
+}
+
+interface MissingClientLink extends PlannedClientLink {
+  reason: 'planned_page_missing' | 'rendered_anchor_missing' | 'planned_position_mismatch';
+}
+
+function compareClientLinks(left: PlannedClientLink, right: PlannedClientLink): number {
+  return left.slug.localeCompare(right.slug) || left.url.localeCompare(right.url) || left.position.localeCompare(right.position);
+}
+
+function plannedClientLink(page: LinkPlan['pages'][number]): PlannedClientLink {
+  return {
+    slug: page.slug,
+    url: new URL(page.client_link.url).href,
+    position: page.client_link.position
+  };
+}
+
+function evaluateClientLink(filePathBySlug: Map<string, string>, planned: PlannedClientLink): MissingClientLink | null {
+  const builtSlug = planned.slug === 'home' ? 'index' : planned.slug;
+  const filePath = filePathBySlug.get(builtSlug);
+  if (filePath === undefined) return { ...planned, reason: 'planned_page_missing' };
+
+  const anchors = parse(readFileSync(filePath, 'utf8')).querySelectorAll('a[href]');
+  const matchingAnchors = anchors.filter((anchor) => {
+    const href = anchor.attributes.href;
+    return URL.canParse(href) && new URL(href).href === planned.url;
+  });
+  if (matchingAnchors.length === 0) return { ...planned, reason: 'rendered_anchor_missing' };
+
+  const positionMatches = matchingAnchors.some((anchor) => (anchor.closest('footer') !== null ? 'footer' : 'body') === planned.position);
+  return positionMatches ? null : { ...planned, reason: 'planned_position_mismatch' };
+}
+
+function checkLinkPayload(siteRoot: string): CheckResult {
   const plan = readJson<LinkPlan>(join(siteRoot, '04-content', 'link-plan.json'));
-  const html = allHtml(siteRoot);
-  const missing = (plan.links || []).filter((link) => link.required !== false && !html.includes(link.url)).map((link) => link.url);
-  if (missing.length > 0) throw new AuditHalt('CLIENT_LINK_PAYLOAD_MISSING', missing.join(','));
+  const dist = join(siteRoot, 'dist');
+  const filePathBySlug = new Map(htmlFiles(dist).map((filePath) => [slugForHtml(dist, filePath), filePath]));
+  const plannedLinks = plan.pages.map(plannedClientLink).sort(compareClientLinks);
+  const missing = plannedLinks
+    .map((planned) => evaluateClientLink(filePathBySlug, planned))
+    .filter((entry): entry is MissingClientLink => entry !== null)
+    .sort(compareClientLinks);
+  const checkResult: CheckResult = {
+    id: 'check-link-payload',
+    name: 'check link payload',
+    status: missing.length === 0 ? 'pass' : 'fail',
+    severity: 'critical',
+    details: stableJson({ planned: plannedLinks.length, present: plannedLinks.length - missing.length, missing }),
+    evidence_paths: []
+  };
+  if (missing.length > 0) throw new LinkPayloadHalt(checkResult);
+  return checkResult;
 }
 
 function checkDilutorLiveness(siteRoot: string): void {
@@ -931,22 +1015,22 @@ function jsonLdPayloads(filePath: string): unknown[] {
 function checkQaLinkPlan(siteRoot: string, siteId: string, config: AuditConfig): void {
   const planPath = join(siteRoot, '04-content', 'link-plan.json');
   const plan = readJson<LinkPlan>(planPath);
-  const pages = plan.pages || [];
+  const pages = plan.pages;
   const questionPages = pages.filter((page) => page.page_kind === 'question_detail');
   const density = config.link_payload_config?.qa_client_cta_density;
   if (density === undefined) throw new AuditHalt('QA_CTA_DENSITY_OUT_OF_BAND', `${siteId}:missing qa_client_cta_density`);
   const expected = Math.round(density * questionPages.length);
   const marked = questionPages.filter((page) => page.qa_client_cta === true).length;
-  const bodyCtas = questionPages.filter((page) => page.client_link?.position === 'body').length;
-  const falseMarkedBody = questionPages.find((page) => page.client_link?.position === 'body' && page.qa_client_cta !== true);
+  const bodyCtas = questionPages.filter((page) => page.client_link.position === 'body').length;
+  const falseMarkedBody = questionPages.find((page) => page.client_link.position === 'body' && page.qa_client_cta !== true);
   if (falseMarkedBody !== undefined) throw new AuditHalt('QA_BODY_LINK_PLAN_VIOLATION', `${siteId}:${falseMarkedBody.slug}`);
   if (marked !== expected || bodyCtas !== expected) {
     throw new AuditHalt('QA_CTA_DENSITY_OUT_OF_BAND', `${siteId}:marked ${marked}, body ${bodyCtas}, expected ${expected}`);
   }
   const positionViolation = pages.find((page) => {
-    const position = page.client_link?.position;
+    const position = page.client_link.position;
     const rule = auditRuleFor('local_qa', page.page_kind);
-    return position !== undefined && rule !== undefined && !rule.allowed_client_positions.includes(position as 'footer' | 'body');
+    return rule !== undefined && !rule.allowed_client_positions.includes(position);
   });
   if (positionViolation !== undefined) throw new AuditHalt('QA_BODY_LINK_PLAN_VIOLATION', `${siteId}:${positionViolation.slug}`);
 }

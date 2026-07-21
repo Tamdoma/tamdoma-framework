@@ -9,6 +9,7 @@ import {
   preflight,
   runNetworkComparison,
   runPerSite,
+  sha256,
   stableJson,
   type AuditHandoff
 } from '../scripts/audit-core';
@@ -42,7 +43,6 @@ interface CaseResult {
 
 interface SiteOptions {
   omitImageManifest?: boolean;
-  missingClientLink?: boolean;
   deadDilutor?: boolean;
   llmTic?: boolean;
   missingImageSlot?: boolean;
@@ -54,6 +54,47 @@ interface SiteOptions {
   pageKinds?: string[];
   designSystemSlug?: string;
   bodyText?: string;
+}
+
+interface SiteFixturePage {
+  slug: string;
+  page_kind: string;
+  output_path: string;
+}
+
+interface LocalQaSiteOptions {
+  authorType?: 'Person' | 'Organization';
+  qaCtas?: boolean[];
+  manifestDilutorUrl?: string;
+  topicQuestion?: boolean;
+  authorUrl?: string;
+  missingAnswer?: boolean;
+  falseMarkedBody?: boolean;
+}
+
+interface LocalQaFixturePage {
+  slug: string;
+  page_kind: string;
+  schema: string;
+}
+
+interface ClientLinkPlanPage {
+  slug: string;
+  page_kind: string;
+  qa_client_cta?: boolean;
+  client_link: {
+    url: string;
+    anchor_type: 'branded' | 'partial_match' | 'naked' | 'exact_match';
+    anchor_text: string;
+    position: 'footer' | 'body';
+  };
+  cross_links: Array<{
+    target_site_id: string;
+    target_slug: string;
+    anchor_type: 'branded' | 'partial_match' | 'naked' | 'exact_match';
+    anchor_text: string;
+    position: 'body' | 'inline';
+  }>;
 }
 
 interface EnumInventory {
@@ -209,92 +250,172 @@ function writeBaseConfig(overrides: object): void {
   });
 }
 
-function makeSite(siteId: string, options: SiteOptions = {}): string {
-  const siteRoot = join(tempRoot, siteId);
-  const pageCount = options.pages || 1;
-  const bodyText = options.bodyText || `Distinct fixture paragraph for ${siteId}.`;
-  const sitemapPages: Array<{ slug: string; page_kind: string }> = [];
-  for (let index = 0; index < pageCount; index += 1) {
+function writeLinkPlan(siteRoot: string, siteId: string, pages: ClientLinkPlanPage[]): void {
+  writeJson(join(siteRoot, '04-content', 'link-plan.json'), {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-05-10T00:00:00.000Z',
+    client_url: 'https://client.example/',
+    total_pages: pages.length,
+    anchor_summary: {
+      branded: pages.filter((page) => page.client_link.anchor_type === 'branded').length,
+      partial_match: pages.filter((page) => page.client_link.anchor_type === 'partial_match').length,
+      naked: pages.filter((page) => page.client_link.anchor_type === 'naked').length,
+      exact_match: pages.filter((page) => page.client_link.anchor_type === 'exact_match').length
+    },
+    pages
+  });
+}
+
+function siteFixturePages(siteRoot: string, options: SiteOptions): SiteFixturePage[] {
+  return Array.from({ length: options.pages ?? 1 }, (_, index) => {
     const slug = index === 0 ? 'index' : `page-${index + 1}`;
-    const pageKind = options.pageKinds?.[index] || (index === 0 ? 'home' : `kind-${index + 1}`);
-    const pagePath = index === 0 ? join(siteRoot, 'dist', 'index.html') : join(siteRoot, 'dist', slug, 'index.html');
-    const clientLink = options.missingClientLink ? '' : '<a href="https://client.example/">Client</a>';
-    const tic = options.llmTic ? ' delve delve delve delve delve delve delve delve delve delve' : '';
-    const schema = options.invalidSchema ? '{"@context":' : '{"@context":"https://schema.org","@type":"WebPage","name":"Fixture"}';
-    const generator = options.generatorMetadata ? '<meta name="generator" content="Astro">' : '';
-    writeText(pagePath, `<html><head>${generator}<script type="application/ld+json">${schema}</script></head><body><main><p>${bodyText}${tic}</p>${clientLink}<img src="/logo.jpg"></main></body></html>`);
-    sitemapPages.push({ slug, page_kind: pageKind });
-  }
+    return {
+      slug,
+      page_kind: options.pageKinds?.[index] ?? (index === 0 ? 'home' : `kind-${index + 1}`),
+      output_path: index === 0 ? join(siteRoot, 'dist', 'index.html') : join(siteRoot, 'dist', slug, 'index.html')
+    };
+  });
+}
+
+function siteFixtureHtml(siteId: string, options: SiteOptions): string {
+  const bodyText = options.bodyText ?? `Distinct fixture paragraph for ${siteId}.`;
+  const tic = options.llmTic ? ' delve delve delve delve delve delve delve delve delve delve' : '';
+  const schema = options.invalidSchema ? '{"@context":' : '{"@context":"https://schema.org","@type":"WebPage","name":"Fixture"}';
+  const generator = options.generatorMetadata ? '<meta name="generator" content="Astro">' : '';
+  return `<html><head>${generator}<script type="application/ld+json">${schema}</script></head><body><main><p>${bodyText}${tic}</p><a href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>`;
+}
+
+function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
+  const pages = siteFixturePages(siteRoot, options);
+  const html = siteFixtureHtml(siteId, options);
+  pages.forEach((page) => writeText(page.output_path, html));
   writeText(join(siteRoot, 'dist', 'robots.txt'), options.invalidSitemap ? 'bad robots' : 'User-agent: *\nAllow: /\n');
   writeText(join(siteRoot, 'dist', 'sitemap.xml'), options.invalidSitemap ? '<bad />' : '<urlset><url><loc>/</loc></url></urlset>');
   writeText(join(siteRoot, 'dist', 'logo.jpg'), 'fixture image');
+  return pages;
+}
+
+function writeLighthouseFixture(siteRoot: string, pages: SiteFixturePage[]): void {
   if (!realLighthouseMode) {
     writeJson(join(siteRoot, 'lighthouse-recorded.json'), {
-      pages: Array.from({ length: pageCount }, (_, index) => ({
-        path: index === 0 ? 'index' : `page-${index + 1}`,
+      pages: pages.map((page) => ({
+        path: page.slug,
         scores: { performance: 100, seo: 100, accessibility: 100, best_practices: 100 }
       }))
     });
   }
+}
+
+function writeImageFixture(siteRoot: string, options: SiteOptions): void {
   writeJson(join(siteRoot, 'exiftool-recorded.json'), [{
     SourceFile: join(siteRoot, 'dist', 'logo.jpg'),
     ...(options.exifLeak ? { 'EXIF:Make': 'FixtureCam' } : {})
   }]);
-  writeJson(join(siteRoot, '01-persona', 'persona.json'), { site_id: siteId, archetype: `archetype-${siteId}`, voice_seed: `voice-${siteId}` });
-  writeJson(join(siteRoot, '03-ia', 'sitemap.json'), { pages: sitemapPages });
-  writeJson(join(siteRoot, '04-content', 'link-plan.json'), { links: [{ url: 'https://client.example/', required: true }] });
-  writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [{ url: 'https://dilutor.example/', status: options.deadDilutor ? 500 : 200, live: !options.deadDilutor }] });
-  writeJson(join(siteRoot, '05-design-system', 'chosen-ds.json'), { design_system_slug: options.designSystemSlug || `ds-${siteId}` });
   if (!options.omitImageManifest) {
     writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { slots: [{ path: options.missingImageSlot ? 'dist/missing.jpg' : 'dist/logo.jpg', exif_stripped: true }] });
   }
+}
+
+function makeSite(siteId: string, options: SiteOptions = {}): string {
+  const siteRoot = join(tempRoot, siteId);
+  const pages = writeSiteDist(siteRoot, siteId, options);
+  writeLighthouseFixture(siteRoot, pages);
+  writeImageFixture(siteRoot, options);
+  writeJson(join(siteRoot, '01-persona', 'persona.json'), { site_id: siteId, archetype: `archetype-${siteId}`, voice_seed: `voice-${siteId}` });
+  writeJson(join(siteRoot, '03-ia', 'sitemap.json'), { pages: pages.map(({ slug, page_kind }) => ({ slug, page_kind })) });
+  writeLinkPlan(siteRoot, siteId, pages.map((page) => ({
+    slug: page.slug === 'index' ? 'home' : page.slug,
+    page_kind: page.page_kind,
+    client_link: {
+      url: 'https://client.example/',
+      anchor_type: 'branded',
+      anchor_text: 'Client',
+      position: 'body'
+    },
+    cross_links: []
+  })));
+  writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [{ url: 'https://dilutor.example/', status: options.deadDilutor ? 500 : 200, live: !options.deadDilutor }] });
+  writeJson(join(siteRoot, '05-design-system', 'chosen-ds.json'), { design_system_slug: options.designSystemSlug ?? `ds-${siteId}` });
   writeJson(join(siteRoot, '07-build', 'anonymizer-summary.json'), { generator_metadata_found: false });
   return siteRoot;
 }
 
-function makeLocalQaSite(siteId: string, authorType: 'Person' | 'Organization' = 'Person', qaCtas: boolean[] = [true, false, false], manifestDilutorUrl = 'https://dilutor.example/', topicQuestion = false, authorUrl = 'https://client.example/', missingAnswer = false, falseMarkedBody = false): string {
-  const siteRoot = makeSite(siteId, {
-    pages: 6,
-    pageKinds: ['home', 'question_detail', 'question_detail', 'question_detail', 'topic_cluster', 'geo_cluster'],
-    bodyText: `Local QA answer text for ${siteId}.`
-  });
-  const authorName = authorType === 'Person' ? 'Alex Morgan' : 'Client Example';
-  const pages = [
+function localQaFixturePages(options: Required<LocalQaSiteOptions>): LocalQaFixturePage[] {
+  const authorName = options.authorType === 'Person' ? 'Alex Morgan' : 'Client Example';
+  return [
     { slug: 'index', page_kind: 'home', schema: '{"@context":"https://schema.org","@type":"Organization","name":"QA Publisher"}' },
-    { slug: 'page-2', page_kind: 'question_detail', schema: qaSchema(authorType, authorName, 'Why does the unit short cycle?', authorUrl, !missingAnswer) },
-    { slug: 'page-3', page_kind: 'question_detail', schema: qaSchema(authorType, authorName, 'When should filters be changed?', authorUrl, true) },
-    { slug: 'page-4', page_kind: 'question_detail', schema: qaSchema(authorType, authorName, 'How loud should startup be?', authorUrl, true) },
-    { slug: 'page-5', page_kind: 'topic_cluster', schema: topicQuestion ? '{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","name":"Airflow basics"},{"@type":"Question","name":"Out of place question","acceptedAnswer":{"@type":"Answer","text":"Out of place answer"}}]}' : '{"@context":"https://schema.org","@type":"CollectionPage","name":"Airflow basics"}' },
+    { slug: 'page-2', page_kind: 'question_detail', schema: qaSchema(options.authorType, authorName, 'Why does the unit short cycle?', options.authorUrl, !options.missingAnswer) },
+    { slug: 'page-3', page_kind: 'question_detail', schema: qaSchema(options.authorType, authorName, 'When should filters be changed?', options.authorUrl, true) },
+    { slug: 'page-4', page_kind: 'question_detail', schema: qaSchema(options.authorType, authorName, 'How loud should startup be?', options.authorUrl, true) },
+    { slug: 'page-5', page_kind: 'topic_cluster', schema: options.topicQuestion ? '{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","name":"Airflow basics"},{"@type":"Question","name":"Out of place question","acceptedAnswer":{"@type":"Answer","text":"Out of place answer"}}]}' : '{"@context":"https://schema.org","@type":"CollectionPage","name":"Airflow basics"}' },
     { slug: 'page-6', page_kind: 'geo_cluster', schema: '{"@context":"https://schema.org","@type":"CollectionPage","name":"Phoenix service area"}' }
   ];
-  for (const page of pages) {
+}
+
+function localQaPlannedPages(pages: LocalQaFixturePage[], options: Required<LocalQaSiteOptions>): ClientLinkPlanPage[] {
+  return pages.map((page, index): ClientLinkPlanPage => ({
+    slug: page.slug === 'index' ? 'home' : page.slug,
+    page_kind: page.page_kind,
+    qa_client_cta: page.page_kind === 'question_detail' ? options.qaCtas[index - 1] : false,
+    client_link: {
+      url: 'https://client.example/',
+      anchor_type: 'branded',
+      anchor_text: 'Client',
+      position: page.page_kind === 'question_detail' && (options.qaCtas[index - 1] || (options.falseMarkedBody && page.slug === 'page-3')) ? 'body' : 'footer'
+    },
+    cross_links: []
+  }));
+}
+
+function writeLocalQaPages(siteRoot: string, siteId: string, rows: Array<{ page: LocalQaFixturePage; plannedPage: ClientLinkPlanPage }>): void {
+  for (const { page, plannedPage } of rows) {
     const pagePath = page.slug === 'index' ? join(siteRoot, 'dist', 'index.html') : join(siteRoot, 'dist', page.slug, 'index.html');
-    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body><main><p>Local QA answer text for ${siteId}.</p><a href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>`);
+    const clientLink = '<a href="https://client.example/">Client</a>';
+    const placement = plannedPage.client_link.position === 'footer' ? `</main><footer>${clientLink}</footer>` : `${clientLink}</main>`;
+    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body><main><p>Local QA answer text for ${siteId}.</p>${placement}<img src="/logo.jpg"></body></html>`);
   }
+}
+
+function writeLocalQaLighthouseFixture(siteRoot: string): void {
   if (!realLighthouseMode) {
+    const remainingQuestionPages = ['page-3', 'page-4'].sort((left, right) =>
+      sha256(join(siteRoot, 'dist', left, 'index.html')).localeCompare(sha256(join(siteRoot, 'dist', right, 'index.html')))
+    );
     writeJson(join(siteRoot, 'lighthouse-recorded.json'), {
-      pages: ['index', 'page-2', 'page-5', 'page-6', 'page-3', 'page-4'].map((path) => ({
+      pages: ['index', 'page-2', 'page-5', 'page-6', ...remainingQuestionPages].map((path) => ({
         path,
         scores: { performance: 100, seo: 100, accessibility: 100, best_practices: 100 }
       }))
     });
   }
-  writeJson(join(siteRoot, '04-content', 'link-plan.json'), {
-    links: [{ url: 'https://client.example/', required: true }],
-    pages: pages.map((page, index) => ({
-      slug: page.slug,
-      page_kind: page.page_kind,
-      qa_client_cta: page.page_kind === 'question_detail' ? qaCtas[index - 1] : false,
-      client_link: {
-        url: 'https://client.example/',
-        position: page.page_kind === 'question_detail' && (qaCtas[index - 1] || (falseMarkedBody && page.slug === 'page-3')) ? 'body' : 'footer'
-      }
-    }))
+}
+
+function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string {
+  const options: Required<LocalQaSiteOptions> = {
+    authorType: input.authorType ?? 'Person',
+    qaCtas: input.qaCtas ?? [true, false, false],
+    manifestDilutorUrl: input.manifestDilutorUrl ?? 'https://dilutor.example/',
+    topicQuestion: input.topicQuestion ?? false,
+    authorUrl: input.authorUrl ?? 'https://client.example/',
+    missingAnswer: input.missingAnswer ?? false,
+    falseMarkedBody: input.falseMarkedBody ?? false
+  };
+  const siteRoot = makeSite(siteId, {
+    pages: 6,
+    pageKinds: ['home', 'question_detail', 'question_detail', 'question_detail', 'topic_cluster', 'geo_cluster'],
+    bodyText: `Local QA answer text for ${siteId}.`
   });
+  const pages = localQaFixturePages(options);
+  const plannedPages = localQaPlannedPages(pages, options);
+  writeLocalQaPages(siteRoot, siteId, pages.map((page, index) => ({ page, plannedPage: plannedPages[index] })));
+  writeLocalQaLighthouseFixture(siteRoot);
+  writeLinkPlan(siteRoot, siteId, plannedPages);
   writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), {
     _schema_version: '1.0.0',
     site_id: siteId,
-    placed_dilutor_urls: [{ site_id: siteId, page_slug: 'page-2', url: manifestDilutorUrl }],
+    placed_dilutor_urls: [{ site_id: siteId, page_slug: 'page-2', url: options.manifestDilutorUrl }],
     pages: [{
       slug: 'page-2',
       kind: 'question_detail',
@@ -305,6 +426,139 @@ function makeLocalQaSite(siteId: string, authorType: 'Person' | 'Organization' =
     }]
   });
   return siteRoot;
+}
+
+type ClientLinkScenario = 'all-present' | 'one-missing' | 'all-missing' | 'missing-page' | 'wrong-page' | 'wrong-position' | 'raw-markdown' | 'url-mismatch';
+type ClientLinkFailureScenario = Exclude<ClientLinkScenario, 'all-present'>;
+
+interface ClientLinkMissingEvidence {
+  slug: string;
+  url: string;
+  position: 'footer' | 'body';
+  reason: 'planned_page_missing' | 'rendered_anchor_missing' | 'planned_position_mismatch';
+}
+
+const clientLinkHomeUrl = 'https://client.example/home-path?campaign=home#cta';
+const clientLinkNestedUrl = 'https://client.example/service-path?campaign=nested#details';
+const homeMissing = (reason: ClientLinkMissingEvidence['reason']): ClientLinkMissingEvidence => ({
+  slug: 'home',
+  url: clientLinkHomeUrl,
+  position: 'footer',
+  reason
+});
+const nestedMissing = (reason: ClientLinkMissingEvidence['reason']): ClientLinkMissingEvidence => ({
+  slug: 'page-2',
+  url: clientLinkNestedUrl,
+  position: 'body',
+  reason
+});
+const expectedClientLinkMissing: Record<ClientLinkFailureScenario, ClientLinkMissingEvidence[]> = {
+  'one-missing': [nestedMissing('rendered_anchor_missing')],
+  'all-missing': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')],
+  'missing-page': [nestedMissing('planned_page_missing')],
+  'wrong-page': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')],
+  'wrong-position': [homeMissing('planned_position_mismatch'), nestedMissing('planned_position_mismatch')],
+  'raw-markdown': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')],
+  'url-mismatch': [homeMissing('rendered_anchor_missing'), nestedMissing('rendered_anchor_missing')]
+};
+
+function makeClientLinkSite(scenario: ClientLinkScenario): string {
+  const siteRoot = makeSite('site-1', { pages: 2 });
+  writeLinkPlan(siteRoot, 'site-1', [
+    {
+      slug: 'home',
+      page_kind: 'home',
+      client_link: { url: clientLinkHomeUrl, anchor_type: 'branded', anchor_text: 'Home client', position: 'footer' },
+      cross_links: []
+    },
+    {
+      slug: 'page-2',
+      page_kind: 'kind-2',
+      client_link: { url: clientLinkNestedUrl, anchor_type: 'partial_match', anchor_text: 'Nested client', position: 'body' },
+      cross_links: []
+    }
+  ]);
+
+  const anchor = (url: string, text: string): string => `<a href="${url.replace(/&/g, '&amp;')}">${text}</a>`;
+  const homeAnchor = anchor(clientLinkHomeUrl, 'Home client');
+  const nestedAnchor = anchor(clientLinkNestedUrl, 'Nested client');
+  const mismatchedHome = anchor('https://client.example/other-path?campaign=home#cta', 'Home client');
+  const mismatchedNested = anchor('https://client.example/service-path?campaign=other#other', 'Nested client');
+  const placements: Record<ClientLinkScenario, { home: string; nested: string }> = {
+    'all-present': { home: `<footer>${homeAnchor}</footer>`, nested: nestedAnchor },
+    'one-missing': { home: `<footer>${homeAnchor}</footer>`, nested: '' },
+    'all-missing': { home: '', nested: '' },
+    'missing-page': { home: `<footer>${homeAnchor}</footer>`, nested: nestedAnchor },
+    'wrong-page': { home: `<footer>${nestedAnchor}</footer>`, nested: homeAnchor },
+    'wrong-position': { home: homeAnchor, nested: `<footer>${nestedAnchor}</footer>` },
+    'raw-markdown': { home: `<footer>[Home client](${clientLinkHomeUrl})</footer>`, nested: `[Nested client](${clientLinkNestedUrl})` },
+    'url-mismatch': { home: `<footer>${mismatchedHome}</footer>`, nested: mismatchedNested }
+  };
+  const selected = placements[scenario];
+  writeText(
+    join(siteRoot, 'dist', 'index.html'),
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body><main><p>Home fixture paragraph.</p></main>${selected.home}<img src="/logo.jpg"></body></html>`
+  );
+  writeText(
+    join(siteRoot, 'dist', 'page-2', 'index.html'),
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body><main><p>Nested fixture paragraph.</p>${selected.nested}</main><img src="/logo.jpg"></body></html>`
+  );
+  if (scenario === 'missing-page') rmSync(join(siteRoot, 'dist', 'page-2', 'index.html'));
+  return siteRoot;
+}
+
+function clientLinkPassCase(): CaseResult {
+  reset();
+  const readiness = runPerSite(perSiteHandoff('site-1', makeClientLinkSite('all-present'))) as {
+    checks: Array<{ id: string; status: string; details: string }>;
+    overall_status: string;
+  };
+  const check = readiness.checks.find((entry) => entry.id === 'check-link-payload');
+  const details = JSON.parse(check?.details || '{}') as { planned?: number; present?: number; missing?: object[] };
+  return {
+    name: 'client-link all-present evidence and home alias',
+    status: readiness.overall_status === 'pass'
+      && readiness.checks.length === 10
+      && check?.status === 'pass'
+      && details.planned === 2
+      && details.present === 2
+      && details.missing?.length === 0
+      ? 'pass'
+      : 'fail'
+  };
+}
+
+function clientLinkFailureCase(scenario: ClientLinkFailureScenario): CaseResult {
+  reset();
+  const siteRoot = makeClientLinkSite(scenario);
+  try {
+    runPerSite(perSiteHandoff('site-1', siteRoot));
+    return { name: `client-link ${scenario}`, status: 'fail' };
+  } catch (error) {
+    if (!(error instanceof AuditHalt) || error.code !== 'CLIENT_LINK_PAYLOAD_MISSING') throw error;
+    const readiness = readJsonFile<{
+      checks: Array<{ id: string; status: string; severity: string; details: string; evidence_paths: string[] }>;
+      halt_code: string;
+      overall_status: string;
+    }>(join(siteRoot, '08-audit.failed.event-0', 'deploy-readiness.json'));
+    const check = readiness.checks[0];
+    const expectedMissing = expectedClientLinkMissing[scenario];
+    const expectedDetails = stableJson({ planned: 2, present: 2 - expectedMissing.length, missing: expectedMissing });
+    const matches = [
+      readiness.overall_status === 'fail',
+      readiness.halt_code === 'CLIENT_LINK_PAYLOAD_MISSING',
+      readiness.checks.length === 1,
+      check.id === 'check-link-payload',
+      check.status === 'fail',
+      check.severity === 'critical',
+      check.evidence_paths.length === 0,
+      check.details === expectedDetails
+    ].every(Boolean);
+    return {
+      name: `client-link ${scenario}`,
+      status: matches ? 'pass' : 'fail'
+    };
+  }
 }
 
 function qaSchema(authorType: 'Person' | 'Organization', authorName: string, question: string, authorUrl: string, includeAnswer: boolean): string {
@@ -449,7 +703,7 @@ function runPassingNetwork(): { site1: string; site2: string; payload1: string; 
   return { site1, site2, payload1, payload2 };
 }
 
-function runLocalQaNetwork(options: { authorType?: 'Person' | 'Organization'; qaCtas?: boolean[]; manifestDilutorUrl?: string; topicQuestion?: boolean; authorUrl?: string; missingAnswer?: boolean; falseMarkedBody?: boolean } = {}): void {
+function runLocalQaNetwork(options: LocalQaSiteOptions = {}): void {
   reset();
   writeBaseConfig({
     client: {
@@ -462,7 +716,7 @@ function runLocalQaNetwork(options: { authorType?: 'Person' | 'Organization'; qa
     },
     sites: [{ site_id: 'site-1', site_type: 'local_qa' }, { site_id: 'site-2', site_type: 'partner_business' }]
   });
-  const site1 = makeLocalQaSite('site-1', options.authorType || 'Person', options.qaCtas || [true, false, false], options.manifestDilutorUrl || 'https://dilutor.example/', options.topicQuestion === true, options.authorUrl || 'https://client.example/', options.missingAnswer === true, options.falseMarkedBody === true);
+  const site1 = makeLocalQaSite('site-1', options);
   const site2 = makeSite('site-2', { bodyText: 'Separate comparison fixture text.' });
   runPerSite(perSiteHandoff('site-1', site1));
   runPerSite(perSiteHandoff('site-2', site2));
@@ -696,10 +950,14 @@ function run(): CaseResult[] {
     preflight(perSiteHandoff('site-1', makeSite('site-1')));
   })));
 
-  results.push(expectHalt('CLIENT_LINK_PAYLOAD_MISSING', 'CLIENT_LINK_PAYLOAD_MISSING', () => {
-    reset();
-    runPerSite(perSiteHandoff('site-1', makeSite('site-1', { missingClientLink: true })));
-  }));
+  results.push(clientLinkPassCase());
+  results.push(clientLinkFailureCase('one-missing'));
+  results.push(clientLinkFailureCase('all-missing'));
+  results.push(clientLinkFailureCase('missing-page'));
+  results.push(clientLinkFailureCase('wrong-page'));
+  results.push(clientLinkFailureCase('wrong-position'));
+  results.push(clientLinkFailureCase('raw-markdown'));
+  results.push(clientLinkFailureCase('url-mismatch'));
 
   results.push(expectHalt('DILUTOR_LIVENESS_FAILED', 'DILUTOR_LIVENESS_FAILED', () => {
     reset();

@@ -2,7 +2,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import {
+  assertClientLinkSourceParity,
   assertNoCrossLinks,
+  assertNoSilentlyDroppedClientLinks,
   injectClientLink,
   injectDilutors,
   renderRefusals,
@@ -111,6 +113,14 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
     refusals
   }, null, 2)}\n`);
   fs.writeFileSync(path.join(outputDir, "refusals-explained.md"), renderRefusals(refusals));
+
+  const manifestLinksBySlug = Object.fromEntries(manifestPages.map((page) => [page.slug, page.links]));
+  const emittedSourceBySlug = Object.fromEntries(handoff.pages.map((page) => [
+    page.slug,
+    fs.readFileSync(path.join(pagesDir, `${page.slug}.md`), "utf8")
+  ]));
+  assertNoSilentlyDroppedClientLinks(handoff.pages, manifestLinksBySlug, refusals);
+  assertClientLinkSourceParity(handoff.pages, emittedSourceBySlug, refusals);
 }
 
 if (require.main === module) {
