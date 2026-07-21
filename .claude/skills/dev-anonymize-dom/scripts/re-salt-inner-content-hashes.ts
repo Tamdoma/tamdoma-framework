@@ -4,7 +4,7 @@ import postcss from "postcss";
 import * as babelParser from "@babel/parser";
 import traverseModule from "@babel/traverse";
 import { InnerHashResult } from "../libraries/contracts";
-import { getAttr, parseHtml, serializeHtml, setAttr, walkHtml } from "../libraries/dom-utils";
+import { getAttr, parseHtml, serializeHtml, serializeHtmlChecked, setAttr, walkHtml } from "../libraries/dom-utils";
 import { haltAssetReferenceCycle, haltResidualAstroReference, haltResidualInnerFilenameReference } from "../libraries/halt";
 import { replaceClassLiterals, SourceReplacement } from "../libraries/js-source-replace";
 import { sha8 } from "../libraries/site-prng";
@@ -25,8 +25,7 @@ const textAssetExtensions = new Set([".css", ".html", ".js", ".svg"]);
 const replaceRefs = (value: string, mapping: Record<string, string>): string =>
   Object.entries(mapping).reduce((current, [from, to]) => current.split(from).join(to), value);
 
-const rewriteHtmlRefs = (source: string, mapping: Record<string, string>): string => {
-  const document = parseHtml(source);
+const rewriteDocumentRefs = (document: ReturnType<typeof parseHtml>, mapping: Record<string, string>): void => {
   walkHtml(document, (node) => {
     for (const attrName of ["src", "href", "srcset", "poster"]) {
       const attr = getAttr(node, attrName);
@@ -38,7 +37,22 @@ const rewriteHtmlRefs = (source: string, mapping: Record<string, string>): strin
       }
     }
   });
+};
+
+const rewriteSvgRefs = (source: string, mapping: Record<string, string>): string => {
+  const document = parseHtml(source);
+  rewriteDocumentRefs(document, mapping);
   return serializeHtml(document);
+};
+
+const rewriteHtmlRefsChecked = (source: string, mapping: Record<string, string>, pagePath: string): string => {
+  const document = parseHtml(source);
+  rewriteDocumentRefs(document, mapping);
+  return serializeHtmlChecked(source, document, {
+    passName: "re-salt-inner-content-hashes",
+    pagePath,
+    policy: { kind: "tree-identical" },
+  });
 };
 
 const rewriteCssRefs = (source: string, mapping: Record<string, string>): string => {
@@ -67,12 +81,14 @@ const rewriteJsRefs = (source: string, mapping: Record<string, string>): string 
 
 const isTextAsset = (filePath: string): boolean => textAssetExtensions.has(path.extname(filePath));
 
-const rewriteTextRefs = (filePath: string, source: string, mapping: Record<string, string>): string =>
+const rewriteTextRefs = (distPath: string, filePath: string, source: string, mapping: Record<string, string>): string =>
   filePath.endsWith(".css")
     ? rewriteCssRefs(source, mapping)
     : filePath.endsWith(".js")
       ? rewriteJsRefs(source, mapping)
-      : rewriteHtmlRefs(source, mapping);
+      : filePath.endsWith(".html")
+        ? rewriteHtmlRefsChecked(source, mapping, path.relative(distPath, filePath).split(path.sep).join("/"))
+        : rewriteSvgRefs(source, mapping);
 
 type FinalizedAsset = {
   originalName: string;
@@ -118,7 +134,7 @@ export const reSaltInnerContentHashes = async (
           return { [dependency.originalName]: dependency.renamedName };
         }))),
       ) as Record<string, string>;
-      finalBytes = Buffer.from(rewriteTextRefs(oldPath, sourceText, { ...directoryMapping, ...dependencyMapping }));
+      finalBytes = Buffer.from(rewriteTextRefs(distPath, oldPath, sourceText, { ...directoryMapping, ...dependencyMapping }));
     }
 
     const base = path.basename(entryName, extension).split(".")[0];
@@ -145,7 +161,7 @@ export const reSaltInnerContentHashes = async (
   const files = await listFiles(distPath, []);
   for (const filePath of files.filter((value) => !value.startsWith(assetDir) && /\.(html|svg|css|js)$/.test(value))) {
     const source = await readFile(filePath, "utf8");
-    const rewritten = rewriteTextRefs(filePath, source, combinedMapping);
+    const rewritten = rewriteTextRefs(distPath, filePath, source, combinedMapping);
     await writeFile(filePath, rewritten);
   }
 

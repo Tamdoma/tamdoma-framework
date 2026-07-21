@@ -9,6 +9,13 @@ export type FixturePaths = {
   ledgerPath: string;
 };
 
+export const structuralFixtureHtml = {
+  observedCorrupt: "<!doctype html><html><head><title>Corrupt</title><main><section>Broken</section></header></main></body></html>",
+  deletionReparenting: "<!doctype html><html><head><link rel=\"stylesheet\" href=\"/style.css\"></head><body><header><nav>Home</nav></header><main><section>Content</section></main></body></html>",
+  malformedCommentHypothesis: "<!doctype html><html><head><!-- generated </head><body><header>fake</header></body></html>",
+  intactMultiStylesheet: "<!doctype html><html><head><link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\"><link rel=\"stylesheet\" href=\"/extra.css\"></head><body><header>Header</header><main class=\"bg-red flex\">Content</main><script src=\"/_astro/app.abc123.js\"></script></body></html>",
+} as const;
+
 export const defaultConfig = (ledgerPath: string, overrides: Partial<Record<string, unknown>> = {}): Record<string, unknown> => ({
   structural_similarity_threshold: 0.6,
   class_hash_length: 8,

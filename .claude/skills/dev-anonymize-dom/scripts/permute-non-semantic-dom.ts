@@ -1,12 +1,18 @@
 import { readFile, writeFile } from "fs/promises";
 import path from "path";
 import { NetworkConfig, PassResult } from "../libraries/contracts";
-import { getAttr, parseHtml, serializeHtml, walkHtml } from "../libraries/dom-utils";
+import { getAttr, HtmlNode, parseHtml, serializeHtmlChecked, walkHtml } from "../libraries/dom-utils";
 import { haltPermutationBreaksSemantic } from "../libraries/halt";
 import { derivePRNG } from "../libraries/site-prng";
 import { listFiles } from "../libraries/tree-hash";
 
 const hasPermutationRisk = (source: string): boolean => source.includes(":first-child") || source.includes(":last-child");
+
+export const isPermutationTarget = (node: HtmlNode): boolean => {
+  const role = getAttr(node, "data-role")?.value;
+  const explicit = getAttr(node, "data-permutable")?.value;
+  return explicit === "true" || role === "service-grid" || role === "testimonial-deck";
+};
 
 const inlineStyleSources = (source: string): string[] => {
   const document = parseHtml(source);
@@ -38,10 +44,7 @@ export const permuteNonSemanticDom = async (distPath: string, siteSeed: string, 
     const source = await readFile(filePath, "utf8");
     const document = parseHtml(source);
     walkHtml(document, (node) => {
-      const role = getAttr(node, "data-role")?.value;
-      const explicit = getAttr(node, "data-permutable")?.value;
-      const allowed = explicit === "true" || role === "service-grid" || role === "testimonial-deck";
-      if (allowed && node.childNodes) {
+      if (isPermutationTarget(node) && node.childNodes) {
         const shuffled = [...node.childNodes];
         for (let index = shuffled.length - 1; index > 0; index -= 1) {
           const swapIndex = Math.floor(stream.next() * (index + 1));
@@ -51,7 +54,11 @@ export const permuteNonSemanticDom = async (distPath: string, siteSeed: string, 
         targets += 1;
       }
     });
-    await writeFile(filePath, serializeHtml(document));
+    await writeFile(filePath, serializeHtmlChecked(source, document, {
+      passName: "permute-non-semantic-dom",
+      pagePath: path.relative(distPath, filePath).split(path.sep).join("/"),
+      policy: { kind: "permute", isTarget: isPermutationTarget },
+    }));
   }
 
   return {

@@ -12,26 +12,26 @@ test("dom permutation remains off by default and halts on first-child css when e
 
 test("enabled dom permutation with no targets emits warning", async () => {
   const fixture = await buildDistFixture("dom-permutation-no-targets", "seed-permute-empty", { dom_permutation_enabled: true });
-  await Bun.write(`${fixture.distPath}/index.html`, "<!doctype html><html><body><section class=\"bg-red\">Hello</section><link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\"><script src=\"/_astro/app.abc123.js\"></script></body></html>");
+  await Bun.write(`${fixture.distPath}/index.html`, "<!doctype html><html><head><link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\"></head><body><section class=\"bg-red\">Hello</section><script src=\"/_astro/app.abc123.js\"></script></body></html>");
   await runPipeline(fixture.handoffPath);
   const report = JSON.parse(await readFile(`${fixture.root}/07-build/anonymizer-report.json`, "utf8"));
   expect(report.warnings).toContain("DOM_PERMUTATION_NO_TARGETS");
 });
 
-test("dom permutation can change final shape hash without tripping rewrite regression gate", async () => {
+test("legal dom permutation passes the structural guard and remains deterministic", async () => {
   const baseline = await buildDistFixture("dom-permutation-baseline", "seed-permute");
-  await Bun.write(`${baseline.distPath}/index.html`, "<!doctype html><html><body><main data-permutable=\"true\"><section class=\"bg-red flex\">One</section><article class=\"text-blue grid\">Two</article></main><link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\"><script src=\"/_astro/app.abc123.js\"></script></body></html>");
+  await Bun.write(`${baseline.distPath}/index.html`, "<!doctype html><html><head><link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\"></head><body><main data-permutable=\"true\"><section class=\"bg-red flex\">One</section><article class=\"text-blue grid\">Two</article></main><script src=\"/_astro/app.abc123.js\"></script></body></html>");
   await runPipeline(baseline.handoffPath);
   const baselineReport = JSON.parse(await readFile(`${baseline.root}/07-build/anonymizer-report.json`, "utf8"));
 
   const permutedA = await buildDistFixture("dom-permutation-success-a", "seed-permute", { dom_permutation_enabled: true });
-  await Bun.write(`${permutedA.distPath}/index.html`, "<!doctype html><html><body><main data-permutable=\"true\"><section class=\"bg-red flex\">One</section><article class=\"text-blue grid\">Two</article></main><link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\"><script src=\"/_astro/app.abc123.js\"></script></body></html>");
+  await Bun.write(`${permutedA.distPath}/index.html`, "<!doctype html><html><head><link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\"></head><body><main data-permutable=\"true\"><section class=\"bg-red flex\">One</section><article class=\"text-blue grid\">Two</article></main><script src=\"/_astro/app.abc123.js\"></script></body></html>");
   await runPipeline(permutedA.handoffPath);
   const permutedAReport = JSON.parse(await readFile(`${permutedA.root}/07-build/anonymizer-report.json`, "utf8"));
   const permutedAHtml = await readFile(`${permutedA.distPath}/index.html`, "utf8");
 
   const permutedB = await buildDistFixture("dom-permutation-success-b", "seed-permute", { dom_permutation_enabled: true });
-  await Bun.write(`${permutedB.distPath}/index.html`, "<!doctype html><html><body><main data-permutable=\"true\"><section class=\"bg-red flex\">One</section><article class=\"text-blue grid\">Two</article></main><link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\"><script src=\"/_astro/app.abc123.js\"></script></body></html>");
+  await Bun.write(`${permutedB.distPath}/index.html`, "<!doctype html><html><head><link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\"></head><body><main data-permutable=\"true\"><section class=\"bg-red flex\">One</section><article class=\"text-blue grid\">Two</article></main><script src=\"/_astro/app.abc123.js\"></script></body></html>");
   await runPipeline(permutedB.handoffPath);
 
   expect(permutedAReport.dom_shape_hash).not.toBe(baselineReport.dom_shape_hash);

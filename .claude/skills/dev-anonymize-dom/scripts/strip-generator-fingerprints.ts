@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "fs/promises";
 import path from "path";
 import patterns from "../data/generator-fingerprint-patterns.json";
-import { parseHtml, removeAttrsByName, removeChildren, serializeHtml, walkHtml } from "../libraries/dom-utils";
+import { HtmlNode, parseHtml, removeAttrsByName, removeChildren, serializeHtmlChecked, walkHtml } from "../libraries/dom-utils";
 import { PassResult } from "../libraries/contracts";
 import { listFiles } from "../libraries/tree-hash";
 
@@ -13,6 +13,15 @@ type FingerprintPatterns = {
 };
 
 const fingerprintPatterns = patterns as FingerprintPatterns;
+
+const isGeneratorMeta = (node: HtmlNode): boolean => {
+  const attrs = node.attrs ?? [];
+  const name = attrs.find((attr) => attr.name === "name")?.value.toLowerCase();
+  const content = attrs.find((attr) => attr.name === "content")?.value.toLowerCase() ?? "";
+  return node.tagName === "meta"
+    && name === "generator"
+    && fingerprintPatterns.meta_content_contains.some((needle) => content.includes(needle));
+};
 
 export const stripGeneratorFingerprints = async (distPath: string): Promise<PassResult> => {
   const files = (await listFiles(distPath, [])).filter((filePath) => filePath.endsWith(".html"));
@@ -32,15 +41,14 @@ export const stripGeneratorFingerprints = async (distPath: string): Promise<Pass
     removedNodes += removeChildren(document, (node) => {
       const commentText = (node.data ?? node.value ?? "").toLowerCase();
       if (node.nodeName === "#comment" && fingerprintPatterns.comment_contains.some((needle) => commentText.includes(needle))) return true;
-      const attrs = node.attrs ?? [];
-      const name = attrs.find((attr) => attr.name === "name")?.value.toLowerCase();
-      const content = attrs.find((attr) => attr.name === "content")?.value.toLowerCase() ?? "";
-      return node.tagName === "meta"
-        && name === "generator"
-        && fingerprintPatterns.meta_content_contains.some((needle) => content.includes(needle));
+      return isGeneratorMeta(node);
     });
 
-    const rewritten = serializeHtml(document);
+    const rewritten = serializeHtmlChecked(source, document, {
+      passName: "strip-generator-fingerprints",
+      pagePath: path.relative(distPath, filePath).split(path.sep).join("/"),
+      policy: { kind: "strip-fingerprints", mayRemove: isGeneratorMeta },
+    });
     if (rewritten !== source) await writeFile(filePath, rewritten);
   }
 

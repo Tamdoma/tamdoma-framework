@@ -1,11 +1,11 @@
-import { readFile, writeFile } from "fs/promises";
+import { readFile, stat, writeFile } from "fs/promises";
 import path from "path";
 import patterns from "../data/generator-fingerprint-patterns.json";
 import reportSchema from "../schemas/anonymizer-report.schema.json";
 import summarySchema from "../schemas/anonymizer-summary.schema.json";
 import failureSchema from "../schemas/anonymizer-failure.schema.json";
-import { getAttr, parseHtml, walkHtml } from "../libraries/dom-utils";
-import { haltPipelineFailed } from "../libraries/halt";
+import { collectStructuralSignature, getAttr, HtmlNode, parseHtml, walkHtml } from "../libraries/dom-utils";
+import { ErrorContext, haltPipelineFailed } from "../libraries/halt";
 import { validateWithSchema } from "../libraries/json-schema";
 import { listFiles } from "../libraries/tree-hash";
 
@@ -29,11 +29,38 @@ export type VerificationReport = {
 const fingerprintPatterns = patterns as FingerprintPatterns;
 const primitiveClassPattern = /^(bg|text|p[xytrbl]?|m[xytrbl]?|flex|grid|w-|h-|rounded|shadow|border)/;
 
-const htmlResiduals = async (distPath: string): Promise<{ generator: boolean; primitive: boolean }> => {
+type HtmlPage = {
+  filePath: string;
+  pagePath: string;
+  source: string;
+  document: HtmlNode;
+};
+
+type CheckResult = {
+  passed: boolean;
+  context: ErrorContext;
+};
+
+const readHtmlPages = async (distPath: string): Promise<HtmlPage[]> =>
+  Promise.all((await listFiles(distPath, [])).filter((value) => value.endsWith(".html")).map(async (filePath) => {
+    const source = await readFile(filePath, "utf8");
+    return {
+      filePath,
+      pagePath: path.relative(distPath, filePath).split(path.sep).join("/"),
+      source,
+      document: parseHtml(source),
+    };
+  }));
+
+const htmlResiduals = async (distPath: string, pages: HtmlPage[]): Promise<{ generator: boolean; primitive: boolean }> => {
   let generator = false;
   let primitive = false;
-  for (const filePath of (await listFiles(distPath, [])).filter((value) => value.endsWith(".html") || value.endsWith(".svg"))) {
-    const document = parseHtml(await readFile(filePath, "utf8"));
+  const documents = [
+    ...pages.map((page) => page.document),
+    ...await Promise.all((await listFiles(distPath, [])).filter((value) => value.endsWith(".svg")).map(async (filePath) =>
+      parseHtml(await readFile(filePath, "utf8")))),
+  ];
+  for (const document of documents) {
     walkHtml(document, (node) => {
       const attrs = node.attrs ?? [];
       const metaName = attrs.find((attr) => attr.name === "name")?.value;
@@ -46,11 +73,97 @@ const htmlResiduals = async (distPath: string): Promise<{ generator: boolean; pr
   return { generator, primitive };
 };
 
-const residualAstroReferences = async (distPath: string): Promise<boolean> => {
-  for (const filePath of (await listFiles(distPath, [])).filter((value) => /\.(html|svg|css|js)$/.test(value))) {
+const residualAstroReferences = async (distPath: string, pages: HtmlPage[]): Promise<boolean> => {
+  if (pages.some((page) => page.source.includes("_astro/"))) return true;
+  for (const filePath of (await listFiles(distPath, [])).filter((value) => /\.(svg|css|js)$/.test(value))) {
     if ((await readFile(filePath, "utf8")).includes("_astro/")) return true;
   }
   return false;
+};
+
+const directElementChild = (node: HtmlNode, tagName: string): HtmlNode | undefined =>
+  node.childNodes?.find((child) => child.tagName === tagName);
+
+const htmlStructureIntact = (pages: HtmlPage[]): CheckResult => {
+  for (const page of pages) {
+    const signature = collectStructuralSignature(page.source);
+    const unbalanced = Object.keys(signature.open).find((tagName) =>
+      signature.open[tagName as keyof typeof signature.open] !== signature.close[tagName as keyof typeof signature.close]);
+    if (!signature.valid || signature.close.head !== 1 || signature.open.body !== 1 || unbalanced) {
+      return {
+        passed: false,
+        context: {
+          page: page.pagePath,
+          detail: !signature.valid
+            ? `scanner invalid: ${signature.errors.join(",")}`
+            : signature.close.head !== 1
+              ? `head.close expected 1 actual ${signature.close.head}`
+              : signature.open.body !== 1
+                ? `body.open expected 1 actual ${signature.open.body}`
+                : `${unbalanced}.open ${signature.open[unbalanced as keyof typeof signature.open]} != ${unbalanced}.close ${signature.close[unbalanced as keyof typeof signature.close]}`,
+        },
+      };
+    }
+
+    const html = directElementChild(page.document, "html");
+    const head = html && directElementChild(html, "head");
+    const body = html && directElementChild(html, "body");
+    let headOwnsPageContainer = false;
+    if (head) {
+      walkHtml(head, (node) => {
+        if (node.tagName === "header" || node.tagName === "main" || node.tagName === "footer") headOwnsPageContainer = true;
+      });
+    }
+    if (!html || !head || !body || headOwnsPageContainer) {
+      return {
+        passed: false,
+        context: {
+          page: page.pagePath,
+          detail: headOwnsPageContainer ? "head contains a page container" : "parsed html must directly own head and body",
+        },
+      };
+    }
+  }
+  return { passed: true, context: {} };
+};
+
+const localStylesheetPath = (distPath: string, page: HtmlPage, href: string): string | null => {
+  if (href.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(href)) return null;
+  const cleanHref = href.split(/[?#]/, 1)[0];
+  if (!cleanHref) return null;
+  const resolved = cleanHref.startsWith("/")
+    ? path.resolve(distPath, cleanHref.slice(1))
+    : path.resolve(path.dirname(page.filePath), cleanHref);
+  const relative = path.relative(distPath, resolved);
+  return relative === "" || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) ? null : resolved;
+};
+
+const isFile = async (filePath: string): Promise<boolean> =>
+  stat(filePath).then((value) => value.isFile()).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  });
+
+const stylesheetsResolvable = async (distPath: string, pages: HtmlPage[]): Promise<CheckResult> => {
+  for (const page of pages) {
+    const hrefs: string[] = [];
+    walkHtml(page.document, (node) => {
+      const rel = getAttr(node, "rel")?.value.toLowerCase().split(/\s+/).filter(Boolean) ?? [];
+      const href = getAttr(node, "href")?.value;
+      if (node.tagName === "link" && rel.includes("stylesheet") && href) hrefs.push(href);
+    });
+    const candidates = hrefs.map((href) => localStylesheetPath(distPath, page, href)).filter((value): value is string => value !== null);
+    if (!(await Promise.all(candidates.map(isFile))).some(Boolean)) {
+      return {
+        passed: false,
+        context: {
+          page: page.pagePath,
+          detail: hrefs.length === 0 ? "no active stylesheet link" : "no active local stylesheet resolves beneath dist",
+        },
+      };
+    }
+  }
+  return { passed: true, context: {} };
 };
 
 const readOptionalArtifact = async (filePath: string): Promise<string | null> =>
@@ -79,13 +192,18 @@ const validateOptionalArtifact = async (filePath: string, schema: object): Promi
 };
 
 export const verifyPostAnonymization = async (distPath: string, options: VerificationOptions = {}): Promise<VerificationReport> => {
-  const residuals = await htmlResiduals(distPath);
+  const pages = await readHtmlPages(distPath);
+  const residuals = await htmlResiduals(distPath, pages);
+  const structureCheck = htmlStructureIntact(pages);
+  const stylesheetCheck = await stylesheetsResolvable(distPath, pages);
   const artifactRoot = options.artifactRoot ?? path.dirname(distPath);
   const requireSuccessArtifacts = options.requireSuccessArtifacts ?? true;
   const checks = {
     generator_fingerprints_absent: !residuals.generator,
-    astro_references_absent: !(await residualAstroReferences(distPath)),
+    astro_references_absent: !(await residualAstroReferences(distPath, pages)),
     primitive_classes_absent: !residuals.primitive,
+    html_structure_intact: structureCheck.passed,
+    stylesheets_resolvable: stylesheetCheck.passed,
     summary_schema_valid: requireSuccessArtifacts ? await validateRequiredArtifact(path.join(artifactRoot, "anonymizer-summary.json"), summarySchema) : true,
     report_schema_valid: requireSuccessArtifacts ? await validateRequiredArtifact(path.join(artifactRoot, "anonymizer-report.json"), reportSchema) : true,
     failure_schema_valid_when_present: await validateOptionalArtifact(path.join(artifactRoot, "anonymizer-failure.json"), failureSchema),
@@ -94,7 +212,13 @@ export const verifyPostAnonymization = async (distPath: string, options: Verific
   const report: VerificationReport = { _schema_version: "1.0.0", checks };
   if (options.emitReportPath) await writeFile(options.emitReportPath, `${JSON.stringify(report, null, 2)}\n`);
   const failed = Object.entries(checks).find(([, passed]) => !passed);
-  if (failed) haltPipelineFailed(failed[0]);
+  if (failed) {
+    const contexts: Record<string, ErrorContext> = {
+      html_structure_intact: structureCheck.context,
+      stylesheets_resolvable: stylesheetCheck.context,
+    };
+    haltPipelineFailed(failed[0], contexts[failed[0]] ?? {});
+  }
   return report;
 };
 

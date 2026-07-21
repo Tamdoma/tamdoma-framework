@@ -5,7 +5,7 @@ import selectorParser from "postcss-selector-parser";
 import * as babelParser from "@babel/parser";
 import traverseModule from "@babel/traverse";
 import { ClassRewriteResult, NetworkConfig } from "../libraries/contracts";
-import { getAttr, parseHtml, serializeHtml, setAttr, walkHtml } from "../libraries/dom-utils";
+import { getAttr, HtmlNode, parseHtml, serializeHtml, serializeHtmlChecked, setAttr, walkHtml } from "../libraries/dom-utils";
 import { haltAmbiguousJS } from "../libraries/halt";
 import { replaceClassLiterals, SourceReplacement } from "../libraries/js-source-replace";
 import { derivePRNG, sha8 } from "../libraries/site-prng";
@@ -63,8 +63,7 @@ const rewriteCssClasses = (source: string, mapping: Record<string, string>): str
   return root.toString();
 };
 
-const rewriteHtmlClasses = (source: string, mapping: Record<string, string>): string => {
-  const document = parseHtml(source);
+const rewriteDocumentClasses = (document: HtmlNode, mapping: Record<string, string>): void => {
   walkHtml(document, (node) => {
     const classAttr = getAttr(node, "class");
     if (classAttr) setAttr(node, "class", rewriteClassValue(classAttr.value, mapping));
@@ -74,7 +73,22 @@ const rewriteHtmlClasses = (source: string, mapping: Record<string, string>): st
       }
     }
   });
+};
+
+const rewriteSvgClasses = (source: string, mapping: Record<string, string>): string => {
+  const document = parseHtml(source);
+  rewriteDocumentClasses(document, mapping);
   return serializeHtml(document);
+};
+
+const rewriteHtmlClassesChecked = (source: string, mapping: Record<string, string>, pagePath: string): string => {
+  const document = parseHtml(source);
+  rewriteDocumentClasses(document, mapping);
+  return serializeHtmlChecked(source, document, {
+    passName: "hash-css-classes",
+    pagePath,
+    policy: { kind: "tree-identical" },
+  });
 };
 
 const literalLocation = (node: BabelPath["node"]): string =>
@@ -180,9 +194,14 @@ export const hashCssClasses = async (distPath: string, siteSeed: string, config:
     const source = await readFile(filePath, "utf8");
     await writeFile(filePath, rewriteCssClasses(source, mapping));
   }
-  for (const filePath of files.filter((value) => value.endsWith(".html") || value.endsWith(".svg"))) {
+  for (const filePath of files.filter((value) => value.endsWith(".html"))) {
     const source = await readFile(filePath, "utf8");
-    await writeFile(filePath, rewriteHtmlClasses(source, mapping));
+    const pagePath = path.relative(distPath, filePath).split(path.sep).join("/");
+    await writeFile(filePath, rewriteHtmlClassesChecked(source, mapping, pagePath));
+  }
+  for (const filePath of files.filter((value) => value.endsWith(".svg"))) {
+    const source = await readFile(filePath, "utf8");
+    await writeFile(filePath, rewriteSvgClasses(source, mapping));
   }
   for (const filePath of files.filter((value) => value.endsWith(".js"))) {
     const source = await readFile(filePath, "utf8");

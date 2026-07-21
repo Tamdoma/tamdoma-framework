@@ -2,8 +2,8 @@ import { mkdir, open, readFile, rename, rm, writeFile } from "fs/promises";
 import path from "path";
 import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import { AnonymizerFailure, AnonymizerReport, AnonymizerSummary, NetworkConfig, PassResult } from "../libraries/contracts";
-import { collectDomShape } from "../libraries/dom-utils";
-import { AnonymizerHaltError, haltDriftDetected, haltManifestCorrupted, haltPipelineFailed } from "../libraries/halt";
+import { collectDomShape, getAttr, parseHtml, walkHtml } from "../libraries/dom-utils";
+import { AnonymizerHaltError, haltDriftDetected, haltManifestCorrupted, haltStructuralIntegrity } from "../libraries/halt";
 import { parseHandoff } from "../libraries/parse-handoff";
 import { parseNetworkConfig } from "../libraries/parse-network-config";
 import { readAndAppendLedger } from "../libraries/atomic-ledger";
@@ -55,6 +55,31 @@ const domShapeHash = async (distPath: string): Promise<string> => {
   const files = (await listFiles(distPath, [])).filter((filePath) => filePath.endsWith(".html"));
   const shapes = await Promise.all(files.map(async (filePath) => collectDomShape(await readFile(filePath, "utf8")).join("/")));
   return sha256Hex(shapes.sort().join("\n"));
+};
+
+const stylesheetCounts = async (distPath: string): Promise<Map<string, number>> => {
+  const counts = new Map<string, number>();
+  for (const filePath of (await listFiles(distPath, [])).filter((value) => value.endsWith(".html"))) {
+    const document = parseHtml(await readFile(filePath, "utf8"));
+    let count = 0;
+    walkHtml(document, (node) => {
+      const rel = getAttr(node, "rel")?.value.toLowerCase().split(/\s+/).filter(Boolean) ?? [];
+      if (node.tagName === "link" && rel.includes("stylesheet")) count += 1;
+    });
+    counts.set(path.relative(distPath, filePath).split(path.sep).join("/"), count);
+  }
+  return counts;
+};
+
+const verifyStylesheetCounts = (expected: Map<string, number>, actual: Map<string, number>): void => {
+  const pages = [...new Set([...expected.keys(), ...actual.keys()])].sort();
+  const page = pages.find((value) => expected.get(value) !== actual.get(value));
+  if (page) {
+    haltStructuralIntegrity("stylesheet-count-baseline", page, {
+      expected_stylesheet_count: expected.has(page) ? String(expected.get(page)) : "missing",
+      actual_stylesheet_count: actual.has(page) ? String(actual.get(page)) : "missing",
+    });
+  }
 };
 
 const readExistingReport = async (reportPath: string): Promise<AnonymizerReport | null> =>
@@ -119,19 +144,18 @@ export const runPipelineFromParts = async (
   const sourceDistHash = await treeHash(distPath, exclusions);
   const seedFingerprint = sha256Hex(siteSeed);
   const configFingerprint = sha256Hex(JSON.stringify(config));
+  const sourceStylesheetCounts = await stylesheetCounts(distPath);
   const stripped = await stripGeneratorFingerprints(distPath);
   await syncDistFiles(distPath);
-  const shapePreRewrite = await domShapeHash(distPath);
   const classRewrite = await hashCssClasses(distPath, siteSeed, config, config.reversibility_map_emit, siteId);
   await syncDistFiles(distPath);
   const assetRename = await hashAssetFilenames(distPath, siteSeed, config);
   await syncDistFiles(distPath);
   const innerResalt = await reSaltInnerContentHashes(distPath, siteSeed, assetRename.assetDirPrefix, assetRename.mapping);
   await syncDistFiles(distPath);
-  const shapeBeforePermutation = await domShapeHash(distPath);
-  if (shapePreRewrite !== shapeBeforePermutation) haltPipelineFailed("dom_shape_hash changed");
   const domPermutation = await permuteNonSemanticDom(distPath, siteSeed, config);
   await syncDistFiles(distPath);
+  verifyStylesheetCounts(sourceStylesheetCounts, await stylesheetCounts(distPath));
   const shapeAfter = await domShapeHash(distPath);
 
   const filenames = await finalAssetFilenames(distPath, assetRename.assetDirPrefix);

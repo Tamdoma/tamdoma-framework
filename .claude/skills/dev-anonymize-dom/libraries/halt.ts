@@ -54,8 +54,12 @@ export const haltFailureInvalid = (path: string): never => {
   throw new AnonymizerHaltError("emit-failure", "FAILURE_INVALID", { path });
 };
 
-export const haltPipelineFailed = (reason: string): never => {
-  throw new AnonymizerHaltError("validation", "VERIFY_FAILED", { reason });
+export const haltPipelineFailed = (reason: string, context: ErrorContext = {}): never => {
+  throw new AnonymizerHaltError("validation", "VERIFY_FAILED", { reason, ...context });
+};
+
+export const haltStructuralIntegrity = (failedPass: string, pagePath: string, context: ErrorContext): never => {
+  throw new AnonymizerHaltError(failedPass, "STRUCTURAL_INTEGRITY_VIOLATION", { page: pagePath, ...context });
 };
 
 export const haltAssetReferenceCycle = (path: string, filename: string): never => {
