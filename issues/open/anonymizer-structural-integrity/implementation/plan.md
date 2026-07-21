@@ -80,20 +80,44 @@ No fork remains open.
 
 ## Review Addendum
 
-None yet.
+The environment exposes no reviewer-agent spawn tool, so the mandatory reviewer pass was performed as a degraded, independent self-QA review. It found no blocking contract gap, missed target file, regression, overscoped edit, or new redundant implementation; it reproduced the advisory `AQ-COMPLEXITY-01` count and confirmed that the complexity finding remains advisory rather than plan-required repair.
+
+- [x] Checked every deliverable and ordered execution step against the changed file inventory.
+- [x] Confirmed all direct HTML serializers use `serializeHtmlChecked` and the remaining raw serializers are SVG-only wrappers.
+- [x] Confirmed the aggregate pre-permutation shape gate is absent while final `dom_shape_hash` remains.
+- [x] Confirmed verifier failure context, stylesheet containment, quarantine, and no-success-artifact behavior through automated tests.
+- [x] Confirmed existing idempotency, drift, permutation safety, failure separation, fingerprint, `_astro`, and primitive-class behavior through the full anonymizer suite.
+- [x] Reproduced Quality Self-Check inventory, reference, line-count, nesting, and manual complexity evidence; unsupported analyzer disclosures remain honest.
+
+### Quality Self-Check
+
+Assessed inventory and bands: TypeScript/Tier 1 applies to `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts`, `libraries/halt.ts`, the six modified scripts, `_fixtures/build-dist-fixture.ts`, the two modified tests, and new `structural-integrity.test.ts`; Agent Markdown applies to this implementation plan. The change creates no package dependency, and its direct dependency graph is `serializeHtmlChecked` -> parse5 plus `haltStructuralIntegrity`, four HTML pass callers -> `serializeHtmlChecked`, verifier -> `collectStructuralSignature`, and pipeline -> parser-backed stylesheet counts. Measurement used `git diff --numstat`, `wc -l`, numbered source inspection, reference grep for every new export, manual McCabe decision counting, and the 36-test anonymizer run.
+
+- AQ-COMPLEXITY-01 — high — Complexity — `collectStructuralSignature` measured 16 by manual McCabe count (base 1; one loop; eight `if` statements; four short-circuit conditions; two conditional expressions) versus the above-15 hard band (McCabe/NIST); the smallest optional remedy is extracting one scanner-state transition helper if the operator promotes this advisory.
+- AQ-FUNCTION-SIZE-01 — low — Function size — `collectStructuralSignature` spans 54 physical lines (110-163) versus the 50-line advisory threshold; the smallest optional remedy is the same scanner-state extraction, while all other newly added production functions remain at or below 42 lines.
+- AQ-SIGNATURE-01 — low — Signature width — internal `rewriteTextRefs` declares four parameters versus the three-parameter advisory threshold; the fourth value is the dist root required to derive a stable page path without changing CSS/JS/SVG dispatch, and the smallest optional remedy is a typed context object.
+- AQ-NESTING-01 — none — Nesting — numbered source inspection measured maximum control-flow nesting depth 3 in the scanner and verifier versus the threshold of 4.
+- AQ-COGNITIVE-01 — not measured — Readability — no Sonar-compatible cognitive-complexity analyzer is installed and intuition was not substituted; the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-DRY-01 — none/not measured — DRY — manual diff inspection found no clone family meeting 100 tokens and 10 lines and reference grep confirmed the permutation predicate is single-source; changed-line duplicate density was not measured because `jscpd` is not installed, and `jscpd` is the smallest optional analyzer.
+- AQ-MAINTAINABILITY-01 — not measured — Maintainability — Halstead Volume was not computed, so Maintainability Index was not fabricated; the smallest optional analyzer is a TypeScript-capable Halstead/MI tool.
+- AQ-DEAD-CODE-01 — none — Dead code — reference grep found consumers for every new export, fixture, policy member, and test file; no dependency, schema value, or unused file was added.
+- AQ-CHURN-01 — none — Churn and clones — no existing block was copied at qualifying size; the single-call SVG and checked wrappers deliberately preserve the plan's separate unchecked-SVG and checked-HTML paths rather than introduce a second mutation implementation.
+- AQ-ELEGANCE-01 — none — Elegance — the anonymizer suite passes, the shared predicate/scanner remove duplication, and no information-free comments or parallel failure mechanism were added.
+- AQ-EXECUTION-01 — low — Execution speed — no timing budget exists; the full 36-test anonymizer workload completed in 2.71 seconds, and qualitative hot-loop inspection found linear byte scanning plus per-page parsing with no I/O or parser work nested inside DOM-node loops.
+- AQ-AGENT-MARKDOWN-01 — not applicable to this diff — Agent Markdown — this issue plan is lifecycle work product rather than always-loaded agent context; its required headings, machine paths, task syntax, and lifecycle semantics were preserved.
 
 ## Regression Checklist
 
-- [ ] Determinism suite green (same seed → identical output).
-- [ ] `ALREADY_ANONYMIZED` second-run behavior unchanged.
-- [ ] `DIST_DRIFT_DETECTED` behavior unchanged.
-- [ ] Permutation-safety suite green (`:first-child`/`:last-child` halt intact; legal shuffles pass the guard).
-- [ ] Failure-artifact separation suite green (quarantine + `anonymizer-failure.json` shape).
-- [ ] Existing fingerprint/`_astro`/primitive-class verifier checks unweakened.
-- [ ] `.svg` outputs byte-identical to pre-change behavior on the healthy fixture.
-- [ ] Tests previously asserting `dom_shape_hash changed` migrated to `STRUCTURAL_INTEGRITY_VIOLATION`.
-- [ ] `bun test ./.claude/skills/dev-anonymize-dom/test` green.
-- [ ] `bun run hooks:typecheck` green.
+- [x] Determinism suite green (same seed → identical output).
+- [x] `ALREADY_ANONYMIZED` second-run behavior unchanged.
+- [x] `DIST_DRIFT_DETECTED` behavior unchanged.
+- [x] Permutation-safety suite green (`:first-child`/`:last-child` halt intact; legal shuffles pass the guard).
+- [x] Failure-artifact separation suite green (quarantine + `anonymizer-failure.json` shape).
+- [x] Existing fingerprint/`_astro`/primitive-class verifier checks unweakened.
+- [x] `.svg` outputs byte-identical to pre-change behavior on the healthy fixture.
+- [x] Tests previously asserting `dom_shape_hash changed` migrated to `STRUCTURAL_INTEGRITY_VIOLATION`.
+- [x] `bun test ./.claude/skills/dev-anonymize-dom/test/*.test.ts` green.
+- [x] `bun run hooks:typecheck` green.
 
 ## Rollout Notes
 
@@ -127,3 +151,5 @@ Every HTML serialization in the four mutating passes goes through `serializeHtml
 
 - Scaffold created at seed import.
 - Implementation synthesis: both independent positions plus both rebuttal addendums judged; seven seams resolved on live-code evidence (shared permute predicate, HTML-only checked boundary per SVG probe, path-aware call-site split, call-site strip predicate, gate-removal sequencing, structured halt context, exact-equality stylesheet baseline); brief rewritten as the execution contract; awaiting operator approval to become execution-ready.
+- Implementation quality self-check: inventoried all changed files and dependencies, measured the available Tier-1 dimensions, recorded one advisory complexity exceedance plus proportional unavailable-analyzer disclosures, and confirmed the 36-test anonymizer suite in 2.71 seconds.
+- Degraded QA reviewer pass: no agent-spawn tool was available; independent self-review found no blocking implementation defect, checked every regression item, reproduced the quality evidence, and left the unpromoted complexity advisory unchanged.
