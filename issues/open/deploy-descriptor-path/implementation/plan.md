@@ -1,6 +1,6 @@
 # Implementation Brief
 
-Status: Synthesized — awaiting approval to become execution-ready.
+Status: Implemented and verified — awaiting independent review.
 
 ## Inherited Intent Snapshot
 
@@ -60,19 +60,31 @@ Nothing in either file was discarded for cause; no fork needed a user call.
 
 ## Review Addendum
 
-Pending.
+Degraded self-QA completed because this environment exposes no reviewer-agent spawn tool. The review found no contract omissions, missed files, regressions, overscope, unnecessary duplication, naming drift, or unresolved verification gaps. It confirmed the two-file diff, the explicit prep fixture, the four required boundary tests, the unchanged preservation surfaces, and the no-op reference-index spot-check. The first full verification run reached the final root-state guard but failed because the new worktree's ignored root sentinel began absent and was materialized by the suite; retaining that standard generated sentinel and rerunning the same command passed.
+
+### Quality Self-Check
+
+- AQ-INVENTORY-01 — severity: none — Assessed `.claude/skills/dev-cf-workers-deploy/SKILL.md` as Agent Markdown (217 lines) and `.claude/hooks/tests/test-input-manifest-vocabulary.ts` as TypeScript (324 lines) using `git diff --numstat` and `wc -l`; the diff is 4 replacements in the manifest and 74 added test lines, with no new files, dependencies, exports, or clone relationships.
+- AQ-COMPLEXITY-01 — severity: none — Manual McCabe count over `prepDeployHandoff` and the four added test callbacks measured cyclomatic complexity 1 each versus the advisory maximum 10; the counted constructs contain no branches, loops, catches, cases, conditionals, or short-circuit control flow. Maximum lexical nesting is 0 versus 4, maximum declared parameters is 1 versus 3, and the largest added function body is 36 physical lines versus 50.
+- AQ-COGNITIVE-01 — severity: none — Cognitive complexity was not measured because the repository does not provide a Sonar-compatible analyzer in this execution contract; the smallest optional analyzer is `eslint-plugin-sonarjs`. The manual control-flow inventory above found no added control-flow constructs.
+- AQ-DRY-01 — severity: none — Numeric duplicate-line density was not measured because no duplicate-code analyzer is installed; the smallest optional analyzer is `jscpd`. Manual diff inspection found no clone family meeting 100 tokens and 10 lines, and the four cases reuse the single `prepDeployHandoff` fixture instead of re-inlining the seventeen-entry handoff.
+- AQ-MAINTAINABILITY-01 — severity: none — Maintainability Index was not measured because Halstead Volume is not produced by the repository's verification tooling; the smallest optional remedy is a TypeScript Halstead/MI analyzer. No new production function or runtime dependency was introduced.
+- AQ-DEAD-CODE-01 — severity: none — Reference inspection found the new local helper used by all four added tests, with zero new exports, files, dependencies, or representable runtime states.
+- AQ-CHURN-01 — severity: none — The diff adds one four-call-site fixture helper and four boundary tests, introduces no single-call-site abstraction or information-free comment, and changes only the two manifest entries required by the contract.
+- AQ-MARKDOWN-01 — severity: none — The modified skill remains below the 500-line Agent Markdown threshold at 217 lines; the edit preserves heading structure and changes only the four intended machine-parsed frontmatter lines.
+- AQ-SPEED-01 — low — No execution-time budget is declared; the focused green test completed in approximately 0.57 seconds, and the diff adds no production hot loop or repeated I/O path. The smallest remedy, if a budget becomes necessary, is a timed focused-test gate.
 
 ## Regression Checklist
 
-- [ ] Canonical prep handoff (`root_directory: "/"`, `output_dir: "dist"`) → `valid: true`; no error mentions either descriptor or its `verified_inputs` membership.
-- [ ] Non-existent `project_root` → `valid: false` with `references non-existent file` (proves the genuine `type: path` guard is intact).
-- [ ] Empty `output_dir` → `valid: false` with `string cannot be empty`.
-- [ ] Empty `root_directory` → `valid: false` with `string cannot be empty`.
-- [ ] Red run confirmed before the manifest edit; green run after.
-- [ ] `bun run hooks:typecheck` passes.
-- [ ] `bun run hooks:verify` passes (includes `hooks:selftest` with the extended vocabulary file and `hooks:parity`).
-- [ ] Preservation: `validate-handoff-schema.ts`, `paths.ts`, `path-security.ts`, `deploy-core.ts`, `cf-workers-deploy/index.ts`, `package.json`, and `createFixture` all untouched.
-- [ ] `project_root`/`project_config_path` remain `type: path` in all variants; `bring_up`/`go_live` unchanged.
+- [x] Canonical prep handoff (`root_directory: "/"`, `output_dir: "dist"`) → `valid: true`; no error mentions either descriptor or its `verified_inputs` membership.
+- [x] Non-existent `project_root` → `valid: false` with `references non-existent file` (proves the genuine `type: path` guard is intact).
+- [x] Empty `output_dir` → `valid: false` with `string cannot be empty`.
+- [x] Empty `root_directory` → `valid: false` with `string cannot be empty`.
+- [x] Red run confirmed before the manifest edit; green run after.
+- [x] `bun run hooks:typecheck` passes.
+- [x] `bun run hooks:verify` passes (includes `hooks:selftest` with the extended vocabulary file and `hooks:parity`).
+- [x] Preservation: `validate-handoff-schema.ts`, `paths.ts`, `path-security.ts`, `deploy-core.ts`, `cf-workers-deploy/index.ts`, `package.json`, and `createFixture` all untouched.
+- [x] `project_root`/`project_config_path` remain `type: path` in all variants; `bring_up`/`go_live` unchanged.
 
 ## Rollout Notes
 
@@ -100,3 +112,4 @@ The extended vocabulary test proves the four boundaries (red-then-green), the fu
 
 - Scaffolded at import from portable seed `issues/open/deploy-descriptor-path.md`.
 - Implementation synthesis: both positions plus round-1 rebuttals judged; production content unanimous; invocation fork resolved to Codex's preloaded command, fixture and ordering forks resolved to Claude's no-edit and red-then-green posture, Codex's stronger canonical assertion adopted; brief rewritten as the execution contract.
+- Implementation pass: completed the two-file patch, red/green descriptor regression proof, full hook verification, proportional quality self-check, and degraded self-QA review.
