@@ -58,30 +58,52 @@ Forks resolved during the planning grill (operator-answered):
 
 No open decision fork remains for planning.
 
+## Judge Synthesis
+
+Both consultants independently root-caused the same defect and, after one standard rebuttal round plus an operator-requested deeper round, converged on every decision — no fork survives to arbitrate. The merged decisions:
+
+1. **Audit verifies built `dist` HTML, never the weave manifest.** The manifest is the weaver's self-report and the weaver is the failing component; trusting it reproduces the false assurance. `checkLinkPayload` parses each planned page's built HTML with `node-html-parser` (already a version-gated audit dependency) and matches an `<a href>` by normalized full URL.
+2. **Position is classified by `<footer>` ancestry, not anchor text.** Footer = matching anchor with a `<footer>` ancestor; body = matching anchor outside `<footer>`. The audit never asserts anchor-type (branded/partial/naked/exact) or anchor text — that stays a weave/plan concern.
+3. **Drive the check off `pages[].client_link`; delete the legacy top-level `plan.links` path.** The producer schema makes `pages` and each `client_link` mandatory and forbids a top-level `links` member, so the tolerance branch is dead code that only served the contract-fake fixture. Tighten the audit-side `LinkPlan` so `pages`/`client_link` are required.
+4. **Evidence rides existing readiness fields — no `_schema_version` bump.** The check-item shape already exposes `details` and `evidence_paths`; a deterministic, stable-sorted serialization of planned/present counts + per-slug missing list fits `details`, with `evidence_paths` carrying a JSON artifact only if the list is too large to read inline. `checkLinkPayload` returns a typed check outcome, and — critically — the failed `CheckResult` is carried through `AuditHalt` into `failPerSite` so a halted site stops emitting `checks: []` and instead records the failed check with its missing-list. `_schema_version` stays `1.0.0`.
+5. **Weave and audit own different artifacts.** The weave emits `04-content/pages/<slug>.md` (Markdown) at phase 10; build (11), DOM-anonymize (12), and audit (13) follow. So the weave asserts exact source injection + plan/manifest parity and fixes the renderer-unsafe footer *source* form; only the post-build audit asserts the shipped `<a href>`. The concrete raw-markdown root cause is the footer source `<footer>[anchor](url)</footer>` — a Markdown link inside a raw-HTML block CommonMark leaves unconverted. Pin the render outcome with a regression before changing the footer form.
+6. **Wire post-weave validation into the dispatch success path.** `runPerSiteDispatch` currently only confirms the phase contract names `validation/post-weave`; it never runs the placement validator. The source/manifest assertion must actually execute there and compose with the existing `assertNoSilentlyDroppedClientLinks` guard.
+7. **Escaping is a named deliverable.** If the renderer-safe footer becomes a real `<a>`, the URL and visible text must be escaped and covered by a hostile-character fixture, since `injectClientLink` interpolates both unescaped today.
+
+## Decision
+
+Land the fix in one issue, audit-soundness first, per the settled scope and the seven merged decisions above. No decision fork remains; the phase is ready for approval to begin implementation planning.
+
 ## Detailed Checklist
 
-### Workstream A — Audit soundness (independently valuable, can land first)
+### Workstream A — Audit soundness (independently valuable, lands first)
 
-- [ ] Rewrite `checkLinkPayload` to build the expected set from `plan.pages[].client_link` (url + position), not `plan.links`.
-- [ ] Resolve each planned placement against the built page's HTML for that slug; require it to appear as a rendered `<a ... href="<url>">` anchor in the planned position (footer vs body) — never a bare substring or raw-markdown `[text](url)`.
-- [ ] Do NOT assert anchor-type (branded/partial/naked/exact) in the audit; that stays a weave/plan concern (avoids coupling the gate to anchor-text semantics).
-- [ ] Halt `CLIENT_LINK_PAYLOAD_MISSING` (critical) when any planned placement is absent or mis-positioned; guarantee an all-absent site can never pass. The check hard-fails critical on first run with no warn/stage period.
-- [ ] Persist built-vs-planned counts (and per-slug missing list) as evidence on the check result / deploy-readiness record.
-- [ ] Confirm `audit-report.schema.json` accepts any new evidence fields (post-audit validates readiness against it).
-- [ ] Preserve behavior of every sibling critical check.
+- [ ] Build the expected placement set from `plan.pages[].client_link` (url + position); delete the legacy top-level `plan.links` read entirely.
+- [ ] Tighten the audit-side `LinkPlan` type so `pages` and each `client_link` are required, matching the producer schema.
+- [ ] For each planned placement, parse that slug's built `dist` HTML with `node-html-parser` (already a version-gated audit dependency) and require a rendered `<a href>` whose normalized full URL matches — never a substring or raw-markdown `[text](url)`.
+- [ ] Classify position by `<footer>` ancestry (footer = anchor inside a `<footer>` ancestor; body = matching anchor outside it). Do NOT assert anchor-type or anchor text.
+- [ ] Halt `CLIENT_LINK_PAYLOAD_MISSING` (critical) on any absent or mis-positioned placement; an all-absent site can never pass. Hard-fail critical on first run — no warn/stage period.
+- [ ] `checkLinkPayload` returns a typed check outcome carrying planned/present counts + per-slug missing list (slug/url/position/reason).
+- [ ] Serialize that evidence through the existing `details` (deterministic, stable-sorted) and optionally `evidence_paths` (JSON artifact only when the missing list is too large to read inline). Do NOT add a readiness field or bump `_schema_version`.
+- [ ] Carry the failed `CheckResult` through `AuditHalt` into `failPerSite` so a halted site records the failed check + evidence instead of `checks: []`.
+- [ ] Preserve behavior of every sibling critical check; keep their strict records unchanged.
 
-### Workstream B — Weave realization
+### Workstream B — Weave realization (source-artifact ownership)
 
-- [ ] Trace `finalize/link-plan-injection` for the footer + `[[BODY_LINK_HOST]]` replacement and the markdown→HTML step.
-- [ ] Ensure every planned `client_link` is emitted once per planned page in the planned position as a valid HTML anchor.
-- [ ] Add a post-weave per-page assertion that the planned anchor exists and is valid HTML (never raw markdown).
-- [ ] Root-cause the drop/over-emission by diffing plan against built output (from code inspection; no live reproducing site is in-repo).
+- [ ] Add a renderer-backed regression pinning the current footer source form `<footer>[anchor](url)</footer>` render outcome before changing it.
+- [ ] Replace the footer with the smallest renderer-safe representation; leave body `[[BODY_LINK_HOST]]` sentinel replacement and anchor-type allocation unchanged.
+- [ ] Escape the URL and visible text in any real `<a>` footer form; cover with a hostile-character fixture.
+- [ ] Assert each non-refused planned `client_link` is present in the emitted `pages/<slug>.md` source and matches its manifest row (source/manifest parity) — not rendered HTML, which does not exist at weave time.
+- [ ] Wire that post-weave placement validation into `runPerSiteDispatch`'s success path; compose with the existing `assertNoSilentlyDroppedClientLinks` guard rather than duplicating it.
+- [ ] Preserve explicit refusal semantics and the configured halt/replan protocol (a refusal is not a silent drop).
 
 ### Workstream C — Regression fixtures
 
-- [ ] Repair/extend `CLIENT_LINK_PAYLOAD_MISSING` so it exercises real `pages[].client_link` placements and fails before the audit fix.
-- [ ] Add a fixture asserting removing any one planned placement makes the audit halt.
-- [ ] Add a weave fixture asserting every planned client link renders as an HTML anchor (raw markdown fails).
+- [ ] Convert the audit fixture from top-level `links` to schema-real `pages[].client_link`; scope the change so unrelated `makeSite` fixtures do not shift.
+- [ ] Cover all-present, one-missing, all-missing, wrong-page, and wrong-position built outputs; each non-present case must halt.
+- [ ] Assert both pass and fail `deploy-readiness.json` records carry planned/present counts and the missing list (fail record no longer has `checks: []`).
+- [ ] Add weave fixtures: body Markdown placement, footer render safety (raw markdown fails), source/manifest parity, hostile-character escaping, and explicit refusal behavior.
+- [ ] Run the targeted audit + weave fixture suites, then `bun run hooks:typecheck` and `bun run hooks:verify`.
 
 ## Acceptance Criteria
 
@@ -129,3 +151,4 @@ A satellite build that dropped any planned client link fails the deploy gate wit
 - Planning grill round 1: operator settled scope (both fixes, audit first), audit strictness (rendered anchor in planned position; no anchor-type assertion), and rollout (hard critical fail immediately).
 - Codex planning grounding: resolved weave-source versus built-HTML ownership before the independent position.
 - Codex rebuttal grounding: narrowed readiness evidence to the existing strict check-result fields and confirmed that post-weave validation is documented but not executed.
+- Planning synthesis: both consultants converged across two rebuttal rounds; folded the seven merged decisions into `## Judge Synthesis`/`## Decision` and sharpened the checklist (delete legacy `plan.links`, no `_schema_version` bump, carry failed check through `failPerSite`, weave/audit artifact ownership split, wire post-weave validation into `runPerSiteDispatch`, escaping fixture). No open fork; phase awaiting approval.
