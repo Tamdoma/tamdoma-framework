@@ -138,6 +138,25 @@ export function assertNoCrossLinks(pages: LinkPlanPage[]): void {
   }
 }
 
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function escapeHtmlText(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function clientLinkSource(page: LinkPlanPage): string {
+  return page.client_link.position === "footer"
+    ? `<footer><a href="${escapeHtmlAttribute(page.client_link.url)}">${escapeHtmlText(page.client_link.anchor_text)}</a></footer>`
+    : `[${page.client_link.anchor_text}](${page.client_link.url})`;
+}
+
 export function injectClientLink(body: string, page: LinkPlanPage): { body: string; refusal: Refusal | null } {
   if ((page.page_kind === "topic_cluster" || page.page_kind === "geo_cluster") && page.client_link.position === "body") {
     throw new Error(`QA_BODY_LINK_PLAN_VIOLATION: ${page.slug}`);
@@ -148,7 +167,7 @@ export function injectClientLink(body: string, page: LinkPlanPage): { body: stri
 
   if (page.client_link.position === "footer") {
     return {
-      body: `${body.trimEnd()}\n\n<footer>[${page.client_link.anchor_text}](${page.client_link.url})</footer>\n`,
+      body: `${body.trimEnd()}\n\n${clientLinkSource(page)}\n`,
       refusal: null
     };
   }
@@ -174,7 +193,7 @@ export function injectClientLink(body: string, page: LinkPlanPage): { body: stri
   }
 
   return {
-    body: body.replace(BODY_LINK_SENTINEL, `[${page.client_link.anchor_text}](${page.client_link.url})`),
+    body: body.replace(BODY_LINK_SENTINEL, clientLinkSource(page)),
     refusal: null
   };
 }
@@ -216,6 +235,27 @@ export function assertNoSilentlyDroppedClientLinks(
     .map((page) => page.slug);
   if (dropped.length > 0) {
     throw new Error(`CLIENT_LINK_SILENTLY_DROPPED: ${dropped.join(",")}`);
+  }
+}
+
+export function assertClientLinkSourceParity(
+  linkPlanPages: LinkPlanPage[],
+  emittedSourceBySlug: Record<string, string>,
+  refusals: Refusal[]
+): void {
+  const sentinelSlugs = linkPlanPages
+    .filter((page) => emittedSourceBySlug[page.slug]?.includes(BODY_LINK_SENTINEL))
+    .map((page) => page.slug);
+  if (sentinelSlugs.length > 0) {
+    throw new Error(`BODY_LINK_SENTINEL_NOT_REPLACED: ${sentinelSlugs.join(",")}`);
+  }
+
+  const refusedSlugs = new Set(refusals.map((refusal) => refusal.page_slug));
+  const mismatches = linkPlanPages
+    .filter((page) => !refusedSlugs.has(page.slug) && !emittedSourceBySlug[page.slug]?.includes(clientLinkSource(page)))
+    .map((page) => page.slug);
+  if (mismatches.length > 0) {
+    throw new Error(`CLIENT_LINK_SOURCE_MISMATCH: ${mismatches.join(",")}`);
   }
 }
 
