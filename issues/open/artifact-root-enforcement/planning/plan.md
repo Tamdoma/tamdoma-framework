@@ -22,7 +22,7 @@ The workspace ownership model exists precisely so artifact placement is not a pe
 
 ## Broken Systemic Contract
 
-The workspace ownership model ("`<workspace>/` is for real workspace artifacts only", `.claude/workflow/orchestrator/workspace-activation.md`) is documented but enforced nowhere in the validation pipeline. Handoff input-path validation checks existence, ownership of `.spec` targets, and path security — but has no path class for "real workspace artifact root" and never consults the root activation sentinel's `workspace:` value for path validation. Skill-level placement rules are advisory in practice because the orchestrator can classify a BLOCK as an approved deviation without any grounding requirement.
+Before this issue was implemented, the workspace ownership model ("`<workspace>/` is for real workspace artifacts only", `.claude/workflow/orchestrator/workspace-activation.md`) was documented but unenforced in the handoff validation pipeline. The implemented `workspace-artifact-root` path class now makes the placement rule fail closed against the root activation sentinel before worker spawn. The general skill-level deviation/escalation contract remains outside this issue.
 
 ## Scope
 
@@ -64,12 +64,12 @@ The workspace ownership model ("`<workspace>/` is for real workspace artifacts o
 ## Findings
 
 - The activation sentinel reader already exists: `activeWorkspace()` (`.claude/hooks/infrastructure/paths.ts:258`) parses `workspace:` from `/.spec/orchestrator/state.md` frontmatter, memoizes per process, and is already imported by the validator. `resetWorkspaceCache()` (`paths.ts:435`) exists for cache resets between fixture cases.
-- `ManifestEntry` has no `format` field; `format?: string` exists only on `ProducesEntry`, where it means produced-artifact representation. `ManifestEntry.source` (`source: deliverable`, validated by the closed-set `validateManifestEntrySource`) is the existing precedent for an orthogonal qualifier.
+- `ManifestEntry` has no `format` field; `format?: string` exists only on `ProducesEntry`, where it means produced-artifact representation. The implemented `path_class` field follows the existing orthogonal-qualifier precedent established by `ManifestEntry.source`.
 - Enforcement is inputs-lane only: `validateOutputPathPolicy` (`.claude/hooks/infrastructure/path-security.ts:63`) restricts `outputs.*` to `.spec/`/`.temp/`/workspace-spec prefixes, and `HandoffObject.outputs` has no manifest declaration carrier to hang a class on.
 - `manifestInputsToValidate` (`validate-handoff-schema.ts:685`) value-validates only required entries, active-variant entries, and provided optional **integers**; a provided optional `type: path` never reaches `validatePathInput`. Provided optional paths do get verified-inputs enforcement (`enforceEntry`, :900), but the descent check would be silently skipped without extending the selection.
 - `resolveEffectiveInputManifest` (`validate-handoff-schema.ts:1072`) returns the first selected subroutine's manifest **instead of** the parent skill manifest; parent-only marking leaves subroutine dispatches unprotected.
-- Live guidance prescribes `output_path: "."` for single-project builds (`input-resolution.md:298`, `dev-build-astro/subroutines/phases/environment-check.md:56`, `.../whole-skill-default.md:144`); strict descent enforcement rejects `.`. Three hook-test fixtures also pass `output_path: '.'` (`test-handoff-schema-subroutine-contracts.ts:1138`, `test-handoff-resolver.ts:594`, `:764`), and their state helpers (`writeBlueprintState`, `setBlueprintState`) seed no root `workspace:` sentinel — without seeding one, fail-closed validation would reject even canonical paths.
-- The canonical invocation docs require every `type: path` input to exist on disk, be confirmed via Glob, and be recorded in `verified_inputs` (`invoke-contract.md` Step 3: Verify Inputs on Disk; `handoff-schema.md` Input Verification (MANDATORY); `input-resolution.md` Pre-Handoff Path Verification). This conflicts with the operator-locked no-existence-check rule for classed scaffold targets and must be resolved by class-specific verification semantics, not by dropping provenance.
+- The former `output_path: "."` single-project guidance and fixtures were migrated to sentinel-named workspace descendants. The shared state-fixture helper now seeds the active workspace and resets the workspace cache for the affected suites.
+- The canonical invocation docs now distinguish classed workspace artifact roots from ordinary paths: classed paths retain `verified_inputs` provenance but use path security plus sentinel descent rather than an on-disk existence check.
 - Descent must be segment-based (`p === ws || p.startsWith(ws + '/')` after `normalizeRepoRelativePath`), never raw prefix, so `websites/evil` cannot pass for workspace `website`.
 - The physical `<workspace>/` folder lazily materializes; a scaffold-target path may name a not-yet-existing subpath at validation time. `scope: global` activation must never create a physical `/global/` folder (workspace-activation.md).
 
@@ -158,27 +158,33 @@ A handoff naming a non-canonical artifact root cannot pass validation; the seed 
 
 ## Grounding Anchors
 
-- `.claude/docs/reference-index.md` - lookup surface for validation-pipeline and skill rows (Skills section read in full; Hooks section read via targeted rows for handoff/path-authority surfaces).
+- `.claude/docs/reference-index.md` - lookup surface for validation-pipeline, Cloudflare deploy, input-manifest, state-fixture, and hook-test rows; the relevant rows remain aligned with live files.
+- `.claude/docs/input-manifests.md` - user-facing manifest vocabulary now documents the closed path class and workspace-placement semantics.
 - `.claude/workflow/orchestrator/workspace-activation.md` - ownership model, sentinel field location, lazy materialization, `scope: global` prohibition.
-- `.claude/workflow/orchestrator/input-manifest.md` - manifest schema vocabulary, path security rules, type reference.
-- `.claude/workflow/orchestrator/invoke-contract.md` - canonical pre-handoff input-verification procedure and `verified_inputs` obligation.
-- `.claude/workflow/orchestrator/handoff-schema.md` - handoff path-verification vocabulary and mandatory filesystem-existence rule.
-- `.claude/workflow/orchestrator/input-resolution.md` - resolver-to-handoff path verification procedure and stale single-project `output_path` guidance.
-- `.claude/hooks/validation/validate-handoff-schema.ts` - choke point: `validatePathInput`, `manifestInputsToValidate`, `validateManifestEntrySource`, `resolveEffectiveInputManifest`, `enforceEntry`, `requiresVerification`, `validateOutputPaths`.
-- `.claude/hooks/types/contracts.ts` - `ManifestEntry`, `ProducesEntry.format`, `MANIFEST_INPUT_TYPES`, `HandoffObject.outputs`.
+- `.claude/workflow/orchestrator/input-manifest.md` - canonical manifest schema now includes the path-only closed `path_class` vocabulary.
+- `.claude/workflow/orchestrator/invoke-contract.md` - canonical pre-handoff procedure now defines class-specific verification while retaining `verified_inputs`.
+- `.claude/workflow/orchestrator/handoff-schema.md` - handoff path-verification vocabulary now distinguishes workspace artifact roots from existence-checked ordinary paths.
+- `.claude/workflow/orchestrator/input-resolution.md` - resolver-to-handoff verification and single-project placement guidance now require the sentinel-named workspace root.
+- `.claude/hooks/validation/validate-handoff-schema.ts` - live choke point implements path-class structure validation, workspace descent, optional-classed selection, and preserved verified-input enforcement.
+- `.claude/hooks/types/contracts.ts` - live `ManifestEntry.path_class`, closed `MANIFEST_PATH_CLASSES`, `ProducesEntry.format`, and `HandoffObject.outputs` shapes.
 - `.claude/hooks/infrastructure/paths.ts` - `activeWorkspace()` sentinel reader, memoization, `resetWorkspaceCache()`.
 - `.claude/hooks/infrastructure/path-security.ts` - `normalizeRepoRelativePath`, `validateOutputPathPolicy`.
-- `.claude/skills/dev-build-astro/subroutines/phases/environment-check.md`, `.../whole-skill-default.md` - live `"."` placement instructions.
-- `.claude/hooks/tests/test-handoff-schema-subroutine-contracts.ts`, `.claude/hooks/tests/test-handoff-resolver.ts` - fixtures using `output_path: '.'` and their state helpers.
+- `.claude/skills/dev-build-astro/subroutines/phases/environment-check.md`, `.../whole-skill-default.md` - effective manifests and body guidance now require workspace artifact roots and repository-root sentinel checks.
+- `.claude/skills/dev-cf-workers-deploy/SKILL.md`, `data/deploy-handoff.schema.json` - prep manifest and local schema distinguish classed `project_root` from string-valued build configuration.
+- `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts`, `test/setup-core.test.ts` - producer contract emits config-relative `output_dir: "./dist"` and `root_directory: "/"` values.
+- `.claude/hooks/tests/test-handoff-schema-conformance.ts` - live-hook plus local-schema parity coverage for canonical Cloudflare prep configuration.
+- `.claude/hooks/tests/test-handoff-schema-subroutine-contracts.ts`, `.claude/hooks/tests/test-handoff-resolver.ts`, `.claude/hooks/tests/harness/state-fixtures.ts` - canonical workspace-descendant fixtures and shared active-workspace seeding/cache reset.
 
 ## Doc/Code Tensions
 
-- `workspace-activation.md` asserts "`<workspace>/` is for real workspace artifacts only," but the validator has no artifact-root path class and never consults `activeWorkspace()` for path validation (diverged; the gap this issue closes).
+- `workspace-activation.md` asserts "`<workspace>/` is for real workspace artifacts only." Resolved: the validator now enforces the closed `workspace-artifact-root` class against `activeWorkspace()` before worker spawn.
 - Seed's `format: workspace-artifact-root` suggested an existing `format` manifest field; live `ManifestEntry` has none and `ProducesEntry.format` means artifact representation. Resolved: the carrier is the new `path_class` field (diverged; resolved at synthesis).
 - Seed treated input and output artifact-root paths uniformly; live code restricts `outputs.*` to `.spec/`/`.temp/` via `validateOutputPathPolicy` and provides no output declaration carrier. Resolved: enforcement is inputs-lane only; outputs classing deferred (diverged; resolved at synthesis).
-- `input-resolution.md` and dev-build-astro subroutines prescribe `output_path: "."` for single-project builds — a value the new contract rejects under any named workspace. Resolved: guidance migration is in scope, Workstream 3 (diverged; repair scheduled).
-- The operator-locked contract allows a classed scaffold target to name a not-yet-existing workspace descendant, but `invoke-contract.md` Step 3, `handoff-schema.md` Input Verification, and `input-resolution.md` Pre-Handoff Path Verification require every `type: path` input to exist on disk and be Glob-confirmed before handoff creation. Resolved: class-specific verification — security plus sentinel descent, `verified_inputs` retained, docs updated in Workstream 3 (diverged; discovered during rebuttal round 2, resolved at synthesis).
-- `manifestInputsToValidate` skips provided optional path values entirely while the verified-inputs pass does enforce them — an asymmetry the selection extension closes for classed entries, Workstream 2 (diverged; repair scheduled).
+- `input-resolution.md` and dev-build-astro subroutines prescribed `output_path: "."` for single-project builds. Resolved: live guidance and fixtures now use sentinel-named workspace descendants, and sentinel-folder checks target the repository root.
+- The operator-locked contract permits not-yet-existing classed scaffold targets while the former invocation docs required all paths to exist. Resolved: all three canonical docs now specify security-plus-sentinel verification for classed roots while ordinary paths retain existence checks and classed roots retain `verified_inputs` provenance.
+- `manifestInputsToValidate` formerly skipped provided optional path values. Resolved: provided optional classed paths now enter the existing value-validation lane without changing missing-input semantics.
+- Cloudflare prep's `output_dir` and `root_directory` are configuration scalars emitted as `"./dist"` and `"/"`, not repository paths. Resolved during review repair: both manifest entries are unclassed strings, while `project_root` remains the classed path; live-hook/local-schema parity covers the producer values.
+- The relevant `.claude/docs/reference-index.md` rows remain current; no indexed file was added, renamed, or removed by this repair.
 
 ## Addendum Log
 
