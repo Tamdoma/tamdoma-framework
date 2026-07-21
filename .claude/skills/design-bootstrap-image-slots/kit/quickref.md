@@ -11,9 +11,10 @@ Default-loaded context for deterministic `06-images/` bootstrapping.
 
 | Input | Purpose |
 |---|---|
-| `persona_path` | Site identity, niche, geography, and stable persona id. |
-| `anatomy_path` | Leaf 4 pages and page kinds. |
-| `chosen_design_system_path` | Leaf 7 design tokens. |
+| `persona_path` | Producer-shaped site identity and stable persona id. |
+| `page_schema_path` | Keyed page slugs and producer page kinds. |
+| `design_tokens_path` | Satellite design-system name and colors in YAML. |
+| `geography` | Human-readable target geography scalar. |
 | `output_path` | Site root that receives `06-images/`. |
 
 ## Output Files
@@ -33,22 +34,29 @@ Default-loaded context for deterministic `06-images/` bootstrapping.
 |---|---|
 | Full bootstrap | Omit `handoff.subroutines`. |
 | Design tokens changed only | `targeted/regenerate-svg-only` |
-| Anatomy changed only | `targeted/regenerate-manifest-only` |
+| Page schema changed only | `targeted/regenerate-manifest-only` |
 
-All dispatch paths use the same four runtime inputs listed above.
+All dispatch paths use the same five runtime inputs listed above.
 
 ## Verification
 
 Run:
 
 ```bash
-bun test ./.claude/skills/design-bootstrap-image-slots/test/primitives.test.js ./.claude/skills/design-bootstrap-image-slots/test/scaffold.test.js ./.claude/skills/design-bootstrap-image-slots/test/schema-and-data.test.js ./.claude/skills/design-bootstrap-image-slots/test/compositions.test.js ./.claude/skills/design-bootstrap-image-slots/test/manifest-validator.test.js ./.claude/skills/design-bootstrap-image-slots/test/golden-fixtures.test.js ./.claude/skills/design-bootstrap-image-slots/test/missing-version-json.test.js ./.claude/skills/design-bootstrap-image-slots/test/pipeline-contract.test.js
+bun test ./.claude/skills/design-bootstrap-image-slots/test/primitives.test.js
+bun test ./.claude/skills/design-bootstrap-image-slots/test/scaffold.test.js
+bun test ./.claude/skills/design-bootstrap-image-slots/test/schema-and-data.test.js
+bun test ./.claude/skills/design-bootstrap-image-slots/test/compositions.test.js
+bun test ./.claude/skills/design-bootstrap-image-slots/test/manifest-validator.test.js
+bun test ./.claude/skills/design-bootstrap-image-slots/test/golden-fixtures.test.js
+bun test ./.claude/skills/design-bootstrap-image-slots/test/missing-version-json.test.js
+bun test ./.claude/skills/design-bootstrap-image-slots/test/pipeline-contract.test.js
 bun run skills:scan
 bun run hooks:typecheck
 bun run framework:verify
 ```
 
-The full end-to-end fixture run is covered by `pipeline-contract.test.js` against the current Leaf 4 and Leaf 7 planning snapshots.
+The full end-to-end fixture run is covered by `pipeline-contract.test.js` against the live persona, page-schema, and satellite-token producer contracts.
 
 ## EXIF Reference
 

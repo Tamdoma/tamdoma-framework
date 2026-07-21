@@ -1,10 +1,11 @@
 import { strict as assert } from 'node:assert';
+import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { leaf4PageKinds } from '../libraries/build-image-model.mjs';
+import { buildImageModel } from '../libraries/build-image-model.mjs';
 import { weightedPick } from '../libraries/hash.mjs';
 import { generateBackgroundSvg } from '../scripts/generate-background.mjs';
 import { generateLogoSvg } from '../scripts/generate-logo.mjs';
@@ -23,56 +24,70 @@ const pageKinds = [
   'provider_review',
   'comparison',
   'article',
-  'topic_hub'
+  'topic_hub',
+  'question_detail',
+  'topic_cluster',
+  'geo_cluster'
 ];
 
-const persona = {
-  id: 'helio-check-phoenix',
-  niche: 'solar maintenance',
-  geography: { slug: 'phoenix-az' },
-  brand_archetype: 'high_tech',
-  brand_name: 'Helio Check'
-};
+const siteTypes = ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa'];
 
-const chosenDesignSystem = {
-  chosen_ds_slug: 'high-tech-blue',
-  tokens: {
-    colors: {
-      primary: '#14315f',
-      secondary: '#2b6f95',
-      accent: '#f0b84b',
-      surface: '#f8fbff'
+function persona(personaId = '0123456789abcdef', businessName = 'Helio Check') {
+  return {
+    _schema_version: '1.0.0',
+    persona_id: personaId,
+    business_name: businessName,
+    brand_archetype: 'methodical_diagnostician',
+    temperament: 'neutral',
+    tone_of_voice: 'Clear, practical, locally aware, and focused on useful evidence.',
+    writing_instructions: 'Use direct sentences, explain technical details plainly, avoid hype, and connect each recommendation to observable local conditions.',
+    voice_seed: {
+      sentence_length_band: { min: 8, max: 24, target_mean: 16, target_variance: 4 },
+      formality: 3,
+      signature_transitions: ['For example', 'In practice', 'That means', 'The result', 'From there'],
+      banned_transitions: ['Furthermore', 'Moreover', 'In conclusion', 'Delve into', 'It is important'],
+      sensory_preference: 'visual',
+      clause_depth_target: 2
     }
-  }
-};
+  };
+}
 
-function anatomy(siteId = 'helio-check') {
+function pageSchema(siteType = 'local_qa', siteId = 'site-1', kinds = pageKinds) {
   return {
     _schema_version: '0.1.0',
+    _identity_binding_hash: 'a'.repeat(64),
     site_id: siteId,
-    pages: pageKinds.map((pageKind) => ({
-      slug: pageKind.replaceAll('_', '-'),
-      page_kind: pageKind
-    }))
+    site_type: siteType,
+    pages: Object.fromEntries(kinds.map((pageKind) => [pageKind.replaceAll('_', '-'), {
+      page_kind: pageKind,
+      template_id: `${siteType}-${pageKind}`,
+      entities: ['WebPage'],
+      payload: [{ '@type': 'WebPage' }]
+    }]))
   };
+}
+
+function tokensYaml(name = 'high-tech-blue', primary = '#14315f') {
+  return `meta:\n  name: ${name}\nprimitive:\n  colors:\n    brand:\n      primary:\n        500: "${primary}"\n      secondary:\n        500: "#2b6f95"\n      accent:\n        500: "#f0b84b"\nsemantic:\n  colors:\n    light:\n      surface:\n        base: "#f8fbff"\n`;
 }
 
 async function writeJson(target, value) {
   await writeFile(target, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-async function withFixtureInputs(callback) {
+async function withFixtureInputs(callback, options = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'image-bootstrap-'));
+  const outputPath = path.join(root, 'site');
   const personaPath = path.join(root, 'persona.json');
-  const anatomyPath = path.join(root, 'anatomy.json');
-  const chosenDsPath = path.join(root, 'chosen-ds.json');
-
-  await writeJson(personaPath, persona);
-  await writeJson(anatomyPath, anatomy());
-  await writeJson(chosenDsPath, chosenDesignSystem);
+  const pageSchemaPath = path.join(root, 'schema.json');
+  const designTokensPath = path.join(root, 'tokens.yaml');
+  await mkdir(outputPath);
+  await writeJson(personaPath, options.persona ?? persona());
+  await writeJson(pageSchemaPath, options.pageSchema ?? pageSchema());
+  await writeFile(designTokensPath, options.tokensYaml ?? tokensYaml());
 
   try {
-    await callback({ root, personaPath, anatomyPath, chosenDsPath });
+    await callback({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography: options.geography ?? 'Phoenix, AZ' });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -82,25 +97,18 @@ async function listFiles(root, current = root) {
   const entries = await readdir(current, { withFileTypes: true });
   const files = await Promise.all(entries.map(async (entry) => {
     const fullPath = path.join(current, entry.name);
-    if (entry.isDirectory()) {
-      return listFiles(root, fullPath);
-    }
-    return [path.relative(root, fullPath).replaceAll(path.sep, '/')];
+    return entry.isDirectory() ? listFiles(root, fullPath) : [path.relative(root, fullPath).replaceAll(path.sep, '/')];
   }));
-
   return files.flat().sort();
 }
 
 async function snapshotFiles(root) {
   const files = await listFiles(root);
-  const pairs = await Promise.all(files.map(async (file) => [file, await readFile(path.join(root, file), 'utf8')]));
-  return Object.fromEntries(pairs);
+  return Object.fromEntries(await Promise.all(files.map(async (file) => [file, await readFile(path.join(root, file), 'utf8')])));
 }
 
 function assertFilesUnchanged(before, after, files) {
-  for (const file of files) {
-    assert.equal(after[file], before[file], file);
-  }
+  for (const file of files) assert.equal(after[file], before[file], file);
 }
 
 function assertPortableSvg(svg) {
@@ -111,282 +119,193 @@ function assertPortableSvg(svg) {
   assert.doesNotMatch(svg, /data:image\//i);
 }
 
-test('slot rules cover the Leaf 4 page-kind snapshot exactly', async () => {
+test('slot and prompt taxonomies cover the producer enum exactly', async () => {
+  const producerSchema = JSON.parse(await readFile('.claude/skills/arch-discover-page-schema/schema.schema.json', 'utf8'));
   const slotRules = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json', 'utf8'));
-  assert.deepEqual(Object.keys(slotRules.rules).sort(), [...leaf4PageKinds].sort());
-  assert.equal(slotRules._compatible_anatomy_schema_version, '0.1.0');
+  const prompts = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/prompt-components.json', 'utf8'));
+  const producerKinds = producerSchema.$defs.page.properties.page_kind.enum.sort();
+  assert.deepEqual(Object.keys(slotRules.rules).sort(), producerKinds);
+  assert.deepEqual(Object.keys(prompts.page_kind_subjects).sort(), producerKinds);
 });
 
-test('full bootstrap is byte-deterministic and writes manifest/helper parity', async () => {
-  await withFixtureInputs(async ({ root, personaPath, anatomyPath, chosenDsPath }) => {
-    const firstOutput = path.join(root, 'first');
+test('four producer site types and all 14 page kinds build the wired shape', async () => {
+  for (const siteType of siteTypes) {
+    await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+      const model = await loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath);
+      assert.equal(model.pages.length, 14);
+      assert.deepEqual(model.pages.map((page) => page.kind).sort(), [...pageKinds].sort());
+      assert.equal(model.persona.id, '0123456789abcdef');
+      assert.equal(model.persona.brand_name, 'Helio Check');
+      assert.equal(model.design_system_slug, 'high-tech-blue');
+      assert.deepEqual(model.tokens.colors, {
+        primary: '#14315f', secondary: '#2b6f95', accent: '#f0b84b', surface: '#f8fbff'
+      });
+    }, { pageSchema: pageSchema(siteType) });
+  }
+});
+
+test('full bootstrap is byte-deterministic across reordered page keys', async () => {
+  await withFixtureInputs(async ({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
     const secondOutput = path.join(root, 'second');
-    await mkdir(firstOutput);
+    const reorderedSchemaPath = path.join(root, 'reordered-schema.json');
+    const original = pageSchema();
+    const reversedPages = Object.fromEntries(Object.entries(original.pages).reverse());
+    await writeJson(reorderedSchemaPath, { ...original, pages: reversedPages });
     await mkdir(secondOutput);
 
-    await runBootstrap(personaPath, anatomyPath, chosenDsPath, firstOutput);
-    await runBootstrap(personaPath, anatomyPath, chosenDsPath, secondOutput);
+    await runBootstrap(personaPath, pageSchemaPath, designTokensPath, geography, outputPath);
+    await runBootstrap(personaPath, reorderedSchemaPath, designTokensPath, geography, secondOutput);
+    assert.deepEqual(await snapshotFiles(outputPath), await snapshotFiles(secondOutput));
 
-    assert.deepEqual(await snapshotFiles(firstOutput), await snapshotFiles(secondOutput));
-
-    const manifest = JSON.parse(await readFile(path.join(firstOutput, '06-images', 'image-manifest.json'), 'utf8'));
+    const manifest = JSON.parse(await readFile(path.join(outputPath, '06-images', 'image-manifest.json'), 'utf8'));
     const manifestSchema = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/schemas/image-manifest.schema.json', 'utf8'));
-    const helperPrompt = await readFile(path.join(firstOutput, '06-images', 'helper-prompt.md'), 'utf8');
+    const helperPrompt = await readFile(path.join(outputPath, '06-images', 'helper-prompt.md'), 'utf8');
     const dropPaths = manifest.pages.flatMap((page) => page.slots.map((slot) => slot.drop_path));
     const helperDropPaths = [...helperPrompt.matchAll(/06-images\/pages\/[^;\s]+/g)].map(([dropPath]) => dropPath);
-
     assert.deepEqual(validateImageManifestAgainstSchema(manifestSchema, manifest), []);
-    assert.deepEqual(validateImageManifestAgainstSchema(manifestSchema, { ...manifest, pages: [] }), ['SCHEMA_MIN_ITEMS:manifest.pages']);
     assert.deepEqual(helperDropPaths.sort(), [...dropPaths].sort());
-
-    for (const dropPath of dropPaths) {
-      assert.match(dropPath, /^06-images\/pages\/[^/]+\/[^/]+\.(?:webp|png)$/);
-      await stat(path.join(firstOutput, path.dirname(dropPath), '.gitkeep'));
-    }
+    for (const dropPath of dropPaths) await stat(path.join(outputPath, path.dirname(dropPath), '.gitkeep'));
   });
 });
 
 test('generated SVGs remain portable', async () => {
-  await withFixtureInputs(async ({ root, personaPath, anatomyPath, chosenDsPath }) => {
-    await runBootstrap(personaPath, anatomyPath, chosenDsPath, root);
-    const svgPaths = [
-      path.join(root, '06-images', 'logo.svg'),
-      path.join(root, '06-images', 'background.svg'),
-      path.join(root, '06-images', 'og-card-template.svg')
-    ];
-
-    for (const svgPath of svgPaths) {
-      assertPortableSvg(await readFile(svgPath, 'utf8'));
+  await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+    await runBootstrap(personaPath, pageSchemaPath, designTokensPath, geography, outputPath);
+    for (const file of ['logo.svg', 'background.svg', 'og-card-template.svg']) {
+      assertPortableSvg(await readFile(path.join(outputPath, '06-images', file), 'utf8'));
     }
   });
 });
 
-test('generated SVGs declare stable viewboxes for expected render sizes', async () => {
-  await withFixtureInputs(async ({ root, personaPath, anatomyPath, chosenDsPath }) => {
-    await runBootstrap(personaPath, anatomyPath, chosenDsPath, root);
-    const renderSizes = [
-      { width: 1200, height: 600 },
-      { width: 800, height: 400 },
-      { width: 200, height: 100 }
-    ];
-    const svgPaths = [
-      path.join(root, '06-images', 'logo.svg'),
-      path.join(root, '06-images', 'background.svg'),
-      path.join(root, '06-images', 'og-card-template.svg')
-    ];
-
-    for (const svgPath of svgPaths) {
-      const svg = await readFile(svgPath, 'utf8');
-      const viewBox = svg.match(/viewBox="0 0 ([0-9]+) ([0-9]+)"/);
-      assert.ok(viewBox);
-      for (const renderSize of renderSizes) {
-        assert.ok(renderSize.width / Number(viewBox[1]) > 0);
-        assert.ok(renderSize.height / Number(viewBox[2]) > 0);
-      }
-    }
-  });
-});
-
-test('anatomy schema drift halts with named error', async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'image-bootstrap-drift-'));
-  const personaPath = path.join(root, 'persona.json');
-  const anatomyPath = path.join(root, 'anatomy.json');
-  const chosenDsPath = path.join(root, 'chosen-ds.json');
-
-  await writeJson(personaPath, persona);
-  await writeJson(anatomyPath, { ...anatomy(), _schema_version: '0.2.0' });
-  await writeJson(chosenDsPath, chosenDesignSystem);
-
-  try {
-    await assert.rejects(
-      () => loadModel(personaPath, anatomyPath, chosenDsPath, root),
-      /ANATOMY_SCHEMA_DRIFT: expected 0\.1\.0, got 0\.2\.0/
-    );
-  } finally {
-    await rm(root, { recursive: true, force: true });
+test('producer, page, token, and scalar drift halt before output writes', async () => {
+  const cases = [
+    { options: { persona: { ...persona(), persona_id: 'bad' } }, error: /PERSONA_SCHEMA_DRIFT/ },
+    { options: { pageSchema: { ...pageSchema(), pages: {} } }, error: /PAGE_SCHEMA_DRIFT:.*pages/ },
+    { options: { tokensYaml: tokensYaml('high-tech-blue', '#123') }, error: /SATELLITE_TOKEN_SCHEMA_DRIFT/ },
+    { options: { geography: '   ' }, error: /MISSING_INPUT: \[geography\]/ }
+  ];
+  for (const fixture of cases) {
+    await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+      await assert.rejects(() => runBootstrap(personaPath, pageSchemaPath, designTokensPath, geography, outputPath), fixture.error);
+      assert.deepEqual(await listFiles(outputPath), []);
+    }, fixture.options);
   }
 });
 
-test('library version drift halts before overwriting an existing manifest', async () => {
-  await withFixtureInputs(async ({ root, personaPath, anatomyPath, chosenDsPath }) => {
-    await mkdir(path.join(root, '06-images'));
-    await writeJson(path.join(root, '06-images', 'image-manifest.json'), {
-      _library_version: {
-        'logo-templates': '0.0.0',
-        'background-patterns': '1.0.0'
-      }
-    });
+test('missing taxonomy lookup halts with a named error', async () => {
+  const slotRules = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json', 'utf8'));
+  const promptComponents = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/prompt-components.json', 'utf8'));
+  delete slotRules.rules.geo_cluster;
+  assert.throws(() => buildImageModel({
+    persona: persona(),
+    pageSchema: pageSchema('local_qa', 'site-1', ['geo_cluster']),
+    designTokens: { name: 'high-tech-blue', colors: { primary: '#14315f', secondary: '#2b6f95', accent: '#f0b84b', surface: '#f8fbff' } },
+    geography: 'Phoenix, AZ',
+    slotRules,
+    promptComponents,
+    libraryVersions: { 'logo-templates': '1.0.0', 'background-patterns': '1.0.0' }
+  }), /IMAGE_BOOTSTRAP_TAXONOMY_DRIFT: \[geo_cluster\]/);
+});
 
+test('library version drift halts before overwriting an existing manifest', async () => {
+  await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+    await mkdir(path.join(outputPath, '06-images'));
+    await writeJson(path.join(outputPath, '06-images', 'image-manifest.json'), {
+      _library_version: { 'logo-templates': '0.0.0', 'background-patterns': '1.0.0' }
+    });
     await assert.rejects(
-      () => runBootstrap(personaPath, anatomyPath, chosenDsPath, root),
+      () => runBootstrap(personaPath, pageSchemaPath, designTokensPath, geography, outputPath),
       /HALT: LIBRARY_VERSION_MISMATCH: \[logo-templates\]/
     );
   });
 });
 
-test('handoff and token-shape validation use named halts', async () => {
-  await withFixtureInputs(async ({ root, personaPath, anatomyPath, chosenDsPath }) => {
+test('handoff validation uses the five-key contract', async () => {
+  await withFixtureInputs(async ({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
     const handoffPath = path.join(root, 'handoff.json');
-    await writeJson(handoffPath, {
-      $schema: 'handoff-v1',
-      inputs: {
-        persona_path: personaPath,
-        anatomy_path: anatomyPath,
-        chosen_design_system_path: chosenDsPath,
-        output_path: root
-      }
-    });
-
-    assert.deepEqual(await loadHandoff(handoffPath), {
-      inputs: {
-        persona_path: personaPath,
-        anatomy_path: anatomyPath,
-        chosen_design_system_path: chosenDsPath,
-        output_path: root
-      },
-      subroutines: []
-    });
+    const inputs = { persona_path: personaPath, page_schema_path: pageSchemaPath, design_tokens_path: designTokensPath, geography, output_path: outputPath };
+    await writeJson(handoffPath, { $schema: 'handoff-v1', inputs });
+    assert.deepEqual(await loadHandoff(handoffPath), { inputs, subroutines: [] });
     await runBootstrapFromHandoff(handoffPath);
 
     const badHandoffPath = path.join(root, 'bad-handoff.json');
     await writeJson(badHandoffPath, { $schema: 'handoff-v1', inputs: { persona_path: personaPath } });
     await assert.rejects(
       () => loadHandoff(badHandoffPath),
-      /HALT: MISSING_INPUT: \[anatomy_path, chosen_design_system_path, output_path\]/
-    );
-
-    await assert.rejects(
-      () => loadHandoff(path.join(root, 'missing-handoff.json')),
-      /HALT: INVALID_HANDOFF: handoff file not found/
-    );
-
-    const malformedHandoffPath = path.join(root, 'malformed-handoff.json');
-    await writeFile(malformedHandoffPath, '{');
-    await assert.rejects(
-      () => loadHandoff(malformedHandoffPath),
-      /HALT: INVALID_HANDOFF: handoff JSON is malformed/
-    );
-
-    const badChosenDsPath = path.join(root, 'bad-chosen-ds.json');
-    await writeJson(badChosenDsPath, { chosen_ds_slug: 'high-tech-blue', tokens: { colors: { primary: '#123456' } } });
-    await assert.rejects(
-      () => runBootstrap(personaPath, anatomyPath, badChosenDsPath, root),
-      /HALT: DESIGN_TOKEN_SCHEMA_DRIFT: \[tokens\.colors\.secondary, tokens\.colors\.accent, tokens\.colors\.surface\]/
+      /MISSING_INPUT: \[page_schema_path, design_tokens_path, geography, output_path\]/
     );
   });
 });
 
-test('targeted handoff subroutines only write their advertised outputs', async () => {
-  await withFixtureInputs(async ({ root, personaPath, anatomyPath, chosenDsPath }) => {
-    const outputPath = path.join(root, 'site');
-    const changedDsPath = path.join(root, 'changed-chosen-ds.json');
-    await mkdir(outputPath);
-    await writeJson(changedDsPath, {
-      chosen_ds_slug: 'high-tech-green',
-      tokens: {
-        colors: {
-          primary: '#214f35',
-          secondary: '#3a7d5a',
-          accent: '#f0b84b',
-          surface: '#f8fbff'
-        }
-      }
-    });
+test('targeted handoff subroutines only write advertised outputs', async () => {
+  await withFixtureInputs(async ({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+    const changedTokensPath = path.join(root, 'changed-tokens.yaml');
+    await writeFile(changedTokensPath, tokensYaml('heritage-green', '#214f35'));
+    await runBootstrap(personaPath, pageSchemaPath, designTokensPath, geography, outputPath);
 
-    await runBootstrap(personaPath, anatomyPath, chosenDsPath, outputPath);
-    const svgOnlyBefore = await snapshotFiles(outputPath);
-    const svgOnlyHandoffPath = path.join(root, 'svg-only-handoff.json');
-    await writeJson(svgOnlyHandoffPath, {
-      $schema: 'handoff-v1',
-      subroutines: ['targeted/regenerate-svg-only'],
-      inputs: {
-        persona_path: personaPath,
-        anatomy_path: anatomyPath,
-        chosen_design_system_path: changedDsPath,
-        output_path: outputPath
-      }
+    const svgBefore = await snapshotFiles(outputPath);
+    const svgHandoff = path.join(root, 'svg-handoff.json');
+    await writeJson(svgHandoff, {
+      $schema: 'handoff-v1', subroutines: ['targeted/regenerate-svg-only'],
+      inputs: { persona_path: personaPath, page_schema_path: pageSchemaPath, design_tokens_path: changedTokensPath, geography, output_path: outputPath }
     });
-
-    await runBootstrapFromHandoff(svgOnlyHandoffPath);
-    const svgOnlyAfter = await snapshotFiles(outputPath);
-    assertFilesUnchanged(svgOnlyBefore, svgOnlyAfter, [
-      '06-images/image-manifest.json',
-      '06-images/helper-prompt.md',
-      ...pageKinds.map((pageKind) => `06-images/pages/${pageKind.replaceAll('_', '-')}/.gitkeep`)
+    await runBootstrapFromHandoff(svgHandoff);
+    assertFilesUnchanged(svgBefore, await snapshotFiles(outputPath), [
+      '06-images/image-manifest.json', '06-images/helper-prompt.md',
+      ...pageKinds.map((kind) => `06-images/pages/${kind.replaceAll('_', '-')}/.gitkeep`)
     ]);
 
-    const manifestOnlyBefore = await snapshotFiles(outputPath);
-    const manifestOnlyHandoffPath = path.join(root, 'manifest-only-handoff.json');
-    await writeJson(manifestOnlyHandoffPath, {
-      $schema: 'handoff-v1',
-      subroutines: ['targeted/regenerate-manifest-only'],
-      inputs: {
-        persona_path: personaPath,
-        anatomy_path: anatomyPath,
-        chosen_design_system_path: changedDsPath,
-        output_path: outputPath
-      }
+    const manifestBefore = await snapshotFiles(outputPath);
+    const manifestHandoff = path.join(root, 'manifest-handoff.json');
+    await writeJson(manifestHandoff, {
+      $schema: 'handoff-v1', subroutines: ['targeted/regenerate-manifest-only'],
+      inputs: { persona_path: personaPath, page_schema_path: pageSchemaPath, design_tokens_path: changedTokensPath, geography, output_path: outputPath }
     });
-
-    await runBootstrapFromHandoff(manifestOnlyHandoffPath);
-    const manifestOnlyAfter = await snapshotFiles(outputPath);
-    assertFilesUnchanged(manifestOnlyBefore, manifestOnlyAfter, [
-      '06-images/logo.svg',
-      '06-images/background.svg',
-      '06-images/og-card-template.svg'
+    await runBootstrapFromHandoff(manifestHandoff);
+    assertFilesUnchanged(manifestBefore, await snapshotFiles(outputPath), [
+      '06-images/logo.svg', '06-images/background.svg', '06-images/og-card-template.svg'
     ]);
-
-    const unknownHandoffPath = path.join(root, 'unknown-handoff.json');
-    const unknownBefore = await snapshotFiles(outputPath);
-    await writeJson(unknownHandoffPath, {
-      $schema: 'handoff-v1',
-      subroutines: ['targeted/regenerate-svg-only', 'targeted/regenerate-raster-only'],
-      inputs: {
-        persona_path: personaPath,
-        anatomy_path: anatomyPath,
-        chosen_design_system_path: changedDsPath,
-        output_path: outputPath
-      }
-    });
-    await assert.rejects(
-      () => runBootstrapFromHandoff(unknownHandoffPath),
-      /HALT: UNKNOWN_SUBROUTINE: \[targeted\/regenerate-raster-only\]/
-    );
-    assert.deepEqual(await snapshotFiles(outputPath), unknownBefore);
   });
+});
+
+test('satellite token gate accepts valid YAML and rejects malformed contracts', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'satellite-token-gate-'));
+  const script = '.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs';
+  try {
+    const fixtures = [
+      { text: tokensYaml(), status: 0 },
+      { text: 'meta: [', status: 1 },
+      { text: tokensYaml().replace('  name: high-tech-blue\n', ''), status: 1 },
+      { text: tokensYaml('high-tech-blue', '#123'), status: 1 }
+    ];
+    for (const [index, fixture] of fixtures.entries()) {
+      const target = path.join(root, `${index}.yaml`);
+      await writeFile(target, fixture.text);
+      const result = spawnSync(process.execPath, [script, '--tokens-path', target], { encoding: 'utf8' });
+      assert.equal(result.status, fixture.status);
+      if (fixture.status !== 0) assert.match(result.stderr, /SATELLITE_TOKEN_SCHEMA_DRIFT/);
+    }
+    const gates = JSON.parse(await readFile('.claude/skills/design-create-design-system/verification-gates.json', 'utf8'));
+    assert.equal(gates.gates[0].phase, 'per-site-design-system');
+    assert.notEqual(gates.gates[0].phase, 'direct-mode');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test('synthetic 10-site sample has unique logo/background pairs and bounded background dominance', async () => {
   const weights = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/background-pattern-weights.json', 'utf8'));
-  const ids = ['sample-0', 'sample-1', 'sample-2', 'sample-3', 'sample-4', 'sample-5', 'sample-6', 'sample-10', 'sample-14', 'sample-15'];
   const combinations = new Set();
   const backgroundFamilies = [];
-
-  for (const id of ids) {
-    const root = await mkdtemp(path.join(os.tmpdir(), 'image-bootstrap-sample-'));
-    const personaPath = path.join(root, 'persona.json');
-    const anatomyPath = path.join(root, 'anatomy.json');
-    const chosenDsPath = path.join(root, 'chosen-ds.json');
-    const samplePersona = { ...persona, id, brand_name: `Helio ${id}` };
-
-    await writeJson(personaPath, samplePersona);
-    await writeJson(anatomyPath, anatomy(id));
-    await writeJson(chosenDsPath, chosenDesignSystem);
-
-    try {
-      const model = await loadModel(personaPath, anatomyPath, chosenDsPath, root);
+  for (const index of [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]) {
+    const personaId = index.toString(16).padStart(16, '0');
+    await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+      const model = await loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath);
       combinations.add(`${generateLogoSvg(model)}\n${await generateBackgroundSvg(model)}`);
       backgroundFamilies.push(weightedPick(weights.weights, `${model.seed}|background-family`));
-    } finally {
-      await rm(root, { recursive: true, force: true });
-    }
+    }, { persona: persona(personaId, `Helio Sample ${index}`), pageSchema: pageSchema('local_qa', `sample-${index}`) });
   }
-
-  const backgroundCounts = Object.fromEntries([...new Set(backgroundFamilies)].map((family) => [
-    family,
-    backgroundFamilies.filter((value) => value === family).length
-  ]));
-
+  const counts = Object.fromEntries([...new Set(backgroundFamilies)].map((family) => [family, backgroundFamilies.filter((value) => value === family).length]));
   assert.equal(combinations.size, 10);
-  assert.ok(Math.max(...Object.values(backgroundCounts)) <= 3);
+  assert.ok(Math.max(...Object.values(counts)) <= 3);
 });

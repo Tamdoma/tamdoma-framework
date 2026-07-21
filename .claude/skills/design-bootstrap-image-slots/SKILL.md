@@ -3,7 +3,7 @@ name: design-bootstrap-image-slots
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Creates deterministic SVG logo, background, and OG-card reference assets for satellite-network sites. Builds a 06-images folder, image-manifest JSON, helper prompt, and per-page image slot folders from persona, anatomy, and design-token inputs without raster generation, image APIs, external fonts, or model-emitted SVG.
+  Creates deterministic SVG logo, background, and OG-card reference assets for satellite-network sites. Builds a 06-images folder, image-manifest JSON, helper prompt, and per-page image slot folders from persona, page-schema, design-token, and geography inputs without raster generation, image APIs, external fonts, or model-emitted SVG.
 model: opus
 tools: Read, Write, Glob, Bash
 output-type: artifact
@@ -23,12 +23,15 @@ inputs:
     - key: persona_path
       type: path
       description: "Persona handoff JSON for the site."
-    - key: anatomy_path
+    - key: page_schema_path
       type: path
-      description: "Leaf 4 site anatomy JSON with page slugs and kinds."
-    - key: chosen_design_system_path
+      description: "Page-schema JSON with keyed page slugs and kinds."
+    - key: design_tokens_path
       type: path
-      description: "Leaf 7 chosen-ds JSON with locked design tokens."
+      description: "Satellite design-system tokens YAML."
+    - key: geography
+      type: string
+      description: "Human-readable target geography."
     - key: output_path
       type: path
       path_class: workspace-artifact-root
@@ -45,8 +48,8 @@ inputs:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `targeted/regenerate-manifest-only` | Regenerate the image manifest, helper prompt, and page folder markers. | Site anatomy changed but design tokens and SVG references remain valid. | no | persona_path, anatomy_path, chosen_design_system_path, output_path | image-manifest.json, helper-prompt.md, page .gitkeep files |
-| `targeted/regenerate-svg-only` | Regenerate logo, background, and OG-card template SVG files. | Design tokens changed and manifest slot topology stays unchanged. | no | persona_path, anatomy_path, chosen_design_system_path, output_path | logo.svg, background.svg, og-card-template.svg |
+| `targeted/regenerate-manifest-only` | Regenerate the image manifest, helper prompt, and page folder markers. | Page schema changed but design tokens and SVG references remain valid. | no | persona_path, page_schema_path, design_tokens_path, geography, output_path | image-manifest.json, helper-prompt.md, page .gitkeep files |
+| `targeted/regenerate-svg-only` | Regenerate logo, background, and OG-card template SVG files. | Design tokens changed and manifest slot topology stays unchanged. | no | persona_path, page_schema_path, design_tokens_path, geography, output_path | logo.svg, background.svg, og-card-template.svg |
 
 When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `handoff.inputs.*` to choose the whole-skill path or one advertised subroutine, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
@@ -56,7 +59,7 @@ Run Step 0 and every startup validation before dispatch. Non-empty `handoff.subr
 
 ## Purpose
 
-This skill owns the `06-images/` bootstrap layer for satellite-network sites. It creates deterministic SVG reference assets and operator-facing raster instructions from upstream persona, anatomy, and design-token artifacts.
+This skill owns the `06-images/` bootstrap layer for satellite-network sites. It creates deterministic SVG reference assets and operator-facing raster instructions from upstream persona, page-schema, design-token, and geography artifacts.
 
 The runtime must not ask a model to draw SVGs. All SVG output comes from deterministic shared rendering libraries and all manifest/helper-prompt text comes from one shared image model.
 
@@ -66,8 +69,9 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 Required inputs:
 - `persona_path`: persona handoff JSON.
-- `anatomy_path`: Leaf 4 site anatomy JSON.
-- `chosen_design_system_path`: Leaf 7 chosen design-system JSON.
+- `page_schema_path`: keyed page-schema JSON.
+- `design_tokens_path`: satellite design-system tokens YAML.
+- `geography`: human-readable target geography scalar.
 - `output_path`: site root where `06-images/` will be written.
 
 ## Process
@@ -81,27 +85,29 @@ Required inputs:
 
 ### Step 1: Validate Inputs
 
-Verify the four required input paths exist before any output is written:
+Verify the four required input paths exist and geography is non-empty before any output is written:
 
 - [ ] `persona_path`
-- [ ] `anatomy_path`
-- [ ] `chosen_design_system_path`
+- [ ] `page_schema_path`
+- [ ] `design_tokens_path`
+- [ ] `geography`
 - [ ] `output_path`
 
 If any required path is missing, HALT with `HALT: MISSING_INPUT`.
 
 ### Step 2: Check Coordination Versions
 
-Read `data/page-kind-slot-rules.json`, `.claude/shared/logo-templates/version.json`, and `.claude/shared/background-patterns/version.json`.
+Validate the persona and page-schema JSON documents, parse and validate the satellite token YAML, then read `data/page-kind-slot-rules.json`, `.claude/shared/logo-templates/version.json`, and `.claude/shared/background-patterns/version.json`.
 
 HALT conditions:
-- `ANATOMY_SCHEMA_DRIFT` when the anatomy schema version differs from `_compatible_anatomy_schema_version`.
+- `PERSONA_SCHEMA_DRIFT` when persona JSON does not match its producer schema.
+- `PAGE_SCHEMA_DRIFT` when page-schema JSON does not match its producer schema.
 - `LIBRARY_VERSION_MISMATCH` when a previous manifest records a different shared library version.
-- `DESIGN_TOKEN_SCHEMA_DRIFT` when the chosen design-system token shape differs from the Leaf 7 lock.
+- `SATELLITE_TOKEN_SCHEMA_DRIFT` when satellite design tokens do not match the shared token projection contract.
 
 ### Step 3: Build Image Model
 
-Build one in-memory model from persona, anatomy, slot rules, chosen design-system tokens, background weights, prompt components, and axis vocabulary. The manifest and helper prompt must consume this same model.
+Build one in-memory model from persona, keyed page schema, slot rules, satellite design tokens, geography, background weights, prompt components, and axis vocabulary. The manifest and helper prompt must consume this same model.
 
 ### Step 4: Emit SVG References
 
@@ -152,7 +158,7 @@ Before completing:
 - [ ] SVG portability assertions pass.
 - [ ] Manifest validates against `schemas/image-manifest.schema.json`.
 - [ ] Manifest and helper prompt slot/path parity passes.
-- [ ] Page folders exist for every anatomy page slug.
+- [ ] Page folders exist for every keyed page-schema slug.
 - [ ] Execution log records generated files and verification output.
 
 ## Quality Criteria
@@ -160,11 +166,11 @@ Before completing:
 Good outputs:
 - Deterministic SVG files are plain, portable, and visually serviceable.
 - Manifest and helper prompt are generated from the same model.
-- Slot rules match the Leaf 4 anatomy enum exactly.
+- Slot rules and prompt subjects match the page-schema producer enum exactly.
 - Shared library versions are explicit and checked.
 
 Bad outputs:
 - A model-generated SVG is copied into the output.
 - Helper prompt instructions drift from manifest paths.
 - EXIF instructions name unverified platform shortcuts.
-- Token or anatomy shape drift is ignored.
+- Token, persona, or page-schema drift is ignored.

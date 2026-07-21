@@ -7,12 +7,15 @@ inputs:
     - key: persona_path
       type: path
       description: Persona handoff JSON.
-    - key: anatomy_path
+    - key: page_schema_path
       type: path
-      description: Leaf 4 anatomy JSON.
-    - key: chosen_design_system_path
+      description: Keyed page-schema JSON.
+    - key: design_tokens_path
       type: path
-      description: Leaf 7 chosen design-system JSON.
+      description: Satellite design-token YAML.
+    - key: geography
+      type: string
+      description: Human-readable target geography.
     - key: output_path
       type: path
       path_class: workspace-artifact-root
@@ -38,8 +41,8 @@ Regenerate only the SVG reference assets when design tokens changed and the anat
 ## Procedure
 
 1. Load and validate the handoff.
-2. Load persona, anatomy, chosen design-system tokens, shared library versions, background weights, and axis vocabulary.
-3. HALT with `DESIGN_TOKEN_SCHEMA_DRIFT` if the chosen design-system token shape differs from the Leaf 7 lock.
+2. Load persona, page schema, satellite design tokens, geography, shared library versions, background weights, and axis vocabulary.
+3. HALT with `SATELLITE_TOKEN_SCHEMA_DRIFT` if the design tokens do not satisfy the shared satellite token contract.
 4. Run `scripts/generate-logo.mjs`, `scripts/generate-background.mjs`, and `scripts/generate-og-card-template.mjs`.
 5. Verify SVG portability and byte determinism.
 

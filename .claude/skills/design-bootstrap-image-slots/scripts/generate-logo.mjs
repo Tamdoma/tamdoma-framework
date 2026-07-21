@@ -22,6 +22,6 @@ export async function writeLogo(model, outputPath) {
 }
 
 if (import.meta.main) {
-  const [personaPath, anatomyPath, chosenDsPath, outputPath] = process.argv.slice(2);
-  await writeLogo(await loadModel(personaPath, anatomyPath, chosenDsPath, outputPath), outputPath);
+  const [personaPath, pageSchemaPath, designTokensPath, geography, outputPath] = process.argv.slice(2);
+  await writeLogo(await loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath), outputPath);
 }

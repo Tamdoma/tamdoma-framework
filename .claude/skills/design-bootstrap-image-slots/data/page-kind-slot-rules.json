@@ -1,6 +1,5 @@
 {
   "_schema_version": "1.0.0",
-  "_compatible_anatomy_schema_version": "0.1.0",
   "rules": {
     "home": ["hero", "inline_1", "og_card"],
     "service": ["hero", "inline_1", "og_card"],
@@ -12,6 +11,9 @@
     "comparison": ["hero", "og_card"],
     "topic_hub": ["hero", "og_card"],
     "blog_post": ["hero", "og_card"],
-    "contact": ["og_card"]
+    "contact": ["og_card"],
+    "question_detail": ["hero", "inline_1", "og_card"],
+    "topic_cluster": ["hero", "og_card"],
+    "geo_cluster": ["hero", "og_card"]
   }
 }

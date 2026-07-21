@@ -13,16 +13,11 @@ test('skill scaffold declares required runtime contract', async () => {
   assert.match(skill, /targeted\/regenerate-manifest-only/);
 });
 
-test('meta-create-skill handoff uses canonical orchestrator path and selected targets', async () => {
-  const raw = await readFile('.spec/orchestrator/handoffs/design-bootstrap-image-slots.json', 'utf8');
-  const handoff = JSON.parse(raw);
-  assert.equal(handoff.$schema, 'handoff-v1');
-  assert.equal(handoff.skill, 'meta-create-skill');
-  assert.deepEqual(handoff.inputs.subroutines, [
-    'targeted/regenerate-svg-only',
-    'targeted/regenerate-manifest-only'
-  ]);
-  assert.equal(handoff.outputs.deliverable_dir, '.claude/skills/design-bootstrap-image-slots/');
+test('skill manifest declares the wired five-input contract', async () => {
+  const skill = await readFile('.claude/skills/design-bootstrap-image-slots/SKILL.md', 'utf8');
+  for (const key of ['persona_path', 'page_schema_path', 'design_tokens_path', 'geography', 'output_path']) {
+    assert.match(skill, new RegExp(`key: ${key}`));
+  }
 });
 
 test('targeted subroutine specs exist', async () => {
@@ -31,5 +26,5 @@ test('targeted subroutine specs exist', async () => {
   assert.match(svg, /Files Touched/);
   assert.match(svg, /06-images\/logo\.svg/);
   assert.match(manifest, /06-images\/image-manifest\.json/);
-  assert.match(manifest, /ANATOMY_SCHEMA_DRIFT/);
+  assert.match(manifest, /PAGE_SCHEMA_DRIFT/);
 });

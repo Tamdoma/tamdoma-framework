@@ -2,20 +2,6 @@ import { readFile } from 'node:fs/promises';
 
 import { pick, sha256Hex } from './hash.mjs';
 
-export const leaf4PageKinds = [
-  'home',
-  'service',
-  'service_city',
-  'about',
-  'contact',
-  'blog_post',
-  'topn_list',
-  'provider_review',
-  'comparison',
-  'article',
-  'topic_hub'
-];
-
 const slotSpecs = {
   hero: {
     aspect_ratio: '16:9',
@@ -57,44 +43,59 @@ export async function readJson(path) {
 }
 
 export function buildImageModel(inputs) {
-  const siteId = inputs.anatomy.site_id;
-  const personaId = inputs.persona.id;
-  const designSystemSlug = inputs.chosenDs.chosen_ds_slug;
-  const seed = sha256Hex(`${personaId}|${inputs.persona.niche}|${inputs.persona.geography.slug}|${designSystemSlug}|image-bootstrap:v1`);
+  const siteId = inputs.pageSchema.site_id;
+  const personaId = inputs.persona.persona_id;
+  const designSystemSlug = inputs.designTokens.name;
+  const seed = sha256Hex(`${personaId}|${siteId}|${designSystemSlug}|image-bootstrap:v2`);
+  const geographySlug = slugify(inputs.geography);
+  const persona = {
+    id: personaId,
+    brand_name: inputs.persona.business_name,
+    brand_archetype: inputs.persona.brand_archetype
+  };
+  const context = { inputs, seed, persona, geographySlug };
+  const pages = Object.entries(inputs.pageSchema.pages)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([slug, page]) => buildPage(slug, page, context));
 
   return {
     _schema_version: '1.0.0',
     site_id: siteId,
     persona_id: personaId,
     design_system_slug: designSystemSlug,
-    tokens: inputs.chosenDs.tokens,
-    persona: inputs.persona,
+    tokens: { colors: inputs.designTokens.colors },
+    persona,
     seed,
     _library_version: inputs.libraryVersions,
     aspect_tolerance_pct: 2,
     dimensions_tolerance_pct: 5,
-    pages: inputs.anatomy.pages.map((page) => buildPage(page, inputs, seed))
+    pages
   };
 }
 
-function buildPage(page, inputs, seed) {
-  const slotIds = inputs.slotRules.rules[page.page_kind];
+function buildPage(slug, page, context) {
+  const slotIds = context.inputs.slotRules.rules[page.page_kind];
+  const subjects = context.inputs.promptComponents.page_kind_subjects[page.page_kind];
+  if (!slotIds || !subjects) {
+    throw new Error(`HALT: IMAGE_BOOTSTRAP_TAXONOMY_DRIFT: [${page.page_kind}]`);
+  }
+  const pageIdentity = { slug, kind: page.page_kind };
   return {
-    slug: page.slug,
+    slug,
     kind: page.page_kind,
-    slots: slotIds.map((slotId) => buildSlot(page, slotId, inputs, seed))
+    slots: slotIds.map((slotId) => buildSlot(pageIdentity, slotId, context))
   };
 }
 
-function buildSlot(page, slotId, inputs, seed) {
+function buildSlot(page, slotId, context) {
   const spec = slotSpecs[slotId];
-  const slotSeed = `${seed}|${page.slug}|${slotId}`;
+  const slotSeed = `${context.seed}|${page.slug}|${slotId}`;
   const slot = {
     slot_id: slotId,
     aspect_ratio: spec.aspect_ratio,
     dimensions_target: spec.dimensions_target,
     dimensions_min: spec.dimensions_min,
-    descriptive_prompt: descriptivePrompt(page.page_kind, inputs, slotSeed),
+    descriptive_prompt: descriptivePrompt(page.kind, slotSeed, context),
     reference_path: spec.reference_path,
     drop_path: `06-images/pages/${page.slug}/${slotId}.${spec.format_preferred}`,
     format_preferred: spec.format_preferred,
@@ -105,34 +106,21 @@ function buildSlot(page, slotId, inputs, seed) {
   return spec.text_safe_area ? { ...slot, text_safe_area: spec.text_safe_area } : slot;
 }
 
-function descriptivePrompt(pageKind, inputs, seed) {
-  const components = inputs.promptComponents;
-  const archetype = inputs.persona.brand_archetype;
-  const geographySlug = inputs.persona.geography.slug;
-  const designSystemSlug = inputs.chosenDs.chosen_ds_slug;
-  const archetypeDescriptors = components.archetype_descriptors[archetype] ?? components.archetype_descriptors.default;
-  const geoDescriptors = components.geo_descriptors[geographySlug] ?? components.geo_descriptors.default;
-  const designDescriptors = components.design_system_descriptors[designSystemSlug] ?? components.design_system_descriptors.default;
+function descriptivePrompt(pageKind, seed, context) {
+  const components = context.inputs.promptComponents;
+  const archetypeDescriptors = components.archetype_descriptors[context.persona.brand_archetype] ?? components.archetype_descriptors.default;
+  const geoDescriptors = components.geo_descriptors[context.geographySlug] ?? components.geo_descriptors.default;
+  const designDescriptors = components.design_system_descriptors[context.inputs.designTokens.name] ?? components.design_system_descriptors.default;
 
   return [
     pick(archetypeDescriptors, `${seed}|archetype`),
     pick(components.page_kind_subjects[pageKind], `${seed}|subject`),
-    pick(geoDescriptors, `${seed}|geo`),
+    `${pick(geoDescriptors, `${seed}|geo`)} in ${context.inputs.geography}`,
     pick(components.lighting_descriptors, `${seed}|lighting`),
     pick(designDescriptors, `${seed}|style`)
   ].join(' ');
 }
 
-export function assertAnatomyCompatible(slotRules, anatomy) {
-  if (slotRules._compatible_anatomy_schema_version !== anatomy._schema_version) {
-    throw new Error(`ANATOMY_SCHEMA_DRIFT: expected ${slotRules._compatible_anatomy_schema_version}, got ${anatomy._schema_version}`);
-  }
-}
-
-export function assertLeaf4Coverage(slotRules) {
-  const actual = Object.keys(slotRules.rules).sort();
-  const expected = [...leaf4PageKinds].sort();
-  if (actual.join('|') !== expected.join('|')) {
-    throw new Error(`ANATOMY_SCHEMA_DRIFT: expected page kinds ${expected.join(',')}, got ${actual.join(',')}`);
-  }
+function slugify(value) {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }

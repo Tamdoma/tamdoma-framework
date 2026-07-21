@@ -19,6 +19,6 @@ export async function writeBackground(model, outputPath) {
 }
 
 if (import.meta.main) {
-  const [personaPath, anatomyPath, chosenDsPath, outputPath] = process.argv.slice(2);
-  await writeBackground(await loadModel(personaPath, anatomyPath, chosenDsPath, outputPath), outputPath);
+  const [personaPath, pageSchemaPath, designTokensPath, geography, outputPath] = process.argv.slice(2);
+  await writeBackground(await loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath), outputPath);
 }

@@ -4,8 +4,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
 import { rootSpecDir } from '../infrastructure/paths';
-import { appendPhaseLog } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { buildDevBuildAstroHandoffInputs, SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
+import { appendPhaseLog, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { buildDevBuildAstroHandoffInputs, buildImageBootstrapHandoffInputs, SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
 import { assert } from './harness/asserts';
 
 const networkId = 'orchestrator-wrapper-fixture';
@@ -102,6 +102,25 @@ assert(runnerCalls.length === 2, 'hard cap should produce the second status-repo
 
 const astroInputs = buildDevBuildAstroHandoffInputs('site-1', networkRoot);
 assert(astroInputs.image_slots_path === join(networkRoot, '06-images'), 'dev-build-astro handoff should include image_slots_path');
+
+const config: SatelliteNetworkConfig = {
+  network_id: networkId,
+  strategy: { audit_evidence_ttl_days: 30 },
+  sites: [{ site_id: 'site-1', target_city: 'Phoenix, AZ' }]
+};
+const imageInputs = buildImageBootstrapHandoffInputs(config, 'site-1', networkRoot);
+assert(imageInputs.persona_path === join(networkRoot, '01-persona', 'persona.json'), 'image handoff should use canonical persona path');
+assert(imageInputs.page_schema_path === join(networkRoot, '02-schema', 'schema.json'), 'image handoff should use canonical page-schema path');
+assert(imageInputs.design_tokens_path === join(networkRoot, '05-design-system', 'tokens.yaml'), 'image handoff should use canonical token path');
+assert(imageInputs.geography === 'Phoenix, AZ', 'image handoff should preserve target_city verbatim');
+assert(imageInputs.output_path === networkRoot, 'image handoff should write against the site root');
+let missingSiteError = '';
+try {
+  buildImageBootstrapHandoffInputs(config, 'site-2', networkRoot);
+} catch (error) {
+  missingSiteError = (error as Error).message;
+}
+assert(missingSiteError === 'HALT: SATELLITE_SITE_NOT_FOUND: [site-2]', 'image handoff should fail with the named missing-site error');
 
 assert(existsSync(join(networkRoot, 'ledger.json')), 'fixture ledger should remain available through assertions');
 rmSync(networkRoot, { recursive: true, force: true });

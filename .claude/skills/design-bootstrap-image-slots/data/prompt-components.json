@@ -18,7 +18,10 @@
     "comparison": ["side-by-side comparison", "decision support image", "category comparison visual"],
     "topic_hub": ["topic hub overview", "resource center image", "cluster landing visual"],
     "blog_post": ["blog article visual", "helpful advice image", "seasonal topic image"],
-    "contact": ["contact and location image", "service area touchpoint", "operator-ready contact visual"]
+    "contact": ["contact and location image", "service area touchpoint", "operator-ready contact visual"],
+    "question_detail": ["expert answer visual", "specific question explainer", "practical answer image"],
+    "topic_cluster": ["related-question topic hub", "question cluster overview", "topic navigation visual"],
+    "geo_cluster": ["regional question hub", "local answer collection", "geographic topic visual"]
   },
   "geo_descriptors": {
     "default": ["in a recognizable local setting", "with regional context", "for a nearby audience"],

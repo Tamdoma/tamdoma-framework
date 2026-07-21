@@ -1,16 +1,26 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
-import { assertAnatomyCompatible, assertLeaf4Coverage, buildImageModel, readJson } from '../libraries/build-image-model.mjs';
+import Ajv2020 from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
 
-export async function loadModel(personaPath, anatomyPath, chosenDsPath, outputPath) {
-  await assertRequiredInputsExist({ persona_path: personaPath, anatomy_path: anatomyPath, chosen_design_system_path: chosenDsPath, output_path: outputPath });
+import { loadSatelliteTokens } from '../../../workspaces/seo/satellite-network/lib/satellite-tokens.mjs';
+import { buildImageModel, readJson } from '../libraries/build-image-model.mjs';
+
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+addFormats(ajv);
+const validatePersona = ajv.compile(readSchema('.claude/skills/arch-define-entity/data/persona.schema.json'));
+const validatePageSchema = ajv.compile(readSchema('.claude/skills/arch-discover-page-schema/schema.schema.json'));
+
+export async function loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath) {
+  await assertInputContract({ persona_path: personaPath, page_schema_path: pageSchemaPath, design_tokens_path: designTokensPath, geography, output_path: outputPath });
 
   const persona = await readJson(personaPath);
-  const anatomy = await readJson(anatomyPath);
-  const chosenDs = await readJson(chosenDsPath);
-  assertChosenDesignSystemShape(chosenDs);
+  assertSchema(validatePersona, persona, 'PERSONA_SCHEMA_DRIFT');
+  const pageSchema = await readJson(pageSchemaPath);
+  assertSchema(validatePageSchema, pageSchema, 'PAGE_SCHEMA_DRIFT');
+  const designTokens = loadSatelliteTokens(await readFile(designTokensPath, 'utf8'), designTokensPath);
 
   const slotRules = await readJson('.claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json');
   const promptComponents = await readJson('.claude/skills/design-bootstrap-image-slots/data/prompt-components.json');
@@ -21,14 +31,13 @@ export async function loadModel(personaPath, anatomyPath, chosenDsPath, outputPa
     'background-patterns': backgroundVersion.version
   };
 
-  assertLeaf4Coverage(slotRules);
-  assertAnatomyCompatible(slotRules, anatomy);
   await assertLibraryVersionsMatch(outputPath, libraryVersions);
 
   return buildImageModel({
     persona,
-    anatomy,
-    chosenDs,
+    pageSchema,
+    designTokens,
+    geography,
     slotRules,
     promptComponents,
     libraryVersions
@@ -48,11 +57,12 @@ export async function loadHandoff(handoffPath) {
     throw new Error('HALT: INVALID_HANDOFF: subroutines must be an array');
   }
   const inputs = handoff.inputs;
-  const missingKeys = ['persona_path', 'anatomy_path', 'chosen_design_system_path', 'output_path'].filter((key) => !Object.hasOwn(inputs, key));
+  const requiredKeys = ['persona_path', 'page_schema_path', 'design_tokens_path', 'geography', 'output_path'];
+  const missingKeys = requiredKeys.filter((key) => !Object.hasOwn(inputs, key));
   if (missingKeys.length > 0) {
     throw new Error(`HALT: MISSING_INPUT: [${missingKeys.join(', ')}]`);
   }
-  await assertRequiredInputsExist(inputs);
+  await assertInputContract(inputs);
   return {
     inputs,
     subroutines: handoff.subroutines ?? []
@@ -74,13 +84,10 @@ async function readHandoffJson(handoffPath) {
   }
 }
 
-async function assertRequiredInputsExist(inputs) {
-  const missing = [];
-  for (const [key, value] of Object.entries(inputs)) {
-    if (typeof value !== 'string' || value.length === 0 || !existsSync(value)) {
-      missing.push(key);
-    }
-  }
+async function assertInputContract(inputs) {
+  const pathInputs = ['persona_path', 'page_schema_path', 'design_tokens_path', 'output_path'];
+  const missing = pathInputs.filter((key) => typeof inputs[key] !== 'string' || inputs[key].length === 0 || !existsSync(inputs[key]));
+  if (typeof inputs.geography !== 'string' || inputs.geography.trim().length === 0) missing.push('geography');
   if (missing.length > 0) {
     throw new Error(`HALT: MISSING_INPUT: [${missing.join(', ')}]`);
   }
@@ -90,21 +97,14 @@ async function assertRequiredInputsExist(inputs) {
   }
 }
 
-function assertChosenDesignSystemShape(chosenDs) {
-  const requiredColorKeys = ['primary', 'secondary', 'accent', 'surface'];
-  const colors = isRecord(chosenDs) && isRecord(chosenDs.tokens) && isRecord(chosenDs.tokens.colors)
-    ? chosenDs.tokens.colors
-    : {};
-  const missingFields = [
-    ...(isRecord(chosenDs) && typeof chosenDs.chosen_ds_slug === 'string' && chosenDs.chosen_ds_slug.length > 0 ? [] : ['chosen_ds_slug']),
-    ...requiredColorKeys
-      .filter((key) => typeof colors[key] !== 'string' || colors[key].length === 0)
-      .map((key) => `tokens.colors.${key}`)
-  ];
+function assertSchema(validate, value, haltCode) {
+  if (validate(value)) return;
+  const findings = validate.errors.map((error) => `${error.instancePath || '/'} ${error.message}`);
+  throw new Error(`HALT: ${haltCode}: [${findings.join(', ')}]`);
+}
 
-  if (missingFields.length > 0) {
-    throw new Error(`HALT: DESIGN_TOKEN_SCHEMA_DRIFT: [${missingFields.join(', ')}]`);
-  }
+function readSchema(schemaPath) {
+  return JSON.parse(readFileSync(schemaPath, 'utf8'));
 }
 
 async function assertLibraryVersionsMatch(outputPath, libraryVersions) {

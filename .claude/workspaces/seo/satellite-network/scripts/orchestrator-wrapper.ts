@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { evaluatePhaseInputs } from '../../../../hooks/infrastructure/phase-precondition';
-import { appendPhaseLog, readLatestLedgerPhaseHash, readSatelliteConfig } from './satellite-ledger';
+import { appendPhaseLog, readLatestLedgerPhaseHash, readSatelliteConfig, type SatelliteNetworkConfig } from './satellite-ledger';
 
 interface PhaseInputMap {
   [phase: string]: string[];
@@ -20,6 +20,14 @@ export interface DevBuildAstroHandoffInputs {
   writer_content_path: string;
   design_system_path: string;
   image_slots_path: string;
+}
+
+export interface ImageBootstrapHandoffInputs {
+  persona_path: string;
+  page_schema_path: string;
+  design_tokens_path: string;
+  geography: string;
+  output_path: string;
 }
 
 export type StatusReportRunner = (networkId: string) => Promise<void>;
@@ -84,6 +92,22 @@ export function buildDevBuildAstroHandoffInputs(siteId: string, siteRoot: string
     writer_content_path: join(siteRoot, '04-content', 'pages'),
     design_system_path: join(siteRoot, '05-design-system', 'tokens.yaml'),
     image_slots_path: join(siteRoot, '06-images')
+  };
+}
+
+export function buildImageBootstrapHandoffInputs(
+  config: SatelliteNetworkConfig,
+  siteId: string,
+  siteRoot: string,
+): ImageBootstrapHandoffInputs {
+  const site = config.sites.find((entry) => entry.site_id === siteId);
+  if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
+  return {
+    persona_path: join(siteRoot, '01-persona', 'persona.json'),
+    page_schema_path: join(siteRoot, '02-schema', 'schema.json'),
+    design_tokens_path: join(siteRoot, '05-design-system', 'tokens.yaml'),
+    geography: site.target_city,
+    output_path: siteRoot
   };
 }
 

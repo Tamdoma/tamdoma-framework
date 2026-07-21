@@ -1,0 +1,16 @@
+{
+  "$schema": "verification-gates-v1",
+  "skill": "design-create-design-system",
+  "gates": [
+    {
+      "id": "satellite-tokens-schema",
+      "phase": "per-site-design-system",
+      "blocking": true,
+      "type": "script",
+      "script": "scripts/verify-satellite-tokens.mjs",
+      "args": ["--tokens-path", "${deliverable_dir}/tokens.yaml"],
+      "description": "Validates the satellite token projection required by image bootstrap.",
+      "timeout_ms": 15000
+    }
+  ]
+}

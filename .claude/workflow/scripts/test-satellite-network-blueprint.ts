@@ -176,6 +176,38 @@ function validateConfigFieldBehavior(): boolean {
     && fixture.network_concurrency_cap > 0;
 }
 
+function validateImageBootstrapContracts(): Result {
+  const pageSchema = readJson<{ $defs: { page: { properties: { page_kind: { enum: string[] } } } } }>(
+    join('.claude', 'skills', 'arch-discover-page-schema', 'schema.schema.json')
+  );
+  const anatomySchema = readJson<{ properties: { page_kinds: { required: string[] } } }>(
+    join('.claude', 'workspaces', 'seo', 'satellite-network', 'schemas', 'page-kind-anatomies.schema.json')
+  );
+  const slotRules = readJson<{ rules: Record<string, string[]> }>(
+    join('.claude', 'skills', 'design-bootstrap-image-slots', 'data', 'page-kind-slot-rules.json')
+  );
+  const promptComponents = readJson<{ page_kind_subjects: Record<string, string[]> }>(
+    join('.claude', 'skills', 'design-bootstrap-image-slots', 'data', 'prompt-components.json')
+  );
+  const exampleKinds = new Set<string>();
+  for (const siteType of ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa']) {
+    const example = readJson<{ pages: Record<string, { page_kind: string }> }>(
+      join('.claude', 'skills', 'arch-discover-page-schema', 'fixtures', 'examples', `${siteType}.example.json`)
+    );
+    Object.values(example.pages).forEach((page) => exampleKinds.add(page.page_kind));
+  }
+  const normalized = (values: Iterable<string>): string => [...values].sort().join('|');
+  const producerKinds = pageSchema.$defs.page.properties.page_kind.enum;
+  const expected = normalized(producerKinds);
+  const valid = [
+    anatomySchema.properties.page_kinds.required,
+    Object.keys(slotRules.rules),
+    Object.keys(promptComponents.page_kind_subjects),
+    exampleKinds
+  ].every((values) => normalized(values) === expected);
+  return assertResult('image-bootstrap-page-kind-parity', valid, `kinds=${producerKinds.length}`);
+}
+
 function validateStatusHeaderBehavior(): boolean {
   const headerSource = readText(join('.claude', 'skills', 'cast-satellite-status-report', 'scripts', 'render-network-header.ts'));
   return satelliteAliases.every((alias) => headerSource.includes(`/${alias}`));
@@ -636,6 +668,7 @@ async function run(): Promise<void> {
     validateBlueprint(),
     validateHandoff(),
     validateSkills(),
+    validateImageBootstrapContracts(),
     validateNoParallelArtifacts(),
     await validateCoordinationRegistry(),
     validateFixture(),

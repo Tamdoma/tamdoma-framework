@@ -19,7 +19,8 @@
     "03-ia/site-tree.json"
   ],
   "per-site-image-bootstrap": [
-    "03-ia/site-tree.json",
+    "01-persona/persona.json",
+    "02-schema/schema.json",
     "05-design-system/tokens.yaml"
   ],
   "per-site-content-weave": [

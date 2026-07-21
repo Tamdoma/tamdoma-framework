@@ -1,18 +1,21 @@
 ---
 name: targeted/regenerate-manifest-only
 parent_skill: design-bootstrap-image-slots
-description: Regenerate manifest, helper prompt, and page folder markers after anatomy changes.
+description: Regenerate manifest, helper prompt, and page folder markers after page-schema changes.
 inputs:
   required:
     - key: persona_path
       type: path
       description: Persona handoff JSON.
-    - key: anatomy_path
+    - key: page_schema_path
       type: path
-      description: Leaf 4 anatomy JSON.
-    - key: chosen_design_system_path
+      description: Keyed page-schema JSON.
+    - key: design_tokens_path
       type: path
-      description: Leaf 7 chosen design-system JSON.
+      description: Satellite design-token YAML.
+    - key: geography
+      type: string
+      description: Human-readable target geography.
     - key: output_path
       type: path
       path_class: workspace-artifact-root
@@ -33,13 +36,13 @@ outputs_written:
 
 ## Purpose
 
-Regenerate only the manifest, helper prompt, and per-page folder markers when Leaf 4 anatomy changed but SVG references remain valid.
+Regenerate only the manifest, helper prompt, and per-page folder markers when the page schema changed but SVG references remain valid.
 
 ## Procedure
 
 1. Load and validate the handoff.
-2. Load persona, anatomy, chosen design-system tokens, slot rules, prompt components, shared library versions, and any existing SVG reference paths.
-3. HALT with `ANATOMY_SCHEMA_DRIFT` if the anatomy schema version differs from `_compatible_anatomy_schema_version`.
+2. Load and validate persona, page schema, satellite design tokens, geography, slot rules, prompt components, shared library versions, and any existing SVG reference paths.
+3. HALT with `PERSONA_SCHEMA_DRIFT`, `PAGE_SCHEMA_DRIFT`, `SATELLITE_TOKEN_SCHEMA_DRIFT`, or `IMAGE_BOOTSTRAP_TAXONOMY_DRIFT` before writing outputs.
 4. Run `scripts/emit-image-manifest.mjs`, `scripts/emit-helper-prompt.mjs`, and `scripts/seed-page-folders.mjs`.
 5. Verify manifest schema, manifest/helper-prompt parity, and page folder coverage.
 
@@ -54,4 +57,4 @@ Regenerate only the manifest, helper prompt, and per-page folder markers when Le
 - [ ] No SVG file changed.
 - [ ] Manifest validates against `schemas/image-manifest.schema.json`.
 - [ ] Manifest and helper prompt list the same slots and paths.
-- [ ] Page folder markers exist for every anatomy slug.
+- [ ] Page folder markers exist for every keyed page-schema slug.

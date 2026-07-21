@@ -46,6 +46,10 @@ export interface SatelliteNetworkConfig {
     audit_evidence_ttl_days: number;
     [key: string]: string | number | boolean | null | object;
   };
+  sites: Array<{
+    site_id: string;
+    target_city: string;
+  }>;
   network_concurrency_cap?: number;
   [key: string]: string | number | boolean | null | object | undefined;
 }
