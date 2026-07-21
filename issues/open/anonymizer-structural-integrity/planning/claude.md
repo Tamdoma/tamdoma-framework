@@ -1,0 +1,66 @@
+# Position
+
+The brief's four operator-locked decisions are sound, but the grounding pass for this position found one fact that reshapes execution: the pipeline already contains a structural guard, and its blind spots are the story of this incident.
+
+- `run-pipeline.ts` computes a DOM-shape hash over every page and halts with `dom_shape_hash changed` when it drifts — but the baseline is captured **after** `stripGeneratorFingerprints` runs, and the final post-permutation shape is recorded into the summary without ever being compared (`.claude/skills/dev-anonymize-dom/scripts/run-pipeline.ts`, `runPipelineFromParts`, `shapePreRewrite`/`shapeBeforePermutation`/`shapeAfter`).
+- Because a missing `<link>` and `<header>` element changes the tag sequence `collectDomShape` records, any structural loss caused by the class-hash or re-salt passes would have tripped the existing compare and the run could not have reported `ok` (`.claude/skills/dev-anonymize-dom/scripts/run-pipeline.ts`; `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts`, `collectDomShape`). The observed `ok` therefore places the corruption **before the baseline** — in the strip pass — or in the permute pass, which only reorders and cannot delete (`.claude/skills/dev-anonymize-dom/scripts/permute-non-semantic-dom.ts`, `permuteNonSemanticDom`).
+- Strip is the only pass that deletes nodes: it removes comment nodes whose text contains a fingerprint needle (`.claude/skills/dev-anonymize-dom/scripts/strip-generator-fingerprints.ts`, `removeChildren` on `#comment` against `comment_contains`). A plausible concrete mechanism for the incident — inference, not confirmed: a stray unclosed `<!--` in a page's head makes parse5 lex everything up to the next `-->` into a single comment node whose text contains a needle; strip deletes that node, removing the stylesheet `<link>`, `</head>`, `<body>`, and `<header>` open in one contiguous span while later closers survive. This matches the observed corruption shape exactly and sits precisely in the existing guard's blind spot.
+
+This does not reopen any settled decision — it tells us how to execute decision 2 cheaply: the locked "shared round-trip guard" should be built by reshaping the existing `domShapeHash` machinery, not by adding a second parallel mechanism.
+
+# Recommended Direction
+
+1. **Reshape the existing shape guard into the locked per-pass shared guard.** Move baseline capture to before `stripGeneratorFingerprints`, and compare after every pass with per-pass declared allowances, subsuming the current single mid-pipeline compare (`.claude/skills/dev-anonymize-dom/scripts/run-pipeline.ts`, `runPipelineFromParts`). Because `collectDomShape` records only element tag names — comments never appear in the shape — the per-pass allowances are small (`.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts`, `collectDomShape`):
+   - strip: post-shape must equal pre-shape minus removed `meta` elements (comment removal is shape-invisible);
+   - class-hash: shape-identical (`.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts`, `rewriteHtmlClasses` mutates attributes and style text only);
+   - asset-rename: no HTML edit, shape-identical trivially (`.claude/skills/dev-anonymize-dom/scripts/hash-asset-filenames.ts`);
+   - re-salt: shape-identical (`.claude/skills/dev-anonymize-dom/scripts/re-salt-inner-content-hashes.ts`, `rewriteHtmlRefs` mutates ref attributes and style text only);
+   - permute: per-file tag **multiset** identical (reorder-only), closing the currently-uncompared `shapeAfter` gap.
+   Guard failure halts through the existing `AnonymizerHaltError` → quarantine → `anonymizer-failure.json` lane in `runPipeline`'s catch block (`.claude/skills/dev-anonymize-dom/scripts/run-pipeline.ts`, `runPipeline`).
+2. **Verifier checks land as two new keys in the existing `checks` object** — `structural_integrity` (raw-byte: literal `</head>` and `<body` exactly once per page, balanced structural open/close counts; plus the parse-based foster-parenting sanity check) and `stylesheet_presence` (≥1 `link[rel=stylesheet]` whose `href` resolves on disk) — failing through the existing `haltPipelineFailed` lane (`.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`, `verifyPostAnonymization`).
+3. **Pipeline stylesheet baseline** is captured alongside `sourceDistHash` before strip and compared after permute, before `verifyPostAnonymization` runs; no existing stylesheet counter exists to reuse — absence checked in `verify-post-anonymization.ts`, `dom-utils.ts`, and `run-pipeline.ts` this pass.
+4. **Fixture placement** follows the established skill-local test-folder convention (`.claude/skills/design-create-mockup/test/refine-fixtures/` per `.claude/docs/reference-index.md`): `.claude/skills/dev-anonymize-dom/test/structural-fixtures/` with (a) an intact page that must survive the full pipeline, and (b) an unclosed-comment page that must trip the strip-pass guard — directly probing the inferred mechanism and doubling as the root-cause repro attempt the brief allows.
+
+# Risks
+
+- The strip-pass allowance ("minus removed `meta` elements") must be positional-insensitive or legitimate meta removal will false-positive the guard; comparing filtered shape sequences (drop targeted metas from the pre-shape) is the safe form.
+- The byte-token check's "exactly once" rule could false-positive on legitimate markup embedding `</head>` inside inline scripts or comments; the check must count tokens outside script/comment spans or tolerate documented exceptions — worth an explicit test in the fixture set.
+- Per-pass shape comparison on every page adds parse cost (each page already parses once per pass; the guard adds one `collectDomShape` walk per pass). Bounded and acceptable for a batch pipeline; note it in rollout, don't optimize prematurely.
+- The foster-parenting sanity check is the least-specified piece; it should stay minimal (no body-content elements parented under `head`) to avoid inventing a second HTML validator.
+
+# Simpler Alternative
+
+Verifier-only: add the two verifier checks and skip the per-pass guard reshape. Rejected — it abandons the operator-locked decision 2, leaves the existing guard's strip-pass blind spot in place (the exact hole this incident went through), and loses per-pass fault attribution, which is the only root-cause signal available now that a repro build is unobtainable.
+
+# Checklist
+
+- [ ] Move `domShapeHash` baseline capture before `stripGeneratorFingerprints` in `runPipelineFromParts`.
+- [ ] Add per-pass shape comparison with declared allowances (strip: minus targeted metas; class-hash/asset-rename/re-salt: identical; permute: per-file multiset), replacing the single mid-pipeline compare.
+- [ ] Route guard failures through `AnonymizerHaltError` with a pass-naming error code so `anonymizer-failure.json` attributes the failing pass.
+- [ ] Add `structural_integrity` and `stylesheet_presence` keys to the verifier `checks` object; byte-token logic ignores script/comment spans.
+- [ ] Capture per-page stylesheet-reference counts before strip; compare after permute; count loss halts the run.
+- [ ] Create `.claude/skills/dev-anonymize-dom/test/structural-fixtures/` with intact-page and unclosed-comment fixtures; wire a runner per the skill-local fixture-runner convention.
+- [ ] Regression: determinism, `ALREADY_ANONYMIZED`, `DIST_DRIFT_DETECTED`, and all existing verifier checks unchanged.
+
+## Rebuttal Addendum
+
+Codex's independent position and mine agree on the skeleton — reuse the existing halt/quarantine lane, two new verifier checks, in-memory stylesheet baseline, no persisted artifacts, no policy registry. Where we differ, the evidence mostly favors Codex; one material gap in Codex's design needs repair before synthesis.
+
+**Concessions to Codex.**
+
+1. **Guard placement: Codex is right.** I hosted the per-pass compares in `runPipelineFromParts`; Codex's checked serializer in `dom-utils.ts` matches the locked decision 2 wording literally ("shared round-trip guard at the `dom-utils.ts` serialization boundary used by every pass") and gets producing-pass attribution for free, because `AnonymizerHaltError` already carries a `failedPass` field that every existing halt helper populates (`.claude/skills/dev-anonymize-dom/libraries/halt.ts`, `AnonymizerHaltError`). A run-pipeline-hosted compare would have to thread pass identity separately. I adopt the checked-serializer placement, including Codex's removal of the now-superseded `shapePreRewrite`/`shapeBeforePermutation` aggregate gate — that removal is the same reshape-don't-parallel principle my position argued, taken to its correct conclusion (`.claude/skills/dev-anonymize-dom/scripts/run-pipeline.ts`, `runPipelineFromParts`).
+2. **Shape comparison: my per-file tag multiset for permute is too weak.** Codex is correct that equal multisets cannot detect reparenting, and that a flat ordered sequence rejects legal sibling shuffles (`.claude/skills/dev-anonymize-dom/scripts/permute-non-semantic-dom.ts`, `node.childNodes` reassignment). Codex's canonical tree shape with order normalization scoped to the declared permutation targets is the right comparator; it should stay a minimal internal helper beside `collectDomShape`, not a general DOM-diff API (`.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts`, `collectDomShape`).
+3. **Fixture placement: Codex is right and my proposal was a grounding miss.** I proposed a new `test/structural-fixtures/` folder borrowed from the design-create-mockup convention; the anonymizer skill already has its own fixture convention — `test/_fixtures/build-dist-fixture.ts` plus flat Bun test files, with quarantine and failure-artifact patterns already established (`.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts`, `buildDistFixture`; `.claude/skills/dev-anonymize-dom/test/failure-artifact-separation.test.ts`). New corrupt/intact fixtures belong there. I withdraw the new folder.
+4. **Check naming: Codex's predicate-style names fit the house style.** `html_structure_intact` and `stylesheets_resolvable` match the existing assertion-shaped keys (`generator_fingerprints_absent`, `astro_references_absent`), where my `structural_integrity`/`stylesheet_presence` were noun phrases (`.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`, `checks`).
+
+**Pushback: the element-tree guard — in both designs, but including Codex's two-boundary version — is blind to the inferred incident mechanism, and Codex's plan leaves that class detected only at end-of-run.**
+
+If a stray unclosed `<!--` swallowed the stylesheet `<link>`, `</head>`, `<body>`, and `<header>` open into one comment node, that happened at *parse time*: the pre-pass in-memory tree already lacks those elements, so strip's comment deletion is legal under any element-level mutation policy, and Codex's second boundary (serialized bytes reparsed against the validated tree) is also consistent — nothing illegal happens between parse and serialize (`.claude/skills/dev-anonymize-dom/scripts/strip-generator-fingerprints.ts`, `removeChildren` on `#comment`; `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts`, `parseHtml`). Codex's own risk section names parser repair as a false-confidence source but only applies the raw-byte remedy in the standalone verifier, which runs after all passes — so the one corruption class we actually observed would surface with no producing-pass attribution, the very property Codex's Position claims the guard supplies. Repair: the checked serializer should also run the locked byte-token assertions (literal `</head>`, `<body` counts; balanced structural tags) on each pass's *input source bytes versus output bytes* — cheap string scans, no extra parse — so a pass whose read→write cycle drops a structural token halts as that pass. The same blindness applies to the stylesheet baseline: if it is captured by parsing pre-strip pages, a comment-swallowed `<link>` is already invisible and the baseline records the corrupted count; capture the per-page baseline from raw bytes (count `<link` stylesheet references in source text) rather than from a parse (`.claude/skills/dev-anonymize-dom/scripts/run-pipeline.ts`, `runPipelineFromParts` pass order).
+
+**Minor.** Codex's parse5 source-location extension for `html_structure_intact` (synthesized body has no source location) is sound redundancy but secondary — the locked byte-token checks already detect the same states; keep it only if the `HtmlNode` extension stays a one-field addition, and drop it before growing a location-tracking layer.
+
+## Addendum Log
+
+- Scaffold created at seed import; independent position deferred until after the planning grill pass.
+- Independent planning position written against the grill-sharpened brief; discovered the existing `run-pipeline.ts` shape guard and its strip/permute blind spots, re-narrowing the prime suspect to the strip pass.
+- Rebuttal round 1 written against Codex's independent position: conceded guard placement, tree-shape comparator, fixture placement, and check naming; pushed back that both element-tree guard designs are parse-time-blind to the inferred unclosed-comment mechanism and proposed per-pass byte-token assertions plus a raw-byte stylesheet baseline as the repair.
