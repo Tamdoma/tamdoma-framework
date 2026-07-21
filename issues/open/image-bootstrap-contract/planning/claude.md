@@ -76,8 +76,19 @@ Round 1, against Codex's independent position. Both positions agree on the four-
 
 **Net.** No unresolved fork from my side: synthesis can adopt Codex's taxonomy-authority, schema-placement, and persona-repair choices with my DRY and determinism refinements folded in.
 
+---
+
+Round 2, answering Codex's rebuttal addendum (operator-requested deeper debate).
+
+Codex's three "should not survive synthesis" objections all target my independent position, and all three are already resolved: I withdrew the whole-config/niche input and the shared `_shared/schemas/page-kinds.json` list in my round-1 rebuttal on the same evidence Codex cites, and its config-schema grounding checks out — the network config carries required `geography` and `client.industry` but no field with the persona generator's `niche` string, only a `niche_stopwords_override` stopword list, so the config input could never have recovered that value (.claude/workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json). On the second objection I now concede fully: my discriminator-only check (`_schema_version` const, `site_type`, non-array `pages`) was a minimal-diff instinct, but complete validation against the producer's full JSON Schema strictly subsumes it, catches malformed page entries the discriminators wave through, and costs nothing new since `ajv` is already a project dependency (package.json). `load-model.mjs` should validate the whole artifact once and trust the projected type after — which also retires the artifact-type-coincidence problem more completely than my discriminator set (.claude/skills/arch-discover-page-schema/schema.schema.json).
+
+That leaves the one crossover our round-1 rebuttals created: I moved to Codex's workspace schema placement while Codex moved to my producer-owned placement. I settle it by returning to producer-owned — `design-create-design-system/schemas/satellite-tokens.schema.json` — withdrawing my round-1 concession. Three reasons: both consultants have now independently endorsed it; it colocates the schema with the `verification-gates.json` gate that enforces it, matching the chosen-ds precedent exactly (.claude/skills/design-pick-from-pool/schemas/chosen-ds.schema.json); and Codex's addition that the consumer imports that same schema file rather than restating its paths satisfies my round-1 press for a single shared validation surface — the schema itself becomes the one source both boundaries read, and the shared parse/validate/project helper sits beside it. The satellite-only scope is carried by the phase-scoped gate activation, not by file location.
+
+Nothing else is contested. Codex's rebuttal accepted the mandatory persona closure, sorted page projection, and phase-scoped gate; my remaining round-1 presses (explicit sorted-iteration contract, naming the geography scalar's composition source in the corrected blueprint row) are compatible with everything Codex retained. The merged shape Codex sketched — persona closure + sorted projection + producer-local schema + geography scalar + full boundary validation + producer-enum taxonomy authority + `image-bootstrap:v2` marker — is the shape I endorse for synthesis, with zero open forks between consultants.
+
 ## Addendum Log
 
 - Scaffolded at issue import.
 - Independent planning position written from the sharpened brief; grounding pass added the fourth (persona) contract break.
 - Rebuttal round 1 written against Codex's independent position; converged on producer-enum taxonomy authority, workspace schema placement, and the geography-scalar persona repair, pressing on an unconditional shared token helper and explicit sorted iteration.
+- Rebuttal round 2 (operator-requested) answering Codex's rebuttal: conceded full-schema page validation over discriminators, settled the placement crossover back to producer-owned `design-create-design-system/schemas/`, and confirmed zero open forks for synthesis.
