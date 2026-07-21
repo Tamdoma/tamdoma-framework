@@ -157,14 +157,14 @@ This auto-resolution runs during Step 1 of spawning (input validation) before sp
 
 ### Pre-Handoff Path Verification
 
-**CRITICAL:** After resolving input paths (Step 2 above), the orchestrator MUST verify every path against the actual filesystem before writing the handoff JSON. See [invoke-contract.md](./invoke-contract.md) Step 3 for the canonical protocol.
+**CRITICAL:** After resolving input paths (Step 2 above), the orchestrator MUST verify every path against its manifest contract before writing the handoff JSON. See [invoke-contract.md](./invoke-contract.md) Step 3 for the canonical protocol.
 
 **Why this exists:** The orchestrator has context about prior phases from reading logs, state files, and user messages. This context can become stale or inaccurate. Without verification, the orchestrator may write paths from memory that don't exist or reference data structures that don't match what the skill expects.
 
 **Integration with input resolution:**
 
 1. **Resolve** the expected path (using manifest, `skill-dependencies.yaml`, or project conventions)
-2. **Verify** the path exists via Glob
+2. **Verify** ordinary paths exist via Glob. For `path_class: workspace-artifact-root`, verify path security and require equality with or descent from the active named workspace's `<workspace>/`; the target may not exist yet.
 3. **Confirm structure** via targeted Read for complex inputs (see [kit/input-verification-prompts.md](./kit/input-verification-prompts.md))
 4. **Use verified path** in the handoff JSON -- verbatim, not modified
 
@@ -295,12 +295,12 @@ Development skills require explicit inputs to prevent nested project incidents.
 
 ```
 Input (RESOLVED):
-- output_path: .                    # REQUIRED - use "." for single-project
+- output_path: [active workspace artifact root or descendant]  # REQUIRED
 - project_name: [from blueprint]    # REQUIRED
 ```
 
 **Pre-spawn checklist:**
-- [ ] Verify output_path is `.` for single-project blueprints
+- [ ] Verify output_path equals or descends from the active named workspace's `<workspace>/` artifact root
 - [ ] Verify project_name matches blueprint project identifier
 - [ ] Note root package.json `type` field (to preserve during merge)
 

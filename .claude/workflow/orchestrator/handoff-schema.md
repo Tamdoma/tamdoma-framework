@@ -179,12 +179,14 @@ Warnings appear in hook logs as `[WARN]` entries. They do not block skill invoca
 
 ### Input Verification (MANDATORY)
 
-**CRITICAL: All paths in `inputs` must be verified against the actual filesystem before writing the handoff.** The orchestrator must never write paths from memory or approximation.
+**CRITICAL: All paths in `inputs` must be verified against their manifest contract before writing the handoff.** The orchestrator must never write paths from memory or approximation.
 
 **Rules:**
-- Every `type: path` input must be confirmed via Glob before inclusion
+- Ordinary `type: path` inputs must be confirmed via Glob before inclusion
+- `path_class: workspace-artifact-root` inputs must pass path security and equal or descend from the active named workspace's `<workspace>/` artifact root. They may name a not-yet-created target, but are invalid when the root activation sentinel has no workspace or names `global`.
 - Deliverable-backed inputs (formerly inline objects like `content`, `navigation`) are now `type: path`; pass the verified path and let the skill read the file directly
-- If a path does not exist at the expected location, HALT and ask the user; do not guess alternatives
+- If an ordinary path does not exist at the expected location, HALT and ask the user; do not guess alternatives
+- Include every verified path key in `verified_inputs`, including workspace artifact roots
 
 See [invoke-contract.md](./invoke-contract.md) Step 3 for the full verification protocol.
 

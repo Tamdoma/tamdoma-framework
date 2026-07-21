@@ -10,6 +10,7 @@ inputs:
   required:
     - key: output_path
       type: path
+      path_class: workspace-artifact-root
       description: "Astro project root directory"
     - key: project_name
       type: string

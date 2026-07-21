@@ -14,7 +14,8 @@ inputs:
   required:
     - key: output_path
       type: path
-      description: "Where to build the Astro project (use '.' for single-project)"
+      path_class: workspace-artifact-root
+      description: "Where to build the Astro project under the active workspace artifact root"
     - key: project_name
       type: string
       description: "Project identifier (from blueprint)"

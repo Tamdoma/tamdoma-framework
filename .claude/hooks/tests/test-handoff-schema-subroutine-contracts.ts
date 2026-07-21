@@ -39,10 +39,13 @@ const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/fr
 const { repoRoot, rootSpecPath } = require('../infrastructure/paths');
 const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
 const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
+const WORKSPACE_STATE_PATH = rootSpecPath('workspaces', 'website', 'orchestrator', 'state.md');
 
 function writeBlueprintState(): void {
   fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
-  fs.writeFileSync(ROOT_STATE_PATH, `---
+  fs.writeFileSync(ROOT_STATE_PATH, '---\nworkspace: website\n---\n', 'utf8');
+  fs.mkdirSync(path.dirname(WORKSPACE_STATE_PATH), { recursive: true });
+  fs.writeFileSync(WORKSPACE_STATE_PATH, `---
 mode: blueprint
 blueprint: website/local-business-website
 phase: seo-planning
@@ -50,6 +53,12 @@ current_phase_index: 4
 selected_extension_ids: []
 ---
 `, 'utf8');
+  pathsModule.resetWorkspaceCache();
+}
+
+function writeWorkspaceState(workspace: string | null): void {
+  fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
+  fs.writeFileSync(ROOT_STATE_PATH, ['---', `workspace: ${workspace || ''}`, '---'].join('\n'), 'utf8');
   pathsModule.resetWorkspaceCache();
 }
 
@@ -380,6 +389,54 @@ function makeFakeSkillHandoff(): Record<string, unknown> {
       deliverable_dir: '.spec/test/deliverables/',
       log_path: '.spec/test/logs/test.md'
     },
+    user_confirmation: { proceed: true }
+  };
+}
+
+function makeAstroArtifactRootHandoff(outputPath: string, subroutines?: string[]): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: 'workspace-artifact-root',
+    skill: 'dev-build-astro',
+    mode: 'direct',
+    ...(subroutines ? { subroutines } : {}),
+    inputs: {
+      output_path: outputPath,
+      project_name: 'test-project'
+    },
+    outputs: {
+      deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
+      log_path: '.spec/development/logs/dev-build-astro/test.md'
+    },
+    verified_inputs: ['output_path'],
+    user_confirmation: { proceed: true }
+  };
+}
+
+function makePagesDeployHandoff(networkRoot?: string): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: 'workspace-artifact-root-optional',
+    skill: 'dev-cf-pages-deploy',
+    mode: 'direct',
+    inputs: {
+      deploy_mode: 'satellite',
+      site_id: 'site-1',
+      site_root: 'website/network/site-1',
+      network_config_path: createPlaceholder('network-config.json'),
+      ledger_path: createPlaceholder('ledger.json'),
+      ...(networkRoot ? { network_root: networkRoot } : {})
+    },
+    outputs: {
+      deliverable_path: '.spec/development/deliverables/test-subroutine-contracts/deploy.json',
+      log_path: '.spec/development/logs/dev-cf-pages-deploy/test.md'
+    },
+    verified_inputs: [
+      'site_root',
+      'network_config_path',
+      'ledger_path',
+      ...(networkRoot ? ['network_root'] : [])
+    ],
     user_confirmation: { proceed: true }
   };
 }
@@ -1129,13 +1186,14 @@ test('structure A subroutine with all inputs removed fails for each input', () =
 });
 
 test('dev-build-astro handoff without subroutine remains valid', () => {
+  writeWorkspaceState('website');
   const handoff = {
     $schema: 'handoff-v1',
     id: 'dev-build-astro-no-subroutine',
     skill: 'dev-build-astro',
     mode: 'direct',
     inputs: {
-      output_path: '.',
+      output_path: 'website/test-project',
       project_name: 'test-project',
       business_data_path: '.spec/shared/business/'
     },
@@ -1150,6 +1208,90 @@ test('dev-build-astro handoff without subroutine remains valid', () => {
   const result = validateHandoffSchema(handoff, 'dev-build-astro');
   assertNotContains(result.errors, 'subroutine required', 'No-subroutine dev-build-astro handoff should stay allowed');
   assertEqual(result.valid, true, `Expected dev-build-astro handoff to validate. Errors: ${JSON.stringify(result.errors)}`);
+});
+
+test('workspace artifact root accepts the exact root and existing or future descendants', () => {
+  writeWorkspaceState('website');
+  fs.mkdirSync(path.join(repoRoot(), 'website', 'existing-project'), { recursive: true });
+  for (const outputPath of ['website', 'website/existing-project', 'website/future-project']) {
+    const result = validateHandoffSchema(makeAstroArtifactRootHandoff(outputPath), 'dev-build-astro');
+    assertEqual(result.valid, true, `Expected ${outputPath} to pass without an existence requirement: ${JSON.stringify(result.errors)}`);
+  }
+  fs.rmSync(path.join(repoRoot(), 'website'), { recursive: true, force: true });
+});
+
+for (const outputPath of ['site/', 'websites/x', '.']) {
+  test(`workspace artifact root rejects ${outputPath}`, () => {
+    writeWorkspaceState('website');
+    const result = validateHandoffSchema(makeAstroArtifactRootHandoff(outputPath), 'dev-build-astro');
+    assertEqual(result.valid, false, `Expected ${outputPath} to be rejected`);
+    assertContains(result.errors, 'expected website/', 'Diagnostic should name the active workspace root');
+    assertContains(result.errors, `got: ${outputPath}`, 'Diagnostic should name the offending path');
+  });
+}
+
+test('workspace artifact root fails closed without an active workspace', () => {
+  writeWorkspaceState(null);
+  const result = validateHandoffSchema(makeAstroArtifactRootHandoff('website/project'), 'dev-build-astro');
+  assertEqual(result.valid, false, 'Missing workspace should reject artifact-root paths');
+  assertContains(result.errors, '/.spec/orchestrator/state.md does not name an active workspace', 'Diagnostic should name the activation sentinel');
+});
+
+test('workspace artifact root rejects the global workspace', () => {
+  writeWorkspaceState('global');
+  const result = validateHandoffSchema(makeAstroArtifactRootHandoff('global/project'), 'dev-build-astro');
+  assertEqual(result.valid, false, 'Global workspace should reject physical artifact roots');
+  assertContains(result.errors, 'global, which has no physical /global/ artifact root', 'Diagnostic should explain the global prohibition');
+});
+
+test('classed subroutine manifest enforces workspace descent', () => {
+  writeWorkspaceState('website');
+  const result = validateHandoffSchema(
+    makeAstroArtifactRootHandoff('site/', ['phases/environment-check']),
+    'dev-build-astro'
+  );
+  assertContains(result.errors, 'expected website/', 'Subroutine manifest should enforce its path class');
+});
+
+test('environment-check requires output_path instead of defaulting to repository root', () => {
+  writeWorkspaceState('website');
+  const handoff = makeAstroArtifactRootHandoff('website/project', ['phases/environment-check']);
+  delete (handoff.inputs as Record<string, unknown>).output_path;
+  handoff.verified_inputs = [];
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  assertContains(result.errors, 'Missing required input: output_path', 'Omitted output_path should fail before worker execution');
+});
+
+test('parent manifest fallback retains workspace artifact-root enforcement', () => {
+  writeWorkspaceState('website');
+  const result = validateHandoffSchema(
+    makeAstroArtifactRootHandoff('site/', ['phases/verification-gates']),
+    'dev-build-astro'
+  );
+  assertContains(result.errors, 'expected website/', 'Input-less subroutine frontmatter should fall back to the classed parent manifest');
+});
+
+test('provided optional workspace artifact roots are value-validated', () => {
+  writeWorkspaceState('website');
+  const provided = validateHandoffSchema(makePagesDeployHandoff('site/'), 'dev-cf-pages-deploy');
+  assertContains(provided.errors, 'expected website/', 'Provided optional classed path should be validated');
+
+  const omitted = validateHandoffSchema(makePagesDeployHandoff(), 'dev-cf-pages-deploy');
+  assertEqual(omitted.valid, true, `Omitted optional classed path should not become required: ${JSON.stringify(omitted.errors)}`);
+});
+
+test('ordinary path inputs retain on-disk existence validation', () => {
+  writeWorkspaceState('website');
+  const handoff = makePagesDeployHandoff();
+  (handoff.inputs as Record<string, unknown>).network_config_path = '.spec/_test-subroutine-contracts/missing-network-config.json';
+  const result = validateHandoffSchema(handoff, 'dev-cf-pages-deploy');
+  assertContains(result.errors, 'references non-existent file', 'Unclassed paths should retain existence checks');
+});
+
+test('global workspace handoff without classed inputs remains valid', () => {
+  writeWorkspaceState('global');
+  const result = validateHandoffSchema(makeFakeSkillHandoff(), FAKE_SKILL_NAME);
+  assertEqual(result.valid, true, `Unclassed global handoff should keep working: ${JSON.stringify(result.errors)}`);
 });
 
 cleanupTestDir();

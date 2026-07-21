@@ -13,6 +13,7 @@ inputs:
       description: "Path to page assembly manifest"
     - key: output_path
       type: path
+      path_class: workspace-artifact-root
       description: "Astro project root"
   optional:
     - key: composition_maps_path

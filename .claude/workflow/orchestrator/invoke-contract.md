@@ -61,11 +61,12 @@ Before spawning a blueprint phase skill, resolve the active blueprint through th
 
 ### Step 3: Verify Inputs on Disk
 
-Before writing the handoff JSON, verify every path-backed input against the filesystem. Never write paths from memory.
+Before writing the handoff JSON, verify every path-backed input against its manifest contract. Never write paths from memory.
 
-- Verify every `type: path` input against the actual filesystem.
+- Verify ordinary `type: path` inputs against the actual filesystem.
+- For `path_class: workspace-artifact-root`, verify path security and require the path to equal or descend from the active named workspace's `<workspace>/` artifact root. The target may not exist yet. A missing active workspace or `global` is invalid.
 - Verify every `source: deliverable` input against the deliverable path on disk.
-- Record the verified input keys in `verified_inputs` when the manifest declares any path-backed or deliverable-backed inputs.
+- Record every verified path-backed or deliverable-backed input key in `verified_inputs`, including workspace artifact roots.
 
 ### Step 4: Spawn Authority Classification
 

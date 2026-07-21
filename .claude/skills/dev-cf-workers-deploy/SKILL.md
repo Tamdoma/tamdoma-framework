@@ -23,6 +23,7 @@ inputs:
       required:
         - key: project_root
           type: path
+          path_class: workspace-artifact-root
           description: "Repository root where wrangler.jsonc is written."
         - key: project_config_path
           type: path
@@ -77,6 +78,7 @@ inputs:
       required:
         - key: project_root
           type: path
+          path_class: workspace-artifact-root
           description: "Repository root containing wrangler.jsonc."
         - key: project_config_path
           type: path
@@ -89,6 +91,7 @@ inputs:
       required:
         - key: project_root
           type: path
+          path_class: workspace-artifact-root
           description: "Repository root containing wrangler.jsonc."
         - key: project_config_path
           type: path

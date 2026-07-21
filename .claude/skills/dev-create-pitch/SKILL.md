@@ -25,6 +25,7 @@ inputs:
       description: "Pitch genre."
     - key: output_root
       type: path
+      path_class: workspace-artifact-root
       description: "Pitch workspace output root."
   optional:
     - key: subroutines

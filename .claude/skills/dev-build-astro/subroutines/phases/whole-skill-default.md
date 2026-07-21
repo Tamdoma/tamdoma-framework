@@ -10,6 +10,7 @@ inputs:
   required:
     - key: output_path
       type: path
+      path_class: workspace-artifact-root
       description: "Where to build the Astro project"
     - key: project_name
       type: string
@@ -135,15 +136,8 @@ Skip any categories already provided via explicit handoff inputs.
 Validate project state before any operations:
 
 **output_path Resolution (BLOCKING):**
-1. If `output_path` not provided -> use `.` (project root)
-2. If `output_path` is a subfolder (e.g., `site/`, `web/`, `app/`):
-   - Check if blueprint specifies `multi_project: true`
-   - If NOT multi-project -> **BLOCK** with error:
-     ```
-     ERROR: Subfolder output_path requires multi_project blueprint.
-     For single-project blueprints, use output_path: "."
-     ```
-3. Verify sentinel folders exist at output_path parent:
+1. Require the resolved `output_path` supplied by the handoff.
+2. Verify sentinel folders exist at output_path parent:
    - `.spec/` must exist
    - `.claude/` must exist
    - If missing -> WARN and confirm with user

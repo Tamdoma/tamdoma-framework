@@ -15,6 +15,7 @@ inputs:
       description: Leaf 7 chosen design-system JSON.
     - key: output_path
       type: path
+      path_class: workspace-artifact-root
       description: Site root where 06-images is written.
 outputs_written:
   - path: "[output_path]/06-images/image-manifest.json"

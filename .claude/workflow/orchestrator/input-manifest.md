@@ -22,6 +22,7 @@ inputs:
   required:                             # Inputs the skill cannot proceed without
     - key: <handoff_input_key>          # The handoff.inputs.* key name
       type: <type>                      # string|path|boolean|number|integer|array|enum|object
+      path_class: <path_class>          # Optional for type:path; workspace-artifact-root
       description: "<description>"      # Human-readable description
   optional:                             # Inputs with defaults or graceful fallbacks
     - key: <handoff_input_key>
@@ -54,6 +55,8 @@ inputs:
 | `enum` | One of allowed values | Define `values: [...]` in manifest |
 | `object` | Structured object | Existence check only (typeof === 'object') |
 
+`path_class: workspace-artifact-root` marks a `type: path` input as the root of real artifacts owned by the active named workspace. No other `path_class` value is valid, and `path_class` is invalid on non-path entries.
+
 ### Array item typing (optional)
 
 For `type: array`, optionally specify `items_type` for basic element validation:
@@ -76,6 +79,8 @@ For `type: path` inputs (and all output paths), hooks enforce:
 3. **No UNC paths**: Rejects `\\server\share` or `//server/share`
 4. **No sensitive paths**: Rejects `.git/`, `.env*`, `credentials`, `secrets/`
 5. **Repo-relative only**: Must start with `/.spec/`, `.spec/`, `/.claude/`, `.claude/`, or be relative (alphanumeric start)
+
+For `path_class: workspace-artifact-root`, hooks additionally require the normalized path to equal or descend from the `<workspace>/` named by the root `/.spec/orchestrator/state.md` activation sentinel. Validation fails when the sentinel has no active workspace or names `global`, which has no physical artifact root. This class permits a not-yet-created target, so it does not perform the ordinary on-disk existence check.
 
 ## Examples
 
@@ -105,6 +110,7 @@ inputs:
       description: "Structured business info file"
     - key: output_path
       type: path
+      path_class: workspace-artifact-root
       description: "Where to write deliverables"
   optional:
     - key: subroutines

@@ -45,8 +45,8 @@ import {
   releasedBySupersession,
   resolveInvariantRef
 } from '../infrastructure/operator-invariants';
-import { MANIFEST_INPUT_TYPES } from '../types/contracts';
-import type { HandoffObject, InputManifest, ManifestEntry, ManifestInputType, ManifestVariant, OneOfGroup, OperatorInvariantDeclaration } from '../types/contracts';
+import { MANIFEST_INPUT_TYPES, MANIFEST_PATH_CLASSES } from '../types/contracts';
+import type { HandoffObject, InputManifest, ManifestEntry, ManifestInputType, ManifestPathClass, ManifestVariant, OneOfGroup, OperatorInvariantDeclaration } from '../types/contracts';
 
 interface HandoffValidationResult {
   valid: boolean;
@@ -378,6 +378,17 @@ function validateManifestEntryType(entry: Record<string, unknown>, context: stri
   return validateManifestTypeOptions(entry, context);
 }
 
+function validateManifestEntryPathClass(entry: Record<string, unknown>, context: string): string | null {
+  if (entry.path_class === undefined) return null;
+  if (typeof entry.path_class !== 'string' || !MANIFEST_PATH_CLASSES.includes(entry.path_class as ManifestPathClass)) {
+    return `Malformed manifest entry at ${context}: 'path_class' must be one of [${MANIFEST_PATH_CLASSES.join(', ')}], got '${entry.path_class}'`;
+  }
+  if (entry.type !== 'path') {
+    return `Malformed manifest entry at ${context}: 'path_class' is only valid for type 'path'`;
+  }
+  return null;
+}
+
 function validateManifestEntrySource(entry: Record<string, unknown>, context: string): string | null {
   if (entry.source !== undefined && entry.source !== 'deliverable') {
     return `Malformed manifest entry at ${context}: 'source' must be 'deliverable' when provided, got '${entry.source}'`;
@@ -392,6 +403,7 @@ function validateManifestEntry(entry: unknown, context: string): string | null {
   const e = entry as Record<string, unknown>;
   return validateManifestEntryIdentity(e, context) ??
     validateManifestEntryType(e, context) ??
+    validateManifestEntryPathClass(e, context) ??
     validateManifestEntrySource(e, context);
 }
 
@@ -684,22 +696,43 @@ function activeVariantInputs(handoff: HandoffObject, manifest: InputManifest, wa
 
 function manifestInputsToValidate(handoff: HandoffObject, manifest: InputManifest, warningsOut?: string[]): ManifestEntry[] {
   const inputs = handoff.inputs || {};
-  const providedOptionalIntegers = (manifest.optional || []).filter((input) =>
-    input.type === 'integer' && inputs[input.key] !== undefined && inputs[input.key] !== null
+  const providedOptionalTypedInputs = (manifest.optional || []).filter((input) =>
+    (input.type === 'integer' || input.path_class !== undefined) &&
+    inputs[input.key] !== undefined && inputs[input.key] !== null
   );
   return [
     ...(manifest.required || []),
     ...activeVariantInputs(handoff, manifest, warningsOut),
-    ...providedOptionalIntegers
+    ...providedOptionalTypedInputs
   ];
 }
 
 type ManifestValueValidator = (value: unknown, input: ManifestEntry) => string[];
 
+function validateWorkspaceArtifactRoot(value: string, input: ManifestEntry): string[] {
+  const workspace = activeWorkspace();
+  const sentinel = '/.spec/orchestrator/state.md';
+  if (!workspace) {
+    return [`Invalid workspace artifact root for input ${input.key}: ${sentinel} does not name an active workspace; got: ${value}`];
+  }
+  if (workspace === 'global') {
+    return [`Invalid workspace artifact root for input ${input.key}: ${sentinel} names global, which has no physical /global/ artifact root; got: ${value}`];
+  }
+
+  const normalizedPath = normalizeRepoRelativePath(value);
+  const normalizedWorkspace = normalizeRepoRelativePath(workspace);
+  return normalizedPath === normalizedWorkspace || normalizedPath.startsWith(`${normalizedWorkspace}/`)
+    ? []
+    : [`Invalid workspace artifact root for input ${input.key}: expected ${normalizedWorkspace}/ from ${sentinel}, got: ${value}`];
+}
+
 function validatePathInput(value: unknown, input: ManifestEntry): string[] {
   const pathError = validatePathSecurity(value, input.key);
   if (pathError) return [pathError];
   if (typeof value !== 'string') return [];
+  if (input.path_class === 'workspace-artifact-root') {
+    return validateWorkspaceArtifactRoot(value, input);
+  }
 
   try {
     return fs.existsSync(resolveRepoPathField(value))

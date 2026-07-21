@@ -32,6 +32,7 @@ inputs:
       description: "Path to the design-system layout plan."
     - key: output_dir
       type: path
+      path_class: workspace-artifact-root
       description: "Path to the active site's 04-content directory."
     - key: network_config_path
       type: path

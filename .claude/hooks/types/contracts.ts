@@ -1,11 +1,14 @@
 export const MANIFEST_INPUT_TYPES = ['string', 'path', 'boolean', 'number', 'integer', 'array', 'enum', 'object'] as const;
+export const MANIFEST_PATH_CLASSES = ['workspace-artifact-root'] as const;
 
 export type ManifestInputType = (typeof MANIFEST_INPUT_TYPES)[number];
+export type ManifestPathClass = (typeof MANIFEST_PATH_CLASSES)[number];
 
 export interface ManifestEntry {
   key: string;
   type: ManifestInputType;
   description?: string;
+  path_class?: ManifestPathClass;
   values?: string[];
   items_type?: string;
   source?: string;

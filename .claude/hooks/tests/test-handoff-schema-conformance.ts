@@ -3,10 +3,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
-import { resolveInRepo, resolveRepoPathField } from '../infrastructure/paths';
+import { resetWorkspaceCache, resolveInRepo, resolveRepoPathField, rootSpecPath } from '../infrastructure/paths';
 import type { HandoffObject } from '../types/contracts';
 import { validateHandoffSchema } from '../validation/validate-handoff-schema';
 import { assert, assertDeepEqual, assertEqual } from './harness/asserts';
+import { backupFile, restoreFile, type BackupHandle } from './harness/state-fixtures';
 import { finish, test } from './harness/test-harness';
 
 type JsonObject = Record<string, unknown>;
@@ -20,6 +21,11 @@ interface FixtureDefinition {
 
 const FIXTURE_ROOT_RELATIVE = '.spec/_test-handoff-schema-conformance';
 const FIXTURE_ROOT = resolveRepoPathField(FIXTURE_ROOT_RELATIVE);
+const ARTIFACT_ROOT_RELATIVE = 'website/_test-handoff-schema-conformance';
+const ARTIFACT_ROOT = resolveInRepo(ARTIFACT_ROOT_RELATIVE);
+const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
+const ROOT_STATE_BACKUP = path.join(FIXTURE_ROOT, 'root-state.backup.md');
+let rootStateBackup: BackupHandle | null = null;
 
 const LEGACY_STRICT_ROOT_SCHEMA: JsonObject = {
   type: 'object',
@@ -70,7 +76,7 @@ const FIXTURES: Record<string, FixtureDefinition> = {
     handoff: canonicalHandoff(
       'dev-anonymize-dom',
       {
-        dist_path: `${FIXTURE_ROOT_RELATIVE}/dist`,
+        dist_path: `${ARTIFACT_ROOT_RELATIVE}/dist`,
         site_seed: 'site-seed',
         network_config_path: `${FIXTURE_ROOT_RELATIVE}/network-config.json`
       },
@@ -85,7 +91,7 @@ const FIXTURES: Record<string, FixtureDefinition> = {
       'dev-cf-workers-deploy',
       {
         deploy_action: 'go_live',
-        project_root: FIXTURE_ROOT_RELATIVE,
+        project_root: ARTIFACT_ROOT_RELATIVE,
         project_config_path: `${FIXTURE_ROOT_RELATIVE}/deploy.yaml`,
         registry_path: `${FIXTURE_ROOT_RELATIVE}/deploy-accounts.yaml`,
         confirm_cutover: true
@@ -108,12 +114,24 @@ const FIXTURES: Record<string, FixtureDefinition> = {
 };
 
 function cleanupFixture(): void {
+  if (rootStateBackup) {
+    restoreFile(rootStateBackup);
+    rootStateBackup = null;
+    resetWorkspaceCache();
+  }
   fs.rmSync(FIXTURE_ROOT, { recursive: true, force: true });
+  fs.rmSync(ARTIFACT_ROOT, { recursive: true, force: true });
 }
 
 function createFixture(): void {
   cleanupFixture();
+  fs.mkdirSync(FIXTURE_ROOT, { recursive: true });
+  rootStateBackup = backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
+  fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
+  fs.writeFileSync(ROOT_STATE_PATH, '---\nworkspace: website\n---\n', 'utf8');
+  resetWorkspaceCache();
   fs.mkdirSync(path.join(FIXTURE_ROOT, 'dist'), { recursive: true });
+  fs.mkdirSync(path.join(ARTIFACT_ROOT, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(FIXTURE_ROOT, 'network-config.json'), '{}\n', 'utf8');
   fs.writeFileSync(path.join(FIXTURE_ROOT, 'deploy.yaml'), 'workspace: website\n', 'utf8');
   fs.writeFileSync(path.join(FIXTURE_ROOT, 'deploy-accounts.yaml'), 'accounts: []\n', 'utf8');

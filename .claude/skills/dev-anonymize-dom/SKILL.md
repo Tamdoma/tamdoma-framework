@@ -16,6 +16,7 @@ inputs:
   required:
     - key: dist_path
       type: path
+      path_class: workspace-artifact-root
       description: "Built dist directory to anonymize."
     - key: site_seed
       type: string

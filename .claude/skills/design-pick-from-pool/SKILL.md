@@ -17,6 +17,7 @@ inputs:
   required:
     - key: output_path
       type: path
+      path_class: workspace-artifact-root
       description: "Per-site 05-design-system output directory."
     - key: industry
       type: string

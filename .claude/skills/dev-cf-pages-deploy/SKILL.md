@@ -26,6 +26,7 @@ inputs:
           description: "Per-site ledger id, for example site-1."
         - key: site_root
           type: path
+          path_class: workspace-artifact-root
           description: "Root for seo/satellite-network/<network_id>/<site_id>."
         - key: network_config_path
           type: path
@@ -41,6 +42,7 @@ inputs:
           description: "Stable pitch id."
         - key: pitch_root
           type: path
+          path_class: workspace-artifact-root
           description: "Root folder containing the assembled pitch artifact."
         - key: pitch_deploy_mode
           type: enum
@@ -73,6 +75,7 @@ inputs:
       description: "Optional Workers compatibility date override for pitch mode."
     - key: network_root
       type: path
+      path_class: workspace-artifact-root
       description: "Network root used for 09-network/deploy-index.json."
     - key: dry_run
       type: boolean

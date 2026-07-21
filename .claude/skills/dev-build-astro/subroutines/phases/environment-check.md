@@ -10,10 +10,10 @@ inputs:
     - key: project_name
       type: string
       description: "Project name for package.json"
-  optional:
     - key: output_path
       type: path
-      description: "Project output directory (default: .)"
+      path_class: workspace-artifact-root
+      description: "Project output directory under the active workspace artifact root"
 outputs:
   - key: starting_phase
     type: string
@@ -47,15 +47,8 @@ Invoke at the start of dev-build-astro execution, before any file creation or mo
 
 ### Step 1: output_path Resolution (BLOCKING)
 
-1. If `output_path` not provided → use `.` (project root)
-2. If `output_path` is a subfolder (e.g., `site/`, `web/`, `app/`):
-   - Check if blueprint specifies `multi_project: true`
-   - If NOT multi-project → **BLOCK** with error:
-     ```
-     ERROR: Subfolder output_path requires multi_project blueprint.
-     For single-project blueprints, use output_path: "."
-     ```
-3. Verify sentinel folders exist at output_path parent:
+1. Require the resolved `output_path` supplied by the handoff.
+2. Verify sentinel folders exist at output_path parent:
    - `.spec/` must exist
    - `.claude/` must exist
    - If missing → WARN and confirm with user

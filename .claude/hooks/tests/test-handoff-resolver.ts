@@ -77,9 +77,13 @@ function setWorkspace(workspace: string | null): void {
 }
 
 function setBlueprintState(blueprint: string, phase: string): void {
+  const workspace = blueprint.split('/')[0];
+  const workspaceStatePath = rootSpecPath('workspaces', workspace, 'orchestrator', 'state.md');
   fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
   fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
-  fs.writeFileSync(STATE_PATH, [
+  fs.writeFileSync(STATE_PATH, ['---', `workspace: ${workspace}`, '---'].join('\n'), 'utf8');
+  fs.mkdirSync(path.dirname(workspaceStatePath), { recursive: true });
+  fs.writeFileSync(workspaceStatePath, [
     '---',
     'mode: blueprint',
     `blueprint: ${blueprint}`,
@@ -591,7 +595,7 @@ test('page-assembly real blueprint phase chosen variant resolves from canonical 
   const existingHandoffPath = path.join(TEST_DIR, 'complete-page-assembly-handoff.json');
   fs.writeFileSync(existingHandoffPath, JSON.stringify({
     inputs: {
-      output_path: '.',
+      output_path: 'website/handoff-resolver-tests',
       project_name: 'handoff-resolver-tests',
       component_library_path: '/.spec/workspaces/website/deliverables/design/components/handoff-resolver-tests/',
       composition_maps_path: '/.spec/workspaces/website/deliverables/design/compositions/handoff-resolver-tests/',
@@ -755,13 +759,14 @@ test('canonical-path drift source includes the IA verification runbook path', ()
 });
 
 test('complete synthetic handoff isolates verified_inputs hook parity', () => {
+  setWorkspace('website');
   const handoff: HandoffObject = {
     $schema: 'handoff-v1',
     id: 'resolver-complete-synthetic',
     skill: 'dev-build-astro',
     mode: 'direct',
     inputs: {
-      output_path: '.',
+      output_path: 'website/resolver-test',
       project_name: 'resolver-test',
       business_data_path: '.spec/shared/business/'
     },

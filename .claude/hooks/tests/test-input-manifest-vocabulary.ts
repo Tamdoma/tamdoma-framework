@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { getSkillInputs, getSkillRegistry } from '../infrastructure/skill-registry';
-import { resolveInRepo, resolveRepoPathField } from '../infrastructure/paths';
+import { resetWorkspaceCache, resolveInRepo, resolveRepoPathField, rootSpecPath } from '../infrastructure/paths';
 import { loadSubroutineInputs } from '../infrastructure/subroutine-registry';
 import type { HandoffObject, InputManifest } from '../types/contracts';
 import {
@@ -12,6 +12,7 @@ import {
   validateOneOfGroups
 } from '../validation/validate-handoff-schema';
 import { assert, assertEqual } from './harness/asserts';
+import { backupFile, restoreFile, type BackupHandle } from './harness/state-fixtures';
 import { finish, test } from './harness/test-harness';
 
 interface IntegerCase {
@@ -75,18 +76,63 @@ const KNOWN_MANIFEST_DEFECTS = new Set<string>([
   'test-audit-deliverable/prep/compute-check-batches'
 ]);
 
+const EXPECTED_WORKSPACE_ARTIFACT_ROOT_BINDINGS = [
+  'design-bootstrap-image-slots.inputs.required.output_path',
+  'design-bootstrap-image-slots/targeted/regenerate-manifest-only.inputs.required.output_path',
+  'design-bootstrap-image-slots/targeted/regenerate-svg-only.inputs.required.output_path',
+  'design-pick-from-pool.inputs.required.output_path',
+  'dev-anonymize-dom.inputs.required.dist_path',
+  'dev-build-astro.inputs.required.output_path',
+  'dev-build-astro/batch/content-extraction-batch.inputs.required.output_path',
+  'dev-build-astro/batch/page-assembly-batch.inputs.required.output_path',
+  'dev-build-astro/finalize/content-extraction-finalize.inputs.required.output_path',
+  'dev-build-astro/finalize/page-assembly-finalize.inputs.required.output_path',
+  'dev-build-astro/phases/environment-check.inputs.required.output_path',
+  'dev-build-astro/phases/plugin-dependency-setup.inputs.required.output_path',
+  'dev-build-astro/phases/whole-skill-default.inputs.required.output_path',
+  'dev-build-astro/prep/compute-batch-assignments.inputs.required.output_path',
+  'dev-build-astro/prep/compute-content-batch-assignments.inputs.required.output_path',
+  'dev-build-astro/targeted/apply-change.inputs.required.output_path',
+  'dev-cf-pages-deploy.inputs.optional.network_root',
+  'dev-cf-pages-deploy.inputs.variants[deploy_mode=pitch].pitch_root',
+  'dev-cf-pages-deploy.inputs.variants[deploy_mode=satellite].site_root',
+  'dev-cf-workers-deploy.inputs.variants[deploy_action=bring_up].project_root',
+  'dev-cf-workers-deploy.inputs.variants[deploy_action=go_live].project_root',
+  'dev-cf-workers-deploy.inputs.variants[deploy_action=prep].output_dir',
+  'dev-cf-workers-deploy.inputs.variants[deploy_action=prep].project_root',
+  'dev-cf-workers-deploy.inputs.variants[deploy_action=prep].root_directory',
+  'dev-create-pitch.inputs.required.output_root',
+  'write-satellite-content.inputs.required.output_dir'
+] as const;
+
 const FIXTURE_ROOT_RELATIVE = '.spec/_test-input-manifest-vocabulary';
 const FIXTURE_ROOT = resolveRepoPathField(FIXTURE_ROOT_RELATIVE);
+const ARTIFACT_ROOT_RELATIVE = 'website/_test-input-manifest-vocabulary';
+const ARTIFACT_ROOT = resolveInRepo(ARTIFACT_ROOT_RELATIVE);
 const PROJECT_CONFIG_RELATIVE = `${FIXTURE_ROOT_RELATIVE}/deploy.yaml`;
 const REGISTRY_RELATIVE = `${FIXTURE_ROOT_RELATIVE}/deploy-accounts.yaml`;
+const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
+const ROOT_STATE_BACKUP = path.join(FIXTURE_ROOT, 'root-state.backup.md');
+let rootStateBackup: BackupHandle | null = null;
 
 function cleanupFixture(): void {
+  if (rootStateBackup) {
+    restoreFile(rootStateBackup);
+    rootStateBackup = null;
+    resetWorkspaceCache();
+  }
   fs.rmSync(FIXTURE_ROOT, { recursive: true, force: true });
+  fs.rmSync(ARTIFACT_ROOT, { recursive: true, force: true });
 }
 
 function createFixture(): void {
   cleanupFixture();
   fs.mkdirSync(FIXTURE_ROOT, { recursive: true });
+  rootStateBackup = backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
+  fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
+  fs.writeFileSync(ROOT_STATE_PATH, '---\nworkspace: website\n---\n', 'utf8');
+  resetWorkspaceCache();
+  fs.mkdirSync(ARTIFACT_ROOT, { recursive: true });
   fs.writeFileSync(resolveRepoPathField(PROJECT_CONFIG_RELATIVE), 'workspace: website\n', 'utf8');
   fs.writeFileSync(resolveRepoPathField(REGISTRY_RELATIVE), 'accounts: []\n', 'utf8');
 }
@@ -99,7 +145,7 @@ function deployHandoff(value: unknown): HandoffObject {
     mode: 'direct',
     inputs: {
       deploy_action: 'go_live',
-      project_root: FIXTURE_ROOT_RELATIVE,
+      project_root: ARTIFACT_ROOT_RELATIVE,
       project_config_path: PROJECT_CONFIG_RELATIVE,
       registry_path: REGISTRY_RELATIVE,
       confirm_cutover: true,
@@ -194,7 +240,26 @@ function subroutineId(subroutinesRoot: string, filePath: string): string {
   return path.relative(subroutinesRoot, filePath).split(path.sep).join('/').replace(/\.md$/, '');
 }
 
-function scanSubroutineManifests(skill: SkillManifestLocation): string[] {
+function collectWorkspaceArtifactRootBindings(manifest: InputManifest, identity: string, bindings: Set<string>): void {
+  for (const entry of manifest.required || []) {
+    if (entry.path_class === 'workspace-artifact-root') bindings.add(`${identity}.inputs.required.${entry.key}`);
+  }
+  for (const entry of manifest.optional || []) {
+    if (entry.path_class === 'workspace-artifact-root') bindings.add(`${identity}.inputs.optional.${entry.key}`);
+  }
+  for (const variant of manifest.variants || []) {
+    const condition = Object.entries(variant.when || {})
+      .map(([key, value]) => `${key}=${Array.isArray(value) ? value.join('|') : String(value)}`)
+      .join(',');
+    for (const entry of variant.required || []) {
+      if (entry.path_class === 'workspace-artifact-root') {
+        bindings.add(`${identity}.inputs.variants[${condition}].${entry.key}`);
+      }
+    }
+  }
+}
+
+function scanSubroutineManifests(skill: SkillManifestLocation, bindings: Set<string>): string[] {
   const errors: string[] = [];
   const skillRoot = path.dirname(resolveInRepo(skill.path));
   const subroutinesRoot = path.join(skillRoot, 'subroutines');
@@ -209,6 +274,7 @@ function scanSubroutineManifests(skill: SkillManifestLocation): string[] {
     console.log(`  scan subroutine manifest: ${identity}`);
     const manifest = loadSubroutineInputs(skill.name, id);
     if (!manifest) continue;
+    collectWorkspaceArtifactRootBindings(manifest, identity, bindings);
 
     const manifestErrors = validateManifestStructure(manifest, identity);
     if (KNOWN_MANIFEST_DEFECTS.has(identity)) {
@@ -221,14 +287,15 @@ function scanSubroutineManifests(skill: SkillManifestLocation): string[] {
   return errors;
 }
 
-function scanSkillManifests(skill: SkillManifestLocation): string[] {
+function scanSkillManifests(skill: SkillManifestLocation, bindings: Set<string>): string[] {
   const errors: string[] = [];
   const skillManifest = getSkillInputs(skill.name);
   if (skillManifest) {
     console.log(`  scan skill manifest: ${skill.name}`);
+    collectWorkspaceArtifactRootBindings(skillManifest, skill.name, bindings);
     errors.push(...validateManifestStructure(skillManifest, skill.name));
   }
-  return [...errors, ...scanSubroutineManifests(skill)];
+  return [...errors, ...scanSubroutineManifests(skill, bindings)];
 }
 
 console.log('Input Manifest Vocabulary Tests');
@@ -249,6 +316,23 @@ test('unknown manifest types name the key and complete vocabulary', () => {
     diagnostic.includes('[string, path, boolean, number, integer, array, enum, object]'),
     'Diagnostic should name the complete manifest type vocabulary'
   );
+});
+
+test('path_class accepts only the closed workspace artifact-root class on path entries', () => {
+  const valid = validateManifestStructure({
+    required: [{ key: 'output_path', type: 'path', path_class: 'workspace-artifact-root' }]
+  }, 'fixture-skill');
+  assertEqual(valid.length, 0, `Valid path_class should pass: ${valid.join('; ')}`);
+
+  const unknown = validateManifestStructure({
+    required: [{ key: 'output_path', type: 'path', path_class: 'workspace-root' as 'workspace-artifact-root' }]
+  }, 'fixture-skill');
+  assert(unknown.some(error => error.includes("'path_class' must be one of [workspace-artifact-root]")), 'Unknown path_class should fail closed');
+
+  const wrongType = validateManifestStructure({
+    required: [{ key: 'output_path', type: 'string', path_class: 'workspace-artifact-root' }]
+  }, 'fixture-skill');
+  assert(wrongType.some(error => error.includes("'path_class' is only valid for type 'path'")), 'Non-path path_class should be rejected');
 });
 
 for (const integerCase of INTEGER_CASES) {
@@ -311,13 +395,19 @@ test('present non-integer optional inputs retain legacy non-blocking semantics',
 
 test('every live skill and subroutine manifest uses the shared vocabulary', () => {
   const errors: string[] = [];
+  const bindings = new Set<string>();
   const registry = getSkillRegistry();
 
   for (const skill of [...registry.skills].sort((left, right) => left.name.localeCompare(right.name))) {
-    errors.push(...scanSkillManifests(skill));
+    errors.push(...scanSkillManifests(skill, bindings));
   }
 
   assertEqual(errors.length, 0, `Live manifest vocabulary errors:\n${errors.join('\n')}`);
+  assertEqual(
+    JSON.stringify([...bindings].sort()),
+    JSON.stringify([...EXPECTED_WORKSPACE_ARTIFACT_ROOT_BINDINGS].sort()),
+    'Workspace artifact-root manifest bindings should match the reviewed semantic sweep'
+  );
 });
 
 cleanupFixture();

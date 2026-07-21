@@ -31,6 +31,7 @@ inputs:
       description: "Leaf 7 chosen-ds JSON with locked design tokens."
     - key: output_path
       type: path
+      path_class: workspace-artifact-root
       description: "Site root where 06-images will be written."
   optional:
     - key: subroutines
