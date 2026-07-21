@@ -21,7 +21,7 @@ Run every per-site Quality Gate and write deterministic site audit artifacts.
 ## Steps
 
 1. Run `scripts/run-per-site.ts` with the handoff path.
-2. Execute preflight, the ten validation checks, artifact writing, and post-audit validation in one deterministic process.
+2. Execute preflight, the eleven validation checks, artifact writing, and post-audit validation in one deterministic process.
 3. Halt on the first failing check and write the failure code to the execution log.
 
 ## Outputs

@@ -1,0 +1,309 @@
+import { parse, type HTMLElement } from 'node-html-parser';
+
+export type ThemeMode = 'light' | 'dark' | 'both';
+export type Scheme = 'light' | 'dark';
+export type SurfaceRole = 'base' | 'card' | 'elevated';
+export type TextRole = 'body' | 'heading' | 'muted' | 'link' | 'inverse';
+
+type YamlValue = null | string | number | boolean | YamlValue[] | { [key: string]: YamlValue };
+type YamlMap = { [key: string]: YamlValue };
+
+export interface Rgba {
+  red: number;
+  green: number;
+  blue: number;
+  alpha: number;
+}
+
+export interface SchemeTokens {
+  scheme: Scheme;
+  surfaces: Record<SurfaceRole, Rgba>;
+  foregroundBySurface: Record<SurfaceRole, Record<TextRole, Rgba>>;
+}
+
+export interface ContrastTokenModel {
+  themeMode: ThemeMode;
+  schemes: Partial<Record<Scheme, SchemeTokens>>;
+}
+
+export interface BackgroundEvidence {
+  selector: string;
+  color: string;
+  image: string;
+  opacity: number;
+}
+
+export interface TextStyleEvidence {
+  selector: string;
+  excerpt: string;
+  foreground: string;
+  fontSizePx: number;
+  fontWeight: number;
+  opacity: number;
+  backgrounds: BackgroundEvidence[];
+}
+
+export interface ContrastFinding {
+  selector: string;
+  excerpt: string;
+  foreground: string;
+  background?: string;
+  measuredRatio?: number;
+  requiredRatio?: number;
+  unresolvedReason?: string;
+}
+
+const surfaceRoles: SurfaceRole[] = ['base', 'card', 'elevated'];
+const textRoles: TextRole[] = ['body', 'heading', 'muted', 'link', 'inverse'];
+
+function assertExactKeys(map: YamlMap, expected: string[], field: string): void {
+  const actual = Object.keys(map).sort();
+  const wanted = [...expected].sort();
+  if (actual.join(',') !== wanted.join(',')) {
+    throw new Error(`Expected ${field} keys ${wanted.join(',')}; received ${actual.join(',')}`);
+  }
+}
+
+function asMap(value: YamlValue, field: string): YamlMap {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) return value;
+  throw new Error(`Expected ${field} to be a mapping`);
+}
+
+function asString(value: YamlValue, field: string): string {
+  if (typeof value === 'string' && value.length > 0) return value;
+  throw new Error(`Expected ${field} to be a non-empty string`);
+}
+
+function themeMode(value: YamlValue): ThemeMode {
+  if (value === 'light' || value === 'dark' || value === 'both') return value;
+  throw new Error('Expected meta.theme_mode to be light, dark, or both');
+}
+
+function schemeValue(scheme: YamlMap, reference: string, field: string): string {
+  const value = reference.split('.').reduce<YamlValue>((current, segment) => asMap(current, field)[segment], scheme);
+  return asString(value, `${field}.${reference}`);
+}
+
+function parseScheme(root: YamlMap, schemeName: Scheme): SchemeTokens {
+  const scheme = asMap(root[schemeName], `semantic.colors.${schemeName}`);
+  const surfaces = asMap(scheme.surface, `semantic.colors.${schemeName}.surface`);
+  const roleMap = asMap(scheme.surface_foreground, `semantic.colors.${schemeName}.surface_foreground`);
+  assertExactKeys(surfaces, surfaceRoles, `semantic.colors.${schemeName}.surface`);
+  assertExactKeys(roleMap, surfaceRoles, `semantic.colors.${schemeName}.surface_foreground`);
+  return {
+    scheme: schemeName,
+    surfaces: Object.fromEntries(surfaceRoles.map((surface) => [
+      surface,
+      parseColor(asString(surfaces[surface], `semantic.colors.${schemeName}.surface.${surface}`))
+    ])) as Record<SurfaceRole, Rgba>,
+    foregroundBySurface: Object.fromEntries(surfaceRoles.map((surface) => {
+      const roles = asMap(roleMap[surface], `semantic.colors.${schemeName}.surface_foreground.${surface}`);
+      assertExactKeys(roles, textRoles, `semantic.colors.${schemeName}.surface_foreground.${surface}`);
+      return [surface, Object.fromEntries(textRoles.map((role) => {
+        const reference = asString(roles[role], `semantic.colors.${schemeName}.surface_foreground.${surface}.${role}`);
+        return [role, parseColor(schemeValue(scheme, reference, `semantic.colors.${schemeName}`))];
+      }))];
+    })) as Record<SurfaceRole, Record<TextRole, Rgba>>
+  };
+}
+
+export function parseContrastTokens(value: YamlValue): ContrastTokenModel {
+  const root = asMap(value, 'tokens.yaml');
+  const meta = asMap(root.meta, 'meta');
+  const mode = themeMode(meta.theme_mode);
+  const colors = asMap(asMap(root.semantic, 'semantic').colors, 'semantic.colors');
+  const requiredSchemes: Scheme[] = mode === 'both' ? ['light', 'dark'] : [mode];
+  return {
+    themeMode: mode,
+    schemes: Object.fromEntries(requiredSchemes.map((scheme) => [scheme, parseScheme(colors, scheme)]))
+  };
+}
+
+function channel(value: number): number {
+  return Math.min(255, Math.max(0, value));
+}
+
+export function parseColor(value: string): Rgba {
+  const hex = value.trim().match(/^#([0-9a-f]{3,8})$/i)?.[1];
+  if (hex !== undefined) {
+    const expanded = hex.length === 3 || hex.length === 4 ? [...hex].map((digit) => digit + digit).join('') : hex;
+    if (expanded.length !== 6 && expanded.length !== 8) throw new Error(`Unsupported color: ${value}`);
+    return {
+      red: Number.parseInt(expanded.slice(0, 2), 16),
+      green: Number.parseInt(expanded.slice(2, 4), 16),
+      blue: Number.parseInt(expanded.slice(4, 6), 16),
+      alpha: expanded.length === 8 ? Number.parseInt(expanded.slice(6, 8), 16) / 255 : 1
+    };
+  }
+  const rgb = value.trim().match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
+  if (rgb !== null) {
+    const alphaText = rgb[4];
+    const alpha = alphaText === undefined ? 1 : alphaText.endsWith('%') ? Number.parseFloat(alphaText) / 100 : Number.parseFloat(alphaText);
+    return { red: channel(Number(rgb[1])), green: channel(Number(rgb[2])), blue: channel(Number(rgb[3])), alpha: Math.min(1, Math.max(0, alpha)) };
+  }
+  if (value.trim() === 'transparent') return { red: 0, green: 0, blue: 0, alpha: 0 };
+  throw new Error(`Unsupported color: ${value}`);
+}
+
+export function compositeColor(foreground: Rgba, background: Rgba): Rgba {
+  const alpha = foreground.alpha + background.alpha * (1 - foreground.alpha);
+  if (alpha === 0) return { red: 0, green: 0, blue: 0, alpha: 0 };
+  return {
+    red: (foreground.red * foreground.alpha + background.red * background.alpha * (1 - foreground.alpha)) / alpha,
+    green: (foreground.green * foreground.alpha + background.green * background.alpha * (1 - foreground.alpha)) / alpha,
+    blue: (foreground.blue * foreground.alpha + background.blue * background.alpha * (1 - foreground.alpha)) / alpha,
+    alpha
+  };
+}
+
+function linearChannel(value: number): number {
+  const normalized = value / 255;
+  return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+}
+
+export function relativeLuminance(color: Rgba): number {
+  return 0.2126 * linearChannel(color.red) + 0.7152 * linearChannel(color.green) + 0.0722 * linearChannel(color.blue);
+}
+
+export function contrastRatio(left: Rgba, right: Rgba): number {
+  const light = Math.max(relativeLuminance(left), relativeLuminance(right));
+  const dark = Math.min(relativeLuminance(left), relativeLuminance(right));
+  return (light + 0.05) / (dark + 0.05);
+}
+
+export function isLargeText(fontSizePx: number, fontWeight: number): boolean {
+  return fontSizePx >= 18 || (fontWeight >= 700 && fontSizePx >= 14);
+}
+
+function cssColor(color: Rgba): string {
+  return `rgba(${Math.round(color.red)}, ${Math.round(color.green)}, ${Math.round(color.blue)}, ${Number(color.alpha.toFixed(4))})`;
+}
+
+function resolvedBackground(record: TextStyleEvidence): { color?: Rgba; reason?: string } {
+  if (record.opacity !== 1) return { reason: `text opacity ${record.opacity} requires compositing beyond the bounded evidence model` };
+  const image = record.backgrounds.find((entry) => entry.image !== 'none');
+  if (image !== undefined) return { reason: `background image or gradient at ${image.selector}: ${image.image}` };
+  const translucentLayer = record.backgrounds.find((entry) => entry.opacity !== 1);
+  if (translucentLayer !== undefined) return { reason: `ancestor opacity ${translucentLayer.opacity} at ${translucentLayer.selector}` };
+  try {
+    return {
+      color: record.backgrounds
+        .map((entry) => parseColor(entry.color))
+        .reverse()
+        .reduce((background, layer) => compositeColor(layer, background), parseColor('#ffffff'))
+    };
+  } catch (error) {
+    return { reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+export function evaluateTextStyleEvidence(records: TextStyleEvidence[]): ContrastFinding[] {
+  return records.flatMap<ContrastFinding>((record) => {
+    const background = resolvedBackground(record);
+    if (background.color === undefined) {
+      return [{
+        selector: record.selector,
+        excerpt: record.excerpt,
+        foreground: record.foreground,
+        unresolvedReason: background.reason
+      }];
+    }
+    let foreground: Rgba;
+    try {
+      foreground = compositeColor(parseColor(record.foreground), background.color);
+    } catch (error) {
+      return [{
+        selector: record.selector,
+        excerpt: record.excerpt,
+        foreground: record.foreground,
+        background: cssColor(background.color),
+        unresolvedReason: error instanceof Error ? error.message : String(error)
+      }];
+    }
+    const measuredRatio = contrastRatio(foreground, background.color);
+    const requiredRatio = isLargeText(record.fontSizePx, record.fontWeight) ? 3 : 4.5;
+    return measuredRatio < requiredRatio ? [{
+      selector: record.selector,
+      excerpt: record.excerpt,
+      foreground: cssColor(foreground),
+      background: cssColor(background.color),
+      measuredRatio: Number(measuredRatio.toFixed(3)),
+      requiredRatio
+    }] : [];
+  });
+}
+
+function classTokens(element: HTMLElement): string[] {
+  return (element.attributes.class || '').split(/\s+/).filter(Boolean);
+}
+
+function ancestors(element: HTMLElement): HTMLElement[] {
+  const result: HTMLElement[] = [];
+  let current: HTMLElement | null = element;
+  while (current !== null) {
+    result.push(current);
+    current = current.parentNode instanceof Object && 'tagName' in current.parentNode
+      ? current.parentNode as HTMLElement
+      : null;
+  }
+  return result;
+}
+
+function directText(element: HTMLElement): string {
+  return element.childNodes
+    .filter((node) => node.nodeType === 3)
+    .map((node) => node.text)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function explicitNonSemanticTextColor(token: string): boolean {
+  const utility = token.split(':').at(-1) ?? token;
+  if (!utility.startsWith('text-') || utility.startsWith('text-role-')) return false;
+  return !/^text-(xs|sm|base|lg|xl|[2-9]xl|left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip|\[(length:)?[\d.][^\]]*\])$/.test(utility);
+}
+
+export function validateStaticSemanticCarrier(html: string): ContrastFinding[] {
+  const root = parse(html);
+  const ignoredTags = new Set(['HEAD', 'SCRIPT', 'STYLE', 'TITLE', 'NOSCRIPT', 'SVG']);
+  const textElements = root.querySelectorAll('*').filter((element) => !ignoredTags.has(element.tagName) && directText(element).length > 0);
+  return textElements.flatMap((element) => {
+    const ancestry = ancestors(element);
+    const surfaceClasses = classTokens(ancestry.find((candidate) => classTokens(candidate).some((token) => token.startsWith('bg-surface-'))) ?? element)
+      .filter((token) => token.startsWith('bg-surface-'));
+    const roleClasses = classTokens(ancestry.find((candidate) => classTokens(candidate).some((token) => token.startsWith('text-role-'))) ?? element)
+      .filter((token) => token.startsWith('text-role-'));
+    const nonSemanticColors = ancestry.flatMap(classTokens).filter(explicitNonSemanticTextColor);
+    const findings: ContrastFinding[] = [];
+    if (surfaceClasses.length !== 1 || !/^bg-surface-(base|card|elevated)$/.test(surfaceClasses[0])) {
+      findings.push({
+        selector: element.tagName.toLowerCase(),
+        excerpt: directText(element).slice(0, 120),
+        foreground: roleClasses.join(',') || 'unresolved',
+        unresolvedReason: `expected exactly one semantic surface class, found ${surfaceClasses.length}`
+      });
+    }
+    if (roleClasses.length !== 1 || !/^text-role-(body|heading|muted|link|inverse)$/.test(roleClasses[0])) {
+      findings.push({
+        selector: element.tagName.toLowerCase(),
+        excerpt: directText(element).slice(0, 120),
+        foreground: roleClasses.join(',') || 'unresolved',
+        unresolvedReason: `expected exactly one semantic foreground role class, found ${roleClasses.length}`
+      });
+    }
+    if (nonSemanticColors.length > 0) {
+      findings.push({
+        selector: element.tagName.toLowerCase(),
+        excerpt: directText(element).slice(0, 120),
+        foreground: nonSemanticColors.join(','),
+        unresolvedReason: 'explicit text color utilities must use the closed text-role vocabulary'
+      });
+    }
+    return findings;
+  });
+}
+
+export function schemePasses(model: ContrastTokenModel): Scheme[] {
+  return model.themeMode === 'both' ? ['light', 'dark'] : [model.themeMode];
+}

@@ -13,7 +13,7 @@ Shared browser-automation capability used by Claude Code and Codex via parallel 
 
 **Phase C landed.** Internal CDP render path (`scripts/render.mjs`): synthetic HTML/CSS rendering at exact viewport dimensions (`renderHtml`), creative-sized screenshot capture to disk (`captureCreative`), PDF printing through `Page.printToPDF` (`renderPdf`), and an isolated managed headless Chrome lifecycle owned by the render module. `CHROME_PATH` can override discovery. `render.start` / `render.ok` NDJSON lines emit on stderr alongside the CDP observable log.
 
-**Phase D landed.** Unified adapter entrypoint (`scripts/browser-core.mjs`): one CLI surface used by both Claude Code and Codex, with canonical operation names that match the framework contract (28 operations — see the table below). Render and control stay internal to the adapter — callers never pick an engine. The framework connector subroutine is rewritten against this surface.
+**Phase D landed.** Unified adapter entrypoint (`scripts/browser-core.mjs`): one CLI surface used by both Claude Code and Codex, with canonical operation names that match the framework contract (29 operations — see the table below). Render and control stay internal to the adapter — callers never pick an engine. The framework connector subroutine is rewritten against this surface.
 
 **Phase E landed.** The old relay stack (`.claude/services/browser-automation/` — ~3,800 LOC of Hono server + `tamdoma-relay` Chrome extension + token auth + test suite) is deleted. The root `browser:verify` npm script, the MCP `infrastructure.browser-automation` registry entry, and the `.claude/docs/browser-automation.md` relay docs file are gone. Downstream validation subroutines (`above-the-fold`, `mobile-first`, `form-integration`, `page-speed`, `build-check`, both `visual-validation` files, and `page-section-intelligence`) migrate to canonical `browser-core` operations. `BROWSER_AUTOMATION_*` env vars, `x-browser-automation-token` headers, and the `localhost:9222` relay endpoint no longer exist anywhere outside historical `issues/` notes.
 
@@ -69,6 +69,7 @@ Call these through the unified adapter. Engine selection is internal.
 | `back`             | `<target> [steps]`                       | CDP     | Navigate backward in history and wait for load |
 | `reload`           | `<target> [--ignore-cache]`              | CDP     | Reload the current page and wait for load |
 | `render_html`      | `<html-file\|url\|-> [--output ...] [--width N] [--height N] [--dpr N] [--format png\|jpeg] [--quality N] [--full-page] [--channel chrome]` | CDP | Render HTML/URL at exact viewport dimensions |
+| `extract_text_style_evidence` | `<html-file\|url\|-> [--output ...] [--color-scheme light\|dark] [--width N] [--height N] [--dpr N]` | CDP | Extract computed text styles and background-chain evidence without applying contrast policy |
 | `capture_creative` | `<html-file\|url\|-> --output <path> --width N --height N [...]` | CDP | Exact-size creative screenshot to disk |
 | `render_pdf`       | `<html-file\|url\|-> --output <path> [--paper-width N] [--paper-height N] [--margin-* N] [--prefer-css-page-size]` | CDP | Print HTML/URL to PDF |
 

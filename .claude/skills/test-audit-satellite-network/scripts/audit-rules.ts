@@ -18,7 +18,7 @@ export type AuditPageKind =
 export interface AuditRule {
   site_type: AuditSiteType;
   page_kind: AuditPageKind;
-  allowed_client_positions: readonly Array<'footer' | 'body'>;
+  allowed_client_positions: ReadonlyArray<'footer' | 'body'>;
   allowed_top_entities: readonly string[];
   forbidden_entities: readonly string[];
 }

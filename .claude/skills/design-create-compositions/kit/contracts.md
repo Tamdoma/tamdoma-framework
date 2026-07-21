@@ -42,7 +42,7 @@ Used for CUSTOM pages — each page gets a bespoke composition.
           "media_path": "/.spec/shared/business/media/photos/[path]"
         }
       ],
-      "background": "bg-white | bg-brand-50 | bg-surface | ...",
+      "background": "bg-surface-base | bg-surface-card | bg-surface-elevated",
       "decorations": ["accent-line-left", "gradient-overlay", ...],
       "wrapper": "grid-3col | carousel | null"
     }
@@ -58,7 +58,7 @@ Used for CUSTOM pages — each page gets a bespoke composition.
 - `sections`: Ordered array of section entries
 
 ### Optional Fields (page-level)
-- `bodyBackground`: Tailwind class for the page body/outermost wrapper background
+- `bodyBackground`: One semantic surface class for the page body/outermost wrapper: `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated`
 - `svgSymbols`: SVG symbol IDs to include in the page's `<svg>` sprite block
 - `globalDecorations`: Page-level decorative elements (texture overlays, grain filters)
 
@@ -76,7 +76,7 @@ Used for CUSTOM pages — each page gets a bespoke composition.
 - `image`: Image assignment object (only for `variant: image`)
 - `props`: Free-form JSON object of component-facing prop decisions. Each key is a component prop name; each value is the approved literal value. Present when `mockup_path` provided visual decisions or when canonical writer-owned framing from `unit_specs_path` is hydrated for `dataSource`-bound sections such as `comp-section-service-area-grid`. Stores explicit approved decisions - omission means "no prop decision was extracted," not "the default is confirmed correct." `props` keys are component prop names (for example `headingLine1`, `locationLabel`, `eyebrow`), not section IDs.
 - `images`: Array of slot-addressable image assignments for multi-image sections. Each entry uses `{ slot, media_path }`. When absent, fall back to legacy `image`.
-- `background`: Tailwind background class for this section's wrapper
+- `background`: Exactly one closed semantic surface class for this text-bearing section wrapper: `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated`. Do not use raw palette, image, or gradient classes as the contrast carrier; an image/gradient decoration needs a deterministic scrim beneath text.
 - `decorations`: Array of decoration identifiers
 - `wrapper`: Layout wrapper pattern (e.g., `"grid-3col"`, `"carousel"`, `null` for none)
 - `overflow`: Boolean — controls overflow behavior for this section. Trigger precedence: `false` forces overflow off (no overflow regardless of content length); `true` forces overflow on (always overflow regardless of content length); when omitted, overflow activates automatically if content exceeds `contentArea.maxParagraphs`. When overflow is active, the dev skill applies the resolved strategy (see `overflowStrategy`).

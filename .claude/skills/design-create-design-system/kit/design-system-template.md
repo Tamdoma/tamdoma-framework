@@ -34,6 +34,8 @@ theme-mode: [dark|light|both]
 
 ## 2.0 Color System
 
+`theme-mode` MUST equal `meta.theme_mode` in `tokens.yaml`. `light` emits only the light token block, `dark` renders the dark token block as the base with no duplicate media pass, and `both` emits the light base plus an explicit `@media (prefers-color-scheme: dark)` override.
+
 ### 2.1 Tailwind Neutral Scale
 **Selected Scale:** [TAILWIND_NEUTRAL] (Slate | Zinc | Stone | Gray | Neutral)
 **Rationale:** [WHY_THIS_SCALE]
@@ -105,12 +107,15 @@ Use `@import url('[GOOGLE_FONTS_URL]');` for Google Font modes. For `typography_
 
 ### 4.1 Color Contrast Matrix
 
-| Combination | Ratio | WCAG Level |
-|-------------|-------|------------|
-| `text-primary` on `surface-base` | [RATIO]:1 | [AA/AAA] |
-| `text-secondary` on `surface-base` | [RATIO]:1 | [AA/AAA] |
-| `text-inverse` on `brand-primary` | [RATIO]:1 | [AA/AAA] |
-| `brand-accent` on `surface-base` | [RATIO]:1 | [AA/AAA] |
+Generate this table from the complete reachable cross-product, not from four examples. For every emitted scheme and every semantic surface (`base`, `card`, `elevated`), record all five foreground roles (`body`, `heading`, `muted`, `link`, `inverse`) resolved through `semantic.colors.<scheme>.surface_foreground`.
+
+| Scheme | Surface | Foreground role | Token reference | Ratio | WCAG Level |
+|--------|---------|-----------------|-----------------|-------|------------|
+| [light/dark] | [base/card/elevated] | [body/heading/muted/link/inverse] | [TOKEN_PATH] | [RATIO]:1 | [AA/AAA] |
+
+Normal text MUST reach 4.5:1. Large text is only text at least 18px at normal weight or at least 14px at weight 700 or greater, and MUST reach 3:1. A section wrapper derives its foreground role from its single semantic surface class; descendants may select only roles allowed by that surface's map.
+
+Image, gradient, translucent, or otherwise non-deterministic surfaces require a scrim that produces one deterministic composite background. Prove contrast against the worst-case composite; do not certify an average image color.
 
 ### 4.2 Focus Indicators
 - All interactive elements MUST have visible focus

@@ -293,7 +293,7 @@ Section-level components that render writer markdown as **intentional long-form 
 ```json
 {
   "contentArea": {
-    "proseClasses": "prose prose-lg max-w-3xl text-navy/80 prose-headings:text-navy prose-a:text-primary",
+    "proseClasses": "prose prose-lg max-w-3xl text-role-body prose-headings:text-role-heading prose-a:text-role-link",
     "maxParagraphs": 4,
     "overflow": {
       "wrapperClasses": "bg-beige py-16",
@@ -307,7 +307,7 @@ Section-level components that render writer markdown as **intentional long-form 
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `proseClasses` | string | Yes (when `contentArea` present) | Tailwind classes for the `<div set:html={md(...)}>` container -- typography, width, color for rendering markdown. Requires `@tailwindcss/typography` plugin (loaded via the pinned preview CDN `https://cdn.tailwindcss.com/3.4.17?plugins=typography`) |
+| `proseClasses` | string | Yes (when `contentArea` present) | Tailwind classes for the `<div set:html={md(...)}>` container -- typography, width, and only the paired semantic roles allowed by its wrapper surface (`text-role-body`, `prose-headings:text-role-heading`, `prose-a:text-role-link`, with `text-role-muted` or `text-role-inverse` only when the surface map permits them). Requires `@tailwindcss/typography` plugin (loaded via the pinned preview CDN `https://cdn.tailwindcss.com/3.4.17?plugins=typography`) |
 | `maxParagraphs` | number | No | Maximum paragraph count before overflow treatment activates. When content exceeds this threshold, the dev skill must apply overflow strategy. Default: no limit (render all content inline) |
 | `overflow` | object | No | Overflow subsection treatment. When present, the dev skill uses these exact classes instead of inventing its own |
 | `overflow.wrapperClasses` | string | Yes (when `overflow` present) | Outer wrapper classes -- background color, vertical padding. Must differ from parent section background |
@@ -383,7 +383,7 @@ Structured page-assembly specs that tell the dev skill how to compose components
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `component` | string | Yes | `comp-*` ID referencing a component in the `components` map |
-| `background` | string | No | Tailwind background class for this section's wrapper (empty string = inherit from body) |
+| `background` | string | No | Exactly one of `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated` for this section's wrapper (empty string inherits the body's single semantic surface) |
 | `decorations` | string[] | No | Decoration identifiers adjacent to or overlaying this section |
 | `wrapper` | string | No | Wrapper pattern if section uses one (e.g., `"grid-3col"`, `"carousel"`, `null` for none) |
 

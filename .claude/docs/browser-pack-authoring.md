@@ -62,12 +62,12 @@ non-DSL constraint: each entry has exactly two keys, `op:` and
 forbids DSL escape hatches - `if:`, `when:`, `loop:`, `retry:`, `wait:`,
 `assert:` - and the validator rejects any op entry that contains them.
 
-- `op:` is an enum constrained to the canonical set (28
+- `op:` is an enum constrained to the canonical set (29
   browser-core operations): `list_tabs`, `open_tab`, `navigate`, `click`, `click_xy`,
   `type`, `eval`, `snapshot`, `screenshot`, `html`, `network`, `stop`,
   `set_geolocation`, `set_locale`, `set_timezone`, `press_key`, `scroll`,
   `select_option`, `wait_for_selector`, `upload_file`, `back`, `reload`,
-  `render_html`, `capture_creative`, `render_pdf`, `set_viewport`,
+  `render_html`, `extract_text_style_evidence`, `capture_creative`, `render_pdf`, `set_viewport`,
   `set_user_agent`, `emulate_device`.
 - `with:` is a YAML mapping of per-op arguments. Values may reference
   caller inputs by literal substitution. Template strings are not

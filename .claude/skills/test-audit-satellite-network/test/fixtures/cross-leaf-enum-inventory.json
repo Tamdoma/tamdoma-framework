@@ -178,6 +178,16 @@
       ]
     },
     {
+      "path": ".claude/skills/arch-discover-page-schema/kit/quickref.md",
+      "location": "content site_type literals",
+      "current_enum_or_keys": [
+        "partner_business",
+        "review_or_comparison",
+        "info_or_blog",
+        "local_qa"
+      ]
+    },
+    {
       "path": ".claude/skills/design-pick-from-pool/data/page-kind-layout-rules.json",
       "location": "content site_type literals",
       "current_enum_or_keys": [

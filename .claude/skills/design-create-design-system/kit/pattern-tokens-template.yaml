@@ -137,6 +137,10 @@ semantic:
         accent: ""
         accentHover: ""
         onAccent: ""
+      surface_foreground:
+        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
 
     # -------------------------------------------------------------------------
     # Dark Mode (if theme_mode includes dark)
@@ -158,6 +162,10 @@ semantic:
         accent: ""
         accentHover: ""
         onAccent: ""
+      surface_foreground:
+        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
+        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }
 
 # =============================================================================
 # ACCESSIBILITY

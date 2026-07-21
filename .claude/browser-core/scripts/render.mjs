@@ -78,6 +78,30 @@ const LINUX_CHROME_NAMES = [
  */
 
 /**
+ * @typedef {Object} TextStyleEvidenceRecord
+ * @property {string} selector
+ * @property {string} excerpt
+ * @property {string} foreground
+ * @property {number} fontSizePx
+ * @property {number} fontWeight
+ * @property {number} opacity
+ * @property {Array<{ selector: string, color: string, image: string, opacity: number }>} backgrounds
+ */
+
+/**
+ * @typedef {Object} TextStyleOptions
+ * @property {number} [width]
+ * @property {number} [height]
+ * @property {number} [deviceScaleFactor]
+ * @property {boolean} [waitForNetworkIdle]
+ * @property {boolean} [waitForFonts]
+ * @property {number} [timeout]
+ * @property {string} [channel]
+ * @property {'light'|'dark'} [colorScheme]
+ * @property {'html'|'url'} [sourceKind]
+ */
+
+/**
  * @typedef {Object} PdfOptions
  * @property {number} [paperWidth]
  * @property {number} [paperHeight]
@@ -133,6 +157,30 @@ export function normalizeRenderOptions(options = {}) {
     timeout: Number.isFinite(options.timeout) ? /** @type {number} */ (options.timeout) : DEFAULT_TIMEOUT,
     channel: typeof options.channel === 'string' && options.channel ? options.channel : DEFAULT_CHANNEL,
     fullPage: options.fullPage === true,
+  };
+}
+
+/**
+ * @param {TextStyleOptions} [options]
+ * @returns {{ width: number, height: number, deviceScaleFactor: number, waitForNetworkIdle: boolean, waitForFonts: boolean, timeout: number, channel: string, colorScheme?: 'light'|'dark' }}
+ */
+export function normalizeTextStyleOptions(options = {}) {
+  if (options.colorScheme !== undefined && options.colorScheme !== 'light' && options.colorScheme !== 'dark') {
+    throw new RenderFailedError(`Invalid color scheme: ${options.colorScheme}`, {
+      code: 'invalid_options',
+      context: { colorScheme: options.colorScheme },
+    });
+  }
+  const render = normalizeRenderOptions(options);
+  return {
+    width: render.width,
+    height: render.height,
+    deviceScaleFactor: render.deviceScaleFactor,
+    waitForNetworkIdle: render.waitForNetworkIdle,
+    waitForFonts: render.waitForFonts,
+    timeout: render.timeout,
+    channel: render.channel,
+    colorScheme: options.colorScheme,
   };
 }
 
@@ -797,6 +845,126 @@ export async function renderHtml(source, options = {}) {
   return /** @type {{ buffer: Buffer, width: number, height: number, deviceScaleFactor: number, format: 'png'|'jpeg', durationMs: number }} */ (result);
 }
 
+const TEXT_STYLE_EXPRESSION = `(() => {
+  const selectorFor = (element) => {
+    if (element.id) return '#' + CSS.escape(element.id);
+    const parts = [];
+    let current = element;
+    while (current && current.nodeType === Node.ELEMENT_NODE && current !== document.documentElement) {
+      const tag = current.tagName.toLowerCase();
+      const siblings = current.parentElement
+        ? Array.from(current.parentElement.children).filter((candidate) => candidate.tagName === current.tagName)
+        : [];
+      const suffix = siblings.length > 1 ? ':nth-of-type(' + (siblings.indexOf(current) + 1) + ')' : '';
+      parts.unshift(tag + suffix);
+      current = current.parentElement;
+    }
+    return 'html > ' + parts.join(' > ');
+  };
+  const visible = (element, style) => {
+    const rect = element.getBoundingClientRect();
+    return style.display !== 'none'
+      && style.visibility !== 'hidden'
+      && Number(style.opacity) > 0
+      && rect.width > 0
+      && rect.height > 0;
+  };
+  const backgroundChain = (element) => {
+    const chain = [];
+    let current = element;
+    while (current) {
+      const style = getComputedStyle(current);
+      chain.push({
+        selector: selectorFor(current),
+        color: style.backgroundColor,
+        image: style.backgroundImage,
+        opacity: Number(style.opacity),
+      });
+      current = current.parentElement;
+    }
+    return chain;
+  };
+  const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+  const elements = [];
+  const seen = new Set();
+  while (walker.nextNode()) {
+    const text = walker.currentNode.textContent.trim().replace(/\\s+/g, ' ');
+    const element = walker.currentNode.parentElement;
+    if (!text || !element || seen.has(element)) continue;
+    const style = getComputedStyle(element);
+    if (!visible(element, style)) continue;
+    seen.add(element);
+    elements.push({
+      selector: selectorFor(element),
+      excerpt: text.slice(0, 120),
+      foreground: style.color,
+      fontSizePx: Number.parseFloat(style.fontSize),
+      fontWeight: Number.parseInt(style.fontWeight, 10) || (style.fontWeight === 'bold' ? 700 : 400),
+      opacity: Number(style.opacity),
+      backgrounds: backgroundChain(element),
+    });
+  }
+  return { schemaVersion: '1.0.0', records: elements };
+})()`;
+
+/**
+ * Extract computed text and background-chain evidence without applying a
+ * contrast policy in browser-core.
+ *
+ * @param {string} source
+ * @param {TextStyleOptions} [options]
+ * @returns {Promise<{ schemaVersion: '1.0.0', colorScheme?: 'light'|'dark', records: TextStyleEvidenceRecord[], durationMs: number }>}
+ */
+export async function extractTextStyleEvidence(source, options = {}) {
+  const opts = normalizeTextStyleOptions(options);
+  const result = await withRenderSession(
+    source,
+    {
+      ...opts,
+      sourceKind: options.sourceKind,
+      logContext: {
+        width: opts.width,
+        height: opts.height,
+        deviceScaleFactor: opts.deviceScaleFactor,
+        colorScheme: opts.colorScheme,
+      },
+    },
+    async ({ cdp, sessionId }) => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: opts.width,
+        height: opts.height,
+        deviceScaleFactor: opts.deviceScaleFactor,
+        mobile: false,
+      }, sessionId);
+      if (opts.colorScheme !== undefined) {
+        await cdp.send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-color-scheme', value: opts.colorScheme }],
+        }, sessionId);
+      }
+    },
+    async ({ cdp, sessionId, sourceKind, chromePath, started }) => {
+      try {
+        const evidence = await evaluateValue(cdp, sessionId, TEXT_STYLE_EXPRESSION);
+        const buffer = Buffer.from(JSON.stringify(evidence));
+        return {
+          buffer,
+          durationMs: Date.now() - started,
+          logContext: { colorScheme: opts.colorScheme },
+        };
+      } catch (err) {
+        throw wrapRenderFailure('Text style evidence extraction failed', {
+          code: 'render_failed',
+          retryable: false,
+          context: { sourceKind, chromePath, colorScheme: opts.colorScheme },
+          err,
+        });
+      }
+    }
+  );
+  const evidence = /** @type {{ schemaVersion: '1.0.0', records: TextStyleEvidenceRecord[] }} */ (JSON.parse(result.buffer.toString('utf8')));
+  return { ...evidence, colorScheme: opts.colorScheme, durationMs: result.durationMs };
+}
+
 /**
  * Render HTML or a URL through CDP Page.printToPDF and return a PDF buffer.
  *
@@ -915,6 +1083,7 @@ const USAGE = `browser-core/render.mjs v${BROWSER_CORE_VERSION}
 Usage:
   render.mjs --self-check
   render.mjs render_html  <html-file|url|-> --output <path> [--width N] [--height N] [--dpr N] [--format png|jpeg] [--quality N] [--full-page] [--channel chrome]
+  render.mjs extract_text_style_evidence <html-file|url|-> [--output <path>] [--color-scheme light|dark] [--width N] [--height N] [--dpr N] [--channel chrome]
   render.mjs capture_creative <html-file|url|-> --output <path> --width N --height N [--dpr N] [--format png|jpeg] [--quality N] [--channel chrome]
   render.mjs render_pdf <html-file|url|-> --output <path> [--paper-width N] [--paper-height N] [--margin-top N] [--margin-bottom N] [--margin-left N] [--margin-right N] [--scale N] [--prefer-css-page-size] [--no-print-background] [--channel chrome]
 
@@ -991,6 +1160,23 @@ function flagsToOptions(flags) {
 }
 
 /** @param {Record<string, string|boolean>} flags */
+function flagsToTextStyleOptions(flags) {
+  const render = flagsToOptions(flags);
+  /** @type {TextStyleOptions & { output?: string }} */
+  const out = {
+    width: render.width,
+    height: render.height,
+    deviceScaleFactor: render.deviceScaleFactor,
+    channel: render.channel,
+  };
+  if (flags['color-scheme'] !== undefined) {
+    out.colorScheme = /** @type {'light'|'dark'} */ (flags['color-scheme']);
+  }
+  if (typeof flags.output === 'string') out.output = flags.output;
+  return out;
+}
+
+/** @param {Record<string, string|boolean>} flags */
 function flagsToPdfOptions(flags) {
   /** @type {PdfOptions & { output?: string }} */
   const out = {};
@@ -1016,7 +1202,7 @@ function buildSelfCheckPayload() {
       module: 'render',
       version: BROWSER_CORE_VERSION,
       phase: PHASE,
-      commands: ['render_html', 'capture_creative', 'render_pdf'],
+      commands: ['render_html', 'extract_text_style_evidence', 'capture_creative', 'render_pdf'],
       chrome: 'found',
       chromePath,
     };
@@ -1027,7 +1213,7 @@ function buildSelfCheckPayload() {
         module: 'render',
         version: BROWSER_CORE_VERSION,
         phase: PHASE,
-        commands: ['render_html', 'capture_creative', 'render_pdf'],
+        commands: ['render_html', 'extract_text_style_evidence', 'capture_creative', 'render_pdf'],
         chrome: 'not_found',
         chromePath: null,
       };
@@ -1050,7 +1236,7 @@ async function main() {
     process.exit(0);
   }
 
-  if (cmd === 'render_html' || cmd === 'capture_creative' || cmd === 'render_pdf') {
+  if (cmd === 'render_html' || cmd === 'extract_text_style_evidence' || cmd === 'capture_creative' || cmd === 'render_pdf') {
     const { flags, positional } = parseFlags(argv.slice(1));
     const sourceArg = positional[0];
     if (!sourceArg) {
@@ -1060,7 +1246,15 @@ async function main() {
     const { source, kind } = await resolveSource(sourceArg);
 
     try {
-      if (cmd === 'capture_creative') {
+      if (cmd === 'extract_text_style_evidence') {
+        const options = flagsToTextStyleOptions(flags);
+        const output = options.output;
+        delete options.output;
+        const result = await extractTextStyleEvidence(source, { ...options, sourceKind: kind });
+        const json = JSON.stringify(result) + '\n';
+        if (output) writeFileSync(resolve(output), json);
+        else process.stdout.write(json);
+      } else if (cmd === 'capture_creative') {
         const options = flagsToOptions(flags);
         const output = /** @type {string|undefined} */ (/** @type {any} */ (options).output);
         delete (/** @type {any} */ (options)).output;

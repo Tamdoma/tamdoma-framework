@@ -40,7 +40,8 @@ Brand identity tokens only. No spacing, shadows, component specs, or DNA dimensi
 ## Key Rules
 - HALT on missing brand colors (never use smart defaults)
 - Google Fonts ONLY — REJECTED: system-ui, -apple-system, BlinkMacSystemFont, Segoe UI unless `typography_class: "system-fonts-operator-tooling"`
-- WCAG AA contrast: 4.5:1 body, 3:1 large text
+- WCAG AA contrast: 4.5:1 body, 3:1 large text (at least 18px normal or 14px at weight 700+), verified across every reachable scheme × surface × foreground role
+- `meta.theme_mode` is exactly `light`, `dark`, or `both`; each emitted scheme defines `surface_foreground` mappings for `base`, `card`, and `elevated`
 - Include `business_type` in tokens.yaml metadata (mockup skill uses it for industry research)
 - NO spacing, shadows, z-index, blur, animations, component specs in tokens
 

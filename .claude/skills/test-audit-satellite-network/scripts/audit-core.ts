@@ -6,11 +6,22 @@
 
 import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
+import { load as loadYaml } from 'js-yaml';
 import { parse } from 'node-html-parser';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { auditRuleFor } from './audit-rules';
+import {
+  evaluateTextStyleEvidence,
+  parseContrastTokens,
+  schemePasses,
+  validateStaticSemanticCarrier,
+  type ContrastFinding,
+  type Scheme,
+  type TextStyleEvidence
+} from './contrast-core';
 import {
   appendPhaseLogEvent,
   commandOutput,
@@ -49,6 +60,7 @@ export interface AuditHandoff {
     ledger_path?: string;
     payload_paths?: string[];
     lighthouse_recorded_output?: string;
+    contrast_recorded_output?: string;
     exiftool_recorded_output?: string;
     frozen_time_iso?: string;
   };
@@ -86,7 +98,7 @@ export interface AuditConfig {
   sites?: Array<{ site_id: string; site_type?: string; page_kinds?: string[] }>;
 }
 
-interface CheckResult {
+export interface CheckResult {
   id: string;
   name: string;
   status: 'pass' | 'fail' | 'skipped';
@@ -139,6 +151,14 @@ export interface LighthouseRecordedOutput {
       accessibility: number;
       best_practices: number;
     };
+  }>;
+}
+
+export interface ContrastRecordedOutput {
+  pages: Array<{
+    path: string;
+    scheme: Scheme;
+    records: TextStyleEvidence[];
   }>;
 }
 
@@ -230,11 +250,11 @@ export class AuditHalt extends Error {
   }
 }
 
-class LinkPayloadHalt extends AuditHalt {
+export class CheckResultHalt extends AuditHalt {
   readonly checkResult: CheckResult;
 
-  constructor(checkResult: CheckResult) {
-    super('CLIENT_LINK_PAYLOAD_MISSING', checkResult.details);
+  constructor(code: string, checkResult: CheckResult) {
+    super(code, checkResult.details);
     this.checkResult = checkResult;
   }
 }
@@ -328,6 +348,7 @@ export function runNamedCheck(checkId: string, handoff: AuditHandoff): CheckResu
   if (checkId === 'check-generator-metadata') checkGeneratorMetadata(siteRoot);
   if (checkId === 'check-image-slots-and-exif') checkImageSlotsAndExif(siteRoot, handoff);
   if (checkId === 'check-lighthouse') checkLighthouse(siteRoot, handoff, config);
+  if (checkId === 'check-rendered-contrast') return checkRenderedContrast(siteRoot, handoff, config);
   if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot, config);
   if (checkId === 'check-sitemap-and-robots') checkSitemapAndRobots(siteRoot);
   return genericCheckResult(checkId);
@@ -420,8 +441,8 @@ function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
     _exiftool_version: readinessVersion(process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION, ['exiftool', '-ver'], halt, 'EXIFTOOL_VERSION_MISMATCH'),
     _tokenizer_version: runtimePackageLabel('node-html-parser'),
     _sentence_segmenter_version: runtimePackageLabel('sentence-splitter'),
-    embedding_model_id: nonEmpty(config.embedding_model_id, modelByProvider()[nonEmpty(config.embedding_provider, 'local-sentence-transformers')]),
-    embedding_provider: nonEmpty(config.embedding_provider, 'local-sentence-transformers'),
+    embedding_model_id: nonEmpty(config.embedding_model_id, modelByProvider()[embeddingProvider(config.embedding_provider)]),
+    embedding_provider: embeddingProvider(config.embedding_provider),
     embedding_fixture_hash: embeddingFixtureHash(config),
     audit_run_id: auditRunId,
     audit_input_hash: auditInputHash,
@@ -462,8 +483,12 @@ function failureSiteRoot(handoff: AuditHandoff): string {
   return resolveRepoPathField(nonEmpty(handoff.inputs.site_root, '.'));
 }
 
+function embeddingProvider(value: EmbeddingProvider | undefined): EmbeddingProvider {
+  return value ?? 'local-sentence-transformers';
+}
+
 function failureChecks(halt: AuditHalt): CheckResult[] {
-  return halt instanceof LinkPayloadHalt ? [halt.checkResult] : [];
+  return halt instanceof CheckResultHalt ? [halt.checkResult] : [];
 }
 
 function nonEmpty(value: string | undefined, fallback: string): string {
@@ -566,6 +591,7 @@ function requiredInputPaths(siteRoot: string): string[] {
     join(siteRoot, '04-content', 'link-plan.json'),
     join(siteRoot, '04-content', 'dilutors.json'),
     join(siteRoot, '05-design-system', 'chosen-ds.json'),
+    join(siteRoot, '05-design-system', 'tokens.yaml'),
     join(siteRoot, '06-images', 'image-manifest.json'),
     join(siteRoot, '07-build', 'anonymizer-summary.json')
   ].filter((filePath) => !existsSync(filePath));
@@ -600,7 +626,7 @@ function pageKindEntries(siteRoot: string): Array<{ slug: string; page_kind: str
   });
 }
 
-function lighthouseSampleFiles(siteRoot: string, config: AuditConfig): string[] {
+export function sampledPageFiles(siteRoot: string, config: AuditConfig): string[] {
   const entries = pageKindEntries(siteRoot);
   const byKind = new Map<string, { slug: string; page_kind: string; file_path: string }>();
   for (const entry of entries) {
@@ -702,7 +728,7 @@ function checkLinkPayload(siteRoot: string): CheckResult {
     details: stableJson({ planned: plannedLinks.length, present: plannedLinks.length - missing.length, missing }),
     evidence_paths: []
   };
-  if (missing.length > 0) throw new LinkPayloadHalt(checkResult);
+  if (missing.length > 0) throw new CheckResultHalt('CLIENT_LINK_PAYLOAD_MISSING', checkResult);
   return checkResult;
 }
 
@@ -747,13 +773,160 @@ function checkImageSlotsAndExif(siteRoot: string, handoff: AuditHandoff): void {
 function checkLighthouse(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): void {
   const recordedPath = handoff.inputs.lighthouse_recorded_output || process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT;
   const recorded = recordedPath === undefined || recordedPath.length === 0 ? runLighthouse(siteRoot, config) : readJson<LighthouseRecordedOutput>(resolveRepoPathField(recordedPath));
-  const sampleFiles = lighthouseSampleFiles(siteRoot, config);
+  const sampleFiles = sampledPageFiles(siteRoot, config);
   const sampleSlugs = sampleFiles.map((filePath) => slugForHtml(join(siteRoot, 'dist'), filePath));
   const recordedSlugs = recorded.pages.map((page) => page.path);
   if (recordedSlugs.join(',') !== sampleSlugs.join(',')) throw new AuditHalt('LIGHTHOUSE_SAMPLE_DRIFT', `${recordedSlugs.join(',')} != ${sampleSlugs.join(',')}`);
   const floors = config.lighthouse_floors || {};
   const failed = recorded.pages.flatMap((page) => Object.entries(floors).filter(([key, floor]) => page.scores[key as keyof LighthouseRecordedOutput['pages'][number]['scores']] < floor).map(([key]) => `${page.path}:${key}`));
   if (failed.length > 0) throw new AuditHalt('LIGHTHOUSE_FLOOR_FAILED', failed.join(','));
+}
+
+function contrastRecordedOutput(value: ContrastRecordedOutput): ContrastRecordedOutput {
+  if (value === null || typeof value !== 'object' || !Array.isArray(value.pages)) {
+    throw new AuditHalt('CONTRAST_SAMPLE_DRIFT', 'contrast recorded output pages must be an array');
+  }
+  for (const page of value.pages) {
+    if (page === null || typeof page !== 'object' || typeof page.path !== 'string' || (page.scheme !== 'light' && page.scheme !== 'dark') || !Array.isArray(page.records) || !validTextStyleEvidence(page.records)) {
+      throw new AuditHalt('CONTRAST_SAMPLE_DRIFT', 'contrast recorded output page shape is invalid');
+    }
+  }
+  return value;
+}
+
+function validTextStyleEvidence(records: TextStyleEvidence[]): boolean {
+  return records.every((record) => record !== null
+    && typeof record === 'object'
+    && typeof record.selector === 'string'
+    && typeof record.excerpt === 'string'
+    && typeof record.foreground === 'string'
+    && Number.isFinite(record.fontSizePx)
+    && Number.isFinite(record.fontWeight)
+    && Number.isFinite(record.opacity)
+    && Array.isArray(record.backgrounds)
+    && record.backgrounds.every((background) => background !== null
+      && typeof background === 'object'
+      && typeof background.selector === 'string'
+      && typeof background.color === 'string'
+      && typeof background.image === 'string'
+      && Number.isFinite(background.opacity)));
+}
+
+function liveContrastEvidence(filePath: string, scheme: Scheme): TextStyleEvidence[] {
+  const result = Bun.spawnSync({
+    cmd: [
+      'node',
+      '.claude/browser-core/scripts/browser-core.mjs',
+      'extract_text_style_evidence',
+      pathToFileURL(resolve(filePath)).href,
+      '--color-scheme',
+      scheme
+    ],
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  const stdout = new TextDecoder().decode(result.stdout);
+  const stderr = new TextDecoder().decode(result.stderr);
+  if (result.exitCode !== 0) {
+    throw new AuditHalt('CONTRAST_BACKGROUND_UNRESOLVED', stableJson({ filePath, scheme, exitCode: result.exitCode, stdout, stderr }));
+  }
+  let payload: { records: TextStyleEvidence[] };
+  try {
+    payload = JSON.parse(stdout) as { records: TextStyleEvidence[] };
+  } catch (error) {
+    throw new AuditHalt('CONTRAST_BACKGROUND_UNRESOLVED', stableJson({ filePath, scheme, stdout, stderr, error: error instanceof Error ? error.message : String(error) }));
+  }
+  if (!Array.isArray(payload.records) || !validTextStyleEvidence(payload.records)) {
+    throw new AuditHalt('CONTRAST_BACKGROUND_UNRESOLVED', stableJson({ filePath, scheme, stdout, stderr }));
+  }
+  return payload.records;
+}
+
+function contrastCheckResult(status: 'pass' | 'fail', details: object, evidencePaths: string[]): CheckResult {
+  return {
+    id: 'check-rendered-contrast',
+    name: 'check rendered contrast',
+    status,
+    severity: 'critical',
+    details: stableJson(details),
+    evidence_paths: evidencePaths
+  };
+}
+
+function throwContrastHalt(code: string, findings: Array<ContrastFinding & { route: string; scheme: Scheme }>, evidencePaths: string[]): never {
+  throw new CheckResultHalt(code, contrastCheckResult('fail', { findings }, evidencePaths));
+}
+
+function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): CheckResult {
+  const tokenPath = join(siteRoot, '05-design-system', 'tokens.yaml');
+  let model: ReturnType<typeof parseContrastTokens>;
+  try {
+    model = parseContrastTokens(loadYaml(readFileSync(tokenPath, 'utf8')) as Parameters<typeof parseContrastTokens>[0]);
+  } catch (error) {
+    const finding = {
+      route: 'tokens.yaml',
+      scheme: 'light' as const,
+      selector: 'semantic.colors',
+      excerpt: '',
+      foreground: 'unresolved',
+      unresolvedReason: error instanceof Error ? error.message : String(error)
+    };
+    throwContrastHalt('CONTRAST_BACKGROUND_UNRESOLVED', [finding], [tokenPath]);
+  }
+
+  const dist = join(siteRoot, 'dist');
+  const allBuiltSource = walkFiles(dist)
+    .filter((filePath) => filePath.endsWith('.html') || filePath.endsWith('.css'))
+    .map((filePath) => readFileSync(filePath, 'utf8'))
+    .join('\n');
+  const hasDarkMedia = /prefers-color-scheme\s*:\s*dark/i.test(allBuiltSource);
+  if ((model.themeMode === 'both' && !hasDarkMedia) || (model.themeMode !== 'both' && hasDarkMedia)) {
+    throwContrastHalt('CONTRAST_DARK_SCHEME_INVALID', [{
+      route: 'dist',
+      scheme: model.themeMode === 'light' ? 'light' : 'dark',
+      selector: '@media (prefers-color-scheme: dark)',
+      excerpt: '',
+      foreground: 'n/a',
+      unresolvedReason: model.themeMode === 'both' ? 'dark media output is required' : `${model.themeMode}-only output must not emit a dark media block`
+    }], [tokenPath]);
+  }
+
+  const staticFindings = htmlFiles(dist).flatMap((filePath) => validateStaticSemanticCarrier(readFileSync(filePath, 'utf8')).map((finding) => ({
+    ...finding,
+    route: slugForHtml(dist, filePath),
+    scheme: schemePasses(model)[0]
+  })));
+  if (staticFindings.length > 0) {
+    throwContrastHalt('CONTRAST_BACKGROUND_UNRESOLVED', staticFindings, [tokenPath, ...htmlFiles(dist)]);
+  }
+
+  const samples = sampledPageFiles(siteRoot, config);
+  const expected = samples.flatMap((filePath) => schemePasses(model).map((scheme) => ({
+    path: slugForHtml(dist, filePath),
+    scheme,
+    filePath
+  })));
+  const recordedPath = handoff.inputs.contrast_recorded_output || process.env.CONTRAST_TEST_RECORDED_OUTPUT;
+  const pages = recordedPath === undefined || recordedPath.length === 0
+    ? expected.map((page) => ({ path: page.path, scheme: page.scheme, records: liveContrastEvidence(page.filePath, page.scheme) }))
+    : contrastRecordedOutput(readJson<ContrastRecordedOutput>(resolveRepoPathField(recordedPath))).pages;
+  const expectedKeys = expected.map((page) => `${page.path}:${page.scheme}`);
+  const actualKeys = pages.map((page) => `${page.path}:${page.scheme}`);
+  if (expectedKeys.join(',') !== actualKeys.join(',')) {
+    throwContrastHalt('CONTRAST_SAMPLE_DRIFT', [{
+      route: 'sample',
+      scheme: 'light',
+      selector: 'sampledPageFiles',
+      excerpt: '',
+      foreground: 'n/a',
+      unresolvedReason: `${actualKeys.join(',')} != ${expectedKeys.join(',')}`
+    }], [tokenPath, ...(recordedPath === undefined ? [] : [recordedPath])]);
+  }
+  const findings = pages.flatMap((page) => evaluateTextStyleEvidence(page.records).map((finding) => ({ ...finding, route: page.path, scheme: page.scheme })));
+  const unresolved = findings.filter((finding) => finding.unresolvedReason !== undefined);
+  if (unresolved.length > 0) throwContrastHalt('CONTRAST_BACKGROUND_UNRESOLVED', unresolved, [tokenPath, ...samples]);
+  if (findings.length > 0) throwContrastHalt('CONTRAST_BELOW_AA', findings, [tokenPath, ...samples]);
+  return contrastCheckResult('pass', { pages: pages.length, records: pages.reduce((sum, page) => sum + page.records.length, 0) }, [tokenPath, ...samples]);
 }
 
 export function postAudit(handoff: AuditHandoff): void {
@@ -831,7 +1004,7 @@ export function assertRuntimePackageMajor(packageName: string, expectedMajor: st
 function runLighthouse(siteRoot: string, config: AuditConfig): LighthouseRecordedOutput {
   const dist = join(siteRoot, 'dist');
   return {
-    pages: lighthouseSampleFiles(siteRoot, config).map((filePath) => {
+    pages: sampledPageFiles(siteRoot, config).map((filePath) => {
       const output = commandOutput(['lighthouse', `file://${resolve(filePath)}`, '--output=json', '--quiet', '--chrome-flags=--headless'], 'LIGHTHOUSE_VERSION_MISMATCH');
       const parsed = JSON.parse(output) as { categories: Record<string, { score: number | null }> };
       return {
@@ -1130,6 +1303,7 @@ function perSiteCheckIds(): string[] {
     'check-generator-metadata',
     'check-image-slots-and-exif',
     'check-lighthouse',
+    'check-rendered-contrast',
     'check-schema-validity',
     'check-sitemap-and-robots'
   ];

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   normalizeRenderOptions,
+  normalizeTextStyleOptions,
   normalizePdfOptions,
   detectSourceKind,
   renderHtml,
@@ -26,6 +27,15 @@ test('normalizeRenderOptions defaults', () => {
   assert.equal(n.waitForFonts, true);
   assert.equal(n.channel, 'chrome');
   assert.equal(n.fullPage, false);
+});
+
+test('normalizeTextStyleOptions defaults and validates color scheme', () => {
+  assert.equal(normalizeTextStyleOptions().colorScheme, undefined);
+  assert.equal(normalizeTextStyleOptions({ colorScheme: 'dark' }).colorScheme, 'dark');
+  assert.throws(
+    () => normalizeTextStyleOptions({ colorScheme: /** @type {any} */ ('sepia') }),
+    (e) => e instanceof RenderFailedError && e.code === 'invalid_options'
+  );
 });
 
 test('normalizeRenderOptions honors explicit overrides', () => {
@@ -188,5 +198,22 @@ test('render self-check reports chrome discovery status with no playwright field
   assert.ok(['found', 'not_found'].includes(payload.chrome));
   assert.ok('chromePath' in payload);
   assert.ok(payload.commands.includes('render_pdf'));
+  assert.ok(payload.commands.includes('extract_text_style_evidence'));
   assert.ok(!('playwright' in payload));
+});
+
+test('extract text style CLI rejects an invalid color scheme before launch', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const result = spawnSync(process.execPath, [
+    '../../scripts/render.mjs',
+    'extract_text_style_evidence',
+    '<p>text</p>',
+    '--color-scheme',
+    'sepia',
+  ], {
+    cwd: new URL('.', import.meta.url),
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 1);
+  assert.equal(JSON.parse(result.stderr).code, 'invalid_options');
 });

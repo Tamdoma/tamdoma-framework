@@ -38,6 +38,7 @@ context_loading:
 | `validation/check-lighthouse` | Verify page-kind Lighthouse sample against floors. | Per-site mode checks performance floors. | yes | layout-plan.json, dist | check evidence |
 | `validation/check-link-payload` | Verify configured client link placements. | Per-site mode checks link payload. | yes | link-plan.json, dist | check evidence |
 | `validation/check-llm-tic` | Verify banned-word frequency and sentence variance. | Per-site mode checks content quality. | yes | dist, llm-tic-bans.json | check evidence |
+| `validation/check-rendered-contrast` | Verify semantic carriers on every page and sampled rendered text against WCAG AA in every declared scheme. | Per-site mode checks generated visual contrast. | yes | tokens.yaml, dist | check evidence |
 | `validation/check-schema-validity` | Verify JSON-LD parse and persona/site-type consistency. | Per-site mode checks structured data. | yes | dist, persona.json | check evidence |
 | `validation/check-sitemap-and-robots` | Verify sitemap and robots outputs. | Per-site mode checks SEO publication files. | yes | dist, network config | check evidence |
 | `validation/network-design-system-uniqueness` | Verify every site uses a distinct design system slug. | Network-comparison mode checks design uniqueness. | yes | per-site payloads | network-comparison.json |

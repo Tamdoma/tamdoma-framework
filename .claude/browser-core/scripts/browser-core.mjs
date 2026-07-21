@@ -18,7 +18,7 @@
  *     wait_for_selector, upload_file, back, reload
  *
  *   Render (managed CDP)           → scripts/render.mjs
- *     render_html, capture_creative, render_pdf
+ *     render_html, extract_text_style_evidence, capture_creative, render_pdf
  *
  * Positional and flag arguments pass through unchanged — the canonical name
  * is translated to the engine's internal name and the rest of argv is handed
@@ -209,6 +209,12 @@ export const COMMAND_MAP = {
     internal: 'render_html',
     signature: '<html-file|url|-> [--output path] [--width N] [--height N] [--dpr N] [--format png|jpeg] [--quality N] [--full-page]',
     summary: 'Render HTML/URL at exact viewport dimensions (managed CDP, internal)',
+  },
+  extract_text_style_evidence: {
+    engine: 'render',
+    internal: 'extract_text_style_evidence',
+    signature: '<html-file|url|-> [--output path] [--color-scheme light|dark] [--width N] [--height N] [--dpr N]',
+    summary: 'Extract computed text styles and background-chain evidence (managed CDP, internal)',
   },
   capture_creative: {
     engine: 'render',

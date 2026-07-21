@@ -504,13 +504,15 @@ Components must NEVER use raw brand color scales directly:
 
 ### REQUIRED: Semantic Token Usage
 
+This rule applies only after `tokens.yaml` supplies the closed `surface_foreground` map for every scheme declared by `meta.theme_mode`. If that precondition is missing or incomplete, halt instead of inventing a foreground/background pair. Every text-bearing wrapper carries exactly one `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated` class, and text descendants use only `text-role-body`, `text-role-heading`, `text-role-muted`, `text-role-link`, or `text-role-inverse` as allowed by that surface map.
+
 Always use semantic tokens that enforce contrast requirements:
 
 ```astro
 <!-- REQUIRED -->
-<button class="bg-brand-accent text-brand-on-accent">
-<span class="text-brand-accent">
-<div class="bg-brand-tint">
+<button class="bg-surface-elevated text-role-inverse">
+<span class="text-role-link">
+<div class="bg-surface-card text-role-body">
 ```
 
 ### Why This Matters
@@ -549,17 +551,17 @@ Define these in your `@theme` block:
 
 ```astro
 <!-- Primary button -->
-<button class="bg-brand-accent hover:bg-brand-accent-hover text-brand-on-accent">
+<button class="bg-surface-elevated text-role-inverse">
   Submit
 </button>
 
 <!-- Section label / accent text -->
-<span class="text-brand-accent uppercase text-sm font-semibold">
+<span class="text-role-link uppercase text-sm font-semibold">
   Featured
 </span>
 
 <!-- Subtle background card -->
-<div class="bg-brand-tint/20 rounded-lg p-4">
+<div class="bg-surface-card text-role-body rounded-lg p-4">
   Highlighted content
 </div>
 ```

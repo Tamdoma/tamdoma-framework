@@ -11,8 +11,19 @@ import {
   runPerSite,
   sha256,
   stableJson,
-  type AuditHandoff
+  type AuditHandoff,
+  type ContrastRecordedOutput
 } from '../scripts/audit-core';
+import {
+  compositeColor,
+  contrastRatio,
+  evaluateTextStyleEvidence,
+  isLargeText,
+  parseColor,
+  validateStaticSemanticCarrier,
+  type Scheme,
+  type TextStyleEvidence
+} from '../scripts/contrast-core';
 import { AUDIT_RULES } from '../scripts/audit-rules';
 import { assertByteIdentical } from './asserters/byte-identical';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
@@ -54,6 +65,9 @@ interface SiteOptions {
   pageKinds?: string[];
   designSystemSlug?: string;
   bodyText?: string;
+  themeMode?: 'light' | 'dark' | 'both';
+  malformedDarkTokens?: boolean;
+  forceDarkMedia?: boolean;
 }
 
 interface SiteFixturePage {
@@ -284,7 +298,8 @@ function siteFixtureHtml(siteId: string, options: SiteOptions): string {
   const tic = options.llmTic ? ' delve delve delve delve delve delve delve delve delve delve' : '';
   const schema = options.invalidSchema ? '{"@context":' : '{"@context":"https://schema.org","@type":"WebPage","name":"Fixture"}';
   const generator = options.generatorMetadata ? '<meta name="generator" content="Astro">' : '';
-  return `<html><head>${generator}<script type="application/ld+json">${schema}</script></head><body><main><p>${bodyText}${tic}</p><a href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>`;
+  const darkMedia = options.themeMode === 'both' || options.forceDarkMedia ? '<style>@media (prefers-color-scheme: dark) { body { background:#111; color:#fff; } }</style>' : '';
+  return `<html><head>${generator}${darkMedia}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">${bodyText}${tic}</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>`;
 }
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
@@ -318,6 +333,36 @@ function writeImageFixture(siteRoot: string, options: SiteOptions): void {
   }
 }
 
+function schemeYaml(scheme: Scheme): string {
+  const dark = scheme === 'dark';
+  return `    ${scheme}:\n      surface:\n        base: "${dark ? '#111111' : '#ffffff'}"\n        card: "${dark ? '#222222' : '#f5f5f5'}"\n        elevated: "${dark ? '#333333' : '#eeeeee'}"\n      text:\n        primary: "${dark ? '#ffffff' : '#111111'}"\n        secondary: "${dark ? '#eeeeee' : '#222222'}"\n        muted: "${dark ? '#dddddd' : '#444444'}"\n        inverse: "${dark ? '#111111' : '#ffffff'}"\n      brand:\n        accent: "${dark ? '#99ddff' : '#005577'}"\n        accentHover: "${dark ? '#bbecff' : '#003344'}"\n        onAccent: "${dark ? '#111111' : '#ffffff'}"\n      surface_foreground:\n        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n`;
+}
+
+function writeContrastTokens(siteRoot: string, options: SiteOptions): void {
+  const mode = options.themeMode ?? 'light';
+  const schemes = mode === 'both' ? ['light', 'dark'] as const : [mode];
+  const emitted = options.malformedDarkTokens && mode !== 'light' ? schemes.filter((scheme) => scheme !== 'dark') : schemes;
+  writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), `meta:\n  theme_mode: "${mode}"\nsemantic:\n  colors:\n${emitted.map(schemeYaml).join('')}`);
+}
+
+function passingEvidence(): TextStyleEvidence[] {
+  return [{
+    selector: 'p',
+    excerpt: 'Fixture text',
+    foreground: 'rgb(17, 17, 17)',
+    fontSizePx: 16,
+    fontWeight: 400,
+    opacity: 1,
+    backgrounds: [{ selector: 'body', color: 'rgb(255, 255, 255)', image: 'none', opacity: 1 }]
+  }];
+}
+
+function writeContrastFixture(siteRoot: string, paths: string[], schemes: Scheme[], records = passingEvidence()): string {
+  const path = join(siteRoot, 'contrast-recorded.json');
+  writeJson(path, { pages: paths.flatMap((pagePath) => schemes.map((scheme) => ({ path: pagePath, scheme, records }))) });
+  return path;
+}
+
 function makeSite(siteId: string, options: SiteOptions = {}): string {
   const siteRoot = join(tempRoot, siteId);
   const pages = writeSiteDist(siteRoot, siteId, options);
@@ -338,6 +383,7 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
   })));
   writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [{ url: 'https://dilutor.example/', status: options.deadDilutor ? 500 : 200, live: !options.deadDilutor }] });
   writeJson(join(siteRoot, '05-design-system', 'chosen-ds.json'), { design_system_slug: options.designSystemSlug ?? `ds-${siteId}` });
+  writeContrastTokens(siteRoot, options);
   writeJson(join(siteRoot, '07-build', 'anonymizer-summary.json'), { generator_metadata_found: false });
   return siteRoot;
 }
@@ -374,7 +420,7 @@ function writeLocalQaPages(siteRoot: string, siteId: string, rows: Array<{ page:
     const pagePath = page.slug === 'index' ? join(siteRoot, 'dist', 'index.html') : join(siteRoot, 'dist', page.slug, 'index.html');
     const clientLink = '<a href="https://client.example/">Client</a>';
     const placement = plannedPage.client_link.position === 'footer' ? `</main><footer>${clientLink}</footer>` : `${clientLink}</main>`;
-    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body><main><p>Local QA answer text for ${siteId}.</p>${placement}<img src="/logo.jpg"></body></html>`);
+    writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Local QA answer text for ${siteId}.</p>${placement.replace('<a ', '<a class="text-role-link" ')}<img src="/logo.jpg"></body></html>`);
   }
 }
 
@@ -479,7 +525,7 @@ function makeClientLinkSite(scenario: ClientLinkScenario): string {
     }
   ]);
 
-  const anchor = (url: string, text: string): string => `<a href="${url.replace(/&/g, '&amp;')}">${text}</a>`;
+  const anchor = (url: string, text: string): string => `<a class="text-role-link" href="${url.replace(/&/g, '&amp;')}">${text}</a>`;
   const homeAnchor = anchor(clientLinkHomeUrl, 'Home client');
   const nestedAnchor = anchor(clientLinkNestedUrl, 'Nested client');
   const mismatchedHome = anchor('https://client.example/other-path?campaign=home#cta', 'Home client');
@@ -497,11 +543,11 @@ function makeClientLinkSite(scenario: ClientLinkScenario): string {
   const selected = placements[scenario];
   writeText(
     join(siteRoot, 'dist', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body><main><p>Home fixture paragraph.</p></main>${selected.home}<img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Home fixture paragraph.</p></main>${selected.home}<img src="/logo.jpg"></body></html>`
   );
   writeText(
     join(siteRoot, 'dist', 'page-2', 'index.html'),
-    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body><main><p>Nested fixture paragraph.</p>${selected.nested}</main><img src="/logo.jpg"></body></html>`
+    `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Nested fixture paragraph.</p>${selected.nested}</main><img src="/logo.jpg"></body></html>`
   );
   if (scenario === 'missing-page') rmSync(join(siteRoot, 'dist', 'page-2', 'index.html'));
   return siteRoot;
@@ -518,7 +564,7 @@ function clientLinkPassCase(): CaseResult {
   return {
     name: 'client-link all-present evidence and home alias',
     status: readiness.overall_status === 'pass'
-      && readiness.checks.length === 10
+      && readiness.checks.length === 11
       && check?.status === 'pass'
       && details.planned === 2
       && details.present === 2
@@ -585,7 +631,11 @@ function qaSchema(authorType: 'Person' | 'Organization', authorName: string, que
   });
 }
 
-function perSiteHandoff(siteId: string, siteRoot: string, lighthouseRecordedOutput?: string): AuditHandoff {
+function perSiteHandoff(siteId: string, siteRoot: string, lighthouseRecordedOutput?: string, contrastRecordedPath?: string): AuditHandoff {
+  const lighthousePath = lighthouseRecordedOutput || (realLighthouseMode ? undefined : join(siteRoot, 'lighthouse-recorded.json'));
+  const samplePaths = lighthousePath === undefined ? [] : readJsonFile<{ pages: Array<{ path: string }> }>(lighthousePath).pages.map((page) => page.path);
+  const mode = readFileSync(join(siteRoot, '05-design-system', 'tokens.yaml'), 'utf8').match(/theme_mode:\s*"(light|dark|both)"/)?.[1] ?? 'light';
+  const schemes: Scheme[] = mode === 'both' ? ['light', 'dark'] : [mode as Scheme];
   return {
     $schema: 'handoff-v1',
     inputs: {
@@ -595,7 +645,8 @@ function perSiteHandoff(siteId: string, siteRoot: string, lighthouseRecordedOutp
       site_root: siteRoot,
       network_config_path: configPath,
       ledger_path: ledgerPath,
-      lighthouse_recorded_output: lighthouseRecordedOutput || (realLighthouseMode ? undefined : join(siteRoot, 'lighthouse-recorded.json')),
+      lighthouse_recorded_output: lighthousePath,
+      contrast_recorded_output: contrastRecordedPath || (realLighthouseMode ? undefined : writeContrastFixture(siteRoot, samplePaths, schemes)),
       exiftool_recorded_output: join(siteRoot, 'exiftool-recorded.json')
     },
     outputs: {
@@ -614,6 +665,7 @@ function canonicalPerSiteHandoff(siteId: string, siteRoot: string): AuditHandoff
       network_config_path: canonicalFixturePath(configPath),
       ledger_path: canonicalFixturePath(ledgerPath),
       lighthouse_recorded_output: realLighthouseMode ? undefined : canonicalFixturePath(join(siteRoot, 'lighthouse-recorded.json')),
+      contrast_recorded_output: realLighthouseMode ? undefined : canonicalFixturePath(join(siteRoot, 'contrast-recorded.json')),
       exiftool_recorded_output: canonicalFixturePath(join(siteRoot, 'exiftool-recorded.json'))
     },
     outputs: {
@@ -774,8 +826,61 @@ function lighthouseRecorded(scores: object, pages: string[]): string {
   return path;
 }
 
+function contrastRecorded(output: ContrastRecordedOutput): string {
+  const path = join(tempRoot, `contrast-recorded-${sha256(stableJson(output)).slice(0, 8)}.json`);
+  writeJson(path, output);
+  return path;
+}
+
+function evaluatorCases(): CaseResult {
+  const white = parseColor('#fff');
+  const black = parseColor('rgb(0, 0, 0)');
+  const blended = compositeColor(parseColor('rgba(0, 0, 0, 0.5)'), white);
+  const unresolved = evaluateTextStyleEvidence([{
+    selector: '#gradient',
+    excerpt: 'Gradient text',
+    foreground: '#ffffff',
+    fontSizePx: 16,
+    fontWeight: 400,
+    opacity: 1,
+    backgrounds: [{ selector: 'body', color: '#000000', image: 'linear-gradient(#000,#fff)', opacity: 1 }]
+  }]);
+  const alpha = evaluateTextStyleEvidence([{
+    selector: '#alpha',
+    excerpt: 'Alpha text',
+    foreground: '#ffffff',
+    fontSizePx: 16,
+    fontWeight: 400,
+    opacity: 1,
+    backgrounds: [
+      { selector: '#alpha', color: 'transparent', image: 'none', opacity: 1 },
+      { selector: 'body', color: 'rgba(0, 0, 0, 0.5)', image: 'none', opacity: 1 }
+    ]
+  }]);
+  const nestedCarrier = validateStaticSemanticCarrier('<body class="bg-surface-base text-role-body"><section class="bg-surface-card"><h2 class="text-role-heading">Nested heading</h2></section></body>');
+  const unknownCarrier = validateStaticSemanticCarrier('<body class="bg-surface-brand text-role-custom">Unknown roles</body>');
+  const rawColor = validateStaticSemanticCarrier('<body class="bg-surface-base text-role-body"><p class="text-red-500">Raw color</p></body>');
+  return {
+    name: 'contrast evaluator boundaries, alpha composition, hidden-empty input, and unresolved gradients',
+    status: contrastRatio(white, black) === 21
+      && Math.round(blended.red) === 128
+      && !isLargeText(17.99, 400)
+      && isLargeText(18, 400)
+      && !isLargeText(13.99, 700)
+      && isLargeText(14, 700)
+      && evaluateTextStyleEvidence([]).length === 0
+      && alpha.length === 1
+      && nestedCarrier.length === 0
+      && unknownCarrier.length === 2
+      && rawColor.length === 1
+      && unresolved[0]?.unresolvedReason?.includes('gradient') === true
+      ? 'pass'
+      : 'fail'
+  };
+}
+
 function run(): CaseResult[] {
-  const results: CaseResult[] = [validateCrossLeafEnumInventory(), validateSyntheticEnumDiscovery(), validateAuditRuleCoverage(), deterministicCase(), canonicalPathFieldCase()];
+  const results: CaseResult[] = [validateCrossLeafEnumInventory(), validateSyntheticEnumDiscovery(), validateAuditRuleCoverage(), evaluatorCases(), deterministicCase(), canonicalPathFieldCase()];
 
   results.push({
     name: 'origin normalization helper strips path and preserves ports',
@@ -904,7 +1009,7 @@ function run(): CaseResult[] {
         pageKinds: ['home', 'service', 'service', 'service', 'service', 'article', 'article', 'article']
       });
       runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index', 'page-2', 'page-6'])));
-      return 'pass';
+      return 'pass' as const;
     })()
   });
 
@@ -918,6 +1023,86 @@ function run(): CaseResult[] {
     reset();
     const site = makeSite('site-1');
     runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 70, seo: 100, accessibility: 100, best_practices: 100 }, ['index'])));
+  }));
+
+  results.push(expectHalt('CONTRAST_BELOW_AA dark foreground/background desync', 'CONTRAST_BELOW_AA', () => {
+    reset();
+    const site = makeSite('site-1');
+    const recorded = contrastRecorded({ pages: [{
+      path: 'index',
+      scheme: 'light',
+      records: [{
+        selector: 'p', excerpt: 'Invisible text', foreground: '#111111', fontSizePx: 16, fontWeight: 400, opacity: 1,
+        backgrounds: [{ selector: 'body', color: '#000000', image: 'none', opacity: 1 }]
+      }]
+    }] });
+    runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
+  }));
+
+  results.push(expectHalt('CONTRAST_BELOW_AA link on dark section', 'CONTRAST_BELOW_AA', () => {
+    reset();
+    const site = makeSite('site-1');
+    const recorded = contrastRecorded({ pages: [{
+      path: 'index',
+      scheme: 'light',
+      records: [{
+        selector: 'a', excerpt: 'Client', foreground: '#333333', fontSizePx: 16, fontWeight: 400, opacity: 1,
+        backgrounds: [{ selector: 'section', color: '#222222', image: 'none', opacity: 1 }]
+      }]
+    }] });
+    runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
+  }));
+
+  results.push(expectHalt('CONTRAST_SAMPLE_DRIFT', 'CONTRAST_SAMPLE_DRIFT', () => {
+    reset();
+    const site = makeSite('site-1');
+    const recorded = contrastRecorded({ pages: [{ path: 'wrong-route', scheme: 'light', records: passingEvidence() }] });
+    runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
+  }));
+
+  results.push({
+    name: 'contrast light-only performs one light pass',
+    status: (() => {
+      reset();
+      const site = makeSite('site-1', { themeMode: 'light' });
+      const readiness = runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
+      const details = JSON.parse(readiness.checks.find((check) => check.id === 'check-rendered-contrast')?.details || '{}') as { pages?: number };
+      return details.pages === 1 ? 'pass' : 'fail';
+    })()
+  });
+
+  results.push({
+    name: 'contrast dark-only performs one dark base pass',
+    status: (() => {
+      reset();
+      const site = makeSite('site-1', { themeMode: 'dark' });
+      const readiness = runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
+      const details = JSON.parse(readiness.checks.find((check) => check.id === 'check-rendered-contrast')?.details || '{}') as { pages?: number };
+      return details.pages === 1 ? 'pass' : 'fail';
+    })()
+  });
+
+  results.push(expectHalt('dark-only output rejects duplicate dark media pass', 'CONTRAST_DARK_SCHEME_INVALID', () => {
+    reset();
+    const site = makeSite('site-1', { themeMode: 'dark', forceDarkMedia: true });
+    runPerSite(perSiteHandoff('site-1', site));
+  }));
+
+  results.push({
+    name: 'contrast both performs light and forced-dark passes',
+    status: (() => {
+      reset();
+      const site = makeSite('site-1', { themeMode: 'both' });
+      const readiness = runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
+      const details = JSON.parse(readiness.checks.find((check) => check.id === 'check-rendered-contrast')?.details || '{}') as { pages?: number };
+      return details.pages === 2 ? 'pass' : 'fail';
+    })()
+  });
+
+  results.push(expectHalt('malformed dark token structure', 'CONTRAST_BACKGROUND_UNRESOLVED', () => {
+    reset();
+    const site = makeSite('site-1', { themeMode: 'both', malformedDarkTokens: true });
+    runPerSite(perSiteHandoff('site-1', site));
   }));
 
   results.push(withEnv({ AUDIT_SATELLITE_RECORDED_SKILL_VERSION: '0.9.0' }, () => expectHalt('AUDIT_SKILL_VERSION_DRIFT', 'AUDIT_SKILL_VERSION_DRIFT', () => {
@@ -999,7 +1184,7 @@ function run(): CaseResult[] {
     name: 'local QA network checks pass',
     status: (() => {
       runLocalQaNetwork();
-      return 'pass';
+      return 'pass' as const;
     })()
   });
 

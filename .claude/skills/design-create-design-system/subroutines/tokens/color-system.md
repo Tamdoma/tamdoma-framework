@@ -58,8 +58,10 @@ Invoke during Step 3 of design-create-design-system.
 
 All text colors MUST pass:
 - Body text: 4.5:1 contrast ratio (AA)
-- Large text (18pt+): 3:1 contrast ratio
+- Large text (at least 18px normal or 14px at weight 700+): 3:1 contrast ratio
 - Interactive elements: 3:1 contrast ratio
+
+Verify the complete reachable cross-product for each emitted scheme: every `base`, `card`, and `elevated` surface paired with `body`, `heading`, `muted`, `link`, and `inverse`. Write those references under `semantic.colors.<scheme>.surface_foreground`; missing schemes, surfaces, roles, or token references are invalid. Image and gradient surfaces require a deterministic scrim and worst-case-composite proof.
 
 ## Output
 
