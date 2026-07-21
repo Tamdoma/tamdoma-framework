@@ -38,12 +38,12 @@ const libraryInjectionRule = require('../infrastructure/enforcement/rules/librar
 const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
 const { repoRoot, rootSpecPath } = require('../infrastructure/paths');
 const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
+const { writeActiveWorkspaceState } = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
 const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
 const WORKSPACE_STATE_PATH = rootSpecPath('workspaces', 'website', 'orchestrator', 'state.md');
 
 function writeBlueprintState(): void {
-  fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
-  fs.writeFileSync(ROOT_STATE_PATH, '---\nworkspace: website\n---\n', 'utf8');
+  writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
   fs.mkdirSync(path.dirname(WORKSPACE_STATE_PATH), { recursive: true });
   fs.writeFileSync(WORKSPACE_STATE_PATH, `---
 mode: blueprint
@@ -57,9 +57,7 @@ selected_extension_ids: []
 }
 
 function writeWorkspaceState(workspace: string | null): void {
-  fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
-  fs.writeFileSync(ROOT_STATE_PATH, ['---', `workspace: ${workspace || ''}`, '---'].join('\n'), 'utf8');
-  pathsModule.resetWorkspaceCache();
+  writeActiveWorkspaceState(ROOT_STATE_PATH, workspace);
 }
 
 function cleanupFixture(): void {

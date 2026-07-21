@@ -137,7 +137,7 @@ Validate project state before any operations:
 
 **output_path Resolution (BLOCKING):**
 1. Require the resolved `output_path` supplied by the handoff.
-2. Verify sentinel folders exist at output_path parent:
+2. Verify sentinel folders exist at the repository root:
    - `.spec/` must exist
    - `.claude/` must exist
    - If missing -> WARN and confirm with user

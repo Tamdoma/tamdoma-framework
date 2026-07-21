@@ -27,6 +27,7 @@ const {
 const { loadSubroutineInputs } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 const { validateHandoffSchema } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
 const { resetWorkspaceCache, resolveInRepo, rootSpecPath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+const { writeActiveWorkspaceState } = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
 
 function assertContains(haystack: string, needle: string, msg: string): void {
   if (!haystack.includes(needle)) {
@@ -70,18 +71,15 @@ function existsFromSet(paths: string[]): (repoRelativePath: string) => boolean {
 }
 
 function setWorkspace(workspace: string | null): void {
-  fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
+  writeActiveWorkspaceState(STATE_PATH, workspace);
   fs.writeFileSync(CONFIG_PATH, ['---', 'mode: direct', '---'].join('\n'), 'utf8');
-  fs.writeFileSync(STATE_PATH, ['---', `workspace: ${workspace || ''}`, '---'].join('\n'), 'utf8');
-  resetWorkspaceCache();
 }
 
 function setBlueprintState(blueprint: string, phase: string): void {
   const workspace = blueprint.split('/')[0];
   const workspaceStatePath = rootSpecPath('workspaces', workspace, 'orchestrator', 'state.md');
-  fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
+  writeActiveWorkspaceState(STATE_PATH, workspace);
   fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
-  fs.writeFileSync(STATE_PATH, ['---', `workspace: ${workspace}`, '---'].join('\n'), 'utf8');
   fs.mkdirSync(path.dirname(workspaceStatePath), { recursive: true });
   fs.writeFileSync(workspaceStatePath, [
     '---',
@@ -92,7 +90,6 @@ function setBlueprintState(blueprint: string, phase: string): void {
     'selected_extension_ids: []',
     '---'
   ].join('\n'), 'utf8');
-  resetWorkspaceCache();
 }
 
 function restoreWorkspace(): void {

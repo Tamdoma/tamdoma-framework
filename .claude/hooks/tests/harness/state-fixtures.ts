@@ -29,6 +29,12 @@ export interface SeededWorkspaceState {
   workspaceStatePath: string;
 }
 
+export function writeActiveWorkspaceState(rootStatePath: string, workspace: string | null): void {
+  fs.mkdirSync(path.dirname(rootStatePath), { recursive: true });
+  fs.writeFileSync(rootStatePath, `---\nworkspace: ${workspace ?? ''}\n---\n`, 'utf8');
+  resetWorkspaceCache();
+}
+
 function stateFrontmatter(fixture: WorkspaceStateFixture): string {
   const blueprint = fixture.blueprint === null ? '' : `blueprint: ${fixture.blueprint}\n`;
   const phase = fixture.phase === null ? '' : `phase: ${fixture.phase}\n`;

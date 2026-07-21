@@ -12,7 +12,7 @@ import {
   validateOneOfGroups
 } from '../validation/validate-handoff-schema';
 import { assert, assertEqual } from './harness/asserts';
-import { backupFile, restoreFile, type BackupHandle } from './harness/state-fixtures';
+import { backupFile, restoreFile, writeActiveWorkspaceState, type BackupHandle } from './harness/state-fixtures';
 import { finish, test } from './harness/test-harness';
 
 interface IntegerCase {
@@ -98,9 +98,7 @@ const EXPECTED_WORKSPACE_ARTIFACT_ROOT_BINDINGS = [
   'dev-cf-pages-deploy.inputs.variants[deploy_mode=satellite].site_root',
   'dev-cf-workers-deploy.inputs.variants[deploy_action=bring_up].project_root',
   'dev-cf-workers-deploy.inputs.variants[deploy_action=go_live].project_root',
-  'dev-cf-workers-deploy.inputs.variants[deploy_action=prep].output_dir',
   'dev-cf-workers-deploy.inputs.variants[deploy_action=prep].project_root',
-  'dev-cf-workers-deploy.inputs.variants[deploy_action=prep].root_directory',
   'dev-create-pitch.inputs.required.output_root',
   'write-satellite-content.inputs.required.output_dir'
 ] as const;
@@ -129,9 +127,7 @@ function createFixture(): void {
   cleanupFixture();
   fs.mkdirSync(FIXTURE_ROOT, { recursive: true });
   rootStateBackup = backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
-  fs.writeFileSync(ROOT_STATE_PATH, '---\nworkspace: website\n---\n', 'utf8');
-  resetWorkspaceCache();
+  writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
   fs.mkdirSync(ARTIFACT_ROOT, { recursive: true });
   fs.writeFileSync(resolveRepoPathField(PROJECT_CONFIG_RELATIVE), 'workspace: website\n', 'utf8');
   fs.writeFileSync(resolveRepoPathField(REGISTRY_RELATIVE), 'accounts: []\n', 'utf8');
@@ -240,23 +236,28 @@ function subroutineId(subroutinesRoot: string, filePath: string): string {
   return path.relative(subroutinesRoot, filePath).split(path.sep).join('/').replace(/\.md$/, '');
 }
 
-function collectWorkspaceArtifactRootBindings(manifest: InputManifest, identity: string, bindings: Set<string>): void {
-  for (const entry of manifest.required || []) {
-    if (entry.path_class === 'workspace-artifact-root') bindings.add(`${identity}.inputs.required.${entry.key}`);
-  }
-  for (const entry of manifest.optional || []) {
-    if (entry.path_class === 'workspace-artifact-root') bindings.add(`${identity}.inputs.optional.${entry.key}`);
-  }
-  for (const variant of manifest.variants || []) {
-    const condition = Object.entries(variant.when || {})
-      .map(([key, value]) => `${key}=${Array.isArray(value) ? value.join('|') : String(value)}`)
-      .join(',');
-    for (const entry of variant.required || []) {
-      if (entry.path_class === 'workspace-artifact-root') {
-        bindings.add(`${identity}.inputs.variants[${condition}].${entry.key}`);
-      }
-    }
-  }
+function workspaceArtifactRootKeys(entries: InputManifest['required']): string[] {
+  return (entries ?? [])
+    .filter((entry) => entry.path_class === 'workspace-artifact-root')
+    .map((entry) => entry.key);
+}
+
+function variantCondition(when: Record<string, unknown>): string {
+  return Object.entries(when)
+    .map(([key, value]) => `${key}=${Array.isArray(value) ? value.join('|') : String(value)}`)
+    .join(',');
+}
+
+function workspaceArtifactRootBindings(manifest: InputManifest, identity: string): string[] {
+  const required = workspaceArtifactRootKeys(manifest.required)
+    .map((key) => `${identity}.inputs.required.${key}`);
+  const optional = workspaceArtifactRootKeys(manifest.optional)
+    .map((key) => `${identity}.inputs.optional.${key}`);
+  const variants = (manifest.variants ?? []).flatMap((variant) => {
+    const prefix = `${identity}.inputs.variants[${variantCondition(variant.when)}]`;
+    return workspaceArtifactRootKeys(variant.required).map((key) => `${prefix}.${key}`);
+  });
+  return [...required, ...optional, ...variants];
 }
 
 function scanSubroutineManifests(skill: SkillManifestLocation, bindings: Set<string>): string[] {
@@ -274,7 +275,7 @@ function scanSubroutineManifests(skill: SkillManifestLocation, bindings: Set<str
     console.log(`  scan subroutine manifest: ${identity}`);
     const manifest = loadSubroutineInputs(skill.name, id);
     if (!manifest) continue;
-    collectWorkspaceArtifactRootBindings(manifest, identity, bindings);
+    workspaceArtifactRootBindings(manifest, identity).forEach((binding) => bindings.add(binding));
 
     const manifestErrors = validateManifestStructure(manifest, identity);
     if (KNOWN_MANIFEST_DEFECTS.has(identity)) {
@@ -292,7 +293,7 @@ function scanSkillManifests(skill: SkillManifestLocation, bindings: Set<string>)
   const skillManifest = getSkillInputs(skill.name);
   if (skillManifest) {
     console.log(`  scan skill manifest: ${skill.name}`);
-    collectWorkspaceArtifactRootBindings(skillManifest, skill.name, bindings);
+    workspaceArtifactRootBindings(skillManifest, skill.name).forEach((binding) => bindings.add(binding));
     errors.push(...validateManifestStructure(skillManifest, skill.name));
   }
   return [...errors, ...scanSubroutineManifests(skill, bindings)];
@@ -333,6 +334,20 @@ test('path_class accepts only the closed workspace artifact-root class on path e
     required: [{ key: 'output_path', type: 'string', path_class: 'workspace-artifact-root' }]
   }, 'fixture-skill');
   assert(wrongType.some(error => error.includes("'path_class' is only valid for type 'path'")), 'Non-path path_class should be rejected');
+});
+
+test('Cloudflare prep build settings remain config-relative instead of workspace artifact roots', () => {
+  const manifest = getSkillInputs('dev-cf-workers-deploy');
+  const prep = manifest?.variants?.find((variant) => variant.when.deploy_action === 'prep');
+  const configRelativeEntries = prep?.required?.filter((entry) =>
+    entry.key === 'output_dir' || entry.key === 'root_directory'
+  ) ?? [];
+
+  assertEqual(configRelativeEntries.length, 2, 'Cloudflare prep should declare both config-relative build settings');
+  assert(
+    configRelativeEntries.every((entry) => entry.path_class === undefined),
+    'Cloudflare prep output_dir and root_directory must remain unclassed for values such as ./dist and /'
+  );
 });
 
 for (const integerCase of INTEGER_CASES) {

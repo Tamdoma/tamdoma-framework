@@ -7,7 +7,7 @@ import { resetWorkspaceCache, resolveInRepo, resolveRepoPathField, rootSpecPath 
 import type { HandoffObject } from '../types/contracts';
 import { validateHandoffSchema } from '../validation/validate-handoff-schema';
 import { assert, assertDeepEqual, assertEqual } from './harness/asserts';
-import { backupFile, restoreFile, type BackupHandle } from './harness/state-fixtures';
+import { backupFile, restoreFile, writeActiveWorkspaceState, type BackupHandle } from './harness/state-fixtures';
 import { finish, test } from './harness/test-harness';
 
 type JsonObject = Record<string, unknown>;
@@ -127,9 +127,7 @@ function createFixture(): void {
   cleanupFixture();
   fs.mkdirSync(FIXTURE_ROOT, { recursive: true });
   rootStateBackup = backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
-  fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
-  fs.writeFileSync(ROOT_STATE_PATH, '---\nworkspace: website\n---\n', 'utf8');
-  resetWorkspaceCache();
+  writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
   fs.mkdirSync(path.join(FIXTURE_ROOT, 'dist'), { recursive: true });
   fs.mkdirSync(path.join(ARTIFACT_ROOT, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(FIXTURE_ROOT, 'network-config.json'), '{}\n', 'utf8');

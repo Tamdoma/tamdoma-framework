@@ -40,7 +40,7 @@ Invoke at the start of dev-build-astro execution, before any file creation or mo
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `output_path` | string | No | Project output directory (default: `.`) |
+| `output_path` | path | Yes | Project output directory under the active workspace artifact root |
 | `project_name` | string | Yes | Project name for package.json |
 
 ## Process
@@ -48,7 +48,7 @@ Invoke at the start of dev-build-astro execution, before any file creation or mo
 ### Step 1: output_path Resolution (BLOCKING)
 
 1. Require the resolved `output_path` supplied by the handoff.
-2. Verify sentinel folders exist at output_path parent:
+2. Verify sentinel folders exist at the repository root:
    - `.spec/` must exist
    - `.claude/` must exist
    - If missing → WARN and confirm with user

@@ -53,6 +53,7 @@ inputs:
   required:                             # Inputs the skill cannot proceed without
     - key: <handoff_input_key>          # The handoff.inputs.* key name
       type: <type>                      # string|path|boolean|number|integer|array|enum|object
+      path_class: workspace-artifact-root # Optional; legal only for type: path
       description: "<description>"      # Human-readable description
 
   optional:                             # Inputs with defaults or graceful fallbacks
@@ -87,6 +88,12 @@ inputs:
 | `enum` | One of allowed values | Define `values: [...]` in manifest |
 | `object` | Structured object | Existence check only (typeof === 'object') |
 
+### Path Classes
+
+`path_class` is an optional closed qualifier for `type: path`. The only supported value is `workspace-artifact-root`. Any other value, or any use on a non-path entry, is a manifest-structure error.
+
+A workspace artifact root names a real project artifact location. Its normalized path must equal the active workspace named by `/.spec/orchestrator/state.md` or descend from that workspace folder. Validation fails closed when the sentinel names no workspace or names `global`, which has no physical artifact root.
+
 ### Array Item Typing
 
 For `type: array`, optionally specify `items_type`:
@@ -113,6 +120,8 @@ For `type: path` inputs (and all output paths), hooks enforce:
 | No UNC paths | `\\server\share`, `//server/share` |
 | No sensitive paths | `.git/`, `.env*`, `credentials`, `secrets/` |
 
+Unclassed path inputs retain their existing on-disk existence validation. A path with `path_class: workspace-artifact-root` instead enforces path security plus exact-or-descendant placement under the active workspace folder. The target may be a not-yet-existing scaffold location, so this class does not perform a filesystem existence check. Classed paths remain listed in `verified_inputs`.
+
 **Allowed paths:**
 - `/.spec/...` or `.spec/...`
 - `/.claude/...` or `.claude/...`
@@ -135,6 +144,19 @@ inputs:
       type: boolean
       default: true
 ```
+
+### Workspace Artifact Root
+
+```yaml
+inputs:
+  required:
+    - key: output_path
+      type: path
+      path_class: workspace-artifact-root
+      description: "Project scaffold target under the active workspace artifact root"
+```
+
+With `workspace: website` in the root activation sentinel, `website` and `website/client-site` are valid even when the target does not exist yet. `site`, `websites/client-site`, and `.` are rejected.
 
 ### Skill with Variants (Conditional Inputs)
 
@@ -247,11 +269,12 @@ Error: Skill 'unknown-skill' not found
 ### Hook Validation
 
 When a handoff is created, the `validate-handoff-schema.ts` hook:
-1. Retrieves the skill's manifest
-2. Validates all required inputs are present
-3. Validates type constraints (such as path security and enum values)
-4. Validates variant-specific requirements based on input values
-5. Validates one_of constraints
+1. Retrieves the skill's effective parent or subroutine manifest
+2. Validates manifest entry structure, including the closed path-only `path_class` qualifier
+3. Validates all required inputs are present
+4. Validates type constraints, including path security, workspace artifact-root placement, and enum values
+5. Validates variant-specific requirements based on input values
+6. Validates one_of constraints
 
 ---
 
