@@ -25,6 +25,7 @@ const ARTIFACT_ROOT_RELATIVE = 'website/_test-handoff-schema-conformance';
 const ARTIFACT_ROOT = resolveInRepo(ARTIFACT_ROOT_RELATIVE);
 const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = path.join(FIXTURE_ROOT, 'root-state.backup.md');
+const CLOUDFLARE_DEPLOY_SCHEMA_PATH = '.claude/skills/dev-cf-workers-deploy/data/deploy-handoff.schema.json';
 let rootStateBackup: BackupHandle | null = null;
 
 const LEGACY_STRICT_ROOT_SCHEMA: JsonObject = {
@@ -56,6 +57,33 @@ function canonicalHandoff(
     user_confirmation: { proceed: true },
     ...additions
   };
+}
+
+function canonicalCloudflarePrepHandoff(): HandoffObject {
+  return canonicalHandoff(
+    'dev-cf-workers-deploy',
+    {
+      deploy_action: 'prep',
+      project_root: ARTIFACT_ROOT_RELATIVE,
+      project_config_path: `${FIXTURE_ROOT_RELATIVE}/deploy.yaml`,
+      workspace: 'website',
+      account_label: 'primary',
+      repo_owner: 'tamdoma',
+      repo_name: 'fixture-site',
+      repo_id: '987654',
+      worker_name: 'fixture-site',
+      production_branch: 'main',
+      compatibility_date: '2026-06-11',
+      build_command: 'bun run build',
+      output_dir: './dist',
+      root_directory: '/',
+      workers_dev_url: 'https://fixture-site.tamdoma.workers.dev/',
+      zone_id: 'zone-1',
+      custom_domains: ['www.example.test'],
+      canonical_host: 'www.example.test'
+    },
+    { verified_inputs: ['project_root', 'project_config_path'] }
+  );
 }
 
 const FIXTURES: Record<string, FixtureDefinition> = {
@@ -268,6 +296,15 @@ for (const schemaPath of discoveredPaths) {
 test('observed legacy strict root rejects a canonical envelope', () => {
   const validateLegacy = ajv.compile(LEGACY_STRICT_ROOT_SCHEMA);
   assert(!validateLegacy(FIXTURES[fixturePaths[0]].handoff), 'Legacy strict-root schema should reject canonical envelope fields');
+});
+
+test('Cloudflare prep config-relative build settings pass the live hook and local schema', () => {
+  const handoff = canonicalCloudflarePrepHandoff();
+  const hookResult = validateHandoffSchema(handoff, 'dev-cf-workers-deploy');
+  const validate = validators.get(CLOUDFLARE_DEPLOY_SCHEMA_PATH) as ValidateFunction;
+
+  assert(hookResult.valid, `Cloudflare prep live hook rejected ./dist or / config: ${hookResult.errors.join('; ')}`);
+  assert(validate(handoff), `Cloudflare prep local schema rejected canonical config: ${ajv.errorsText(validate.errors)}`);
 });
 
 assertEqual(validators.size, discoveredPaths.length, 'One shared Ajv instance should compile every discovered schema');

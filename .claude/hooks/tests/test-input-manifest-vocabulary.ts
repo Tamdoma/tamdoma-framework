@@ -345,8 +345,8 @@ test('Cloudflare prep build settings remain config-relative instead of workspace
 
   assertEqual(configRelativeEntries.length, 2, 'Cloudflare prep should declare both config-relative build settings');
   assert(
-    configRelativeEntries.every((entry) => entry.path_class === undefined),
-    'Cloudflare prep output_dir and root_directory must remain unclassed for values such as ./dist and /'
+    configRelativeEntries.every((entry) => entry.type === 'string' && entry.path_class === undefined),
+    'Cloudflare prep output_dir and root_directory must be unclassed strings for values such as ./dist and /'
   );
 });
 
