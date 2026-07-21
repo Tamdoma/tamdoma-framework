@@ -127,23 +127,33 @@ A satellite build that dropped any planned client link fails the deploy gate wit
 
 ## Grounding Anchors
 
-- `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts` - live `checkLinkPayload` behavior; confirmed the `plan.links` vs `pages[].client_link` false-pass and the `includes(url)` substring weakness.
-- `.claude/skills/test-audit-satellite-network/scripts/check-link-payload.ts` - thin wrapper delegating to `runCli('check-link-payload')`.
-- `.claude/skills/test-audit-satellite-network/subroutines/validation/check-link-payload.md` - documented contract ("halt when any configured placement is absent") the code violates.
-- `.claude/skills/test-audit-satellite-network/test/fixtures/CLIENT_LINK_PAYLOAD_MISSING/setup.ts` - existing fixture that may mask the per-page gap.
-- `.claude/skills/write-satellite-content/SKILL.md` - weave sentinel/injection contract (`finalize/link-plan-injection`, `[[BODY_LINK_HOST]]`).
-- `.claude/skills/write-network-link-plan/SKILL.md` - link-plan output contract: per-page `client_link` with `position`.
-- `.claude/workspaces/seo/satellite-network/runbook.md` - pipeline step ordering and known "link-plan mismatch" weave failure mode.
+- `issues/config.yaml` - configured grounding entry points for the repair pass.
+- `issues/.scripts/lifecycle.ts` - control-root lifecycle authority used to confirm the issue remains in `C-fix` while review repairs are applied.
+- `.claude/docs/reference-index.md` - issue-relevant index rows for the audit, link planner, content weaver, editorial protocol, runbook, and lifecycle surfaces.
+- `.claude/docs/llm-context.md` - canonical satellite-network and issue-lifecycle vocabulary.
+- `.claude/docs/framework-overview.md` - framework verification and managed-worktree artifact vocabulary.
+- `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts` - current page-local `pages[].client_link` DOM evaluation, full-URL matching, position classification, and deterministic pass/fail evidence.
+- `.claude/skills/test-audit-satellite-network/subroutines/validation/check-link-payload.md` - documented built-site placement and readiness-evidence contract now honored by the audit implementation.
+- `.claude/skills/test-audit-satellite-network/test/fixtures/CLIENT_LINK_PAYLOAD_MISSING/setup.ts` - fixture intent for preserving the plan while removing its rendered client link.
+- `.claude/skills/write-network-link-plan/link-plan.schema.json` - canonical required per-page `client_link` shape and closed root schema.
+- `.claude/skills/write-network-link-plan/SKILL.md` - producer contract: every page receives exactly one footer-or-body client link.
+- `.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts` - renderer-safe footer source, body sentinel/refusal behavior, no-silent-drop guard, and exact source-parity guard.
+- `.claude/skills/write-satellite-content/scripts/per-site-dispatch.ts` - live success path that invokes both post-weave client-link guards after serialized page reads.
+- `.claude/skills/write-satellite-content/subroutines/validation/post-weave.md` - documented post-weave procedure matching the executable source/manifest/refusal checks.
+- `.claude/skills/write-satellite-content/SKILL.md` - canonical weave sentinel, refusal, output, and post-weave contracts.
+- `.claude/workspaces/seo/satellite-network/runbook.md` - content-weave, build, anonymize, and audit phase ordering plus link-plan mismatch recovery.
 
 ## Doc/Code Tensions
 
-- **Vocabulary drift (seed vs live).** The seed names `test-audit-pbn-network`, `write-pbn-content`, and `check-link-payload.md` under a `pbn` path. Live surfaces are `test-audit-satellite-network` and `write-satellite-content` (which carries `aliases: [write-pbn-content]`); the check doc exists at the satellite path. Resolved term across this issue is the `satellite` vocabulary; `pbn` is a legacy alias.
-- **Anchor-index drift.** Two of the seed's `## Grounding Anchors` paths (`test-audit-pbn-network/...check-link-payload.md`, `write-pbn-content/SKILL.md`) do not resolve; the live equivalents were located and re-grounded (diverged → corrected).
-- **Doc vs code contract inversion (confirmed).** `check-link-payload.md` says the check confirms configured placements are present and halts when any is absent. Live `checkLinkPayload` inspects the optional top-level `plan.links` (effectively always empty because the planner emits `pages[].client_link`), so it halts on nothing — the implemented verdict is the inverse of the documented halt contract. This is the confirmed false-pass mechanism, not merely an off-by-one.
-- **Doc understates code backing.** The seed frames the check as a markdown subroutine; the real verdict logic is in `audit-core.ts`. The subroutine `.md` is a thin descriptor over the compiled check.
-- **Artifact-boundary tension (resolved for synthesis).** The brief asks the weave to assert rendered HTML, but `write-satellite-content` owns `pages/<slug>.md` and deliberately injects Markdown links; rendered HTML is not available until the later build. The weave should prove source-page/manifest parity and emit a renderer-safe footer representation, while `test-audit-satellite-network` should prove the final per-page `<a href>` and footer-vs-body placement in `dist/**/*.html`. The current footer injection, `<footer>[anchor](url)</footer>`, is the concrete source form that needs a renderer-backed regression because Markdown inside a raw HTML block can survive unrendered.
-- **Evidence-carrier tension (resolved for synthesis).** `check-link-payload.md` promises check evidence in `deploy-readiness.json`, but the closed readiness schema exposes only `details` and `evidence_paths` per check, while `runNamedCheck` hardcodes both and `failPerSite` writes `checks: []`. Use those existing fields and preserve the failed check result rather than introducing a new readiness field or schema-version bump solely for this repair.
-- **Post-weave execution tension (confirmed).** `write-satellite-content/SKILL.md` says `validation/post-weave` runs before successful completion, but `runPerSiteDispatch` only confirms that the phase-contract markdown names that subroutine; it never invokes the available placement validator. Implementation must wire source/manifest validation into the dispatch success path.
+- **Vocabulary drift — resolved:** the imported seed used legacy `pbn` names. Live and configured vocabulary uses `test-audit-satellite-network` and `write-satellite-content`; the latter retains `write-pbn-content` only as an alias. This issue consistently uses `satellite` terminology.
+- **Seed anchor drift — resolved:** the seed's `test-audit-pbn-network/...` and `write-pbn-content/...` paths did not resolve. The planning brief now points to their live satellite-network equivalents.
+- **Audit contract inversion — resolved:** `checkLinkPayload` now follows `check-link-payload.md` and the producer schema by evaluating every required `pages[].client_link` against its planned built page, requiring a matching rendered anchor and planned footer/body position, and halting with deterministic evidence when any placement is missing.
+- **Audit backing location — confirmed:** the markdown subroutine remains a concise contract descriptor; executable verdict logic remains in `audit-core.ts` and the CLI wrapper delegates to it.
+- **Artifact boundary — resolved:** `write-satellite-content` proves exact serialized Markdown source/manifest/refusal parity and emits a renderer-safe explicit footer anchor; the later audit proves final per-page DOM URL and position in `dist/**/*.html`.
+- **Evidence carrier — resolved:** the audit uses the existing closed `CheckResult.details` and `evidence_paths` fields, returns rich pass evidence, and preserves the failed `check-link-payload` result through `LinkPayloadHalt` without a readiness schema-version bump.
+- **Post-weave execution — resolved:** `runPerSiteDispatch` invokes `assertNoSilentlyDroppedClientLinks` and `assertClientLinkSourceParity` after reading serialized page bytes and before successful return; `post-weave.md` documents the same procedure.
+- **Reference-index coverage — confirmed:** the issue-relevant rows still accurately describe the audit, planner, and content-weaver responsibilities; no indexed file was added, renamed, or removed by this repair.
+- **Issue-artifact ownership divergence:** `.claude/docs/framework-overview.md` describes managed-worktree `issues/open/**` copies as inert snapshots reconciled during merge, while the active implementation/check workflow requires review checklist and repair updates in the worktree plan. This repair follows the active workflow and records the discrepancy rather than treating the worktree state file as authoritative.
 
 ## Addendum Log
 
@@ -152,3 +162,4 @@ A satellite build that dropped any planned client link fails the deploy gate wit
 - Codex planning grounding: resolved weave-source versus built-HTML ownership before the independent position.
 - Codex rebuttal grounding: narrowed readiness evidence to the existing strict check-result fields and confirmed that post-weave validation is documented but not executed.
 - Planning synthesis: both consultants converged across two rebuttal rounds; folded the seven merged decisions into `## Judge Synthesis`/`## Decision` and sharpened the checklist (delete legacy `plan.links`, no `_schema_version` bump, carry failed check through `failPerSite`, weave/audit artifact ownership split, wire post-weave validation into `runPerSiteDispatch`, escaping fixture). No open fork; phase awaiting approval.
+- 2026-07-21 review repair: refreshed planning grounding against the implemented page-local audit and executable post-weave guards; reclassified the audit, evidence-carrier, artifact-boundary, and post-weave divergences as resolved while retaining the live issue-artifact ownership tension.
