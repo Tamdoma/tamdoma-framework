@@ -189,6 +189,9 @@ function validateImageBootstrapContracts(): Result {
   const promptComponents = readJson<{ page_kind_subjects: Record<string, string[]> }>(
     join('.claude', 'skills', 'design-bootstrap-image-slots', 'data', 'prompt-components.json')
   );
+  const crossLeafKinds = readJson<Record<string, string[]>>(
+    join('.claude', 'skills', 'arch-discover-page-schema', 'fixtures', 'cross-leaf', 'page-kind-enum.json')
+  );
   const exampleKinds = new Set<string>();
   for (const siteType of ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa']) {
     const example = readJson<{ pages: Record<string, { page_kind: string }> }>(
@@ -203,6 +206,7 @@ function validateImageBootstrapContracts(): Result {
     anatomySchema.properties.page_kinds.required,
     Object.keys(slotRules.rules),
     Object.keys(promptComponents.page_kind_subjects),
+    new Set(Object.values(crossLeafKinds).flat()),
     exampleKinds
   ].every((values) => normalized(values) === expected);
   return assertResult('image-bootstrap-page-kind-parity', valid, `kinds=${producerKinds.length}`);

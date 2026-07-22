@@ -1,11 +1,12 @@
 #!/usr/bin/env bun
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
 import { rootSpecDir } from '../infrastructure/paths';
 import { appendPhaseLog, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { buildDevBuildAstroHandoffInputs, buildImageBootstrapHandoffInputs, SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
+import { buildDevBuildAstroHandoffInputs, buildImageBootstrapHandoffInputs, resolveImageBootstrapHandoffInputs, SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
 import { assert } from './harness/asserts';
 
 const networkId = 'orchestrator-wrapper-fixture';
@@ -23,7 +24,8 @@ function writeFixture(): void {
     network_concurrency_cap: 3,
     strategy: {
       audit_evidence_ttl_days: 30
-    }
+    },
+    sites: [{ site_id: 'site-1', target_city: 'Phoenix, AZ' }]
   });
   writeJson(join(networkRoot, '00-network', 'persona-seeds.json'), {
     sites: ['site-1']
@@ -114,6 +116,29 @@ assert(imageInputs.page_schema_path === join(networkRoot, '02-schema', 'schema.j
 assert(imageInputs.design_tokens_path === join(networkRoot, '05-design-system', 'tokens.yaml'), 'image handoff should use canonical token path');
 assert(imageInputs.geography === 'Phoenix, AZ', 'image handoff should preserve target_city verbatim');
 assert(imageInputs.output_path === networkRoot, 'image handoff should write against the site root');
+const resolvedImageInputs = await resolveImageBootstrapHandoffInputs(networkId, 'site-1', networkRoot);
+assert(JSON.stringify(resolvedImageInputs) === JSON.stringify(imageInputs), 'runtime image handoff resolution should read network config and compose the exact five fields');
+const cliResult = spawnSync(process.execPath, [
+  '.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts',
+  'image-bootstrap-handoff-inputs',
+  networkId,
+  'site-1',
+  networkRoot
+], { encoding: 'utf8', env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: rootSpecDir() } });
+assert(cliResult.status === 0, `runtime image handoff command should succeed: ${cliResult.stderr}`);
+assert(JSON.stringify(JSON.parse(cliResult.stdout)) === JSON.stringify(imageInputs), 'runtime image handoff command should emit the exact five dispatch inputs');
+for (const inputPath of [imageInputs.persona_path, imageInputs.page_schema_path, imageInputs.design_tokens_path]) {
+  mkdirSync(dirname(inputPath), { recursive: true });
+  writeFileSync(inputPath, '{}', 'utf8');
+}
+const imageHandoffPath = join(networkRoot, 'image-bootstrap-handoff.json');
+writeJson(imageHandoffPath, { $schema: 'handoff-v1', inputs: JSON.parse(cliResult.stdout) as object });
+const consumerResult = spawnSync(process.execPath, [
+  '-e',
+  "import { loadHandoff } from './.claude/skills/design-bootstrap-image-slots/scripts/load-model.mjs'; const handoff = await loadHandoff(process.env.IMAGE_HANDOFF_PATH); process.stdout.write(JSON.stringify(handoff.inputs));"
+], { encoding: 'utf8', env: { ...process.env, IMAGE_HANDOFF_PATH: imageHandoffPath } });
+assert(consumerResult.status === 0, `image-bootstrap consumer should accept the drafted handoff: ${consumerResult.stderr}`);
+assert(stableJsonForHash(JSON.parse(consumerResult.stdout)) === stableJsonForHash(imageInputs as never), 'drafted handoff should deliver the exact five inputs to design-bootstrap-image-slots');
 let missingSiteError = '';
 try {
   buildImageBootstrapHandoffInputs(config, 'site-2', networkRoot);

@@ -13,14 +13,14 @@ addFormats(ajv);
 const validatePersona = ajv.compile(readSchema('.claude/skills/arch-define-entity/data/persona.schema.json'));
 const validatePageSchema = ajv.compile(readSchema('.claude/skills/arch-discover-page-schema/schema.schema.json'));
 
-export async function loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath) {
-  await assertInputContract({ persona_path: personaPath, page_schema_path: pageSchemaPath, design_tokens_path: designTokensPath, geography, output_path: outputPath });
+export async function loadModel(inputs) {
+  await assertInputContract(inputs);
 
-  const persona = await readJson(personaPath);
+  const persona = await readJson(inputs.persona_path);
   assertSchema(validatePersona, persona, 'PERSONA_SCHEMA_DRIFT');
-  const pageSchema = await readJson(pageSchemaPath);
+  const pageSchema = await readJson(inputs.page_schema_path);
   assertSchema(validatePageSchema, pageSchema, 'PAGE_SCHEMA_DRIFT');
-  const designTokens = loadSatelliteTokens(await readFile(designTokensPath, 'utf8'), designTokensPath);
+  const designTokens = loadSatelliteTokens(await readFile(inputs.design_tokens_path, 'utf8'), inputs.design_tokens_path);
 
   const slotRules = await readJson('.claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json');
   const promptComponents = await readJson('.claude/skills/design-bootstrap-image-slots/data/prompt-components.json');
@@ -31,17 +31,22 @@ export async function loadModel(personaPath, pageSchemaPath, designTokensPath, g
     'background-patterns': backgroundVersion.version
   };
 
-  await assertLibraryVersionsMatch(outputPath, libraryVersions);
+  await assertLibraryVersionsMatch(inputs.output_path, libraryVersions);
 
   return buildImageModel({
     persona,
     pageSchema,
     designTokens,
-    geography,
+    geography: inputs.geography,
     slotRules,
     promptComponents,
     libraryVersions
   });
+}
+
+export function imageBootstrapInputsFromArgs(args) {
+  const [persona_path, page_schema_path, design_tokens_path, geography, output_path] = args;
+  return { persona_path, page_schema_path, design_tokens_path, geography, output_path };
 }
 
 export async function readExistingManifest(path) {

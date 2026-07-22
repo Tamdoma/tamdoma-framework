@@ -4,7 +4,7 @@ import path from 'node:path';
 import { backgroundPatterns } from '../../../shared/background-patterns/index.mjs';
 import { weightedPick } from '../libraries/hash.mjs';
 import { readJson } from '../libraries/build-image-model.mjs';
-import { loadModel } from './load-model.mjs';
+import { imageBootstrapInputsFromArgs, loadModel } from './load-model.mjs';
 
 export async function generateBackgroundSvg(model) {
   const weights = await readJson('.claude/skills/design-bootstrap-image-slots/data/background-pattern-weights.json');
@@ -19,6 +19,6 @@ export async function writeBackground(model, outputPath) {
 }
 
 if (import.meta.main) {
-  const [personaPath, pageSchemaPath, designTokensPath, geography, outputPath] = process.argv.slice(2);
-  await writeBackground(await loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath), outputPath);
+  const inputs = imageBootstrapInputsFromArgs(process.argv.slice(2));
+  await writeBackground(await loadModel(inputs), inputs.output_path);
 }

@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { loadModel } from './load-model.mjs';
+import { imageBootstrapInputsFromArgs, loadModel } from './load-model.mjs';
 
 export function imageManifest(model) {
   return {
@@ -23,6 +23,6 @@ export async function writeImageManifest(model, outputPath) {
 }
 
 if (import.meta.main) {
-  const [personaPath, pageSchemaPath, designTokensPath, geography, outputPath] = process.argv.slice(2);
-  await writeImageManifest(await loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath), outputPath);
+  const inputs = imageBootstrapInputsFromArgs(process.argv.slice(2));
+  await writeImageManifest(await loadModel(inputs), inputs.output_path);
 }

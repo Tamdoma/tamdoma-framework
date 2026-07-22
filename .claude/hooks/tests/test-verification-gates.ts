@@ -13,6 +13,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { spawnSync } from 'child_process';
 import {
   setPendingVerificationGate,
   getPendingVerificationGate,
@@ -58,6 +59,44 @@ function assertTrue(actual: boolean, msg: string): void {
 function assertFalse(actual: boolean, msg: string): void {
   if (actual) {
     throw new Error(`${msg}: expected false, got true`);
+  }
+}
+
+function runDesignSystemGatePhase(phase: string | undefined, validTokens: boolean): string {
+  fs.mkdirSync(path.join(process.cwd(), '.temp'), { recursive: true });
+  const fixtureRoot = fs.mkdtempSync(path.join(process.cwd(), '.temp', 'satellite-gate-phase-'));
+  const deliverableDir = path.join(fixtureRoot, 'deliverable');
+  const handoffPath = path.join(fixtureRoot, 'handoff.json');
+  fs.mkdirSync(deliverableDir, { recursive: true });
+  if (validTokens) {
+    fs.writeFileSync(path.join(deliverableDir, 'tokens.yaml'), 'meta:\n  name: test\nprimitive:\n  colors:\n    brand:\n      primary:\n        500: "#112233"\n      secondary:\n        500: "#223344"\n      accent:\n        500: "#334455"\nsemantic:\n  colors:\n    light:\n      surface:\n        base: "#445566"\n');
+  }
+  fs.writeFileSync(handoffPath, JSON.stringify({
+    $schema: 'handoff-v1',
+    mode: phase === undefined ? 'direct' : 'blueprint',
+    skill: 'design-create-design-system',
+    ...(phase === undefined ? {} : { phase }),
+    inputs: {},
+    outputs: { deliverable_dir: deliverableDir }
+  }));
+  try {
+    const result = spawnSync(process.execPath, [
+      '--preload',
+      path.join(process.cwd(), '.claude/hooks/tests/harness/spec-sandbox-preload.ts'),
+      path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts')
+    ], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      input: JSON.stringify({
+        tool_name: 'Skill',
+        tool_input: { skill: 'design-create-design-system', args: handoffPath },
+        tool_result: 'DONE'
+      })
+    });
+    assertEqual(result.status, 0, `PostToolUse runner should exit cleanly for ${phase ?? 'direct-mode'}: ${result.stderr}`);
+    return `${result.stdout}${result.stderr}`;
+  } finally {
+    fs.rmSync(fixtureRoot, { recursive: true, force: true });
   }
 }
 
@@ -305,6 +344,17 @@ test('verification-gates.json uses phases array (not phase string)', () => {
     assertTrue(Array.isArray(gate.phases), `Gate "${gate.id}" phases should be an array`);
     assertTrue(gate.phases.includes('development'), `Gate "${gate.id}" should include "development" phase`);
     assertEqual(gate.phase, undefined, `Gate "${gate.id}" should not have legacy "phase" string`);
+  }
+});
+
+test('satellite token gate runner selects only per-site-design-system', () => {
+  const matching = runDesignSystemGatePhase('per-site-design-system', true);
+  assertTrue(matching.includes('verification-gate-pass'), 'Satellite phase should execute the token gate');
+
+  for (const phase of ['design-system', 'operator-design-system', undefined]) {
+    const nonMatching = runDesignSystemGatePhase(phase, false);
+    assertFalse(nonMatching.includes('verification-gate-fail'), `${phase ?? 'direct-mode'} should not execute the satellite token gate`);
+    assertFalse(nonMatching.includes('verification-gate-pass'), `${phase ?? 'direct-mode'} should not execute the satellite token gate`);
   }
 });
 

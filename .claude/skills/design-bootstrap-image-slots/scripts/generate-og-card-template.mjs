@@ -4,7 +4,7 @@ import path from 'node:path';
 import { circle, roundedRect } from '../../../shared/logo-templates/_lib/geometric-primitives.mjs';
 import { textNode } from '../../../shared/logo-templates/_lib/text-rendering.mjs';
 import { svgDocument } from '../../../shared/logo-templates/_lib/svg-string-builder.mjs';
-import { loadModel } from './load-model.mjs';
+import { imageBootstrapInputsFromArgs, loadModel } from './load-model.mjs';
 
 export function generateOgCardTemplateSvg(model) {
   return svgDocument({ viewBox: '0 0 1200 630', role: 'img' }, [
@@ -23,6 +23,6 @@ export async function writeOgCardTemplate(model, outputPath) {
 }
 
 if (import.meta.main) {
-  const [personaPath, pageSchemaPath, designTokensPath, geography, outputPath] = process.argv.slice(2);
-  await writeOgCardTemplate(await loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath), outputPath);
+  const inputs = imageBootstrapInputsFromArgs(process.argv.slice(2));
+  await writeOgCardTemplate(await loadModel(inputs), inputs.output_path);
 }

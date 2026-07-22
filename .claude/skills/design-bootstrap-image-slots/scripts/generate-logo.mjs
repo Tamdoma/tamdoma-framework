@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { logoFamilies } from '../../../shared/logo-templates/index.mjs';
 import { pick } from '../libraries/hash.mjs';
-import { loadModel } from './load-model.mjs';
+import { imageBootstrapInputsFromArgs, loadModel } from './load-model.mjs';
 
 const compositionVariants = ['wordmark-stacked', 'wordmark-inline', 'roundel-with-monogram', 'roundel-icon-only'];
 const temperaments = ['formal', 'playful'];
@@ -22,6 +22,6 @@ export async function writeLogo(model, outputPath) {
 }
 
 if (import.meta.main) {
-  const [personaPath, pageSchemaPath, designTokensPath, geography, outputPath] = process.argv.slice(2);
-  await writeLogo(await loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath), outputPath);
+  const inputs = imageBootstrapInputsFromArgs(process.argv.slice(2));
+  await writeLogo(await loadModel(inputs), inputs.output_path);
 }

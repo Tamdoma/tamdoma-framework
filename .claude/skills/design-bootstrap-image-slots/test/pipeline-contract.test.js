@@ -93,6 +93,26 @@ async function withFixtureInputs(callback, options = {}) {
   }
 }
 
+function imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }) {
+  return {
+    persona_path: personaPath,
+    page_schema_path: pageSchemaPath,
+    design_tokens_path: designTokensPath,
+    geography,
+    output_path: outputPath
+  };
+}
+
+async function assertBootstrapHaltsBeforeWrite(options, error) {
+  await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+    await assert.rejects(
+      () => runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath })),
+      error
+    );
+    assert.deepEqual(await listFiles(outputPath), []);
+  }, options);
+}
+
 async function listFiles(root, current = root) {
   const entries = await readdir(current, { withFileTypes: true });
   const files = await Promise.all(entries.map(async (entry) => {
@@ -131,7 +151,7 @@ test('slot and prompt taxonomies cover the producer enum exactly', async () => {
 test('four producer site types and all 14 page kinds build the wired shape', async () => {
   for (const siteType of siteTypes) {
     await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
-      const model = await loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath);
+      const model = await loadModel(imageInputs({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }));
       assert.equal(model.pages.length, 14);
       assert.deepEqual(model.pages.map((page) => page.kind).sort(), [...pageKinds].sort());
       assert.equal(model.persona.id, '0123456789abcdef');
@@ -153,8 +173,8 @@ test('full bootstrap is byte-deterministic across reordered page keys', async ()
     await writeJson(reorderedSchemaPath, { ...original, pages: reversedPages });
     await mkdir(secondOutput);
 
-    await runBootstrap(personaPath, pageSchemaPath, designTokensPath, geography, outputPath);
-    await runBootstrap(personaPath, reorderedSchemaPath, designTokensPath, geography, secondOutput);
+    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
+    await runBootstrap(imageInputs({ personaPath, pageSchemaPath: reorderedSchemaPath, designTokensPath, geography, outputPath: secondOutput }));
     assert.deepEqual(await snapshotFiles(outputPath), await snapshotFiles(secondOutput));
 
     const manifest = JSON.parse(await readFile(path.join(outputPath, '06-images', 'image-manifest.json'), 'utf8'));
@@ -170,32 +190,63 @@ test('full bootstrap is byte-deterministic across reordered page keys', async ()
 
 test('generated SVGs remain portable', async () => {
   await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
-    await runBootstrap(personaPath, pageSchemaPath, designTokensPath, geography, outputPath);
+    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
     for (const file of ['logo.svg', 'background.svg', 'og-card-template.svg']) {
       assertPortableSvg(await readFile(path.join(outputPath, '06-images', file), 'utf8'));
     }
   });
 });
 
-test('producer, page, token, and scalar drift halt before output writes', async () => {
+test('producer, page, and scalar drift halt before output writes', async () => {
   const cases = [
     { options: { persona: { ...persona(), persona_id: 'bad' } }, error: /PERSONA_SCHEMA_DRIFT/ },
     { options: { pageSchema: { ...pageSchema(), pages: {} } }, error: /PAGE_SCHEMA_DRIFT:.*pages/ },
-    { options: { tokensYaml: tokensYaml('high-tech-blue', '#123') }, error: /SATELLITE_TOKEN_SCHEMA_DRIFT/ },
     { options: { geography: '   ' }, error: /MISSING_INPUT: \[geography\]/ }
   ];
   for (const fixture of cases) {
-    await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
-      await assert.rejects(() => runBootstrap(personaPath, pageSchemaPath, designTokensPath, geography, outputPath), fixture.error);
-      assert.deepEqual(await listFiles(outputPath), []);
-    }, fixture.options);
+    await assertBootstrapHaltsBeforeWrite(fixture.options, fixture.error);
   }
 });
 
-test('missing taxonomy lookup halts with a named error', async () => {
+test('malformed token YAML halts before output writes', async () => {
+  await assertBootstrapHaltsBeforeWrite({ tokensYaml: 'meta: [' }, /SATELLITE_TOKEN_SCHEMA_DRIFT/);
+});
+
+test('missing pinned token path halts before output writes', async () => {
+  const missingSurface = tokensYaml().replace('        base: "#f8fbff"\n', '');
+  await assertBootstrapHaltsBeforeWrite({ tokensYaml: missingSurface }, /SATELLITE_TOKEN_SCHEMA_DRIFT/);
+});
+
+test('invalid token color halts before output writes', async () => {
+  await assertBootstrapHaltsBeforeWrite({ tokensYaml: tokensYaml('high-tech-blue', '#123') }, /SATELLITE_TOKEN_SCHEMA_DRIFT/);
+});
+
+test('unknown page kind halts before output writes', async () => {
+  await assertBootstrapHaltsBeforeWrite(
+    { pageSchema: pageSchema('local_qa', 'site-1', ['unknown_page_kind']) },
+    /PAGE_SCHEMA_DRIFT/
+  );
+});
+
+test('missing slot-rule taxonomy lookup halts with a named error', async () => {
   const slotRules = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json', 'utf8'));
   const promptComponents = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/prompt-components.json', 'utf8'));
   delete slotRules.rules.geo_cluster;
+  assert.throws(() => buildImageModel({
+    persona: persona(),
+    pageSchema: pageSchema('local_qa', 'site-1', ['geo_cluster']),
+    designTokens: { name: 'high-tech-blue', colors: { primary: '#14315f', secondary: '#2b6f95', accent: '#f0b84b', surface: '#f8fbff' } },
+    geography: 'Phoenix, AZ',
+    slotRules,
+    promptComponents,
+    libraryVersions: { 'logo-templates': '1.0.0', 'background-patterns': '1.0.0' }
+  }), /IMAGE_BOOTSTRAP_TAXONOMY_DRIFT: \[geo_cluster\]/);
+});
+
+test('missing prompt-subject taxonomy lookup halts with a named error', async () => {
+  const slotRules = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json', 'utf8'));
+  const promptComponents = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/prompt-components.json', 'utf8'));
+  delete promptComponents.page_kind_subjects.geo_cluster;
   assert.throws(() => buildImageModel({
     persona: persona(),
     pageSchema: pageSchema('local_qa', 'site-1', ['geo_cluster']),
@@ -214,7 +265,7 @@ test('library version drift halts before overwriting an existing manifest', asyn
       _library_version: { 'logo-templates': '0.0.0', 'background-patterns': '1.0.0' }
     });
     await assert.rejects(
-      () => runBootstrap(personaPath, pageSchemaPath, designTokensPath, geography, outputPath),
+      () => runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath })),
       /HALT: LIBRARY_VERSION_MISMATCH: \[logo-templates\]/
     );
   });
@@ -241,7 +292,7 @@ test('targeted handoff subroutines only write advertised outputs', async () => {
   await withFixtureInputs(async ({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
     const changedTokensPath = path.join(root, 'changed-tokens.yaml');
     await writeFile(changedTokensPath, tokensYaml('heritage-green', '#214f35'));
-    await runBootstrap(personaPath, pageSchemaPath, designTokensPath, geography, outputPath);
+    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
 
     const svgBefore = await snapshotFiles(outputPath);
     const svgHandoff = path.join(root, 'svg-handoff.json');
@@ -300,7 +351,7 @@ test('synthetic 10-site sample has unique logo/background pairs and bounded back
   for (const index of [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]) {
     const personaId = index.toString(16).padStart(16, '0');
     await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
-      const model = await loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath);
+      const model = await loadModel(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
       combinations.add(`${generateLogoSvg(model)}\n${await generateBackgroundSvg(model)}`);
       backgroundFamilies.push(weightedPick(weights.weights, `${model.seed}|background-family`));
     }, { persona: persona(personaId, `Helio Sample ${index}`), pageSchema: pageSchema('local_qa', `sample-${index}`) });

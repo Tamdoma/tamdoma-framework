@@ -111,6 +111,14 @@ export function buildImageBootstrapHandoffInputs(
   };
 }
 
+export async function resolveImageBootstrapHandoffInputs(
+  networkId: string,
+  siteId: string,
+  siteRoot: string,
+): Promise<ImageBootstrapHandoffInputs> {
+  return buildImageBootstrapHandoffInputs(await readSatelliteConfig(networkId), siteId, siteRoot);
+}
+
 export class SatelliteNetworkOrchestratorWrapper {
   constructor(
     private readonly statusReportRunner: StatusReportRunner,
@@ -157,4 +165,16 @@ export class SatelliteNetworkOrchestratorWrapper {
 export async function readNetworkConcurrencyCap(networkId: string): Promise<number> {
   const config = await readSatelliteConfig(networkId);
   return config.network_concurrency_cap ?? 4;
+}
+
+async function main(): Promise<void> {
+  const [command, networkId, siteId, siteRoot] = process.argv.slice(2);
+  if (command !== 'image-bootstrap-handoff-inputs' || !networkId || !siteId || !siteRoot) {
+    throw new Error('Usage: orchestrator-wrapper.ts image-bootstrap-handoff-inputs <network-id> <site-id> <site-root>');
+  }
+  process.stdout.write(`${JSON.stringify(await resolveImageBootstrapHandoffInputs(networkId, siteId, siteRoot))}\n`);
+}
+
+if (require.main === module) {
+  void main();
 }

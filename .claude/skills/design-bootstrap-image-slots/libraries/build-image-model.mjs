@@ -55,7 +55,7 @@ export function buildImageModel(inputs) {
   };
   const context = { inputs, seed, persona, geographySlug };
   const pages = Object.entries(inputs.pageSchema.pages)
-    .sort(([left], [right]) => left.localeCompare(right))
+    .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
     .map(([slug, page]) => buildPage(slug, page, context));
 
   return {

@@ -4,14 +4,14 @@ import { writeOgCardTemplate } from './generate-og-card-template.mjs';
 import { writeHelperPrompt } from './emit-helper-prompt.mjs';
 import { writeImageManifest } from './emit-image-manifest.mjs';
 import { seedPageFolders } from './seed-page-folders.mjs';
-import { loadHandoff, loadModel } from './load-model.mjs';
+import { imageBootstrapInputsFromArgs, loadHandoff, loadModel } from './load-model.mjs';
 
 const knownSubroutines = ['targeted/regenerate-svg-only', 'targeted/regenerate-manifest-only'];
 
-export async function runBootstrap(personaPath, pageSchemaPath, designTokensPath, geography, outputPath) {
-  const model = await loadModel(personaPath, pageSchemaPath, designTokensPath, geography, outputPath);
-  await writeSvgOutputs(model, outputPath);
-  await writeManifestOutputs(model, outputPath);
+export async function runBootstrap(inputs) {
+  const model = await loadModel(inputs);
+  await writeSvgOutputs(model, inputs.output_path);
+  await writeManifestOutputs(model, inputs.output_path);
 }
 
 async function writeSvgOutputs(model, outputPath) {
@@ -29,7 +29,7 @@ async function writeManifestOutputs(model, outputPath) {
 export async function runBootstrapFromHandoff(handoffPath) {
   const handoff = await loadHandoff(handoffPath);
   const inputs = handoff.inputs;
-  const model = await loadModel(inputs.persona_path, inputs.page_schema_path, inputs.design_tokens_path, inputs.geography, inputs.output_path);
+  const model = await loadModel(inputs);
 
   if (handoff.subroutines.length === 0) {
     await writeSvgOutputs(model, inputs.output_path);
@@ -59,7 +59,6 @@ if (import.meta.main) {
   if (args.length === 1) {
     await runBootstrapFromHandoff(args[0]);
   } else {
-    const [personaPath, pageSchemaPath, designTokensPath, geography, outputPath] = args;
-    await runBootstrap(personaPath, pageSchemaPath, designTokensPath, geography, outputPath);
+    await runBootstrap(imageBootstrapInputsFromArgs(args));
   }
 }
