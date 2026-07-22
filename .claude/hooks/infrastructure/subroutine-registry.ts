@@ -24,6 +24,12 @@ export type SubroutineOutputsWrittenResult =
   | { status: 'absent'; path: string }
   | { status: 'present'; path: string; entries: OutputsWrittenEntry[] };
 
+export type SubroutineHandoffOutputModeResult =
+  | { status: 'file-missing'; path: string }
+  | { status: 'frontmatter-unparseable'; path: string; error: string }
+  | { status: 'absent-default'; path: string }
+  | { status: 'log-only'; path: string };
+
 export function resolveSubroutinePath(skillName: string, subroutineId: string, resolutionRoot?: string): string {
   if (resolutionRoot) {
     return path.join(resolutionRoot, '.claude', 'skills', skillName, 'subroutines', `${subroutineId}.md`);
@@ -98,6 +104,36 @@ export function loadSubroutineOutputsWrittenResult(skillName: string, subroutine
 export function loadSubroutineOutputsWritten(skillName: string, subroutineId: string): OutputsWrittenEntry[] {
   const result = loadSubroutineOutputsWrittenResult(skillName, subroutineId);
   return result.status === 'present' ? result.entries : [];
+}
+
+export function loadSubroutineHandoffOutputMode(
+  skillName: string,
+  subroutineId: string
+): SubroutineHandoffOutputModeResult {
+  const subroutinePath = resolveSubroutinePath(skillName, subroutineId);
+  if (!fs.existsSync(subroutinePath)) {
+    return { status: 'file-missing', path: subroutinePath };
+  }
+
+  const content = fs.readFileSync(subroutinePath, 'utf8');
+  const fm = extractFrontmatter(content);
+  if (!fm) {
+    return { status: 'absent-default', path: subroutinePath };
+  }
+  if (isFrontmatterError(fm)) {
+    return { status: 'frontmatter-unparseable', path: subroutinePath, error: fm._error };
+  }
+  if (!Object.prototype.hasOwnProperty.call(fm, 'handoff_output_mode')) {
+    return { status: 'absent-default', path: subroutinePath };
+  }
+  if (fm.handoff_output_mode !== 'log-only') {
+    return {
+      status: 'frontmatter-unparseable',
+      path: subroutinePath,
+      error: 'handoff_output_mode must be log-only when provided'
+    };
+  }
+  return { status: 'log-only', path: subroutinePath };
 }
 
 export function getCanonicalSubroutines(handoff: { subroutines?: unknown } | null | undefined): CanonicalSubroutines {

@@ -33,10 +33,22 @@ export interface InputManifest {
   one_of?: OneOfGroup[];
 }
 
-export interface ProducesConsumerBinding {
+export interface ProducesDeliverableConsumerBinding {
   skill: string;
   input: string;
+  shared_state?: never;
 }
+
+export interface ProducesSharedStateConsumerBinding {
+  skill: string;
+  input?: never;
+  shared_state: {
+    stored_field: string;
+    record_field: string;
+  };
+}
+
+export type ProducesConsumerBinding = ProducesDeliverableConsumerBinding | ProducesSharedStateConsumerBinding;
 
 export interface ProducesEntry {
   key: string;

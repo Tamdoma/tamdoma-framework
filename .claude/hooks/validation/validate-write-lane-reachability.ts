@@ -88,7 +88,7 @@ export function checkSkillWriteLanes(
           }];
     });
 
-    if (contract.outputType !== 'log') return declarationViolations;
+    if (contract.outputType === null) return declarationViolations;
     const logPath = `.spec/workspaces/${FIXTURE_WORKSPACE}/logs/${contract.category}/${contract.name}/2026-07-15-fixture.md`;
     const logDecision = laneEvaluator({ kind: 'direct-log', path: logPath, contract });
     const logViolations: WriteLaneViolation[] = logDecision.allowed

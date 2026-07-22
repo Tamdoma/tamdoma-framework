@@ -52,6 +52,7 @@ writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', 'test-variant-run', 'SKILL.md'),
   `---
 name: test-variant-run
+output-type: artifact
 inputs:
   variants:
     - when:
@@ -422,8 +423,20 @@ test('no-window block message and canonical-log carve-out are unchanged', () => 
     file_path: '/.spec/testing/logs/test-audit-journey-strategy/canonical.md'
   }).allowed, true, 'canonical log carve-out');
   assertEqual(validateOrchestratorWork('Write', {
+    file_path: '/.spec/testing/logs/test-variant-run/canonical.md'
+  }).allowed, true, 'artifact-typed canonical log carve-out');
+  assertEqual(validateOrchestratorWork('Write', {
     file_path: ADAPTER_LOG_PATH
   }).allowed, false, 'non-canonical log baseline');
+  openDeclaredOutputWindow('artifact-log-window', {
+    handoff_path: HANDOFF_PATH,
+    exact_paths: ['.spec/testing/logs/wrong-category/test-variant-run/window.md'],
+    directory_roots: []
+  });
+  assertEqual(validateOrchestratorWork('Write', {
+    file_path: '/.spec/testing/logs/wrong-category/test-variant-run/window.md'
+  }).allowed, true, 'artifact-typed handoff outputs.log_path window');
+  closeDeclaredOutputWindow('artifact-log-window');
   assertEqual(validateOrchestratorWork('Write', { file_path: '/.spec/testing/qa/no-window.md' }).allowed, false, 'QA baseline');
 });
 

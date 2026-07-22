@@ -1,14 +1,20 @@
 {
   "$schema": "handoff-v1",
+  "id": "lens-client-review-fixture",
+  "skill": "dev-lens-connector",
+  "mode": "direct",
   "objective": "Take the audited mockup variants to a client-ready Lens review link.",
   "subroutines": ["connectors/doctor", "connectors/provision", "connectors/publish"],
   "inputs": {
     "project_name": "Fixture Client Site",
     "mockup_host": "mockups.fixture.example",
     "variants_dir": ".claude/skills/dev-lens-connector/fixtures/gallery/variants",
-    "deliverable_dir": ".temp/fixtures/lens-connector/deliverable"
+    "deliverable_dir": ".claude/skills/dev-lens-connector/fixtures/gallery"
   },
   "outputs": {
-    "log_path": ".temp/fixtures/lens-connector/client-review.log.md"
-  }
+    "log_path": ".temp/fixtures/lens-connector/client-review.log.md",
+    "deliverable_dir": ".temp/fixtures/lens-connector/deliverable"
+  },
+  "verified_inputs": ["variants_dir", "deliverable_dir"],
+  "user_confirmation": { "proceed": true }
 }

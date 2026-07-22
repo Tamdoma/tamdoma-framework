@@ -238,14 +238,14 @@ export function decideSkillOutputPath(
     if (contractPath) {
       const owner = exactSkillLookup(contractPath.skillName);
       // This grants structural contract authority only; hook input carries no caller identity.
-      if (owner?.category === contractPath.category && owner.outputType === 'log') {
+      if (owner?.category === contractPath.category && owner.outputType !== null) {
         return { blocked: false };
       }
     }
     return {
       blocked: true,
       type: 'log',
-      message: 'Writing to logs/ requires an exact skill-name, category-matched output-type: log contract'
+      message: 'Writing to logs/ requires an exact skill-name, category-matched registered output contract'
     };
   }
 

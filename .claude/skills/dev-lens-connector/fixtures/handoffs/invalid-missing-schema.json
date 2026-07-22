@@ -1,7 +1,12 @@
 {
+  "id": "lens-invalid-missing-schema-fixture",
+  "skill": "dev-lens-connector",
+  "mode": "direct",
   "objective": "Missing the $schema field entirely.",
   "inputs": {},
   "outputs": {
-    "log_path": ".temp/fixtures/lens-connector/invalid.log.md"
-  }
+    "log_path": ".temp/fixtures/lens-connector/invalid.log.md",
+    "deliverable_path": ".temp/fixtures/lens-connector/invalid.json"
+  },
+  "user_confirmation": { "proceed": true }
 }

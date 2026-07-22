@@ -31,6 +31,7 @@
     "test:local-business-coverage": "bun .claude/skills/design-create-components/scripts/verify-local-business-coverage.ts",
     "test:mockup-refine": "bun .claude/skills/design-create-mockup/scripts/verify-refine-fixtures.ts",
     "test:lens-connector": "bun .claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts",
+    "test:handoff-fixtures": "bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-handoff-fixtures.ts",
     "test:markdown-field-coverage": "bun .claude/skills/design-create-components/scripts/verify-markdown-field-coverage.ts",
     "test:canonical-section-coherence": "node .claude/skills/design-create-compositions/scripts/verify-canonical-section-coherence-fixtures.js",
     "test:cast-satellite-status-report": "bun .claude/skills/cast-satellite-status-report/test/run-fixtures.ts",
@@ -81,7 +82,7 @@
     "hooks:test-git": "bun .claude/hooks/tests/test-git-ops.ts && bun .claude/hooks/tests/test-git-messages.ts && bun .claude/hooks/tests/test-git-signal-queue.ts && bun .claude/hooks/tests/test-git-executor.ts",
     "hooks:git-drain": "bun .claude/workflow/scripts/git-executor.ts",
     "hooks:verify": "bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run hooks:verify:core",
-    "hooks:verify:core": "bun run hooks:typecheck && bun run hooks:typecheck:state-fixtures && bun run hooks:selftest && bun run hooks:parity && bun run hooks:verify-libraries && bun run hooks:verify-mojibake && bun run test:image-prop-wiring",
+    "hooks:verify:core": "bun run hooks:typecheck && bun run hooks:typecheck:state-fixtures && bun run hooks:selftest && bun run hooks:parity && bun run hooks:verify-libraries && bun run hooks:verify-mojibake && bun run test:image-prop-wiring && bun run test:handoff-fixtures",
     "test:migrate-deploy-workers:typecheck": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --esModuleInterop --resolveJsonModule --types bun .claude/skills/_shared/libraries/cf-workers-deploy/index.ts .claude/skills/dev-cf-pages-deploy/scripts/deploy-core.ts .claude/skills/dev-cf-pages-deploy/subroutines/validation/preflight/index.ts .claude/skills/dev-cf-pages-deploy/subroutines/validation/post-deploy/index.ts .claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts .claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts .claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts",
     "test:satellite-network-blueprint": "bun .claude/workflow/scripts/test-satellite-network-blueprint.ts"
   },

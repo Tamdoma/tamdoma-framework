@@ -1,6 +1,12 @@
 {
   "$schema": "handoff-v1",
+  "id": "lens-invalid-missing-log-path-fixture",
+  "skill": "dev-lens-connector",
+  "mode": "direct",
   "objective": "Outputs object lacks log_path.",
   "inputs": {},
-  "outputs": {}
+  "outputs": {
+    "deliverable_path": ".temp/fixtures/lens-connector/invalid.json"
+  },
+  "user_confirmation": { "proceed": true }
 }

@@ -20,6 +20,11 @@ produces:
     output_path_pattern: "/.spec/shared/infrastructure/partner.yaml"
     format: yaml
     description: "Install-wide Lens partner identity owned by this skill"
+    consumers:
+      - skill: dev-lens-connector
+        shared_state:
+          stored_field: name
+          record_field: id
 ---
 
 # admin-activate-partner
@@ -88,6 +93,8 @@ Consumers read the file before Lens work and HALT when it is missing or malforme
 
 - `MISSING_PARTNER_IDENTITY: Run /admin-activate-partner to record the partner name before this workflow continues.`
 - `INVALID_PARTNER_IDENTITY: .spec/shared/infrastructure/partner.yaml must contain _schema_version: "1.0.0" and a single name field.`
+
+Consumers compare the stored `name` field to the Lens partner record's `id` field. The record's display `name` is not an identity comparison field.
 
 ## Must Not
 

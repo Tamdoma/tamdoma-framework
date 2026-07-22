@@ -17,6 +17,11 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parse } from 'node-html-parser';
+import {
+  createHandoffValidationContext,
+  getCanonicalSubroutines,
+  validateHandoffSchema
+} from '../../../hooks/validation/validate-handoff-schema';
 import { CONNECTOR_HALT_CODES, type ConnectorHaltCode } from './libraries/connector-halt-codes';
 import {
   parseReviewSession,
@@ -65,6 +70,27 @@ export function validatePartnerIdentity(rawYaml: string | null): GateResult {
   return { ok: true };
 }
 
+interface PartnerRecordIdentity {
+  id: unknown;
+  name: unknown;
+}
+
+export function validatePartnerIdentityAgreement(
+  storedPartnerId: string,
+  partnerRecord: PartnerRecordIdentity
+): GateResult {
+  if (typeof partnerRecord.id === 'string' && partnerRecord.id === storedPartnerId) {
+    return { ok: true };
+  }
+  return {
+    ok: false,
+    halt: {
+      code: 'INVALID_PARTNER_IDENTITY',
+      message: `partner identity mismatch: stored partner id ${JSON.stringify(storedPartnerId)} does not match partner record id ${JSON.stringify(partnerRecord.id)}`
+    }
+  };
+}
+
 // --- Handoff envelope gate (SKILL.md Startup) ---
 
 const CONNECTOR_TARGETS = [
@@ -76,43 +102,24 @@ const CONNECTOR_TARGETS = [
   'connectors/verify-closures'
 ] as const;
 
-const REQUIRED_INPUTS_BY_TARGET: Record<string, string[]> = {
-  'connectors/doctor': [],
-  'connectors/provision': ['project_name', 'mockup_host'],
-  'connectors/publish': ['variants_dir', 'deliverable_dir'],
-  'connectors/pull': ['deliverable_dir'],
-  'connectors/resolve': ['deliverable_dir', 'applied_annotations_path'],
-  'connectors/verify-closures': ['deliverable_dir', 'applied_annotations_path']
-};
+type FixtureHandoffValidationContext = ReturnType<typeof createHandoffValidationContext>;
 
-export function validateHandoff(raw: unknown): GateResult {
+export function validateHandoff(
+  raw: unknown,
+  context: FixtureHandoffValidationContext = createHandoffValidationContext()
+): GateResult {
   const invalid = (message: string): GateResult => ({
     ok: false,
     halt: { code: 'INVALID_HANDOFF', message }
   });
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return invalid('handoff must be a JSON object');
-  const handoff = raw as Record<string, unknown>;
-  if (handoff.$schema !== 'handoff-v1') return invalid('missing or wrong $schema; expected "handoff-v1"');
-  if (!handoff.inputs || typeof handoff.inputs !== 'object' || Array.isArray(handoff.inputs)) {
-    return invalid('missing inputs object');
+  const canonical = validateHandoffSchema(raw, 'dev-lens-connector', context);
+  if (!canonical.valid) {
+    return invalid(canonical.errors.join('; '));
   }
-  const outputs = handoff.outputs;
-  if (!outputs || typeof outputs !== 'object' || Array.isArray(outputs)) return invalid('missing outputs object');
-  const logPath = (outputs as Record<string, unknown>).log_path;
-  if (typeof logPath !== 'string' || !logPath.trim()) return invalid('missing outputs.log_path');
-
-  const subroutines = handoff.subroutines ?? [];
-  if (!Array.isArray(subroutines)) return invalid('subroutines must be an array when present');
-  const inputs = handoff.inputs as Record<string, unknown>;
-  for (const target of subroutines) {
-    if (typeof target !== 'string' || !(CONNECTOR_TARGETS as readonly string[]).includes(target)) {
-      return invalid(`unknown subroutine target: ${String(target)}`);
-    }
-    for (const key of REQUIRED_INPUTS_BY_TARGET[target]) {
-      const value = inputs[key];
-      if (typeof value !== 'string' || !value.trim()) {
-        return invalid(`target ${target} requires inputs.${key}`);
-      }
+  const subroutines = getCanonicalSubroutines(raw as { subroutines?: unknown });
+  for (const target of subroutines.entries) {
+    if (!(CONNECTOR_TARGETS as readonly string[]).includes(target)) {
+      return invalid(`unknown subroutine target: ${target}`);
     }
   }
   return { ok: true };
@@ -339,6 +346,23 @@ async function recordPartnerAndProbeCases(record: RecordCase): Promise<void> {
   record('missing-partner-yaml', expectHalt(validatePartnerIdentity(null), 'MISSING_PARTNER_IDENTITY', ['/admin-activate-partner']));
   record('malformed-partner-yaml', expectHalt(validatePartnerIdentity(readFixture('partner-yaml/malformed.yaml')), 'INVALID_PARTNER_IDENTITY', ['name']));
   record('valid-partner-yaml', validatePartnerIdentity(readFixture('partner-yaml/valid.yaml')).ok ? [] : ['valid partner.yaml was rejected']);
+  const matchingIdentity = JSON.parse(readFixture('partner-record/matching-id-display-name-differs.json')) as {
+    stored_partner_id: string;
+    record: PartnerRecordIdentity;
+  };
+  record('partner-identity-id-match-display-name-differs',
+    validatePartnerIdentityAgreement(matchingIdentity.stored_partner_id, matchingIdentity.record).ok
+      ? []
+      : ['matching partner record id was rejected because the display name differs']);
+  const mismatchedIdentity = JSON.parse(readFixture('partner-record/mismatched-id.json')) as {
+    stored_partner_id: string;
+    record: PartnerRecordIdentity;
+  };
+  record('partner-identity-id-mismatch', expectHalt(
+    validatePartnerIdentityAgreement(mismatchedIdentity.stored_partner_id, mismatchedIdentity.record),
+    'INVALID_PARTNER_IDENTITY',
+    ['stored partner id', 'partner record id']
+  ));
   const probe = await probeMockupHost('lens-connector-fixture-host.invalid', 15000);
   record('dead-mockup-host', probe.ok
     ? ['probe unexpectedly reached a .invalid host']
@@ -405,7 +429,7 @@ function recordPublishIdentityCases(record: RecordCase, gallery: GalleryFixtureC
   }, expectedPublishIdentity), 'MOCKUP_CONTENT_NOT_SERVED', ['200', 'no-object', 'Fixture Gallery']));
 }
 
-function recordResolveAndHandoffCases(record: RecordCase): void {
+function recordResolveAndHandoffCases(record: RecordCase, context: FixtureHandoffValidationContext): void {
   record('missing-manifest', expectHalt(enumerateResolvableIds(null), 'MISSING_APPLIED_ANNOTATIONS', ['refine']));
   const enumeration = enumerateResolvableIds(readFixture('manifests/applied-annotations.json'));
   if ('halt' in enumeration) {
@@ -429,15 +453,15 @@ function recordResolveAndHandoffCases(record: RecordCase): void {
       'exact already-resolved response code is live-verified'
     ])
   ]);
-  record('handoff-valid-client-review', validateHandoff(JSON.parse(readFixture('handoffs/client-review.json'))).ok ? [] : ['valid client-review handoff was rejected']);
-  record('handoff-missing-schema', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-schema.json'))), 'INVALID_HANDOFF', ['$schema']));
-  record('handoff-missing-log-path', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-log-path.json'))), 'INVALID_HANDOFF', ['log_path']));
-  record('handoff-missing-inputs', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-inputs.json'))), 'INVALID_HANDOFF', ['project_name']));
-  record('handoff-valid-verify-closures', validateHandoff(JSON.parse(readFixture('handoffs/verify-closures.json'))).ok
+  record('handoff-valid-client-review', validateHandoff(JSON.parse(readFixture('handoffs/client-review.json')), context).ok ? [] : ['valid client-review handoff was rejected']);
+  record('handoff-missing-schema', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-schema.json')), context), 'INVALID_HANDOFF', ['$schema']));
+  record('handoff-missing-log-path', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-log-path.json')), context), 'INVALID_HANDOFF', ['log_path']));
+  record('handoff-missing-inputs', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-inputs.json')), context), 'INVALID_HANDOFF', ['project_name']));
+  record('handoff-valid-verify-closures', validateHandoff(JSON.parse(readFixture('handoffs/verify-closures.json')), context).ok
     ? []
     : ['valid verify-closures handoff was rejected']);
   record('handoff-verify-closures-missing-manifest', expectHalt(
-    validateHandoff(JSON.parse(readFixture('handoffs/invalid-verify-closures-missing-manifest.json'))),
+    validateHandoff(JSON.parse(readFixture('handoffs/invalid-verify-closures-missing-manifest.json')), context),
     'INVALID_HANDOFF',
     ['applied_annotations_path']
   ));
@@ -661,7 +685,7 @@ async function run(): Promise<void> {
   recordUploadCases(record);
   const gallery = createGalleryFixtureContext();
   recordPublishIdentityCases(record, gallery);
-  recordResolveAndHandoffCases(record);
+  recordResolveAndHandoffCases(record, createHandoffValidationContext());
   const outputs = createGalleryOutputs(gallery);
   recordGalleryGeneratorCase(record, outputs);
   recordGalleryPresentationCases(record, outputs);

@@ -29,6 +29,7 @@ import { resolveEffectiveOwnership } from '../infrastructure/shared-promotion';
 import {
   declaredOutputShape,
   getCanonicalSubroutines,
+  loadSubroutineHandoffOutputMode,
   loadSubroutineInputs,
   loadSubroutineOutputsWrittenResult,
   normalizeDeclaredOutputPath,
@@ -48,7 +49,7 @@ import {
 import { MANIFEST_INPUT_TYPES, MANIFEST_PATH_CLASSES } from '../types/contracts';
 import type { HandoffObject, InputManifest, ManifestEntry, ManifestInputType, ManifestPathClass, ManifestVariant, OneOfGroup, OperatorInvariantDeclaration } from '../types/contracts';
 
-interface HandoffValidationResult {
+export interface HandoffValidationResult {
   valid: boolean;
   errors: string[];
   warnings: string[];
@@ -1143,13 +1144,34 @@ function validateBatchOutputs(h: HandoffObject, errors: string[]): void {
   }
 }
 
+function hasLogOnlySubroutineSelection(h: HandoffObject, errors: string[]): boolean {
+  const canonical = getCanonicalSubroutines(h);
+  const skill = h.skill;
+  if (!skill || canonical.entries.length === 0 || canonical.errors.length > 0) {
+    return false;
+  }
+
+  return canonical.entries.every((subroutine) => {
+    const result = loadSubroutineHandoffOutputMode(skill, subroutine);
+    if (result.status === 'log-only') {
+      return true;
+    }
+    if (result.status === 'frontmatter-unparseable') {
+      errors.push(`Invalid handoff output mode for ${skill}/${subroutine}: ${result.error}`);
+    } else if (result.status === 'file-missing') {
+      errors.push(formatSubroutineFileNotFound(skill, subroutine));
+    }
+    return false;
+  });
+}
+
 function validateHandoffOutputs(h: HandoffObject, errors: string[]): void {
   if (!h.outputs?.log_path) {
     errors.push('Missing outputs.log_path (required for log enforcement)');
   }
   const hasDeliverablePath = Boolean(h.outputs?.deliverable_path);
   const hasDeliverableDir = Boolean(h.outputs?.deliverable_dir);
-  if (!hasDeliverablePath && !hasDeliverableDir) {
+  if (!hasDeliverablePath && !hasDeliverableDir && !hasLogOnlySubroutineSelection(h, errors)) {
     errors.push('Missing outputs.deliverable_path (file) or outputs.deliverable_dir (dir)');
   }
   if (hasDeliverablePath && hasDeliverableDir) {

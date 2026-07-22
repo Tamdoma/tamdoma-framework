@@ -305,12 +305,12 @@ test('contract-bound log lane allows only exact canonical owner', () => {
   assert(getSkillByExactName('admin-launch-workspace') === null, 'Expected exact lookup to reject alias');
 });
 
-test('artifact-typed and malformed contracts cannot authorize logs', () => {
+test('artifact-typed contracts authorize canonical logs while malformed contracts do not', () => {
   const artifact = decideSkillOutputPath(
     '.spec/workspaces/website/logs/architecture/arch-create-ia/run.md',
     'website'
   );
-  assert(artifact.blocked, 'Expected artifact-typed skill log to block');
+  assert(!artifact.blocked, 'Expected artifact-typed skill canonical log to allow');
   const malformed = decideSkillOutputPath(
     '.spec/workspaces/website/logs/administration/admin-create-resume-state/run.md',
     'website',
@@ -378,7 +378,14 @@ test('live direct-log evaluator requires both ordered Write decisions', () => {
     path: '.spec/workspaces/fixture-workspace/logs/administration/admin-create-resume-state/2026-07-15-fixture.md',
     contract: { ...RESUME_CONTRACT, outputType: 'artifact' }
   });
-  assert(!invalidContract.allowed && invalidContract.reason === 'direct-log-missing', 'Expected skill-output rejection to fail the direct-log probe');
+  assert(invalidContract.allowed, 'Expected artifact-typed contract to pass the direct-log probe');
+
+  const malformedContract = evaluateLiveWriteLaneProbe({
+    kind: 'direct-log',
+    path: '.spec/workspaces/fixture-workspace/logs/administration/admin-create-resume-state/2026-07-15-fixture.md',
+    contract: { ...RESUME_CONTRACT, outputType: null }
+  });
+  assert(!malformedContract.allowed && malformedContract.reason === 'direct-log-missing', 'Expected malformed contract to fail the direct-log probe');
 });
 
 test('resume-state declaration inventory is complete', () => {

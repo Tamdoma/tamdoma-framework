@@ -34,6 +34,11 @@ const {
   validateHandoffSchema,
   validateNoFillInputValue
 } = require('../validation/validate-handoff-schema');
+const { loadSubroutineHandoffOutputMode } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
+const {
+  checkSubroutineOutputPosture,
+  scanLiveSubroutineOutputPostures
+} = require('../validation/validate-subroutine-output-posture') as typeof import('../validation/validate-subroutine-output-posture');
 const libraryInjectionRule = require('../infrastructure/enforcement/rules/library-injection').default;
 const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
 const { repoRoot, rootSpecPath } = require('../infrastructure/paths');
@@ -222,6 +227,7 @@ const PARITY_SUBROUTINE_IDS: string[] = [
   'report/parity-placeholder-test',
   'report/parity-unparseable-test'
 ];
+const MALFORMED_OUTPUT_MODE_SUBROUTINE = 'connectors/malformed-output-mode-test';
 
 function paritySubroutinePath(subroutineId: string): string {
   return path.join(
@@ -268,6 +274,38 @@ function cleanupParitySubroutines(): void {
   for (const subroutineId of PARITY_SUBROUTINE_IDS) {
     fs.rmSync(paritySubroutinePath(subroutineId), { force: true });
   }
+}
+
+function writeMalformedOutputModeSubroutine(): void {
+  const filePath = path.join(
+    repoRoot(),
+    '.claude',
+    'skills',
+    'dev-lens-connector',
+    'subroutines',
+    `${MALFORMED_OUTPUT_MODE_SUBROUTINE}.md`
+  );
+  fs.writeFileSync(filePath, `---
+name: ${MALFORMED_OUTPUT_MODE_SUBROUTINE}
+parent_skill: dev-lens-connector
+handoff_output_mode: logs-only
+inputs:
+  required: []
+---
+
+# Malformed Output Mode Test
+`, 'utf8');
+}
+
+function cleanupMalformedOutputModeSubroutine(): void {
+  fs.rmSync(path.join(
+    repoRoot(),
+    '.claude',
+    'skills',
+    'dev-lens-connector',
+    'subroutines',
+    `${MALFORMED_OUTPUT_MODE_SUBROUTINE}.md`
+  ), { force: true });
 }
 
 const SKILL_NAME = 'write-content';
@@ -391,6 +429,22 @@ function makeFakeSkillHandoff(): Record<string, unknown> {
   };
 }
 
+function makeLensOutputPostureHandoff(subroutines: unknown): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: 'lens-output-posture',
+    skill: 'dev-lens-connector',
+    mode: 'direct',
+    objective: 'Validate Lens output posture.',
+    subroutines,
+    inputs: {},
+    outputs: {
+      log_path: '.spec/development/logs/dev-lens-connector/posture.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+}
+
 function makeAstroArtifactRootHandoff(outputPath: string, subroutines?: string[]): Record<string, unknown> {
   return {
     $schema: 'handoff-v1',
@@ -474,6 +528,7 @@ console.log('');
 setupTestDir();
 process.on('exit', cleanupConflictSubroutine);
 process.on('exit', cleanupParitySubroutines);
+process.on('exit', cleanupMalformedOutputModeSubroutine);
 
 let subroutineRequiredInputs: ParsedInput[];
 let outputsWrittenEntries: ParsedOutputWritten[];
@@ -509,6 +564,87 @@ test('outputs_written frontmatter accepts omitted ownership on project-local sub
 test('real brand-tokens subroutine opts into shared ownership', () => {
   assertTrue(sharedOutputsWrittenEntries.length >= 1, 'Expected at least one shared outputs_written entry');
   assertEqual(sharedOutputsWrittenEntries[0].ownership, 'shared', 'Expected shared ownership on real brand-tokens output');
+});
+
+test('handoff output mode loader distinguishes explicit log-only and absent default', () => {
+  assertEqual(
+    loadSubroutineHandoffOutputMode('dev-lens-connector', 'connectors/doctor').status,
+    'log-only',
+    'Doctor should declare explicit log-only posture'
+  );
+  assertEqual(
+    loadSubroutineHandoffOutputMode('dev-lens-connector', 'connectors/provision').status,
+    'absent-default',
+    'Provision should retain the default deliverable posture'
+  );
+  assertEqual(
+    loadSubroutineHandoffOutputMode('dev-lens-connector', 'connectors/not-present').status,
+    'file-missing',
+    'Missing subroutine should retain a distinct loader outcome'
+  );
+});
+
+test('only a non-empty all-log-only selection exempts the handoff deliverable', () => {
+  const logOnly = validateHandoffSchema(
+    makeLensOutputPostureHandoff(['connectors/doctor']),
+    'dev-lens-connector'
+  );
+  assertNotContains(logOnly.errors, 'Missing outputs.deliverable_path', 'Explicit all-log-only selection should exempt the deliverable');
+
+  for (const [label, selection] of [
+    ['empty', []],
+    ['mixed', ['connectors/doctor', 'connectors/provision']],
+    ['malformed selection', 'connectors/doctor'],
+    ['undeclared', ['connectors/not-present']]
+  ] as const) {
+    const result = validateHandoffSchema(makeLensOutputPostureHandoff(selection), 'dev-lens-connector');
+    assertContains(result.errors, 'Missing outputs.deliverable_path', `${label} selection should keep the deliverable requirement`);
+  }
+
+  const batch = makeLensOutputPostureHandoff(['connectors/doctor']);
+  batch.work = { items: ['fixture'] };
+  const batchResult = validateHandoffSchema(batch, 'dev-lens-connector');
+  assertContains(batchResult.errors, 'work.items requires outputs.deliverable_dir', 'Batch requirements should remain unchanged');
+});
+
+test('malformed explicit handoff output mode is an error and never an exemption', () => {
+  writeMalformedOutputModeSubroutine();
+  const result = validateHandoffSchema(
+    makeLensOutputPostureHandoff([MALFORMED_OUTPUT_MODE_SUBROUTINE]),
+    'dev-lens-connector'
+  );
+  assertContains(result.errors, 'Invalid handoff output mode', 'Malformed posture should surface its loader error');
+  assertContains(result.errors, 'Missing outputs.deliverable_path', 'Malformed posture should keep the deliverable requirement');
+  cleanupMalformedOutputModeSubroutine();
+});
+
+test('log-only posture rejects envelope deliverables but permits scratch outputs', () => {
+  const scratch = checkSubroutineOutputPosture({
+    skill: 'dev-lens-connector',
+    subroutine: 'connectors/verify-closures',
+    outputMode: 'log-only',
+    outputs: [{ key: 'closure_audit', type: 'path' }]
+  });
+  assertEqual(scratch.length, 0, 'Scratch output should be allowed for log-only posture');
+  const envelope = checkSubroutineOutputPosture({
+    skill: 'dev-lens-connector',
+    subroutine: 'connectors/invalid',
+    outputMode: 'log-only',
+    outputs: [{ key: 'deliverable_path', type: 'path' }]
+  });
+  assertEqual(envelope[0]?.code, 'LOG_ONLY_ENVELOPE_DELIVERABLE_DECLARED', 'Envelope deliverable should conflict with log-only posture');
+  const malformed = checkSubroutineOutputPosture({
+    skill: 'dev-lens-connector',
+    subroutine: 'connectors/invalid',
+    outputMode: 'logs-only',
+    outputs: []
+  });
+  assertEqual(malformed[0]?.code, 'HANDOFF_OUTPUT_MODE_INVALID', 'Unknown posture should be invalid');
+});
+
+test('live subroutine output postures are internally consistent', () => {
+  const findings = scanLiveSubroutineOutputPostures();
+  assertEqual(findings.length, 0, `Expected live posture scan to pass: ${JSON.stringify(findings)}`);
 });
 
 test('canonical subroutine resolver accepts all supported partition paths on disk', () => {

@@ -5,6 +5,7 @@ version: "1.0.0"
 description: |
   Verify partner identity, integration health, the Lens partner record, and
   mockup-host reachability before any provisioning or review round.
+handoff_output_mode: log-only
 inputs:
   required: []
 outputs:
@@ -48,7 +49,7 @@ Run the read-only partner command (credential-tolerant; needs only `LENS_PARTNER
 bun run integration lens partner
 ```
 
-It exchanges the partner key command-locally with scope `partner.read`, performs `GET /partner`, never mutates, and writes `.temp/integrations/lens/partner.latest.json`. A failure propagates as `HALT: LENS_RUNNER_COMMAND_FAILED` with the `LensHttpError` context. Confirm the returned partner `name` matches the partner YAML `name`; a mismatch is `HALT: INVALID_PARTNER_IDENTITY` naming both values.
+It exchanges the partner key command-locally with scope `partner.read`, performs `GET /partner`, never mutates, and writes `.temp/integrations/lens/partner.latest.json`. A failure propagates as `HALT: LENS_RUNNER_COMMAND_FAILED` with the `LensHttpError` context. Confirm the returned partner record `id` matches the partner YAML `name` (the stored partner id). The returned display `name` is not an identity comparison field. An id mismatch is `HALT: INVALID_PARTNER_IDENTITY` naming both id values.
 
 ### Step 4: Mockup-Host Reachability Probe
 

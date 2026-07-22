@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import type { ConsumerRoutingInputs, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
-import type { InputManifest } from '../types/contracts';
+import type { InputManifest, ProducesConsumerBinding } from '../types/contracts';
 
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
@@ -189,6 +189,44 @@ test('undeclared consumer input fires CONSUMER_INPUT_UNDECLARED', () => {
   assert(codes.includes('CONSUMER_INPUT_UNDECLARED'), `Expected CONSUMER_INPUT_UNDECLARED, got ${JSON.stringify(codes)}`);
 });
 
+test('shared-state binding accepts one producer-owned stored-field to record-field pair', () => {
+  const result = checkProducerConsumerBindings({
+    producerBindings: [{
+      producerSkill: 'admin-activate-partner',
+      deliverableKey: 'partner_identity_path',
+      consumers: [{
+        skill: 'dev-lens-connector',
+        shared_state: { stored_field: 'name', record_field: 'id' }
+      }]
+    }],
+    consumerManifests: {},
+    routingInputs: {}
+  });
+  assert(result.violations.length === 0, `Expected shared-state binding to pass, got ${JSON.stringify(result.violations)}`);
+});
+
+test('malformed shared-state bindings are violations', () => {
+  const malformedBindings = [
+    { skill: 'dev-lens-connector', shared_state: { stored_field: '', record_field: 'id' } },
+    { skill: 'dev-lens-connector', shared_state: { stored_field: 'name' } },
+    { skill: 'dev-lens-connector', input: 'partner_identity_path', shared_state: { stored_field: 'name', record_field: 'id' } }
+  ] as unknown as ProducesConsumerBinding[];
+  const result = checkProducerConsumerBindings({
+    producerBindings: [{
+      producerSkill: 'admin-activate-partner',
+      deliverableKey: 'partner_identity_path',
+      consumers: malformedBindings
+    }],
+    consumerManifests: {},
+    routingInputs: {}
+  });
+  assert(
+    result.violations.length === malformedBindings.length
+      && result.violations.every((violation) => violation.code === 'SHARED_STATE_BINDING_INVALID'),
+    `Expected malformed shared-state violations, got ${JSON.stringify(result.violations)}`
+  );
+});
+
 test('registry parse preserves produces consumer bindings', () => {
   invalidateCache();
   const contract = getSkillContract('test-audit-technical-seo');
@@ -201,6 +239,20 @@ test('registry parse preserves produces consumer bindings', () => {
   assert(
     metaMapping?.consumers?.[0]?.input === 'meta_mapping_path',
     `Expected meta mapping consumer binding, got ${JSON.stringify(metaMapping)}`
+  );
+});
+
+test('registry parse preserves the partner shared-state binding', () => {
+  invalidateCache();
+  const contract = getSkillContract('admin-activate-partner');
+  const partnerIdentity = contract?.produces?.find((entry) => entry.key === 'partner_identity_path');
+  const consumer = partnerIdentity?.consumers?.[0];
+  assert(
+    consumer !== undefined
+      && 'shared_state' in consumer
+      && consumer.shared_state?.stored_field === 'name'
+      && consumer.shared_state.record_field === 'id',
+    `Expected partner shared-state binding, got ${JSON.stringify(partnerIdentity)}`
   );
 });
 

@@ -215,7 +215,7 @@ Inputs like `business_info_path`, `ia_path`, and `design_system_path` point to s
 
 ### Outputs
 
-The `outputs` object must include `log_path` and either `deliverable_path` OR `deliverable_dir`:
+The `outputs` object must always include `log_path` and normally includes either `deliverable_path` OR `deliverable_dir`. A non-empty explicit `subroutines` selection may omit the deliverable only when every selected subroutine declares `handoff_output_mode: log-only`. Empty, mixed, undeclared, malformed, or locally planned selections retain the deliverable requirement. Batch `work.items` handoffs always retain the `deliverable_dir` requirement.
 
 | Field | Type | When to Use |
 |-------|------|-------------|
@@ -223,6 +223,8 @@ The `outputs` object must include `log_path` and either `deliverable_path` OR `d
 | `deliverable_path` | string | Single-file output (one deliverable per handoff) |
 | `deliverable_dir` | string | Multi-file output (batch/parallel with `work.items`) |
 | `ownership` | string | Optional. Omit for the normal project-local path. Set `shared` for intentional shared promotion or `workspace` only as an explicit override. Pre-execution hooks resolve the effective value from: subroutine contract > explicit handoff value > skill manifest `output_scope: shared` > `workspace` fallback. Resolution source labels are `subroutine`, `skill`, `skill-manifest`, and `default`. |
+
+Subroutine frontmatter may declare only the closed posture value `handoff_output_mode: log-only`. A log-only subroutine may still report integration-owned scratch outputs, but its `outputs` list must not declare envelope keys named `deliverable_path` or `deliverable_dir`.
 
 Ownership controls runtime deliverable promotion, not where framework files such as `SKILL.md` live. Most handoffs omit it; the hook writes the resolved value before execution.
 
