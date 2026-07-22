@@ -58,7 +58,7 @@
 **Step 2 — gates module (`hook-state-gates.ts`).**
 - Private `selectImplicitIntentGate(state)`: valid `pending_spawn_gate_id` target → sole unconsumed alias-less gate (fallback) → `none` / `ambiguous`. `confirmIntentGate`'s implicit branch uses it; a fallback hit sets `state.pending_spawn_gate_id = gate.id` in the same confirmation write; `ambiguous` returns `{ ok: false, reason: 'ambiguous_pending_gates' }`. Explicit-ID and alias branches untouched.
 - Exported `rearmPendingSpawnGate(gateId)`: verifies the gate exists, is alias-less and unconsumed, then sets the pointer.
-- Admission writers: rename `recordAuthorizedHandoff` → `recordProvisionalSpawnAdmission`; it and `consumeIntentGateAndAuthorize` / `consumeSpawnOverrideAndAuthorize` run their full read-modify-write inside `mutateHookStateStrict`. Inside the lock, before consuming any gate or override: finalized-map hit → `duplicate` (no consumption); provisional-map hit → `reclaimed` (refresh `admittedAt`, no consumption); true absence → consume authority and insert the provisional row, `admitted`. `consumeConfirmedGate` remains the sole consume-accounting operation, called within the same mutation; batch `consumeCount`/`consumeLimit` behavior unchanged.
+- Admission writers: rename `recordAuthorizedHandoff` → `recordProvisionalSpawnAdmission`; it and `consumeIntentGateAndAuthorize` / `consumeSpawnOverrideAndAuthorize` run their full read-modify-write inside `mutateHookStateStrict`. Inside the lock, before consuming any gate or override: finalized-map hit → `duplicate` (no consumption); provisional-map hit → `reclaimed` (strictly rewrite the unchanged record, preserving the original `admittedAt`, with no consumption); true absence → consume authority and insert the provisional row, `admitted`. `consumeConfirmedGate` remains the sole consume-accounting operation, called within the same mutation; batch `consumeCount`/`consumeLimit` behavior unchanged.
 - Reads and transitions: `getAuthorizedHandoff` stays finalized-only; add `getProvisionalSpawnAdmission(handoffId)`, `reclaimProvisionalSpawnAdmission(handoffId)` (strict refresh-and-return, null when absent), and `finalizeProvisionalSpawnAdmission(handoffId)` (strict move of the provisional row into `authorized_handoffs`, provenance carried, `authorizedAt` = original `admittedAt`; outcome `finalized` or `missing-provisional` — an existing finalized row without a provisional is still `missing-provisional`, never a silent success, and no ledger is ever written without a matching provisional).
 - Update `hook-state.ts` facade re-exports for the renamed and new symbols.
 
@@ -82,31 +82,47 @@
 **Step 7 — tests and verification.**
 - Extend `test-spawn-gate-rule.ts` and `test-spawn-authorization-controls.ts` per the Regression Checklist; migrate the four `recordAuthorizedHandoff` fixture sites to provisional-insert-plus-finalize composition; run focused spawn suites, then `bun run hooks:typecheck` and `bun run hooks:verify`.
 
+### Quality Self-Check
+
+Assessed inventory: TypeScript band for `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts`, `.claude/hooks/infrastructure/hook-state-core.ts`, `.claude/hooks/infrastructure/hook-state-gates.ts`, `.claude/hooks/infrastructure/hook-state.ts`, `.claude/hooks/posttool/posttool-task.ts`, `.claude/hooks/userprompt/userprompt-controls.ts`, `.claude/hooks/tests/test-declared-output-window.ts`, `.claude/hooks/tests/test-spawn-authorization-controls.ts`, and `.claude/hooks/tests/test-spawn-gate-rule.ts`; Agent Markdown band for `.claude/docs/reference-index.md` and `.claude/workflow/orchestrator/invoke-contract.md`. The measurement method was an installed `@babel/parser` AST walk over functions intersecting `git diff --unified=0` additions, using the sidecar's manual McCabe, nesting, physical-line, and parameter rules; changed-surface inventory came from `git diff --numstat` (600 additions, 127 deletions across 11 files).
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `classifySpawnAuthorization`, `confirmIntentGate`, and `run` each measured cyclomatic complexity 11 against the 10 advisory target and within the 11–15 justification band (McCabe/NIST). The counts include their `if` branches and `&&`/`||` conditions; the smallest optional remedy is to extract one cohesive decision stage, but the current branch sets directly represent the closed authorization, selection, and execution contracts.
+- AQ-SIGNATURE-01 — medium — Signature width — `handleAdmissionResult` measured five declared parameters versus the threshold of three; the smallest remedy is one typed context object. It remains advisory because the helper has three callers and the parameters are one stable admission-notice tuple.
+- AQ-FUNCTION-SIZE-01 — low — Function size — the multi-case callback for the spawn-lane matrix in `test-spawn-gate-rule.ts` measured 75 physical lines versus the 50-line target; all changed production functions measured 49 lines or fewer. The smallest remedy is splitting the callback into one fixture helper per authorization family.
+- AQ-MARKDOWN-01 — low — Agent Markdown — `invoke-contract.md` measured 233 lines and gained two net lines while retaining no short table of contents, above the reference-over-100-lines guidance; `reference-index.md` measured 664 lines and retains its existing contents list. The smallest remedy is a short contents list in `invoke-contract.md`.
+- AQ-COGNITIVE-01 — informational — Cognitive complexity — not measured because no Sonar-compatible analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs` using its cognitive-complexity rule.
+- AQ-MAINTAINABILITY-01 — informational — Maintainability Index — not measured because Halstead Volume was not computed; the smallest optional analyzer is a TypeScript-capable MI tool that reports the formula inputs.
+- AQ-DRY-01 — informational — Duplication — numeric changed-line density was not measured because no clone analyzer is installed; manual diff review found no new clone family meeting both 100 tokens and 10 lines and no re-inlined single-source constant. The smallest optional analyzer is `jscpd` scoped to the nine changed TypeScript files.
+- AQ-DEAD-CODE-01 — informational — Dead code — recursive symbol-reference checks found consumers for every new export, record type, and union member; no new files or dependencies were added and no dead representable admission outcome was observed.
+- AQ-NESTING-01 — informational — Nesting — changed functions measured maximum depth four, meeting the threshold; `confirmIntentGate` was the sole depth-four function. All changed functions except `handleAdmissionResult` measured at most three parameters.
+- AQ-EXECUTION-01 — low — Execution speed — no issue-specific wall-time budget was declared; the repository runtime-overhead fixture and full `hooks:verify` passed. A hot-loop scan found only single-pass intent-gate/map scans and no nested-loop recomputation; the smallest remedy for the disclosure is an admission-specific contention benchmark if a budget is later declared.
+- AQ-ELEGANCE-01 — informational — Churn and elegance — the change extends the existing hook-state facade, strict mutation primitive, spawn classifier, and focused suites rather than adding a parallel abstraction or dependency. Private single-call helpers isolate named selection/finalization boundaries, and the shared admission-result helper has three callers; no information-free comment or speculative cleanup was added.
+
 ## Review Addendum
 
-None yet; populated by check-issue.
+Degraded implementation QA completed because this environment exposes no agent-spawn tool. The self-review matched all 11 changed files to the implementation scope, checked contract compliance, missed-file risk, regression coverage, overscope, naming/placement fit, duplication, and the Quality Self-Check evidence. No blocking defect or unresolved implementation item remained. The strict-state-directory creation is required for the first admission mutation on an empty state root, and the declared-output-window persistence fixture was deliberately updated because admission persistence now fails earlier at the spawn rule boundary.
 
 ## Regression Checklist
 
 - Workstream A — confirmability
-  - [ ] Orphaned-pointer confirmation (gate present, pointer absent) and dangling-pointer confirmation (pointer names a consumed/missing gate) both confirm via fallback with pointer repair.
-  - [ ] Block-time re-arm: a blocked alias-less spawn restores `pending_spawn_gate_id`.
-  - [ ] Multiple alias-less gates → `ambiguous_pending_gates` → `proceed-ambiguous-gates`; batch `B<n>` aliases unaffected and never confirmable by bare `PROCEED`.
-  - [ ] `proceed-no-gate` reachable only with zero alias-less pending gates.
+  - [x] Orphaned-pointer confirmation (gate present, pointer absent) and dangling-pointer confirmation (pointer names a consumed/missing gate) both confirm via fallback with pointer repair.
+  - [x] Block-time re-arm: a blocked alias-less spawn restores `pending_spawn_gate_id`.
+  - [x] Multiple alias-less gates → `ambiguous_pending_gates` → `proceed-ambiguous-gates`; batch `B<n>` aliases unaffected and never confirmable by bare `PROCEED`.
+  - [x] `proceed-no-gate` reachable only with zero alias-less pending gates.
 - Workstream B — two-phase admission
-  - [ ] Every admission lane (continuation, delta, session-grant, utility, override, confirmed-gate) writes provisional, not finalized.
-  - [ ] Authority consumption and provisional insertion persist in one strict mutation; in-lock dual-map check precedes consumption (no double gate consume on concurrent same-ID retry).
-  - [ ] Partial batch gates keep `consumeCount`/`consumeLimit` accounting; provisionalizing never deletes a multi-consume gate early.
-  - [ ] Denied-after-admission retry succeeds at any later delay without a second PROCEED, emits `spawn-reclaimed`, and consumes no new authority (stale `admittedAt` fixture — no expiry behavior).
-  - [ ] Finalized replay rejection: executed handoff re-dispatch blocks as `duplicate-handoff-id`.
-  - [ ] Classifier front-load: finalized/provisional discrimination precedes checkpoint/resolved/unresolved branches; reason-string fixtures updated deliberately.
-  - [ ] Delta trust: finalized parent authorizes; provisional-only parent does not.
-  - [ ] PostToolUse finalization for ordinary, empty, HALT, and failure-text outputs: exactly one finalized row, zero provisional rows after observed completion; `authorizedAt` equals the original `admittedAt`.
-  - [ ] `spawn-finalization-missing-provisional` emitted (ledgers unchanged) when no provisional matches, including when a finalized row already exists.
-  - [ ] Strict-write clobber regression: a legacy `readHookState`/`writeHookState` round-trip cannot erase or resurrect a provisional row.
+  - [x] Every admission lane (continuation, delta, session-grant, utility, override, confirmed-gate) writes provisional, not finalized.
+  - [x] Authority consumption and provisional insertion persist in one strict mutation; in-lock dual-map check precedes consumption (no double gate consume on concurrent same-ID retry).
+  - [x] Partial batch gates keep `consumeCount`/`consumeLimit` accounting; provisionalizing never deletes a multi-consume gate early.
+  - [x] Denied-after-admission retry succeeds at any later delay without a second PROCEED, emits `spawn-reclaimed`, and consumes no new authority (stale `admittedAt` fixture — no expiry behavior).
+  - [x] Finalized replay rejection: executed handoff re-dispatch blocks as `duplicate-handoff-id`.
+  - [x] Classifier front-load: finalized/provisional discrimination precedes checkpoint/resolved/unresolved branches; reason-string fixtures updated deliberately.
+  - [x] Delta trust: finalized parent authorizes; provisional-only parent does not.
+  - [x] PostToolUse finalization for ordinary, empty, HALT, and failure-text outputs: exactly one finalized row, zero provisional rows after observed completion; `authorizedAt` equals the original `admittedAt`.
+  - [x] `spawn-finalization-missing-provisional` emitted (ledgers unchanged) when no provisional matches, including when a finalized row already exists.
+  - [x] Strict-write clobber regression: a legacy `readHookState`/`writeHookState` round-trip cannot erase or resurrect a provisional row.
 - Verification
-  - [ ] `bun run hooks:typecheck` passes (tier-union exhaustiveness surfaced and resolved).
-  - [ ] `bun run hooks:verify` passes, including lock-contention behavior of the strict writers.
+  - [x] `bun run hooks:typecheck` passes (tier-union exhaustiveness surfaced and resolved).
+  - [x] `bun run hooks:verify` passes, including lock-contention behavior of the strict writers.
 
 ## Rollout Notes
 
@@ -133,11 +149,15 @@ A hard-gated spawn confirmed by one typed `PROCEED` is admitted exactly once, su
 
 ## Doc/Code Tensions
 
-- Live-code internal tension confirmed this pass: `classifySpawnAuthorization` orders phase-target branches ahead of the `currentHandoffAuthorized` branch, while `run` pre-empts all lanes with the duplicate block — the pure classifier and runtime precedence already disagree for admitted IDs. Step 3's front-loading resolves it rather than extending it.
-- `reference-index.md` and `invoke-contract.md` accurately describe the current immediate-ledger admission; they diverge when this lands unless Step 6 ships in the same change.
-- Inherited from planning, still standing: `hook-state.ts:7` documents the state file at a root path while the live file is workspace-scoped; `spawn-gate.ts` block messaging promises "Type PROCEED to continue" which the current implicit path cannot honor with a lost pointer (repaired by Steps 2–3).
+- Resolved in implementation: classifier and runtime now both front-load finalized duplicate rejection and provisional reclaim before phase classification.
+- Resolved in implementation: `reference-index.md` and `invoke-contract.md` now describe provisional admission, reclaim, and PostToolUse finalization rather than immediate ledger admission.
+- Resolved in implementation: alias-less spawn blocking re-arms the exact pending gate, so the "Type PROCEED to continue" message remains actionable after pointer loss.
+- Still standing and outside this issue: `hook-state.ts:7` documents the state file at a root path while the live file is workspace-scoped.
+- Implementation-plan wording originally said reclaim would refresh `admittedAt`, conflicting with the same plan's requirement that final `authorizedAt` equal the original admission time. Execution resolved the term to preserve the original `admittedAt` while performing a strict no-consumption rewrite; tests lock that no-expiry provenance behavior.
 
 ## Addendum Log
 
 - 2026-07-22: Scaffold created at import.
 - 2026-07-22: Implementation synthesis — merged both consultant positions and rebuttals: strict-owned provisional map with preserve-merge protection (Claude, conceded by Codex); classifier front-loading of admission state (Codex, grounded against the live branch order); `recordProvisionalSpawnAdmission` rename (Codex, contained at eight references); in-lock dual-map check before authority consumption (Codex); `missing-provisional` covers finalized-already-present — no silent success (Codex); finalization identity from the window-close prompt extraction (Claude, endorsed by Codex); `spawn-reclaimed` visibility (Claude). No open forks.
+- 2026-07-22: Implementation clarified reclaim provenance by preserving the original `admittedAt`; focused and full hook verification passed.
+- 2026-07-22: Quality Self-Check and degraded implementation QA completed; no blocking findings remained.
