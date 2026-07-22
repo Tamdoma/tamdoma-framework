@@ -1295,12 +1295,12 @@ async function runHtmlCommand(source, kind, flags) {
   }));
 }
 
-const sourceCommandHandlers = /** @type {Readonly<Record<string, SourceCommandHandler>>} */ (Object.freeze({
-  render_html: runHtmlCommand,
-  extract_text_style_evidence: runTextStyleCommand,
-  capture_creative: runCreativeCommand,
-  render_pdf: runPdfCommand,
-}));
+const sourceCommandHandlers = /** @type {ReadonlyMap<string, SourceCommandHandler>} */ (new Map([
+  ['render_html', runHtmlCommand],
+  ['extract_text_style_evidence', runTextStyleCommand],
+  ['capture_creative', runCreativeCommand],
+  ['render_pdf', runPdfCommand],
+]));
 
 /**
  * @param {string} command
@@ -1340,7 +1340,7 @@ async function main() {
     process.exit(0);
   }
 
-  const handler = sourceCommandHandlers[cmd];
+  const handler = sourceCommandHandlers.get(cmd);
   if (handler === undefined) {
     process.stderr.write(`unknown command: ${cmd}\n\n${USAGE}`);
     process.exit(2);

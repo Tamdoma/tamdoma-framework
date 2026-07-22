@@ -217,3 +217,16 @@ test('extract text style CLI rejects an invalid color scheme before launch', asy
   assert.equal(result.status, 1);
   assert.equal(JSON.parse(result.stderr).code, 'invalid_options');
 });
+
+test('render CLI rejects inherited object prototype names as unknown commands', async () => {
+  const { spawnSync } = await import('node:child_process');
+  for (const command of ['toString', 'constructor']) {
+    const result = spawnSync(process.execPath, ['../../scripts/render.mjs', command], {
+      cwd: new URL('.', import.meta.url),
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 2, `${command} should exit with usage status`);
+    assert.match(result.stderr, new RegExp(`^unknown command: ${command}\\n`));
+    assert.match(result.stderr, /\nUsage:\n/);
+  }
+});

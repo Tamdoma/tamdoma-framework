@@ -16,7 +16,7 @@ Used for CUSTOM pages — each page gets a bespoke composition.
   "page": "/url-path/",
   "pageType": "CUSTOM",
   "title": "Page Title",
-  "bodyBackground": "bg-white",
+  "bodyBackground": "bg-surface-base",
   "svgSymbols": ["leaf-1", "petal-cluster"],
   "globalDecorations": ["linen-texture-overlay"],
   "sections": [
@@ -91,7 +91,7 @@ Used for named template types — shared structure for all pages of that type.
   "$schema": "template-composition-v1",
   "templateType": "SERVICE",
   "pageCount": 8,
-  "bodyBackground": "bg-white",
+  "bodyBackground": "bg-surface-base",
   "svgSymbols": [],
   "globalDecorations": [],
   "pages": ["plumbing", "electrical", "hvac"],
@@ -114,7 +114,7 @@ Used for named template types — shared structure for all pages of that type.
           "slot": "hero",
           "suggestion": "service-specific photo"
         },
-        "background": "bg-white",
+        "background": "bg-surface-base",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -131,7 +131,7 @@ Used for named template types — shared structure for all pages of that type.
           { "role": "body-prose", "atom": "comp-section-content-body", "condition": "always" },
           { "role": "callout", "atom": "comp-block-callout-box", "condition": "when_present" }
         ],
-        "background": "bg-white",
+        "background": "bg-surface-card",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -152,7 +152,7 @@ Used for named template types — shared structure for all pages of that type.
           "subhead": "Browse nearby city pages grouped by county."
         },
         "rationale": "The section renders the IA-owned city inventory",
-        "background": "bg-white",
+        "background": "bg-surface-elevated",
         "decorations": [],
         "wrapper": null,
         "conditional": false
@@ -171,7 +171,7 @@ Used for named template types — shared structure for all pages of that type.
 - `contentArea`: Content area with ordered sections
 
 ### Optional Fields (template-level)
-- `bodyBackground`: Tailwind class for the page body/outermost wrapper background
+- `bodyBackground`: Exactly one closed semantic surface class for the page body/outermost wrapper: `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated`
 - `svgSymbols`: SVG symbol IDs to include in the page's `<svg>` sprite block
 - `globalDecorations`: Page-level decorative elements (texture overlays, grain filters)
 
