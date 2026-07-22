@@ -41,12 +41,12 @@ const CRITICAL_HOOKS: string[] = [
   'validation/validate-body-blocks.ts',
   'validation/validate-paragraph-rhythm.ts',
   'validation/validate-section-contract.ts',
-  'pretool/pretool-task.ts',
+  'pretool/pretool-agent.ts',
   'pretool/pretool-read.ts',
   'pretool/pretool-bash-astro-init.ts',
   'pretool/pretool-skill.ts',     // CC2.x Skill tool enforcement
   'pretool/pretool-web-surface.ts',
-  'posttool/posttool-task.ts',
+  'posttool/posttool-agent.ts',
   'posttool/posttool-read.ts',
   'posttool/posttool-skill.ts',    // CC2.x Skill tool post-processing
   'posttool/posttool-git-executor.ts', // Git automation trigger

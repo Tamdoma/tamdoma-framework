@@ -1,7 +1,7 @@
 /**
  * SKILL INVOCATION VALIDATOR
  *
- * Checks if Task prompts include skill specification.
+ * Checks if Agent prompts include skill specification.
  * Warns when a framework skill is invoked without an explicit skill path.
  * Advisory only - warns but does not block.
  */
@@ -92,7 +92,7 @@ function extractAgentName(taskContent: string, subagentType?: string): string | 
 // ============================================================================
 
 /**
- * Validate skill invocation in Task prompt
+ * Validate skill invocation in Agent prompt
  *
  * @param taskContent - The task prompt content
  * @param subagentType - The subagent_type parameter (if any)

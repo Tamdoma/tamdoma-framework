@@ -163,7 +163,7 @@ After init, the orchestrator runs phases in order.
 - Active workspace operator invariants are declared as `INV-N.md`; the resolver carries them through `operator_invariant_refs[]` and the handoff validator blocks silent drops.
 - Navigation-resident inventories render through composition `dataSource` and derived canonical datasets, not writer-authored entity enumeration.
 - The orchestrator manages phase sequencing — it is the project manager.
-- The orchestrator invokes skills through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`). If neither `Agent` nor `Task` is exposed, it halts with `SPAWN_LANE_UNAVAILABLE` instead of running the skill inline.
+- The orchestrator invokes skills through the canonical `Agent` spawn lane, normalized at PreToolUse by `.claude/hooks/infrastructure/enforcement/normalize.ts`. If `Agent` is not exposed, it halts with `SPAWN_LANE_UNAVAILABLE` instead of running the skill inline.
 - Integrations live at `integrations/` and talk to external APIs.
 
 ## One-Liner

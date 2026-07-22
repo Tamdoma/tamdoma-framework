@@ -65,7 +65,7 @@ function makeInvocation(
   fs.writeFileSync(resolvedHandoffPath, JSON.stringify(handoff), 'utf8');
 
   return {
-    tool: 'Task',
+    tool: 'Agent',
     skillName,
     skillNameFromText: null,
     subagentType: 'general-purpose',
@@ -208,7 +208,7 @@ test('sidecar staging persists when the later spawn gate refuses admission', () 
 });
 
 await test('text-detected framework skill without a handoff stops before library injection', async () => {
-  const invocation = normalizeInvocation('Task', {
+  const invocation = normalizeInvocation('Agent', {
     prompt: 'Run write-content without a handoff',
     subagent_type: 'general-purpose'
   });

@@ -2,7 +2,7 @@
  * HOOK STATE TRACKING
  *
  * Pending log reads, parallel phase and cohort trackers, verification gates,
- * and last Task artifact tracking. Private module behind the './hook-state'
+ * and last Agent artifact tracking. Private module behind the './hook-state'
  * facade.
  */
 
@@ -88,7 +88,7 @@ export function matchDeclaredOutputWindow(normalizedPath: string, now: number = 
 }
 
 /**
- * Set pending log read after Task/Skill returns.
+ * Set pending log read after Agent/Skill returns.
  * Stores into map keyed by normalized path — concurrent workers each get their own entry.
  */
 export function setPendingLogRead(logPath: string): void {
@@ -309,7 +309,7 @@ export function resolveVerificationGate(): void {
 }
 
 /**
- * Record last Task artifact for read warnings
+ * Record last Agent artifact for read warnings
  */
 export function setLastTaskArtifact(artifactPath: string): void {
   const state = readHookState();
@@ -319,7 +319,7 @@ export function setLastTaskArtifact(artifactPath: string): void {
 }
 
 /**
- * Get last Task artifact info
+ * Get last Agent artifact info
  */
 export function getLastTaskArtifact(): { path: string; time: number } | null {
   const state = readHookState();

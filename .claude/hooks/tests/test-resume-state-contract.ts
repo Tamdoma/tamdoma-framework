@@ -417,13 +417,13 @@ test('blocks parked handoff with malformed JSON and matching digest', () => {
   assertContains(result.message, 'parked_handoff_not_proceeding', 'block predicate');
 });
 
-test('pretool Task lane invokes resume-dispatch block end to end', () => {
+test('pretool Agent lane invokes resume-dispatch block end to end', () => {
   fs.unlinkSync(resumeStatePath());
-  const result = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-task.ts')], {
+  const result = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-agent.ts')], {
     cwd: tempRoot,
     env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
     input: JSON.stringify({
-      tool_name: 'Task',
+      tool_name: 'Agent',
       tool_input: {
         prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json',
         subagent_type: 'general-purpose'
@@ -435,14 +435,14 @@ test('pretool Task lane invokes resume-dispatch block end to end', () => {
   assertContains(result.stderr, '[tamdoma][BLOCK][resume-dispatch]', 'pretool stderr');
 });
 
-test('pretool Task lane blocks non-file resume artifact end to end', () => {
+test('pretool Agent lane blocks non-file resume artifact end to end', () => {
   fs.rmSync(resumeStatePath(), { force: true });
   fs.mkdirSync(resumeStatePath(), { recursive: true });
-  const result = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-task.ts')], {
+  const result = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-agent.ts')], {
     cwd: tempRoot,
     env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
     input: JSON.stringify({
-      tool_name: 'Task',
+      tool_name: 'Agent',
       tool_input: {
         prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json',
         subagent_type: 'general-purpose'
@@ -454,13 +454,13 @@ test('pretool Task lane blocks non-file resume artifact end to end', () => {
   assertContains(result.stderr, 'resume_state_artifact', 'pretool stderr');
 });
 
-test('pretool Task lane blocks malformed workspace resume_state_path end to end', () => {
+test('pretool Agent lane blocks malformed workspace resume_state_path end to end', () => {
   writeWorkspaceStateWithMalformedResumePath();
-  const result = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-task.ts')], {
+  const result = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-agent.ts')], {
     cwd: tempRoot,
     env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
     input: JSON.stringify({
-      tool_name: 'Task',
+      tool_name: 'Agent',
       tool_input: {
         prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json',
         subagent_type: 'general-purpose'
@@ -524,7 +524,7 @@ if (!message.includes('resume_state_artifact') || !message.includes('EBUSY')) {
   assert(result.status === 0, `expected busy read probe to pass, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
 });
 
-test('pretool Task lane blocks workspace state read errors end to end', () => {
+test('pretool Agent lane blocks workspace state read errors end to end', () => {
   const probePath = path.join(tempRoot, 'busy-workspace-state-pretool-probe.ts');
   fs.writeFileSync(probePath, `
 import { mock } from 'bun:test';
@@ -544,14 +544,14 @@ mock.module('fs', () => ({
   }
 }));
 
-await import(${JSON.stringify(pathToFileURL(path.join(__dirname, '..', 'pretool', 'pretool-task.ts')).href)});
+await import(${JSON.stringify(pathToFileURL(path.join(__dirname, '..', 'pretool', 'pretool-agent.ts')).href)});
 `, 'utf8');
 
   const result = spawnSync('bun', [probePath], {
     cwd: tempRoot,
     env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
     input: JSON.stringify({
-      tool_name: 'Task',
+      tool_name: 'Agent',
       tool_input: {
         prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json',
         subagent_type: 'general-purpose'
@@ -569,11 +569,11 @@ test('allows admin-create-resume-state dispatch to refresh stale resume artifact
   writeResumeState('2026-05-24T09:59:00.000Z', sha256Digest(content));
   writeRecoveryHandoff();
 
-  const spawnResult = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-task.ts')], {
+  const spawnResult = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-agent.ts')], {
     cwd: tempRoot,
     env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
     input: JSON.stringify({
-      tool_name: 'Task',
+      tool_name: 'Agent',
       tool_input: {
         prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/admin-create-resume-state.json',
         subagent_type: 'general-purpose'
@@ -588,15 +588,15 @@ test('allows admin-create-resume-state dispatch to refresh stale resume artifact
   assert(dispatchAfterRefresh.allowed, `expected refreshed resume artifact to pass, got ${dispatchAfterRefresh.message}`);
 });
 
-test('pretool Task lane blocks malformed parked handoff JSON with matching digest', () => {
+test('pretool Agent lane blocks malformed parked handoff JSON with matching digest', () => {
   const content = '{';
   fs.writeFileSync(handoffPath(), content, 'utf8');
   writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content));
-  const result = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-task.ts')], {
+  const result = spawnSync('bun', [path.join(__dirname, '..', 'pretool', 'pretool-agent.ts')], {
     cwd: tempRoot,
     env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
     input: JSON.stringify({
-      tool_name: 'Task',
+      tool_name: 'Agent',
       tool_input: {
         prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json',
         subagent_type: 'general-purpose'

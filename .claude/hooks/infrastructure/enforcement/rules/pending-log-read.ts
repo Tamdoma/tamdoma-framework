@@ -2,7 +2,7 @@
  * PENDING LOG READ RULE
  * Priority: 10 (Critical blocking)
  *
- * Blocks new Task/Skill spawns if orchestrator hasn't read the log from a previous execution.
+ * Blocks new Agent/Skill spawns if orchestrator hasn't read the log from a previous execution.
  * Warning at 3 calls, block at 5 calls without reading.
  */
 
@@ -15,7 +15,7 @@ const PENDING_LOG_READ_MAX_TOOL_CALLS = 5;
 const rule: Rule = {
   id: 'pending-log-read',
   appliesTo: {
-    tools: ['Task', 'Skill'],
+    tools: ['Agent', 'Skill'],
     phase: 'pre'
   },
 

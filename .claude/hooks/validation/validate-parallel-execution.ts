@@ -1,11 +1,11 @@
 /**
  * PARALLEL EXECUTION VALIDATOR
  *
- * Enforces parallelization policy at Task spawn time.
+ * Enforces parallelization policy at Agent spawn time.
  * Checks if a parallelizable skill is being spawned with multiple items
  * but without proper parallel execution protocol.
  *
- * Layer C from consultant solution: Enforce at PreToolUse Task hook.
+ * Layer C from consultant solution: Enforce at PreToolUse Agent hook.
  *
  * Behavior:
  * - BLOCK when itemCount >= parallel_mandatory_min_items (default: 10) without parallel markers
@@ -206,7 +206,7 @@ function stateHasParallelExecutionForSkill(
 
 /**
  * Check if parallel override is set in hook-state
- * Only accepts overrides from UserPromptSubmit (not spoofable from Task prompts)
+ * Only accepts overrides from UserPromptSubmit (not spoofable from Agent prompts)
  * @returns True if user has explicitly allowed sequential execution
  */
 function hasParallelOverride(): boolean {
@@ -366,7 +366,7 @@ export function isAllowedPrepSubroutine(subroutine: string, fm: SkillFrontmatter
 
 /**
  * Validate batch subroutine has required inputs
- * @param taskContent - Task prompt content
+ * @param taskContent - Agent prompt content
  * @param handoffInputs - Inputs from handoff.inputs (CC2.x)
  * @returns Validation result { valid: boolean, missing?: string[] }
  */

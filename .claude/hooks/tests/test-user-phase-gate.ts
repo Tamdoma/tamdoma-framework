@@ -84,7 +84,7 @@ activateWebsiteWorkspace();
 
 console.log('\nRule Logic (via getCurrentPhaseActor):');
 
-test('detects user phase and would block Task/Skill', () => {
+test('detects user phase and would block Agent/Skill', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: local-business-website
@@ -99,7 +99,7 @@ phase: info-gathering
   assertTrue(phaseInfo!.actor === 'user', 'Would trigger block');
 });
 
-test('detects system phase and would allow Task/Skill', () => {
+test('detects system phase and would allow Agent/Skill', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: local-business-website
@@ -113,7 +113,7 @@ phase: project-init
   assertTrue(phaseInfo!.actor !== 'user', 'Would not trigger block');
 });
 
-test('detects skill phase and would allow Task/Skill', () => {
+test('detects skill phase and would allow Agent/Skill', () => {
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: local-business-website

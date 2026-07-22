@@ -1,11 +1,11 @@
 {
-  "description": "Canonical Task contract injects libraries through hookSpecificOutput",
-  "hook": "pretool/pretool-task.ts",
+  "description": "Canonical Agent contract injects libraries through hookSpecificOutput",
+  "hook": "pretool/pretool-agent.ts",
   "cases": [
     {
       "name": "task_handoff_emits_injected_prompt",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/write-content-contract.json\nIMPORTANT: Execute Step 0 first.",
           "subagent_type": "general-purpose",
@@ -19,7 +19,7 @@
             "id": "fixture-write-content-contract",
             "skill": "arch-create-analytics-config",
             "mode": "direct",
-            "objective": "Fixture handoff for Task contract tests",
+            "objective": "Fixture handoff for Agent contract tests",
             "inputs": {
               "project_slug": "fixture-project",
               "business_data_path": ".spec/shared/business/"

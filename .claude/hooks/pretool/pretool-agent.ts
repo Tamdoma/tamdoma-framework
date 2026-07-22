@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
 /**
- * PRETOOL TASK HOOK
+ * PRETOOL AGENT HOOK
  *
- * Validates Task tool invocations using the v2 consolidated enforcement engine.
+ * Validates Agent tool invocations using the v2 consolidated enforcement engine.
  * Extracts shared logic into modular rules for easier maintenance.
  *
- * This is a PreToolUse hook that runs before every Task tool invocation.
+ * This is a PreToolUse hook that runs before every Agent tool invocation.
  */
 
 import { emit, readRequiredHookStdinJson, writeHookSpecificOutput, exitAllow, exitBlock } from '../infrastructure/hook-logger';
@@ -17,7 +17,7 @@ type RunEnforcement = (
   context: { phase: 'pre'; sessionId: string | null }
 ) => Promise<EnforcementResult>;
 
-function prepareTaskInvocation(
+function prepareAgentInvocation(
   toolName: string,
   toolInput: Record<string, unknown>
 ): { invocation: NormalizedInvocation; runEnforcement: RunEnforcement } {
@@ -38,13 +38,13 @@ function prepareTaskInvocation(
   const resumeSkillName: string | null = invocation.skillName || invocation.skillNameFromText || null;
   const resumeDispatchResult = validateResumeDispatch(toolInput, resumeSkillName);
   if (!resumeDispatchResult.allowed) {
-    console.error(resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Task dispatch blocked by Workspace Resume State freshness gate');
+    console.error(resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Agent dispatch blocked by Workspace Resume State freshness gate');
     exitBlock();
   }
   return { invocation, runEnforcement };
 }
 
-async function enforceTaskInvocation(
+async function enforceAgentInvocation(
   invocation: NormalizedInvocation,
   runEnforcement: RunEnforcement,
   sessionId: string | null
@@ -64,7 +64,7 @@ async function enforceTaskInvocation(
     }
     exitAllow();
   } catch (enforcementErr) {
-    console.error(`[pretool-task] Enforcement error, blocking: ${(enforcementErr as Error).message}`);
+    console.error(`[pretool-agent] Enforcement error, blocking: ${(enforcementErr as Error).message}`);
     exitBlock();
   }
 }
@@ -72,8 +72,8 @@ async function enforceTaskInvocation(
 async function main(): Promise<void> {
   const stdinResult = await readRequiredHookStdinJson();
   if (!stdinResult.ok) {
-    emit('BLOCK', 'hook-input-invalid', 'Task enforcement hook received invalid stdin JSON', {
-      script: 'pretool-task.ts',
+    emit('BLOCK', 'hook-input-invalid', 'Agent enforcement hook received invalid stdin JSON', {
+      script: 'pretool-agent.ts',
       error: stdinResult.error.message
     });
     exitBlock();
@@ -82,17 +82,17 @@ async function main(): Promise<void> {
   try {
     const { toolName, toolInput } = stdinResult.data;
 
-    // Only validate Task tool
-    if (toolName !== 'Task' && toolName !== 'Agent') {
+    // Only validate Agent tool
+    if (toolName !== 'Agent') {
       exitAllow();
     }
 
-    const { invocation, runEnforcement } = prepareTaskInvocation(toolName, toolInput);
-    await enforceTaskInvocation(invocation, runEnforcement, stdinResult.data.sessionId);
+    const { invocation, runEnforcement } = prepareAgentInvocation(toolName, toolInput);
+    await enforceAgentInvocation(invocation, runEnforcement, stdinResult.data.sessionId);
 
   } catch (error) {
-    emit('BLOCK', 'pretool-task-error', 'Task pre-enforcement error, blocking', {
-      script: 'pretool-task.ts',
+    emit('BLOCK', 'pretool-agent-error', 'Agent pre-enforcement error, blocking', {
+      script: 'pretool-agent.ts',
       error: (error as Error).message
     });
     exitBlock();

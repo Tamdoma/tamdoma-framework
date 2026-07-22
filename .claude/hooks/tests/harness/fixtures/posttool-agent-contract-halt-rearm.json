@@ -1,11 +1,11 @@
 {
-  "description": "PostTool Task HALT pins halt detection and pending-log output handling",
-  "hook": "posttool/posttool-task.ts",
+  "description": "PostTool Agent HALT pins halt detection and pending-log output handling",
+  "hook": "posttool/posttool-agent.ts",
   "cases": [
     {
       "name": "task_halt_emits_halt_and_pending_log_notices",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/posttool-halt-contract.json",
           "subagent_type": "general-purpose"

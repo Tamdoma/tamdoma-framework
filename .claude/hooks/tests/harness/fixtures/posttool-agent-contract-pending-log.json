@@ -1,11 +1,11 @@
 {
-  "description": "PostTool Task completion pins pending-log output handling",
-  "hook": "posttool/posttool-task.ts",
+  "description": "PostTool Agent completion pins pending-log output handling",
+  "hook": "posttool/posttool-agent.ts",
   "cases": [
     {
       "name": "task_completion_emits_pending_log_notice",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/posttool-pending-log-contract.json",
           "subagent_type": "general-purpose"

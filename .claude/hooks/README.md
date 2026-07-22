@@ -36,7 +36,7 @@ hooks/
 │   ├── validate-orchestrator-work.ts
 │   └── ...
 ├── pretool/                 # PreToolUse hooks
-│   ├── pretool-task.ts      # Task validation
+│   ├── pretool-agent.ts     # Agent validation
 │   ├── pretool-read.ts      # Read validation
 │   ├── pretool-bash-astro-init.ts  # Scaffolding command guard
 │   └── ...
@@ -184,11 +184,11 @@ Hooks are registered in `.claude/settings.json`:
     ],
     "PreToolUse": [
       { "matcher": "Write", "hooks": [...] },
-      { "matcher": "Task", "hooks": [...] },
+      { "matcher": "Agent", "hooks": [...] },
       { "matcher": "Bash", "hooks": [...] }
     ],
     "PostToolUse": [
-      { "matcher": "Task", "hooks": [...] }
+      { "matcher": "Agent", "hooks": [...] }
     ]
   }
 }

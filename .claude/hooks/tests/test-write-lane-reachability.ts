@@ -969,7 +969,7 @@ test('spawned Bash hook allows canonical assignment-prefixed writes, post-termin
 test('enforcement PreToolUse entrypoints block malformed JSON and protocol shapes', () => {
   const scripts = [
     { path: '.claude/hooks/index.ts', toolName: 'Write' },
-    { path: '.claude/hooks/pretool/pretool-task.ts', toolName: 'Task' },
+    { path: '.claude/hooks/pretool/pretool-agent.ts', toolName: 'Agent' },
     { path: '.claude/hooks/pretool/pretool-skill.ts', toolName: 'Skill' },
     { path: '.claude/hooks/pretool/pretool-bash-astro-init.ts', toolName: 'Bash' }
   ];
@@ -1044,9 +1044,9 @@ test('enforcement entrypoints block framework resolution failures', () => {
       code: 'pretool-write-error'
     },
     {
-      script: '.claude/hooks/pretool/pretool-task.ts',
-      input: JSON.stringify({ tool_name: 'Task', tool_input: { prompt: 'fixture' } }),
-      code: 'pretool-task-error'
+      script: '.claude/hooks/pretool/pretool-agent.ts',
+      input: JSON.stringify({ tool_name: 'Agent', tool_input: { prompt: 'fixture' } }),
+      code: 'pretool-agent-error'
     }
   ];
   for (const fixture of cases) {

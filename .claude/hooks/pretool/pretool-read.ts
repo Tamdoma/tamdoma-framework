@@ -6,11 +6,11 @@
  * 2. R4: Gates large artifact reads by file size
  *
  * Pattern to encourage:
- * - Task returns -> Orchestrator reads LOG (lightweight summary)
+ * - Agent returns -> Orchestrator reads LOG (lightweight summary)
  * - If review needed -> Spawn QA skill to verify artifact
  *
  * Pattern to discourage:
- * - Task returns -> Orchestrator reads full artifact (context pollution)
+ * - Agent returns -> Orchestrator reads full artifact (context pollution)
  *
  * Configuration:
  * - TAMDOMA_MAX_ARTIFACT_READ_BYTES: Threshold for large artifact warning (default: 12000)
@@ -103,7 +103,7 @@ async function main(): Promise<void> {
       }
     }
 
-    // Check if this was a recent Task artifact (within 60 seconds)
+    // Check if this was a recent Agent artifact (within 60 seconds)
     const lastArtifact = getLastTaskArtifact();
     const recentArtifactTime: number | null =
       lastArtifact !== null &&
@@ -115,9 +115,9 @@ async function main(): Promise<void> {
     // R2: Rate-limit artifact read warnings (30s interval)
     if (shouldEmitNotice('artifact-read', 30000)) {
       if (recentArtifactTime !== null) {
-        // Reading artifact immediately after Task returned it
+        // Reading artifact immediately after Agent returned it
         const secondsAgo: number = Math.round((Date.now() - recentArtifactTime) / 1000);
-        emit('WARN', 'artifact-read', `Reading artifact ${secondsAgo}s after Task; prefer reading the log`, { path: filePath });
+        emit('WARN', 'artifact-read', `Reading artifact ${secondsAgo}s after Agent; prefer reading the log`, { path: filePath });
       } else {
         // Reading any deliverable path
         emit('WARN', 'artifact-read', 'Reading deliverable directly; prefer logs or QA skill', { path: filePath });

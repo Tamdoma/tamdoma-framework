@@ -1,12 +1,12 @@
 {
-  "description": "Baseline test cases for posttool-task.js completion handling",
-  "hook": "posttool/posttool-task.ts",
+  "description": "Baseline test cases for posttool-agent.js completion handling",
+  "hook": "posttool/posttool-agent.ts",
   "cases": [
     {
       "name": "task_completion_sets_pending_log",
-      "description": "Task completion with log output should set pending log read",
+      "description": "Agent completion with log output should set pending log read",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/test-verify.json",
           "subagent_type": "general-purpose"
@@ -43,9 +43,9 @@
     },
     {
       "name": "task_halt_sets_pending_halt",
-      "description": "Task returning HALT should set pending halt state",
+      "description": "Agent returning HALT should set pending halt state",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/test-verify.json",
           "subagent_type": "general-purpose"
@@ -82,7 +82,7 @@
     },
     {
       "name": "non_task_tool_passthrough",
-      "description": "Non-Task tool passes through without processing",
+      "description": "Non-Agent tool passes through without processing",
       "input": {
         "tool_name": "Read",
         "tool_input": {

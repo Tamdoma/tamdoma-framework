@@ -244,12 +244,12 @@ test('T14b subroutine markdown singular residue fails with subroutine path', () 
   assert(finding?.path.endsWith('subroutines/prep/start.md'), `Expected subroutine path, got ${finding?.path}`);
 });
 
-test('T15 leaf Task call fails', () => {
+test('T15 leaf Agent call fails', () => {
   const report = run({
     ...partitionedTree(),
-    '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': 'Task(\n'
+    '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': 'Agent(\n'
   });
-  assert(toExitCode(report) === 0 && firstViolationKind(report, 'leaf_static'), 'Expected report-only Task leaf-static finding');
+  assert(toExitCode(report) === 0 && firstViolationKind(report, 'leaf_static'), 'Expected report-only Agent leaf-static finding');
 });
 
 test('T16 leaf Agent call fails', () => {
@@ -268,10 +268,10 @@ test('T17 leaf own subroutines array fails', () => {
   assert(toExitCode(report) === 0 && firstViolationKind(report, 'leaf_static'), 'Expected report-only leaf subroutines array finding');
 });
 
-test('T17b nested _shared leaf Task call fails without catalog surjection', () => {
+test('T17b nested _shared leaf Agent call fails without catalog surjection', () => {
   const report = run({
     ...partitionedTree(),
-    '.claude/skills/dev-fixture-skill/subroutines/_shared/nested/helper.md': 'Task(\n'
+    '.claude/skills/dev-fixture-skill/subroutines/_shared/nested/helper.md': 'Agent(\n'
   });
   assert(toExitCode(report) === 0 && firstViolationKind(report, 'leaf_static'), 'Expected report-only _shared leaf-static finding');
   assert(!firstViolationKind(report, 'surjection'), 'Expected _shared file to stay out of catalog surjection');

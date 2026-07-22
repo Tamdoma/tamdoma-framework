@@ -1,11 +1,11 @@
 {
-  "description": "Task contract blocks framework skills on noncanonical subagent types after real handoff parsing",
-  "hook": "pretool/pretool-task.ts",
+  "description": "Agent contract blocks framework skills on noncanonical subagent types after real handoff parsing",
+  "hook": "pretool/pretool-agent.ts",
   "cases": [
     {
       "name": "valid_handoff_disallowed_subagent_type_blocks",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/subagent-bypass-contract.json",
           "subagent_type": "Explore",

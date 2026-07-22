@@ -39,7 +39,7 @@ const BASELINE_TARGETS: string[] = [
   '.claude/hooks/tests/test-subagentstart-libraries.ts',
   '.claude/hooks/tests/test-spawn-gate-rule.ts',
   '.claude/hooks/tests/test-spawn-authorization-controls.ts',
-  '.claude/hooks/tests/test-task-lane-scope-tripwires.ts',
+  '.claude/hooks/tests/test-agent-lane-scope-tripwires.ts',
   '.claude/hooks/tests/test-resume-state-contract.ts',
   '.claude/hooks/tests/test-normalize-agent-canonicalization.ts',
   '.claude/hooks/tests/test-skill-invocation-guard.ts',

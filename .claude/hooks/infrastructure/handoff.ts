@@ -73,7 +73,7 @@ export function parseHandoffFile(inputPath: string): { handoff: ParsedHandoff; f
 }
 
 /**
- * Extract a handoff JSON path from freeform text (Task prompt).
+ * Extract a handoff JSON path from freeform text (Agent prompt).
  */
 export function extractHandoffPathFromText(text: string | null | undefined): string | null {
   if (!text) return null;

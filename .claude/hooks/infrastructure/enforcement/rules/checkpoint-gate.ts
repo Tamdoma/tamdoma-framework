@@ -7,7 +7,7 @@
  * - Pending status: Block spawns to later phases until approved
  *
  * SECURITY: Override only accepted via hook-state (set by UserPromptSubmit),
- * NOT from Task prompt content (which orchestrator can spoof).
+ * NOT from Agent prompt content (which orchestrator can spoof).
  */
 
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
@@ -45,7 +45,7 @@ function resolveCheckpointPhases(result: RuleResult): ParsedPhase[] | null {
 const rule: Rule = {
   id: 'checkpoint-gate',
   appliesTo: {
-    tools: ['Task', 'Skill'],
+    tools: ['Agent', 'Skill'],
     phase: 'pre'
   },
 
@@ -102,7 +102,7 @@ const rule: Rule = {
       if (handoff) {
         requestedPhase = readHandoffString(handoff, 'phase');
         requestedScope = readHandoffString(handoff, 'scope')?.toLowerCase() ?? null;
-      } else if (invocation.tool === 'Task' && invocation.taskPrompt) {
+      } else if (invocation.tool === 'Agent' && invocation.taskPrompt) {
         const phaseMatch = invocation.taskPrompt.match(/Phase:\s*(\S+)/i);
         const scopeMatch = invocation.taskPrompt.match(/Scope:\s*(\S+)/i);
         if (phaseMatch) requestedPhase = phaseMatch[1];

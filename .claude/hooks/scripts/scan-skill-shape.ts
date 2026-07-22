@@ -484,8 +484,8 @@ function checkLeafStatic(skill: Skill, root: string): Finding[] {
     let previousLine = '';
     for (let index = 0; index < lines.length; index++) {
       const line = lines[index];
-      if (line.includes('Task(')) {
-        findings.push(makeFinding(skill, root, 'leaf_static', `Leaf subroutine contains Task(: ${subroutine.id}`, subroutine.path, index + 1));
+      if (line.includes('Agent(')) {
+        findings.push(makeFinding(skill, root, 'leaf_static', `Leaf subroutine contains Agent(: ${subroutine.id}`, subroutine.path, index + 1));
       }
       if (line.includes('Agent(')) {
         findings.push(makeFinding(skill, root, 'leaf_static', `Leaf subroutine contains Agent(: ${subroutine.id}`, subroutine.path, index + 1));

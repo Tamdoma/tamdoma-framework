@@ -597,7 +597,7 @@ export const PARALLEL_OVERRIDE_TTL_MS = getTiming('parallel_override_ttl_ms');
 
 /**
  * Set parallel override from explicit user command
- * ONLY accept overrides from UserPromptSubmit, not from Task prompts
+ * ONLY accept overrides from UserPromptSubmit, not from Agent prompts
  */
 export function setParallelOverride(type: string): ParallelOverrideState {
   const state = readHookState();
@@ -643,13 +643,13 @@ export function clearParallelOverride(): void {
 //
 // Spawn override allows bypassing spawn confirmation for the next spawn.
 // SECURITY: Can ONLY be set by UserPromptSubmit (user types SPAWN OVERRIDE).
-// Task prompt content scanning is NOT accepted — prevents LLM self-bypass.
+// Agent prompt content scanning is NOT accepted — prevents LLM self-bypass.
 // One-shot: consumed on first use (cleared after next spawn).
 // ============================================================================
 
 /**
  * Set spawn override from explicit user command
- * ONLY accept from UserPromptSubmit, not from Task prompts
+ * ONLY accept from UserPromptSubmit, not from Agent prompts
  */
 export function setSpawnOverride(type: string): SpawnOverrideState {
   return mutateHookStateStrict((state) => {

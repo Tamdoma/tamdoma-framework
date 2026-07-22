@@ -1056,7 +1056,7 @@ test('schema-valid national brand IA handoff composes with legacy_full library i
   fs.writeFileSync(absoluteHandoffPath, JSON.stringify(handoff), 'utf8');
 
   const invocation = {
-    tool: 'Task',
+    tool: 'Agent',
     skillName: 'arch-create-ia',
     skillNameFromText: null,
     subagentType: 'general-purpose',

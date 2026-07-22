@@ -76,7 +76,7 @@ function clearRootState(): void {
 // Build a minimal NormalizedInvocation for a batch subroutine
 function makeBatchInvocation(skillName: string, subroutine: string, inputs: Record<string, unknown>) {
   return {
-    tool: 'Task',
+    tool: 'Agent',
     skillName,
     subagentType: 'general-purpose',
     taskPrompt: `Execute ${subroutine}`,
@@ -98,7 +98,7 @@ function makeBatchInvocation(skillName: string, subroutine: string, inputs: Reco
 // Build a minimal NormalizedInvocation for a unit subroutine
 function makeUnitInvocation(skillName: string, subroutine: string, inputs: Record<string, unknown>) {
   return {
-    tool: 'Task',
+    tool: 'Agent',
     skillName,
     subagentType: 'general-purpose',
     taskPrompt: `Execute ${subroutine}`,

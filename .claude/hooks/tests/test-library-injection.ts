@@ -139,7 +139,7 @@ function makeInvocation(
   fs.writeFileSync(resolvedHandoffPath, JSON.stringify(handoff), 'utf8');
 
   return {
-    tool: 'Task',
+    tool: 'Agent',
     skillName,
     skillNameFromText: null,
     subagentType: 'general-purpose',
@@ -183,7 +183,7 @@ test('missing default_load: true blocks legacy library injection fail-closed', (
   assertEqual(result.updatedInput, null, 'Blocked missing default_load spawn must not emit updatedInput');
 });
 
-test('default_load: true allows legacy injection and updates the Task prompt', () => {
+test('default_load: true allows legacy injection and updates the Agent prompt', () => {
   writeTempSkill('test-library-default-load-valid', legacyFrontmatter(true));
   invalidateCache();
 

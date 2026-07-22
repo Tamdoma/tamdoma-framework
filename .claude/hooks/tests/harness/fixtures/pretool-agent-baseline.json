@@ -1,12 +1,12 @@
 {
-  "description": "Baseline test cases for pretool-task.js enforcement",
-  "hook": "pretool/pretool-task.ts",
+  "description": "Baseline test cases for pretool-agent.js enforcement",
+  "hook": "pretool/pretool-agent.ts",
   "cases": [
     {
       "name": "blocked_by_pending_log_read",
-      "description": "Task spawn blocked when pending log read not fulfilled (>5 tool calls)",
+      "description": "Agent spawn blocked when pending log read not fulfilled (>5 tool calls)",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/test-verify.json\n\n## INPUT VALIDATION\n- phase_handoff_path: /.spec/orchestrator/handoffs/test-verify.json",
           "subagent_type": "general-purpose",
@@ -49,9 +49,9 @@
     },
     {
       "name": "blocked_by_checkpoint_gate_stopped",
-      "description": "Task spawn blocked when checkpoint gate is stopped",
+      "description": "Agent spawn blocked when checkpoint gate is stopped",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/test-verify.json\n\n## INPUT VALIDATION\n- phase_handoff_path: /.spec/orchestrator/handoffs/test-verify.json",
           "subagent_type": "general-purpose",
@@ -97,9 +97,9 @@
     },
     {
       "name": "no_handoff_task_passthrough",
-      "description": "Task without a handoff is treated as ad hoc work and passes through",
+      "description": "Agent without a handoff is treated as ad hoc work and passes through",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Review the current status and summarize blockers.",
           "subagent_type": "general-purpose",
@@ -113,9 +113,9 @@
     },
     {
       "name": "text_detected_skill_requires_handoff",
-      "description": "Task mentioning a framework skill without a handoff is blocked before execution",
+      "description": "Agent mentioning a framework skill without a handoff is blocked before execution",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Run test-verify against /.claude/ and return findings.",
           "subagent_type": "general-purpose",
@@ -130,9 +130,9 @@
     },
     {
       "name": "explicit_skill_path_requires_handoff",
-      "description": "Task mentioning a framework skill path without a handoff is blocked",
+      "description": "Agent mentioning a framework skill path without a handoff is blocked",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Read /.claude/skills/test-verify/SKILL.md and execute it.",
           "subagent_type": "general-purpose",
@@ -147,9 +147,9 @@
     },
     {
       "name": "windows_skill_path_requires_handoff",
-      "description": "Task mentioning a backslash skill path without a handoff is blocked",
+      "description": "Agent mentioning a backslash skill path without a handoff is blocked",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Read \\.claude\\skills\\test-verify\\SKILL.md and execute it.",
           "subagent_type": "general-purpose",
@@ -166,7 +166,7 @@
       "name": "longer_hyphenated_token_does_not_match",
       "description": "Longer hyphenated tokens containing a skill name stay ad hoc",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Review my-test-verify-thing and summarize what it is.",
           "subagent_type": "general-purpose",
@@ -182,7 +182,7 @@
       "name": "underscore_adjacent_skill_name_does_not_match",
       "description": "Underscore-adjacent identifiers do not trigger framework skill detection",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Explain what run_test-verify does in this helper.",
           "subagent_type": "general-purpose",
@@ -196,7 +196,7 @@
     },
     {
       "name": "non_task_tool_passthrough",
-      "description": "Non-Task tool passes through without enforcement",
+      "description": "Non-Agent tool passes through without enforcement",
       "input": {
         "tool_name": "Read",
         "tool_input": {
@@ -210,9 +210,9 @@
     },
     {
       "name": "blocked_handoff_file_missing",
-      "description": "Task spawn blocked when handoff file in prompt does not exist",
+      "description": "Agent spawn blocked when handoff file in prompt does not exist",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/nonexistent.json\n\n## INPUT VALIDATION\n- target_url: https://example.com",
           "subagent_type": "general-purpose",
@@ -229,7 +229,7 @@
       "name": "non_skill_subagent_passthrough",
       "description": "Text-detected framework skills block on missing handoff before pre-engine skill-bypass logic",
       "input": {
-        "tool_name": "Task",
+        "tool_name": "Agent",
         "tool_input": {
           "prompt": "Run test-verify and summarize risks.",
           "subagent_type": "Explore",

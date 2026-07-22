@@ -76,7 +76,7 @@ export function openDeclaredOutputAuthority(
       buildDeclaredOutputAuthority(handoffPath, handoff)
     );
   } catch (error) {
-    emit('ERROR', 'declared-output-window', 'Could not open declared-output window; blocking Task dispatch', {
+    emit('ERROR', 'declared-output-window', 'Could not open declared-output window; blocking Agent dispatch', {
       handoff_path: handoffPath,
       error: (error as Error).message
     });

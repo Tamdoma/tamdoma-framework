@@ -199,7 +199,7 @@ function validateBatchExecution(invocation: NormalizedInvocation): RuleResult {
 const rule = {
   id: 'manifest-enforcement',
   appliesTo: {
-    tools: ['Task', 'Skill'],
+    tools: ['Agent', 'Skill'],
     phase: 'pre' as const
   },
 

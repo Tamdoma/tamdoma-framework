@@ -88,21 +88,11 @@
         ]
       },
       {
-        "matcher": "Task",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-task.ts\"",
-            "timeout": 8
-          }
-        ]
-      },
-      {
         "matcher": "Agent",
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-task.ts\"",
+            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-agent.ts\"",
             "timeout": 8
           }
         ]
@@ -160,21 +150,11 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Task",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/posttool/posttool-task.ts\"",
-            "timeout": 8
-          }
-        ]
-      },
-      {
         "matcher": "Agent",
         "hooks": [
           {
             "type": "command",
-            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/posttool/posttool-task.ts\"",
+            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/posttool/posttool-agent.ts\"",
             "timeout": 8
           }
         ]

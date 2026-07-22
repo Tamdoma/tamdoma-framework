@@ -24,8 +24,8 @@ fs.symlinkSync(path.join(frameworkRoot, '.claude'), path.join(root, '.claude'), 
 process.env.CLAUDE_PROJECT_DIR = root;
 setTestSpecRoot(path.join(root, '.spec'));
 const userPromptScript = path.join(frameworkRoot, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts');
-const pretoolScript = path.join(frameworkRoot, '.claude', 'hooks', 'pretool', 'pretool-task.ts');
-const posttoolScript = path.join(frameworkRoot, '.claude', 'hooks', 'posttool', 'posttool-task.ts');
+const pretoolScript = path.join(frameworkRoot, '.claude', 'hooks', 'pretool', 'pretool-agent.ts');
+const posttoolScript = path.join(frameworkRoot, '.claude', 'hooks', 'posttool', 'posttool-agent.ts');
 const pretoolWebScript = path.join(frameworkRoot, '.claude', 'hooks', 'pretool', 'pretool-web-surface.ts');
 const handoffDirectory = path.join(root, '.spec', 'orchestrator', 'handoffs');
 
@@ -89,7 +89,7 @@ function writeDirectHandoff(id: string, skill: string = 'admin-project-init'): s
 function runPretool(handoffPath: string, sessionId: string): HookResult {
   return runHook(pretoolScript, {
     session_id: sessionId,
-    tool_name: 'Task',
+    tool_name: 'Agent',
     tool_input: {
       prompt: `Handoff: ${handoffPath}`,
       subagent_type: 'general-purpose'
@@ -144,7 +144,7 @@ test('malformed session identity blocks enforcement PreTool readers', () => {
     { script: pretoolWebScript, toolName: 'WebFetch', toolInput: { url: 'https://example.com' }, sessionId: '   ' },
     {
       script: pretoolScript,
-      toolName: 'Task',
+      toolName: 'Agent',
       toolInput: { prompt: 'Execute write-content', subagent_type: 'general-purpose' },
       sessionId: 7
     }

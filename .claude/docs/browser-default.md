@@ -115,7 +115,7 @@ limited to the enumerated live matchers and fixture-proven classifier shapes:
 - The exact `WebFetch` matcher blocks with guidance for the rendered-page
   connector lane and the honest plain-HTTP raw-resource lane.
 - Skill blocks browser-capability names after preserving the standing user-tool
-  carve-outs. Task carries the same rule as defense-in-depth for names visible
+  carve-outs. Agent carries the same rule as defense-in-depth for names visible
   through normalized handoffs or the framework registry.
 - The proven `mcp__claude-in-chrome__.*` server identity exits successfully with
   one structured warning that redirects framework research, verification, and

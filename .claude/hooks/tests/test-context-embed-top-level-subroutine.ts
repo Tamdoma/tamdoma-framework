@@ -50,7 +50,7 @@ function cleanup(): void {
 
 function runContextEmbed(unitSpecPath: string, brandVoicePath: string, subroutines: string[]): RuleResult {
   return rule.run({
-    tool: 'Task',
+    tool: 'Agent',
     skillName: 'write-content',
     skillNameFromText: null,
     subagentType: 'general-purpose',

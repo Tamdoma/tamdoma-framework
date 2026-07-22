@@ -2,7 +2,7 @@
 /**
  * POSTTOOL GIT EXECUTOR HOOK (PostToolUse)
  *
- * Fires after Task and Skill tool uses. Checks if the git signal queue
+ * Fires after Agent and Skill tool uses. Checks if the git signal queue
  * has pending signals and spawns the git-executor CLI driver to drain them.
  *
  * Fast path: if queue empty or automation disabled, exits in <10ms.

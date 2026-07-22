@@ -2,7 +2,7 @@
  * HOOK STATE MANAGEMENT
  *
  * Persistent state tracking across hook invocations for the orchestrator.
- * Tracks pending log reads and recent Task outputs to enforce skill workflow.
+ * Tracks pending log reads and recent Agent outputs to enforce skill workflow.
  *
  * State file: /.spec/orchestrator/.hook-state.json
  *
@@ -16,7 +16,7 @@
  *     }
  *   },
  *   last_task_artifact: string,  // Path to last artifact (for read warnings)
- *   last_task_time: number,      // When last Task completed
+ *   last_task_time: number,      // When last Agent completed
  *   notices: {                   // Rate limiting for hook notices (R2)
  *     [code: string]: {
  *       last: number,            // Timestamp of last emission

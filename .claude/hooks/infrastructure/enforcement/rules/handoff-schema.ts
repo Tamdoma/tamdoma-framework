@@ -2,9 +2,9 @@
  * HANDOFF SCHEMA RULE
  * Priority: 20 (Schema/contract)
  *
- * Validates handoff JSON structure for Task/Skill invocations.
+ * Validates handoff JSON structure for Agent/Skill invocations.
  * For Skill tool: handoff is required
- * For Task tool: handoff required for framework skills, optional for utility tasks; validated if present
+ * For Agent tool: handoff required for framework skills, optional for utility work; validated if present
  */
 
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
@@ -18,7 +18,7 @@ const { createHandoffValidationContext, validateHandoffSchema } = require('../..
 const rule = {
   id: 'handoff-schema',
   appliesTo: {
-    tools: ['Task', 'Skill'],
+    tools: ['Agent', 'Skill'],
     phase: 'pre' as const
   },
 
@@ -26,7 +26,7 @@ const rule = {
     const result = makeRuleResult();
     const validationContext = createHandoffValidationContext();
 
-    if (invocation.tool === 'Task' && invocation.handoffPath && !invocation.handoff) {
+    if (invocation.tool === 'Agent' && invocation.handoffPath && !invocation.handoff) {
       pushBlock(result, 'handoff-missing',
         `Could not read handoff JSON at ${invocation.handoffPath}`,
         { skill: invocation.skillName || '', path: invocation.handoffPath });
@@ -38,8 +38,8 @@ const rule = {
       return result;
     }
 
-    // Task tool: require handoff for detected framework skills
-    if (invocation.tool === 'Task' && !invocation.handoffPath) {
+    // Agent tool: require handoff for detected framework skills
+    if (invocation.tool === 'Agent' && !invocation.handoffPath) {
       pushBlock(result, 'handoff-required',
         'Framework skill execution requires a handoff JSON. See invoke-contract.md Steps 1-5.',
         { skill: invocation.skillNameFromText || invocation.skillName || '', source: 'text-detection' });
@@ -76,7 +76,7 @@ const rule = {
         }
       }
 
-    } else if (invocation.tool === 'Task') {
+    } else if (invocation.tool === 'Agent') {
       // Validate if handoff is present
       if (invocation.handoff) {
         const schemaResult = validateHandoffSchema(invocation.handoff, invocation.skillName, validationContext);

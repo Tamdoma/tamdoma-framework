@@ -15,7 +15,7 @@ function test(name: string, fn: () => void): void {
 }
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mode-drift-pretool-'));
-const pretoolTaskPath = path.join(__dirname, '..', 'pretool', 'pretool-task.ts');
+const pretoolAgentPath = path.join(__dirname, '..', 'pretool', 'pretool-agent.ts');
 
 function writeFile(filePath: string, content: string): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -70,7 +70,7 @@ default_planning_root: .spec/workspaces/website/
 }
 
 function runPretool(extraEnv: Record<string, string> = {}): SpawnSyncReturns<string> {
-  return spawnSync('bun', [pretoolTaskPath], {
+  return spawnSync('bun', [pretoolAgentPath], {
     cwd: tempRoot,
     env: {
       ...process.env,
@@ -79,7 +79,7 @@ function runPretool(extraEnv: Record<string, string> = {}): SpawnSyncReturns<str
       ...extraEnv
     },
     input: JSON.stringify({
-      tool_name: 'Task',
+      tool_name: 'Agent',
       tool_input: {
         description: 'utility task',
         prompt: 'Do a utility task'
@@ -93,7 +93,7 @@ console.log('\nMode Drift PreTool Tests');
 console.log('='.repeat(50));
 
 try {
-  test('Task prehook migrates legacy root mode before drift enforcement', () => {
+  test('Agent prehook migrates legacy root mode before drift enforcement', () => {
     writeConfig('direct');
     writeState('.spec/orchestrator/state.md', `mode: direct
 last_updated: null
@@ -111,11 +111,11 @@ last_updated: null`);
     assertEqual(result.status, 0, result.stderr || result.stdout);
     assertFalse(rootState.includes('mode:'), 'migration should remove root mode before enforcement');
     assertEqual(fs.existsSync(path.join(tempRoot, '.spec', 'learnings', 'corrections.md')), false, 'migration should not create a corrections file');
-    assertEqual(fs.readFileSync(path.join(tempRoot, '.spec', 'patches', 'hooked.patch'), 'utf8'), 'hooked bytes\n', 'Task prehook should migrate the patch archive');
-    assertEqual(fs.existsSync(path.join(tempRoot, '.spec', 'learnings')), false, 'Task prehook should remove the verified legacy tree');
+    assertEqual(fs.readFileSync(path.join(tempRoot, '.spec', 'patches', 'hooked.patch'), 'utf8'), 'hooked bytes\n', 'Agent prehook should migrate the patch archive');
+    assertEqual(fs.existsSync(path.join(tempRoot, '.spec', 'learnings')), false, 'Agent prehook should remove the verified legacy tree');
   });
 
-  test('Task prehook strips reintroduced root mode again', () => {
+  test('Agent prehook strips reintroduced root mode again', () => {
     writeConfig('direct');
     writeState('.spec/orchestrator/state.md', `mode: direct
 last_updated: null
@@ -140,7 +140,7 @@ workspace: website`);
     assertEqual(fs.existsSync(path.join(tempRoot, '.spec', 'learnings', 'corrections.md')), false, 'repeated migration should not create a corrections file');
   });
 
-  test('Task prehook blocks legacy root mode when migration is test-disabled', () => {
+  test('Agent prehook blocks legacy root mode when migration is test-disabled', () => {
     writeConfig('direct');
     writeState('.spec/orchestrator/state.md', `mode: direct
 last_updated: null
@@ -157,7 +157,7 @@ last_updated: null`);
     assertContains(result.stderr, 'MODE_DRIFT_LEGACY_ROOT_SENTINEL_FIELD', 'stderr should include stable legacy code');
   });
 
-  test('Task prehook blocks workspace/config mode drift through loaded enforcement rule', () => {
+  test('Agent prehook blocks workspace/config mode drift through loaded enforcement rule', () => {
     writeConfig('blueprint');
     writeState('.spec/orchestrator/state.md', `last_updated: null
 workspace: website`);

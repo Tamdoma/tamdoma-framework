@@ -29,7 +29,7 @@ function runTests(): TestResult[] {
 
   const {
     resolveBranchType, buildBranchName,
-    buildPhaseCommitMessage, buildTaskCommitMessage, buildMergeCommitMessage,
+    buildPhaseCommitMessage, buildAgentCommitMessage, buildMergeCommitMessage,
     extractLogSummary
   } = require('../infrastructure/git-messages');
 
@@ -129,13 +129,13 @@ function runTests(): TestResult[] {
     assert(msg.includes('test(seo-overhaul)'), 'test prefix -> test type');
   });
 
-  test('buildTaskCommitMessage: basic', () => {
-    const msg = buildTaskCommitMessage({ skill: 'dev-fix-login-bug' });
+  test('buildAgentCommitMessage: basic', () => {
+    const msg = buildAgentCommitMessage({ skill: 'dev-fix-login-bug' });
     assert(msg.startsWith('fix:'), `should start with fix:, got: ${msg}`);
   });
 
-  test('buildTaskCommitMessage: with summary', () => {
-    const msg = buildTaskCommitMessage({
+  test('buildAgentCommitMessage: with summary', () => {
+    const msg = buildAgentCommitMessage({
       skill: 'dev-optimize-queries',
       summary: 'optimize database queries',
       coAuthor: 'Claude <noreply@anthropic.com>'

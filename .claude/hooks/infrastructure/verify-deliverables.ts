@@ -1,7 +1,7 @@
 /**
  * DELIVERABLE VERIFICATION UTILITY
  *
- * Called by orchestrator after sub-agent Task completes.
+ * Called by orchestrator after a subagent completes.
  * Verifies all expected deliverables exist at declared paths.
  */
 

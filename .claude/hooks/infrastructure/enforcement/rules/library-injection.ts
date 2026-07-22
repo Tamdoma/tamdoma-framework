@@ -114,7 +114,7 @@ function selectedLoadSet(contract: SkillContextLoadingContract, handoff: Handoff
 const rule = {
   id: 'library-injection',
   appliesTo: {
-    tools: ['Task'],
+    tools: ['Agent'],
     phase: 'pre' as const
   },
 

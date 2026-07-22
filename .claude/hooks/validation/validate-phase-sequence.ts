@@ -2,7 +2,7 @@
  * PHASE SEQUENCE VALIDATOR
  *
  * Ensures orchestrator executes blueprint phases in declared order.
- * Applies structured handoff-derived phase targeting for Task spawns.
+ * Applies structured handoff-derived phase targeting for Agent spawns.
  */
 
 import * as fs from 'fs';

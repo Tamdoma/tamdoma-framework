@@ -335,13 +335,13 @@ function handleExistingAdmission(execution: SpawnExecution): boolean {
 const rule = {
   id: 'spawn-gate',
   appliesTo: {
-    tools: ['Task'],
+    tools: ['Agent'],
     phase: 'pre' as const
   },
 
   run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
-    if (invocation.tool !== 'Task' || !isTamdomaSkill(invocation)) {
+    if (invocation.tool !== 'Agent' || !isTamdomaSkill(invocation)) {
       return result;
     }
     const skill = invocation.skillName!;

@@ -2,7 +2,7 @@
  * ENSURE .SPEC EXISTS HOOK
  *
  * Auto-creates .spec/ from template if it doesn't exist.
- * Called before any Write/Edit/Task operation.
+ * Called before any Write/Edit/Agent operation.
  */
 
 import * as fs from 'fs';

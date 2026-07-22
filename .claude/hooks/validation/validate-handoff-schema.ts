@@ -1,8 +1,8 @@
 /**
  * HANDOFF SCHEMA VALIDATOR (handoff-v1)
  *
- * Validates required fields for deterministic Skill/Task execution.
- * Used by both Task and Skill hooks when a handoff JSON is provided.
+ * Validates required fields for deterministic Skill/Agent execution.
+ * Used by both Agent and Skill hooks when a handoff JSON is provided.
  *
  * Enhanced with input manifest validation:
  * - Required input enforcement from skill frontmatter manifest

@@ -265,7 +265,7 @@ export function clearCheckpointGate(): void {
 
 /**
  * Set checkpoint override from explicit user command
- * ONLY accept overrides from UserPromptSubmit, not from Task prompts
+ * ONLY accept overrides from UserPromptSubmit, not from Agent prompts
  */
 export function setCheckpointOverride(overrideType: string): CheckpointGateState | null {
   const state = readHookState();

@@ -197,8 +197,8 @@ function authorizeAdapterDispatch(): void {
   assertEqual(confirmation.ok, true, 'adapter intent-gate confirmation');
 }
 
-function runPretool(toolName: 'Task' | 'Agent', prompt: string): ReturnType<typeof spawnSync> {
-  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'pretool', 'pretool-task.ts')], {
+function runPretool(toolName: 'Agent' | 'Agent', prompt: string): ReturnType<typeof spawnSync> {
+  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'pretool', 'pretool-agent.ts')], {
     cwd: TEMP_ROOT,
     input: JSON.stringify({
       tool_name: toolName,
@@ -231,8 +231,8 @@ function runWriteLane(toolName: 'Write' | 'Edit', filePath: string): ReturnType<
   });
 }
 
-function runPosttool(toolName: 'Task' | 'Agent', toolOutput: string): ReturnType<typeof spawnSync> {
-  const hookPath = path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'posttool-task.ts');
+function runPosttool(toolName: 'Agent' | 'Agent', toolOutput: string): ReturnType<typeof spawnSync> {
+  const hookPath = path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'posttool-agent.ts');
   return spawnSync('bun', [hookPath], {
     cwd: TEMP_ROOT,
     input: JSON.stringify({
@@ -347,9 +347,9 @@ test('active variant declarations are the only variant declarations with authori
   assertEqual(entries.some((entry) => entry.key === 'other_path'), true, 'active variant declaration');
 });
 
-test('Task and Agent PreToolUse open a window only after validated enforcement allows', () => {
+test('Agent and Agent PreToolUse open a window only after validated enforcement allows', () => {
   writeAdapterHandoff();
-  for (const toolName of ['Task', 'Agent'] as const) {
+  for (const toolName of ['Agent', 'Agent'] as const) {
     clearStateArtifacts();
     authorizeAdapterDispatch();
     const result = runPretool(toolName, `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
@@ -364,12 +364,12 @@ test('Task and Agent PreToolUse open a window only after validated enforcement a
 
 test('utility, no-handoff, blocked, malformed, and admission-persistence-failure dispatches open no window', () => {
   clearStateArtifacts();
-  const utility = runPretool('Task', 'Summarize the fixture without invoking a framework skill.');
+  const utility = runPretool('Agent', 'Summarize the fixture without invoking a framework skill.');
   assertEqual(utility.status, 0, `utility dispatch status: ${utility.stderr}`);
   assertEqual(readState().active_declared_output_windows, undefined, 'utility window');
 
   clearStateArtifacts();
-  const noHandoff = runPretool('Task', 'Run test-audit-journey-strategy now.');
+  const noHandoff = runPretool('Agent', 'Run test-audit-journey-strategy now.');
   assertEqual(noHandoff.status, 2, 'framework no-handoff dispatch status');
   assertEqual(readState().active_declared_output_windows, undefined, 'no-handoff window');
 
@@ -381,7 +381,7 @@ test('utility, no-handoff, blocked, malformed, and admission-persistence-failure
 
   clearStateArtifacts();
   writeFile(path.join(TEMP_ROOT, ADAPTER_HANDOFF_PATH.replace(/^\/+/, '')), '{');
-  const malformed = runPretool('Task', `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
+  const malformed = runPretool('Agent', `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
   assertEqual(malformed.status, 2, 'malformed dispatch status');
   assertEqual(readState().active_declared_output_windows, undefined, 'malformed window');
 
@@ -389,7 +389,7 @@ test('utility, no-handoff, blocked, malformed, and admission-persistence-failure
   writeAdapterHandoff();
   authorizeAdapterDispatch();
   fs.mkdirSync(TEMP_PATH, { recursive: true });
-  const persistenceFailure = runPretool('Task', `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
+  const persistenceFailure = runPretool('Agent', `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
   assertEqual(persistenceFailure.status, 2, 'persistence-failure dispatch status');
   assert(
     `${persistenceFailure.stdout || ''}${persistenceFailure.stderr || ''}`.includes('[enforcement-rule-error]'),
@@ -406,7 +406,7 @@ test('real Write and Edit lanes allow declared files and non-canonical logs only
 
   writeAdapterHandoff();
   authorizeAdapterDispatch();
-  const dispatch = runPretool('Task', `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
+  const dispatch = runPretool('Agent', `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
   assertEqual(dispatch.status, 0, `Write-lane dispatch status: ${dispatch.stderr}`);
   assertEqual(runWriteLane('Write', ADAPTER_DELIVERABLE_PATH).status, 0, 'in-window Write allow');
   assertEqual(runWriteLane('Edit', ADAPTER_LOG_PATH).status, 0, 'in-window Edit allow');
@@ -437,7 +437,7 @@ test('exact, recursive, run-root, normalization, and case matching stay path-sco
 test('no-window block message and canonical-log carve-out are unchanged', () => {
   clearStateArtifacts();
   const blocked = validateOrchestratorWork('Write', { file_path: '/.spec/testing/deliverables/no-window.md' });
-  assertEqual(blocked.message, '[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Task tool path=/.spec/testing/deliverables/no-window.md type=artifact', 'baseline block message');
+  assertEqual(blocked.message, '[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Agent tool path=/.spec/testing/deliverables/no-window.md type=artifact', 'baseline block message');
   assertEqual(validateOrchestratorWork('Write', {
     file_path: '/.spec/testing/logs/test-audit-journey-strategy/canonical.md'
   }).allowed, true, 'canonical log carve-out');
@@ -733,9 +733,9 @@ try {
   assert(`${result.stdout || ''}${result.stderr || ''}`.includes('[declared-output-window]'), 'specific dispatch diagnostic');
 });
 
-test('Task and Agent completion close success, failure, HALT, and empty-output windows', () => {
+test('Agent and Agent completion close success, failure, HALT, and empty-output windows', () => {
   const outputs = ['DONE', 'status: failed', 'HALT: MISSING_INPUT: [fixture]', ''];
-  for (const toolName of ['Task', 'Agent'] as const) {
+  for (const toolName of ['Agent', 'Agent'] as const) {
     for (const toolOutput of outputs) {
       clearStateArtifacts();
       openDeclaredOutputWindow(normalizePath(HANDOFF_PATH), authority(`${toolName}-${toolOutput || 'empty'}`));

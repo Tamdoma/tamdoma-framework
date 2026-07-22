@@ -55,25 +55,31 @@ try {
     model: 'sonnet'
   };
 
-  const taskInvocation = normalizeInvocation('Task', toolInput);
   const agentInvocation = normalizeInvocation('Agent', toolInput);
+  const legacyTaskInvocation = normalizeInvocation('Task', toolInput);
 
-  test('Task remains canonical Task', () => {
-    assertEqual(taskInvocation.tool, 'Task', 'Task tool');
-  });
-
-  test('Agent canonicalizes to Task', () => {
-    assertEqual(agentInvocation.tool, 'Task', 'Agent tool');
+  test('Agent remains canonical Agent', () => {
+    assertEqual(agentInvocation.tool, 'Agent', 'Agent tool');
   });
 
   test('Agent preserves raw input object identity', () => {
     assertEqual(agentInvocation.raw, toolInput, 'Agent raw input');
   });
 
-  test('Agent matches Task normalized delegation fields', () => {
-    for (const key of ['taskPrompt', 'subagentType', 'model', 'handoffPath', 'handoff', 'skillName', 'skillPath']) {
-      assertDeepEqual(agentInvocation[key], taskInvocation[key], key);
-    }
+  test('Agent populates normalized delegation fields', () => {
+    assertEqual(agentInvocation.taskPrompt, toolInput.prompt, 'Agent prompt');
+    assertEqual(agentInvocation.subagentType, toolInput.subagent_type, 'Agent subagent type');
+    assertEqual(agentInvocation.model, toolInput.model, 'Agent model');
+    assertEqual(agentInvocation.handoffPath, handoffRepoPath, 'Agent handoff path');
+    assertDeepEqual(agentInvocation.handoff?.id, 'fixture-normalize-agent-canonicalization', 'Agent handoff');
+    assertEqual(agentInvocation.skillName, 'test-verify', 'Agent skill');
+  });
+
+  test('legacy Task input is not specially handled', () => {
+    assertEqual(legacyTaskInvocation.tool, 'Task', 'legacy tool remains unrecognized input data');
+    assertEqual(legacyTaskInvocation.taskPrompt, null, 'legacy prompt');
+    assertEqual(legacyTaskInvocation.handoffPath, null, 'legacy handoff path');
+    assertEqual(legacyTaskInvocation.skillName, null, 'legacy skill');
   });
 } finally {
   cleanupHandoff();

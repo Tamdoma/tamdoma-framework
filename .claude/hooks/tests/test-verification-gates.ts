@@ -237,7 +237,7 @@ test('different skill is blocked when gate is pending', () => {
   assertTrue(result.blocks[0].message.includes('Re-run skill'), 'Block message should instruct re-run');
 });
 
-test('Task tool is blocked when gate is pending', () => {
+test('Agent tool is blocked when gate is pending', () => {
   const ruleMod = require('../infrastructure/enforcement/rules/verification-gate-failure');
   const rule = ruleMod.default || ruleMod;
 
@@ -250,7 +250,7 @@ test('Task tool is blocked when gate is pending', () => {
   });
 
   const invocation = {
-    tool: 'Task',
+    tool: 'Agent',
     skillName: null,
     subagentType: null,
     taskPrompt: 'do something',
@@ -264,7 +264,7 @@ test('Task tool is blocked when gate is pending', () => {
   };
 
   const result = rule.run(invocation, { phase: 'pre' as const });
-  assertTrue(result.blocks.length > 0, 'Task should be blocked when gate is pending');
+  assertTrue(result.blocks.length > 0, 'Agent should be blocked when gate is pending');
 });
 
 test('no block when no gate is pending', () => {

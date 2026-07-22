@@ -100,7 +100,7 @@ active_skill:
 
 function invocationForDomainPurchase(): Record<string, unknown> {
   return {
-    tool: 'Task',
+    tool: 'Agent',
     skillName: 'dev-cf-domain-purchase',
     taskPrompt: 'Phase: per-site-domain-purchase',
     handoff: {

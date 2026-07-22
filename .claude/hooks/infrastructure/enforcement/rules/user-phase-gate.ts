@@ -2,7 +2,7 @@
  * USER PHASE GATE RULE
  * Priority: 14 (after pending-halt at 13)
  *
- * Blocks Task and Skill spawns during phases where the actor is "user".
+ * Blocks Agent and Skill spawns during phases where the actor is "user".
  * This prevents the AI from doing work that the human should perform
  * (e.g., populating /.spec/shared/business/ during info-gathering phases).
  *
@@ -21,7 +21,7 @@ import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from 
 const rule: Rule = {
   id: 'user-phase-gate',
   appliesTo: {
-    tools: ['Task', 'Skill'],
+    tools: ['Agent', 'Skill'],
     phase: 'pre'
   },
 
@@ -44,7 +44,7 @@ const rule: Rule = {
       return result;
     }
 
-    // Block Task/Skill spawns during user phases
+    // Block Agent/Skill spawns during user phases
     pushBlock(result, 'user-phase-gate',
       `Phase "${phaseInfo.phase}" requires user action. Present the requirements to the user and wait for them to confirm completion. Do not spawn tasks or skills during this phase.`,
       {

@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
- * POST-TASK HOOK (PostToolUse)
+ * POST-AGENT HOOK (PostToolUse)
  *
- * Tracks Task outputs and sets pending_log_read for ALL Task returns.
+ * Tracks Agent outputs and sets pending_log_read for ALL Agent returns.
  * Universal logs pattern: every skill produces a log that orchestrator must read.
  *
  * Log path patterns detected:
@@ -55,23 +55,23 @@ interface StateContext {
   expectedWorkerCount?: number;
 }
 
-interface ResolvedTaskPhase {
+interface ResolvedAgentPhase {
   kind: 'progression';
   phaseIndex: number;
   phaseName: string;
   scope?: string;
 }
 
-interface AmbiguousTaskPhase {
+interface AmbiguousAgentPhase {
   kind: 'ambiguous-checkpoint';
   phaseName: string;
   phaseIndex: number;
   scope?: string;
 }
 
-type TaskPhaseResolution = ResolvedTaskPhase | AmbiguousTaskPhase | null;
+type AgentPhaseResolution = ResolvedAgentPhase | AmbiguousAgentPhase | null;
 
-interface TaskOutputContext {
+interface AgentOutputContext {
   handoffPath: string | null;
   handoff: ParsedHandoff | null;
   logPath: string | null;
@@ -79,7 +79,7 @@ interface TaskOutputContext {
   completedSkill: string | null;
 }
 
-interface EligibleTaskOutputContext extends TaskOutputContext {
+interface EligibleAgentOutputContext extends AgentOutputContext {
   logPath: string;
   completedSkill: string;
 }
@@ -156,13 +156,13 @@ function getTaskScope(handoff: ParsedHandoff | null, taskOutput: string): string
   return taskOutput.match(/scope:\s*(\S+)/i)?.[1]?.toLowerCase();
 }
 
-function resolveTaskPhase(
+function resolveAgentPhase(
   completedSkill: string,
   handoff: ParsedHandoff | null,
   taskOutput: string,
   stateContext: StateContext,
   blueprintPhases: ParsedPhase[]
-): TaskPhaseResolution {
+): AgentPhaseResolution {
   const currentPhaseName = stateContext.currentPhaseName;
   const currentPhaseIndex = stateContext.currentPhaseIndex;
   const currentPhase =
@@ -238,44 +238,44 @@ function shouldBlockProgression(verificationDisposition: VerificationDisposition
   return verificationDisposition === 'blocked';
 }
 
-function taskPrompt(toolInput: Record<string, unknown>): string {
+function agentPrompt(toolInput: Record<string, unknown>): string {
   if (typeof toolInput.prompt === 'string') {
     return toolInput.prompt;
   }
   return typeof toolInput.description === 'string' ? toolInput.description : '';
 }
 
-function taskLogPath(handoff: ParsedHandoff | null, toolOutput: string): string | null {
+function agentLogPath(handoff: ParsedHandoff | null, toolOutput: string): string | null {
   return typeof handoff?.outputs?.log_path === 'string'
     ? handoff.outputs.log_path
     : extractLogPath(toolOutput);
 }
 
-function taskSkillSources(
+function agentSkillSources(
   handoff: ParsedHandoff | null,
   toolOutput: string,
   logPath: string | null
-): Pick<TaskOutputContext, 'skillFromOutput' | 'completedSkill'> {
+): Pick<AgentOutputContext, 'skillFromOutput' | 'completedSkill'> {
   const skillFromHandoff = typeof handoff?.skill === 'string' ? handoff.skill.toLowerCase() : null;
   const skillFromOutput = toolOutput.match(new RegExp(`skill:\\s*(${SKILL_PREFIX_PATTERN})`, 'i'))?.[1]?.toLowerCase() || null;
   const skillFromLog = logPath ? extractSkillFromLogPath(logPath) : null;
   return { skillFromOutput, completedSkill: skillFromHandoff || skillFromOutput || skillFromLog };
 }
 
-function resolveTaskOutputContext(toolInput: Record<string, unknown>, toolOutput: string): TaskOutputContext {
-  const handoffPath = extractHandoffPathFromText(taskPrompt(toolInput));
+function resolveAgentOutputContext(toolInput: Record<string, unknown>, toolOutput: string): AgentOutputContext {
+  const handoffPath = extractHandoffPathFromText(agentPrompt(toolInput));
   const handoff = handoffPath ? parseHandoffFile(handoffPath)?.handoff || null : null;
-  const logPath = taskLogPath(handoff, toolOutput);
+  const logPath = agentLogPath(handoff, toolOutput);
   return {
     handoffPath,
     handoff,
     logPath,
-    ...taskSkillSources(handoff, toolOutput, logPath)
+    ...agentSkillSources(handoff, toolOutput, logPath)
   };
 }
 
-function applyTaskPhaseResolution(input: {
-  context: TaskOutputContext;
+function applyAgentPhaseResolution(input: {
+  context: AgentOutputContext;
   taskOutput: string;
   stateContext: StateContext;
   phaseRead: Extract<ReturnType<typeof readEffectivePhaseSnapshot>, { kind: 'snapshot' }>;
@@ -286,7 +286,7 @@ function applyTaskPhaseResolution(input: {
   if (phaseResolution.status !== 'resolved' || !context.completedSkill || !context.logPath) {
     return;
   }
-  const resolution = resolveTaskPhase(
+  const resolution = resolveAgentPhase(
     context.completedSkill,
     context.handoff,
     taskOutput,
@@ -325,18 +325,18 @@ function applyTaskPhaseResolution(input: {
   }
 }
 
-function eligibleTaskOutputContext(
-  context: TaskOutputContext,
+function eligibleAgentOutputContext(
+  context: AgentOutputContext,
   taskOutput: string
-): EligibleTaskOutputContext | null {
+): EligibleAgentOutputContext | null {
   if (!context.logPath || !context.completedSkill || /HALT:/i.test(taskOutput) || /status:\s*failed/i.test(taskOutput)) {
     return null;
   }
   return { ...context, logPath: context.logPath, completedSkill: context.completedSkill };
 }
 
-function processTaskProgression(context: TaskOutputContext, taskOutput: string): void {
-  const eligibleContext = eligibleTaskOutputContext(context, taskOutput);
+function processAgentProgression(context: AgentOutputContext, taskOutput: string): void {
+  const eligibleContext = eligibleAgentOutputContext(context, taskOutput);
   if (!eligibleContext) {
     return;
   }
@@ -359,7 +359,7 @@ function processTaskProgression(context: TaskOutputContext, taskOutput: string):
   }
   try {
     if (stateContext.mode === 'blueprint' && phaseRead.kind === 'snapshot') {
-      applyTaskPhaseResolution({ context: eligibleContext, taskOutput, stateContext, phaseRead, verificationDisposition: verification.disposition });
+      applyAgentPhaseResolution({ context: eligibleContext, taskOutput, stateContext, phaseRead, verificationDisposition: verification.disposition });
     } else {
       processProgression({
         skillName: eligibleContext.completedSkill,
@@ -369,11 +369,11 @@ function processTaskProgression(context: TaskOutputContext, taskOutput: string):
       });
     }
   } catch (error) {
-    console.log(`[posttool-task] Checkpoint gate check warning: ${(error as Error).message}`);
+    console.log(`[posttool-agent] Checkpoint gate check warning: ${(error as Error).message}`);
   }
 }
 
-function recordTaskOutput(context: TaskOutputContext, taskOutput: string): void {
+function recordAgentOutput(context: AgentOutputContext, taskOutput: string): void {
   const artifactPath = extractArtifactPath(taskOutput);
   const analysis = analyzeToolOutput(taskOutput, context.skillFromOutput || 'unknown');
   if (context.logPath || artifactPath || analysis.halt) {
@@ -405,11 +405,11 @@ function recordTaskOutput(context: TaskOutputContext, taskOutput: string): void 
   }
 }
 
-function emitTaskLogNotice(context: TaskOutputContext): void {
+function emitAgentLogNotice(context: AgentOutputContext): void {
   if (context.logPath && shouldEmitNotice('pending-log', 15000)) {
-    emit('NOTICE', 'pending-log', 'Read execution log before spawning next Task', { path: context.logPath });
+    emit('NOTICE', 'pending-log', 'Read execution log before spawning next Agent', { path: context.logPath });
   } else if (!context.logPath && shouldEmitNotice('missing-log', 30000)) {
-    emit('WARN', 'missing-log', 'Task output did not include a log path; universal logs expected');
+    emit('WARN', 'missing-log', 'Agent output did not include a log path; universal logs expected');
   }
 }
 
@@ -417,23 +417,23 @@ function drainAndExitAllow(): never {
   try {
     const gitDrainResult = drainQueue();
     if (gitDrainResult.failures > 0) {
-      console.log(`[posttool-task] git drain warning: ${gitDrainResult.failures} queued operation failure(s)`);
+      console.log(`[posttool-agent] git drain warning: ${gitDrainResult.failures} queued operation failure(s)`);
     }
   } catch (error) {
-    console.log(`[posttool-task] git drain warning: ${(error as Error).message}`);
+    console.log(`[posttool-agent] git drain warning: ${(error as Error).message}`);
   }
 
   exitAllow();
 }
 
-function closeDetectedDeclaredOutputWindow(taskPrompt: string): string | null {
-  const handoffPath = extractHandoffPathFromText(taskPrompt);
+function closeDetectedDeclaredOutputWindow(agentPrompt: string): string | null {
+  const handoffPath = extractHandoffPathFromText(agentPrompt);
   if (!handoffPath) return null;
 
   try {
     closeDeclaredOutputWindow(normalizeGuardPath(handoffPath));
   } catch (error) {
-    console.log(`[posttool-task] Declared-output window close warning: ${(error as Error).message}`);
+    console.log(`[posttool-agent] Declared-output window close warning: ${(error as Error).message}`);
   }
   return handoffPath;
 }
@@ -473,24 +473,24 @@ async function main(): Promise<void> {
   try {
     const { toolName, toolInput, toolOutput } = hookData;
 
-    if (toolName !== 'Task' && toolName !== 'Agent') {
+    if (toolName !== 'Agent') {
       drainAndExitAllow();
     }
 
-    const handoffPath = closeDetectedDeclaredOutputWindow(taskPrompt(toolInput));
+    const handoffPath = closeDetectedDeclaredOutputWindow(agentPrompt(toolInput));
     finalizeDetectedSpawnAdmission(handoffPath);
 
     if (typeof toolOutput !== 'string' || toolOutput.length === 0) {
       drainAndExitAllow();
     }
 
-    const context = resolveTaskOutputContext(toolInput, toolOutput);
-    processTaskProgression(context, toolOutput);
-    recordTaskOutput(context, toolOutput);
-    emitTaskLogNotice(context);
+    const context = resolveAgentOutputContext(toolInput, toolOutput);
+    processAgentProgression(context, toolOutput);
+    recordAgentOutput(context, toolOutput);
+    emitAgentLogNotice(context);
 
   } catch (error) {
-    emit('ERROR', 'posttool-task', `Hook error: ${(error as Error).message}`, { stack: (error as Error).stack });
+    emit('ERROR', 'posttool-agent', `Hook error: ${(error as Error).message}`, { stack: (error as Error).stack });
   }
 
   drainAndExitAllow();

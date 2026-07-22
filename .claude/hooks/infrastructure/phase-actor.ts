@@ -7,7 +7,7 @@
  * - "skill"  — a named skill handles it
  *
  * Used by:
- * - user-phase-gate rule (blocks Task/Skill spawns during user phases)
+ * - user-phase-gate rule (blocks Agent/Skill spawns during user phases)
  * - validate-orchestrator-work (blocks /.spec/shared/business/ writes during user phases)
  *
  * Unavailable state remains fail-open. Invalid extension selections are returned

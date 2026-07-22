@@ -118,7 +118,7 @@ function classify(overrides: Partial<Parameters<typeof classifySpawnAuthorizatio
 
 function invocation(id: string, skill = 'write-content'): Record<string, unknown> {
   return {
-    tool: 'Task',
+    tool: 'Agent',
     skillName: skill,
     skillNameFromText: null,
     subagentType: 'general-purpose',

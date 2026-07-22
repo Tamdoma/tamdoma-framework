@@ -2,7 +2,7 @@
  * VERIFICATION GATE FAILURE RULE
  * Priority: 14 (after user-phase-gate)
  *
- * Blocks new Task/Skill spawns if a verification gate has failed.
+ * Blocks new Agent/Skill spawns if a verification gate has failed.
  * Resolution: re-run the gate script; if it passes, call resolveVerificationGate().
  */
 
@@ -13,7 +13,7 @@ import { getPendingVerificationGate } from '../../hook-state';
 const rule: Rule = {
   id: 'verification-gate-failure',
   appliesTo: {
-    tools: ['Task', 'Skill'],
+    tools: ['Agent', 'Skill'],
     phase: 'pre'
   },
 

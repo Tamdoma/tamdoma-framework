@@ -190,7 +190,7 @@ async function main(): Promise<void> {
   });
 
   await test('engine exposes schema/contract rule order as 22 -> 23 -> 24', async () => {
-    const ruleIds = getApplicableRules('Task', 'pre').map((rule: any) => rule.id);
+    const ruleIds = getApplicableRules('Agent', 'pre').map((rule: any) => rule.id);
     assertOrderedSubset(ruleIds, ['library-injection', 'manifest-enforcement', 'context-embed'], 'Expected schema/contract ordering');
 
     const files = setupFiles();
@@ -225,7 +225,7 @@ async function main(): Promise<void> {
     fs.writeFileSync(files.handoffPath, JSON.stringify(handoff, null, 2), 'utf8');
 
     const result = await runEnforcement({
-      tool: 'Task',
+      tool: 'Agent',
       skillName: TEST_SKILL_NAME,
       skillNameFromText: null,
       subagentType: 'general-purpose',
@@ -251,7 +251,7 @@ async function main(): Promise<void> {
   await test('engine omits advisory output from the fail-fast blocking rule', async () => {
     setupSkill();
     const invocation = {
-      tool: 'Task',
+      tool: 'Agent',
       skillName: TEST_SKILL_NAME,
       skillNameFromText: null,
       subagentType: 'general-purpose',

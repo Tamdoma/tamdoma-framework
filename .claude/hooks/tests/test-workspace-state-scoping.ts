@@ -78,7 +78,7 @@ const manifestRule = require(path.join(__dirname, '..', 'infrastructure', 'enfor
   run: (invocation: Record<string, unknown>, ctx: Record<string, unknown>) => { blocks: Array<{ code: string; message: string }> };
 };
 
-const posttoolTaskScript = path.join(__dirname, '..', 'posttool', 'posttool-task.ts');
+const posttoolAgentScript = path.join(__dirname, '..', 'posttool', 'posttool-agent.ts');
 
 function invalidateCaches(): void {
   pathsModule.resetWorkspaceCache();
@@ -198,8 +198,8 @@ function writeRepoFile(repoPath: string, content: string): void {
   fs.writeFileSync(target, content, 'utf8');
 }
 
-function runPosttoolTask(input: Record<string, unknown>): SpawnSyncReturns<string> {
-  return spawnSync('bun', [posttoolTaskScript], {
+function runPosttoolAgent(input: Record<string, unknown>): SpawnSyncReturns<string> {
+  return spawnSync('bun', [posttoolAgentScript], {
     cwd: tempRoot,
     env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
     input: JSON.stringify(input),
@@ -632,7 +632,7 @@ workspace: website`);
     assertContains(browserAutomationTraversal.message, 'Path traversal segment', 'browser automation traversal block reason should be explicit');
   });
 
-  test('posttool-task writes pending log state and phase advancement under workspace scope', () => {
+  test('posttool-agent writes pending log state and phase advancement under workspace scope', () => {
     ensureSpecExists();
     writeRootState(`last_updated: null
 workspace: website`);
@@ -647,15 +647,15 @@ blocked: false`);
     fs.writeFileSync(logPath, '# Execution Log\n', 'utf8');
 
     const beforeRoot = readFile(rootStatePath());
-    const result = runPosttoolTask({
-      tool_name: 'Task',
+    const result = runPosttoolAgent({
+      tool_name: 'Agent',
       tool_input: {},
       tool_output: `skill: write-content
 status: success
 Log: .spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md`
     });
 
-    assertEqual(result.status, 0, `posttool-task should succeed: ${result.stderr || result.stdout}`);
+    assertEqual(result.status, 0, `posttool-agent should succeed: ${result.stderr || result.stdout}`);
     assertTrue(fs.existsSync(workspaceHookStatePath()), 'workspace hook-state should be created by posttool');
     assertContains(readFile(workspaceStatePath()), 'phase: approval', 'workspace state should auto-advance');
     assertEqual(readFile(rootStatePath()), beforeRoot, 'root sentinel should stay untouched after posttool completion');

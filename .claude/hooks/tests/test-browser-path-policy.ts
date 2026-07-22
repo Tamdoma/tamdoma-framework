@@ -31,7 +31,7 @@ const cases = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as RuleCases;
 
 function taskInvocation(skillName: string): NormalizedInvocation {
   return {
-    tool: 'Task',
+    tool: 'Agent',
     skillName,
     skillNameFromText: null,
     subagentType: 'general-purpose',
@@ -70,7 +70,7 @@ test('Bash allows approved and unrelated command families', () => {
   }
 });
 
-test('Skill and Task block browser capability names while preserving carve-outs', () => {
+test('Skill and Agent block browser capability names while preserving carve-outs', () => {
   for (const fixture of cases.skillCases) {
     for (const invocation of [
       normalizeInvocation('Skill', { skill: fixture.skillName }),

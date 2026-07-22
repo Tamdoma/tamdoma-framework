@@ -2,7 +2,7 @@
  * ORCHESTRATOR WORK VALIDATOR
  *
  * Detects when orchestrator (main Claude instance) attempts to write to
- * paths that should only be written by Task subagents (skill outputs).
+ * paths that should only be written by Agent subagents (skill outputs).
  *
  * BLOCKING enforcement - returns exit 1 for violations.
  *
@@ -21,11 +21,11 @@
  * - /.spec/workspaces/{workspace}/browser-automation/{...} - Workspace browser automation runtime outputs
  *
  * Resume dispatch boundary:
- * - When workspace runtime state is `awaiting_operator_resume`, Task dispatch
+ * - When workspace runtime state is `awaiting_operator_resume`, Agent dispatch
  *   is blocked until the single Workspace Resume State artifact is fresh.
  *
  * Declared-output window:
- * - A validated Task/Agent handoff may temporarily authorize only its declared
+ * - A validated Agent handoff may temporarily authorize only its declared
  *   output paths. This is path-scoped authority, never caller identity.
  */
 
@@ -218,17 +218,17 @@ export function decideSkillOutputPath(
     {
       patterns: workspaceOutputPattern('deliverables'),
       type: 'artifact',
-      message: 'Writing to deliverables/ - only Task subagents should write artifacts'
+      message: 'Writing to deliverables/ - only Agent subagents should write artifacts'
     },
     {
       patterns: workspaceOutputPattern('qa'),
       type: 'qa',
-      message: 'Writing to qa/ - only Task subagents should write QA logs'
+      message: 'Writing to qa/ - only Agent subagents should write QA logs'
     },
     {
       patterns: workspace ? [new RegExp(`^\\.spec/workspaces/${escapeRegex(workspace)}/browser-automation/`, 'i')] : [],
       type: 'browser-automation',
-      message: 'Writing to browser-automation/ - only Task subagents should write browser automation runtime outputs'
+      message: 'Writing to browser-automation/ - only Agent subagents should write browser automation runtime outputs'
     }
   ];
 
@@ -272,8 +272,8 @@ function formatBlockMessage(filePath: string, outputType: string): string {
     type: outputType,
     declared_output_window: 'none-matched'
   };
-  emit('BLOCK', 'orchestrator-write', 'Cannot write to skill output path; use Task tool', meta);
-  return `[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Task tool path=${filePath} type=${outputType}`;
+  emit('BLOCK', 'orchestrator-write', 'Cannot write to skill output path; use Agent tool', meta);
+  return `[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Agent tool path=${filePath} type=${outputType}`;
 }
 
 type WorkspaceStateLoadResult =
@@ -295,11 +295,11 @@ function loadWorkspaceStateFrontmatter(): WorkspaceStateLoadResult {
 }
 
 function formatResumeDispatchBlock(predicate: string, message: string): string {
-  emit('BLOCK', 'resume-dispatch', 'Workspace Resume State is not fresh enough for Task dispatch', {
+  emit('BLOCK', 'resume-dispatch', 'Workspace Resume State is not fresh enough for Agent dispatch', {
     predicate,
     message
   });
-  return `[tamdoma][BLOCK][resume-dispatch] Workspace Resume State is not fresh enough for Task dispatch predicate=${predicate} reason=${message}`;
+  return `[tamdoma][BLOCK][resume-dispatch] Workspace Resume State is not fresh enough for Agent dispatch predicate=${predicate} reason=${message}`;
 }
 
 // ============================================================================

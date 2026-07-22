@@ -16,15 +16,15 @@ import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from 
 const rule: Rule = {
   id: 'haiku-model-guard',
   appliesTo: {
-    tools: ['Task'],
+    tools: ['Agent'],
     phase: 'pre'
   },
 
   run(invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
 
-    // Only applies to Task tool
-    if (invocation.tool !== 'Task') {
+    // Only applies to Agent tool
+    if (invocation.tool !== 'Agent') {
       return result;
     }
 

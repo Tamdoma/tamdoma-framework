@@ -69,7 +69,7 @@ function designHandoff(overrides: Record<string, unknown> = {}): Record<string, 
 }
 
 function makeInvocation(
-  tool: 'Task' | 'Skill',
+  tool: 'Agent' | 'Skill',
   skillName: string,
   skillPath: string,
   handoff: Record<string, unknown> | null
@@ -78,8 +78,8 @@ function makeInvocation(
     tool,
     skillName,
     skillNameFromText: null,
-    subagentType: tool === 'Task' ? 'general-purpose' : 'skill',
-    taskPrompt: tool === 'Task' ? `Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/${skillName}.json` : null,
+    subagentType: tool === 'Agent' ? 'general-purpose' : 'skill',
+    taskPrompt: tool === 'Agent' ? `Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/${skillName}.json` : null,
     handoffPath: null,
     handoff,
     skillPath,
@@ -110,9 +110,9 @@ function validateDesign(subroutines: string[], inputs: Record<string, unknown> =
 console.log('\nParallel Execution Mandate Tests');
 console.log('==================================================\n');
 
-test('(a) Task monolithic handoff to design-create-components is refused with mandate code', () => {
+test('(a) Agent monolithic handoff to design-create-components is refused with mandate code', () => {
   const result = runParallelRule(makeInvocation(
-    'Task',
+    'Agent',
     'design-create-components',
     './.claude/skills/design-create-components/SKILL.md',
     designHandoff()
@@ -134,7 +134,7 @@ test('(b) allowed prep then batch handoffs are accepted by pure validator', () =
 
 test('(c) valid handoff-level parallel override accepts and preserves notice meta', () => {
   const result = runParallelRule(makeInvocation(
-    'Task',
+    'Agent',
     'design-create-components',
     './.claude/skills/design-create-components/SKILL.md',
     designHandoff({
@@ -153,7 +153,7 @@ test('(c) valid handoff-level parallel override accepts and preserves notice met
 
 test('(d) invalid handoff-level parallel override still refuses with mandate code', () => {
   const result = runParallelRule(makeInvocation(
-    'Task',
+    'Agent',
     'design-create-components',
     './.claude/skills/design-create-components/SKILL.md',
     designHandoff({
@@ -223,7 +223,7 @@ test('(h) Direct-mode Skill invocation for non-parallelizable arch-create-ia is 
   assertNoBlocks(result);
 });
 
-test('(i) Agent spawn canonicalizes to Task and receives the same mandate refusal', () => {
+test('(i) Agent spawn canonicalizes to Agent and receives the same mandate refusal', () => {
   const handoffRepoPath = '/.spec/orchestrator/handoffs/parallel-execution-mandate-agent.json';
   const handoffFullPath = resolveRepoPathField(handoffRepoPath);
   fs.mkdirSync(path.dirname(handoffFullPath), { recursive: true });
@@ -234,7 +234,7 @@ test('(i) Agent spawn canonicalizes to Task and receives the same mandate refusa
       prompt: `Handoff ($ARGUMENTS): ${handoffRepoPath}`,
       subagent_type: 'general-purpose'
     });
-    assertEqual(invocation.tool, 'Task', 'Agent canonical tool');
+    assertEqual(invocation.tool, 'Agent', 'Agent canonical tool');
     const result = runParallelRule(invocation);
     assertHasBlockCode(result, PARALLEL_EXECUTION_MANDATE_CODE);
   } finally {

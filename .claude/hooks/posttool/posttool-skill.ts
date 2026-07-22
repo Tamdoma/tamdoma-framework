@@ -7,7 +7,7 @@
  * `skill-invocation-non-canonical` guard rule.
  *
  * Tracks Skill outputs and enforces universal log discipline.
- * This is the CC2.x equivalent of posttool-task.js with cleaner enforcement:
+ * This is the Skill-tool equivalent of posttool-agent.ts with cleaner enforcement:
  * - Uses tool_input.args (handoff path) to get explicit log_path
  * - No output text parsing for log path (deterministic from handoff)
  * - Sets pending log read and checkpoint gate

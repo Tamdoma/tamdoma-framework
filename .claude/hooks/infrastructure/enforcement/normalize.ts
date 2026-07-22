@@ -2,7 +2,7 @@
  * INVOCATION NORMALIZER
  *
  * Converts tool-specific inputs into a canonical shape for unified enforcement.
- * Supports Task, Skill, Bash, Write, and Edit tools.
+ * Supports Agent, Skill, Bash, Write, and Edit tools.
  *
  * Usage:
  *   const { normalizeInvocation } = require('./normalize');
@@ -108,12 +108,11 @@ function detectSkillNameFromText(text: string | null): string | null {
 
 /**
  * Canonical-tool normalization for the spawn lane:
- * - Current Claude Code (v2.1.63+) exposes the canonical spawn surface as `Agent`.
- * - This layer normalizes both `Agent` and `Task` invocations to internal `Task` at PreToolUse.
+ * - Claude Code exposes the canonical spawn surface as `Agent`.
  * - The canonicalization is locked by .claude/hooks/tests/test-normalize-agent-canonicalization.ts.
  */
 function normalizeInvocation(toolName: string, toolInput: Record<string, unknown>): NormalizedInvocation {
-  const canonicalToolName = toolName === 'Agent' ? 'Task' : toolName;
+  const canonicalToolName = toolName;
   const invocation: NormalizedInvocation = {
     tool: canonicalToolName,
     skillName: null,
@@ -131,7 +130,7 @@ function normalizeInvocation(toolName: string, toolInput: Record<string, unknown
   };
 
   switch (canonicalToolName) {
-    case 'Task': {
+    case 'Agent': {
       invocation.taskPrompt = (toolInput.prompt || toolInput.description || '') as string;
       invocation.subagentType = (toolInput.subagent_type || '') as string;
       invocation.model = (toolInput.model || null) as string | null;

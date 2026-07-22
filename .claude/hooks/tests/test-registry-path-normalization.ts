@@ -188,7 +188,7 @@ function assertFixtureReport(report: FixtureProbeReport, projectDir: string): vo
   assertEqual(report.resolvedPath, expectedResolvedPath, 'resolved skill path');
   assertTrue(report.resolvedIsFile, 'resolved skill path should be a file');
   assertNull(report.directoryResolvedPath, 'directory-shaped SKILL.md should not resolve');
-  assertEqual(report.invocationTool, 'Task', 'Agent should canonicalize to Task');
+  assertEqual(report.invocationTool, 'Agent', 'Agent should canonicalize to Agent');
   assertEqual(report.invocationSkillPath, expectedResolvedPath, 'Agent normalization skill path');
 }
 
@@ -229,7 +229,7 @@ console.log('WARN_REPORT:' + JSON.stringify({
 
 function diagnosticInvocation(skillPath: string): NormalizedInvocation {
   return {
-    tool: 'Task',
+    tool: 'Agent',
     skillName: 'test-verify',
     skillNameFromText: null,
     subagentType: 'general-purpose',

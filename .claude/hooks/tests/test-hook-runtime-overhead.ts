@@ -62,12 +62,12 @@ test('analyzeToolOutput rate-limits invented-data warnings through hook state', 
 test('deliverable verification rename is wired through runtime', () => {
   assert(readRepoFile('.claude/hooks/posttool/posttool-core.ts').includes('runDeliverableVerification'), 'posttool-core should call runDeliverableVerification');
   assert(readRepoFile('.claude/hooks/infrastructure/deliverable-verification.ts').includes('deliverable-verification-passed'), 'deliverable verification should emit renamed events');
-  assert(!readRepoFile('.claude/hooks/pretool/pretool-task.ts').includes('SUBAGENT_ALLOWLIST'), 'pretool-task should not keep verification bypass allowlists');
+  assert(!readRepoFile('.claude/hooks/pretool/pretool-agent.ts').includes('SUBAGENT_ALLOWLIST'), 'pretool-agent should not keep verification bypass allowlists');
 });
 
 test('posttool hooks wrap drainQueue in fail-open boundary before exitAllow', () => {
   for (const relativePath of [
-    '.claude/hooks/posttool/posttool-task.ts',
+    '.claude/hooks/posttool/posttool-agent.ts',
     '.claude/hooks/posttool/posttool-skill.ts'
   ]) {
     const source = readRepoFile(relativePath).replace(/\r\n/g, '\n');
@@ -85,9 +85,9 @@ test('posttool hooks wrap drainQueue in fail-open boundary before exitAllow', ()
   }
 });
 
-test('posttool-task early exit still surfaces git drain failures and preserves the queued signal', () => {
+test('posttool-agent early exit still surfaces git drain failures and preserves the queued signal', () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hook-runtime-overhead-'));
-  const hookPath = path.join(process.cwd(), '.claude', 'hooks', 'posttool', 'posttool-task.ts');
+  const hookPath = path.join(process.cwd(), '.claude', 'hooks', 'posttool', 'posttool-agent.ts');
   const stateDir = path.join(tempDir, '.spec', 'orchestrator');
   const statePath = path.join(stateDir, '.hook-state.json');
 
@@ -126,7 +126,7 @@ test('posttool-task early exit still surfaces git drain failures and preserves t
     const result = spawnSync('bun', [hookPath], {
       cwd: tempDir,
       input: JSON.stringify({
-        toolName: 'Task',
+        toolName: 'Agent',
         toolInput: { prompt: 'Run this task.' },
         toolOutput: ''
       }),
@@ -139,7 +139,7 @@ test('posttool-task early exit still surfaces git drain failures and preserves t
       }
     });
 
-    assertEqual(result.status, 0, 'posttool-task should fail-open on drain failure');
+    assertEqual(result.status, 0, 'posttool-agent should fail-open on drain failure');
     const combinedOutput = `${result.stdout || ''}${result.stderr || ''}`;
     assert(combinedOutput.includes('git drain warning'), 'drain failure should still be surfaced');
 

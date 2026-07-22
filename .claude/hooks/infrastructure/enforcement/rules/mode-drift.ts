@@ -5,7 +5,7 @@ import { validateModeSource } from '../../../validation/validate-mode-source';
 const rule: Rule = {
   id: 'mode-drift',
   appliesTo: {
-    tools: ['Task'],
+    tools: ['Agent'],
     phase: 'pre'
   },
 
