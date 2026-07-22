@@ -68,15 +68,35 @@ Inherited unchanged from `planning/plan.md` `## Non-Goals`, plus two synthesis-s
 
 ## Review Addendum
 
-None yet.
+### Implementation Pass
+
+- Steps A-D and F are implemented in the managed issue worktree. The Lens identity gate now compares the stored id to `record.id`; the canonical handoff validator owns fixture envelope and required-input diagnostics; explicit all-log-only selections receive the bounded deliverable exemption; canonical logs work for every valid registered output posture; and the shared-state, posture, and fixture closure checks are wired into verification.
+- Fleet findings: `scanLiveWriteLaneReachability`, `scanLiveProducerConsumerBindings`, `scanLiveSubroutineOutputPostures`, and `scanLiveHandoffFixtures` reported no in-class violations. No warn-first non-Lens handoff fixture findings were emitted.
+- Verification passed: `bun run hooks:typecheck`; the focused handoff posture, write-lane, declared-window, producer-binding, fixture-isolation, shared fixture, and Lens suites; `bun run hooks:verify`; `bun run docs:audit-drift`; `bun run docs:classify-merge`; `bun run skills:scan`; `bun run sections:scan`; and `bun run validators:rule-consistency`.
+- `bun run framework:verify` reached the pre-existing out-of-class `contracts:verify` failure `unknown-phase: per-site-build → per-site-audit` at `.claude/workspaces/seo/blueprints/satellite-network.md:158`. The same command-level failure reproduces unchanged in the primary checkout. Per Step E, this issue records but does not absorb that unrelated blueprint repair; downstream framework-core commands after that stop point were not claimed as a complete framework pass.
+- No agent-spawn tool is available in this environment, so the mandatory independent QA agent could not be launched. A degraded self-QA reviewed contract compliance, missed files, regression risk, scope, verification coverage, duplication removal, naming/placement conventions, and the quality evidence below. It found no implementation-blocking defect; the unrelated framework baseline failure and advisory quality items remain visible for independent `check-issue` review.
+
+### Quality Self-Check
+
+- Assessed inventory — TypeScript band: `.claude/hooks/infrastructure/subroutine-registry.ts`, `.claude/hooks/types/contracts.ts`, six touched/new `.claude/hooks/validation/*.ts` files, five touched/new `.claude/hooks/tests/test-*.ts` files, and `.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts`. Agent Markdown band: `.claude/docs/reference-index.md`, `.claude/docs/validation.md`, `.claude/workflow/orchestrator/handoff-schema.md`, `admin-activate-partner/SKILL.md`, both changed Lens connector subroutines, and this implementation plan. Tier-1 data/config band: six handoff JSON fixtures, two partner-record JSON fixtures, and `package.json`.
+- Measurement method — a TypeScript-compiler-AST Bun probe measured McCabe decision points, lexical control-flow depth, physical function-body lines, and declared parameters for every changed/new production function; `git diff --numstat`, `wc -l`, focused reference searches, and the verification commands above measured inventory, prose size, references, and execution behavior.
+- AQ-COMPLEXITY-01 — medium — Complexity — new `sharedStateFields` measured cyclomatic complexity 11 versus the advisory target 10: start 1, two guarded shape checks with two short-circuit operators each, three short-circuit field predicates, and one conditional expression. The 11-15 band is justified here because this is the single runtime boundary that validates malformed YAML-derived shared-state bindings; the smallest optional remedy is splitting shape and nonblank-field predicates if the item is promoted.
+- AQ-SIZE-01 — low — Function size — modified `decideSkillOutputPath` remains 54 physical body lines versus the advisory 50; this pass changed one predicate and did not increase its pre-existing size. New and materially reshaped functions measured at most 46 lines, nesting depth at most 3 versus 4, and at most 3 parameters versus 3. The smallest optional remedy is extracting the canonical-log decision if the item is promoted.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because the repository has no compatible Sonar cognitive-complexity analyzer; the smallest optional analyzer is `eslint-plugin-sonarjs`. Cyclomatic complexity is not substituted for this result.
+- AQ-DRY-01 — low — Duplication — numeric duplicate-line density was not measured because no clone analyzer is installed; manual changed-surface review found no clone family meeting 100 tokens and 10 lines, and the implementation removed the Lens runner's duplicate envelope validator and required-input table. The smallest optional analyzer is `jscpd`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability Index — not measured because Halstead Volume was not computed; the smallest optional analyzer is a TypeScript-capable Halstead/MI tool. Line count was not used as an MI proxy.
+- AQ-DEAD-CODE-01 — pass — Dead code — focused repository reference searches found consumers for every new export, scanner, posture status, fixture file, test runner, and package script; no dependency was added and no new representable state lacks a producer or consumer.
+- AQ-CHURN-01 — pass — Churn and elegance — the canonical validator and producer-owned binding seam were reused, the duplicate Lens validation surfaces were deleted, and the two private one-call discovery helpers isolate recursive filesystem traversal from validation rather than introducing alternate contract paths. No information-free comments or speculative compatibility layer were added.
+- AQ-SPEED-01 — pass — Execution speed — `bun run test:lens-connector` completed all 37 cases in 505 ms wall time against the declared 20,000 ms budget; the live scanners perform one bounded repository traversal each and hoist the fixture validation context outside the fixture loop.
+- Tier-2 CSS, HTML/accessibility, and web-performance dimensions are not applicable to this diff because it changes contracts, validators, fixtures, and agent Markdown without a rendered web surface.
 
 ## Regression Checklist
 
-- [ ] A: doctor comparison targets `record.id`; identity fixtures (positive id/name-differ, negative mismatch) pass; halt fires only on genuine mismatch.
-- [ ] B: malformed/mixed/empty/undeclared posture selections keep the deliverable requirement (negative tests each); all-log-only explicit selection exempts; `log_path` requirement unconditional; batch handoffs unchanged.
-- [ ] B: all six fixtures pass or fail exactly as named through `validateHandoffSchema`; `client-review.json` dual `deliverable_dir` intact; runner under the 20 000 ms budget.
-- [ ] C: artifact-typed skill writes its canonical log with no window; window-admitted `outputs.log_path` still works; wrong skill name, wrong category, aliases, malformed paths still block; `test-declared-output-window.ts` and `test-write-lane-reachability.ts` green.
-- [ ] D: existing deliverable bindings unbroken (`test-producer-consumer-bindings.ts`); malformed shared-state bindings are violations; posture cross-check passes verify-closures (scratch output) and fails a log-only subroutine declaring an envelope deliverable; fixture scanner blocks on Lens path, warns elsewhere with stable codes.
+- [x] A: doctor comparison targets `record.id`; identity fixtures (positive id/name-differ, negative mismatch) pass; halt fires only on genuine mismatch.
+- [x] B: malformed/mixed/empty/undeclared posture selections keep the deliverable requirement (negative tests each); all-log-only explicit selection exempts; `log_path` requirement unconditional; batch handoffs unchanged.
+- [x] B: all six fixtures pass or fail exactly as named through `validateHandoffSchema`; `client-review.json` dual `deliverable_dir` intact; runner under the 20 000 ms budget.
+- [x] C: artifact-typed skill writes its canonical log with no window; window-admitted `outputs.log_path` still works; wrong skill name, wrong category, aliases, malformed paths still block; `test-declared-output-window.ts` and `test-write-lane-reachability.ts` green.
+- [x] D: existing deliverable bindings unbroken (`test-producer-consumer-bindings.ts`); malformed shared-state bindings are violations; posture cross-check passes verify-closures (scratch output) and fails a log-only subroutine declaring an envelope deliverable; fixture scanner blocks on Lens path, warns elsewhere with stable codes.
 - [ ] E/F: `bun run hooks:typecheck`, `bun run hooks:verify`, `bun run framework:verify` green; every sweep finding dispositioned in `## Review Addendum`; docs and index rows match behavior.
 
 ## Rollout Notes
@@ -102,15 +122,27 @@ A fresh install following the documented activation and preflight sequence compl
 - `.claude/skills/dev-lens-connector/subroutines/connectors/doctor.md` - consumer comparison defect; log-only posture target.
 - `.claude/skills/admin-activate-partner/SKILL.md` - producer contract; binding registration site.
 - `.claude/hooks/tests/test-fixture-consumer-state-isolation.ts` - precedent for fixture-owned validation-context isolation.
+- `.claude/hooks/validation/validate-handoff-fixtures.ts` - shared pure/live fixture scanner and stable severity-coded findings added by the implementation.
+- `.claude/hooks/validation/validate-subroutine-output-posture.ts` - static log-only posture and envelope-output cross-check added by the implementation.
+- `.claude/hooks/tests/test-handoff-fixtures.ts` - fixture-scanner severity and live-fleet regression coverage.
+- `.claude/docs/reference-index.md` - configured grounding lookup and indexed-file registration surface updated for every new indexed file.
+- `.claude/docs/llm-context.md` - configured framework vocabulary entry point.
+- `.claude/docs/framework-overview.md` - configured framework structure and ownership vocabulary entry point.
+- `.claude/docs/validation.md` - validation vocabulary and fleet-gate documentation updated with the implemented contracts.
+- `.claude/workflow/orchestrator/handoff-schema.md` - canonical handoff output vocabulary updated with the bounded log-only rule.
+- `package.json` - verification graph extended with the shared handoff-fixture test runner.
 - `issues/.scripts/lifecycle.ts` - lifecycle phase and transition authority.
 
 ## Doc/Code Tensions
 
 - **Confirmed (synthesis pass):** `validateHandoffSchema` runs `loadEffectiveManifest` + `validateManifestInputs` unconditionally over the canonical subroutine selection, emitting `Missing required input: <key>` errors — required-input diagnostics for normalized fixtures are canonical-validator-owned, so the runner's `REQUIRED_INPUTS_BY_TARGET` is a duplicate to remove, not a layer to keep. (Corrects the layer split asserted in Claude's independent position.)
 - **Confirmed (synthesis pass):** `loadSubroutineInputs` collapses missing/absent/malformed to `null` with a console warning — unsuitable semantics for an authority-bearing exemption loader; the new posture loader keeps distinct outcomes.
+- **Confirmed (implementation pass):** the configured reference-index rows for the touched Lens, hook-validation, contracts, tests, and package surfaces matched their live locations; their purposes were updated where behavior changed, and rows were added for every new indexed file.
+- **Out-of-class code tension (implementation pass):** live `.claude/workspaces/seo/blueprints/satellite-network.md:158` references unknown consumer phase `per-site-audit`; `contracts:verify` documents and enforces that phase references must resolve. This baseline failure reproduces in the primary checkout and is not caused by this issue.
 - Inherited tensions from `planning/plan.md` `## Doc/Code Tensions` remain accurate and binding.
 
 ## Addendum Log
 
 - 2026-07-22: Scaffold created during portable seed import.
 - 2026-07-22: Implementation synthesis — merged both independent positions and rebuttals; six forks resolved on live evidence (diagnostic ownership → canonical validator; binding stays producer-side per planning fork 5; probe edit pinned in the pure check, coupled with the gate change; posture loader gets distinct outcomes; validation context is for determinism not perf; cross-check keys on envelope-deliverable semantics).
+- 2026-07-22: Implementation and degraded QA pass completed; in-class verification is green, with the reproduced out-of-class satellite-network phase-reference failure recorded for independent review.
