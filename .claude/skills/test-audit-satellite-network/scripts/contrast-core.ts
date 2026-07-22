@@ -90,7 +90,7 @@ function parseScheme(root: YamlMap, schemeName: Scheme): SchemeTokens {
   const roleMap = asMap(scheme.surface_foreground, `semantic.colors.${schemeName}.surface_foreground`);
   assertExactKeys(surfaces, surfaceRoles, `semantic.colors.${schemeName}.surface`);
   assertExactKeys(roleMap, surfaceRoles, `semantic.colors.${schemeName}.surface_foreground`);
-  return {
+  const tokens: SchemeTokens = {
     scheme: schemeName,
     surfaces: Object.fromEntries(surfaceRoles.map((surface) => [
       surface,
@@ -105,6 +105,8 @@ function parseScheme(root: YamlMap, schemeName: Scheme): SchemeTokens {
       }))];
     })) as Record<SurfaceRole, Record<TextRole, Rgba>>
   };
+  validateSchemeContrast(tokens);
+  return tokens;
 }
 
 export function parseContrastTokens(value: YamlValue): ContrastTokenModel {
@@ -123,25 +125,39 @@ function channel(value: number): number {
   return Math.min(255, Math.max(0, value));
 }
 
+function parseHexColor(value: string): Rgba | null {
+  const hex = value.match(/^#([0-9a-f]{3,8})$/i)?.[1];
+  if (hex === undefined) return null;
+  const expanded = hex.length === 3 || hex.length === 4 ? [...hex].map((digit) => digit + digit).join('') : hex;
+  if (expanded.length !== 6 && expanded.length !== 8) return null;
+  return {
+    red: Number.parseInt(expanded.slice(0, 2), 16),
+    green: Number.parseInt(expanded.slice(2, 4), 16),
+    blue: Number.parseInt(expanded.slice(4, 6), 16),
+    alpha: expanded.length === 8 ? Number.parseInt(expanded.slice(6, 8), 16) / 255 : 1
+  };
+}
+
+function parseRgbColor(value: string): Rgba | null {
+  const rgb = value.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
+  if (rgb === null) return null;
+  const alphaText = rgb[4];
+  const alpha = alphaText === undefined
+    ? 1
+    : Number.parseFloat(alphaText) / (alphaText.endsWith('%') ? 100 : 1);
+  return {
+    red: channel(Number(rgb[1])),
+    green: channel(Number(rgb[2])),
+    blue: channel(Number(rgb[3])),
+    alpha: Math.min(1, Math.max(0, alpha))
+  };
+}
+
 export function parseColor(value: string): Rgba {
-  const hex = value.trim().match(/^#([0-9a-f]{3,8})$/i)?.[1];
-  if (hex !== undefined) {
-    const expanded = hex.length === 3 || hex.length === 4 ? [...hex].map((digit) => digit + digit).join('') : hex;
-    if (expanded.length !== 6 && expanded.length !== 8) throw new Error(`Unsupported color: ${value}`);
-    return {
-      red: Number.parseInt(expanded.slice(0, 2), 16),
-      green: Number.parseInt(expanded.slice(2, 4), 16),
-      blue: Number.parseInt(expanded.slice(4, 6), 16),
-      alpha: expanded.length === 8 ? Number.parseInt(expanded.slice(6, 8), 16) / 255 : 1
-    };
-  }
-  const rgb = value.trim().match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
-  if (rgb !== null) {
-    const alphaText = rgb[4];
-    const alpha = alphaText === undefined ? 1 : alphaText.endsWith('%') ? Number.parseFloat(alphaText) / 100 : Number.parseFloat(alphaText);
-    return { red: channel(Number(rgb[1])), green: channel(Number(rgb[2])), blue: channel(Number(rgb[3])), alpha: Math.min(1, Math.max(0, alpha)) };
-  }
-  if (value.trim() === 'transparent') return { red: 0, green: 0, blue: 0, alpha: 0 };
+  const normalized = value.trim();
+  const color = parseHexColor(normalized) ?? parseRgbColor(normalized);
+  if (color !== null) return color;
+  if (normalized === 'transparent') return { red: 0, green: 0, blue: 0, alpha: 0 };
   throw new Error(`Unsupported color: ${value}`);
 }
 
@@ -171,6 +187,22 @@ export function contrastRatio(left: Rgba, right: Rgba): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
+function validateSchemeContrast(tokens: SchemeTokens): void {
+  for (const surfaceRole of surfaceRoles) {
+    const surface = tokens.surfaces[surfaceRole];
+    if (surface.alpha !== 1) {
+      throw new Error(`semantic.colors.${tokens.scheme}.surface.${surfaceRole} must be opaque`);
+    }
+    for (const textRole of textRoles) {
+      const foreground = compositeColor(tokens.foregroundBySurface[surfaceRole][textRole], surface);
+      const ratio = contrastRatio(foreground, surface);
+      if (ratio < 4.5) {
+        throw new Error(`semantic.colors.${tokens.scheme}.surface_foreground.${surfaceRole}.${textRole} contrast ${ratio.toFixed(3)} is below 4.5`);
+      }
+    }
+  }
+}
+
 export function isLargeText(fontSizePx: number, fontWeight: number): boolean {
   return fontSizePx >= 18 || (fontWeight >= 700 && fontSizePx >= 14);
 }
@@ -179,22 +211,31 @@ function cssColor(color: Rgba): string {
   return `rgba(${Math.round(color.red)}, ${Math.round(color.green)}, ${Math.round(color.blue)}, ${Number(color.alpha.toFixed(4))})`;
 }
 
-function resolvedBackground(record: TextStyleEvidence): { color?: Rgba; reason?: string } {
-  if (record.opacity !== 1) return { reason: `text opacity ${record.opacity} requires compositing beyond the bounded evidence model` };
-  const image = record.backgrounds.find((entry) => entry.image !== 'none');
-  if (image !== undefined) return { reason: `background image or gradient at ${image.selector}: ${image.image}` };
-  const translucentLayer = record.backgrounds.find((entry) => entry.opacity !== 1);
-  if (translucentLayer !== undefined) return { reason: `ancestor opacity ${translucentLayer.opacity} at ${translucentLayer.selector}` };
+function boundedBackgroundLayers(record: TextStyleEvidence): { colors?: Rgba[]; reason?: string } {
+  const colors: Rgba[] = [];
   try {
-    return {
-      color: record.backgrounds
-        .map((entry) => parseColor(entry.color))
-        .reverse()
-        .reduce((background, layer) => compositeColor(layer, background), parseColor('#ffffff'))
-    };
+    for (const entry of record.backgrounds) {
+      if (entry.image !== 'none') return { reason: `background image or gradient at ${entry.selector}: ${entry.image}` };
+      if (entry.opacity !== 1) return { reason: `ancestor opacity ${entry.opacity} at ${entry.selector}` };
+      const color = parseColor(entry.color);
+      colors.push(color);
+      if (color.alpha === 1) break;
+    }
+    return { colors };
   } catch (error) {
     return { reason: error instanceof Error ? error.message : String(error) };
   }
+}
+
+function resolvedBackground(record: TextStyleEvidence): { color?: Rgba; reason?: string } {
+  if (record.opacity !== 1) return { reason: `text opacity ${record.opacity} requires compositing beyond the bounded evidence model` };
+  const layers = boundedBackgroundLayers(record);
+  if (layers.colors === undefined) return { reason: layers.reason };
+  return {
+    color: layers.colors
+      .reverse()
+      .reduce((background, layer) => compositeColor(layer, background), parseColor('#ffffff'))
+  };
 }
 
 export function evaluateTextStyleEvidence(records: TextStyleEvidence[]): ContrastFinding[] {

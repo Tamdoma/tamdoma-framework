@@ -528,24 +528,53 @@ By forcing semantic tokens, we:
 
 ### Semantic Token Definitions
 
-Define these in your `@theme` block:
+Generate the semantic surface classes as explicit utilities. The surface class sets both its background and the five inherited foreground-role variables; each `text-role-*` class reads the variable selected by its nearest surface wrapper. This is the runtime binding that makes the same role resolve differently on `base`, `card`, and `elevated`.
 
 ```css
-@theme {
-  /* Primitive scale (raw values) */
-  --color-brand-100: #ccfbf1;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
+:root {
+  --surface-base: #ffffff;
+  --surface-card: #f5f5f5;
+  --surface-elevated: #eeeeee;
+  --surface-base-body: #111111; --surface-base-heading: #111111; --surface-base-muted: #444444; --surface-base-link: #005577; --surface-base-inverse: #111111;
+  --surface-card-body: #111111; --surface-card-heading: #111111; --surface-card-muted: #444444; --surface-card-link: #005577; --surface-card-inverse: #111111;
+  --surface-elevated-body: #111111; --surface-elevated-heading: #111111; --surface-elevated-muted: #444444; --surface-elevated-link: #005577; --surface-elevated-inverse: #111111;
+}
 
-  /* Semantic tokens (USE THESE) */
-  --color-brand-accent: var(--color-brand-600);
-  --color-brand-accent-hover: var(--color-brand-700);
-  --color-brand-accent-active: var(--color-brand-800);
-  --color-brand-tint: var(--color-brand-100);
-  --color-brand-on-accent: #ffffff;
+/* Emit this block only for theme_mode: both. For theme_mode: dark, put the
+   dark values in :root and emit no duplicate media pass. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-base: #111111;
+    --surface-card: #222222;
+    --surface-elevated: #333333;
+    --surface-base-body: #ffffff; --surface-base-heading: #ffffff; --surface-base-muted: #dddddd; --surface-base-link: #99ddff; --surface-base-inverse: #ffffff;
+    --surface-card-body: #ffffff; --surface-card-heading: #ffffff; --surface-card-muted: #dddddd; --surface-card-link: #99ddff; --surface-card-inverse: #ffffff;
+    --surface-elevated-body: #ffffff; --surface-elevated-heading: #ffffff; --surface-elevated-muted: #dddddd; --surface-elevated-link: #99ddff; --surface-elevated-inverse: #ffffff;
+  }
+}
+
+@layer utilities {
+  .bg-surface-base {
+    background-color: var(--surface-base);
+    --role-body: var(--surface-base-body); --role-heading: var(--surface-base-heading); --role-muted: var(--surface-base-muted); --role-link: var(--surface-base-link); --role-inverse: var(--surface-base-inverse);
+  }
+  .bg-surface-card {
+    background-color: var(--surface-card);
+    --role-body: var(--surface-card-body); --role-heading: var(--surface-card-heading); --role-muted: var(--surface-card-muted); --role-link: var(--surface-card-link); --role-inverse: var(--surface-card-inverse);
+  }
+  .bg-surface-elevated {
+    background-color: var(--surface-elevated);
+    --role-body: var(--surface-elevated-body); --role-heading: var(--surface-elevated-heading); --role-muted: var(--surface-elevated-muted); --role-link: var(--surface-elevated-link); --role-inverse: var(--surface-elevated-inverse);
+  }
+  .text-role-body { color: var(--role-body); }
+  .text-role-heading { color: var(--role-heading); }
+  .text-role-muted { color: var(--role-muted); }
+  .text-role-link { color: var(--role-link); }
+  .text-role-inverse { color: var(--role-inverse); }
 }
 ```
+
+Substitute every value from `semantic.colors.<scheme>.surface` and `surface_foreground`; do not reuse the illustrative values above. The strict audit boundary checks all 15 surface/role pairs in every declared scheme at 4.5:1 because an unsampled page cannot prove that a role is always rendered as large text.
 
 ### Usage Examples
 

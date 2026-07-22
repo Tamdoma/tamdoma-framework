@@ -4,10 +4,12 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync }
 import { dirname, join } from 'node:path';
 import {
   AuditHalt,
+  CheckResultHalt,
   assertRuntimePackageMajor,
   postAudit,
   preflight,
   runNetworkComparison,
+  runNamedCheck,
   runPerSite,
   sha256,
   stableJson,
@@ -333,9 +335,14 @@ function writeImageFixture(siteRoot: string, options: SiteOptions): void {
   }
 }
 
+const schemePalettes: Record<Scheme, { surfaces: [string, string, string]; text: [string, string, string]; brand: [string, string, string] }> = {
+  light: { surfaces: ['#ffffff', '#f5f5f5', '#eeeeee'], text: ['#111111', '#222222', '#444444'], brand: ['#005577', '#003344', '#ffffff'] },
+  dark: { surfaces: ['#111111', '#222222', '#333333'], text: ['#ffffff', '#eeeeee', '#dddddd'], brand: ['#99ddff', '#bbecff', '#111111'] }
+};
+
 function schemeYaml(scheme: Scheme): string {
-  const dark = scheme === 'dark';
-  return `    ${scheme}:\n      surface:\n        base: "${dark ? '#111111' : '#ffffff'}"\n        card: "${dark ? '#222222' : '#f5f5f5'}"\n        elevated: "${dark ? '#333333' : '#eeeeee'}"\n      text:\n        primary: "${dark ? '#ffffff' : '#111111'}"\n        secondary: "${dark ? '#eeeeee' : '#222222'}"\n        muted: "${dark ? '#dddddd' : '#444444'}"\n        inverse: "${dark ? '#111111' : '#ffffff'}"\n      brand:\n        accent: "${dark ? '#99ddff' : '#005577'}"\n        accentHover: "${dark ? '#bbecff' : '#003344'}"\n        onAccent: "${dark ? '#111111' : '#ffffff'}"\n      surface_foreground:\n        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n`;
+  const palette = schemePalettes[scheme];
+  return `    ${scheme}:\n      surface:\n        base: "${palette.surfaces[0]}"\n        card: "${palette.surfaces[1]}"\n        elevated: "${palette.surfaces[2]}"\n      text:\n        primary: "${palette.text[0]}"\n        secondary: "${palette.text[1]}"\n        muted: "${palette.text[2]}"\n        inverse: "${palette.text[0]}"\n      brand:\n        accent: "${palette.brand[0]}"\n        accentHover: "${palette.brand[1]}"\n        onAccent: "${palette.brand[2]}"\n      surface_foreground:\n        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n`;
 }
 
 function writeContrastTokens(siteRoot: string, options: SiteOptions): void {
@@ -826,16 +833,38 @@ function lighthouseRecorded(scores: object, pages: string[]): string {
   return path;
 }
 
+function expectCheckResultHalt(name: string, expectedCode: string, action: () => void): CaseResult {
+  try {
+    action();
+    return { name, status: 'fail' };
+  } catch (error) {
+    if (!(error instanceof CheckResultHalt) || error.code !== expectedCode) throw error;
+    const details = JSON.parse(error.checkResult.details) as { findings?: unknown[] };
+    return { name, status: details.findings?.length === 1 ? 'pass' : 'fail' };
+  }
+}
+
 function contrastRecorded(output: ContrastRecordedOutput): string {
   const path = join(tempRoot, `contrast-recorded-${sha256(stableJson(output)).slice(0, 8)}.json`);
   writeJson(path, output);
   return path;
 }
 
-function evaluatorCases(): CaseResult {
+function evaluatorMathPasses(): boolean {
   const white = parseColor('#fff');
   const black = parseColor('rgb(0, 0, 0)');
   const blended = compositeColor(parseColor('rgba(0, 0, 0, 0.5)'), white);
+  return [
+    contrastRatio(white, black) === 21,
+    Math.round(blended.red) === 128,
+    !isLargeText(17.99, 400),
+    isLargeText(18, 400),
+    !isLargeText(13.99, 700),
+    isLargeText(14, 700)
+  ].every(Boolean);
+}
+
+function evaluatorBackgroundPasses(): boolean {
   const unresolved = evaluateTextStyleEvidence([{
     selector: '#gradient',
     excerpt: 'Gradient text',
@@ -857,25 +886,51 @@ function evaluatorCases(): CaseResult {
       { selector: 'body', color: 'rgba(0, 0, 0, 0.5)', image: 'none', opacity: 1 }
     ]
   }]);
+  const opaqueScrim = evaluateTextStyleEvidence([{
+    selector: '#scrimmed',
+    excerpt: 'Scrimmed text',
+    foreground: '#ffffff',
+    fontSizePx: 16,
+    fontWeight: 400,
+    opacity: 1,
+    backgrounds: [
+      { selector: '#scrimmed', color: 'transparent', image: 'none', opacity: 1 },
+      { selector: '.scrim', color: '#000000', image: 'none', opacity: 1 },
+      { selector: '.hero', color: 'transparent', image: 'url(hero.jpg)', opacity: 1 }
+    ]
+  }]);
+  const unbackedImage = evaluateTextStyleEvidence([{
+    selector: '#unbacked',
+    excerpt: 'Image text',
+    foreground: '#ffffff',
+    fontSizePx: 16,
+    fontWeight: 400,
+    opacity: 1,
+    backgrounds: [
+      { selector: '#unbacked', color: 'transparent', image: 'none', opacity: 1 },
+      { selector: '.hero', color: 'transparent', image: 'url(hero.jpg)', opacity: 1 }
+    ]
+  }]);
+  return [
+    evaluateTextStyleEvidence([]).length === 0,
+    alpha.length === 1,
+    opaqueScrim.length === 0,
+    unbackedImage[0]?.unresolvedReason?.includes('hero.jpg') === true,
+    unresolved[0]?.unresolvedReason?.includes('gradient') === true
+  ].every(Boolean);
+}
+
+function evaluatorCarrierPasses(): boolean {
   const nestedCarrier = validateStaticSemanticCarrier('<body class="bg-surface-base text-role-body"><section class="bg-surface-card"><h2 class="text-role-heading">Nested heading</h2></section></body>');
   const unknownCarrier = validateStaticSemanticCarrier('<body class="bg-surface-brand text-role-custom">Unknown roles</body>');
   const rawColor = validateStaticSemanticCarrier('<body class="bg-surface-base text-role-body"><p class="text-red-500">Raw color</p></body>');
+  return [nestedCarrier.length === 0, unknownCarrier.length === 2, rawColor.length === 1].every(Boolean);
+}
+
+function evaluatorCases(): CaseResult {
   return {
-    name: 'contrast evaluator boundaries, alpha composition, hidden-empty input, and unresolved gradients',
-    status: contrastRatio(white, black) === 21
-      && Math.round(blended.red) === 128
-      && !isLargeText(17.99, 400)
-      && isLargeText(18, 400)
-      && !isLargeText(13.99, 700)
-      && isLargeText(14, 700)
-      && evaluateTextStyleEvidence([]).length === 0
-      && alpha.length === 1
-      && nestedCarrier.length === 0
-      && unknownCarrier.length === 2
-      && rawColor.length === 1
-      && unresolved[0]?.unresolvedReason?.includes('gradient') === true
-      ? 'pass'
-      : 'fail'
+    name: 'contrast evaluator boundaries, alpha composition, opaque scrims, carriers, and unresolved images',
+    status: [evaluatorMathPasses(), evaluatorBackgroundPasses(), evaluatorCarrierPasses()].every(Boolean) ? 'pass' : 'fail'
   };
 }
 
@@ -1060,6 +1115,26 @@ function run(): CaseResult[] {
     runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
   }));
 
+  results.push(expectCheckResultHalt('malformed contrast evidence retains a structured check row', 'CONTRAST_SAMPLE_DRIFT', () => {
+    reset();
+    const site = makeSite('site-1');
+    const malformed = join(tempRoot, 'contrast-recorded-malformed.json');
+    writeJson(malformed, { pages: 'invalid' });
+    runNamedCheck('check-rendered-contrast', perSiteHandoff('site-1', site, undefined, malformed));
+  }));
+
+  results.push(expectHalt('unsampled page role rejects a 1:1 token pair', 'CONTRAST_BACKGROUND_UNRESOLVED', () => {
+    reset();
+    writeBaseConfig({ lighthouse_sample_size_per_site: 1, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+    const site = makeSite('site-1', { pages: 2, pageKinds: ['home', 'home'] });
+    writeText(join(site, 'dist', 'page-2', 'index.html'), '<html><body class="bg-surface-base"><p class="text-role-muted">Unsampled unreadable text</p><a class="text-role-link" href="https://client.example/">Client</a></body></html>');
+    const tokenPath = join(site, '05-design-system', 'tokens.yaml');
+    writeText(tokenPath, readFileSync(tokenPath, 'utf8').replace('muted: "#444444"', 'muted: "#ffffff"'));
+    const lighthouse = lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index']);
+    const contrast = contrastRecorded({ pages: [{ path: 'index', scheme: 'light', records: passingEvidence() }] });
+    runPerSite(perSiteHandoff('site-1', site, lighthouse, contrast));
+  }));
+
   results.push({
     name: 'contrast light-only performs one light pass',
     status: (() => {
@@ -1068,6 +1143,16 @@ function run(): CaseResult[] {
       const readiness = runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
       const details = JSON.parse(readiness.checks.find((check) => check.id === 'check-rendered-contrast')?.details || '{}') as { pages?: number };
       return details.pages === 1 ? 'pass' : 'fail';
+    })()
+  });
+
+  results.push({
+    name: 'contrast light-only ignores dark-media text outside CSS',
+    status: (() => {
+      reset();
+      const site = makeSite('site-1', { themeMode: 'light', bodyText: 'The phrase prefers-color-scheme: dark is prose, not CSS.' });
+      runPerSite(perSiteHandoff('site-1', site));
+      return 'pass' as const;
     })()
   });
 

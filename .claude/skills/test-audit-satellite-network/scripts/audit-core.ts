@@ -19,6 +19,7 @@ import {
   schemePasses,
   validateStaticSemanticCarrier,
   type ContrastFinding,
+  type ContrastTokenModel,
   type Scheme,
   type TextStyleEvidence
 } from './contrast-core';
@@ -160,6 +161,12 @@ export interface ContrastRecordedOutput {
     scheme: Scheme;
     records: TextStyleEvidence[];
   }>;
+}
+
+interface ExpectedContrastPage {
+  path: string;
+  scheme: Scheme;
+  filePath: string;
 }
 
 export interface SitemapDocument {
@@ -782,34 +789,48 @@ function checkLighthouse(siteRoot: string, handoff: AuditHandoff, config: AuditC
   if (failed.length > 0) throw new AuditHalt('LIGHTHOUSE_FLOOR_FAILED', failed.join(','));
 }
 
-function contrastRecordedOutput(value: ContrastRecordedOutput): ContrastRecordedOutput {
-  if (value === null || typeof value !== 'object' || !Array.isArray(value.pages)) {
-    throw new AuditHalt('CONTRAST_SAMPLE_DRIFT', 'contrast recorded output pages must be an array');
-  }
-  for (const page of value.pages) {
-    if (page === null || typeof page !== 'object' || typeof page.path !== 'string' || (page.scheme !== 'light' && page.scheme !== 'dark') || !Array.isArray(page.records) || !validTextStyleEvidence(page.records)) {
-      throw new AuditHalt('CONTRAST_SAMPLE_DRIFT', 'contrast recorded output page shape is invalid');
-    }
-  }
-  return value;
+function isScheme(value: unknown): value is Scheme {
+  return value === 'light' || value === 'dark';
 }
 
-function validTextStyleEvidence(records: TextStyleEvidence[]): boolean {
-  return records.every((record) => record !== null
-    && typeof record === 'object'
-    && typeof record.selector === 'string'
-    && typeof record.excerpt === 'string'
-    && typeof record.foreground === 'string'
-    && Number.isFinite(record.fontSizePx)
-    && Number.isFinite(record.fontWeight)
-    && Number.isFinite(record.opacity)
-    && Array.isArray(record.backgrounds)
-    && record.backgrounds.every((background) => background !== null
-      && typeof background === 'object'
-      && typeof background.selector === 'string'
-      && typeof background.color === 'string'
-      && typeof background.image === 'string'
-      && Number.isFinite(background.opacity)));
+function validBackgroundEvidence(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return typeof value.selector === 'string'
+    && typeof value.color === 'string'
+    && typeof value.image === 'string'
+    && Number.isFinite(value.opacity);
+}
+
+function validTextStyleEvidenceRecord(value: unknown): value is TextStyleEvidence {
+  if (!isRecord(value) || !Array.isArray(value.backgrounds)) return false;
+  return typeof value.selector === 'string'
+    && typeof value.excerpt === 'string'
+    && typeof value.foreground === 'string'
+    && Number.isFinite(value.fontSizePx)
+    && Number.isFinite(value.fontWeight)
+    && Number.isFinite(value.opacity)
+    && value.backgrounds.every(validBackgroundEvidence);
+}
+
+function validTextStyleEvidence(records: unknown[]): records is TextStyleEvidence[] {
+  return records.every(validTextStyleEvidenceRecord);
+}
+
+function validContrastRecordedPage(value: unknown): value is ContrastRecordedOutput['pages'][number] {
+  if (!isRecord(value) || !Array.isArray(value.records)) return false;
+  return typeof value.path === 'string'
+    && isScheme(value.scheme)
+    && validTextStyleEvidence(value.records);
+}
+
+function contrastRecordedOutput(value: unknown, evidencePath: string): ContrastRecordedOutput {
+  if (!isRecord(value) || !Array.isArray(value.pages)) {
+    throwContrastInfrastructureHalt('CONTRAST_SAMPLE_DRIFT', evidencePath, 'light', 'contrast recorded output pages must be an array', [evidencePath]);
+  }
+  if (!value.pages.every(validContrastRecordedPage)) {
+    throwContrastInfrastructureHalt('CONTRAST_SAMPLE_DRIFT', evidencePath, 'light', 'contrast recorded output page shape is invalid', [evidencePath]);
+  }
+  return { pages: value.pages };
 }
 
 function liveContrastEvidence(filePath: string, scheme: Scheme): TextStyleEvidence[] {
@@ -828,16 +849,16 @@ function liveContrastEvidence(filePath: string, scheme: Scheme): TextStyleEviden
   const stdout = new TextDecoder().decode(result.stdout);
   const stderr = new TextDecoder().decode(result.stderr);
   if (result.exitCode !== 0) {
-    throw new AuditHalt('CONTRAST_BACKGROUND_UNRESOLVED', stableJson({ filePath, scheme, exitCode: result.exitCode, stdout, stderr }));
+    throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', filePath, scheme, stableJson({ exitCode: result.exitCode, stdout, stderr }), [filePath]);
   }
   let payload: { records: TextStyleEvidence[] };
   try {
     payload = JSON.parse(stdout) as { records: TextStyleEvidence[] };
   } catch (error) {
-    throw new AuditHalt('CONTRAST_BACKGROUND_UNRESOLVED', stableJson({ filePath, scheme, stdout, stderr, error: error instanceof Error ? error.message : String(error) }));
+    throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', filePath, scheme, stableJson({ stdout, stderr, error: error instanceof Error ? error.message : String(error) }), [filePath]);
   }
   if (!Array.isArray(payload.records) || !validTextStyleEvidence(payload.records)) {
-    throw new AuditHalt('CONTRAST_BACKGROUND_UNRESOLVED', stableJson({ filePath, scheme, stdout, stderr }));
+    throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', filePath, scheme, stableJson({ stdout, stderr, error: 'text style evidence shape is invalid' }), [filePath]);
   }
   return payload.records;
 }
@@ -857,29 +878,37 @@ function throwContrastHalt(code: string, findings: Array<ContrastFinding & { rou
   throw new CheckResultHalt(code, contrastCheckResult('fail', { findings }, evidencePaths));
 }
 
-function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): CheckResult {
-  const tokenPath = join(siteRoot, '05-design-system', 'tokens.yaml');
-  let model: ReturnType<typeof parseContrastTokens>;
-  try {
-    model = parseContrastTokens(loadYaml(readFileSync(tokenPath, 'utf8')) as Parameters<typeof parseContrastTokens>[0]);
-  } catch (error) {
-    const finding = {
-      route: 'tokens.yaml',
-      scheme: 'light' as const,
-      selector: 'semantic.colors',
-      excerpt: '',
-      foreground: 'unresolved',
-      unresolvedReason: error instanceof Error ? error.message : String(error)
-    };
-    throwContrastHalt('CONTRAST_BACKGROUND_UNRESOLVED', [finding], [tokenPath]);
-  }
+function throwContrastInfrastructureHalt(code: string, route: string, scheme: Scheme, unresolvedReason: string, evidencePaths: string[]): never {
+  throwContrastHalt(code, [{
+    route,
+    scheme,
+    selector: 'contrast-evidence-boundary',
+    excerpt: '',
+    foreground: 'unresolved',
+    unresolvedReason
+  }], evidencePaths);
+}
 
-  const dist = join(siteRoot, 'dist');
-  const allBuiltSource = walkFiles(dist)
-    .filter((filePath) => filePath.endsWith('.html') || filePath.endsWith('.css'))
-    .map((filePath) => readFileSync(filePath, 'utf8'))
-    .join('\n');
-  const hasDarkMedia = /prefers-color-scheme\s*:\s*dark/i.test(allBuiltSource);
+function readContrastTokenModel(tokenPath: string): ContrastTokenModel {
+  try {
+    return parseContrastTokens(loadYaml(readFileSync(tokenPath, 'utf8')) as Parameters<typeof parseContrastTokens>[0]);
+  } catch (error) {
+    throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', 'tokens.yaml', 'light', error instanceof Error ? error.message : String(error), [tokenPath]);
+  }
+}
+
+function emittedCss(dist: string): string {
+  const stylesheets = walkFiles(dist)
+    .filter((filePath) => filePath.endsWith('.css'))
+    .map((filePath) => readFileSync(filePath, 'utf8'));
+  const inlineStyles = htmlFiles(dist).flatMap((filePath) => parse(readFileSync(filePath, 'utf8'))
+    .querySelectorAll('style')
+    .map((element) => element.innerHTML));
+  return [...stylesheets, ...inlineStyles].join('\n');
+}
+
+function assertSchemeEmission(dist: string, model: ContrastTokenModel, tokenPath: string): void {
+  const hasDarkMedia = /prefers-color-scheme\s*:\s*dark/i.test(emittedCss(dist));
   if ((model.themeMode === 'both' && !hasDarkMedia) || (model.themeMode !== 'both' && hasDarkMedia)) {
     throwContrastHalt('CONTRAST_DARK_SCHEME_INVALID', [{
       route: 'dist',
@@ -890,26 +919,38 @@ function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: 
       unresolvedReason: model.themeMode === 'both' ? 'dark media output is required' : `${model.themeMode}-only output must not emit a dark media block`
     }], [tokenPath]);
   }
+}
 
-  const staticFindings = htmlFiles(dist).flatMap((filePath) => validateStaticSemanticCarrier(readFileSync(filePath, 'utf8')).map((finding) => ({
+function assertStaticContrastCarrier(dist: string, model: ContrastTokenModel, tokenPath: string): void {
+  const pages = htmlFiles(dist);
+  const staticFindings = pages.flatMap((filePath) => validateStaticSemanticCarrier(readFileSync(filePath, 'utf8')).map((finding) => ({
     ...finding,
     route: slugForHtml(dist, filePath),
     scheme: schemePasses(model)[0]
   })));
   if (staticFindings.length > 0) {
-    throwContrastHalt('CONTRAST_BACKGROUND_UNRESOLVED', staticFindings, [tokenPath, ...htmlFiles(dist)]);
+    throwContrastHalt('CONTRAST_BACKGROUND_UNRESOLVED', staticFindings, [tokenPath, ...pages]);
   }
+}
 
-  const samples = sampledPageFiles(siteRoot, config);
-  const expected = samples.flatMap((filePath) => schemePasses(model).map((scheme) => ({
+function expectedContrastPages(siteRoot: string, config: AuditConfig, model: ContrastTokenModel): ExpectedContrastPage[] {
+  const dist = join(siteRoot, 'dist');
+  return sampledPageFiles(siteRoot, config).flatMap((filePath) => schemePasses(model).map((scheme) => ({
     path: slugForHtml(dist, filePath),
     scheme,
     filePath
   })));
-  const recordedPath = handoff.inputs.contrast_recorded_output || process.env.CONTRAST_TEST_RECORDED_OUTPUT;
-  const pages = recordedPath === undefined || recordedPath.length === 0
-    ? expected.map((page) => ({ path: page.path, scheme: page.scheme, records: liveContrastEvidence(page.filePath, page.scheme) }))
-    : contrastRecordedOutput(readJson<ContrastRecordedOutput>(resolveRepoPathField(recordedPath))).pages;
+}
+
+function loadContrastPages(expected: ExpectedContrastPage[], recordedPath: string | undefined): ContrastRecordedOutput['pages'] {
+  if (recordedPath === undefined || recordedPath.length === 0) {
+    return expected.map((page) => ({ path: page.path, scheme: page.scheme, records: liveContrastEvidence(page.filePath, page.scheme) }));
+  }
+  const evidencePath = resolveRepoPathField(recordedPath);
+  return contrastRecordedOutput(readJson<object>(evidencePath), evidencePath).pages;
+}
+
+function assertContrastSample(expected: ExpectedContrastPage[], pages: ContrastRecordedOutput['pages'], tokenPath: string, recordedPath: string | undefined): void {
   const expectedKeys = expected.map((page) => `${page.path}:${page.scheme}`);
   const actualKeys = pages.map((page) => `${page.path}:${page.scheme}`);
   if (expectedKeys.join(',') !== actualKeys.join(',')) {
@@ -922,11 +963,27 @@ function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: 
       unresolvedReason: `${actualKeys.join(',')} != ${expectedKeys.join(',')}`
     }], [tokenPath, ...(recordedPath === undefined ? [] : [recordedPath])]);
   }
+}
+
+function renderedContrastResult(pages: ContrastRecordedOutput['pages'], tokenPath: string, samples: string[]): CheckResult {
   const findings = pages.flatMap((page) => evaluateTextStyleEvidence(page.records).map((finding) => ({ ...finding, route: page.path, scheme: page.scheme })));
   const unresolved = findings.filter((finding) => finding.unresolvedReason !== undefined);
   if (unresolved.length > 0) throwContrastHalt('CONTRAST_BACKGROUND_UNRESOLVED', unresolved, [tokenPath, ...samples]);
   if (findings.length > 0) throwContrastHalt('CONTRAST_BELOW_AA', findings, [tokenPath, ...samples]);
   return contrastCheckResult('pass', { pages: pages.length, records: pages.reduce((sum, page) => sum + page.records.length, 0) }, [tokenPath, ...samples]);
+}
+
+function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): CheckResult {
+  const tokenPath = join(siteRoot, '05-design-system', 'tokens.yaml');
+  const model = readContrastTokenModel(tokenPath);
+  const dist = join(siteRoot, 'dist');
+  assertSchemeEmission(dist, model, tokenPath);
+  assertStaticContrastCarrier(dist, model, tokenPath);
+  const expected = expectedContrastPages(siteRoot, config, model);
+  const recordedPath = handoff.inputs.contrast_recorded_output || process.env.CONTRAST_TEST_RECORDED_OUTPUT;
+  const pages = loadContrastPages(expected, recordedPath);
+  assertContrastSample(expected, pages, tokenPath, recordedPath);
+  return renderedContrastResult(pages, tokenPath, sampledPageFiles(siteRoot, config));
 }
 
 export function postAudit(handoff: AuditHandoff): void {

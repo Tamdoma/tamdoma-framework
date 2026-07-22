@@ -83,6 +83,10 @@ Default tests use fixture sites and recorded Lighthouse JSON when a fixture need
 | `LIGHTHOUSE_SAMPLE_TOO_SMALL` | page-kind count above sample size |
 | `LIGHTHOUSE_SAMPLE_DRIFT` | recorded Lighthouse page-count drift |
 | `LIGHTHOUSE_FLOOR_FAILED` | recorded Lighthouse score below floor |
+| `CONTRAST_BELOW_AA` | recorded dark-desync and link-on-dark evidence below AA |
+| `CONTRAST_BACKGROUND_UNRESOLVED` | malformed tokens, unbacked image, and evidence-boundary fixtures |
+| `CONTRAST_DARK_SCHEME_INVALID` | declaration/emission mismatch fixtures |
+| `CONTRAST_SAMPLE_DRIFT` | recorded contrast route/scheme drift and malformed evidence shape |
 | `AUDIT_SKILL_VERSION_DRIFT` | recorded audit skill version mismatch |
 | `LIGHTHOUSE_VERSION_MISMATCH` | incompatible Lighthouse version fixture |
 | `EXIFTOOL_VERSION_MISMATCH` | incompatible ExifTool version fixture |

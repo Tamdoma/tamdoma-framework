@@ -863,11 +863,17 @@ const TEXT_STYLE_EXPRESSION = `(() => {
   };
   const visible = (element, style) => {
     const rect = element.getBoundingClientRect();
-    return style.display !== 'none'
-      && style.visibility !== 'hidden'
-      && Number(style.opacity) > 0
-      && rect.width > 0
-      && rect.height > 0;
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    let current = element;
+    let currentStyle = style;
+    while (current) {
+      if (currentStyle.display === 'none'
+        || currentStyle.visibility === 'hidden'
+        || Number(currentStyle.opacity) <= 0) return false;
+      current = current.parentElement;
+      if (current) currentStyle = getComputedStyle(current);
+    }
+    return true;
   };
   const backgroundChain = (element) => {
     const chain = [];
@@ -1222,6 +1228,104 @@ function buildSelfCheckPayload() {
   }
 }
 
+/** @typedef {(source: string, kind: 'html'|'url', flags: Record<string, string|boolean>) => Promise<void>} SourceCommandHandler */
+
+/**
+ * @param {string} command
+ * @param {string | undefined} output
+ * @returns {string}
+ */
+function requiredOutput(command, output) {
+  if (output) return output;
+  process.stderr.write(`${command}: --output <path> is required\n`);
+  process.exit(2);
+}
+
+/** @type {SourceCommandHandler} */
+async function runTextStyleCommand(source, kind, flags) {
+  const { output, ...options } = flagsToTextStyleOptions(flags);
+  const result = await extractTextStyleEvidence(source, { ...options, sourceKind: kind });
+  const json = JSON.stringify(result) + '\n';
+  if (output) writeFileSync(resolve(output), json);
+  else process.stdout.write(json);
+}
+
+/** @type {SourceCommandHandler} */
+async function runCreativeCommand(source, kind, flags) {
+  const { output: candidate, ...options } = flagsToOptions(flags);
+  const output = requiredOutput('capture_creative', candidate);
+  const result = kind === 'url'
+    ? await captureCreative({ ...options, url: source, output })
+    : await captureCreative({ ...options, html: source, output });
+  console.log(JSON.stringify(result));
+}
+
+/** @type {SourceCommandHandler} */
+async function runPdfCommand(source, kind, flags) {
+  const { output: candidate, ...options } = flagsToPdfOptions(flags);
+  const output = requiredOutput('render_pdf', candidate);
+  const result = await renderPdf(source, { ...options, sourceKind: kind });
+  writeFileSync(resolve(output), result.buffer);
+  console.log(JSON.stringify({
+    output: resolve(output),
+    paperWidth: result.paperWidth,
+    paperHeight: result.paperHeight,
+    bytes: result.buffer.length,
+    durationMs: result.durationMs,
+  }));
+}
+
+/** @type {SourceCommandHandler} */
+async function runHtmlCommand(source, kind, flags) {
+  const { output, ...options } = flagsToOptions(flags);
+  const result = await renderHtml(source, { ...options, sourceKind: kind });
+  if (!output) {
+    process.stdout.write(result.buffer);
+    return;
+  }
+  writeFileSync(resolve(output), result.buffer);
+  console.log(JSON.stringify({
+    output: resolve(output),
+    width: result.width,
+    height: result.height,
+    deviceScaleFactor: result.deviceScaleFactor,
+    format: result.format,
+    bytes: result.buffer.length,
+    durationMs: result.durationMs,
+  }));
+}
+
+const sourceCommandHandlers = /** @type {Readonly<Record<string, SourceCommandHandler>>} */ (Object.freeze({
+  render_html: runHtmlCommand,
+  extract_text_style_evidence: runTextStyleCommand,
+  capture_creative: runCreativeCommand,
+  render_pdf: runPdfCommand,
+}));
+
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @param {SourceCommandHandler} handler
+ */
+async function runSourceCommand(command, args, handler) {
+  const { flags, positional } = parseFlags(args);
+  const sourceArg = positional[0];
+  if (!sourceArg) {
+    process.stderr.write(`${command}: missing source argument\n\n${USAGE}`);
+    process.exit(2);
+  }
+  const { source, kind } = await resolveSource(sourceArg);
+  await handler(source, kind, flags);
+}
+
+/** @param {unknown} error */
+function writeCommandError(error) {
+  const message = error instanceof BrowserCoreError
+    ? JSON.stringify(error.toJSON())
+    : String(error instanceof Error ? error.stack || error.message : error);
+  process.stderr.write(message + '\n');
+}
+
 async function main() {
   const argv = process.argv.slice(2);
   const cmd = argv[0];
@@ -1236,86 +1340,19 @@ async function main() {
     process.exit(0);
   }
 
-  if (cmd === 'render_html' || cmd === 'extract_text_style_evidence' || cmd === 'capture_creative' || cmd === 'render_pdf') {
-    const { flags, positional } = parseFlags(argv.slice(1));
-    const sourceArg = positional[0];
-    if (!sourceArg) {
-      process.stderr.write(`${cmd}: missing source argument\n\n${USAGE}`);
-      process.exit(2);
-    }
-    const { source, kind } = await resolveSource(sourceArg);
-
-    try {
-      if (cmd === 'extract_text_style_evidence') {
-        const options = flagsToTextStyleOptions(flags);
-        const output = options.output;
-        delete options.output;
-        const result = await extractTextStyleEvidence(source, { ...options, sourceKind: kind });
-        const json = JSON.stringify(result) + '\n';
-        if (output) writeFileSync(resolve(output), json);
-        else process.stdout.write(json);
-      } else if (cmd === 'capture_creative') {
-        const options = flagsToOptions(flags);
-        const output = /** @type {string|undefined} */ (/** @type {any} */ (options).output);
-        delete (/** @type {any} */ (options)).output;
-        if (!output) {
-          process.stderr.write('capture_creative: --output <path> is required\n');
-          process.exit(2);
-        }
-        const result = kind === 'url'
-          ? await captureCreative({ ...options, url: source, output })
-          : await captureCreative({ ...options, html: source, output });
-        console.log(JSON.stringify(result));
-      } else if (cmd === 'render_pdf') {
-        const options = flagsToPdfOptions(flags);
-        const output = options.output;
-        delete options.output;
-        if (!output) {
-          process.stderr.write('render_pdf: --output <path> is required\n');
-          process.exit(2);
-        }
-        const result = await renderPdf(source, { ...options, sourceKind: kind });
-        writeFileSync(resolve(output), result.buffer);
-        console.log(JSON.stringify({
-          output: resolve(output),
-          paperWidth: result.paperWidth,
-          paperHeight: result.paperHeight,
-          bytes: result.buffer.length,
-          durationMs: result.durationMs,
-        }));
-      } else {
-        const options = flagsToOptions(flags);
-        const output = /** @type {string|undefined} */ (/** @type {any} */ (options).output);
-        delete (/** @type {any} */ (options)).output;
-        const result = await renderHtml(source, { ...options, sourceKind: kind });
-        if (output) {
-          writeFileSync(resolve(output), result.buffer);
-          console.log(JSON.stringify({
-            output: resolve(output),
-            width: result.width,
-            height: result.height,
-            deviceScaleFactor: result.deviceScaleFactor,
-            format: result.format,
-            bytes: result.buffer.length,
-            durationMs: result.durationMs,
-          }));
-        } else {
-          process.stdout.write(result.buffer);
-        }
-      }
-      process.exit(0);
-    } catch (e) {
-      if (e instanceof BrowserCoreError) {
-        process.stderr.write(JSON.stringify(e.toJSON()) + '\n');
-      } else {
-        process.stderr.write(String(e instanceof Error ? e.stack || e.message : e) + '\n');
-      }
-      process.exit(1);
-    }
+  const handler = sourceCommandHandlers[cmd];
+  if (handler === undefined) {
+    process.stderr.write(`unknown command: ${cmd}\n\n${USAGE}`);
+    process.exit(2);
   }
 
-  process.stderr.write(`unknown command: ${cmd}\n\n${USAGE}`);
-  process.exit(2);
+  try {
+    await runSourceCommand(cmd, argv.slice(1), handler);
+    process.exit(0);
+  } catch (e) {
+    writeCommandError(e);
+    process.exit(1);
+  }
 }
 
 const isDirectRun =
