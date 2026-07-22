@@ -77,11 +77,11 @@ const description = 'The requested page could not be found.';
 
 <BaseLayout title={title} description={description}>
   <meta name="robots" content="noindex" slot="head" />
-  <section class="mx-auto flex min-h-[60vh] max-w-3xl flex-col justify-center px-6 py-24 text-center">
-    <p class="text-sm font-semibold uppercase tracking-wide text-primary-600">404</p>
-    <h1 class="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">Page Not Found</h1>
-    <p class="mt-6 text-lg text-gray-600">The page you are looking for is not available.</p>
-    <a class="mt-8 inline-flex items-center justify-center self-center rounded-md bg-primary-600 px-5 py-3 font-semibold text-white hover:bg-primary-700" href="/">Return Home</a>
+  <section class="bg-surface-base text-role-body mx-auto flex min-h-[60vh] max-w-3xl flex-col justify-center px-6 py-24 text-center">
+    <p class="text-role-muted text-sm font-semibold uppercase tracking-wide">404</p>
+    <h1 class="text-role-heading mt-4 text-4xl font-bold tracking-tight sm:text-5xl">Page Not Found</h1>
+    <p class="text-role-muted mt-6 text-lg">The page you are looking for is not available.</p>
+    <a class="bg-surface-elevated text-role-link mt-8 inline-flex items-center justify-center self-center rounded-md px-5 py-3 font-semibold hover:underline" href="/">Return Home</a>
   </section>
 </BaseLayout>
 ```

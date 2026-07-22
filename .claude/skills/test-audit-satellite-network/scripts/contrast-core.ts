@@ -41,6 +41,7 @@ export interface TextStyleEvidence {
   fontWeight: number;
   opacity: number;
   backgrounds: BackgroundEvidence[];
+  unresolvedReason?: string;
 }
 
 export interface ContrastFinding {
@@ -240,6 +241,14 @@ function resolvedBackground(record: TextStyleEvidence): { color?: Rgba; reason?:
 
 export function evaluateTextStyleEvidence(records: TextStyleEvidence[]): ContrastFinding[] {
   return records.flatMap<ContrastFinding>((record) => {
+    if (record.unresolvedReason !== undefined) {
+      return [{
+        selector: record.selector,
+        excerpt: record.excerpt,
+        foreground: record.foreground,
+        unresolvedReason: record.unresolvedReason
+      }];
+    }
     const background = resolvedBackground(record);
     if (background.color === undefined) {
       return [{
@@ -311,11 +320,14 @@ export function validateStaticSemanticCarrier(html: string): ContrastFinding[] {
   const textElements = root.querySelectorAll('*').filter((element) => !ignoredTags.has(element.tagName) && directText(element).length > 0);
   return textElements.flatMap((element) => {
     const ancestry = ancestors(element);
-    const surfaceClasses = classTokens(ancestry.find((candidate) => classTokens(candidate).some((token) => token.startsWith('bg-surface-'))) ?? element)
+    const surfaceIndex = ancestry.findIndex((candidate) => classTokens(candidate).some((token) => token.startsWith('bg-surface-')));
+    const surfaceElement = surfaceIndex === -1 ? element : ancestry[surfaceIndex];
+    const surfaceAncestry = surfaceIndex === -1 ? ancestry : ancestry.slice(0, surfaceIndex + 1);
+    const surfaceClasses = classTokens(surfaceElement)
       .filter((token) => token.startsWith('bg-surface-'));
-    const roleClasses = classTokens(ancestry.find((candidate) => classTokens(candidate).some((token) => token.startsWith('text-role-'))) ?? element)
+    const roleClasses = classTokens(surfaceAncestry.find((candidate) => classTokens(candidate).some((token) => token.startsWith('text-role-'))) ?? element)
       .filter((token) => token.startsWith('text-role-'));
-    const nonSemanticColors = ancestry.flatMap(classTokens).filter(explicitNonSemanticTextColor);
+    const nonSemanticColors = surfaceAncestry.flatMap(classTokens).filter(explicitNonSemanticTextColor);
     const findings: ContrastFinding[] = [];
     if (surfaceClasses.length !== 1 || !/^bg-surface-(base|card|elevated)$/.test(surfaceClasses[0])) {
       findings.push({

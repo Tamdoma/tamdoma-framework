@@ -746,7 +746,7 @@ const { headline, subheadline, cta } = Astro.props;
 - No inline content - all from props
 - Tailwind utility classes from mockup HTML `class` attributes preserved verbatim in Astro component markup -- **exception:** section-edge padding utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) may be hoisted to the `<section>` wrapper per Principle 5
 - When the component library uses Tailwind markup classes for styling (not `<style>` blocks), preserve those Tailwind classes in the Astro components -- do not move them into scoped `<style>` blocks
-- **Value-level fidelity:** Tailwind class tokens from the library must be preserved exactly in the component, including arbitrary value arguments. Do not substitute, round, or "improve" values. If the library says `min-h-[80vh]`, the component must say `min-h-[80vh]` -- not `min-h-screen`. Prohibited substitutions: `min-h-[80vh]` -> `min-h-screen`, `max-w-[580px]` -> `max-w-xl`, `text-white/80` -> `text-gray-200`, `p-[2.5rem]` -> `p-10`. Only deviate if the library's exact token does not compile, and document the deviation.
+- **Value-level fidelity:** Tailwind class tokens from the library must be preserved exactly in the component, including arbitrary value arguments. Do not substitute, round, or "improve" values. If the library says `min-h-[80vh]`, the component must say `min-h-[80vh]` -- not `min-h-screen`. Prohibited substitutions: `min-h-[80vh]` -> `min-h-screen`, `max-w-[580px]` -> `max-w-xl`, `tracking-[0.18em]` -> `tracking-widest`, `p-[2.5rem]` -> `p-10`. Only deviate if the library's exact token does not compile, and document the deviation.
 - Preserve full mockup markup (element hierarchy + attributes), not just classes
 - Avoid abstraction drift: shared components must be render-identical to mockup snippets
 - Scoped `<style>` only for properties that cannot be expressed as Tailwind utilities (`:global()`, `::before`/`::after`, `@keyframes`, cross-boundary hover selectors)
@@ -1109,10 +1109,10 @@ const service = await loadServiceBySlug(slug);
 
   <!-- Definition Section (NEW) -->
   {service.definition?.length > 0 && (
-    <section class="py-16 border-b border-zinc-800">
+    <section class="bg-surface-base text-role-body py-16 border-b border-zinc-800">
       <div class="container-section">
-        <h2 class="heading-display text-2xl text-white mb-6">What This Service Includes</h2>
-        <div class="space-y-4 text-zinc-400">
+        <h2 class="heading-display text-role-heading text-2xl mb-6">What This Service Includes</h2>
+        <div class="space-y-4 text-role-muted">
           {service.definition.map((p: string) => <p>{p}</p>)}
         </div>
       </div>
@@ -1121,19 +1121,19 @@ const service = await loadServiceBySlug(slug);
 
   <!-- Signs Section (NEW) -->
   {service.signs?.length > 0 && (
-    <section class="py-16 bg-zinc-900 border-b border-zinc-800">
+    <section class="py-16 bg-surface-card text-role-body border-b border-zinc-800">
       <div class="container-section">
-        <h2 class="heading-display text-2xl text-white mb-6">Signs You Need This Service</h2>
+        <h2 class="heading-display text-2xl text-role-heading mb-6">Signs You Need This Service</h2>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
-            <thead class="text-zinc-300 border-b border-zinc-700">
+            <thead class="text-role-muted border-b border-zinc-700">
               <tr>
                 <th class="text-left p-4">Sign</th>
                 <th class="text-left p-4">What It Indicates</th>
                 <th class="text-left p-4">Consequence If Ignored</th>
               </tr>
             </thead>
-            <tbody class="text-zinc-400">
+            <tbody class="text-role-muted">
               {service.signs.map((row) => (
                 <tr class="border-b border-zinc-800">
                   <td class="p-4">{row.symptom}</td>
@@ -1150,16 +1150,16 @@ const service = await loadServiceBySlug(slug);
 
   <!-- Process Section (NEW) -->
   {service.process?.length > 0 && (
-    <section class="py-16 border-b border-zinc-800">
+    <section class="bg-surface-base text-role-body py-16 border-b border-zinc-800">
       <div class="container-section">
-        <h2 class="heading-display text-2xl text-white mb-6">Our Process</h2>
+        <h2 class="heading-display text-2xl text-role-heading mb-6">Our Process</h2>
         <ol class="space-y-6">
           {service.process.map((step, i) => (
             <li class="flex gap-4">
-              <span class="text-lime-500 font-mono font-bold text-xl">{i + 1}.</span>
+              <span class="text-role-link font-mono font-bold text-xl">{i + 1}.</span>
               <div>
-                <h3 class="font-display font-bold text-white mb-2">{step.step}</h3>
-                <p class="text-zinc-400">{step.description}</p>
+                <h3 class="font-display font-bold text-role-heading mb-2">{step.step}</h3>
+                <p class="text-role-muted">{step.description}</p>
               </div>
             </li>
           ))}
@@ -1170,19 +1170,19 @@ const service = await loadServiceBySlug(slug);
 
   <!-- FAQ Section (NEW) -->
   {service.faqs?.length > 0 && (
-    <section class="py-16 bg-zinc-900 border-b border-zinc-800">
+    <section class="py-16 bg-surface-card text-role-body border-b border-zinc-800">
       <div class="container-section">
-        <h2 class="heading-display text-2xl text-white mb-8">Frequently Asked Questions</h2>
+        <h2 class="heading-display text-2xl text-role-heading mb-8">Frequently Asked Questions</h2>
         <div class="space-y-4 max-w-3xl">
           {service.faqs.map((faq) => (
             <details class="group card p-6">
-              <summary class="cursor-pointer font-display font-bold text-white flex justify-between items-center">
+              <summary class="cursor-pointer font-display font-bold text-role-heading flex justify-between items-center">
                 {faq.question}
-                <svg class="w-5 h-5 text-lime-500 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg class="w-5 h-5 text-role-link group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                 </svg>
               </summary>
-              <div class="mt-4 text-zinc-400">{faq.answer}</div>
+              <div class="mt-4 text-role-muted">{faq.answer}</div>
             </details>
           ))}
         </div>
@@ -1192,17 +1192,17 @@ const service = await loadServiceBySlug(slug);
 
   <!-- Benefits Section (supports both old and new format) -->
   {service.benefits?.length > 0 && (
-    <section class="py-16 border-b border-zinc-800">
+    <section class="bg-surface-base text-role-body py-16 border-b border-zinc-800">
       <div class="container-section">
-        <h2 class="heading-display text-2xl text-white mb-6">Benefits</h2>
+        <h2 class="heading-display text-2xl text-role-heading mb-6">Benefits</h2>
         <div class="space-y-4">
           {service.benefits.map((benefit) => (
             typeof benefit === 'string' ? (
-              <p class="text-zinc-400">- {benefit}</p>
+              <p class="text-role-muted">- {benefit}</p>
             ) : (
               <div>
-                {benefit.title && <h3 class="font-bold text-white">{benefit.title}</h3>}
-                <p class="text-zinc-400">{benefit.content}</p>
+                {benefit.title && <h3 class="font-bold text-role-heading">{benefit.title}</h3>}
+                <p class="text-role-muted">{benefit.content}</p>
               </div>
             )
           ))}
@@ -1213,9 +1213,9 @@ const service = await loadServiceBySlug(slug);
 
   <!-- Related Services (NEW) -->
   {service.relatedServices?.length > 0 && (
-    <section class="py-16 bg-zinc-900">
+    <section class="py-16 bg-surface-card text-role-body">
       <div class="container-section">
-        <h2 class="heading-display text-2xl text-white mb-6">Related Services</h2>
+        <h2 class="heading-display text-2xl text-role-heading mb-6">Related Services</h2>
         <div class="flex flex-wrap gap-4">
           {service.relatedServices.map((slug) => (
             <a href={`/services/${slug}/`} class="btn-secondary px-4 py-2">

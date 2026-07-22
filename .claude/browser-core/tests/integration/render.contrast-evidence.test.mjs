@@ -63,3 +63,23 @@ test('semantic surface utilities bind role colors by surface and scheme', async 
   assert.equal(dark.records.find((record) => record.selector === '#base')?.foreground, 'rgb(255, 255, 255)');
   assert.equal(dark.records.find((record) => record.selector === '#card')?.foreground, 'rgb(221, 221, 221)');
 });
+
+test('extractTextStyleEvidence reports unsupported compositing', async (t) => {
+  try {
+    resolveChromeBinary();
+  } catch {
+    t.skip('Chrome binary not available on this host');
+    return;
+  }
+
+  process.env.BROWSER_CORE_QUIET = '1';
+  const source = '<!doctype html><html><body style="background:#000"><p id="blended" style="color:#fff;mix-blend-mode:multiply">Blended</p></body></html>';
+  const result = await extractTextStyleEvidence(source, {
+    waitForFonts: false,
+    waitForNetworkIdle: false,
+  });
+  assert.equal(
+    result.records.find((record) => record.selector === '#blended')?.unresolvedReason,
+    'unsupported compositing mix-blend-mode: multiply at #blended'
+  );
+});

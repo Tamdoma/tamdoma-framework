@@ -86,6 +86,7 @@ const LINUX_CHROME_NAMES = [
  * @property {number} fontWeight
  * @property {number} opacity
  * @property {Array<{ selector: string, color: string, image: string, opacity: number }>} backgrounds
+ * @property {string} [unresolvedReason]
  */
 
 /**
@@ -890,6 +891,23 @@ const TEXT_STYLE_EXPRESSION = `(() => {
     }
     return chain;
   };
+  const unresolvedCompositing = (element) => {
+    let current = element;
+    while (current) {
+      const style = getComputedStyle(current);
+      const unsupported = [
+        ['mix-blend-mode', style.mixBlendMode, 'normal'],
+        ['filter', style.filter, 'none'],
+        ['backdrop-filter', style.backdropFilter, 'none'],
+      ].find(([, value, neutral]) => value !== neutral);
+      if (unsupported) {
+        const [property, value] = unsupported;
+        return 'unsupported compositing ' + property + ': ' + value + ' at ' + selectorFor(current);
+      }
+      current = current.parentElement;
+    }
+    return undefined;
+  };
   const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
   const elements = [];
   const seen = new Set();
@@ -908,6 +926,7 @@ const TEXT_STYLE_EXPRESSION = `(() => {
       fontWeight: Number.parseInt(style.fontWeight, 10) || (style.fontWeight === 'bold' ? 700 : 400),
       opacity: Number(style.opacity),
       backgrounds: backgroundChain(element),
+      unresolvedReason: unresolvedCompositing(element),
     });
   }
   return { schemaVersion: '1.0.0', records: elements };

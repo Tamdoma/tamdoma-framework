@@ -60,10 +60,10 @@ theme-mode: [dark|light|both]
 
 | Token | Light Mode | Dark Mode | Contrast | Usage |
 |-------|------------|-----------|----------|-------|
-| `text-primary` | [HEX] | [HEX] | [RATIO]:1 | Headings, body |
-| `text-secondary` | [HEX] | [HEX] | [RATIO]:1 | Descriptions |
-| `text-muted` | [HEX] | [HEX] | [RATIO]:1 | Placeholders, hints |
-| `text-inverse` | [HEX] | [HEX] | [RATIO]:1 | Text on brand colors |
+| `text.primary` | [HEX] | [HEX] | [RATIO]:1 | Headings, body |
+| `text.secondary` | [HEX] | [HEX] | [RATIO]:1 | Descriptions |
+| `text.muted` | [HEX] | [HEX] | [RATIO]:1 | Placeholders, hints |
+| `text.inverse` | [HEX] | [HEX] | [RATIO]:1 | Inverse foreground role source |
 
 ### 2.5 Semantic Colors
 

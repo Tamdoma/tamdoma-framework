@@ -108,9 +108,9 @@ Use **neutral-400 or lighter** for body text to guarantee AA compliance.
 - Dark mode: Use **-400** or lighter shade
 
 ### Placeholder Text
-Placeholder text is often `text-gray-400` which fails contrast.
-- Consider: `text-gray-500` on white (4.6:1 - passes)
-- Or: Accept that placeholders are supplementary, not primary info
+Placeholder text often fails contrast when it bypasses the surface map.
+- Use `placeholder:text-role-muted` within a `bg-surface-* text-role-body` carrier.
+- Verify the mapped muted role against every declared scheme; placeholders remain supplementary, not primary information.
 
 ## Color Blindness Considerations
 

@@ -3,7 +3,7 @@
  * Button Component Template
  *
  * Accessible button with semantic color tokens.
- * Uses brand.accent for proper contrast (≥4.5:1 both directions).
+ * Uses the closed semantic surface and foreground-role carrier.
  *
  * Usage:
  * <Button>Click me</Button>
@@ -47,27 +47,27 @@ const sizeClasses = {
   lg: 'px-6 py-3 text-lg',
 };
 
-// Variant classes using SEMANTIC tokens (not raw brand scales)
+// Variant classes using the closed semantic carrier
 const variantClasses = {
-  // Primary: Dark accent background with white text (both ≥4.5:1)
+  // Primary: Elevated semantic surface with its mapped inverse role
   primary: `
-    bg-brand-accent text-brand-on-accent
-    hover:bg-brand-accent-hover
-    active:bg-brand-accent-active
+    bg-surface-elevated text-role-inverse
+    hover:bg-surface-elevated
+    active:bg-surface-elevated
     focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2
   `,
-  // Secondary: Outlined with accent border/text
+  // Secondary: Outlined link role on the enclosing semantic surface
   secondary: `
-    bg-transparent text-brand-accent border-2 border-brand-accent
-    hover:bg-brand-tint
-    active:bg-brand-tint
+    bg-transparent text-role-link border-2 border-brand-accent
+    hover:bg-surface-card
+    active:bg-surface-card
     focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2
   `,
-  // Ghost: Text only, subtle hover
+  // Ghost: Link role on the enclosing semantic surface
   ghost: `
-    bg-transparent text-brand-accent
-    hover:bg-brand-tint hover:text-brand-accent
-    active:bg-brand-tint
+    bg-transparent text-role-link
+    hover:bg-surface-card
+    active:bg-surface-card
     focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2
   `,
 };

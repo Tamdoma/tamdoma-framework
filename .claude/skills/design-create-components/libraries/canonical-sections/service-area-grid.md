@@ -80,7 +80,7 @@ The default variant writes `src/data/shared/county-grouped-cities.json`. Per-ser
       "href": "/contact/"
     }
   },
-  "background": "bg-white",
+  "background": "bg-surface-base",
   "decorations": []
 }
 ```

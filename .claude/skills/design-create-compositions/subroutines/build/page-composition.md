@@ -61,10 +61,10 @@ When wireframes are not available, fall back to buyer journey principles:
 
 #### Step 4: Assign Backgrounds
 
-Apply alternating background rhythm from the variant aesthetic:
-- Primary sections: `bg-white` or `bg-base`
-- Alternating sections: `bg-brand-50` or `bg-surface`
-- CTA sections: `bg-brand-600` or accent background
+Apply alternating background rhythm from the variant aesthetic using the closed semantic surface vocabulary:
+- Primary sections: `bg-surface-base`
+- Alternating sections: `bg-surface-card`
+- CTA sections: `bg-surface-elevated`
 - Follow the pattern established in the component library
 
 #### Step 5: Assign Images
@@ -134,7 +134,7 @@ Write to `output_path/custom/[slug].json`:
         "headingLine1": "About",
         "headingLine2": "Us"
       },
-      "background": "bg-white",
+      "background": "bg-surface-base",
       "decorations": []
     }
   ]

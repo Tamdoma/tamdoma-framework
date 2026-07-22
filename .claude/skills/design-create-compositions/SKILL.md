@@ -200,7 +200,7 @@ For each CUSTOM page, read the written content and produce a composition JSON:
         "suggestion": "team group photo",
         "media_path": "/.spec/shared/business/media/photos/team/group.jpg"
       },
-      "background": "bg-white",
+      "background": "bg-surface-base",
       "decorations": []
     },
     {
@@ -209,7 +209,7 @@ For each CUSTOM page, read the written content and produce a composition JSON:
       "variant": "base",
       "rationale": "Our Story section — long-form prose suits a clean content block",
       "content_source": "about-story",
-      "background": "bg-brand-50",
+      "background": "bg-surface-card",
       "decorations": ["accent-line-left"]
     },
     {
@@ -222,7 +222,7 @@ For each CUSTOM page, read the written content and produce a composition JSON:
         "source": "navigation-spec-v1",
         "projection": "county-grouped-cities"
       },
-      "background": "bg-white",
+      "background": "bg-surface-base",
       "decorations": []
     }
   ]

@@ -258,11 +258,11 @@ Generate `_component-map.json` with:
       "notes": "[any notes]",
       "imageVariant": "comp-section-{root}-image",
       "contentArea": {
-        "proseClasses": "prose prose-lg max-w-3xl text-navy/80 prose-headings:text-navy prose-a:text-primary",
+        "proseClasses": "prose prose-lg max-w-3xl text-role-body prose-headings:text-role-heading prose-a:text-role-link",
         "overflow": {
-          "wrapperClasses": "bg-beige py-16",
+          "wrapperClasses": "bg-surface-card py-16",
           "containerClasses": "max-w-6xl mx-auto px-6",
-          "contentClasses": "prose prose-lg max-w-3xl text-navy/80"
+          "contentClasses": "prose prose-lg max-w-3xl text-role-body"
         }
       }
     },
@@ -297,15 +297,15 @@ Generate the `pageComposition` key as a sibling of `components` in `_component-m
 ```json
 "pageComposition": {
   "[template-type]": {
-    "bodyBackground": "bg-white",
+    "bodyBackground": "bg-surface-base",
     "svgSymbols": ["leaf-1", "petal-cluster"],
     "globalDecorations": ["linen-texture-overlay"],
     "pages": ["homepage"],
     "sections": [
-      { "component": "comp-hero-home-image", "background": "", "decorations": ["bg-blob-1"], "wrapper": null },
-      { "component": "comp-section-services", "background": "bg-beige", "decorations": [], "wrapper": null },
-      { "component": "comp-section-about-preview", "background": "", "decorations": ["leaf-accent-right"], "wrapper": null },
-      { "component": "comp-cta-banner", "background": "bg-primary", "decorations": [], "wrapper": null }
+      { "component": "comp-hero-home-image", "background": "bg-surface-base", "decorations": ["bg-blob-1"], "wrapper": null },
+      { "component": "comp-section-services", "background": "bg-surface-card", "decorations": [], "wrapper": null },
+      { "component": "comp-section-about-preview", "background": "bg-surface-base", "decorations": ["leaf-accent-right"], "wrapper": null },
+      { "component": "comp-cta-banner", "background": "bg-surface-elevated", "decorations": [], "wrapper": null }
     ]
   }
 }

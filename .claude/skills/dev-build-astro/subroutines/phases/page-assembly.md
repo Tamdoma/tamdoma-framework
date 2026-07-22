@@ -143,7 +143,7 @@ import data from '../data/pages/about.json';
 ---
 <BaseLayout title={data.meta.title} description={data.meta.description}>
   <HeroSplit {...data.sections.hero} />
-  <ContentBlock {...data.sections.story} className="bg-brand-50" />
+  <ContentBlock {...data.sections.story} className="bg-surface-card text-role-body" />
 </BaseLayout>
 ```
 
@@ -264,7 +264,7 @@ const introBlocks = blocks.filter((block) => block.shape === 'section-intro');
 const bodyBlocks = blocks.filter((block) => block.shape === 'body-prose');
 const calloutBlocks = blocks.filter((block) => block.shape === 'callout');
 ---
-<SectionSpecialtyBody background="bg-white">
+<SectionSpecialtyBody background="bg-surface-base" foregroundRole="text-role-body">
   {introBlocks[0] && <SectionLabel {...introBlocks[0]} />}
   {introBlocks[1] && <SectionHeading {...introBlocks[1]} />}
   <ContentBody blocks={bodyBlocks} />

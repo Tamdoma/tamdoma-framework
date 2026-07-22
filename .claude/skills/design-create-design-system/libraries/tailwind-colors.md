@@ -112,18 +112,18 @@ surface-card:     neutral-900 or neutral-800
 surface-elevated: neutral-800 or neutral-700
 ```
 
-### Text on Light Background
+### Text Roles on Light Surfaces
 ```
-text-primary:   neutral-900 (contrast: ~18:1)
-text-secondary: neutral-600 (contrast: ~7:1)
-text-muted:     neutral-400 (contrast: ~3.5:1) ⚠️ Use sparingly
+text.primary:   neutral-900 (contrast: ~18:1)
+text.secondary: neutral-600 (contrast: ~7:1)
+text.muted:     choose a value that passes the configured AA threshold
 ```
 
-### Text on Dark Background
+### Text Roles on Dark Surfaces
 ```
-text-primary:   neutral-50 (contrast: ~18:1)
-text-secondary: neutral-400 (contrast: ~7:1)
-text-muted:     neutral-500 (contrast: ~4:1)
+text.primary:   neutral-50 (contrast: ~18:1)
+text.secondary: neutral-400 (contrast: ~7:1)
+text.muted:     choose a value that passes the configured AA threshold
 ```
 
 ## Semantic Color Recommendations
@@ -143,7 +143,7 @@ Never use raw brand color scales directly in components. Instead, define semanti
 
 | Token | Purpose | Contrast Requirement |
 |-------|---------|---------------------|
-| `brand.accent` | Text on white, button backgrounds | ≥4.5:1 on white AND white on accent ≥4.5:1 |
+| `brand.accent` | Link-role source and decorative accent | ≥4.5:1 on every mapped semantic surface |
 | `brand.tint` | Subtle backgrounds, decorative | No minimum (decorative only) |
 | `brand.onAccent` | Text on accent backgrounds | Usually `#FFFFFF` |
 
@@ -184,13 +184,13 @@ The accent color must pass contrast both ways:
 ### PROHIBITED: Direct Scale Usage
 
 ```astro
-<!-- BAD: Using raw scale in components -->
-<button class="bg-brand-500 text-white">Submit</button>
-<span class="text-brand-primary">Featured</span>
+<!-- BAD: bypassing the semantic surface and foreground-role carrier -->
+<button class="raw-brand-background raw-brand-foreground">Submit</button>
+<span class="raw-brand-text">Featured</span>
 
-<!-- GOOD: Using semantic tokens -->
-<button class="bg-brand-accent text-brand-on-accent">Submit</button>
-<span class="text-brand-accent">Featured</span>
+<!-- GOOD: using the closed semantic carrier; CSS variables select the scheme-specific values -->
+<button class="bg-surface-elevated text-role-inverse">Submit</button>
+<span class="text-role-link">Featured</span>
 ```
 
 ## Data Visualization

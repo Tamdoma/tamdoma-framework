@@ -21,8 +21,8 @@ All visual properties MUST be expressed as Tailwind utility classes in HTML `cla
 **Global stylesheet cascade rule (Tailwind v4):** When generating a global stylesheet (`app.css`), all custom global styles must be inside `@layer base/components/utilities`. Unlayered author styles silently defeat Tailwind utilities. See `dev-build-astro/libraries/tailwind-integration.md` Section CSS Cascade Layer Discipline.
 
 **Arbitrary values:** Use `text-[1.375rem]`, `max-w-[780px]`, `p-[2.5rem]` when no standard utility matches.
-**Opacity shortcuts:** Use `text-white/80` for `rgba(255,255,255,0.8)`.
-**Design token references:** Use token names from `@theme` -- e.g., `bg-wine`, `text-gold`, `font-heading`.
+**Foreground roles:** Use only `text-role-body`, `text-role-heading`, `text-role-muted`, `text-role-link`, or `text-role-inverse`; do not add opacity modifiers that escape the closed role vocabulary.
+**Surface tokens:** Use only `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated` for text-bearing surfaces. Typography tokens such as `font-heading` remain valid.
 
 **Required Tailwind Plugins:** Always load the pinned Tailwind v3 preview script tag `https://cdn.tailwindcss.com/3.4.17?plugins=typography` (preview/prototyping only -- production uses pinned local dependencies). The Content Specimen section is always present and requires `prose` styling. All `contentArea.proseClasses` specifications also depend on this plugin.
 

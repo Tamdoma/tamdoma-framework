@@ -865,6 +865,16 @@ function evaluatorMathPasses(): boolean {
 }
 
 function evaluatorBackgroundPasses(): boolean {
+  const compositing = evaluateTextStyleEvidence([{
+    selector: '#blended',
+    excerpt: 'Blended text',
+    foreground: '#ffffff',
+    fontSizePx: 16,
+    fontWeight: 400,
+    opacity: 1,
+    backgrounds: [{ selector: 'body', color: '#000000', image: 'none', opacity: 1 }],
+    unresolvedReason: 'unsupported compositing mix-blend-mode: multiply at #blended'
+  }]);
   const unresolved = evaluateTextStyleEvidence([{
     selector: '#gradient',
     excerpt: 'Gradient text',
@@ -916,15 +926,17 @@ function evaluatorBackgroundPasses(): boolean {
     alpha.length === 1,
     opaqueScrim.length === 0,
     unbackedImage[0]?.unresolvedReason?.includes('hero.jpg') === true,
-    unresolved[0]?.unresolvedReason?.includes('gradient') === true
+    unresolved[0]?.unresolvedReason?.includes('gradient') === true,
+    compositing[0]?.unresolvedReason === 'unsupported compositing mix-blend-mode: multiply at #blended'
   ].every(Boolean);
 }
 
 function evaluatorCarrierPasses(): boolean {
   const nestedCarrier = validateStaticSemanticCarrier('<body class="bg-surface-base text-role-body"><section class="bg-surface-card"><h2 class="text-role-heading">Nested heading</h2></section></body>');
+  const crossingCarrier = validateStaticSemanticCarrier('<body class="bg-surface-base text-role-body"><section class="bg-surface-card"><p>Nested body</p></section></body>');
   const unknownCarrier = validateStaticSemanticCarrier('<body class="bg-surface-brand text-role-custom">Unknown roles</body>');
   const rawColor = validateStaticSemanticCarrier('<body class="bg-surface-base text-role-body"><p class="text-red-500">Raw color</p></body>');
-  return [nestedCarrier.length === 0, unknownCarrier.length === 2, rawColor.length === 1].every(Boolean);
+  return [nestedCarrier.length === 0, crossingCarrier.length === 1, unknownCarrier.length === 2, rawColor.length === 1].every(Boolean);
 }
 
 function evaluatorCases(): CaseResult {
@@ -1108,6 +1120,20 @@ function run(): CaseResult[] {
     runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
   }));
 
+  results.push(expectHalt('CONTRAST_BACKGROUND_UNRESOLVED unsupported compositing', 'CONTRAST_BACKGROUND_UNRESOLVED', () => {
+    reset();
+    const site = makeSite('site-1');
+    const recorded = contrastRecorded({ pages: [{
+      path: 'index',
+      scheme: 'light',
+      records: [{
+        ...passingEvidence()[0],
+        unresolvedReason: 'unsupported compositing mix-blend-mode: multiply at p'
+      }]
+    }] });
+    runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
+  }));
+
   results.push(expectHalt('CONTRAST_SAMPLE_DRIFT', 'CONTRAST_SAMPLE_DRIFT', () => {
     reset();
     const site = makeSite('site-1');
@@ -1120,6 +1146,14 @@ function run(): CaseResult[] {
     const site = makeSite('site-1');
     const malformed = join(tempRoot, 'contrast-recorded-malformed.json');
     writeJson(malformed, { pages: 'invalid' });
+    runNamedCheck('check-rendered-contrast', perSiteHandoff('site-1', site, undefined, malformed));
+  }));
+
+  results.push(expectCheckResultHalt('non-string contrast unresolved reason is rejected at the boundary', 'CONTRAST_SAMPLE_DRIFT', () => {
+    reset();
+    const site = makeSite('site-1');
+    const malformed = join(tempRoot, 'contrast-recorded-invalid-unresolved-reason.json');
+    writeJson(malformed, { pages: [{ path: 'index', scheme: 'light', records: [{ ...passingEvidence()[0], unresolvedReason: 42 }] }] });
     runNamedCheck('check-rendered-contrast', perSiteHandoff('site-1', site, undefined, malformed));
   }));
 

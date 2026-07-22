@@ -801,6 +801,10 @@ function validBackgroundEvidence(value: unknown): boolean {
     && Number.isFinite(value.opacity);
 }
 
+function validUnresolvedReason(value: unknown): boolean {
+  return value === undefined || typeof value === 'string';
+}
+
 function validTextStyleEvidenceRecord(value: unknown): value is TextStyleEvidence {
   if (!isRecord(value) || !Array.isArray(value.backgrounds)) return false;
   return typeof value.selector === 'string'
@@ -809,6 +813,7 @@ function validTextStyleEvidenceRecord(value: unknown): value is TextStyleEvidenc
     && Number.isFinite(value.fontSizePx)
     && Number.isFinite(value.fontWeight)
     && Number.isFinite(value.opacity)
+    && validUnresolvedReason(value.unresolvedReason)
     && value.backgrounds.every(validBackgroundEvidence);
 }
 

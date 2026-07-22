@@ -125,13 +125,13 @@ Data extraction SHOULD declare content format per section in extraction output m
       "order": 1,
       "component": "comp-hero-about",
       "content_source": "hero",
-      "background": "bg-white"
+      "background": "bg-surface-base"
     },
     {
       "order": 2,
       "component": "comp-section-faq",
       "content_source": "faq",
-      "background": "bg-brand-50"
+      "background": "bg-surface-card"
     }
   ]
 }
@@ -188,8 +188,8 @@ import SectionFaq from '../components/faq/SectionFaq.astro';
 import data from '../data/pages/about.json';
 ---
 <BaseLayout title={data.meta.title}>
-  <HeroAbout {...data.sections.hero} className="bg-white" />
-  <SectionFaq {...data.sections.faq} className="bg-brand-50" />
+  <HeroAbout {...data.sections.hero} className="bg-surface-base text-role-body" />
+  <SectionFaq {...data.sections.faq} className="bg-surface-card text-role-body" />
 </BaseLayout>
 ```
 

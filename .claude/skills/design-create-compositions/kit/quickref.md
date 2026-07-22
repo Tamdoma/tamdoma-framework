@@ -36,9 +36,9 @@ Creates per-page composition JSON files that map written content to design compo
 ## Background Rhythm
 
 Apply alternating backgrounds for visual rhythm:
-1. `bg-white` (or `bg-base`) — default for most sections
-2. `bg-brand-50` (or `bg-surface`) — alternating accent
-3. `bg-brand-600` (or `bg-accent`) — CTA sections
+1. `bg-surface-base` — default for most sections
+2. `bg-surface-card` — alternating surface
+3. `bg-surface-elevated` — CTA and emphasized sections
 4. Follow the pattern from the chosen variant
 
 ## Section Ordering Principles
