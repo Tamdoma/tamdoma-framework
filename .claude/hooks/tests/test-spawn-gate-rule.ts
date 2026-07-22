@@ -72,6 +72,11 @@ function seedFinalizedHandoff(handoffId: string): void {
   assertEqual(finalizeProvisionalSpawnAdmission(handoffId).outcome, 'finalized', `${handoffId} finalization`);
 }
 
+function writeRawHookState(state: object): void {
+  fs.writeFileSync(specPath('orchestrator', '.hook-state.json'), JSON.stringify(state), 'utf8');
+  invalidateCache();
+}
+
 function phase(checkpoint: boolean): ParsedPhase {
   return {
     name: 'content-writing',
@@ -437,7 +442,7 @@ test('implicit confirmation repairs absent and dangling pending pointers', () =>
     } else {
       state.pending_spawn_gate_id = 'missing-gate';
     }
-    writeHookState(state);
+    writeRawHookState(state);
     const result = confirmIntentGate();
     assert(result.ok && result.gate?.id === gate.id, `${pointer} pointer confirmation`);
     assertEqual(readHookState(true).pending_spawn_gate_id, gate.id, `${pointer} pointer repair`);
@@ -449,12 +454,23 @@ test('implicit confirmation reports ambiguity without confirming any alias-less 
   const second = issueIntentGate({ kind: 'spawn', scope: { skill: 'dev-build-astro', handoffId: 'ambiguous-b' } });
   const state = readHookState(true);
   delete state.pending_spawn_gate_id;
-  writeHookState(state);
+  writeRawHookState(state);
   const result = confirmIntentGate();
   assert(!result.ok && result.reason === 'ambiguous_pending_gates', 'ambiguous result');
   const after = readHookState(true);
   assert(!after.intent_gates?.[first.id].confirmedAt, 'first remains unconfirmed');
   assert(!after.intent_gates?.[second.id].confirmedAt, 'second remains unconfirmed');
+});
+
+test('bare PROCEED never confirms an aliased batch gate', () => {
+  const gate = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'write-content', batchId: 'aliased-only', handoffId: 'aliased-item' },
+    consumeLimit: 2
+  });
+  const result = confirmIntentGate();
+  assert(!result.ok && result.reason === 'no_pending_gate', 'bare confirmation must not select an alias');
+  assert(!readHookState(true).intent_gates?.[gate.id].confirmedAt, 'aliased gate remains unconfirmed');
 });
 
 test('blocking an existing alias-less gate re-arms it for bare PROCEED', () => {
@@ -491,7 +507,7 @@ test('confirmed gate remains consumable after arbitrary elapsed time', () => {
   });
   const state = readHookState(true);
   state.intent_gates![gate.id].createdAt = 1;
-  writeHookState(state);
+  writeRawHookState(state);
   confirmIntentGate({ id: gate.id });
   const result = consumeIntentGateAndAuthorize({ skill: 'write-content', handoffId: 'long-delay' });
   assert(result.ok, `long-delay consume: ${result.reason}`);
@@ -552,7 +568,7 @@ test('same-ID confirmed-gate retry reclaims without consuming gate capacity twic
 });
 
 test('real legacy non-batch intent gate is retired and omitted on the next mutation', () => {
-  writeHookState({
+  writeRawHookState({
     pending_spawn_gate_id: 'legacy',
     intent_gates: {
       legacy: {
@@ -602,19 +618,63 @@ test('authorization ledger ignores inherited keys while accepting them as explic
   }
 });
 
-test('legacy writes preserve strict-owned provisional transitions', () => {
+test('legacy writes preserve provisional and finalized admission transitions', () => {
   const admitted = recordProvisionalSpawnAdmission({ handoffId: 'strict-owned', source: 'utility-allowlist' });
   assert(admitted.outcome === 'admitted', 'provisional seed');
-  const stale = readHookState(true);
-  delete stale.provisional_spawn_admissions;
-  writeHookState(stale);
+  const staleBeforeFinalization = readHookState(true);
+  const staleWithoutProvisional = { ...staleBeforeFinalization };
+  delete staleWithoutProvisional.provisional_spawn_admissions;
+  writeHookState(staleWithoutProvisional);
   assert(Boolean(getProvisionalSpawnAdmission('strict-owned')), 'legacy write cannot erase provisional row');
   assertEqual(finalizeProvisionalSpawnAdmission('strict-owned').outcome, 'finalized', 'finalize strict-owned row');
-  const finalized = readHookState(true);
-  finalized.provisional_spawn_admissions = { 'strict-owned': admitted.record };
-  writeHookState(finalized);
+  writeHookState(staleBeforeFinalization);
   assertEqual(getProvisionalSpawnAdmission('strict-owned'), null, 'legacy write cannot resurrect provisional row');
-  assert(Boolean(getAuthorizedHandoff('strict-owned')), 'finalized row remains');
+  assert(Boolean(getAuthorizedHandoff('strict-owned')), 'legacy write cannot erase finalized row');
+});
+
+test('legacy writes cannot resurrect a consumed spawn override', () => {
+  setSpawnOverride('NO PROCEED');
+  const staleBeforeConsumption = readHookState(true);
+  const first = spawnGateRule.run(invocation('override-stale-1') as never, { phase: 'pre', sessionId: null });
+  assertNoBlocks(first);
+  writeHookState(staleBeforeConsumption);
+  assertEqual(getSpawnOverride(), null, 'legacy write cannot restore consumed override');
+  const second = spawnGateRule.run(invocation('override-stale-2') as never, { phase: 'pre', sessionId: null });
+  assertHasBlock(second, 'spawn-confirmation-required');
+});
+
+test('legacy writes cannot roll back batch gate consumption', () => {
+  const gate = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'write-content', batchId: 'stale-batch', handoffId: 'stale-batch-1' },
+    consumeLimit: 2
+  });
+  assert(confirmIntentGate({ alias: gate.alias! }).ok, 'batch confirmation');
+  const staleBeforeConsumption = readHookState(true);
+  assert(consumeIntentGateAndAuthorize({
+    skill: 'write-content',
+    batchId: 'stale-batch',
+    handoffId: 'stale-batch-1'
+  }).ok, 'batch admission');
+  writeHookState(staleBeforeConsumption);
+  assertEqual(readHookState(true).intent_gates?.[gate.id].consumeCount, 1, 'batch consumption remains committed');
+});
+
+test('legacy writes cannot restore a consumed gate or pending pointer', () => {
+  const gate = issueIntentGate({
+    kind: 'spawn',
+    scope: { skill: 'write-content', handoffId: 'stale-pointer' }
+  });
+  assert(confirmIntentGate().ok, 'implicit confirmation');
+  const staleBeforeConsumption = readHookState(true);
+  assert(consumeIntentGateAndAuthorize({
+    skill: 'write-content',
+    handoffId: 'stale-pointer'
+  }).ok, 'single admission');
+  writeHookState(staleBeforeConsumption);
+  const current = readHookState(true);
+  assert(!current.intent_gates?.[gate.id], 'consumed gate stays removed');
+  assertEqual(current.pending_spawn_gate_id, undefined, 'consumed gate pointer stays cleared');
 });
 
 test('session grant overwrites, rejects cross-session use, and revokes globally', () => {
@@ -638,8 +698,7 @@ test('rule reclaims a provisional retry and refuses a finalized handoff replay',
   assertNoBlocks(first);
   const stale = readHookState(true);
   stale.provisional_spawn_admissions!['rule-confirmed'].admittedAt = 1;
-  fs.writeFileSync(specPath('orchestrator', '.hook-state.json'), JSON.stringify(stale), 'utf8');
-  invalidateCache();
+  writeRawHookState(stale);
   const second = spawnGateRule.run(invocation('rule-confirmed') as never, { phase: 'pre', sessionId: null });
   assertNoBlocks(second);
   assertHasNotice(second, 'spawn-reclaimed');

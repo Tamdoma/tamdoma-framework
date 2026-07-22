@@ -148,7 +148,6 @@ function existingSpawnAdmission(
   const provisional = state.provisional_spawn_admissions;
   if (provisional && Object.prototype.hasOwnProperty.call(provisional, handoffId)) {
     const record = provisional[handoffId];
-    provisional[handoffId] = { ...record };
     return { outcome: 'reclaimed', record };
   }
   return null;
@@ -254,6 +253,37 @@ function selectImplicitIntentGate(state: HookStateData): ImplicitIntentGateSelec
     : { kind: 'ambiguous' };
 }
 
+type IntentGateConfirmationResult =
+  | { ok: true; gate: IntentGateState }
+  | { ok: false; reason: 'no_pending_gate' | 'ambiguous_pending_gates' };
+
+function selectIntentGateForConfirmation(
+  state: HookStateData,
+  request: { id?: string; alias?: string }
+): IntentGateConfirmationResult {
+  if (request.id) {
+    const gate = state.intent_gates?.[request.id];
+    return gate ? { ok: true, gate } : { ok: false, reason: 'no_pending_gate' };
+  }
+  if (request.alias) {
+    const gate = Object.values(state.intent_gates || {}).find(
+      (candidate) => candidate.alias?.toLowerCase() === request.alias!.toLowerCase() && !candidate.confirmedAt
+    );
+    return gate ? { ok: true, gate } : { ok: false, reason: 'no_pending_gate' };
+  }
+  const selection = selectImplicitIntentGate(state);
+  if (selection.kind === 'ambiguous') {
+    return { ok: false, reason: 'ambiguous_pending_gates' };
+  }
+  if (selection.kind === 'none') {
+    return { ok: false, reason: 'no_pending_gate' };
+  }
+  if (selection.repairPointer) {
+    state.pending_spawn_gate_id = selection.gate.id;
+  }
+  return { ok: true, gate: selection.gate };
+}
+
 /**
  * Issue a new intent gate for spawn confirmation
  */
@@ -262,36 +292,31 @@ export function issueIntentGate({ kind, scope, consumeLimit = 1 }: {
   scope: { skill: string; batchId?: string | null; handoffId: string };
   consumeLimit?: number;
 }): IntentGateState {
-  const state = readHookState(true); // bypass cache for atomic read-modify-write
-  state.intent_gates = state.intent_gates || {};
-  const batchId = scope.batchId || null;
-  const scopeKey = intentScopeKey(scope.skill, batchId, scope.handoffId);
-  removeSupersededIntentGates(state, scopeKey);
-  const id = `ig_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const now = Date.now();
-  const alias = nextIntentGateAlias(state, batchId, consumeLimit);
-  const gate: IntentGateState = {
-    id,
-    type: 'intent_gate',
-    kind,
-    alias,
-    scope: { skill: scope.skill, batchId, handoffId: scope.handoffId, scopeKey },
-    createdAt: now,
-    confirmedAt: null,
-    consumedAt: null,
-    consumeCount: 0,
-    consumeLimit
-  };
-
-  state.intent_gates[id] = gate;
-
-  // For single spawns (no alias), track as pending for implicit PROCEED matching
-  if (!alias) {
-    state.pending_spawn_gate_id = id;
-  }
-
-  writeHookState(state);
-  return gate;
+  return mutateHookStateStrict((state) => {
+    state.intent_gates ||= {};
+    const batchId = scope.batchId || null;
+    const scopeKey = intentScopeKey(scope.skill, batchId, scope.handoffId);
+    removeSupersededIntentGates(state, scopeKey);
+    const id = `ig_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const alias = nextIntentGateAlias(state, batchId, consumeLimit);
+    const gate: IntentGateState = {
+      id,
+      type: 'intent_gate',
+      kind,
+      alias,
+      scope: { skill: scope.skill, batchId, handoffId: scope.handoffId, scopeKey },
+      createdAt: Date.now(),
+      confirmedAt: null,
+      consumedAt: null,
+      consumeCount: 0,
+      consumeLimit
+    };
+    state.intent_gates[id] = gate;
+    if (!alias) {
+      state.pending_spawn_gate_id = id;
+    }
+    return gate;
+  });
 }
 
 /**
@@ -300,48 +325,17 @@ export function issueIntentGate({ kind, scope, consumeLimit = 1 }: {
 export function confirmIntentGate({ id, alias }: {
   id?: string;
   alias?: string;
-} = {}): { ok: boolean; reason?: string; gate?: IntentGateState } {
-  const state = readHookState(true); // bypass cache
-  state.intent_gates = state.intent_gates || {};
-
-  let gate: IntentGateState | null = null;
-
-  if (id) {
-    // Explicit ID confirmation
-    gate = state.intent_gates[id] || null;
-  } else if (alias) {
-    // Find by batch alias (case-insensitive)
-    gate = Object.values(state.intent_gates).find(
-      (g: IntentGateState) => g.alias?.toLowerCase() === alias.toLowerCase() && !g.confirmedAt
-    ) || null;
-  } else {
-    const selection = selectImplicitIntentGate(state);
-    if (selection.kind === 'ambiguous') {
-      return { ok: false, reason: 'ambiguous_pending_gates' };
+} = {}): IntentGateConfirmationResult {
+  return mutateHookStateStrict((state) => {
+    state.intent_gates ||= {};
+    const selection = selectIntentGateForConfirmation(state, { id, alias });
+    if (!selection.ok || selection.gate.confirmedAt) {
+      return selection;
     }
-    if (selection.kind === 'selected') {
-      gate = selection.gate;
-      if (selection.repairPointer) {
-        state.pending_spawn_gate_id = gate.id;
-      }
-    }
-  }
-
-  if (!gate) {
-    return { ok: false, reason: 'no_pending_gate' };
-  }
-
-  // Already confirmed is idempotent success
-  if (gate.confirmedAt) {
-    return { ok: true, gate };
-  }
-
-  // Confirm the gate
-  gate.confirmedAt = Date.now();
-  state.intent_gates[gate.id] = gate;
-  writeHookState(state);
-
-  return { ok: true, gate };
+    selection.gate.confirmedAt = Date.now();
+    state.intent_gates[selection.gate.id] = selection.gate;
+    return selection;
+  });
 }
 
 /**
@@ -409,20 +403,14 @@ export function getDefaultPendingIntentGate(): IntentGateState | null {
  * Useful when stale pending confirmations need to be discarded.
  */
 export function cleanupPendingIntentGates(): void {
-  const state = readHookState(true);
-  if (!state.intent_gates) return;
-  let changed = false;
-  for (const id of Object.keys(state.intent_gates)) {
-    if (!state.intent_gates[id].confirmedAt) {
-      delete state.intent_gates[id];
-      changed = true;
+  mutateHookStateStrict((state) => {
+    for (const id of Object.keys(state.intent_gates || {})) {
+      if (!state.intent_gates![id].confirmedAt) {
+        delete state.intent_gates![id];
+      }
     }
-  }
-  if (state.pending_spawn_gate_id) {
     delete state.pending_spawn_gate_id;
-    changed = true;
-  }
-  if (changed) writeHookState(state);
+  });
 }
 
 export function getAuthorizedHandoff(handoffId: string): SpawnAuthorizationRecord | null {
@@ -491,9 +479,7 @@ export function reclaimProvisionalSpawnAdmission(handoffId: string): Provisional
     if (!records || !Object.prototype.hasOwnProperty.call(records, handoffId)) {
       return null;
     }
-    const record = records[handoffId];
-    records[handoffId] = { ...record };
-    return record;
+    return records[handoffId];
   });
 }
 
@@ -666,13 +652,11 @@ export function clearParallelOverride(): void {
  * ONLY accept from UserPromptSubmit, not from Task prompts
  */
 export function setSpawnOverride(type: string): SpawnOverrideState {
-  const state = readHookState();
-  state.spawn_override = {
-    type,
-    createdAt: Date.now()
-  };
-  writeHookState(state);
-  return state.spawn_override;
+  return mutateHookStateStrict((state) => {
+    const override = { type, createdAt: Date.now() };
+    state.spawn_override = override;
+    return override;
+  });
 }
 
 /**
@@ -698,9 +682,9 @@ export function getSpawnOverride(): SpawnOverrideState | null {
  * Clear spawn override (one-shot: consumed after use)
  */
 export function clearSpawnOverride(): void {
-  const state = readHookState();
-  delete state.spawn_override;
-  writeHookState(state);
+  mutateHookStateStrict((state) => {
+    delete state.spawn_override;
+  });
 }
 
 export function consumeSpawnOverrideAndAuthorize(handoffId: string): {

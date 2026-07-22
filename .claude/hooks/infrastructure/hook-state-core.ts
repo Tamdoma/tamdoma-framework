@@ -163,15 +163,20 @@ export interface HookStateData {
   last_task_time?: number;
   notices?: Record<string, NoticeEntry>;
   spawn_gate?: SpawnGateState;
+  /** Strict-owned spawn authority state; mutate only through hook-state-gates helpers. */
   intent_gates?: Record<string, IntentGateState>;
+  /** Strict-owned spawn authority state; mutate only through hook-state-gates helpers. */
   pending_spawn_gate_id?: string;
+  /** Strict-owned spawn authority state; mutate only through hook-state-gates helpers. */
   batch_alias_counter?: number;
   checkpoint_gate?: CheckpointGateState;
   pending_halt?: PendingHaltState;
   parallel_override?: ParallelOverrideState;
+  /** Strict-owned spawn authority state; mutate only through hook-state-gates helpers. */
   spawn_override?: SpawnOverrideState;
+  /** Strict-owned spawn authority state; mutate only through hook-state-gates helpers. */
   authorized_handoffs?: Record<string, SpawnAuthorizationRecord>;
-  /** Strict-owned admission state; mutate only through hook-state-gates helpers. */
+  /** Strict-owned spawn authority state; mutate only through hook-state-gates helpers. */
   provisional_spawn_admissions?: Record<string, ProvisionalSpawnAdmissionRecord>;
   spawn_grant?: SpawnGrantState;
   parallel_phase_tracker?: ParallelPhaseTracker;
@@ -476,6 +481,31 @@ function preserveStrictOwnedState(
   } else {
     delete mergedState.provisional_spawn_admissions;
   }
+  if (currentState.authorized_handoffs !== undefined) {
+    mergedState.authorized_handoffs = currentState.authorized_handoffs;
+  } else {
+    delete mergedState.authorized_handoffs;
+  }
+  if (currentState.intent_gates !== undefined) {
+    mergedState.intent_gates = currentState.intent_gates;
+  } else {
+    delete mergedState.intent_gates;
+  }
+  if (currentState.pending_spawn_gate_id !== undefined) {
+    mergedState.pending_spawn_gate_id = currentState.pending_spawn_gate_id;
+  } else {
+    delete mergedState.pending_spawn_gate_id;
+  }
+  if (currentState.batch_alias_counter !== undefined) {
+    mergedState.batch_alias_counter = currentState.batch_alias_counter;
+  } else {
+    delete mergedState.batch_alias_counter;
+  }
+  if (currentState.spawn_override !== undefined) {
+    mergedState.spawn_override = currentState.spawn_override;
+  } else {
+    delete mergedState.spawn_override;
+  }
   return mergedState;
 }
 
@@ -518,7 +548,7 @@ export function writeHookState(state: HookStateData): void {
 }
 
 /**
- * Strict lock-covered mutation for declared-output-window state.
+ * Strict lock-covered mutation for strict-owned hook state.
  * Unlike legacy state writes, lock and persistence failures propagate.
  */
 export function mutateHookStateStrict<Result>(fn: (state: HookStateData) => Result): Result {

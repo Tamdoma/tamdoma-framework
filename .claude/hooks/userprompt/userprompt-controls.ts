@@ -181,7 +181,7 @@ function handleAcceptedProceed(
   controls: HookStateControls
 ): void {
   const intentResult = controls.confirmIntentGate({ alias: result.alias || undefined });
-  if (intentResult.ok && intentResult.gate) {
+  if (intentResult.ok) {
     const description = result.alias ? `batch ${result.alias}` : intentResult.gate.scope.skill || 'spawn';
     emit('INFO', 'intent-gate-confirmed', 'User confirmed intent gate', {
       gateId: intentResult.gate.id,

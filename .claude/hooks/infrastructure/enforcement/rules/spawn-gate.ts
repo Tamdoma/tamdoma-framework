@@ -49,12 +49,21 @@ export const SPAWN_UTILITY_ALLOWLIST: ReadonlySet<string> = new Set([
   'admin-project-status'
 ]);
 
-export function classifySpawnAuthorization(input: SpawnAuthorizationInput): SpawnAuthorizationResult {
-  if (input.currentHandoffAdmission === 'finalized') {
+function classifyExistingAdmission(
+  admission: SpawnAuthorizationInput['currentHandoffAdmission']
+): SpawnAuthorizationResult | null {
+  if (admission === 'finalized') {
     return { tier: 'hard-gate', reason: 'duplicate-handoff-id' };
   }
-  if (input.currentHandoffAdmission === 'provisional') {
-    return { tier: 'provisional-reclaim', reason: 'stranded-admission' };
+  return admission === 'provisional'
+    ? { tier: 'provisional-reclaim', reason: 'stranded-admission' }
+    : null;
+}
+
+export function classifySpawnAuthorization(input: SpawnAuthorizationInput): SpawnAuthorizationResult {
+  const existingAdmission = classifyExistingAdmission(input.currentHandoffAdmission);
+  if (existingAdmission) {
+    return existingAdmission;
   }
   if (input.phaseTarget.kind === 'resolved' && input.phaseTarget.phase.checkpoint) {
     return { tier: 'hard-gate', reason: 'checkpoint' };
@@ -102,6 +111,12 @@ interface SpawnExecution {
   runtime: RuntimeAuthorization;
 }
 
+interface AdmissionNotice {
+  code: string;
+  message: string;
+  meta: Record<string, unknown>;
+}
+
 function resolveRuntimeAuthorization(
   skill: string,
   handoff: ParsedHandoff,
@@ -146,9 +161,7 @@ function blockDuplicateHandoff(result: RuleResult, handoffId: string, skill: str
 function handleAdmissionResult(
   execution: SpawnExecution,
   admission: SpawnAdmissionResult,
-  admittedCode: string,
-  admittedMessage: string,
-  admittedMeta: Record<string, unknown>
+  notice: AdmissionNotice
 ): void {
   const { result, skill, handoff } = execution;
   if (admission.outcome === 'duplicate') {
@@ -163,7 +176,7 @@ function handleAdmissionResult(
     });
     return;
   }
-  pushNotice(result, admittedCode, admittedMessage, admittedMeta);
+  pushNotice(result, notice.code, notice.message, notice.meta);
 }
 
 function admitContinuation(execution: SpawnExecution): boolean {
@@ -182,12 +195,16 @@ function admitContinuation(execution: SpawnExecution): boolean {
       : {}),
     intentScope: { skill, batchId: batchId(handoff) }
   });
-  handleAdmissionResult(execution, admission, 'spawn-authorized', 'Spawn admitted by hook-owned authorization', {
-    tier: runtime.authorization.tier,
-    handoffId: handoff.id,
-    parentHandoffId: runtime.deltaParentId || undefined,
-    canonicalPhase: runtime.phaseTarget.kind === 'resolved' ? runtime.phaseTarget.phase.name : undefined,
-    authorizedHandoffCount: getAuthorizedHandoffCount()
+  handleAdmissionResult(execution, admission, {
+    code: 'spawn-authorized',
+    message: 'Spawn admitted by hook-owned authorization',
+    meta: {
+      tier: runtime.authorization.tier,
+      handoffId: handoff.id,
+      parentHandoffId: runtime.deltaParentId || undefined,
+      canonicalPhase: runtime.phaseTarget.kind === 'resolved' ? runtime.phaseTarget.phase.name : undefined,
+      authorizedHandoffCount: getAuthorizedHandoffCount()
+    }
   });
   return true;
 }
@@ -201,10 +218,14 @@ function admitSpawnOverride(execution: SpawnExecution): boolean {
   if (!overrideResult.ok) {
     return false;
   }
-  handleAdmissionResult(execution, overrideResult.admission, 'spawn-authorized', 'Spawn admitted by hook-owned authorization', {
-    tier: 'spawn-override',
-    handoffId: handoff.id,
-    skill: handoff.skill
+  handleAdmissionResult(execution, overrideResult.admission, {
+    code: 'spawn-authorized',
+    message: 'Spawn admitted by hook-owned authorization',
+    meta: {
+      tier: 'spawn-override',
+      handoffId: handoff.id,
+      skill: handoff.skill
+    }
   });
   return true;
 }
@@ -219,11 +240,15 @@ function admitConfirmedGate(execution: SpawnExecution): boolean {
   if (!consumeResult.ok) {
     return false;
   }
-  handleAdmissionResult(execution, consumeResult.admission, 'spawn-confirmed', 'Spawn admitted by confirmed intent gate', {
-    tier: 'confirmed-gate',
-    handoffId: handoff.id,
-    gateId: consumeResult.gate?.id,
-    canonicalPhase: runtime.phaseTarget.kind === 'resolved' ? runtime.phaseTarget.phase.name : undefined
+  handleAdmissionResult(execution, consumeResult.admission, {
+    code: 'spawn-confirmed',
+    message: 'Spawn admitted by confirmed intent gate',
+    meta: {
+      tier: 'confirmed-gate',
+      handoffId: handoff.id,
+      gateId: consumeResult.gate?.id,
+      canonicalPhase: runtime.phaseTarget.kind === 'resolved' ? runtime.phaseTarget.phase.name : undefined
+    }
   });
   return true;
 }
@@ -285,6 +310,28 @@ function handleMissingHandoff(result: RuleResult): RuleResult {
   return result;
 }
 
+function handleExistingAdmission(execution: SpawnExecution): boolean {
+  const { result, skill, handoff, runtime } = execution;
+  if (runtime.currentHandoffAdmission === 'finalized') {
+    blockDuplicateHandoff(result, handoff.id, skill);
+    return true;
+  }
+  if (runtime.authorization.tier !== 'provisional-reclaim') {
+    return false;
+  }
+  const admission = reclaimProvisionalSpawnAdmission(handoff.id);
+  if (!admission) {
+    blockDuplicateHandoff(result, handoff.id, skill);
+    return true;
+  }
+  pushNotice(result, 'spawn-reclaimed', 'Spawn reclaimed its existing provisional admission', {
+    handoffId: handoff.id,
+    source: admission.source,
+    admittedAt: admission.admittedAt
+  });
+  return true;
+}
+
 const rule = {
   id: 'spawn-gate',
   appliesTo: {
@@ -304,20 +351,7 @@ const rule = {
     }
     const runtime = resolveRuntimeAuthorization(skill, handoff, ctx);
     const execution: SpawnExecution = { result, skill, handoff, runtime };
-    if (runtime.currentHandoffAdmission === 'finalized') {
-      blockDuplicateHandoff(result, handoff.id, skill);
-      return result;
-    }
-    if (runtime.authorization.tier === 'provisional-reclaim') {
-      const admission = reclaimProvisionalSpawnAdmission(handoff.id);
-      if (!admission) {
-        throw new Error(`Provisional spawn admission disappeared before reclaim: ${handoff.id}`);
-      }
-      pushNotice(result, 'spawn-reclaimed', 'Spawn reclaimed its existing provisional admission', {
-        handoffId: handoff.id,
-        source: admission.source,
-        admittedAt: admission.admittedAt
-      });
+    if (handleExistingAdmission(execution)) {
       return result;
     }
     if (admitContinuation(execution)) {
