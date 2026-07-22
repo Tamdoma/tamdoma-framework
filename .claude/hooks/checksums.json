@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-07-22T15:35:42.979Z",
+  "_generated": "2026-07-22T16:23:51.163Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "d14eca87df8576a23341329d559dbf13b92b67b8211ca0000029ca39a68d388c",
@@ -19,7 +19,7 @@
     "infrastructure/enforcement/rules/haiku-model-guard.ts": "dd758442569a499dc8b8cb4cae5747c45ee4af2dfeef65f5734e24da5dcc3774",
     "infrastructure/enforcement/rules/handoff-schema.ts": "668d5406aaef854530bd91ff8c4d2bfd52152d30b47179dad2247062aae64c8f",
     "infrastructure/enforcement/rules/integration-write-non-canonical.ts": "3b2f9cffa9e736ad9b5d5944431c98a0c8b024a53a7879ae13c322f5ebf4379d",
-    "infrastructure/enforcement/rules/library-injection.ts": "978fde3225c016a3ded913a10a2c75341c64571358363229ab2d53a3b83db356",
+    "infrastructure/enforcement/rules/library-injection.ts": "ad28a0ffaf1b8641433b8316491b5b2e8f2e2bd23124b2390e1e867f12b66617",
     "infrastructure/enforcement/rules/manifest-enforcement.ts": "70e8d0f016283d45eeb8849c4d5c3dd58429248eb80ca9fa6fdc7675c55b04be",
     "infrastructure/enforcement/rules/mode-drift.ts": "e8bd80772b4dd2245d7ccab36e07a0f0e17dfd668ac43a1ea41ab2f629570181",
     "infrastructure/enforcement/rules/parallel-execution.ts": "83c2467f3dc9b8a50fa0e9c8999821c7d03fbc9c51d68c75a103a5b3de765b9b",
@@ -93,7 +93,7 @@
     "tests/scan-assertion-inventory.ts": "d1e3e3c3c00fd9f8948427de1d1e0e3a9f86bf9b000a2019abed0659f203895b",
     "tests/scan-context-loading.ts": "fe4aa3d71dc0f1794f1801da6140ba8d763a2f0b774fc472ad10950bca7b1843",
     "tests/scan-mojibake.ts": "4f1a5d4a5fee24542812f648ac4eea17dc386b91b8ea19557e70e7efc332e2b2",
-    "tests/test-agent-lane-scope-tripwires.ts": "424d2889b3a6df844e26081f1c98fe07c7e8b513117e67bb7013638e910dde3f",
+    "tests/test-agent-lane-scope-tripwires.ts": "e269e0ddcafe939c7a0a4bcac26768fbab37b4685036ff8cc56aabc2150095b5",
     "tests/test-analytics-config-contracts.ts": "a1ef44fdccc70858d448d0ce0bdb745981b2d5ff5f5e96610711c83fad49ae83",
     "tests/test-batch-prep-enforcement.ts": "12abf04616672a4515109bb0a78e586b906cfa521457e2a53047de06aa862458",
     "tests/test-blueprint-call-refs.ts": "255787a97f9140be3fd75c15ca9a1c73e266215e4a9818eef919e564f7308384",

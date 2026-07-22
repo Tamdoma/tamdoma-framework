@@ -33,7 +33,7 @@ Skill-specific batch writers should follow this contract. Copy this structure in
 
 Three invariants that ALL batch writers must follow:
 
-1. **INLINE execution** — Process each unit directly in the current agent context. Do NOT spawn Task tools for individual units.
+1. **INLINE execution** — Process each unit directly in the current agent context. Do NOT spawn Agent tools for individual units.
 2. **Continue-on-failure** — If a unit fails, mark it `failed` in the manifest and continue to the next unit. Only abort the entire batch for critical infrastructure failures (missing manifest, corrupt assignments).
 3. **Manifest sync** — After each unit completes (or fails), update its status in `manifest.yaml` immediately. This enables progress tracking and recovery.
 
@@ -45,7 +45,7 @@ Three invariants that ALL batch writers must follow:
 | Write per-unit output files | Yes |
 | Update manifest.yaml unit status | Yes |
 | Write batch summary log | Yes |
-| Spawn Task for individual units | **NO** |
+| Spawn Agent for individual units | **NO** |
 | Write to shared artifacts (navigation.json, etc.) | **NO** |
 | Coordinate with other batch agents | **NO** |
 | Modify `_batch-assignments.yaml` | **NO** (immutable) |
@@ -91,7 +91,7 @@ FOR each unit_id in this batch's unit list:
      │ [Skill-specific unit execution logic]    │
      │                                          │
      │ DO:   Execute within current context     │
-     │ DON'T: Spawn a Task for this unit        │
+     │ DON'T: Spawn an Agent for this unit      │
      │                                          │
      │ Route by unit_type if needed:            │
      │   Read subroutines/units/[type].md       │
@@ -147,7 +147,7 @@ Each batch agent operates within ~45K token budget. The prep subroutine distribu
 ## Validation Checklist
 
 - [ ] `_batch-assignments.yaml` read but never modified
-- [ ] Each unit processed inline (no Task spawns within batch)
+- [ ] Each unit processed inline (no Agent spawns within batch)
 - [ ] Manifest updated after each unit (complete or failed)
 - [ ] Failed units do not abort the batch
 - [ ] Shared artifacts are read-only during execution

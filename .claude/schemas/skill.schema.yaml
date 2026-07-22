@@ -132,7 +132,7 @@ fields:
   context_loading:
     type: object
     nullable: true
-    description: Library loading contract for Task worker context
+    description: Library loading contract for Agent worker context
     properties:
       mode:
         type: enum

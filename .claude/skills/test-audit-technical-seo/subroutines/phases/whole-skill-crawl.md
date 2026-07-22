@@ -30,7 +30,7 @@ When this phase selects sibling leaf procedures, read each selected leaf subrout
 - Read `subroutines/<partition>/<name>.md`.
 - Run the selected leaf steps in order.
 - Write outputs to the same `handoff.outputs.log_path`.
-- Do not spawn `Task` or `Agent` against sibling subroutines.
+- Do not spawn `Agent` against sibling subroutines.
 ## Crawl Process
 
 ### C1. Run the Remote Crawl

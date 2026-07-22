@@ -27,7 +27,7 @@ kit:
 
 Create a one-execution phase plan for complex Direct Mode work that is too large for one skill call but not durable enough to become a permanent blueprint.
 
-The planner emits a log containing `## Phase Plan`. It does not write handoff JSON. The orchestrator parses the log, presents the plan, gates on `PROCEED`, writes per-phase `handoff-v1` files, spawns each Task, verifies each phase, and records Recent-Actions rows.
+The planner emits a log containing `## Phase Plan`. It does not write handoff JSON. The orchestrator parses the log, presents the plan, gates on `PROCEED`, writes per-phase `handoff-v1` files, spawns each Agent, verifies each phase, and records Recent-Actions rows.
 
 ## Process
 

@@ -380,7 +380,7 @@ Before completing, verify:
 ### Execution Log
 - [ ] Log exists at `/.spec/workspaces/[workspace]/logs/testing/deliverable-qa/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
-- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
+- [ ] Agent output includes `Log: [handoff.outputs.log_path]` for orchestrator
 
 ### Input Validation
 - [ ] Input validation executed

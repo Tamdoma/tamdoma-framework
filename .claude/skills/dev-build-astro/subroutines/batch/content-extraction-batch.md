@@ -5,7 +5,7 @@ version: "1.0.0"
 description: |
   Batch writer for content extraction. Processes a batch of page routes
   sequentially, extracting page-local content to JSON data files.
-  Bounded parallelization — inline execution, no Task spawns.
+  Bounded parallelization — inline execution, no Agent spawns.
 inputs:
   required:
     - key: batch_id
@@ -47,7 +47,7 @@ Processes a batch of page routes assigned by `prep/compute-content-batch-assignm
 
 ## Batch Execution Contract
 
-1. **INLINE** — Execute each page extraction in the current context. Do NOT spawn Task tools.
+1. **INLINE** — Execute each page extraction in the current context. Do NOT spawn Agent tools.
 2. **Continue-on-failure** — Mark failed pages in manifest, continue to next page.
 3. **Manifest sync** — Update manifest after each page completes or fails.
 
@@ -70,7 +70,7 @@ Processes a batch of page routes assigned by `prep/compute-content-batch-assignm
 | Write `src/data/services/<slug>.ts` gallery | **NO** | Cross-page — finalize only |
 | Execute `phases/media-asset-integration` | **NO** | Shared writes — finalize only |
 | Execute `phases/team-data-integration` | **NO** | Shared writes — finalize only |
-| Spawn Task for individual pages | **NO** | Inline execution only |
+| Spawn Agent for individual pages | **NO** | Inline execution only |
 
 ## Input
 
@@ -162,7 +162,7 @@ Log: [handoff.outputs.log_path]
 ## Validation Checklist
 
 - [ ] `_content-batch-assignments.yaml` never modified
-- [ ] No Task spawns for individual pages
+- [ ] No Agent spawns for individual pages
 - [ ] Manifest updated after each page
 - [ ] Failed pages do not abort batch
 - [ ] No writes to `navigation.json`, `team-directory.json`, or shared artifacts

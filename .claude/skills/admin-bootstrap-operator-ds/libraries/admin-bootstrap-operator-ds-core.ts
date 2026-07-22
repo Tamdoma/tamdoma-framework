@@ -376,11 +376,11 @@ export function applyMockUpstreamFixture(outputPath: string): SpawnDesignSkillRe
 
 /**
  * Test harness entrypoint. The production skill runtime follows
- * subroutines/connectors/spawn-design-skill.md and invokes Task directly.
+ * subroutines/connectors/spawn-design-skill.md and invokes Agent directly.
  */
 export function spawnDesignSkill(handoffPath: string, outputPath: string): SpawnDesignSkillResult {
   if (!process.env.BOOTSTRAP_TEST_MOCK_UPSTREAM) {
-    throw new BootstrapHalt("DESIGN_SKILL_SPAWN_FAILED", "Task subagent transport is only available in the skill runtime.", { handoff_path: handoffPath });
+    throw new BootstrapHalt("DESIGN_SKILL_SPAWN_FAILED", "Agent subagent transport is only available in the skill runtime.", { handoff_path: handoffPath });
   }
   const result = applyMockUpstreamFixture(outputPath);
   if (result.exit_status !== 0 || containsError(result.stderr_tail) || containsError(result.stdout_tail)) {

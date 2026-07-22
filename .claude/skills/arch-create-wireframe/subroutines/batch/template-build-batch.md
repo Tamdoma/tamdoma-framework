@@ -68,7 +68,7 @@ Processes definition and pattern-referencing steps for a batch of template types
 | Write `_section-research.yaml` | No | Shared artifact — immutable |
 | Write `_wireframe-notes.md` | No | Shared artifact — finalize only |
 | Use WebSearch or browser automation | No | External research — prep only |
-| Spawn Task for individual types | No | Inline execution only |
+| Spawn Agent for individual types | No | Inline execution only |
 
 ## Input
 
@@ -139,7 +139,7 @@ Log: [handoff.outputs.log_path]
 
 - [ ] No external research (WebSearch, browser automation)
 - [ ] No writes to `_section-research.yaml` or `_wireframe-notes.md`
-- [ ] No Task spawns for individual template types
+- [ ] No Agent spawns for individual template types
 - [ ] Research tiers applied per section-skeleton contract
 - [ ] Manifest entry carries `template_type` for research/IA lookup and `wireframe_stem` for paths
 - [ ] Every public section ID in `wireframes/<wireframe_stem>.md` appears as an `id` in `_section-source-map/<wireframe_stem>.yaml`

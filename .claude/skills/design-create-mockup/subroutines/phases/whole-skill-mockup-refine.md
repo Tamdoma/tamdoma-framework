@@ -45,7 +45,7 @@ outputs:
 
 ## Purpose
 
-Run the full mockup refine path when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. Turn the chosen variant plus the pulled Lens annotation snapshot into the canonical `final.html`, a page-scoped content write-back, and an appended `_applied-annotations.json` round block. This is a leaf-static executable subroutine. It does not declare a selected-target array and does not invoke sibling subroutines through Task or Agent.
+Run the full mockup refine path when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. Turn the chosen variant plus the pulled Lens annotation snapshot into the canonical `final.html`, a page-scoped content write-back, and an appended `_applied-annotations.json` round block. This is a leaf-static executable subroutine. It does not declare a selected-target array and does not invoke sibling subroutines through Agent.
 
 Prohibition-level rules for this contract:
 

@@ -5,7 +5,7 @@ version: "1.0.0"
 description: |
   Processes a batch of mockup variants within a single agent context.
   Part of bounded parallelization — parallel_max agents × N/5 variants instead of N agents.
-  Executes variant building logic INLINE (not via Task spawn) for token efficiency.
+  Executes variant building logic INLINE (not via Agent spawn) for token efficiency.
 inputs:
   required:
     - key: batch_id
@@ -49,7 +49,7 @@ outputs:
 
 ## Purpose
 
-Processes an assigned batch of mockup variants sequentially, executing the variant build logic inline without spawning additional Task agents. Each variant is an independent HTML file with its own aesthetic direction — no cross-variant dependencies during build.
+Processes an assigned batch of mockup variants sequentially, executing the variant build logic inline without spawning additional Agent workers. Each variant is an independent HTML file with its own aesthetic direction — no cross-variant dependencies during build.
 
 ## When to Use
 
@@ -65,7 +65,7 @@ Processes an assigned batch of mockup variants sequentially, executing the varia
 
 ### Key Principles
 
-1. **INLINE execution:** Execute variant building logic directly (not via Task tool)
+1. **INLINE execution:** Execute variant building logic directly (not via Agent tool)
 2. **Continue on failure:** If a variant fails, mark it failed and continue
 3. **Manifest sync:** Update manifest after each variant completes
 4. **No cross-variant reads:** Each variant is self-contained via its DNA dimensions and assigned style
@@ -86,7 +86,7 @@ Processes an assigned batch of mockup variants sequentially, executing the varia
 
 | Operation | Why Forbidden |
 |-----------|---------------|
-| Task spawn for variants | Defeats purpose of bounded parallelization |
+| Agent spawn for variants | Defeats purpose of bounded parallelization |
 | Cross-batch coordination | Each batch is independent |
 
 ---
@@ -135,7 +135,7 @@ variant_count = batch.variant_count
 
 ### Step 3: Process Each Variant Sequentially
 
-**CRITICAL: Execute variant building logic INLINE, not via Task spawn.**
+**CRITICAL: Execute variant building logic INLINE, not via Agent spawn.**
 
 ```
 FOR variant_id IN variant_ids:
@@ -207,4 +207,4 @@ Re-run with same `batch_id` — skips variants already `complete` or `failed`.
 - [ ] Each variant has manifest status update
 - [ ] Failed variants have reason recorded
 - [ ] Variant HTML files written for all completed variants
-- [ ] No Task spawns within batch execution
+- [ ] No Agent spawns within batch execution

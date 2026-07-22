@@ -56,7 +56,7 @@ outputs:
 
 ## Purpose
 
-Run the full dev-build-astro sequence for a broad build objective. This is a leaf-static executable subroutine: it does not declare a selected-target array and does not invoke sibling subroutines through Task or Agent.
+Run the full dev-build-astro sequence for a broad build objective. This is a leaf-static executable subroutine: it does not declare a selected-target array and does not invoke sibling subroutines through Agent.
 
 ## Bundled Phase Order
 

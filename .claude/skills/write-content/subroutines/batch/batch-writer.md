@@ -5,7 +5,7 @@ version: "1.0.0"
 description: |
   Processes a batch of units sequentially within single agent context.
   Part of bounded parallelization - parallel_max agents × N units instead of N agents.
-  Executes unit subroutines INLINE (not via Task spawn) for token efficiency.
+  Executes unit subroutines INLINE (not via Agent spawn) for token efficiency.
 inputs:
   required:
     - key: batch_id
@@ -33,7 +33,7 @@ outputs:
 
 ## Purpose
 
-Processes an assigned batch of units sequentially, executing each unit's subroutine inline without spawning additional Task agents. This is the core of bounded parallelization - instead of spawning N agents for N units, the orchestrator spawns `parallel_max` (default 5) batch-writer agents that each process ~N/5 units.
+Processes an assigned batch of units sequentially, executing each unit's subroutine inline without spawning additional Agent workers. This is the core of bounded parallelization - instead of spawning N agents for N units, the orchestrator spawns `parallel_max` (default 5) batch-writer agents that each process ~N/5 units.
 
 **Token savings:** ~90% reduction in spawn overhead (5 spawns vs N spawns).
 
@@ -51,7 +51,7 @@ Processes an assigned batch of units sequentially, executing each unit's subrout
 
 ### Key Principles
 
-1. **INLINE execution:** Execute unit subroutines directly (not via Task tool)
+1. **INLINE execution:** Execute unit subroutines directly (not via Agent tool)
 2. **Continue on failure:** If a unit fails, mark it failed and continue to next unit
 3. **Manifest sync:** Update manifest after each unit completes
 4. **No cross-unit reads:** Each unit is self-contained via its unit spec
@@ -71,7 +71,7 @@ Processes an assigned batch of units sequentially, executing each unit's subrout
 
 | Operation | Why Forbidden |
 |-----------|---------------|
-| Task spawn for units | Defeats purpose of bounded parallelization |
+| Agent spawn for units | Defeats purpose of bounded parallelization |
 | Read shared files (IA, meta-mapping) | Data should be in unit specs |
 | Cross-batch coordination | Each batch is independent |
 
@@ -116,7 +116,7 @@ unit_count = batch.unit_count
 
 ### Step 2: Process Each Unit Sequentially
 
-**CRITICAL: Execute unit subroutines INLINE, not via Task spawn.**
+**CRITICAL: Execute unit subroutines INLINE, not via Agent spawn.**
 
 ```
 FOR unit_id IN unit_ids:
@@ -156,7 +156,7 @@ FOR unit_id IN unit_ids:
 
 **What "execute inline" means:**
 
-Do not call the Task tool or spawn another agent for each unit. That defeats bounded parallelization and violates the leaf-executor contract.
+Do not call the Agent tool or spawn another agent for each unit. That defeats bounded parallelization and violates the leaf-executor contract.
 
 Do this:
 ```markdown
@@ -285,7 +285,7 @@ If a batch is interrupted mid-execution:
 - [ ] Failed units have reason recorded
 - [ ] Batch status reflects actual results
 - [ ] Batch summary records humanizer-contract version observed
-- [ ] No Task spawns within batch execution
+- [ ] No Agent spawns within batch execution
 
 ## Notes
 

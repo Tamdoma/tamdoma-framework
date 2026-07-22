@@ -118,7 +118,7 @@ batches:
 
 ### Batch Execution Rules
 
-1. **INLINE execution:** Batch agent executes unit subroutines directly, NOT via Task spawn
+1. **INLINE execution:** Batch agent executes unit subroutines directly, NOT via Agent spawn
 2. **Continue on failure:** Mark failed units and continue to next unit
 3. **Manifest sync:** Update manifest after each unit completes
 4. **Immutable assignments:** _batch-assignments.yaml is read-only during execution

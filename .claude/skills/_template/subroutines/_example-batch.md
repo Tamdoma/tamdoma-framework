@@ -17,7 +17,7 @@ Processes a batch of [units] assigned by the prep subroutine. Each batch agent h
 
 ## Batch Execution Contract
 
-1. **INLINE** — Execute each unit in the current context. Do NOT spawn Task tools.
+1. **INLINE** — Execute each unit in the current context. Do NOT spawn Agent tools.
 2. **Continue-on-failure** — Mark failed units in manifest, continue to next unit.
 3. **Manifest sync** — Update manifest.yaml after each unit completes or fails.
 
@@ -58,7 +58,7 @@ FOR each [unit_id] in this batch:
      │  [Skill-specific unit logic here]    │
      │                                      │
      │  DO:   Work within current context   │
-     │  DON'T: Use Task tool for units      │
+     │  DON'T: Use Agent tool for units     │
      └──────────────────────────────────────┘
   4. Set status → "complete" in manifest.yaml
   5. CATCH error:
@@ -103,7 +103,7 @@ Log: [handoff.outputs.log_path]
 ## Validation Checklist
 
 - [ ] `_batch-assignments.yaml` never modified
-- [ ] No Task spawns for individual units
+- [ ] No Agent spawns for individual units
 - [ ] Manifest updated after each unit
 - [ ] Failed units do not abort batch
 - [ ] Shared artifacts read-only

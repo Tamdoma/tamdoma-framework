@@ -57,9 +57,9 @@ What the next phase/skill needs to know:
 - Pending: [what remains]
 - Dependencies: [what this depends on]
 
-## Task Output
+## Agent Output
 
-MUST include in Task return message:
+MUST include in Agent return message:
 ```
 Log: /.spec/[workspace]/logs/[skill-name]/[date]-[task-name].md
 ```
@@ -73,7 +73,7 @@ Skills reference this subroutine via:
 See: `/.claude/skills/_shared/common-boilerplate.md#log-requirements`
 
 Write to: `/.spec/[workspace]/logs/[skill-name]/[YYYY-MM-DD]-[task-name].md`
-Return: `Log: [path]` in Task output.
+Return: `Log: [path]` in Agent output.
 ```
 
 ## Notes

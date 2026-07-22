@@ -207,7 +207,7 @@ function executeCommit(signal: GitSignal): boolean {
       coAuthor: config.co_author
     });
   } else {
-    // Task commit
+    // Direct-execution commit
     let summary: string | undefined;
     if (signal.log_path) {
       try {

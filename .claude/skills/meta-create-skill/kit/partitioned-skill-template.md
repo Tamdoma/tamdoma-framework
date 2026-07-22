@@ -110,7 +110,7 @@ See: `/.claude/skills/_shared/craftsmanship.md`
 
 **Parallelizable:** Yes
 **Max Concurrent Tasks:** 5 (parallel Tasks in flight at once)
-**Items Per Task:** 1-5 units per Task (batch size)
+**Items Per Agent:** 1-5 units per Agent (batch size)
 **Threshold:** 10+ units mandatory parallel, 3+ units recommended
 **Dimension:** units (each unit is an independent artifact)
 
@@ -233,7 +233,7 @@ Log must include:
 - **Manifest Status**: Updated manifest path
 - **Handoff Notes**: Any issues or follow-up needed
 
-Return log path in Task output: `Log: [path]`
+Return log path in Agent output: `Log: [path]`
 
 ## Output
 
@@ -276,7 +276,7 @@ units:
 ### Execution Log
 - [ ] Log exists at correct path
 - [ ] Log includes Summary, Deliverables, Manifest Status, Handoff Notes
-- [ ] Task output includes `Log: [path]`
+- [ ] Agent output includes `Log: [path]`
 
 ### Input Validation
 - [ ] Input Validation block completed before proceeding

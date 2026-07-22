@@ -96,7 +96,7 @@ Log: [handoff.outputs.log_path]
 
 ## Validation Checklist
 
-- [ ] No Task spawns for individual template types
+- [ ] No Agent spawns for individual template types
 - [ ] Self-contained page architecture applied per type
 - [ ] @id references validated within each template
 - [ ] Manifest updated after each type

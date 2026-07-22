@@ -30,7 +30,7 @@ When this phase selects sibling leaf procedures, read each selected leaf subrout
 - Read `subroutines/<partition>/<name>.md`.
 - Run the selected leaf steps in order.
 - Write outputs to the same `handoff.outputs.log_path`.
-- Do not spawn `Task` or `Agent` against sibling subroutines.
+- Do not spawn `Agent` against sibling subroutines.
 ## Validation Mode Process
 
 ### V1. Environment Detection
@@ -106,7 +106,7 @@ Log must include:
 - **Decisions**: Scope choices, severity classifications
 - **Handoff Notes**: Priority items for development skills
 
-Return log path in Task output: `Log: /.spec/workspaces/[workspace]/logs/testing/technical-seo/[filename].md`
+Return log path in Agent output: `Log: /.spec/workspaces/[workspace]/logs/testing/technical-seo/[filename].md`
 
 ### Return Format (CC2.x Uniform)
 
@@ -159,7 +159,7 @@ Before completing, verify:
 ### Execution Log (Both Modes)
 - [ ] Log exists at `/.spec/workspaces/[workspace]/logs/testing/technical-seo/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
-- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
+- [ ] Agent output includes `Log: [handoff.outputs.log_path]` for orchestrator
 
 ### Planning Mode Checks
 - [ ] IA deliverable was successfully parsed

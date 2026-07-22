@@ -5,7 +5,7 @@ version: "1.0.0"
 description: |
   Processes a batch of pages for content-shape-extraction within a single agent context.
   Part of bounded parallelization — parallel_max agents × N/5 pages instead of N agents.
-  Executes content-shape-extraction logic INLINE (not via Task spawn) for token efficiency.
+  Executes content-shape-extraction logic INLINE (not via Agent spawn) for token efficiency.
 inputs:
   required:
     - key: batch_id
@@ -43,7 +43,7 @@ outputs:
 
 ## Purpose
 
-Processes an assigned batch of pages for content-shape-extraction sequentially, executing the extraction logic inline without spawning additional Task agents. This is the core of bounded parallelization — instead of spawning N agents for N pages, the orchestrator spawns `parallel_max` (default 5) batch agents that each process ~N/5 pages.
+Processes an assigned batch of pages for content-shape-extraction sequentially, executing the extraction logic inline without spawning additional Agent workers. This is the core of bounded parallelization — instead of spawning N agents for N pages, the orchestrator spawns `parallel_max` (default 5) batch agents that each process ~N/5 pages.
 
 ## When to Use
 
@@ -59,7 +59,7 @@ Processes an assigned batch of pages for content-shape-extraction sequentially, 
 
 ### Key Principles
 
-1. **INLINE execution:** Execute content-shape-extraction logic directly (not via Task tool)
+1. **INLINE execution:** Execute content-shape-extraction logic directly (not via Agent tool)
 2. **Continue on failure:** If a page fails, mark it failed and continue to next page
 3. **Manifest sync:** Update manifest after each page completes
 4. **No cross-page reads:** Each page is self-contained via its content file
@@ -78,7 +78,7 @@ Processes an assigned batch of pages for content-shape-extraction sequentially, 
 
 | Operation | Why Forbidden |
 |-----------|---------------|
-| Task spawn for pages | Defeats purpose of bounded parallelization |
+| Agent spawn for pages | Defeats purpose of bounded parallelization |
 | Cross-batch coordination | Each batch is independent |
 
 ---
@@ -122,7 +122,7 @@ page_count = batch.page_count
 
 ### Step 2: Process Each Page Sequentially
 
-**CRITICAL: Execute content-shape-extraction logic INLINE, not via Task spawn.**
+**CRITICAL: Execute content-shape-extraction logic INLINE, not via Agent spawn.**
 
 ```
 FOR page_path IN page_paths:
@@ -291,4 +291,4 @@ If a batch is interrupted mid-execution:
 - [ ] Failed pages have reason recorded
 - [ ] Per-page shape manifests written for all completed pages
 - [ ] Shape types use semantic kebab-case identifiers (not limited to canonical table)
-- [ ] No Task spawns within batch execution
+- [ ] No Agent spawns within batch execution

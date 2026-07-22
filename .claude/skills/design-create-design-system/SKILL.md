@@ -304,7 +304,7 @@ Log must include:
 - **Decisions**: Color choices, typography rationale
 - **Handoff Notes**: What the mockup skill needs to know
 
-Return log path in Task output: `Log: /.spec/workspaces/[workspace]/logs/design/design-system/[filename].md`
+Return log path in Agent output: `Log: /.spec/workspaces/[workspace]/logs/design/design-system/[filename].md`
 
 ### Return Format (CC2.x Uniform)
 
@@ -357,7 +357,7 @@ Before completing, verify:
 ### Execution Log
 - [ ] Log exists at `/.spec/workspaces/[workspace]/logs/design/design-system/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
-- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
+- [ ] Agent output includes `Log: [handoff.outputs.log_path]` for orchestrator
 
 ### Design System Validation
 - [ ] Both design-system.md AND tokens.yaml created

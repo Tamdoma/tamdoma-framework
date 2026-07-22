@@ -455,7 +455,7 @@ To accept one known exception, place `<!-- pv-skip: <reason> -->` on the standal
 
 ### Execution
 - [ ] Log exists at correct path
-- [ ] Task output includes `Log: [handoff.outputs.log_path]`
+- [ ] Agent output includes `Log: [handoff.outputs.log_path]`
 
 ### Input Validation
 - [ ] Input Validation (BLOCKING) executed first

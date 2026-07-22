@@ -367,7 +367,7 @@ Before completing, verify:
 ### Execution Log
 - [ ] Log exists at `/.spec/workspaces/[workspace]/logs/architecture/landing-page-wireframe/`
 - [ ] Log includes Summary, Deliverables, Conversion Strategy, Handoff Notes
-- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
+- [ ] Agent output includes `Log: [handoff.outputs.log_path]` for orchestrator
 
 ### Input Validation
 - [ ] INPUT VALIDATION block was OUTPUT (not just checked internally)

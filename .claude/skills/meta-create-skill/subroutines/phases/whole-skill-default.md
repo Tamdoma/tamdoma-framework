@@ -30,7 +30,7 @@ When this phase selects sibling leaf procedures, read each selected leaf subrout
 - Read `subroutines/<partition>/<name>.md`.
 - Run the selected leaf steps in order.
 - Write outputs to the same `handoff.outputs.log_path`.
-- Do not spawn `Task` or `Agent` against sibling subroutines.
+- Do not spawn `Agent` against sibling subroutines.
 
 ## Overview
 
@@ -529,7 +529,7 @@ Before completing, verify:
 ### Execution Log
 - [ ] Log exists at `/.spec/meta/logs/create-skill/`
 - [ ] Log includes Summary, Deliverables, Decisions, Handoff Notes
-- [ ] Task output includes `Log: [handoff.outputs.log_path]` for orchestrator
+- [ ] Agent output includes `Log: [handoff.outputs.log_path]` for orchestrator
 
 ### Skill Creation Validation
 - [ ] Target folder created at `/.claude/skills/[prefix]-[name]/`

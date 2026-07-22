@@ -215,7 +215,7 @@ fields:
             dependencies:
               type: array
               nullable: true
-              description: "Task IDs this task depends on"
+              description: "Work item IDs this work item depends on"
               items:
                 type: string
                 pattern: "^task-[0-9]{3}$"

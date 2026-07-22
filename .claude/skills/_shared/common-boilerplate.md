@@ -186,7 +186,7 @@ completed: [ISO8601]
 - BAD: "Wrote homepage content."
 - GOOD: "Chose service-first structure because IA designated services as primary conversion path; used confidence/results emotional hooks per VOC analysis."
 
-**Return in Task output:** `Log: [path]`
+**Return in Agent output:** `Log: [path]`
 
 **Why Phase/Scope in Logs:**
 - Enables deterministic checkpoint gate matching for parallel execution
@@ -207,7 +207,7 @@ Before completing:
 - [ ] Log exists at correct path
 - [ ] YAML frontmatter includes `skill`, `phase` (if provided), `scope` (if duplicate-skill), `status`
 - [ ] Includes Summary, Deliverables, Decisions, Handoff sections
-- [ ] Task output includes `Log: [path]`
+- [ ] Agent output includes `Log: [path]`
 
 **Quality:**
 - [ ] Deliverable at correct path

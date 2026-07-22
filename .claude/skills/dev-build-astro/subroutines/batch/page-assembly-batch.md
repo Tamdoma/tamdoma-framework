@@ -5,7 +5,7 @@ version: "1.0.0"
 description: |
   Processes a batch of pages for Astro page assembly within a single agent context.
   Part of bounded parallelization — parallel_max agents × N/5 pages instead of N agents.
-  Executes page assembly logic INLINE (not via Task spawn) for token efficiency.
+  Executes page assembly logic INLINE (not via Agent spawn) for token efficiency.
   PRECONDITION: All Astro components must exist before page assembly begins.
 inputs:
   required:
@@ -61,7 +61,7 @@ Processes an assigned batch of pages for Astro page assembly sequentially, execu
 
 ### Key Principles
 
-1. **INLINE execution:** Execute page assembly logic directly (not via Task tool)
+1. **INLINE execution:** Execute page assembly logic directly (not via Agent tool)
 2. **Continue on failure:** If a page fails, mark it failed and continue
 3. **Manifest sync:** Update manifest after each page completes
 4. **Components are read-only:** Never modify existing Astro components during page assembly
@@ -82,7 +82,7 @@ Processes an assigned batch of pages for Astro page assembly sequentially, execu
 
 | Operation | Why Forbidden |
 |-----------|---------------|
-| Task spawn for pages | Defeats purpose of bounded parallelization |
+| Agent spawn for pages | Defeats purpose of bounded parallelization |
 | Modify Astro components | Components are read-only during assembly |
 | Cross-batch coordination | Each batch is independent |
 
@@ -128,7 +128,7 @@ page_fidelity_sources = batch.page_fidelity_sources || {}
 
 ### Step 3: Process Each Page Sequentially
 
-**CRITICAL: Execute page assembly INLINE, not via Task spawn.**
+**CRITICAL: Execute page assembly INLINE, not via Agent spawn.**
 
 ```
 FOR page_id IN page_ids:
@@ -195,6 +195,6 @@ Re-run with same `batch_id` — skips pages already `complete` or `failed`.
 - [ ] Each page has manifest status update
 - [ ] Astro page files written for all completed pages
 - [ ] All component imports reference existing components
-- [ ] No Task spawns within batch execution
+- [ ] No Agent spawns within batch execution
 - [ ] Page-level `fidelity_sources` entries are passed into inline page assembly only for their matching `page_id`
 - [ ] Pages without a `page_fidelity_sources` entry execute the original no-fidelity path

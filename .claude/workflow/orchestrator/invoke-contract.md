@@ -168,7 +168,7 @@ When native `Skill` invocation rejects a `disable-model-invocation: true` skill,
 
 ### Harness Probe Protocol
 
-The fresh-session sentinel probe on Claude Code `2.1.211` observed this required tuple: `updatedInput` marker absent from the worker's initial context, `SubagentStart` instruction present, and sidecar sentinel present after the worker read its handoff sibling (`false / true / true`). This confirms that the sidecar plus `SubagentStart` instruction is the delivery path while the `updatedInput.prompt` mirror is not.
+Pre-implementation probes established two separate harness facts: the controlled `updatedInput.prompt` probe and upstream #39814 showed that the marker does not reach the worker, while a Claude Code `2.1.211` scratch probe showed that `SubagentStart` `additionalContext` does. Those probes did not exercise the sidecar implementation together, so the full end-to-end tuple (`false / true / true`) has not yet been observed in a fresh post-implementation session. Unit coverage proves sidecar publication and instruction parity, not live harness delivery; the first complete fresh-session probe remains required before claiming end-to-end worker consumption.
 
 Run the probe in a fresh session after every Claude Code upgrade because hook registration is snapshotted at session start and #39814 was closed without a fix. Publish a real handoff with a unique library sentinel, spawn it through the repository's own settings, and require the same three observations. Any tuple other than `false / true / true` is a harness-contract change: stop framework rollout and re-ground the carrier before relying on worker injection.
 

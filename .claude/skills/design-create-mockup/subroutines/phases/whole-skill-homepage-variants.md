@@ -40,7 +40,7 @@ outputs:
 
 ## Purpose
 
-Run the full Homepage Variant Exploration path when `chosen_variant_path` and `composition_maps_path` are both absent. This is a leaf-static executable subroutine. It does not declare a selected-target array and does not invoke sibling subroutines through Task or Agent.
+Run the full Homepage Variant Exploration path when `chosen_variant_path` and `composition_maps_path` are both absent. This is a leaf-static executable subroutine. It does not declare a selected-target array and does not invoke sibling subroutines through Agent.
 
 ## Bundled Phase Order
 

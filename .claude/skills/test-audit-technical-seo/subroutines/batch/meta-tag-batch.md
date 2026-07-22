@@ -94,7 +94,7 @@ Log: [handoff.outputs.log_path]
 
 ## Validation Checklist
 
-- [ ] No Task spawns for individual pages
+- [ ] No Agent spawns for individual pages
 - [ ] No cross-page deduplication (finalize handles this)
 - [ ] Manifest updated after each page
 - [ ] Title tags within 50-60 char range

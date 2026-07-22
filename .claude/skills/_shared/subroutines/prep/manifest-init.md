@@ -122,9 +122,9 @@ units:
 
 | Current | Valid Next | Trigger |
 |---------|------------|---------|
-| `pending` | `in_progress` | Unit writer Task starts |
-| `in_progress` | `complete` | Unit writer Task succeeds |
-| `in_progress` | `failed` | Unit writer Task fails |
+| `pending` | `in_progress` | Unit writer Agent starts |
+| `in_progress` | `complete` | Unit writer Agent succeeds |
+| `in_progress` | `failed` | Unit writer Agent fails |
 | `failed` | `in_progress` | Retry attempt |
 
 **Manifest `status`:**

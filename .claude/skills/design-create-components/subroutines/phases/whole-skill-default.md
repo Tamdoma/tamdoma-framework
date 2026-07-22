@@ -48,7 +48,7 @@ outputs:
 
 ## Purpose
 
-Run the full design-create-components sequence for component library extraction. This is a leaf-static executable subroutine. It does not declare a selected-target array and does not invoke sibling subroutines through Task or Agent.
+Run the full design-create-components sequence for component library extraction. This is a leaf-static executable subroutine. It does not declare a selected-target array and does not invoke sibling subroutines through Agent.
 
 ## Bundled Phase Order
 
@@ -349,7 +349,7 @@ Log must include:
 - **Decisions**: Component categorization rationale, gap analysis results
 - **Handoff Notes**: Developer instructions for Astro component creation
 
-Return log path in Task output: `Log: /.spec/workspaces/[workspace]/logs/design/components/[filename].md`
+Return log path in Agent output: `Log: /.spec/workspaces/[workspace]/logs/design/components/[filename].md`
 
 ### Return Format (CC2.x Uniform)
 

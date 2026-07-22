@@ -5,7 +5,7 @@ version: "1.0.0"
 description: |
   Processes a batch of pages for composition building within a single agent context.
   Part of bounded parallelization — parallel_max agents × N/5 pages instead of N agents.
-  Executes composition logic INLINE (not via Task spawn) for token efficiency.
+  Executes composition logic INLINE (not via Agent spawn) for token efficiency.
 inputs:
   required:
     - key: batch_id
@@ -46,7 +46,7 @@ outputs:
 
 ## Purpose
 
-Processes an assigned batch of pages for composition building sequentially, executing the build logic inline without spawning additional Task agents. Instead of spawning N agents for N pages, the orchestrator spawns `parallel_max` (default 5) batch agents that each process ~N/5 pages.
+Processes an assigned batch of pages for composition building sequentially, executing the build logic inline without spawning additional Agent workers. Instead of spawning N agents for N pages, the orchestrator spawns `parallel_max` (default 5) batch agents that each process ~N/5 pages.
 
 ## When to Use
 
@@ -62,7 +62,7 @@ Processes an assigned batch of pages for composition building sequentially, exec
 
 ### Key Principles
 
-1. **INLINE execution:** Execute composition logic directly (not via Task tool)
+1. **INLINE execution:** Execute composition logic directly (not via Agent tool)
 2. **Continue on failure:** If a page fails, mark it failed and continue to next page
 3. **Manifest sync:** Update manifest after each page completes
 4. **No cross-page reads:** Each page is self-contained via its content file and component map
@@ -82,7 +82,7 @@ Processes an assigned batch of pages for composition building sequentially, exec
 
 | Operation | Why Forbidden |
 |-----------|---------------|
-| Task spawn for pages | Defeats purpose of bounded parallelization |
+| Agent spawn for pages | Defeats purpose of bounded parallelization |
 | Cross-batch coordination | Each batch is independent |
 
 ---
@@ -130,7 +130,7 @@ page_count = batch.page_count
 
 ### Step 3: Process Each Page Sequentially
 
-**CRITICAL: Execute composition logic INLINE, not via Task spawn.**
+**CRITICAL: Execute composition logic INLINE, not via Agent spawn.**
 
 ```
 FOR page_id IN page_ids:
@@ -245,4 +245,4 @@ Re-run with same `batch_id` — Step 3.1 skips pages already `complete` or `fail
 - [ ] Failed pages have reason recorded
 - [ ] Composition JSONs written for all completed pages
 - [ ] All component references are valid IDs from _component-map.json
-- [ ] No Task spawns within batch execution
+- [ ] No Agent spawns within batch execution

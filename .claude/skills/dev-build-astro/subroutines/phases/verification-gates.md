@@ -286,7 +286,7 @@ Verification gates are enforced by the posttool-skill hook via `verification-gat
 
 - **Execution before phase advance**: Gate scripts run _before_ the auto-advance logic, so a failing gate blocks progression to the next phase.
 - **No bypass**: There is no `skipVerificationGates` flag. Gates always run when a `verification-gates.json` exists.
-- **Same-skill retry recovery**: When a gate fails, the enforcement rule blocks all Task/Skill spawns _except_ re-running the same skill. This allows the agent to fix issues and re-run without deadlocking.
+- **Same-skill retry recovery**: When a gate fails, the enforcement rule blocks all Agent/Skill spawns _except_ re-running the same skill. This allows the agent to fix issues and re-run without deadlocking.
 - **Shell-safe execution**: Gate scripts are executed via `spawnSync(process.execPath, [script, ...args])` with `shell: false` — no shell interpolation of arguments.
 - **`phases` array matching**: Gates use `"phases": ["development"]` (array) instead of the legacy `"phase"` string. The hook supports both formats for backward compatibility.
 - **Fail-closed**: Missing scripts and malformed JSON set a pending gate (block), rather than silently skipping.

@@ -162,7 +162,7 @@ See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contrac
 
 **Parallelizable:** [Yes/No]
 **Max Concurrent Tasks:** [N] (parallel Tasks in flight at once)
-**Items Per Task:** [M] [items] per Task (batch size)
+**Items Per Agent:** [M] [items] per Agent (batch size)
 **Threshold:** [X]+ items mandatory parallel, [Y]+ items recommended
 **Dimension:** [pages|components|tasks] (description of atomic unit)
 
