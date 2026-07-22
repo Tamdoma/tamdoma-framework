@@ -308,10 +308,31 @@ function directText(element: HTMLElement): string {
     .trim();
 }
 
+function tailwindUtility(token: string): string {
+  let bracketDepth = 0;
+  let parenthesisDepth = 0;
+  let separatorIndex = -1;
+  for (let index = 0; index < token.length; index += 1) {
+    const character = token[index];
+    bracketDepth += Number(character === '[') - Number(character === ']');
+    parenthesisDepth += Number(character === '(') - Number(character === ')');
+    if (character === ':' && bracketDepth === 0 && parenthesisDepth === 0) separatorIndex = index;
+  }
+  return token.slice(separatorIndex + 1);
+}
+
+function arbitraryTextSize(utility: string): boolean {
+  const arbitraryValue = utility.match(/^text-\[(.+)\]$/)?.[1];
+  if (arbitraryValue === undefined) return false;
+  const value = arbitraryValue.startsWith('length:') ? arbitraryValue.slice('length:'.length) : arbitraryValue;
+  return /^(?:[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[a-z]+|%)|(?:calc|clamp|min|max)\(.+\))$/i.test(value);
+}
+
 function explicitNonSemanticTextColor(token: string): boolean {
-  const utility = token.split(':').at(-1) ?? token;
+  const utility = tailwindUtility(token);
   if (!utility.startsWith('text-') || utility.startsWith('text-role-')) return false;
-  return !/^text-(xs|sm|base|lg|xl|[2-9]xl|left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip|\[(length:)?[\d.][^\]]*\])$/.test(utility);
+  return !/^text-(xs|sm|base|lg|xl|[2-9]xl|left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip)$/.test(utility)
+    && !arbitraryTextSize(utility);
 }
 
 export function validateStaticSemanticCarrier(html: string): ContrastFinding[] {

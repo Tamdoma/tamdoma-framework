@@ -936,7 +936,17 @@ function evaluatorCarrierPasses(): boolean {
   const crossingCarrier = validateStaticSemanticCarrier('<body class="bg-surface-base text-role-body"><section class="bg-surface-card"><p>Nested body</p></section></body>');
   const unknownCarrier = validateStaticSemanticCarrier('<body class="bg-surface-brand text-role-custom">Unknown roles</body>');
   const rawColor = validateStaticSemanticCarrier('<body class="bg-surface-base text-role-body"><p class="text-red-500">Raw color</p></body>');
-  return [nestedCarrier.length === 0, crossingCarrier.length === 1, unknownCarrier.length === 2, rawColor.length === 1].every(Boolean);
+  const arbitrarySizes = ['text-[1.25rem]', 'text-[clamp(2rem,5vw,4rem)]', 'text-[length:clamp(2rem,5vw,4rem)]'];
+  const arbitraryColors = ['text-[#fff]', 'text-[color:#fff]', 'dark:text-[color:#fff]', '[&:hover]:text-[rgb(255,0,0)]', '[&_.😀:hover]:text-[rgb(255,0,0)]'];
+  const carrierFindings = (utility: string) => validateStaticSemanticCarrier(`<body class="bg-surface-base text-role-body"><p class="${utility}">Arbitrary value</p></body>`);
+  return [
+    nestedCarrier.length === 0,
+    crossingCarrier.length === 1,
+    unknownCarrier.length === 2,
+    rawColor.length === 1,
+    arbitrarySizes.every((utility) => carrierFindings(utility).length === 0),
+    arbitraryColors.every((utility) => carrierFindings(utility).length === 1)
+  ].every(Boolean);
 }
 
 function evaluatorCases(): CaseResult {
