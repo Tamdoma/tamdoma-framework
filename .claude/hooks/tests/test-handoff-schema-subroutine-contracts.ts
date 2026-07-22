@@ -607,6 +607,17 @@ test('only a non-empty all-log-only selection exempts the handoff deliverable', 
   assertContains(batchResult.errors, 'work.items requires outputs.deliverable_dir', 'Batch requirements should remain unchanged');
 });
 
+test('later selected subroutine manifests retain required-input enforcement', () => {
+  const handoff = makeLensOutputPostureHandoff(['connectors/doctor', 'connectors/provision']);
+  handoff.outputs = {
+    log_path: '.spec/development/logs/dev-lens-connector/posture.md',
+    deliverable_dir: '.spec/development/deliverables/lens-posture/'
+  };
+  const result = validateHandoffSchema(handoff, 'dev-lens-connector');
+  assertContains(result.errors, 'Missing required input: project_name', 'Later provision manifest should require project_name');
+  assertContains(result.errors, 'Missing required input: mockup_host', 'Later provision manifest should require mockup_host');
+});
+
 test('malformed explicit handoff output mode is an error and never an exemption', () => {
   writeMalformedOutputModeSubroutine();
   const result = validateHandoffSchema(

@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import * as fs from 'fs';
 import { checkHandoffFixtures, scanLiveHandoffFixtures } from '../validation/validate-handoff-fixtures';
 import type { HandoffFixtureObservation } from '../validation/validate-handoff-fixtures';
 import { assert } from './harness/asserts';
@@ -21,6 +22,9 @@ function observation(
 
 console.log('Handoff Fixture Tests');
 console.log('=====================');
+
+const fixtureDeliverableDir = '.temp/fixtures/lens-connector/deliverable';
+fs.mkdirSync(fixtureDeliverableDir, { recursive: true });
 
 test('pure fixture check emits stable validity codes and skill-scoped severity', () => {
   const findings = checkHandoffFixtures([
@@ -48,4 +52,5 @@ test('live handoff fixture fleet has no blocking findings', () => {
   assert(errors.length === 0, `Expected no blocking handoff fixture findings: ${JSON.stringify(errors, null, 2)}`);
 });
 
+fs.rmSync(fixtureDeliverableDir, { recursive: true, force: true });
 finish();

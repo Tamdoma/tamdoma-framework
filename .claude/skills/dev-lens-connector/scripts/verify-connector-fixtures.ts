@@ -12,7 +12,7 @@
  * mockup host, publish identity round-trip, unprovisioned project, upload
  * unavailable, missing manifest, unconfirmed resolve, partial resolve failure.
  */
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -36,6 +36,7 @@ import { classifyProbeFailure, probeMockupHost } from './probe-mockup-host';
 
 const skillRoot = '.claude/skills/dev-lens-connector';
 const fixtureRoot = `${skillRoot}/fixtures`;
+const fixtureDeliverableDir = '.temp/fixtures/lens-connector/deliverable';
 
 export interface GateHalt {
   code: ConnectorHaltCode;
@@ -679,6 +680,7 @@ function reportResults(results: CaseResult[]): void {
 }
 
 async function run(): Promise<void> {
+  mkdirSync(fixtureDeliverableDir, { recursive: true });
   const results: CaseResult[] = [];
   const record: RecordCase = (name, failures) => results.push({ name, failures });
   await recordPartnerAndProbeCases(record);
@@ -694,6 +696,7 @@ async function run(): Promise<void> {
   recordReviewStateCase(record);
   recordHaltInventoryCase(record);
   reportResults(results);
+  rmSync(fixtureDeliverableDir, { recursive: true, force: true });
 }
 
 if (import.meta.main) {

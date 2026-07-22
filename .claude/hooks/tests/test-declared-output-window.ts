@@ -290,6 +290,25 @@ test('authority builder normalizes exact paths, directory roots, and qualified r
   assertDeepEqual(directoryBuilt.directory_roots, ['.spec/testing/deliverables/batch'], 'deliverable-dir authority');
 });
 
+test('Lens durable review-state writes stay inside the client-review output window', () => {
+  const fixture = JSON.parse(fs.readFileSync(
+    path.join(SOURCE_ROOT, '.claude', 'skills', 'dev-lens-connector', 'fixtures', 'handoffs', 'client-review.json'),
+    'utf8'
+  )) as WindowHandoff;
+  const built = buildDeclaredOutputAuthority(HANDOFF_PATH, fixture);
+  const deliverableDir = normalizePath(String(fixture.inputs.deliverable_dir)).replace(/\/+$/, '');
+  const durableWriteTargets = [
+    `${deliverableDir}/_lens-review/session.json`,
+    `${deliverableDir}/_lens-review/gallery-presentation.json`,
+    `${deliverableDir}/_lens-review/round-001/publish.json`,
+    `${deliverableDir}/_lens-review/review-link.latest.json`
+  ];
+  assert(
+    durableWriteTargets.every((target) => built.directory_roots.some((root) => target.startsWith(`${root}/`))),
+    `Expected every Lens durable write to be inside ${JSON.stringify(built.directory_roots)}`
+  );
+});
+
 test('run-root authority requires every qualifier', () => {
   const cases: Array<{ label: string; value: WindowHandoff }> = [
     { label: 'manifest undeclared', value: handoff({ skill: 'test-no-run' }) },

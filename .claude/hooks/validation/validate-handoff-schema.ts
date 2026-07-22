@@ -1107,11 +1107,22 @@ function resolveEffectiveInputManifest(
   handoff: HandoffObject,
   subroutineEntries: string[] = getCanonicalSubroutines(handoff).entries
 ): InputManifest | null {
-  if (!handoff.skill) return null;
-  const subroutineManifest = subroutineEntries.length > 0
-    ? loadSubroutineInputs(handoff.skill, subroutineEntries[0])
-    : null;
-  return subroutineManifest || getSkillInputs(handoff.skill);
+  const skill = handoff.skill;
+  if (!skill) return null;
+  const skillManifest = getSkillInputs(skill);
+  if (subroutineEntries.length === 0) return skillManifest;
+
+  const manifests = subroutineEntries
+    .map((subroutine) => loadSubroutineInputs(skill, subroutine) || skillManifest)
+    .filter((manifest): manifest is InputManifest => manifest !== null);
+  if (manifests.length === 0) return null;
+
+  return {
+    required: manifests.flatMap((manifest) => manifest.required ?? []),
+    optional: manifests.flatMap((manifest) => manifest.optional ?? []),
+    variants: manifests.flatMap((manifest) => manifest.variants ?? []),
+    one_of: manifests.flatMap((manifest) => manifest.one_of ?? [])
+  };
 }
 
 function validateHandoffIdentity(h: HandoffObject, errors: string[]): void {

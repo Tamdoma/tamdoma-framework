@@ -73,19 +73,33 @@ function validBindingSkill(binding: ProducesConsumerBinding): string | null {
   return typeof binding.skill === 'string' && binding.skill.trim() !== '' ? binding.skill : null;
 }
 
-function sharedStateFields(binding: ProducesConsumerBinding): { storedField: string; recordField: string } | null {
-  if (!('shared_state' in binding) || binding.shared_state === undefined || 'input' in binding) {
-    return null;
-  }
+interface SharedStateFields {
+  storedField: string;
+  recordField: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function nonBlankString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value : null;
+}
+
+function sharedStateFields(binding: ProducesConsumerBinding): SharedStateFields | null {
+  if (!('shared_state' in binding)) return null;
+  if ('input' in binding) return null;
   const sharedState: unknown = binding.shared_state;
-  if (typeof sharedState !== 'object' || sharedState === null || Array.isArray(sharedState)) {
-    return null;
-  }
-  const { stored_field: storedField, record_field: recordField } = sharedState as Record<string, unknown>;
-  return typeof storedField === 'string' && storedField.trim() !== ''
-    && typeof recordField === 'string' && recordField.trim() !== ''
-    ? { storedField, recordField }
-    : null;
+  if (!isRecord(sharedState)) return null;
+  const storedField = nonBlankString(sharedState.stored_field);
+  if (storedField === null) return null;
+  const recordField = nonBlankString(sharedState.record_field);
+  return recordField === null ? null : { storedField, recordField };
+}
+
+function validBindingVariant(binding: ProducesConsumerBinding): boolean {
+  if ('input' in binding) return nonBlankString(binding.input) !== null && !('shared_state' in binding);
+  return sharedStateFields(binding) !== null;
 }
 
 function malformedBindingViolation(
@@ -94,16 +108,13 @@ function malformedBindingViolation(
   consumer: ProducesConsumerBinding
 ): BindingViolation[] {
   const consumerSkill = validBindingSkill(consumer);
-  const hasInput = 'input' in consumer && typeof consumer.input === 'string' && consumer.input.trim() !== '';
-  const sharedState = sharedStateFields(consumer);
-  return consumerSkill !== null && ((hasInput && sharedState === null && !('shared_state' in consumer)) || (!hasInput && sharedState !== null))
-    ? []
-    : [{
-        code: 'SHARED_STATE_BINDING_INVALID',
-        producerSkill,
-        deliverableKey,
-        consumerSkill: consumerSkill ?? '<invalid>'
-      }];
+  if (consumerSkill !== null && validBindingVariant(consumer)) return [];
+  return [{
+    code: 'SHARED_STATE_BINDING_INVALID',
+    producerSkill,
+    deliverableKey,
+    consumerSkill: consumerSkill ?? '<invalid>'
+  }];
 }
 
 export function checkProducerConsumerBindings(
@@ -114,17 +125,7 @@ export function checkProducerConsumerBindings(
       const malformed = malformedBindingViolation(binding.producerSkill, binding.deliverableKey, consumer);
       if (malformed.length > 0) return malformed;
       if ('shared_state' in consumer) {
-        const fields = sharedStateFields(consumer) as { storedField: string; recordField: string };
-        return fields.storedField === fields.recordField
-          ? [{
-              code: 'SHARED_STATE_BINDING_INVALID' as const,
-              producerSkill: binding.producerSkill,
-              deliverableKey: binding.deliverableKey,
-              consumerSkill: consumer.skill,
-              storedField: fields.storedField,
-              recordField: fields.recordField
-            }]
-          : [];
+        return [];
       }
       const manifest = input.consumerManifests[consumer.skill] ?? null;
       const manifestViolations: BindingViolation[] = manifestDeclaresInput(manifest, consumer.input)

@@ -205,6 +205,22 @@ test('shared-state binding accepts one producer-owned stored-field to record-fie
   assert(result.violations.length === 0, `Expected shared-state binding to pass, got ${JSON.stringify(result.violations)}`);
 });
 
+test('shared-state binding permits equal stored and record field names', () => {
+  const result = checkProducerConsumerBindings({
+    producerBindings: [{
+      producerSkill: 'admin-activate-partner',
+      deliverableKey: 'partner_identity_path',
+      consumers: [{
+        skill: 'dev-lens-connector',
+        shared_state: { stored_field: 'id', record_field: 'id' }
+      }]
+    }],
+    consumerManifests: {},
+    routingInputs: {}
+  });
+  assert(result.violations.length === 0, `Expected equal shared-state fields to pass, got ${JSON.stringify(result.violations)}`);
+});
+
 test('malformed shared-state bindings are violations', () => {
   const malformedBindings = [
     { skill: 'dev-lens-connector', shared_state: { stored_field: '', record_field: 'id' } },
