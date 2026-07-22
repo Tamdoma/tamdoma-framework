@@ -192,6 +192,11 @@ function handleAcceptedProceed(
     writeHookSpecificOutput('UserPromptSubmit', {
       additionalContext: `PROCEED confirmed for ${description}. Spawn authorized.`
     });
+  } else if (!result.alias && intentResult.reason === 'ambiguous_pending_gates') {
+    emit('WARN', 'proceed-ambiguous-gates', 'PROCEED could not select one of multiple pending spawn gates');
+    writeHookSpecificOutput('UserPromptSubmit', {
+      additionalContext: 'PROCEED matched multiple pending spawns. Re-attempt the intended spawn to re-arm its confirmation, then type PROCEED again.'
+    });
   } else if (!result.alias) {
     emit('INFO', 'proceed-no-gate', 'PROCEED typed but no pending spawn gate', {});
     writeHookSpecificOutput('UserPromptSubmit', {

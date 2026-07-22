@@ -42,6 +42,7 @@ export { STATE_PATH, CACHE_TTL_MS, readHookState, writeHookState, withState, upd
 export type {
   DeclaredOutputWindow,
   HookStateData,
+  ProvisionalSpawnAdmissionRecord,
   SpawnAuthorizationRecord,
   SpawnAuthorizationSource,
   SpawnGrantState
@@ -62,7 +63,11 @@ export {
   cleanupPendingIntentGates,
   getAuthorizedHandoff,
   getAuthorizedHandoffCount,
-  recordAuthorizedHandoff,
+  getProvisionalSpawnAdmission,
+  recordProvisionalSpawnAdmission,
+  reclaimProvisionalSpawnAdmission,
+  finalizeProvisionalSpawnAdmission,
+  rearmPendingSpawnGate,
   setSpawnGrant,
   clearSpawnGrant,
   getSpawnGrantForSession,
@@ -78,6 +83,7 @@ export {
   clearSpawnOverride,
   consumeSpawnOverrideAndAuthorize
 } from './hook-state-gates';
+export type { SpawnAdmissionResult } from './hook-state-gates';
 
 export {
   setPendingLogRead,

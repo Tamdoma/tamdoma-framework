@@ -7,7 +7,7 @@
 
 import * as gates from './gates';
 import { TIMING_DEFAULTS } from './gates';
-import { readHookState, writeHookState, withState } from './hook-state-core';
+import { mutateHookStateStrict, readHookState, writeHookState, withState } from './hook-state-core';
 import type {
   SpawnGateState,
   IntentGateState,
@@ -16,6 +16,7 @@ import type {
   SpawnOverrideState,
   SpawnAuthorizationRecord,
   SpawnAuthorizationSource,
+  ProvisionalSpawnAdmissionRecord,
   SpawnGrantState,
   HookStateData
 } from './hook-state-core';
@@ -118,31 +119,54 @@ function intentScopeKey(skill: string, batchId: string | null, handoffId: string
   return JSON.stringify([skill.toLowerCase(), batchId ? `batch:${batchId}` : `handoff:${handoffId}`]);
 }
 
-function authorizationRecord(
+function provisionalAdmissionRecord(
   source: SpawnAuthorizationSource,
   parentHandoffId?: string,
   sessionId?: string
-): SpawnAuthorizationRecord {
+): ProvisionalSpawnAdmissionRecord {
   return {
     source,
-    authorizedAt: Date.now(),
+    admittedAt: Date.now(),
     ...(parentHandoffId ? { parentHandoffId } : {}),
     ...(sessionId ? { sessionId } : {})
   };
 }
 
-function recordAuthorization(
+export type SpawnAdmissionResult =
+  | { outcome: 'admitted'; record: ProvisionalSpawnAdmissionRecord }
+  | { outcome: 'reclaimed'; record: ProvisionalSpawnAdmissionRecord }
+  | { outcome: 'duplicate'; record: SpawnAuthorizationRecord };
+
+function existingSpawnAdmission(
+  state: HookStateData,
+  handoffId: string
+): Exclude<SpawnAdmissionResult, { outcome: 'admitted' }> | null {
+  const finalized = state.authorized_handoffs;
+  if (finalized && Object.prototype.hasOwnProperty.call(finalized, handoffId)) {
+    return { outcome: 'duplicate', record: finalized[handoffId] };
+  }
+  const provisional = state.provisional_spawn_admissions;
+  if (provisional && Object.prototype.hasOwnProperty.call(provisional, handoffId)) {
+    const record = provisional[handoffId];
+    provisional[handoffId] = { ...record };
+    return { outcome: 'reclaimed', record };
+  }
+  return null;
+}
+
+function insertProvisionalSpawnAdmission(
   state: HookStateData,
   handoffId: string,
-  record: SpawnAuthorizationRecord
-): boolean {
-  const records: Record<string, SpawnAuthorizationRecord> = state.authorized_handoffs || Object.create(null);
-  state.authorized_handoffs = records;
-  if (Object.prototype.hasOwnProperty.call(records, handoffId)) {
-    return false;
+  record: ProvisionalSpawnAdmissionRecord
+): SpawnAdmissionResult {
+  const existing = existingSpawnAdmission(state, handoffId);
+  if (existing) {
+    return existing;
   }
+  const records = state.provisional_spawn_admissions || Object.create(null);
+  state.provisional_spawn_admissions = records;
   records[handoffId] = record;
-  return true;
+  return { outcome: 'admitted', record };
 }
 
 interface IntentGateMatch {
@@ -206,6 +230,30 @@ function nextIntentGateAlias(state: HookStateData, batchId: string | null, consu
   return `B${state.batch_alias_counter}`;
 }
 
+type ImplicitIntentGateSelection =
+  | { kind: 'selected'; gate: IntentGateState; repairPointer: boolean }
+  | { kind: 'none' }
+  | { kind: 'ambiguous' };
+
+function isImplicitIntentGateCandidate(gate: IntentGateState): boolean {
+  return gate.alias === null && gate.consumeCount < gate.consumeLimit;
+}
+
+function selectImplicitIntentGate(state: HookStateData): ImplicitIntentGateSelection {
+  const pendingId = state.pending_spawn_gate_id;
+  const pending = pendingId ? state.intent_gates?.[pendingId] : undefined;
+  if (pending && isImplicitIntentGateCandidate(pending)) {
+    return { kind: 'selected', gate: pending, repairPointer: false };
+  }
+  const candidates = Object.values(state.intent_gates || {}).filter(isImplicitIntentGateCandidate);
+  if (candidates.length === 0) {
+    return { kind: 'none' };
+  }
+  return candidates.length === 1
+    ? { kind: 'selected', gate: candidates[0], repairPointer: true }
+    : { kind: 'ambiguous' };
+}
+
 /**
  * Issue a new intent gate for spawn confirmation
  */
@@ -267,10 +315,15 @@ export function confirmIntentGate({ id, alias }: {
       (g: IntentGateState) => g.alias?.toLowerCase() === alias.toLowerCase() && !g.confirmedAt
     ) || null;
   } else {
-    // Implicit: use pending_spawn_gate_id for single spawns
-    const pendingId = state.pending_spawn_gate_id;
-    if (pendingId) {
-      gate = state.intent_gates[pendingId] || null;
+    const selection = selectImplicitIntentGate(state);
+    if (selection.kind === 'ambiguous') {
+      return { ok: false, reason: 'ambiguous_pending_gates' };
+    }
+    if (selection.kind === 'selected') {
+      gate = selection.gate;
+      if (selection.repairPointer) {
+        state.pending_spawn_gate_id = gate.id;
+      }
     }
   }
 
@@ -298,23 +351,30 @@ export function consumeIntentGateAndAuthorize({ skill, batchId, handoffId }: {
   skill: string;
   batchId?: string | null;
   handoffId: string;
-}): { ok: boolean; reason?: string; gate?: IntentGateState } {
-  const state = readHookState(true);
-  state.intent_gates = state.intent_gates || {};
-  if (state.authorized_handoffs && Object.prototype.hasOwnProperty.call(state.authorized_handoffs, handoffId)) {
-    return { ok: false, reason: 'duplicate_handoff_id' };
-  }
-  const gate = findConfirmedGate(state, { skill, batchId: batchId || null, handoffId });
-  if (!gate) {
-    return { ok: false, reason: 'not_confirmed' };
-  }
-  if (gate.consumedAt && gate.consumeCount >= gate.consumeLimit) {
-    return { ok: false, reason: 'already_consumed' };
-  }
-  consumeConfirmedGate(state, gate, skill);
-  recordAuthorization(state, handoffId, authorizationRecord('confirmed-gate'));
-  writeHookState(state);
-  return { ok: true, gate };
+}):
+  | { ok: true; admission: SpawnAdmissionResult; gate?: IntentGateState }
+  | { ok: false; reason: 'not_confirmed' | 'already_consumed' } {
+  return mutateHookStateStrict((state) => {
+    state.intent_gates ||= {};
+    const existing = existingSpawnAdmission(state, handoffId);
+    if (existing) {
+      return { ok: true as const, admission: existing };
+    }
+    const gate = findConfirmedGate(state, { skill, batchId: batchId || null, handoffId });
+    if (!gate) {
+      return { ok: false as const, reason: 'not_confirmed' as const };
+    }
+    if (gate.consumedAt && gate.consumeCount >= gate.consumeLimit) {
+      return { ok: false as const, reason: 'already_consumed' as const };
+    }
+    consumeConfirmedGate(state, gate, skill);
+    const admission = insertProvisionalSpawnAdmission(
+      state,
+      handoffId,
+      provisionalAdmissionRecord('confirmed-gate')
+    );
+    return { ok: true as const, admission, gate };
+  });
 }
 
 /**
@@ -366,17 +426,40 @@ export function cleanupPendingIntentGates(): void {
 }
 
 export function getAuthorizedHandoff(handoffId: string): SpawnAuthorizationRecord | null {
-  const records = readHookState().authorized_handoffs;
+  const records = readHookState(true).authorized_handoffs;
   return records && Object.prototype.hasOwnProperty.call(records, handoffId)
     ? records[handoffId]
     : null;
 }
 
 export function getAuthorizedHandoffCount(): number {
-  return Object.keys(readHookState().authorized_handoffs || {}).length;
+  return Object.keys(readHookState(true).authorized_handoffs || {}).length;
 }
 
-export function recordAuthorizedHandoff({
+export function getProvisionalSpawnAdmission(handoffId: string): ProvisionalSpawnAdmissionRecord | null {
+  const records = readHookState(true).provisional_spawn_admissions;
+  return records && Object.prototype.hasOwnProperty.call(records, handoffId)
+    ? records[handoffId]
+    : null;
+}
+
+function removeIntentGatesForAdmission(
+  state: HookStateData,
+  handoffId: string,
+  intentScope: { skill: string; batchId?: string | null }
+): void {
+  const scopeKey = intentScopeKey(intentScope.skill, intentScope.batchId || null, handoffId);
+  for (const [gateId, gate] of Object.entries(state.intent_gates || {})) {
+    if (gate.scope.scopeKey === scopeKey) {
+      delete state.intent_gates![gateId];
+      if (state.pending_spawn_gate_id === gateId) {
+        delete state.pending_spawn_gate_id;
+      }
+    }
+  }
+}
+
+export function recordProvisionalSpawnAdmission({
   handoffId,
   source,
   parentHandoffId,
@@ -388,26 +471,64 @@ export function recordAuthorizedHandoff({
   parentHandoffId?: string;
   sessionId?: string;
   intentScope?: { skill: string; batchId?: string | null };
-}): { ok: boolean; reason?: 'duplicate_handoff_id'; record?: SpawnAuthorizationRecord } {
-  const record = authorizationRecord(source, parentHandoffId, sessionId);
-  let recorded = false;
-  withState((state) => {
-    recorded = recordAuthorization(state, handoffId, record);
-    if (recorded && intentScope) {
-      const scopeKey = intentScopeKey(intentScope.skill, intentScope.batchId || null, handoffId);
-      for (const [gateId, gate] of Object.entries(state.intent_gates || {})) {
-        if (gate.scope.scopeKey === scopeKey) {
-          delete state.intent_gates![gateId];
-          if (state.pending_spawn_gate_id === gateId) {
-            delete state.pending_spawn_gate_id;
-          }
-        }
-      }
+}): SpawnAdmissionResult {
+  return mutateHookStateStrict((state) => {
+    const admission = insertProvisionalSpawnAdmission(
+      state,
+      handoffId,
+      provisionalAdmissionRecord(source, parentHandoffId, sessionId)
+    );
+    if (admission.outcome !== 'duplicate' && intentScope) {
+      removeIntentGatesForAdmission(state, handoffId, intentScope);
     }
+    return admission;
   });
-  return recorded
-    ? { ok: true, record }
-    : { ok: false, reason: 'duplicate_handoff_id' };
+}
+
+export function reclaimProvisionalSpawnAdmission(handoffId: string): ProvisionalSpawnAdmissionRecord | null {
+  return mutateHookStateStrict((state) => {
+    const records = state.provisional_spawn_admissions;
+    if (!records || !Object.prototype.hasOwnProperty.call(records, handoffId)) {
+      return null;
+    }
+    const record = records[handoffId];
+    records[handoffId] = { ...record };
+    return record;
+  });
+}
+
+export function finalizeProvisionalSpawnAdmission(handoffId: string):
+  | { outcome: 'finalized'; record: SpawnAuthorizationRecord }
+  | { outcome: 'missing-provisional' } {
+  return mutateHookStateStrict((state) => {
+    const provisional = state.provisional_spawn_admissions;
+    if (!provisional || !Object.prototype.hasOwnProperty.call(provisional, handoffId)) {
+      return { outcome: 'missing-provisional' as const };
+    }
+    const admitted = provisional[handoffId];
+    const record: SpawnAuthorizationRecord = {
+      source: admitted.source,
+      authorizedAt: admitted.admittedAt,
+      ...(admitted.parentHandoffId ? { parentHandoffId: admitted.parentHandoffId } : {}),
+      ...(admitted.sessionId ? { sessionId: admitted.sessionId } : {})
+    };
+    const finalized = state.authorized_handoffs || Object.create(null);
+    state.authorized_handoffs = finalized;
+    finalized[handoffId] = record;
+    delete provisional[handoffId];
+    return { outcome: 'finalized' as const, record };
+  });
+}
+
+export function rearmPendingSpawnGate(gateId: string): boolean {
+  return mutateHookStateStrict((state) => {
+    const gate = state.intent_gates?.[gateId];
+    if (!gate || !isImplicitIntentGateCandidate(gate)) {
+      return false;
+    }
+    state.pending_spawn_gate_id = gate.id;
+    return true;
+  });
 }
 
 export function setSpawnGrant(sessionId: string): SpawnGrantState {
@@ -583,19 +704,28 @@ export function clearSpawnOverride(): void {
 }
 
 export function consumeSpawnOverrideAndAuthorize(handoffId: string): {
-  ok: boolean;
-  reason?: 'no_override' | 'duplicate_handoff_id';
+  ok: true;
+  admission: SpawnAdmissionResult;
+} | {
+  ok: false;
+  reason: 'no_override';
 } {
-  const state = readHookState(true);
-  const override = state.spawn_override;
-  const gate = override ? gates.fromLegacyFormat('spawn_gate', override) : null;
-  if (!override || !gate || !gates.isGateActive(gate)) {
-    return { ok: false, reason: 'no_override' };
-  }
-  if (!recordAuthorization(state, handoffId, authorizationRecord('spawn-override'))) {
-    return { ok: false, reason: 'duplicate_handoff_id' };
-  }
-  delete state.spawn_override;
-  writeHookState(state);
-  return { ok: true };
+  return mutateHookStateStrict((state) => {
+    const existing = existingSpawnAdmission(state, handoffId);
+    if (existing) {
+      return { ok: true as const, admission: existing };
+    }
+    const override = state.spawn_override;
+    const gate = override ? gates.fromLegacyFormat('spawn_gate', override) : null;
+    if (!override || !gate || !gates.isGateActive(gate)) {
+      return { ok: false as const, reason: 'no_override' as const };
+    }
+    const admission = insertProvisionalSpawnAdmission(
+      state,
+      handoffId,
+      provisionalAdmissionRecord('spawn-override')
+    );
+    delete state.spawn_override;
+    return { ok: true as const, admission };
+  });
 }

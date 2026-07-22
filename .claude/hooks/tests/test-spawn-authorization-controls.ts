@@ -6,9 +6,12 @@ import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { test as runTest, finish } from './harness/test-harness';
 import {
+  finalizeProvisionalSpawnAdmission,
   getAuthorizedHandoff,
+  getProvisionalSpawnAdmission,
   issueIntentGate,
   readHookState,
+  recordProvisionalSpawnAdmission,
   resetState,
   setCheckpointGate
 } from '../infrastructure/hook-state';
@@ -22,6 +25,7 @@ process.env.CLAUDE_PROJECT_DIR = root;
 setTestSpecRoot(path.join(root, '.spec'));
 const userPromptScript = path.join(frameworkRoot, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts');
 const pretoolScript = path.join(frameworkRoot, '.claude', 'hooks', 'pretool', 'pretool-task.ts');
+const posttoolScript = path.join(frameworkRoot, '.claude', 'hooks', 'posttool', 'posttool-task.ts');
 const pretoolWebScript = path.join(frameworkRoot, '.claude', 'hooks', 'pretool', 'pretool-web-surface.ts');
 const handoffDirectory = path.join(root, '.spec', 'orchestrator', 'handoffs');
 
@@ -93,6 +97,17 @@ function runPretool(handoffPath: string, sessionId: string): HookResult {
   });
 }
 
+function runPosttool(handoffPath: string, toolOutput: string): HookResult {
+  return runHook(posttoolScript, {
+    tool_name: 'Task',
+    tool_input: {
+      prompt: `Handoff: ${handoffPath}`,
+      subagent_type: 'general-purpose'
+    },
+    tool_output: toolOutput
+  });
+}
+
 console.log('Spawn Authorization Control Tests');
 console.log('=================================\n');
 
@@ -155,7 +170,7 @@ test('grant is carried through PreToolUse and bound to the matching session', ()
 
   const matchingSession = runPretool(handoffPath, 'session-a');
   assert(matchingSession.status === 0, `matching-session spawn should pass: ${matchingSession.stdout} ${matchingSession.stderr}`);
-  const record = getAuthorizedHandoff('session-grant-handoff');
+  const record = getProvisionalSpawnAdmission('session-grant-handoff');
   assert(record?.source === 'session-grant', `grant provenance: ${JSON.stringify(record)}`);
   assert(record?.sessionId === 'session-a', `grant session provenance: ${JSON.stringify(record)}`);
 });
@@ -203,6 +218,59 @@ test('distance-two near misses get guidance only while a gate is pending', () =>
   assert(!unrelated.stdout.includes('did not confirm'), `unrelated prompt should remain untouched: ${unrelated.stdout}`);
 });
 
+test('bare PROCEED reports ambiguity when multiple alias-less gates are pending', () => {
+  issueIntentGate({ kind: 'spawn', scope: { skill: 'write-content', handoffId: 'ambiguous-a' } });
+  issueIntentGate({ kind: 'spawn', scope: { skill: 'dev-build-astro', handoffId: 'ambiguous-b' } });
+  const state = readHookState(true);
+  delete state.pending_spawn_gate_id;
+  const statePath = path.join(root, '.spec', 'orchestrator', '.hook-state.json');
+  fs.writeFileSync(statePath, JSON.stringify(state), 'utf8');
+  const result = runPrompt('PROCEED');
+  assert(result.stdout.includes('multiple pending spawns'), `ambiguity feedback: ${result.stdout}`);
+  assert(!result.stdout.includes('no pending spawn'), `ambiguity must not become no-gate success: ${result.stdout}`);
+});
+
+test('PostToolUse finalizes ordinary, empty, HALT, and failure-text outputs', () => {
+  const outputs = [
+    'DONE\nLog: /.spec/testing/logs/ordinary.md',
+    '',
+    'HALT: MISSING_INPUT: [input]\nLog: /.spec/testing/logs/halt.md',
+    'status: failed\nLog: /.spec/testing/logs/failure.md'
+  ];
+  for (const [index, output] of outputs.entries()) {
+    resetState();
+    const id = `posttool-finalize-${index}`;
+    const handoffPath = writeDirectHandoff(id, 'admin-project-status');
+    const pretool = runPretool(handoffPath, 'session-finalize');
+    assert(pretool.status === 0, `pretool ${index}: ${pretool.stdout} ${pretool.stderr}`);
+    const provisional = getProvisionalSpawnAdmission(id);
+    assert(Boolean(provisional), `provisional ${index}`);
+    const posttool = runPosttool(handoffPath, output);
+    assert(posttool.status === 0, `posttool ${index}: ${posttool.stdout} ${posttool.stderr}`);
+    assert(!getProvisionalSpawnAdmission(id), `provisional cleared ${index}`);
+    assert(getAuthorizedHandoff(id)?.authorizedAt === provisional?.admittedAt, `original admission time ${index}`);
+  }
+});
+
+test('PostToolUse warns and leaves ledgers unchanged when provisional admission is missing', () => {
+  const missingPath = writeDirectHandoff('posttool-missing', 'admin-project-status');
+  const missing = runPosttool(missingPath, 'DONE');
+  assert(missing.stdout.includes('spawn-finalization-missing-provisional'), `missing warning: ${missing.stdout}`);
+  assert(!getAuthorizedHandoff('posttool-missing'), 'missing finalization must not synthesize finalized state');
+
+  const admission = recordProvisionalSpawnAdmission({
+    handoffId: 'posttool-finalized',
+    source: 'utility-allowlist'
+  });
+  assert(admission.outcome === 'admitted', 'finalized seed admission');
+  assert(finalizeProvisionalSpawnAdmission('posttool-finalized').outcome === 'finalized', 'finalized seed move');
+  const finalizedPath = writeDirectHandoff('posttool-finalized', 'admin-project-status');
+  const finalized = runPosttool(finalizedPath, 'DONE');
+  assert(finalized.stdout.includes('spawn-finalization-missing-provisional'), `finalized warning: ${finalized.stdout}`);
+  assert(!getProvisionalSpawnAdmission('posttool-finalized'), 'finalized warning must not recreate provisional state');
+  assert(Boolean(getAuthorizedHandoff('posttool-finalized')), 'finalized warning must preserve finalized state');
+});
+
 test('checkpoint A/B/C/D controls remain outside the spawn confirmation grammar', () => {
   const expectations: Array<{ token: string; status: string | null }> = [
     { token: 'A', status: null },
@@ -233,7 +301,8 @@ test('authorization persistence failure blocks utility admission', () => {
     const result = runPretool(handoffPath, 'session-persistence');
     assert(result.status === 2, `persistence failure must block: ${result.stdout} ${result.stderr}`);
     assert(result.stderr.includes('[tamdoma][ERROR][enforcement-rule-error]'), `rule failure should be visible: ${result.stderr}`);
-    assert(!getAuthorizedHandoff('persistence-failure'), 'failed persistence must not expose admission provenance');
+    assert(!getAuthorizedHandoff('persistence-failure'), 'failed persistence must not expose finalized provenance');
+    assert(!getProvisionalSpawnAdmission('persistence-failure'), 'failed persistence must not expose provisional provenance');
   } finally {
     fs.rmSync(stateTempPath, { recursive: true, force: true });
   }

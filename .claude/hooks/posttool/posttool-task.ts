@@ -18,6 +18,7 @@ import { extractHandoffPathFromText, parseHandoffFile } from '../infrastructure/
 import { emit, exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import {
   closeDeclaredOutputWindow,
+  finalizeProvisionalSpawnAdmission,
   setCheckpointGate,
   shouldEmitNotice,
   withState
@@ -437,6 +438,34 @@ function closeDetectedDeclaredOutputWindow(taskPrompt: string): string | null {
   return handoffPath;
 }
 
+function finalizeDetectedSpawnAdmission(handoffPath: string | null): void {
+  if (!handoffPath) {
+    return;
+  }
+  const parsed = parseHandoffFile(handoffPath);
+  if (!parsed) {
+    emit('WARN', 'spawn-finalization-handoff-unavailable', 'Spawn admission could not be finalized because its handoff was unavailable', {
+      handoffPath
+    });
+    return;
+  }
+  try {
+    const result = finalizeProvisionalSpawnAdmission(parsed.handoff.id);
+    if (result.outcome === 'missing-provisional') {
+      emit('WARN', 'spawn-finalization-missing-provisional', 'Spawn completion had no matching provisional admission', {
+        handoffId: parsed.handoff.id,
+        handoffPath
+      });
+    }
+  } catch (error) {
+    emit('ERROR', 'spawn-finalization-failed', 'Spawn admission finalization failed', {
+      handoffId: parsed.handoff.id,
+      handoffPath,
+      error: error instanceof Error ? error.message : String(error)
+    });
+  }
+}
+
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
   if (!hookData) exitAllow();
@@ -448,7 +477,8 @@ async function main(): Promise<void> {
       drainAndExitAllow();
     }
 
-    closeDetectedDeclaredOutputWindow(taskPrompt(toolInput));
+    const handoffPath = closeDetectedDeclaredOutputWindow(taskPrompt(toolInput));
+    finalizeDetectedSpawnAdmission(handoffPath);
 
     if (typeof toolOutput !== 'string' || toolOutput.length === 0) {
       drainAndExitAllow();

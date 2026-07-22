@@ -8,10 +8,14 @@ import {
   getAuthorizedHandoff,
   getAuthorizedHandoffCount,
   getPendingIntentGate,
+  getProvisionalSpawnAdmission,
   getSpawnGrantForSession,
   getSpawnOverride,
   issueIntentGate,
-  recordAuthorizedHandoff
+  rearmPendingSpawnGate,
+  reclaimProvisionalSpawnAdmission,
+  recordProvisionalSpawnAdmission,
+  type SpawnAdmissionResult
 } from '../../hook-state';
 import {
   resolveCanonicalPhaseTarget,
@@ -23,15 +27,17 @@ export type SpawnAuthorizationTier =
   | 'blueprint-continuation'
   | 'authorized-delta'
   | 'session-grant'
-  | 'utility-allowlist';
+  | 'utility-allowlist'
+  | 'provisional-reclaim';
 
 export type SpawnAuthorizationResult =
   | { tier: 'hard-gate'; reason: 'checkpoint' | 'phase-unresolved' | 'duplicate-handoff-id' | 'default' }
-  | { tier: Exclude<SpawnAuthorizationTier, 'hard-gate'>; reason: string };
+  | { tier: 'provisional-reclaim'; reason: 'stranded-admission' }
+  | { tier: Exclude<SpawnAuthorizationTier, 'hard-gate' | 'provisional-reclaim'>; reason: string };
 
 export interface SpawnAuthorizationInput {
   phaseTarget: CanonicalPhaseTargetResolution;
-  currentHandoffAuthorized: boolean;
+  currentHandoffAdmission: 'none' | 'provisional' | 'finalized';
   deltaParentId: string | null;
   deltaParentAuthorized: boolean;
   sessionGrantMatches: boolean;
@@ -44,6 +50,12 @@ export const SPAWN_UTILITY_ALLOWLIST: ReadonlySet<string> = new Set([
 ]);
 
 export function classifySpawnAuthorization(input: SpawnAuthorizationInput): SpawnAuthorizationResult {
+  if (input.currentHandoffAdmission === 'finalized') {
+    return { tier: 'hard-gate', reason: 'duplicate-handoff-id' };
+  }
+  if (input.currentHandoffAdmission === 'provisional') {
+    return { tier: 'provisional-reclaim', reason: 'stranded-admission' };
+  }
   if (input.phaseTarget.kind === 'resolved' && input.phaseTarget.phase.checkpoint) {
     return { tier: 'hard-gate', reason: 'checkpoint' };
   }
@@ -52,9 +64,6 @@ export function classifySpawnAuthorization(input: SpawnAuthorizationInput): Spaw
   }
   if (input.phaseTarget.kind === 'unresolved') {
     return { tier: 'hard-gate', reason: 'phase-unresolved' };
-  }
-  if (input.currentHandoffAuthorized) {
-    return { tier: 'hard-gate', reason: 'duplicate-handoff-id' };
   }
   if (input.deltaParentId && input.deltaParentAuthorized) {
     return { tier: 'authorized-delta', reason: 'authorized-immediate-parent' };
@@ -83,7 +92,7 @@ interface RuntimeAuthorization {
   phaseTarget: CanonicalPhaseTargetResolution;
   deltaParentId: string | null;
   sessionId: string | null;
-  currentHandoffAuthorized: boolean;
+  currentHandoffAdmission: SpawnAuthorizationInput['currentHandoffAdmission'];
 }
 
 interface SpawnExecution {
@@ -106,15 +115,19 @@ function resolveRuntimeAuthorization(
   });
   const deltaParentId = handoff.delta?.enabled === true ? handoff.delta.base_handoff_id : null;
   const sessionId = ctx.sessionId || null;
-  const currentHandoffAuthorized = Boolean(getAuthorizedHandoff(handoff.id));
+  const currentHandoffAdmission = getAuthorizedHandoff(handoff.id)
+    ? 'finalized'
+    : getProvisionalSpawnAdmission(handoff.id)
+      ? 'provisional'
+      : 'none';
   return {
     phaseTarget,
     deltaParentId,
     sessionId,
-    currentHandoffAuthorized,
+    currentHandoffAdmission,
     authorization: classifySpawnAuthorization({
       phaseTarget,
-      currentHandoffAuthorized,
+      currentHandoffAdmission,
       deltaParentId,
       deltaParentAuthorized: Boolean(deltaParentId && getAuthorizedHandoff(deltaParentId)),
       sessionGrantMatches: Boolean(getSpawnGrantForSession(sessionId)),
@@ -130,12 +143,35 @@ function blockDuplicateHandoff(result: RuleResult, handoffId: string, skill: str
   });
 }
 
+function handleAdmissionResult(
+  execution: SpawnExecution,
+  admission: SpawnAdmissionResult,
+  admittedCode: string,
+  admittedMessage: string,
+  admittedMeta: Record<string, unknown>
+): void {
+  const { result, skill, handoff } = execution;
+  if (admission.outcome === 'duplicate') {
+    blockDuplicateHandoff(result, handoff.id, skill);
+    return;
+  }
+  if (admission.outcome === 'reclaimed') {
+    pushNotice(result, 'spawn-reclaimed', 'Spawn reclaimed its existing provisional admission', {
+      handoffId: handoff.id,
+      source: admission.record.source,
+      admittedAt: admission.record.admittedAt
+    });
+    return;
+  }
+  pushNotice(result, admittedCode, admittedMessage, admittedMeta);
+}
+
 function admitContinuation(execution: SpawnExecution): boolean {
   const { result, skill, handoff, runtime } = execution;
-  if (runtime.authorization.tier === 'hard-gate') {
+  if (runtime.authorization.tier === 'hard-gate' || runtime.authorization.tier === 'provisional-reclaim') {
     return false;
   }
-  const admission = recordAuthorizedHandoff({
+  const admission = recordProvisionalSpawnAdmission({
     handoffId: handoff.id,
     source: runtime.authorization.tier,
     ...(runtime.authorization.tier === 'authorized-delta' && runtime.deltaParentId
@@ -146,11 +182,7 @@ function admitContinuation(execution: SpawnExecution): boolean {
       : {}),
     intentScope: { skill, batchId: batchId(handoff) }
   });
-  if (!admission.ok) {
-    blockDuplicateHandoff(result, handoff.id, skill);
-    return true;
-  }
-  pushNotice(result, 'spawn-authorized', 'Spawn admitted by hook-owned authorization', {
+  handleAdmissionResult(execution, admission, 'spawn-authorized', 'Spawn admitted by hook-owned authorization', {
     tier: runtime.authorization.tier,
     handoffId: handoff.id,
     parentHandoffId: runtime.deltaParentId || undefined,
@@ -169,7 +201,7 @@ function admitSpawnOverride(execution: SpawnExecution): boolean {
   if (!overrideResult.ok) {
     return false;
   }
-  pushNotice(result, 'spawn-authorized', 'Spawn admitted by hook-owned authorization', {
+  handleAdmissionResult(execution, overrideResult.admission, 'spawn-authorized', 'Spawn admitted by hook-owned authorization', {
     tier: 'spawn-override',
     handoffId: handoff.id,
     skill: handoff.skill
@@ -184,13 +216,13 @@ function admitConfirmedGate(execution: SpawnExecution): boolean {
     batchId: batchId(handoff),
     handoffId: handoff.id
   });
-  if (!consumeResult.ok || !consumeResult.gate) {
+  if (!consumeResult.ok) {
     return false;
   }
-  pushNotice(result, 'spawn-confirmed', 'Spawn admitted by confirmed intent gate', {
+  handleAdmissionResult(execution, consumeResult.admission, 'spawn-confirmed', 'Spawn admitted by confirmed intent gate', {
     tier: 'confirmed-gate',
     handoffId: handoff.id,
-    gateId: consumeResult.gate.id,
+    gateId: consumeResult.gate?.id,
     canonicalPhase: runtime.phaseTarget.kind === 'resolved' ? runtime.phaseTarget.phase.name : undefined
   });
   return true;
@@ -201,6 +233,9 @@ function blockPendingGate(
   pendingGate: NonNullable<ReturnType<typeof getPendingIntentGate>>
 ): void {
   const { result, skill, handoff, runtime } = execution;
+  if (!pendingGate.alias) {
+    rearmPendingSpawnGate(pendingGate.id);
+  }
   const instruction = pendingGate.alias
     ? `Type PROCEED ${pendingGate.alias} to continue`
     : 'Type PROCEED to continue';
@@ -269,8 +304,20 @@ const rule = {
     }
     const runtime = resolveRuntimeAuthorization(skill, handoff, ctx);
     const execution: SpawnExecution = { result, skill, handoff, runtime };
-    if (runtime.currentHandoffAuthorized) {
+    if (runtime.currentHandoffAdmission === 'finalized') {
       blockDuplicateHandoff(result, handoff.id, skill);
+      return result;
+    }
+    if (runtime.authorization.tier === 'provisional-reclaim') {
+      const admission = reclaimProvisionalSpawnAdmission(handoff.id);
+      if (!admission) {
+        throw new Error(`Provisional spawn admission disappeared before reclaim: ${handoff.id}`);
+      }
+      pushNotice(result, 'spawn-reclaimed', 'Spawn reclaimed its existing provisional admission', {
+        handoffId: handoff.id,
+        source: admission.source,
+        admittedAt: admission.admittedAt
+      });
       return result;
     }
     if (admitContinuation(execution)) {

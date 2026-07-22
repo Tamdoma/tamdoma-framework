@@ -111,6 +111,13 @@ export interface SpawnAuthorizationRecord {
   sessionId?: string;
 }
 
+export interface ProvisionalSpawnAdmissionRecord {
+  source: SpawnAuthorizationSource;
+  parentHandoffId?: string;
+  admittedAt: number;
+  sessionId?: string;
+}
+
 export interface SpawnGrantState {
   sessionId: string;
   grantedAt: number;
@@ -164,6 +171,8 @@ export interface HookStateData {
   parallel_override?: ParallelOverrideState;
   spawn_override?: SpawnOverrideState;
   authorized_handoffs?: Record<string, SpawnAuthorizationRecord>;
+  /** Strict-owned admission state; mutate only through hook-state-gates helpers. */
+  provisional_spawn_admissions?: Record<string, ProvisionalSpawnAdmissionRecord>;
   spawn_grant?: SpawnGrantState;
   parallel_phase_tracker?: ParallelPhaseTracker;
   cohort_tracker?: CohortTracker;
@@ -233,6 +242,7 @@ function normalizeHookState(state: HookStateData): HookStateData {
   }
   normalizeIntentGates(state);
   normalizeAuthorizedHandoffs(state);
+  normalizeProvisionalSpawnAdmissions(state);
   delete state.last_routing_decision;
   delete state.routing_decision_events;
   return state;
@@ -266,6 +276,17 @@ function normalizeAuthorizedHandoffs(state: HookStateData): void {
     records[handoffId] = record;
   }
   state.authorized_handoffs = records;
+}
+
+function normalizeProvisionalSpawnAdmissions(state: HookStateData): void {
+  if (!state.provisional_spawn_admissions) {
+    return;
+  }
+  const records: Record<string, ProvisionalSpawnAdmissionRecord> = Object.create(null);
+  for (const [handoffId, record] of Object.entries(state.provisional_spawn_admissions)) {
+    records[handoffId] = record;
+  }
+  state.provisional_spawn_admissions = records;
 }
 
 /**
@@ -440,7 +461,7 @@ function persistHookStateUnlocked(state: HookStateData): void {
   fs.renameSync(tempPath, statePath);
 }
 
-function preserveDeclaredOutputWindows(
+function preserveStrictOwnedState(
   state: HookStateData,
   currentState: HookStateData
 ): HookStateData {
@@ -449,6 +470,11 @@ function preserveDeclaredOutputWindows(
     mergedState.active_declared_output_windows = currentState.active_declared_output_windows;
   } else {
     delete mergedState.active_declared_output_windows;
+  }
+  if (currentState.provisional_spawn_admissions !== undefined) {
+    mergedState.provisional_spawn_admissions = currentState.provisional_spawn_admissions;
+  } else {
+    delete mergedState.provisional_spawn_admissions;
   }
   return mergedState;
 }
@@ -476,7 +502,7 @@ export function writeHookState(state: HookStateData): void {
   const tempPath = getTempPath();
   try {
     const currentState = readHookStateFromDisk().state;
-    persistHookStateUnlocked(preserveDeclaredOutputWindows(state, currentState));
+    persistHookStateUnlocked(preserveStrictOwnedState(state, currentState));
   } catch (error) {
     const cleanupError = removeTemporaryState(tempPath);
     const writeError = new HookStateWriteError(statePath, error, cleanupError);
@@ -496,6 +522,10 @@ export function writeHookState(state: HookStateData): void {
  * Unlike legacy state writes, lock and persistence failures propagate.
  */
 export function mutateHookStateStrict<Result>(fn: (state: HookStateData) => Result): Result {
+  const stateDirectory = path.dirname(getStatePath());
+  if (!fs.existsSync(stateDirectory)) {
+    fs.mkdirSync(stateDirectory, { recursive: true });
+  }
   if (!acquireLock()) {
     throw new Error('[hook-state] Strict mutation lock acquisition failed - state not persisted');
   }

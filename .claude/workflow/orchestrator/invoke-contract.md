@@ -72,10 +72,12 @@ Before writing the handoff JSON, verify every path-backed input against its mani
 
 Step 3 input verification always runs before the handoff is written. At spawn time, the hook classifies the handoff into one closed authorization tier.
 
+- A finalized handoff ID is rejected as a duplicate before phase classification. A provisional ID is reclaimed without consuming fresh authority, regardless of elapsed time; provisional admission has no expiry.
 - A resolved `checkpoint: true` phase or unresolved blueprint target is hard-gated. Present the input checklist and wait for hook-observed `PROCEED` or `PROCEED B<n>`; a pending one-shot override is preserved for a later eligible default spawn.
 - An otherwise unauthorized default spawn is also hard-gated and may be satisfied by the same PROCEED controls or the user-issued one-shot `SPAWN OVERRIDE: NO PROCEED` control.
-- A resolved `checkpoint: false` blueprint continuation, a delta whose immediate parent is in the hook-owned authorization ledger, a matching session grant, or one of the fixed utility skills proceeds without a fresh confirmation ritual.
+- A resolved `checkpoint: false` blueprint continuation, a delta whose immediate parent is finalized in the hook-owned authorization ledger, a matching session grant, or one of the fixed utility skills proceeds without a fresh confirmation ritual.
 - `checkpoint: true` and unresolved blueprint targets dominate every continuation tier, standing grant, and one-shot override.
+- Every admitted spawn first receives one strict, hook-owned provisional record in the same mutation that consumes its gate or override. PostToolUse moves that record into the finalized ledger only after the spawn call demonstrably ran.
 - `user_confirmation.proceed` is optional compatibility metadata, not an authorization channel.
 
 `SPAWN GRANT: ON` enables a session-bound standing grant for eligible non-checkpoint spawns; `SPAWN GRANT: OFF` revokes it. If a hard gate remains unresolved, stop and wait for user input.
@@ -133,7 +135,7 @@ Before spawning any phase, confirm the canonical spawn lane (`Agent` in current 
 
 Invoke the skill through the canonical spawn lane using the handoff path. This spawn call is the canonical injectable worker envelope: PreToolUse can validate the handoff, enforce user authority, and inject default-load libraries and principles through `hookSpecificOutput.updatedInput.prompt` before the forked worker runs.
 
-After validation succeeds, PreToolUse opens the handoff's path-scoped declared-output window so the worker's normal Write/Edit calls can reach only its declared outputs. PostToolUse closes the window on success, failure, HALT, or empty output; an absolute 60-minute TTL limits missed closure. Writes performed inside a connector or other child process remain outside PreToolUse Write/Edit observation and do not acquire caller identity from this window.
+After validation succeeds, PreToolUse opens the handoff's path-scoped declared-output window so the worker's normal Write/Edit calls can reach only its declared outputs. PostToolUse closes the window and finalizes the matching provisional spawn admission on success, failure, HALT, or empty output; an absolute 60-minute TTL limits missed window closure but does not expire provisional admission. Writes performed inside a connector or other child process remain outside PreToolUse Write/Edit observation and do not acquire caller identity from this window.
 
 Minimum canonical spawn-lane prompt pattern:
 

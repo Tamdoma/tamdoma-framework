@@ -342,7 +342,7 @@ test('Task and Agent PreToolUse open a window only after validated enforcement a
   }
 });
 
-test('utility, no-handoff, blocked, malformed, and persistence-failure dispatches open no window', () => {
+test('utility, no-handoff, blocked, malformed, and admission-persistence-failure dispatches open no window', () => {
   clearStateArtifacts();
   const utility = runPretool('Task', 'Summarize the fixture without invoking a framework skill.');
   assertEqual(utility.status, 0, `utility dispatch status: ${utility.stderr}`);
@@ -372,8 +372,8 @@ test('utility, no-handoff, blocked, malformed, and persistence-failure dispatche
   const persistenceFailure = runPretool('Task', `Handoff ($ARGUMENTS): ${ADAPTER_HANDOFF_PATH}`);
   assertEqual(persistenceFailure.status, 2, 'persistence-failure dispatch status');
   assert(
-    `${persistenceFailure.stdout || ''}${persistenceFailure.stderr || ''}`.includes('Hook state persistence failed'),
-    'persistence-failure diagnostic'
+    `${persistenceFailure.stdout || ''}${persistenceFailure.stderr || ''}`.includes('[enforcement-rule-error]'),
+    `persistence-failure diagnostic: ${persistenceFailure.stdout || ''}${persistenceFailure.stderr || ''}`
   );
   assertEqual(readState().active_declared_output_windows, undefined, 'persistence-failure window');
   fs.rmSync(TEMP_PATH, { recursive: true, force: true });
