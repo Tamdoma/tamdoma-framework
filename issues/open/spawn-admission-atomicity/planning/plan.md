@@ -17,7 +17,6 @@ Imported seed: `issues/open/spawn-admission-atomicity.md`
 - `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts` — `blockPendingGate` not re-arming the pointer; `classifySpawnAuthorization` treating `currentHandoffAuthorized` as an unconditional hard gate with no stranded-authorization discrimination.
 - `.claude/hooks/userprompt/userprompt-controls.ts` — `proceed-no-gate` branch reachable while a blocking gate exists; new ambiguity reason surfacing.
 - `.claude/hooks/posttool/posttool-task.ts` — finalization site; currently exits before handoff resolution on empty output.
-- `.claude/hooks/infrastructure/gates.ts` — new provisional-admission TTL in `TIMING_DEFAULTS`.
 - `.claude/docs/reference-index.md` and `.claude/workflow/orchestrator/invoke-contract.md` — contract-surface updates so the index does not drift when the admission model changes.
 
 ## Non-Goals
@@ -59,17 +58,16 @@ Both consultants independently converged on the confirmability shape and the two
 2. Provisional-state storage — Codex's separate `provisional_spawn_admissions` map, conceded by Claude: an optional in-record marker would make every present `authorized_handoffs` row look finalized unless every caller adds a check, and legacy rows lack the marker. The separate map preserves the existing `getAuthorizedHandoff` contract with zero migration.
 3. Admission breadth — Codex's generalization, endorsed by Claude: all lanes write provisional, with authority consumption and provisional creation in one persisted mutation. Repairing only the confirmed-gate lane would leave the identical false-finalization bug in the others.
 4. Finalization site and ordering — Claude's site, Codex's ordering: finalize in `posttool-task.ts` by moving the provisional record into `authorized_handoffs`, placed before the empty-output early return and before progression/log analysis. No declared-output-window second channel (Codex's refutation adopted; recorded under Non-Goals). If PostToolUse finds no matching provisional, emit a specific structured warning; never synthesize a finalized record.
-5. TTL length — Claude's challenge adopted over Codex's 30 s: `provisional_spawn_admission_ttl_ms: 300_000`, matching `spawn_gate_ttl_ms`. A human-paced retry after a denial routinely exceeds 30 s, and expiry reclassifies a hard-gated handoff into a fresh PROCEED demand — exactly what the acceptance criteria exclude. The risk the TTL bounds (an unintended same-ID re-dispatch riding the old confirmation) is operator-accepted, so the short window bought little safety at the cost of the criterion.
-6. TTL application point — Codex's narrowing adopted: expiry is decided only at the next PreToolUse classification for that handoff (prune, then normal authorization rules). A matching PostToolUse finalizes regardless of age; the TTL is abandoned-attempt cleanup, never an execution deadline.
-7. Delta-parent trust — Codex's finalized-only rule adopted; Claude's open verification item closed by grounding: a delta references `delta.base_handoff_id` and is authored from the base worker's output, which postdates the base's PostToolUse finalization. Residual exposure (parent finalization write failed) is covered by the finalization diagnostic, not by weakening the trust rule.
-8. Reclaim visibility — Claude's addition adopted: a same-ID PreToolUse pass that supersedes a provisional emits a distinct `spawn-reclaimed` notice so the log records that a denial happened; silent refresh would hide the very event this issue exists to make survivable.
+5. Reclaim window — operator override (2026-07-22, post-synthesis): no TTL at all. The synthesis had weighed Codex's 30 s against Claude's 300 s and chosen 300 s; the operator then rejected any timer. A provisional record persists until a same-ID PreToolUse pass supersedes it (riding the original PROCEED) or a matching PostToolUse finalizes it. Accepted tradeoff, wider than the grill-locked version: an unintended same-ID re-dispatch at any later time also rides the old confirmation — no expiry ever forces a fresh PROCEED. Abandoned provisional rows persist in hook state until reclaimed or finalized; both consultants' TTL positions are superseded.
+6. Delta-parent trust — Codex's finalized-only rule adopted; Claude's open verification item closed by grounding: a delta references `delta.base_handoff_id` and is authored from the base worker's output, which postdates the base's PostToolUse finalization. Residual exposure (parent finalization write failed) is covered by the finalization diagnostic, not by weakening the trust rule.
+7. Reclaim visibility — Claude's addition adopted: a same-ID PreToolUse pass that supersedes a provisional emits a distinct `spawn-reclaimed` notice so the log records that a denial happened; silent refresh would hide the very event this issue exists to make survivable.
 
 ## Decision
 
 Two workstreams, no open forks:
 
 - Workstream A (confirmability): discriminated implicit-gate selector in `hook-state-gates.ts` with pointer repair on fallback hit; facade-level re-arm mutation called from `blockPendingGate`; `ambiguous_pending_gates` reason wired through `handleAcceptedProceed`; aliased-gate semantics untouched.
-- Workstream B (two-phase admission): `provisional_spawn_admissions` map in `HookStateData` keyed by handoff ID with source/parent/session provenance plus `admittedAt`; all admission lanes write provisional in the same mutation that consumes authority; `classifySpawnAuthorization` takes a three-state authorization input (none / provisional / finalized) — provisional hit reclaims with `spawn-reclaimed`, finalized hit hard-gates as `duplicate-handoff-id`; PostToolUse finalization before the empty-output early return with a no-matching-provisional warning; `provisional_spawn_admission_ttl_ms: 300_000` in `TIMING_DEFAULTS`, pruned only at PreToolUse classification; `reference-index.md` and `invoke-contract.md` updated in the same change.
+- Workstream B (two-phase admission): `provisional_spawn_admissions` map in `HookStateData` keyed by handoff ID with source/parent/session provenance plus `admittedAt`; all admission lanes write provisional in the same mutation that consumes authority; `classifySpawnAuthorization` takes a three-state authorization input (none / provisional / finalized) — provisional hit reclaims with `spawn-reclaimed`, finalized hit hard-gates as `duplicate-handoff-id`; PostToolUse finalization before the empty-output early return with a no-matching-provisional warning; no TTL — provisional records persist until superseded by a same-ID retry or finalized by PostToolUse (operator override); `reference-index.md` and `invoke-contract.md` updated in the same change.
 
 ## Detailed Checklist
 
@@ -83,8 +81,7 @@ Two workstreams, no open forks:
   - [ ] `provisional_spawn_admissions` added to `HookStateData` (handoff-ID-keyed; source, optional parent/session, `admittedAt`); `authorized_handoffs` stays finalized-only with legacy records normalized unchanged.
   - [ ] Continuation, delta, session-grant, utility, override, and confirmed-gate admissions all write provisional records; authority consumption and provisional creation persist in one mutation.
   - [ ] Partial batch gates keep existing consume accounting (`consumeCount` / `consumeLimit`); provisionalizing a handoff never finalizes or deletes a multi-consume gate early.
-  - [ ] `classifySpawnAuthorization` three-state input: none / provisional / finalized. Provisional same-ID pass supersedes and refreshes the provisional without consuming new authority and emits `spawn-reclaimed`; finalized hit stays `hard-gate / duplicate-handoff-id`.
-  - [ ] `provisional_spawn_admission_ttl_ms: 300_000` in `TIMING_DEFAULTS`, exported for tests; expired provisionals pruned only at the next PreToolUse classification for that handoff, then normal authorization rules apply.
+  - [ ] `classifySpawnAuthorization` three-state input: none / provisional / finalized. Provisional same-ID pass supersedes and refreshes the provisional without consuming new authority and emits `spawn-reclaimed`; finalized hit stays `hard-gate / duplicate-handoff-id`. No time-based expiry anywhere: a provisional persists until superseded or finalized.
   - [ ] PostToolUse finalization in `posttool-task.ts`: resolve the handoff ahead of the empty-output return, move the matching provisional into `authorized_handoffs` before progression/log analysis, finalize regardless of provisional age, and emit a specific structured warning when no matching provisional exists (never synthesize a finalized record).
   - [ ] Delta authorization continues to trust only finalized parents.
   - [ ] `reference-index.md` hook rows and `invoke-contract.md` spawn steps updated to the provisional-then-finalized contract.
@@ -94,20 +91,20 @@ Two workstreams, no open forks:
   - [ ] Denied-after-admission retry without a second typed PROCEED, including `spawn-reclaimed` notice (`test-spawn-authorization-controls.ts`).
   - [ ] PostToolUse finalization for empty, HALT, and ordinary outputs; one finalized row and no provisional row after observed completion.
   - [ ] Finalized-handoff replay rejection; finalized-parent-only delta authorization.
-  - [ ] Fresh reclaim and expired reclassification tested via persisted timestamps and the exported TTL, no real-time sleeps.
+  - [ ] Reclaim-after-arbitrary-delay test: a stranded provisional written with an old `admittedAt` still reclaims without a new PROCEED (no expiry behavior to cover).
   - [ ] `bun run hooks:typecheck` and `bun run hooks:verify` pass.
 
 ## Acceptance Criteria
 
 - With a gate present in `intent_gates` and `pending_spawn_gate_id` absent, a blocked spawn followed by a typed `PROCEED` confirms that exact gate (hook emits `intent-gate-confirmed` with the blocking `gateId`); `proceed-no-gate` is unreachable while any alias-less spawn block is outstanding; multiple pending alias-less gates yield a distinct ambiguity response.
 - A park/resume cycle (or `cleanupPendingIntentGates` run) between gate creation and confirmation no longer produces an unconfirmable gate.
-- After a PreToolUse-admitted spawn whose tool call is denied by the harness, re-attempting the same handoff within the 300 s reclaim window succeeds without manual edits to `.hook-state.json` and without a second typed PROCEED, and the authorization ledger ends with exactly one finalized entry for the handoff once a spawn actually runs.
+- After a PreToolUse-admitted spawn whose tool call is denied by the harness, re-attempting the same handoff — at any later time — succeeds without manual edits to `.hook-state.json` and without a second typed PROCEED, and the authorization ledger ends with exactly one finalized entry for the handoff once a spawn actually runs.
 - A handoff whose spawn completed (PostToolUse observed, including empty/HALT/failure outputs) still blocks re-dispatch as `duplicate-handoff-id`.
 - Regression coverage in the hook test suite for every Workstream C item.
 
 ## Done Means
 
-A hard-gated spawn confirmed by one typed `PROCEED` is admitted exactly once, survives any post-hook denial with a working retry inside the reclaim window, and never requires hand-editing `.hook-state.json`.
+A hard-gated spawn confirmed by one typed `PROCEED` is admitted exactly once, survives any post-hook denial with a working retry at any later time, and never requires hand-editing `.hook-state.json`.
 
 ## Grounding Anchors
 
@@ -117,7 +114,7 @@ A hard-gated spawn confirmed by one typed `PROCEED` is admitted exactly once, su
 - `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts` - spawn admission tiers, delta-parent lookup, block paths, PreToolUse admission commit.
 - `.claude/hooks/userprompt/userprompt-controls.ts` - typed-PROCEED handling and the `proceed-no-gate` branch.
 - `.claude/hooks/posttool/posttool-task.ts` - PostToolUse Task pass: handoff resolution, empty-output early exit, finalization site.
-- `.claude/hooks/infrastructure/gates.ts` - `TIMING_DEFAULTS` timing convention for the new TTL.
+- `.claude/hooks/infrastructure/gates.ts` - `TIMING_DEFAULTS` timing convention, consulted while the TTL option was weighed; no new key after the operator dropped the timer.
 - `.claude/hooks/infrastructure/hook-state.ts` - facade whose header documents the state-file path.
 - `issues/.scripts/lifecycle.ts` - issue state creation (`createIssueState`) used at import.
 
@@ -134,3 +131,4 @@ A hard-gated spawn confirmed by one typed `PROCEED` is admitted exactly once, su
 - 2026-07-22: Imported from seed `issues/open/spawn-admission-atomicity.md`; operator requested a planning grill and stated a PROCEED-minimization goal (big blueprint phase changes only, not subphases).
 - 2026-07-22: Grill round 1 — operator locked: cadence goal to separate seed `reduce-proceed-cadence`; two-phase provisional admission; retry rides original PROCEED; reclaim via supersede-on-retry plus short TTL.
 - 2026-07-22: Planning synthesis — all forks resolved from both consultant positions plus rebuttals: both confirmability fixes with discriminated selector; separate `provisional_spawn_admissions` map; all lanes provisionalized; PostToolUse finalization before empty-output exit; 300 s TTL pruned at PreToolUse only; finalized-only delta trust; `spawn-reclaimed` notice; contract-doc updates in scope.
+- 2026-07-22: Operator override post-synthesis — no reclaim TTL of any length; provisional records persist until superseded by a same-ID retry or finalized by PostToolUse. Supersedes the grill-locked "short TTL" reclaim component and both consultants' TTL recommendations.
