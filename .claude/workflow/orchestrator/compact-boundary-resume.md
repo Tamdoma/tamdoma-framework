@@ -29,7 +29,7 @@ The compact-boundary warning is advisory and literal. It fires for compact-class
 
 ## Refresh Stale Resume State
 
-When `workflow_state: awaiting_operator_resume` is set but `resume-state.md` is stale or unreadable, the Task dispatch gate blocks normal phase dispatch through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`). The only exception is a fresh invocation of `admin-create-resume-state`; use it to replace the stale artifact, keep the parked handoff at `user_confirmation.proceed: false`, and leave `workflow_state: awaiting_operator_resume` until the refreshed artifact passes the resume gate.
+When `workflow_state: awaiting_operator_resume` is set but `resume-state.md` is stale or unreadable, the Agent dispatch gate blocks normal phase dispatch through the canonical `Agent` spawn lane. The only exception is a fresh invocation of `admin-create-resume-state`; use it to replace the stale artifact, keep the parked handoff at `user_confirmation.proceed: false`, and leave `workflow_state: awaiting_operator_resume` until the refreshed artifact passes the resume gate.
 
 ## Phase Contracts Annotation
 

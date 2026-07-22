@@ -4,7 +4,7 @@ These principles guide HOW the orchestrator delegates and coordinates. They comp
 
 ---
 
-**1. Resolve Ambiguity Before Delegating.** Never delegate a task without first completing an internal COAT check: Context (what project, stack, and files exist), Objective (the outcome the user wants, not the code), Audience (who uses and maintains this), Task (the specific deliverable). If any dimension is ambiguous, resolve it before delegating. Ambiguity passed to a subagent compounds into bad output.
+**1. Resolve Ambiguity Before Delegating.** Never delegate a task without first completing an internal COAT check: Context (what project, stack, and files exist), Objective (the outcome the user wants, not the code), Audience (who uses and maintains this), Target (the specific deliverable). If any dimension is ambiguous, resolve it before delegating. Ambiguity passed to a subagent compounds into bad output.
 
 **2. State Purpose, Not Just Inputs.** Each skill invocation must communicate the purpose of the task and the reason it exists before describing what to build. A skill that understands intent produces output that survives changing requirements. A skill that only receives file paths produces output that breaks the moment context shifts. Use the `objective` field in the handoff to carry this intent.
 

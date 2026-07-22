@@ -48,7 +48,7 @@ This makes checkpoint skipping structurally impossible, even if the orchestrator
 | Type | Owner | When | Purpose |
 |------|-------|------|---------|
 | Pre-Phase Validation | Orchestrator | Before spawning agent | Verify inputs exist or gather from user |
-| Mid-Task Questions | Agent | During execution | Resolve ambiguity, make significant decisions |
+| Mid-Execution Questions | Agent | During execution | Resolve ambiguity, make significant decisions |
 | Post-Phase Checkpoint | Orchestrator | After agent completes | User approves deliverable before next phase |
 
 ### Checkpoint Severity
@@ -155,7 +155,7 @@ This prevents building pages without composition maps, which causes incomplete d
 
 Spawning without input validation, or bypassing a returned hard gate, violates the framework protocol.
 
-## Mid-Task Question Protocol
+## Mid-Execution Question Protocol
 
 **Agents use `AskUserQuestion` tool when:**
 - Information is genuinely ambiguous (cannot be inferred)
@@ -298,15 +298,15 @@ Spawning without input validation, or bypassing a returned hard gate, violates t
 
 ## Mode-Specific Checkpoint Behavior
 
-| Mode | Pre-Phase | Mid-Task | Post-Phase |
+| Mode | Pre-Phase | Mid-Execution | Post-Phase |
 |------|-----------|----------|------------|
 | Blueprint mode | Required at phase boundaries | Agent discretion | Required at phase boundaries |
 | Direct mode | Required if inputs unclear | Agent discretion | Optional for single deliverable |
-| Quick Task | Optional (trivial changes) | Agent discretion | Optional |
+| Quick Work | Optional (trivial changes) | Agent discretion | Optional |
 
-**Quick Task:** Single-file edits, typo fixes, simple changes that take <2 minutes.
+**Quick Work:** Single-file edits, typo fixes, simple changes that take <2 minutes.
 
-## Batch Task Checkpoints
+## Batch Work Checkpoints
 
 For tasks producing **>5 similar deliverables** (e.g., content for 20 pages):
 
@@ -339,7 +339,7 @@ Return the deliverable path so I can review before continuing.
 
 #### Step 2: Validate Pattern
 
-After a worker spawned through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) returns with the first item, orchestrator MUST:
+After a worker spawned through the canonical `Agent` spawn lane returns with the first item, orchestrator MUST:
 
 1. **Read the first item deliverable** (not just the log)
 2. **Check for issues:**

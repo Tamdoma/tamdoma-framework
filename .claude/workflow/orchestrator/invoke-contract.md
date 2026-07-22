@@ -7,7 +7,11 @@
 
 This is the canonical procedure for normal skill invocation, including the consolidated spawn-adjacent rules. For field definitions and schema examples, use [handoff-schema.md](./handoff-schema.md).
 
-Registered framework skills are invoked through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) plus handoff path. Native `Skill` tool calls are non-canonical for framework skills until Skill-tool injection and user-authority parity are proven; the `skill-invocation-non-canonical` guard blocks those calls at priority slot `19`.
+Registered framework skills are invoked through the canonical `Agent` spawn lane plus handoff path. Native `Skill` tool calls are non-canonical for framework skills until Skill-tool injection and user-authority parity are proven; the `skill-invocation-non-canonical` guard blocks those calls at priority slot `19`.
+
+Rename history: Claude Code formerly exposed the spawn tool as `Task`; Tamdoma now recognizes only `Agent`, and `.claude/hooks/infrastructure/enforcement/normalize.ts` carries no legacy alias.
+
+The native `Skill` tool does not honor skill-frontmatter `context: fork` ([upstream #17283](https://github.com/anthropics/claude-code/issues/17283)). That mechanism therefore cannot replace the framework's load-bearing `Agent` lane, where handoff validation, spawn authority, declared-output windows, and sidecar publication are enforced.
 
 Before any agent-driven web access, follow the canonical `Browser Access` directive in [orchestrator.md](../orchestrator.md#browser-access).
 
@@ -101,7 +105,9 @@ Include `blueprint` and `phase` in Blueprint mode.
 
 The PreToolUse enforcement engine then handles the runtime wiring:
 
-- `library-injection` injects required library content into the spawn prompt via `updatedInput`.
+- `library-injection` atomically publishes the assembled injection block to the handoff's `.libraries.md` sibling. This sidecar is the authoritative worker carrier.
+- The rule still mirrors the block into `updatedInput.prompt`, but worker delivery does not rely on that mirror because Claude Code ignores the mutation for `Agent` spawns ([upstream #39814](https://github.com/anthropics/claude-code/issues/39814), closed without a fix).
+- `SubagentStart` supplies the conditional sidecar-read instruction as `additionalContext`; the canonical spawn prompt repeats the same instruction.
 - Library-bearing skills must declare `context_loading.mode`.
 - `legacy_full` skills require every `libraries.required[]` entry to declare `default_load: true`.
 - `conditional` skills use selected subroutine targets to choose `context_loading.targets.subroutines[partition/name]`; when no subroutines are present, the selected target is `targets.full`.
@@ -131,9 +137,9 @@ Use these sparingly in the user prompt, not in the handoff:
 
 ### Step 6: Spawn
 
-Before spawning any phase, confirm the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose) is reachable through either accepted surface name in the active session's tool surface. The framework's PreToolUse normalize layer at `.claude/hooks/infrastructure/enforcement/normalize.ts` canonicalizes both names to the framework `Task` enforcement lane, so the presence of either name in the session's tool surface satisfies the precondition. If neither `Agent` nor `Task` is exposed in the active session, HALT with [`SPAWN_LANE_UNAVAILABLE`](./halt.md#spawn-lane-unavailable). Inline execution is never a permissible fallback.
+Before spawning any phase, confirm `Agent` is reachable in the active session's tool surface. If `Agent` is absent, HALT with [`SPAWN_LANE_UNAVAILABLE`](./halt.md#spawn-lane-unavailable). Inline execution is never a permissible fallback.
 
-Invoke the skill through the canonical spawn lane using the handoff path. This spawn call is the canonical injectable worker envelope: PreToolUse can validate the handoff, enforce user authority, and inject default-load libraries and principles through `hookSpecificOutput.updatedInput.prompt` before the forked worker runs.
+Invoke the skill through the canonical `Agent` spawn lane using the handoff path. PreToolUse validates the handoff, enforces user authority, and atomically publishes default-load libraries and principles to the handoff's `.libraries.md` sibling. The `SubagentStart` hook and the prompt sentence below tell the worker to read that carrier when the injected-library marker is absent from its received context.
 
 After validation succeeds, PreToolUse opens the handoff's path-scoped declared-output window so the worker's normal Write/Edit calls can reach only its declared outputs. PostToolUse closes the window and finalizes the matching provisional spawn admission on success, failure, HALT, or empty output; an absolute 60-minute TTL limits missed window closure but does not expire provisional admission. Writes performed inside a connector or other child process remain outside PreToolUse Write/Edit observation and do not acquire caller identity from this window.
 
@@ -156,9 +162,15 @@ Log: /.spec/workspaces/[workspace]/logs/architecture/arch-create-ia/2026-01-22-p
 
 Read the log file for execution details. The return itself stays minimal.
 
-Do not invoke a registered framework skill through the native `Skill` tool. The `skill-invocation-non-canonical` rule refuses that lane before `handoff-schema`, because native Skill calls do not prove the same injected prompt and spawn-authority contract as the Task path.
+Do not invoke a registered framework skill through the native `Skill` tool. The `skill-invocation-non-canonical` rule refuses that lane before `handoff-schema`, because native Skill calls do not provide the `Agent` lane's sidecar, declared-output, and spawn-authority contract.
 
 When native `Skill` invocation rejects a `disable-model-invocation: true` skill, the rejection is not permission to inline the skill. Draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write the resolved handoff artifact, and delegate the resolved handoff through the canonical spawn lane. Reading the `SKILL.md` to understand the contract is permitted; treating it as a procedure to run directly is not.
+
+### Harness Probe Protocol
+
+The fresh-session sentinel probe on Claude Code `2.1.211` observed this required tuple: `updatedInput` marker absent from the worker's initial context, `SubagentStart` instruction present, and sidecar sentinel present after the worker read its handoff sibling (`false / true / true`). This confirms that the sidecar plus `SubagentStart` instruction is the delivery path while the `updatedInput.prompt` mirror is not.
+
+Run the probe in a fresh session after every Claude Code upgrade because hook registration is snapshotted at session start and #39814 was closed without a fix. Publish a real handoff with a unique library sentinel, spawn it through the repository's own settings, and require the same three observations. Any tuple other than `false / true / true` is a harness-contract change: stop framework rollout and re-ground the carrier before relying on worker injection.
 
 ### Unit-Execution Skill Spawning
 

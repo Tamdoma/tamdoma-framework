@@ -249,7 +249,9 @@ and so on. Each station is a specialist.
 Each phase calls a **skill** — a specialist AI worker that knows
 exactly how to do one type of job.
 
-When a phase calls a skill, the orchestrator uses the canonical `Agent` spawn lane, normalized at PreToolUse by `.claude/hooks/infrastructure/enforcement/normalize.ts`. This lets PreToolUse validate the handoff, preserve user authority, and publish required libraries before the forked worker runs.
+When a phase calls a skill, the orchestrator uses the canonical `Agent` spawn lane, normalized at PreToolUse by `.claude/hooks/infrastructure/enforcement/normalize.ts`. This lets PreToolUse validate the handoff, preserve user authority, and publish required libraries to the handoff's `.libraries.md` sibling before the worker runs.
+
+This lane is load-bearing rather than a naming preference. Native `Skill` invocation currently ignores skill-frontmatter `context: fork` ([upstream #17283](https://github.com/anthropics/claude-code/issues/17283)) and does not provide the framework's handoff, sidecar, spawn-authority, or declared-output-window contract.
 
 The framework's canonicalization anchor is `.claude/hooks/infrastructure/enforcement/normalize.ts`. The canonicalization map there, the prose canonical here and in `orchestrator.md`/`llm-context.md`, and the regression test at `.claude/hooks/tests/test-normalize-agent-canonicalization.ts` form a coordinated triple. Any future upstream rename of the canonical spawn tool requires updating all three in one PR.
 

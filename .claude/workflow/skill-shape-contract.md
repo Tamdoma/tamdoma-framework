@@ -45,15 +45,15 @@ Subroutines must not:
 
 - inspect `handoff.subroutines` to switch their own behavior
 - dispatch to a sibling subroutine
-- spawn another `Task`/`Agent` against another skill
+- spawn another `Agent` worker against another skill
 
 The leaf-executor rule has three defenses:
 
 1. Platform: Claude Code documents that subagents cannot spawn other subagents in the Plan-agent context, and also states that subagent definitions without `Agent` cannot spawn subagents. See <https://code.claude.com/docs/en/sub-agents>.
-2. Framework permission posture: framework skills use `context: fork`, omit `Agent`/`Task` from `allowed-tools`, and set `disable-model-invocation: true`; Claude Code documents that this field prevents automatic skill invocation and preloading into subagents. See <https://code.claude.com/docs/en/skills>.
+2. Framework permission posture: framework skills omit `Agent` from `allowed-tools` and set `disable-model-invocation: true`; Claude Code documents that this field prevents automatic skill invocation and preloading into subagents. Skill frontmatter retains `context: fork`, but the native `Skill` tool currently ignores it ([upstream #17283](https://github.com/anthropics/claude-code/issues/17283)), so it is not a delegation control. See <https://code.claude.com/docs/en/skills>.
 3. Contract: even if platform or permissions changed later, subroutines remain leaf executors because state/audit visibility, recursion bounds, PROCEED authority, blueprint phase governance, and domain routing assume single-level delegation.
 
-The canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) is the only framework-owned delegation lane for spawned skill workers.
+The canonical `Agent` spawn lane is the only framework-owned delegation lane for spawned skill workers. It remains load-bearing while native `Skill` invocation ignores `context: fork` because the `Agent` lane owns handoff validation, spawn authority, sidecar publication, and declared-output windows.
 
 ### Step 0 Library Discovery
 
@@ -97,7 +97,7 @@ Direct Mode remains usable without the user knowing subroutine IDs. If a Direct 
 
 `SKILL.md` uses `handoff.objective` plus resolved `handoff.inputs.*` to plan when targets are omitted. The orchestrator must include `handoff.objective` whenever it omits `handoff.subroutines`, regardless of mode. Without an actionable objective, the skill halts with `NEEDS_CLARIFICATION`.
 
-Local plans run inline within the single skill invocation. The skill reads each selected `subroutines/<partition>/<name>.md` file in order and runs it. It must not spawn additional `Task`/`Agent` workers to chain its own subroutines.
+Local plans run inline within the single skill invocation. The skill reads each selected `subroutines/<partition>/<name>.md` file in order and runs it. It must not spawn additional `Agent` workers to chain its own subroutines.
 
 Local planning happens once at `SKILL.md` entry, before any subroutine runs. A subroutine reached through a local plan does not trigger another planning pass.
 

@@ -110,7 +110,7 @@ When extending the Tamdoma framework with new skills:
 
 ### Example Spawns
 
-Example spawn prompts use the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`).
+Example spawn prompts use the canonical `Agent` spawn lane.
 
 Creating a new skill:
 ```

@@ -73,7 +73,7 @@ These fields are active runtime surfaces when blueprint mode, disk verification,
 | `objective` | string | User outcome framing for the skill. Include it when the skill benefits from explicit intent beyond the raw task instruction. Required when `subroutines` is omitted or empty so the skill can plan locally. |
 | `verified_inputs` | string[] | Include when the manifest declares any `type: path` or `source: deliverable` inputs. Hooks reject handoffs that omit required verified keys. |
 | `operator_invariant_refs` | string[] | Resolver-populated references to active workspace operator invariants declared at `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. The resolver auto-populates this field only when a workspace is active. Operators do not author it through `user_overlay`. |
-| `libraries` | object | Include when additional methodology must be injected into the prompt for the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) via additive `force_load`. |
+| `libraries` | object | Include when additional methodology must be published to the canonical `Agent` spawn lane's handoff-sibling sidecar via additive `force_load`. |
 | `fidelity_sources` | string[]\|null | Paths to HTML artifacts whose CSS classes, `<style>` definitions, and structural nesting must be preserved verbatim by the receiving skill. This is prompt-facing context for the LLM agent, not a hook-enforced field. Include when the skill receives HTML from a prior phase (mockup, component library) that is authoritative source material. For page-assembly scope, structured entries `[{path, authority, surface, page_id}]` are also supported; see Page-Assembly Authority Convention. For component-build scope, the existing `string[]\|null` form continues unchanged. |
 
 ### Operator Invariants
@@ -97,7 +97,7 @@ Supersession is explicit: a declaration with `status: superseded` must name `sup
 
 #### Libraries Enforcement Traceability
 
-- `library-injection.ts` (`.claude/hooks/infrastructure/enforcement/rules/library-injection.ts`, priority 22 in the enforcement engine) injects library content into the prompt for the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) via `updatedInput` and blocks when required library files are missing.
+- `library-injection.ts` (`.claude/hooks/infrastructure/enforcement/rules/library-injection.ts`, priority 22 in the enforcement engine) atomically publishes library content to the handoff's `.libraries.md` sibling and blocks when required library files are missing or the sidecar cannot be published. Its parallel `updatedInput.prompt` emission is a mirror, not the worker delivery carrier.
 
 ### Revision-Scoped Handoffs
 
@@ -528,7 +528,7 @@ For true parallel execution, spawn one skill per item with its own handoff:
 }
 ```
 
-Spawn up to `parallel_max` concurrent workers through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`), each with its own handoff.
+Spawn up to `parallel_max` concurrent workers through the canonical `Agent` spawn lane, each with its own handoff.
 
 ### Parallel Execution - Option 2: Batch Handoff with `deliverable_dir`
 

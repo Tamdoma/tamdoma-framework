@@ -6,7 +6,7 @@ completed: [ISO8601]
 status: success | partial | failed
 ---
 
-# Execution Log: [Task Name]
+# Execution Log: [Work Name]
 
 ## Summary
 
