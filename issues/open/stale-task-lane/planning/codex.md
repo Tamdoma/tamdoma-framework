@@ -63,9 +63,20 @@ Land the work as two behaviorally isolated commits inside this issue: first the 
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent planning position.
+Claude is right about the implementation sequence and rule ownership. The carrier should land before the rename, and it belongs inside the existing `library-injection` rule without a new rule, priority, or engine path. The live rule already owns injection-block assembly, missing-library failure, and `updatedInput` emission, while the engine fixes its priority at 22. (`.claude/hooks/infrastructure/enforcement/rules/library-injection.ts:rule`; `.claude/hooks/infrastructure/enforcement/engine.ts:RULE_PRIORITIES`)
+
+I disagree with Claude's acceptance of a `skill-shape-contract.md`-only worker-read amendment. That file defines durable skill shape, but it also says `SKILL.md` is the local entrypoint that owns startup and handoff-reading rules. The ordinary and parallel launch prompts merely tell the worker to execute startup steps defined by the skill, and representative current `SKILL.md` Step 0 procedures read only the JSON handoff. A sidecar can therefore be written successfully and remain undiscoverable to the worker; a sentinel probe can expose that failure, but cannot supply the missing runtime instruction. (`.claude/workflow/skill-shape-contract.md:SKILL.md Ownership`; `.claude/workflow/orchestrator/invoke-contract.md:Minimum canonical spawn-lane prompt pattern`; `.claude/workflow/orchestrator/parallel.md:spawn prompt pattern`; `.claude/skills/_template/SKILL.md:Step 0`; `.claude/skills/write-content/SKILL.md:Step 0`)
+
+The smallest executable correction is still to retain the normative shape-contract amendment while adding the conditional sidecar-read sentence to both canonical launch-prompt patterns. The condition must skip the sidecar when the received prompt already contains `<!-- BEGIN INJECTED LIBRARIES -->`, because the rule's existing idempotence check examines the incoming prompt before it emits both carriers and therefore cannot prevent worker-side double consumption after `updatedInput` starts working upstream. (`.claude/workflow/orchestrator/invoke-contract.md:Minimum canonical spawn-lane prompt pattern`; `.claude/workflow/orchestrator/parallel.md:spawn prompt pattern`; `.claude/hooks/infrastructure/enforcement/rules/library-injection.ts:INJECTION_START_MARKER check and updatedInput emission`)
+
+I also recommend tightening Claude's proposed direct write. `loadLibraryByPath` reads live library bytes on each invocation, so “deterministic per handoff” does not guarantee byte identity across retries when framework files change. A temp sibling plus rename publishes one complete current block and follows an existing crash-safe repository pattern; no existence guard is needed. (`.claude/hooks/infrastructure/enforcement/rules/library-injection.ts:loadLibraryByPath`; `.claude/hooks/infrastructure/hook-state-core.ts:writeHookState`)
+
+Finally, implementation-time verification is not enough to preserve the brief's cleanup promise. The bounded production scan found no handoff deletion owner, and reconciliation only checks for `.json` handoffs. Synthesis should remove “sidecar cleanup rides the existing lifecycle” unless an actual production owner is identified; it should not add cleanup machinery merely to rescue an unsupported assumption. (`.claude/skills/admin-apply-framework-update/scripts/run-reconcile.ts:hasPendingHandoffs`; `.claude/hooks/infrastructure/handoff.ts`)
+
+Net: adopt Claude's sidecar-first sequencing, path-lane addition, atomic rename commit for the vocabulary migration, and full verification after prose changes. Reject only the shape-contract-only bootstrap, unqualified plain-write/deterministic-by-handoff claim, and deferred cleanup assumption.
 
 ## Addendum Log
 
 - 2026-07-22: Scaffold created at import.
 - 2026-07-22: Added Codex's independent planning position from configured grounding and live spawn-lane surfaces; peer position was not read.
+- 2026-07-22: Added planning rebuttal round 1 against Claude's independent position; accepted sidecar-first sequencing and challenged the runtime-discovery, dual-carrier, publication, and cleanup assumptions.

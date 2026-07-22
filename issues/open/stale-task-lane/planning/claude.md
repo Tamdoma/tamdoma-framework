@@ -44,9 +44,26 @@ Flip only the internal canonical string and matcher registration but keep the ad
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Codex's independent planning position.
+Codex's position and mine converge on sequencing (P0 sidecar first, rename second, prose last), on the rename being a coordinated migration rather than prose cleanup, and on fail-closed sidecar semantics. Codex's central critique — the bootstrap gap — is one my position missed, and I verified it live before conceding it.
+
+**Conceded: the bootstrap gap is real.** The canonical spawn prompt tells the worker only to "Execute Step 0 and any additional Step 0.x startup steps defined by this skill" (.claude/workflow/orchestrator/invoke-contract.md), and Step 0 is skill-local text in each `SKILL.md` (.claude/skills/_template/SKILL.md); no runtime path loads `skill-shape-contract.md` into a worker. My position treated the shape-contract-only amendment as sufficient because the operator locked it; Codex shows the locked option alone is not executable for existing workers. The repair is lock-compatible: the operator's fork excluded per-SKILL.md edits, and Codex's proposal touches neither SKILL.md files nor the shape contract's role — it adds one sentence to the canonical spawn prompt pattern, the single surface every worker actually receives. Note the two patterns already duplicate the Step 0 sentence verbatim (.claude/workflow/orchestrator/parallel.md), so amending both follows existing convention rather than introducing new duplication; synthesis should record this as an executability completion of the locked fork, not a re-opening.
+
+**Conceded: worker-side single-consumption condition.** The rule checks the idempotence marker only on the incoming prompt before it emits both carriers (.claude/hooks/infrastructure/enforcement/rules/library-injection.ts), so if upstream ever honors `updatedInput`, nothing hook-side prevents double delivery. Codex's guard — read the sidecar only when the received prompt lacks the injection marker — costs one clause in the same spawn-prompt sentence and closes the path my "idempotence marker covers it" framing left open.
+
+**Conceded: pre-authorization staging.** Verified live: `library-injection` runs at priority 22 and `spawn-gate` at 40, and spawn-gate genuinely blocks via `pushBlock` (.claude/hooks/infrastructure/enforcement/engine.ts; .claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts). A sidecar can be staged for a spawn that is then refused. Codex's stance — accept and test the bounded staging behavior rather than build a transaction layer — is right, and it independently confirms my no-existence-guard/deterministic-overwrite position: a blocked-then-retried spawn must rewrite identical bytes.
+
+**Accepted with upgrade: atomic publication.** My position specified a plain write; Codex's temp-sibling-plus-rename follows the hook runtime's existing state-publication durability pattern (`writeHookState` renames a temp file into place, .claude/hooks/infrastructure/hook-state-core.ts) and costs little. Adopt it.
+
+**Accepted stronger form: the cleanup claim.** My position said "verify the cleanup path at implementation time"; Codex's bounded scan found no production cleanup owner at all — only fixture cleanup. Its stronger posture is correct: remove the promise from the plan or name a real owner; do not build cleanup infrastructure for the sidecar alone.
+
+**Real catches I fold in:** Codex's rename checklist covers surfaces mine under-enumerated — `checksums.json`, package scripts, fixtures, and direct adapter test invocations (.claude/hooks/checksums.json per Codex's anchors). These belong in the atomic rename commit's sweep list.
+
+**Where I hold my position:** Codex's "one byte-identical injection block for both carriers" is already the natural implementation — `injectionBlock` is a single assembled value written to both outputs — so it is a constraint to test, not a design change. And Codex's two-commit Simpler Alternative is the same sequencing my Recommended Direction mandates; it should be promoted from alternative to the plan's ordering, which both positions independently support.
+
+Net: adopt Codex's four corrections (runtime-visible discovery, worker-side single consumption, atomic sibling write, cleanup honesty) on top of my sequencing and bounded-rename framing. No unresolved fork between the positions remains that requires an operator call beyond synthesis noting the executability completion of the locked Step 0 fork.
 
 ## Addendum Log
 
 - 2026-07-22: Scaffold created at import; planning grill pass ran in place of the initial position.
 - 2026-07-22: Independent planning position written against the grill-sharpened brief.
+- 2026-07-22: Rebuttal addendum written against Codex's independent planning position; bootstrap gap, single-consumption, staging, atomic-write, and cleanup claims verified live before concession.
