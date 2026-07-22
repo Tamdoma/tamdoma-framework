@@ -283,6 +283,12 @@ test('allows dispatch when resume artifact is fresh', () => {
   assert(result.allowed, `expected allow, got ${result.message}`);
 });
 
+test('parked handoff digest remains valid when a library sidecar is present', () => {
+  fs.writeFileSync(handoffPath().replace(/\.json$/i, '.libraries.md'), '<!-- BEGIN INJECTED LIBRARIES -->\nfixture\n<!-- END INJECTED LIBRARIES -->\n', 'utf8');
+  const result = dispatchResult();
+  assert(result.allowed, `expected sibling-present dispatch to allow, got ${result.message}`);
+});
+
 test('resume dispatch validator is inactive outside awaiting_operator_resume', () => {
   fs.unlinkSync(resumeStatePath());
   writeWorkspaceState('2026-05-24T10:00:00.000Z', '.spec/workspaces/website/orchestrator/resume-state.md', 'ready');

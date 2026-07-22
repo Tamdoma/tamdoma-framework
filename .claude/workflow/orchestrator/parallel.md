@@ -124,7 +124,7 @@ Use this for true per-item parallelism on skills that do **not** declare `unit_e
 }
 ```
 
-Spawn up to `parallel_max` concurrent workers through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`), each with its own handoff file.
+Spawn up to `parallel_max` concurrent workers through the canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`), each with its own handoff file. If your received context does not contain `<!-- BEGIN INJECTED LIBRARIES -->` and you have a handoff path, read the handoff's `.libraries.md` sibling in full before dispatching to any subroutine.
 
 #### Approach 2: Batch Handoff with `deliverable_dir`
 

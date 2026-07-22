@@ -8,6 +8,7 @@ import { assertEqual } from './harness/asserts';
 
 const rule = require('../infrastructure/enforcement/rules/library-injection').default;
 const { getSkillLibraries, invalidateCache } = require('../infrastructure/skill-registry');
+const { resolveRepoPath } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
 
 function assertHasBlock(result: any, code: string): void {
   const blocks = result.blocks || [];
@@ -116,24 +117,35 @@ function cleanupTempSkills(): void {
   invalidateCache();
 }
 
-function makeInvocation(skillName: string, overrides: Record<string, unknown> = {}): any {
+let handoffCounter = 0;
+
+function makeInvocation(
+  skillName: string,
+  overrides: Record<string, unknown> = {},
+  handoffPath = `.spec/orchestrator/handoffs/library-injection-${++handoffCounter}.json`
+): any {
+  const handoff = {
+    $schema: 'handoff-v1',
+    skill: skillName,
+    outputs: {
+      log_path: '.spec/testing/logs/temp.md',
+      deliverable_dir: '.spec/testing/deliverables/'
+    },
+    user_confirmation: { proceed: true },
+    ...overrides
+  };
+  const resolvedHandoffPath = resolveRepoPath(handoffPath)!;
+  fs.mkdirSync(path.dirname(resolvedHandoffPath), { recursive: true });
+  fs.writeFileSync(resolvedHandoffPath, JSON.stringify(handoff), 'utf8');
+
   return {
     tool: 'Task',
     skillName,
     skillNameFromText: null,
     subagentType: 'general-purpose',
     taskPrompt: 'Execute temp skill',
-    handoffPath: null,
-    handoff: {
-      $schema: 'handoff-v1',
-      skill: skillName,
-      outputs: {
-        log_path: '.spec/testing/logs/temp.md',
-        deliverable_dir: '.spec/testing/deliverables/'
-      },
-      user_confirmation: { proceed: true },
-      ...overrides
-    },
+    handoffPath,
+    handoff,
     skillPath: `.claude/skills/${skillName}/SKILL.md`,
     filePath: null,
     content: null,

@@ -1050,13 +1050,18 @@ test('schema-valid national brand IA handoff composes with legacy_full library i
     `Expected the handoff coupled to .claude/workspaces/website/blueprints/national-brand-website.md and .claude/skills/arch-create-ia/SKILL.md to validate. Errors: ${JSON.stringify(validationResult.errors)}`
   );
 
+  const handoffPath = '/.spec/orchestrator/handoffs/national-brand-ia.json';
+  const absoluteHandoffPath = rootSpecPath('orchestrator', 'handoffs', 'national-brand-ia.json');
+  fs.mkdirSync(path.dirname(absoluteHandoffPath), { recursive: true });
+  fs.writeFileSync(absoluteHandoffPath, JSON.stringify(handoff), 'utf8');
+
   const invocation = {
     tool: 'Task',
     skillName: 'arch-create-ia',
     skillNameFromText: null,
     subagentType: 'general-purpose',
     taskPrompt: 'Execute the national brand information architecture phase',
-    handoffPath: null,
+    handoffPath,
     handoff,
     skillPath: '.claude/skills/arch-create-ia/SKILL.md',
     filePath: null,

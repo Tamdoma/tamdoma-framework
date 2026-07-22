@@ -55,6 +55,10 @@ The leaf-executor rule has three defenses:
 
 The canonical spawn lane (`Agent` in current Claude Code, `Task` in legacy/framework-internal prose; normalized at PreToolUse to the framework `Task` enforcement lane via `.claude/hooks/infrastructure/enforcement/normalize.ts`) is the only framework-owned delegation lane for spawned skill workers.
 
+### Step 0 Library Discovery
+
+Before dispatching to any subroutine, a worker whose received context lacks `<!-- BEGIN INJECTED LIBRARIES -->` and whose invocation supplies a handoff path must read the handoff's `.libraries.md` sibling in full.
+
 ## External-Control Boundary and Dispatch Contract
 
 <a id="mode-independent-dispatch"></a>

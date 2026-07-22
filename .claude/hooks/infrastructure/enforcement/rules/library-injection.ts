@@ -2,7 +2,8 @@
  * LIBRARY INJECTION RULE
  * Priority: 22 (Schema/contract)
  *
- * Injects skill libraries into Task spawn prompts via updatedInput.
+ * Publishes skill libraries beside the handoff and mirrors them into spawn
+ * prompts via updatedInput.
  * This ensures deterministic library loading (100%) instead of probabilistic (~70%).
  * The orchestrator context stays clean - libraries are injected at spawn time.
  *
@@ -11,16 +12,18 @@
  * 2. Handoff JSON: handoff.libraries.force_load[] (explicit paths)
  *
  * Detection source:
- * 1. handoff.skill (structured, required for Task skill identity)
+ * 1. handoff.skill (structured, required for Agent skill identity)
  *
  * Idempotence: Skips injection if BEGIN INJECTED LIBRARIES marker present.
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { randomUUID } from 'crypto';
 import { isTamdomaSkill } from '../normalize';
 import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { repoRoot, resolveInClaude } from '../../paths';
+import { resolveRepoPath } from '../../handoff';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
 import { getSkillLibraries, getSkillByName, getSkillContextLoadingContract } from '../../skill-registry';
@@ -41,6 +44,16 @@ interface LoadSelection {
   always: string[];
   target: string[];
   targetName: string;
+}
+
+function librariesSidecarPath(handoffPath: string): string {
+  return resolveRepoPath(handoffPath)!.replace(/\.json$/i, '.libraries.md');
+}
+
+function publishLibrariesSidecar(sidecarPath: string, injectionBlock: string): void {
+  const tempPath = `${sidecarPath}.${process.pid}.${randomUUID()}.tmp`;
+  fs.writeFileSync(tempPath, injectionBlock, 'utf8');
+  fs.renameSync(tempPath, sidecarPath);
 }
 
 /**
@@ -286,6 +299,18 @@ ${INJECTION_END_MARKER}
 
     // Inject at the end of the prompt
     const updatedPrompt = taskPrompt + '\n\n' + injectionBlock;
+    const handoffPath = invocation.handoffPath!;
+    const sidecarPath = librariesSidecarPath(handoffPath);
+
+    try {
+      publishLibrariesSidecar(sidecarPath, injectionBlock);
+    } catch (error) {
+      const filesystemError = error instanceof Error ? error.message : String(error);
+      pushBlock(result, 'library-sidecar-publication-failed',
+        `Cannot publish injected libraries for ${skillName}: ${filesystemError}`,
+        { skill: skillName, handoffPath, sidecarPath, filesystemError });
+      return result;
+    }
 
     const principlesNote = principlesContent ? ', 1 principles' : '';
     const libraryCountNote = librariesToInject.length > 0
@@ -307,7 +332,7 @@ ${INJECTION_END_MARKER}
         principles: principlesFileName || ''
       });
 
-    // Return updatedInput to modify the Task prompt
+    // Return updatedInput to mirror the sidecar block into the Agent prompt.
     result.updatedInput = {
       prompt: updatedPrompt
     };

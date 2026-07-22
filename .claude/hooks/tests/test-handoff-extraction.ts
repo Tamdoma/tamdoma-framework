@@ -44,6 +44,14 @@ test('returns null for non-handoff text', () => {
   );
 });
 
+test('does not mistake a library sidecar for a handoff JSON path', () => {
+  assertEqual(
+    extractHandoffPathFromText('Read /.spec/orchestrator/handoffs/worker.libraries.md'),
+    null,
+    'Library sidecar should not match the handoff extractor'
+  );
+});
+
 test('returns null for null input', () => {
   assertEqual(extractHandoffPathFromText(null), null, 'Null input should return null');
 });

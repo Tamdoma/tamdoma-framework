@@ -689,6 +689,9 @@ test('session grant overwrites, rejects cross-session use, and revokes globally'
 });
 
 test('rule reclaims a provisional retry and refuses a finalized handoff replay', () => {
+  const sidecarPath = specPath('testing', 'handoff.libraries.md');
+  fs.mkdirSync(path.dirname(sidecarPath), { recursive: true });
+  fs.writeFileSync(sidecarPath, 'fixture', 'utf8');
   const gate = issueIntentGate({
     kind: 'spawn',
     scope: { skill: 'write-content', handoffId: 'rule-confirmed' }
@@ -706,6 +709,7 @@ test('rule reclaims a provisional retry and refuses a finalized handoff replay',
   assertEqual(finalizeProvisionalSpawnAdmission('rule-confirmed').outcome, 'finalized', 'rule finalization');
   const third = spawnGateRule.run(invocation('rule-confirmed') as never, { phase: 'pre', sessionId: null });
   assertHasBlock(third, 'spawn-duplicate-handoff');
+  assert(fs.existsSync(sidecarPath), 'Duplicate admission must ignore and preserve the sidecar sibling');
 });
 
 test('spawn override is one-shot and records provisional provenance', () => {

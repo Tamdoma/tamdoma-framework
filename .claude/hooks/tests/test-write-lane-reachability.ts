@@ -536,6 +536,13 @@ test('protected spec core blocks every high-confidence class', () => {
   );
 });
 
+test('handoff library sidecars are admitted without opening unrelated markdown writes', () => {
+  assert(decideSpecPath('.spec/orchestrator/handoffs/root.libraries.md', null).allowed, 'Expected root sidecar lane');
+  assert(decideSpecPath('.spec/workspaces/website/orchestrator/handoffs/workspace.libraries.md', 'website').allowed, 'Expected workspace sidecar lane');
+  assert(!decideSpecPath('.spec/orchestrator/handoffs/unrelated.md', null).allowed, 'Expected unrelated root markdown block');
+  assert(!decideSpecPath('.spec/workspaces/website/orchestrator/handoffs/unrelated.md', 'website').allowed, 'Expected unrelated workspace markdown block');
+});
+
 test('workspace namespace boundaries block directly and through Write and Bash hooks', () => {
   const cases = [
     { path: '.spec/workspaces', workspace: 'website' },

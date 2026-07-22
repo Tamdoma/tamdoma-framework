@@ -36,6 +36,7 @@ const BASELINE_TARGETS: string[] = [
   '.claude/hooks/tests/test-context-embed-top-level-subroutine.ts',
   '.claude/hooks/tests/test-library-injection.ts',
   '.claude/hooks/tests/test-library-injection-regressions.ts',
+  '.claude/hooks/tests/test-subagentstart-libraries.ts',
   '.claude/hooks/tests/test-spawn-gate-rule.ts',
   '.claude/hooks/tests/test-spawn-authorization-controls.ts',
   '.claude/hooks/tests/test-task-lane-scope-tripwires.ts',

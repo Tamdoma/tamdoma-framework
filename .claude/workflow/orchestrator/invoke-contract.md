@@ -142,6 +142,7 @@ Minimum canonical spawn-lane prompt pattern:
 ```text
 Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/2026-01-22T19-00-00Z__ia.json
 IMPORTANT: Execute Step 0 and any additional Step 0.x startup steps defined by this skill before dispatching to any subroutine.
+If your received context does not contain `<!-- BEGIN INJECTED LIBRARIES -->` and you have a handoff path, read the handoff's `.libraries.md` sibling in full before dispatching to any subroutine.
 ```
 
 When a workspace is active, the prompt path must instead point at `/.spec/workspaces/<name>/orchestrator/handoffs/[id].json` per [workspace-activation.md](./workspace-activation.md).
