@@ -1,6 +1,7 @@
 # Planning Brief
 
 Seed: `issues/open/reduce-proceed-cadence.md`
+Status: Synthesized — awaiting approval to begin implementation planning.
 
 ## User Intent Snapshot
 
@@ -8,7 +9,7 @@ Requested change: Demand a typed `PROCEED` only at operator-meaningful ("big") b
 Outcome sought: A full blueprint execution asks for `PROCEED` a handful of times at major phase changes, never at subphases or incidental spawns.
 Why this matters now: The current cadence trains the operator to type `PROCEED` reflexively, which erodes the value of the confirmations that matter.
 Constraints and exclusions: The confirmation mechanism itself (typed PROCEED, intent gates, anti-replay) is out of scope; the spawn-admission atomicity fixes are owned by `spawn-admission-atomicity` and must land first.
-Decision trigger: The operator settled the four planning forks in the grill pass (2026-07-22): big boundary = top-level phases only; `phase-unresolved` stays fail-closed with resolution fixed instead; `default`-tier spawns admit within an active authorized execution; operator-action manual checkpoints are always kept. Planning now decides the concrete mechanics of applying these locked policies.
+Decision trigger: The operator settled the four planning forks in the grill pass (2026-07-22): big boundary = top-level phases only; `phase-unresolved` stays fail-closed with resolution fixed instead; `default`-tier spawns admit within an active authorized execution; operator-action manual checkpoints are always kept. Both consultant rounds are complete; this synthesis records the merged mechanics.
 
 ## Observed Symptom
 
@@ -28,21 +29,24 @@ The confirmation gate exists to put the operator in control of consequential tra
 
 ## Scope
 
-- Checkpoint flag placement across all live blueprint definitions under `.claude/workspaces/*/blueprints/*.md` (13 blueprints; density enumerated above).
-- `classifySpawnAuthorization` tier mapping in `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts` — specifically how `phase-unresolved` and `default` translate into PROCEED demand during blueprint executions.
-- Phase-target resolution (`resolveCanonicalPhaseTarget` in `.claude/hooks/validation/validate-phase-sequence.ts`) — how often legitimate blueprint sub-work lands in `unresolved` and therefore hard-gates.
+- Checkpoint flag placement across all live blueprint definitions under `.claude/workspaces/*/blueprints/*.md` — 13 markdown files audited for source consistency; runtime cadence measured against the 11 production manifests (`_template.md` is an authoring template; `fixture-extension-proof.md` is test-only).
+- `classifySpawnAuthorization` tier mapping in `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts` — one new named admission tier for contextless spawns inside a live blueprint execution.
+- Blueprint handoff drafting in `.claude/hooks/infrastructure/handoff-resolver.ts` — canonical phase-identity derivation so legitimate blueprint sub-work stops landing in `unresolved`.
+- The canonical workspace snapshot in `.claude/hooks/infrastructure/phase-actor.ts` — extended to carry `workflow_state` for the liveness predicate.
 - Hook test suite coverage for the resulting checkpoint placement and tier policy.
 
 ## Non-Goals
 
 - No change to the confirmation mechanism: typed PROCEED semantics, intent gate issuance/consumption, anti-replay, alias handling.
 - No change to the utility allowlist (`SPAWN_UTILITY_ALLOWLIST`).
+- No change to the runtime phase-target resolver's matching semantics: every `CanonicalPhaseTargetResolution.kind === 'unresolved'` outcome keeps hard-gating; no subroutine-based or other tolerance is added to `resolveNamedPhase`/`resolveScopedPhase`/`resolveSkillPhase`.
 - No rework of the spawn-admission atomicity fixes (unconfirmable gate, stranded ledger) — owned by `spawn-admission-atomicity`.
 
 ## Deliverables
 
-- Audited checkpoint placement across blueprint definitions, restricted to major phase boundaries, with the placement rationale recorded where blueprint prose documents checkpoints.
-- Decided and implemented admission policy for `phase-unresolved` and `default`-tier spawns occurring inside an already-authorized blueprint execution.
+- Sparse, explicit checkpoint placement across the 11 production blueprint manifests, restricted to top-level phase boundaries plus retained operator-action manual checkpoints, with prose/diagram `[checkpoint]` markers synchronized to frontmatter.
+- Producer-side handoff identity repair: blueprint-mode drafting derives omitted `phase` and `scope` from the canonical effective snapshot, validates explicit values, and fails on contradictions.
+- One new named admission tier (`active-blueprint-context`) admitting contextless Tamdoma-skill spawns during a live blueprint execution with a logged notice, gated on an explicit workflow-posture predicate.
 - Hook test suite coverage proving the new cadence: a full-blueprint walk demands PROCEED only at the declared major boundaries.
 
 ## Inputs Reviewed
@@ -50,64 +54,79 @@ The confirmation gate exists to put the operator in control of consequential tra
 - Seed report `issues/open/reduce-proceed-cadence.md` (imported; recorded as `seed_path` in `state.yaml`).
 - `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts` — full tier classifier and admission pipeline.
 - `.claude/hooks/validation/validate-phase-sequence.ts` — full canonical phase-target resolver and its `unresolved` reason vocabulary.
-- `.claude/hooks/infrastructure/phase-actor.ts` (checkpoint parse and actor inference sections).
+- `.claude/hooks/infrastructure/handoff-resolver.ts` — blueprint-mode drafting context and draft handoff construction.
+- `.claude/hooks/infrastructure/phase-actor.ts` — checkpoint parse, actor inference, and the effective-snapshot reader.
+- `.claude/schemas/state-workspace.schema.yaml` and `.claude/workflow/state-machine.json` — `workflow_state` vocabulary and transition semantics.
+- `.claude/schemas/blueprint.schema.yaml` and `.claude/workflow/orchestrator/handoff-schema.md` — checkpoint and subroutine field contracts.
 - Live checkpoint-flag census across `.claude/workspaces/*/blueprints/*.md`.
-- `.claude/docs/reference-index.md` (Skills and Workflow/Hooks rows relevant to spawn gating and blueprints; partial read).
+- Both consultant positions and both rebuttal addendums (`planning/claude.md`, `planning/codex.md`).
 
 ## Findings
 
-- `classifySpawnAuthorization` (spawn-gate.ts:46-69) is a pure tier classifier: `resolved + checkpoint` → hard-gate `checkpoint`; `resolved` without checkpoint → `blueprint-continuation` (free); `unresolved` → hard-gate `phase-unresolved`; then duplicate-handoff, authorized-delta, session-grant, utility-allowlist; everything else → hard-gate `default`.
-- Every hard-gate that is not admitted by a spawn override or a previously confirmed gate issues a fresh intent gate demanding typed PROCEED (spawn-gate.ts:216-243).
-- `resolveCanonicalPhaseTarget` has nine distinct `unresolved` reasons (validate-phase-sequence.ts:119); several (`ambiguous-skill`, `unknown-scope`, `phase-skill-mismatch`) can fire on legitimate blueprint sub-work whose handoff lacks a discriminator.
-- Checkpoint flags also drive the phase-actor model: `skill: manual` + `checkpoint: true` infers actor `user` (phase-actor.ts:146). Removing `checkpoint: true` from a manual phase changes who performs it, not just whether PROCEED is demanded — the audit must distinguish gate-only checkpoints from actor-bearing checkpoints.
-- The `authorized-delta` and `session-grant` tiers already model "trusted because the surrounding execution is trusted"; a policy for in-execution `phase-unresolved`/`default` spawns can potentially reuse these primitives rather than adding a parallel path.
+- `classifySpawnAuthorization` (spawn-gate.ts) is a pure tier classifier: `resolved + checkpoint` → hard-gate `checkpoint`; `resolved` without checkpoint → `blueprint-continuation` (free); `unresolved` → hard-gate `phase-unresolved`; then duplicate-handoff, authorized-delta, session-grant, utility-allowlist; everything else → hard-gate `default`. Precedence is already correct for the locked policy.
+- A contextless Tamdoma-skill spawn during an active blueprint resolves as `kind: 'outside-blueprint'`; with no execution it resolves as `kind: 'direct'`. Both currently fall to the `default` hard-gate, so the resolution split carries most of the locked admit/gate distinction — but not liveness: `resolvePhaseTargetFromState` never consults `workflow_state`, so `outside-blueprint` can also be produced while state is `completed`, `failed`, or `awaiting_operator_resume`.
+- The state machine defines `blocked` as "Work blocked, needs resolution", reachable only from mid-execution states and transitioning back into execution; the operator-parked posture is the separate `awaiting_operator_resume` state ("parked at operator-initiated compact boundary; awaiting documented dispatch cue").
+- The current `WorkspaceStateSnapshot` omits `workflow_state` even though the workspace schema defines it; the liveness predicate requires extending the snapshot.
+- `createDraftHandoff` writes `blueprint` and optional `phase` but never writes the accepted `--scope` input into `draft_handoff.scope`, and drafting does not derive omitted phase identity from the canonical snapshot — the direct producer-side cause of avoidable `ambiguous-skill` and `unknown-scope` outcomes. `resolveDraftBlueprintContext` already throws on blueprint mismatch, so drafting-time conflict rejection has precedent.
+- Blueprint `subroutines` entries are `<partition>/<name>` method identifiers executed inside the phase's assigned skill (e.g. `skill: dev-build-astro` with `targeted/apply-change`), not skill names; legitimate subroutine handoffs carry the parent phase's skill, so `phase-skill-mismatch` fires only on genuine authoring errors.
+- Checkpoint flags also drive the phase-actor model: `skill: manual` + `checkpoint: true` infers actor `user` (phase-actor.ts). Demoting such a phase changes who performs it, not just whether PROCEED is demanded — the audit must distinguish gate-only checkpoints from actor-bearing checkpoints.
+- Neither the authorized-handoff ledger count (hook-state lifetime, no blueprint identity; honesty owned by `spawn-admission-atomicity`) nor the session grant (explicit operator override) is an execution-liveness signal.
+- The existing spawn-gate test suite (`.claude/hooks/tests/test-spawn-gate-rule.ts`) already covers checkpoint dominance, unresolved dominance, direct-mode defaults, resolution semantics, provenance recording, and duplicate rejection; new coverage extends these fixtures rather than adding a second harness.
 
-## Recommended Direction
+## Judge Synthesis
 
-1. Audit live blueprint phase definitions for checkpoint placement; restrict checkpoint flags to major phase boundaries.
-2. Decide and implement the policy for `phase-unresolved` and `default`-tier spawns occurring inside an already-authorized blueprint execution, so they do not each demand a fresh PROCEED.
-3. Keep the hard-gate mechanism, typed-PROCEED semantics, and utility allowlist unchanged — this issue moves where gates fire, not how they work.
+Both consultants converged through the rebuttal round on one architecture; the synthesis adopts it with each fork resolved on live evidence, not authorship:
 
-## Decision Framing
+- **Checkpoint declaration (agreed):** reuse the existing `checkpoint` frontmatter flag as the major-boundary declaration; no parallel field. Cadence acceptance targets the 11 production manifests; all 13 files stay in the source-consistency audit.
+- **Liveness predicate (Codex, adopted by Claude in rebuttal):** `outside-blueprint` resolution alone is not proof of a live execution. The new tier requires the canonical snapshot to show `mode: blueprint`, a selected blueprint, and `workflow_state` in the active set. Claude's original "start without it" position is rejected: the boundary is decided in planning, not discovered by acceptance tests.
+- **`blocked` inclusion (Codex, contested by Claude, resolved for Codex on state-machine evidence):** `blocked` is a mid-execution impediment state that transitions back into execution; unblocking work plausibly needs skill spawns. The operator-parked concern Claude raised is fully carried by excluding `awaiting_operator_resume`. Active set: `ready | phase_active | phase_review | blocked`. Rejected set: `not_started | initializing | failed | completed | awaiting_operator_resume`.
+- **Resolver posture (agreed after Claude's withdrawal):** the runtime resolver stays byte-untouched and fail-closed. Claude's subroutine-tolerance proposal dissolved on grounding — `subroutines` entries are method paths, not skill names — and Codex independently rejected it on the same evidence.
+- **Producer-side identity repair (Codex, adopted by Claude in rebuttal, with Claude's degrade rule merged in):** blueprint-mode drafting derives omitted `phase` from the canonical effective snapshot and carries the phase's declared `scope` into the draft; explicit caller values are validated and contradictions fail drafting with blueprint/phase/skill/scope named in the error; values are never silently rewritten. Claude's merged refinement: when the snapshot is unreadable or absent and identity was omitted, drafting degrades to today's behavior (emit without derived identity) and lets the runtime resolver's fail-closed branches judge the spawn — derivation failure must not gate earlier or harder than the status quo.
+- **Tier shape (agreed):** one new non-hard tier named `active-blueprint-context`, classified from the resolution result plus a pre-derived liveness input so the classifier stays pure; admission rides the existing `admitContinuation` path, which records the tier as ledger `source` and emits the `spawn-authorized` notice — the locked "logged notice" for free. Threading: add the tier to `SpawnAuthorizationTier` and `SpawnAuthorizationSource`. Precedence unchanged: checkpoint and unresolved outcomes stay above the new tier; duplicate handoff IDs still block first; `direct`-kind targets keep hard-gating `default`.
+- **Verification (Codex's stricter framing adopted):** beyond tier-unit tests, an exact expected-checkpoint-set assertion per production blueprint, parsed from frontmatter. The maintenance cost on blueprint change is intentional: adding a checkpoint should force an explicit major-boundary review.
 
-Operator-locked decisions (grill pass, 2026-07-22) — settled, not to be re-opened by consultant passes:
+## Decision
 
-- Big boundary definition: top-level numbered phases only. A checkpoint fires only when crossing a numbered top-level phase; subphases within a phase never checkpoint. This is the audit rule and the acceptance-test assertion.
-- `phase-unresolved` policy: keep the fail-closed hard-gate unchanged. Instead, fix resolution so legitimate blueprint sub-work stops landing in `unresolved` (discriminator defaults and resolver-input improvements).
-- `default`-tier policy: while a blueprint execution is authorized and active, contextless Tamdoma-skill spawns are admitted with a logged notice; outside any active execution, `default` still hard-gates.
-- Operator-action checkpoints: any `skill: manual` + `checkpoint: true` phase where the operator must act or approve (client review, deploy, billing boundaries) keeps its checkpoint regardless of position. The audit demotes only pure confirmation gates on skill phases.
+Implement three workstreams, in this dependency order relative to `spawn-admission-atomicity` (which must land first):
 
-Remaining forks for the consultant passes:
-
-- How "active authorized execution" is detected for the `default`-tier admit: which existing runtime signal (authorized-handoff ledger, session grant, workspace `workflow_state`) carries it, and whether a new tier name or an existing one labels the admission.
-- Which resolver-input improvements close the legitimate `unresolved` cases (`ambiguous-skill`, `unknown-scope`, `phase-skill-mismatch`) without loosening the resolver itself.
+1. **Workstream A — checkpoint audit and demotion.** Parse frontmatter across all 13 blueprint files; build per-manifest keep/demote sets from the locked rule (top-level boundaries + operator-action manual checkpoints kept; subphase confirmation gates demoted). Demotion edits only the `checkpoint:` flag, never `skill:`; every changed `skill: manual` phase is re-checked through `resolvePhaseActor` so no actor silently flips `user` → `system`. Prose and diagram `[checkpoint]` markers are synchronized with frontmatter in the same edit.
+2. **Workstream B — spawn admission and handoff identity.** (a) Extend `WorkspaceStateSnapshot` to carry `workflow_state`. (b) Add the `active-blueprint-context` tier: contextless Tamdoma handoff + `outside-blueprint` resolution + posture in `ready | phase_active | phase_review | blocked`; admitted via `admitContinuation` with ledger record and structured notice; all other postures, Direct mode, malformed state, blueprint mismatch, and every `unresolved` target keep their current hard-gate behavior. (c) Repair drafting: derive omitted `phase`/`scope` from the effective snapshot, write `draft_handoff.scope`, fail on explicit contradictions, degrade to today's behavior when the snapshot is unavailable and identity was omitted.
+3. **Workstream C — verification.** Extend the existing spawn-gate and resolver test fixtures; add the parsed-frontmatter exact-checkpoint-set walk over the 11 production manifests; `bun run hooks:typecheck` and `bun run hooks:verify` clean.
 
 ## Detailed Checklist
 
 - [ ] Workstream A — checkpoint placement audit
-  - [ ] Enumerate every `checkpoint: true` phase across the 13 blueprints with its phase name, position, and whether it is actor-bearing (`skill: manual`).
-  - [ ] Classify each against the locked rule: keep top-level phase-boundary checkpoints and all operator-action manual checkpoints; demote pure confirmation gates on subphase skill phases. Produce keep/demote lists per blueprint.
-  - [ ] Apply demotions to blueprint frontmatter; update in-file phase-map prose (e.g. `[checkpoint]` markers in advertising-landing-page.md:203-265) to match.
-  - [ ] Preserve actor semantics: no `skill: manual` phase silently changes actor from `user` to `system`.
+  - [ ] Enumerate every `checkpoint: true` phase across the 13 blueprint files (parsed frontmatter, not grep) with phase name, position, and actor-bearing status (`skill: manual`).
+  - [ ] Classify each against the locked rule: keep top-level phase-boundary checkpoints and all operator-action manual checkpoints; demote pure confirmation gates on subphase skill phases. Produce keep/demote lists per production manifest; record source-consistency results for `_template.md` and `fixture-extension-proof.md`.
+  - [ ] Apply demotions to blueprint frontmatter, editing only the `checkpoint:` flag; update in-file phase-map prose and diagrams (e.g. `[checkpoint]` markers in advertising-landing-page.md) to match in the same edit.
+  - [ ] Verify actor resolution through `resolvePhaseActor` for every changed phase: no `skill: manual` phase silently changes actor from `user` to `system`.
   - [ ] Preserve checkpoint-dependent contracts named in blueprint prose (e.g. `checkpoint-ambiguous` re-run discriminators, Lens review checkpoint contract).
-- [ ] Workstream B — in-execution tier policy
-  - [ ] Leave the `phase-unresolved` hard-gate unchanged; instead close the legitimate `unresolved` cases (`ambiguous-skill`, `unknown-scope`, `phase-skill-mismatch`) via resolution-input fixes so real sub-work resolves.
-  - [ ] Implement the `default`-tier in-execution admit: contextless Tamdoma-skill spawns admitted with a logged notice while an authorized execution is active, hard-gated otherwise.
-  - [ ] Keep the classifier pure and the tier vocabulary stable unless the policy requires a new tier; if a new tier is added, thread it through admission, notices, and logging.
+- [ ] Workstream B — spawn admission and handoff identity
+  - [ ] Extend `WorkspaceStateSnapshot` (phase-actor.ts) to carry `workflow_state` from the canonical state file.
+  - [ ] Add `active-blueprint-context` to `SpawnAuthorizationTier` and `SpawnAuthorizationSource`; classifier branch fires only for contextless Tamdoma handoff + `outside-blueprint` resolution + posture in `ready | phase_active | phase_review | blocked`.
+  - [ ] Reject the tier for `not_started | initializing | failed | completed | awaiting_operator_resume`, Direct mode, malformed/unreadable state, blueprint mismatch, and every `unresolved` target — all keep current hard-gate behavior.
+  - [ ] Route admission through `admitContinuation` so the ledger `source` and `spawn-authorized` notice carry the new tier; no parallel admission path.
+  - [ ] Keep classifier precedence unchanged: checkpoint > unresolved > duplicate-handoff > continuation tiers; `direct`-kind targets still hard-gate `default`.
+  - [ ] Drafting repair in handoff-resolver.ts: derive omitted `phase` from the effective snapshot; carry the derived phase's declared `scope` into `draft_handoff.scope`; validate explicit caller values; fail drafting with blueprint/phase/skill/scope named when they contradict the canonical phase; never silently rewrite explicit values.
+  - [ ] Degrade rule: when the snapshot is unreadable/absent and identity was omitted, emit the draft as today and let runtime resolution judge it.
+  - [ ] Grep for `SpawnAuthorizationSource` consumers before landing; confirm no downstream source-filtering breaks when demoted-checkpoint spawns shift to continuation-tier sources.
 - [ ] Workstream C — verification
-  - [ ] Add or extend hook tests proving a full blueprint walk demands PROCEED only at declared major boundaries.
-  - [ ] Add tier-policy tests for in-execution `phase-unresolved` and `default` spawns (admitted or gated per decision).
+  - [ ] Extend spawn-gate fixtures: new-tier admission during each active posture; rejection for each inactive posture; notice/provenance content; checkpoint and unresolved precedence over the new tier; duplicate-ID rejection; `direct`-kind default hard-gate.
+  - [ ] Extend resolver/drafting tests: omitted phase derivation, duplicate-skill scope carriage, explicit-conflict rejection, degrade-on-unreadable-snapshot, effective extension phases.
+  - [ ] Add the parsed-frontmatter cadence walk: for each of the 11 production manifests, assert the exact expected checkpoint-name set.
   - [ ] Run `bun run hooks:typecheck` and `bun run hooks:verify` clean.
 - [ ] Preservation constraints
-  - [ ] Typed PROCEED, intent gates, anti-replay, and `SPAWN_UTILITY_ALLOWLIST` byte-untouched in behavior.
+  - [ ] Typed PROCEED, intent gates, anti-replay, and `SPAWN_UTILITY_ALLOWLIST` untouched in behavior.
+  - [ ] Runtime resolver matching semantics untouched; all nine `unresolved` reasons still hard-gate.
   - [ ] `spawn-admission-atomicity` fixes land first; this issue's changes ride the repaired ledger.
 
 ## Acceptance Criteria
 
-- A full blueprint execution demands typed `PROCEED` only at top-level phase boundaries and at retained operator-action manual checkpoints.
-- Subphase skill spawns within an authorized execution are admitted without confirmation; contextless (`default`-tier) spawns during an active execution admit with a logged notice.
-- `phase-unresolved` spawns still hard-gate; the previously legitimate unresolved cases now resolve instead of gating.
-- Checkpoint placement is explicit in blueprint definitions and covered by the hook test suite.
+- A full blueprint execution demands typed `PROCEED` only at top-level phase boundaries and at retained operator-action manual checkpoints; the parsed-frontmatter walk proves the exact checkpoint set per production manifest.
+- Subphase skill spawns within an authorized execution are admitted without confirmation; contextless Tamdoma-skill spawns during a live execution (posture in the active set) admit via `active-blueprint-context` with a ledger record and logged notice.
+- Contextless spawns with state in `not_started | initializing | failed | completed | awaiting_operator_resume`, in Direct mode, or with no state still hard-gate `default`.
+- `phase-unresolved` spawns still hard-gate; blueprint-mode drafting now emits canonical `phase` and `scope` so legitimate sub-work resolves instead of gating; explicit identity contradictions fail at drafting with a named error.
+- Checkpoint placement is explicit in blueprint frontmatter and covered by the hook test suite.
 
 ## Constraints And Exclusions
 
@@ -121,9 +140,13 @@ A blueprint execution from first phase to last asks the operator to type `PROCEE
 ## Grounding Anchors
 
 - `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts` - live tier classifier and admission pipeline this issue re-shapes.
-- `.claude/hooks/validation/validate-phase-sequence.ts` - live phase-target resolver whose `unresolved` outcomes feed the hard gate.
-- `.claude/hooks/infrastructure/phase-actor.ts` - checkpoint flag parse and actor inference coupled to checkpoint placement.
-- `.claude/workspaces/*/blueprints/*.md` - live checkpoint-flag census (13 blueprints).
+- `.claude/hooks/validation/validate-phase-sequence.ts` - live phase-target resolver whose `unresolved` outcomes feed the hard gate; stays untouched.
+- `.claude/hooks/infrastructure/handoff-resolver.ts` - blueprint-mode drafting surface receiving the identity repair.
+- `.claude/hooks/infrastructure/phase-actor.ts` - checkpoint parse, actor inference, and the `WorkspaceStateSnapshot` extended for the liveness predicate.
+- `.claude/schemas/state-workspace.schema.yaml` and `.claude/workflow/state-machine.json` - `workflow_state` vocabulary and transition semantics grounding the active-posture set.
+- `.claude/schemas/blueprint.schema.yaml` and `.claude/workflow/orchestrator/handoff-schema.md` - checkpoint and subroutine field contracts.
+- `.claude/workspaces/*/blueprints/*.md` - live checkpoint-flag census (13 files; 11 production manifests).
+- `.claude/hooks/tests/test-spawn-gate-rule.ts` - existing fixture harness the verification workstream extends.
 - `.claude/docs/reference-index.md` - lookup surface for blueprint and hook rows (partial read).
 
 ## Doc/Code Tensions
@@ -131,14 +154,16 @@ A blueprint execution from first phase to last asks the operator to type `PROCEE
 - Seed anchor `classifySpawnAuthorization` re-resolved against spawn-gate.ts: confirmed — tiers and hard-gate reasons match the seed's description exactly.
 - Seed anchor `resolveCanonicalPhaseTarget` re-resolved against validate-phase-sequence.ts: confirmed — `unresolved` outcomes hard-gate via the spawn gate as the seed asserts.
 - Seed's "not yet grounded" checkpoint-placement caveat is now resolved: the live census (see Observed Symptom) substantiates the excess-checkpoint attribution.
-- Tension the seed missed: checkpoint flags carry actor semantics (`phase-actor.ts` infers `user` for `skill: manual` + `checkpoint: true`), so checkpoint demotion is not purely a cadence edit. Recorded as a Decision Framing fork.
-- Planning-position grounding found that `handoff-schema.md` requires `scope` on duplicate-skill blueprint handoffs, while `handoff-resolver.ts` accepts `--scope` but does not copy it to `draft_handoff.scope`; this is a concrete producer-side cause of avoidable target ambiguity.
-- The scope phrase "13 live blueprints" conflates 13 markdown files with 11 production blueprint manifests: `_template.md` is an authoring template and `fixture-extension-proof.md` says it is test-only and never selected. Audit all 13 files for source consistency, but measure runtime cadence against the 11 production manifests.
-- Rebuttal-pass grounding: blueprint `subroutines` entries are `partition/name` paths (e.g. `targeted/apply-change` in technical-seo-fix.md), not skill names — any resolver fix keyed on subroutine-declared skills is unfounded; legitimate subroutine spawns carry the parent phase's skill.
-- Rebuttal-pass grounding: `workflow_state` is parsed into `StateFrontmatter` (validate-phase-sequence.ts) but never consulted during phase-target resolution, so an `outside-blueprint` result alone cannot distinguish a live execution from a `completed`/`failed`/`awaiting_operator_resume` one; any in-execution admission must add its own posture predicate.
+- Checkpoint flags carry actor semantics (`phase-actor.ts` infers `user` for `skill: manual` + `checkpoint: true`), so checkpoint demotion is not purely a cadence edit; Workstream A carries the actor-preservation rule.
+- `handoff-schema.md` requires `scope` on duplicate-skill blueprint handoffs, while `handoff-resolver.ts` accepts `--scope` but does not copy it to `draft_handoff.scope`; Workstream B closes this producer defect.
+- The scope phrase "13 live blueprints" conflates 13 markdown files with 11 production blueprint manifests: `_template.md` is an authoring template and `fixture-extension-proof.md` says it is test-only and never selected. Audit all 13 files for source consistency; measure runtime cadence against the 11 production manifests.
+- Blueprint `subroutines` entries are `partition/name` method identifiers, not skill names (schema, handoff contract, and live technical-seo-fix.md agree) — any resolver fix keyed on subroutine-declared skills is unfounded; legitimate subroutine spawns carry the parent phase's skill.
+- `workflow_state` is parsed into `StateFrontmatter` (validate-phase-sequence.ts) but never consulted during phase-target resolution, and `WorkspaceStateSnapshot` (phase-actor.ts) omits it entirely despite the schema defining it — the liveness predicate must extend the snapshot rather than reuse an existing carrier.
 
 ## Addendum Log
 
 - 2026-07-22: Imported from seed `issues/open/reduce-proceed-cadence.md`; live checkpoint census and anchor re-resolution performed at import time.
 - 2026-07-22: Planning grill round 1 — operator locked big-boundary rule, unresolved fail-closed posture, default-tier in-execution admit, and manual-checkpoint retention.
 - 2026-07-22: Codex planning grounding recorded the resolver scope-carriage defect and clarified production-blueprint versus template/fixture census terminology.
+- 2026-07-22: Claude rebuttal-pass grounding recorded the subroutines path-form and workflow_state non-use findings.
+- 2026-07-22: Planning synthesis — merged both consultant positions and rebuttals into the three-workstream decision; `blocked`-posture and drafting-degrade forks resolved on state-machine and resolver evidence.
