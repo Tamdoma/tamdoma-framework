@@ -45,6 +45,12 @@ test('spawn runbooks carry the exact instruction and shape contract carries Step
   const shapeContract = fs.readFileSync(path.join(repoRoot, '.claude', 'workflow', 'skill-shape-contract.md'), 'utf8');
   assert(invokeContract.includes(INSTRUCTION), 'Expected invoke contract instruction parity');
   assert(parallel.includes(INSTRUCTION), 'Expected parallel runbook instruction parity');
+  assert(
+    parallel.includes(`      Handoff ($ARGUMENTS): [handoff_path]
+      IMPORTANT: Execute Step 0 and any additional Step 0.x startup steps defined by this skill before dispatching to any subroutine.
+      ${INSTRUCTION}`),
+    'Expected parallel worker prompt instruction parity',
+  );
   assert(shapeContract.includes('### Step 0 Library Discovery'), 'Expected normative Step 0 heading');
   assert(shapeContract.includes("must read the handoff's `.libraries.md` sibling in full"), 'Expected normative sidecar read rule');
 });

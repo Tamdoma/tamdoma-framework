@@ -2,7 +2,7 @@
 
 import { emit, exitAllow, readHookStdinJsonResult, writeHookSpecificOutput } from '../infrastructure/hook-logger';
 
-export const LIBRARY_SIDECAR_INSTRUCTION = "If your received context does not contain `<!-- BEGIN INJECTED LIBRARIES -->` and you have a handoff path, read the handoff's `.libraries.md` sibling in full before dispatching to any subroutine.";
+const LIBRARY_SIDECAR_INSTRUCTION = "If your received context does not contain `<!-- BEGIN INJECTED LIBRARIES -->` and you have a handoff path, read the handoff's `.libraries.md` sibling in full before dispatching to any subroutine.";
 
 async function main(): Promise<void> {
   const stdinResult = await readHookStdinJsonResult();

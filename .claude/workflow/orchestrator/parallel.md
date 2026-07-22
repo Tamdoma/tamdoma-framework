@@ -288,6 +288,7 @@ FOR batch_id IN 1..min(total_batches, parallel_max):
     prompt: |
       Handoff ($ARGUMENTS): [handoff_path]
       IMPORTANT: Execute Step 0 and any additional Step 0.x startup steps defined by this skill before dispatching to any subroutine.
+      If your received context does not contain `<!-- BEGIN INJECTED LIBRARIES -->` and you have a handoff path, read the handoff's `.libraries.md` sibling in full before dispatching to any subroutine.
 ```
 
 #### Prep Phase Handoff

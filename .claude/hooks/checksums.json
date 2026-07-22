@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-07-22T15:06:18.892Z",
+  "_generated": "2026-07-22T15:35:42.979Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "d14eca87df8576a23341329d559dbf13b92b67b8211ca0000029ca39a68d388c",
@@ -78,7 +78,7 @@
     "pretool/pretool-read.ts": "a32f6dcacf71b493a8f4157ef44c1f9e6e6c18b7584c9c29aa5e1ca6afc04917",
     "pretool/pretool-skill.ts": "1365bd8e3b13989c233fb439cd96ab45468d1b6ebabd0172ef3863fb442b8ba2",
     "pretool/pretool-web-surface.ts": "acd5b306d731ea04fa0d163f94c56f9f8f2de9500b6a3111ec3d8f2a14f438c0",
-    "subagentstart/subagentstart-libraries.ts": "d9856f8137855af1a962ae835c489568625afada68ea41519bdffa41e8bbd65e",
+    "subagentstart/subagentstart-libraries.ts": "651329d29568ed3ff8cf701b202c5b1fbeaa3fb2b378e30cdf56500e2ded8865",
     "tests/browser-default-chain.test.ts": "a386a3559b6e2ba45a139e69c0252f79517e4ae9d82b70a5c09876371bc56673",
     "tests/default-browser-policy.test.ts": "3e6662d06a32cda89b248c588168bd36165eef44433bb61ae1fe01c319acc91e",
     "tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts": "d71583506793af8518f7736d61a503aeb7d845efcb725cbe2594efc724ab3af0",
@@ -184,7 +184,7 @@
     "tests/test-spawn-gate-rule.ts": "93ac1619ed70c751eb86cc74f8ef9b7bc2b34b84a0a4d6c96052608a771c313c",
     "tests/test-spec-sandbox-paths.ts": "7c500ca52bbc6285941d64f8b59375ae59bff60d9ced1642aa895541de5f7cf2",
     "tests/test-state-fixtures.ts": "db5df21e492c209ac73600a798be548aea5c1a5ed1c1913e888519c44cf8c815",
-    "tests/test-subagentstart-libraries.ts": "fcd46675347ef47106480458adc324ea3651f08d5d2439a47a05f1649455cc5d",
+    "tests/test-subagentstart-libraries.ts": "d713088fdfc8dfaf704ea6bbe12ba5279d8889aa328263f4e8e26ff344d1e49e",
     "tests/test-temp-project-root.ts": "e311cd619a6d0eb8d2603c83c6ba4ab50b12bdc8d14d4d85d009d9280d7f813a",
     "tests/test-user-phase-gate.ts": "2e8e6a7911cc705b6f97eddac2aa6433ac8a0cf11d45f6034cada25230966ae8",
     "tests/test-validate-handoff-schema-invariants.ts": "9ff08f3d654371f83b81e56283ff241d4d36f9215d245fdad3ed6e8d49eaa805",
