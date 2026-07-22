@@ -12,7 +12,7 @@ Seed: `issues/open/stale-task-lane.md`
 
 ## Scope
 
-- **Sidecar injection carrier (P0)**: the `library-injection` rule additionally publishes its assembled injection block to `<handoff-path-with-.json→.libraries.md>` (`.spec/workspaces/<ws>/orchestrator/handoffs/` or `.spec/orchestrator/handoffs/`) via atomic temp-sibling-plus-rename; fail-closed on publication failure; keep emitting `updatedInput` in parallel. Worker discovery is runtime-visible: the conditional sidecar-read sentence is added to both canonical spawn prompt patterns (`invoke-contract.md`, `parallel.md`) alongside the normative Step 0 rule in `skill-shape-contract.md`; the condition skips the sidecar when the received prompt already contains the injection marker (single-consumption guard). The `.spec` path-lane guard admits `handoffs/*.libraries.md`; handoff `*.json` tooling pinned unaffected by test. Sidecars persist exactly as handoffs do; no cleanup machinery is added and no cleanup promise is made unless a real production owner is identified during implementation grounding.
+- **Sidecar injection carrier (P0)**: the `library-injection` rule additionally publishes its assembled injection block to `<handoff-path-with-.json→.libraries.md>` (`.spec/workspaces/<ws>/orchestrator/handoffs/` or `.spec/orchestrator/handoffs/`) via atomic temp-sibling-plus-rename; fail-closed on publication failure; keep emitting `updatedInput` in parallel. Worker discovery is delivered on three surfaces (operator-settled hybrid, 2026-07-22): (1) a new `SubagentStart` hook registered in `settings.json` mechanically injects the constant conditional read instruction as `additionalContext` into every spawned subagent — probe-verified delivery on harness 2.1.211; (2) the same conditional sentence is added to both canonical spawn prompt patterns (`invoke-contract.md`, `parallel.md`); (3) the normative Step 0 rule lands in `skill-shape-contract.md`. The condition skips the sidecar when the received context already contains the injection marker (single-consumption guard). The SubagentStart hook needs no correlation state — the instruction is constant and the worker knows its own handoff path from `$ARGUMENTS`. The `.spec` path-lane guard admits `handoffs/*.libraries.md`; handoff `*.json` tooling pinned unaffected by test. Sidecars persist exactly as handoffs do; no cleanup machinery is added and no cleanup promise is made unless a real production owner is identified during implementation grounding.
 - **Internal canon re-grounding**: the internal canonical spawn-lane name becomes `'Agent'` (operator-settled); `normalize.ts` drops the `Agent`→`'Task'` translation and the legacy `Task` alias entirely; enforcement rules, validators, tests (`test-normalize-agent-canonicalization.ts`), logs, and HALT vocabulary move to `'Agent'`; adapters renamed `pretool-agent.ts` / `posttool-agent.ts` with `settings.json` command paths, checksums, package scripts, fixtures, and reference-index rows updated together as one migration.
 - **Matcher registration**: remove the legacy `"Task"` matcher blocks from `.claude/settings.json` entirely (lines 80/90 PreToolUse, 152/162 PostToolUse), leaving only `"Agent"` matchers (operator-settled: drop both matcher and normalizer alias now; pre-v2.1.63 harnesses are out of support for this install).
 - **Prose collapse**: state the rename history once in `invoke-contract.md` (operator-settled); strip per-mention parentheticals from `orchestrator.md`, the runbook set, and skill-shape contract prose.
@@ -28,11 +28,11 @@ Seed: `issues/open/stale-task-lane.md`
 
 ## Deliverables
 
-- Sidecar writer in `library-injection.ts` (atomic publication) + fail-closed block path + spawn-prompt-pattern read sentences + Step 0 shape-contract amendment + path-lane guard admission + glob-isolation and staging tests.
+- Sidecar writer in `library-injection.ts` (atomic publication) + fail-closed block path + `SubagentStart` instruction hook + spawn-prompt-pattern read sentences + Step 0 shape-contract amendment + path-lane guard admission + glob-isolation and staging tests.
 - Re-grounded normalizer, rules, tests, HALT vocabulary, renamed adapters, updated `settings.json`, checksums, package scripts, fixtures, reference-index rows.
 - One rename-history reference paragraph; cleaned runbook prose.
 - Native-mechanism findings documented in the framework reference set.
-- Version-stamped, repeatable sentinel probe protocol (re-probe on harness upgrade until #39814 is fixed).
+- Version-stamped, repeatable sentinel probe protocol covering both the sidecar path and SubagentStart delivery (re-probe on every harness upgrade — #39814 is closed-unfixed upstream, so any behavior change will land silently and the probe is the only detector).
 
 ## Inputs Reviewed
 
@@ -51,6 +51,8 @@ Seed: `issues/open/stale-task-lane.md`
 - The bounded production scan found no handoff cleanup owner — reconciliation only detects `.json` handoffs; discovered deletion code is test-fixture cleanup.
 - The reference index itself carries the legacy direction ("`Agent`→`Task` canonicalization", "Task/Agent adapter" rows) — index drift is part of this issue's surface.
 - Operator-ratified carrier design (2026-07-21): handoff-sibling sidecar `<handoff-id>.libraries.md`, convention-derived path (never handoff mutation — digest integrity), fail-closed, `updatedInput` kept in parallel.
+- Upstream #39814 ("PreToolUse hook `updatedInput` silently ignored for Agent tool") verified 2026-07-22: closed `not_planned` by the stale-bot on 2026-05-21 with no maintainer engagement, then locked. No fix is coming and none will be announced — the framework's re-probe protocol is the only detection mechanism if the behavior ever changes silently.
+- Controlled probe 2026-07-22 (harness 2.1.211): a `SubagentStart` hook returning `hookSpecificOutput.additionalContext` IS mechanically delivered into the spawned subagent's context (sentinel echoed verbatim; hook firing logged). The hook's input carries `session_id`/`agent_id`/`agent_type`/`prompt_id` but NOT the Agent tool input — no handoff path, no prompt — so content delivery via this event would need PreToolUse→SubagentStart correlation state (racy under parallel spawns), while constant-instruction delivery needs none.
 
 ## Judge Synthesis
 
@@ -66,7 +68,7 @@ Both consultants endorsed the operator-settled forks and converged after one reb
 
 ## Decision
 
-Adopt the merged plan: sidecar carrier first (inside `library-injection.ts`, atomic publication, fail-closed, runtime-visible discovery via both spawn prompt patterns plus the shape-contract rule, worker-side single-consumption condition, no cleanup promise), then the `Task`→`Agent` migration as one atomic repository-wide commit, then prose collapse and native-mechanism documentation. Acceptance rests on the repeatable sentinel probe, not on hook-side unit tests alone. Awaiting operator approval; note the runtime-visibility completion of the locked Step 0 fork when approving.
+Adopt the merged plan: sidecar carrier first (inside `library-injection.ts`, atomic publication, fail-closed, no cleanup promise), with worker discovery via the operator-settled hybrid — a `SubagentStart` hook mechanically injecting the constant conditional read instruction into every subagent (probe-verified), reinforced by the same sentence in both spawn prompt patterns and the normative shape-contract rule — then the `Task`→`Agent` migration as one atomic repository-wide commit, then prose collapse and native-mechanism documentation. Acceptance rests on the repeatable sentinel probe, not on hook-side unit tests alone. The hybrid resolves the plan's largest residual risk: the read instruction can no longer be forgotten, because it is delivered by the harness, not by prose. Awaiting operator approval; the runtime-visibility completion of the locked Step 0 fork and the hybrid carrier were both operator-settled on 2026-07-22.
 
 ## Detailed Checklist
 
@@ -76,8 +78,10 @@ Adopt the merged plan: sidecar carrier first (inside `library-injection.ts`, ato
 - [ ] One byte-identical injection block feeds both carriers (`updatedInput.prompt` and the sidecar); pin by test.
 - [ ] Fail-closed: publication failure → `pushBlock` with handoff path, sidecar path, and filesystem error; spawn refused.
 - [ ] Keep emitting `updatedInput` in parallel; no existence guard — deterministic whole-block overwrite.
-- [ ] Add the conditional sidecar-read sentence to both canonical spawn prompt patterns (`invoke-contract.md` minimum pattern, `parallel.md` bounded-parallel pattern): read `<handoff-id>.libraries.md` in full before dispatch only when the received prompt does not already contain `<!-- BEGIN INJECTED LIBRARIES -->`.
+- [ ] New `SubagentStart` hook (script following the existing hook adapter layout, registered in `settings.json`): emits constant `hookSpecificOutput.additionalContext` carrying the conditional read instruction — read your handoff's `.libraries.md` sibling in full before dispatch only when your received context does not already contain `<!-- BEGIN INJECTED LIBRARIES -->`. No correlation state; no per-spawn logic.
+- [ ] Add the same conditional sidecar-read sentence to both canonical spawn prompt patterns (`invoke-contract.md` minimum pattern, `parallel.md` bounded-parallel pattern) as reinforcement.
 - [ ] Amend `skill-shape-contract.md` Step 0 with the normative one-line read obligation (no per-SKILL.md edits).
+- [ ] Test: SubagentStart hook script emits well-formed JSON; registration present in `settings.json`; hook fires for framework spawns (extend the sentinel probe to assert the instruction arrived).
 - [ ] Admit `handoffs/*.libraries.md` in `validate-spec-path.ts` for root and workspace lanes; allow/block fixtures in `test-write-lane-reachability.ts`.
 - [ ] Pin by test: handoff tooling globbing `handoffs/*.json` (resolver, duplicate-id admission, parked-handoff digest checks) unaffected by `.md` siblings.
 - [ ] Test pre-authorization staging: sidecar may exist for a spawn later refused by `spawn-gate`; a retried spawn overwrites it; document the bounded behavior.
@@ -114,7 +118,8 @@ Adopt the merged plan: sidecar carrier first (inside `library-injection.ts`, ato
 
 - Recorded, version-stamped probe result (first: 2026-07-21 on 2.1.212 — injection dead); injection failure surfaced as its own blocking finding.
 - Sidecar carrier works end-to-end: `<handoff-id>.libraries.md` published atomically beside its handoff, worker provably consumes it (sentinel re-probe inspecting the worker's received context), publication failure blocks the spawn, handoff digests unaffected.
-- Single-consumption guard in place: the spawn-prompt read instruction is conditional on the injection marker's absence from the received prompt.
+- Single-consumption guard in place: the read instruction (SubagentStart-delivered and spawn-prompt) is conditional on the injection marker's absence from the received context.
+- SubagentStart instruction delivery verified by the sentinel probe on the pinned harness and covered by the re-probe-on-upgrade protocol.
 - Exactly one internal canonical spawn-lane name across normalizer, rules, adapters, tests, logs, HALT messages; canonicalization regression test locks the new direction and proves `Task` is no longer specially handled.
 - No hook matcher and no normalizer alias for a tool name the pinned harness never emits: the `"Task"` matcher blocks and the normalizer's `Task` handling are fully removed in one commit (operator-settled).
 - No unsupported cleanup promise: either a named production cleanup owner covers sidecars, or the plan states sidecars persist exactly as handoffs do.
@@ -155,3 +160,4 @@ Workers spawned through the canonical lane provably receive their injected libra
 - 2026-07-22: Issue imported from portable seed `issues/open/stale-task-lane.md`; single-issue path (sidecar carrier and rename share adapter/rule/runbook surfaces — series claims fail).
 - 2026-07-22: Planning grill round 1 — operator settled all four forks: internal name `'Agent'`, drop `Task` matcher and normalizer alias now, Step 0 amendment in shape contract only, rename history in `invoke-contract.md`.
 - 2026-07-22: Planning synthesis — merged both consultant positions and rebuttals; all forks resolved on evidence (sidecar-first sequencing, runtime-visible discovery, single-consumption guard, atomic publication, cleanup promise removed, staging documented); awaiting operator approval.
+- 2026-07-22: Post-synthesis addendum — upstream #39814 verified closed `not_planned`/locked; controlled SubagentStart probe on harness 2.1.211 proved `additionalContext` delivery into subagents; operator settled the hybrid carrier (sidecar content + SubagentStart-delivered constant read instruction).
