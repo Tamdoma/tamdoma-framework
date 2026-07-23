@@ -10,7 +10,6 @@ phases:
     scope: redirect-inventory
     inputs:
       scope: crawl
-      crawl_site_root: seo/[project]
       existing_url_inventory_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/existing-url-inventory.json
     subroutines:
       - prep/redirect-inventory

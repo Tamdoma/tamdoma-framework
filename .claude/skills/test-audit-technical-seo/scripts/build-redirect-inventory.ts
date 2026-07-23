@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
+import { getSeoSiteArtifactRoot, siteSlugFromUrl } from "../../../../integrations/seo-spider/shared";
 
 interface LatestPointer {
   path: string;
@@ -28,6 +29,17 @@ interface Inventory {
   origin: string;
   crawl_timestamp: string;
   entries: InventoryEntry[];
+}
+
+export interface RedirectInventoryDependencies {
+  runCrawl: (targetUrl: string) => Promise<void>;
+  resolveSiteRoot: (targetUrl: string) => string;
+}
+
+export interface RedirectInventoryOptions {
+  targetUrl: string;
+  outputPath: string;
+  schemaPath: string;
 }
 
 interface CsvState {
@@ -228,11 +240,48 @@ export const buildInventory = (siteRoot: string, schemaPath: string): Inventory 
   }, schemaPath);
 };
 
+const runSeoSpiderCrawl = async (targetUrl: string): Promise<void> => {
+  const command = ["bun", "run", "integration", "seo-spider", "pull", "--url", targetUrl];
+  const process = Bun.spawn(command, {
+    cwd: path.resolve(import.meta.dir, "../../../.."),
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(process.stdout).text(),
+    new Response(process.stderr).text(),
+    process.exited,
+  ]);
+  if (exitCode !== 0) {
+    throw new Error(`SEO Spider crawl failed: ${JSON.stringify({ targetUrl, command, exitCode, stdout, stderr })}`);
+  }
+};
+
+export const resolveCrawlSiteRoot = (targetUrl: string): string => getSeoSiteArtifactRoot(siteSlugFromUrl(targetUrl));
+
+const defaultDependencies: RedirectInventoryDependencies = {
+  runCrawl: runSeoSpiderCrawl,
+  resolveSiteRoot: resolveCrawlSiteRoot,
+};
+
+export const createRedirectInventory = async (
+  options: RedirectInventoryOptions,
+  dependencies: RedirectInventoryDependencies = defaultDependencies,
+): Promise<Inventory> => {
+  await dependencies.runCrawl(options.targetUrl);
+  const inventory = buildInventory(dependencies.resolveSiteRoot(options.targetUrl), options.schemaPath);
+  fs.mkdirSync(path.dirname(options.outputPath), { recursive: true });
+  fs.writeFileSync(options.outputPath, `${JSON.stringify(inventory, null, 2)}\n`, "utf8");
+  return inventory;
+};
+
 if (import.meta.main) {
   const args = parseArgs(Bun.argv.slice(2));
   const outputPath = requireArg(args, "output");
-  const inventory = buildInventory(requireArg(args, "site-root"), path.resolve(import.meta.dir, "../schemas/existing-url-inventory.schema.json"));
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, `${JSON.stringify(inventory, null, 2)}\n`, "utf8");
+  const inventory = await createRedirectInventory({
+    targetUrl: requireArg(args, "target-url"),
+    outputPath,
+    schemaPath: path.resolve(import.meta.dir, "../schemas/existing-url-inventory.schema.json"),
+  });
   console.log(JSON.stringify({ outputPath, entries: inventory.entries.length }));
 }

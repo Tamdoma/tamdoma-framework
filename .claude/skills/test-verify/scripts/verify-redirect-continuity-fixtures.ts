@@ -1,7 +1,12 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildInventory, parseCsv } from "../../test-audit-technical-seo/scripts/build-redirect-inventory";
+import {
+  buildInventory,
+  createRedirectInventory,
+  parseCsv,
+  resolveCrawlSiteRoot,
+} from "../../test-audit-technical-seo/scripts/build-redirect-inventory";
 import { renderRedirects } from "../../dev-build-redirects/scripts/emit-map";
 import { buildProposedMap, materializeMappingDecisions } from "../../dev-build-redirects/scripts/propose-map";
 import { buildReviewDecisionList, freezeRedirectMap } from "../../dev-build-redirects/scripts/review-and-freeze";
@@ -13,6 +18,7 @@ const inventorySchema = path.resolve(skillRoot, "../test-audit-technical-seo/sch
 
 let passed = 0;
 let failed = 0;
+const asyncTests: Array<{ name: string; run: () => Promise<void> }> = [];
 
 const test = (name: string, run: () => void): void => {
   try {
@@ -23,6 +29,10 @@ const test = (name: string, run: () => void): void => {
     failed += 1;
     console.error(`FAIL ${name}: ${error instanceof Error ? error.message : String(error)}`);
   }
+};
+
+const testAsync = (name: string, run: () => Promise<void>): void => {
+  asyncTests.push({ name, run });
 };
 
 const assert = (condition: boolean, message: string): void => {
@@ -37,6 +47,16 @@ const expectThrow = (run: () => void, text: string): void => {
     message = error instanceof Error ? error.message : String(error);
   }
   assert(message.includes(text), `Expected error containing ${JSON.stringify(text)}, got ${JSON.stringify(message)}`);
+};
+
+const expectReject = async (run: () => Promise<object>, text: string): Promise<void> => {
+  let message = "";
+  try {
+    await run();
+  } catch (error) {
+    message = error instanceof Error ? error.message : String(error);
+  }
+  assert(message.includes(text), `Expected rejection containing ${JSON.stringify(text)}, got ${JSON.stringify(message)}`);
 };
 
 const writeJson = (filePath: string, value: object): void => {
@@ -328,6 +348,67 @@ test("SEO Spider inventory requires latest, manifest, raw export and keeps only 
   expectThrow(() => buildInventory(root, inventorySchema), "Latest crawl pointer is missing");
   fs.rmSync(root, { recursive: true, force: true });
 });
+
+testAsync("redirect inventory invokes the old-origin crawl and uses its URL-slugged artifact root", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-run-"));
+  const crawlRoot = path.join(root, "crawls", "2026-01-01");
+  const rawRoot = path.join(crawlRoot, "raw");
+  const outputPath = path.join(root, "output", "inventory.json");
+  fs.mkdirSync(rawRoot, { recursive: true });
+  writeJson(path.join(root, "latest.json"), { path: "crawls/2026-01-01" });
+  writeJson(path.join(crawlRoot, "manifest.json"), { site: "https://legacy.example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", files: [{ name: "internal_all.csv" }] });
+  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Status Code,Canonical Link Element 1\nhttps://legacy.example.com/,200,\n", "utf8");
+  const invoked: string[] = [];
+  const inventory = await createRedirectInventory({ targetUrl: "https://legacy.example.com", outputPath, schemaPath: inventorySchema }, {
+    runCrawl: async (targetUrl) => { invoked.push(targetUrl); },
+    resolveSiteRoot: () => root,
+  });
+  assert(invoked.join() === "https://legacy.example.com", "inventory should invoke the crawler with the authoritative old origin");
+  assert(inventory.origin === "https://legacy.example.com", "inventory should project the crawled old origin");
+  assert(fs.existsSync(outputPath), "inventory should be written after a successful crawl");
+  assert(path.basename(resolveCrawlSiteRoot("https://legacy.example.com")) === "legacy-example-com", "crawl root should use the integration's URL slug");
+  assert(path.basename(resolveCrawlSiteRoot("https://legacy.example.com")) !== "new-project", "project slug must not select the crawl root");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+testAsync("redirect inventory fails loudly when the old-origin crawl fails", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-crawl-fail-"));
+  const outputPath = path.join(root, "inventory.json");
+  await expectReject(
+    () => createRedirectInventory({ targetUrl: "https://unreachable.example", outputPath, schemaPath: inventorySchema }, {
+      runCrawl: async () => { throw new Error("Remote crawl failed for https://unreachable.example"); },
+      resolveSiteRoot: () => root,
+    }),
+    "Remote crawl failed",
+  );
+  assert(!fs.existsSync(outputPath), "failed crawl must not produce an inventory");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+testAsync("redirect inventory fails closed when the crawl output is incomplete", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-artifact-fail-"));
+  const outputPath = path.join(root, "inventory.json");
+  await expectReject(
+    () => createRedirectInventory({ targetUrl: "https://legacy.example.com", outputPath, schemaPath: inventorySchema }, {
+      runCrawl: async () => {},
+      resolveSiteRoot: () => root,
+    }),
+    "Latest crawl pointer is missing",
+  );
+  assert(!fs.existsSync(outputPath), "incomplete crawl artifacts must not produce an inventory");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+for (const asyncTest of asyncTests) {
+  try {
+    await asyncTest.run();
+    passed += 1;
+    console.log(`PASS ${asyncTest.name}`);
+  } catch (error) {
+    failed += 1;
+    console.error(`FAIL ${asyncTest.name}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
 
 console.log(`\nRedirect continuity fixtures: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exitCode = 1;
