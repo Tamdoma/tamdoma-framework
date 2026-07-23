@@ -7,6 +7,8 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
+import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
+import { emitFrontmatterParseWarning } from './hook-logger';
 
 const CLAUDE_REL = process.env.CLAUDE_PATH || '.claude';
 export const TEST_SPEC_ROOT_ENV = 'TAMDOMA_TEST_SPEC_ROOT';
@@ -267,17 +269,19 @@ export function activeWorkspace(): string | null {
     return cachedWorkspace;
   }
 
-  const content = fs.readFileSync(statePath, 'utf8').replace(/\r\n/g, '\n');
-  const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
-  if (!fmMatch) {
+  const frontmatter = extractFrontmatter(fs.readFileSync(statePath, 'utf8'));
+  if (!frontmatter || isFrontmatterError(frontmatter)) {
+    emitFrontmatterParseWarning(
+      statePath,
+      frontmatter ? frontmatter._error : 'missing frontmatter fence'
+    );
     cachedWorkspace = null;
     return cachedWorkspace;
   }
 
-  const workspaceMatch = fmMatch[1].match(/^workspace:[^\S\r\n]*([^\r\n]*)[^\S\r\n]*$/m);
-  const workspaceValue = workspaceMatch?.[1]?.trim() || '';
-  cachedWorkspace = workspaceValue && workspaceValue !== 'null'
-    ? workspaceValue.replace(/^["']|["']$/g, '')
+  const workspaceValue = frontmatter.workspace;
+  cachedWorkspace = typeof workspaceValue === 'string' && workspaceValue
+    ? workspaceValue
     : null;
   return cachedWorkspace;
 }

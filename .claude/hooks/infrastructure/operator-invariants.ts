@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import Ajv2020 from 'ajv/dist/2020';
 import * as yaml from 'js-yaml';
+import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import {
   repoRelativePath,
   resolveInRepo,
@@ -75,14 +76,12 @@ type ParsedDeclarationFrontmatter =
 const validateDeclaration = new Ajv2020({ allErrors: true, strict: false }).compile<ParsedDeclarationFrontmatter>(loadSchema());
 
 function parseFrontmatter(content: string, sourcePath: string): Record<string, unknown> {
-  const normalized = content.replace(/\r\n/g, '\n');
-  const match = normalized.match(/^---\n([\s\S]*?)\n---/);
-  const raw = match ? match[1] : normalized;
-  const parsed = yaml.load(raw);
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error(`INV_INVALID_DECLARATION: ${sourcePath} must contain YAML object frontmatter`);
+  const frontmatter = extractFrontmatter(content);
+  if (!frontmatter || isFrontmatterError(frontmatter)) {
+    const detail = frontmatter ? frontmatter._error : 'missing frontmatter fence';
+    throw new Error(`INV_INVALID_DECLARATION: ${sourcePath}: ${detail}`);
   }
-  return parsed as Record<string, unknown>;
+  return frontmatter;
 }
 
 function recipeKind(raw: Record<string, unknown>): string {

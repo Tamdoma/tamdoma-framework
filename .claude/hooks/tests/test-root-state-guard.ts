@@ -239,6 +239,12 @@ test('destructive child fails both guarded public package entry points', () => {
       path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', 'paths.ts'),
       path.join(infrastructureDir, 'paths.ts')
     );
+    for (const dependency of ['frontmatter-utils.ts', 'hook-logger.ts']) {
+      fs.copyFileSync(
+        path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', dependency),
+        path.join(infrastructureDir, dependency)
+      );
+    }
     fs.writeFileSync(
       path.join(root, 'destructive.ts'),
       `import * as fs from 'fs';\nimport * as path from 'path';\nconst target = path.join(process.env.CLAUDE_PROJECT_DIR!, '.spec', 'orchestrator', 'state.md');\nfs.mkdirSync(path.dirname(target), { recursive: true });\nfs.writeFileSync(target, 'destructive fixture');\n`,
@@ -261,7 +267,11 @@ test('destructive child fails both guarded public package entry points', () => {
       fs.rmSync(sentinelPath, { force: true });
       const result = spawnSync('bun', ['run', publicScript], {
         cwd: root,
-        env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+        env: {
+          ...process.env,
+          CLAUDE_PROJECT_DIR: root,
+          NODE_PATH: path.resolve(path.dirname(require.resolve('js-yaml/package.json')), '..')
+        },
         encoding: 'utf8'
       });
       assertEqual(result.status, 1, `${publicScript} destructive fixture status`);

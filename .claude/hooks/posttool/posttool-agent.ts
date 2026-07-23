@@ -24,7 +24,12 @@ import {
   withState
 } from '../infrastructure/hook-state';
 import { normalizePath as normalizeGuardPath } from '../validation/validate-orchestrator-work';
-import { formatInvalidSelection, readEffectivePhaseSnapshot, type ParsedPhase } from '../infrastructure/phase-actor';
+import {
+  formatInvalidSelection,
+  readEffectivePhaseSnapshot,
+  type ParsedPhase,
+  type WorkspaceStateSnapshot
+} from '../infrastructure/phase-actor';
 import { evaluateVerificationDisposition, processProgression, analyzeToolOutput } from './posttool-core';
 import type { VerificationDisposition } from './posttool-core';
 import type { ParsedHandoff } from '../types';
@@ -123,28 +128,15 @@ function normalizeProgressionMode(value: unknown): 'blueprint' | 'direct' | null
   return null;
 }
 
-function parseStateContext(stateContent: string | null): StateContext {
-  if (stateContent === null) {
-    return { mode: null };
-  }
-  const frontmatterMatch = stateContent.match(/^---\n([\s\S]*?)\n---/);
-  if (!frontmatterMatch) {
-    return { mode: null };
-  }
-
-  const frontmatter = frontmatterMatch[1];
-  const modeMatch = frontmatter.match(/mode:\s*(\S+)/);
-  const blueprintMatch = frontmatter.match(/blueprint:\s*(\S+)/);
-  const phaseMatch = frontmatter.match(/phase:\s*(\S+)/);
-  const phaseIndexMatch = frontmatter.match(/current_phase_index:\s*(\d+)/);
+function stateContextFromSnapshot(snapshot: WorkspaceStateSnapshot, stateContent: string): StateContext {
   const parallelBlock = stateContent.match(/parallel_execution:[\s\S]*?(?=\n[a-z_]+:|$)/im);
   const parallelTaskCount = parallelBlock ? (parallelBlock[0].match(/- task_id:/g) || []).length : 0;
 
   return {
-    mode: modeMatch?.[1] === 'blueprint' ? 'blueprint' : 'direct',
-    blueprintName: blueprintMatch?.[1],
-    currentPhaseName: phaseMatch?.[1],
-    currentPhaseIndex: phaseIndexMatch?.[1] ? parseInt(phaseIndexMatch[1], 10) : undefined,
+    mode: normalizeProgressionMode(snapshot.mode),
+    blueprintName: snapshot.blueprint ?? undefined,
+    currentPhaseName: snapshot.phase ?? undefined,
+    currentPhaseIndex: snapshot.currentPhaseIndex ?? undefined,
     expectedWorkerCount: parallelTaskCount > 0 ? parallelTaskCount : undefined
   };
 }
@@ -341,7 +333,9 @@ function processAgentProgression(context: AgentOutputContext, taskOutput: string
     return;
   }
   const phaseRead = readEffectivePhaseSnapshot();
-  const stateContext = parseStateContext(phaseRead.kind === 'snapshot' ? phaseRead.content : null);
+  const stateContext = phaseRead.kind === 'snapshot'
+    ? stateContextFromSnapshot(phaseRead.snapshot, phaseRead.content)
+    : { mode: null };
   const phaseResolution = stateContext.mode === 'blueprint' ? phaseRead.resolution : null;
   const verification = evaluateVerificationDisposition({
     skillName: eligibleContext.completedSkill,

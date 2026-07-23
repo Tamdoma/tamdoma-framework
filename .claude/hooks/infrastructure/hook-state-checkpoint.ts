@@ -7,7 +7,7 @@
  */
 
 import * as fs from 'fs';
-import { normalizeNewlines } from './frontmatter-utils';
+import { normalizeNewlines, rewriteFrontmatter, splitFrontmatter } from './frontmatter-utils';
 import { emitGitCommitSignal, enqueueGitSignal } from './git-signals';
 import {
   computePhaseSlots,
@@ -52,15 +52,10 @@ function syncPendingCheckpointToStateMd(gate: CheckpointGateState | null, status
     if (!fs.existsSync(stateMdPath)) return;
 
     let content = fs.readFileSync(stateMdPath, 'utf8');
-    // Normalize line endings for consistent parsing
-    content = normalizeNewlines(content);
+    const split = splitFrontmatter(content);
+    if (!split) return;
 
-    // Extract frontmatter
-    const frontmatterMatch = content.match(/^---\n([\s\S]*?)\n---/);
-    if (!frontmatterMatch) return;
-
-    const frontmatter = frontmatterMatch[1];
-    const afterFrontmatter = content.slice(frontmatterMatch[0].length);
+    const afterFrontmatter = split.body;
 
     if (gate === null) {
       // Clear pending_checkpoint - remove the YAML block if present
@@ -68,7 +63,7 @@ function syncPendingCheckpointToStateMd(gate: CheckpointGateState | null, status
       if (pendingCheckpointPattern.test(afterFrontmatter)) {
         const newAfter = afterFrontmatter.replace(pendingCheckpointPattern,
           '\n## Pending Checkpoint\n\nNone - checkpoint resolved.');
-        content = `---\n${frontmatter}\n---${newAfter}`;
+        content = `---\n${split.frontmatter}\n---${newAfter}`;
         fs.writeFileSync(stateMdPath, content);
       }
     } else {
@@ -93,13 +88,13 @@ pending_checkpoint:
 
       if (pendingPattern.test(afterFrontmatter)) {
         const newAfter = afterFrontmatter.replace(pendingPattern, pendingSection);
-        content = `---\n${frontmatter}\n---${newAfter}`;
+        content = `---\n${split.frontmatter}\n---${newAfter}`;
       } else {
         // Append before Next Action or at end
         const nextActionPattern = /\n## Next Action/;
         if (nextActionPattern.test(afterFrontmatter)) {
           const newAfter = afterFrontmatter.replace(nextActionPattern, `${pendingSection}\n\n## Next Action`);
-          content = `---\n${frontmatter}\n---${newAfter}`;
+          content = `---\n${split.frontmatter}\n---${newAfter}`;
         }
       }
       fs.writeFileSync(stateMdPath, content);
@@ -317,10 +312,7 @@ export function advancePhaseFromSnapshot(
   phases: ParsedPhase[],
   content: string
 ): PhaseAdvanceResult {
-  const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
-  if (!fmMatch || snapshot.currentPhaseIndex === null || !snapshot.phase) return { status: 'noop' };
-
-  const fm = fmMatch[1];
+  if (snapshot.currentPhaseIndex === null || !snapshot.phase) return { status: 'noop' };
   const idx = snapshot.currentPhaseIndex;
 
   // Idempotency: current phase must be in valid range
@@ -339,14 +331,16 @@ export function advancePhaseFromSnapshot(
   const nextPhase = nextIdx < phases.length ? phases[nextIdx].name : 'completed';
 
   // Atomic: update all fields in one frontmatter rewrite
-  let newFm = fm
-    .replace(/current_phase_index:\s*\d+/, `current_phase_index: ${nextIdx}`)
-    .replace(/phase:\s*\S+/, `phase: ${nextPhase}`);
-  if (/active_skill:/.test(newFm)) {
-    newFm = newFm.replace(/active_skill:\s*\S*/, 'active_skill:');
-  }
-
-  const newContent = content.replace(fmMatch[0], `---\n${newFm}\n---`);
+  const newContent = rewriteFrontmatter(content, (frontmatter) => {
+    let rewritten = frontmatter
+      .replace(/current_phase_index:\s*\d+/, `current_phase_index: ${nextIdx}`)
+      .replace(/phase:\s*\S+/, `phase: ${nextPhase}`);
+    if (/active_skill:/.test(rewritten)) {
+      rewritten = rewritten.replace(/active_skill:\s*\S*/, 'active_skill:');
+    }
+    return rewritten;
+  });
+  if (newContent === null) return { status: 'noop' };
   fs.writeFileSync(snapshot.path, newContent, 'utf8');
 
   return { status: 'advanced', from: snapshot.phase, to: nextPhase };

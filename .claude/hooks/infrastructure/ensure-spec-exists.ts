@@ -18,7 +18,7 @@ import {
   activeWorkspace,
   ensureDirExists,
 } from './paths';
-import { parseYamlObject } from './frontmatter-utils';
+import { parseYamlObject, rewriteFrontmatter } from './frontmatter-utils';
 
 function copyFolderSync(src: string, dest: string): void {
   if (!fs.existsSync(dest)) {
@@ -185,19 +185,18 @@ function migrateLegacyRootMode(): LegacyRootModeMigration {
   }
 
   const content = fs.readFileSync(statePath, 'utf8');
-  const frontmatterMatch = content.match(/^(---\r?\n)([\s\S]*?)(\r?\n---)/);
-  if (!frontmatterMatch) {
+  let mode: string | null = null;
+  const migratedContent = rewriteFrontmatter(content, (frontmatter) => {
+    const modeMatch = frontmatter.match(/^mode:\s*([^\n]*)\n?/m);
+    if (!modeMatch) {
+      return frontmatter;
+    }
+    mode = modeMatch[1].trim().replace(/^["']|["']$/g, '');
+    return frontmatter.replace(/^mode:\s*[^\n]*\n?/m, '');
+  });
+  if (migratedContent === null || mode === null) {
     return { migrated: false, mode: null };
   }
-
-  const modeMatch = frontmatterMatch[2].match(/^mode:\s*([^\r\n]*)\r?\n?/m);
-  if (!modeMatch) {
-    return { migrated: false, mode: null };
-  }
-
-  const mode = modeMatch[1].trim().replace(/^["']|["']$/g, '');
-  const migratedFrontmatter = frontmatterMatch[2].replace(/^mode:\s*[^\r\n]*\r?\n?/m, '');
-  const migratedContent = `${frontmatterMatch[1]}${migratedFrontmatter}${content.slice(frontmatterMatch[1].length + frontmatterMatch[2].length)}`;
   fs.writeFileSync(statePath, migratedContent, 'utf8');
   console.log('[hook] Migrated legacy root state: stripped mode:');
   return { migrated: true, mode };

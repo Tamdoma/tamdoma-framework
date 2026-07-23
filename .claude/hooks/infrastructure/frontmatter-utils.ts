@@ -11,6 +11,11 @@
 import * as yaml from 'js-yaml';
 import type { Frontmatter } from '../types';
 
+export interface FrontmatterSplit {
+  frontmatter: string;
+  body: string;
+}
+
 /**
  * Normalize line endings to LF for consistent parsing.
  * Handles: UTF-8 BOM, CRCRLF, CRLF, CR, LF
@@ -23,19 +28,43 @@ export function normalizeNewlines(text: string): string {
     .replace(/\r/g, '\n');        // CR -> LF
 }
 
+export function splitFrontmatter(content: string): FrontmatterSplit | null {
+  const normalized = normalizeNewlines(content);
+  const match = normalized.match(/^---\n([\s\S]*?)\n---/);
+  return match
+    ? { frontmatter: match[1], body: normalized.slice(match[0].length) }
+    : null;
+}
+
+export function rewriteFrontmatter(
+  content: string,
+  transform: (frontmatter: string) => string
+): string | null {
+  const split = splitFrontmatter(content);
+  return split
+    ? `---\n${transform(split.frontmatter)}\n---${split.body}`
+    : null;
+}
+
+export function removeFrontmatter(content: string): string {
+  const normalized = normalizeNewlines(content);
+  const split = splitFrontmatter(normalized);
+  return split
+    ? split.body.replace(/^\n/, '')
+    : normalized;
+}
+
 /**
  * Extract YAML frontmatter from content.
  * Returns parsed object, or null if no frontmatter found.
  * Returns { _error: message } if frontmatter exists but has parse errors.
  */
 export function extractFrontmatter(content: string): Frontmatter | null {
-  const normalized = normalizeNewlines(content);
-  const match = normalized.match(/^---\n([\s\S]*?)\n---/);
-
-  if (!match) return null;
+  const split = splitFrontmatter(content);
+  if (!split) return null;
 
   try {
-    return parseYamlObject(match[1]) as Frontmatter;
+    return parseYamlObject(split.frontmatter) as Frontmatter;
   } catch (e) {
     return { _error: (e as Error).message };
   }

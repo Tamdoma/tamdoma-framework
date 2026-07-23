@@ -82,7 +82,7 @@ function validatePathStateAndBatch(
   if (!pathResult.allowed) return { allowed: false, results };
 
   if (filePath.includes('state.md') && previousState) {
-    const transitionResult = validateStateTransition(previousState, content);
+    const transitionResult = validateStateTransition(previousState, content, filePath);
     results.push({ hook: 'state-transition', ...transitionResult });
     if (!transitionResult.allowed) return { allowed: false, results };
   }

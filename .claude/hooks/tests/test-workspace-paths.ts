@@ -92,6 +92,26 @@ workspace: website
     assertEqual(pathsModule.activeWorkspace(), 'website', 'Workspace field');
   });
 
+  test('activeWorkspace warns once per cached malformed state read', () => {
+    const target = statePath();
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, 'not frontmatter', 'utf8');
+    pathsModule.resetWorkspaceCache();
+    const originalLog = console.log;
+    const logs: string[] = [];
+    try {
+      console.log = (...values: unknown[]) => logs.push(values.map(String).join(' '));
+      assertEqual(pathsModule.activeWorkspace(), null, 'First malformed read');
+      assertEqual(pathsModule.activeWorkspace(), null, 'Cached malformed read');
+      assertEqual(logs.filter((line) => line.includes('frontmatter-parse-failed')).length, 1, 'Cached warning count');
+      pathsModule.resetWorkspaceCache();
+      assertEqual(pathsModule.activeWorkspace(), null, 'Reset malformed read');
+      assertEqual(logs.filter((line) => line.includes('frontmatter-parse-failed')).length, 2, 'Reset warning count');
+    } finally {
+      console.log = originalLog;
+    }
+  });
+
   test('resolveInWorkspace targets workspace root when active', () => {
     writeState(`---
 mode: direct

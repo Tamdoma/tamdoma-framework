@@ -16,6 +16,7 @@
 
 import * as fs from 'fs';
 import { extractFrontmatter, isFrontmatterError, normalizeNewlines } from './frontmatter-utils';
+import { emitFrontmatterParseWarning } from './hook-logger';
 import { readBlueprint } from './blueprint-resolution';
 import {
   readExtensionRegistry,
@@ -386,6 +387,10 @@ export function composeEffectivePhases(input: EffectivePhaseCompositionInput): E
 export function parseWorkspaceStateSnapshot(content: string, statePath: string): WorkspaceStateSnapshot | null {
   const frontmatter = extractFrontmatter(normalizeNewlines(content));
   if (!frontmatter || isFrontmatterError(frontmatter)) {
+    emitFrontmatterParseWarning(
+      statePath,
+      frontmatter ? frontmatter._error : 'missing frontmatter fence'
+    );
     return null;
   }
 

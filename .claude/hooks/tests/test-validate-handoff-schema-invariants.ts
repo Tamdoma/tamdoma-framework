@@ -226,6 +226,20 @@ test('unsupported verify recipe kind is blocked at parse time', () => {
   assertInvariantError(handoff(['INV-1']), 'INV_UNSUPPORTED_RECIPE_KIND');
 });
 
+test('fence-less invariant declaration is rejected as invalid', () => {
+  resetFixtures();
+  writeInvariant('invariant-fixture', 'INV-1', [
+    'id: INV-1',
+    'declared_at:',
+    '  phase: alpha',
+    'status: active',
+    'verify_recipe:',
+    '  kind: artifact-presence',
+    '  path: .spec/shared/business/example.md'
+  ].join('\n'));
+  assertInvariantError(handoff(['INV-1']), 'INV_INVALID_DECLARATION');
+});
+
 test('malformed supersession is blocked', () => {
   resetFixtures();
   writeInvariant('invariant-fixture', 'INV-1', [

@@ -10,6 +10,8 @@
 
 import * as fs from 'fs';
 import { rootSpecPath } from './paths';
+import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
+import { emitFrontmatterParseWarning } from './hook-logger';
 
 type Severity = 'BLOCK' | 'WARN' | 'NOTICE' | 'OFF';
 type ValidatorCategory = 'safety' | 'quality' | 'unknown';
@@ -110,21 +112,24 @@ function getProfileName(): string {
     }
   }
 
-  try {
-    const configPath = rootSpecPath('config.md');
-    if (fs.existsSync(configPath)) {
-      const content = fs.readFileSync(configPath, 'utf8');
-      const frontmatterMatch = content.match(/^---\n([\s\S]*?)\n---/);
-      if (frontmatterMatch) {
-        const yamlContent = frontmatterMatch[1];
-        const profileMatch = yamlContent.match(/validation_profile:\s*(\w+)/);
-        if (profileMatch && PROFILES[profileMatch[1].toLowerCase()]) {
-          return profileMatch[1].toLowerCase();
-        }
-      }
+  const configPath = rootSpecPath('config.md');
+  if (!fs.existsSync(configPath)) {
+    return 'balanced';
+  }
+
+  const frontmatter = extractFrontmatter(fs.readFileSync(configPath, 'utf8'));
+  if (!frontmatter || isFrontmatterError(frontmatter)) {
+    emitFrontmatterParseWarning(
+      configPath,
+      frontmatter ? frontmatter._error : 'missing frontmatter fence'
+    );
+    return 'balanced';
+  }
+  if (typeof frontmatter.validation_profile === 'string') {
+    const profileName = frontmatter.validation_profile.toLowerCase();
+    if (PROFILES[profileName]) {
+      return profileName;
     }
-  } catch {
-    // Ignore config read errors
   }
 
   return 'balanced';

@@ -26,6 +26,9 @@
  * @module validation/skill-naming
  */
 
+import { splitFrontmatter } from '../infrastructure/frontmatter-utils';
+import { formatFrontmatterParseWarning } from '../infrastructure/hook-logger';
+
 interface SkillNameValidResult {
   valid: true;
   excepted?: boolean;
@@ -106,19 +109,20 @@ export const EXCEPTION_LIST: Set<string> = new Set([
 // More flexible than verb-first to accommodate admin skills like "admin-project-status"
 export const SKILL_NAME_PATTERN: RegExp = /^(admin|arch|cast|design|dev|meta|test|write)-([a-z0-9]+)(?:-([a-z0-9-]+))?$/;
 
-const FRONTMATTER_BLOCK_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---/;
 const FRONTMATTER_NAME_PATTERN = /^name:\s*([^\s\n]+)/m;
 const PREFIX_PATTERN = /^([a-z]+)-/;
+
+function extractSkillNameFromFrontmatter(frontmatter: string): string | null {
+  const nameMatch = frontmatter.match(FRONTMATTER_NAME_PATTERN);
+  return nameMatch ? nameMatch[1].trim() : null;
+}
 
 /**
  * Extract the skill name from YAML frontmatter, or null when absent.
  */
 export function extractSkillName(content: string): string | null {
-  const frontmatterMatch = content.match(FRONTMATTER_BLOCK_PATTERN);
-  if (!frontmatterMatch) return null;
-
-  const nameMatch = frontmatterMatch[1].match(FRONTMATTER_NAME_PATTERN);
-  return nameMatch ? nameMatch[1].trim() : null;
+  const split = splitFrontmatter(content);
+  return split ? extractSkillNameFromFrontmatter(split.frontmatter) : null;
 }
 
 /**
@@ -183,7 +187,15 @@ export function validateSkillNaming(filePath: string, content: string): SkillNam
     return { allowed: true };
   }
 
-  const skillName = extractSkillName(content);
+  const split = splitFrontmatter(content);
+  if (!split) {
+    return {
+      allowed: true,
+      warning: formatFrontmatterParseWarning(filePath, 'missing frontmatter fence')
+    };
+  }
+
+  const skillName = extractSkillNameFromFrontmatter(split.frontmatter);
   if (!skillName) {
     return { allowed: true }; // Can't validate without name
   }

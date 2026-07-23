@@ -89,6 +89,11 @@ workspace: website
     assertFalse(state.includes('\rmode:'), 'mode line should not leave a stray carriage return');
     assertFalse(state.includes('mode:'), 'mode line should be removed');
     assertContains(state, 'last_updated: null', 'following field should be preserved');
+    assertEqual(
+      state,
+      '---\nlast_updated: null\nworkspace: website\n---\n\n# Root State\n',
+      'migration should preserve the normalized body exactly'
+    );
   });
 
   test('strips root mode again when it reappears', () => {

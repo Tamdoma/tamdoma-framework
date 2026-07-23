@@ -9,6 +9,7 @@ const PRELOAD_MODULE = './.claude/hooks/tests/harness/spec-sandbox-preload.ts';
 const BASELINE_TARGETS: string[] = [
   '.claude/hooks/tests/test-effective-phases.ts',
   '.claude/hooks/tests/test-effective-phase-closure.ts',
+  '.claude/hooks/tests/test-frontmatter-fence-closure.ts',
   '.claude/hooks/tests/test-integration-write-non-canonical.ts',
   '.claude/hooks/tests/test-write-lane-reachability.ts',
   '.claude/hooks/tests/test-declared-output-window.ts',

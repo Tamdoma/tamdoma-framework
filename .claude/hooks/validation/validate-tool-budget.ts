@@ -12,6 +12,8 @@
 
 import * as fs from 'fs';
 import { resolveInRepo } from '../infrastructure/paths';
+import { splitFrontmatter } from '../infrastructure/frontmatter-utils';
+import { formatFrontmatterParseWarning } from '../infrastructure/hook-logger';
 
 export const BASE_OUTPUT_BUDGET = 30000; // Max output tokens
 export const MIN_OUTPUT_BUDGET = 20000;  // Minimum usable output
@@ -58,14 +60,10 @@ export function loadToolRegistry(): ToolRegistry {
  * Parse mcp_tools from skill frontmatter
  * Simple YAML parsing for the mcp_tools array
  */
-const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---/;
 const INLINE_TOOLS_PATTERN = /mcp_tools:\s*\[(.*)\]/;
 
-export function parseSkillMcpTools(content: string): string[] {
-  const match = content.match(FRONTMATTER_PATTERN);
-  if (!match) return [];
-
-  const lines = match[1].split('\n');
+function parseMcpToolsFrontmatter(frontmatter: string): string[] {
+  const lines = frontmatter.split('\n');
   const tools: string[] = [];
   let inToolsArray = false;
 
@@ -90,6 +88,11 @@ export function parseSkillMcpTools(content: string): string[] {
   }
 
   return tools;
+}
+
+export function parseSkillMcpTools(content: string): string[] {
+  const split = splitFrontmatter(content);
+  return split ? parseMcpToolsFrontmatter(split.frontmatter) : [];
 }
 
 /**
@@ -122,7 +125,15 @@ export function validateToolBudget(filePath: string, content: string): ToolBudge
     return { valid: true, warnings: [] };
   }
 
-  const skillTools = parseSkillMcpTools(content);
+  const split = splitFrontmatter(content);
+  if (!split) {
+    return {
+      valid: true,
+      warnings: [formatFrontmatterParseWarning(filePath, 'missing frontmatter fence')],
+      budget: null
+    };
+  }
+  const skillTools = parseMcpToolsFrontmatter(split.frontmatter);
 
   if (skillTools.length === 0) {
     return { valid: true, warnings: [], budget: null };

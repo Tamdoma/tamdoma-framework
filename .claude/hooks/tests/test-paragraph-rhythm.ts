@@ -121,6 +121,13 @@ test('Non-content file path is skipped', () => {
   );
 });
 
+test('CRLF frontmatter removal preserves paragraph line reporting', () => {
+  const content = '---\r\nstatus: draft\r\n---\r\n\r\n## Test Section\r\n\r\nShort paragraph.\r\n';
+  const paragraphs = extractParagraphs(content);
+  assertEqual(paragraphs.length, 1, 'one paragraph should remain');
+  assertEqual(paragraphs[0].lineNumber, 7, 'paragraph line should remain stable');
+});
+
 // ============================================================================
 // Summary
 // ============================================================================

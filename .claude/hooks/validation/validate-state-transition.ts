@@ -6,31 +6,8 @@
 
 import * as fs from 'fs';
 import { resolveInClaude } from '../infrastructure/paths';
-import { normalizeNewlines } from '../infrastructure/frontmatter-utils';
-
-// Try to load js-yaml, fall back to basic parsing if not available
-let yaml: { load: (str: string) => unknown } | null = null;
-try {
-  yaml = require('js-yaml');
-} catch (e) {
-  yaml = {
-    load: function(content: string): Record<string, unknown> {
-      const result: Record<string, unknown> = {};
-      const lines = content.split('\n');
-      for (const line of lines) {
-        const match = line.match(/^([^:]+):\s*(.*)$/);
-        if (match) {
-          let value: unknown = match[2].trim();
-          if (value === 'true') value = true;
-          else if (value === 'false') value = false;
-          else if (value === 'null' || value === '') value = null;
-          result[match[1].trim()] = value;
-        }
-      }
-      return result;
-    }
-  };
-}
+import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
+import { emitFrontmatterParseWarning } from '../infrastructure/hook-logger';
 
 interface StateMachineDef {
   states: Record<string, StateDef>;
@@ -46,8 +23,6 @@ interface TransitionResult {
   allowed: boolean;
   message: string;
 }
-
-const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---/;
 
 /**
  * Load state machine definition
@@ -66,18 +41,17 @@ export function loadStateMachine(): StateMachineDef | null {
  * Note: workflow_state tracks state machine states (ready, phase_active, etc.)
  *       while phase tracks blueprint phase names (wireframes, content-writing, etc.)
  */
-function extractWorkflowState(content: string): string | null {
-  const normalized = normalizeNewlines(content);
-  const match = normalized.match(FRONTMATTER_PATTERN);
-  if (!match) return null;
-
-  try {
-    const frontmatter = yaml!.load(match[1]) as Record<string, unknown>;
-    // workflow_state drives state machine validation; phase is the backwards-compatible fallback
-    return (frontmatter.workflow_state as string) || (frontmatter.phase as string);
-  } catch {
+function extractWorkflowState(content: string, source: string): string | null {
+  const frontmatter = extractFrontmatter(content);
+  if (!frontmatter || isFrontmatterError(frontmatter)) {
+    emitFrontmatterParseWarning(
+      source,
+      frontmatter ? frontmatter._error : 'missing frontmatter fence'
+    );
     return null;
   }
+  // workflow_state drives state machine validation; phase is the backwards-compatible fallback
+  return (frontmatter.workflow_state as string) || (frontmatter.phase as string);
 }
 
 /**
@@ -85,15 +59,19 @@ function extractWorkflowState(content: string): string | null {
  * Uses workflow_state field for state machine validation (ready, phase_active, etc.)
  * Blueprint phase names are validated separately by validate-phase-sequence.js
  */
-export function validateStateTransition(previousContent: string, newContent: string): TransitionResult {
+export function validateStateTransition(
+  previousContent: string,
+  newContent: string,
+  statePath: string
+): TransitionResult {
   const sm = loadStateMachine();
 
   if (!sm) {
     return { allowed: true, message: 'No state machine defined - allowing' };
   }
 
-  const prevState = extractWorkflowState(previousContent);
-  const newState = extractWorkflowState(newContent);
+  const prevState = extractWorkflowState(previousContent, statePath);
+  const newState = extractWorkflowState(newContent, statePath);
 
   if (prevState === newState) {
     return { allowed: true, message: 'Workflow state unchanged' };

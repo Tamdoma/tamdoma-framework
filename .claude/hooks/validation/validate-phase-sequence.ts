@@ -7,8 +7,8 @@
 
 import * as fs from 'fs';
 import { specPath } from '../infrastructure/paths';
-import { emit } from '../infrastructure/hook-logger';
-import { normalizeNewlines } from '../infrastructure/frontmatter-utils';
+import { emit, emitFrontmatterParseWarning } from '../infrastructure/hook-logger';
+import { extractFrontmatter as extractSharedFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import {
   computePhaseSlots,
   formatInvalidSelection,
@@ -18,29 +18,6 @@ import {
   parseWorkspaceStateSnapshot
 } from '../infrastructure/phase-actor';
 import type { ParsedPhase, WorkspaceWorkflowState } from '../infrastructure/phase-actor';
-let yaml: { load: (str: string) => unknown } | null = null;
-try {
-  yaml = require('js-yaml');
-} catch {
-  yaml = {
-    load(content: string): Record<string, unknown> {
-      const result: Record<string, unknown> = {};
-      const lines = content.split('\n');
-      for (const line of lines) {
-        const match = line.match(/^([^:]+):\s*(.*)$/);
-        if (!match) {
-          continue;
-        }
-        let value: unknown = match[2].trim();
-        if (value === 'true') value = true;
-        else if (value === 'false') value = false;
-        else if (value === 'null' || value === '') value = null;
-        result[match[1].trim()] = value;
-      }
-      return result;
-    }
-  };
-}
 
 interface StateFileResult {
   path: string;
@@ -137,8 +114,6 @@ class CanonicalStateReadError extends Error {
 }
 
 
-const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---/;
-
 function readStateFile(statePath: string): StateFileResult {
   try {
     return {
@@ -164,18 +139,16 @@ export function findStateFile(): StateFileResult | null {
   return readStateFile(statePath);
 }
 
-function extractFrontmatter(content: string): StateFrontmatter | null {
-  const normalized = normalizeNewlines(content);
-  const match = normalized.match(FRONTMATTER_PATTERN);
-  if (!match) {
+function extractFrontmatter(content: string, statePath: string): StateFrontmatter | null {
+  const frontmatter = extractSharedFrontmatter(content);
+  if (!frontmatter || isFrontmatterError(frontmatter)) {
+    emitFrontmatterParseWarning(
+      statePath,
+      frontmatter ? frontmatter._error : 'missing frontmatter fence'
+    );
     return null;
   }
-
-  try {
-    return yaml!.load(match[1]) as StateFrontmatter;
-  } catch {
-    return null;
-  }
+  return frontmatter as StateFrontmatter;
 }
 
 function normalizeScopedItems(value: string | string[] | null | undefined): string[] {
@@ -431,7 +404,7 @@ export function resolveCanonicalPhaseTargetContext(request: PhaseSequenceRequest
   if (!stateFile) {
     return { target: resolveMissingCanonicalBlueprint(request, 'no-state'), workflowState: null };
   }
-  const state = extractFrontmatter(stateFile.content);
+  const state = extractFrontmatter(stateFile.content, stateFile.path);
   return state
     ? resolvePhaseTargetFromState(state, stateFile, request)
     : {
@@ -656,7 +629,7 @@ export function validatePhaseSequence(request: PhaseSequenceRequest): PhaseValid
   if (!stateFile) {
     return missingStateResult(request);
   }
-  const state = extractFrontmatter(stateFile.content);
+  const state = extractFrontmatter(stateFile.content, stateFile.path);
   if (!state) {
     return { allowed: true, message: 'Could not parse state file' };
   }

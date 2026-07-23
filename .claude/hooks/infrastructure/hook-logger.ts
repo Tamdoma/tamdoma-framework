@@ -45,6 +45,24 @@ export function emit(level: LogLevel, code: string, message: string, meta?: Reco
   output(trunc(line, MAX_CHARS));
 }
 
+export function frontmatterParseWarning(path: string, reason: string): DiagnosticEntry {
+  return {
+    code: 'frontmatter-parse-failed',
+    message: 'Could not parse frontmatter; using fallback',
+    meta: { path, reason }
+  };
+}
+
+export function formatFrontmatterParseWarning(path: string, reason: string): string {
+  const warning = frontmatterParseWarning(path, reason);
+  return `[tamdoma][WARN][${warning.code}] ${warning.message} ${kv(warning.meta)}`;
+}
+
+export function emitFrontmatterParseWarning(path: string, reason: string): void {
+  const warning = frontmatterParseWarning(path, reason);
+  emit('WARN', warning.code, warning.message, warning.meta);
+}
+
 /**
  * Emit a verbose multi-line message (only if VERBOSE mode is enabled).
  */

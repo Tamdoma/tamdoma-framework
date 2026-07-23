@@ -16,6 +16,7 @@
  */
 
 import { CONTENT_PATHS, matchesContentPath, repoRelativePath } from '../infrastructure/paths';
+import { removeFrontmatter } from '../infrastructure/frontmatter-utils';
 
 interface Paragraph {
   text: string;
@@ -60,7 +61,6 @@ export const THRESHOLDS = {
   longParagraphWords: 40 // What counts as "long" for wall detection
 } as const;
 
-const FRONTMATTER_PATTERN = /^---[\s\S]*?---\n?/;
 const BLANK_LINE_SPLIT_PATTERN = /\n\s*\n/;
 const WHITESPACE_PATTERN = /\s+/;
 const SENTENCE_SPLIT_PATTERN = /(?<=[.!?])\s+/;
@@ -96,7 +96,7 @@ export function countWords(text: string): number {
 export function extractParagraphs(content: string): Paragraph[] {
   const paragraphs: Paragraph[] = [];
 
-  const withoutFrontmatter = content.replace(FRONTMATTER_PATTERN, '');
+  const withoutFrontmatter = removeFrontmatter(content);
   const withoutCode = withoutFrontmatter.replace(/```[\s\S]*?```/g, '');
   const blocks = withoutCode.split(BLANK_LINE_SPLIT_PATTERN);
 

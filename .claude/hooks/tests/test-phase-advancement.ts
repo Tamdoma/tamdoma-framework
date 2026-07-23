@@ -152,6 +152,7 @@ phase: seo-planning
 current_phase_index: 4
 active_skill: test-audit-technical-seo
 blocked: false`);
+    fs.appendFileSync(WORKSPACE_STATE_PATH, '\n## Notes\n\nKeep this body.\n', 'utf8');
 
     const result = hookState.advancePhase();
     assertNotNull(result, 'advancePhase should return result');
@@ -162,6 +163,11 @@ blocked: false`);
     assertEqual(getIntField(fm, 'current_phase_index'), 5, 'current_phase_index');
     assertEqual(getStringField(fm, 'phase'), 'content-writing-prep', 'phase');
     assertEqual(getStringField(fm, 'active_skill'), '', 'active_skill should be cleared');
+    assertEqual(
+      fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8').endsWith('\n## Notes\n\nKeep this body.\n'),
+      true,
+      'state body should be preserved exactly'
+    );
   });
 
   test('advancePhase updates workspace-scoped execution state when root sentinel activates a workspace', () => {
