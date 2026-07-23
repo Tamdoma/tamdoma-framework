@@ -21,6 +21,18 @@ import { extractSkillName, validateSkillNaming } from '../validation/skill-namin
 import { resetTestSpecRoot, setTestSpecRoot } from '../infrastructure/paths';
 import { getProfile, invalidateCache } from '../infrastructure/validation-profile';
 
+const FRONTMATTER_BYTE_SHAPES: ReadonlyArray<{
+  name: string;
+  newline: string;
+  bom: string;
+}> = [
+  { name: 'LF', newline: '\n', bom: '' },
+  { name: 'CRLF', newline: '\r\n', bom: '' },
+  { name: 'CRCRLF', newline: '\r\r\n', bom: '' },
+  { name: 'CR', newline: '\r', bom: '' },
+  { name: 'BOM', newline: '\n', bom: '\uFEFF' }
+];
+
 function productionTypeScriptFiles(root: string): string[] {
   return fs.readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
     const fullPath = path.join(root, entry.name);
@@ -42,55 +54,48 @@ function hasFrontmatterFencePattern(source: string): boolean {
 }
 
 test('frontmatter utilities normalize supported byte shapes and preserve body boundaries', () => {
-  const variants = [
-    { newline: '\n', bom: '' },
-    { newline: '\r\n', bom: '' },
-    { newline: '\r\r\n', bom: '' },
-    { newline: '\r', bom: '' },
-    { newline: '\n', bom: '\uFEFF' }
-  ];
-  for (const { newline, bom } of variants) {
+  for (const { name, newline, bom } of FRONTMATTER_BYTE_SHAPES) {
     const content = `${bom}---${newline}name: example${newline}---${newline}${newline}Body${newline}`;
     assertDeepEqual(
       splitFrontmatter(content),
       { frontmatter: 'name: example', body: '\n\nBody\n' },
-      'split result'
+      `${name} split result`
     );
     assertEqual(
       rewriteFrontmatter(content, (frontmatter) => frontmatter.replace('example', 'updated')),
       '---\nname: updated\n---\n\nBody\n',
-      'rewrite result'
+      `${name} rewrite result`
     );
-    assertEqual(removeFrontmatter(content), '\nBody\n', 'remove result');
-    assertEqual(extractFrontmatter(content)?.name, 'example', 'typed extraction');
+    assertEqual(removeFrontmatter(content), '\nBody\n', `${name} remove result`);
+    assertEqual(extractFrontmatter(content)?.name, 'example', `${name} typed extraction`);
   }
 });
 
 test('frontmatter utilities preserve null and parse-error contracts', () => {
-  for (const newline of ['\n', '\r\n', '\r\r\n', '\r']) {
-    const noFence = `Body${newline}`;
-    assertEqual(splitFrontmatter(noFence), null, 'no-fence split');
-    assertEqual(rewriteFrontmatter(noFence, (value) => value), null, 'no-fence rewrite');
-    assertEqual(removeFrontmatter(noFence), 'Body\n', 'no-fence removal normalization');
-    assertEqual(extractFrontmatter(noFence), null, 'no-fence extraction');
+  for (const { name, newline, bom } of FRONTMATTER_BYTE_SHAPES) {
+    const noFence = `${bom}Body${newline}`;
+    assertEqual(splitFrontmatter(noFence), null, `${name} no-fence split`);
+    assertEqual(rewriteFrontmatter(noFence, (value) => value), null, `${name} no-fence rewrite`);
+    assertEqual(removeFrontmatter(noFence), 'Body\n', `${name} no-fence removal normalization`);
+    assertEqual(extractFrontmatter(noFence), null, `${name} no-fence extraction`);
 
-    const fenceOnly = `---${newline}name: example${newline}---`;
-    assertDeepEqual(splitFrontmatter(fenceOnly), { frontmatter: 'name: example', body: '' }, 'fence-only split');
-    assertEqual(rewriteFrontmatter(fenceOnly, (value) => value), '---\nname: example\n---', 'fence-only rewrite');
-    assertEqual(removeFrontmatter(fenceOnly), '', 'fence-only removal');
-    assertEqual(extractFrontmatter(fenceOnly)?.name, 'example', 'fence-only extraction');
+    const fenceOnly = `${bom}---${newline}name: example${newline}---`;
+    assertDeepEqual(splitFrontmatter(fenceOnly), { frontmatter: 'name: example', body: '' }, `${name} fence-only split`);
+    assertEqual(rewriteFrontmatter(fenceOnly, (value) => value), '---\nname: example\n---', `${name} fence-only rewrite`);
+    assertEqual(removeFrontmatter(fenceOnly), '', `${name} fence-only removal`);
+    assertEqual(extractFrontmatter(fenceOnly)?.name, 'example', `${name} fence-only extraction`);
 
-    const malformed = `---${newline}name: [${newline}---`;
-    assertDeepEqual(splitFrontmatter(malformed), { frontmatter: 'name: [', body: '' }, 'malformed split');
-    assertEqual(rewriteFrontmatter(malformed, (value) => value), '---\nname: [\n---', 'malformed rewrite');
-    assertEqual(removeFrontmatter(malformed), '', 'malformed removal');
-    assert(isFrontmatterError(extractFrontmatter(malformed)), 'malformed YAML must return _error');
+    const malformed = `${bom}---${newline}name: [${newline}---`;
+    assertDeepEqual(splitFrontmatter(malformed), { frontmatter: 'name: [', body: '' }, `${name} malformed split`);
+    assertEqual(rewriteFrontmatter(malformed, (value) => value), '---\nname: [\n---', `${name} malformed rewrite`);
+    assertEqual(removeFrontmatter(malformed), '', `${name} malformed removal`);
+    assert(isFrontmatterError(extractFrontmatter(malformed)), `${name} malformed YAML must return _error`);
 
-    const empty = `---${newline}${newline}---`;
-    assertDeepEqual(splitFrontmatter(empty), { frontmatter: '', body: '' }, 'empty split');
-    assertEqual(rewriteFrontmatter(empty, (value) => value), '---\n\n---', 'empty rewrite');
-    assertEqual(removeFrontmatter(empty), '', 'empty removal');
-    assert(isFrontmatterError(extractFrontmatter(empty)), 'empty YAML must return _error');
+    const empty = `${bom}---${newline}${newline}---`;
+    assertDeepEqual(splitFrontmatter(empty), { frontmatter: '', body: '' }, `${name} empty split`);
+    assertEqual(rewriteFrontmatter(empty, (value) => value), '---\n\n---', `${name} empty rewrite`);
+    assertEqual(removeFrontmatter(empty), '', `${name} empty removal`);
+    assert(isFrontmatterError(extractFrontmatter(empty)), `${name} empty YAML must return _error`);
   }
 });
 
@@ -182,7 +187,8 @@ test('closure detector catches legacy fence declarations without flagging unrela
 test('posttool progression derives state context from the effective snapshot', () => {
   const source = fs.readFileSync(path.join(process.cwd(), '.claude', 'hooks', 'posttool', 'posttool-agent.ts'), 'utf8');
   assert(!source.includes('parseStateContext'), 'redundant state parser must be removed');
-  assert(source.includes('stateContextFromSnapshot(phaseRead.snapshot, phaseRead.content)'), 'snapshot context must be reused');
+  assert(!source.includes('stateContextFromSnapshot'), 'single-use snapshot mapping helper must stay inlined');
+  assert(source.includes('normalizeProgressionMode(phaseRead.snapshot.mode)'), 'snapshot mode must be reused');
 });
 
 finish();

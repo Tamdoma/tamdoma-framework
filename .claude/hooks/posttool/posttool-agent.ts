@@ -27,8 +27,7 @@ import { normalizePath as normalizeGuardPath } from '../validation/validate-orch
 import {
   formatInvalidSelection,
   readEffectivePhaseSnapshot,
-  type ParsedPhase,
-  type WorkspaceStateSnapshot
+  type ParsedPhase
 } from '../infrastructure/phase-actor';
 import { evaluateVerificationDisposition, processProgression, analyzeToolOutput } from './posttool-core';
 import type { VerificationDisposition } from './posttool-core';
@@ -126,19 +125,6 @@ function normalizeProgressionMode(value: unknown): 'blueprint' | 'direct' | null
     return value;
   }
   return null;
-}
-
-function stateContextFromSnapshot(snapshot: WorkspaceStateSnapshot, stateContent: string): StateContext {
-  const parallelBlock = stateContent.match(/parallel_execution:[\s\S]*?(?=\n[a-z_]+:|$)/im);
-  const parallelTaskCount = parallelBlock ? (parallelBlock[0].match(/- task_id:/g) || []).length : 0;
-
-  return {
-    mode: normalizeProgressionMode(snapshot.mode),
-    blueprintName: snapshot.blueprint ?? undefined,
-    currentPhaseName: snapshot.phase ?? undefined,
-    currentPhaseIndex: snapshot.currentPhaseIndex ?? undefined,
-    expectedWorkerCount: parallelTaskCount > 0 ? parallelTaskCount : undefined
-  };
 }
 
 function getTaskScope(handoff: ParsedHandoff | null, taskOutput: string): string | undefined {
@@ -333,8 +319,16 @@ function processAgentProgression(context: AgentOutputContext, taskOutput: string
     return;
   }
   const phaseRead = readEffectivePhaseSnapshot();
-  const stateContext = phaseRead.kind === 'snapshot'
-    ? stateContextFromSnapshot(phaseRead.snapshot, phaseRead.content)
+  const stateContext: StateContext = phaseRead.kind === 'snapshot'
+    ? {
+        mode: normalizeProgressionMode(phaseRead.snapshot.mode),
+        blueprintName: phaseRead.snapshot.blueprint ?? undefined,
+        currentPhaseName: phaseRead.snapshot.phase ?? undefined,
+        currentPhaseIndex: phaseRead.snapshot.currentPhaseIndex ?? undefined,
+        expectedWorkerCount: phaseRead.content
+          .match(/parallel_execution:[\s\S]*?(?=\n[a-z_]+:|$)/im)?.[0]
+          .match(/- task_id:/g)?.length
+      }
     : { mode: null };
   const phaseResolution = stateContext.mode === 'blueprint' ? phaseRead.resolution : null;
   const verification = evaluateVerificationDisposition({

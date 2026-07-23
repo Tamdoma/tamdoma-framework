@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-07-23T20:21:40.096Z",
+  "_generated": "2026-07-23T21:15:38.977Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "37ceec59205098e33d5ce4d384d0599eac11497cd1cdc7ab4812c1f6784671d6",
@@ -66,7 +66,7 @@
     "infrastructure/subroutine-registry.ts": "5bfaede513f20dac753ae6ccd24879d48c151b678a01f2fa16da35f063f69353",
     "infrastructure/validation-profile.ts": "2d8d8581359504249608948ac91c1c21fbdca53e78a209bb2e92ca569ea5cb40",
     "infrastructure/verify-deliverables.ts": "cb8580f67a1f1c8e42d10a76d047bf979003642a935887155cc382ee8c88c305",
-    "posttool/posttool-agent.ts": "b037559fd47bec47292fcf84c9f4aa6d32c58c195851a7fc6beacb548e1b8f09",
+    "posttool/posttool-agent.ts": "768647b2bf324e85f6be1859a93160a565e2d6bcc24e4471eeff30b07918acdb",
     "posttool/posttool-core.ts": "75acca3397222d886a1d0c30e763d9b1cbc299f31e603b60932282df2b118eb7",
     "posttool/posttool-git-executor.ts": "7a7c3efdaaa92ff4500d98dd608b420088071eb13e89a1cb571053afd88ae8a4",
     "posttool/posttool-read.ts": "0280fd0de7f4d52e7198142c6ecbd95b7387f52b59f6789b0a67dd6569c45401",
@@ -124,7 +124,7 @@
     "tests/test-extension-selection-flow.ts": "ad8095fb05e8da688630fac0b9e4c3ac4169be0d53f2a18f3cf40ec1540a074c",
     "tests/test-extension-verify-gates.ts": "b326af889b2422f05c386b360cfccfe5ecbdccae8939318947a81ee101f452bc",
     "tests/test-fixture-consumer-state-isolation.ts": "02c5826ba064d104e738a3fe9ab74769f4b0ea68959859f88ea100116c788af8",
-    "tests/test-frontmatter-fence-closure.ts": "4867570b0b4518ed39f7256e47bd7fe99566a99899fbbaf51aca426b74c3f393",
+    "tests/test-frontmatter-fence-closure.ts": "c4d91c184f14a1ec9a7aa631c61ad607e1a24c2aa44e5fa730783ec5d148e79f",
     "tests/test-gates-integration.ts": "df5b38446d1f49c82d69c84eecc36e0646fe642291855f377198fce04299e9e7",
     "tests/test-git-executor.ts": "ce2c2836c71772165cbcd4ade0f292e7b0c1df44fc591fa4fa948e0eb41fe7aa",
     "tests/test-git-messages.ts": "70667aefd4b9ada6328e51b5ed634f04f476825d0cd12339673809ec826949aa",
