@@ -145,3 +145,18 @@ test("standalone svg keeps the existing unchecked serialization behavior", async
   const mappedClass = `_${report.class_hash_prefix}_${report.class_token_snapshot.indexOf("icon").toString(36)}`;
   expect(await readFile(svgPath, "utf8")).toBe(`<html><head></head><body><svg class="${mappedClass}"><style>.${mappedClass}{display:block}</style></svg></body></html>`);
 });
+
+test("standalone svg executable inline scripts halt with path attribution", async () => {
+  const fixture = await buildDistFixture("standalone-svg-inline-script", "seed-svg-script");
+  await writeFile(`${fixture.distPath}/icon.svg`, "<svg><script>document.querySelector('.bg-red')</script></svg>");
+
+  let halt: AnonymizerHaltError | undefined;
+  try {
+    await runPipeline(fixture.handoffPath);
+  } catch (error) {
+    if (error instanceof AnonymizerHaltError) halt = error;
+    else throw error;
+  }
+  expect(halt?.errorCode).toBe("JS_AMBIGUOUS_CLASS_CONSTRUCTION");
+  expect(halt?.errorContext.path).toBe("icon.svg#inline-script-1");
+});

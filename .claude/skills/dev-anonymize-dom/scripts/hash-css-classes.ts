@@ -11,24 +11,31 @@ import { replaceClassLiterals, SourceReplacement } from "../libraries/js-source-
 import { derivePRNG, sha8 } from "../libraries/site-prng";
 import { listFiles } from "../libraries/tree-hash";
 
+type BabelNode = {
+  type: string;
+  start: number;
+  end: number;
+  loc?: { start: { line: number; column: number } };
+  value?: string;
+  name?: string;
+  property?: BabelNode;
+  object?: BabelNode;
+  arguments?: BabelNode[];
+  left?: BabelNode;
+  right?: BabelNode;
+  computed?: boolean;
+  callee?: BabelNode;
+};
+
 type BabelPath = {
-  node: {
-    type: string;
-    start: number;
-    end: number;
-    loc?: { start: { line: number; column: number } };
-    value?: string;
-    name?: string;
-    property?: { type: string; name?: string; value?: string };
-    object?: { type: string; property?: { type: string; name?: string } };
-    arguments?: BabelPath["node"][];
-    left?: BabelPath["node"];
-    right?: BabelPath["node"];
-    computed?: boolean;
-    callee?: BabelPath["node"];
-  };
-  parent?: BabelPath["node"];
+  node: BabelNode;
+  parent?: BabelNode;
   parentPath?: BabelPath;
+};
+
+type JsRewriteContext = {
+  filePath: string;
+  location: string;
 };
 
 const traverse = (traverseModule as { default?: typeof traverseModule }).default ?? traverseModule;
@@ -63,6 +70,19 @@ const rewriteCssClasses = (source: string, mapping: Record<string, string>): str
   return root.toString();
 };
 
+const rewriteSelectorClasses = (selector: string, mapping: Record<string, string>, context: JsRewriteContext): string => {
+  const processor = selectorParser((selectors) => {
+    selectors.walkClasses((classNode) => {
+      classNode.value = mapping[classNode.value] ?? classNode.value;
+    });
+  });
+  try {
+    return processor.processSync(selector);
+  } catch {
+    return haltAmbiguousJS(context.filePath, context.location);
+  }
+};
+
 const rewriteDocumentClasses = (document: HtmlNode, mapping: Record<string, string>): void => {
   walkHtml(document, (node) => {
     const classAttr = getAttr(node, "class");
@@ -75,15 +95,26 @@ const rewriteDocumentClasses = (document: HtmlNode, mapping: Record<string, stri
   });
 };
 
-const rewriteSvgClasses = (source: string, mapping: Record<string, string>): string => {
+const rewriteSvgClasses = (source: string, mapping: Record<string, string>, svgPath: string): string => {
   const document = parseHtml(source);
   rewriteDocumentClasses(document, mapping);
+  let ordinal = 0;
+  walkHtml(document, (node) => {
+    if (node.tagName !== "script") return;
+    ordinal += 1;
+    const hasExternalReference = ["src", "href", "xlink:href"].some((name) => getAttr(node, name));
+    const inlineText = (node.childNodes ?? []).map((child) => child.value ?? child.data ?? "").join("");
+    if (!hasExternalReference && isExecutableInlineScript(node) && inlineText.trim()) {
+      haltAmbiguousJS(`${svgPath}#inline-script-${ordinal}`, "standalone-svg");
+    }
+  });
   return serializeHtml(document);
 };
 
 const rewriteHtmlClassesChecked = (source: string, mapping: Record<string, string>, pagePath: string): string => {
   const document = parseHtml(source);
   rewriteDocumentClasses(document, mapping);
+  rewriteInlineScripts(document, mapping, pagePath);
   return serializeHtmlChecked(source, document, {
     passName: "hash-css-classes",
     pagePath,
@@ -97,29 +128,65 @@ const literalLocation = (node: BabelPath["node"]): string =>
 const propertyName = (node: BabelPath["node"] | undefined): string | undefined =>
   node?.property?.name ?? node?.property?.value;
 
-const unknownClassApiNames = new Set(["addClass", "removeClass", "toggleClass", "hasClass"]);
+const unknownClassApiNames = new Set(["addClass", "removeClass", "toggleClass", "hasClass", "matches", "closest", "getElementsByClassName"]);
 
-const isClassListCall = (node: BabelPath["node"]): boolean =>
-  node.type === "CallExpression"
-  && node.callee?.type === "MemberExpression"
-  && node.callee.object?.type === "MemberExpression"
-  && !node.callee.computed
-  && node.callee.object.property?.name === "classList"
-  && ["add", "remove", "toggle", "contains"].includes(node.callee.property?.name ?? "");
+const isCallExpression = (node: BabelPath["node"]): boolean =>
+  node.type === "CallExpression" || node.type === "OptionalCallExpression";
 
-const isSetAttributeClassCall = (node: BabelPath["node"]): boolean =>
-  node.type === "CallExpression"
-  && node.callee?.type === "MemberExpression"
-  && node.callee.property?.name === "setAttribute"
-  && node.arguments?.[0]?.type === "StringLiteral"
-  && node.arguments[0].value === "class";
+const isMemberExpression = (node: BabelNode | undefined): node is BabelNode =>
+  node?.type === "MemberExpression" || node?.type === "OptionalMemberExpression";
+
+const isClassListCall = (node: BabelPath["node"]): boolean => {
+  const callee = node.callee;
+  if (!isCallExpression(node) || !isMemberExpression(callee) || !isMemberExpression(callee.object)) return false;
+  return !callee.computed
+    && callee.object.property?.name === "classList"
+    && ["add", "remove", "toggle", "contains"].includes(callee.property?.name ?? "");
+};
+
+const isSetAttributeClassCall = (node: BabelPath["node"]): boolean => {
+  const callee = node.callee;
+  return isCallExpression(node)
+    && isMemberExpression(callee)
+    && callee.property?.name === "setAttribute"
+    && node.arguments?.[0]?.type === "StringLiteral"
+    && node.arguments[0].value === "class";
+};
+
+const staticMemberCallName = (node: BabelPath["node"]): string | undefined => {
+  const callee = node.callee;
+  if (!isMemberExpression(callee)) return undefined;
+  if (callee.computed) {
+    return callee.property?.type === "StringLiteral" ? callee.property.value : undefined;
+  }
+  return callee.property?.type === "Identifier" ? callee.property.name : undefined;
+};
+
+const encodeInlineSafeLiteral = (value: string): string =>
+  (JSON.stringify(value) as string)
+    .replaceAll("<", "\\u003c")
+    .replaceAll("\u2028", "\\u2028")
+    .replaceAll("\u2029", "\\u2029");
+
+const selectorCallReplacement = (node: BabelNode, mapping: Record<string, string>, filePath: string): SourceReplacement | undefined => {
+  const callName = staticMemberCallName(node);
+  if (callName !== "querySelector" && callName !== "querySelectorAll") return undefined;
+  const selectorArg = node.arguments?.[0];
+  if (selectorArg?.type !== "StringLiteral") return haltAmbiguousJS(filePath, literalLocation(node));
+  const location = literalLocation(selectorArg);
+  return {
+    start: selectorArg.start,
+    end: selectorArg.end,
+    value: encodeInlineSafeLiteral(rewriteSelectorClasses(selectorArg.value ?? "", mapping, { filePath, location })),
+  };
+};
 
 const rewriteJsClasses = (source: string, mapping: Record<string, string>, filePath: string): string => {
   const ast = babelParser.parse(source, { sourceType: "unambiguous", plugins: ["jsx", "typescript"], ranges: true });
   const replacements: SourceReplacement[] = [];
 
   traverse(ast, {
-    CallExpression(pathRef: BabelPath) {
+    "CallExpression|OptionalCallExpression"(pathRef: BabelPath) {
       const node = pathRef.node;
       if (isClassListCall(node)) {
         for (const arg of node.arguments ?? []) {
@@ -129,10 +196,12 @@ const rewriteJsClasses = (source: string, mapping: Record<string, string>, fileP
       }
       if (isSetAttributeClassCall(node)) {
         const classArg = node.arguments?.[1];
-        if (classArg?.type !== "StringLiteral") haltAmbiguousJS(filePath, literalLocation(node));
+        if (classArg?.type !== "StringLiteral") return haltAmbiguousJS(filePath, literalLocation(node));
         replacements.push({ start: classArg.start + 1, end: classArg.end - 1, value: rewriteClassValue(classArg.value ?? "", mapping) });
       }
-      if (node.callee?.type === "MemberExpression" && unknownClassApiNames.has(propertyName(node.callee) ?? "")) {
+      const selectorReplacement = selectorCallReplacement(node, mapping, filePath);
+      if (selectorReplacement) replacements.push(selectorReplacement);
+      if (isMemberExpression(node.callee) && unknownClassApiNames.has(propertyName(node.callee) ?? "")) {
         haltAmbiguousJS(filePath, literalLocation(node));
       }
     },
@@ -156,13 +225,52 @@ const rewriteJsClasses = (source: string, mapping: Record<string, string>, fileP
     AssignmentExpression(pathRef: BabelPath) {
       const node = pathRef.node;
       if (node.left?.type === "MemberExpression" && node.left.property?.name === "className") {
-        if (node.right?.type !== "StringLiteral") haltAmbiguousJS(filePath, literalLocation(node));
+        if (node.right?.type !== "StringLiteral") return haltAmbiguousJS(filePath, literalLocation(node));
         replacements.push({ start: node.right.start + 1, end: node.right.end - 1, value: rewriteClassValue(node.right.value ?? "", mapping) });
       }
     },
   });
 
   return replaceClassLiterals(source, replacements);
+};
+
+const javascriptMimeEssences = new Set([
+  "application/ecmascript",
+  "application/javascript",
+  "application/x-ecmascript",
+  "application/x-javascript",
+  "text/ecmascript",
+  "text/javascript",
+  "text/javascript1.0",
+  "text/javascript1.1",
+  "text/javascript1.2",
+  "text/javascript1.3",
+  "text/javascript1.4",
+  "text/javascript1.5",
+  "text/jscript",
+  "text/livescript",
+  "text/x-ecmascript",
+  "text/x-javascript",
+]);
+
+const isExecutableInlineScript = (node: HtmlNode): boolean => {
+  if (getAttr(node, "src")) return false;
+  const type = getAttr(node, "type")?.value.trim().toLowerCase() ?? "";
+  return type === "" || type === "module" || javascriptMimeEssences.has(type);
+};
+
+const rewriteInlineScripts = (document: HtmlNode, mapping: Record<string, string>, pagePath: string): void => {
+  let ordinal = 0;
+  walkHtml(document, (node) => {
+    if (node.tagName !== "script") return;
+    ordinal += 1;
+    if (!isExecutableInlineScript(node)) return;
+    const scriptPath = `${pagePath}#inline-script-${ordinal}`;
+    for (const child of node.childNodes ?? []) {
+      if (child.nodeName !== "#text") haltAmbiguousJS(scriptPath, "non-text-child");
+      child.value = rewriteJsClasses(child.value ?? child.data ?? "", mapping, scriptPath);
+    }
+  });
 };
 
 export const hashCssClasses = async (distPath: string, siteSeed: string, config: NetworkConfig, emitMap = false, siteId = "site"): Promise<ClassRewriteResult> => {
@@ -201,7 +309,8 @@ export const hashCssClasses = async (distPath: string, siteSeed: string, config:
   }
   for (const filePath of files.filter((value) => value.endsWith(".svg"))) {
     const source = await readFile(filePath, "utf8");
-    await writeFile(filePath, rewriteSvgClasses(source, mapping));
+    const svgPath = path.relative(distPath, filePath).split(path.sep).join("/");
+    await writeFile(filePath, rewriteSvgClasses(source, mapping, svgPath));
   }
   for (const filePath of files.filter((value) => value.endsWith(".js"))) {
     const source = await readFile(filePath, "utf8");
