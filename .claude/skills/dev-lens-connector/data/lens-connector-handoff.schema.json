@@ -9,6 +9,9 @@
       "properties": {
         "project_name": { "type": "string", "minLength": 1 },
         "mockup_host": { "type": "string", "minLength": 1 },
+        "site_host": { "type": "string", "minLength": 1 },
+        "built_page_path": { "type": "string", "minLength": 1 },
+        "deployment_evidence_path": { "type": "string", "minLength": 1 },
         "variants_dir": { "type": "string", "minLength": 1 },
         "deliverable_dir": { "type": "string", "minLength": 1 },
         "gallery_title": { "type": "string", "minLength": 1 },
@@ -64,6 +67,24 @@
     }
   },
   "allOf": [
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/register-site-host" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["site_host"] } }
+      }
+    },
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/open-site-round" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["deliverable_dir", "site_host", "built_page_path", "deployment_evidence_path"] } }
+      }
+    },
     {
       "if": {
         "required": ["subroutines"],

@@ -1,44 +1,13 @@
-import type { IntegrationCommand, IntegrationContext } from '../../_internal/types';
+import type { IntegrationCommand } from '../../_internal/types';
 import {
-  LensHttpError,
+  createOrFindDomain,
   exchangeLensPartnerSession,
   getLensProjectId,
-  lensProjectRoute,
   lensProvisioningRequestJson,
-  parseLensDomain,
   parseLensPartner,
   writeLensCommandArtifact
 } from '../shared';
-import type { LensDomain, LensDomainResponse, LensPartnerResponse } from '../shared';
-
-async function createOrFindDomain(
-  session: Pick<IntegrationContext, 'baseUrl' | 'basePath' | 'agentToken'>,
-  projectId: string,
-  host: string
-): Promise<{ created: boolean; domain: LensDomain }> {
-  const route = lensProjectRoute(projectId, '/domains');
-  try {
-    const payload = await lensProvisioningRequestJson<{ domain: LensDomainResponse }>(session, 'POST', route, {
-      host,
-      mode: 'exact'
-    });
-    return { created: true, domain: parseLensDomain(payload.domain) };
-  } catch (error) {
-    if (!(error instanceof LensHttpError) || error.status !== 409 || error.code !== 'DOMAIN_EXISTS') {
-      throw error;
-    }
-    const listed = await lensProvisioningRequestJson<{ domains: LensDomainResponse[] }>(session, 'GET', route);
-    const existing = listed.domains
-      .map(parseLensDomain)
-      .find((candidate) => candidate.host === host && candidate.mode === 'exact');
-    if (!existing) {
-      throw new Error(
-        `Lens reported DOMAIN_EXISTS for host "${host}" (mode exact) on project ${projectId}, but the domain list does not contain it`
-      );
-    }
-    return { created: false, domain: existing };
-  }
-}
+import type { LensPartnerResponse } from '../shared';
 
 const ensureDomain: IntegrationCommand = async (ctx) => {
   const projectId = getLensProjectId(ctx.profile, ctx.settings, ctx.envValues);

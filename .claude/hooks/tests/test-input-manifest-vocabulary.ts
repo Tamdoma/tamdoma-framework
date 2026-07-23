@@ -93,12 +93,15 @@ const EXPECTED_WORKSPACE_ARTIFACT_ROOT_BINDINGS = [
   'dev-build-astro/prep/compute-batch-assignments.inputs.required.output_path',
   'dev-build-astro/prep/compute-content-batch-assignments.inputs.required.output_path',
   'dev-build-astro/targeted/apply-change.inputs.required.output_path',
+  'dev-build-astro/targeted/apply-site-annotations.inputs.required.output_path',
   'dev-cf-pages-deploy.inputs.optional.network_root',
   'dev-cf-pages-deploy.inputs.variants[deploy_mode=pitch].pitch_root',
   'dev-cf-pages-deploy.inputs.variants[deploy_mode=satellite].site_root',
   'dev-cf-workers-deploy.inputs.variants[deploy_action=bring_up].project_root',
   'dev-cf-workers-deploy.inputs.variants[deploy_action=go_live].project_root',
   'dev-cf-workers-deploy.inputs.variants[deploy_action=prep].project_root',
+  'dev-cf-workers-deploy.inputs.variants[deploy_action=review_deploy].project_root',
+  'dev-cf-workers-deploy/phases/review-deploy.inputs.required.project_root',
   'dev-create-pitch.inputs.required.output_root',
   'write-satellite-content.inputs.required.output_dir'
 ] as const;

@@ -12,7 +12,7 @@
  * mockup host, publish identity round-trip, unprovisioned project, upload
  * unavailable, missing manifest, unconfirmed resolve, partial resolve failure.
  */
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,13 +26,27 @@ import { CONNECTOR_HALT_CODES, type ConnectorHaltCode } from './libraries/connec
 import {
   parseReviewSession,
   readReviewSession,
+  readSiteReviewSession,
   scanRounds,
   writeReviewSession,
+  writeSiteRoundArtifact,
+  writeSiteReviewSession,
   writeRoundArtifact,
   type ReviewSession
 } from './libraries/review-state';
 import { deriveVariantDisplay, generateGalleryHtml, listVariantFiles, parsePresentation } from './generate-gallery';
 import { classifyProbeFailure, probeMockupHost } from './probe-mockup-host';
+
+interface MetaSlice {
+  route: string;
+  title: string;
+  description: string;
+  h1_first_nonempty_text: string;
+}
+
+const { extractMetaSlice } = require('../../_shared/libraries/meta-slice/index.js') as {
+  extractMetaSlice: (distPath: string) => MetaSlice[];
+};
 
 const skillRoot = '.claude/skills/dev-lens-connector';
 const fixtureRoot = `${skillRoot}/fixtures`;
@@ -44,6 +58,32 @@ export interface GateHalt {
 }
 
 export type GateResult = { ok: true } | { ok: false; halt: GateHalt };
+
+export function siteIdentityGate(localDist: string, status: number | null, servedHtml: string | null): GateResult {
+  if (status === null) {
+    return { ok: false, halt: { code: 'SITE_HOST_UNREACHABLE', message: 'site host did not produce an HTTP observation' } };
+  }
+  if (servedHtml === null) {
+    return { ok: false, halt: { code: 'SITE_CONTENT_NOT_SERVED', message: `site host answered ${status} without HTML` } };
+  }
+  const servedDist = mkdtempSync(join(tmpdir(), 'lens-served-site-'));
+  try {
+    writeFileSync(join(servedDist, 'index.html'), servedHtml);
+    const local = extractMetaSlice(localDist).find((entry) => entry.route === '/');
+    const served = extractMetaSlice(servedDist).find((entry) => entry.route === '/');
+    if (JSON.stringify(local) !== JSON.stringify(served)) {
+      return { ok: false, halt: { code: 'SITE_CONTENT_NOT_SERVED', message: 'served title, description, or first H1 differs from the local built page' } };
+    }
+    const runtimeCount = servedHtml.split('https://lens.tamdoma.ai/widget-runtime.js').length - 1;
+    const widgetCount = servedHtml.split('https://lens.tamdoma.ai/widget.js').length - 1;
+    if (runtimeCount !== 1 || widgetCount !== 1) {
+      return { ok: false, halt: { code: 'WIDGET_NOT_INJECTED', message: `expected one runtime and widget marker; got ${runtimeCount}/${widgetCount}` } };
+    }
+    return { ok: true };
+  } finally {
+    rmSync(servedDist, { recursive: true, force: true });
+  }
+}
 
 // --- Partner YAML gate (connectors/doctor Step 1) ---
 
@@ -430,6 +470,22 @@ function recordPublishIdentityCases(record: RecordCase, gallery: GalleryFixtureC
   }, expectedPublishIdentity), 'MOCKUP_CONTENT_NOT_SERVED', ['200', 'no-object', 'Fixture Gallery']));
 }
 
+function recordSiteIdentityCases(record: RecordCase): void {
+  const localDist = mkdtempSync(join(tmpdir(), 'lens-local-site-'));
+  const baseHtml = '<html><head><title>Fixture Site</title><meta name="description" content="Built page"></head><body><h1>Fixture Home</h1></body></html>';
+  const injectedHtml = baseHtml.replace('</head>', '<script src="https://lens.tamdoma.ai/widget-runtime.js"></script></head>')
+    .replace('</body>', '<script src="https://lens.tamdoma.ai/widget.js"></script></body>');
+  try {
+    writeFileSync(join(localDist, 'index.html'), baseHtml);
+    record('site-host-unreachable', expectHalt(siteIdentityGate(localDist, null, null), 'SITE_HOST_UNREACHABLE', ['HTTP observation']));
+    record('site-content-not-served', expectHalt(siteIdentityGate(localDist, 200, injectedHtml.replace('Fixture Home', 'Wrong Home')), 'SITE_CONTENT_NOT_SERVED', ['first H1']));
+    record('site-widget-not-injected', expectHalt(siteIdentityGate(localDist, 200, baseHtml), 'WIDGET_NOT_INJECTED', ['0/0']));
+    record('site-identity-round-trip-valid', siteIdentityGate(localDist, 200, injectedHtml).ok ? [] : ['valid site identity was rejected']);
+  } finally {
+    rmSync(localDist, { recursive: true, force: true });
+  }
+}
+
 function recordResolveAndHandoffCases(record: RecordCase, context: FixtureHandoffValidationContext): void {
   record('missing-manifest', expectHalt(enumerateResolvableIds(null), 'MISSING_APPLIED_ANNOTATIONS', ['refine']));
   const enumeration = enumerateResolvableIds(readFixture('manifests/applied-annotations.json'));
@@ -640,6 +696,22 @@ function recordReviewStateCase(record: RecordCase): void {
     };
     writeReviewSession(tempDir, session);
     const roundTrip = readReviewSession(tempDir);
+    const siteSession = {
+      $schema: 'lens-site-review-state-v1' as const,
+      project_id: 'proj_fixture',
+      site_host: 'fixture-site.workers.dev',
+      start_url: 'https://fixture-site.workers.dev/',
+      deployment_proof_path: '.spec/workspaces/website/logs/deploy/review-deploy.latest.json',
+      active_round: 1,
+      rounds: [{
+        round: 1,
+        status: 'complete' as const,
+        deployment_path: '.spec/workspaces/website/logs/deploy/review-deploy.latest.json'
+      }]
+    };
+    writeSiteReviewSession(tempDir, siteSession);
+    const siteRoundTrip = readSiteReviewSession(tempDir);
+    const siteVerificationPath = writeSiteRoundArtifact(tempDir, 1, 'verification', { round: 1, verified: true });
     writeRoundArtifact(tempDir, 1, 'publish', { round: 1, published: [] });
     writeRoundArtifact(tempDir, 2, 'annotations', { round: 2 });
     const rounds = scanRounds(tempDir);
@@ -652,6 +724,8 @@ function recordReviewStateCase(record: RecordCase): void {
     }
     record('review-state-helpers', [
       ...failureIf(JSON.stringify(roundTrip) !== JSON.stringify(session), 'session round-trip mismatch'),
+      ...failureIf(JSON.stringify(siteRoundTrip) !== JSON.stringify(siteSession), 'site session round-trip mismatch'),
+      ...failureIf(!existsSync(siteVerificationPath), 'site round verification artifact was not written'),
       ...failureIf(leftoverTemp.length !== 0, `atomic write left temp files: ${leftoverTemp.join(', ')}`),
       ...failureIf(rounds.length !== 2, `expected 2 scanned rounds, got ${rounds.length}`),
       ...failureIf(rounds[0]?.status !== 'complete', 'round-001 with publish.json must be complete'),
@@ -685,6 +759,7 @@ async function run(): Promise<void> {
   const record: RecordCase = (name, failures) => results.push({ name, failures });
   await recordPartnerAndProbeCases(record);
   recordUploadCases(record);
+  recordSiteIdentityCases(record);
   const gallery = createGalleryFixtureContext();
   recordPublishIdentityCases(record, gallery);
   recordResolveAndHandoffCases(record, createHandoffValidationContext());

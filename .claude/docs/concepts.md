@@ -18,6 +18,8 @@
 
 Blueprints declare cross-phase promises in `## Phase Contracts` with `### Blocking`, `### Advisory`, and `### No Blocking Cross-Phase Contract` tables. Blocking rows use `enforced_by` values `handoff-schema`, `hook`, `deterministic-deliverable-verification`, `skill-gate-script`, `test-verify`, or `framework-verify` to name the layer that owns the promise. This is an authoring coverage discipline: handoff-shape validation still validates handoff JSON, deterministic deliverable verification still checks produced files, `test-verify` still performs deeper cross-reference checks, and skill-shape conformance still scans skill structure.
 
+Cross-phase contracts must name the artifact shape at the producer/consumer boundary, not only the phase names. A producer writes and verifies its own evidence shape before the consumer mutates downstream state; the consumer references that evidence rather than recreating its facts. For iterative review, this means source application produces an applied-annotations manifest, deployment produces commit/build/probe evidence, and only then may the connector authorize closure.
+
 ## Operator Invariants
 
 Operator invariants are proactive run-scoped contracts declared under `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. They bind subsequent active-workspace handoffs through resolver-owned `operator_invariant_refs[]` and hook validation, remaining active until explicitly superseded.

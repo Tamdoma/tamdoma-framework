@@ -1,4 +1,5 @@
 import { createGithubRestClient, GithubRestClient, RepoVisibility } from "./github-rest";
+import path from "node:path";
 import { DeployAccount } from "./contracts";
 import { halt } from "./halt-codes";
 import { readSecret, redact, registerSecret } from "../../../_shared/libraries/secret-env";
@@ -48,6 +49,14 @@ type PushProductionBranchInput = {
   git?: GitCommandRunner;
 };
 
+type ExactFileCommitInput = {
+  project_root: string;
+  files: string[];
+  message: string;
+  dry_run: boolean;
+  git?: GitCommandRunner;
+};
+
 const provisionPhase = "provision/repo-provision";
 
 export const resolveGithubToken = (account: Pick<DeployAccount, "github_token_env">): string | null => {
@@ -93,6 +102,65 @@ const firstRemoteTip = (stdout: string): string | null => {
   if (trimmed.length === 0) return null;
   const [tip] = trimmed.split(/\s+/);
   return tip;
+};
+
+const exactProjectPaths = (projectRoot: string, files: string[]): string[] => {
+  const root = path.resolve(projectRoot);
+  return files.map((file) => {
+    if (path.isAbsolute(file)) {
+      halt("SOURCE_COMMIT_FAILED", "declared source path must be relative to the project root", provisionPhase, { path: file });
+    }
+    const resolved = path.resolve(root, file);
+    if (!resolved.startsWith(`${root}${path.sep}`)) {
+      halt("SOURCE_COMMIT_FAILED", "declared source path escapes the project root", provisionPhase, { path: file });
+    }
+    return path.relative(root, resolved).replace(/\\/g, "/");
+  });
+};
+
+export const commitExactFiles = async ({
+  project_root,
+  files,
+  message,
+  dry_run,
+  git = defaultGit,
+}: ExactFileCommitInput): Promise<string> => {
+  const exactFiles = exactProjectPaths(project_root, [...new Set(files)]);
+  if (exactFiles.length === 0) {
+    halt("SOURCE_COMMIT_FAILED", "at least one declared source path is required", provisionPhase);
+  }
+  if (dry_run) return "dry-run";
+  const status = await requireGit(git, ["status", "--porcelain", "--", ...exactFiles], project_root);
+  if (status.stdout.trim().length === 0) {
+    return (await requireGit(git, ["rev-parse", "HEAD"], project_root)).stdout.trim();
+  }
+  await requireGit(git, ["add", "--", ...exactFiles], project_root);
+  await requireGit(git, ["commit", "--only", "-m", message, "--", ...exactFiles], project_root);
+  return (await requireGit(git, ["rev-parse", "HEAD"], project_root)).stdout.trim();
+};
+
+export const verifyRemoteProductionCommit = async ({
+  owner,
+  name,
+  project_root,
+  production_branch,
+  github_token,
+  expected_commit,
+  dry_run,
+  git = defaultGit,
+}: PushProductionBranchInput & { expected_commit: string }): Promise<boolean> => {
+  registerSecret(github_token);
+  if (dry_run) return false;
+  const remote = authenticatedRemote(owner, name, github_token);
+  const remoteTip = firstRemoteTip((await requireGit(git, ["ls-remote", "--heads", remote, production_branch], project_root)).stdout);
+  if (remoteTip !== expected_commit) {
+    halt("REMOTE_COMMIT_MISMATCH", "remote production branch does not carry the expected review commit", provisionPhase, {
+      branch: production_branch,
+      expected_commit,
+      remote_commit: remoteTip,
+    });
+  }
+  return true;
 };
 
 export const pushProductionBranch = async ({

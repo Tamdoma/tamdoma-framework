@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { extractMockupCorpus } from '../../_shared/libraries/mockup-paragraph-coverage/scripts/lib/mockup-extractor';
 import { normalizeText } from '../../_shared/libraries/mockup-paragraph-coverage/scripts/lib/normalizer';
 import { extractWriterFiles } from '../../_shared/libraries/mockup-paragraph-coverage/scripts/lib/writer-extractor';
+import { annotationFingerprint } from '../../_shared/libraries/annotation-fingerprint';
 
 const DISPOSITIONS = ['applied_design', 'applied_content', 'needs_operator', 'out_of_scope', 'already_applied'] as const;
 type Disposition = (typeof DISPOSITIONS)[number];
@@ -64,22 +65,6 @@ interface FixtureResult {
 }
 
 const fixtureRoot = '.claude/skills/design-create-mockup/test/refine-fixtures';
-
-function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
-  if (value !== null && typeof value === 'object') {
-    const entries = Object.keys(value as Record<string, unknown>).sort()
-      .map((key) => `${JSON.stringify(key)}:${canonicalJson((value as Record<string, unknown>)[key])}`);
-    return `{${entries.join(',')}}`;
-  }
-  return JSON.stringify(value);
-}
-
-export function annotationFingerprint(annotation: Pick<SnapshotAnnotation, 'comment' | 'targetType' | 'target'>): string {
-  return createHash('sha256')
-    .update(canonicalJson({ comment: annotation.comment, targetType: annotation.targetType, target: annotation.target }))
-    .digest('hex');
-}
 
 export function normalizedTextSha256(content: string): string {
   return createHash('sha256').update(content.replace(/\r\n/g, '\n')).digest('hex');

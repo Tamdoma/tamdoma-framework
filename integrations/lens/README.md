@@ -6,6 +6,7 @@
 
 - `bun run integration lens doctor`
 - `bun run integration lens ensure-domain --agent-acknowledged-write true --connector-handoff <handoff-path>`
+- `bun run integration lens ensure-site-domain --host <site-host> --agent-acknowledged-write true --connector-handoff <handoff-path>`
 - `bun run integration lens ensure-mockup-host --host <mockup-host> --agent-acknowledged-write true --connector-handoff <handoff-path>`
 - `bun run integration lens ensure-project --name <project-name> --agent-acknowledged-write true --connector-handoff <handoff-path>`
 - `bun run integration lens ensure-review-link --start-url <url> [--label <label>] --agent-acknowledged-write true --connector-handoff <handoff-path>`
@@ -38,11 +39,11 @@ Project set — consumed by the runner commands. Project API keys start with `le
 - `LENS_PROJECT_API_KEY_PROD`
 - `LENS_PROJECT_ID_PROD`
 
-Partner set — bootstrap/automation credential consumed command-locally by `mint-key`, `rotate-key`, `partner`, the four `ensure-*` provisioning commands, and `refresh-mockup-host` (declared as `profiles.prod.credentials.partner_api_key_env`; profile resolution itself never reads it). Partner API keys start with `lenspp_`:
+Partner set — bootstrap/automation credential consumed command-locally by `mint-key`, `rotate-key`, `partner`, the guarded `ensure-*` provisioning commands, and `refresh-mockup-host` (declared as `profiles.prod.credentials.partner_api_key_env`; profile resolution itself never reads it). Partner API keys start with `lenspp_`:
 
 - `LENS_PARTNER_API_KEY_PROD`
 
-`mint-key`, `rotate-key`, `partner`, the four `ensure-*` commands, and `refresh-mockup-host` are credential-tolerant: they run without `LENS_PROJECT_API_KEY_PROD` because they run before it exists (or produce it).
+`mint-key`, `rotate-key`, `partner`, the guarded `ensure-*` commands, and `refresh-mockup-host` are credential-tolerant: they run without `LENS_PROJECT_API_KEY_PROD` because they run before it exists (or produce it).
 
 ## How Agents Reach Lens
 
@@ -72,7 +73,7 @@ Scopes the runner commands need:
 - `mockups.read` — `GET /v1/projects/{projectId}/mockups`
 - `mockups.write` — `POST /v1/projects/{projectId}/mockups`, `DELETE /v1/projects/{projectId}/mockups?path=`
 
-`mint-key`, `rotate-key`, `partner`, and the four `ensure-*` commands skip the runner-managed exchange and exchange the partner key command-locally instead, each with its minimal scope set:
+`mint-key`, `rotate-key`, `partner`, and the guarded provisioning commands skip the runner-managed exchange and exchange the partner key command-locally instead, each with its minimal scope set:
 
 | Command | Requested scopes |
 | --- | --- |
@@ -81,6 +82,7 @@ Scopes the runner commands need:
 | `rotate-key` | `projects.read`, `keys.read`, `keys.manage` |
 | `ensure-project` | `projects.read`, `projects.write` |
 | `ensure-domain` | `partner.read`, `domains.read`, `domains.write` (`partner.read` because the command sources the host from the partner record) |
+| `ensure-site-domain` | `domains.read`, `domains.write` (the explicit host needs no partner read) |
 | `ensure-mockup-host` | `partner.read`, `partner.write` |
 | `refresh-mockup-host` | `partner.write` |
 | `ensure-review-link` | `review-links.read`, `review-links.write` |
@@ -113,21 +115,28 @@ Requested scopes at `POST /v1/auth/token` are granted subject to the partner key
 
 ## Provisioning Commands
 
-The four `ensure-*` commands take a partner from "project doesn't exist" to "client-ready review link" idempotently. All four are guarded writes (`--agent-acknowledged-write true`) and exchange the partner key command-locally.
+The guarded `ensure-*` commands take a project from "doesn't exist" to a client-ready mockup or built-site review link idempotently. They require `--agent-acknowledged-write true` and exchange the partner key command-locally.
 
 - `ensure-project --name <project-name>` — lists the tenancy's projects and matches by name or `client_slug`; a match is a no-op that reports the existing ids. When absent it `POST /v1/projects { name }` (Lens derives `client_slug` server-side): the new project's API key plaintext prints once in the standard reveal block, and one plain line instructs pasting the project id into the root `.env` as `LENS_PROJECT_ID_PROD`. The command never reads or writes `.env`, and the JSON result/artifact carry only masked key metadata (`keyPrefix`, `keyLast4`).
 - `ensure-mockup-host --host <mockup-host>` — reads `GET /v1/partner/mockup-hostname`, then provisions with `PUT /v1/partner/mockup-hostname { "hostname": "<mockup-host>" }` only when no active host exists and there is no different pending hostname. It reports the CNAME target (`dns_target`) and lifecycle status. When an active `mockup_host` exists, it reports it and exits without mutating; a wrong active or different pending hostname is corrected in the Lens dashboard.
 - `refresh-mockup-host` — runs one guarded `POST /v1/partner/mockup-hostname/refresh`. Pending DNS/certificate states return success with `promoted: false`; an active hostname returns `promoted: true`; a parsed `failed` lifecycle status throws a command failure. HTTP errors such as `HOSTNAME_NOT_FOUND`, `RATE_LIMITED`, and `CLOUDFLARE_ERROR` propagate with their `LensHttpError` context.
 - `ensure-domain` — takes no data flags: it reads the active partner `mockup_host` and registers it as an allowed host on the configured project with `mode: exact`. When the partner has no active `mockup_host` it fails naming the provision → CNAME → refresh flow as the prerequisite. A 409 `DOMAIN_EXISTS` response is idempotent success. It gates review-link start URLs and widget origin checks; it is not a static-serving precondition (see Serving contract under Publishing Mockups).
+- `ensure-site-domain --host <site-host>` — registers an explicit built-site staging host with `mode: exact` using only domain read/write scopes. A typed `DOMAIN_EXISTS` response is idempotent success. It does not read or alter the partner mockup-host lifecycle.
 - `ensure-review-link --start-url <url> [--label <label>]` — reuses an active review link whose normalized `startUrl` matches, else creates one. A 400 `START_URL_NOT_ALLOWED` error propagates naming the prerequisite commands.
 
-`ensure-domain` and `ensure-review-link` resolve the project id from `LENS_PROJECT_ID_PROD` (like `mint-key`); `ensure-project`, `ensure-mockup-host`, and `refresh-mockup-host` run before that env var exists. Bootstrap order: `ensure-project` → paste id → `ensure-mockup-host` → operator adds the reported CNAME → `refresh-mockup-host` until `promoted: true` → `ensure-domain` → `ensure-review-link`.
+`ensure-domain`, `ensure-site-domain`, and `ensure-review-link` resolve the project id from `LENS_PROJECT_ID_PROD` (like `mint-key`); `ensure-project`, `ensure-mockup-host`, and `refresh-mockup-host` run before that env var exists. Mockup bootstrap order remains: `ensure-project` → paste id → `ensure-mockup-host` → operator adds the reported CNAME → `refresh-mockup-host` until `promoted: true` → `ensure-domain` → `ensure-review-link`.
 
 Each command writes its machine-readable result to `.temp/integrations/lens/<project-id>/<command>.latest.json` (unscoped under `.temp/integrations/lens/` for partner-level results without a project id).
 
 ## Publishing Mockups
 
 `bun run integration lens upload --dir <folder> --agent-acknowledged-write true --connector-handoff <handoff-path>` mirrors one local folder to the project's mockup root: it uploads the complete local file set (multipart batches over `POST /v1/projects/{projectId}/mockups`, each form field name the relative path), prunes every remote path absent locally (`DELETE ?path=`), then re-lists and fails loudly unless the remote set exactly equals the local set. **Callers pass the complete intended serving set — anything absent locally is pruned remotely.** An empty local folder is refused outright, since mirroring it would wipe the remote set. Files are served by the Mockups Worker at the partner `mockup_host` under `/<client_slug>/`; the slug derives server-side from the project row, so the caller never supplies it. Framework callers publish exclusively through this `/v1` route and never hold R2 credentials.
+
+## Reviewing Built Sites
+
+Built-site review does not use mockup upload. `dev-cf-workers-deploy` serves the existing `dist/` through a kit-owned wrapper only while deploy config `review.mode` is on. The wrapper injects `widget-runtime.js` and `widget.js` into HTML at serve time; source files and `dist/` remain injection-free, while non-HTML asset responses pass through unchanged.
+
+The connector registers the workers.dev host with `ensure-site-domain`, verifies a known local built page against the served title/description/first-H1 slice, requires exactly one of each widget marker, and ensures one review link rooted at `https://<site-host>/`. Durable site state uses `$schema: lens-site-review-state-v1` under workspace development deliverables, outside the repository Workers Builds deploys. Each fix round pulls a byte-identical snapshot, delegates source application/proof to `dev-build-astro`, redeploys exact declared files through `review_deploy`, then resolves only annotations covered by the producer manifest. Confirmed go-live proves the static-only build and widget absence before DNS mutation.
 
 Local pre-validation fails all-or-nothing before any network call: allowed extensions `.html .css .js .mjs .json .svg .png .jpg .jpeg .webp .gif .ico .woff .woff2 .ttf`, 10 MiB per file, no empty files, and POSIX-relative paths (no `..` segments, encoded separators, backslashes, or trailing slashes). Batches split at 200 files / 50 MiB. POST and DELETE share a 60/min rate limit; there is no retry loop — a rate-limited or failed run fails loudly, and because the mirror is idempotent, rerunning the same folder converges. The prune never runs after a failed upload.
 
@@ -187,7 +196,7 @@ The Markdown artifact is human-readable and groups annotations by page URL. The 
 
 ## Write Guard
 
-`resolve`, `rotate-key`, `upload`, the four `ensure-*` commands, and `refresh-mockup-host` are the write commands. The runner refuses to dispatch any of them without `--agent-acknowledged-write true`. PreToolUse also requires a schema-valid `--connector-handoff` selecting the command's owning `dev-lens-connector` subroutine. `resolve` additionally requires one explicit `--id` and an `--applied-annotations` manifest whose latest round proves that id was applied; `upload` requires one explicit `--dir`.
+`resolve`, `rotate-key`, `upload`, all `ensure-*` commands, and `refresh-mockup-host` are write commands. The runner refuses to dispatch any of them without `--agent-acknowledged-write true`. PreToolUse also requires a schema-valid `--connector-handoff` selecting the command's owning `dev-lens-connector` subroutine. `resolve` additionally requires one explicit `--id` and an `--applied-annotations` manifest whose latest round proves that id was applied; `upload` requires one explicit `--dir`.
 
 ## CSP Requirements
 

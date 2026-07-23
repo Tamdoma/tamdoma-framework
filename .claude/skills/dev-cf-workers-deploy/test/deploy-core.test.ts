@@ -2,20 +2,21 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync } from "fs";
 import { cp, mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
+import { pathToFileURL } from "url";
 import { dump, load } from "js-yaml";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { checkLiveness, createGoLiveReadinessDependencies, runBringUp, runGoLive, runPrep, verifyDeployedSitemap } from "../scripts/deploy-core";
+import { assertReviewWrapperMatchesKit, checkLiveness, createGoLiveReadinessDependencies, probeReviewWidget, runBringUp, runGoLive, runPrep, verifyDeployedSitemap, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, createResolverCollector, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient } from "../scripts/libraries/github-rest";
-import { provisionRepository } from "../scripts/libraries/repo-provision";
+import { commitExactFiles, provisionRepository, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
-import type { DnsRecord } from "../scripts/libraries/contracts";
+import type { DnsRecord, ProjectDeployConfig } from "../scripts/libraries/contracts";
 import { writeJsonAtomic, writeYamlAtomic } from "../../_shared/libraries/atomic-write";
 
 const originalEnv = { ...process.env };
@@ -484,6 +485,165 @@ test("prep writes preview-safe wrangler config and project deploy config", async
   });
   expect(await readFile(fixture.projectConfigPath, "utf8")).toContain("account_label: primary");
   expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
+});
+
+test("prep installs the byte-equal kit review wrapper", async () => {
+  const fixture = await createFixture("prep-review-wrapper");
+  await runPrep(fixture.prepHandoffPath);
+  const wrapperPath = path.join(fixture.projectRoot, "lens-review-worker.mjs");
+  expect(existsSync(wrapperPath)).toBe(true);
+  await expect(assertReviewWrapperMatchesKit(wrapperPath)).resolves.toBeUndefined();
+  await writeFile(wrapperPath, "export default {};\n");
+  await expect(assertReviewWrapperMatchesKit(wrapperPath)).rejects.toThrow("REVIEW_WRAPPER_MISMATCH");
+});
+
+test("review wrapper bypasses non-HTML and injects both widget scripts exactly once", async () => {
+  type ElementHandler = { element: (element: { append: (content: string) => void }) => void };
+  class FixtureHtmlRewriter {
+    private readonly handlers: Array<{ selector: string; handler: ElementHandler }> = [];
+
+    on(selector: string, handler: ElementHandler): FixtureHtmlRewriter {
+      this.handlers.push({ selector, handler });
+      return this;
+    }
+
+    async transform(response: Response): Promise<Response> {
+      let html = await response.text();
+      for (const { selector, handler } of this.handlers) {
+        handler.element({
+          append: (content) => {
+            html = html.replace(`</${selector}>`, `${content}</${selector}>`);
+          },
+        });
+      }
+      return new Response(html, { status: response.status, headers: response.headers });
+    }
+  }
+  const globalWithRewriter = globalThis as typeof globalThis & { HTMLRewriter: typeof FixtureHtmlRewriter };
+  const priorRewriter = globalWithRewriter.HTMLRewriter;
+  globalWithRewriter.HTMLRewriter = FixtureHtmlRewriter;
+  try {
+    const wrapperUrl = pathToFileURL(path.resolve(".claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs")).href;
+    const workerModule = await import(wrapperUrl) as {
+      default: { fetch: (request: Request, env: { ASSETS: { fetch: (request: Request) => Promise<Response> } }) => Promise<Response> };
+    };
+    const request = new Request("https://fixture.example/");
+    const nonHtml = new Response("asset", { headers: { "content-type": "text/plain" } });
+    expect(await workerModule.default.fetch(request, { ASSETS: { fetch: async () => nonHtml } })).toBe(nonHtml);
+
+    const htmlResponse = await workerModule.default.fetch(request, {
+      ASSETS: { fetch: async () => new Response("<html><head></head><body>Site</body></html>", { headers: { "content-type": "text/html" } }) },
+    });
+    const injected = await htmlResponse.text();
+    expect(injected.split("https://lens.tamdoma.ai/widget-runtime.js")).toHaveLength(2);
+    expect(injected.split("https://lens.tamdoma.ai/widget.js")).toHaveLength(2);
+
+    const repeatResponse = await workerModule.default.fetch(request, {
+      ASSETS: { fetch: async () => new Response(injected, { headers: { "content-type": "text/html" } }) },
+    });
+    expect(await repeatResponse.text()).toBe(injected);
+  } finally {
+    globalWithRewriter.HTMLRewriter = priorRewriter;
+  }
+});
+
+test("review config adds only main and the named assets binding to the static shape", async () => {
+  const fixture = await createFixture("review-config-shape");
+  await runPrep(fixture.prepHandoffPath);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const reviewConfig = wranglerReviewConfigFromProject({
+    ...config,
+    review: { mode: "on", wrapper_path: "lens-review-worker.mjs" },
+  });
+  expect(reviewConfig).toEqual({
+    name: "fixture-site",
+    compatibility_date: "2026-06-11",
+    main: "lens-review-worker.mjs",
+    assets: { directory: "./dist", binding: "ASSETS", not_found_handling: "404-page" },
+  });
+  expect(Object.keys(reviewConfig).sort()).toEqual(["assets", "compatibility_date", "main", "name"]);
+});
+
+test("exact-file review commits never stage undeclared paths and reject project escapes", async () => {
+  const calls: string[][] = [];
+  const git = async (args: string[]) => {
+    calls.push(args);
+    if (args[0] === "status") return { exit_code: 0, stdout: " M wrangler.jsonc\n", stderr: "" };
+    if (args[0] === "rev-parse") return { exit_code: 0, stdout: "commit-123\n", stderr: "" };
+    return { exit_code: 0, stdout: "", stderr: "" };
+  };
+  const commit = await commitExactFiles({
+    project_root: "website",
+    files: ["wrangler.jsonc", "src/pages/index.astro"],
+    message: "review refresh",
+    dry_run: false,
+    git,
+  });
+  expect(commit).toBe("commit-123");
+  expect(calls.find((args) => args[0] === "add")).toEqual([
+    "add", "--", "wrangler.jsonc", "src/pages/index.astro",
+  ]);
+  expect(calls.some((args) => args.includes("-A"))).toBe(false);
+  await expect(commitExactFiles({
+    project_root: "website",
+    files: ["../outside.txt"],
+    message: "invalid",
+    dry_run: false,
+    git,
+  })).rejects.toThrow("SOURCE_COMMIT_FAILED");
+});
+
+test("review remote verification rejects a production branch that does not carry the expected commit", async () => {
+  await expect(verifyRemoteProductionCommit({
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    github_token: "super-secret-github-token",
+    expected_commit: "expected-head",
+    dry_run: false,
+    git: async (args) => args[0] === "ls-remote"
+      ? { exit_code: 0, stdout: "stale-head\trefs/heads/main\n", stderr: "" }
+      : { exit_code: 1, stdout: "", stderr: "unexpected git command" },
+  })).rejects.toThrow("REMOTE_COMMIT_MISMATCH");
+});
+
+test("review widget probe rejects missing injection and accepts exactly-once injection", async () => {
+  globalThis.fetch = (async () => new Response(
+    '<html><head><script src="https://lens.tamdoma.ai/widget-runtime.js"></script></head><body><script src="https://lens.tamdoma.ai/widget.js"></script></body></html>',
+    { status: 200, headers: { "content-type": "text/html" } },
+  )) as typeof fetch;
+  await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present")).resolves.toMatchObject({
+    runtime_count: 1,
+    widget_count: 1,
+  });
+  await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "absent")).rejects.toThrow("REVIEW_WIDGET_PROBE_FAILED");
+});
+
+test("review_deploy handoff schema requires declared affected files", () => {
+  const valid = validateWithSchema(deployHandoffSchema, {
+    $schema: "handoff-v1",
+    inputs: {
+      deploy_action: "review_deploy",
+      project_root: "website",
+      project_config_path: ".spec/workspaces/website/infrastructure/deploy.yaml",
+      registry_path: ".spec/shared/infrastructure/deploy-accounts.yaml",
+      affected_files: ["src/pages/index.astro"],
+    },
+    outputs: { log_path: ".spec/workspaces/website/logs/review-deploy.log" },
+  });
+  const invalid = validateWithSchema(deployHandoffSchema, {
+    $schema: "handoff-v1",
+    inputs: {
+      deploy_action: "review_deploy",
+      project_root: "website",
+      project_config_path: ".spec/workspaces/website/infrastructure/deploy.yaml",
+      registry_path: ".spec/shared/infrastructure/deploy-accounts.yaml",
+    },
+    outputs: { log_path: ".spec/workspaces/website/logs/review-deploy.log" },
+  });
+  expect(valid).toBe(true);
+  expect(invalid).toBe(false);
 });
 
 test("prep persists optional build poll budget", async () => {
@@ -982,6 +1142,40 @@ test("go_live unconfirmed live preview emits occupied plan without config-sync s
   expect(existsSync(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"))).toBe(false);
   expect(requests.every((request) => request.method === "GET" && request.url.includes("/dns_records?"))).toBe(true);
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
+test("go_live performs no DNS mutation when the review-off widget probe fails", async () => {
+  const fixture = await createFixture("go-live-review-off-before-dns");
+  await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  config.review = {
+    mode: "on",
+    wrapper_path: "lens-review-worker.mjs",
+    build_evidence_path: "review-build.json",
+    probe_evidence_path: "review-probe.json",
+  };
+  await writeYaml(fixture.projectConfigPath, config);
+  const deletedRecordIds: string[] = [];
+  const client: CfRestClient = {
+    ...createRollbackClient([
+      { id: "old-a", name: "www.example.test", type: "A", content: "203.0.113.10", proxied: true, ttl: 300 },
+    ], deletedRecordIds, [], "active"),
+    triggerBuild: async () => "review-off-build",
+    buildStatus: async () => "success",
+  };
+
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+    createCfRestClient: () => client,
+    commitExactFiles: async () => "review-off-commit",
+    pushProductionBranch: async () => true,
+    verifyRemoteProductionCommit: async () => true,
+    probeReviewWidget: async () => {
+      throw new DeployHalt("REVIEW_WIDGET_PROBE_FAILED", "widget remains", "validation/review-widget");
+    },
+  })).rejects.toThrow("REVIEW_MODE_ACTIVE");
+
+  expect(deletedRecordIds).toEqual([]);
+  expect(existsSync(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"))).toBe(false);
 });
 
 test("go_live config-declared failure after DNS deletion restores exact occupied records", async () => {

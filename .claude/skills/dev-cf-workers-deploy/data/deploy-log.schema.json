@@ -4,6 +4,38 @@
   "oneOf": [
     {
       "type": "object",
+      "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "worker_name", "wrangler_config_path", "wrapper_path", "affected_files", "commit_sha", "remote_commit_verified", "build_uuid", "build_status", "workers_dev_url", "widget_probe", "iso_timestamp"],
+      "properties": {
+        "_schema_version": { "const": "2.0.0" },
+        "_deploy_run_id": { "type": "string" },
+        "deploy_action": { "const": "review_deploy" },
+        "dry_run": { "type": "boolean" },
+        "worker_name": { "type": "string" },
+        "wrangler_config_path": { "type": "string" },
+        "wrapper_path": { "type": "string" },
+        "affected_files": { "type": "array", "items": { "type": "string" } },
+        "commit_sha": { "type": "string" },
+        "remote_commit_verified": { "type": "boolean" },
+        "build_uuid": { "type": "string" },
+        "build_status": { "type": "string" },
+        "workers_dev_url": { "type": "string" },
+        "widget_probe": {
+          "type": "object",
+          "required": ["status_code", "content_type", "runtime_count", "widget_count"],
+          "properties": {
+            "status_code": { "type": "integer" },
+            "content_type": { "type": "string" },
+            "runtime_count": { "type": "integer" },
+            "widget_count": { "type": "integer" }
+          },
+          "additionalProperties": false
+        },
+        "iso_timestamp": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
       "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "wrangler_config_path", "project_config_path", "worker_name", "forbidden_routing_keys_present", "iso_timestamp"],
       "properties": {
         "_schema_version": { "const": "2.0.0" },

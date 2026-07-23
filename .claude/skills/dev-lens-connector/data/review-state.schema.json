@@ -1,13 +1,36 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tamdoma.local/schemas/dev-lens-connector/review-state.schema.json",
+  "oneOf": [
+    {
+      "required": ["$schema", "project_id", "client_slug", "mockup_host", "active_round", "rounds"],
+      "properties": {
+        "$schema": { "const": "lens-review-state-v1" },
+        "client_slug": { "type": "string", "minLength": 1 },
+        "mockup_host": { "type": "string", "minLength": 1 }
+      },
+      "not": { "anyOf": [{ "required": ["site_host"] }, { "required": ["start_url"] }, { "required": ["deployment_proof_path"] }] }
+    },
+    {
+      "required": ["$schema", "project_id", "site_host", "start_url", "deployment_proof_path", "active_round", "rounds"],
+      "properties": {
+        "$schema": { "const": "lens-site-review-state-v1" },
+        "site_host": { "type": "string", "minLength": 1 },
+        "start_url": { "type": "string", "minLength": 1 },
+        "deployment_proof_path": { "type": "string", "minLength": 1 }
+      },
+      "not": { "anyOf": [{ "required": ["client_slug"] }, { "required": ["mockup_host"] }] }
+    }
+  ],
   "type": "object",
-  "required": ["$schema", "project_id", "client_slug", "mockup_host", "active_round", "rounds"],
   "properties": {
-    "$schema": { "const": "lens-review-state-v1" },
+    "$schema": { "enum": ["lens-review-state-v1", "lens-site-review-state-v1"] },
     "project_id": { "type": "string", "minLength": 1 },
     "client_slug": { "type": "string", "minLength": 1 },
     "mockup_host": { "type": "string", "minLength": 1 },
+    "site_host": { "type": "string", "minLength": 1 },
+    "start_url": { "type": "string", "minLength": 1 },
+    "deployment_proof_path": { "type": "string", "minLength": 1 },
     "review_link": {
       "type": "object",
       "required": ["id", "url", "start_url"],
@@ -30,7 +53,10 @@
           "status": { "enum": ["complete", "incomplete"] },
           "publish_path": { "type": "string", "minLength": 1 },
           "annotations_path": { "type": "string", "minLength": 1 },
-          "resolve_path": { "type": "string", "minLength": 1 }
+          "resolve_path": { "type": "string", "minLength": 1 },
+          "deployment_path": { "type": "string", "minLength": 1 },
+          "applied_annotations_path": { "type": "string", "minLength": 1 },
+          "verification_path": { "type": "string", "minLength": 1 }
         },
         "additionalProperties": false
       }

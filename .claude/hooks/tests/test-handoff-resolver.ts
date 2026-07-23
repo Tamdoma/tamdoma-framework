@@ -498,6 +498,71 @@ test('explicit earlier Lens phase is valid while mockups refine is active', () =
   }
 });
 
+test('site review checkpoint permits the explicit earlier Astro annotation producer', () => {
+  try {
+    setBlueprintState('website/local-business-website', 'site-client-review');
+    const report = draft({
+      skillName: 'dev-build-astro',
+      mode: 'blueprint',
+      blueprint: 'local-business-website',
+      phase: 'development-page-assembly',
+      scope: 'page-assembly',
+      subroutines: ['targeted/apply-site-annotations'],
+      phaseInputs: { annotations_path: '/.spec/workspaces/website/deliverables/development/site/site-review/round-001/annotations.json' },
+      manifest: { required: [] },
+      dependencyRegistry
+    });
+    assertEqual(report.draft_handoff.phase, 'development-page-assembly', 'Should preserve earlier Astro phase');
+    assertEqual(report.draft_handoff.scope, 'page-assembly', 'Should preserve Astro phase scope');
+    assertEqual(JSON.stringify(report.draft_handoff.subroutines), JSON.stringify(['targeted/apply-site-annotations']), 'Should preserve site annotation leaf');
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('site review checkpoint permits the explicit earlier review deploy action', () => {
+  try {
+    setBlueprintState('website/local-business-website', 'site-client-review');
+    const report = draft({
+      skillName: 'dev-cf-workers-deploy',
+      mode: 'blueprint',
+      blueprint: 'local-business-website',
+      phase: 'deployment-bringup',
+      scope: 'bring_up',
+      subroutines: ['phases/review-deploy'],
+      phaseInputs: { deploy_action: 'review_deploy', affected_files: ['src/data/home.json'] },
+      manifest: { required: [] },
+      dependencyRegistry
+    });
+    assertEqual(report.draft_handoff.phase, 'deployment-bringup', 'Should preserve earlier deployment phase');
+    assertEqual(report.draft_handoff.scope, 'bring_up', 'Should preserve deployment phase scope');
+    assertEqual(report.draft_handoff.inputs?.deploy_action, 'review_deploy', 'Should preserve explicit review action');
+    assertEqual(JSON.stringify(report.draft_handoff.subroutines), JSON.stringify(['phases/review-deploy']), 'Should preserve review deploy leaf');
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('site review earlier dispatch rejects contradictory phase scope or skill', () => {
+  try {
+    setBlueprintState('website/local-business-website', 'site-client-review');
+    for (const conflicting of [
+      { skillName: 'dev-build-astro', phase: 'development-page-assembly', scope: 'bring_up' },
+      { skillName: 'dev-lens-connector', phase: 'deployment-bringup', scope: 'bring_up' }
+    ]) {
+      assertThrowsWith(() => draft({
+        ...conflicting,
+        mode: 'blueprint',
+        blueprint: 'local-business-website',
+        manifest: { required: [] },
+        dependencyRegistry
+      }), 'Handoff phase identity contradiction', 'Should reject site-review discriminator contradiction');
+    }
+  } finally {
+    restoreWorkspace();
+  }
+});
+
 test('explicit earlier scoped phase drives phase inputs and invariant selection', () => {
   const invariant: OperatorInvariantDeclaration = {
     id: 'INV-PREFLIGHT',

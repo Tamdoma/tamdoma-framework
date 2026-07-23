@@ -210,7 +210,7 @@ function assertNoRootApplicators(schema: JsonObject, schemaPath: string): void {
 
 function assertLensApplicators(schema: JsonObject, schemaPath: string): void {
   assert(Array.isArray(schema.allOf), `${schemaPath} root allOf must be an array`);
-  assertEqual(schema.allOf.length, 5, `${schemaPath} must retain five conditional branches`);
+  assertEqual(schema.allOf.length, 7, `${schemaPath} must retain seven conditional branches`);
 
   for (const [index, rawBranch] of schema.allOf.entries()) {
     const branch = rawBranch as JsonObject;

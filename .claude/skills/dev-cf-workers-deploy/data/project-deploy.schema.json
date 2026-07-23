@@ -73,6 +73,17 @@
         }
       },
       "additionalProperties": false
+    },
+    "review": {
+      "type": "object",
+      "required": ["mode", "wrapper_path"],
+      "properties": {
+        "mode": { "enum": ["on", "off"] },
+        "wrapper_path": { "type": "string", "minLength": 1 },
+        "build_evidence_path": { "type": "string", "minLength": 1 },
+        "probe_evidence_path": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

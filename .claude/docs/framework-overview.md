@@ -168,7 +168,7 @@ start to finish.
 │   │  National Brand  │  │  Local Business │                     │
 │   │  Website         │  │  Website        │                     │
 │   │                  │  │                 │                     │
-│   │  36 phases       │  │  36 phases      │                     │
+│   │  36 phases       │  │  37 phases      │                     │
 │   │  Full branding   │  │  SEO-focused    │                     │
 │   │  + SEO + content │  │  + maps + local │                     │
 │   │  + client review │  │  + client review│                     │

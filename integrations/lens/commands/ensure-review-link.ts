@@ -29,13 +29,19 @@ const ensureReviewLink: IntegrationCommand = async (ctx) => {
 
   const normalizedTarget = normalizeStartUrl(startUrl);
   const listed = await lensProvisioningRequestJson<{ reviewLinks: LensReviewLink[] }>(session, 'GET', route);
-  const match = listed.reviewLinks.find(
+  const matches = listed.reviewLinks.filter(
     (link) =>
       link.status === 'active' &&
       link.startUrl !== null &&
       link.url !== null &&
       normalizeStartUrl(link.startUrl) === normalizedTarget
   );
+  if (matches.length > 1) {
+    throw new Error(
+      `REVIEW_LINK_DUPLICATE_MATCH: found ${matches.length} active Lens review links for normalized start URL ${normalizedTarget}; revoke duplicates before retrying`
+    );
+  }
+  const match = matches[0];
 
   if (match) {
     console.log(`Reusing active Lens review link ${match.id} for ${match.startUrl}: ${match.url}`);

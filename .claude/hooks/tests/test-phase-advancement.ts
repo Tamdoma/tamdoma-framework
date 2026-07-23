@@ -248,7 +248,7 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: url-indexing
-current_phase_index: 35
+current_phase_index: 36
 active_skill: dev-index-urls
 blocked: false`);
 
@@ -258,7 +258,7 @@ blocked: false`);
     assertEqual(result.to, 'completed', 'to phase');
 
     const fm = readFrontmatter();
-    assertEqual(getIntField(fm, 'current_phase_index'), 36, 'current_phase_index');
+    assertEqual(getIntField(fm, 'current_phase_index'), 37, 'current_phase_index');
     assertEqual(getStringField(fm, 'phase'), 'completed', 'phase');
   });
 
@@ -266,14 +266,14 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: url-indexing
-current_phase_index: 37
+current_phase_index: 38
 active_skill: dev-index-urls
 blocked: false
 selected_extension_ids: [journey-strategy-buildout]`);
     hookState.setCheckpointGate({
       blueprint: 'local-business-website',
       phase: 'url-indexing',
-      phaseIndex: 37,
+      phaseIndex: 38,
       skill: 'dev-index-urls'
     });
 
@@ -282,7 +282,7 @@ selected_extension_ids: [journey-strategy-buildout]`);
 
     assertEqual(result.status, 'resolved', 'final checkpoint approval status');
     const fm = readFrontmatter();
-    assertEqual(getIntField(fm, 'current_phase_index'), 38, 'effective completed index');
+    assertEqual(getIntField(fm, 'current_phase_index'), 39, 'effective completed index');
     assertEqual(getStringField(fm, 'phase'), 'completed', 'effective completed phase');
     const persisted = JSON.parse(fs.readFileSync(HOOK_STATE_PATH, 'utf8')) as {
       git_queue?: Array<{ action: string }>;

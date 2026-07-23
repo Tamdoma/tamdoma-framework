@@ -72,6 +72,9 @@ inputs:
     - key: team_data_path
       type: path
       description: "Path to structured team JSON with provider-location assignments"
+    - key: annotations_path
+      type: path
+      description: "Durable Lens annotation snapshot for a built-site review fix round."
   variants:
     - when:
         subroutines: ["phases/mockup-analysis"]
@@ -91,6 +94,12 @@ inputs:
         - key: analytics_config_path
           type: path
           description: "Path to analytics-config.yaml (from arch-create-analytics-config)"
+    - when:
+        subroutines: ["targeted/apply-site-annotations"]
+      required:
+        - key: annotations_path
+          type: path
+          description: "Byte-identical Lens annotation snapshot produced by connectors/pull."
     - when:
         subroutines: ["targeted/apply-change"]
       required: []
@@ -234,6 +243,7 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 | `prep/compute-batch-assignments` | Generates _batch-assignments.yaml for the page assembly phase. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, batch_assignments_path | see subroutine outputs |
 | `prep/compute-content-batch-assignments` | Partitions page routes into batches for parallel content extraction. | Preparation is needed before bounded batch work. | yes | output_path, component_map, composition_maps_path, writer_content_path | see subroutine outputs |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing Astro project edits. | Focused existing-project change without the full build DAG. | no | output_path, project_name | affected_files, matched_template_classes |
+| `targeted/apply-site-annotations` | Apply one built-site Lens snapshot to bounded Astro sources and append proof only after build/regression gates pass. | A site-client-review fix round has a durable annotation snapshot. | no | output_path, project_name, annotations_path | applied_annotations_path, affected_files |
 
 ## Dispatch and Local Planning
 

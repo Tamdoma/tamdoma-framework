@@ -3,7 +3,7 @@ name: dev-cf-workers-deploy
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Automates Cloudflare Workers static-assets deployment for website projects. It can resolve/create/push the GitHub repository through the deploy-owned provisioning primitive when a GitHub token env name is configured, emits preview-safe Wrangler config, wires Workers Builds, verifies workers.dev, and runs a separate confirmed custom-domain go-live.
+  Automates Cloudflare Workers static-assets deployment for website projects. It can resolve/create/push the GitHub repository, deploy serve-time Lens review mode from exact declared source files, verify workers.dev, and run a separate confirmed custom-domain go-live that proves review mode off before cutover.
 model: opus
 output-type: artifact
 workspace: development
@@ -15,7 +15,7 @@ inputs:
   required:
     - key: deploy_action
       type: enum
-      values: [prep, bring_up, go_live]
+      values: [prep, bring_up, review_deploy, go_live]
       description: "Deployment action to execute. Required; no default."
   variants:
     - when:
@@ -87,6 +87,22 @@ inputs:
           type: path
           description: "Shared deploy accounts registry."
     - when:
+        deploy_action: review_deploy
+      required:
+        - key: project_root
+          type: path
+          path_class: workspace-artifact-root
+          description: "Repository root containing the Astro project and wrangler.jsonc."
+        - key: project_config_path
+          type: path
+          description: "Project deploy config emitted by prep."
+        - key: registry_path
+          type: path
+          description: "Shared deploy accounts registry."
+        - key: affected_files
+          type: array
+          description: "Exact project-relative source files produced by the Astro annotation apply round."
+    - when:
         deploy_action: go_live
       required:
         - key: project_root
@@ -125,7 +141,7 @@ libraries:
 
 ## Purpose
 
-Deploy a website to Cloudflare Workers static assets through explicit operator touchpoints. `prep` proves that the configured root contains the byte-exact sitemap finalizer/config pair and that `build_command` resolves to a package script invoking `astro build`; only then does it write the preview-safe `wrangler.jsonc` and authoritative project deploy config. The setup-owned `provision_handoff` action may call the deploy-owned `provisionRepository` primitive first to resolve/create/push the GitHub repository and write the numeric repo id into the prep handoff. `bring_up` bootstrap-deploys the Worker, wires Workers Builds to the pushed source repository, triggers and polls the first production source build, verifies liveness plus the strict served sitemap shape on `workers.dev`, and records the resulting config-sync smoke gate. `go_live` is separate, previews occupied-zone DNS actions, requires explicit cutover confirmation before mutation, snapshots/deletes only conflicting apex web records, applies the settled durability model (`api_preserved` REST attach or `config_declared` Wrangler config), restores deleted records on attach failure, writes the canonical redirect, and records layered custom-domain readiness across the configured liveness routes on the canonical host.
+Deploy a website to Cloudflare Workers static assets through explicit operator touchpoints. `prep` proves the build closure and installs the byte-equal kit review wrapper while emitting preview-safe config. `bring_up` establishes the Worker and source-build pipeline. `review_deploy` renders the review-on config, commits only that config plus declared Astro `affected_files`, verifies the exact remote production commit, waits for the source build, and probes exactly-once Lens injection. `go_live` is separate, requires explicit cutover confirmation, proves review mode off through a fresh source build before the first DNS mutation, then applies the settled custom-domain durability model and verifies readiness.
 
 ## Subroutines
 
@@ -139,6 +155,7 @@ Deploy a website to Cloudflare Workers static assets through explicit operator t
 | `validation/build-poll` | Poll the first Workers Build until terminal success. | After Builds trigger creation. | yes | build id | build status |
 | `validation/workers-dev-liveness` | Fetch each configured workers.dev liveness route and require HTML 200; root `/` may 404 when omitted from `liveness_routes`. | After first build success. | yes | workers_dev_url + liveness_routes | liveness evidence |
 | `phases/bring-up` | Run the full bring-up pipeline. | A project is ready for Cloudflare preview. | ordered-only | bring_up handoff | bring-up evidence |
+| `phases/review-deploy` | Persist exact declared source changes, enable the serve-time wrapper, await the source build, and probe Lens injection. | A built-site annotation round is ready for staging review. | ordered-only | review_deploy handoff | review deploy evidence |
 | `connectors/zone-resolve` | Read zone DNS state for planned hostnames. | Before go-live mutation. | yes | zone id/domains | DNS preview |
 | `validation/dns-cutover-preview` | Present the occupied-zone cutover diff and require confirmation before mutation. | Before DNS deletion or custom-domain attach. | yes | go_live handoff | confirmed preview |
 | `connectors/custom-domain-attach` | Attach Worker custom domains through Cloudflare REST. | DNS cutover was confirmed. | yes | domains | domain statuses |
@@ -146,7 +163,7 @@ Deploy a website to Cloudflare Workers static assets through explicit operator t
 | `validation/custom-domain-liveness` | Collect authoritative DNS, resolver convergence, TLS SNI/SAN, route HTTP for each configured canonical-host liveness route, and terminal cert-pack facts; root `/` may 404 when omitted from `liveness_routes`. | After domain attach and redirect. | yes | canonical host + liveness_routes | readiness evidence plus legacy liveness |
 | `phases/go-live` | Run the full confirmed go-live pipeline. | The operator invokes production domain cutover. | ordered-only | go_live handoff | go-live evidence |
 
-When `handoff.subroutines` is omitted or empty, use the resolved `deploy_action` to choose `prep/emit-deploy-config`, `phases/bring-up`, or `phases/go-live`. Halt with `INVALID_HANDOFF` when the action cannot be mapped safely.
+When `handoff.subroutines` is omitted or empty, use the resolved `deploy_action` to choose `prep/emit-deploy-config`, `phases/bring-up`, `phases/review-deploy`, or `phases/go-live`. Halt with `INVALID_HANDOFF` when the action cannot be mapped safely.
 
 ## Dispatch
 
@@ -175,6 +192,12 @@ For `bring_up`, run:
 bun .claude/skills/dev-cf-workers-deploy/scripts/run-bring-up.ts "$ARGUMENTS"
 ```
 
+For `review_deploy`, run:
+
+```bash
+bun .claude/skills/dev-cf-workers-deploy/scripts/run-review-deploy.ts "$ARGUMENTS"
+```
+
 For `go_live`, run:
 
 ```bash
@@ -187,11 +210,15 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 
 - The skill resolves, creates, and pushes the GitHub repository only through the deploy-owned provisioning primitive when `github_token_env` is configured; otherwise it preserves the manual repo creation, first push, and numeric `repo_id` path.
 - `prep` is the only project-config producer and stamps `worker.artifact_authority` only after the configured build root passes the byte-exact finalizer-pair check and the selected package script invokes `astro build`.
+- `prep` copies the kit-owned review wrapper byte-equal into the configured project path; wrapper drift is blocking.
 - Cloudflare authentication uses explicit process env passed to `Bun.spawn`; cached Wrangler login state is omitted.
 - `prep` must not emit `routes`, `custom_domains`, or `workers_dev` in Phase A `wrangler.jsonc`.
 - Non-dry-run `bring_up` records `go_live.config_sync_smoke` from the actual successful workers.dev liveness probe; dry-run bring-up never records smoke.
 - Non-dry-run `bring_up` requires exactly one served sitemap root and records its resolved shape, URL, canonical host, chunk count, and leaf-entry count; missing, empty, malformed, ambiguous, unexpected-HTTP, transport-failure, and valid wrong-host states halt distinctly.
+- `review_deploy` stages only rendered `wrangler.jsonc` and handoff-declared project-relative `affected_files`; path escapes and ambient worktree changes are never staged. The exact resulting commit must equal the remote production-branch head before a Workers Build is triggered.
+- Review mode exists only at the serving layer: the named assets binding serves the unchanged build output while the kit wrapper injects one runtime script and one widget script into HTML responses. Non-HTML responses pass through directly.
 - Mutating `go_live` is operator-invoked and requires `confirm_cutover: true`; unconfirmed go-live emits the cutover plan without mutation.
+- Confirmed `go_live` with review mode on must commit/push the static-only config, await its source build, structurally prove no wrapper/assets binding, and probe widget absence before writing the pre-cutover snapshot or deleting DNS records.
 - Non-dry-run `go_live` requires recorded config-sync smoke evidence, classifies occupied-zone apex web records, writes a secret-free pre-cutover snapshot before the first delete, deletes only confirmed exact-host `A`/`AAAA`/`CNAME` conflicts, and restores deleted records if the attach fails.
 - `config_declared` renders the go-live Wrangler config to a temporary deploy config first and writes durable `wrangler.jsonc` only after deploy succeeds.
 - `api_preserved` and `config_declared` share the same occupied-zone delete and framework-owned rollback path.
@@ -209,6 +236,8 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - [ ] Wrangler version matches `data/wrangler-version.txt`.
 - [ ] Dry run writes shaped evidence and performs zero external mutation.
 - [ ] Go-live emits an unconfirmed/dry-run cutover plan without mutation, blocks external mutation until config-sync smoke evidence is recorded, snapshots confirmed occupied records before deletion, restores deleted records on attach failure, and follows the settled durability model.
+- [ ] Review deploy uses only declared source paths, verifies remote commit equality before build trigger, and records an exactly-once widget probe.
+- [ ] Confirmed go-live proves review-off before any DNS mutation.
 
 ## Handoff Requirements
 

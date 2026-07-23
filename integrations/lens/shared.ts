@@ -338,6 +338,35 @@ export function parseLensDomain(raw: LensDomainResponse): LensDomain {
   };
 }
 
+export async function createOrFindDomain(
+  session: Pick<IntegrationContext, 'baseUrl' | 'basePath' | 'agentToken'>,
+  projectId: string,
+  host: string
+): Promise<{ created: boolean; domain: LensDomain }> {
+  const route = lensProjectRoute(projectId, '/domains');
+  try {
+    const payload = await lensProvisioningRequestJson<{ domain: LensDomainResponse }>(session, 'POST', route, {
+      host,
+      mode: 'exact'
+    });
+    return { created: true, domain: parseLensDomain(payload.domain) };
+  } catch (error) {
+    if (!(error instanceof LensHttpError) || error.status !== 409 || error.code !== 'DOMAIN_EXISTS') {
+      throw error;
+    }
+    const listed = await lensProvisioningRequestJson<{ domains: LensDomainResponse[] }>(session, 'GET', route);
+    const existing = listed.domains
+      .map(parseLensDomain)
+      .find((candidate) => candidate.host === host && candidate.mode === 'exact');
+    if (!existing) {
+      throw new Error(
+        `Lens reported DOMAIN_EXISTS for host "${host}" (mode exact) on project ${projectId}, but the domain list does not contain it`
+      );
+    }
+    return { created: false, domain: existing };
+  }
+}
+
 export interface LensPartnerResponse {
   id: string;
   name: string;

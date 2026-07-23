@@ -3,7 +3,7 @@ name: dev-lens-connector
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Consumes the Lens annotation integration through partitioned connector subroutines: doctor (identity + liveness), provision (project/host/domain/key), publish (gallery + upload composition + review link), pull (durable annotation snapshots), resolve (confirmed batch resolution), and verify-closures (read-only proof audit). Every Lens byte flows through the integration runner (`bun run integration lens ...`); the skill owns operator gates, durable `_lens-review/` round artifacts, and typed halt codes.
+  Consumes the Lens annotation integration through partitioned connector subroutines for mockup and built-site review: doctor, provision, publish, site-host registration, site-round opening, pull, resolve, and closure verification. Every Lens byte flows through the integration runner (`bun run integration lens ...`); the skill owns operator gates, durable review round artifacts, and typed halt codes.
 model: opus
 output-type: artifact
 workspace: development
@@ -30,6 +30,27 @@ inputs:
         - key: mockup_host
           type: string
           description: "Mockup host for ensure-mockup-host --host; provisioning reports a CNAME, then refresh-mockup-host promotes it after DNS is in place."
+    - when:
+        target: connectors/register-site-host
+      required:
+        - key: site_host
+          type: string
+          description: "Exact workers.dev host to register for built-site review."
+    - when:
+        target: connectors/open-site-round
+      required:
+        - key: deliverable_dir
+          type: path
+          description: "Built-site review directory owning lens-site-review-state-v1 state."
+        - key: site_host
+          type: string
+          description: "Registered workers.dev host serving the review deployment."
+        - key: built_page_path
+          type: path
+          description: "Known local built HTML page used as identity authority."
+        - key: deployment_evidence_path
+          type: path
+          description: "Successful review_deploy evidence for the served build."
     - when:
         target: connectors/publish
       required:
@@ -86,7 +107,7 @@ libraries:
 
 ## Purpose
 
-Take a buildout from audited mockup variants to a client-ready Lens review link, keep the annotation loop moving with durable round artifacts, and close it with a confirmed batch resolve. The skill consumes the Lens integration exclusively through `bun run integration lens <command>`; it never fetches a Lens API URL directly, never injects widget markup or CSP meta tags (the Mockups Worker injects at serve time), never automates DNS, and never sends client-facing notifications — the operator shares the review link.
+Take either audited mockup variants or a deployed built site to a client-ready Lens review link, keep the annotation loop moving with durable subject-specific round artifacts, and close it with a confirmed batch resolve. The skill consumes the Lens integration exclusively through `bun run integration lens <command>`; it never fetches a Lens API URL directly, never injects widget markup or CSP meta tags, never automates DNS, and never sends client-facing notifications — the operator shares the review link.
 
 ## Subroutines
 
@@ -95,11 +116,13 @@ Take a buildout from audited mockup variants to a client-ready Lens review link,
 | `connectors/doctor` | Verify partner identity (YAML gate + read-only `partner` record), runner health, and mockup-host reachability; prompt exact DNS records and wait when the host is dead. | Before provisioning or any review round. | yes | partner YAML | doctor report or typed halt |
 | `connectors/provision` | Ensure project → operator id-paste pause → mockup host → CNAME wait → refresh → domain → project key; idempotent across re-runs. | The Lens project surface for a client is not fully provisioned. | yes | project_name, mockup_host | provisioned project + review-state write |
 | `connectors/publish` | Generate the deterministic gallery, compose the upload, ensure one review link starting at the gallery, verify identity round-trip, write round state. | Variants (round 1) or the refined canon (loop rounds) are ready for client review. | yes | variants_dir, deliverable_dir | shareable review URL + `round-NNN/publish.json` |
+| `connectors/register-site-host` | Register an exact built-site staging host through the guarded Lens integration command. | A workers.dev staging deployment is ready for Lens review. | yes | site_host | registered host evidence |
+| `connectors/open-site-round` | Verify the served build and exactly-once widget markers, ensure the root review link, and open durable site review state. | A successful review deployment is ready to share. | yes | deliverable_dir, site_host, built_page_path, deployment_evidence_path | root review URL + site round state |
 | `connectors/pull` | Run the integration pull and copy the snapshot byte-identically into `_lens-review/round-NNN/annotations.json`; report that path for refine's `annotations_path`. | The client has annotated and refine needs a fresh snapshot. | yes | deliverable_dir | durable snapshot path + freshness state |
 | `connectors/resolve` | Consume leaf 03's `_applied-annotations.json`, collect one batch confirmation, dispatch N single-id guarded resolves, record per-id outcomes, continue-then-HALT on partial failure. | A refine round is applied and its annotations should close in Lens. | yes | applied_annotations_path, resolve_confirmed | per-id outcomes in `round-NNN/resolve.json` |
 | `connectors/verify-closures` | Audit resolved Lens annotations against one supplied proof manifest without mutating Lens or review state. | A resolved-state proof coverage report is needed. | yes | deliverable_dir, applied_annotations_path | integration-owned `verify-closures.latest.json` |
 
-When `handoff.subroutines` is omitted or empty, plan locally from `handoff.objective` plus resolved `handoff.inputs.*`: a client-review-shaped objective (take variants to a client-ready review link) maps to the ordered trio `connectors/doctor` → `connectors/provision` → `connectors/publish`; a snapshot-shaped objective maps to `connectors/pull`; a close-out-shaped objective maps to `connectors/resolve`; an audit-shaped objective maps to `connectors/verify-closures`. Record the chosen plan and rationale in the execution log. Halt with `INVALID_HANDOFF` when no safe mapping exists or required inputs for the planned targets are missing.
+When `handoff.subroutines` is omitted or empty, plan locally from `handoff.objective` plus resolved `handoff.inputs.*`: a mockup client-review objective maps to `connectors/doctor` → `connectors/provision` → `connectors/publish`; a built-site review objective maps to `connectors/register-site-host` → `connectors/open-site-round`; a snapshot-shaped objective maps to `connectors/pull`; a close-out-shaped objective maps to `connectors/resolve`; an audit-shaped objective maps to `connectors/verify-closures`. Record the chosen plan and rationale in the execution log. Halt with `INVALID_HANDOFF` when no safe mapping exists or required inputs for the planned targets are missing.
 
 ## Dispatch
 
@@ -126,6 +149,9 @@ The inventory lives in `scripts/libraries/connector-halt-codes.ts`; prose and co
 | `MOCKUP_HOST_UNREACHABLE` | HTTPS probe of the active partner `mockup_host` failed at the DNS/TLS/HTTP layer. It is not used for lifecycle refresh failures. | Apply the exact DNS records printed in the prompt; re-run doctor after propagation. Wait state — no DNS automation. |
 | `MOCKUP_CONTENT_NOT_SERVED` | The mockup host answered, but the served content was missing or mismatched against the verified upload. | Consult the serving contract in the Lens integration guide and the `miss_class` context value when present. |
 | `MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE` | Upload pre-validation found an in-scope single-slash root-absolute reference or a non-relative `<base href>` that can escape the published client prefix. | Convert the named file/tag/attribute/reference occurrences to prefix-safe relative URLs and rerun publish. |
+| `SITE_HOST_UNREACHABLE` | The registered staging host failed DNS, TLS, transport, or HTTP reachability. | Restore the review deployment and retry the site-round opening. |
+| `SITE_CONTENT_NOT_SERVED` | The staging host answered but its title, description, or first H1 did not match the known local built page. | Redeploy the expected source commit and retry identity verification. |
+| `WIDGET_NOT_INJECTED` | The served HTML did not contain exactly one Lens runtime marker and exactly one Lens widget marker. | Repair the review wrapper/config deployment and rerun `review_deploy`. |
 | `UPLOAD_COMMAND_UNAVAILABLE` | The upload command is not declared in `integrations/lens/config.yaml`. | Restore `upload` in the config's `commands` list; publish cannot mock upload success. |
 | `MISSING_APPLIED_ANNOTATIONS` | `applied_annotations_path` is absent or unreadable. | Run the refine round first (design-create-mockup `phases/whole-skill-mockup-refine`). |
 | `RESOLVE_CONFIRMATION_REQUIRED` | No explicit operator confirmation covering the enumerated id set. | Review the enumerated ids and re-invoke with `resolve_confirmed: true`. |
@@ -133,13 +159,13 @@ The inventory lives in `scripts/libraries/connector-halt-codes.ts`; prose and co
 
 ## Review State
 
-Durable state lives in `<deliverable_dir>/_lens-review/`: `session.json` (schema: `data/review-state.schema.json`), `round-NNN/{publish,annotations,resolve}.json`, and `review-link.latest.json`. Each fact is written by the subroutine that owns it through `scripts/libraries/review-state.ts` (atomic temp-file + rename, whole-file rewrite). A round folder without `publish.json` is reported as a typed incomplete status — never silently repaired. The session file references leaf 03's `_applied-annotations.json` and never duplicates its dispositions. `.temp/integrations/lens/` remains the integration's own scratch surface; nothing durable lives there.
+Mockup state lives in `<deliverable_dir>/_lens-review/`; built-site state lives in `<deliverable_dir>/site-review/`. Both use `session.json` validated by `data/review-state.schema.json`, `round-NNN/` artifacts, and `review-link.latest.json`. Each fact is written by its owning subroutine through `scripts/libraries/review-state.ts` (atomic temp-file + rename, whole-file rewrite). Session rows reference the relevant applied-annotations manifest and never duplicate its dispositions. `.temp/integrations/lens/` remains integration-owned scratch storage.
 
 ## Invariants
 
 - Every Lens byte flows through `bun run integration lens ...`. No file in this skill carries a Lens API URL; the grep gate over the repo proves no Lens API URL exists outside `integrations/lens/`.
 - Write commands are always dispatched with `--agent-acknowledged-write true --connector-handoff "<current handoff path>"`; `resolve` also carries `--applied-annotations` and takes exactly one `--id` per dispatch. Batch resolution is one operator confirmation followed by N single-id dispatches with per-id outcome recording.
-- One review link per project; its `start_url` lives under `/<client_slug>/` (the gallery index satisfies this by construction). Prod-only Lens.
+- One managed review link per review subject: a mockup gallery starts under `/<client_slug>/`, while a built-site review starts at the staging host root `/`. Duplicate active normalized matches halt instead of choosing one. Prod-only Lens.
 - The generated gallery links every variant and contains zero artifact injection signatures: no `<script>` tags, no CSP meta tags, and no `lens.tamdoma.ai/widget.js` reference. Visible Lens/widget copy is not a serving hazard by itself.
 - Before transport, publish requires the authoritative HTML prefix-compatibility contract in `integrations/lens/README.md` under "Mockup mirror upload"; the runner enforces that contract before session exchange, so a rejection makes zero network calls.
 - Two-tier liveness: doctor asserts reachability only (HTTPS succeeds at the TLS/HTTP layer, any status — a root 404 proves reachability, never Worker identity) and halts as `MOCKUP_HOST_UNREACHABLE`; publish asserts identity by fetching one uploaded URL post-upload and confirming content round-trip, halting as `MOCKUP_CONTENT_NOT_SERVED` when known content is missing or mismatched.

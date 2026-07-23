@@ -51,6 +51,7 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'lens-client-review',
     'mockups-refine',
     'deployment-prep',
+    'site-client-review',
     'seo-audit-offer',
     'seo-fix-call',
     'url-indexing'

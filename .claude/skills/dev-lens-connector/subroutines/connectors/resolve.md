@@ -11,10 +11,10 @@ inputs:
   required:
     - key: deliverable_dir
       type: path
-      description: "Mockup deliverable folder owning `_lens-review/` state."
+      description: "Review deliverable folder owning mockup or built-site state."
     - key: applied_annotations_path
       type: path
-      description: "Leaf 03's `_applied-annotations.json` manifest; read-only input."
+      description: "Producer-owned applied-annotations manifest; read-only input."
   optional:
     - key: resolve_confirmed
       type: boolean
@@ -38,7 +38,7 @@ Close the loop in Lens: resolve the annotations a refine round actually applied.
 
 ### Step 1: Manifest Consumption (Read-Only, BLOCKING)
 
-Read `applied_annotations_path`. Absent or unreadable → `HALT: MISSING_APPLIED_ANNOTATIONS` naming the refine round (design-create-mockup `phases/whole-skill-mockup-refine`) as the producer. The manifest is leaf 03's surface: consume, never mutate. Enumerate the resolvable id set from the latest round block's entries with disposition `applied_design` or `applied_content`. Entries with `needs_operator`, `out_of_scope`, or `already_applied` are never resolved by this subroutine.
+Read `applied_annotations_path`. Absent or unreadable → `HALT: MISSING_APPLIED_ANNOTATIONS` naming the session's producer: design-create-mockup `phases/whole-skill-mockup-refine` for mockup review or dev-build-astro `targeted/apply-site-annotations` for built-site review. Consume the manifest without mutation. Enumerate the resolvable id set from the latest round block's entries with disposition `applied_design` or `applied_content`. Entries with `needs_operator`, `out_of_scope`, or `already_applied` are never resolved by this subroutine.
 
 ### Step 2: Single Batch Confirmation (BLOCKING)
 
@@ -58,7 +58,7 @@ Idempotent re-run: proof validation is mandatory on every attempt. A 2xx replay 
 
 ### Step 4: Per-Id Outcomes Write
 
-Through `scripts/libraries/review-state.ts` `writeRoundArtifact`, write `round-NNN/resolve.json` — the facts this subroutine owns: the confirmed id set, per-id outcomes including each successful runner-returned `proofReference`, and the counts. Reference `applied_annotations_path`; never duplicate the manifest's dispositions outside those proof references. Atomic write; no secret values.
+Through the review-state variant's round-artifact writer, write `round-NNN/resolve.json` — the facts this subroutine owns: the confirmed id set, per-id outcomes including each successful runner-returned `proofReference`, and the counts. Reference `applied_annotations_path`; never duplicate the manifest's dispositions outside those proof references. Atomic write; no secret values.
 
 ### Step 5: Terminal HALT On Partial Failure
 

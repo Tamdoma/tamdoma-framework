@@ -8,9 +8,32 @@
       "type": "object",
       "required": ["deploy_action"],
       "properties": {
-        "deploy_action": { "enum": ["prep", "bring_up", "go_live"] }
+        "deploy_action": { "enum": ["prep", "bring_up", "review_deploy", "go_live"] }
       },
       "allOf": [
+        {
+          "if": {
+            "required": ["deploy_action"],
+            "properties": { "deploy_action": { "const": "review_deploy" } }
+          },
+          "then": {
+            "required": ["deploy_action", "project_root", "project_config_path", "registry_path", "affected_files"],
+            "properties": {
+              "deploy_action": { "const": "review_deploy" },
+              "project_root": { "type": "string" },
+              "project_config_path": { "type": "string" },
+              "registry_path": { "type": "string" },
+              "affected_files": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "dry_run": { "type": "boolean" }
+            },
+            "unevaluatedProperties": false
+          }
+        },
         {
           "if": {
             "required": ["deploy_action"],

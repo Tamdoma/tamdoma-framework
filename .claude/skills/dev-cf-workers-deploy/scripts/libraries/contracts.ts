@@ -1,6 +1,6 @@
 import type { HaltCode } from "./halt-codes";
 
-export type DeployAction = "prep" | "bring_up" | "go_live";
+export type DeployAction = "prep" | "bring_up" | "review_deploy" | "go_live";
 
 export type DeployAccount = {
   label: string;
@@ -59,6 +59,12 @@ export type ProjectDeployConfig = {
       smoke_target: string;
       observed_at: string;
     };
+  };
+  review?: {
+    mode: "on" | "off";
+    wrapper_path: string;
+    build_evidence_path?: string;
+    probe_evidence_path?: string;
   };
 };
 
@@ -154,7 +160,18 @@ export type GoLiveHandoff = BaseHandoff & {
   };
 };
 
-export type Handoff = PrepHandoff | BringUpHandoff | GoLiveHandoff;
+export type ReviewDeployHandoff = BaseHandoff & {
+  inputs: {
+    deploy_action: "review_deploy";
+    project_root: string;
+    project_config_path: string;
+    registry_path: string;
+    affected_files: string[];
+    dry_run?: boolean;
+  };
+};
+
+export type Handoff = PrepHandoff | BringUpHandoff | ReviewDeployHandoff | GoLiveHandoff;
 
 export type ResolvedCloudflareAccount = DeployAccount & {
   resolved_account_id: string;
@@ -310,6 +327,29 @@ export type GoLiveEvidence = {
   iso_timestamp: string;
 };
 
+export type ReviewDeployEvidence = {
+  _schema_version: "2.0.0";
+  _deploy_run_id: string;
+  deploy_action: "review_deploy";
+  dry_run: boolean;
+  worker_name: string;
+  wrangler_config_path: string;
+  wrapper_path: string;
+  affected_files: string[];
+  commit_sha: string;
+  remote_commit_verified: boolean;
+  build_uuid: string;
+  build_status: string;
+  workers_dev_url: string;
+  widget_probe: {
+    status_code: number;
+    content_type: string;
+    runtime_count: number;
+    widget_count: number;
+  };
+  iso_timestamp: string;
+};
+
 export type DeployError = {
   _schema_version: "1.1.0";
   error_code: HaltCode;
@@ -322,7 +362,7 @@ export type DeployError = {
   recovery?: RecoveryResources;
 };
 
-export type DeployEvidence = PrepEvidence | BringUpEvidence | GoLiveEvidence;
+export type DeployEvidence = PrepEvidence | BringUpEvidence | ReviewDeployEvidence | GoLiveEvidence;
 
 export type RecoveryReadbackStatus = "not_attempted_recorded_state_primary" | "unavailable_api_version";
 

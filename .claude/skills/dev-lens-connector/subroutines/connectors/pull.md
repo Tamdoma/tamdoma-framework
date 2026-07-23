@@ -9,7 +9,7 @@ inputs:
   required:
     - key: deliverable_dir
       type: path
-      description: "Mockup deliverable folder owning `_lens-review/` state."
+      description: "Review deliverable folder owning mockup or built-site session state."
 outputs:
   - key: annotations_path
     type: path
@@ -34,17 +34,17 @@ Requires `LENS_PROJECT_API_KEY_PROD` and `LENS_PROJECT_ID_PROD`; a missing env o
 
 ### Step 2: Byte-Identical Copy-Out (BLOCKING)
 
-Resolve the active round from `<deliverable_dir>/_lens-review/session.json` (the round `connectors/publish` opened). Copy `.temp/integrations/lens/<project-id>/annotations.latest.json` byte-identically to:
+Resolve the parsed session variant and active round through `scripts/libraries/review-state.ts`. Use `_lens-review/` for `lens-review-state-v1` and `site-review/` for `lens-site-review-state-v1`. Copy `.temp/integrations/lens/<project-id>/annotations.latest.json` byte-identically to that subject's `round-NNN/annotations.json`.
 
 ```text
-<deliverable_dir>/_lens-review/round-NNN/annotations.json
+<subject-review-dir>/round-NNN/annotations.json
 ```
 
 **PROHIBITED: any reshaping, filtering, reformatting, or key normalization.** Refine's parser is strict — `annotations_path` must parse as a JSON object with an `annotations` array or refine halts with `INVALID_ANNOTATIONS_ARTIFACT` — and the snapshot already has that shape. The copy is `cp`-equivalent; verify source and destination SHA-256 match. `.temp` stays the integration's own scratch surface.
 
 ### Step 3: Report The Refine Path
 
-Report the destination path explicitly as the value for refine's `annotations_path` handoff input (design-create-mockup `phases/whole-skill-mockup-refine`).
+Report the destination path explicitly as `annotations_path`: mockup review hands it to design-create-mockup `phases/whole-skill-mockup-refine`; built-site review hands it to dev-build-astro `targeted/apply-site-annotations`.
 
 ### Step 4: Freshness Write
 

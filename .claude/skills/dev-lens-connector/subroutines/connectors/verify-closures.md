@@ -11,7 +11,7 @@ inputs:
   required:
     - key: deliverable_dir
       type: path
-      description: "Mockup deliverable folder supplying the audit context."
+      description: "Mockup or built-site review folder supplying the audit context."
     - key: applied_annotations_path
       type: path
       description: "Applied-annotations manifest whose proof coverage is being audited."
@@ -39,7 +39,7 @@ Require both `deliverable_dir` and `applied_annotations_path` from the current h
 bun run integration lens verify-closures --applied-annotations "<applied_annotations_path>"
 ```
 
-The runner fetches `status=resolved`, sorts by annotation id, and writes `verify-closures.latest.json` under the integration's project-scoped scratch directory. `resolvedWithProof` carries the matching round-scoped `proofReference`. `resolvedWithoutSuppliedProof` means only that the supplied manifest does not prove that resolved annotation; it is not a finding of malicious or improper resolution.
+The runner fetches `status=resolved`, sorts by annotation id, and writes `verify-closures.latest.json` under the integration's project-scoped scratch directory. The supplied manifest may come from the mockup refine producer or the built-site Astro producer; both use the same five dispositions and annotation fingerprint contract. `resolvedWithProof` carries the matching round-scoped `proofReference`. `resolvedWithoutSuppliedProof` means only that the supplied manifest does not prove that resolved annotation; it is not a finding of malicious or improper resolution.
 
 ### Final Step: Report
 

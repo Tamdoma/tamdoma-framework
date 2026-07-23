@@ -198,6 +198,13 @@ phases:
     scope: execute
     inputs:
       mode: apply
+  - name: site-client-review
+    skill: dev-lens-connector
+    checkpoint: true
+    scope: site-review
+    subroutines:
+      - connectors/register-site-host
+      - connectors/open-site-round
   - name: deployment-go-live
     skill: dev-cf-workers-deploy
     checkpoint: false
@@ -239,7 +246,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 ## Metadata
 - **Name:** local-business-website
 - **Version:** 5.0.0
-- **Complexity:** 36 phases (3 phase groups with explicit verification sub-phases, a client review ⇄ refine loop, 2 parallel cohorts, optional SEO excursion tail, and terminal URL indexing)
+- **Complexity:** 37 phases (3 phase groups with explicit verification sub-phases, mockup and built-site client review loops, 2 parallel cohorts, optional SEO excursion tail, and terminal URL indexing)
 - **Business Types:** PLB (Physical Location Business), SAB (Service Area Business)
 
 ## Workflow Diagram
@@ -418,6 +425,22 @@ End-to-end workflow for creating a website for a local business with physical lo
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
+│     PHASE 6r: SITE CLIENT REVIEW ⇄ SITE ANNOTATION FIXES        │
+│  • Skills: dev-lens-connector / dev-build-astro / deployer      │
+│  • Serve-time Lens injection; source and dist stay untouched     │
+│  • Pull → apply → review_deploy → verify → resolve              │
+│  • CHECKPOINT: loop until the operator relays client approval    │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                  PHASE 6-go-live: CUTOVER                       │
+│  • Review mode is proved off before any DNS mutation             │
+│  • Custom domains and canonical redirect are then applied        │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
 │                        COMPLETED                                 │
 │               Website Live + Analytics Active                    │
 └─────────────────────────────────────────────────────────────────┘
@@ -467,11 +490,12 @@ content-writing-execution (no checkpoint)
 | 28 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
 | 29 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
 | 30 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
-| 31 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
-| 32 | `seo-audit-offer` | manual | user | Yes |
-| 33 | `seo-audit-call` | manual | system | No |
-| 34 | `seo-fix-call` | manual | system | Yes |
-| 35 | `url-indexing` | dev-index-urls | skill | Yes |
+| 31 | `site-client-review` | dev-lens-connector | site-review | Yes |
+| 32 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
+| 33 | `seo-audit-offer` | manual | user | Yes |
+| 34 | `seo-audit-call` | manual | system | No |
+| 35 | `seo-fix-call` | manual | system | Yes |
+| 36 | `url-indexing` | dev-index-urls | skill | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering` and `information-architecture`, making phase 1→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
@@ -982,9 +1006,22 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 **Actions:**
 1. Skill previews DNS and custom-domain actions
 2. Operator confirms cutover intent
-3. Skill attaches Worker custom domains, creates the canonical redirect, and verifies the canonical host
+3. When site review is active, skill commits the static-only config, awaits its source build, and proves the widget absent before any DNS mutation
+4. Skill attaches Worker custom domains, creates the canonical redirect, and verifies the canonical host
 
 **Hard gate:** Go-live is blocked until the config-sync smoke chooses the durability model.
+
+### Phase 6r: Site Client Review
+- **Skill:** dev-lens-connector (checkpoint owner), with explicit earlier-phase dispatches to dev-cf-workers-deploy and dev-build-astro
+- **Type:** artifact
+- **Checkpoint:** Yes
+- **Purpose:** Run the client's real built-site sign-off round on the verified workers.dev deployment
+
+**First pass:** dispatch `deployment-bringup` with `deploy_action: review_deploy`, register the exact staging host, verify local/served identity plus exactly-once wrapper markers, and open one review link at the host root.
+
+**Fix loop:** `connectors/pull` → explicit earlier `development-page-assembly` with `targeted/apply-site-annotations` → explicit earlier `deployment-bringup` with `deploy_action: review_deploy` and its declared `affected_files` → refreshed site identity/widget verification → `connectors/resolve` with the produced proof. Repeat until the operator relays client approval.
+
+**Hard gates:** source proof is appended only after Astro build/regression success; review deploy must verify the exact remote production commit and successful staging probe; closure requires supplied proof. Review state lives under `/.spec/workspaces/[workspace]/deliverables/development/[project]/site-review/`, outside the deployed project tree.
 
 ---
 
@@ -1066,6 +1103,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | 6-bringup | dev-cf-workers-deploy (bring_up) | log | Verified workers.dev URL |
 | 6a | arch-create-analytics-config (preflight) | artifact | Credential/env validation |
 | 6b | arch-create-analytics-config (execute) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
+| 6r | dev-lens-connector | artifact | /.spec/workspaces/[workspace]/deliverables/development/[project]/site-review/ |
 | 6-go-live | dev-cf-workers-deploy (go_live) | log | Custom-domain cutover evidence |
 
 ## Handoffs
@@ -1366,8 +1404,14 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-deployment-prep-bringup-handoff` | deployment-prep | deployment-bringup | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-928 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-deployment-analytics-preflight-handoff` | deployment-bringup | analytics-apply-preflight | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-026 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-analytics-preflight-execute-handoff` | analytics-apply-preflight | analytics-apply-execute | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-027 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-analytics-deployment-golive-handoff` | analytics-apply-execute | deployment-go-live | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-929 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-analytics-apply-output` | analytics-apply-execute | deployment-go-live | - | - | skill-gate-script | skill-gate-script | analytics-apply-output | AAO-LBW-001 | .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js |
+| `local-business-analytics-site-review-handoff` | analytics-apply-execute | site-client-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-929 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-analytics-apply-output` | analytics-apply-execute | site-client-review | - | - | skill-gate-script | skill-gate-script | analytics-apply-output | AAO-LBW-001 | .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js |
+| `local-business-site-review-golive-handoff` | site-client-review | deployment-go-live | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-931 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-site-review-mode-on` | deployment-bringup | site-client-review | - | - | skill-gate-script | skill-gate-script | review-deploy | PCC-LBW-932 | .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts |
+| `local-business-site-annotation-proof` | development-page-assembly | site-client-review | - | - | skill-gate-script | skill-gate-script | site-annotation-proof | PCC-LBW-933 | .claude/skills/design-create-mockup/scripts/verify-refine-fixtures.ts |
+| `local-business-site-redeploy-proof` | deployment-bringup | site-client-review | - | - | skill-gate-script | skill-gate-script | review-deploy | PCC-LBW-934 | .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts |
+| `local-business-site-closure-confirmed` | site-client-review | deployment-go-live | - | - | skill-gate-script | skill-gate-script | lens-closure-proof | PCC-LBW-935 | .claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts |
+| `local-business-review-off-before-cutover` | site-client-review | deployment-go-live | - | - | skill-gate-script | skill-gate-script | review-off | PCC-LBW-936 | .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts |
 | `local-business-golive-seo-offer-handoff` | deployment-go-live | seo-audit-offer | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-912 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-seo-offer-audit-call-handoff` | seo-audit-offer | seo-audit-call | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-913 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-seo-fix-return-gate` | seo-fix-call | seo-fix-call | - | - | deterministic-deliverable-verification | checkpoint | seo-fix-call | PCC-LBW-914 | .claude/workflow/orchestrator/verification.md |
@@ -1414,9 +1458,10 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 3. **After Phase 4b-r (Lens Client Review):** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot
 4. **After Phase 4b-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
 5. **After Phase 6-prep (Deployment Prep):** Push the prepared repository and confirm it is ready for Workers bring-up
-6. **After Phase 32 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
-7. **After Phase 34 (SEO Fix Return):** Review applied/deferred fixes and consumer record
-8. **After Phase 35 (URL Indexing):** Review accepted URL submissions, rejected URLs, tracking IDs, and remaining indexer credits
+6. **After Phase 6r (Site Client Review):** Relay annotations-done for each fix round, then relay client approval to leave the loop
+7. **After Phase 33 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
+8. **After Phase 35 (SEO Fix Return):** Review applied/deferred fixes and consumer record
+9. **After Phase 36 (URL Indexing):** Review accepted URL submissions, rejected URLs, tracking IDs, and remaining indexer credits
 
 **Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, deployment prep, and retained manual or terminal operator decisions remain checkpoints.
 
@@ -1483,5 +1528,5 @@ This blueprint covers the local business website workflow through deployment and
 10. **SEO validation gates deployment** - Site must pass technical SEO audit before going live
 11. **Meta mapping carries through** - Generated in Phase 2c, implemented in Phase 5, verified in Phase 5d
 12. **Analytics config before development** — GTM/GA4/Clarity specs generated in Phase 4e (plan), implemented in Phase 5 via `analytics/apply-config` subroutine
-13. **Deployment is automated through Workers** — After SEO validation passes, run prep, operator push, bring-up, and optional go-live
+13. **Deployment is automated through Workers** — After SEO validation passes, run prep, operator push, bring-up, built-site Lens review, then go-live; serve-time review injection is removed and proved absent before cutover
 14. **Analytics apply is a 2-sub-phase group** — Preflight checks credentials/environment, then execute creates real GTM/GA4 resources via API. Requires OAuth credentials. The live URL is passed to the skill for GSC site verification

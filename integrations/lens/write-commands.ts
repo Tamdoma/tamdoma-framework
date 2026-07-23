@@ -5,6 +5,7 @@ export const LENS_WRITE_COMMANDS: string[] = [
   'ensure-domain',
   'ensure-mockup-host',
   'ensure-review-link',
+  'ensure-site-domain',
   'upload',
   'refresh-mockup-host'
 ];

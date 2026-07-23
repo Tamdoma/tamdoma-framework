@@ -192,7 +192,7 @@ test('parses local-business-website blueprint', () => {
   assertNotNull(phases, 'Should parse real blueprint');
   if (!phases) throw new Error('unreachable');
 
-  assertEqual(phases.length, 36, 'Phase count');
+  assertEqual(phases.length, 37, 'Phase count');
   assertEqual(phases[0].name, 'project-init', 'Phase 0 name');
   assertEqual(phases[0].skill, 'manual', 'Phase 0 skill');
   assertEqual(phases[0].checkpoint, false, 'Phase 0 checkpoint');
@@ -231,6 +231,13 @@ test('parses local-business-website blueprint', () => {
   if (deploymentGoLive) {
     assertEqual(deploymentGoLive.skill, 'dev-cf-workers-deploy', 'deployment-go-live skill');
   }
+
+  const siteClientReviewIndex = phases.findIndex(p => p.name === 'site-client-review');
+  const analyticsExecuteIndex = phases.findIndex(p => p.name === 'analytics-apply-execute');
+  const deploymentGoLiveIndex = phases.findIndex(p => p.name === 'deployment-go-live');
+  assertEqual(siteClientReviewIndex, analyticsExecuteIndex + 1, 'site-client-review follows analytics apply');
+  assertEqual(deploymentGoLiveIndex, siteClientReviewIndex + 1, 'site-client-review precedes go-live');
+  assertEqual(phases[siteClientReviewIndex].checkpoint, true, 'site-client-review checkpoint');
 
   const seoAuditCall = phases.find(p => p.name === 'seo-audit-call');
   assertNotNull(seoAuditCall, 'seo-audit-call phase exists');

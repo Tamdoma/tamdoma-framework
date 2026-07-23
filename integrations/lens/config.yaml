@@ -26,6 +26,7 @@ commands:
   - ensure-mockup-host
   - ensure-project
   - ensure-review-link
+  - ensure-site-domain
   - mint-key
   - partner
   - project
