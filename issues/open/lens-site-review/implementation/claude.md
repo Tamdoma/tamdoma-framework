@@ -1,27 +1,81 @@
 # Position
 
-Pending independent Claude implementation position.
+The synthesized `planning/plan.md` is a closed decision contract; implementation planning's job is dependency ordering, the concrete shape of the new typed surfaces, the deferred handoff/resolver fixture matrix, and the verification gate sequence. My position: execute as **five ordered stages with two parallel-safe foundations**, because the live dependency graph is narrower than the seven planning workstreams suggest.
+
+Key implementation facts the ordering must respect:
+
+- The exact-domain primitive already exists as a private function — `createOrFindDomain` at the top of the command file — so Workstream 1 is a lift-and-reexport into the existing shared module, not new API logic; both commands already import from `../shared` (`integrations/lens/commands/ensure-domain.ts`).
+- `ensure-review-link` needs zero changes for host-root minting: `normalizeStartUrl` already collapses a bare origin to `origin + "/"` and reuse matches on the normalized start URL, so the host-root link is just a new caller (`integrations/lens/commands/ensure-review-link.ts`).
+- The review-state parser is the hard gate for everything connector-side: `parseReviewSession` rejects any `$schema` except `lens-review-state-v1` and hard-requires `client_slug`/`mockup_host` (`.claude/skills/dev-lens-connector/scripts/libraries/review-state.ts`). The discriminated variant must land before any site subroutine can persist state, so it is the true second foundation.
+- The deployer's off state is already rendered: `wranglerConfigFromProject` emits `{name, compatibility_date, assets}` with no `main`, and `wranglerGoLiveConfigFromProject` is the go-live authority (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`). Review-on is therefore a third rendered shape (adds `main` + an assets binding so the wrapper can fetch the static assets), and "review off" is provably "the existing renderer's output, byte-for-byte" — the acceptance probe compares against that, not against a hand-written passthrough.
+- `DeployAction` is a closed three-value union `"prep" | "bring_up" | "go_live"` and `ProjectDeployConfig._schema_version` is the literal `"2.0.0"` (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`). Both must be extended deliberately, not incidentally.
+
+## Proposed stage order
+
+1. **Stage A — integration surface** (no framework-internal dependents): move `createOrFindDomain` to `integrations/lens/shared.ts` (the module both commands already import), re-point `ensure-domain`, add `ensure-site-domain --host` registered in `integrations/lens/config.yaml` commands, `write-commands.ts`, docs, and command tests (`integrations/lens/config.yaml`).
+2. **Stage B — shared state and fingerprint foundations** (parallel-safe with A): the discriminated site-session variant in `review-state.ts` plus schema file; the `annotationFingerprint` promotion out of `design-create-mockup/scripts/verify-refine-fixtures.ts` into one pure shared helper. Both are pure-library changes verifiable in isolation before any consumer exists.
+3. **Stage C — deploy review lifecycle**: kit-owned injector wrapper + byte-equality check, third rendered config shape, `DeployAction` extension, `deploy.yaml` review state, source-persistence contract, go-live review-off gate (structural derivation + widget-absence probe). Independent of the connector but must precede the blueprint node because the node's phase contracts name deploy-owned enforcement.
+4. **Stage D — connector site surface** (needs A + B): `connectors/register-site-host`, `connectors/open-site-round`, subject-neutral `pull`/`resolve`/`verify-closures`, new halt codes appended to `CONNECTOR_HALT_CODES` in lockstep with SKILL.md (`.claude/skills/dev-lens-connector/scripts/libraries/connector-halt-codes.ts`); plus the `dev-build-astro` apply/proof subroutine (needs B's fingerprint helper).
+5. **Stage E — blueprint node, fixture matrix, docs**: `site-client-review` node, `## Phase Contracts` rows, handoff/resolver fixtures, `concepts.md` rule, `domain-routing.md`, `reference-index.md` reconciliation, then the full verification suite.
 
 # Recommended Direction
 
-Pending.
+Concrete shapes I recommend for the surfaces planning left to implementation:
+
+- **Review-state variant:** a new schema id (`lens-site-review-state-v1`) with `parseReviewSession` widened to a two-branch parse returning a discriminated union (`subject: 'mockup' | 'site'` on the parsed type, keyed off `$schema`). Existing mockup files parse through the untouched v1 branch; round parsing (`parseRound`, `parseReviewLink`) is already field-generic and shared as-is (`.claude/skills/dev-lens-connector/scripts/libraries/review-state.ts`). Do not overload v1 with optional site fields — that reintroduces the nullable-field ambiguity the discriminated variant exists to avoid.
+- **Deploy action:** one new action `set_review_mode` carrying `review_mode: 'on' | 'off'` in its handoff, rather than two actions or a flag on `prep`. Each toggle is a config-change deploy through the existing pipeline; a distinct action keeps `prep`/`bring_up`/`go_live` single-purpose and gives the resolver/fixture layer one discriminator to test (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`).
+- **Config schema:** additive optional `review` block on `ProjectDeployConfig` (wrapper path, enabled flag, last-deploy evidence pointer) without bumping `_schema_version` — the schema literal stays `"2.0.0"` because every reader is kit-owned and the field is optional; a version bump would force touching every existing deploy.yaml fixture for no consumer benefit (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`). If the peer disagrees, this is the cheapest fork to flip later.
+- **Injector wrapper config shape:** review-on config = existing static-assets render **plus** `main` (the wrapper module) and `assets.binding` (so the wrapper can proxy non-HTML straight through). Review-off = exactly `wranglerConfigFromProject` / `wranglerGoLiveConfigFromProject` output. The go-live gate then verifies "no `main`, no binding" structurally before the widget-absence probe — derivation, not assertion (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`).
+- **Halt codes:** add site-side codes mirroring the mockup set — `SITE_HOST_UNREACHABLE`, `SITE_CONTENT_NOT_SERVED`, `WIDGET_NOT_INJECTED` in the connector inventory; the review-mode-at-go-live halt lives in the deploy skill's own halt inventory, not the connector's (`.claude/skills/dev-lens-connector/scripts/libraries/connector-halt-codes.ts`).
+- **Fixture matrix (the item planning explicitly deferred here):**
+  - handoff-resolver fixtures: `site-client-review` checkpoint pending → earlier-phase dispatch to `development-page-assembly` (site-annotation scope discriminator) and to `deployment-bringup` (redeploy discriminator); both accept and both reject-without-discriminator cases (`.claude/hooks/tests/test-handoff-resolver.ts`).
+  - phase-sequence fixtures: node accepted between `analytics-apply-execute` and `deployment-go-live`; rejected after go-live (`.claude/hooks/validation/validate-phase-sequence.ts`).
+  - connector fixtures: site-session parse round-trip, mockup v1 regression corpus unchanged, new halt codes exercised (`verify-connector-fixtures.ts` extension).
+  - deploy fixtures: three config shapes rendered and compared; byte-equality check pass/fail pair per the sitemap-finalizer precedent (`.claude/skills/dev-build-astro/scripts/lib/architecture/sitemap-finalizer-check.js`).
 
 # Risks
 
-Pending.
+1. **Source persistence of toggles is the one genuinely unresolved mechanism.** Prep writes consumer-repo config before the operator pushes; but mid-loop toggles happen after bring-up, when Workers Builds deploys from the connected GitHub repo. A toggle that only edits the local consumer checkout does nothing until pushed — so the source-persistence contract must state *who pushes* (operator-relayed push at checkpoint, consistent with the framework's existing operator-push posture) and the subroutine must verify the deployed state via `deploy.yaml` evidence after the build completes, never assume it. This is the highest-risk contract in Stage C and should be written first, before the wrapper.
+2. **Parser widening regression:** any change to `parseReviewSession`'s v1 branch risks invalidating durable client state; the v1 regression corpus must run against the unmodified fixture bytes.
+3. **Schema-literal ripple:** `_schema_version: "2.0.0"` is a literal type; even the additive-optional route touches `project-deploy.schema.json` and its fixtures — budget for that in Stage C, not as cleanup.
+4. **Fixture-drift blocking:** Lens fixture drift is a blocking gate; Stages D and E must land their fixture extensions in the same change as the code, or `bun run test:lens-connector` / hook tests block mid-issue.
+5. **Blueprint churn:** phase index/table renumbering in `local-business-website.md` touches many rows; do it once in Stage E after all node semantics are final.
 
 # Simpler Alternative
 
-Pending.
+Fold the review toggle into `prep` as a re-runnable mode flag (render on/off shape from one action) instead of adding `set_review_mode`. Rejected: it makes `prep` multi-mode (prep is a pre-push authoring step, not a lifecycle toggle), muddies the fixture discriminator, and breaks the single-purpose action shape the existing three-value union establishes (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`). The extra action is cheaper than the ambiguity.
+
+A second simplification I do endorse: do not build a standalone "review-off passthrough" wrapper variant — review-off is the absence of the wrapper, already rendered by the existing functions.
 
 # Checklist
 
-Pending.
+- [ ] Stage A: extract `createOrFindDomain` into `integrations/lens/shared.ts`; `ensure-domain` behavior/output regression test; `ensure-site-domain --host` command + registration (config.yaml, write-commands.ts, docs, tests).
+- [ ] Stage B: `lens-site-review-state-v1` discriminated variant + widened parser + v1 regression corpus; `annotationFingerprint` shared helper + both consumers re-pointed.
+- [ ] Stage C: source-persistence contract written first; injector wrapper + byte-equality check; third rendered config shape; `set_review_mode` action + schemas + `deploy.yaml` evidence; go-live review-off gate (structural + widget-absence probe).
+- [ ] Stage D: `connectors/register-site-host`, `connectors/open-site-round` (widget-aware identity round-trip); subject-neutral `pull`/`resolve`/`verify-closures`; new connector halt codes in lockstep with SKILL.md; `dev-build-astro` site-annotation apply/proof subroutine producing `applied-annotations-v1` rounds.
+- [ ] Stage E: `site-client-review` blueprint node + phase contracts + index/table; full fixture matrix (resolver, phase-sequence, connector, deploy); `concepts.md` rule; `domain-routing.md`; `reference-index.md` rows.
+- [ ] Verification: `bun run integrations:verify`, `bun run test:lens-connector`, deployer tests, hook resolver/checkpoint tests, `bun run hooks:typecheck`, `bun run hooks:verify`, `bun run framework:verify`; mockup publish-path fixtures unchanged.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent implementation position.
+Written against Codex's independent implementation position. I re-verified Codex's three load-bearing citations on live surfaces this pass before judging them; all three held. Verdict up front: Codex wins the deploy-lifecycle forks, and I concede three of my own shapes; my fixture matrix and schema-version position stand as the more specific complement.
+
+**Conceded — deploy action shape.** Codex's single `review_deploy` action (enable/refresh only, no disable variant) beats my `set_review_mode on|off`. My `off` variant would create a second off-authority in the action union, competing with the operator-locked go-live-owned off-switch that planning pinned; with Codex's shape the off state has exactly one owner — `go_live` after `confirm_cutover` — and repeated fix rounds get one idempotent redeploy path. My multi-mode objection to a prep flag does not apply here: `review_deploy` is single-purpose (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`).
+
+**Conceded — source persistence.** My "operator-relayed push at checkpoint" posture was wrong against host reality. `pushProductionBranch` already pushes a non-divergent local `HEAD` autonomously with the configured token and halts with `GITHUB_PUSH_FAILED` on divergence — the deployer's existing posture is autonomous push, not operator relay (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts` — `pushProductionBranch`). Codex's exact-file stage→commit→push→trigger→poll→probe sequence rides the same primitives bring-up already uses (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` — `triggerBuild`/`pollBuild` call sites in `runBringUp`). Two of Codex's own caveats must carry into synthesis as binding: the commit-creation step is genuinely new capability (the existing primitive pushes but never commits or selects files), and staging must be declared-files-only — never `git add -A`.
+
+**Conceded — go-live ordering.** Codex caught a live hazard my position only implied: after `confirm_cutover`, `runGoLive` walks the planned-deletion loop (`client.deleteDnsRecord`) before any config-declared deployment of the static-only shape (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` — `runGoLive`, planned-deletions loop). The review-off transition — render static-only config, persist/push, await the build, assert no `main` structurally, widget-absence probe — must be inserted before the first DNS deletion, exactly as Codex sequences it. This is the concrete mechanism behind planning's "review-off before the first DNS/custom-domain mutation" acceptance row.
+
+**Adopted — meta-slice reuse.** I verified `extractMetaSlice` exists as a shared code library (`.claude/skills/_shared/libraries/meta-slice/index.js`); reusing it for the known-page identity round-trip beats a new probe parser, and the same folder validates Codex's proposed `_shared/libraries/annotation-fingerprint/` home for the promoted fingerprint helper — shared code libraries under `_shared/libraries/` are an established placement, not a new location.
+
+**Standing — my complementary specifics Codex does not contradict.** (1) The discriminated review-state shape is identical in both positions (new `lens-site-review-state-v1` id, single `$schema` branch, v1 mockup parsing untouched). (2) My fixture matrix is the more specific of the two — accept **and** reject-without-discriminator resolver pairs, phase-sequence placement fixtures, v1 regression corpus against unmodified bytes, byte-equality pass/fail pairs — and should merge with Codex's negative deploy tests (missing token, divergent remote, build failure, failed absence probe, no DNS mutation before off proof), which cover failure paths mine did not enumerate. (3) `ProjectDeployConfig._schema_version` stays `"2.0.0"` with an additive optional `review` block — Codex takes no position on the bump, so mine stands unopposed as the default for synthesis (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`).
+
+**Rejected — Codex's fallback alternative.** The `staging_profile: lens_review` fallback (widget active from bring-up onward) should not be adopted even as a contingency: it widens widget exposure across the analytics-apply window for no benefit, and Codex itself does not prefer it. If synthesis rejects `review_deploy`, the correct move is to re-argue the action, not to degrade to an always-on profile.
+
+**Net for synthesis:** adopt Codex's deploy lifecycle (single `review_deploy`, autonomous exact-file source persistence, off-transition before the deletion loop in `go_live`) and its `_shared/libraries` homes; adopt my fixture matrix merged with Codex's negative deploy tests, my no-bump schema position, and my stage framing that A (integration surface) and B (state/fingerprint foundations) are parallel-safe. Naming nit for synthesis: Codex's `createOrFindExactDomain` vs keeping `createOrFindDomain` on extraction — cosmetic; either satisfies the one-shared-primitive constraint.
 
 ## Addendum Log
 
 - 2026-07-23: Scaffold created at issue import.
+- 2026-07-24: Independent implementation position written against the synthesized planning brief; five-stage ordering, typed-surface shapes, and the deferred fixture matrix proposed.
+- 2026-07-24: Rebuttal addendum written against Codex's independent position; conceded deploy-action shape, source-persistence posture, and go-live ordering on re-verified live evidence; fixture matrix and schema-version position retained.
