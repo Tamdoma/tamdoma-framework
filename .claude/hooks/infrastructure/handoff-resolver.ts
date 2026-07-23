@@ -503,32 +503,53 @@ function identityValue(value: string | null | undefined): string {
   return value ?? '<omitted>';
 }
 
-function activeIdentityError(
+function phaseIdentityError(
   input: ResolverInput,
   context: EffectiveBlueprintContext,
-  activePhase: ParsedPhase
+  targetPhase: ParsedPhase | undefined
 ): Error {
   return new Error(
-    `Handoff active phase contradiction: blueprint="${context.blueprint}" active phase="${activePhase.name}" skill="${activePhase.skill}" scope="${identityValue(activePhase.scope)}" requested phase="${identityValue(input.phase)}" skill="${input.skillName}" scope="${identityValue(input.scope)}"`
+    `Handoff phase identity contradiction: blueprint="${context.blueprint}" requested phase="${identityValue(input.phase)}" skill="${input.skillName}" scope="${identityValue(input.scope)}" resolved phase="${identityValue(targetPhase?.name)}" skill="${identityValue(targetPhase?.skill)}" scope="${identityValue(targetPhase?.scope)}"`
   );
+}
+
+function resolveExplicitPhaseIdentity(
+  input: ResolverInput,
+  context: EffectiveBlueprintContext
+): ParsedPhase | undefined {
+  if (input.phase === undefined || context.phases.length === 0) {
+    return undefined;
+  }
+  const targetPhase = context.phases.find((phase) => phase.name === input.phase);
+  const scopeMatches = input.scope === undefined || input.scope === targetPhase?.scope;
+  if (!targetPhase || targetPhase.skill !== input.skillName || !scopeMatches) {
+    throw phaseIdentityError(input, context, targetPhase);
+  }
+  return targetPhase;
 }
 
 function resolveDraftIdentity(
   input: ResolverInput,
   context: EffectiveBlueprintContext | undefined
 ): ResolverInput {
-  const activePhase = context?.activePhase;
-  if (!activePhase) {
+  if (!context) {
     return input;
   }
 
-  const explicitIdentity = input.phase !== undefined || input.scope !== undefined;
-  if (explicitIdentity) {
-    const phaseMatches = input.phase === undefined || input.phase === activePhase.name;
-    const scopeMatches = input.scope === undefined || input.scope === activePhase.scope;
-    if (!phaseMatches || !scopeMatches || input.skillName !== activePhase.skill) {
-      throw activeIdentityError(input, context, activePhase);
-    }
+  const explicitPhase = resolveExplicitPhaseIdentity(input, context);
+  if (explicitPhase) {
+    return {
+      ...input,
+      scope: input.scope ?? explicitPhase.scope ?? undefined
+    };
+  }
+
+  const activePhase = context.activePhase;
+  if (!activePhase) {
+    return input;
+  }
+  if (input.scope !== undefined && (input.scope !== activePhase.scope || input.skillName !== activePhase.skill)) {
+    throw phaseIdentityError(input, context, activePhase);
   }
 
   if (input.skillName !== activePhase.skill) {

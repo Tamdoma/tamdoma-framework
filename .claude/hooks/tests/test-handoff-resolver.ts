@@ -478,7 +478,60 @@ test('non-matching active phase leaves omitted identity unchanged', () => {
   }
 });
 
-test('explicit active-phase identity is carried and contradictions fail with both identities', () => {
+test('explicit earlier Lens phase is valid while mockups refine is active', () => {
+  try {
+    setBlueprintState('website/local-business-website', 'mockups-refine');
+    const report = draft({
+      skillName: 'dev-lens-connector',
+      mode: 'blueprint',
+      blueprint: 'local-business-website',
+      phase: 'lens-client-review',
+      subroutines: ['connectors/resolve'],
+      manifest: { required: [] },
+      dependencyRegistry
+    });
+    assertEqual(report.draft_handoff.phase, 'lens-client-review', 'Should preserve explicit earlier phase');
+    assertEqual(report.draft_handoff.skill, 'dev-lens-connector', 'Should preserve target phase skill');
+    assertEqual(JSON.stringify(report.draft_handoff.subroutines), JSON.stringify(['connectors/resolve']), 'Should preserve Lens resolve target');
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('explicit earlier scoped phase drives phase inputs and invariant selection', () => {
+  const invariant: OperatorInvariantDeclaration = {
+    id: 'INV-PREFLIGHT',
+    declared_at: { phase: 'deployment-prep', skill: 'dev-cf-workers-deploy' },
+    applies_to: {
+      phases: ['analytics-apply-preflight'],
+      skills: ['arch-create-analytics-config'],
+      scopes: ['preflight']
+    },
+    status: 'active',
+    verify_recipe: { kind: 'artifact-presence', path: '.spec/shared/business/analytics.md' },
+    path: '.spec/workspaces/website/orchestrator/invariants/INV-PREFLIGHT.md'
+  };
+
+  try {
+    setBlueprintState('website/local-business-website', 'analytics-apply-execute');
+    const report = draft({
+      skillName: 'arch-create-analytics-config',
+      mode: 'blueprint',
+      blueprint: 'local-business-website',
+      phase: 'analytics-apply-preflight',
+      scope: 'preflight',
+      manifest: { required: [] },
+      dependencyRegistry,
+      loadInvariants: () => [invariant]
+    });
+    assertEqual(report.draft_handoff.inputs?.mode, 'apply', 'Should use explicit target phase inputs');
+    assertEqual(JSON.stringify(report.draft_handoff.operator_invariant_refs), JSON.stringify(['INV-PREFLIGHT']), 'Should use explicit target invariant identity');
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('explicit effective phase identity is carried and contradictions fail against that phase', () => {
   try {
     setBlueprintState('website/local-business-website', 'analytics-apply-execute');
     const matching = draft({
@@ -495,7 +548,8 @@ test('explicit active-phase identity is carried and contradictions fail with bot
     for (const conflicting of [
       { skillName: 'arch-create-analytics-config', phase: 'analytics-apply-preflight', scope: 'execute' },
       { skillName: 'arch-create-analytics-config', phase: 'analytics-apply-execute', scope: 'preflight' },
-      { skillName: 'write-content', phase: 'analytics-apply-execute', scope: 'execute' }
+      { skillName: 'write-content', phase: 'analytics-apply-execute', scope: 'execute' },
+      { skillName: 'arch-create-analytics-config', phase: 'unknown-analytics-phase', scope: 'execute' }
     ]) {
       assertThrowsWith(() => draft({
         ...conflicting,
@@ -503,7 +557,7 @@ test('explicit active-phase identity is carried and contradictions fail with bot
         blueprint: 'local-business-website',
         manifest: { required: [] },
         dependencyRegistry
-      }), 'Handoff active phase contradiction', 'Should reject explicit identity contradiction');
+      }), 'Handoff phase identity contradiction', 'Should reject explicit identity contradiction');
     }
   } finally {
     restoreWorkspace();
