@@ -31,6 +31,17 @@ import { repoRoot, resolveInClaude, specPath } from './paths';
 
 export type PhaseActor = 'user' | 'system' | 'skill';
 
+export type WorkspaceWorkflowState =
+  | 'not_started'
+  | 'initializing'
+  | 'ready'
+  | 'phase_active'
+  | 'phase_review'
+  | 'blocked'
+  | 'failed'
+  | 'completed'
+  | 'awaiting_operator_resume';
+
 export interface ParsedPhase {
   name: string;
   skill: string;
@@ -71,10 +82,29 @@ export interface BlueprintExtensionPoint {
 export interface WorkspaceStateSnapshot {
   path: string;
   mode: string | null;
+  workflowState: WorkspaceWorkflowState | null;
   blueprint: string | null;
   phase: string | null;
   currentPhaseIndex: number | null;
   selectedExtensionIds: string[];
+}
+
+const WORKSPACE_WORKFLOW_STATES: ReadonlySet<string> = new Set([
+  'not_started',
+  'initializing',
+  'ready',
+  'phase_active',
+  'phase_review',
+  'blocked',
+  'failed',
+  'completed',
+  'awaiting_operator_resume'
+]);
+
+function workspaceWorkflowState(value: unknown): WorkspaceWorkflowState | null {
+  return typeof value === 'string' && WORKSPACE_WORKFLOW_STATES.has(value)
+    ? value as WorkspaceWorkflowState
+    : null;
 }
 
 export interface InvalidSelectionFailure {
@@ -362,6 +392,7 @@ export function parseWorkspaceStateSnapshot(content: string, statePath: string):
   return {
     path: statePath,
     mode: typeof frontmatter.mode === 'string' ? frontmatter.mode : null,
+    workflowState: workspaceWorkflowState(frontmatter.workflow_state),
     blueprint: typeof frontmatter.blueprint === 'string'
       ? frontmatter.blueprint
       : typeof frontmatter.schema === 'string' ? frontmatter.schema : null,

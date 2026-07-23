@@ -18,7 +18,7 @@ import {
   type SpawnAdmissionResult
 } from '../../hook-state';
 import {
-  resolveCanonicalPhaseTarget,
+  resolveCanonicalPhaseTargetContext,
   type CanonicalPhaseTargetResolution
 } from '../../../validation/validate-phase-sequence';
 
@@ -28,6 +28,7 @@ export type SpawnAuthorizationTier =
   | 'authorized-delta'
   | 'session-grant'
   | 'utility-allowlist'
+  | 'active-blueprint-context'
   | 'provisional-reclaim';
 
 export type SpawnAuthorizationResult =
@@ -42,6 +43,7 @@ export interface SpawnAuthorizationInput {
   deltaParentAuthorized: boolean;
   sessionGrantMatches: boolean;
   utilityAllowlisted: boolean;
+  blueprintExecutionActive: boolean;
 }
 
 export const SPAWN_UTILITY_ALLOWLIST: ReadonlySet<string> = new Set([
@@ -60,11 +62,7 @@ function classifyExistingAdmission(
     : null;
 }
 
-export function classifySpawnAuthorization(input: SpawnAuthorizationInput): SpawnAuthorizationResult {
-  const existingAdmission = classifyExistingAdmission(input.currentHandoffAdmission);
-  if (existingAdmission) {
-    return existingAdmission;
-  }
+function classifyPhaseAuthorization(input: SpawnAuthorizationInput): SpawnAuthorizationResult | null {
   if (input.phaseTarget.kind === 'resolved' && input.phaseTarget.phase.checkpoint) {
     return { tier: 'hard-gate', reason: 'checkpoint' };
   }
@@ -74,6 +72,10 @@ export function classifySpawnAuthorization(input: SpawnAuthorizationInput): Spaw
   if (input.phaseTarget.kind === 'unresolved') {
     return { tier: 'hard-gate', reason: 'phase-unresolved' };
   }
+  return null;
+}
+
+function classifyStandingAuthorization(input: SpawnAuthorizationInput): SpawnAuthorizationResult | null {
   if (input.deltaParentId && input.deltaParentAuthorized) {
     return { tier: 'authorized-delta', reason: 'authorized-immediate-parent' };
   }
@@ -83,8 +85,25 @@ export function classifySpawnAuthorization(input: SpawnAuthorizationInput): Spaw
   if (input.utilityAllowlisted) {
     return { tier: 'utility-allowlist', reason: 'fixed-utility' };
   }
-  return { tier: 'hard-gate', reason: 'default' };
+  if (input.phaseTarget.kind === 'outside-blueprint' && input.blueprintExecutionActive) {
+    return { tier: 'active-blueprint-context', reason: 'live-blueprint-execution' };
+  }
+  return null;
 }
+
+export function classifySpawnAuthorization(input: SpawnAuthorizationInput): SpawnAuthorizationResult {
+  return classifyExistingAdmission(input.currentHandoffAdmission)
+    ?? classifyPhaseAuthorization(input)
+    ?? classifyStandingAuthorization(input)
+    ?? { tier: 'hard-gate', reason: 'default' };
+}
+
+const ACTIVE_BLUEPRINT_WORKFLOW_STATES: ReadonlySet<string> = new Set([
+  'ready',
+  'phase_active',
+  'phase_review',
+  'blocked'
+]);
 
 function batchId(handoff: ParsedHandoff): string | null {
   const work = handoff.work as { batchId?: string } | undefined;
@@ -122,12 +141,13 @@ function resolveRuntimeAuthorization(
   handoff: ParsedHandoff,
   ctx: EnforcementContext
 ): RuntimeAuthorization {
-  const phaseTarget = resolveCanonicalPhaseTarget({
+  const phaseContext = resolveCanonicalPhaseTargetContext({
     skillName: skill,
     blueprintName: handoff.blueprint || null,
     phaseName: handoff.phase || null,
     scope: handoff.scope || null
   });
+  const phaseTarget = phaseContext.target;
   const deltaParentId = handoff.delta?.enabled === true ? handoff.delta.base_handoff_id : null;
   const sessionId = ctx.sessionId || null;
   const currentHandoffAdmission = getAuthorizedHandoff(handoff.id)
@@ -146,7 +166,9 @@ function resolveRuntimeAuthorization(
       deltaParentId,
       deltaParentAuthorized: Boolean(deltaParentId && getAuthorizedHandoff(deltaParentId)),
       sessionGrantMatches: Boolean(getSpawnGrantForSession(sessionId)),
-      utilityAllowlisted: SPAWN_UTILITY_ALLOWLIST.has(skill)
+      utilityAllowlisted: SPAWN_UTILITY_ALLOWLIST.has(skill),
+      blueprintExecutionActive: phaseContext.workflowState !== null
+        && ACTIVE_BLUEPRINT_WORKFLOW_STATES.has(phaseContext.workflowState)
     })
   };
 }

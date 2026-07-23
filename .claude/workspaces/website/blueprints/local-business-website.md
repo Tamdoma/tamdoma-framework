@@ -27,7 +27,7 @@ phases:
       - output/site-tree-diagram
   - name: wireframing
     skill: arch-create-wireframe
-    checkpoint: true
+    checkpoint: false
   - name: seo-planning
     skill: test-audit-technical-seo
     checkpoint: false
@@ -53,13 +53,13 @@ phases:
       - verify/proper-noun-consistency
   - name: content-quality-check
     skill: test-content-quality
-    checkpoint: true
+    checkpoint: false
     scope: writing
     subroutines:
       - validation/run-content-quality
   - name: design-system
     skill: design-create-design-system
-    checkpoint: true
+    checkpoint: false
   - name: design-system-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
@@ -67,7 +67,7 @@ phases:
       - validation/anti-ai-design-smell
   - name: mockups
     skill: design-create-mockup
-    checkpoint: true
+    checkpoint: false
     subroutines:
       - prep/variant-planner
   - name: mockups-content-verify
@@ -94,7 +94,7 @@ phases:
       - phases/whole-skill-mockup-refine
   - name: design-components
     skill: design-create-components
-    checkpoint: true
+    checkpoint: false
     subroutines:
       - prep/compute-batch-assignments
   - name: design-components-impeccable-audit
@@ -147,7 +147,7 @@ phases:
       - verify/component-coverage
   - name: development-page-assembly
     skill: dev-build-astro
-    checkpoint: true
+    checkpoint: false
     scope: page-assembly
     parallelizable: true
     inputs:
@@ -165,7 +165,7 @@ phases:
       - verify/nav-render-coverage
   - name: seo-validation
     skill: test-audit-technical-seo
-    checkpoint: true
+    checkpoint: false
     scope: validation
     inputs:
       analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
@@ -180,7 +180,7 @@ phases:
       - prep/emit-deploy-config
   - name: deployment-bringup
     skill: dev-cf-workers-deploy
-    checkpoint: true
+    checkpoint: false
     scope: bring_up
     subroutines:
       - phases/bring-up
@@ -194,13 +194,13 @@ phases:
       - api/check-credentials
   - name: analytics-apply-execute
     skill: arch-create-analytics-config
-    checkpoint: true
+    checkpoint: false
     scope: execute
     inputs:
       mode: apply
   - name: deployment-go-live
     skill: dev-cf-workers-deploy
-    checkpoint: true
+    checkpoint: false
     scope: go_live
     subroutines:
       - phases/go-live
@@ -274,7 +274,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 │                  PHASE 2b: WIREFRAMING                           │
 │  • Skill: arch-create-wireframe                                 │
 │  • Produces section lists (names + order) per template type      │
-│  • CHECKPOINT: User approves wireframes                          │
+│  • Continues without typed confirmation                          │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -298,7 +298,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 │  │  Phase 3b: Execution                                       │  │
 │  │  • Skill: write-content (scope: execution)                 │  │
 │  │  • Parallelizable                                          │  │
-│  │  • checkpoint review                                   │  │
+│  │  • automated continuation                                │  │
 │  └───────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -307,7 +307,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 │                   PHASE 4a: DESIGN SYSTEM                        │
 │  • Skill: design-create-design-system                           │
 │  • Creates Tailwind design tokens, color system, typography      │
-│  • CHECKPOINT: User approves design system                       │
+│  • Continues without typed confirmation                          │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -317,7 +317,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 │  • Creates 7-10 homepage variant mockups for client choice       │
 │  • Client preview and annotation happen in lens-client-review    │
 │    via the partner mockup host (Lens); no separate deploy        │
-│  • CHECKPOINT: User picks preferred variant                      │
+│  • Continues to audited client review                            │
 │  • Then: content coverage verify + impeccable audit              │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -339,7 +339,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 │  • Skill: design-create-components                              │
 │  • Extracts component library from chosen variant                │
 │  • Produces _component-library.html + _component-map.json        │
-│  • CHECKPOINT: User approves component library                   │
+│  • Continues without typed confirmation                          │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -374,7 +374,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 │  ┌───────────────────────────────────────────────────────────┐  │
 │  │  Phase 5c: Page Assembly                                   │  │
 │  │  (lifecycle) · Parallelizable                              │  │
-│  │  checkpoint review                                     │  │
+│  │  automated continuation                                │  │
 │  └───────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -384,15 +384,15 @@ End-to-end workflow for creating a website for a local business with physical lo
 │  • Skill: test-audit-technical-seo (scope: validation)          │
 │  • Audits built site for technical SEO issues                    │
 │  • Verifies meta tag implementation against plan                 │
-│  • CHECKPOINT: Must pass before deployment                       │
+│  • Verification must pass before deployment                      │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │                   PHASE 6: DEPLOYMENT                            │
 │  • Worker deploy skill brings site up on workers.dev             │
-│  • User confirms website is live and accessible                  │
-│  • CHECKPOINT: User confirms deployment                          │
+│  • Deployment prep pauses for the operator repository push       │
+│  • Bring-up then verifies the website is live and accessible     │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -409,7 +409,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 │  │  Phase 6b: Execute                                         │  │
 │  │  • Skill: arch-create-analytics-config (scope: execute)    │  │
 │  │  • Creates GTM/GA4 resources via API                       │  │
-│  │  • checkpoint review                                   │  │
+│  │  • automated continuation                                │  │
 │  └───────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -425,7 +425,7 @@ Content quality insertion:
 ```text
 content-writing-execution (no checkpoint)
   -> content-writing-verify (deterministic coverage)
-  -> content-quality-check (test-content-quality, checkpoint)
+  -> content-quality-check (test-content-quality, no checkpoint)
   -> design-system
 ```
 
@@ -436,20 +436,20 @@ content-writing-execution (no checkpoint)
 | 0 | `project-init` | manual | system | No |
 | 1 | `info-gathering` | manual | user | Yes |
 | 2 | `information-architecture` | arch-create-ia | skill | Yes |
-| 3 | `wireframing` | arch-create-wireframe | skill | Yes |
+| 3 | `wireframing` | arch-create-wireframe | skill | No |
 | 4 | `seo-planning` | test-audit-technical-seo | planning | No |
 | 5 | `content-writing-prep` | write-content | prep | No |
 | 6 | `content-writing-execution` | write-content | execution | No |
 | 7 | `content-writing-verify` | test-verify | verification | No |
-| 8 | `content-quality-check` | test-content-quality | verification | Yes |
-| 9 | `design-system` | design-create-design-system | skill | Yes |
+| 8 | `content-quality-check` | test-content-quality | verification | No |
+| 9 | `design-system` | design-create-design-system | skill | No |
 | 10 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 11 | `mockups` | design-create-mockup | skill | Yes |
+| 11 | `mockups` | design-create-mockup | skill | No |
 | 12 | `mockups-content-verify` | test-verify | verification | No |
 | 13 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
 | 14 | `lens-client-review` | dev-lens-connector | skill | Yes |
 | 15 | `mockups-refine` | design-create-mockup | skill | Yes |
-| 16 | `design-components` | design-create-components | skill | Yes |
+| 16 | `design-components` | design-create-components | skill | No |
 | 17 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
 | 18 | `composition-maps` | design-create-compositions | skill | No |
 | 19 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
@@ -457,14 +457,14 @@ content-writing-execution (no checkpoint)
 | 21 | `development-data-extraction` | dev-build-astro | data-extraction | No |
 | 22 | `development-component-build` | dev-build-astro | component-build | No |
 | 23 | `development-foundation-verify` | test-verify | verification | No |
-| 24 | `development-page-assembly` | dev-build-astro | page-assembly | Yes |
+| 24 | `development-page-assembly` | dev-build-astro | page-assembly | No |
 | 25 | `development-render-verify` | test-verify | verification | No |
-| 26 | `seo-validation` | test-audit-technical-seo | validation | Yes |
+| 26 | `seo-validation` | test-audit-technical-seo | validation | No |
 | 27 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
-| 28 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | Yes |
+| 28 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
 | 29 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 30 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes |
-| 31 | `deployment-go-live` | dev-cf-workers-deploy | go_live | Yes |
+| 30 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
+| 31 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
 | 32 | `seo-audit-offer` | manual | user | Yes |
 | 33 | `seo-audit-call` | manual | system | No |
 | 34 | `seo-fix-call` | manual | system | Yes |
@@ -578,7 +578,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 ### Phase 2b: Wireframing
 - **Skill:** arch-create-wireframe
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Produce simplified section lists (names + order) per template type from IA
 
 **Input:**
@@ -653,8 +653,8 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
 - **Skill:** test-content-quality
 - **Scope:** writing
 - **Verification:** Humanizer, paragraph-structure, and meta-description validation
-- **Checkpoint:** Yes
-- **Purpose:** Block design until content-quality violations are resolved or accepted at checkpoint
+- **Checkpoint:** No
+- **Purpose:** Block design until content-quality violations are resolved
 
 **Input:**
 - `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/`
@@ -669,7 +669,7 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
 ### Phase 4a: Design System
 - **Skill:** design-create-design-system
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Create comprehensive Tailwind CSS design system with token architecture
 
 **Input:**
@@ -685,7 +685,7 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
 ### Phase 4b: Mockups
 - **Skill:** design-create-mockup
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Generate 7-10 diverse homepage variant mockups for client choice
 
 **Input:**
@@ -791,7 +791,7 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
 ### Phase 4c: Design Components
 - **Skill:** design-create-components
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Extract reusable component library from client-chosen variant
 
 **Input:**
@@ -893,8 +893,8 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 #### Phase 5c: Page Assembly
 - **YAML:** `development-page-assembly`
 - **Scope:** `page-assembly`
-- **Verification:** Deliverable verification plus checkpoint review
-- **Checkpoint:** Yes
+- **Verification:** Deliverable verification with automatic continuation
+- **Checkpoint:** No
 - **Parallelizable:** Yes
 - **Purpose:** Assemble pages from components + data, implement SEO/analytics, polish and verify
 
@@ -917,7 +917,7 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 - **Skill:** test-audit-technical-seo
 - **Scope:** validation
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Audit built site and verify SEO implementation
 
 **Input:**
@@ -958,7 +958,7 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 ### Phase 6-bringup: Deployment Bring-Up
 - **Skill:** dev-cf-workers-deploy
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Establish the Worker, wire Workers Builds, poll the first build, and verify `workers.dev`
 
 **Actions:**
@@ -973,7 +973,7 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 ### Phase 6-go-live: Deployment Go-Live
 - **Skill:** dev-cf-workers-deploy
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Operator-invoked custom-domain cutover after the config-sync durability model is settled
 
 **Actions:**
@@ -1009,8 +1009,8 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 #### Phase 6b: Execute
 - **YAML:** `analytics-apply-execute`
 - **Scope:** `execute`
-- **Verification:** Deliverable verification plus checkpoint review
-- **Checkpoint:** Yes
+- **Verification:** Deliverable verification with automatic continuation
+- **Checkpoint:** No
 - **Purpose:** Create GTM/GA4 resources via API, publish container version, write outputs
 
 **Output:**
@@ -1217,7 +1217,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - `unit_specs_path` from Phase 3 writer-copy prep
 
 **Validation criteria:**
-- Component library approved (checkpoint passed)
+- Component library files exist and the component audit passed
 - Written content exists for all pages
 - IA deliverable exists
 
@@ -1408,22 +1408,14 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 1. **After Phase 1 (Info Gathering):** Confirm all business info provided
 2. **After Phase 2 (IA):** Approve site structure before wireframing begins
-3. **After Phase 2b (Wireframing):** Approve section lists per template type
-4. **After Phase 3c (Content Quality Check):** Review content-quality report before design begins
-5. **After Phase 4a (Design System):** Approve colors, typography, visual direction
-6. **After Phase 4b (Mockups):** Pick preferred variant from 7-10 options
-7. **After Phase 4b-r (Lens Client Review):** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot
-8. **After Phase 4b-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
-9. **After Phase 4c (Design Components):** Approve component library before composition maps
-10. **After Phase 5c (Development Page Assembly):** Built site ready for SEO validation
-11. **After Phase 5d (SEO Validation):** Review audit findings, ready for deployment
-12. **After Phase 6-bringup:** Confirm the verified `workers.dev` URL for analytics apply.
-13. **After Phase 6b (Analytics Apply Execute):** Review created GTM/GA4 resources and verify tag firing
-14. **After Phase 32 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
-15. **After Phase 34 (SEO Fix Return):** Review applied/deferred fixes and consumer record
-16. **After Phase 35 (URL Indexing):** Review accepted URL submissions, rejected URLs, tracking IDs, and remaining indexer credits
+3. **After Phase 4b-r (Lens Client Review):** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot
+4. **After Phase 4b-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
+5. **After Phase 6-prep (Deployment Prep):** Push the prepared repository and confirm it is ready for Workers bring-up
+6. **After Phase 32 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
+7. **After Phase 34 (SEO Fix Return):** Review applied/deferred fixes and consumer record
+8. **After Phase 35 (URL Indexing):** Review accepted URL submissions, rejected URLs, tracking IDs, and remaining indexer credits
 
-**Note:** Phase 2c (SEO Planning), Phase 3a (Content Writing Prep), Phase 3b (Content Writing Execution), Phase 4d (Composition Maps), Phase 4e (Analytics Configuration), Phase 5a/5b (Development Data Extraction/Component Build), and Phase 6a (Analytics Apply Preflight) have no user checkpoints - these are intermediate sub-phases or technical artifacts for downstream phases.
+**Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, deployment prep, and retained manual or terminal operator decisions remain checkpoints.
 
 ## Constraints
 
