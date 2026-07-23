@@ -79,17 +79,36 @@ Planning specified `redirect-map-review` as `skill: manual`, `checkpoint: true`.
 
 ## Review Addendum
 
-None yet.
+Implementation self-review found no missed issue surface or overscoped production change. The environment exposed no agent-spawn tool, so the mandatory second-agent QA step was performed as a degraded self-QA pass against the implementation contract, complete changed-file inventory, focused fixtures, extension seam tests, producer-consumer binding test, no-selection proof, and final diff. The pass added strict rejection for cross-origin crawl rows and emitted rules outside the approved map. It also confirmed the deliberate emitter/verifier implementation independence and the absence of a build invocation in `dev-build-redirects`.
+
+The full worktree verification has two baseline-only limitations outside this issue's diff. The worktree checkout converts `.claude/workflow/orchestrator/parallel.md` to CRLF, while `test-subagentstart-libraries.ts` performs an LF-exact multiline assertion; `hooks:verify` passes when that unchanged file is temporarily normalized and restored byte-for-byte. `contracts:verify` then stops on the unchanged satellite-network Phase Contracts row whose `consumed_by` value is `per-site-build → per-site-audit`; the control checkout already carries an unrelated uncommitted correction to `per-site-audit`. Neither baseline surface was added to this issue.
+
+### Quality Self-Check
+
+Assessed inventory: 35 changed files after this report update — eight TypeScript files (the redirect authoring/inventory/verifier scripts, fixture runner, and focused prep-admission test), six JSON contracts/config files (five schemas plus `package.json`), two YAML files (the extension manifest and generated dependency graph), and nineteen Agent Markdown files (skill/subroutine/extension/docs/blueprint surfaces, generated context-loading coverage, plus this plan). Tier 2 was General Code for TypeScript and Agent Markdown for Markdown; JSON/YAML used Tier 1 contract, dead-state, duplication, and elegance checks because the sidecar defines no separate config band. CSS, HTML/accessibility, and Web Performance are not applicable to this diff because it changes no rendered consumer surface.
+
+Measurement method: a one-off TypeScript Compiler AST walk counted McCabe decision constructs, lexical control-flow depth, physical function-body lines, and declared parameters across every changed/new `.ts` file; `wc -l` measured changed Markdown; `git diff --name-only` plus `git ls-files --others --exclude-standard` built the inventory; `grep -REn "npm run build|astro build" .claude/skills/dev-build-redirects` checked the build boundary; PowerShell `Measure-Command { bun run test:redirect-continuity }` measured the strict TypeScript plus fifteen-fixture workload at 0.889 seconds.
+
+- AQ-COMPLEXITY-01 — high — Complexity — `verifyRedirectContinuity` measured cyclomatic complexity 40 versus the above-15 hard advisory band (McCabe/NIST), from its independent rule, map, inventory, target, and report checks; the smallest optional remedy is to extract pure rule-set, source-set, and target-terminal validators while preserving oracle independence.
+- AQ-COMPLEXITY-02 — medium — Complexity — `parseCsv` and `buildInventory` each measured 15 and `normalizePath` measured 11 versus the 10 advisory threshold; the smallest optional remedies are a dedicated CSV state machine module, separated crawl-artifact loading/projection functions, and path/absolute-URL normalization branches.
+- AQ-NESTING-01 — medium — Nesting — `parseCsv` and `verifyRedirectContinuity` each measured maximum lexical control-flow depth 5 versus the maximum 4 advisory threshold; the same extractions named in AQ-COMPLEXITY-01/02 are the smallest remedies.
+- AQ-FUNCTION-SIZE-01 — medium — Function size — `verifyRedirectContinuity` measured 81 physical function-body lines versus the 50-line advisory threshold; extracting the three pure validators named in AQ-COMPLEXITY-01 is the smallest remedy.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because no Sonar-compatible analyzer is installed and cyclomatic complexity was not substituted; the smallest optional analyzer is `eslint-plugin-sonarjs` over the eight changed TypeScript files.
+- AQ-DRY-01 — low — Duplication — changed-line density was not measured because `jscpd` is not installed; manual clone review found the plan-required independent path/variant logic families in `emit-map.ts` and `verify-redirect-continuity.ts`, plus small CLI/schema-boundary families, and confirmed they share no generation code; the smallest optional analyzer is `jscpd` scoped to the changed TypeScript inventory.
+- AQ-MAINTAINABILITY-01 — low — Maintainability Index — not measured because Halstead Volume was not computed and a line-count proxy is prohibited; the smallest optional analyzer is a TypeScript-capable Halstead/MI reporter using the Visual Studio rebased formula.
+- AQ-EXECUTION-01 — low — Execution speed — no timing budget is declared; the measured strict-typecheck plus fifteen-fixture workload completed in 0.889 seconds, and the hot-loop scan found only bounded linear parsing plus the explicitly capped 2,000-rule graph walk, with no nested repeated I/O or pure recomputation to hoist.
+
+Passing evidence: all new function signatures have at most two parameters; no new function other than the findings above exceeds complexity, size, or nesting thresholds; the changed skill bodies are 86, 297, and 150 lines and the modified always-loaded `llm-context.md` is 172 lines, within Agent Markdown limits; skill scanning and import/reference review found no unused new files, schemas, exports, dependencies, disposition states, or single-source constants; the changed config contracts reject unresolved approved entries, invalid targets, duplicate normalized sources, and unclassified crawl inventory rather than representing silent fallback states.
 
 ## Regression Checklist
 
-- [ ] No-selection effective sequence byte-identical to baseline in all four blueprints; no new inputs, phases, gates, or artifacts on non-selecting walks.
-- [ ] Existing `journey-strategy-buildout` offers, allowlist order, and both current extension registry residents untouched.
-- [ ] `verify-404` (including the meta-refresh ban), sitemap, and deploy gates unchanged; `dev-cf-workers-deploy` keeps owning only the canonical-host redirect.
-- [ ] `test-audit-technical-seo` batch spawning unaffected: existing `prep/compute-audit-batches` admission still passes; new validator fixture proves `prep/redirect-inventory` admission.
-- [ ] `skill-dependencies.yaml` diff contains only the new producer/consumer edges; header intact; no manual edits.
-- [ ] `dev-build-redirects` contains no build invocation (greppable check: no `npm run build`, no `astro build`).
-- [ ] Emitter emits no identity lines; `live-route` and `excluded` produce no `_redirects` line.
+- [x] No-selection effective sequence byte-identical to baseline in all four blueprints; no new inputs, phases, gates, or artifacts on non-selecting walks.
+- [x] Existing `journey-strategy-buildout` offers, allowlist order, and both current extension registry residents untouched.
+- [x] `verify-404` (including the meta-refresh ban), sitemap, and deploy gates unchanged; `dev-cf-workers-deploy` keeps owning only the canonical-host redirect.
+- [x] `test-audit-technical-seo` batch spawning unaffected: existing `prep/compute-audit-batches` admission still passes; new validator fixture proves `prep/redirect-inventory` admission.
+- [x] `skill-dependencies.yaml` diff contains only the new producer declarations; header intact; generated via `bun run generate:deps` with no manual edits.
+- [x] `dev-build-redirects` contains no build invocation (greppable check: no `npm run build`, no `astro build`).
+- [x] Emitter emits no identity lines; `live-route` and `excluded` produce no `_redirects` line.
 - [ ] Full battery green: `skills:scan`, `sections:scan`, `contracts:verify`, `hooks:typecheck`, extension-seam selftests, `test:redirect-continuity`, `hooks:verify`, `framework:verify`.
 
 ## Rollout Notes
@@ -125,9 +144,11 @@ All seven workstreams complete, the full verification battery green, the no-sele
 - Planning's `redirect-map-review` as `skill: manual` conflicts with live dispatch contracts (`phase-actor.ts`: manual phases non-dispatchable, no deterministic freeze producer). Resolved in this brief: named-skill `dev-build-redirects` `phases/review-and-freeze` with `checkpoint: true`; operator decision boundary preserved by the ordinary checkpoint gate.
 - Planning's proposal input "final built route set" is not satisfiable at any of the four attach points (no guaranteed-fresh `dist/` exists there). Resolved: proposal derives routes from assembled `src/pages` with the dynamic-route explicit-target rule; the extension's final verify against the rebuilt `dist/` remains the binding built-output proof, preserving planning's intent.
 - Claude's independent position colocated the `coverage-report` schema under `dev-build-redirects`; the report's producer is `test-verify`. Resolved: producer owns schema; `coverage-report` schema lives with `test-verify`.
+- Producer `consumers` bindings are skill-wide in the live producer-consumer validator rather than phase-scoped. The initially declared phase-specific redirect edges therefore required future-output inputs on every `dev-build-redirects` phase and redirect-only inputs on every existing `test-verify` phase. Resolved against the live contract: retain producer declarations without unsupported skill-wide consumer claims, carry the existing schema/meta producer inputs through the inserted `dev-build-astro` rebuild phase, and rely on the extension manifest's explicit phase inputs plus extension verification for the redirect flow.
 - No other tensions observed during the implementation grounding pass.
 
 ## Addendum Log
 
 - 2026-07-23: Scaffold created at issue import; content pended planning approval.
 - 2026-07-23: Implementation synthesis — merged both independent positions and rebuttal addendums; adopted the spawn-safe `prep/redirect-inventory` contract, the three-leaf `dev-build-redirects` with skill-run review-and-freeze checkpoint, producer-owned schemas, independent verify oracle, post-expansion rule counting, and registry/docs/test wiring; resolved the attach-point fork by keeping `after_phase: apply-approved-fixes` with `src/pages`-derived proposal route evidence; awaiting approval in `I-synth`.
+- 2026-07-23: Implementation and degraded QA pass completed; refreshed checklist and Quality Self-Check, with unrelated worktree baseline verification limitations recorded in the Review Addendum.
