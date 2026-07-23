@@ -1,6 +1,6 @@
 # Implementation Brief
 
-Status: Synthesized — awaiting approval to become execution-ready.
+Status: Implemented — ready for independent review.
 
 ## Inherited Intent Snapshot
 
@@ -49,7 +49,7 @@ Resolved refinements carried into the plan: `WorkspaceWorkflowState` strict unio
 
 ## Risks
 
-- **Dependency skew:** `spawn-admission-atomicity` is currently at `C-fix`; starting before it lands risks conflicts in the exact admission/ledger surfaces this issue reuses. Execution is blocked until it merges.
+- **Dependency skew:** `spawn-admission-atomicity` was confirmed merged before implementation; the baseline spawn-gate suite passed before these edits.
 - **Env-path trap:** any liveness read outside the target-context carrier (e.g. `readEffectivePhaseSnapshot`, which ignores `TAMDOMA_STATE_PATH`) would test against the wrong file; the carrier design removes the temptation, and posture fixtures only work through `TAMDOMA_STATE_PATH`.
 - **Actor flips:** demoting a `skill: manual` checkpoint flips the inferred actor from `user` to `system`; per-phase before/after `resolvePhaseActor` records and keep-by-default for manual phases mitigate.
 - **Two identities in one draft:** derivation that writes only `draft_handoff.phase`/`scope` while invariant and phase-input selection read raw `input.*` splits the draft's identity; the resolved identity must feed all consumers.
@@ -76,28 +76,49 @@ Resolved refinements carried into the plan: `WorkspaceWorkflowState` strict unio
 
 ## Review Addendum
 
-Pending.
+- [x] Degraded QA confirmed the implementation follows the synthesized B → A → C order and does not add a parallel admission path.
+- [x] Degraded QA reviewed the changed-file inventory for missed files, overscope, new duplication, naming drift, and unresolved source-filtering of `SpawnAuthorizationSource`; no issue-scoped defect remained.
+- [x] Degraded QA confirmed all 42 checkpoint demotions belong to named-skill subphases; no `skill: manual` phase was demoted, so no inferred user actor was flipped.
+- [x] Degraded QA reproduced the exact cadence test, phase actor, handoff resolver, spawn gate, phase decomposition, typecheck, and full hook verification results.
+- [x] The environment exposes no agent-spawn tool, so the mandatory reviewer pass was completed as degraded self-QA rather than by a separate reviewer agent.
 
 ## Regression Checklist
 
-- [ ] Snapshot boundary: every accepted posture parses to its union member; unknown and missing values parse to `null`.
-- [ ] Single-read proof: target and posture in one admission decision come from the same state read (fixture drives `TAMDOMA_STATE_PATH`).
-- [ ] New-tier admission: one case per active posture (`ready`, `phase_active`, `phase_review`, `blocked`); ledger `source` records `active-blueprint-context`; `spawn-authorized` notice emitted.
-- [ ] New-tier rejection: each inactive posture (`not_started`, `initializing`, `failed`, `completed`, `awaiting_operator_resume`), missing `workflow_state`, Direct mode, no state, malformed state.
-- [ ] Precedence: checkpoint and unresolved outcomes dominate the new tier; duplicate handoff IDs still block; delta/grant/utility attributions unchanged (branch fires only when no earlier branch does); `direct`-kind still hard-gates `default`.
-- [ ] Tier condition: a handoff naming the matching active blueprint with no phase/scope admits via the tier during live execution; a mismatched blueprint hard-gates `unresolved: blueprint-mismatch`.
-- [ ] Drafting derivation: active phase + matching skill derives exact phase and scope (including the duplicate-skill case); non-matching active phase leaves identity omitted; skill absent from blueprint stays phase-less and reaches `outside-blueprint`.
-- [ ] Drafting validation: explicit contradictions (blueprint/phase/skill/scope) throw with named values; explicit `scope` is copied to `draft_handoff.scope`; phase-input and invariant selection consume the resolved identity.
-- [ ] Drafting degrade: absent/unreadable snapshot with omitted identity emits as today; extension-composed active-phase derivation covered.
-- [ ] Cadence: exact checkpoint-name set asserted per production manifest; every demoted `skill: manual` phase individually justified with actor record.
-- [ ] Preservation: typed PROCEED, intent gates, anti-replay, `SPAWN_UTILITY_ALLOWLIST` behaviorally untouched; all ten `unresolved` reasons still hard-gate.
-- [ ] `bun run hooks:typecheck` and `bun run hooks:verify` clean.
+- [x] Snapshot boundary: every accepted posture parses to its union member; unknown and missing values parse to `null`.
+- [x] Single-read proof: target and posture in one admission decision come from the same state read (fixture drives `TAMDOMA_STATE_PATH`).
+- [x] New-tier admission: one case per active posture (`ready`, `phase_active`, `phase_review`, `blocked`); ledger `source` records `active-blueprint-context`; `spawn-authorized` notice emitted.
+- [x] New-tier rejection: each inactive posture (`not_started`, `initializing`, `failed`, `completed`, `awaiting_operator_resume`), missing `workflow_state`, Direct mode, no state, malformed state.
+- [x] Precedence: checkpoint and unresolved outcomes dominate the new tier; duplicate handoff IDs still block; delta/grant/utility attributions unchanged (branch fires only when no earlier branch does); `direct`-kind still hard-gates `default`.
+- [x] Tier condition: a handoff naming the matching active blueprint with no phase/scope admits via the tier during live execution; a mismatched blueprint hard-gates `unresolved: blueprint-mismatch`.
+- [x] Drafting derivation: active phase + matching skill derives exact phase and scope (including the duplicate-skill case); non-matching active phase leaves identity omitted; skill absent from blueprint stays phase-less and reaches `outside-blueprint`.
+- [x] Drafting validation: explicit contradictions (blueprint/phase/skill/scope) throw with named values; explicit `scope` is copied to `draft_handoff.scope`; phase-input and invariant selection consume the resolved identity.
+- [x] Drafting degrade: absent/unreadable snapshot with omitted identity emits as today; extension-composed active-phase derivation covered.
+- [x] Cadence: exact checkpoint-name set asserted per production manifest; no `skill: manual` phase was demoted.
+- [x] Preservation: typed PROCEED, intent gates, anti-replay, `SPAWN_UTILITY_ALLOWLIST` behaviorally untouched; all ten `unresolved` reasons still hard-gate.
+- [x] `bun run hooks:typecheck` and `bun run hooks:verify` clean for the issue diff; full verification required temporary LF normalization of an unrelated CRLF checkout fixture described below.
+
+### Quality Self-Check
+
+Assessed changed-file inventory (TypeScript band, Agent Markdown band, and package JSON as applicable): `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts`, `.claude/hooks/infrastructure/handoff-resolver.ts`, `.claude/hooks/infrastructure/hook-state-core.ts`, `.claude/hooks/infrastructure/phase-actor.ts`, `.claude/hooks/validation/validate-phase-sequence.ts`, `.claude/hooks/tests/test-blueprint-checkpoint-cadence.ts`, `.claude/hooks/tests/test-handoff-resolver.ts`, `.claude/hooks/tests/test-hooks-selftest-sandbox-wiring.ts`, `.claude/hooks/tests/test-phase-actor.ts`, `.claude/hooks/tests/test-phase-decomposition-rules.ts`, `.claude/hooks/tests/test-spawn-gate-rule.ts`, `.claude/docs/reference-index.md`, `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`, `.claude/workspaces/website/blueprints/ecommerce-website.md`, `.claude/workspaces/website/blueprints/local-business-website.md`, `.claude/workspaces/website/blueprints/national-brand-website.md`, `package.json`, and this implementation plan.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — a TypeScript-AST decision-point script over changed functions measured `classifySpawnAuthorization` at 12 and `resolvePhaseTargetFromState` at 11 versus the 10 advisory target and 15 hard band (McCabe/NIST); both stay in the justified 11–15 band because the classifier is an ordered policy table and the resolver's existing branches remain the canonical fail-closed reason map. The smallest optional remedy would be table-driven extraction, but that would obscure precedence and broaden this issue.
+- AQ-FUNCTION-SIZE-01 — low — Function size — the same AST script measured `resolvePhaseTargetFromState` at 59 physical lines and one pre-existing handoff-resolver test callback at 54 versus the 50-line advisory threshold; the carrier edit did not add a matching branch, and extracting either would add indirection without reducing policy complexity.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because no Sonar-compatible analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs`. Cyclomatic results are not substituted for this measure.
+- AQ-NESTING-01 — pass — Nesting and signatures — the AST measurement found maximum changed-function nesting depth 2 versus 4 and maximum parameter count 3 versus 3; the new cadence helper and test callbacks were manually checked within the same bands.
+- AQ-DRY-01 — pass — DRY and churn — `git diff --find-copies --summary` found no copied-file family, and manual review found no new clone family meeting 100 tokens and 10 lines or re-inlined single-source constant; duplicate-line density was not measured because `jscpd` is not installed, which is the smallest optional analyzer.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — not measured because Halstead Volume was not computed; the smallest optional analyzer is a TypeScript metrics tool that emits Halstead Volume for the Visual Studio rebased formula.
+- AQ-DEAD-CODE-01 — pass — Dead code — `git grep` confirmed runtime and test consumers for `WorkspaceWorkflowState`, `resolveCanonicalPhaseTargetContext`, `active-blueprint-context`, and the new cadence test registration; no dependency was added and all nine union states are schema-produced values.
+- AQ-AGENT-MARKDOWN-01 — pass — Agent Markdown — the four edited production blueprints preserve their existing heading structure and machine-parsed identifiers, and the exact-set cadence test verifies the synchronized checkpoint contract; the index row was added in the same pass as the new indexed test.
+- AQ-ELEGANCE-01 — pass — Elegance — focused and full tests pass, the change reuses `admitContinuation`, the canonical snapshot parser, and the existing blueprint parser, and introduces no parallel admission, state-read, or manifest-discovery path.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared; focused suites and full `hooks:verify` completed, and qualitative hot-loop review found only bounded nine-state and 13-blueprint scans with no repeated runtime I/O added inside an unbounded loop.
 
 ## Rollout Notes
 
-Status: Blocked
-Blocked by: `spawn-admission-atomicity` is at `C-fix`; this issue's admission/ledger changes must ride the repaired path.
-Unblocks when: `spawn-admission-atomicity` reaches `D-merge` and is merged; then rebase and run the baseline spawn-gate test before starting Workstream B.
+Status: Implemented and ready for independent review.
+
+`spawn-admission-atomicity` was merged before implementation. Workstream A and its exact cadence test land with Workstream B so demoted subphase gates are absorbed by the new active-execution admission tier.
+
+On this Windows checkout, the pre-existing `test-subagentstart-libraries.ts` multi-line assertion fails when Git materializes unrelated `.claude/workflow/orchestrator/parallel.md` with CRLF. Full `bun run hooks:verify` passed after temporarily normalizing only that unchanged file to LF; the original bytes were restored immediately afterward, and the unrelated file is absent from this issue's diff.
 
 Workstream A's demotions change live operator-facing cadence the moment they land; land them together with the cadence walk (C1) in the same change, after Workstream B exists to absorb demoted spawns.
 
@@ -114,6 +135,9 @@ A blueprint execution from first phase to last asks the operator to type `PROCEE
 - `.claude/hooks/infrastructure/hook-state-core.ts` - `SpawnAuthorizationSource` union.
 - `.claude/schemas/state-workspace.schema.yaml` - closed nine-value `workflow_state` vocabulary.
 - `.claude/hooks/tests/test-spawn-gate-rule.ts` - `TAMDOMA_STATE_PATH` fixture pattern the new coverage extends.
+- `.claude/hooks/tests/test-blueprint-checkpoint-cadence.ts` - exact checkpoint sets and complete 13-source audit introduced by this implementation.
+- `.claude/hooks/tests/test-phase-decomposition-rules.ts` - existing decomposition contract updated to stop requiring demoted subphase checkpoints.
+- `.claude/docs/reference-index.md` - indexed-scope registration for the new cadence test.
 - `package.json` - `hooks:verify` / `hooks:verify:core` / `hooks:selftest` chain the cadence test registers with.
 
 ## Doc/Code Tensions
@@ -122,8 +146,10 @@ A blueprint execution from first phase to last asks the operator to type `PROCEE
 - `findStateFile` (validate-phase-sequence.ts) honors `TAMDOMA_STATE_PATH`; `readEffectivePhaseSnapshot` (phase-actor.ts) reads the spec path unconditionally. The liveness posture must ride the resolver's read; `readEffectivePhaseSnapshot` must not be used for it.
 - Planning's "contextless" is resolved to the resolution-level fact (`kind: 'outside-blueprint'`), not a structural no-blueprint-field check: the planning findings themselves equate contextless spawns with the `outside-blueprint` resolution, and dispatch order guarantees no phase/scope was requested.
 - `handoff-schema.md` requires `scope` on duplicate-skill blueprint handoffs while `createDraftHandoff` never writes `draft_handoff.scope` (carried from planning; B5 closes it).
+- `test-subagentstart-libraries.ts` compares a multi-line LF literal against `parallel.md` without normalizing checkout line endings; on Windows the unchanged CRLF file fails that unrelated assertion. Verification used temporary LF normalization without adding the file to this issue's diff.
 
 ## Addendum Log
 
 - 2026-07-22: Scaffolded at issue import; awaiting planning synthesis.
 - 2026-07-22: Implementation synthesis — merged both consultant positions and rebuttals; carrier fork resolved for Codex on the single-read evidence; branch-placement and tier-condition forks resolved for Claude on precedence-preservation and the operator's locked default-tier decision; execution blocked on `spawn-admission-atomicity` (`C-fix`).
+- 2026-07-22: Implemented the single-read active-execution admission tier, producer-side handoff identity repair, 42 named-skill checkpoint demotions, exact cadence regression, quality self-check, and degraded QA pass after the dependency merged.
