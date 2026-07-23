@@ -1,10 +1,10 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildInventory } from "../../test-audit-technical-seo/scripts/build-redirect-inventory";
+import { buildInventory, parseCsv } from "../../test-audit-technical-seo/scripts/build-redirect-inventory";
 import { renderRedirects } from "../../dev-build-redirects/scripts/emit-map";
-import { buildProposedMap } from "../../dev-build-redirects/scripts/propose-map";
-import { freezeRedirectMap } from "../../dev-build-redirects/scripts/review-and-freeze";
+import { buildProposedMap, materializeMappingDecisions } from "../../dev-build-redirects/scripts/propose-map";
+import { buildReviewDecisionList, freezeRedirectMap } from "../../dev-build-redirects/scripts/review-and-freeze";
 import type { RedirectMap } from "../../dev-build-redirects/scripts/redirect-contract";
 import { verifyRedirectContinuity, type VerifyInputs } from "./verify-redirect-continuity";
 
@@ -56,6 +56,22 @@ const baseMap = (): RedirectMap => ({
   ],
 });
 
+const inventoryEntry = (origin: string, source: string): object => ({
+  original_url: `${origin}${source}`,
+  source,
+  normalized_path: source,
+  status: 200,
+  final_status: 200,
+  final_canonical_url: `${origin}${source}`,
+});
+
+const inventoryForMap = (map: RedirectMap): object => ({
+  version: "1.0.0",
+  origin: map.origin,
+  crawl_timestamp: "2026-01-01T00-10-00Z",
+  entries: map.entries.map((entry) => inventoryEntry(map.origin, entry.source)),
+});
+
 interface Fixture {
   root: string;
   inputs: VerifyInputs;
@@ -65,11 +81,7 @@ interface Fixture {
 const createFixture = (): Fixture => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-continuity-"));
   const approved = baseMap();
-  const inventory = {
-    version: "1.0.0",
-    origin: approved.origin,
-    entries: approved.entries.map((entry) => ({ source: entry.source, status: 200 })),
-  };
+  const inventory = inventoryForMap(approved);
   const inventoryPath = path.join(root, "inventory.json");
   const approvedMapPath = path.join(root, "approved.json");
   const publicRedirectsPath = path.join(root, "public", "_redirects");
@@ -100,8 +112,8 @@ test("passing map classifies every 200 and lists exclusions", () => {
 
 test("unclassified crawled 200 fails", () => {
   const fixture = createFixture();
-  const inventory = JSON.parse(fs.readFileSync(fixture.inputs.inventoryPath, "utf8")) as { entries: Array<{ source: string; status: number }> };
-  inventory.entries.push({ source: "/missing", status: 200 });
+  const inventory = JSON.parse(fs.readFileSync(fixture.inputs.inventoryPath, "utf8")) as { entries: object[] };
+  inventory.entries.push(inventoryEntry(fixture.approved.origin, "/missing"));
   writeJson(fixture.inputs.inventoryPath, inventory);
   assert(verifyRedirectContinuity(fixture.inputs).errors.some((error) => error.includes("unclassified")), "expected unclassified error");
   cleanup(fixture);
@@ -114,6 +126,16 @@ test("missing and stale dist redirects fail", () => {
   assert(verifyRedirectContinuity(fixture.inputs).errors.some((error) => error.includes("dist/_redirects is missing")), "expected missing dist error");
   fs.writeFileSync(distRedirects, "/wrong /new 301\n", "utf8");
   assert(verifyRedirectContinuity(fixture.inputs).errors.some((error) => error.includes("not byte-equal")), "expected stale dist error");
+  cleanup(fixture);
+});
+
+test("nonterminal redirect targets and absent live routes fail", () => {
+  const fixture = createFixture();
+  fs.rmSync(path.join(fixture.inputs.distRoot, "new", "index.html"));
+  fs.rmSync(path.join(fixture.inputs.distRoot, "index.html"));
+  const errors = verifyRedirectContinuity(fixture.inputs).errors;
+  assert(errors.some((error) => error.includes("Redirect target is not terminal in rebuilt dist")), "expected nonterminal target error");
+  assert(errors.some((error) => error.includes("Live-route source is not present in rebuilt dist")), "expected missing live-route error");
   cleanup(fixture);
 });
 
@@ -140,6 +162,19 @@ test("unresolved or unconfirmed exclusions never freeze", () => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test("freeze decision evidence itemizes exclusions and unresolved sources", () => {
+  const complete = buildReviewDecisionList(baseMap());
+  assert(complete.unresolved.length === 0, "complete map should have no unresolved sources");
+  assert(complete.excluded.length === 1, "expected one excluded decision");
+  assert(complete.excluded[0].source === "/retired", "expected excluded source");
+  assert(complete.excluded[0].reason === "Intentionally removed", "expected exclusion reason");
+  assert(complete.excluded[0].confirmed === true, "expected exclusion confirmation");
+  const incomplete = baseMap();
+  incomplete.entries.push({ source: "/undecided", disposition: "unresolved" });
+  const pending = buildReviewDecisionList(incomplete);
+  assert(pending.unresolved[0] === "/undecided", "expected unresolved source evidence");
+});
+
 test("external HTTPS target passes without a local terminal", () => {
   const fixture = createFixture();
   assert(verifyRedirectContinuity(fixture.inputs).verdict === "PASS", "external target should pass");
@@ -159,7 +194,7 @@ test("chains and loops fail independently", () => {
     { source: "/a", disposition: "redirect", target: "/b" },
     { source: "/b", disposition: "redirect", target: "/new" },
   ];
-  writeJson(fixture.inputs.inventoryPath, { version: "1.0.0", origin: fixture.approved.origin, entries: fixture.approved.entries.map((entry) => ({ source: entry.source, status: 200 })) });
+  writeJson(fixture.inputs.inventoryPath, inventoryForMap(fixture.approved));
   writeJson(fixture.inputs.approvedMapPath, fixture.approved);
   const chainRules = renderRedirects(fixture.approved).content;
   fs.writeFileSync(fixture.inputs.publicRedirectsPath, chainRules, "utf8");
@@ -206,11 +241,34 @@ test("dynamic Astro routes remain explicit proposal patterns", () => {
   const pagesRoot = path.join(root, "src", "pages");
   fs.mkdirSync(pagesRoot, { recursive: true });
   fs.writeFileSync(path.join(pagesRoot, "[slug].astro"), "---\n---", "utf8");
-  writeJson(path.join(root, "inventory.json"), { version: "1.0.0", origin: "https://example.com", entries: [{ source: "/known", status: 200 }] });
+  const inventoryMap: RedirectMap = { version: "1.0.0", origin: "https://example.com", route_patterns: [], entries: [{ source: "/known", disposition: "unresolved" }] };
+  writeJson(path.join(root, "inventory.json"), inventoryForMap(inventoryMap));
   fs.writeFileSync(path.join(root, "decisions.yaml"), "version: 1.0.0\ndecisions: []\n", "utf8");
-  const proposal = buildProposedMap({ inventoryPath: path.join(root, "inventory.json"), decisionsPath: path.join(root, "decisions.yaml"), pagesRoot });
+  const decisionsPath = path.join(root, "mapping-decisions.json");
+  materializeMappingDecisions(path.join(root, "decisions.yaml"), decisionsPath);
+  const proposal = buildProposedMap({ inventoryPath: path.join(root, "inventory.json"), decisionsPath, pagesRoot });
   assert(proposal.route_patterns.includes("/[slug]"), "dynamic pattern should be recorded");
   assert(proposal.entries[0].disposition === "unresolved", "dynamic pattern must not imply a concrete live route");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("mapping decisions are materialized once and proposal consumes canonical JSON", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-decisions-"));
+  const pagesRoot = path.join(root, "src", "pages");
+  fs.mkdirSync(pagesRoot, { recursive: true });
+  fs.writeFileSync(path.join(pagesRoot, "index.astro"), "---\n---", "utf8");
+  const inventoryMap: RedirectMap = { version: "1.0.0", origin: "https://example.com", route_patterns: [], entries: [{ source: "/old", disposition: "unresolved" }] };
+  const inventoryPath = path.join(root, "inventory.json");
+  const authoringPath = path.join(root, "mapping-decisions.yaml");
+  const canonicalPath = path.join(root, "mapping-decisions.json");
+  writeJson(inventoryPath, inventoryForMap(inventoryMap));
+  fs.writeFileSync(authoringPath, "version: 1.0.0\ndecisions:\n  - source: old\n    disposition: unresolved\n", "utf8");
+  const canonical = materializeMappingDecisions(authoringPath, canonicalPath);
+  assert(fs.existsSync(canonicalPath), "canonical mapping-decisions.json should be durable");
+  assert(canonical.decisions[0].source === "/old", "canonical decisions should normalize sources");
+  const proposal = buildProposedMap({ inventoryPath, decisionsPath: canonicalPath, pagesRoot });
+  assert(proposal.entries[0].disposition === "unresolved", "proposal should consume canonical unresolved decision");
+  expectThrow(() => buildProposedMap({ inventoryPath, decisionsPath: authoringPath, pagesRoot }), "canonical JSON artifact");
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -231,17 +289,40 @@ test("custom Worker routing covered paths fails closed", () => {
   cleanup(fixture);
 });
 
+test("origin mismatch and missing declared Wrangler config fail closed", () => {
+  const fixture = createFixture();
+  const inventory = JSON.parse(fs.readFileSync(fixture.inputs.inventoryPath, "utf8")) as { origin: string };
+  inventory.origin = "https://other.example";
+  writeJson(fixture.inputs.inventoryPath, inventory);
+  fs.rmSync(fixture.inputs.wranglerConfigPath as string);
+  const errors = verifyRedirectContinuity(fixture.inputs).errors;
+  assert(errors.some((error) => error.includes("origins do not match")), "expected origin mismatch error");
+  assert(errors.some((error) => error.includes("Declared Wrangler config is missing")), "expected missing Wrangler config error");
+  cleanup(fixture);
+});
+
+test("CSV parser preserves quoted commas and escaped quotes", () => {
+  const rows = parseCsv('Address,Title\r\n"https://example.com/a,b","A ""quoted"" title"\r\n');
+  assert(rows[1][0] === "https://example.com/a,b", "quoted comma should remain in one field");
+  assert(rows[1][1] === 'A "quoted" title', "escaped quote should be decoded");
+});
+
 test("SEO Spider inventory requires latest, manifest, raw export and keeps only 200", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-"));
   const crawlRoot = path.join(root, "crawls", "2026-01-01");
   const rawRoot = path.join(crawlRoot, "raw");
   fs.mkdirSync(rawRoot, { recursive: true });
   writeJson(path.join(root, "latest.json"), { path: "crawls/2026-01-01" });
-  writeJson(path.join(crawlRoot, "manifest.json"), { site: "https://example.com", status: "complete", files: [{ name: "internal_all.csv" }] });
-  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Status Code\nhttps://example.com/,200\nhttps://example.com/missing,404\n", "utf8");
+  writeJson(path.join(crawlRoot, "manifest.json"), { site: "https://example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", files: [{ name: "internal_all.csv" }] });
+  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Status Code,Canonical Link Element 1\nhttps://example.com/,200,https://example.com/\nhttps://example.com/missing,404,\n", "utf8");
   const inventory = buildInventory(root, inventorySchema);
   assert(inventory.entries.length === 1 && inventory.entries[0].source === "/", "inventory should contain only crawled 200 URL");
-  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Status Code\nhttps://other.example/,200\n", "utf8");
+  assert(inventory.crawl_timestamp === "2026-01-01T00-10-00Z", "inventory should retain crawl timestamp");
+  assert(inventory.entries[0].original_url === "https://example.com/", "inventory should retain original URL");
+  assert(inventory.entries[0].normalized_path === "/", "inventory should retain normalized path");
+  assert(inventory.entries[0].final_status === 200, "inventory should retain final status");
+  assert(inventory.entries[0].final_canonical_url === "https://example.com/", "inventory should retain final canonical URL");
+  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Status Code,Canonical Link Element 1\nhttps://other.example/,200,\n", "utf8");
   expectThrow(() => buildInventory(root, inventorySchema), "outside the manifest origin");
   fs.rmSync(path.join(root, "latest.json"));
   expectThrow(() => buildInventory(root, inventorySchema), "Latest crawl pointer is missing");

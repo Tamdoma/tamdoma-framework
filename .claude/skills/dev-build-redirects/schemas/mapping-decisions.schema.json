@@ -31,7 +31,8 @@
               "redirect",
               "merged",
               "external",
-              "excluded"
+              "excluded",
+              "unresolved"
             ]
           },
           "target": {

@@ -14,7 +14,7 @@ inputs:
 outputs:
   - key: existing-url-inventory
     type: path
-    description: "Schema-valid inventory of crawled HTTP 200 URL paths."
+    description: "Schema-valid inventory of crawled HTTP 200 URLs with crawl and canonical provenance."
 ---
 
 # Redirect Inventory
@@ -27,4 +27,4 @@ bun .claude/skills/test-audit-technical-seo/scripts/build-redirect-inventory.ts 
   --output <existing_url_inventory_path>
 ```
 
-The command must fail if `latest.json`, its referenced `manifest.json`, the `raw/` directory, or `internal_all.csv` is absent or malformed. Do not infer prior URLs from the new site, sitemap, analytics, or operator memory. The emitted file contains every unique crawled `200` source after case-preserving path normalization and validates against `schemas/existing-url-inventory.schema.json`.
+The command must fail if `latest.json`, its referenced `manifest.json`, the `raw/` directory, or `internal_all.csv` is absent or malformed. Do not infer prior URLs from the new site, sitemap, analytics, or operator memory. The emitted file contains the crawl completion timestamp and every unique crawled `200` URL's original URL, normalized path, final status, and final canonical URL; a blank canonical-link export value resolves to the crawled final URL. It validates against `schemas/existing-url-inventory.schema.json`.

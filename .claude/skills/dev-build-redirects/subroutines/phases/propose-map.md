@@ -9,11 +9,15 @@ inputs:
       type: path
     - key: mapping_decisions_path
       type: path
+    - key: mapping_decisions_authoring_path
+      type: path
     - key: pages_root
       type: path
     - key: proposed_redirect_map_path
       type: path
 outputs:
+  - key: mapping-decisions
+    type: path
   - key: proposed-redirect-map
     type: path
 ---
@@ -25,9 +29,10 @@ Run:
 ```bash
 bun .claude/skills/dev-build-redirects/scripts/propose-map.ts \
   --inventory <existing_url_inventory_path> \
-  --decisions <mapping_decisions_path> \
+  --decisions-authoring <mapping_decisions_authoring_path> \
+  --decisions-json <mapping_decisions_path> \
   --pages-root <pages_root> \
   --output <proposed_redirect_map_path>
 ```
 
-Present every `unresolved` source and every dynamic route pattern in the execution log. Do not infer decisions for URLs that are not unchanged live routes.
+The command normalizes and schema-validates the authoring YAML into the canonical JSON before proposal generation. Present every `unresolved` source and every dynamic route pattern in the execution log. Do not infer decisions for URLs that are not unchanged live routes.

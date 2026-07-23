@@ -55,9 +55,13 @@ const parseDocument = (filePath: string): object => {
 const formatErrors = (errors: ErrorObject[] | null | undefined): string =>
   (errors ?? []).map((error) => `${error.instancePath || "/"} ${error.message ?? "invalid"}`).join("; ");
 
+const validatorForSchema = (schemaPath: string) => {
+  const schema = JSON.parse(fs.readFileSync(schemaPath, "utf8")) as { $id?: string };
+  return (schema.$id === undefined ? undefined : ajv.getSchema(schema.$id)) ?? ajv.compile(schema);
+};
+
 export const readSchemaValidated = <T>(filePath: string, schemaPath: string): T => {
-  const schema = JSON.parse(fs.readFileSync(schemaPath, "utf8")) as object;
-  const validate = ajv.compile(schema);
+  const validate = validatorForSchema(schemaPath);
   const value = parseDocument(filePath);
   if (!validate(value)) {
     throw new Error(`Schema validation failed: ${JSON.stringify({ filePath, schemaPath, errors: formatErrors(validate.errors) })}`);
@@ -66,8 +70,7 @@ export const readSchemaValidated = <T>(filePath: string, schemaPath: string): T 
 };
 
 export const validateValue = <T>(value: object, schemaPath: string): T => {
-  const schema = JSON.parse(fs.readFileSync(schemaPath, "utf8")) as object;
-  const validate = ajv.compile(schema);
+  const validate = validatorForSchema(schemaPath);
   if (!validate(value)) {
     throw new Error(`Schema validation failed: ${JSON.stringify({ schemaPath, errors: formatErrors(validate.errors) })}`);
   }

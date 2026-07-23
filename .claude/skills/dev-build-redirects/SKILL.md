@@ -13,6 +13,10 @@ allowed-tools: [Read, Write, Glob, Grep, Bash]
 disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 produces:
+  - key: mapping-decisions
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/mapping-decisions.json"
+    format: json
+    description: "Canonical normalized redirect decisions consumed by proposal and review."
   - key: proposed-redirect-map
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/proposed-redirect-map.json"
     format: json
@@ -31,6 +35,9 @@ inputs:
       type: path
       description: "Canonical inventory produced by test-audit-technical-seo."
     - key: mapping_decisions_path
+      type: path
+      description: "Canonical normalized mapping-decisions.json."
+    - key: mapping_decisions_authoring_path
       type: path
       description: "Operator-authored mapping-decisions.yaml."
     - key: proposed_redirect_map_path
@@ -62,8 +69,8 @@ Own the decision-to-rule transformation for launch redirect continuity. This ski
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `phases/propose-map` | Merge the crawled inventory, assembled routes, and explicit decisions into a complete proposal. | Redirect review needs a deterministic starting map. | ordered-only | existing_url_inventory_path, mapping_decisions_path, pages_root | proposed_redirect_map_path |
-| `phases/review-and-freeze` | Rebuild and validate the proposal, halt on unresolved items, and freeze the approved map. | The operator is reviewing every non-live prior URL at a checkpoint. | ordered-only | inventory, decisions, pages_root, proposal path | approved_redirect_map_path |
+| `phases/propose-map` | Normalize authored decisions, then merge the canonical JSON, crawled inventory, and assembled routes into a complete proposal. | Redirect review needs a deterministic starting map. | ordered-only | existing_url_inventory_path, mapping_decisions_authoring_path, mapping_decisions_path, pages_root | proposed_redirect_map_path |
+| `phases/review-and-freeze` | Re-normalize edited decisions, rebuild and validate the proposal, itemize review evidence, and freeze the approved map. | The operator is reviewing every non-live prior URL at a checkpoint. | ordered-only | inventory, decisions authoring and JSON paths, pages_root, proposal path | approved_redirect_map_path |
 | `phases/emit-map` | Render the approved map into deterministic Cloudflare static redirect rules. | The frozen map is ready for the next Astro rebuild. | ordered-only | approved_redirect_map_path | public_redirects_path |
 
 ## Dispatch

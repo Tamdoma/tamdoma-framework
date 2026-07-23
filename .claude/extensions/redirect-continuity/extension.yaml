@@ -20,7 +20,8 @@ phases:
     scope: proposal
     inputs:
       existing_url_inventory_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/existing-url-inventory.json
-      mapping_decisions_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/mapping-decisions.yaml
+      mapping_decisions_authoring_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/mapping-decisions.yaml
+      mapping_decisions_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/mapping-decisions.json
       pages_root: website/src/pages
       proposed_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/proposed-redirect-map.json
     subroutines:
@@ -31,7 +32,8 @@ phases:
     scope: review-and-freeze
     inputs:
       existing_url_inventory_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/existing-url-inventory.json
-      mapping_decisions_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/mapping-decisions.yaml
+      mapping_decisions_authoring_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/mapping-decisions.yaml
+      mapping_decisions_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/mapping-decisions.json
       pages_root: website/src/pages
       proposed_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/proposed-redirect-map.json
       approved_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/approved-redirect-map.json

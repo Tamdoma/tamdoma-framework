@@ -26,13 +26,27 @@ export interface ProposalInputs {
   pagesRoot: string;
 }
 
+export const materializeMappingDecisions = (authoringPath: string, canonicalPath: string): MappingDecisions => {
+  const authoring = readSchemaValidated<MappingDecisions>(authoringPath, decisionsSchema);
+  const normalized: MappingDecisions = {
+    version: authoring.version,
+    decisions: authoring.decisions.map(normalizeTarget).sort((left, right) => left.source.localeCompare(right.source)),
+  };
+  assertUniqueSources(normalized.decisions, authoringPath);
+  const canonical = validateValue<MappingDecisions>(normalized, decisionsSchema);
+  writeJsonAtomic(canonicalPath, canonical);
+  return canonical;
+};
+
 export const buildProposedMap = (inputs: ProposalInputs): RedirectMap => {
+  if (path.extname(inputs.decisionsPath).toLowerCase() !== ".json") {
+    throw new Error(`Proposal decisions must use the canonical JSON artifact: ${JSON.stringify({ decisionsPath: inputs.decisionsPath })}`);
+  }
   const inventory = readSchemaValidated<ExistingUrlInventory>(inputs.inventoryPath, inventorySchema);
   const decisions = readSchemaValidated<MappingDecisions>(inputs.decisionsPath, decisionsSchema);
   const routes = collectAstroRoutes(inputs.pagesRoot);
-  const normalizedDecisions = decisions.decisions.map(normalizeTarget);
-  assertUniqueSources(normalizedDecisions, inputs.decisionsPath);
-  const decisionBySource = new Map(normalizedDecisions.map((entry) => [entry.source, entry]));
+  assertUniqueSources(decisions.decisions, inputs.decisionsPath);
+  const decisionBySource = new Map(decisions.decisions.map((entry) => [entry.source, entry]));
   const normalizedInventory = inventory.entries.map((entry) => normalizeRedirectPath(entry.source));
   const inventoryEntries: RedirectEntry[] = normalizedInventory.map((source) => {
     const decision = decisionBySource.get(source);
@@ -55,9 +69,11 @@ export const buildProposedMap = (inputs: ProposalInputs): RedirectMap => {
 if (import.meta.main) {
   const args = parseCliArgs(Bun.argv.slice(2));
   const outputPath = requiredArg(args, "output");
+  const decisionsPath = requiredArg(args, "decisions-json");
+  materializeMappingDecisions(requiredArg(args, "decisions-authoring"), decisionsPath);
   const proposal = buildProposedMap({
     inventoryPath: requiredArg(args, "inventory"),
-    decisionsPath: requiredArg(args, "decisions"),
+    decisionsPath,
     pagesRoot: requiredArg(args, "pages-root"),
   });
   writeJsonAtomic(outputPath, proposal);

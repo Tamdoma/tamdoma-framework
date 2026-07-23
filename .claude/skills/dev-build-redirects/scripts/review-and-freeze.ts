@@ -1,13 +1,27 @@
 import path from "node:path";
 import { parseCliArgs, requiredArg, type RedirectMap, validateValue, writeJsonAtomic } from "./redirect-contract";
-import { buildProposedMap } from "./propose-map";
+import { buildProposedMap, materializeMappingDecisions } from "./propose-map";
 
 const approvedSchema = path.resolve(import.meta.dir, "../schemas/approved-redirect-map.schema.json");
 
+export interface ReviewDecisionList {
+  unresolved: string[];
+  excluded: Array<{ source: string; reason: string; confirmed: true }>;
+}
+
+export const buildReviewDecisionList = (proposal: RedirectMap): ReviewDecisionList => ({
+  unresolved: proposal.entries
+    .filter((entry) => entry.disposition === "unresolved")
+    .map((entry) => entry.source),
+  excluded: proposal.entries
+    .filter((entry) => entry.disposition === "excluded")
+    .map((entry) => ({ source: entry.source, reason: entry.reason as string, confirmed: entry.confirmed as true })),
+});
+
 export const freezeRedirectMap = (proposal: RedirectMap, approvedPath: string): RedirectMap => {
-  const unresolved = proposal.entries.filter((entry) => entry.disposition === "unresolved");
-  if (unresolved.length > 0) {
-    throw new Error(`Redirect map still has unresolved URLs: ${JSON.stringify({ count: unresolved.length, sources: unresolved.map((entry) => entry.source) })}`);
+  const review = buildReviewDecisionList(proposal);
+  if (review.unresolved.length > 0) {
+    throw new Error(`Redirect map still has unresolved URLs: ${JSON.stringify({ count: review.unresolved.length, ...review })}`);
   }
   const approved = validateValue<RedirectMap>(proposal, approvedSchema);
   writeJsonAtomic(approvedPath, approved);
@@ -16,14 +30,16 @@ export const freezeRedirectMap = (proposal: RedirectMap, approvedPath: string): 
 
 if (import.meta.main) {
   const args = parseCliArgs(Bun.argv.slice(2));
+  const decisionsPath = requiredArg(args, "decisions-json");
+  materializeMappingDecisions(requiredArg(args, "decisions-authoring"), decisionsPath);
   const proposalPath = requiredArg(args, "proposal-output");
   const proposal = buildProposedMap({
     inventoryPath: requiredArg(args, "inventory"),
-    decisionsPath: requiredArg(args, "decisions"),
+    decisionsPath,
     pagesRoot: requiredArg(args, "pages-root"),
   });
   writeJsonAtomic(proposalPath, proposal);
   const approvedPath = requiredArg(args, "approved-output");
   const approved = freezeRedirectMap(proposal, approvedPath);
-  console.log(JSON.stringify({ approvedPath, entries: approved.entries.length }));
+  console.log(JSON.stringify({ approvedPath, entries: approved.entries.length, decision_review: buildReviewDecisionList(approved) }));
 }

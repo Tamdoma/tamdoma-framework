@@ -3,19 +3,24 @@
   "$id": "existing-url-inventory-v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "origin", "entries"],
+  "required": ["version", "origin", "crawl_timestamp", "entries"],
   "properties": {
     "version": { "const": "1.0.0" },
     "origin": { "type": "string", "format": "uri", "pattern": "^https?://" },
+    "crawl_timestamp": { "type": "string", "minLength": 1 },
     "entries": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["source", "status"],
+        "required": ["original_url", "source", "normalized_path", "status", "final_status", "final_canonical_url"],
         "properties": {
+          "original_url": { "type": "string", "format": "uri", "pattern": "^https?://" },
           "source": { "type": "string", "minLength": 1 },
-          "status": { "const": 200 }
+          "normalized_path": { "type": "string", "minLength": 1 },
+          "status": { "const": 200 },
+          "final_status": { "const": 200 },
+          "final_canonical_url": { "type": "string", "format": "uri", "pattern": "^https?://" }
         }
       }
     }

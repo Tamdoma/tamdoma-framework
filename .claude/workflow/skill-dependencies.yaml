@@ -135,6 +135,11 @@ input_producers:
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/
     prerequisite: wireframes_path
     producer_skill: write-draft-landing-copy
+  mapping-decisions:
+    description: Canonical normalized redirect decisions consumed by proposal and review.
+    format: json
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/mapping-decisions.json
+    producer_skill: dev-build-redirects
   media_manifest_mode:
     description: Controls behavior when media_manifest_path is absent
     fallback_option: null

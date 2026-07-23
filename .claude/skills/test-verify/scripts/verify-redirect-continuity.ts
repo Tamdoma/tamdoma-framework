@@ -8,7 +8,15 @@ type Disposition = "live-route" | "redirect" | "merged" | "external" | "excluded
 interface Inventory {
   version: "1.0.0";
   origin: string;
-  entries: Array<{ source: string; status: 200 }>;
+  crawl_timestamp: string;
+  entries: Array<{
+    original_url: string;
+    source: string;
+    normalized_path: string;
+    status: 200;
+    final_status: 200;
+    final_canonical_url: string;
+  }>;
 }
 
 interface MapEntry {
@@ -60,17 +68,27 @@ const readValidated = <T>(filePath: string, schemaPath: string): T => {
 };
 
 const normalizePath = (input: string): string => {
-  if (/[\u0000-\u001f\u007f]/.test(input) || input.includes("#") || input.includes("\\")) {
-    throw new Error(`Invalid redirect path: ${JSON.stringify({ input })}`);
-  }
   const trimmed = input.trim();
-  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
-    const url = new URL(trimmed);
-    if (!new Set(["http:", "https:"]).has(url.protocol) || url.username || url.password) {
-      throw new Error(`Invalid redirect URL: ${JSON.stringify({ input })}`);
-    }
-    return `${url.pathname.replace(/\/{2,}/g, "/")}${url.search}`;
+  assertValidPathSyntax(trimmed, input);
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return normalizeAbsolutePath(trimmed, input);
+  return normalizeRelativePath(trimmed);
+};
+
+const assertValidPathSyntax = (trimmed: string, input: string): void => {
+  const invalid = [/[\u0000-\u001f\u007f]/.test(trimmed), trimmed.includes("#"), trimmed.includes("\\")];
+  if (invalid.some(Boolean)) throw new Error(`Invalid redirect path: ${JSON.stringify({ input })}`);
+};
+
+const normalizeAbsolutePath = (trimmed: string, input: string): string => {
+  const url = new URL(trimmed);
+  const invalidScheme = !new Set(["http:", "https:"]).has(url.protocol);
+  if ([invalidScheme, url.username.length > 0, url.password.length > 0].some(Boolean)) {
+    throw new Error(`Invalid redirect URL: ${JSON.stringify({ input })}`);
   }
+  return `${url.pathname.replace(/\/{2,}/g, "/")}${url.search}`;
+};
+
+const normalizeRelativePath = (trimmed: string): string => {
   const queryIndex = trimmed.indexOf("?");
   const pathname = queryIndex === -1 ? trimmed : trimmed.slice(0, queryIndex);
   const query = queryIndex === -1 ? "" : trimmed.slice(queryIndex);
@@ -131,14 +149,21 @@ const stripJsonComments = (content: string): string => content
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/^\s*\/\/.*$/gm, "");
 
-const validateWrangler = (configPath: string, errors: string[]): void => {
-  if (!fs.existsSync(configPath)) return;
+const validateWrangler = (configPath: string, distRoot: string, errors: string[]): void => {
+  if (!fs.existsSync(configPath)) {
+    errors.push(`Declared Wrangler config is missing: ${configPath}`);
+    return;
+  }
   const config = JSON.parse(stripJsonComments(fs.readFileSync(configPath, "utf8"))) as {
     main?: string;
     assets?: { directory?: string; run_worker_first?: boolean };
   };
   if (config.main !== undefined) errors.push(`Custom Worker entrypoint can serve covered paths: ${config.main}`);
-  if (!config.assets || typeof config.assets.directory !== "string" || path.basename(config.assets.directory) !== "dist") {
+  const assetsDirectory = config.assets?.directory;
+  const resolvedAssetsDirectory = typeof assetsDirectory === "string"
+    ? path.resolve(path.dirname(configPath), assetsDirectory)
+    : "";
+  if (resolvedAssetsDirectory !== path.resolve(distRoot)) {
     errors.push(`Wrangler config is not the expected static-assets dist shape: ${configPath}`);
   }
   if (config.assets?.run_worker_first === true) errors.push(`Wrangler assets.run_worker_first must not route covered paths through Worker code: ${configPath}`);
@@ -168,12 +193,8 @@ const detectChains = (rules: Rule[], errors: string[]): void => {
   }
 };
 
-export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport => {
-  const skillRoot = path.resolve(import.meta.dir, "..");
-  const inventory = readValidated<Inventory>(inputs.inventoryPath, path.resolve(skillRoot, "../test-audit-technical-seo/schemas/existing-url-inventory.schema.json"));
-  const approved = readValidated<ApprovedMap>(inputs.approvedMapPath, path.resolve(skillRoot, "../dev-build-redirects/schemas/approved-redirect-map.schema.json"));
+const validateRedirectArtifacts = (inputs: VerifyInputs, errors: string[]): Buffer => {
   const distRedirectsPath = path.join(inputs.distRoot, "_redirects");
-  const errors: string[] = [];
   if (!fs.existsSync(inputs.publicRedirectsPath)) errors.push(`public/_redirects is missing: ${inputs.publicRedirectsPath}`);
   if (!fs.existsSync(distRedirectsPath)) errors.push(`dist/_redirects is missing: ${distRedirectsPath}`);
   const publicBytes = fs.existsSync(inputs.publicRedirectsPath) ? fs.readFileSync(inputs.publicRedirectsPath) : Buffer.alloc(0);
@@ -181,7 +202,10 @@ export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport =
   if (fs.existsSync(inputs.publicRedirectsPath) && fs.existsSync(distRedirectsPath) && !publicBytes.equals(distBytes)) {
     errors.push("dist/_redirects is not byte-equal to public/_redirects");
   }
-  const rules = parseRules(publicBytes.toString("utf8"), errors);
+  return publicBytes;
+};
+
+const validateRules = (rules: Rule[], errors: string[]): Map<string, Rule> => {
   if (rules.length > 2_000) errors.push(`Redirect rule budget exceeded: ${rules.length} > 2000`);
   const ruleBySource = new Map<string, Rule>();
   for (const rule of rules) {
@@ -190,7 +214,15 @@ export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport =
     ruleBySource.set(rule.source, rule);
   }
   detectChains(rules, errors);
-  const targets = builtTargets(inputs.distRoot);
+  return ruleBySource;
+};
+
+interface ApprovedContext {
+  mapBySource: Map<string, MapEntry>;
+  expectedRuleSources: Set<string>;
+}
+
+const buildApprovedContext = (approved: ApprovedMap, errors: string[]): ApprovedContext => {
   const mapBySource = new Map<string, MapEntry>();
   const expectedRuleSources = new Set<string>();
   for (const entry of approved.entries) {
@@ -201,51 +233,124 @@ export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport =
       for (const expectedSource of expectedSources(source)) expectedRuleSources.add(expectedSource);
     }
   }
+  return { mapBySource, expectedRuleSources };
+};
+
+const validateEmittedSources = (rules: Rule[], expectedSourcesSet: Set<string>, errors: string[]): void => {
   for (const rule of rules) {
-    if (!expectedRuleSources.has(rule.source)) errors.push(`Unexpected emitted rule source: ${rule.source}`);
+    if (!expectedSourcesSet.has(rule.source)) errors.push(`Unexpected emitted rule source: ${rule.source}`);
   }
+};
+
+interface RedirectValidationContext {
+  source: string;
+  entry: MapEntry;
+  ruleBySource: Map<string, Rule>;
+  targets: Set<string>;
+  errors: string[];
+}
+
+const validateRedirectEntry = (context: RedirectValidationContext): void => {
+  const target = context.entry.target as string;
+  for (const expectedSource of expectedSources(context.source)) {
+    const rule = context.ruleBySource.get(expectedSource);
+    if (!rule) context.errors.push(`Missing emitted rule for ${expectedSource}`);
+    else if (rule.target !== target) context.errors.push(`Emitted target mismatch for ${expectedSource}: expected ${target}, got ${rule.target}`);
+  }
+  if (/^https:/i.test(target)) return;
+  const normalizedTarget = normalizePath(target).split("?", 1)[0];
+  if (!context.targets.has(normalizedTarget) && !context.targets.has(normalizedTarget.replace(/\/$/, ""))) {
+    context.errors.push(`Redirect target is not terminal in rebuilt dist: ${context.source} -> ${target}`);
+  }
+};
+
+interface InventoryEntryValidationContext {
+  inventoryEntry: Inventory["entries"][number];
+  approved: ApprovedContext;
+  ruleBySource: Map<string, Rule>;
+  targets: Set<string>;
+  excluded: string[];
+  errors: string[];
+}
+
+const validateInventoryEntry = (context: InventoryEntryValidationContext): boolean => {
+  const source = normalizePath(context.inventoryEntry.source);
+  const entry = context.approved.mapBySource.get(source);
+  if (!entry) {
+    context.errors.push(`Crawled 200 URL is unclassified: ${source}`);
+    return false;
+  }
+  if (entry.disposition === "excluded") context.excluded.push(source);
+  if (entry.disposition === "live-route" && !context.targets.has(source) && !context.targets.has(source.replace(/\/$/, ""))) {
+    context.errors.push(`Live-route source is not present in rebuilt dist: ${source}`);
+  }
+  if (["redirect", "merged", "external"].includes(entry.disposition)) {
+    validateRedirectEntry({ source, entry, ruleBySource: context.ruleBySource, targets: context.targets, errors: context.errors });
+  }
+  return true;
+};
+
+interface CoverageResult {
+  classified: number;
+  excluded: string[];
+  inventorySources: Set<string>;
+}
+
+interface InventoryCoverageContext {
+  inventory: Inventory;
+  approved: ApprovedContext;
+  ruleBySource: Map<string, Rule>;
+  targets: Set<string>;
+  errors: string[];
+}
+
+const validateInventoryCoverage = (context: InventoryCoverageContext): CoverageResult => {
   const excluded: string[] = [];
   let classified = 0;
   const inventorySources = new Set<string>();
-  for (const inventoryEntry of inventory.entries) {
+  for (const inventoryEntry of context.inventory.entries) {
     const source = normalizePath(inventoryEntry.source);
-    if (inventorySources.has(source)) errors.push(`Duplicate inventory source: ${source}`);
+    if (inventorySources.has(source)) context.errors.push(`Duplicate inventory source: ${source}`);
     inventorySources.add(source);
-    const entry = mapBySource.get(source);
-    if (!entry) {
-      errors.push(`Crawled 200 URL is unclassified: ${source}`);
-      continue;
-    }
-    classified += 1;
-    if (entry.disposition === "excluded") excluded.push(source);
-    if (entry.disposition === "live-route" && !targets.has(source) && !targets.has(source.replace(/\/$/, ""))) {
-      errors.push(`Live-route source is not present in rebuilt dist: ${source}`);
-    }
-    if (entry.disposition === "redirect" || entry.disposition === "merged" || entry.disposition === "external") {
-      const target = entry.target as string;
-      for (const expectedSource of expectedSources(source)) {
-        const rule = ruleBySource.get(expectedSource);
-        if (!rule) errors.push(`Missing emitted rule for ${expectedSource}`);
-        else if (rule.target !== target) errors.push(`Emitted target mismatch for ${expectedSource}: expected ${target}, got ${rule.target}`);
-      }
-      if (!/^https:/i.test(target)) {
-        const normalizedTarget = normalizePath(target).split("?", 1)[0];
-        if (!targets.has(normalizedTarget) && !targets.has(normalizedTarget.replace(/\/$/, ""))) {
-          errors.push(`Redirect target is not terminal in rebuilt dist: ${source} -> ${target}`);
-        }
-      }
-    }
+    const valid = validateInventoryEntry({
+      inventoryEntry,
+      approved: context.approved,
+      ruleBySource: context.ruleBySource,
+      targets: context.targets,
+      excluded,
+      errors: context.errors,
+    });
+    if (valid) classified += 1;
   }
+  return { classified, excluded, inventorySources };
+};
+
+const validateMapInventoryParity = (mapBySource: Map<string, MapEntry>, inventorySources: Set<string>, errors: string[]): void => {
   for (const source of mapBySource.keys()) {
     if (!inventorySources.has(source)) errors.push(`Approved-map source is absent from the crawled inventory: ${source}`);
   }
-  if (inputs.wranglerConfigPath) validateWrangler(inputs.wranglerConfigPath, errors);
+};
+
+export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport => {
+  const skillRoot = path.resolve(import.meta.dir, "..");
+  const inventory = readValidated<Inventory>(inputs.inventoryPath, path.resolve(skillRoot, "../test-audit-technical-seo/schemas/existing-url-inventory.schema.json"));
+  const approved = readValidated<ApprovedMap>(inputs.approvedMapPath, path.resolve(skillRoot, "../dev-build-redirects/schemas/approved-redirect-map.schema.json"));
+  const errors: string[] = [];
+  if (inventory.origin !== approved.origin) errors.push(`Inventory and approved-map origins do not match: ${inventory.origin} !== ${approved.origin}`);
+  const publicBytes = validateRedirectArtifacts(inputs, errors);
+  const rules = parseRules(publicBytes.toString("utf8"), errors);
+  const ruleBySource = validateRules(rules, errors);
+  const context = buildApprovedContext(approved, errors);
+  validateEmittedSources(rules, context.expectedRuleSources, errors);
+  const coverage = validateInventoryCoverage({ inventory, approved: context, ruleBySource, targets: builtTargets(inputs.distRoot), errors });
+  validateMapInventoryParity(context.mapBySource, coverage.inventorySources, errors);
+  if (inputs.wranglerConfigPath) validateWrangler(inputs.wranglerConfigPath, inputs.distRoot, errors);
   return {
     version: "1.0.0",
     verdict: errors.length === 0 ? "PASS" : "FAIL",
-    classified_200_count: classified,
+    classified_200_count: coverage.classified,
     emitted_rule_count: rules.length,
-    excluded_200: excluded.sort(),
+    excluded_200: coverage.excluded.sort(),
     errors,
   };
 };
