@@ -173,7 +173,7 @@ phases:
       - validation/ecommerce-seo-validation
   - name: deployment-prep
     skill: dev-cf-workers-deploy
-    checkpoint: false
+    checkpoint: true
     scope: prep
     subroutines:
       - prep/emit-deploy-config
@@ -399,8 +399,8 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 ┌─────────────────────────────────────────────────────────────────┐
 │                   PHASE 6: DEPLOYMENT                            │
 │  • Worker deploy skill brings site up on workers.dev             │
-│  • User confirms website is live and accessible                  │
-│  • Continues through deployment preparation                      │
+│  • Deployment prep pauses for the operator repository push       │
+│  • Bring-up then verifies the website is live and accessible     │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -435,7 +435,7 @@ Content quality insertion:
 ```text
 content-writing-execution (no checkpoint)
   -> content-writing-verify (deterministic coverage)
-  -> content-quality-check (test-content-quality, checkpoint)
+  -> content-quality-check (test-content-quality, no checkpoint)
   -> design-system
 ```
 
@@ -468,7 +468,7 @@ content-writing-execution (no checkpoint)
 | 5b | development-component-build | dev-build-astro (component-build) | single dispatch | deliverable | No |
 | 5c | development-page-assembly | dev-build-astro (page-assembly) | lifecycle | deliverable | No |
 | 5d | seo-validation | test-audit-technical-seo (validation) | — | deliverable | No |
-| 6-prep | deployment-prep | dev-cf-workers-deploy (prep) | single dispatch | deliverable | No |
+| 6-prep | deployment-prep | dev-cf-workers-deploy (prep) | single dispatch | deliverable + checkpoint | Yes |
 | 6-bringup | deployment-bringup | dev-cf-workers-deploy (bring_up) | single dispatch | deliverable | No |
 | 6a | analytics-apply-preflight | arch-create-analytics-config (preflight) | single dispatch | deliverable | No |
 | 6b | analytics-apply-execute | arch-create-analytics-config (execute) | single dispatch | deliverable | No |
@@ -984,7 +984,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 ### Phase 6-prep: Deployment Prep
 - **Skill:** dev-cf-workers-deploy
 - **Type:** artifact
-- **Checkpoint:** No
+- **Checkpoint:** Yes
 - **Purpose:** Emit preview-safe Cloudflare Workers deploy config, then pause for the operator to push the repository
 
 **Actions:**
@@ -1175,7 +1175,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Validation criteria:**
 - Content-quality report exists
-- Content-quality verdict is pass or accepted at checkpoint
+- Content-quality verdict is pass
 
 **Failure action:** retry
 
@@ -1242,7 +1242,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Design system tokens
 
 **Validation criteria:**
-- Component library approved
+- Component library files exist and the component audit passed
 - `_component-library.html` exists
 - `_component-map.json` exists
 - Content exists for every page in IA
@@ -1407,11 +1407,12 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 2. **After Phase 2 (IA):** Approve site structure — catalog taxonomy, commerce pages, buying guides, navigation
 3. **After Phase 4e-r (Lens Client Review):** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot
 4. **After Phase 4e-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
-5. **After Phase 6c (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
-6. **After Phase 6e (SEO Fix Return):** Review applied/deferred fixes and consumer record
-7. **After Phase 6f (URL Indexing):** Confirm canonical URLs were accepted for indexing, or waive at the checkpoint
+5. **After Phase 6-prep (Deployment Prep):** Push the prepared repository and confirm it is ready for Workers bring-up
+6. **After Phase 6c (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
+7. **After Phase 6e (SEO Fix Return):** Review applied/deferred fixes and consumer record
+8. **After Phase 6f (URL Indexing):** Confirm canonical URLs were accepted for indexing, or waive at the checkpoint
 
-**Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, and retained manual or terminal operator decisions remain checkpoints.
+**Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, deployment prep, and retained manual or terminal operator decisions remain checkpoints.
 
 ## Constraints
 

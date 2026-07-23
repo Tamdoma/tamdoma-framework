@@ -62,11 +62,7 @@ function classifyExistingAdmission(
     : null;
 }
 
-export function classifySpawnAuthorization(input: SpawnAuthorizationInput): SpawnAuthorizationResult {
-  const existingAdmission = classifyExistingAdmission(input.currentHandoffAdmission);
-  if (existingAdmission) {
-    return existingAdmission;
-  }
+function classifyPhaseAuthorization(input: SpawnAuthorizationInput): SpawnAuthorizationResult | null {
   if (input.phaseTarget.kind === 'resolved' && input.phaseTarget.phase.checkpoint) {
     return { tier: 'hard-gate', reason: 'checkpoint' };
   }
@@ -76,6 +72,10 @@ export function classifySpawnAuthorization(input: SpawnAuthorizationInput): Spaw
   if (input.phaseTarget.kind === 'unresolved') {
     return { tier: 'hard-gate', reason: 'phase-unresolved' };
   }
+  return null;
+}
+
+function classifyStandingAuthorization(input: SpawnAuthorizationInput): SpawnAuthorizationResult | null {
   if (input.deltaParentId && input.deltaParentAuthorized) {
     return { tier: 'authorized-delta', reason: 'authorized-immediate-parent' };
   }
@@ -88,7 +88,14 @@ export function classifySpawnAuthorization(input: SpawnAuthorizationInput): Spaw
   if (input.phaseTarget.kind === 'outside-blueprint' && input.blueprintExecutionActive) {
     return { tier: 'active-blueprint-context', reason: 'live-blueprint-execution' };
   }
-  return { tier: 'hard-gate', reason: 'default' };
+  return null;
+}
+
+export function classifySpawnAuthorization(input: SpawnAuthorizationInput): SpawnAuthorizationResult {
+  return classifyExistingAdmission(input.currentHandoffAdmission)
+    ?? classifyPhaseAuthorization(input)
+    ?? classifyStandingAuthorization(input)
+    ?? { tier: 'hard-gate', reason: 'default' };
 }
 
 const ACTIVE_BLUEPRINT_WORKFLOW_STATES: ReadonlySet<string> = new Set([

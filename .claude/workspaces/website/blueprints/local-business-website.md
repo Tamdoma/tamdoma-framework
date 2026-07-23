@@ -174,7 +174,7 @@ phases:
       - validation/security-audit
   - name: deployment-prep
     skill: dev-cf-workers-deploy
-    checkpoint: false
+    checkpoint: true
     scope: prep
     subroutines:
       - prep/emit-deploy-config
@@ -391,8 +391,8 @@ End-to-end workflow for creating a website for a local business with physical lo
 ┌─────────────────────────────────────────────────────────────────┐
 │                   PHASE 6: DEPLOYMENT                            │
 │  • Worker deploy skill brings site up on workers.dev             │
-│  • User confirms website is live and accessible                  │
-│  • Continues through deployment preparation                      │
+│  • Deployment prep pauses for the operator repository push       │
+│  • Bring-up then verifies the website is live and accessible     │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -425,7 +425,7 @@ Content quality insertion:
 ```text
 content-writing-execution (no checkpoint)
   -> content-writing-verify (deterministic coverage)
-  -> content-quality-check (test-content-quality, checkpoint)
+  -> content-quality-check (test-content-quality, no checkpoint)
   -> design-system
 ```
 
@@ -460,7 +460,7 @@ content-writing-execution (no checkpoint)
 | 24 | `development-page-assembly` | dev-build-astro | page-assembly | No |
 | 25 | `development-render-verify` | test-verify | verification | No |
 | 26 | `seo-validation` | test-audit-technical-seo | validation | No |
-| 27 | `deployment-prep` | dev-cf-workers-deploy | prep | No |
+| 27 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
 | 28 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
 | 29 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
 | 30 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
@@ -654,7 +654,7 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
 - **Scope:** writing
 - **Verification:** Humanizer, paragraph-structure, and meta-description validation
 - **Checkpoint:** No
-- **Purpose:** Block design until content-quality violations are resolved or accepted at checkpoint
+- **Purpose:** Block design until content-quality violations are resolved
 
 **Input:**
 - `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/`
@@ -945,7 +945,7 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 ### Phase 6-prep: Deployment Prep
 - **Skill:** dev-cf-workers-deploy
 - **Type:** artifact
-- **Checkpoint:** No
+- **Checkpoint:** Yes
 - **Purpose:** Emit preview-safe Cloudflare Workers deploy config, then pause for the operator to push the repository
 
 **Actions:**
@@ -1217,7 +1217,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - `unit_specs_path` from Phase 3 writer-copy prep
 
 **Validation criteria:**
-- Component library approved (checkpoint passed)
+- Component library files exist and the component audit passed
 - Written content exists for all pages
 - IA deliverable exists
 
@@ -1410,11 +1410,12 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 2. **After Phase 2 (IA):** Approve site structure before wireframing begins
 3. **After Phase 4b-r (Lens Client Review):** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot
 4. **After Phase 4b-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
-5. **After Phase 32 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
-6. **After Phase 34 (SEO Fix Return):** Review applied/deferred fixes and consumer record
-7. **After Phase 35 (URL Indexing):** Review accepted URL submissions, rejected URLs, tracking IDs, and remaining indexer credits
+5. **After Phase 6-prep (Deployment Prep):** Push the prepared repository and confirm it is ready for Workers bring-up
+6. **After Phase 32 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
+7. **After Phase 34 (SEO Fix Return):** Review applied/deferred fixes and consumer record
+8. **After Phase 35 (URL Indexing):** Review accepted URL submissions, rejected URLs, tracking IDs, and remaining indexer credits
 
-**Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, and retained manual or terminal operator decisions remain checkpoints.
+**Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, deployment prep, and retained manual or terminal operator decisions remain checkpoints.
 
 ## Constraints
 

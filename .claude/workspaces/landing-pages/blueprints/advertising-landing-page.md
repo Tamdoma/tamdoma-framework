@@ -148,7 +148,7 @@ phases:
       - validation/build-check
   - name: deployment-prep
     skill: dev-cf-workers-deploy
-    checkpoint: false
+    checkpoint: true
     scope: prep
     subroutines:
       - prep/emit-deploy-config
@@ -254,7 +254,7 @@ DESIGN GROUP
 Phase 5  Pre-Deploy Validation [checkpoint]
                     |
                     v
-Phase 6-prep  Deployment Prep
+Phase 6-prep  Deployment Prep [checkpoint]
 Phase 6-bringup  Deployment Bring-Up
                     |
                     v
@@ -325,7 +325,7 @@ Every skill phase receives deterministic deliverable verification before the orc
 | 20 | `development-page-assembly` | dev-build-astro | page-assembly | No | No |
 | 21 | `development-render-verify` | test-verify | verification | No | No |
 | 22 | `pre-deploy-validation` | internal | system | Yes | No |
-| 23 | `deployment-prep` | dev-cf-workers-deploy | prep | No | No |
+| 23 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
 | 24 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
 | 25 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
 | 26 | `analytics-apply-execute` | arch-create-analytics-config | execute | No | No |
@@ -401,7 +401,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - **Scope:** `prep`
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Transform campaign inputs into an approved conversion brief: VOC synthesis, awareness classification, trust-signal placement, and section order.
+- **Purpose:** Transform campaign inputs into a conversion brief: VOC synthesis, awareness classification, trust-signal placement, and section order.
 
 **Input:**
 - `/.spec/shared/business/campaigns/brief.md`
@@ -430,14 +430,14 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 3. Map trust elements to the sections where hesitation is most likely.
 4. Produce the landing-page section sequence that replaces wireframing for this blueprint.
 5. If VOC is absent, record the absence explicitly, warn that copy confidence is lower, and continue without inventing pseudo-VOC.
-6. Pause for checkpoint approval of copy mode, section order, and trust-signal plan.
+6. Record the recommended copy mode, section order, and trust-signal plan for automatic continuation into copy execution.
 
 #### Phase 2b: Copy Execution
 - **Skill:** write-draft-landing-copy
 - **Scope:** `execution`
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Write conversion-ready landing copy using the approved prep packet, with dual-mode PAS or PAS plus Why-Try-Buy structure and bounded A/B variants.
+- **Purpose:** Write conversion-ready landing copy using the prepared packet, with dual-mode PAS or PAS plus Why-Try-Buy structure and bounded A/B variants.
 
 **Input:**
 - All Phase 2a outputs
@@ -459,15 +459,15 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - `/.claude/skills/write-draft-landing-copy/subroutines/validation/seven-sweeps.md`
 
 **Actions:**
-1. Write the primary landing page in the approved mode:
+1. Write the primary landing page in the recommended mode:
    - short mode for lower-commitment or highly aware traffic
    - long mode for colder or higher-commitment traffic
 2. Include buyer-modality coverage for competitive, methodical, spontaneous, and humanistic readers.
-3. Produce 2-3 approved headline variants and 2-3 CTA variants in `landing-page-variants.md`.
+3. Produce 2-3 validated headline variants and 2-3 CTA variants in `landing-page-variants.md`.
 4. Write disclaimer and privacy-policy copy for the required legal pages.
 5. Document form labels, helper text, confirmation text, and field names in `field-mapping.md`.
 6. Run Rule of One twice: first as methodology reference, then as validation check distinct from the framework reference.
-7. Run Seven Sweeps before checkpoint sign-off.
+7. Run Seven Sweeps before handing the copy package to design.
 
 ### Design Group (Phases 3a-3e)
 
@@ -475,7 +475,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - **Skill:** design-create-design-system
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Create the visual system for the landing package using the approved copy direction and brand inputs.
+- **Purpose:** Create the visual system for the landing package using the prepared copy direction and brand inputs.
 
 **Input:**
 - `/.spec/shared/business/brand/assets/`
@@ -490,13 +490,13 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 **Actions:**
 1. Build the color, typography, spacing, form, and button token system.
 2. Keep the design tuned for fast-scanning ad traffic rather than deep multi-page browsing.
-3. Pause for user approval before mockups begin.
+3. Record the completed token system and continue to mockups.
 
 #### Phase 3b: Mockups
 - **Skill:** design-create-mockup
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Generate mockup variants for the landing page using the approved design system and copy, then validate the hero and mobile experience before selection.
+- **Purpose:** Generate mockup variants for the landing page using the design system and copy, then validate the hero and mobile experience before Lens client review.
 
 **Input:**
 - `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`
@@ -519,7 +519,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 1. Produce 7-10 layout variants for the main landing page.
 2. Validate every variant for above-the-fold clarity, single-primary CTA focus, and mobile-first readability.
 3. Record the audited review set in `_preview-links.md`; client preview and annotation happen in the `lens-client-review` phase via the partner mockup host (Lens) — variants are not deployed separately for preview.
-4. Pause for user selection of the preferred visual direction.
+4. Continue the audited variant set to Lens client review, where the operator relays the client's choice.
 
 **Re-run note:** `design-create-mockup` now appears in two phases of this blueprint (`mockups`, `mockups-refine`). Any re-run of this phase while a checkpoint gate is pending (for example after a variant-set rejection) must carry an explicit `phase: mockups` discriminator in the handoff — a duplicate-skill spawn without a `phase` (or `scope`) discriminator is blocked with `checkpoint-ambiguous`.
 
@@ -626,7 +626,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 1. Extract reusable sections, components, and states from the chosen mockup.
 2. Encode variant-capable regions so development can expose headline and CTA slots as props instead of forking component structures.
 3. Treat the component library as the authoritative source for individual component internals during development.
-4. Pause for component-library approval before composition mapping.
+4. Continue the verified component library to composition mapping.
 
 #### Phase 3d: Composition Maps
 - **Skill:** design-create-compositions
@@ -697,7 +697,7 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 - **Type:** log
 - **Checkpoint:** No
 - **Parallelizable:** Yes
-- **Purpose:** Convert approved copy, composition, and analytics planning into structured data inputs for Astro page assembly.
+- **Purpose:** Convert validated copy, composition, and analytics planning into structured data inputs for Astro page assembly.
 
 **Input:**
 - `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page.md`
@@ -724,7 +724,7 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 - **Type:** log
 - **Checkpoint:** No
 - **Parallel-with:** `development-data-extraction`
-- **Purpose:** Translate the approved component library into Astro components and expose the agreed variant slots as component props.
+- **Purpose:** Translate the verified component library into Astro components and expose the agreed variant slots as component props.
 
 **Input:**
 - `/.spec/workspaces/[workspace]/deliverables/design/components/[project]/_component-library.html`
@@ -802,7 +802,7 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 ### Phase 6-prep: Deployment Prep
 - **Skill:** dev-cf-workers-deploy
 - **Type:** artifact
-- **Checkpoint:** No
+- **Checkpoint:** Yes
 - **Purpose:** Emit preview-safe Cloudflare Workers deploy config, then pause for the operator to push the repository.
 
 **Actions:**
@@ -842,7 +842,7 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 
 ### Analytics Apply Group (Phases 6a-6b)
 
-These two phases are a continuous post-build handoff. Preflight validates the live inputs; execute creates and publishes the real analytics resources using the already-approved desired state from Phase 3e.
+These two phases are a continuous post-build handoff. Preflight validates the live inputs; execute creates and publishes the real analytics resources using the validated desired state from Phase 3e.
 
 #### Phase 6a: Analytics Apply Preflight
 - **Skill:** arch-create-analytics-config
@@ -951,7 +951,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 - VOC synthesis packet
 - Awareness and offer-commitment recommendation
 - Trust-signal plan
-- Approved section sequence
+- Section sequence
 
 **Validation criteria:**
 - All Phase 2a prep outputs exist
@@ -962,7 +962,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 
 ### Handoff 4: Phase 2b -> Phase 3a
 **Context to pass:**
-- Approved landing-page copy
+- Landing-page copy
 - Variant headline and CTA set
 - Legal-page copy
 - Form-label and field-mapping text
@@ -978,7 +978,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 ### Handoff 5: Phase 3a -> Phase 3b
 **Context to pass:**
 - Design tokens
-- Approved copy package
+- Copy package
 - Brand assets
 
 **Validation criteria:**
@@ -997,7 +997,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 
 **Validation criteria:**
 - At least one variant HTML exists
-- User selected a preferred variant
+- Audited variant set exists for Lens client review
 - Mockup validation subroutines passed
 - Mockup content coverage passed
 - Mockup impeccable audit passed
@@ -1025,7 +1025,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 **Context to pass:**
 - Chosen variant HTML path (`final.html`, the operator-approved refined canon from Phase 3b-f)
 - Design tokens
-- Approved copy package
+- Copy package
 
 **Validation criteria:**
 - `final.html` exists at the `chosen_variant_path` the blueprint consumes
@@ -1073,7 +1073,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 - Desired-state analytics deliverables exist
 - Component library exists
 - Composition maps exist
-- Copy package is approved
+- Copy package files exist
 
 **Failure action:** retry
 
@@ -1256,6 +1256,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 2. **After Phase 3b-r:** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot.
 3. **After Phase 3b-f:** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations).
 4. **After Phase 5:** Review validation results and confirm deployment readiness.
+5. **After Phase 6-prep:** Push the prepared repository and confirm it is ready for Workers bring-up.
 
 ## Constraints
 
@@ -1287,7 +1288,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 3. **Privacy Policy** (`/privacy`)
 
 ### A/B Variant Requirements
-- Copy execution may approve up to 3 route variants.
+- Copy execution may produce up to 3 route variants.
 - Component build exposes approved variant slots as component props or equivalent inputs.
 - Page assembly emits static routes rather than client-side experiments.
 - `variant-manifest.json` must record route, variant identity, headline, CTA, and enough structural information for drift validation.
@@ -1334,8 +1335,8 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 | Error Type | Action |
 |---|---|
 | Missing required user input | block and return to Phase 1 |
-| Copy-prep checkpoint rejection | return to Phase 2a |
-| Copy or design checkpoint rejection | return to the immediately preceding producing phase |
+| Copy or design validation failure | retry the failing producing phase with the reported correction |
+| Lens review or refine checkpoint rejection | return to the requested mockup review or refine phase |
 | Validation failure in Phase 5 | block deployment until fixed in Phase 4c |
 | Build failure during development | retry the failing development sub-phase with specific correction |
 | Analytics preflight failure | block execute until credentials or integrations are corrected |

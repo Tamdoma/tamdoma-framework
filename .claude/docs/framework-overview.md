@@ -199,44 +199,41 @@ A blueprint breaks the project into **phases** — ordered steps
 that run one after another. Some phases need your approval before
 the next one starts (checkpoints).
 
-Here's what a typical National Brand Website blueprint looks like:
+Here's the checkpoint cadence for a typical National Brand Website blueprint:
 
 ```
- PHASE 1          PHASE 2          PHASE 3          PHASE 4
-┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
-│ Project  │───>│  Info    │───>│  Info    │───>│ Wire-    │
-│ Init     │    │ Gathering│    │ Architec.│    │ framing  │
-│          │    │          │    │          │    │          │
-│ (manual) │    │ (manual) │    │ (skill)  │    │ (skill)  │
-└──────────┘    └──────────┘    └──────────┘    └──────────┘
-                  STOP ◆          STOP ◆          STOP ◆
-                checkpoint      checkpoint      checkpoint
+Project Init
+    |
+    v
+Info Gathering ◆ -> Information Architecture ◆
+    |
+    v
+Wireframing -> SEO Planning -> Content -> Design -> Mockups
+    |
+    v
+Lens Client Review ◆ <-> Mockups Refine ◆
+    |
+    v
+Components -> Compositions -> Development -> QA
+    |
+    v
+Deployment Prep ◆ -> Bring-Up -> Analytics -> Go-Live
+    |
+    v
+SEO Audit Offer ◆ -> optional SEO Fix -> SEO Fix Return ◆
+    |
+    v
+URL Indexing ◆ -> Complete
 
- PHASE 5          PHASE 6          PHASE 7          PHASE 8
-┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
-│  SEO     │───>│ Content  │───>│ Content  │───>│ Design   │
-│ Planning │    │ Writing  │    │ Writing  │    │ System   │
-│          │    │ (prep)   │    │ (execute)│    │          │
-│ (skill)  │    │ (skill)  │    │ (skill)  │    │ (skill)  │
-└──────────┘    └──────────┘    └──────────┘    └──────────┘
-                                  STOP ◆          STOP ◆
-
- PHASE 9         PHASE 10         PHASE 11        PHASE 12+
-┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
-│ Mockups  │───>│ Client   │───>│ Design   │───>│ Compo-   │
-│          │    │ Review ⇄ │    │Components│    │ sitions, │
-│          │    │ Refine   │    │          │    │ Dev, QA, │
-│ (skill)  │    │ (skills) │    │ (skill)  │    │ Deploy   │
-└──────────┘    └──────────┘    └──────────┘    └──────────┘
-  STOP ◆          STOP ◆          STOP ◆
-
-◆ = Checkpoint: you review and approve before moving on
+◆ = Checkpoint: you review or perform the named operator action before moving on
+```
 
 The Client Review ⇄ Refine pair is a loop: the client annotates
 the published mockup (via the partner mockup host, Lens), the
 refine phase applies the edits into the canonical homepage file,
-and the loop repeats until you approve the result.
-```
+and the loop repeats until you approve the result. Deployment Prep
+also pauses so the operator can push the prepared repository before
+Workers bring-up begins.
 
 **Analogy:** Phases are like stations on an assembly line.
 The car body gets welded at station 1, painted at station 2,

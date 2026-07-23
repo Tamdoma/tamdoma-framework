@@ -12,7 +12,8 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'info-gathering',
     'lens-client-review',
     'mockups-refine',
-    'pre-deploy-validation'
+    'pre-deploy-validation',
+    'deployment-prep'
   ],
   'pitch/client-pitch-presentation': ['outline', 'composition', 'render', 'assemble'],
   'seo/backlink-portfolio-audit': ['backlink-preflight', 'backlink-review'],
@@ -39,6 +40,7 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'information-architecture',
     'lens-client-review',
     'mockups-refine',
+    'deployment-prep',
     'seo-audit-offer',
     'seo-fix-call',
     'url-indexing'
@@ -48,6 +50,7 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'information-architecture',
     'lens-client-review',
     'mockups-refine',
+    'deployment-prep',
     'seo-audit-offer',
     'seo-fix-call',
     'url-indexing'
@@ -57,6 +60,7 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'information-architecture',
     'lens-client-review',
     'mockups-refine',
+    'deployment-prep',
     'seo-audit-offer',
     'seo-fix-call',
     'url-indexing'

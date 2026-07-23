@@ -343,6 +343,25 @@ function blueprintNamesEquivalent(requested: string, active: string): boolean {
     || (!active.includes('/') && requested.endsWith(`/${active}`));
 }
 
+function resolveRequestedTarget(
+  phases: ParsedPhase[],
+  blueprintName: string,
+  request: PhaseSequenceRequest
+): CanonicalPhaseTargetResolution {
+  const requestedSkill = request.skillName?.toLowerCase() ?? null;
+  const requestedPhaseName = request.phaseName ?? null;
+  const requestedScope = request.scope?.toLowerCase() ?? null;
+  if (requestedPhaseName) {
+    return resolveNamedPhase({ phases, blueprintName, requestedPhaseName, requestedSkill });
+  }
+  if (requestedScope && requestedSkill) {
+    return resolveScopedPhase({ phases, blueprintName, requestedScope, requestedSkill });
+  }
+  return requestedSkill
+    ? resolveSkillPhase(phases, blueprintName, requestedSkill)
+    : { kind: 'direct', blueprint: null, reason: 'no-target' };
+}
+
 function resolvePhaseTargetFromState(
   state: StateFrontmatter,
   stateFile: StateFileResult,
@@ -388,19 +407,7 @@ function resolvePhaseTargetFromState(
     };
   }
   const phases = effective.phases;
-  const requestedSkill = request.skillName?.toLowerCase() ?? null;
-  const requestedPhaseName = request.phaseName ?? null;
-  const requestedScope = request.scope?.toLowerCase() ?? null;
-  if (requestedPhaseName) {
-    return { target: resolveNamedPhase({ phases, blueprintName, requestedPhaseName, requestedSkill }), phases, workflowState };
-  }
-  if (requestedScope && requestedSkill) {
-    return { target: resolveScopedPhase({ phases, blueprintName, requestedScope, requestedSkill }), phases, workflowState };
-  }
-  if (!requestedSkill) {
-    return { target: { kind: 'direct', blueprint: null, reason: 'no-target' }, phases, workflowState };
-  }
-  return { target: resolveSkillPhase(phases, blueprintName, requestedSkill), phases, workflowState };
+  return { target: resolveRequestedTarget(phases, blueprintName, request), phases, workflowState };
 }
 
 export function resolveCanonicalPhaseTargetContext(request: PhaseSequenceRequest): CanonicalPhaseTargetContext {

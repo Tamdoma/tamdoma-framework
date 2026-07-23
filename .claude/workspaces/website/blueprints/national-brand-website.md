@@ -176,7 +176,7 @@ phases:
       - validation/content-cluster-validation
   - name: deployment-prep
     skill: dev-cf-workers-deploy
-    checkpoint: false
+    checkpoint: true
     scope: prep
     subroutines:
       - prep/emit-deploy-config
@@ -399,8 +399,8 @@ End-to-end workflow for creating a website for a national brand: SaaS, e-commerc
 ┌─────────────────────────────────────────────────────────────────┐
 │                   PHASE 6: DEPLOYMENT                            │
 │  • Worker deploy skill brings site up on workers.dev             │
-│  • User confirms website is live and accessible                  │
-│  • Continues through deployment preparation                      │
+│  • Deployment prep pauses for the operator repository push       │
+│  • Bring-up then verifies the website is live and accessible     │
 └─────────────────────────────────────────────────────────────────┘
                               │
                               ▼
@@ -436,7 +436,7 @@ Content quality insertion:
 ```text
 content-writing-execution (no checkpoint)
   -> content-writing-verify (deterministic coverage)
-  -> content-quality-check (test-content-quality, checkpoint)
+  -> content-quality-check (test-content-quality, no checkpoint)
   -> design-system
 ```
 
@@ -471,7 +471,7 @@ content-writing-execution (no checkpoint)
 | 24 | `development-page-assembly` | dev-build-astro | page-assembly | No |
 | 25 | `development-render-verify` | test-verify | verification | No |
 | 26 | `seo-validation` | test-audit-technical-seo | validation | No |
-| 27 | `deployment-prep` | dev-cf-workers-deploy | prep | No |
+| 27 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
 | 28 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
 | 29 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
 | 30 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
@@ -997,7 +997,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 ### Phase 6-prep: Deployment Prep
 - **Skill:** dev-cf-workers-deploy
 - **Type:** artifact
-- **Checkpoint:** No
+- **Checkpoint:** Yes
 - **Purpose:** Emit preview-safe Cloudflare Workers deploy config, then pause for the operator to push the repository
 
 **Actions:**
@@ -1280,7 +1280,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - `media_path` (pass-through for chain continuity)
 
 **Validation criteria:**
-- Component library approved (checkpoint passed)
+- Component library files exist and the component audit passed
 - Written content exists for all pages
 
 **Failure action:** retry
@@ -1487,11 +1487,12 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 2. **After Phase 2 (IA):** Approve site structure — solution hierarchy, industry verticals, content hub, navigation
 3. **After Phase 4b-r (Lens Client Review):** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot
 4. **After Phase 4b-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
-5. **After Phase 32 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
-6. **After Phase 34 (SEO Fix Return):** Review applied/deferred fixes and consumer record
-7. **After Phase 35 (URL Indexing):** Review URL indexing submission result
+5. **After Phase 6-prep (Deployment Prep):** Push the prepared repository and confirm it is ready for Workers bring-up
+6. **After Phase 32 (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
+7. **After Phase 34 (SEO Fix Return):** Review applied/deferred fixes and consumer record
+8. **After Phase 35 (URL Indexing):** Review URL indexing submission result
 
-**Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, and retained manual or terminal operator decisions remain checkpoints.
+**Note:** Intermediate skill subphases continue without typed confirmation; only the top-level IA boundary, the Lens operator loop, deployment prep, and retained manual or terminal operator decisions remain checkpoints.
 
 ## Constraints
 
