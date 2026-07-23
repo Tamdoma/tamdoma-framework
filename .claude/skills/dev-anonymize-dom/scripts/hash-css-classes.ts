@@ -130,8 +130,8 @@ const propertyName = (node: BabelPath["node"] | undefined): string | undefined =
 
 const unknownClassApiNames = new Set(["addClass", "removeClass", "toggleClass", "hasClass", "matches", "closest", "getElementsByClassName"]);
 
-const isCallExpression = (node: BabelPath["node"]): boolean =>
-  node.type === "CallExpression" || node.type === "OptionalCallExpression";
+const isCallExpression = (node: BabelNode | undefined): node is BabelNode =>
+  node?.type === "CallExpression" || node?.type === "OptionalCallExpression";
 
 const isMemberExpression = (node: BabelNode | undefined): node is BabelNode =>
   node?.type === "MemberExpression" || node?.type === "OptionalMemberExpression";
@@ -181,6 +181,16 @@ const selectorCallReplacement = (node: BabelNode, mapping: Record<string, string
   };
 };
 
+const isSafeClassListMemberUsage = (pathRef: BabelPath): boolean => {
+  const parent = pathRef.parent;
+  const call = pathRef.parentPath?.parent;
+  return isMemberExpression(parent)
+    && !parent.computed
+    && ["add", "remove", "toggle", "contains"].includes(propertyName(parent) ?? "")
+    && isCallExpression(call)
+    && call.callee === parent;
+};
+
 const rewriteJsClasses = (source: string, mapping: Record<string, string>, filePath: string): string => {
   const ast = babelParser.parse(source, { sourceType: "unambiguous", plugins: ["jsx", "typescript"], ranges: true });
   const replacements: SourceReplacement[] = [];
@@ -205,17 +215,11 @@ const rewriteJsClasses = (source: string, mapping: Record<string, string>, fileP
         haltAmbiguousJS(filePath, literalLocation(node));
       }
     },
-    MemberExpression(pathRef: BabelPath) {
+    "MemberExpression|OptionalMemberExpression"(pathRef: BabelPath) {
       const node = pathRef.node;
       const name = propertyName(node);
       if (name === "classList") {
-        const method = propertyName(pathRef.parent);
-        const safeParent = pathRef.parent?.type === "MemberExpression"
-          && !pathRef.parent.computed
-          && ["add", "remove", "toggle", "contains"].includes(method ?? "")
-          && pathRef.parentPath?.parent?.type === "CallExpression"
-          && pathRef.parentPath.parent.callee === pathRef.parent;
-        if (node.computed || !safeParent) haltAmbiguousJS(filePath, literalLocation(node));
+        if (node.computed || !isSafeClassListMemberUsage(pathRef)) haltAmbiguousJS(filePath, literalLocation(node));
       }
       if (name === "className") {
         const safeParent = pathRef.parent?.type === "AssignmentExpression" && pathRef.parent.left === node;

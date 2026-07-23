@@ -52,6 +52,31 @@ test("selector class sinks rewrite recoverable string literals", async () => {
   expect(() => babelParser.parse(output, { sourceType: "unambiguous" })).not.toThrow();
 });
 
+test("optional class property guards rewrite safe calls and halt unsafe reads", async () => {
+  const fixture = await buildDistFixture("js-optional-class-properties", "seed-js-optional-class-properties");
+  const config = defaultConfig(fixture.ledgerPath) as ReturnType<typeof defaultConfig> as never;
+  await writeFile(`${fixture.distPath}/_astro/app.abc123.js`, [
+    "document.body.classList?.add('bg-red');",
+    "document.body.classList.add?.('card');",
+  ].join("\n"));
+
+  const result = await hashCssClasses(fixture.distPath, "seed-js-optional-class-properties", config);
+  const output = await readFile(`${fixture.distPath}/_astro/app.abc123.js`, "utf8");
+  expect(output).toContain(`classList?.add('${result.mapping["bg-red"]}')`);
+  expect(output).toContain(`classList.add?.('${result.mapping.card}')`);
+  expect(() => babelParser.parse(output, { sourceType: "unambiguous" })).not.toThrow();
+
+  for (const [name, source] of [
+    ["js-optional-class-list-read", "const value = document.body?.classList;"],
+    ["js-optional-class-name-read", "const value = document.body?.className;"],
+  ] as const) {
+    const ambiguous = await buildDistFixture(name, name);
+    const ambiguousConfig = defaultConfig(ambiguous.ledgerPath) as ReturnType<typeof defaultConfig> as never;
+    await writeFile(`${ambiguous.distPath}/_astro/app.abc123.js`, source);
+    await expect(hashCssClasses(ambiguous.distPath, name, ambiguousConfig)).rejects.toThrow("JS_AMBIGUOUS_CLASS_CONSTRUCTION");
+  }
+});
+
 test("ambiguous and unsupported selector class sinks halt", async () => {
   const cases = [
     ["js-selector-template", "document.querySelector(`.bg-red`);"],
