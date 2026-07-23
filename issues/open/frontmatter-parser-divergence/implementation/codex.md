@@ -1,27 +1,100 @@
 # Position
 
-Pending independent position for this phase.
+The implementation should execute the approved planning decision as four narrow slices: establish one lexical frontmatter boundary, migrate readers and writers according to their current semantics, add observable diagnostics only at parse-dependent boundaries, and close the convention with the existing hook selftest machinery. The current `implementation/plan.md` is still an import scaffold, so implementation synthesis must replace its pending sections before execution; the approved `planning/plan.md` supplies the decision contract for this position.
+
+The central implementation rule is that `frontmatter-utils.ts` owns the fence once. Its existing `normalizeNewlines` already defines the byte-variant contract and `extractFrontmatter` already distinguishes no matched fence (`null`) from YAML failure (`_error`), but `extractFrontmatter` still declares the fence inline and there is no lexical operation for callers that must preserve text rather than deserialize YAML. (`.claude/hooks/infrastructure/frontmatter-utils.ts`)
+
+Do not solve this by making every consumer deserialize and reserialize YAML. The live rewrite sites intentionally preserve surrounding markdown and mutate only selected text: checkpoint state updates reassemble the original frontmatter body and document remainder, while legacy mode migration removes one field without rewriting the rest of the header. (`.claude/hooks/infrastructure/hook-state-checkpoint.ts:syncPendingCheckpointToStateMd`; `.claude/hooks/infrastructure/hook-state-checkpoint.ts:advancePhaseFromSnapshot`; `.claude/hooks/infrastructure/ensure-spec-exists.ts:migrateLegacyRootMode`)
+
+One planning classification needs correction during implementation. Operator invariants are operator-authored `INV-N.md` declarations whose schema explicitly describes frontmatter; they are not framework-written state files. The current parser's fallback to loading the entire document as YAML when no fence exists is therefore accidental permissiveness, not a behavior the implementation should preserve. (`.claude/docs/llm-context.md#State Structure`; `.claude/workflow/orchestrator/handoff-schema.md#Operator Invariants`; `.claude/schemas/operator-invariant.schema.yaml`; `.claude/hooks/infrastructure/operator-invariants.ts:parseFrontmatter`)
 
 # Recommended Direction
 
-Pending.
+## 1. Make the utility the only lexical owner
+
+Extend `frontmatter-utils.ts` with a small, strict lexical API and make `extractFrontmatter` consume that API rather than retaining a second fence match:
+
+- `splitFrontmatter(content)` normalizes once and returns a non-nullable `{ body, remainder }` result when a complete fence exists, otherwise `null`.
+- `rewriteFrontmatter(content, transform)` delegates to the split operation, applies a pure string transform to `body`, and reassembles normalized text without YAML serialization.
+- `removeFrontmatter(content)` delegates to the same split operation and returns the body-free remainder with behavior fixed by tests for the existing paragraph consumer.
+- `extractFrontmatter(content)` parses `splitFrontmatter(content).body` and keeps its current `null` versus `_error` contract.
+
+This adds no dependency and leaves `js-yaml` as the only typed parser. The implementation must define exact delimiter/remainder behavior in table-driven tests because the current consumers differ on whether the newline after the closing fence belongs to the matched block. (`.claude/hooks/infrastructure/frontmatter-utils.ts`; `.claude/hooks/infrastructure/hook-state-checkpoint.ts:syncPendingCheckpointToStateMd`; `.claude/hooks/validation/validate-paragraph-rhythm.ts:extractParagraphs`)
+
+## 2. Remove redundant parsing rather than merely changing its regex
+
+Use the narrowest migration for each consumer:
+
+- `validation-profile.ts:getProfileName`, `paths.ts:activeWorkspace`, `validate-phase-sequence.ts`, and `validate-state-transition.ts` should use `extractFrontmatter` and typed field checks. The first two currently carry the line-ending-sensitive behavior that caused the incident; `activeWorkspace` also caches a null result, so its warning behavior must be tested at the cache boundary. (`.claude/hooks/infrastructure/validation-profile.ts:getProfileName`; `.claude/hooks/infrastructure/paths.ts:activeWorkspace`; `.claude/hooks/validation/validate-phase-sequence.ts`; `.claude/hooks/validation/validate-state-transition.ts`)
+- Do not make `posttool-agent.ts:parseStateContext` parse the same frontmatter again. `readEffectivePhaseSnapshot` already returns the typed `WorkspaceStateSnapshot` and the normalized source content; derive mode, blueprint, phase, and index from that snapshot, retain a separate body-level calculation only for the markdown `parallel_execution` task list, and delete the local fence read. (`.claude/hooks/infrastructure/phase-actor.ts:parseWorkspaceStateSnapshot`; `.claude/hooks/infrastructure/phase-actor.ts:readEffectivePhaseSnapshot`; `.claude/hooks/posttool/posttool-agent.ts:processAgentProgression`)
+- `operator-invariants.ts` should use `extractFrontmatter`, reject `null` and `_error` through its existing `INV_INVALID_DECLARATION` error family, and continue schema validation after successful extraction. Add a missing-fence case rather than preserving whole-document YAML loading, because the declared artifact is markdown frontmatter. (`.claude/workflow/orchestrator/handoff-schema.md#Operator Invariants`; `.claude/schemas/operator-invariant.schema.yaml`; `.claude/hooks/infrastructure/operator-invariants.ts:parseDeclaration`; `.claude/hooks/tests/test-validate-handoff-schema-invariants.ts`)
+- `validate-tool-budget.ts:parseSkillMcpTools` and `skill-naming.ts:extractSkillName` should consume `splitFrontmatter().body` and retain their current lexical field extraction. This avoids turning a fence-normalization fix into a stricter skill-frontmatter policy change. (`.claude/hooks/validation/validate-tool-budget.ts:parseSkillMcpTools`; `.claude/hooks/validation/skill-naming.ts:extractSkillName`)
+- `syncPendingCheckpointToStateMd` should use the split result for reassembly; `advancePhaseFromSnapshot` and `migrateLegacyRootMode` should use `rewriteFrontmatter`; `extractParagraphs` should use `removeFrontmatter`. Preserve the existing textual transforms and their no-op behavior rather than moving field mutation into the utility. (`.claude/hooks/infrastructure/hook-state-checkpoint.ts`; `.claude/hooks/infrastructure/ensure-spec-exists.ts:migrateLegacyRootMode`; `.claude/hooks/validation/validate-paragraph-rhythm.ts:extractParagraphs`)
+
+## 3. Keep diagnostics caller-owned and match each runtime lane
+
+Add one shared diagnostic constructor in `hook-logger.ts` for the stable `frontmatter-parse-failed` code, message, and `{ path, reason }` metadata, plus an emitting wrapper for direct hook adapters. Do not add parser logging or global deduplication. `emit('WARN', ...)` currently writes to stdout, while validator warnings are accumulated as strings and printed with `console.warn`; callers must continue using those established lanes instead of making the parser choose a protocol. (`.claude/hooks/infrastructure/hook-logger.ts:emit`; `.claude/hooks/index.ts:validateWarnings`)
+
+Emit this warning when a parse-dependent surface exists and `extractFrontmatter` returns `_error`, then continue with that caller's approved fallback. Keep `null` as the existing absent/no-fence outcome where the planning decision says absence remains silent. Lexical split/rewrite/removal consumers do not have a YAML parse failure and should not manufacture one merely to emit a warning; existing validators or schema loaders may continue their current blocking errors where malformed input is already an invalid declaration. (`.claude/hooks/infrastructure/frontmatter-utils.ts:extractFrontmatter`; `.claude/hooks/infrastructure/validation-profile.ts:getProfileName`; `.claude/hooks/infrastructure/operator-invariants.ts:parseDeclaration`)
+
+## 4. Make closure executable
+
+Add one focused utility test for byte variants and transformations, extend the existing consumer tests where they already own behavior, and add only missing focused test files where no public seam exists. Existing coverage already owns mode migration, paragraph rhythm, workspace resolution, phase parsing, and invariant declarations; use those homes rather than creating a parallel mega-test. (`.claude/hooks/tests/test-migrate-mode-source.ts`; `.claude/hooks/tests/test-paragraph-rhythm.ts`; `.claude/hooks/tests/test-workspace-paths.ts`; `.claude/hooks/tests/test-phase-actor.ts`; `.claude/hooks/tests/test-validate-handoff-schema-invariants.ts`)
+
+Create `test-frontmatter-fence-closure.ts` beside the current effective-phase closure gate. It should recursively scan production hook TypeScript, exclude `tests/`, permit the fence only in `frontmatter-utils.ts`, report every offending path, and self-test its detector against the removed declaration shapes plus legitimate horizontal-rule and fence-writing strings. This follows an existing production-walk and detector-self-test pattern without introducing an AST dependency. (`.claude/hooks/tests/test-effective-phase-closure.ts`; `.claude/hooks/validation/validate-paragraph-rhythm.ts:HORIZONTAL_RULE_PATTERN`)
+
+Register the new tests in `hooks:selftest` and update `BASELINE_TARGETS` in the same patch. That target list is intentionally exact, and `hooks:verify:core` already carries `hooks:selftest` into framework verification. (`package.json:hooks:selftest`; `package.json:hooks:verify:core`; `.claude/hooks/tests/test-hooks-selftest-sandbox-wiring.ts:BASELINE_TARGETS`)
+
+Finally append `.claude/workflow/.spec-template/*.md text eol=lf` to `.gitattributes`. This is defense in depth only; the parser tests remain the proof that existing CRLF and other byte forms work. (`.gitattributes`; `.claude/workflow/.spec-template/config.md`)
 
 # Risks
 
-Pending.
+1. **High — rewrite helpers can alter document boundaries.** A wrong ownership decision for the closing-fence newline can add or remove blank lines, shift paragraph line reporting, or corrupt state markdown. Assert whole-string outputs for no body, one body newline, CRLF, CRCRLF, CR, LF, and BOM inputs before converting writers. (`.claude/hooks/infrastructure/hook-state-checkpoint.ts`; `.claude/hooks/infrastructure/ensure-spec-exists.ts`; `.claude/hooks/validation/validate-paragraph-rhythm.ts`)
+2. **High — a direct typed conversion can silently change accepted fields.** Skill-authored frontmatter currently uses lexical extraction, whereas framework state already has a typed snapshot parser. Preserve the former and eliminate/reuse the latter as specified instead of applying one conversion style everywhere. (`.claude/hooks/validation/validate-tool-budget.ts`; `.claude/hooks/validation/skill-naming.ts`; `.claude/hooks/infrastructure/phase-actor.ts:parseWorkspaceStateSnapshot`)
+3. **High — warning output can interfere with hook protocol output.** The logger sends WARN to stdout, but validator warnings use stderr through `console.warn`. Test direct adapters at their actual entrypoint and do not route validator warnings through `emit` as a convenience. (`.claude/hooks/infrastructure/hook-logger.ts:emit`; `.claude/hooks/infrastructure/hook-logger.ts:writeHookSpecificOutput`; `.claude/hooks/index.ts:validateWarnings`)
+4. **Medium — closure detection can either miss constructed declarations or flag harmless markdown syntax.** Fixture-prove removed constants, inline matches, and constructed patterns while keeping the horizontal-rule validator and template strings that write frontmatter as negatives. (`.claude/hooks/tests/test-effective-phase-closure.ts`; `.claude/hooks/validation/validate-paragraph-rhythm.ts`)
+5. **Medium — exact selftest wiring can fail even when the new test itself passes.** `test-hooks-selftest-sandbox-wiring.ts` compares the full ordered target list, so package registration and inventory registration are one atomic change. (`.claude/hooks/tests/test-hooks-selftest-sandbox-wiring.ts`)
+6. **Medium — warning cardinality follows existing caches.** `validation-profile` rechecks after five seconds, while `activeWorkspace` caches null until explicitly reset; tests should assert those actual boundaries rather than add hidden process-global suppression. (`.claude/hooks/infrastructure/validation-profile.ts:getProfile`; `.claude/hooks/infrastructure/paths.ts:activeWorkspace`; `.claude/hooks/infrastructure/paths.ts:resetWorkspaceCache`)
 
 # Simpler Alternative
 
-Pending.
+The smallest safe implementation is not a six-site patch. It is the full closure migration with only three new pure utility operations, one shared diagnostic constructor/wrapper, one utility-focused test, one closure test, focused edits to existing consumer tests, and the `.gitattributes` line. Avoid a frontmatter service class, parser registry, AST dependency, warning bus, dedupe cache, or YAML reserializer. The repository already has the parser, logger, test harness, recursive closure-gate precedent, and exact selftest registration guard needed for the work. (`.claude/hooks/infrastructure/frontmatter-utils.ts`; `.claude/hooks/infrastructure/hook-logger.ts`; `.claude/hooks/tests/test-effective-phase-closure.ts`; `.claude/hooks/tests/test-hooks-selftest-sandbox-wiring.ts`)
 
 # Checklist
 
-Pending.
+- [ ] Rewrite `implementation/plan.md` from the approved planning synthesis before marking the issue execution-ready.
+- [ ] Add strict `FrontmatterBlock`/result types and the split, rewrite, and removal functions to `frontmatter-utils.ts`.
+- [ ] Make `extractFrontmatter` reuse the split function so the utility contains one fence declaration.
+- [ ] Add table-driven utility tests for LF, CRLF, CRCRLF, CR, BOM, absent fence, invalid YAML, and exact rewrite/removal output.
+- [ ] Convert typed configuration/state readers and preserve their current fallback values.
+- [ ] Remove `posttool-agent.ts`'s second state-frontmatter parse by deriving state fields from `WorkspaceStateSnapshot`; keep parallel task counting isolated from frontmatter parsing.
+- [ ] Convert operator invariants to the declared strict frontmatter contract and add a missing-fence `INV_INVALID_DECLARATION` regression.
+- [ ] Convert skill-authored readers to the lexical split while preserving their field parsers and accepted-input tests.
+- [ ] Convert checkpoint, migration, and paragraph consumers to the lexical rewrite/removal operations with whole-output regressions.
+- [ ] Add the shared parse-failure diagnostic constructor and direct emit wrapper; keep parser functions pure.
+- [ ] Assert absent versus `_error` behavior and warning cardinality at each parse-dependent fallback boundary.
+- [ ] Add the fixture-proven production closure gate with no exemption list.
+- [ ] Register new tests in `package.json:hooks:selftest` and the exact `BASELINE_TARGETS` inventory.
+- [ ] Add the template LF rule to `.gitattributes` without renormalizing unrelated files.
+- [ ] Run focused tests after each slice, then `bun run hooks:typecheck` and `bun run hooks:verify`.
+- [ ] Confirm a CRLF template-derived `config.md` honors the selected validation profile end to end.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent position.
+Claude's sequencing and utility-shape recommendations are largely correct. I adopt the explicit `removeFrontmatter` no-fence behavior (return normalized content unchanged), the behavioral-bypass-first ordering inside the conversion workstream, and the requirement to insert the closure test immediately after `test-effective-phase-closure.ts` at the same position in both `package.json` and `BASELINE_TARGETS`. The exact target-order assertion makes that placement a real implementation constraint, not presentation preference. (`.claude/hooks/infrastructure/frontmatter-utils.ts`; `.claude/hooks/tests/test-hooks-selftest-sandbox-wiring.ts:BASELINE_TARGETS`; `package.json:hooks:selftest`)
+
+I do not adopt the proposal that validator sites generally spread the new diagnostic into `pushWarn`. `pushWarn` is the right existing primitive only for callers that already own a `RuleResult`; it emits immediately and appends a `DiagnosticEntry`. The two lexical validators touched here do not use that contract: `validateToolBudget` returns `warnings: string[]`, `validateSkillNaming` returns one optional warning string, and `index.ts:validateWarnings` prints those values with `console.warn`. Routing either through `pushWarn` would require an unrelated result-type refactor and would emit once through `emit` and again through the existing aggregation lane. Keep one pure diagnostic constructor/formatter plus a direct emitting wrapper; use the formatted value in these bespoke validator results, and reuse `pushWarn` only where a touched caller already has a `RuleResult`. (`.claude/hooks/infrastructure/hook-logger.ts:pushWarn`; `.claude/hooks/validation/validate-tool-budget.ts:validateToolBudget`; `.claude/hooks/validation/skill-naming.ts:validateSkillNaming`; `.claude/hooks/index.ts:validateWarnings`)
+
+Claude is right that warning semantics must be stated by operation kind, and this sharpens my initial position. At a required typed surface, file absence remains silent while an existing file with no fence or an `_error` result is observably unusable and should warn before the approved fallback. At the lexical skill readers, however, `splitFrontmatter() === null` must not automatically become a new warning: both validators currently treat missing frontmatter or missing target fields as “nothing for this validator to assess,” and the planning decision explicitly preserves their accepted-input and field-extraction behavior. A lexical split does not detect malformed YAML, so implementation must not add a strict parse merely to manufacture a parse-failure diagnostic. (`.claude/hooks/infrastructure/frontmatter-utils.ts:extractFrontmatter`; `.claude/hooks/validation/validate-tool-budget.ts:parseSkillMcpTools`; `.claude/hooks/validation/skill-naming.ts:extractSkillName`)
+
+The material disagreement is `posttool-agent.ts`. Replacing `parseStateContext`'s fence regex with another typed parse still parses the same state twice. `readEffectivePhaseSnapshot()` has already produced `snapshot.mode`, `snapshot.blueprint`, `snapshot.phase`, and `snapshot.currentPhaseIndex`, and `processAgentProgression` already holds that result before calling `parseStateContext`. The smaller and more systemic fix is to construct the progression context from `phaseRead.snapshot`, retain only the body-level `parallel_execution` task count from `phaseRead.content`, and remove the second frontmatter parser entirely. That also strengthens the existing closure test's one-snapshot invariant rather than preserving a second interpretation behind the same read. (`.claude/hooks/infrastructure/phase-actor.ts:parseWorkspaceStateSnapshot`; `.claude/hooks/infrastructure/phase-actor.ts:readEffectivePhaseSnapshot`; `.claude/hooks/posttool/posttool-agent.ts:parseStateContext`; `.claude/hooks/posttool/posttool-agent.ts:processAgentProgression`; `.claude/hooks/tests/test-effective-phase-closure.ts`)
+
+Finally, the operator-invariant conversion needs an explicit missing-fence regression. The live contract calls `INV-N.md` an operator-authored frontmatter declaration, while the current local parser accepts bare whole-document YAML. Using `extractFrontmatter` should preserve the existing `INV_INVALID_DECLARATION` failure family for a missing fence rather than preserve that accidental fallback or convert it into a non-blocking warning. (`.claude/docs/llm-context.md#State Structure`; `.claude/workflow/orchestrator/handoff-schema.md#Operator Invariants`; `.claude/schemas/operator-invariant.schema.yaml`; `.claude/hooks/infrastructure/operator-invariants.ts:parseFrontmatter`)
+
+Implementation synthesis should therefore merge Claude's exact operation contracts, risk ordering, and registration placement with three corrections: reuse each actual warning lane rather than forcing `pushWarn`, warn on no-fence only where an existing required surface is unusable, and eliminate the posttool frontmatter reparse instead of modernizing it.
 
 ## Addendum Log
 
 - 2026-07-23: Scaffolded at import.
+- 2026-07-23: Added Codex's independent implementation position from the approved planning synthesis and current live hook surfaces; corrected the operator-invariant ownership classification and recommended eliminating the redundant posttool state parse.
+- 2026-07-23: Added Codex's implementation rebuttal; adopted Claude's operation contracts and registration ordering while retaining the existing validator warning lanes, bounded no-fence diagnostics, strict invariant declarations, and one-snapshot posttool design.
