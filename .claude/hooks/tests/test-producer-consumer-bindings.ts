@@ -32,6 +32,8 @@ const SYNTHETIC_BLUEPRINT = 'producer-consumer-bindings-fixture';
 const ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
 const SYNTHETIC_CLAUDE_ROOT = path.join(tempRoot, '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
 const SYNTHETIC_SPEC_ROOT = path.join(tempRoot, '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
+const MALFORMED_PRODUCER_SKILL = 'test-malformed-binding-producer';
+const MALFORMED_PRODUCER_PATH = path.join(tempRoot, '.claude', 'skills', MALFORMED_PRODUCER_SKILL, 'SKILL.md');
 
 const producerBindings: ProducerDeliverableBinding[] = [
   {
@@ -241,6 +243,53 @@ test('malformed shared-state bindings are violations', () => {
       && result.violations.every((violation) => violation.code === 'SHARED_STATE_BINDING_INVALID'),
     `Expected malformed shared-state violations, got ${JSON.stringify(result.violations)}`
   );
+});
+
+test('non-object consumer entries are stable violations in the pure check', () => {
+  const malformedBindings: unknown[] = [null, 'scalar', []];
+  const result = checkProducerConsumerBindings({
+    producerBindings: [{
+      producerSkill: MALFORMED_PRODUCER_SKILL,
+      deliverableKey: 'malformed-binding-fixture',
+      consumers: malformedBindings
+    }],
+    consumerManifests: {},
+    routingInputs: {}
+  });
+  assert(
+    result.violations.length === malformedBindings.length
+      && result.violations.every((violation) => violation.code === 'SHARED_STATE_BINDING_INVALID'),
+    `Expected stable non-object violations, got ${JSON.stringify(result.violations)}`
+  );
+});
+
+test('live registry scan reports non-object consumer entries without throwing', () => {
+  writeFile(MALFORMED_PRODUCER_PATH, `---
+name: ${MALFORMED_PRODUCER_SKILL}
+output-type: log
+produces:
+  - key: malformed-binding-fixture
+    consumers:
+      - null
+      - scalar
+      - []
+---
+
+# Malformed Producer Binding Fixture
+`);
+  invalidateCache();
+  try {
+    const result = scanLiveProducerConsumerBindings();
+    const violations = result.violations.filter((violation) => violation.producerSkill === MALFORMED_PRODUCER_SKILL);
+    assert(
+      violations.length === 3
+        && violations.every((violation) => violation.code === 'SHARED_STATE_BINDING_INVALID'),
+      `Expected three live non-object violations, got ${JSON.stringify(violations)}`
+    );
+  } finally {
+    fs.rmSync(path.dirname(MALFORMED_PRODUCER_PATH), { recursive: true, force: true });
+    invalidateCache();
+  }
 });
 
 test('registry parse preserves produces consumer bindings', () => {

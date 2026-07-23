@@ -215,7 +215,7 @@ Inputs like `business_info_path`, `ia_path`, and `design_system_path` point to s
 
 ### Outputs
 
-The `outputs` object must always include `log_path` and normally includes either `deliverable_path` OR `deliverable_dir`. A non-empty explicit `subroutines` selection may omit the deliverable only when every selected subroutine declares `handoff_output_mode: log-only`. Empty, mixed, undeclared, malformed, or locally planned selections retain the deliverable requirement. Batch `work.items` handoffs always retain the `deliverable_dir` requirement.
+The `outputs` object must always include `log_path` and normally includes either `deliverable_path` OR `deliverable_dir`. A non-empty explicit `subroutines` selection may omit the deliverable only when every selected subroutine declares `handoff_output_mode: log-only`. Empty, mixed, undeclared, malformed, or locally planned selections retain the deliverable requirement. Every selected subroutine's explicit posture is validated regardless of selection order or whether a deliverable is present. Batch `work.items` handoffs always retain the `deliverable_dir` requirement.
 
 | Field | Type | When to Use |
 |-------|------|-------------|

@@ -1,6 +1,11 @@
 import { getSkillInputs, getSkillRegistry } from '../infrastructure/skill-registry';
 import { formatInvalidSelection, parseAllSelectablePhases } from '../infrastructure/phase-actor';
-import type { InputManifest, ManifestEntry, ProducesConsumerBinding } from '../types/contracts';
+import type {
+  InputManifest,
+  ManifestEntry,
+  ProducesConsumerBinding,
+  ProducesDeliverableConsumerBinding
+} from '../types/contracts';
 
 const LIVE_BLUEPRINTS = [
   'website/local-business-website',
@@ -16,7 +21,7 @@ export type BindingViolationCode =
 export interface ProducerDeliverableBinding {
   producerSkill: string;
   deliverableKey: string;
-  consumers: ProducesConsumerBinding[];
+  consumers: unknown[];
 }
 
 export interface ConsumerRoutingInputs {
@@ -69,10 +74,6 @@ function inputExists(inputs: Record<string, unknown>, input: string): boolean {
   return Object.prototype.hasOwnProperty.call(inputs, input);
 }
 
-function validBindingSkill(binding: ProducesConsumerBinding): string | null {
-  return typeof binding.skill === 'string' && binding.skill.trim() !== '' ? binding.skill : null;
-}
-
 interface SharedStateFields {
   storedField: string;
   recordField: string;
@@ -86,10 +87,10 @@ function nonBlankString(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
 
-function sharedStateFields(binding: ProducesConsumerBinding): SharedStateFields | null {
+function sharedStateFields(binding: Record<string, unknown>): SharedStateFields | null {
   if (!('shared_state' in binding)) return null;
   if ('input' in binding) return null;
-  const sharedState: unknown = binding.shared_state;
+  const sharedState = binding.shared_state;
   if (!isRecord(sharedState)) return null;
   const storedField = nonBlankString(sharedState.stored_field);
   if (storedField === null) return null;
@@ -97,33 +98,42 @@ function sharedStateFields(binding: ProducesConsumerBinding): SharedStateFields 
   return recordField === null ? null : { storedField, recordField };
 }
 
-function validBindingVariant(binding: ProducesConsumerBinding): boolean {
-  if ('input' in binding) return nonBlankString(binding.input) !== null && !('shared_state' in binding);
-  return sharedStateFields(binding) !== null;
+function parseConsumerBinding(value: unknown): ProducesConsumerBinding | null {
+  if (!isRecord(value)) return null;
+  const skill = nonBlankString(value.skill);
+  if (skill === null) return null;
+  if ('input' in value) {
+    const input = nonBlankString(value.input);
+    return input !== null && !('shared_state' in value) ? { skill, input } : null;
+  }
+  const fields = sharedStateFields(value);
+  return fields === null
+    ? null
+    : { skill, shared_state: { stored_field: fields.storedField, record_field: fields.recordField } };
 }
 
-function malformedBindingViolation(
+function invalidConsumerBinding(
   producerSkill: string,
   deliverableKey: string,
-  consumer: ProducesConsumerBinding
-): BindingViolation[] {
-  const consumerSkill = validBindingSkill(consumer);
-  if (consumerSkill !== null && validBindingVariant(consumer)) return [];
-  return [{
+  value: unknown
+): BindingViolation {
+  return {
     code: 'SHARED_STATE_BINDING_INVALID',
     producerSkill,
     deliverableKey,
-    consumerSkill: consumerSkill ?? '<invalid>'
-  }];
+    consumerSkill: isRecord(value) ? nonBlankString(value.skill) ?? '<invalid>' : '<invalid>'
+  };
 }
 
 export function checkProducerConsumerBindings(
   input: ProducerConsumerBindingCheckInput
 ): ProducerConsumerBindingCheckResult {
   const violations = input.producerBindings.flatMap((binding) =>
-    binding.consumers.flatMap((consumer) => {
-      const malformed = malformedBindingViolation(binding.producerSkill, binding.deliverableKey, consumer);
-      if (malformed.length > 0) return malformed;
+    binding.consumers.flatMap((value) => {
+      const consumer = parseConsumerBinding(value);
+      if (consumer === null) {
+        return [invalidConsumerBinding(binding.producerSkill, binding.deliverableKey, value)];
+      }
       if ('shared_state' in consumer) {
         return [];
       }
@@ -171,7 +181,8 @@ function producerBindingsFromRegistry(): ProducerDeliverableBinding[] {
 function consumerManifestsFor(bindings: ProducerDeliverableBinding[]): Record<string, InputManifest | null> {
   return Object.fromEntries(
     [...new Set(bindings.flatMap((binding) => binding.consumers
-      .filter((consumer): consumer is Extract<ProducesConsumerBinding, { input: string }> => 'input' in consumer)
+      .map(parseConsumerBinding)
+      .filter((consumer): consumer is ProducesDeliverableConsumerBinding => consumer !== null && 'input' in consumer)
       .map((consumer) => consumer.skill)))]
       .map((skill) => [skill, getSkillInputs(skill)])
   );
@@ -182,7 +193,8 @@ function liveRoutingInputsFor(bindings: ProducerDeliverableBinding[]): {
   compositionFailures: CompositionFailure[];
 } {
   const consumerSkills = new Set(bindings.flatMap((binding) => binding.consumers
-    .filter((consumer): consumer is Extract<ProducesConsumerBinding, { input: string }> => 'input' in consumer)
+    .map(parseConsumerBinding)
+    .filter((consumer): consumer is ProducesDeliverableConsumerBinding => consumer !== null && 'input' in consumer)
     .map((consumer) => consumer.skill)));
   const resolutions = LIVE_BLUEPRINTS.map((blueprint) => ({
     blueprint,

@@ -1155,34 +1155,33 @@ function validateBatchOutputs(h: HandoffObject, errors: string[]): void {
   }
 }
 
-function hasLogOnlySubroutineSelection(h: HandoffObject, errors: string[]): boolean {
+function validateSubroutineOutputModes(h: HandoffObject, errors: string[]): boolean {
   const canonical = getCanonicalSubroutines(h);
   const skill = h.skill;
-  if (!skill || canonical.entries.length === 0 || canonical.errors.length > 0) {
+  if (!skill || canonical.entries.length === 0) {
     return false;
   }
 
-  return canonical.entries.every((subroutine) => {
+  const statuses = canonical.entries.map((subroutine) => {
     const result = loadSubroutineHandoffOutputMode(skill, subroutine);
-    if (result.status === 'log-only') {
-      return true;
-    }
     if (result.status === 'frontmatter-unparseable') {
       errors.push(`Invalid handoff output mode for ${skill}/${subroutine}: ${result.error}`);
-    } else if (result.status === 'file-missing') {
-      errors.push(formatSubroutineFileNotFound(skill, subroutine));
     }
-    return false;
+    return result.status;
   });
+
+  return canonical.errors.length === 0
+    && statuses.filter((status) => status === 'log-only').length === canonical.entries.length;
 }
 
 function validateHandoffOutputs(h: HandoffObject, errors: string[]): void {
   if (!h.outputs?.log_path) {
     errors.push('Missing outputs.log_path (required for log enforcement)');
   }
+  const hasLogOnlySelection = validateSubroutineOutputModes(h, errors);
   const hasDeliverablePath = Boolean(h.outputs?.deliverable_path);
   const hasDeliverableDir = Boolean(h.outputs?.deliverable_dir);
-  if (!hasDeliverablePath && !hasDeliverableDir && !hasLogOnlySubroutineSelection(h, errors)) {
+  if (!hasDeliverablePath && !hasDeliverableDir && !hasLogOnlySelection) {
     errors.push('Missing outputs.deliverable_path (file) or outputs.deliverable_dir (dir)');
   }
   if (hasDeliverablePath && hasDeliverableDir) {

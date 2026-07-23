@@ -620,13 +620,44 @@ test('later selected subroutine manifests retain required-input enforcement', ()
 
 test('malformed explicit handoff output mode is an error and never an exemption', () => {
   writeMalformedOutputModeSubroutine();
-  const result = validateHandoffSchema(
-    makeLensOutputPostureHandoff([MALFORMED_OUTPUT_MODE_SUBROUTINE]),
-    'dev-lens-connector'
-  );
-  assertContains(result.errors, 'Invalid handoff output mode', 'Malformed posture should surface its loader error');
-  assertContains(result.errors, 'Missing outputs.deliverable_path', 'Malformed posture should keep the deliverable requirement');
-  cleanupMalformedOutputModeSubroutine();
+  try {
+    const result = validateHandoffSchema(
+      makeLensOutputPostureHandoff([MALFORMED_OUTPUT_MODE_SUBROUTINE]),
+      'dev-lens-connector'
+    );
+    assertContains(result.errors, 'Invalid handoff output mode', 'Malformed posture should surface its loader error');
+    assertContains(result.errors, 'Missing outputs.deliverable_path', 'Malformed posture should keep the deliverable requirement');
+  } finally {
+    cleanupMalformedOutputModeSubroutine();
+  }
+});
+
+test('malformed explicit handoff output mode remains an error when a deliverable is declared', () => {
+  writeMalformedOutputModeSubroutine();
+  try {
+    const handoff = makeLensOutputPostureHandoff([MALFORMED_OUTPUT_MODE_SUBROUTINE]);
+    handoff.outputs = {
+      log_path: '.spec/development/logs/dev-lens-connector/posture.md',
+      deliverable_path: '.spec/development/deliverables/lens-posture/result.md'
+    };
+    const result = validateHandoffSchema(handoff, 'dev-lens-connector');
+    assertContains(result.errors, 'Invalid handoff output mode', 'A deliverable must not suppress malformed posture validation');
+  } finally {
+    cleanupMalformedOutputModeSubroutine();
+  }
+});
+
+test('default deliverable posture does not hide a later malformed output mode', () => {
+  writeMalformedOutputModeSubroutine();
+  try {
+    const result = validateHandoffSchema(
+      makeLensOutputPostureHandoff(['connectors/provision', MALFORMED_OUTPUT_MODE_SUBROUTINE]),
+      'dev-lens-connector'
+    );
+    assertContains(result.errors, 'Invalid handoff output mode', 'Every selected subroutine posture should be validated in order');
+  } finally {
+    cleanupMalformedOutputModeSubroutine();
+  }
 });
 
 test('log-only posture rejects envelope deliverables but permits scratch outputs', () => {
