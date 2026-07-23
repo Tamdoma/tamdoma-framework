@@ -227,6 +227,9 @@ extension_points:
   - after_phase: info-gathering
     extension_ids:
       - journey-strategy-buildout
+  - after_phase: development-page-assembly
+    extension_ids:
+      - redirect-continuity
 ---
 
 # Local Business Website

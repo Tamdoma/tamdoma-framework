@@ -8,6 +8,11 @@ model: sonnet
 tools: Read, Glob, Grep, Bash
 output-type: log
 workspace: testing
+produces:
+  - key: redirect-coverage-report
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/coverage-report.json"
+    format: json
+    description: "Independent redirect continuity verdict and excluded-URL evidence."
 context: fork
 allowed-tools: [Read, Glob, Grep, Bash]
 disable-model-invocation: true
@@ -24,6 +29,24 @@ inputs:
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
+    - key: existing_url_inventory_path
+      type: path
+      description: "Canonical crawled-200 URL inventory."
+    - key: approved_redirect_map_path
+      type: path
+      description: "Frozen approved redirect map."
+    - key: public_redirects_path
+      type: path
+      description: "Source public/_redirects file."
+    - key: dist_root
+      type: path
+      description: "Freshly rebuilt Astro dist directory."
+    - key: redirect_coverage_report_path
+      type: path
+      description: "Destination for coverage-report.json."
+    - key: wrangler_config_path
+      type: path
+      description: "Optional Wrangler static-assets config when deployment prep already exists."
 ---
 
 # Test Verify
@@ -103,6 +126,7 @@ FAIL
 | `verify/nav-render-coverage` | Checks typed navigation panels in built HTML against `_navigation-spec.json`. | Render verification must prove dropdown and mega-menu markup survived the Astro build. | yes | phase_handoff_path, previous_phase_handoff_path | verdict |
 | `verify/proper-noun-consistency` | Checks person, credential, and affiliation surfaces across writing and upstream artifacts against evidence-derived source-record keys. | Use after writing phases that must not invent proper nouns. | yes | phase_handoff_path, previous_phase_handoff_path, proper_noun_evidence_path | verdict |
 | `verify/report-coverage` | Checks Journey Strategy report analysis coverage for render-demanded WHO/Personal Trust gates. | Use when a report renders WHO/Personal Trust in sections 11/15 and must prove sections 3/4 carry the social audience-analysis layer. | yes | phase_handoff_path, previous_phase_handoff_path | verdict |
+| `verify/redirect-continuity` | Independently checks map coverage, emitted rules, rebuilt byte parity, terminal targets, and Worker routing shape. | A redirect-continuity extension has rebuilt the site. | yes | inventory, approved map, public redirects, dist root | coverage report, verdict |
 | `verify/remediation-coverage` |  |  | yes | phase_handoff_path, execution_plan_path, affected_files |  |
 | `verify/render-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path |  |
 

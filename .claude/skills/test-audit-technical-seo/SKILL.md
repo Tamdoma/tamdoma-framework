@@ -9,6 +9,10 @@ tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: testing
 produces:
+  - key: existing-url-inventory
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/existing-url-inventory.json"
+    format: json
+    description: "Canonical inventory of crawled HTTP 200 URLs for redirect continuity mapping."
   - key: schema-recommendations
     consumers:
       - skill: dev-build-astro
@@ -163,6 +167,7 @@ unit_execution:
     units_per_agent_per_round: 5
   allowed_prep:
     - "prep/compute-audit-batches"
+    - "prep/redirect-inventory"
 
 # CC2.x Skill Tool Configuration
 context: fork
@@ -200,6 +205,7 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `planning/national-schema-recommendation` | Recommend Organization, Product, and Article schema for national brands. | National planning scope. | yes | ia_path, business_type | national schema recommendations |
 | `planning/schema-recommendation` | Recommend local JSON-LD schema types per page type. | Local planning scope. | yes | ia_path, business_schema_type | local schema recommendations |
 | `prep/compute-audit-batches` | Partition pages and template types into audit batches. | Unit execution needs batch assignments. | yes | pages, output paths | manifest, batch assignments |
+| `prep/redirect-inventory` | Convert the latest completed SEO Spider crawl into the canonical crawled-200 inventory. | A selected redirect continuity extension needs the old-site URL set. | yes | crawl_site_root, existing_url_inventory_path | existing-url-inventory.json |
 | `validation/content-cluster-validation` | Verify pillar-spoke link integrity. | National validation includes content clusters. | yes | target_url or project path | cluster findings |
 | `validation/crawling-analysis` | Analyze robots.txt, sitemap, canonicals, and indexation. | Crawlability and indexation validation is needed. | yes | target_url or project path | crawlability findings |
 | `validation/ecommerce-seo-validation` | Validate product schema, canonical variants, pagination, and faceted navigation. | Ecommerce validation is in scope. | yes | target_url or project path | ecommerce SEO findings |

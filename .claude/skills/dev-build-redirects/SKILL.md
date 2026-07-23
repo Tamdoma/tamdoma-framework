@@ -1,0 +1,86 @@
+---
+name: dev-build-redirects
+version: "1.0.0"
+_schema_version: "3.0.1"
+description: |
+  Produces a reviewed, deterministic redirect map for an Astro website from a crawled prior-URL inventory, explicit operator mapping decisions, and assembled file-based routes. It proposes and freezes complete classifications, then emits a Cloudflare-compatible public/_redirects file without running any build command or sharing generation logic with the independent continuity verifier.
+model: sonnet
+tools: Read, Write, Glob, Grep, Bash
+output-type: artifact
+workspace: development
+context: fork
+allowed-tools: [Read, Write, Glob, Grep, Bash]
+disable-model-invocation: true
+argument-hint: "[handoff-json-path]"
+produces:
+  - key: proposed-redirect-map
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/proposed-redirect-map.json"
+    format: json
+    description: "Complete old-URL classification proposal, including unresolved review items."
+  - key: approved-redirect-map
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/approved-redirect-map.json"
+    format: json
+    description: "Frozen redirect map containing no unresolved entries."
+  - key: public-redirects
+    output_path_pattern: "/website/public/_redirects"
+    format: text
+    description: "Deterministic Cloudflare static redirect rules emitted from the approved map."
+inputs:
+  optional:
+    - key: existing_url_inventory_path
+      type: path
+      description: "Canonical inventory produced by test-audit-technical-seo."
+    - key: mapping_decisions_path
+      type: path
+      description: "Operator-authored mapping-decisions.yaml."
+    - key: proposed_redirect_map_path
+      type: path
+      description: "Destination or input path for the proposal."
+    - key: approved_redirect_map_path
+      type: path
+      description: "Destination or input path for the frozen map."
+    - key: pages_root
+      type: path
+      description: "Assembled Astro src/pages directory."
+    - key: public_redirects_path
+      type: path
+      description: "Destination public/_redirects path."
+    - key: subroutines
+      type: array
+      description: "Optional ordered subroutine targets to execute exactly."
+kit:
+  quickref: kit/quickref.md
+---
+
+# Build Redirects
+
+## Purpose
+
+Own the decision-to-rule transformation for launch redirect continuity. This skill never crawls, builds, deploys, or certifies its own output.
+
+## Subroutines
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `phases/propose-map` | Merge the crawled inventory, assembled routes, and explicit decisions into a complete proposal. | Redirect review needs a deterministic starting map. | ordered-only | existing_url_inventory_path, mapping_decisions_path, pages_root | proposed_redirect_map_path |
+| `phases/review-and-freeze` | Rebuild and validate the proposal, halt on unresolved items, and freeze the approved map. | The operator is reviewing every non-live prior URL at a checkpoint. | ordered-only | inventory, decisions, pages_root, proposal path | approved_redirect_map_path |
+| `phases/emit-map` | Render the approved map into deterministic Cloudflare static redirect rules. | The frozen map is ready for the next Astro rebuild. | ordered-only | approved_redirect_map_path | public_redirects_path |
+
+## Dispatch
+
+Load and validate the handoff before any work. A non-empty `handoff.subroutines` array runs only the listed targets in order. When no target is supplied, select the one phase that matches the objective and resolved paths; halt with `NEEDS_CLARIFICATION` when more than one phase could safely apply.
+
+## Invariants
+
+- Validate external JSON or YAML exactly once against the colocated schema before using it.
+- Preserve source-path case; reject fragments, control characters, credentials, non-HTTP(S) URLs, and duplicate normalized sources.
+- Require `https:` for external targets and explicit targets for `redirect`, `merged`, and `external` entries.
+- Require an itemized operator confirmation and reason for every `excluded` entry.
+- Never write an approved map while any entry is `unresolved`.
+- Never emit identity redirects for `live-route` or `excluded` entries.
+- Count the final rendered non-comment rules after slash-variant expansion and halt above 2,000.
+- Never invoke a site build command; build ownership remains with `dev-build-astro`.
+
+## Return
+
+Write the ordinary handoff execution log and return only `DONE` plus its log path.

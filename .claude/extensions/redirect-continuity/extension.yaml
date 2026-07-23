@@ -1,0 +1,72 @@
+id: redirect-continuity
+version: "1.0.0"
+description: Classifies every crawled prior URL, emits a reviewed static redirect map, rebuilds Astro, and blocks completion until continuity passes.
+activation_mode: insert-or-skip
+nesting: forbidden
+phases:
+  - name: redirect-inventory-crawl
+    skill: test-audit-technical-seo
+    checkpoint: false
+    scope: redirect-inventory
+    inputs:
+      scope: crawl
+      crawl_site_root: seo/[project]
+      existing_url_inventory_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/existing-url-inventory.json
+    subroutines:
+      - prep/redirect-inventory
+  - name: redirect-map-proposal
+    skill: dev-build-redirects
+    checkpoint: false
+    scope: proposal
+    inputs:
+      existing_url_inventory_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/existing-url-inventory.json
+      mapping_decisions_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/mapping-decisions.yaml
+      pages_root: website/src/pages
+      proposed_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/proposed-redirect-map.json
+    subroutines:
+      - phases/propose-map
+  - name: redirect-map-review
+    skill: dev-build-redirects
+    checkpoint: true
+    scope: review-and-freeze
+    inputs:
+      existing_url_inventory_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/existing-url-inventory.json
+      mapping_decisions_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/mapping-decisions.yaml
+      pages_root: website/src/pages
+      proposed_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/proposed-redirect-map.json
+      approved_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/approved-redirect-map.json
+    subroutines:
+      - phases/review-and-freeze
+  - name: redirect-map-emission
+    skill: dev-build-redirects
+    checkpoint: false
+    scope: emission
+    inputs:
+      approved_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/approved-redirect-map.json
+      public_redirects_path: website/public/_redirects
+    subroutines:
+      - phases/emit-map
+  - name: redirect-rebuild
+    skill: dev-build-astro
+    checkpoint: false
+    scope: build-verify
+    inputs:
+      project_path: website
+      schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
+      meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+    subroutines:
+      - phases/build-verify
+  - name: redirect-continuity-verify
+    skill: test-verify
+    checkpoint: false
+    scope: redirect-continuity
+    inputs:
+      existing_url_inventory_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/existing-url-inventory.json
+      approved_redirect_map_path: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/approved-redirect-map.json
+      public_redirects_path: website/public/_redirects
+      dist_root: website/dist
+      redirect_coverage_report_path: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/coverage-report.json
+      wrangler_config_path: website/wrangler.jsonc
+    subroutines:
+      - verify/redirect-continuity
+contributions: []

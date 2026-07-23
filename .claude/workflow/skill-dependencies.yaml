@@ -8,13 +8,18 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-07-15'
+last_updated: '2026-07-23'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
     note: Optional. Defines GTM container, GA4 config, consent mode, and custom events for web analytics.
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
     producer_skill: arch-create-analytics-config
+  approved-redirect-map:
+    description: Frozen redirect map containing no unresolved entries.
+    format: json
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/approved-redirect-map.json
+    producer_skill: dev-build-redirects
   blueprint_workspace_state_path:
     description: Active workspace runtime initialized for the selected blueprint
     format: markdown
@@ -96,6 +101,11 @@ input_producers:
       design-create-design-system output.
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml
     producer_skill: design-create-design-system
+  existing-url-inventory:
+    description: Canonical inventory of crawled HTTP 200 URLs for redirect continuity mapping.
+    format: json
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/existing-url-inventory.json
+    producer_skill: test-audit-technical-seo
   gtm_desired_state_path:
     description: GTM desired state JSON defining all triggers, tags, and variables
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-desired-state.json
@@ -164,6 +174,21 @@ input_producers:
     format: yaml
     output_path_pattern: /.spec/shared/infrastructure/partner.yaml
     producer_skill: admin-activate-partner
+  proposed-redirect-map:
+    description: Complete old-URL classification proposal, including unresolved review items.
+    format: json
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/proposed-redirect-map.json
+    producer_skill: dev-build-redirects
+  public-redirects:
+    description: Deterministic Cloudflare static redirect rules emitted from the approved map.
+    format: text
+    output_path_pattern: /website/public/_redirects
+    producer_skill: dev-build-redirects
+  redirect-coverage-report:
+    description: Independent redirect continuity verdict and excluded-URL evidence.
+    format: json
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/testing/redirect-continuity/[project]/coverage-report.json
+    producer_skill: test-verify
   resume_state_path:
     description: Workspace Resume State artifact required before compaction
     format: markdown

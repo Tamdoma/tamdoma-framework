@@ -35,6 +35,10 @@ phases:
     checkpoint: false
     actor: system
     scope: finalize
+extension_points:
+  - after_phase: apply-approved-fixes
+    extension_ids:
+      - redirect-continuity
 ---
 
 # Technical SEO Fix

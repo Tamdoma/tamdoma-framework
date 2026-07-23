@@ -70,6 +70,7 @@ Key rule: Local-business projects with `business_scope` `PLB` or `SAB`, supporte
 
 **dev/** — code implementation
 - `dev-build-astro` — Build a production-ready Astro website from mockups and content
+- `dev-build-redirects` — Propose, freeze, and emit reviewed static redirect rules without running a build
 
 **test/** — verification and QA
 - `test-verify` — Verify phase outputs against upstream artifacts, including render-layer slices such as `verify/render-coverage` for body/meta-presence and `verify/meta-content-coverage` for deterministic meta semantics

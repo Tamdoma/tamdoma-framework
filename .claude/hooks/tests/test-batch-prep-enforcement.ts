@@ -24,6 +24,7 @@ for (const subtree of [
   ['skills', 'design-create-components'],
   ['skills', 'write-content'],
   ['skills', 'design-create-mockup'],
+  ['skills', 'test-audit-technical-seo'],
   ['workspaces', 'website'],
   ['extensions'],
   ['schemas']
@@ -58,6 +59,7 @@ function validate(skillPath: string, skillName: string, subroutine: string, extr
 
 const DESIGN_SKILL = './.claude/skills/design-create-components/SKILL.md';
 const WRITE_SKILL = './.claude/skills/write-content/SKILL.md';
+const TECHNICAL_SEO_SKILL = './.claude/skills/test-audit-technical-seo/SKILL.md';
 
 console.log('\nBatch Prep Enforcement Tests');
 console.log('==================================================\n');
@@ -113,6 +115,17 @@ test('write-content batch/batch-writer with valid inputs is ALLOWED', () => {
     batch_assignments_path: '/.spec/writing/context/project/unit-specs/_batch-assignments.yaml'
   });
   assertEqual(r.allowed, true, 'should allow');
+});
+
+test('test-audit-technical-seo prep/redirect-inventory is ALLOWED', () => {
+  const r = validate(TECHNICAL_SEO_SKILL, 'test-audit-technical-seo', 'prep/redirect-inventory');
+  assertEqual(r.allowed, true, 'redirect inventory prep should be spawn-admissible');
+});
+
+test('test-audit-technical-seo unlisted redirect prep is BLOCKED', () => {
+  const r = validate(TECHNICAL_SEO_SKILL, 'test-audit-technical-seo', 'prep/redirect-inventory-unlisted');
+  assertEqual(r.allowed, false, 'unlisted redirect prep should be blocked');
+  assertEqual(r.code, v.PARALLEL_EXECUTION_MANDATE_CODE, 'mandate code');
 });
 
 test('plural selected subroutines enforce every applicable entry', () => {

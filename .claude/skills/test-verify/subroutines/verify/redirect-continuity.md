@@ -1,0 +1,40 @@
+---
+name: verify/redirect-continuity
+parent_skill: test-verify
+version: "1.0.0"
+description: Independently prove that every crawled 200 URL is classified and the rebuilt static redirect file matches the approved map.
+inputs:
+  required:
+    - key: existing_url_inventory_path
+      type: path
+    - key: approved_redirect_map_path
+      type: path
+    - key: public_redirects_path
+      type: path
+    - key: dist_root
+      type: path
+    - key: redirect_coverage_report_path
+      type: path
+  optional:
+    - key: wrangler_config_path
+      type: path
+outputs:
+  - key: redirect-coverage-report
+    type: path
+---
+
+# Redirect Continuity
+
+Run the independent oracle:
+
+```bash
+bun .claude/skills/test-verify/scripts/verify-redirect-continuity.ts \
+  --inventory <existing_url_inventory_path> \
+  --approved <approved_redirect_map_path> \
+  --public-redirects <public_redirects_path> \
+  --dist-root <dist_root> \
+  --report <redirect_coverage_report_path> \
+  --wrangler-config <wrangler_config_path>
+```
+
+The verifier may import the versioned schemas but must not import emitter generation code. It fails on any unclassified crawled `200`, stale or missing built redirect file, semantic rule defect, chain, loop, nonterminal internal target, budget overflow, or custom Worker route shape. A confirmed `excluded` URL is listed visibly in the coverage report but is not by itself blocking.

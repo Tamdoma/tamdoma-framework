@@ -30,4 +30,7 @@ same id.
 Extension-aware verification scans this registry during `framework:verify`.
 The registry holds `fixture-extension-proof/`, an integration fixture that
 proves the extension mechanism end to end, and `journey-strategy-buildout/`,
-the production strategy-buildout extension for the website blueprints.
+the production strategy-buildout extension for the website blueprints. It also
+holds `redirect-continuity/`, the opt-in prior-URL classification, static rule
+emission, rebuild, and independent verification extension offered by all four
+website-workspace blueprints.

@@ -1,0 +1,27 @@
+---
+name: phases/emit-map
+parent_skill: dev-build-redirects
+version: "1.0.0"
+description: Emit deterministic Cloudflare static redirect rules from the frozen approved redirect map.
+inputs:
+  required:
+    - key: approved_redirect_map_path
+      type: path
+    - key: public_redirects_path
+      type: path
+outputs:
+  - key: public-redirects
+    type: path
+---
+
+# Emit Redirect Map
+
+Run:
+
+```bash
+bun .claude/skills/dev-build-redirects/scripts/emit-map.ts \
+  --approved <approved_redirect_map_path> \
+  --output <public_redirects_path>
+```
+
+Record the final rule count and source-to-expanded-line attribution. Do not invoke a build; the following `dev-build-astro` phase owns rebuilding `dist/`.

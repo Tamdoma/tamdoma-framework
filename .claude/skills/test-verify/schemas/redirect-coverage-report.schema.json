@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "redirect-coverage-report-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "verdict", "classified_200_count", "emitted_rule_count", "excluded_200", "errors"],
+  "properties": {
+    "version": { "const": "1.0.0" },
+    "verdict": { "enum": ["PASS", "FAIL"] },
+    "classified_200_count": { "type": "integer", "minimum": 0 },
+    "emitted_rule_count": { "type": "integer", "minimum": 0 },
+    "excluded_200": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "errors": { "type": "array", "items": { "type": "string" } }
+  }
+}
