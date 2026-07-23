@@ -7,6 +7,7 @@ import { test as runTest, finish } from './harness/test-harness';
 import { specPath } from '../infrastructure/paths';
 import type { ParsedPhase } from '../infrastructure/phase-actor';
 import {
+  resolveCanonicalPhaseTargetContext,
   resolveCanonicalPhaseTarget,
   validatePhaseSequence,
   type CanonicalPhaseTargetResolution
@@ -112,6 +113,7 @@ function classify(overrides: Partial<Parameters<typeof classifySpawnAuthorizatio
     deltaParentAuthorized: false,
     sessionGrantMatches: false,
     utilityAllowlisted: false,
+    blueprintExecutionActive: false,
     ...overrides
   });
 }
@@ -151,6 +153,28 @@ function blueprintInvocation(id: string, skill = 'write-content', phaseName = 'c
     phase: phaseName
   });
   return value;
+}
+
+function activeBlueprintInvocation(id: string, skill = 'admin-select-blueprint'): Record<string, unknown> {
+  const value = invocation(id, skill);
+  Object.assign(value.handoff as Record<string, unknown>, {
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website'
+  });
+  return value;
+}
+
+function writeBlueprintState(statePath: string, workflowState?: string): void {
+  fs.writeFileSync(statePath, [
+    '---',
+    'mode: blueprint',
+    'blueprint: website/local-business-website',
+    'phase: content-writing-prep',
+    'current_phase_index: 5',
+    ...(workflowState === undefined ? [] : [`workflow_state: ${workflowState}`]),
+    '---',
+    '# State'
+  ].join('\n'), 'utf8');
 }
 
 console.log('Spawn Gate Rule Tests');
@@ -389,6 +413,98 @@ test('direct mode applies delta, session grant, utility, then default tiers', ()
   assertEqual(classify({ sessionGrantMatches: true }).tier, 'session-grant', 'grant tier');
   assertEqual(classify({ utilityAllowlisted: true }).tier, 'utility-allowlist', 'utility tier');
   assertEqual(classify().tier, 'hard-gate', 'default tier');
+});
+
+test('active blueprint context is last before default and preserves existing provenance', () => {
+  const outsideBlueprint: CanonicalPhaseTargetResolution = {
+    kind: 'outside-blueprint',
+    blueprint: 'website/local-business-website',
+    reason: 'skill-not-in-blueprint'
+  };
+  assertEqual(classify({ phaseTarget: outsideBlueprint, blueprintExecutionActive: true }).tier, 'active-blueprint-context', 'active context tier');
+  assertEqual(classify({ phaseTarget: outsideBlueprint, blueprintExecutionActive: false }).tier, 'hard-gate', 'inactive context tier');
+  assertEqual(classify({ phaseTarget: outsideBlueprint, blueprintExecutionActive: true, deltaParentId: 'base', deltaParentAuthorized: true }).tier, 'authorized-delta', 'delta provenance');
+  assertEqual(classify({ phaseTarget: outsideBlueprint, blueprintExecutionActive: true, sessionGrantMatches: true }).tier, 'session-grant', 'grant provenance');
+  assertEqual(classify({ phaseTarget: outsideBlueprint, blueprintExecutionActive: true, utilityAllowlisted: true }).tier, 'utility-allowlist', 'utility provenance');
+});
+
+test('target context carries workflow posture from the canonical state read', () => {
+  const statePath = path.join(os.tmpdir(), `tamdoma-target-context-${process.pid}.md`);
+  writeBlueprintState(statePath, 'phase_active');
+  process.env.TAMDOMA_STATE_PATH = statePath;
+  try {
+    const context = resolveCanonicalPhaseTargetContext({ skillName: 'admin-select-blueprint' });
+    assertEqual(context.target.kind, 'outside-blueprint', 'context target');
+    assertEqual(context.workflowState, 'phase_active', 'context workflow posture');
+  } finally {
+    delete process.env.TAMDOMA_STATE_PATH;
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('active workflow postures admit contextless blueprint spawns with ledger provenance', () => {
+  const activePostures = ['ready', 'phase_active', 'phase_review', 'blocked'];
+  const statePath = path.join(os.tmpdir(), `tamdoma-active-context-${process.pid}.md`);
+  process.env.TAMDOMA_STATE_PATH = statePath;
+  try {
+    for (const workflowState of activePostures) {
+      writeBlueprintState(statePath, workflowState);
+      const handoffId = `active-context-${workflowState}`;
+      const result = spawnGateRule.run(activeBlueprintInvocation(handoffId) as never, { phase: 'pre', sessionId: null });
+      assertNoBlocks(result);
+      assertHasNotice(result, 'spawn-authorized');
+      assertEqual(result.notices[0]?.meta?.tier, 'active-blueprint-context', `${workflowState} notice tier`);
+      assertEqual(getProvisionalSpawnAdmission(handoffId)?.source, 'active-blueprint-context', `${workflowState} ledger source`);
+    }
+  } finally {
+    delete process.env.TAMDOMA_STATE_PATH;
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('inactive, missing, and unknown workflow postures keep contextless blueprint spawns gated', () => {
+  const inactivePostures: Array<string | undefined> = [
+    'not_started',
+    'initializing',
+    'failed',
+    'completed',
+    'awaiting_operator_resume',
+    'future_state',
+    undefined
+  ];
+  const statePath = path.join(os.tmpdir(), `tamdoma-inactive-context-${process.pid}.md`);
+  process.env.TAMDOMA_STATE_PATH = statePath;
+  try {
+    for (const workflowState of inactivePostures) {
+      writeBlueprintState(statePath, workflowState);
+      const label = workflowState ?? 'missing';
+      const result = spawnGateRule.run(activeBlueprintInvocation(`inactive-context-${label}`) as never, { phase: 'pre', sessionId: null });
+      assertHasBlock(result, 'spawn-confirmation-required');
+      assertEqual(getProvisionalSpawnAdmission(`inactive-context-${label}`), null, `${label} admission`);
+    }
+  } finally {
+    delete process.env.TAMDOMA_STATE_PATH;
+    fs.rmSync(statePath, { force: true });
+  }
+});
+
+test('matching blueprint without phase or scope uses active context while mismatch stays unresolved', () => {
+  const statePath = path.join(os.tmpdir(), `tamdoma-context-blueprint-${process.pid}.md`);
+  writeBlueprintState(statePath, 'ready');
+  process.env.TAMDOMA_STATE_PATH = statePath;
+  try {
+    const matching = spawnGateRule.run(activeBlueprintInvocation('matching-context') as never, { phase: 'pre', sessionId: null });
+    assertNoBlocks(matching);
+    const mismatched = activeBlueprintInvocation('mismatched-context');
+    (mismatched.handoff as Record<string, unknown>).blueprint = 'landing-pages/advertising-landing-page';
+    assertHasBlock(
+      spawnGateRule.run(mismatched as never, { phase: 'pre', sessionId: null }),
+      'spawn-confirmation-required'
+    );
+  } finally {
+    delete process.env.TAMDOMA_STATE_PATH;
+    fs.rmSync(statePath, { force: true });
+  }
 });
 
 test('unknown delta parent remains in the hard-gate tier', () => {

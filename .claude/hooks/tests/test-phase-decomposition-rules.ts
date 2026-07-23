@@ -285,10 +285,10 @@ test('5. content-writing and development groups keep their split execution phase
   );
 });
 
-test('6. final execution and content-quality phases keep intended checkpoints', () => {
+test('6. subphase execution and verification phases do not add confirmation checkpoints', () => {
   assertEqual(
     findPhase(lbwPhases!, 'development-page-assembly')!.checkpoint,
-    true,
+    false,
     'development-page-assembly checkpoint'
   );
   assertEqual(
@@ -298,12 +298,12 @@ test('6. final execution and content-quality phases keep intended checkpoints', 
   );
   assertEqual(
     findPhase(lbwPhases!, 'content-quality-check')!.checkpoint,
-    true,
+    false,
     'content-quality-check checkpoint'
   );
   assertEqual(
     findPhase(lbwPhases!, 'analytics-apply-execute')!.checkpoint,
-    true,
+    false,
     'analytics-apply-execute checkpoint'
   );
 });

@@ -18,7 +18,7 @@ phases:
     actor: user
   - name: copy-prep
     skill: write-draft-landing-copy
-    checkpoint: true
+    checkpoint: false
     scope: prep
     subroutines:
       - prep/voc-research-synthesis
@@ -27,7 +27,7 @@ phases:
       - prep/section-sequence-planner
   - name: copy-execution
     skill: write-draft-landing-copy
-    checkpoint: true
+    checkpoint: false
     scope: execution
     subroutines:
       - framework/rule-of-one
@@ -42,7 +42,7 @@ phases:
       - verify/proper-noun-consistency
   - name: design-system
     skill: design-create-design-system
-    checkpoint: true
+    checkpoint: false
   - name: design-system-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
@@ -50,7 +50,7 @@ phases:
       - validation/anti-ai-design-smell
   - name: mockups
     skill: design-create-mockup
-    checkpoint: true
+    checkpoint: false
     subroutines:
       - prep/variant-planner
       - validation/above-the-fold
@@ -79,7 +79,7 @@ phases:
       - phases/whole-skill-mockup-refine
   - name: design-components
     skill: design-create-components
-    checkpoint: true
+    checkpoint: false
     subroutines:
       - prep/compute-batch-assignments
   - name: design-components-impeccable-audit
@@ -126,7 +126,7 @@ phases:
       - verify/component-coverage
   - name: development-page-assembly
     skill: dev-build-astro
-    checkpoint: true
+    checkpoint: false
     scope: page-assembly
     inputs:
       chosen_variant_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/final.html
@@ -148,13 +148,13 @@ phases:
       - validation/build-check
   - name: deployment-prep
     skill: dev-cf-workers-deploy
-    checkpoint: true
+    checkpoint: false
     scope: prep
     subroutines:
       - prep/emit-deploy-config
   - name: deployment-bringup
     skill: dev-cf-workers-deploy
-    checkpoint: true
+    checkpoint: false
     scope: bring_up
     subroutines:
       - phases/bring-up
@@ -168,13 +168,13 @@ phases:
       - api/check-credentials
   - name: analytics-apply-execute
     skill: arch-create-analytics-config
-    checkpoint: true
+    checkpoint: false
     scope: execute
     inputs:
       mode: apply
   - name: deployment-go-live
     skill: dev-cf-workers-deploy
-    checkpoint: true
+    checkpoint: false
     scope: go_live
     subroutines:
       - phases/go-live
@@ -204,17 +204,17 @@ Phase 1  Info Gathering [checkpoint]
         |
         v
 COPY GROUP
-  2a Copy Prep [checkpoint]
+  2a Copy Prep
         |
         v
-  2b Copy Execution [checkpoint]
+  2b Copy Execution
         |
         v
 DESIGN GROUP
-  3a Design System [checkpoint]
+  3a Design System
         |
         v
-  3b Mockups [checkpoint]
+  3b Mockups
         |
         v
   3b-v Mockup Content Verify
@@ -229,7 +229,7 @@ DESIGN GROUP
   3b-f Mockups Refine [checkpoint]
         |
         v
-  3c Design Components [checkpoint]
+  3c Design Components
         |
         v
   3d Composition Maps
@@ -248,21 +248,21 @@ DESIGN GROUP
           +------ join -----+
                     |
                     v
-             4c Development Page Assembly [checkpoint]
+             4c Development Page Assembly
                     |
                     v
 Phase 5  Pre-Deploy Validation [checkpoint]
                     |
                     v
-Phase 6-prep  Deployment Prep [checkpoint]
-Phase 6-bringup  Deployment Bring-Up [checkpoint]
+Phase 6-prep  Deployment Prep
+Phase 6-bringup  Deployment Bring-Up
                     |
                     v
 ANALYTICS APPLY
   6a Analytics Apply Preflight
         |
         v
-  6b Analytics Apply Execute [checkpoint]
+  6b Analytics Apply Execute
         |
         v
 COMPLETED
@@ -304,17 +304,17 @@ Every skill phase receives deterministic deliverable verification before the orc
 |---|---|---|---|---|---|
 | 0 | `project-init` | manual | system | No | No |
 | 1 | `info-gathering` | manual | user | Yes | No |
-| 2 | `copy-prep` | write-draft-landing-copy | prep | Yes | No |
-| 3 | `copy-execution` | write-draft-landing-copy | execution | Yes | No |
+| 2 | `copy-prep` | write-draft-landing-copy | prep | No | No |
+| 3 | `copy-execution` | write-draft-landing-copy | execution | No | No |
 | 4 | `copy-verify` | test-verify | verification | No | No |
-| 5 | `design-system` | design-create-design-system | skill | Yes | No |
+| 5 | `design-system` | design-create-design-system | skill | No | No |
 | 6 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
-| 7 | `mockups` | design-create-mockup | skill | Yes | No |
+| 7 | `mockups` | design-create-mockup | skill | No | No |
 | 8 | `mockups-content-verify` | test-verify | verification | No | No |
 | 9 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
 | 10 | `lens-client-review` | dev-lens-connector | skill | Yes | No |
 | 11 | `mockups-refine` | design-create-mockup | skill | Yes | No |
-| 12 | `design-components` | design-create-components | skill | Yes | No |
+| 12 | `design-components` | design-create-components | skill | No | No |
 | 13 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
 | 14 | `composition-maps` | design-create-compositions | skill | No | No |
 | 15 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
@@ -322,14 +322,14 @@ Every skill phase receives deterministic deliverable verification before the orc
 | 17 | `development-data-extraction` | dev-build-astro | data-extraction | No | Yes |
 | 18 | `development-component-build` | dev-build-astro | component-build | No | Yes |
 | 19 | `development-foundation-verify` | test-verify | verification | No | No |
-| 20 | `development-page-assembly` | dev-build-astro | page-assembly | Yes | No |
+| 20 | `development-page-assembly` | dev-build-astro | page-assembly | No | No |
 | 21 | `development-render-verify` | test-verify | verification | No | No |
 | 22 | `pre-deploy-validation` | internal | system | Yes | No |
-| 23 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
-| 24 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | Yes | No |
+| 23 | `deployment-prep` | dev-cf-workers-deploy | prep | No | No |
+| 24 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
 | 25 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
-| 26 | `analytics-apply-execute` | arch-create-analytics-config | execute | Yes | No |
-| 27 | `deployment-go-live` | dev-cf-workers-deploy | go_live | Yes | No |
+| 26 | `analytics-apply-execute` | arch-create-analytics-config | execute | No | No |
+| 27 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
 
 ### Phase 0: Project Init
 - **Skill:** Manual
@@ -400,7 +400,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - **Skill:** write-draft-landing-copy
 - **Scope:** `prep`
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Transform campaign inputs into an approved conversion brief: VOC synthesis, awareness classification, trust-signal placement, and section order.
 
 **Input:**
@@ -436,7 +436,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - **Skill:** write-draft-landing-copy
 - **Scope:** `execution`
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Write conversion-ready landing copy using the approved prep packet, with dual-mode PAS or PAS plus Why-Try-Buy structure and bounded A/B variants.
 
 **Input:**
@@ -474,7 +474,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 #### Phase 3a: Design System
 - **Skill:** design-create-design-system
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Create the visual system for the landing package using the approved copy direction and brand inputs.
 
 **Input:**
@@ -495,7 +495,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 #### Phase 3b: Mockups
 - **Skill:** design-create-mockup
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Generate mockup variants for the landing page using the approved design system and copy, then validate the hero and mobile experience before selection.
 
 **Input:**
@@ -606,7 +606,7 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 #### Phase 3c: Design Components
 - **Skill:** design-create-components
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Extract the chosen mockup into a reusable component library that development can implement directly.
 
 **Input:**
@@ -746,7 +746,7 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 - **Skill:** dev-build-astro
 - **Scope:** `page-assembly`
 - **Type:** log
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Join the structured data and built components into a static Astro landing package with bounded variants, analytics hooks, and production-ready routes.
 
 **Input:**
@@ -802,7 +802,7 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 ### Phase 6-prep: Deployment Prep
 - **Skill:** dev-cf-workers-deploy
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Emit preview-safe Cloudflare Workers deploy config, then pause for the operator to push the repository.
 
 **Actions:**
@@ -815,7 +815,7 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 ### Phase 6-bringup: Deployment Bring-Up
 - **Skill:** dev-cf-workers-deploy
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Establish the Worker, wire Workers Builds, poll the first build, and verify `workers.dev`.
 
 **Actions:**
@@ -830,7 +830,7 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 ### Phase 6-go-live: Deployment Go-Live
 - **Skill:** dev-cf-workers-deploy
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Operator-invoked custom-domain cutover after the config-sync durability model is settled.
 
 **Actions:**
@@ -870,7 +870,7 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 - **Skill:** arch-create-analytics-config
 - **Scope:** `execute`
 - **Type:** artifact
-- **Checkpoint:** Yes
+- **Checkpoint:** No
 - **Purpose:** Create the real GTM and GA4 resources, publish the container version, and record the resulting identifiers.
 
 **Input:**
@@ -1253,17 +1253,9 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 ## User Checkpoints
 
 1. **After Phase 1:** Confirm campaign inputs, ad pixels, and form access are complete.
-2. **After Phase 2a:** Approve copy mode recommendation, section sequence, and trust-signal plan.
-3. **After Phase 2b:** Approve landing copy, legal copy, and headline plus CTA variants.
-4. **After Phase 3a:** Approve design-system direction.
-5. **After Phase 3b:** Select the preferred mockup variant.
-6. **After Phase 3b-r:** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot.
-7. **After Phase 3b-f:** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations).
-8. **After Phase 3c:** Approve the component library before composition mapping.
-9. **After Phase 4c:** Review the built landing package before validation closes.
-10. **After Phase 5:** Review validation results and confirm deployment readiness.
-11. **After Phase 6-bringup:** Confirm the verified `workers.dev` URL for analytics apply.
-12. **After Phase 6b:** Review analytics resource outputs and confirm activation.
+2. **After Phase 3b-r:** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot.
+3. **After Phase 3b-f:** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations).
+4. **After Phase 5:** Review validation results and confirm deployment readiness.
 
 ## Constraints
 

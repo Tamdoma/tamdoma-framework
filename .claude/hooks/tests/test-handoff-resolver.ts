@@ -28,6 +28,7 @@ const { loadSubroutineInputs } = require('../infrastructure/subroutine-registry'
 const { validateHandoffSchema } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
 const { resetWorkspaceCache, resolveInRepo, rootSpecPath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 const { writeActiveWorkspaceState } = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
+const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 
 function assertContains(haystack: string, needle: string, msg: string): void {
   if (!haystack.includes(needle)) {
@@ -81,15 +82,26 @@ function setBlueprintState(blueprint: string, phase: string): void {
   writeActiveWorkspaceState(STATE_PATH, workspace);
   fs.writeFileSync(CONFIG_PATH, ['---', 'mode: blueprint', '---'].join('\n'), 'utf8');
   fs.mkdirSync(path.dirname(workspaceStatePath), { recursive: true });
+  const phaseIndex = parseBlueprintPhases(blueprint)?.findIndex((candidate) => candidate.name === phase) ?? -1;
   fs.writeFileSync(workspaceStatePath, [
     '---',
     'mode: blueprint',
     `blueprint: ${blueprint}`,
     `phase: ${phase}`,
-    'current_phase_index: 0',
+    `current_phase_index: ${phaseIndex}`,
     'selected_extension_ids: []',
     '---'
   ].join('\n'), 'utf8');
+}
+
+function assertThrowsWith(fn: () => void, expected: string, message: string): void {
+  try {
+    fn();
+  } catch (error) {
+    assertContains(error instanceof Error ? error.message : String(error), expected, message);
+    return;
+  }
+  throw new Error(`${message}: expected function to throw`);
 }
 
 function restoreWorkspace(): void {
@@ -415,6 +427,136 @@ test('active workspace invariant auto-population releases superseded predecessor
   }
 });
 
+test('active duplicate-skill phase derives phase and scope for handoff, inputs, and invariants', () => {
+  const invariant: OperatorInvariantDeclaration = {
+    id: 'INV-EXECUTE',
+    declared_at: { phase: 'analytics-apply-preflight', skill: 'arch-create-analytics-config' },
+    applies_to: {
+      phases: ['analytics-apply-execute'],
+      skills: ['arch-create-analytics-config'],
+      scopes: ['execute']
+    },
+    status: 'active',
+    verify_recipe: { kind: 'artifact-presence', path: '.spec/shared/business/analytics.md' },
+    path: '.spec/workspaces/website/orchestrator/invariants/INV-EXECUTE.md'
+  };
+
+  try {
+    setBlueprintState('website/local-business-website', 'analytics-apply-execute');
+    const report = draft({
+      skillName: 'arch-create-analytics-config',
+      mode: 'blueprint',
+      blueprint: 'local-business-website',
+      manifest: { required: [] },
+      dependencyRegistry,
+      loadInvariants: () => [invariant]
+    });
+
+    assertEqual(report.draft_handoff.phase, 'analytics-apply-execute', 'Should derive active phase');
+    assertEqual(report.draft_handoff.scope, 'execute', 'Should derive active scope');
+    assertEqual(report.draft_handoff.inputs?.mode, 'apply', 'Should use derived phase inputs');
+    assertEqual(JSON.stringify(report.draft_handoff.operator_invariant_refs), JSON.stringify(['INV-EXECUTE']), 'Should use derived invariant identity');
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('non-matching active phase leaves omitted identity unchanged', () => {
+  try {
+    setBlueprintState('website/local-business-website', 'information-architecture');
+    const report = draft({
+      skillName: 'admin-select-blueprint',
+      mode: 'blueprint',
+      blueprint: 'local-business-website',
+      manifest: { required: [] },
+      dependencyRegistry
+    });
+    assertEqual(report.draft_handoff.phase, undefined, 'Should not derive phase for a different skill');
+    assertEqual(report.draft_handoff.scope, undefined, 'Should not derive scope for a different skill');
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('explicit active-phase identity is carried and contradictions fail with both identities', () => {
+  try {
+    setBlueprintState('website/local-business-website', 'analytics-apply-execute');
+    const matching = draft({
+      skillName: 'arch-create-analytics-config',
+      mode: 'blueprint',
+      blueprint: 'local-business-website',
+      phase: 'analytics-apply-execute',
+      scope: 'execute',
+      manifest: { required: [] },
+      dependencyRegistry
+    });
+    assertEqual(matching.draft_handoff.scope, 'execute', 'Should carry validated explicit scope');
+
+    for (const conflicting of [
+      { skillName: 'arch-create-analytics-config', phase: 'analytics-apply-preflight', scope: 'execute' },
+      { skillName: 'arch-create-analytics-config', phase: 'analytics-apply-execute', scope: 'preflight' },
+      { skillName: 'write-content', phase: 'analytics-apply-execute', scope: 'execute' }
+    ]) {
+      assertThrowsWith(() => draft({
+        ...conflicting,
+        mode: 'blueprint',
+        blueprint: 'local-business-website',
+        manifest: { required: [] },
+        dependencyRegistry
+      }), 'Handoff active phase contradiction', 'Should reject explicit identity contradiction');
+    }
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('missing active state preserves omitted identity', () => {
+  try {
+    restoreWorkspace();
+    const report = draft({
+      skillName: 'write-content',
+      mode: 'blueprint',
+      blueprint: 'local-business-website',
+      manifest: { required: [] },
+      dependencyRegistry
+    });
+    assertEqual(report.draft_handoff.phase, undefined, 'Missing state phase');
+    assertEqual(report.draft_handoff.scope, undefined, 'Missing state scope');
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('extension-composed active phase derives its inserted identity and inputs', () => {
+  const workspaceStatePath = rootSpecPath('workspaces', 'global', 'orchestrator', 'state.md');
+  try {
+    writeActiveWorkspaceState(STATE_PATH, 'global');
+    fs.mkdirSync(path.dirname(workspaceStatePath), { recursive: true });
+    fs.writeFileSync(workspaceStatePath, [
+      '---',
+      'mode: blueprint',
+      'blueprint: global/fixture-extension-proof',
+      'phase: fixture-evidence-capture',
+      'current_phase_index: 1',
+      'selected_extension_ids:',
+      '  - fixture-extension-proof',
+      '---'
+    ].join('\n'), 'utf8');
+    const report = draft({
+      skillName: 'test-verify',
+      mode: 'blueprint',
+      blueprint: 'fixture-extension-proof',
+      manifest: { required: [] },
+      dependencyRegistry
+    });
+    assertEqual(report.draft_handoff.phase, 'fixture-evidence-capture', 'Extension active phase');
+    assertEqual(report.draft_handoff.scope, 'fixture-evidence', 'Extension active scope');
+    assertEqual(report.draft_handoff.inputs?.fixture_source_path, 'fixture-extension-proof/source.md', 'Extension phase inputs');
+  } finally {
+    restoreWorkspace();
+  }
+});
+
 test('media_path is resolver-skipped from declarative host', () => {
   const manifest: InputManifest = {
     required: [{ key: 'media_path', type: 'path', description: 'Media photos' }]
@@ -634,6 +776,7 @@ test('page-assembly real blueprint phase chosen variant resolves from canonical 
   assertEqual(sources[0].path, '/.spec/workspaces/website/deliverables/design/mockups/handoff-resolver-tests/final.html', 'Should use canonical final path');
   assertEqual(report.draft_handoff.inputs?.chosen_variant_path, '/.spec/workspaces/website/deliverables/design/mockups/handoff-resolver-tests/final.html', 'Draft handoff should carry interpolated final path');
   assertTrue(report.ambiguous_fields.length === 0, 'Real blueprint final path should not produce ambiguity');
+  restoreWorkspace();
 });
 
 test('resolver documented command surfaces expose project interpolation flag', () => {

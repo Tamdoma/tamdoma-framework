@@ -39,6 +39,7 @@ for (const subtree of [
 const {
   resolvePhaseActor,
   parseBlueprintPhases,
+  parseWorkspaceStateSnapshot,
   getCurrentPhaseActor: resolveCurrentPhaseActor
 } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 
@@ -150,6 +151,32 @@ test('inferred: named skill -> skill', () => {
 test('inferred: internal skill -> skill', () => {
   const phase: ParsedPhase = { name: 'validation', skill: 'internal', checkpoint: true, actor: null, scope: null, parallelizable: false, parallel_with: null };
   assertEqual(resolvePhaseActor(phase), 'skill', 'Internal skill infers skill actor');
+});
+
+test('workspace workflow posture parses only the closed schema vocabulary', () => {
+  const accepted = [
+    'not_started',
+    'initializing',
+    'ready',
+    'phase_active',
+    'phase_review',
+    'blocked',
+    'failed',
+    'completed',
+    'awaiting_operator_resume'
+  ];
+  for (const workflowState of accepted) {
+    const snapshot = parseWorkspaceStateSnapshot(`---\nmode: blueprint\nworkflow_state: ${workflowState}\n---`, 'state.md');
+    assertEqual(snapshot?.workflowState, workflowState, `Accepted workflow posture ${workflowState}`);
+  }
+  assertNull(
+    parseWorkspaceStateSnapshot('---\nmode: blueprint\nworkflow_state: future_state\n---', 'state.md')?.workflowState ?? null,
+    'Unknown workflow posture'
+  );
+  assertNull(
+    parseWorkspaceStateSnapshot('---\nmode: blueprint\n---', 'state.md')?.workflowState ?? null,
+    'Missing workflow posture'
+  );
 });
 
 // ============================================================================

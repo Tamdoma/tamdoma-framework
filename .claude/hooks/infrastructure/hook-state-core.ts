@@ -102,6 +102,7 @@ export type SpawnAuthorizationSource =
   | 'authorized-delta'
   | 'session-grant'
   | 'utility-allowlist'
+  | 'active-blueprint-context'
   | 'spawn-override';
 
 export interface SpawnAuthorizationRecord {

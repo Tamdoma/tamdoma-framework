@@ -17,7 +17,7 @@ import {
   parseEffectivePhases,
   parseWorkspaceStateSnapshot
 } from '../infrastructure/phase-actor';
-import type { ParsedPhase } from '../infrastructure/phase-actor';
+import type { ParsedPhase, WorkspaceWorkflowState } from '../infrastructure/phase-actor';
 let yaml: { load: (str: string) => unknown } | null = null;
 try {
   yaml = require('js-yaml');
@@ -119,6 +119,11 @@ export type CanonicalPhaseTargetResolution =
       reason: 'state-unreadable' | 'state-unparseable' | 'blueprint-state-missing' | 'blueprint-unloadable' | 'invalid-extension-selection' | 'blueprint-mismatch' | 'unknown-phase' | 'phase-skill-mismatch' | 'unknown-scope' | 'ambiguous-skill';
       message: string;
     };
+
+export interface CanonicalPhaseTargetContext {
+  target: CanonicalPhaseTargetResolution;
+  workflowState: WorkspaceWorkflowState | null;
+}
 
 class CanonicalStateReadError extends Error {
   readonly statePath: string;
@@ -329,6 +334,7 @@ function resolveSkillPhase(
 interface CanonicalTargetOutcome {
   target: CanonicalPhaseTargetResolution;
   phases: ParsedPhase[] | null;
+  workflowState: WorkspaceWorkflowState | null;
 }
 
 function blueprintNamesEquivalent(requested: string, active: string): boolean {
@@ -342,9 +348,11 @@ function resolvePhaseTargetFromState(
   stateFile: StateFileResult,
   request: PhaseSequenceRequest
 ): CanonicalTargetOutcome {
+  const snapshot = parseWorkspaceStateSnapshot(stateFile.content, stateFile.path);
+  const workflowState = snapshot?.workflowState ?? null;
   const blueprintName = state.blueprint ?? state.schema ?? null;
   if (!blueprintName) {
-    return { target: resolveMissingCanonicalBlueprint(request, 'direct-mode'), phases: null };
+    return { target: resolveMissingCanonicalBlueprint(request, 'direct-mode'), phases: null, workflowState };
   }
   if (request.blueprintName && !blueprintNamesEquivalent(request.blueprintName, blueprintName)) {
     return {
@@ -353,27 +361,30 @@ function resolvePhaseTargetFromState(
         'blueprint-mismatch',
         `Handoff blueprint "${request.blueprintName}" does not match active blueprint "${blueprintName}"`
       ),
-      phases: null
+      phases: null,
+      workflowState
     };
   }
-  const snapshot = parseWorkspaceStateSnapshot(stateFile.content, stateFile.path);
   if (!snapshot) {
     return {
       target: unresolvedTarget(blueprintName, 'state-unparseable', 'Could not parse canonical runtime state'),
-      phases: null
+      phases: null,
+      workflowState
     };
   }
   const effective = parseEffectivePhases(snapshot);
   if (effective.status === 'invalid-selection') {
     return {
       target: unresolvedTarget(blueprintName, 'invalid-extension-selection', formatInvalidSelection(effective)),
-      phases: null
+      phases: null,
+      workflowState
     };
   }
   if (effective.status === 'unavailable') {
     return {
       target: unresolvedTarget(blueprintName, 'blueprint-unloadable', `Could not load blueprint phases for ${blueprintName}`),
-      phases: null
+      phases: null,
+      workflowState
     };
   }
   const phases = effective.phases;
@@ -381,18 +392,18 @@ function resolvePhaseTargetFromState(
   const requestedPhaseName = request.phaseName ?? null;
   const requestedScope = request.scope?.toLowerCase() ?? null;
   if (requestedPhaseName) {
-    return { target: resolveNamedPhase({ phases, blueprintName, requestedPhaseName, requestedSkill }), phases };
+    return { target: resolveNamedPhase({ phases, blueprintName, requestedPhaseName, requestedSkill }), phases, workflowState };
   }
   if (requestedScope && requestedSkill) {
-    return { target: resolveScopedPhase({ phases, blueprintName, requestedScope, requestedSkill }), phases };
+    return { target: resolveScopedPhase({ phases, blueprintName, requestedScope, requestedSkill }), phases, workflowState };
   }
   if (!requestedSkill) {
-    return { target: { kind: 'direct', blueprint: null, reason: 'no-target' }, phases };
+    return { target: { kind: 'direct', blueprint: null, reason: 'no-target' }, phases, workflowState };
   }
-  return { target: resolveSkillPhase(phases, blueprintName, requestedSkill), phases };
+  return { target: resolveSkillPhase(phases, blueprintName, requestedSkill), phases, workflowState };
 }
 
-export function resolveCanonicalPhaseTarget(request: PhaseSequenceRequest): CanonicalPhaseTargetResolution {
+export function resolveCanonicalPhaseTargetContext(request: PhaseSequenceRequest): CanonicalPhaseTargetContext {
   let stateFile: StateFileResult | null;
   try {
     stateFile = findStateFile();
@@ -401,24 +412,34 @@ export function resolveCanonicalPhaseTarget(request: PhaseSequenceRequest): Cano
       throw error;
     }
     return {
-      kind: 'unresolved',
-      blueprint: null,
-      reason: 'state-unreadable',
-      message: error.message
+      target: {
+        kind: 'unresolved',
+        blueprint: null,
+        reason: 'state-unreadable',
+        message: error.message
+      },
+      workflowState: null
     };
   }
   if (!stateFile) {
-    return resolveMissingCanonicalBlueprint(request, 'no-state');
+    return { target: resolveMissingCanonicalBlueprint(request, 'no-state'), workflowState: null };
   }
   const state = extractFrontmatter(stateFile.content);
   return state
-    ? resolvePhaseTargetFromState(state, stateFile, request).target
+    ? resolvePhaseTargetFromState(state, stateFile, request)
     : {
-        kind: 'unresolved',
-        blueprint: null,
-        reason: 'state-unparseable',
-        message: 'Could not parse canonical runtime state'
+        target: {
+          kind: 'unresolved',
+          blueprint: null,
+          reason: 'state-unparseable',
+          message: 'Could not parse canonical runtime state'
+        },
+        workflowState: null
       };
+}
+
+export function resolveCanonicalPhaseTarget(request: PhaseSequenceRequest): CanonicalPhaseTargetResolution {
+  return resolveCanonicalPhaseTargetContext(request).target;
 }
 
 function checkRevisionScope(state: StateFrontmatter, request: PhaseSequenceRequest): PhaseValidationResult | null {

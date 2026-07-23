@@ -15,6 +15,7 @@ const BASELINE_TARGETS: string[] = [
   '.claude/hooks/tests/test-hook-syntax.ts',
   '.claude/hooks/tests/test-analytics-config-contracts.ts',
   '.claude/hooks/tests/test-phase-actor.ts',
+  '.claude/hooks/tests/test-blueprint-checkpoint-cadence.ts',
   '.claude/hooks/tests/test-phase-advancement.ts',
   '.claude/hooks/tests/test-user-phase-gate.ts',
   '.claude/hooks/tests/test-engine-v2-smoke.ts',

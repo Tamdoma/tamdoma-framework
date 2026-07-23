@@ -8,7 +8,7 @@ import { getSkillInputs } from './skill-registry';
 import { loadSubroutineInputs } from './subroutine-registry';
 import { activeWorkspace, repoRoot, resolveInRepo, resolveRepoPathField } from './paths';
 import { validateOutputPathPolicy, validatePathSecurity } from './path-security';
-import { formatInvalidSelection, readEffectivePhases, type ParsedPhase } from './phase-actor';
+import { formatInvalidSelection, readEffectivePhaseSnapshot, type ParsedPhase } from './phase-actor';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
 import { escapeRegex } from './enforcement/normalize';
 import type {
@@ -55,6 +55,7 @@ interface ChosenVariantResolution {
 interface EffectiveBlueprintContext {
   blueprint: string;
   phases: ParsedPhase[];
+  activePhase: ParsedPhase | null;
 }
 
 function blueprintNamesMatch(requested: string, resolved: string): boolean {
@@ -490,12 +491,55 @@ function resolveDraftBlueprintContext(input: ResolverInput): EffectiveBlueprintC
     return undefined;
   }
   const context = input.blueprintPhases
-    ? { blueprint: input.blueprint || '', phases: input.blueprintPhases }
+    ? { blueprint: input.blueprint || '', phases: input.blueprintPhases, activePhase: null }
     : loadEffectiveBlueprintContext();
   if (context && input.blueprint && !blueprintNamesMatch(input.blueprint, context.blueprint)) {
     throw new Error(`Handoff blueprint mismatch: requested "${input.blueprint}" but active workspace resolves "${context.blueprint}"`);
   }
   return context;
+}
+
+function identityValue(value: string | null | undefined): string {
+  return value ?? '<omitted>';
+}
+
+function activeIdentityError(
+  input: ResolverInput,
+  context: EffectiveBlueprintContext,
+  activePhase: ParsedPhase
+): Error {
+  return new Error(
+    `Handoff active phase contradiction: blueprint="${context.blueprint}" active phase="${activePhase.name}" skill="${activePhase.skill}" scope="${identityValue(activePhase.scope)}" requested phase="${identityValue(input.phase)}" skill="${input.skillName}" scope="${identityValue(input.scope)}"`
+  );
+}
+
+function resolveDraftIdentity(
+  input: ResolverInput,
+  context: EffectiveBlueprintContext | undefined
+): ResolverInput {
+  const activePhase = context?.activePhase;
+  if (!activePhase) {
+    return input;
+  }
+
+  const explicitIdentity = input.phase !== undefined || input.scope !== undefined;
+  if (explicitIdentity) {
+    const phaseMatches = input.phase === undefined || input.phase === activePhase.name;
+    const scopeMatches = input.scope === undefined || input.scope === activePhase.scope;
+    if (!phaseMatches || !scopeMatches || input.skillName !== activePhase.skill) {
+      throw activeIdentityError(input, context, activePhase);
+    }
+  }
+
+  if (input.skillName !== activePhase.skill) {
+    return input;
+  }
+
+  return {
+    ...input,
+    phase: input.phase ?? activePhase.name,
+    scope: input.scope ?? activePhase.scope ?? undefined
+  };
 }
 
 function applyDraftBlueprintIdentity(
@@ -551,6 +595,7 @@ function createDraftHandoff(
   };
   applyDraftBlueprintIdentity(draftHandoff, input, blueprintContext);
   if (input.phase) draftHandoff.phase = input.phase;
+  if (input.scope) draftHandoff.scope = input.scope;
   if (input.subroutines?.length) draftHandoff.subroutines = input.subroutines;
   applyPassThroughFields(draftHandoff, existing);
   if (input.deltaScope !== undefined) draftHandoff.delta = input.deltaScope;
@@ -805,15 +850,16 @@ function resolverReport(context: DraftResolutionContext): ResolverReport {
 
 export function draft(input: ResolverInput): ResolverReport {
   const blueprintContext = resolveDraftBlueprintContext(input);
-  const draftHandoff = createDraftHandoff(input, blueprintContext);
-  applyOperatorInvariantRefs(input, draftHandoff, blueprintContext);
-  const context = createDraftContext(input, draftHandoff, blueprintContext);
-  const manifest = input.manifest || null;
+  const resolvedInput = resolveDraftIdentity(input, blueprintContext);
+  const draftHandoff = createDraftHandoff(resolvedInput, blueprintContext);
+  applyOperatorInvariantRefs(resolvedInput, draftHandoff, blueprintContext);
+  const context = createDraftContext(resolvedInput, draftHandoff, blueprintContext);
+  const manifest = resolvedInput.manifest || null;
   const requiredEntries = activeRequiredEntries(manifest, context.overlay?.inputs
     ? { ...draftHandoff, inputs: { ...(draftHandoff.inputs || {}), ...context.overlay.inputs } }
     : draftHandoff);
   applyPageAssemblyFidelityDerivation({
-    input,
+    input: resolvedInput,
     draftHandoff,
     dependencies: context.dependencies,
     resolvedFields: context.resolvedFields,
@@ -839,13 +885,24 @@ function readJsonFile<T>(filePath: string): T {
 }
 
 function loadEffectiveBlueprintContext(): EffectiveBlueprintContext | undefined {
-  const phaseResolution = readEffectivePhases();
+  const phaseRead = readEffectivePhaseSnapshot();
+  const phaseResolution = phaseRead.resolution;
   if (phaseResolution.status === 'invalid-selection') {
     throw new Error(formatInvalidSelection(phaseResolution));
   }
-  return phaseResolution.status === 'resolved'
-    ? { blueprint: phaseResolution.blueprint, phases: phaseResolution.phases }
-    : undefined;
+  if (phaseRead.kind === 'missing-state' || phaseResolution.status !== 'resolved') {
+    return undefined;
+  }
+  const activePhase = phaseRead.snapshot.currentPhaseIndex === null
+    ? null
+    : phaseResolution.phases[phaseRead.snapshot.currentPhaseIndex] ?? null;
+  return {
+    blueprint: phaseResolution.blueprint,
+    phases: phaseResolution.phases,
+    activePhase: activePhase && (!phaseRead.snapshot.phase || phaseRead.snapshot.phase === activePhase.name)
+      ? activePhase
+      : null
+  };
 }
 
 function parseCliArgs(args: string[]): ResolverInput {
