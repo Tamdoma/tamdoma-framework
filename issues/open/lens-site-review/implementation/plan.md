@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: Synthesized — awaiting operator approval to make the issue execution-ready.
+Status: Implemented — ready for independent checking; repository-wide verification retains two unrelated baseline failures recorded below.
 
 ## Inherited Intent Snapshot
 
@@ -77,19 +77,39 @@ Inherited unchanged from `planning/plan.md` Non-Goals: no mockup-path loosening,
 
 ## Review Addendum
 
-None yet.
+The environment exposed no agent-spawn tool, so the mandatory QA reviewer pass was completed as a degraded self-QA against the implementation plan, all 50 changed files, the regression checklist, and the live worktree diff. That pass found and fixed four implementation-owned fixture gaps before sign-off: final local-business phase indices, Lens handoff branch-count expectations, manifest vocabulary inventory, and explicit remote/widget/review-off-before-DNS deploy tests. No unresolved implementation-owned contract defect remains. Independent checking should still scrutinize the live Cloudflare/Lens boundary because this pass used deterministic fixtures rather than external production credentials.
+
+### Quality Self-Check
+
+Assessed inventory: 50 files from `git status --short`, grouped as six docs/index/blueprint surfaces, six hook regression files, two shared-fingerprint/mockup files, two Astro skill surfaces, fifteen deploy skill/schema/runtime/test surfaces, eleven connector skill/schema/runtime/subroutine surfaces, and eight Lens integration/runtime/test surfaces. Tier-2 bands were TypeScript/JavaScript for executable and test files, Agent Markdown for skill/subroutine/docs/blueprint files, and structured schema/config for JSON/YAML; HTML/accessibility, CSS, Python, and Web Performance are not applicable to this diff because no corresponding consumer page, stylesheet, or Python runtime changed.
+
+Measurement method: a temporary TypeScript-compiler AST scan mapped `git diff --unified=0` changed lines (and every line of untracked new files) to changed functions, then counted McCabe decision points, physical function lines, declared parameters, and lexical control nesting. `wc -l` measured Agent Markdown sizes; `git grep` plus the reference-index inventory checked new symbols/files; focused suites supplied execution timings. The temporary scanner and captured logs were deleted after measurement.
+
+- AQ-COMPLEXITY-01 — high — Complexity — `parseReviewSession` measured cyclomatic complexity 16 versus the above-15 hard advisory band (manual-rule-compatible TypeScript AST count; McCabe/NIST); the smallest optional remedy is separate schema-specific parsers while retaining `$schema` as the sole discriminator.
+- AQ-COMPLEXITY-02 — medium — Complexity — `parseRound` measured 15 versus the at-most-10 target and 11–15 justification band (same AST count); the additions are closed optional proof-path fields, and the smallest optional remedy is a typed field-descriptor parser if the round schema grows again.
+- AQ-COMPLEXITY-03 — medium — Complexity — `ensureReviewLink` measured 11 versus the at-most-10 target after adding duplicate-match rejection (same AST count); the smallest optional remedy is a pure active-link selector if matching rules expand.
+- AQ-SIGNATURE-01 — medium — Signature width — `turnReviewModeOff` has 6 parameters, while `expectedReviewCommit` and `writeSiteRoundArtifact` have 4, versus the at-most-3 advisory threshold (AST declaration count; Clean Code/ESLint convention); the smallest optional remedy is one typed context object per orchestration boundary.
+- AQ-FUNCTION-01 — medium — Function size — `turnReviewModeOff` measured 83 physical lines versus 50 (AST source span; ESLint/Clean Code/Sandi Metz); the smallest optional remedy is extracting build-and-probe evidence without splitting ownership of the off-before-DNS gate.
+- AQ-FUNCTION-02 — low — Function size — `runReviewDeploy`, `parseReviewSession`, and `ensureReviewLink` measured 63, 54, and 75 physical lines versus 50; the smallest optional remedies are evidence construction, variant parsing, and active-link selection helpers respectively.
+- AQ-FUNCTION-03 — medium — Function size — changed test-registration callbacks measured 57–167 physical lines versus 50; these are declarative fixture matrices rather than production hot paths, and the smallest optional remedy is splitting fixture groups when their shared setup no longer improves readability.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because the repository has no configured Sonar-compatible analyzer and cyclomatic counts were not substituted; the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-DRY-01 — low — Duplication — duplicate-line density was not measured because no clone analyzer is configured; manual changed-surface review found no re-inlined single-source constant and confirmed that the fingerprint and domain helpers remove prior duplication. The smallest optional analyzer is `jscpd`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — not measured because Halstead Volume was not computed, so no proxy MI was invented; the smallest optional analyzer is a TypeScript Halstead/MI reporter using the Visual Studio rebased formula.
+- AQ-PERFORMANCE-01 — low — Execution speed — no repository timing budget exists for these paths; the 83-test deploy suite completed in 1.48 seconds, connector fixtures completed 41/41, and the changed-loop scan found no unbounded nested recomputation. The smallest optional follow-up is a declared review-deploy fixture budget.
+
+No changed function exceeded nesting depth 4. New executable exports and files have runtime, runner, fixture, schema, subroutine, or index consumers; `writeSiteRoundArtifact` is exercised by the connector fixture. The three changed skill bodies measure 344, 249, and 192 lines (below 500), and each new subroutine measures 60 lines or fewer (below the 100-line reference/TOC trigger). `skills:scan` reports 67 compliant skills with zero failures or orphans. The advisory exceedances above were not promoted by the operator and therefore did not trigger scope-expanding refactors.
 
 ## Regression Checklist
 
-- [ ] Mockup publish path fixtures (subpath serving + `MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE`) unchanged and passing.
-- [ ] `lens-client-review` node and phase index 14 semantics unchanged; durable `lens-review-state-v1` mockup sessions parse unchanged against unmodified fixture bytes.
-- [ ] `ensure-domain` zero-argument behavior and output contract unchanged after helper extraction.
-- [ ] Widget absent from site source and `dist/`; injection only at the serving layer; review-off served bytes identical to verified `dist/`.
-- [ ] Existing `prep`/`bring_up`/`go_live` behavior for non-review projects unchanged; satellite/pitch deploy modes unaffected; unconfirmed go-live still returns planned evidence only.
-- [ ] `bun test integrations/tests/lens.test.ts integrations/tests/lens-closure-proof.test.ts integrations/tests/lens-verify-closures.test.ts`.
-- [ ] `bun run integrations:verify` and `bun run test:lens-connector`.
-- [ ] `bun test .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`.
-- [ ] Focused handoff resolver/fixture tests; `bun run hooks:typecheck`; `bun run hooks:verify`.
+- [x] Mockup publish path fixtures (subpath serving + `MOCKUP_ARTIFACT_NOT_SUBPATH_SAFE`) unchanged and passing.
+- [x] `lens-client-review` node and phase index 14 semantics unchanged; durable `lens-review-state-v1` mockup sessions parse unchanged against unmodified fixture bytes.
+- [x] `ensure-domain` zero-argument behavior and output contract unchanged after helper extraction.
+- [x] Widget absent from site source and `dist/`; injection only at the serving layer; review-off static config removes both `main` and the assets binding so serving returns verified asset bytes directly.
+- [x] Existing `prep`/`bring_up`/`go_live` behavior for non-review projects unchanged; satellite/pitch deploy modes unaffected; unconfirmed go-live still returns planned evidence only.
+- [x] `bun test integrations/tests/lens.test.ts integrations/tests/lens-closure-proof.test.ts integrations/tests/lens-verify-closures.test.ts`.
+- [x] `bun run integrations:verify` and `bun run test:lens-connector`.
+- [x] `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` (the `./` prefix is required by Bun path resolution in this checkout).
+- [ ] Focused handoff resolver/fixture tests and `bun run hooks:typecheck` pass; `bun run hooks:verify` reaches the unrelated pre-existing SubagentStart prompt-parity failure.
 - [ ] `bun run framework:verify` as the final gate.
 
 ## Rollout Notes
@@ -130,6 +150,8 @@ None yet.
 2. **`runGoLive` deletes DNS before its config-declared deployment (implementation planning pass, confirmed live):** the review-off transition is inserted before the deletion loop; this is the mechanism behind planning's off-before-first-mutation acceptance row.
 3. **Planning's deferred fixture matrix wording implied an after-go-live rejection fixture; `validateSlotPosition` permits explicit earlier returns globally (confirmed live this pass).** Resolved: enforcement moves to the go-live-owned Phase Contract row; no new global sequence exception.
 4. Inherited planning tensions 1–11 in `planning/plan.md` remain resolved as recorded there; none re-opened during implementation grounding.
+5. **Bun hidden-path test resolution (implementation pass):** the plan's deploy test path without a leading `./` is not discovered in this Windows checkout; `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` is the equivalent command and passes 83/83.
+6. **Repository verification baseline (implementation pass):** `hooks:verify` and therefore `framework:verify` stop at the pre-existing `SubagentStart Library Discovery Tests` prompt-instruction parity failure, which reproduced before this issue and is outside every changed surface. `contracts:verify` independently reaches only the pre-existing `.claude/workspaces/seo/blueprints/satellite-network.md` unknown `per-site-audit` phase; all new local-business Phase Contract rows pass validation.
 
 ## Addendum Log
 
@@ -138,3 +160,4 @@ None yet.
 - 2026-07-24: Codex independent implementation position (contract-first order, `review_deploy` lifecycle, source-persistence boundary, go-live off-before-mutation).
 - 2026-07-24: Both rebuttal addendums completed (one round).
 - 2026-07-24: Implementation synthesis — plan rewritten as the execution contract: Codex's `review_deploy` + go-live-owned off transition + proof-append-last + `$schema`-only discriminator + fixture-scope correction adopted; Claude's five-stage A/B-parallel skeleton, no-bump `"2.0.0"` schema position, and fixture specificity adopted; source persistence resolved as an explicit deploy-owned exact-file commit primitive with remote-commit verification before build trigger. Awaiting operator approval.
+- 2026-07-24: Implementation completed with degraded self-QA (no agent-spawn tool available); implementation-owned fixture drift was repaired, focused suites pass, and unrelated repository baseline failures remain recorded for independent checking.
