@@ -99,7 +99,7 @@ function runPretool(handoffPath: string, sessionId: string): HookResult {
 
 function runPosttool(handoffPath: string, toolOutput: string): HookResult {
   return runHook(posttoolScript, {
-    tool_name: 'Task',
+    tool_name: 'Agent',
     tool_input: {
       prompt: `Handoff: ${handoffPath}`,
       subagent_type: 'general-purpose'
