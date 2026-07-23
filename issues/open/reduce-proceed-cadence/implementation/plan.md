@@ -1,6 +1,6 @@
 # Implementation Brief
 
-Status: Implemented — ready for independent review.
+Status: Reviewed — merge-ready, awaiting operator approval.
 
 ## Inherited Intent Snapshot
 
@@ -78,9 +78,62 @@ Resolved refinements carried into the plan: `WorkspaceWorkflowState` strict unio
 
 - [x] Degraded QA confirmed the implementation follows the synthesized B → A → C order and does not add a parallel admission path.
 - [x] Degraded QA reviewed the changed-file inventory for missed files, overscope, new duplication, naming drift, and unresolved source-filtering of `SpawnAuthorizationSource`; no issue-scoped defect remained.
-- [x] Degraded QA confirmed all 42 checkpoint demotions belong to named-skill subphases; no `skill: manual` phase was demoted, so no inferred user actor was flipped.
+- [x] Degraded QA reconciled the original 43 checkpoint demotions (10 advertising + 11 ecommerce + 11 local business + 11 national brand), the four restored deployment-prep gates, and the final 39 net demotions; every demotion belongs to a named-skill subphase and no `skill: manual` phase was demoted.
 - [x] Degraded QA reproduced the exact cadence test, phase actor, handoff resolver, spawn gate, phase decomposition, typecheck, and full hook verification results.
 - [x] The environment exposes no agent-spawn tool, so the mandatory reviewer pass was completed as degraded self-QA rather than by a separate reviewer agent.
+- [x] Operator-promoted AQ-COMPLEXITY-01 repaired by extracting narrowly named classifier and resolver helpers; reproducible AST measurement now puts every affected function at complexity 7 or lower.
+- [x] Degraded repair QA verified explicit earlier-phase Lens dispatch, named-phase inputs and invariant selection, all negative identity cases, refreshed grounding/index capture, focused suites, typecheck, and full verification with the documented temporary LF normalization.
+
+### Review - Codex
+
+- Last review date: 2026-07-23
+- Checked by agent: Codex
+- Checker LLM: OpenAI API assistant (model identifier unavailable)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check found no blocking findings. The legal earlier-phase Lens dispatch, contradiction handling, shared resolved identity, and refreshed grounding/index capture are verified against live code, plans, blueprints, and tests; no high or medium quality advisory remains.
+
+#### Fix Checklist
+
+None — no blocking findings. Verified in this pass: `resolveExplicitPhaseIdentity` accepts the blueprint-authored `mockups-refine` → explicit `lens-client-review` / `dev-lens-connector` dispatch while rejecting unknown phase, phase/skill mismatch, and phase/scope mismatch; omitted identity still derives only from the active phase; one `resolvedInput` drives handoff fields, effective-phase inputs, and invariant selection; both phase plans now describe the typed workflow-state carrier, scope carriage, and legal earlier-phase dispatch; and the relevant reference-index rows match the live surfaces. Independently re-run clean: cadence (2), phase actor (19), handoff resolver (42), spawn gate (40), phase decomposition (16), and `bun run hooks:typecheck`. Natural `bun run hooks:verify` reproduced only the unrelated Windows CRLF instruction-parity fixture failure; the full command passed after temporarily normalizing unchanged `parallel.md` to LF and restoring its exact CRLF bytes, with no resulting issue diff.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-FUNCTION-SIZE-01 — low — Function size — the prior TypeScript AST inventory remains current: one pre-repair handoff-resolver test callback measures 54 physical lines versus the 50-line advisory threshold; the repair's changed functions measure 9, 14, and 34 lines and its changed test callbacks remain within threshold. The smallest optional remedy is extracting cohesive fixture setup from the 54-line callback.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because no Sonar-compatible analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-DRY-01 — low — DRY — duplicate-line density was not measured because `jscpd` is not installed; `git diff --find-copies --summary` and the repair diff found no copied-file family or parallel identity-resolution path. The smallest optional analyzer is `jscpd`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — not measured because Halstead Volume was not computed; the smallest optional analyzer is a TypeScript metrics tool that emits Halstead Volume for the Visual Studio rebased formula.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared; the repair adds only one bounded effective-phase lookup and no I/O or unbounded iteration. The smallest optional remedy is to declare and measure a budget if this path becomes performance-sensitive.
+
+No cyclomatic-complexity threshold is exceeded: reproducible McCabe/NIST decision-point counts are 1 for `phaseIdentityError`, 7 for `resolveExplicitPhaseIdentity`, and 8 for `resolveDraftIdentity`, against the threshold of 10. The repair adds at most one nested control-flow level, no signature wider than three parameters, no new export or dependency, and no reference-index drift.
+
+### Review - Claude
+
+- Last review date: 2026-07-23
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5, Claude Code CLI)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Independent contract review after the repair pass found no blocking findings: every plan deliverable (B1-B5, A1-A2, C1-C4) is verified against the live diff, all four Codex required fixes are confirmed repaired on the live surfaces, and the focused suites plus typecheck were independently re-run clean in this pass.
+
+#### Fix Checklist
+
+None — no blocking findings. Verified in this pass: strict nine-value `WorkspaceWorkflowState` boundary parse; single-read target-context carrier with `resolveCanonicalPhaseTarget` as a `.target` wrapper and matching dispatch untouched; classifier branch last-before-`default` with exactly `kind === 'outside-blueprint' && blueprintExecutionActive` and precedence preserved through the helper extraction; active-phase-keyed drafting derivation with `draft_handoff.scope` carriage, contradiction throw, and absent-state degrade feeding invariant and phase-input selection; `deployment-prep` retained as `checkpoint: true` in all four edited blueprints with frontmatter, body prose, cadence test expected sets, and the framework-overview National Brand diagram in agreement; no `SpawnAuthorizationSource` consumer filters on specific literals (`admitted.source` passes through generically). Independently re-run clean: cadence (2), phase-actor (19), handoff-resolver (40), spawn-gate (40), phase-decomposition (16), and `bun run hooks:typecheck`. Residual risk: full `bun run hooks:verify` was not re-run in this pass — the implementer's clean run required the documented temporary LF normalization of the unrelated CRLF `parallel.md` fixture; and the drafting contradiction throw is intentionally strict for producers that explicitly name a non-active phase while a live active phase exists, which the plan mandates and the handoff-resolver suite pins.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-FUNCTION-SIZE-01 — low — Function size — one pre-existing handoff-resolver test callback remains at 54 physical lines versus the 50-line advisory threshold (ESLint `max-lines-per-function`); unchanged by the repair and not promoted; the smallest optional remedy remains extracting cohesive fixture setup.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because no Sonar-compatible analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs`. Cyclomatic results are not substituted for this measure.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — not measured because Halstead Volume was not computed; the smallest optional analyzer is a TypeScript metrics tool emitting Halstead Volume for the Visual Studio rebased formula.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared; a qualitative hot-loop scan of the changed surfaces found only bounded nine-state set membership and per-blueprint phase scans, with no repeated parsing or hoistable pure computation in loops.
+
+No complexity threshold is exceeded: independent manual decision-point counts (McCabe/NIST) reproduce `classifyPhaseAuthorization` 5, `classifyStandingAuthorization` 7, `classifySpawnAuthorization` 1, `resolveRequestedTarget` 5, and `resolvePhaseTargetFromState` 7, and measure the new `resolveDraftIdentity` at exactly 10, at but not above the advisory threshold. DRY, dead-code, and nesting checks over the diff found no new clone family, no unused new export (`WorkspaceWorkflowState`, `CanonicalPhaseTargetContext`, and `resolveCanonicalPhaseTargetContext` are all consumed), and no nesting deeper than the existing bands.
 
 ## Regression Checklist
 
@@ -99,22 +152,22 @@ Resolved refinements carried into the plan: `WorkspaceWorkflowState` strict unio
 
 ### Quality Self-Check
 
-Assessed changed-file inventory (TypeScript band, Agent Markdown band, and package JSON as applicable): `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts`, `.claude/hooks/infrastructure/handoff-resolver.ts`, `.claude/hooks/infrastructure/hook-state-core.ts`, `.claude/hooks/infrastructure/phase-actor.ts`, `.claude/hooks/validation/validate-phase-sequence.ts`, `.claude/hooks/tests/test-blueprint-checkpoint-cadence.ts`, `.claude/hooks/tests/test-handoff-resolver.ts`, `.claude/hooks/tests/test-hooks-selftest-sandbox-wiring.ts`, `.claude/hooks/tests/test-phase-actor.ts`, `.claude/hooks/tests/test-phase-decomposition-rules.ts`, `.claude/hooks/tests/test-spawn-gate-rule.ts`, `.claude/docs/reference-index.md`, `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`, `.claude/workspaces/website/blueprints/ecommerce-website.md`, `.claude/workspaces/website/blueprints/local-business-website.md`, `.claude/workspaces/website/blueprints/national-brand-website.md`, `package.json`, and this implementation plan.
+Assessed changed-file inventory (TypeScript band, Agent Markdown band, and package JSON as applicable): `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts`, `.claude/hooks/infrastructure/handoff-resolver.ts`, `.claude/hooks/infrastructure/hook-state-core.ts`, `.claude/hooks/infrastructure/phase-actor.ts`, `.claude/hooks/validation/validate-phase-sequence.ts`, `.claude/hooks/tests/test-blueprint-checkpoint-cadence.ts`, `.claude/hooks/tests/test-handoff-resolver.ts`, `.claude/hooks/tests/test-hooks-selftest-sandbox-wiring.ts`, `.claude/hooks/tests/test-phase-actor.ts`, `.claude/hooks/tests/test-phase-decomposition-rules.ts`, `.claude/hooks/tests/test-spawn-gate-rule.ts`, `.claude/docs/framework-overview.md`, `.claude/docs/reference-index.md`, `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md`, `.claude/workspaces/website/blueprints/ecommerce-website.md`, `.claude/workspaces/website/blueprints/local-business-website.md`, `.claude/workspaces/website/blueprints/national-brand-website.md`, `package.json`, this implementation plan, and the sibling planning plan. The current repair pass directly changes `handoff-resolver.ts`, `test-handoff-resolver.ts`, and the two phase plans.
 
-- AQ-COMPLEXITY-01 — medium — Complexity — a TypeScript-AST decision-point script over changed functions measured `classifySpawnAuthorization` at 12 and `resolvePhaseTargetFromState` at 11 versus the 10 advisory target and 15 hard band (McCabe/NIST); both stay in the justified 11–15 band because the classifier is an ordered policy table and the resolver's existing branches remain the canonical fail-closed reason map. The smallest optional remedy would be table-driven extraction, but that would obscure precedence and broaden this issue.
-- AQ-FUNCTION-SIZE-01 — low — Function size — the same AST script measured `resolvePhaseTargetFromState` at 59 physical lines and one pre-existing handoff-resolver test callback at 54 versus the 50-line advisory threshold; the carrier edit did not add a matching branch, and extracting either would add indirection without reducing policy complexity.
+- AQ-COMPLEXITY-01 — resolved — Complexity — the operator promoted this medium advisory to required work. The prior TypeScript-AST decision-point measurement remains below threshold for the classifier and target resolver; a manual repair-diff count using the sidecar's McCabe/NIST rules measures `phaseIdentityError` at 1, `resolveExplicitPhaseIdentity` at 7, and `resolveDraftIdentity` at 8 versus the advisory threshold of 10. The count includes each `if` and each short-circuit `&&`/`||`; the focused resolver and spawn suites preserve policy precedence.
+- AQ-FUNCTION-SIZE-01 — low — Function size — physical-line measurement with `nl -ba` puts the changed resolver functions at 9, 14, and 34 lines and the three changed test callbacks at 19, 32, and 32 lines, all within the 50-line advisory threshold. One pre-existing handoff-resolver test callback remains at 54 lines; it was not promoted, and the smallest optional remedy remains extracting cohesive fixture setup.
 - AQ-READABILITY-01 — low — Cognitive complexity — not measured because no Sonar-compatible analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs`. Cyclomatic results are not substituted for this measure.
-- AQ-NESTING-01 — pass — Nesting and signatures — the AST measurement found maximum changed-function nesting depth 2 versus 4 and maximum parameter count 3 versus 3; the new cadence helper and test callbacks were manually checked within the same bands.
-- AQ-DRY-01 — pass — DRY and churn — `git diff --find-copies --summary` found no copied-file family, and manual review found no new clone family meeting 100 tokens and 10 lines or re-inlined single-source constant; duplicate-line density was not measured because `jscpd` is not installed, which is the smallest optional analyzer.
+- AQ-NESTING-01 — pass — Nesting and signatures — the repair functions add at most one nested control-flow level and at most three declared parameters, within the depth-4 and parameter-3 thresholds; focused typecheck and resolver regressions validate the signatures.
+- AQ-DRY-01 — pass — DRY and churn — `git diff --find-copies --summary` found no copied-file family, and degraded self-QA found no new clone family or parallel classifier/resolver path; duplicate-line density was not measured because `jscpd` is not installed, which is the smallest optional analyzer.
 - AQ-MAINTAINABILITY-01 — low — Maintainability — not measured because Halstead Volume was not computed; the smallest optional analyzer is a TypeScript metrics tool that emits Halstead Volume for the Visual Studio rebased formula.
-- AQ-DEAD-CODE-01 — pass — Dead code — `git grep` confirmed runtime and test consumers for `WorkspaceWorkflowState`, `resolveCanonicalPhaseTargetContext`, `active-blueprint-context`, and the new cadence test registration; no dependency was added and all nine union states are schema-produced values.
-- AQ-AGENT-MARKDOWN-01 — pass — Agent Markdown — the four edited production blueprints preserve their existing heading structure and machine-parsed identifiers, and the exact-set cadence test verifies the synchronized checkpoint contract; the index row was added in the same pass as the new indexed test.
-- AQ-ELEGANCE-01 — pass — Elegance — focused and full tests pass, the change reuses `admitContinuation`, the canonical snapshot parser, and the existing blueprint parser, and introduces no parallel admission, state-read, or manifest-discovery path.
-- AQ-SPEED-01 — low — Execution speed — no timing budget is declared; focused suites and full `hooks:verify` completed, and qualitative hot-loop review found only bounded nine-state and 13-blueprint scans with no repeated runtime I/O added inside an unbounded loop.
+- AQ-DEAD-CODE-01 — pass — Dead code — `resolveExplicitPhaseIdentity` is consumed once by `resolveDraftIdentity`, which remains consumed by the public `draft` path; no file, export, representable state, or dependency was added.
+- AQ-AGENT-MARKDOWN-01 — pass — Agent Markdown — the four production manifests remain unchanged by this repair, while both phase plans now agree with the live single-read carrier, scope carriage, and explicit earlier-phase Lens dispatch contract.
+- AQ-ELEGANCE-01 — pass — Elegance — the repair reshapes the existing draft-identity seam, separates explicit named-phase validation from omitted active-phase derivation, and introduces no parallel policy path or new placement location.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared; focused suites and full `hooks:verify` completed, and the helper extraction adds no I/O or unbounded iteration.
 
 ## Rollout Notes
 
-Status: Implemented and ready for independent review.
+Status: Reviewed — merge-ready, awaiting operator approval.
 
 `spawn-admission-atomicity` was merged before implementation. Workstream A and its exact cadence test land with Workstream B so demoted subphase gates are absorbed by the new active-execution admission tier.
 
@@ -128,13 +181,22 @@ A blueprint execution from first phase to last asks the operator to type `PROCEE
 
 ## Grounding Anchors
 
+- `.claude/docs/llm-context.md` - canonical execution-hierarchy and issue-lifecycle vocabulary used by this review.
+- `.claude/docs/framework-overview.md` - documented National Brand phase and checkpoint flow checked against the live manifest.
 - `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts` - classifier order, `resolveRuntimeAuthorization` input derivation, `admitContinuation` provenance path.
 - `.claude/hooks/validation/validate-phase-sequence.ts` - dispatch order proving `outside-blueprint` implies no phase/scope; internal `CanonicalTargetOutcome` carrier; single snapshot parse on the resolution path; `findStateFile` honoring `TAMDOMA_STATE_PATH`.
 - `.claude/hooks/infrastructure/phase-actor.ts` - `WorkspaceStateSnapshot`/`parseWorkspaceStateSnapshot` extension seam; `resolvePhaseActor` actor inference; `readEffectivePhaseSnapshot` env divergence.
-- `.claude/hooks/infrastructure/handoff-resolver.ts` - `createDraftHandoff`, `applyOperatorInvariantRefs` raw-input consumption, `loadEffectiveBlueprintContext` undefined degrade.
+- `.claude/hooks/infrastructure/handoff-resolver.ts` - `resolveDraftIdentity` active-phase derivation versus explicit effective-phase validation, resolved scope carriage, and shared resolved identity consumption.
 - `.claude/hooks/infrastructure/hook-state-core.ts` - `SpawnAuthorizationSource` union.
 - `.claude/schemas/state-workspace.schema.yaml` - closed nine-value `workflow_state` vocabulary.
+- `.claude/workflow/orchestrator/interaction-checkpoints.md` - operator-interaction and post-phase checkpoint contract used to review checkpoint demotions.
+- `.claude/skills/dev-cf-workers-deploy/SKILL.md` - deployment prep/operator-push/bring-up ownership contract.
+- `.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md` - live checkpoint manifest and same-file pause/hard-gate prose.
+- `.claude/workspaces/website/blueprints/ecommerce-website.md` - live checkpoint manifest and same-file checkpoint/hard-gate prose.
+- `.claude/workspaces/website/blueprints/local-business-website.md` - live checkpoint manifest and same-file checkpoint/hard-gate prose.
+- `.claude/workspaces/website/blueprints/national-brand-website.md` - live checkpoint manifest and same-file checkpoint/hard-gate prose.
 - `.claude/hooks/tests/test-spawn-gate-rule.ts` - `TAMDOMA_STATE_PATH` fixture pattern the new coverage extends.
+- `.claude/hooks/tests/test-handoff-resolver.ts` - explicit earlier-phase Lens dispatch and explicit phase/skill/scope contradiction regressions.
 - `.claude/hooks/tests/test-blueprint-checkpoint-cadence.ts` - exact checkpoint sets and complete 13-source audit introduced by this implementation.
 - `.claude/hooks/tests/test-phase-decomposition-rules.ts` - existing decomposition contract updated to stop requiring demoted subphase checkpoints.
 - `.claude/docs/reference-index.md` - indexed-scope registration for the new cadence test.
@@ -142,14 +204,24 @@ A blueprint execution from first phase to last asks the operator to type `PROCEE
 
 ## Doc/Code Tensions
 
+- Resolved: `.claude/docs/framework-overview.md` now matches the live National Brand sparse cadence, including the retained deployment-prep operator gate and demoted intermediate skill subphases.
+- Resolved: all four edited blueprint frontmatters retain `deployment-prep` as a checkpoint, their body/table/diagram/user-checkpoint prose names the operator push, and stale checkpoint/pause/approval wording was removed from the demoted phases.
 - The planning synthesis wrote "the runtime resolver stays byte-untouched" while its binding Non-Goals and preservation constraints say "matching semantics untouched." Resolved for matching semantics: the target-context export changes the return carrier only; `resolveNamedPhase`/`resolveScopedPhase`/`resolveSkillPhase` and all `unresolved` outcomes are untouched.
 - `findStateFile` (validate-phase-sequence.ts) honors `TAMDOMA_STATE_PATH`; `readEffectivePhaseSnapshot` (phase-actor.ts) reads the spec path unconditionally. The liveness posture must ride the resolver's read; `readEffectivePhaseSnapshot` must not be used for it.
 - Planning's "contextless" is resolved to the resolution-level fact (`kind: 'outside-blueprint'`), not a structural no-blueprint-field check: the planning findings themselves equate contextless spawns with the `outside-blueprint` resolution, and dispatch order guarantees no phase/scope was requested.
-- `handoff-schema.md` requires `scope` on duplicate-skill blueprint handoffs while `createDraftHandoff` never writes `draft_handoff.scope` (carried from planning; B5 closes it).
+- Resolved: `handoff-schema.md` requires `scope` on duplicate-skill blueprint handoffs, and `createDraftHandoff` now writes the validated or derived `draft_handoff.scope` supplied by `resolveDraftIdentity`.
+- Resolved: all four edited blueprints explicitly permit `mockups-refine` to dispatch `dev-lens-connector` at the earlier `lens-client-review` phase. `resolveDraftIdentity` now validates explicit identity against that named effective phase while reserving active-phase matching for omitted-identity derivation; unknown phase, phase/skill mismatch, and phase/scope mismatch still fail.
+- Reference-index spot-check: the rows for `handoff-resolver.ts`, `validate-phase-sequence.ts`, `phase-actor.ts`, and the four Lens-loop blueprints match the repaired live contracts; the existing `test-handoff-resolver.ts` remains outside the index's selective test rows, so no row change is required.
 - `test-subagentstart-libraries.ts` compares a multi-line LF literal against `parallel.md` without normalizing checkout line endings; on Windows the unchanged CRLF file fails that unrelated assertion. Verification used temporary LF normalization without adding the file to this issue's diff.
 
 ## Addendum Log
 
 - 2026-07-22: Scaffolded at issue import; awaiting planning synthesis.
 - 2026-07-22: Implementation synthesis — merged both consultant positions and rebuttals; carrier fork resolved for Codex on the single-read evidence; branch-placement and tier-condition forks resolved for Claude on precedence-preservation and the operator's locked default-tier decision; execution blocked on `spawn-admission-atomicity` (`C-fix`).
-- 2026-07-22: Implemented the single-read active-execution admission tier, producer-side handoff identity repair, 42 named-skill checkpoint demotions, exact cadence regression, quality self-check, and degraded QA pass after the dependency merged.
+- 2026-07-22: Implemented the single-read active-execution admission tier, producer-side handoff identity repair, 43 original named-skill checkpoint demotions, exact cadence regression, quality self-check, and degraded QA pass after the dependency merged.
+- 2026-07-23: Review by Codex (OpenAI API assistant; model identifier unavailable) found 4 required fixes, recorded 5 advisory items, and left cognitive complexity and maintainability not measured.
+- 2026-07-23: Implementer repair pass restored four deployment-prep gates (39 final net demotions), synchronized blueprint/docs prose, resolved operator-promoted AQ-COMPLEXITY-01, checked all Codex required fixes, and completed focused plus full degraded self-QA verification.
+- 2026-07-23: Review by Claude (Claude Fable 5, Claude Code CLI) found no blocking findings, independently re-ran the focused suites and typecheck clean, recorded 4 advisory items (cognitive complexity and maintainability remain not measured; no timing budget declared), and composed merge-ready at `C-ready`, awaiting operator approval.
+- 2026-07-23: Review by Codex (OpenAI API assistant; model identifier unavailable) found 2 required fixes, recorded 5 low advisory items, confirmed focused suites and typecheck clean, and reproduced the documented unrelated Windows CRLF full-verification failure; cognitive complexity, duplicate-line density, maintainability, and timing budget remain unmeasured.
+- 2026-07-23: Implementer repair pass validated explicit identity against the named effective phase, added earlier-phase Lens plus identity-consumer regressions, refreshed both plans' grounding capture, checked all Codex repair items, and completed focused plus degraded full verification; no high or medium advisory remains.
+- 2026-07-23: Re-check by Codex (OpenAI API assistant; model identifier unavailable) found no blocking findings, verified all prior repair items, recorded 5 low advisory items with no high or medium advisory, and composed merge-ready at `C-ready`; natural full verification retains only the unrelated Windows CRLF fixture failure and passes with temporary LF normalization.
