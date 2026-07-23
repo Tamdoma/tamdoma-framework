@@ -1,27 +1,98 @@
 # Position
 
-Pending independent position for this phase.
+The approved planning direction is implementable, but the current implementation brief is still its import-time placeholder and cannot yet serve as the execution contract. Implementation synthesis should retain the late, selected-extension-only architecture while correcting three execution gaps before code work begins.
+
+First, `test-audit-technical-seo` cannot be dispatched to a new ordinary `phases/*` or `validation/*` inventory target. The skill declares `parallelizable: true` with `unit_execution.batching`, and the spawn validator admits only `batch/*`, `units/*`, or an explicitly listed `unit_execution.allowed_prep` target for that shape. The inventory procedure therefore needs to be `prep/redirect-inventory`, listed in both the skill catalog and `unit_execution.allowed_prep`, and selected explicitly by the extension phase. Otherwise the designed first phase will halt with `PARALLEL_EXECUTION_MANDATE_VIOLATION` before the crawl runs. (`.claude/skills/test-audit-technical-seo/SKILL.md`; `.claude/hooks/validation/validate-parallel-execution.ts#validateUnitExecutionEntries`; `.claude/workflow/skill-shape-contract.md#parallel-execution-mandate-carve-out`)
+
+Second, the `technical-seo-fix` offer must attach after `verify-applied-fixes`, not after `apply-approved-fixes`. Its apply phase explicitly performs a focused edit without running the full build pipeline, while `verify/remediation-coverage` runs `npm run build`. Attaching after verification gives the proposal phase a current `dist/` route set without adding a seventh extension phase or letting `dev-build-redirects` become a second build owner. (`.claude/skills/dev-build-astro/subroutines/targeted/apply-change.md`; `.claude/skills/test-verify/subroutines/verify/remediation-coverage.md`; `.claude/workspaces/website/blueprints/technical-seo-fix.md`)
+
+Third, `redirect-map-review` should be a `dev-build-redirects` review-and-freeze execution with `checkpoint: true`, not a `skill: manual` phase. A manual checkpoint can approve a decision, but it has no deterministic skill execution that can validate the updated decisions, refresh the proposal, and write the frozen `approved-redirect-map.json`. The skill-run checkpoint preserves the human decision boundary: unresolved entries halt with an itemized list; the operator edits `mapping-decisions.yaml`; rerunning the phase validates and normalizes the decisions, writes the approved map only at zero unresolved, and then opens the ordinary checkpoint for approval. Inserted skill phases already use the ordinary checkpoint lifecycle. (`.claude/workflow/orchestrator/extension-composition.md#Checkpoint-And-Verification-Phases`; `.claude/schemas/extension.schema.yaml`)
+
+The remaining implementation should be contract-first and deterministic. Define schemas and pure map operations before authoring the extension, then bind each phase to explicit subroutines and path inputs. Keep the final verifier independent of the emitter implementation so a shared defect cannot make generation and verification agree on the same wrong result.
 
 # Recommended Direction
 
-Pending.
+Implement one seven-surface change set in dependency order:
+
+1. **Artifact contracts and redirect semantics.** Add framework-owned JSON Schemas under the new redirect skill and copy them byte-for-byte beside runtime artifacts. Treat the YAML decisions file only as an authoring surface; parse it once at the boundary, validate it against the decisions schema, and write canonical versioned JSON. Define one exact path-normalization contract that preserves path case, rejects fragments/control characters/credentials/non-HTTP(S) schemes, and rejects duplicate normalized sources instead of choosing a winner.
+2. **`dev-build-redirects` skill.** Create a partitioned, non-parallel skill with three explicit leaves: `phases/propose-map`, `phases/review-and-freeze`, and `phases/emit-map`. The skill owns map lifecycle and deterministic `_redirects` emission, but never invokes a project build. This fits the framework's requestable-single-outcome skill boundary and exact selected-target dispatch model. (`.claude/docs/llm-context.md#How-Skills-Are-Scoped`; `.claude/workflow/skill-shape-contract.md#blueprint-phase-target-encoding`; `.claude/skills/meta-create-skill/SKILL.md`)
+3. **Inventory producer.** Add `prep/redirect-inventory` to `test-audit-technical-seo`, including its `unit_execution.allowed_prep` list, catalog row, required inputs, `produces` declaration, normalization procedure, and deterministic fixtures over representative SEO Spider exports. Reuse the existing doctor/pull crawl path and fail on unreachable origins or missing latest/manifest/raw artifacts rather than synthesizing inventory. (`.claude/skills/test-audit-technical-seo/SKILL.md`; `.claude/skills/test-audit-technical-seo/subroutines/phases/whole-skill-crawl.md`)
+4. **Independent verifier.** Add `verify/redirect-continuity` to `test-verify` plus a typed deterministic runner and fixture corpus. The runner should independently parse the approved map and emitted text, compare `public/_redirects` with `dist/_redirects` byte-for-byte, and write the machine report to a declared `redirect_coverage_report_path`; the skill still returns its ordinary PASS/FAIL log. `test-verify` is already the narrow cross-artifact verification owner and runs only explicitly selected verification leaves. (`.claude/skills/test-verify/SKILL.md`; `.claude/skills/test-verify/subroutines/verify/meta-content-coverage.md`)
+5. **Extension and blueprint offers.** Author `.claude/extensions/redirect-continuity/{extension.yaml,extension.md}` with six ordered phases, explicit subroutine arrays, `contributions: []`, and complete adjacent-boundary Coverage rows. Add a second `extension_points` row after `development-page-assembly` in the three build blueprints and a first row after `verify-applied-fixes` in `technical-seo-fix`; preserve `journey-strategy-buildout` and allowlist order. Extensions splice all their phases contiguously after each blueprint-owned attach point, and absent selection leaves the baseline sequence unchanged. (`.claude/docs/extensions.md`; `.claude/workflow/orchestrator/extension-composition.md#Effective-Sequence-Derivation`; `.claude/extensions/journey-strategy-buildout/extension.yaml`; `.claude/workspaces/website/blueprints/local-business-website.md`; `.claude/workspaces/website/blueprints/national-brand-website.md`; `.claude/workspaces/website/blueprints/ecommerce-website.md`; `.claude/workspaces/website/blueprints/technical-seo-fix.md`)
+6. **Generated dependency graph.** Declare producer keys and output patterns in skill frontmatter, then run `bun run generate:deps`. Do not hand-edit `.claude/workflow/skill-dependencies.yaml`; its header and generator identify it as generated while preserving only documented manual metadata. (`.claude/workflow/scripts/generate-skill-deps.ts`; `.claude/workflow/skill-dependencies.yaml`)
+7. **Registry, docs, and verification wiring.** Add the new extension and skill rows to `.claude/docs/reference-index.md`, add `dev-build-redirects` to the quick-reference skill inventory, and update `.claude/extensions/README.md` so its registry inventory no longer names only the two current resident definitions. Add `test:redirect-continuity` and a strict TypeScript check to `package.json`, and wire the focused fixture command into `framework:verify:core` so the behavior cannot regress silently. (`.claude/docs/reference-index.md`; `.claude/docs/llm-context.md#Skill-Inventory`; `.claude/extensions/README.md`; `package.json`)
+
+Use these disposition semantics consistently:
+
+- `live-route`: requires the normalized source path to exist in the final built route set; emits no redirect line.
+- `redirect` and `merged`: require a target and emit an exact `301` rule.
+- `external`: requires an absolute `https:` target; emits a `301`, participates in duplicate/chain/loop analysis where the target re-enters the owned map, but is not falsely claimed to exist in `dist/`.
+- `excluded`: requires explicit operator confirmation, emits no line, and remains visible in the coverage report.
+- `unresolved`: never enters an approved map and blocks review.
+
+Do not emit source-equals-target “identity redirects.” Identity is a coverage classification represented by `live-route`; writing it to `_redirects` would create the loop that the final verifier is required to reject.
+
+For Cloudflare delivery, count the final emitted lines after slash-variant expansion and fail before writing above 2,000. Validate that the project uses the framework's static-assets Wrangler shape; the current Workers renderer emits an `assets` configuration with no Worker entrypoint. A custom Worker routing covered paths must fail closed rather than receive a false continuity certification. (`.claude/skills/_shared/libraries/cf-workers-deploy/index.ts#renderWorkersStaticAssetsConfig`; `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts#wranglerConfigFromProject`)
 
 # Risks
 
-Pending.
+1. **Spawn-time dead end.** Naming the inventory leaf under `phases/` or `validation/`, or omitting it from `allowed_prep`, produces a valid-looking extension that the parallel-execution hook refuses at runtime. Verify this with a focused validator test, not only skill-shape scanning. (`.claude/hooks/validation/validate-parallel-execution.ts#validateUnitExecutionEntries`; `.claude/hooks/tests/test-batch-prep-enforcement.ts`)
+2. **Stale route evidence.** Keeping the technical-fix attach point after `apply-approved-fixes` lets proposal inspect an old `dist/`, because that focused apply leaf does not build. This can approve redirects against routes that no longer ship. (`.claude/skills/dev-build-astro/subroutines/targeted/apply-change.md`; `.claude/skills/test-verify/subroutines/verify/remediation-coverage.md`)
+3. **Manual canonical-artifact mutation.** A purely manual review phase makes the operator responsible for producing machine JSON and allows proposal/approval drift. The skill-run checkpoint should own canonicalization and freeze while the operator owns only decisions and approval.
+4. **Common-mode verification.** Importing the emitter's rule-generation function into the verifier can make both sides accept the same slash, dedupe, or chain bug. Share schemas and vocabulary, but implement the verification oracle independently.
+5. **Rule-count underestimation.** Counting approved map entries before slash expansion can pass a map that Cloudflare rejects after emission. Count rendered non-comment rules and expose source-to-expanded-line attribution in the failure report.
+6. **Ambiguous identity behavior.** If proposal represents unchanged URLs as literal source-equals-target rules, emission creates loops. Keep `live-route` as a no-line classification and test it explicitly.
+7. **False external certainty.** A deterministic local verifier cannot prove an arbitrary external URL's current HTTP terminal behavior. Validate its scheme and map-local chain properties, record it as operator-approved external disposition, and do not perform flaky network verification.
+8. **Unexecuted fixtures.** A fixture runner that is not wired into `framework:verify:core` provides no regression protection. The current verification graph invokes only named package scripts. (`package.json#scripts`)
+9. **Documentation drift.** Adding a skill and registry extension without updating the configured index, skill inventory, and extension README leaves the grounding map inaccurate even when runtime verification passes. (`.claude/docs/reference-index.md`; `.claude/docs/llm-context.md#Skill-Inventory`; `.claude/extensions/README.md`)
 
 # Simpler Alternative
 
-Pending.
+The smallest safe implementation is still the selected extension, but with one new skill rather than new global hook machinery:
+
+- keep six extension phases;
+- reuse the current crawler command and current Astro build leaf;
+- add one inventory prep leaf, one redirect skill with propose/review/emit leaves, and one independent verification leaf;
+- use project-local `public/_redirects` plus existing `dist/` rather than adding a deployment API or Bulk Redirects integration;
+- use one YAML decisions authoring file normalized to canonical JSON, not parallel YAML and JSON authorities;
+- use the ordinary skill checkpoint lifecycle instead of inventing a review state machine.
+
+Do not add a global `dev-build-astro` verification gate, an extension contribution, a second crawler, a Worker deployment fallback, or a shared redirect runtime abstraction. The extension's selected-only phase sequence already supplies the required isolation, and producer and verifier logic should remain intentionally independent. (`.claude/workflow/orchestrator/extension-composition.md`; `.claude/docs/extensions.md#V1-Limits`)
 
 # Checklist
 
-Pending.
+- [ ] Rewrite `implementation/plan.md` from the approved planning synthesis; remove all import-time placeholders and include implementation Grounding Anchors and Doc/Code Tensions.
+- [ ] Define exact schemas, path keys, normalization rules, dispositions, emitted-line rules, failure codes, and report shape before implementation.
+- [ ] Add strict typed fixture cases first for identity/no-line, internal redirect, merged redirect, external redirect, exclusion, unresolved, duplicate normalized source, chain, loop, slash variants, file-like paths, stale dist, custom Worker routing, and 2,000/2,001 emitted lines.
+- [ ] Create `.claude/skills/dev-build-redirects/` with compliant frontmatter, handoff inputs, `produces`, subroutine catalog, three leaves, scripts, schemas, quickref, and no build execution.
+- [ ] Add `prep/redirect-inventory` to `test-audit-technical-seo`, list it in `unit_execution.allowed_prep`, and test that its explicit extension handoff passes parallel-execution validation.
+- [ ] Add `verify/redirect-continuity` to `test-verify`, declare its required inputs/report output, and keep its oracle independent of emitter code.
+- [ ] Author the six-phase extension with exact subroutine arrays and a full five-boundary Coverage table; use `dev-build-redirects` plus `checkpoint: true` for review/freeze.
+- [ ] Add late offers to all four blueprints, using `verify-applied-fixes` for `technical-seo-fix` and preserving all existing extension ids.
+- [ ] Declare producer contracts in skill frontmatter and regenerate `.claude/workflow/skill-dependencies.yaml` with `bun run generate:deps`.
+- [ ] Update `.claude/docs/reference-index.md`, `.claude/docs/llm-context.md`, and `.claude/extensions/README.md` for the new live surfaces.
+- [ ] Add and wire `test:redirect-continuity` plus focused TypeScript checking in `package.json`.
+- [ ] Run the focused fixture suite, extension verification, parallel-spawn regression, `bun run generate:deps`, `bun run skills:scan --json`, `bun run hooks:typecheck`, `bun run hooks:verify`, and `bun run framework:verify`.
+- [ ] Verify non-selection derives the original effective sequence for all four blueprints and writes no redirect-continuity artifact.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer's independent position.
+Claude is right about the broad execution order: land contracts before consumers, preserve `dev-build-astro` as the sole build owner, regenerate rather than hand-edit `skill-dependencies.yaml`, and verify extension non-selection as an unchanged effective sequence. The meta-skill scaffolds are also valid starting points, provided the final artifacts—not the scaffold defaults—remain governed by the synthesized implementation contract. (`.claude/skills/meta-create-skill/SKILL.md`; `.claude/skills/meta-create-extension/SKILL.md`; `.claude/workflow/skill-dependencies.yaml`)
+
+Four parts of the peer direction need correction before synthesis.
+
+1. **The inventory leaf needs an explicit spawn-safe contract, not only placement under `prep/`.** Claude names the existing `prep` partition but does not require the new target to be added to `unit_execution.allowed_prep`. That omission is runtime-blocking: `test-audit-technical-seo` declares `parallelizable: true` plus `unit_execution.batching`, and the validator rejects every non-batch target except `batch/*`, `units/*`, or an exact `allowed_prep` entry. The execution plan must name `prep/redirect-inventory`, add that exact id to `allowed_prep` and the subroutine catalog, carry it verbatim in the extension phase's `subroutines`, and add a focused validator fixture proving admission. (`.claude/skills/test-audit-technical-seo/SKILL.md`; `.claude/hooks/validation/validate-parallel-execution.ts#validateUnitExecutionEntries`; `.claude/workflow/skill-shape-contract.md#parallel-execution-mandate-carve-out`; `.claude/hooks/tests/test-batch-prep-enforcement.ts`)
+
+2. **A user-actor review phase cannot also perform the canonical freeze.** Claude's two-scope redirect skill leaves no procedure that re-normalizes edited decisions and writes `approved-redirect-map.json`, while W5 specifies `actor: user` on the review checkpoint. Explicit `actor: user` wins actor resolution and the user-phase gate blocks named-skill dispatch; `skill: manual` is likewise non-dispatchable. Those shapes are appropriate for approval-only reviews, not for producing a validated machine artifact. Use a third `dev-build-redirects` leaf, `phases/review-and-freeze`, on a named-skill phase with `checkpoint: true` and actor omitted (or `actor: skill`). It must halt with itemized unresolved/excluded decisions until rerun succeeds, write the approved map only at zero unresolved, and then let the ordinary checkpoint gate request human approval. (`.claude/hooks/infrastructure/phase-actor.ts#resolvePhaseActor`; `.claude/hooks/infrastructure/phase-actor.ts#isDispatchableSnapshotPhase`; `.claude/workflow/orchestrator/extension-composition.md#Checkpoint-And-Verification-Phases`; `.claude/schemas/extension.schema.yaml`)
+
+3. **`src/pages` is not a safe replacement for the approved final-built-route input.** The technical-fix apply leaf explicitly does not build. Its remediation verifier then runs `npm run build` and requires explicit route targets where file-to-route inference is ambiguous; that is evidence that source-file inference is a limited affected-route technique, not a complete final-route inventory. Allowing proposal-time under-reporting and hoping the last verifier catches it means the operator can freeze unnecessary or incorrect dispositions before authoritative route evidence exists. Attach the technical-SEO offer after `verify-applied-fixes`, where `dist/` is fresh, and retain the extension's later rebuild after emission. This changes neither the six-phase extension nor single-build ownership inside the extension. (`.claude/skills/dev-build-astro/subroutines/targeted/apply-change.md`; `.claude/skills/test-verify/subroutines/verify/remediation-coverage.md`; `.claude/workspaces/website/blueprints/technical-seo-fix.md`)
+
+4. **Verifier ownership and regression wiring must be explicit.** Claude places the `coverage-report` schema under `dev-build-redirects`, but the final report is produced by `test-verify`; the producer should own that schema and the declared `redirect_coverage_report_path`, while the redirect skill owns decisions and map schemas. The verification oracle must parse the approved map and emitted rules independently rather than import the emitter's generation function. Its fixture runner also needs a named package script, strict TypeScript coverage, and registration in `framework:verify:core`; merely running the new command once during implementation does not protect future changes, because the current verification graph executes only named scripts. (`.claude/skills/test-verify/SKILL.md`; `.claude/skills/test-verify/subroutines/verify/meta-content-coverage.md`; `package.json#scripts`)
+
+With those corrections, Claude's workstream ordering is compatible with my position. The synthesis should therefore keep contracts-first implementation and meta-skill-compatible scaffolding, but adopt the spawn-safe inventory target, skill-owned review/freeze checkpoint, post-`verify-applied-fixes` technical-SEO attach point, producer-owned report schema, independent oracle, and durable fixture wiring.
 
 ## Addendum Log
 
 - 2026-07-23: Scaffold created at issue import.
+- 2026-07-23: Added Codex's independent implementation position from the approved planning synthesis and live implementation contracts; identified the parallel-prep, technical-fix build freshness, and deterministic review-freeze corrections.
+- 2026-07-23: Added implementation rebuttal round 1; accepted the peer's contracts-first ordering and generator discipline while correcting spawn admission, review/freeze ownership, technical-SEO route evidence, verifier schema ownership, and regression wiring.
