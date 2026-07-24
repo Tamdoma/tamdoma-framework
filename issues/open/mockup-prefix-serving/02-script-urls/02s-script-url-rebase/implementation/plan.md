@@ -193,6 +193,45 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 - AQ-DUPLICATION-01 — not measured — Duplicate-line density — reproduced 443 changed/new lines, but no `jscpd`-class analyzer is installed; manual inspection found no qualifying 100-token/10-line clone family beyond intentional fixture-carrier similarity.
 - Below-threshold samples — `transformHtmlAttribute` measures cyclomatic complexity 9 versus 10 (baseline plus its `if`, conditional, and `&&` decision points), changed-code lexical control-flow nesting peaks at 2 versus 4, and all other changed signatures are at or below three parameters. HTML/accessibility review remains proportional: every new HTML document has a title and root language, and no changed fixture adds images, inputs, color, or user-facing landmark semantics.
 
+### Review - Claude
+
+- Last review date: 2026-07-24
+- Checked by agent: Claude
+- Checker LLM: claude-opus-5[1m] (Claude Code session model)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Formal C-ready contract review against the eight-step brief and the regression checklist found no blocking defect; all eight steps, six deliverables, and the 44-file scope are implemented as approved with no overscope. The one `framework:verify` failure is a worktree CRLF checkout artifact in a file this change does not touch, proven by running every suite it aborted.
+
+#### Fix Checklist
+
+- [x] No required fixes. Contract coverage verified step by step against the live worktree surface.
+  - [x] Step 1 plural violation contract: `inspectDistFile` returns `{ references, violations }`, `inspectDist` spreads it, `runPrefixedServeCheck`'s precondition unchanged; serve check re-run green on a transformed `transform-contract` copy.
+  - [x] Steps 2-3 carrier: sentinel branch precedes `HTML_URL_ATTRIBUTES` and projects from `sourceRelativePath`; `carrierViolation` distinguishes missing/duplicate/residual/wrong; layout emits the `mockupBuild`-conditional attribute; legacy snapshot updated.
+  - [x] Steps 4-5 script lane: `script-references.js` parses and collects only, plugins dropped, ordinal incremented before the executable test, only `SyntaxError` converted; classification stays in `index.js`; both new `renderViolation` shapes asserted.
+  - [x] Step 6 fixtures: `transform-contract` split to an exact before/after script-text comparison, wrong-projection regression on `services/base/index.html` expecting `../../`, full script and carrier batteries, helper template self-scanned, calibration honestly reported unavailable.
+  - [x] Step 7 helper: absolute-URL return both ways; the runtime proof stubs a divergent `document.baseURI` so a `baseURI`-based implementation would fail the assertion.
+  - [x] Step 8 doctrine written against shipped names; Failure Recovery rows, reference-index rows, and gate description wording only.
+
+#### Verification Gap
+
+- `bun run framework:verify` is not green in the worktree. Single cause: `.claude/hooks/tests/test-subagentstart-libraries.ts` compares an LF-joined literal against `.claude/workflow/orchestrator/parallel.md`, which this worktree checked out with CRLF terminators. That file is byte-identical to `main` in git and is untouched by this change; the same test passes in the primary checkout. Because the failure aborts the chain, the 61 remaining `hooks:selftest` suites plus `hooks:parity`, `hooks:verify-libraries`, `hooks:verify-mojibake`, `test:image-prop-wiring`, `test:handoff-fixtures`, `skills:typecheck`, `contracts:verify`, `docs:audit-drift`, `docs:classify-merge`, `docs:check-merge-recipe-coverage`, `sections:scan`, the four `validators:*` suites, `test:mockup-prefix`, `test:mockup-refine`, `test:lens-connector`, and `integrations:verify` were run individually and are all green. `hooks:typecheck` and `skills:scan --json` are clean.
+- Calibration against a representative kit-built Astro dist and the production byte-identity comparison remain unavailable because `astro` is not a dependency, as the rollout notes allow. The residual exposure is real and unmeasured: the `.js`/`.mjs` lane flags every root-absolute string literal in shipped bundles, including module specifiers the kit never authored, and the `MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF` Failure Recovery row's remedy does not apply to that class. This blocks a mockup build, never a hook run, because the registry gate is `--self-test` only.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-ELEGANCE-01 — low — Elegance — `duplicateAttributeName` reconstructs an attribute name by scanning backwards from a parse5 `duplicate-attribute` error offset, coupling the carrier invariant to where parse5 places that offset; `htmlStartTagLocation` already bounds the start tag, so counting `data-asset-base` occurrences inside that source slice is a smaller, parser-version-independent remedy.
+- AQ-FUNCTION-SIZE-01 — low — Function size — measured by Babel body `loc` spans: `runSelfTest` 98 lines and `inspectHtml` 51 lines versus the 50-line advisory threshold (ESLint `max-lines-per-function`); extract the transformed-fixture assertion group and the carrier-collection callback only if they grow again.
+- AQ-COMPLEXITY-01 — low — Complexity — `inspectHtml` measures cyclomatic 11 versus 10 (McCabe/NIST) when its three nested callbacks are counted into the enclosing span; measured per function body the top-level statement list carries no decision point and the highest changed function is `transformHtmlAttribute` at 9, so the exceedance is an artifact of callback aggregation rather than branching depth.
+- AQ-SIGNATURE-01 — low — Signature width — `pushCandidate` and `collectInlineScriptReferences` declare 4 parameters versus the 3-parameter threshold (ESLint `max-params`); the inputs are independent and module-private, so an options bag would add indirection without removing a real decision.
+- AQ-EXECUTION-01 — low — Execution speed — no declared timing budget for this gate; measured `node verify-mockup-prefix.js --self-test` at 284 ms wall time, and the qualitative scan found the added carrier collection and script parse both ride the existing single walk with no nested recomputation of pure functions.
+- AQ-COGNITIVE-01 — not measured — Readability — SonarSource Cognitive Complexity was not computed because no Sonar-compatible analyzer is installed; `eslint-plugin-sonarjs` is the smallest optional analyzer.
+- AQ-MAINTAINABILITY-01 — not measured — Maintainability — Halstead Volume was not produced, so the rebased Maintainability Index was not computed; a Halstead-capable JavaScript metrics analyzer is the smallest optional tool.
+- AQ-DUPLICATION-01 — not measured — Duplicate-line density — no `jscpd`-class analyzer is installed; manual inspection of the 443 changed/new lines found no clone family meeting both 100 tokens and 10 lines beyond the deliberate per-fixture carrier repetition.
+- Clean dimensions — Dead code: both new exports (`ASSET_BASE_ATTRIBUTE`, `ASSET_BASE_SENTINEL`) and both new module exports are consumed, and `script-references.js` is required only by `index.js`, so no unused export or second public entry was created. Nesting peaks at 2 versus 4. HTML/accessibility: every new fixture document carries a title and root language and none introduces images, inputs, color, or landmark semantics. Web performance and Python bands are not applicable to this diff.
+
 ## Regression Checklist
 
 - [x] `inspectDistFile`/`inspectDist` widening changes no existing fixture outcome.
@@ -249,3 +288,4 @@ A kit component that computes an asset URL in JavaScript resolves it correctly u
 - 2026-07-24: Codex mandatory QA pass (API session, model label not exposed) found 2 required fixes, reproduced 5 advisory items with 3 measurement gaps, confirmed the `framework:verify` failure is an unrelated Windows library-injection workflow defect, and left the lifecycle at `I-ready`.
 - 2026-07-24: Quality Self-Check refreshed after QA repair; the exact-slash code and fixture added three changed/new lines without changing the advisory conclusions.
 - 2026-07-24: Codex follow-up QA (API session, model label not exposed) reproduced both required fixes, found no remaining blocking defect or unrelated tracked test mutation, and left the lifecycle at `I-ready` ready for C-ready review.
+- 2026-07-24: Claude formal contract review (claude-opus-5[1m]) found 0 required fixes and 8 advisory items with 3 measurement gaps; diagnosed the sole `framework:verify` failure as a worktree CRLF checkout artifact in an untouched file and ran every suite it aborted, all green; composed `C-fix -> C-ready`.
