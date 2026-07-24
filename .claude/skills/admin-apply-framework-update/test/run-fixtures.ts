@@ -323,11 +323,11 @@ const dryHandoff = {
   },
   outputs: { log_path: expected },
 };
-const rendered = renderLog(dryHandoff, buckets, "2026-07-24", true, migration);
+const rendered = renderLog({ handoff: dryHandoff, buckets, date: "2026-07-24", dryRun: true, migration });
 assert(rendered.includes("created: 2026-07-24"), "rendered date matches filename date");
 assert(rendered.includes("mode: dry-run") && rendered.includes("status: rehearsal"), "rehearsal identifies its mode and status");
 assert(rendered.includes("## Would Repair") && rendered.includes("## Would Migrate Legacy Logs"), "rehearsal uses would-be headings");
-assert(!logAlreadyExistsHalt(expected, normalized.preSha, normalized.postSha, []).message.includes("mutations already applied"), "preflight collision makes no mutation claim");
-assert(logAlreadyExistsHalt(expected, normalized.preSha, normalized.postSha, ["repaired website"]).message.includes("mutations already applied"), "racing collision discloses applied mutations");
+assert(!logAlreadyExistsHalt({ existingPath: expected, ...normalized, appliedMutations: [] }).message.includes("mutations already applied"), "preflight collision makes no mutation claim");
+assert(logAlreadyExistsHalt({ existingPath: expected, ...normalized, appliedMutations: ["repaired website"] }).message.includes("mutations already applied"), "racing collision discloses applied mutations");
 
 console.log(`admin-apply-framework-update reconcile fixtures: ${passed} assertions passed`);

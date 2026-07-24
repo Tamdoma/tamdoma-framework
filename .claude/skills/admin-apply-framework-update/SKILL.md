@@ -151,8 +151,8 @@ also exports the pure `reindexPhase` and `phantomPhases` helpers this step uses
 when rebuilding a repaired workspace's remaining-phases table (below). This model
 wrapper retains the Step 2/4 rename-pairing judgment passed in via the handoff,
 per-workspace blueprint resolution (Step 4), `MANUAL ATTENTION` escalation, and
-report assembly — narration is formatting, not a second reasoning pass over
-workspace state.
+operator-facing status assembly. Present that narration in the terminal before
+the final `DONE`/`Log:` envelope; it is not a second writer for the core log.
 
 **Three-tier candidate rule (the core implements this):**
 
@@ -220,7 +220,7 @@ Check that existing deliverables are at paths the updated blueprint/skills expec
 For each completed phase:
   expected_path = blueprint.phase[n].output_path_pattern
   actual_path = state.completed_phases[n].deliverable_path
-  If mismatch: log warning (do NOT move files)
+  If mismatch: include a warning in the operator-facing status (do NOT move files)
 ```
 
 ### 7. Write Framework Update Log
@@ -252,7 +252,14 @@ status: complete | rehearsal
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Before the final envelope, present the wrapper-owned status assembled by Steps
+1, 2, 4, 5.1, and 6 under these headings when they have content: `Changes
+Applied`, `Skill Renames`, `New Blueprint Phases`, `Phase Reconciliation`, `New
+Handoff Schema Fields`, `New Skills Available`, `New Subroutines`, `Enforcement
+Changes`, `Changes Skipped (Manual Attention)`, `Deliverable Path Verification`,
+and `Handoff Notes`. This status is terminal narration, not a second artifact.
+
+**CRITICAL: End with exactly this format:**
 ```
 DONE
 Log: [handoff.outputs.log_path]

@@ -374,14 +374,14 @@ export const findRangeCollision = (
   return existingBasenames.find((basename) => logIdentity(basename) === candidateIdentity) ?? null;
 };
 
-export const logAlreadyExistsHalt = (
-  existingPath: string,
-  preSha: string,
-  postSha: string,
-  appliedMutations: readonly string[],
-): Error => new Error(
-  `HALT: LOG_ALREADY_EXISTS: ${existingPath}; merge range ${preSha}..${postSha}; attempted write refused` +
-    (appliedMutations.length === 0 ? "" : `; mutations already applied: ${appliedMutations.join(", ")}`),
+export const logAlreadyExistsHalt = (input: {
+  existingPath: string;
+  preSha: string;
+  postSha: string;
+  appliedMutations: readonly string[];
+}): Error => new Error(
+  `HALT: LOG_ALREADY_EXISTS: ${input.existingPath}; merge range ${input.preSha}..${input.postSha}; attempted write refused` +
+    (input.appliedMutations.length === 0 ? "" : `; mutations already applied: ${input.appliedMutations.join(", ")}`),
 );
 
 export const planLegacyMigration = (
@@ -480,13 +480,14 @@ const repairHeading = (dryRun: boolean, count: number): string => dryRun
   ? `## Would Repair (${count})`
   : `## Repaired (${count})`;
 
-export const renderLog = (
-  handoff: ReconcileHandoff,
-  buckets: ReconcileBuckets,
-  date: string,
-  dryRun: boolean,
-  migration: LegacyMigrationPlan,
-): string => {
+export const renderLog = (input: {
+  handoff: ReconcileHandoff;
+  buckets: ReconcileBuckets;
+  date: string;
+  dryRun: boolean;
+  migration: LegacyMigrationPlan;
+}): string => {
+  const { handoff, buckets, date, dryRun, migration } = input;
   const lines: string[] = [
     ...logFrontmatter(date, dryRun),
     "",
@@ -537,15 +538,19 @@ const readMarkdownBasenames = (directory: string): string[] => existsSync(direct
     .map((entry) => entry.name)
   : [];
 
-const assertNoRangeCollision = (
-  basenames: readonly string[],
-  candidateBasename: string,
-  directory: string,
-  normalizedShas: { preSha: string; postSha: string },
-): void => {
-  const collision = findRangeCollision(basenames, candidateBasename);
+const assertNoRangeCollision = (input: {
+  basenames: readonly string[];
+  candidateBasename: string;
+  directory: string;
+  normalizedShas: { preSha: string; postSha: string };
+}): void => {
+  const collision = findRangeCollision(input.basenames, input.candidateBasename);
   if (collision !== null) {
-    throw logAlreadyExistsHalt(path.join(directory, collision), normalizedShas.preSha, normalizedShas.postSha, []);
+    throw logAlreadyExistsHalt({
+      existingPath: path.join(input.directory, collision),
+      ...input.normalizedShas,
+      appliedMutations: [],
+    });
   }
 };
 
@@ -560,8 +565,8 @@ const prepareLogPreflight = (handoff: ReconcileHandoff, logPath: string): LogPre
   const canonicalBasenames = readMarkdownBasenames(canonicalDir);
   const legacyBasenames = readMarkdownBasenames(legacyDir);
   const candidateBasename = path.basename(expectedPath);
-  assertNoRangeCollision(canonicalBasenames, candidateBasename, canonicalDir, normalizedShas);
-  assertNoRangeCollision(legacyBasenames, candidateBasename, legacyDir, normalizedShas);
+  assertNoRangeCollision({ basenames: canonicalBasenames, candidateBasename, directory: canonicalDir, normalizedShas });
+  assertNoRangeCollision({ basenames: legacyBasenames, candidateBasename, directory: legacyDir, normalizedShas });
   return {
     normalizedShas,
     dryRun,
@@ -570,49 +575,6 @@ const prepareLogPreflight = (handoff: ReconcileHandoff, logPath: string): LogPre
     legacyDir,
     migration: planLegacyMigration(legacyBasenames, canonicalBasenames),
   };
-};
-
-const applyLegacyMoves = (
-  preflight: LogPreflight,
-  appliedMutations: string[],
-): void => {
-  if (preflight.dryRun) return;
-  for (const move of preflight.migration.moves) {
-    renameSync(path.join(preflight.legacyDir, move.basename), path.join(preflight.canonicalDir, move.basename));
-    appliedMutations.push(`migrated ${move.basename}`);
-  }
-};
-
-const applyWorkspaceRepairs = (
-  inputs: readonly WorkspaceInput[],
-  buckets: ReconcileBuckets,
-  dryRun: boolean,
-  appliedMutations: string[],
-): void => {
-  if (dryRun) return;
-  for (const outcome of buckets.repaired) {
-    if (outcome.kind !== "repaired") continue;
-    const entry = inputs.find((input) => input.workspace === outcome.workspace);
-    if (entry === undefined) throw new Error(`repaired workspace ${outcome.workspace} has no input`);
-    writeFileSync(entry.statePath, outcome.new_content);
-    appliedMutations.push(`repaired ${outcome.workspace}`);
-  }
-};
-
-const writeReconciliationLog = (
-  logPath: string,
-  content: string,
-  normalizedShas: { preSha: string; postSha: string },
-  appliedMutations: readonly string[],
-): void => {
-  try {
-    writeFileSync(logPath, content, { flag: "wx" });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-      throw logAlreadyExistsHalt(logPath, normalizedShas.preSha, normalizedShas.postSha, appliedMutations);
-    }
-    throw error;
-  }
 };
 
 if (import.meta.main) {
@@ -638,13 +600,32 @@ if (import.meta.main) {
 
   mkdirSync(preflight.canonicalDir, { recursive: true });
   const appliedMutations: string[] = [];
-  applyLegacyMoves(preflight, appliedMutations);
-  applyWorkspaceRepairs(inputs, buckets, preflight.dryRun, appliedMutations);
-  writeReconciliationLog(
-    logPath,
-    renderLog(handoff, buckets, preflight.date, preflight.dryRun, preflight.migration),
-    preflight.normalizedShas,
-    appliedMutations,
-  );
+  if (!preflight.dryRun) {
+    for (const move of preflight.migration.moves) {
+      renameSync(path.join(preflight.legacyDir, move.basename), path.join(preflight.canonicalDir, move.basename));
+      appliedMutations.push(`migrated ${move.basename}`);
+    }
+    for (const outcome of buckets.repaired) {
+      if (outcome.kind !== "repaired") continue;
+      const entry = inputs.find((input) => input.workspace === outcome.workspace);
+      if (entry === undefined) throw new Error(`repaired workspace ${outcome.workspace} has no input`);
+      writeFileSync(entry.statePath, outcome.new_content);
+      appliedMutations.push(`repaired ${outcome.workspace}`);
+    }
+  }
+  try {
+    writeFileSync(logPath, renderLog({
+      handoff,
+      buckets,
+      date: preflight.date,
+      dryRun: preflight.dryRun,
+      migration: preflight.migration,
+    }), { flag: "wx" });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      throw logAlreadyExistsHalt({ existingPath: logPath, ...preflight.normalizedShas, appliedMutations });
+    }
+    throw error;
+  }
   process.stdout.write(`DONE\nLog: ${logPath}\n`);
 }
