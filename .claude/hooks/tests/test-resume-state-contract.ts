@@ -29,7 +29,12 @@ const pathsModule = require('../infrastructure/paths') as {
 };
 pathsModule.setTestSpecRoot(path.join(tempRoot, '.spec'));
 const { validateResumeDispatch } = require('../validation/validate-orchestrator-work') as {
-  validateResumeDispatch: (toolInput: Record<string, unknown>, skillName?: string | null) => { allowed: boolean; type?: string; message?: string };
+  validateResumeDispatch: (handoffPath: string | null, skillName?: string | null) => { allowed: boolean; type?: string; message?: string };
+};
+const hookState = require('../infrastructure/hook-state') as {
+  resetState: () => void;
+  recordProvisionalSpawnAdmission: (input: { handoffId: string; source: 'explicit-proceed' }) => { outcome: string };
+  finalizeProvisionalSpawnAdmission: (handoffId: string) => { outcome: string };
 };
 const { sha256Digest } = require('../validation/freshness-predicates') as {
   sha256Digest: (content: string) => string;
@@ -162,6 +167,7 @@ function writeResumeState(
   digest: string,
   options: {
     schemaVersion?: string;
+    parkedHandoffRole?: 'armed_gate' | 'reentry_reference';
     lastGreenVerdictsYaml?: string;
     openItemsYaml?: string;
   } = {}
@@ -171,7 +177,7 @@ function writeResumeState(
   const openItems = yamlArrayField('open_items_register', options.openItemsYaml || '[]');
   fs.writeFileSync(resumeStatePath(), `---
 _schema_version: "${schemaVersion}"
-prepared_at: ${preparedAt}
+${options.parkedHandoffRole ? `parked_handoff_role: ${options.parkedHandoffRole}\n` : ''}prepared_at: ${preparedAt}
 session_id_at_prep: null
 source_state_evidence:
   state_last_updated: "2026-05-24T10:00:00.000Z"
@@ -226,6 +232,7 @@ mini_blueprints_completed: []
 }
 
 function resetFixture(): void {
+  hookState.resetState();
   fs.rmSync(path.join(tempRoot, '.spec'), { recursive: true, force: true });
   fs.mkdirSync(path.dirname(handoffPath()), { recursive: true });
   fs.writeFileSync(path.join(tempRoot, '.spec', 'config.md'), '---\nmode: blueprint\n---\n', 'utf8');
@@ -237,13 +244,57 @@ function resetFixture(): void {
 
 function dispatchResult(): { allowed: boolean; type?: string; message?: string } {
   pathsModule.resetWorkspaceCache();
-  return validateResumeDispatch({ prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json' });
+  return validateResumeDispatch('.spec/workspaces/website/orchestrator/handoffs/next-phase.json');
+}
+
+function finalizeNextPhaseHandoff(): void {
+  hookState.recordProvisionalSpawnAdmission({ handoffId: 'next-phase', source: 'explicit-proceed' });
+  hookState.finalizeProvisionalSpawnAdmission('next-phase');
 }
 
 console.log('Resume State Contract Tests');
 console.log('===========================\n');
 
 test('frontmatter validator maps resume-state.md to resume-state schema', () => {
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  assert(result.allowed, result.message);
+});
+
+test('finalized handoff ledger survives a separate process', () => {
+  finalizeNextPhaseHandoff();
+  const probe = `
+const { getAuthorizedHandoff } = require(${JSON.stringify(path.join(__dirname, '..', 'infrastructure', 'hook-state'))});
+if (!getAuthorizedHandoff('next-phase')) process.exit(1);
+`;
+  const result = spawnSync('bun', ['-e', probe], {
+    cwd: tempRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
+    encoding: 'utf8'
+  });
+  assert(result.status === 0, `expected finalized handoff in separate process, got status=${result.status} stderr=${result.stderr}`);
+});
+
+test('resume-state accepts declared 1.0.0 and 1.1.0 schema versions', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  for (const schemaVersion of ['1.0.0', '1.1.0']) {
+    writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), { schemaVersion });
+    const result = validateYamlFrontmatter(
+      '.spec/workspaces/website/orchestrator/resume-state.md',
+      fs.readFileSync(resumeStatePath(), 'utf8')
+    );
+    assert(result.allowed, `expected ${schemaVersion} to validate, got ${result.message}`);
+  }
+});
+
+test('resume-state 1.0.0 accepts the additive parked handoff role', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.0.0',
+    parkedHandoffRole: 'armed_gate'
+  });
   const result = validateYamlFrontmatter(
     '.spec/workspaces/website/orchestrator/resume-state.md',
     fs.readFileSync(resumeStatePath(), 'utf8')
@@ -321,7 +372,7 @@ test('blocks resume artifact missing schema version', () => {
   assertContains(result.message, 'Missing required field: _schema_version', 'schema message');
 });
 
-test('blocks resume artifact with legacy schema version', () => {
+test('blocks resume artifact with undeclared legacy schema version', () => {
   const content = fs.readFileSync(handoffPath(), 'utf8');
   writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), { schemaVersion: '0.9.0' });
   const result = validateYamlFrontmatter(
@@ -329,7 +380,44 @@ test('blocks resume artifact with legacy schema version', () => {
     fs.readFileSync(resumeStatePath(), 'utf8')
   );
   assert(!result.allowed, 'expected legacy _schema_version to block');
-  assertContains(result.message, '_schema_version: must be "1.0.0"', 'schema message');
+  assertContains(result.message, '_schema_version: must be one of [1.0.0, 1.1.0]', 'schema message');
+});
+
+test('blocks resume artifact with undeclared future schema version', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), { schemaVersion: '2.0.0' });
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  assert(!result.allowed, 'expected future _schema_version to block');
+  assertContains(result.message, '_schema_version: must be one of [1.0.0, 1.1.0]', 'schema message');
+});
+
+test('blocks unknown parked handoff role', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), { schemaVersion: '1.1.0' });
+  fs.writeFileSync(resumeStatePath(), fs.readFileSync(resumeStatePath(), 'utf8').replace(
+    'prepared_at:',
+    'parked_handoff_role: invented\nprepared_at:'
+  ));
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  assert(!result.allowed, 'expected unknown role to block');
+  assertContains(result.message, 'parked_handoff_role: must be one of', 'schema message');
+});
+
+test('resume-state 1.0.0 still receives full field validation', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('not-a-timestamp', sha256Digest(content), { schemaVersion: '1.0.0' });
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  assert(!result.allowed, 'expected invalid 1.0.0 field to block');
+  assertContains(result.message, 'prepared_at: must be a valid datetime', 'schema message');
 });
 
 test('blocks resume-state nested last_green_verdicts datetime errors', () => {
@@ -405,7 +493,8 @@ test('blocks parked handoff with proceed true', () => {
   writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content));
   const result = dispatchResult();
   assert(!result.allowed, 'expected proceed true to block');
-  assertContains(result.message, 'parked_handoff_not_proceeding', 'block predicate');
+  assertContains(result.message, 'parked_handoff_role', 'block predicate');
+  assertContains(result.message, 'parked handoff user_confirmation.proceed must be false', 'byte-stable block message');
 });
 
 test('blocks parked handoff with malformed JSON and matching digest', () => {
@@ -414,7 +503,94 @@ test('blocks parked handoff with malformed JSON and matching digest', () => {
   writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content));
   const result = dispatchResult();
   assert(!result.allowed, 'expected malformed parked handoff to block');
-  assertContains(result.message, 'parked_handoff_not_proceeding', 'block predicate');
+  assertContains(result.message, 'parked_handoff_role', 'block predicate');
+});
+
+test('allows reentry reference with finalized handoff provenance', () => {
+  const content = writeHandoff(true);
+  finalizeNextPhaseHandoff();
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.1.0',
+    parkedHandoffRole: 'reentry_reference'
+  });
+  const result = validateResumeDispatch(null);
+  assert(result.allowed, `expected reentry readiness to allow non-canonical dispatch, got ${result.message}`);
+});
+
+test('blocks reentry reference without finalized handoff provenance', () => {
+  const content = writeHandoff(true);
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.1.0',
+    parkedHandoffRole: 'reentry_reference'
+  });
+  const result = validateResumeDispatch(null);
+  assert(!result.allowed, 'expected missing finalized record to block');
+  assertContains(result.message, 'no finalized authorization record', 'block message');
+});
+
+test('blocks reentry reference with provisional-only admission', () => {
+  const content = writeHandoff(true);
+  hookState.recordProvisionalSpawnAdmission({ handoffId: 'next-phase', source: 'explicit-proceed' });
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.1.0',
+    parkedHandoffRole: 'reentry_reference'
+  });
+  const result = validateResumeDispatch(null);
+  assert(!result.allowed, 'expected provisional-only record to block');
+  assertContains(result.message, 'only a provisional admission', 'block message');
+});
+
+test('blocks reentry reference whose parked handoff has no id', () => {
+  const handoff = JSON.parse(writeHandoff(true)) as Record<string, unknown>;
+  delete handoff.id;
+  const content = `${JSON.stringify(handoff, null, 2)}\n`;
+  fs.writeFileSync(handoffPath(), content, 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.1.0',
+    parkedHandoffRole: 'reentry_reference'
+  });
+  const result = validateResumeDispatch(null);
+  assert(!result.allowed, 'expected missing handoff id to block');
+  assertContains(result.message, 'must have an id', 'block message');
+});
+
+test('secondary assertion blocks same-path re-dispatch for reentry reference', () => {
+  const content = writeHandoff(true);
+  finalizeNextPhaseHandoff();
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.1.0',
+    parkedHandoffRole: 'reentry_reference'
+  });
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected same path to block');
+  assertContains(result.message, 'reentry_redispatch', 'secondary assertion layer');
+});
+
+test('secondary assertion blocks copied-content re-dispatch for reentry reference', () => {
+  const content = writeHandoff(true);
+  finalizeNextPhaseHandoff();
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.1.0',
+    parkedHandoffRole: 'reentry_reference'
+  });
+  const copiedPath = path.join(path.dirname(handoffPath()), 'copied.json');
+  fs.writeFileSync(copiedPath, content, 'utf8');
+  const result = validateResumeDispatch('.spec/workspaces/website/orchestrator/handoffs/copied.json');
+  assert(!result.allowed, 'expected copied content to block');
+  assertContains(result.message, 'reentry_redispatch', 'secondary assertion layer');
+});
+
+test('allows unrelated and non-canonical dispatch under ready reentry reference', () => {
+  const content = writeHandoff(true);
+  finalizeNextPhaseHandoff();
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.1.0',
+    parkedHandoffRole: 'reentry_reference'
+  });
+  const unrelatedPath = path.join(path.dirname(handoffPath()), 'unrelated.json');
+  fs.writeFileSync(unrelatedPath, '{}\n', 'utf8');
+  assert(validateResumeDispatch('.spec/workspaces/website/orchestrator/handoffs/unrelated.json').allowed, 'expected unrelated canonical dispatch to allow');
+  assert(validateResumeDispatch(null).allowed, 'expected non-canonical dispatch to allow');
 });
 
 test('pretool Agent lane invokes resume-dispatch block end to end', () => {
@@ -504,7 +680,7 @@ mock.module('fs', () => ({
 const paths = await import(${JSON.stringify(pathToFileURL(path.join(__dirname, '..', 'infrastructure', 'paths.ts')).href)});
 paths.resetWorkspaceCache();
 const validator = await import(${JSON.stringify(pathToFileURL(path.join(__dirname, '..', 'validation', 'validate-orchestrator-work.ts')).href)});
-const result = validator.validateResumeDispatch({ prompt: 'Handoff: .spec/workspaces/website/orchestrator/handoffs/next-phase.json' });
+const result = validator.validateResumeDispatch('.spec/workspaces/website/orchestrator/handoffs/next-phase.json');
 if (result.allowed) {
   console.error('expected block');
   process.exit(1);
@@ -605,7 +781,7 @@ test('pretool Agent lane blocks malformed parked handoff JSON with matching dige
     encoding: 'utf8'
   });
   assert(result.status === 2, `expected pretool block, got status=${result.status} stdout=${result.stdout} stderr=${result.stderr}`);
-  assertContains(result.stderr, 'parked_handoff_not_proceeding', 'pretool stderr');
+  assertContains(result.stderr, 'parked_handoff_role', 'pretool stderr');
 });
 
 test('compact prompt does not warn when resume artifact is fresh', () => {

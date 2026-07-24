@@ -14,6 +14,7 @@ phases:
     objective: "Record the next-phase handoff and park workspace state before compacting."
     inputs:
       next_phase_handoff_path: "/.spec/workspaces/website/orchestrator/handoffs/next-phase.json"
+      parked_handoff_role: "armed_gate"
     checkpoint: false
 
   - name: resumed-phase-startup
@@ -30,7 +31,7 @@ phases:
 ## Walk
 
 1. The long run reaches a mid-stream state with all prior required verification green.
-2. The orchestrator writes the next-phase handoff with `user_confirmation.proceed: false`.
+2. The orchestrator selects `armed_gate` and writes the next-phase handoff with `user_confirmation.proceed: false`. An already-run handoff would instead use `reentry_reference` with finalized ledger evidence.
 3. `admin-create-resume-state` records the handoff path and digest in `resume-state.md`.
 4. The conversation compacts.
 5. The fresh agent reads workspace state, then `resume-state.md`, before inferring intent from summary-only context.

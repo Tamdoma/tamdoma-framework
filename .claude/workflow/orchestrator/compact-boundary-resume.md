@@ -11,8 +11,8 @@ The compact-boundary warning is advisory and literal. It fires for compact-class
 ## Park Before Compact
 
 1. Identify the next phase handoff that should be cheap to dispatch after resume.
-2. Ensure the parked handoff has `user_confirmation.proceed: false`.
-3. Invoke `admin-create-resume-state` with the active workspace and parked handoff path.
+2. Select the park shape explicitly: use `armed_gate` for an unrun handoff and require `user_confirmation.proceed: false`; use `reentry_reference` for an already-run handoff and require its finalized ledger record. Do not infer the shape.
+3. Invoke `admin-create-resume-state` with the active workspace, parked handoff path, and `parked_handoff_role`.
 4. Confirm workspace state has:
    - `workflow_state: awaiting_operator_resume`
    - `resume_state_path: .spec/workspaces/<workspace>/orchestrator/resume-state.md`
@@ -23,13 +23,13 @@ The compact-boundary warning is advisory and literal. It fires for compact-class
 1. Run the startup resume gate.
 2. If workspace state is `awaiting_operator_resume`, read `resume-state.md` before reconstructing phase intent from the conversation summary.
 3. Keep `selected_extension_ids` and `extension_selection_log` from the freshly-read workspace runtime `state.md`; do not derive them from `resume-state.md`.
-4. Verify the parked handoff path, digest, timestamp, and `user_confirmation.proceed: false`.
+4. Verify the parked handoff path, digest, timestamp, and role condition: `armed_gate` still has `user_confirmation.proceed: false`; `reentry_reference` still has a finalized ledger record.
 5. Present the recorded dispatch cue to the operator.
 6. Dispatch only after explicit operator authorization in the new session.
 
 ## Refresh Stale Resume State
 
-When `workflow_state: awaiting_operator_resume` is set but `resume-state.md` is stale or unreadable, the Agent dispatch gate blocks normal phase dispatch through the canonical `Agent` spawn lane. The only exception is a fresh invocation of `admin-create-resume-state`; use it to replace the stale artifact, keep the parked handoff at `user_confirmation.proceed: false`, and leave `workflow_state: awaiting_operator_resume` until the refreshed artifact passes the resume gate.
+When `workflow_state: awaiting_operator_resume` is set but `resume-state.md` is stale or unreadable, the Agent dispatch gate blocks normal phase dispatch through the canonical `Agent` spawn lane. The only exception is a fresh invocation of `admin-create-resume-state`; use it to replace the stale artifact, preserve the role condition, and leave `workflow_state: awaiting_operator_resume` until the refreshed artifact passes the resume gate. If a `reentry_reference` finalized record is gone, that park is unresumable; use this exempt recovery lane to create a new honest resume state.
 
 ## Phase Contracts Annotation
 

@@ -1,5 +1,5 @@
 name: resume-state-schema
-version: "1.0.0"
+version: "1.1.0"
 description: Validates workspace resume-state.md frontmatter
 
 required_fields:
@@ -17,7 +17,12 @@ required_fields:
 fields:
   _schema_version:
     type: enum
-    values: ["1.0.0"]
+    values: ["1.0.0", "1.1.0"]
+
+  parked_handoff_role:
+    type: enum
+    values: ["armed_gate", "reentry_reference"]
+    nullable: true
 
   prepared_at:
     type: datetime

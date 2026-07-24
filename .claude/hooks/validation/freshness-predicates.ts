@@ -2,11 +2,13 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
+import { getAuthorizedHandoff, getProvisionalSpawnAdmission } from '../infrastructure/hook-state-gates';
 import { repoRoot, repoRelativePath } from '../infrastructure/paths';
 import { validateYamlFrontmatter } from './validate-yaml-frontmatter';
 
 export interface ResumeStateFrontmatter {
   prepared_at: string | Date;
+  parked_handoff_role?: 'armed_gate' | 'reentry_reference';
   last_green_verdicts: ResumeGreenVerdict[];
   next_phase_handoff_path: string;
   next_phase_handoff_digest: string;
@@ -40,6 +42,7 @@ export interface ResumeReadinessResult {
 }
 
 interface ParkedHandoff {
+  id?: string;
   phase?: string;
   user_confirmation?: {
     proceed?: boolean;
@@ -247,22 +250,36 @@ function parseParkedHandoff(content: string): ParkedHandoff | null {
   }
 }
 
-export function predicateParkedHandoffNotProceeding(resumeState: ResumeStateFrontmatter): FreshnessPredicateResult {
+export function predicateParkedHandoffRole(resumeState: ResumeStateFrontmatter): FreshnessPredicateResult {
   const handoffPath = resolveRepoRelativePath(resumeState.next_phase_handoff_path);
-  const readResult = readTextFile(handoffPath, 'parked_handoff_not_proceeding');
+  const readResult = readTextFile(handoffPath, 'parked_handoff_role');
   if (!readResult.ok) {
     return readResult.result;
   }
 
   const handoff = parseParkedHandoff(readResult.content);
   if (!handoff) {
-    return fail('parked_handoff_not_proceeding', 'parked handoff JSON is malformed');
+    return fail('parked_handoff_role', 'parked handoff JSON is malformed');
   }
 
-  if (handoff.user_confirmation?.proceed !== false) {
-    return fail('parked_handoff_not_proceeding', 'parked handoff user_confirmation.proceed must be false');
+  if (resumeState.parked_handoff_role !== 'reentry_reference') {
+    if (handoff.user_confirmation?.proceed !== false) {
+      return fail('parked_handoff_role', 'parked handoff user_confirmation.proceed must be false');
+    }
+    return ok('parked_handoff_role');
   }
-  return ok('parked_handoff_not_proceeding');
+
+  if (!handoff.id) {
+    return fail('parked_handoff_role', 'reentry_reference parked handoff must have an id');
+  }
+  const authorization = getAuthorizedHandoff(handoff.id);
+  if (getProvisionalSpawnAdmission(handoff.id) && !authorization) {
+    return fail('parked_handoff_role', 'reentry_reference parked handoff has only a provisional admission');
+  }
+  if (!authorization) {
+    return fail('parked_handoff_role', 'reentry_reference parked handoff has no finalized authorization record');
+  }
+  return ok('parked_handoff_role');
 }
 
 export function evaluateResumeReadiness(workspaceState: WorkspaceStateFrontmatter): ResumeReadinessResult {
@@ -283,7 +300,7 @@ export function evaluateResumeReadiness(workspaceState: WorkspaceStateFrontmatte
     () => predicateLastGreenVerdictsConsistent(workspaceState, resumeState),
     () => predicateParkedHandoffPath(resumeState),
     () => predicateParkedHandoffDigest(resumeState),
-    () => predicateParkedHandoffNotProceeding(resumeState),
+    () => predicateParkedHandoffRole(resumeState),
     () => predicateLastGreenVerdictsDoNotClaimParkedPhase(resumeState)
   ]) {
     const result = check();

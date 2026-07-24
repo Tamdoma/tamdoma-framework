@@ -20,6 +20,9 @@ inputs:
     - key: next_phase_handoff_path
       type: path
       description: "Parked handoff JSON for the next operator-authorized phase dispatch"
+    - key: parked_handoff_role
+      type: string
+      description: "Park shape: armed_gate or reentry_reference"
 produces:
   - key: resume_state_path
     output_path_pattern: "/.spec/workspaces/[workspace]/orchestrator/resume-state.md"
@@ -48,7 +51,7 @@ The skill does not dispatch the next phase. It records enough evidence for the n
 1. Read handoff JSON from `$ARGUMENTS`.
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`.
 3. Validate `$schema` is `handoff-v1`.
-4. Extract `handoff.inputs.workspace`, `handoff.inputs.next_phase_handoff_path`, and `handoff.outputs.log_path`.
+4. Extract `handoff.inputs.workspace`, `handoff.inputs.next_phase_handoff_path`, `handoff.inputs.parked_handoff_role`, and `handoff.outputs.log_path`.
 5. If the handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`.
 
 ### Step 1: Resolve Workspace State
@@ -65,8 +68,10 @@ The skill does not dispatch the next phase. It records enough evidence for the n
 1. Resolve `handoff.inputs.next_phase_handoff_path`.
 2. If it is missing or empty: `HALT: MISSING_NEXT_HANDOFF_CANDIDATE`.
 3. Read the parked handoff JSON.
-4. Validate `$schema: "handoff-v1"`, `mode: "blueprint"`, and `user_confirmation.proceed: false`.
-5. If the parked handoff is invalid or already proceeding: `HALT: INVALID_HANDOFF`.
+4. Validate `$schema: "handoff-v1"`, `mode: "blueprint"`, and the selected role without inferring it.
+5. For `armed_gate`, require `user_confirmation.proceed: false`.
+6. For `reentry_reference`, require the parked handoff ID to have a finalized `authorized_handoffs` record. Omitted `user_confirmation` is valid, but an explicit `user_confirmation.proceed: false` is contradictory and must `HALT: INVALID_HANDOFF`.
+7. If the role is not `armed_gate` or `reentry_reference`, or its role-specific condition fails: `HALT: INVALID_HANDOFF`.
 
 ### Step 3: Write Resume State
 
@@ -74,7 +79,8 @@ Replace `/.spec/workspaces/<workspace>/orchestrator/resume-state.md` with YAML f
 
 Required frontmatter fields:
 
-- `_schema_version: "1.0.0"`
+- `_schema_version: "1.1.0"`
+- `parked_handoff_role` from the required input
 - `prepared_at`
 - `session_id_at_prep` when available, otherwise `null`
 - `source_state_evidence`

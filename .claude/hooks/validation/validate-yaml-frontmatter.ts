@@ -166,15 +166,17 @@ function validateFrontmatter(
 
   const docVersion = frontmatter._schema_version as string | undefined;
   const currentVersion = getSchemaVersion(schemaFile);
-  if (schemaFile === 'resume-state.schema.yaml' && docVersion !== currentVersion) {
+  const isResumeState = schemaFile === 'resume-state.schema.yaml';
+  const resumeStateVersions = schema.fields?._schema_version?.values || [];
+  if (isResumeState && (docVersion === undefined || !resumeStateVersions.includes(docVersion))) {
     errors.push(
       docVersion === undefined
         ? 'Missing required field: _schema_version'
-        : `_schema_version: must be "${currentVersion}", got "${docVersion}"`
+        : `_schema_version: must be one of [${resumeStateVersions.join(', ')}], got "${docVersion}"`
     );
     return { errors, warnings, isLegacy: false };
   }
-  const isLegacy = compareVersions(docVersion, currentVersion) < 0;
+  const isLegacy = !isResumeState && compareVersions(docVersion, currentVersion) < 0;
 
   // Compatibility mode for older schema versions: new requirements are not enforced
   if (isLegacy) {

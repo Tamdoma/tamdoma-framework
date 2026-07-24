@@ -39,7 +39,7 @@ import {
 } from '../infrastructure/phase-actor';
 import { getSkillByExactName, type SkillInfo } from '../infrastructure/skill-registry';
 import { activeWorkspace, businessDir, repoRoot, rootSpecDir, specPath, workspaceSpecRelative } from '../infrastructure/paths';
-import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
+import { evaluateResumeReadiness, loadFrontmatterFile, resolveRepoRelativePath, sha256Digest, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
 import { matchDeclaredOutputWindow } from '../infrastructure/hook-state';
 
@@ -347,7 +347,7 @@ function validateOrchestratorWork(toolName: string, toolInput: ToolInput): Orche
   return filePath ? validateWritePath(filePath) : { allowed: true };
 }
 
-function validateResumeDispatch(toolInput: ToolInput, skillName: string | null = null): OrchestratorWorkResult {
+function validateResumeDispatch(handoffPath: string | null, skillName: string | null = null): OrchestratorWorkResult {
   const workspace = activeWorkspace();
   if (!workspace) {
     return { allowed: true };
@@ -373,6 +373,25 @@ function validateResumeDispatch(toolInput: ToolInput, skillName: string | null =
 
   const readiness = evaluateResumeReadiness(workspaceState);
   if (readiness.ok) {
+    if (readiness.resumeState?.parked_handoff_role === 'reentry_reference' && handoffPath) {
+      const candidatePath = resolveRepoRelativePath(handoffPath).replace(/\\/g, '/');
+      const parkedPath = resolveRepoRelativePath(readiness.resumeState.next_phase_handoff_path).replace(/\\/g, '/');
+      let matchesParkedHandoff = candidatePath === parkedPath;
+      if (!matchesParkedHandoff) {
+        try {
+          matchesParkedHandoff = sha256Digest(fs.readFileSync(candidatePath, 'utf8')) === readiness.resumeState.next_phase_handoff_digest;
+        } catch {
+          matchesParkedHandoff = false;
+        }
+      }
+      if (matchesParkedHandoff) {
+        return {
+          allowed: false,
+          type: 'resume-dispatch',
+          message: formatResumeDispatchBlock('reentry_redispatch', 'reentry_reference parked handoff must not be re-dispatched')
+        };
+      }
+    }
     return { allowed: true };
   }
 

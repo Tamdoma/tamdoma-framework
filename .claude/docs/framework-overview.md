@@ -423,7 +423,7 @@ Operator invariants are workspace-run obligations declared as `INV-N.md` files u
 
 ### Session-Boundary Continuity
 
-Workspace Resume State extends the handoff intent across a session boundary without making resume automatic. Before an operator-initiated compaction, `admin-create-resume-state` parks one next-phase handoff path and digest in `/.spec/workspaces/<workspace>/orchestrator/resume-state.md` and sets workspace `workflow_state: awaiting_operator_resume`. On the next startup, the orchestrator reads that artifact before relying on summary-only context, verifies that the parked handoff is unchanged and still has `user_confirmation.proceed: false`, then asks the operator for explicit dispatch authorization.
+Workspace Resume State extends handoff intent across a session boundary without making resume automatic. Before operator-initiated compaction, `admin-create-resume-state` parks one handoff path, digest, and explicit role in `/.spec/workspaces/<workspace>/orchestrator/resume-state.md`, then sets workspace `workflow_state: awaiting_operator_resume`. An `armed_gate` is an unrun handoff and must still have `user_confirmation.proceed: false`; a `reentry_reference` names an already-run handoff and must still have a finalized ledger record. On the next startup, the orchestrator reads that artifact before relying on summary-only context, verifies the role-specific evidence, and asks the operator for explicit dispatch authorization.
 
 ---
 

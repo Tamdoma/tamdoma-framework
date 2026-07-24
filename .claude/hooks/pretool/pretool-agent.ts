@@ -36,7 +36,7 @@ function prepareAgentInvocation(
 
   const { validateResumeDispatch } = require('../validation/validate-orchestrator-work');
   const resumeSkillName: string | null = invocation.skillName || invocation.skillNameFromText || null;
-  const resumeDispatchResult = validateResumeDispatch(toolInput, resumeSkillName);
+  const resumeDispatchResult = validateResumeDispatch(invocation.handoffPath, resumeSkillName);
   if (!resumeDispatchResult.allowed) {
     console.error(resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Agent dispatch blocked by Workspace Resume State freshness gate');
     exitBlock();
