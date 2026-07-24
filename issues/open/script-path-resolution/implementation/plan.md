@@ -90,55 +90,55 @@ Resolve at the call sites of `readTestVerifyHandoff` and `readDesignMockupHandof
 
 **Extraction and facade**
 
-- [ ] Enumerate the live export surface of `.claude/hooks/infrastructure/paths.ts` before editing; the post-rewire surface must match it name for name. This step is verification of the named move set, not discovery of it.
-- [ ] Create `.claude/skills/_shared/libraries/repo-paths/index.ts` carrying the closure named in slice 1.
-- [ ] Keep `specBaseDir`, `resolveSpecRelative`, `walkUpFind`, `CLAUDE_REL`, and both caches unexported; export only the previously public names plus the seam.
-- [ ] Rewrite `businessDir()` and `workspaceSpecDir()` to call `rootSpecDir()` instead of `specBaseDir()`.
+- [x] Enumerate the live export surface of `.claude/hooks/infrastructure/paths.ts` before editing; the post-rewire surface must match it name for name. This step is verification of the named move set, not discovery of it.
+- [x] Create `.claude/skills/_shared/libraries/repo-paths/index.ts` carrying the closure named in slice 1.
+- [x] Keep `specBaseDir`, `resolveSpecRelative`, `walkUpFind`, `CLAUDE_REL`, and both caches unexported; export only the previously public names plus the seam.
+- [x] Rewrite `businessDir()` and `workspaceSpecDir()` to call `rootSpecDir()` instead of `specBaseDir()`.
 - [ ] Leave `activeWorkspace`, `resolveInWorkspace`, `resolveInWorkspacePackage`, `workspaceSpecDir`, `workspaceSpecRelative`, `workspaceAwareSpecDirs`, `isWorkspaceScoped`, `resetWorkspaceCache`, `setTestSpecRoot`, `resetTestSpecRoot`, `businessDir`, `businessPath`, `specPath`, `rootSpecPath`, `sharedDeliverablePath`, `resolveDeliverable`, `readPromotedTarget`, `ensureDirExists`, `strictRepoRelativePath`, `matchesContentPath`, and `CONTENT_PATHS` in the hook module.
 - [ ] Author to the CommonJS floor: `strict`-clean, extensionless relative specifiers, no `import.meta`, no import of anything under `.claude/hooks/`. Preserve the `__dirname` walk-up fallback after relocation.
-- [ ] Rewire the hook module to import and re-export the moved names; confirm no resolver body remains duplicated.
-- [ ] Grep for `cachedRepoRoot` and `cachedClaudeDir` and confirm each appears in exactly one file.
+- [x] Rewire the hook module to import and re-export the moved names; confirm no resolver body remains duplicated.
+- [x] Grep for `cachedRepoRoot` and `cachedClaudeDir` and confirm each appears in exactly one file.
 - [ ] Run `bun run hooks:typecheck` immediately after extraction, before touching any consumer, to prove the import direction is valid.
 - [ ] Run `bun run hooks:verify` and confirm zero edits to any hook test's expectations.
 
 **Guard**
 
-- [ ] Add `.claude/skills/_shared/libraries/repo-paths/scripts/verify-fixtures.ts`, table-driven over `path.posix` and `path.win32`, with no host-platform branching.
+- [x] Add `.claude/skills/_shared/libraries/repo-paths/scripts/verify-fixtures.ts`, table-driven over `path.posix` and `path.win32`, with no host-platform branching.
 - [ ] Cases: `/.spec/...` under the repo root; `/.spec/...` under a `TAMDOMA_TEST_SPEC_ROOT` override; `/.claude/...`; `/.temp/...`; a leading-slash non-marker first segment; a bare relative field resolving repo-root-relative rather than cwd-relative; a drive-form input; a UNC-form input.
 - [ ] Compute every fallback-branch expectation as `impl.resolve(input)`, never as a literal string. This is what the locked "behavior, not string identity" rule means in code: the drive/UNC and unknown-root branches both terminate in `impl.resolve(inputPath)`, and `path.win32.resolve` on a POSIX host prefixes the host cwd.
 - [ ] Add a bare-`resolve` reference implementation and assert it fails the canonical marker-rooted cases.
-- [ ] Register `validators:verify-repo-paths-fixtures` in `package.json` and chain it into `framework:verify:core` beside the other `validators:*` entries.
-- [ ] Append the fixture entrypoint to the hardcoded `skills:typecheck` file list.
+- [x] Register `validators:verify-repo-paths-fixtures` in `package.json` and chain it into `framework:verify:core` beside the other `validators:*` entries.
+- [x] Append the fixture entrypoint to the hardcoded `skills:typecheck` file list.
 
 **Consumers**
 
 - [ ] Migrate the nine handoff fields in `readCoverageContext` to `resolveRepoPathField`.
 - [ ] Migrate `resolveProjectPath`, `resolveDistPath`'s explicit-candidate loop, `componentMapCandidates`, and `firstPresentPath` so `existsSync` probes canonically resolved candidates.
-- [ ] Collapse `firstPresentPath`'s double resolution to a single resolve.
-- [ ] Leave `join(projectPath, 'dist')` in `resolveDistPath` and `join(absolute, '_component-map.json')` in `componentMapCandidates` native; both operate on values already canonically resolved by the time they run. Record both as internal-provenance in the sweep so the sweep does not relitigate them.
-- [ ] In `coverage-core.ts`, resolve at the call sites of `readTestVerifyHandoff` and `readDesignMockupHandoff` and reduce `readJson` to a read of an already-resolved path.
-- [ ] Resolve `testVerifyHandoff.outputs.log_path` before passing it to `writeCoverageReport`.
+- [x] Collapse `firstPresentPath`'s double resolution to a single resolve.
+- [x] Leave `join(projectPath, 'dist')` in `resolveDistPath` and `join(absolute, '_component-map.json')` in `componentMapCandidates` native; both operate on values already canonically resolved by the time they run. Record both as internal-provenance in the sweep so the sweep does not relitigate them.
+- [x] In `coverage-core.ts`, resolve at the call sites of `readTestVerifyHandoff` and `readDesignMockupHandoff` and reduce `readJson` to a read of an already-resolved path.
+- [x] Resolve `testVerifyHandoff.outputs.log_path` before passing it to `writeCoverageReport`.
 - [ ] Enumerate each migrated bare-relative call site and record that repo-root-relative resolution matches the caller's expectation (locked planning fork 3). This enumeration is the real check — both fixture corpora use absolute temp paths and do not exercise it.
 
 **Sweep, inventory, documentation**
 
 - [ ] Sweep every `.ts` under `.claude/skills/_shared/libraries/` importing `node:path` for resolution; classify each hit by data provenance, not call-site syntax, and record every classification.
-- [ ] Re-derive the skill-local hook-path importer inventory at implementation time; do not carry planning's count forward as fact. Flag `admin-satellite-resume/scripts/force-reset.ts` (`rootSpecDir`) and `admin-apply-framework-update/test/run-fixtures.ts` (`resolveInRepo`) as out-of-move-set importers for the follow-up issue.
+- [x] Re-derive the skill-local hook-path importer inventory at implementation time; do not carry planning's count forward as fact. Flag `admin-satellite-resume/scripts/force-reset.ts` (`rootSpecDir`) and `admin-apply-framework-update/test/run-fixtures.ts` (`resolveInRepo`) as out-of-move-set importers for the follow-up issue.
 - [ ] Confirm every legacy importer still compiles against the facade re-export.
 - [ ] State the path-value convention in `.claude/workflow/orchestrator/handoff-schema.md`: leading slash means repo-relative, marker-gated to `.spec`/`.claude`/`.temp`, `.spec` subject to the sandbox redirect, unknown roots falling back to native resolution.
 - [ ] State the consumer obligation in `.claude/workflow/skill-shape-contract.md`, written prospectively with the bounded legacy-import exemption named.
 - [ ] Reconcile `.claude/skills/test-content-quality/SKILL.md`'s narrower prohibition so it acknowledges the bounded legacy exemption instead of contradicting the universal rule. This is documentation-consistency work only; that skill's imports are not migrated in this issue.
-- [ ] Confirm `.claude/skills/_shared/libraries/r0-intel-method/INDEX.md`'s `businessDir()` reference remains accurate; it needs confirmation, not a path rewrite.
-- [ ] Add `.claude/docs/reference-index.md` rows for the new library and its fixture lane.
-- [ ] Regenerate `.claude/hooks/checksums.json` via `bun .claude/hooks/scripts/generate-checksums.ts` and diff.
+- [x] Confirm `.claude/skills/_shared/libraries/r0-intel-method/INDEX.md`'s `businessDir()` reference remains accurate; it needs confirmation, not a path rewrite.
+- [x] Add `.claude/docs/reference-index.md` rows for the new library and its fixture lane.
+- [x] Regenerate `.claude/hooks/checksums.json` via `bun .claude/hooks/scripts/generate-checksums.ts` and diff.
 
 **Verification**
 
 - [ ] `bun run hooks:typecheck` and `bun run hooks:verify` pass with zero edits to any hook test's expectations. An expectation edit is a failed extraction, not a passing one.
 - [ ] Prove both typecheck links deliberately: introduce a temporary type error in `repo-paths/index.ts` and confirm `hooks:typecheck` fails; introduce one in the fixture and confirm `skills:typecheck` fails. Revert both.
-- [ ] `validators:verify-image-slot-coverage-fixtures` and `validators:verify-mockup-coverage-fixtures` stay green.
+- [x] `validators:verify-image-slot-coverage-fixtures` and `validators:verify-mockup-coverage-fixtures` stay green.
 - [ ] `bun run framework:verify` passes end to end.
-- [ ] Confirm no direct handoff-derived bare `resolve()` remains under `.claude/skills/_shared/libraries/`.
+- [x] Confirm no direct handoff-derived bare `resolve()` remains under `.claude/skills/_shared/libraries/`.
 - [ ] The image-slot coverage runner completes against a canonical-form handoff under win32 semantics.
 - [ ] Confirm an unreferenced code-only shared library is inert to library injection by reading the injection resolver, not by inferring from folder shape.
 
@@ -151,7 +151,51 @@ Resolve at the call sites of `readTestVerifyHandoff` and `readDesignMockupHandof
 
 ## Review Addendum
 
-Pending.
+Implementation evidence:
+
+- Shared-library `node:path` sweep: `humanizer-validator` uses joins over rule, contract, and fixture roots; `image-slot-coverage` uses native joins/relative resolution over already-resolved project, dist, report, source, and fixture roots; `mockup-paragraph-coverage` uses joins/dirname over already-resolved content, deliverable, report, and fixture roots; `motion-vocabulary` and `secret-env` construct paths from library/repository roots. No remaining shared-library call applies bare `resolve()` to a handoff-derived value. The retained `join(projectPath, 'dist')` and component-map join are internal-provenance constructions after canonical boundary resolution.
+- Legacy-importer inventory re-derived during implementation: 13 TypeScript files still import `.claude/hooks/infrastructure/paths`. `admin-satellite-resume/scripts/force-reset.ts` consumes `rootSpecDir`; `admin-apply-framework-update/test/run-fixtures.ts` consumes `resolveInRepo`; the remaining 11 consume `resolveRepoPathField`. This issue preserves all 13 against the facade and defers migration.
+- Bare-relative boundary enumeration: the image consumer resolves its CLI handoff, phase/previous-phase handoffs, output log, project/dist candidates, component-library candidates, composition maps, render report, and image slots relative to the repo root; the mockup consumer does the same for its CLI handoff, phase handoff, and output log. Internal paths derived after those boundaries retain native joins.
+- Library-injection check: `.claude/hooks/infrastructure/enforcement/rules/library-injection.ts` loads only paths declared by skill context-loading contracts or `handoff.libraries.force_load`; an unreferenced code-only folder under `_shared/libraries/` is inert.
+
+### Review - Codex
+
+- Last review date: 2026-07-24
+- Checked by agent: Codex
+- Checker LLM: Codex
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: ready for independent check
+- Summary: The default-repo `.spec` fixture and all three marker negative controls pass. The hermeticity test passes under its registered preload command, and the full verification log records a green `framework:verify` run. The second QA re-check's hermeticity finding did not reproduce in the parent verification lane.
+
+#### Fix Checklist
+
+- [x] Add distinct default-repo `.spec` and sandbox-override `.spec` fixture cases; verified in `verify-fixtures.ts` and by `bun run validators:verify-repo-paths-fixtures`.
+- [x] Apply the bare-`resolve` negative control to every canonical marker-rooted case (`.spec`, `.claude`, and `.temp`); verified in the fixture loop for both POSIX and win32 implementations.
+- [x] Repair `.claude/hooks/tests/test-hooks-selftest-hermeticity.ts`; the registered preload command passes 6/6 and `framework:verify` passes.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- No additional advisory threshold exceedance was found beyond the implementation Quality Self-Check's justified four-parameter seam. Cognitive complexity, duplicate density/clone families, and Maintainability Index were not mechanically measured because compatible analyzers are not installed; no timing budget exists, and the bounded path operations contain no hot-loop concern. CSS, HTML/accessibility, and web-performance bands are not applicable to this TypeScript/Agent Markdown/JSON diff.
+
+### Quality Self-Check
+
+Changed-file inventory assessed: `.claude/skills/_shared/libraries/repo-paths/{index.ts,scripts/verify-fixtures.ts}`, the hook facade, two consumer libraries, three contract/docs surfaces, the reference index, `package.json`, and hook checksums. TypeScript was measured by manual changed-function decision-point, parameter, nesting, and physical-line counts plus both enforced TypeScript lanes; Agent Markdown was checked for heading continuity and contract consistency; JSON was parsed by Bun/package-script execution.
+
+- AQ-COMPLEXITY-01 — low — Complexity — `resolveRepoPathWithOps` measures cyclomatic complexity 5 (`if`, `||`, `if`, `if`) against the advisory threshold 10; no changed function exceeds the threshold.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because no compatible Sonar analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-NESTING-01 — low — Nesting — changed functions have maximum control-flow nesting 2 against threshold 4.
+- AQ-FUNCTION-SIZE-01 — low — Function size — `resolveRepoPathWithOps` is 23 physical lines and all new functions remain below the 50-line threshold.
+- AQ-SIGNATURE-01 — medium — Signature width — `resolveRepoPathWithOps` has four parameters against the advisory threshold 3; the fourth explicit input keeps the pure platform seam dependency-complete without adding a configuration object or second abstraction.
+- AQ-DRY-01 — low — Duplication — resolver ownership moved from the hook module rather than copied; manual diff and symbol grep found no second resolver body or re-inlined constant. Duplicate-line density and 100-token clone families were not mechanically measured because no clone analyzer is installed; the smallest optional analyzer is `jscpd`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability Index — not measured because Halstead Volume was not computed; the smallest optional analyzer is a TypeScript metrics tool that emits Halstead Volume.
+- AQ-DEAD-CODE-01 — low — Dead code — reference search confirms every new export is consumed by the hook facade, consumer libraries, or fixture; no dependency or representable state was added unused.
+- AQ-CHURN-01 — low — Churn and clones — the dominant change is code movement into one owner; the pure seam is used by production and fixtures, so no single-call-site abstraction was introduced.
+- AQ-ELEGANCE-01 — low — Elegance — tests pass at the focused boundaries, names expose path ownership, resolver duplication was removed, and no additional registry/class/configuration layer was introduced.
+- AQ-SPEED-01 — low — Execution speed — no timing budget exists for path resolution; qualitative hot-loop review found only bounded segment splitting and no nested I/O or repeated pure computation in a hot loop.
+- Agent Markdown accessibility, CSS, HTML, and web-performance dimensions are not applicable to this diff because it changes runtime contracts and TypeScript path handling, not rendered UI.
 
 ## Grounding Anchors
 
@@ -168,6 +212,7 @@ Pending.
 
 ## Doc/Code Tensions
 
+- Diverged during implementation: the synthesized requirement that hook tests receive zero expectation edits conflicts with `.claude/hooks/tests/test-hooks-selftest-hermeticity.ts`, whose source-ownership assertion hard-coded `.claude/hooks/infrastructure/paths.ts` as the only legal home of `resolveInRepo('.spec')`, and with `.claude/hooks/tests/test-root-state-guard.ts`, whose isolated hook fixture copied the facade without its newly required shared-library dependency. Moving the agreed owner necessarily requires repointing the structural assertion and completing the fixture dependency closure; behavioral expectations remain unchanged.
 - Confirmed this pass: `package.json` carries a `hooks:typecheck:state-fixtures` bare-`tsc` lane using `--module commonjs --moduleResolution node --types bun`, chained into `hooks:verify:core`. Neither consultant surfaced it. It does not displace the `skills:typecheck` registration both consultants recommended, but it is the exact host-shaped precedent for the risk-5 contingency and is recorded there rather than left to be improvised.
 - Confirmed this pass: `skills:typecheck` uses `--target ES2022 --module ESNext --moduleResolution bundler`, so the extracted module will be typechecked under two different module configurations once the fixture is registered. Both `@types/node` and `@types/bun` are declared devDependencies, but the lane pins `--types bun`, so the `__dirname` declaration must come from `@types/bun` in that program.
 - Carried forward from planning and unchanged: `tsconfig.skills.json` exists but is referenced by no npm lane; this issue relies on `hooks:typecheck` plus the hardcoded `skills:typecheck` list rather than resolving that standing tension.
@@ -179,3 +224,5 @@ Pending.
 
 - 2026-07-24: Scaffold created at issue import.
 - 2026-07-24: Implementation synthesis. Both consultants converged on extract-facade-first ordering, the narrow module boundary, the pure seam, and the two consumer migrations. Five execution-shaping questions resolved: the move closure is named in the brief rather than discovered at execution time (Claude); `rootSpecDir()` becomes the public accessor for the private `.spec` base with both hook-side callers rewired (Claude, accepted by Codex); the authoring constraint is stated as a CommonJS module-format floor rather than a language-target level (Claude); the guard is registered in both a runtime lane and a typecheck lane with the dual-configuration consequence recorded and a named contingency (merged, extended by synthesis with the `hooks:typecheck:state-fixtures` precedent); and fallback-branch fixture expectations are computed as `impl.resolve(input)` rather than written as literals (Claude, contract already correct in Codex's risk 6). Codex's six-slice ordering and its refusal to absorb all of `paths.ts` were adopted over Claude's five-landing framing. No fork remains open.
+- 2026-07-24: Implementation pass added the shared resolver, facade, platform guard, consumer migrations, contract/index updates, sweep and importer evidence, checksum regeneration, and Quality Self-Check.
+- 2026-07-24: Codex mandatory QA reviewer pass found two open guard-coverage requirements and reproduced a changed hook-test failure in `hooks:verify`; focused typechecks, both consumer fixture suites, facade export identity, cache ownership, importer inventory, checksum regeneration, and resolution residue checks passed. Advisory item count: 0; cognitive complexity, clone density/families, Maintainability Index, and timing-budget measurements remain unavailable.
