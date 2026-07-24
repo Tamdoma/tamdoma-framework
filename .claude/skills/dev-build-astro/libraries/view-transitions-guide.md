@@ -343,7 +343,7 @@ Prefix-served review mockups use the dedicated `phases/build-mockup` subroutine.
 
 Without the router, native document navigation does not emit Astro lifecycle events. The BaseLayout therefore owns the only sanctioned `DOMContentLoaded` listener: one plain `is:inline` script dispatches one synthetic `astro:page-load` event on each document's DOM readiness. This event means native document readiness in mockup mode, not router-swap completion. Consumer scripts continue listening only to `astro:page-load`.
 
-After the build, `dev-build-astro` owns projection of root-absolute HTML and CSS references to per-file-relative references. This includes in-page navigation; Lens receives a complete prefix-safe artifact set and never rewrites it.
+After the build, `dev-build-astro` owns projection of root-absolute HTML and CSS references to per-file-relative references plus the per-document carrier used by `src/scripts/asset-base.js`. JavaScript-emitted local asset URLs must call `assetUrl()` with slash-free input, and the verifier rejects visible root-absolute literals in executable scripts. This includes in-page navigation; Lens receives a complete prefix-safe artifact set and never scans or rewrites it. The boundary-side option is declined.
 
 ## Inline Script Compliance (MANDATORY)
 

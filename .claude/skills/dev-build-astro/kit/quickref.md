@@ -45,6 +45,11 @@ Default-loaded context for `dev-build-astro`.
 - Every JSON data field MUST be rendered. No silent omissions
 - All prose fields must use `set:html` — never bare `{prop}`
 
+### JavaScript Asset URLs
+- Copy `kit/pattern-asset-base.js` to `src/scripts/asset-base.js`
+- Route every JavaScript-emitted local asset URL through `assetUrl()` with a path that has no leading slash
+- Never derive the mockup prefix inside a component; `dev-build-astro` owns the carrier, transform, and verification contract end to end
+
 ## When To Load Full Libraries
 
 Load the relevant `libraries/*` file only when deeper reference is needed beyond this quickref.

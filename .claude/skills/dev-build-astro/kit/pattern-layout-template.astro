@@ -54,7 +54,7 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
 ---
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-asset-base={mockupBuild ? '__MOCKUP_ASSET_BASE__' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

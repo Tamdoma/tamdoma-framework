@@ -63,6 +63,14 @@ This directory contains template files for dev-build-astro skill. Templates ensu
 
 **When to use:** Layouts phase, typically 1-3 layouts per project
 
+### asset-base.js
+
+**Purpose:** Prefix-safe URL construction for assets emitted by browser JavaScript.
+
+**Usage:** Copy `pattern-asset-base.js` to `./src/scripts/asset-base.js`. Pass site-root-relative paths without a leading slash to `assetUrl(path)`; do not derive a prefix inside individual components.
+
+**When to use:** Every generated component or runtime module that assigns a local asset URL from JavaScript.
+
 ### page-template.astro
 
 **Purpose:** Route page structure

@@ -125,7 +125,7 @@
       "blocking": true,
       "script": "scripts/verify-mockup-prefix.js",
       "args": ["--self-test"],
-      "description": "Runs hermetic fixtures for mockup router exclusion, bridge emission, root-reference transformation, and prefix-safe static resolution.",
+      "description": "Runs hermetic fixtures for mockup router exclusion, bridge emission, asset-base carrier projection, root-reference transformation, executable-script literal detection, and prefix-safe static resolution.",
       "timeout_ms": 15000
     }
   ]

@@ -985,6 +985,7 @@ For interactive components requiring client-side JavaScript:
 1. Create `.svelte` component in `src/components/islands/`
 2. Use `client:visible` directive (default)
 3. Keep bundle minimal
+4. Copy `../../kit/pattern-asset-base.js` to `src/scripts/asset-base.js` when browser JavaScript emits local asset URLs. Route each URL through `assetUrl()` with a site-root-relative path that has no leading slash; never derive a mockup prefix inside a component.
 
 **Svelte Island Pattern:**
 ```svelte

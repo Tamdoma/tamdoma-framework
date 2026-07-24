@@ -20,7 +20,7 @@ outputs:
 
 ## Purpose
 
-Produce a static review build that can be served beneath an arbitrary path prefix. The output is identical to the production build except that the Astro client router is omitted, one layout-owned bridge emits `astro:page-load` on native document readiness, and root-absolute HTML/CSS references are projected to per-file-relative references after the build.
+Produce a static review build that can be served beneath an arbitrary path prefix. The output is identical to the production build except that the Astro client router is omitted, one layout-owned bridge emits `astro:page-load` on native document readiness, a mockup-only asset-base carrier is projected per document, and root-absolute HTML/CSS references are projected to per-file-relative references after the build.
 
 ## Process
 
@@ -58,7 +58,7 @@ The generated HTML must omit Astro's client router and include exactly one plain
 node .claude/skills/dev-build-astro/scripts/transform-mockup-prefix.js <project_path>/dist
 ```
 
-The transformer owns HTML attributes, `srcset`, `imagesrcset`, `ping`, stylesheet `url()`, `<style>` blocks, and inline `style` declarations. It never transforms script text. The caller never supplies or embeds the Lens client slug.
+The transformer owns the layout sentinel, HTML attributes, `srcset`, `imagesrcset`, `ping`, stylesheet `url()`, `<style>` blocks, and inline `style` declarations. It never transforms script text. The caller never supplies or embeds the Lens client slug.
 
 ### Step 3: Verify Static Output
 
@@ -66,7 +66,7 @@ The transformer owns HTML attributes, `srcset`, `imagesrcset`, `ping`, styleshee
 node .claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js <project_path>/dist
 ```
 
-The verifier blocks router emission, remaining root-absolute references, and references that cannot resolve inside the complete published file set. Directory and trailing-slash references resolve through `index.html`.
+The verifier blocks router emission, a missing/duplicate/residual/wrong asset-base carrier, remaining root-absolute HTML/CSS references, root-absolute literals in executable inline or shipped JavaScript, JavaScript parse failures, and references that cannot resolve inside the complete published file set. Directory and trailing-slash references resolve through `index.html`. `dev-build-astro` owns this prefix-safe executable-JavaScript contract end to end; the Lens boundary does not scan or rewrite it.
 
 ### Step 4: Verify Prefix Serving
 
@@ -92,5 +92,7 @@ This non-interactive check binds an ephemeral loopback port, serves the transfor
 |---------|--------|
 | `MOCKUP_ROUTER_EMISSION` | Confirm `MOCKUP_BUILD=true` reached the Astro build and the layout uses the framework template invariant. |
 | `MOCKUP_ROOT_ABSOLUTE_REF` | Add the reference's supported HTML/CSS surface to the shared transformer, not to Lens. |
+| `MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF` | Route the literal through `src/scripts/asset-base.js` and call `assetUrl()` with slash-free input. |
+| `MOCKUP_ASSET_BASE_CARRIER` | Re-run the transform; the layout must emit the sentinel under `mockupBuild`. |
 | `MOCKUP_UNRESOLVED_REF` | Add the missing artifact or correct the source reference before publishing. |
 | Prefix HTTP failure | Keep the dist unpublished and inspect the reported request URL and local target. |

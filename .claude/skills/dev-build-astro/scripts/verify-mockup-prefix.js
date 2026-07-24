@@ -5,6 +5,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const {
+  ASSET_BASE_ATTRIBUTE,
+  ASSET_BASE_SENTINEL,
   inspectDist,
   inspectHtml,
   renderViolation,
@@ -27,6 +29,100 @@ async function verifyExpectedFailure(name, expectedCode) {
     inspection.violations.some((violation) => violation.code === expectedCode),
     `${name} should emit ${expectedCode}`,
   );
+}
+
+async function verifyCarrierFailure(name, reasonFragment) {
+  const inspection = await inspectDist(path.join(FIXTURES_PATH, name, 'dist'));
+  const violation = inspection.violations.find((candidate) => (
+    candidate.code === 'MOCKUP_ASSET_BASE_CARRIER'
+  ));
+  assert(violation, `${name} should emit MOCKUP_ASSET_BASE_CARRIER`);
+  assert(violation.reason.includes(reasonFragment), `${name} should report ${reasonFragment}`);
+}
+
+async function verifyScriptDetection() {
+  const inspection = await inspectDist(path.join(FIXTURES_PATH, 'script-root-absolute', 'dist'));
+  const violations = inspection.violations.filter((violation) => (
+    violation.code === 'MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF'
+  ));
+  const references = violations.map((violation) => violation.ref);
+  assert(references.includes('/inline-image.jpg'));
+  assert(references.includes('/images/'));
+  assert(references.includes('/templates/'));
+  assert(references.includes('/static-template.jpg'));
+  assert(references.includes('/gallery-one.jpg'));
+  assert(references.includes('/gallery-two.jpg'));
+  assert(references.includes('/bundle-image.jpg'));
+  assert(references.includes(' / '));
+  assert(!references.includes('/inert-json.jpg'));
+  assert(!references.includes('/inert-import.js'));
+  assert(violations.some((violation) => violation.file.endsWith('#inline-script-2')));
+  assert(violations.some((violation) => violation.file.endsWith('#inline-script-4')));
+  assert(violations.some((violation) => violation.file === 'assets/app.js'));
+  assert(!violations.some((violation) => violation.file.endsWith('#inline-script-5')));
+  assert(violations.every((violation) => /^\d+:\d+$/.test(violation.location)));
+  const rendered = violations[0];
+  assert.strictEqual(
+    renderViolation(rendered),
+    `${rendered.code}:${rendered.file}:${rendered.location}:${rendered.ref}`,
+  );
+  const parseInspection = await inspectDist(path.join(FIXTURES_PATH, 'script-parse-error', 'dist'));
+  const parseViolation = parseInspection.violations.find((violation) => (
+    violation.code === 'MOCKUP_SCRIPT_PARSE_ERROR'
+  ));
+  assert.strictEqual(
+    renderViolation(parseViolation),
+    `${parseViolation.code}:${parseViolation.file}:${parseViolation.location}`,
+  );
+  assert.deepStrictEqual(
+    (await inspectDist(path.join(FIXTURES_PATH, 'script-safe', 'dist'))).violations,
+    [],
+  );
+}
+
+async function verifyHelperTemplate() {
+  const helperPath = path.join(__dirname, '..', 'kit', 'pattern-asset-base.js');
+  const helperSource = fs.readFileSync(helperPath, 'utf8');
+  const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mockup-prefix-helper-'));
+  const helperDistPath = path.join(temporaryRoot, 'dist');
+  try {
+    fs.mkdirSync(path.join(helperDistPath, 'assets'), { recursive: true });
+    fs.writeFileSync(
+      path.join(helperDistPath, 'index.html'),
+      '<!doctype html><html lang="en" data-asset-base="./"><body><script>document.addEventListener(\'DOMContentLoaded\', () => document.dispatchEvent(new Event(\'astro:page-load\')), { once: true });</script></body></html>',
+    );
+    fs.writeFileSync(path.join(helperDistPath, 'assets', 'asset-base.js'), helperSource);
+    assert.deepStrictEqual((await inspectDist(helperDistPath)).violations, []);
+  } finally {
+    fs.rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+
+  const moduleUrl = `data:text/javascript;base64,${Buffer.from(helperSource).toString('base64')}`;
+  const helper = await import(moduleUrl);
+  const previousDocument = globalThis.document;
+  try {
+    globalThis.document = {
+      documentElement: { dataset: { assetBase: '../../' } },
+      location: {
+        href: 'https://example.com/client/services/base/',
+        origin: 'https://example.com',
+      },
+      baseURI: 'https://example.com/client/services/base/assets/',
+    };
+    const transformedInspection = await inspectDist(
+      path.join(FIXTURES_PATH, 'transform-contract', 'dist'),
+    );
+    const helperUrl = new URL(helper.assetUrl('assets/logo.svg'));
+    assert.strictEqual(helperUrl.pathname, '/client/assets/logo.svg');
+    assert(transformedInspection.fileSet.has(helperUrl.pathname.slice('/client/'.length)));
+    assert.strictEqual(helper.assetUrl('assets/logo.svg'), helperUrl.href);
+
+    globalThis.document.documentElement.dataset = {};
+    assert.strictEqual(helper.assetUrl('assets/logo.svg'), 'https://example.com/assets/logo.svg');
+  } finally {
+    if (previousDocument === undefined) delete globalThis.document;
+    else globalThis.document = previousDocument;
+  }
 }
 
 async function verifyEscapedRootFailure() {
@@ -73,7 +169,10 @@ async function verifyEscapedSkippedReferences() {
     assert(crlfStylesheet.includes(crlfHexEscape));
     fs.writeFileSync(stylesheetPath, crlfStylesheet);
     const originalStylesheet = fs.readFileSync(stylesheetPath, 'utf8');
-    assert.deepStrictEqual((await inspectDist(distPath)).violations, []);
+    assert.deepStrictEqual(
+      (await inspectDist(distPath)).violations.map((violation) => violation.code),
+      ['MOCKUP_ASSET_BASE_CARRIER'],
+    );
     await transformDist(distPath);
     assert.strictEqual(fs.readFileSync(stylesheetPath, 'utf8'), originalStylesheet);
     assert.deepStrictEqual((await inspectDist(distPath)).violations, []);
@@ -112,20 +211,27 @@ async function runSelfTest() {
   assert(layoutTemplate.includes('{!mockupBuild && enableViewTransitions && <ViewTransitions />}'));
   assert(layoutTemplate.includes("<script is:inline>document.addEventListener('DOMContentLoaded'"));
   assert(layoutTemplate.includes("document.dispatchEvent(new Event('astro:page-load'))"));
+  assert(layoutTemplate.includes(
+    `data-asset-base={mockupBuild ? '${ASSET_BASE_SENTINEL}' : undefined}`,
+  ));
 
   const { temporaryRoot, distPath } = copyFixture('transform-contract');
   try {
+    const nestedPath = path.join(distPath, 'services', 'plumbing', 'index.html');
+    const scriptPattern = /<script>(const scriptOwned[\s\S]*?)<\/script>/;
+    const originalScriptText = fs.readFileSync(nestedPath, 'utf8').match(scriptPattern)[1];
     await transformDist(distPath);
-    const nestedHtml = fs.readFileSync(path.join(distPath, 'services', 'plumbing', 'index.html'), 'utf8');
+    const nestedHtml = fs.readFileSync(nestedPath, 'utf8');
     const basedHtml = fs.readFileSync(path.join(distPath, 'services', 'base', 'index.html'), 'utf8');
     const contactHtml = fs.readFileSync(path.join(distPath, 'contact', 'index.html'), 'utf8');
     const stylesheet = fs.readFileSync(path.join(distPath, 'assets', 'site.css'), 'utf8');
     assert(nestedHtml.includes('href="../../about/?from=nav#top"'));
     assert(nestedHtml.includes('src="../../assets/logo.svg"'));
     assert(nestedHtml.includes('srcset="../../assets/logo.svg 1x, ../../assets/logo@2x.svg 2x"'));
-    assert(nestedHtml.includes('const scriptOwned = "/script-owned.js"'));
+    assert.strictEqual(nestedHtml.match(scriptPattern)[1], originalScriptText);
     assert(nestedHtml.includes('href="https://example.com/remote"'));
     assert(basedHtml.includes('<base href="../../assets/">'));
+    assert(basedHtml.includes(`${ASSET_BASE_ATTRIBUTE}="../../"`));
     assert(basedHtml.includes('href="../about/"'));
     assert(basedHtml.includes('src="logo.svg"'));
     assert(contactHtml.includes('href="  ../about/  "'));
@@ -150,6 +256,14 @@ async function runSelfTest() {
   await verifyExpectedFailure('router-emitted', 'MOCKUP_ROUTER_EMISSION');
   await verifyExpectedFailure('external-base', 'MOCKUP_UNRESOLVED_REF');
   await verifyExpectedFailure('ping-non-ascii-whitespace', 'MOCKUP_UNRESOLVED_REF');
+  await verifyExpectedFailure('script-root-absolute', 'MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF');
+  await verifyExpectedFailure('script-parse-error', 'MOCKUP_SCRIPT_PARSE_ERROR');
+  await verifyCarrierFailure('carrier-missing', 'missing');
+  await verifyCarrierFailure('carrier-duplicate', 'duplicate');
+  await verifyCarrierFailure('carrier-residual', 'residual');
+  await verifyCarrierFailure('carrier-wrong', 'wrong');
+  await verifyScriptDetection();
+  await verifyHelperTemplate();
   await verifyEscapedRootFailure();
   await verifyEscapedRootProjection();
   await verifyEscapedSkippedReferences();
@@ -177,6 +291,13 @@ async function runSelfTest() {
   const productionInspection = await inspectHtml(productionHtml, 'index.html');
   assert(productionInspection.routerMarkers > 0);
   assert.strictEqual(productionInspection.mockupShims, 0);
+  const modeledProduction = await inspectHtml(
+    '<!doctype html><html lang="en"><head><title>Production</title></head><body></body></html>',
+    'index.html',
+  );
+  assert.strictEqual(modeledProduction.carrierCount, 0);
+  console.log('Mockup script coverage: executable inline scripts and shipped .js/.mjs literals; dynamic construction without a visible root-absolute literal is out of scope; exact "/" literals are exempt.');
+  console.log('Representative kit-built dist calibration: unavailable in this repository because Astro is not installed.');
   console.log('Mockup prefix fixtures: PASS');
 }
 

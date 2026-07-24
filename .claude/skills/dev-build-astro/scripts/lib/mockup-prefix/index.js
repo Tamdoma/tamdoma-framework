@@ -4,6 +4,13 @@ const path = require('path');
 const postcss = require('postcss');
 const valueParser = require('postcss-value-parser');
 const { walkFilesCached } = require('../walk-files.js');
+const {
+  collectInlineScriptReferences,
+  collectScriptReferences,
+} = require('./script-references.js');
+
+const ASSET_BASE_ATTRIBUTE = 'data-asset-base';
+const ASSET_BASE_SENTINEL = '__MOCKUP_ASSET_BASE__';
 
 const HTML_URL_ATTRIBUTES = new Set([
   'action',
@@ -72,6 +79,10 @@ function projectReference(reference, sourceRelativePath) {
     ? `${relative}/`
     : relative;
   return `${projected}${suffix}`;
+}
+
+function projectAssetBase(sourceRelativePath) {
+  return projectReference('/', sourceRelativePath);
 }
 
 function skipSrcsetSeparators(value, start) {
@@ -259,11 +270,19 @@ function baseProjectionSource(baseReference, sourceRelativePath) {
 
 async function parseHtml(content) {
   const parse5 = await import('parse5');
-  return { document: parse5.parse(content), serialize: parse5.serialize };
+  const parseErrors = [];
+  const document = parse5.parse(content, {
+    onParseError: (error) => parseErrors.push(error),
+    sourceCodeLocationInfo: true,
+  });
+  return { document, parseErrors, serialize: parse5.serialize };
 }
 
 function transformHtmlAttribute(nodeName, attribute, context) {
   const { sourceRelativePath, projectionSource } = context;
+  if (attribute.name === ASSET_BASE_ATTRIBUTE && attribute.value === ASSET_BASE_SENTINEL) {
+    return projectAssetBase(sourceRelativePath);
+  }
   const attributeSource = nodeName === 'base' && attribute.name === 'href'
     ? sourceRelativePath
     : projectionSource;
@@ -367,22 +386,65 @@ function inspectHtmlNode(node, context) {
   return { references, routerMarkers, mockupShims: scriptInspection.mockupShims };
 }
 
+function duplicateAttributeName(content, parseError) {
+  let position = parseError.startOffset;
+  if (content[position] === '=') position -= 1;
+  while (position >= 0 && isAsciiWhitespace(content[position])) position -= 1;
+  const end = position + 1;
+  while (position >= 0 && /[^\t\n\f\r "'<>/=]/.test(content[position])) position -= 1;
+  return content.slice(position + 1, end).toLowerCase();
+}
+
 async function inspectHtml(content, sourceRelativePath) {
-  const { document } = await parseHtml(content);
+  const { document, parseErrors } = await parseHtml(content);
   const projectionSource = baseProjectionSource(htmlBaseReference(document), sourceRelativePath);
   const context = Object.freeze({ sourceRelativePath, projectionSource });
   const references = [];
+  const scriptInspections = [];
+  const carrierValues = [];
+  let htmlStartTagLocation = null;
   let routerMarkers = 0;
   let mockupShims = 0;
+  let scriptOrdinal = 0;
 
   walkHtml(document, (node) => {
     const inspection = inspectHtmlNode(node, context);
     references.push(...inspection.references);
     routerMarkers += inspection.routerMarkers;
     mockupShims += inspection.mockupShims;
+    if (node.nodeName === 'html') {
+      htmlStartTagLocation = node.sourceCodeLocation?.startTag || null;
+      carrierValues.push(...(node.attrs || [])
+        .filter((attribute) => attribute.name === ASSET_BASE_ATTRIBUTE)
+        .map((attribute) => attribute.value));
+    }
+    if (node.nodeName !== 'script') return;
+    scriptOrdinal += 1;
+    const attributes = new Map((node.attrs || []).map((attribute) => [attribute.name, attribute.value]));
+    const scriptInspection = collectInlineScriptReferences(
+      node,
+      attributes,
+      sourceRelativePath,
+      scriptOrdinal,
+    );
+    if (scriptInspection) scriptInspections.push(scriptInspection);
   });
 
-  return { references, routerMarkers, mockupShims };
+  const duplicateCarriers = parseErrors.filter((error) => (
+    error.code === 'duplicate-attribute'
+    && htmlStartTagLocation !== null
+    && error.startOffset >= htmlStartTagLocation.startOffset
+    && error.startOffset <= htmlStartTagLocation.endOffset
+    && duplicateAttributeName(content, error) === ASSET_BASE_ATTRIBUTE
+  )).length;
+  return {
+    references,
+    routerMarkers,
+    mockupShims,
+    scriptInspections,
+    carrierValues,
+    carrierCount: carrierValues.length + duplicateCarriers,
+  };
 }
 
 function isCssHexDigit(character) {
@@ -515,13 +577,83 @@ function routerViolation(file, inspection) {
   };
 }
 
+function carrierViolation(file, inspection) {
+  if (inspection.carrierCount === 0) {
+    return {
+      code: 'MOCKUP_ASSET_BASE_CARRIER',
+      file: file.relativePath,
+      reason: `missing ${ASSET_BASE_ATTRIBUTE} on the document element`,
+    };
+  }
+  if (inspection.carrierCount > 1) {
+    return {
+      code: 'MOCKUP_ASSET_BASE_CARRIER',
+      file: file.relativePath,
+      reason: `duplicate ${ASSET_BASE_ATTRIBUTE} on the document element`,
+    };
+  }
+  const actual = inspection.carrierValues[0];
+  if (actual === ASSET_BASE_SENTINEL) {
+    return {
+      code: 'MOCKUP_ASSET_BASE_CARRIER',
+      file: file.relativePath,
+      reason: `residual ${ASSET_BASE_SENTINEL} sentinel`,
+    };
+  }
+  const expected = projectAssetBase(file.relativePath);
+  return actual === expected
+    ? null
+    : {
+      code: 'MOCKUP_ASSET_BASE_CARRIER',
+      file: file.relativePath,
+      reason: `wrong ${ASSET_BASE_ATTRIBUTE}: expected ${expected}, found ${actual}`,
+    };
+}
+
+function scriptViolations(scriptInspection) {
+  if (scriptInspection.parseError) {
+    return [{
+      code: 'MOCKUP_SCRIPT_PARSE_ERROR',
+      file: scriptInspection.file,
+      location: scriptInspection.parseError.location,
+    }];
+  }
+  return scriptInspection.candidates
+    .filter((candidate) => {
+      const reference = trimAsciiWhitespace(candidate.reference);
+      return candidate.reference !== '/'
+        && !isSkippedReference(reference)
+        && isRootAbsoluteReference(reference);
+    })
+    .map((candidate) => ({
+      code: 'MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF',
+      file: scriptInspection.file,
+      location: candidate.location,
+      ref: candidate.reference,
+    }));
+}
+
 async function inspectDistFile(file) {
   const extension = path.extname(file.relativePath).toLowerCase();
   if (extension === '.html') {
     const inspection = await inspectHtml(fs.readFileSync(file.absolutePath, 'utf8'), file.relativePath);
-    return { references: inspection.references, violation: routerViolation(file, inspection) };
+    return {
+      references: inspection.references,
+      violations: [
+        routerViolation(file, inspection),
+        carrierViolation(file, inspection),
+        ...inspection.scriptInspections.flatMap(scriptViolations),
+      ].filter(Boolean),
+    };
   }
-  if (extension !== '.css') return { references: [], violation: null };
+  if (extension === '.js' || extension === '.mjs') {
+    const scriptInspection = {
+      file: file.relativePath,
+      ...collectScriptReferences(fs.readFileSync(file.absolutePath, 'utf8')),
+    };
+    return { references: [], violations: scriptViolations(scriptInspection) };
+  }
+  if (extension !== '.css') return { references: [], violations: [] };
   const references = collectStylesheetReferences(
     fs.readFileSync(file.absolutePath, 'utf8'),
     file.relativePath,
@@ -531,7 +663,7 @@ async function inspectDistFile(file) {
     resolutionSourceRelativePath: file.relativePath,
     css: true,
   }));
-  return { references, violation: null };
+  return { references, violations: [] };
 }
 
 function referenceViolation(referenceRecord, fileSet) {
@@ -570,7 +702,7 @@ async function inspectDist(distPath) {
   for (const file of files) {
     const inspection = await inspectDistFile(file);
     references.push(...inspection.references);
-    if (inspection.violation) violations.push(inspection.violation);
+    violations.push(...inspection.violations);
   }
 
   for (const referenceRecord of references) {
@@ -659,13 +791,21 @@ async function runPrefixedServeCheck(distPath) {
 }
 
 function renderViolation(violation) {
-  if (violation.code === 'MOCKUP_ROUTER_EMISSION') {
+  if (violation.code === 'MOCKUP_ROUTER_EMISSION' || violation.code === 'MOCKUP_ASSET_BASE_CARRIER') {
     return `${violation.code}:${violation.file}`;
+  }
+  if (violation.code === 'MOCKUP_SCRIPT_PARSE_ERROR') {
+    return `${violation.code}:${violation.file}:${violation.location}`;
+  }
+  if (violation.code === 'MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF') {
+    return `${violation.code}:${violation.file}:${violation.location}:${violation.ref}`;
   }
   return `${violation.code}:${violation.file}:${violation.ref}`;
 }
 
 module.exports = {
+  ASSET_BASE_ATTRIBUTE,
+  ASSET_BASE_SENTINEL,
   inspectDist,
   inspectHtml,
   renderViolation,

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-asset-base="__MOCKUP_ASSET_BASE__">
   <head>
     <link rel="stylesheet" href="/assets/site.css">
     <link rel="canonical" href="https://example.com/remote">
@@ -21,7 +21,7 @@
     <a href="//cdn.example.com/file">Protocol relative</a>
     <a href="#local">Fragment</a>
     <a href="?local=true">Query</a>
-    <script>const scriptOwned = "/script-owned.js";</script>
+    <script>const scriptOwned = "script-owned.js";</script>
     <script>document.addEventListener('DOMContentLoaded', () => document.dispatchEvent(new Event('astro:page-load')), { once: true });</script>
   </body>
 </html>
