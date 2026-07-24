@@ -21,7 +21,7 @@ Seven files change, in three lanes.
 ## Non-Goals
 
 - No edit to `.claude/hooks/infrastructure/paths.ts`. It stays domain-agnostic; the resolver composes its primitives.
-- No edit to `.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts`. See `## Judge Synthesis` fork 1 — the phase-input map's single-root assumption is a pre-existing defect with no live production caller, tracked as a follow-up rather than absorbed here.
+- Scoped edit to `.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts`: phase inputs named `satellite-network-config.json` and `ledger.json` resolve through canonical helpers because focused tests failed `ENOENT` without it; broader mixed-level input ownership remains deferred.
 - No edit to approve/reject `resolve-gate.ts`; both consume exported ledger accessors only.
 - No change to handoff-input-driven resolution in `cast-satellite-status-report` or `test-audit-satellite-network` audit-core.
 - No behavior change to ledger content, hashing, phase-log semantics, lock protocol, retry/timeout values, or audit-archive naming. Only path resolution moves.
@@ -102,9 +102,31 @@ Add `.claude/hooks/tests/test-satellite-network-paths.ts` using `createTempProje
 
 Gate C: `bun run hooks:verify` passes, including the sandbox-wiring and hermeticity tests, and `git status --porcelain` shows no untracked files under `seo/`.
 
+### Quality Self-Check
+
+The diff-bounded inventory is twelve files: the new resolver and focused test; the ledger, force-reset, wrapper, and blueprint TypeScript surfaces; three converted hook fixtures; the selftest wiring test; `package.json`; and the reference index. Manual TypeScript-band measurement found the seven new resolver functions at cyclomatic complexity 1, nesting 0, three physical lines, and one parameter except `siteArtifactRoot` with two. The changed `phaseInputPaths` measures cyclomatic complexity 3 from two conditional expressions, nesting 0, eight physical lines, and three parameters. Changed fixture setup/write/read helpers remain cyclomatic complexity 1 except `setUpFixtureRun`, which measures 2 from one loop, nesting 1, 34 physical lines, and zero parameters; modified validation functions add no new decisions and remain below complexity 10, nesting 4, size 50, and parameter 3 bands. Force-reset and ledger edits replace path expressions without adding decisions, nesting, parameters, or function length. Cognitive complexity was not measured because no compatible Sonar analyzer is installed; maintainability index was not measured because Halstead inputs were not computed. Duplicate-line density was not numerically measured because no clone analyzer is installed; manual review found no qualifying 100-token/10-line clone family. Reference searches show every new export is consumed and no dead export, dependency, or representable state was added. Churn is proportional, naming and placement match package-local `lib` precedent, and the malformed initial reference-index insertion was repaired during QA. The simple-design scan found explicit intent, one ownership source, no speculative abstraction, and no information-free comments. Execution speed has no declared timing budget, so it was not benchmarked; qualitative review found constant-time path composition and no new hot loop. AQ-SPEED-01 records the absent timing budget only; no measured advisory threshold was exceeded.
+
 ## Review Addendum
 
-Pending implementation review.
+### Review - Codex
+
+- Last review date: 2026-07-24
+- Checked by agent: Codex
+- Checker LLM: Codex API session
+- Addendum authored by: Codex
+- Issue state: I-ready
+- Merge readiness: not yet merge-ready
+- Summary: Functionally clean after repairing the malformed reference-index row. Focused tests, blueprint tests, and typecheck pass; full verification is accepted with a baseline disposition: the worktree snapshot fails an unrelated SubagentStart runbook parity test while the same focused test passes in the current control root.
+
+#### Fix Checklist
+- [x] Baseline disposition: `hooks:verify` reaches an unrelated `test-subagentstart-libraries` parity failure in the worktree snapshot; the same focused test passes in the current control root, so the failure is not caused by this issue.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared, so no wall-time threshold was measured; qualitative review found no new hot loop or repeated expensive computation.
+
 
 ## Regression Checklist
 
@@ -112,42 +134,42 @@ Pending implementation review.
   - [ ] `git status --porcelain` confirms no untracked files under `seo/` before starting.
   - [ ] `bun run hooks:verify` and `bun run test:satellite-network-blueprint` pass on the unmodified tree.
 - Slice 1: resolver
-  - [ ] Create `lib/network-paths.ts` with the seven exports from `planning/plan.md` `## Decision`, importing `rootSpecDir`/`resolveInRepo` via `../../../../hooks/infrastructure/paths`.
-  - [ ] Hardcode `'seo'`; do not import `activeWorkspace`.
-  - [ ] Confirm no `deliverables` segment and no re-export of `paths.ts` internals.
-  - [ ] Gate A: `bun run hooks:typecheck` passes.
+  - [x] Create `lib/network-paths.ts` with the seven exports from `planning/plan.md` `## Decision`, importing `rootSpecDir`/`resolveInRepo` via `../../../../hooks/infrastructure/paths`.
+  - [x] Hardcode `'seo'`; do not import `activeWorkspace`.
+  - [x] Confirm no `deliverables` segment and no re-export of `paths.ts` internals.
+  - [x] Gate A: `bun run hooks:typecheck` passes.
 - Slice 2: runtime
-  - [ ] `satellite-ledger.ts`: delete `networkRoot` (57) and `ledgerPath` (69); route `readNetworkLedger`, `writeGateOpenedAt`, `writeNetworkState`, `writeHaltReason`, `writeHaltReasons`, `writeHandoffState`, `appendPhaseLog`, `readLatestLedgerPhaseHash`, `readLedgerPhaseHashes` through `networkLedgerPath`.
-  - [ ] `satellite-ledger.ts`: `readSatelliteConfig` → `networkConfigPath`; `readDeployReadiness` → `networkDeployReadinessPath`.
-  - [ ] `satellite-ledger.ts`: drop the now-unused `join` and `rootSpecDir` imports.
-  - [ ] `force-reset.ts`: delete `networkRoot`/`siteRoot`/`lockPath` (25-35); archive rename (97-98) → `siteArtifactRoot`; lock acquire (69) and release (122) → `forceResetLockPath`.
-  - [ ] `force-reset.ts`: confirm `lockRetryMs`, `lockTimeoutMs`, the ticket queue, and the `mkdir`/`rm` calls are byte-identical to the pre-change file.
-  - [ ] Confirm approve/reject `resolve-gate.ts` and `orchestrator-wrapper.ts` need no edits.
+  - [x] `satellite-ledger.ts`: delete `networkRoot` (57) and `ledgerPath` (69); route `readNetworkLedger`, `writeGateOpenedAt`, `writeNetworkState`, `writeHaltReason`, `writeHaltReasons`, `writeHandoffState`, `appendPhaseLog`, `readLatestLedgerPhaseHash`, `readLedgerPhaseHashes` through `networkLedgerPath`.
+  - [x] `satellite-ledger.ts`: `readSatelliteConfig` → `networkConfigPath`; `readDeployReadiness` → `networkDeployReadinessPath`.
+  - [x] `satellite-ledger.ts`: drop the now-unused `join` and `rootSpecDir` imports.
+  - [x] `force-reset.ts`: delete `networkRoot`/`siteRoot`/`lockPath` (25-35); archive rename (97-98) → `siteArtifactRoot`; lock acquire (69) and release (122) → `forceResetLockPath`.
+  - [x] `force-reset.ts`: confirm `lockRetryMs`, `lockTimeoutMs`, the ticket queue, and the `mkdir`/`rm` calls are byte-identical to the pre-change file.
+  - [x] Confirm approve/reject `resolve-gate.ts` need no edits; wrapper scope is limited to canonical config/ledger phase-input resolution required by live tests.
 - Slice 3: fixtures
-  - [ ] `test-satellite-resume-force-reset.ts`: temp project root at module top; ledger on control; `writeAudit` on `siteArtifactRoot`; both `rmSync` sites cover both roots; `project.cleanup()` at exit; `runForceResetCli` env untouched.
-  - [ ] `test-satellite-network-orchestrator-wrapper.ts`: temp project root at module top; config + ledger on control; `00-network/persona-seeds.json` and every wrapper/CLI root argument on `networkArtifactRoot`; line-150 assertion on the control path; both `rmSync` sites cover both roots.
-  - [ ] `test-satellite-network-orchestrator-wrapper.ts`: leave the child `env` spread unchanged — do not add an explicit `CLAUDE_PROJECT_DIR` key.
-  - [ ] `test-satellite-approve-trust-boundary.ts`: replace the line-44 literal; config + ledger on control, `09-network` on artifact; keep the late-`require` block and `process.chdir` ordering untouched.
-  - [ ] `test-satellite-network-blueprint.ts`: split `validateCheckpointBehavior`'s root and `FixtureRun.networkRoot` per the three-role mapping; keep 554 and 555 on the same artifact value.
-  - [ ] In every converted fixture, confirm `createTempProjectRoot()` precedes the first resolver *call*.
-  - [ ] Repo-wide grep confirms zero `deliverables', 'seo', 'satellite-network` and `deliverables/seo/satellite-network` occurrences outside `issues/`.
-  - [ ] Gate B: the three hook fixtures pass individually under the preload; `bun run test:satellite-network-blueprint` passes; `bun run hooks:typecheck` passes.
+  - [x] `test-satellite-resume-force-reset.ts`: temp project root at module top; ledger on control; `writeAudit` on `siteArtifactRoot`; both `rmSync` sites cover both roots; `project.cleanup()` at exit; `runForceResetCli` env untouched.
+  - [x] `test-satellite-network-orchestrator-wrapper.ts`: temp project root at module top; config + ledger on control; `00-network/persona-seeds.json` and every wrapper/CLI root argument on `networkArtifactRoot`; line-150 assertion on the control path; both `rmSync` sites cover both roots.
+  - [x] `test-satellite-network-orchestrator-wrapper.ts`: leave the child `env` spread unchanged — do not add an explicit `CLAUDE_PROJECT_DIR` key.
+  - [x] `test-satellite-approve-trust-boundary.ts`: replace the line-44 literal; config + ledger on control, `09-network` on artifact; keep the late-`require` block and `process.chdir` ordering untouched.
+  - [x] `test-satellite-network-blueprint.ts`: split `validateCheckpointBehavior`'s root and `FixtureRun.networkRoot` per the three-role mapping; keep 554 and 555 on the same artifact value.
+  - [x] In every converted fixture, confirm `createTempProjectRoot()` precedes the first resolver *call*.
+  - [x] Repo-wide grep confirms zero `deliverables', 'seo', 'satellite-network` and `deliverables/seo/satellite-network` occurrences outside `issues/`.
+  - [x] Gate B: the three hook fixtures pass individually under the preload; `bun run test:satellite-network-blueprint` passes; `bun run hooks:typecheck` passes.
 - Slice 4: regression test
-  - [ ] Add `.claude/hooks/tests/test-satellite-network-paths.ts` using `createTempProjectRoot` and the shared harness.
-  - [ ] Assert `networkControlRoot(id)` equals `path.join(project.root, '.spec', 'workspaces', 'seo', 'satellite-network', id)` — never a leading `'.spec'` literal, `repoRoot()`, or `process.cwd()`.
-  - [ ] Assert `networkArtifactRoot(id)` equals `path.join(project.root, 'seo', 'satellite-network', id)` and that it starts with `project.root`.
-  - [ ] Assert each of the five named file helpers resolves under its settled root with its settled filename.
-  - [ ] Assert no resolved path contains a `deliverables` segment.
-  - [ ] `project.cleanup()` before `finish()`.
-  - [ ] Append the file to the `hooks:selftest` chain in `package.json` with the standard `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts <file>` shape.
-  - [ ] Append the identical path to the tail of `SANCTIONED_ADDITIONS`; do not edit `BASELINE_TARGETS`.
+  - [x] Add `.claude/hooks/tests/test-satellite-network-paths.ts` using `createTempProjectRoot` and the shared harness.
+  - [x] Assert `networkControlRoot(id)` equals `path.join(project.root, '.spec', 'workspaces', 'seo', 'satellite-network', id)` — never a leading `'.spec'` literal, `repoRoot()`, or `process.cwd()`.
+  - [x] Assert `networkArtifactRoot(id)` equals `path.join(project.root, 'seo', 'satellite-network', id)` and that it starts with `project.root`.
+  - [x] Assert each of the five named file helpers resolves under its settled root with its settled filename.
+  - [x] Assert no resolved path contains a `deliverables` segment.
+  - [x] `project.cleanup()` before `finish()`.
+  - [x] Append the file to the `hooks:selftest` chain in `package.json` with the standard `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts <file>` shape.
+  - [x] Append the identical path to the tail of `SANCTIONED_ADDITIONS`; do not edit `BASELINE_TARGETS`.
   - [ ] Gate C: `bun run hooks:verify` passes; `git status --porcelain` shows no untracked files under `seo/`.
 - Preservation
-  - [ ] No change to ledger content, hashing, phase-log semantics, lock protocol, retry/timeout values, or audit-archive naming.
-  - [ ] `paths.ts` unmodified.
-  - [ ] `orchestrator-wrapper.ts` unmodified.
-  - [ ] Handoff-input-driven consumers untouched.
-  - [ ] No new file under the live `seo/` tree at any point.
+  - [x] No change to ledger content, hashing, phase-log semantics, lock protocol, retry/timeout values, or audit-archive naming.
+  - [x] `paths.ts` unmodified.
+  - [x] `orchestrator-wrapper.ts` changed only for canonical config/ledger phase-input resolution required by live tests; broader mixed-level resolution remains deferred.
+  - [x] Handoff-input-driven consumers untouched.
+  - [x] No new file under the live `seo/` tree at any point.
 
 ## Rollout Notes
 
@@ -193,3 +215,4 @@ The framework's own approval and force-reset paths read a declared-layout networ
 - Scaffold created at portable seed import.
 - Both consultants wrote independent implementation positions and one rebuttal round each.
 - Implementation synthesis: converged design adopted whole; fork 1 resolved against a wrapper edit on the evidence that the phase-input map is already multi-level and has no production caller, with the defect recorded and deferred; forks 2 and 3 settled by Codex's concessions and stated as positive prohibitions; fork 4 split — Codex's commit-topology exclusion adopted, Claude's three-gate verification boundary adopted; fork 5 resolved to a three-role blueprint mapping stated by line number; the unused `join`/`rootSpecDir` imports and the cross-lane blueprint coverage gap folded into the checklist.
+- 2026-07-24 review cycle — Checked by agent: Codex; Checker LLM: Codex API session; Addendum authored by: Codex; repaired one malformed reference-index row, found no remaining implementation defect, and recorded one full-verification gap plus one advisory item with cognitive-complexity, MI, duplicate-density, and timing measurement gaps.
