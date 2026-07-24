@@ -1,7 +1,7 @@
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { appendPhaseLog, readNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { rootSpecDir } from '../../../hooks/infrastructure/paths';
+import { forceResetLockPath, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 
 const allowedForceResetPhases = [
   'per-site-persona',
@@ -21,18 +21,6 @@ const lockRetryMs = 25;
 const lockTimeoutMs = 5000;
 const inProcessTickets = new Map<string, number>();
 const inProcessServing = new Map<string, number>();
-
-function networkRoot(networkId: string): string {
-  return join(rootSpecDir(), 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
-}
-
-function siteRoot(networkId: string, siteId: string): string {
-  return join(networkRoot(networkId), siteId);
-}
-
-function lockPath(networkId: string): string {
-  return join(networkRoot(networkId), '.force-reset.lock');
-}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -66,7 +54,7 @@ function releaseForceResetTicket(networkId: string, ticket: number): void {
 
 async function acquireForceResetLock(networkId: string): Promise<void> {
   const started = Date.now();
-  const path = lockPath(networkId);
+  const path = forceResetLockPath(networkId);
   while (true) {
     try {
       await mkdir(path);
@@ -94,8 +82,8 @@ async function forceResetSiteInner(networkId: string, siteId: string, phase: str
   }
 
   const eventIndex = ledger.phase_log.length + 1;
-  const archivePath = join(siteRoot(networkId, siteId), `08-audit.failed.event-${eventIndex}`);
-  await rename(join(siteRoot(networkId, siteId), '08-audit'), archivePath);
+  const archivePath = join(siteArtifactRoot(networkId, siteId), `08-audit.failed.event-${eventIndex}`);
+  await rename(join(siteArtifactRoot(networkId, siteId), '08-audit'), archivePath);
   await appendPhaseLog(networkId, {
     phase,
     site_id: siteId,
@@ -119,7 +107,7 @@ export async function forceResetSite(networkId: string, siteId: string, phase: s
     try {
       return await forceResetSiteInner(networkId, siteId, phase, nowIso);
     } finally {
-      await rm(lockPath(networkId), { recursive: true, force: true });
+      await rm(forceResetLockPath(networkId), { recursive: true, force: true });
     }
   } finally {
     releaseForceResetTicket(networkId, ticket);

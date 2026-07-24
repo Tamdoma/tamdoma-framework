@@ -4,12 +4,15 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
-import { rootSpecDir } from '../infrastructure/paths';
+import { networkArtifactRoot, networkControlRoot, networkLedgerPath, siteArtifactRoot } from '../../workspaces/seo/satellite-network/lib/network-paths';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import { forceResetSite } from '../../skills/admin-satellite-resume/scripts/force-reset';
 import { assert } from './harness/asserts';
 
+const project = createTempProjectRoot('satellite-resume-force-reset-');
 const networkId = 'satellite-resume-force-reset-fixture';
-const networkRoot = join(rootSpecDir(), 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
+const controlRoot = networkControlRoot(networkId);
+const artifactRoot = networkArtifactRoot(networkId);
 
 interface FixtureLedger {
   network_id: string;
@@ -24,14 +27,15 @@ function writeJson(path: string, value: object): void {
 }
 
 function writeAudit(siteId: string): void {
-  writeJson(join(networkRoot, siteId, '08-audit', 'deploy-readiness.json'), {
+  writeJson(join(siteArtifactRoot(networkId, siteId), '08-audit', 'deploy-readiness.json'), {
     overall_status: 'fail'
   });
 }
 
 function writeFixture(): void {
-  rmSync(networkRoot, { recursive: true, force: true });
-  writeJson(join(networkRoot, 'ledger.json'), {
+  rmSync(controlRoot, { recursive: true, force: true });
+  rmSync(artifactRoot, { recursive: true, force: true });
+  writeJson(networkLedgerPath(networkId), {
     network_id: networkId,
     current_state: 'building',
     sites: [
@@ -49,7 +53,7 @@ function writeFixture(): void {
 }
 
 function readLedger(): FixtureLedger {
-  return JSON.parse(readFileSync(join(networkRoot, 'ledger.json'), 'utf8')) as FixtureLedger;
+  return JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as FixtureLedger;
 }
 
 
@@ -125,5 +129,7 @@ await expectReject('live-state refusal', () => forceResetSite(networkId, 'site-l
 await expectReject('handed-off refusal', () => forceResetSite(networkId, 'site-handoff', 'per-site-audit').then(() => undefined), 'SATELLITE_FORCE_RESET_REFUSED');
 await expectReject('unknown phase refusal', () => forceResetSite(networkId, 'site-1', 'invented-phase').then(() => undefined), 'SATELLITE_FORCE_RESET_PHASE_UNKNOWN');
 
-rmSync(networkRoot, { recursive: true, force: true });
+rmSync(controlRoot, { recursive: true, force: true });
+rmSync(artifactRoot, { recursive: true, force: true });
+project.cleanup();
 console.log('satellite-resume-force-reset: ok');

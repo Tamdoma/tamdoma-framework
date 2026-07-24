@@ -4,13 +4,17 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
+import { networkArtifactRoot, networkConfigPath, networkControlRoot, networkLedgerPath } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { rootSpecDir } from '../infrastructure/paths';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import { appendPhaseLog, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { buildDevBuildAstroHandoffInputs, buildImageBootstrapHandoffInputs, resolveImageBootstrapHandoffInputs, SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
 import { assert } from './harness/asserts';
 
+const project = createTempProjectRoot('satellite-network-orchestrator-wrapper-');
 const networkId = 'orchestrator-wrapper-fixture';
-const networkRoot = join(rootSpecDir(), 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
+const controlRoot = networkControlRoot(networkId);
+const artifactRoot = networkArtifactRoot(networkId);
 
 function writeJson(path: string, value: object): void {
   mkdirSync(dirname(path), { recursive: true });
@@ -18,8 +22,9 @@ function writeJson(path: string, value: object): void {
 }
 
 function writeFixture(): void {
-  rmSync(networkRoot, { recursive: true, force: true });
-  writeJson(join(networkRoot, 'satellite-network-config.json'), {
+  rmSync(controlRoot, { recursive: true, force: true });
+  rmSync(artifactRoot, { recursive: true, force: true });
+  writeJson(networkConfigPath(networkId), {
     network_id: networkId,
     network_concurrency_cap: 3,
     strategy: {
@@ -27,10 +32,10 @@ function writeFixture(): void {
     },
     sites: [{ site_id: 'site-1', target_city: 'Phoenix, AZ' }]
   });
-  writeJson(join(networkRoot, '00-network', 'persona-seeds.json'), {
+  writeJson(join(artifactRoot, '00-network', 'persona-seeds.json'), {
     sites: ['site-1']
   });
-  writeJson(join(networkRoot, 'ledger.json'), {
+  writeJson(networkLedgerPath(networkId), {
     network_id: networkId,
     current_state: 'building',
     sites: [{ site_id: 'site-1', current_state: 'building' }],
@@ -39,7 +44,7 @@ function writeFixture(): void {
 }
 
 function readLedger(): { phase_log: Array<{ status: string; input_hash: string; event_type?: string }> } {
-  return JSON.parse(readFileSync(join(networkRoot, 'ledger.json'), 'utf8')) as { phase_log: Array<{ status: string; input_hash: string; event_type?: string }> };
+  return JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { phase_log: Array<{ status: string; input_hash: string; event_type?: string }> };
 }
 
 
@@ -55,7 +60,7 @@ const firstDecision = await wrapper.decideAndRecordPhaseRun(
   networkId,
   'site-1',
   'per-site-persona',
-  networkRoot,
+  artifactRoot,
   '2026-05-11T00:00:00.000Z'
 );
 assert(firstDecision.shouldRun, 'first run should execute when no completed input hash exists');
@@ -77,7 +82,7 @@ const secondDecision = await wrapper.decideAndRecordPhaseRun(
   networkId,
   'site-1',
   'per-site-persona',
-  networkRoot,
+  artifactRoot,
   '2026-05-11T00:00:02.000Z'
 );
 const ledger = readLedger();
@@ -102,28 +107,28 @@ const hardCap = await wrapper.flushStatusReportIfDue(networkId, 30100);
 assert(hardCap, 'status report should flush at hard cap');
 assert(runnerCalls.length === 2, 'hard cap should produce the second status-report invocation');
 
-const astroInputs = buildDevBuildAstroHandoffInputs('site-1', networkRoot);
-assert(astroInputs.image_slots_path === join(networkRoot, '06-images'), 'dev-build-astro handoff should include image_slots_path');
+const astroInputs = buildDevBuildAstroHandoffInputs('site-1', artifactRoot);
+assert(astroInputs.image_slots_path === join(artifactRoot, '06-images'), 'dev-build-astro handoff should include image_slots_path');
 
 const config: SatelliteNetworkConfig = {
   network_id: networkId,
   strategy: { audit_evidence_ttl_days: 30 },
   sites: [{ site_id: 'site-1', target_city: 'Phoenix, AZ' }]
 };
-const imageInputs = buildImageBootstrapHandoffInputs(config, 'site-1', networkRoot);
-assert(imageInputs.persona_path === join(networkRoot, '01-persona', 'persona.json'), 'image handoff should use canonical persona path');
-assert(imageInputs.page_schema_path === join(networkRoot, '02-schema', 'schema.json'), 'image handoff should use canonical page-schema path');
-assert(imageInputs.design_tokens_path === join(networkRoot, '05-design-system', 'tokens.yaml'), 'image handoff should use canonical token path');
+const imageInputs = buildImageBootstrapHandoffInputs(config, 'site-1', artifactRoot);
+assert(imageInputs.persona_path === join(artifactRoot, '01-persona', 'persona.json'), 'image handoff should use canonical persona path');
+assert(imageInputs.page_schema_path === join(artifactRoot, '02-schema', 'schema.json'), 'image handoff should use canonical page-schema path');
+assert(imageInputs.design_tokens_path === join(artifactRoot, '05-design-system', 'tokens.yaml'), 'image handoff should use canonical token path');
 assert(imageInputs.geography === 'Phoenix, AZ', 'image handoff should preserve target_city verbatim');
-assert(imageInputs.output_path === networkRoot, 'image handoff should write against the site root');
-const resolvedImageInputs = await resolveImageBootstrapHandoffInputs(networkId, 'site-1', networkRoot);
+assert(imageInputs.output_path === artifactRoot, 'image handoff should write against the site root');
+const resolvedImageInputs = await resolveImageBootstrapHandoffInputs(networkId, 'site-1', artifactRoot);
 assert(JSON.stringify(resolvedImageInputs) === JSON.stringify(imageInputs), 'runtime image handoff resolution should read network config and compose the exact five fields');
 const cliResult = spawnSync(process.execPath, [
   '.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts',
   'image-bootstrap-handoff-inputs',
   networkId,
   'site-1',
-  networkRoot
+  artifactRoot
 ], { encoding: 'utf8', env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: rootSpecDir() } });
 assert(cliResult.status === 0, `runtime image handoff command should succeed: ${cliResult.stderr}`);
 assert(JSON.stringify(JSON.parse(cliResult.stdout)) === JSON.stringify(imageInputs), 'runtime image handoff command should emit the exact five dispatch inputs');
@@ -131,7 +136,7 @@ for (const inputPath of [imageInputs.persona_path, imageInputs.page_schema_path,
   mkdirSync(dirname(inputPath), { recursive: true });
   writeFileSync(inputPath, '{}', 'utf8');
 }
-const imageHandoffPath = join(networkRoot, 'image-bootstrap-handoff.json');
+const imageHandoffPath = join(artifactRoot, 'image-bootstrap-handoff.json');
 writeJson(imageHandoffPath, { $schema: 'handoff-v1', inputs: JSON.parse(cliResult.stdout) as object });
 const consumerResult = spawnSync(process.execPath, [
   '-e',
@@ -141,12 +146,14 @@ assert(consumerResult.status === 0, `image-bootstrap consumer should accept the 
 assert(stableJsonForHash(JSON.parse(consumerResult.stdout)) === stableJsonForHash(imageInputs as never), 'drafted handoff should deliver the exact five inputs to design-bootstrap-image-slots');
 let missingSiteError = '';
 try {
-  buildImageBootstrapHandoffInputs(config, 'site-2', networkRoot);
+  buildImageBootstrapHandoffInputs(config, 'site-2', artifactRoot);
 } catch (error) {
   missingSiteError = (error as Error).message;
 }
 assert(missingSiteError === 'HALT: SATELLITE_SITE_NOT_FOUND: [site-2]', 'image handoff should fail with the named missing-site error');
 
-assert(existsSync(join(networkRoot, 'ledger.json')), 'fixture ledger should remain available through assertions');
-rmSync(networkRoot, { recursive: true, force: true });
+assert(existsSync(networkLedgerPath(networkId)), 'fixture ledger should remain available through assertions');
+rmSync(controlRoot, { recursive: true, force: true });
+rmSync(artifactRoot, { recursive: true, force: true });
+project.cleanup();
 console.log('satellite-network-orchestrator-wrapper: ok');

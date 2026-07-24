@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { evaluatePhaseInputs } from '../../../../hooks/infrastructure/phase-precondition';
 import { appendPhaseLog, readLatestLedgerPhaseHash, readSatelliteConfig, type SatelliteNetworkConfig } from './satellite-ledger';
+import { networkConfigPath, networkLedgerPath } from '../lib/network-paths';
 
 interface PhaseInputMap {
   [phase: string]: string[];
@@ -68,13 +69,17 @@ function loadPhaseInputMap(): Promise<PhaseInputMap> {
   return phaseInputMapCache;
 }
 
-async function phaseInputPaths(phase: string, siteRoot: string): Promise<string[]> {
+async function phaseInputPaths(networkId: string, phase: string, siteRoot: string): Promise<string[]> {
   const inputMap = await loadPhaseInputMap();
-  return inputMap[phase].map((input) => join(siteRoot, input));
+  return inputMap[phase].map((input) => input === 'satellite-network-config.json'
+    ? networkConfigPath(networkId)
+    : input === 'ledger.json'
+      ? networkLedgerPath(networkId)
+      : join(siteRoot, input));
 }
 
 export async function decidePhaseRun(networkId: string, siteId: string, phase: string, siteRoot: string): Promise<PhaseDecision> {
-  const phaseInputs = await phaseInputPaths(phase, siteRoot);
+  const phaseInputs = await phaseInputPaths(networkId, phase, siteRoot);
   const lastInputHash = await readLatestLedgerPhaseHash(networkId, siteId, phase);
   const evaluation = await evaluatePhaseInputs(phaseInputs, lastInputHash);
   return {

@@ -1,7 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { stableJsonForHash } from '../../../../hooks/infrastructure/hash-canonical';
-import { rootSpecDir } from '../../../../hooks/infrastructure/paths';
+import { networkConfigPath, networkDeployReadinessPath, networkLedgerPath } from '../lib/network-paths';
 
 export interface PhaseLogEntry {
   phase: string;
@@ -54,10 +53,6 @@ export interface SatelliteNetworkConfig {
   [key: string]: string | number | boolean | null | object | undefined;
 }
 
-function networkRoot(networkId: string): string {
-  return join(rootSpecDir(), 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
-}
-
 async function readJson<T>(path: string): Promise<T> {
   return JSON.parse(await readFile(path, 'utf8')) as T;
 }
@@ -66,32 +61,28 @@ async function writeJson(path: string, value: object): Promise<void> {
   await writeFile(path, stableJsonForHash(value as never), 'utf8');
 }
 
-function ledgerPath(networkId: string): string {
-  return join(networkRoot(networkId), 'ledger.json');
-}
-
 export async function readNetworkLedger(networkId: string): Promise<NetworkLedger> {
-  return readJson<NetworkLedger>(ledgerPath(networkId));
+  return readJson<NetworkLedger>(networkLedgerPath(networkId));
 }
 
 export async function readDeployReadiness(networkId: string): Promise<DeployReadiness> {
-  return readJson<DeployReadiness>(join(networkRoot(networkId), '09-network', 'network-deploy-readiness.json'));
+  return readJson<DeployReadiness>(networkDeployReadinessPath(networkId));
 }
 
 export async function readSatelliteConfig(networkId: string): Promise<SatelliteNetworkConfig> {
-  return readJson<SatelliteNetworkConfig>(join(networkRoot(networkId), 'satellite-network-config.json'));
+  return readJson<SatelliteNetworkConfig>(networkConfigPath(networkId));
 }
 
 export async function writeGateOpenedAt(networkId: string, ts: string): Promise<void> {
   const ledger = await readNetworkLedger(networkId);
   if (!ledger.gate_opened_at) ledger.gate_opened_at = ts;
-  await writeJson(ledgerPath(networkId), ledger);
+  await writeJson(networkLedgerPath(networkId), ledger);
 }
 
 export async function writeNetworkState(networkId: string, state: string): Promise<void> {
   const ledger = await readNetworkLedger(networkId);
   ledger.current_state = state;
-  await writeJson(ledgerPath(networkId), ledger);
+  await writeJson(networkLedgerPath(networkId), ledger);
 }
 
 export async function writeHaltReason(networkId: string, siteId: string, reason: string): Promise<void> {
@@ -104,7 +95,7 @@ export async function writeHaltReasons(networkId: string, siteIds: string[], rea
   ledger.sites = ledger.sites.map((site) => halted.has(site.site_id)
     ? { ...site, current_state: 'halted', halt_reason: reason }
     : site);
-  await writeJson(ledgerPath(networkId), ledger);
+  await writeJson(networkLedgerPath(networkId), ledger);
 }
 
 export async function writeHandoffState(networkId: string, siteId: string): Promise<void> {
@@ -112,13 +103,13 @@ export async function writeHandoffState(networkId: string, siteId: string): Prom
   ledger.sites = ledger.sites.map((site) => site.site_id === siteId
     ? { ...site, current_state: 'handed_off', handed_off: true }
     : site);
-  await writeJson(ledgerPath(networkId), ledger);
+  await writeJson(networkLedgerPath(networkId), ledger);
 }
 
 export async function appendPhaseLog(networkId: string, entry: PhaseLogEntry): Promise<void> {
   const ledger = await readNetworkLedger(networkId);
   ledger.phase_log = [...ledger.phase_log, entry];
-  await writeJson(ledgerPath(networkId), ledger);
+  await writeJson(networkLedgerPath(networkId), ledger);
 }
 
 export async function readLatestLedgerPhaseHash(networkId: string, siteId: string, phase: string): Promise<string | null> {

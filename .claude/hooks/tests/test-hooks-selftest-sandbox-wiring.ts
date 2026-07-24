@@ -101,7 +101,8 @@ const SANCTIONED_ADDITIONS: string[] = [
   '.claude/hooks/tests/test-state-fixtures.ts',
   '.claude/hooks/tests/test-temp-project-root.ts',
   '.claude/hooks/tests/test-root-state-guard.ts',
-  '.claude/hooks/tests/test-verify-script-graph.ts'
+  '.claude/hooks/tests/test-verify-script-graph.ts',
+  '.claude/hooks/tests/test-satellite-network-paths.ts'
 ];
 
 function bunfigFiles(directory: string): string[] {

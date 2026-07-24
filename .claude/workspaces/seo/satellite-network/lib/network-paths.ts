@@ -1,0 +1,30 @@
+import { join } from 'node:path';
+import { resolveInRepo, rootSpecDir } from '../../../../hooks/infrastructure/paths';
+
+export function networkControlRoot(networkId: string): string {
+  return join(rootSpecDir(), 'workspaces', 'seo', 'satellite-network', networkId);
+}
+
+export function networkArtifactRoot(networkId: string): string {
+  return resolveInRepo('seo', 'satellite-network', networkId);
+}
+
+export function networkLedgerPath(networkId: string): string {
+  return join(networkControlRoot(networkId), 'ledger.json');
+}
+
+export function networkConfigPath(networkId: string): string {
+  return join(networkControlRoot(networkId), 'satellite-network-config.json');
+}
+
+export function networkDeployReadinessPath(networkId: string): string {
+  return join(networkArtifactRoot(networkId), '09-network', 'network-deploy-readiness.json');
+}
+
+export function siteArtifactRoot(networkId: string, siteId: string): string {
+  return join(networkArtifactRoot(networkId), siteId);
+}
+
+export function forceResetLockPath(networkId: string): string {
+  return join(networkControlRoot(networkId), '.force-reset.lock');
+}

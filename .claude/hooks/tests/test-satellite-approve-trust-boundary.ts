@@ -41,7 +41,7 @@ const rootStateMdPath = join(tempRoot, '.spec', 'orchestrator', 'state.md');
 const statePath = join(tempRoot, '.spec', 'workspaces', 'seo', 'orchestrator', '.hook-state.json');
 const stateMdPath = join(tempRoot, '.spec', 'workspaces', 'seo', 'orchestrator', 'state.md');
 const networkId = 'fixture-network-2026-q2';
-const networkRoot = join(tempRoot, '.spec', 'workspaces', 'seo', 'deliverables', 'seo', 'satellite-network', networkId);
+const { networkConfigPath, networkDeployReadinessPath, networkLedgerPath } = require('../../workspaces/seo/satellite-network/lib/network-paths') as typeof import('../../workspaces/seo/satellite-network/lib/network-paths');
 
 function writeJson(path: string, value: object): void {
   mkdirSync(dirname(path), { recursive: true });
@@ -49,20 +49,20 @@ function writeJson(path: string, value: object): void {
 }
 
 function writeFixture(): void {
-  writeJson(join(networkRoot, 'satellite-network-config.json'), {
+  writeJson(networkConfigPath(networkId), {
     network_id: networkId,
     network_concurrency_cap: 3,
     strategy: {
       audit_evidence_ttl_days: 30
     }
   });
-  writeJson(join(networkRoot, 'ledger.json'), {
+  writeJson(networkLedgerPath(networkId), {
     network_id: networkId,
     current_state: 'awaiting_approval',
     sites: [{ site_id: 'site-1', current_state: 'audited' }],
     phase_log: []
   });
-  writeJson(join(networkRoot, '09-network', 'network-deploy-readiness.json'), {
+  writeJson(networkDeployReadinessPath(networkId), {
     overall_status: 'pass',
     network_audit_completed_at: '2026-05-10T00:00:00.000Z'
   });
