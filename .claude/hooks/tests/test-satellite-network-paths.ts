@@ -38,7 +38,8 @@ test('satellite network paths follow the declared two-root layout', () => {
   assert(networkDeployReadinessPath(networkId) === join(artifactRoot, '09-network', 'network-deploy-readiness.json'), 'network readiness should use the artifact root');
   assert(siteArtifactRoot(networkId, siteId) === join(artifactRoot, siteId), 'site artifacts should use the artifact root');
   assert(forceResetLockPath(networkId) === join(controlRoot, '.force-reset.lock'), 'force-reset lock should use the control root');
-  assert(resolvedPaths.every((path) => !path.split(/[\/]/).includes('deliverables')), 'resolved paths should not contain a deliverables segment');
+  assert(join(controlRoot, 'deliverables').split(/[\\/]/).includes('deliverables'), 'segment check should detect deliverables on this platform');
+  assert(resolvedPaths.every((path) => !path.split(/[\\/]/).includes('deliverables')), 'resolved paths should not contain a deliverables segment');
 });
 
 project.cleanup();
