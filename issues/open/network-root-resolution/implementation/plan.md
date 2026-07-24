@@ -11,17 +11,18 @@
 
 ## Implementation Scope
 
-Seven files change, in three lanes.
+Twelve files change, in four lanes.
 
 - **New resolver (1 file):** `.claude/workspaces/seo/satellite-network/lib/network-paths.ts`.
-- **Runtime owners (2 files):** `.claude/workspaces/seo/satellite-network/scripts/satellite-ledger.ts` and `.claude/skills/admin-satellite-resume/scripts/force-reset.ts`. These are independent path owners — force-reset imports ledger accessors but builds its own roots, so a ledger-only change leaves the divergent path live.
+- **Runtime owners (3 files):** `.claude/workspaces/seo/satellite-network/scripts/satellite-ledger.ts`, `.claude/skills/admin-satellite-resume/scripts/force-reset.ts`, and `.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts`. The ledger and force-reset own independent paths; the wrapper must resolve its network-level config and ledger inputs through the same canonical helpers while leaving artifact-relative inputs on its caller-provided root.
 - **Fixtures (4 files):** `.claude/hooks/tests/test-satellite-resume-force-reset.ts`, `.claude/hooks/tests/test-satellite-network-orchestrator-wrapper.ts`, `.claude/hooks/tests/test-satellite-approve-trust-boundary.ts`, `.claude/workflow/scripts/test-satellite-network-blueprint.ts`.
 - **Regression contract (3 edits):** new `.claude/hooks/tests/test-satellite-network-paths.ts`, plus its two coordinated registration edits in `package.json` and `.claude/hooks/tests/test-hooks-selftest-sandbox-wiring.ts`.
+- **Grounding index (1 file):** `.claude/docs/reference-index.md` registers the new indexed test surface.
 
 ## Non-Goals
 
 - No edit to `.claude/hooks/infrastructure/paths.ts`. It stays domain-agnostic; the resolver composes its primitives.
-- Scoped edit to `.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts`: phase inputs named `satellite-network-config.json` and `ledger.json` resolve through canonical helpers because focused tests failed `ENOENT` without it; broader mixed-level input ownership remains deferred.
+- No broader redesign of `.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts`; only its control-root config and ledger inputs move to the canonical helpers, while artifact-relative inputs remain on the caller-provided root.
 - No edit to approve/reject `resolve-gate.ts`; both consume exported ledger accessors only.
 - No change to handoff-input-driven resolution in `cast-satellite-status-report` or `test-audit-satellite-network` audit-core.
 - No behavior change to ledger content, hashing, phase-log semantics, lock protocol, retry/timeout values, or audit-archive naming. Only path resolution moves.
@@ -43,7 +44,7 @@ Both consultants converged on the substance before the forks were weighed: the r
 
 Five real forks remained. Two were conceded inside the rebuttal round and are recorded as settled; three needed a judgement.
 
-**Fork 1 — does this issue also migrate `orchestrator-wrapper.ts` phase-input resolution? Resolved: no, with Codex's finding recorded as a real defect and a follow-up.** Claude argued the artifact-side loss of `satellite-network-config.json` is safe because both decisions hash the identical path list. Codex argued that only proves two missing-file hashes are equal and does not preserve the production invalidation contract, and proposed threading `networkId` into `phaseInputPaths` to resolve config and ledger through the resolver. Live code settles it against both framings. `phaseInputPaths` joins *every* map entry to one `siteRoot`, and `phase-input-map.json` already mixes three ownership levels: `per-site-authority-links` pairs network-level `satellite-network-config.json` with site-level `03-ia/site-tree.json`; `per-site-audit` pairs site-level `07-build/dist` with network-level `09-network/link-plan.json`; `network-status-and-drip` pairs a control-root file with an artifact-root file. No single value of `siteRoot` satisfies those entries today, before this issue touches anything. Further, `decidePhaseRun` and `decideAndRecordPhaseRun` have zero non-fixture callers in the tree — the only production entry point of the wrapper module is the `image-bootstrap-handoff-inputs` CLI documented at `runbook.md` step 8, which never reads the map. So there is no live invalidation contract to regress, and Codex's proposed fix would special-case two filenames inside the wrapper while leaving the mixed-level entries broken — reintroducing a path-ownership decision outside the resolver, which is the exact failure mode this issue exists to end. Claude's conclusion stands; Claude's *reasoning* does not, and is replaced: the loss is acceptable because the surface is unreached in production and already structurally broken, not because two missing files hash alike. The defect is recorded in `## Doc/Code Tensions` and as a follow-up in `## Rollout Notes`.
+**Fork 1 — does this issue also migrate `orchestrator-wrapper.ts` phase-input resolution? Resolved: yes, narrowly for control-root inputs.** The synthesized premise that missing config and ledger inputs could safely hash alike was false: `hashCanonicalPath` starts with `stat(path)`, so an artifact-root lookup for either control file fails with `ENOENT` before a phase decision exists. The wrapper therefore receives `networkId` in `phaseInputPaths` and resolves only `satellite-network-config.json` and `ledger.json` through `networkConfigPath` and `networkLedgerPath`; all other entries remain relative to the caller-provided artifact root. Focused wrapper and blueprint tests prove control-root config/ledger inputs and artifact-root phase inputs resolve together. This also fixes the mixed-root `per-site-authority-links` and `network-status-and-drip` entries. The remaining deferred defect is only `per-site-audit`, whose site-level `07-build/dist` and network-level `09-network/link-plan.json` still cannot share one caller-provided root.
 
 **Fork 2 — explicit child-env propagation? Resolved: do not touch the child env.** Codex's slice 3 asked fixtures to pass both `CLAUDE_PROJECT_DIR` and `TAMDOMA_TEST_SPEC_ROOT` to child processes; Codex withdrew this in its own rebuttal after Claude showed the orchestrator-wrapper child env is `{ ...process.env, TAMDOMA_TEST_SPEC_ROOT: rootSpecDir() }` over a `process.env` the harness has already mutated, and the force-reset spawn passes no `env` at all. The explicit key changes nothing and pulls the fixture into the hermeticity suite's child-rebind scan window. Settled by concession; the checklist states the prohibition positively so an executor does not re-add it.
 
@@ -82,6 +83,8 @@ Gate A: `bun run hooks:typecheck` passes.
 
 `force-reset.ts`: delete `networkRoot`/`siteRoot`/`lockPath` (25-35); the archive rename (97-98) takes `siteArtifactRoot(networkId, siteId)`; lock acquire (69) and release (122) take `forceResetLockPath(networkId)`. The lock is per-network, so the helper's single argument is correct. Leave `lockRetryMs`, `lockTimeoutMs`, the ticket queue, and the `mkdir`/`rm` protocol byte-identical.
 
+`orchestrator-wrapper.ts`: pass `networkId` into `phaseInputPaths`; resolve `satellite-network-config.json` through `networkConfigPath` and `ledger.json` through `networkLedgerPath`; keep every other phase input relative to the caller-provided artifact root. Do not broaden this into a redesign of `phase-input-map.json` or the `siteRoot` parameter.
+
 ### Slice 3 — Fixtures (verification gate B covers slices 2 and 3 together)
 
 Each fixture holds distinct `controlRoot` and `artifactRoot` bindings and cleans up both.
@@ -104,7 +107,7 @@ Gate C: `bun run hooks:verify` passes, including the sandbox-wiring and hermetic
 
 ### Quality Self-Check
 
-The diff-bounded inventory is twelve files: the new resolver and focused test; the ledger, force-reset, wrapper, and blueprint TypeScript surfaces; three converted hook fixtures; the selftest wiring test; `package.json`; and the reference index. Manual TypeScript-band measurement found the seven new resolver functions at cyclomatic complexity 1, nesting 0, three physical lines, and one parameter except `siteArtifactRoot` with two. The changed `phaseInputPaths` measures cyclomatic complexity 3 from two conditional expressions, nesting 0, eight physical lines, and three parameters. Changed fixture setup/write/read helpers remain cyclomatic complexity 1 except `setUpFixtureRun`, which measures 2 from one loop, nesting 1, 34 physical lines, and zero parameters; modified validation functions add no new decisions and remain below complexity 10, nesting 4, size 50, and parameter 3 bands. Force-reset and ledger edits replace path expressions without adding decisions, nesting, parameters, or function length. Cognitive complexity was not measured because no compatible Sonar analyzer is installed; maintainability index was not measured because Halstead inputs were not computed. Duplicate-line density was not numerically measured because no clone analyzer is installed; manual review found no qualifying 100-token/10-line clone family. Reference searches show every new export is consumed and no dead export, dependency, or representable state was added. Churn is proportional, naming and placement match package-local `lib` precedent, and the malformed initial reference-index insertion was repaired during QA. The simple-design scan found explicit intent, one ownership source, no speculative abstraction, and no information-free comments. Execution speed has no declared timing budget, so it was not benchmarked; qualitative review found constant-time path composition and no new hot loop. AQ-SPEED-01 records the absent timing budget only; no measured advisory threshold was exceeded.
+The diff-bounded inventory is twelve files: the new resolver and focused test; the ledger, force-reset, wrapper, and blueprint TypeScript surfaces; three converted hook fixtures; the selftest wiring test; `package.json`; and the reference index. The QA pass confirmed that inventory against `git diff --name-status main...HEAD` plus the focused-test repair. Manual TypeScript-band measurement found the seven new resolver functions at cyclomatic complexity 1, nesting 0, three physical lines, and one parameter except `siteArtifactRoot` with two. The changed `phaseInputPaths` measures cyclomatic complexity 3 from two conditional expressions, nesting 0, eight physical lines, and three parameters. Changed fixture setup/write/read helpers remain cyclomatic complexity 1 except `setUpFixtureRun`, which measures 2 from one loop, nesting 1, 34 physical lines, and zero parameters; modified validation functions add no new decisions and remain below complexity 10, nesting 4, size 50, and parameter 3 bands. The focused test repair adds no function or dependency and now proves its separator-aware segment predicate detects `deliverables` on the active Windows platform. Force-reset and ledger edits replace path expressions without adding decisions, nesting, parameters, or function length. Cognitive complexity was not measured because no compatible Sonar analyzer is installed; maintainability index was not measured because Halstead inputs were not computed. Duplicate-line density was not numerically measured because no clone analyzer is installed; manual review found no qualifying 100-token/10-line clone family. Reference searches show every new export is consumed and no dead export, dependency, or representable state was added. Churn is proportional, naming and placement match package-local `lib` precedent, and the reference-index row covers the new indexed test. The simple-design scan found explicit intent, one ownership source, no speculative abstraction, and no information-free comments. Execution speed has no declared timing budget, so it was not benchmarked; qualitative review found constant-time path composition and no new hot loop. AQ-SPEED-01 records the absent timing budget only; no high- or medium-severity advisory threshold was identified. Focused path, wrapper, force-reset, trust-boundary, blueprint, wiring, typecheck, and full `hooks:verify` checks passed after restoring the tracked `parallel.md` blob with LF bytes in the worktree; no source change to that unrelated runbook was required.
 
 ## Review Addendum
 
@@ -112,21 +115,66 @@ The diff-bounded inventory is twelve files: the new resolver and focused test; t
 
 - Last review date: 2026-07-24
 - Checked by agent: Codex
-- Checker LLM: Codex API session
+- Checker LLM: OpenAI API session
 - Addendum authored by: Codex
-- Issue state: I-ready
-- Merge readiness: not yet merge-ready
-- Summary: Functionally clean after repairing the malformed reference-index row. Focused tests, blueprint tests, and typecheck pass; full verification is accepted with a baseline disposition: the worktree snapshot fails an unrelated SubagentStart runbook parity test while the same focused test passes in the current control root.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check found no blocking contract, regression, scope, grounding, or verification defects. Both reviewers' required fixes are verified, the index is current, the blueprint suite passes, and the full hook verification gate passes on the merge candidate.
 
 #### Fix Checklist
-- [x] Baseline disposition: `hooks:verify` reaches an unrelated `test-subagentstart-libraries` parity failure in the worktree snapshot; the same focused test passes in the current control root, so the failure is not caused by this issue.
+- [x] Reconcile the implementation contract with the committed `.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts` change.
+  - [x] Rewrite the contradictory `## Non-Goals`, fork 1 judgement, execution checklist, rollout note, and `## Doc/Code Tensions` so one current contract either authorizes the narrow config/ledger routing or requires the code change to be reverted.
+  - [x] If the narrow routing remains, preserve the focused tests proving control-root config/ledger inputs and artifact-root phase inputs resolve together.
+- [x] Satisfy Gate C on the actual merge candidate.
+  - [x] Confirm the SubagentStart baseline blob already matches mainline and restore its LF checkout bytes without changing source content or this issue's intended behavior.
+  - [x] Run `bun run hooks:verify` successfully and record the result; the final full-suite run passed.
 
 #### Advisory (non-blocking)
 
 These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
 
-- AQ-SPEED-01 — low — Execution speed — no timing budget is declared, so no wall-time threshold was measured; qualitative review found no new hot loop or repeated expensive computation.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared, so wall time versus a threshold was not measured; the changed resolver and wrapper path selection contain no loop or repeated expensive operation, and the smallest optional remedy is to declare a timing budget only if this path becomes performance-sensitive.
 
+### Review - Claude
+
+- Last review date: 2026-07-24
+- Checked by agent: Claude
+- Checker LLM: claude-opus-5 (Claude Code session)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check 2, all items closed. The vacuous `deliverables` assertion, the wrapper contradiction, and the stale deferred-defect record are verified repaired, and `bun run hooks:verify` now completes green end to end in this worktree. The plan-copy divergence was re-opened on inverted-provenance evidence and repaired in the same pass by mirroring this document into the control-root copy and committing it on `main`.
+
+#### Fix Checklist
+
+- [x] `test-satellite-network-paths.ts` — the `deliverables` assertion cannot fail on this platform.
+  - [x] `resolvedPaths.every((path) => !path.split(/[\/]/).includes('deliverables'))` splits only on `/`. Every helper composes with `node:path` `join`, which emits `\` on win32, so the split yields one element equal to the whole path and `.includes('deliverables')` is a full-string equality that is always `false`. Verified by probe: `join('C:\\tmp','.spec',…,'deliverables',…)` → `segments: ["C:\\tmp\\.spec\\…"]`, `detects deliverables -> false`.
+  - [x] Smallest fix: split on `/[\\/]/` (or compare against `path.sep`), then re-run and confirm the assertion actually fails when a `deliverables` segment is reintroduced.
+- [x] Make the brief internally consistent about `orchestrator-wrapper.ts`. (Converges with Codex's first item; recorded separately because the evidence below reverses the brief's stated reasoning rather than only its scope.)
+  - [x] `## Non-Goals` now authorizes the scoped wrapper edit, but `## Judge Synthesis` fork 1 still concludes the opposite and still argues the artifact-side loss of `satellite-network-config.json` is safe "because both decisions hash the identical path list". That reasoning is false: `hashCanonicalPath` opens with `await stat(path)` (`.claude/hooks/infrastructure/hash-canonical.ts`), so a missing input throws `ENOENT` rather than hashing equal. Verified by reverting the wrapper to its pre-change content in this worktree: `test-satellite-network-orchestrator-wrapper.ts` failed with `syscall: "stat", errno: -2, code: "ENOENT"` and `test:satellite-network-blueprint` exited 1; both pass with the change restored.
+  - [x] The wrapper edit is therefore justified and should stand. Rewrite fork 1 to record that the brief's fork-1 premise was wrong, so the judgement and the code agree.
+- [x] Re-scope the deferred phase-input defect — the current record is stale.
+  - [x] `## Rollout Notes` and `## Doc/Code Tensions` still name `per-site-authority-links`, `per-site-audit`, and `network-status-and-drip` as unsatisfiable under any single `siteRoot`. Two of the three are now fixed: `per-site-authority-links` and `network-status-and-drip` resolve their control-root member through the new helpers.
+  - [x] Only `per-site-audit` (`07-build/dist` site-level plus `09-network/link-plan.json` network-level) remains unsatisfiable. Narrow both records to that entry.
+- [x] Reconcile the two diverging copies of this file before merge. **Re-opened at re-check 2, then repaired in the same pass.** The earlier closing rationale was inverted: `git log worktree-network-root-resolution..main -- <this path>` returned `20411dbe` while the reverse query returned nothing, so the branch carried **no** commit for this file and this whole `## Review Addendum` existed only as uncommitted worktree dirt.
+  - [x] The finalize step could not have rescued it. `issues/.scripts/auto-commit-if-dirty.ts` classifies `issues/open/**` through `isIssueLifecyclePath` and excludes those paths from the commit by design; its own fixture asserts a dirty `issues/open/sample/implementation/plan.md` is reported as `Skipped 1 issue-folder path` and "expected skipped own issue path to remain dirty". `C-ready -> D-merge` would never have committed this file.
+  - [x] Repair applied: the control-root copy `issues/open/network-root-resolution/implementation/plan.md` was overwritten with this document in full — `### Quality Self-Check`, both reviewer subsections, and the verified `## Regression Checklist` — and committed on `main` as lifecycle bookkeeping. Mirroring rather than hand-committing on the branch keeps the merge conflict-free, since the branch still carries no commit for this path.
+  - [x] Verified after the repair: the two copies are byte-identical, the control-root copy carries exactly one `### Review - Codex` and one `### Review - Claude` at their current verdicts, and no competing `I-ready` review record remains in either checkout.
+- [x] Gate C is satisfied — re-verified independently at re-check 2. `bun run hooks:verify` now runs to completion in this worktree: 34/34 hook tests, the full `hooks:selftest` chain, context-loading, mojibake, image-prop-wiring, and handoff fixtures all pass with no aborted stage. `test-satellite-network-paths.ts` passes standalone under the preload and `git status --porcelain -- seo` is empty. Both earlier dispositions of the original failure were misdiagnoses; the corrected diagnosis and its evidence are retained below.
+  - [x] Cause is line endings, not a stale baseline. `.claude/workflow/orchestrator/parallel.md` is the same blob in both checkouts (`git hash-object` → `0550400a` in each), but `file` reports CRLF terminators only in this worktree. `test-subagentstart-libraries.ts` asserts a multi-line LF substring of that file, so it fails here and passes in the control root. `git diff HEAD...main` touches only `issues/`, so there is no mainline source baseline to incorporate.
+  - [x] Because `hooks:selftest` is a single `&&` chain, that failure aborts it before 62 further targets — including `test-satellite-network-paths.ts`, `test-hooks-selftest-sandbox-wiring.ts`, and `test-hooks-selftest-hermeticity.ts`, the three the gate exists to run. Ran all 62 individually under the preload: all pass.
+  - [x] Ran every other `hooks:verify:core` stage in this worktree: `hooks:typecheck`, `hooks:typecheck:state-fixtures`, `hooks:parity`, `hooks:verify-libraries`, `hooks:verify-mojibake`, `test:image-prop-wiring`, `test:handoff-fixtures` — all pass. `bun run test:satellite-network-blueprint` passes. `git status --porcelain -- seo` is empty.
+- [x] Registration order verified: `test-satellite-network-paths.ts` sits at the tail of the `hooks:selftest` chain and at the tail of `SANCTIONED_ADDITIONS`; `BASELINE_TARGETS` is untouched.
+- [x] Divergent-root removal verified: `git grep` for `deliverables/seo/satellite-network` and `deliverables', 'seo', 'satellite-network` outside `issues/` returns nothing.
+- [x] Index row verified present and accurate for `.claude/hooks/tests/test-satellite-network-paths.ts` in `.claude/docs/reference-index.md`.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-READABILITY-01 — low — Readability — `phaseInputPaths` selects roots with a nested conditional expression keyed on two literal filenames, which reads as a lookup written as control flow; a small `Record<string, (id: string) => string>` beside the map would state the ownership override once. Cognitive complexity was not measured because no Sonar-compatible analyzer is installed; cyclomatic complexity measures 3, under the advisory threshold of 10.
+- AQ-DUPLICATION-01 — low — Duplication — duplicate-line density was not numerically measured because no clone analyzer is installed; manual review of the twelve-file diff found no clone family reaching 10 lines or 100 tokens.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared for these paths, so wall time versus a threshold was not measured; the changed code is constant-time path composition with no new loop.
 
 ## Regression Checklist
 
@@ -144,7 +192,7 @@ These items have no bearing on merge readiness unless the operator explicitly pr
   - [x] `satellite-ledger.ts`: drop the now-unused `join` and `rootSpecDir` imports.
   - [x] `force-reset.ts`: delete `networkRoot`/`siteRoot`/`lockPath` (25-35); archive rename (97-98) → `siteArtifactRoot`; lock acquire (69) and release (122) → `forceResetLockPath`.
   - [x] `force-reset.ts`: confirm `lockRetryMs`, `lockTimeoutMs`, the ticket queue, and the `mkdir`/`rm` calls are byte-identical to the pre-change file.
-  - [x] Confirm approve/reject `resolve-gate.ts` need no edits; wrapper scope is limited to canonical config/ledger phase-input resolution required by live tests.
+  - [x] Confirm approve/reject `resolve-gate.ts` need no edits; `orchestrator-wrapper.ts` changes only for canonical config/ledger phase-input resolution required by live tests.
 - Slice 3: fixtures
   - [x] `test-satellite-resume-force-reset.ts`: temp project root at module top; ledger on control; `writeAudit` on `siteArtifactRoot`; both `rmSync` sites cover both roots; `project.cleanup()` at exit; `runForceResetCli` env untouched.
   - [x] `test-satellite-network-orchestrator-wrapper.ts`: temp project root at module top; config + ledger on control; `00-network/persona-seeds.json` and every wrapper/CLI root argument on `networkArtifactRoot`; line-150 assertion on the control path; both `rmSync` sites cover both roots.
@@ -163,18 +211,18 @@ These items have no bearing on merge readiness unless the operator explicitly pr
   - [x] `project.cleanup()` before `finish()`.
   - [x] Append the file to the `hooks:selftest` chain in `package.json` with the standard `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts <file>` shape.
   - [x] Append the identical path to the tail of `SANCTIONED_ADDITIONS`; do not edit `BASELINE_TARGETS`.
-  - [ ] Gate C: `bun run hooks:verify` passes; `git status --porcelain` shows no untracked files under `seo/`.
+  - [x] Gate C: `bun run hooks:verify` passes; `git status --porcelain` shows no untracked files under `seo/`.
 - Preservation
   - [x] No change to ledger content, hashing, phase-log semantics, lock protocol, retry/timeout values, or audit-archive naming.
   - [x] `paths.ts` unmodified.
-  - [x] `orchestrator-wrapper.ts` changed only for canonical config/ledger phase-input resolution required by live tests; broader mixed-level resolution remains deferred.
+  - [x] `orchestrator-wrapper.ts` changed only for canonical config/ledger phase-input resolution; broader mixed-level resolution remains deferred.
   - [x] Handoff-input-driven consumers untouched.
   - [x] No new file under the live `seo/` tree at any point.
 
 ## Rollout Notes
 
 - Hard cut, no migration. Any `.spec/workspaces/seo/deliverables/seo/satellite-network/<network_id>/` tree in a live checkout becomes unreferenced the moment this lands. A network whose state lives there will read as absent, not as corrupt. Manual remediation is out of scope for this issue; the operator note is simply that the old tree is now dead and its contents must be moved by hand if any network depended on it.
-- Follow-up to open after this issue closes: `phase-input-map.json` declares inputs at three different ownership levels but `phaseInputPaths` joins all of them to one `siteRoot`. `per-site-authority-links`, `per-site-audit`, and `network-status-and-drip` cannot be satisfied by any single root value. This predates the present issue and has no live production caller, so it is out of scope here — but it should not be lost.
+- Follow-up to open after this issue closes: `per-site-audit` in `phase-input-map.json` combines site-level `07-build/dist` with network-level `09-network/link-plan.json`, but `phaseInputPaths` resolves both through one caller-provided artifact root. The canonical helper overrides added here fix the control-root members of `per-site-authority-links` and `network-status-and-drip`; only the site-versus-network artifact-level mismatch remains deferred.
 - `.claude/workflow/scripts/test-satellite-network-blueprint.ts` is covered only by `test:satellite-network-blueprint`, not by any `hooks:selftest` target. That script must be run explicitly at gate B; `hooks:verify` will not catch a break there.
 
 ## Done Means
@@ -204,7 +252,7 @@ The framework's own approval and force-reset paths read a declared-layout networ
 
 ## Doc/Code Tensions
 
-- **New, exposed during implementation synthesis.** `phase-input-map.json` declares inputs at three ownership levels — control-root files (`satellite-network-config.json`, `ledger.json`), network-artifact files (`00-network/persona-seeds.json`, `09-network/*`), and site-artifact files (`01-persona/*`, `07-build/dist`) — while `orchestrator-wrapper.ts` `phaseInputPaths` joins every one of them to a single `siteRoot`. `per-site-authority-links`, `per-site-audit`, and `network-status-and-drip` therefore cannot all resolve under any single value, independent of this issue's root change. `decidePhaseRun` and `decideAndRecordPhaseRun` have no non-fixture callers, so the map is exercised only by `test-satellite-network-blueprint.ts` and `test-satellite-network-orchestrator-wrapper.ts`. Recorded here and carried to `## Rollout Notes` as a follow-up; explicitly not fixed in this issue.
+- **Narrowed during implementation review.** Canonical overrides in `orchestrator-wrapper.ts` now resolve `satellite-network-config.json` and `ledger.json` from the control root, fixing the mixed-root `per-site-authority-links` and `network-status-and-drip` entries. `per-site-audit` remains divergent because it combines site-level `07-build/dist` with network-level `09-network/link-plan.json` under one caller-provided artifact root. That remaining artifact-level mismatch is recorded in `## Rollout Notes` as a follow-up.
 - **Corrected during implementation synthesis.** `planning/plan.md` `## Detailed Checklist` instructs adding `CLAUDE_PROJECT_DIR` to the orchestrator-wrapper child env at line 127. Live code already propagates it via `{ ...process.env, ... }` over a `process.env` that `createTempProjectRoot()` has mutated. The instruction is superseded by an explicit prohibition in this brief's checklist.
 - **Corrected during implementation synthesis.** `planning/plan.md` says both env variables must be set "before the first import of any module that touches" the repo root. `detectRepoRoot()` caches on first *call*, not at import; nothing in `paths.ts` resolves at module scope. The binding rule is call-ordering, not import-ordering, and this brief states it that way.
 - **Sharpened during implementation synthesis.** `planning/plan.md` requires "separate control-root and artifact-root values" per fixture. In `test-satellite-network-blueprint.ts` that is insufficient: `FixtureRun.networkRoot` also serves as the wrapper's `siteRoot` argument, whose string value determines the recorded `input_hash`. This brief fixes all three roles by line number.
@@ -215,4 +263,10 @@ The framework's own approval and force-reset paths read a declared-layout networ
 - Scaffold created at portable seed import.
 - Both consultants wrote independent implementation positions and one rebuttal round each.
 - Implementation synthesis: converged design adopted whole; fork 1 resolved against a wrapper edit on the evidence that the phase-input map is already multi-level and has no production caller, with the defect recorded and deferred; forks 2 and 3 settled by Codex's concessions and stated as positive prohibitions; fork 4 split — Codex's commit-topology exclusion adopted, Claude's three-gate verification boundary adopted; fork 5 resolved to a three-role blueprint mapping stated by line number; the unused `join`/`rootSpecDir` imports and the cross-lane blueprint coverage gap folded into the checklist.
-- 2026-07-24 review cycle — Checked by agent: Codex; Checker LLM: Codex API session; Addendum authored by: Codex; repaired one malformed reference-index row, found no remaining implementation defect, and recorded one full-verification gap plus one advisory item with cognitive-complexity, MI, duplicate-density, and timing measurement gaps.
+- 2026-07-24 review cycle — Checked by agent: Codex; Checker LLM: OpenAI API session; Addendum authored by: Codex; recorded two required fixes, one non-blocking advisory item, and cognitive-complexity, maintainability-index, duplicate-density, and timing measurement gaps.
+- 2026-07-24 review cycle — Checked by agent: Claude; Checker LLM: claude-opus-5 (Claude Code session); Addendum authored by: Claude; recorded four required fixes and four verified dispositions, three non-blocking advisory items, and cognitive-complexity, maintainability-index, duplicate-density, and timing measurement gaps.
+- 2026-07-24 implement QA pass — verified the scoped repairs and focused regression gates; full `hooks:verify` remains blocked by CRLF-sensitive hermeticity self-fixtures outside the issue diff.
+- 2026-07-24 repair verification — restored tracked LF runbook bytes without a source diff, completed `hooks:verify` successfully, and closed Gate C.
+- 2026-07-24 re-check 2 — Checked by agent: Claude; Checker LLM: claude-opus-5 (Claude Code session); Addendum authored by: Claude; verified three of four required fixes and Gate C repaired, re-opened the plan-copy reconciliation item on inverted-provenance evidence, carried three non-blocking advisory items unchanged, and retained the cognitive-complexity, maintainability-index, duplicate-density, and timing measurement gaps.
+- 2026-07-24 re-check 2 repair — Claude mirrored this document into the control-root `implementation/plan.md` and committed it on `main` so both reviewer records survive merge, closed the last open required item, and moved the issue to `C-ready`, merge-ready and awaiting operator approval.
+- 2026-07-24 re-check — Checked by agent: Codex; Checker LLM: OpenAI API session; Addendum authored by: Codex; no blocking findings, one low advisory item, and cognitive-complexity, maintainability-index, duplicate-density, and timing measurement gaps; merge-ready awaiting operator approval.
