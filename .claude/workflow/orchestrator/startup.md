@@ -154,7 +154,7 @@ On every session start, after loading root state:
 1. Check for a pending checkpoint in `state.md`.
 2. Check `/.spec/orchestrator/.hook-state.json` for a blocking `checkpoint_gate`.
 3. If a workspace is active and `workflow_state: awaiting_operator_resume`, read `/.spec/workspaces/<workspace>/orchestrator/resume-state.md` before reconstructing phase intent from conversation summary.
-4. Verify the resume-state parked handoff path, digest, freshness timestamp, and `user_confirmation.proceed: false`; if any check fails, repair the artifact before spawning anything.
+4. Verify the resume-state handoff path, digest, freshness timestamp, and declared park role: `armed_gate` requires `user_confirmation.proceed: false`; `reentry_reference` requires the parked handoff id in the finalized authorization ledger and must not carry explicit `proceed: false`. If readiness fails, use `admin-create-resume-state` as the exempt recovery lane before spawning anything.
 5. If a workspace is active, also inspect `/.spec/workspaces/<workspace>/orchestrator/handoffs/` for pending runtime work.
 6. If a workspace is active, enumerate active `INV-N.md` declarations through `loadActiveInvariants`.
 7. Check `/.spec/orchestrator/.hook-state.json` for a blocking `pending_verification_gate` when the prior phase has not advanced.

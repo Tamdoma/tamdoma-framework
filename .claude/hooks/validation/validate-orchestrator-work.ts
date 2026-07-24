@@ -347,6 +347,20 @@ function validateOrchestratorWork(toolName: string, toolInput: ToolInput): Orche
   return filePath ? validateWritePath(filePath) : { allowed: true };
 }
 
+function matchesParkedReentryHandoff(handoffPath: string, parkedHandoffPath: string, parkedHandoffDigest: string): boolean {
+  const candidatePath = resolveRepoRelativePath(handoffPath).replace(/\\/g, '/');
+  const parkedPath = resolveRepoRelativePath(parkedHandoffPath).replace(/\\/g, '/');
+  if (candidatePath === parkedPath) {
+    return true;
+  }
+
+  try {
+    return sha256Digest(fs.readFileSync(candidatePath, 'utf8')) === parkedHandoffDigest;
+  } catch {
+    return false;
+  }
+}
+
 function validateResumeDispatch(handoffPath: string | null, skillName: string | null = null): OrchestratorWorkResult {
   const workspace = activeWorkspace();
   if (!workspace) {
@@ -374,17 +388,13 @@ function validateResumeDispatch(handoffPath: string | null, skillName: string | 
   const readiness = evaluateResumeReadiness(workspaceState);
   if (readiness.ok) {
     if (readiness.resumeState?.parked_handoff_role === 'reentry_reference' && handoffPath) {
-      const candidatePath = resolveRepoRelativePath(handoffPath).replace(/\\/g, '/');
-      const parkedPath = resolveRepoRelativePath(readiness.resumeState.next_phase_handoff_path).replace(/\\/g, '/');
-      let matchesParkedHandoff = candidatePath === parkedPath;
-      if (!matchesParkedHandoff) {
-        try {
-          matchesParkedHandoff = sha256Digest(fs.readFileSync(candidatePath, 'utf8')) === readiness.resumeState.next_phase_handoff_digest;
-        } catch {
-          matchesParkedHandoff = false;
-        }
-      }
-      if (matchesParkedHandoff) {
+      // Secondary assertion only: classifyExistingAdmission owns the authoritative duplicate-handoff-id refusal.
+      // Path-before-digest reflects pre-validation ownership rewrites; it is a known limitation, not an ordering guarantee.
+      if (matchesParkedReentryHandoff(
+        handoffPath,
+        readiness.resumeState.next_phase_handoff_path,
+        readiness.resumeState.next_phase_handoff_digest
+      )) {
         return {
           allowed: false,
           type: 'resume-dispatch',

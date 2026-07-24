@@ -12,7 +12,7 @@
 | Phase-boundary contract coverage | Blueprint-authored `## Phase Contracts` section scanned by `framework:verify` |
 | Render-layer slice | A named region of rendered HTML a verifier subroutine reads. Named slices: body, meta, head, script, head-link. |
 | Operator invariant | Workspace-scoped `INV-N.md` declaration that resolver-populates into handoff `operator_invariant_refs[]` until superseded |
-| Workspace Resume State | Workspace-scoped `resume-state.md` artifact that parks one next-phase handoff path and digest across a context boundary. Unlike Handoff it is not the invoke payload, unlike Checkpoint it is not approval, unlike Deterministic verification it does not re-verify deliverables, unlike an Approval Log entry it is machine-read, unlike a Correction it is not cross-run learning, and unlike an Operator invariant it is one-shot resume evidence. |
+| Workspace Resume State | Workspace-scoped `resume-state.md` artifact that preserves one handoff path and digest across a context boundary with an explicit park role: `armed_gate` for an unconfirmed next-phase handoff or `reentry_reference` for an already-run handoff retained only as resume provenance. Unlike Handoff it is not the invoke payload, unlike Checkpoint it is not approval, unlike Deterministic verification it does not re-verify deliverables, unlike an Approval Log entry it is machine-read, unlike a Correction it is not cross-run learning, and unlike an Operator invariant it is one-shot resume evidence. |
 
 ## Phase-Boundary Contract Coverage
 

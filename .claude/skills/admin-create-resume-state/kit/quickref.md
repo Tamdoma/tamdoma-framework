@@ -14,8 +14,10 @@ Is there a next-phase handoff candidate?
   |-- no  -> HALT: MISSING_NEXT_HANDOFF_CANDIDATE
   |
   v
-Does the handoff parse and carry user_confirmation.proceed: false?
-  |-- no  -> HALT: INVALID_HANDOFF
+Is parked_handoff_role armed_gate or reentry_reference?
+  |-- armed_gate       -> require user_confirmation.proceed: false
+  |-- reentry_reference -> require a finalized ledger record and no explicit proceed: false
+  |-- neither          -> HALT: INVALID_HANDOFF
   |
   v
 Replace resume-state.md and set workflow_state: awaiting_operator_resume
@@ -31,6 +33,7 @@ Replace resume-state.md and set workflow_state: awaiting_operator_resume
 - last green verification verdicts
 - parked next-phase handoff path
 - parked next-phase handoff digest
+- explicit `parked_handoff_role`: `armed_gate` or `reentry_reference`
 - dispatch cue for the next session
 - carried-forward operator authorizations
 - open items register
