@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: Synthesized; awaiting operator approval to become execution-ready.
+Status: Implemented; awaiting independent review (`C-ready`).
 
 ## Inherited Intent Snapshot
 
@@ -62,20 +62,44 @@ Additionally settled during implementation consulting: no DOM-runtime (browser/j
 5. **Doctrine + registries** — view-transitions/motion-mount guides, analytics one-liners, prefix-safe-references contract, reference-index rows.
 6. **Verification closure** — fixture lane first, then `bun run skills:scan --json`, `bun run hooks:typecheck`, focused verification-gate tests, and `bun run framework:verify` last.
 
+### Quality Self-Check
+
+Assessed changed-file inventory: `.claude/docs/reference-index.md`; `.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt`; `.claude/skills/dev-build-astro/SKILL.md`; `kit/pattern-layout-template.astro`; `libraries/motion-mount-guide.md`; `libraries/view-transitions-guide.md`; `subroutines/analytics/apply-config.md`, `ga4-direct.md`, and `gtm.md`; `subroutines/phases/verification-gates.md` and the new `build-mockup.md`; `verification-gates.json`; `scripts/lib/mockup-prefix/index.js`; `scripts/transform-mockup-prefix.js`; `scripts/verify-mockup-prefix.js`; every file in fixture cases `external-base`, `invalid-css`, `mockup-shim`, `production-router`, `root-absolute`, `router-emitted`, `transform-contract`, and `unresolved`; `package.json`; `package-lock.json`; and `bun.lock`. Direct relationships checked were both CLIs to the shared library, the registered gate and root test script to verifier `--self-test`, the build-mockup subroutine to both CLIs, the verifier to all fixture cases, the layout doctrine to its updated injection snapshot, and the new `postcss-value-parser` dependency to CSS value parsing. JavaScript used the generic Tier-1 band; the Astro template and HTML fixtures used the HTML/accessibility band; changed prose used Agent Markdown; JSON and lockfiles used Tier 1 where applicable.
+
+- AQ-COMPLEXITY-01 — high — Complexity — a TypeScript-compiler AST decision-point count over the three changed JavaScript files measured `parseSrcset` at 19 and the `inspectHtml` visitor at 20 versus the above-15 hard band (McCabe/NIST); the smallest optional remedy is to separate candidate tokenization from descriptor collection and split router/shim inspection from reference collection.
+- AQ-COMPLEXITY-02 — medium — Complexity — the same AST count measured the `transformHtml` visitor at 13, `inspectDist` at 14, and `requestTarget` at 11 versus the at-most-10 advisory threshold; the smallest optional remedy is extraction of attribute projection, per-file inspection, and request normalization branches.
+- AQ-NESTING-01 — medium — Nesting — the AST lexical-control scan measured depth 5 in both HTML visitors versus the maximum-4 threshold; the smallest optional remedy is the same visitor decomposition, without changing parser ownership.
+- AQ-FUNCTION-SIZE-01 — low — Function size — physical body counts measured `parseSrcset` 51 lines, `inspectHtml` 59, `inspectDist` 66, `runPrefixedServeCheck` 52, and verifier `runSelfTest` 62 versus the 50-line advisory threshold; the smallest optional remedy is extracting the already distinct collection and assertion phases. Maximum declared signature width was 3, meeting the threshold.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because no Sonar-compatible analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs`, and cyclomatic values were not substituted.
+- AQ-MAINTAINABILITY-01 — low — Maintainability Index — not measured because Halstead Volume was not computed; the smallest optional analyzer is a JavaScript metrics tool that reports Halstead inputs and the Visual Studio rebased MI formula.
+- AQ-DRY-01 — low — DRY — changed-line duplicate density was not measured because `jscpd` is not installed; manual comparison found no re-inlined constants or exact full-block clone, while the intentionally similar srcset scanner in `integrations/lens/shared.ts` has a different output contract (candidate URLs only versus descriptors required for serialization). The smallest optional analyzer is `jscpd` scoped to the three changed scripts and that live Lens surface.
+- AQ-MARKDOWN-01 — low — Agent Markdown — `wc -l` measured the modified default-loaded `view-transitions-guide.md` at 501 lines versus the under-200 context target, and modified references over about 100 lines still have no short contents list; this is pre-existing structure worsened only by the required doctrine lines. The smallest optional remedy is a separate context-consolidation pass, not expansion of this execution issue. The new `build-mockup.md` is 96 lines, has one H1, and does not skip heading levels.
+- AQ-EXECUTION-01 — low — Execution speed — `TIMEFORMAT` measured `bun run test:mockup-prefix` at 0.196 seconds for the complete fixture corpus, but no timing budget is declared; the loops perform one dist walk followed by bounded parse/inspect passes and do not repeat file I/O inside a nested hot loop. The smallest remedy is declaring a fixture budget if this gate later grows.
+
+Dead-code and elegance review found every new file, CLI, gate, fixture family, package script, dependency, and public CommonJS export reachable from a named consumer; unused helper exports were removed before this report. HTML/accessibility field measurements and Web Vitals are not applicable to the scanner-only fixture corpus, while the changed layout retains its existing title and root-language surfaces and adds no visual content.
+
 ## Review Addendum
 
-None yet.
+Degraded self-QA completed because this tool environment exposes no agent-spawn facility.
+
+- [x] Contract compliance: layout mode, router gate, inline bridge, parser-backed transform, shared verifier, fixture-only registry entry, explicit artifact verification, subroutine, dependency, doctrine, snapshot, and reference-index rows are present.
+- [x] URL coverage: scalar HTML attributes, `srcset`, `imagesrcset`, `ping`, inline and block CSS, stylesheet CSS, nested depths, suffix preservation, `<base href>` resolution, skipped URL classes, and script-text exclusion are fixture-covered.
+- [x] Failure behavior: router, residual root-absolute, unresolved local reference, and external-base fixtures emit the specified failure classes; malformed CSS proves candidate computation finishes before any write.
+- [x] Prefix serving: the transformed corpus passes the temporary-prefix HTTP check, including document-base-relative references; a second transform changes zero files.
+- [x] Regression and scope review: production routing remains the default source branch, page-level override and consumer snippets are unchanged, no client slug is embedded, Lens code is untouched, and leaf-02 script rebasing is not implemented here.
+- [x] Verification: mockup fixtures, JavaScript syntax, gate lifecycle tests, library-injection snapshot tests, motion coverage fixtures, skill scan, hook typecheck, reference-index audit, diff checks, and the full framework verification chain passed. The full chain required temporary LF normalization of pre-existing `.claude/workflow/orchestrator/parallel.md` because its exact-multiline test does not normalize a Windows CRLF checkout; no content change to that unrelated file was retained.
+- [ ] Consumer-only validation remains for rollout: run a real Astro production build and mockup build from a generated site, then perform the documented browser click-through and lifecycle/analytics smoke. No runnable consumer project exists in this framework repository, so these checks were not guessed or marked complete.
 
 ## Regression Checklist
 
 - [ ] Production build with `MOCKUP_BUILD` unset is byte-identical to today's output (router emitted; no shim).
-- [ ] All twelve existing registered gates pass unchanged on a production dist.
+- [ ] All thirteen pre-existing registered gates pass unchanged on a production dist.
 - [ ] `checkMotionMount` passes with zero consumer changes (`scripts/lib/architecture/motion-check.js`).
-- [ ] Page-level `enableViewTransitions={false}` override behavior unchanged in production.
-- [ ] No client slug appears in any new code, fixture, or build output.
-- [ ] `astro:page-load` consumer snippets in `gtm.md`, `ga4-direct.md`, `typed-header-template.astro`, and the layout init script are untouched.
-- [ ] The registered gate suite still satisfies `test-verification-gates.ts` (every gate blocking-compatible, `phases` includes `development`, and the new entry is fixture-only).
-- [ ] `bun run skills:scan --json`, `bun run hooks:typecheck`, `bun run framework:verify` all pass.
+- [x] Page-level `enableViewTransitions={false}` override behavior unchanged in production.
+- [x] No client slug appears in any new code, fixture, or build output.
+- [x] `astro:page-load` consumer snippets in `gtm.md`, `ga4-direct.md`, `typed-header-template.astro`, and the layout init script are untouched.
+- [x] The registered gate suite still satisfies `test-verification-gates.ts` (every gate blocking-compatible, `phases` includes `development`, and the new entry is fixture-only).
+- [x] `bun run skills:scan --json`, `bun run hooks:typecheck`, `bun run framework:verify` all pass.
 
 ## Rollout Notes
 
@@ -102,9 +126,11 @@ Framework-side only; no client project changes. The new dependency (`postcss-val
 
 ## Doc/Code Tensions
 
+- The approved plan says the production registry has twelve existing gates, but live `.claude/skills/dev-build-astro/verification-gates.json` has thirteen before this implementation; execution preserves all thirteen and adds the fixture-only mockup-prefix gate as the fourteenth.
+- The brief inherited Lens's scalar `href` inventory but did not spell out its stricter live `<base href>` contract; execution resolves transformed references against the effective relative base and rejects scheme-qualified or protocol-relative bases so the shared verifier matches `integrations/lens/shared.ts` rather than treating base URLs as ordinary links.
 - The layout template's "Safe for both View Transitions enabled and disabled" comment claims routerless safety the live script does not have (only `astro:page-load`/`astro:before-swap` registrations) — execution step 1 repairs the comment alongside the shim.
 - `package.json` declares `parse5` and `postcss` but no CSS declaration-value parser — `postcss-value-parser` is net-new, justified by grounded absence.
-- No registered gate spawns a server or browser (grounded absence across all twelve `verification-gates.json` entries) — the prefixed-serve check therefore lives in the subroutine, not the registry, and the registered lane stays hermetic.
+- No pre-existing registered gate spawns a server or browser (grounded absence across all thirteen prior `verification-gates.json` entries) — the prefixed-serve check therefore lives in the subroutine, not the registry, and the registered lane stays hermetic.
 - The `consent-lifecycle` gate's conditionality comes from a declared input (`analytics_config_path`), not artifact sniffing — the analogy that briefly justified a trivially-passing project-artifact mockup gate does not hold, which is why the registry entry is fixture-only.
 - Carried from planning: the `integrations/lens/README.md` reference-index row omits its mockup publishing/serving contracts; the live README remains authoritative.
 
@@ -112,3 +138,6 @@ Framework-side only; no client project changes. The new dependency (`postcss-val
 
 - 2026-07-24: Scaffold created at series materialization; awaits planning approval.
 - 2026-07-24: Implementation synthesis — merged both consultant positions and rebuttals. Adopted from Claude: `is:inline` shim with deferred-module ordering proof, `MOCKUP_BUILD` env-flag mode carrier (fail-safe asymmetry), hermetic static resolver with the trailing-slash rule, no DOM-runtime fixture harness, `phases/build-mockup` naming, scripts/fixtures placement. Adopted from Codex: fixture-only gate registration with subroutine-invoked artifact verification, `postcss-value-parser` dependency, all-or-nothing writes, widened `srcset`/`imagesrcset`/`ping` inventory, `{ once: true }` handler, non-interactive prefixed-serve check in the subroutine. No unresolved fork remains.
+- 2026-07-24: Operator approved the implementation synthesis; leaf transitioned `I-synth -> I-ready`.
+- 2026-07-24: Implementation quality self-check recorded the changed-file inventory, measured JavaScript structure, Agent Markdown size, dependency reachability, and fixture timing before QA.
+- 2026-07-24: Degraded self-QA found and fixed effective `<base href>` projection, PowerShell build failure propagation, and the changed default-library injection snapshot; all framework-side automated checks then passed, with consumer build/browser smoke left explicit for rollout.
