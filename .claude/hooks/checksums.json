@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-07-24T21:47:14.520Z",
+  "_generated": "2026-07-24T22:28:33.530Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "f7d2006d78d8b2665fe71ba4daa4cffe860341afce9eabe8d6ebb10f8d11a2ca",
@@ -53,7 +53,7 @@
     "infrastructure/pack-manifest-shared.ts": "f783d4eeedff0c839e8f369cec884e2c20762400f2843440d95d860b4dda1d89",
     "infrastructure/pack-registry.ts": "648e7c70058544fd246103105f1aa2f8dc19fc09d6f40e86cda30454ef2539b6",
     "infrastructure/path-security.ts": "9ae944c4739d5ec2c567ff16b88a77cb611b5375df8b94a17c4ec96501d6f0ae",
-    "infrastructure/paths.ts": "9d7082c5f965f837a80ca970facbfcf293fb31195749cff6f67b4413f0607cf5",
+    "infrastructure/paths.ts": "6f4a487a0c6ffa81e212ba6596ece28b6988315e6113ef634cff6004e5facdc6",
     "infrastructure/phase-actor.ts": "5e9af2e0de8200355d140016d2209ae2c3a60dd6e9ca48ba048208c3025e0bea",
     "infrastructure/phase-contracts-coverage.ts": "6f28129f4d36e45ac57809b3870f8b78c3c7de772c7bcfcb52ef5264cc0c38f0",
     "infrastructure/phase-precondition.ts": "0bcdf412c7904668c65f356aa3186075519190c8bb7a31171b6e726bba551f9f",
@@ -143,7 +143,7 @@
     "tests/test-hash-canonical.ts": "7ab8c4b572ceb9c67497d78f2b78fbef0635157b3aee092ed355cd5ab81df70f",
     "tests/test-hook-runtime-overhead.ts": "d9c51f5bee735449c249c308fb98b3a6fbcf7249a1163f9aeda53127be17c739",
     "tests/test-hook-syntax.ts": "c0a657921d6f1219ab1b2aac5c0d359fa5c3dfc7afa14265ffe54467ad0c6667",
-    "tests/test-hooks-selftest-hermeticity.ts": "79af45dd810ee616ec98b1d4cacdaf634db05d96967eee1ce8b858d147c046a9",
+    "tests/test-hooks-selftest-hermeticity.ts": "36887969df174ab11e7ee9cf92eef20868e89fb359d61b3b5d53c569d1dc927e",
     "tests/test-hooks-selftest-sandbox-wiring.ts": "479e8e277121bd6930cb5e9e8ff6ba176592d3f2eb21aa0b009b3508b2d1c577",
     "tests/test-input-manifest-vocabulary.ts": "510eb98dec8827831504ad451fd82edcc88ae05eefede0cc7d6def25e580b209",
     "tests/test-integration-write-non-canonical.ts": "0094a2ed4ae685832032b88d1d9271a7b602a334bb956ef9c215d5d1b29ae974",

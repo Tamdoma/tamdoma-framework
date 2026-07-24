@@ -25,9 +25,11 @@ const platforms: Array<{ name: string; implementation: PathOperations; repoRoot:
 for (const platform of platforms) {
   for (const fixture of fixtures) {
     const actual = resolveRepoPathWithOps(
-      platform.implementation,
-      platform.repoRoot,
-      platform.specRoot,
+      {
+        operations: platform.implementation,
+        repositoryRoot: platform.repoRoot,
+        specRoot: platform.specRoot,
+      },
       fixture.input,
     );
     const expected = fixture.expected(platform.implementation, platform.repoRoot, platform.specRoot);
@@ -38,9 +40,11 @@ for (const platform of platforms) {
 
   const defaultSpecRoot = platform.implementation.join(platform.repoRoot, '.spec');
   const defaultSpecResult = resolveRepoPathWithOps(
-    platform.implementation,
-    platform.repoRoot,
-    defaultSpecRoot,
+    {
+      operations: platform.implementation,
+      repositoryRoot: platform.repoRoot,
+      specRoot: defaultSpecRoot,
+    },
     '/.spec/workspaces/site/state.md',
   );
   const expectedDefaultSpec = platform.implementation.join(defaultSpecRoot, 'workspaces/site/state.md');
@@ -50,9 +54,11 @@ for (const platform of platforms) {
 
   for (const canonical of ['/.spec/workspaces/site/state.md', '/.claude/workflow/orchestrator.md', '/.temp/report.json']) {
     const canonicalResult = resolveRepoPathWithOps(
-      platform.implementation,
-      platform.repoRoot,
-      platform.specRoot,
+      {
+        operations: platform.implementation,
+        repositoryRoot: platform.repoRoot,
+        specRoot: platform.specRoot,
+      },
       canonical,
     );
     if (platform.implementation.resolve(canonical) === canonicalResult) {

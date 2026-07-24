@@ -15,9 +15,11 @@ export function runCoverage(testVerifyHandoffPath: string): CoverageReport {
   const testVerifyHandoff = readTestVerifyHandoff(resolveRepoPathField(testVerifyHandoffPath));
   const producerHandoff = readDesignMockupHandoff(resolveRepoPathField(testVerifyHandoff.inputs.phase_handoff_path));
   const mode = detectMockupMode(producerHandoff);
-  const writers = extractWriterFiles(producerHandoff.inputs.content_path);
-  assertNoUnmatchedWriters(producerHandoff.outputs.deliverable_dir, writers, mode);
-  const pairs = pairMockups(producerHandoff.outputs.deliverable_dir, writers, mode);
+  const contentPath = resolveRepoPathField(producerHandoff.inputs.content_path);
+  const deliverableDir = resolveRepoPathField(producerHandoff.outputs.deliverable_dir);
+  const writers = extractWriterFiles(contentPath);
+  assertNoUnmatchedWriters(deliverableDir, writers, mode);
+  const pairs = pairMockups(deliverableDir, writers, mode);
   const reports: MockupFileReport[] = pairs.map((pair) => {
     const corpus = extractMockupCorpus(pair.mockup_file);
     const paragraphs = pair.writer_files.flatMap((writer) =>

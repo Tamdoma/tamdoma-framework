@@ -48,6 +48,14 @@ function matches(filePath: string, pattern: RegExp): SourceMatch[] {
   );
 }
 
+function sameFilePath(left: string, right: string): boolean {
+  const normalizedLeft = path.resolve(left);
+  const normalizedRight = path.resolve(right);
+  return process.platform === 'win32'
+    ? normalizedLeft.toLowerCase() === normalizedRight.toLowerCase()
+    : normalizedLeft === normalizedRight;
+}
+
 function filesystemSpecMatches(filePath: string, source: string): SourceMatch[] {
   return FILESYSTEM_SPEC_PATTERNS.flatMap((expression) =>
     Array.from(source.matchAll(expression), (match) => {
@@ -67,7 +75,7 @@ function isSanctionedConstructionProof(match: SourceMatch): boolean {
 
 test('fixture lane has no direct control-root spec construction', () => {
   const offenders = tsFiles(TEST_ROOT)
-    .filter((filePath) => path.resolve(filePath) !== path.resolve(__filename))
+    .filter((filePath) => !sameFilePath(filePath, __filename))
     .flatMap((filePath) =>
       filesystemSpecMatches(filePath, fs.readFileSync(filePath, 'utf8'))
     )
@@ -127,7 +135,7 @@ test('parity repo-file fixtures use the canonical spec-aware resolver', () => {
 test('explicit child project-root rebinds preserve or deliberately bind sandbox state', () => {
   const offenders: SourceMatch[] = [];
   for (const filePath of tsFiles(TEST_ROOT)) {
-    if (filePath === __filename) {
+    if (sameFilePath(filePath, __filename)) {
       continue;
     }
     const source = fs.readFileSync(filePath, 'utf8');

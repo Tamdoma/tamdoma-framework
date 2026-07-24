@@ -12,6 +12,12 @@ export interface PathOperations {
   join(...paths: string[]): string;
 }
 
+export interface RepoPathContext {
+  operations: PathOperations;
+  repositoryRoot: string;
+  specRoot: string;
+}
+
 function walkUpFind(startDir: string): string | null {
   let dir = path.resolve(startDir);
   const root = path.parse(dir).root;
@@ -91,11 +97,10 @@ export function rootSpecDir(): string {
 export const REPO_ROOT_MARKERS: ReadonlySet<string> = new Set(['.spec', '.claude', '.temp']);
 
 export function resolveRepoPathWithOps(
-  operations: PathOperations,
-  repositoryRoot: string,
-  specRoot: string,
+  context: RepoPathContext,
   inputPath: string,
 ): string {
+  const { operations, repositoryRoot, specRoot } = context;
   const normalized = normalizePath(inputPath);
   if (/^[A-Za-z]:\//.test(normalized) || normalized.startsWith('//')) {
     return operations.resolve(inputPath);
@@ -113,7 +118,11 @@ export function resolveRepoPathWithOps(
 }
 
 export function resolveRepoPathField(inputPath: string): string {
-  return resolveRepoPathWithOps(path, repoRoot(), specBaseDir(), inputPath);
+  return resolveRepoPathWithOps({
+    operations: path,
+    repositoryRoot: repoRoot(),
+    specRoot: specBaseDir(),
+  }, inputPath);
 }
 
 export function repoRelativePath(inputPath: string): string {

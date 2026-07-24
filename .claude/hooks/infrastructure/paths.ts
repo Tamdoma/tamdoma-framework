@@ -12,13 +12,9 @@ import { emitFrontmatterParseWarning } from './hook-logger';
 import {
   TEST_SPEC_ROOT_ENV,
   claudeDir,
-  detectRepoRoot,
   normalizePath,
   repoRelativePath,
   repoRoot,
-  resolveInClaude,
-  resolveInRepo,
-  resolveRepoPathField,
   rootSpecDir,
 } from '../../skills/_shared/libraries/repo-paths';
 
@@ -50,9 +46,6 @@ export function resolveInWorkspacePackage(workspace = activeWorkspace(), ...segm
 }
 
 /**
- * Resolve a path relative to repository root.
- */
-/**
  * Returns the repo-root shared business data directory.
  * Global - not workspace-scoped. All workspaces share one .spec/shared/business root.
  */
@@ -67,10 +60,6 @@ export function businessPath(...segments: string[]): string {
   return path.join(businessDir(), ...segments);
 }
 
-/**
- * Resolve a path under the root control-plane .spec directory.
- * This must stay root-only even when a workspace is active.
- */
 /**
  * Resolve a path under the active workspace .spec directory.
  * Falls back to the root .spec directory when no workspace is active.
