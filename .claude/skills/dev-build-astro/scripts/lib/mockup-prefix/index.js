@@ -33,6 +33,18 @@ function trimAsciiWhitespace(value) {
   return value.slice(start, end);
 }
 
+function splitAsciiWhitespace(value) {
+  const tokens = [];
+  let position = 0;
+  while (position < value.length) {
+    while (position < value.length && isAsciiWhitespace(value[position])) position += 1;
+    const start = position;
+    while (position < value.length && !isAsciiWhitespace(value[position])) position += 1;
+    if (position > start) tokens.push(value.slice(start, position));
+  }
+  return tokens;
+}
+
 function splitReference(reference) {
   const suffixIndex = reference.search(/[?#]/);
   return suffixIndex === -1
@@ -140,14 +152,17 @@ function cssUrlNodeValue(node) {
 function decodeLeadingCssSlash(reference) {
   const simpleEscape = reference.match(/^\\([^\r\n\f])/);
   if (simpleEscape?.[1] === '/') return `/${reference.slice(simpleEscape[0].length)}`;
-  const hexEscape = reference.match(/^\\([\da-fA-F]{1,6})(?:\s)?/);
+  const hexEscape = reference.match(/^\\([\da-fA-F]{1,6})(?:[ \t\r\n\f])?/);
   return hexEscape && Number.parseInt(hexEscape[1], 16) === 0x2f
     ? `/${reference.slice(hexEscape[0].length)}`
     : reference;
 }
 
 function projectCssReference(reference, sourceRelativePath) {
-  return projectReference(decodeLeadingCssSlash(reference), sourceRelativePath);
+  const classifiedReference = decodeCssEscapes(reference);
+  return isRootAbsoluteReference(classifiedReference)
+    ? projectReference(decodeLeadingCssSlash(reference), sourceRelativePath)
+    : reference;
 }
 
 function transformCssValue(value, sourceRelativePath) {
@@ -243,7 +258,8 @@ async function parseHtml(content) {
   return { document: parse5.parse(content), serialize: parse5.serialize };
 }
 
-function transformHtmlAttribute(nodeName, attribute, sourceRelativePath, projectionSource) {
+function transformHtmlAttribute(nodeName, attribute, context) {
+  const { sourceRelativePath, projectionSource } = context;
   const attributeSource = nodeName === 'base' && attribute.name === 'href'
     ? sourceRelativePath
     : projectionSource;
@@ -254,8 +270,7 @@ function transformHtmlAttribute(nodeName, attribute, sourceRelativePath, project
     return transformSrcset(attribute.value, projectionSource);
   }
   if (attribute.name === 'ping') {
-    return attribute.value
-      .split(/\s+/)
+    return splitAsciiWhitespace(attribute.value)
       .map((reference) => projectReference(reference, projectionSource))
       .join(' ');
   }
@@ -265,13 +280,13 @@ function transformHtmlAttribute(nodeName, attribute, sourceRelativePath, project
   return attribute.value;
 }
 
-function transformHtmlNode(node, sourceRelativePath, projectionSource) {
+function transformHtmlNode(node, context) {
   for (const attribute of node.attrs || []) {
-    attribute.value = transformHtmlAttribute(node.nodeName, attribute, sourceRelativePath, projectionSource);
+    attribute.value = transformHtmlAttribute(node.nodeName, attribute, context);
   }
   if (node.nodeName !== 'style') return;
   for (const child of node.childNodes || []) {
-    if (child.nodeName === '#text') child.value = transformStylesheet(child.value, projectionSource);
+    if (child.nodeName === '#text') child.value = transformStylesheet(child.value, context.projectionSource);
   }
 }
 
@@ -282,7 +297,8 @@ async function transformHtml(content, sourceRelativePath) {
     ? null
     : projectReference(baseNodeReference, sourceRelativePath);
   const projectionSource = baseProjectionSource(transformedBaseReference, sourceRelativePath);
-  walkHtml(document, (node) => transformHtmlNode(node, sourceRelativePath, projectionSource));
+  const context = Object.freeze({ sourceRelativePath, projectionSource });
+  walkHtml(document, (node) => transformHtmlNode(node, context));
   return serialize(document);
 }
 
@@ -299,7 +315,8 @@ function inspectScript(node, attributes) {
   return { mockupShims, routerMarkers };
 }
 
-function scalarReferenceRecord(nodeName, attribute, sourceRelativePath, projectionSource) {
+function scalarReferenceRecord(nodeName, attribute, context) {
+  const { sourceRelativePath, projectionSource } = context;
   const base = nodeName === 'base' && attribute.name === 'href';
   return {
     reference: attribute.value,
@@ -309,36 +326,37 @@ function scalarReferenceRecord(nodeName, attribute, sourceRelativePath, projecti
   };
 }
 
-function attributeReferenceRecords(nodeName, attribute, sourceRelativePath, projectionSource) {
-  const scalar = scalarReferenceRecord(nodeName, attribute, sourceRelativePath, projectionSource);
+function attributeReferenceRecords(nodeName, attribute, context) {
+  const scalar = scalarReferenceRecord(nodeName, attribute, context);
   if (HTML_URL_ATTRIBUTES.has(attribute.name)) return [scalar];
   if (SRCSET_ATTRIBUTES.has(attribute.name)) {
     return parseSrcset(attribute.value).map(({ url }) => ({ ...scalar, reference: url, base: false }));
   }
   if (attribute.name === 'ping') {
-    return attribute.value.split(/\s+/).map((reference) => ({ ...scalar, reference, base: false }));
+    return splitAsciiWhitespace(attribute.value)
+      .map((reference) => ({ ...scalar, reference, base: false }));
   }
   if (attribute.name === 'style') {
-    return collectStylesheetReferences(`a{${attribute.value}}`, sourceRelativePath)
+    return collectStylesheetReferences(`a{${attribute.value}}`, context.sourceRelativePath)
       .map((reference) => ({ ...scalar, reference, base: false, css: true }));
   }
   return [];
 }
 
-function inspectHtmlNode(node, sourceRelativePath, projectionSource) {
+function inspectHtmlNode(node, context) {
   const attributes = new Map((node.attrs || []).map((attribute) => [attribute.name, attribute.value]));
   const scriptInspection = inspectScript(node, attributes);
   const routerMarkers = scriptInspection.routerMarkers
     + (node.nodeName === 'meta' && attributes.get('name') === 'astro-view-transitions-enabled' ? 1 : 0);
   const references = (node.attrs || []).flatMap((attribute) => (
-    attributeReferenceRecords(node.nodeName, attribute, sourceRelativePath, projectionSource)
+    attributeReferenceRecords(node.nodeName, attribute, context)
   ));
   if (node.nodeName === 'style') {
-    references.push(...collectStylesheetReferences(textContent(node), sourceRelativePath)
+    references.push(...collectStylesheetReferences(textContent(node), context.sourceRelativePath)
       .map((reference) => ({
         reference,
-        sourceRelativePath,
-        resolutionSourceRelativePath: projectionSource,
+        sourceRelativePath: context.sourceRelativePath,
+        resolutionSourceRelativePath: context.projectionSource,
         css: true,
       })));
   }
@@ -348,12 +366,13 @@ function inspectHtmlNode(node, sourceRelativePath, projectionSource) {
 async function inspectHtml(content, sourceRelativePath) {
   const { document } = await parseHtml(content);
   const projectionSource = baseProjectionSource(htmlBaseReference(document), sourceRelativePath);
+  const context = Object.freeze({ sourceRelativePath, projectionSource });
   const references = [];
   let routerMarkers = 0;
   let mockupShims = 0;
 
   walkHtml(document, (node) => {
-    const inspection = inspectHtmlNode(node, sourceRelativePath, projectionSource);
+    const inspection = inspectHtmlNode(node, context);
     references.push(...inspection.references);
     routerMarkers += inspection.routerMarkers;
     mockupShims += inspection.mockupShims;
@@ -363,9 +382,15 @@ async function inspectHtml(content, sourceRelativePath) {
 }
 
 function decodeCssEscapes(value) {
-  return value.replace(/\\([\da-fA-F]{1,6})(?:\s)?|\\([^\r\n\f])/g, (_match, hex, character) => (
+  return value.replace(/\\([\da-fA-F]{1,6})(?:[ \t\r\n\f])?|\\([^\r\n\f])/g, (_match, hex, character) => (
     hex ? String.fromCodePoint(Number.parseInt(hex, 16)) : character
   ));
+}
+
+function classifiedReference(referenceRecord) {
+  return referenceRecord.css
+    ? decodeCssEscapes(referenceRecord.reference)
+    : referenceRecord.reference;
 }
 
 function decodeReferencePath(reference, css) {
@@ -387,7 +412,8 @@ function resolveLocalReference(referenceRecord, fileSet) {
     resolutionSourceRelativePath = referenceRecord.sourceRelativePath,
     css = false,
   } = referenceRecord;
-  if (isSkippedReference(reference) || isRootAbsoluteReference(reference)) return null;
+  const classified = classifiedReference(referenceRecord);
+  if (isSkippedReference(classified) || isRootAbsoluteReference(classified)) return null;
 
   const pathname = decodeReferencePath(reference, css);
   if (!pathname) return null;
@@ -459,10 +485,8 @@ async function inspectDistFile(file) {
 }
 
 function referenceViolation(referenceRecord, fileSet) {
-  const classifiedReference = referenceRecord.css
-    ? decodeLeadingCssSlash(referenceRecord.reference)
-    : referenceRecord.reference;
-  if (isRootAbsoluteReference(classifiedReference)) {
+  const classified = classifiedReference(referenceRecord);
+  if (isRootAbsoluteReference(classified)) {
     return {
       code: 'MOCKUP_ROOT_ABSOLUTE_REF',
       file: referenceRecord.sourceRelativePath,
@@ -477,7 +501,7 @@ function referenceViolation(referenceRecord, fileSet) {
       ref: referenceRecord.reference,
     };
   }
-  if (referenceRecord.base || isSkippedReference(referenceRecord.reference)) return null;
+  if (referenceRecord.base || isSkippedReference(classified)) return null;
   return resolveLocalReference(referenceRecord, fileSet)
     ? null
     : {
@@ -561,7 +585,7 @@ async function runPrefixedServeCheck(distPath) {
     );
 
     for (const referenceRecord of inspection.references) {
-      if (referenceRecord.base || isSkippedReference(referenceRecord.reference)) continue;
+      if (referenceRecord.base || isSkippedReference(classifiedReference(referenceRecord))) continue;
       const resolutionSource = referenceRecord.resolutionSourceRelativePath
         || referenceRecord.sourceRelativePath;
       const sourceUrl = new URL(fileRequestPath(resolutionSource, prefix), origin);

@@ -38,6 +38,20 @@ async function verifyEscapedRootFailure() {
   assert(rootReferences.includes('\\2f assets/logo.svg'));
 }
 
+async function verifyEscapedSkippedReferences() {
+  const { temporaryRoot, distPath } = copyFixture('escaped-skipped');
+  try {
+    const stylesheetPath = path.join(distPath, 'assets', 'site.css');
+    const originalStylesheet = fs.readFileSync(stylesheetPath, 'utf8');
+    assert.deepStrictEqual((await inspectDist(distPath)).violations, []);
+    await transformDist(distPath);
+    assert.strictEqual(fs.readFileSync(stylesheetPath, 'utf8'), originalStylesheet);
+    assert.deepStrictEqual((await inspectDist(distPath)).violations, []);
+  } finally {
+    fs.rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+}
+
 async function runSelfTest() {
   const layoutTemplate = fs.readFileSync(
     path.join(__dirname, '..', 'kit', 'pattern-layout-template.astro'),
@@ -67,6 +81,12 @@ async function runSelfTest() {
     assert(stylesheet.includes('url("bg\\ image.svg")'));
     assert(stylesheet.includes('url(logo.svg)'));
     assert(stylesheet.includes('url("logo.svg")'));
+    assert(stylesheet.includes('url(\\68 ttps://example.com/a.svg)'));
+    assert(stylesheet.includes('url(\\2f\\2f cdn.example.com/a.svg)'));
+    assert(stylesheet.includes('url(\\64 ata:image/svg+xml,%3Csvg%3E)'));
+    assert(stylesheet.includes('url(\\23 local-icon)'));
+    assert(stylesheet.includes('url(\\3f theme=dark)'));
+    assert(nestedHtml.includes('ping="../../ping-one/ ../../ping-two/"'));
 
     const transformedInspection = await inspectDist(distPath);
     assert.deepStrictEqual(transformedInspection.violations, []);
@@ -78,7 +98,9 @@ async function runSelfTest() {
   await verifyExpectedFailure('unresolved', 'MOCKUP_UNRESOLVED_REF');
   await verifyExpectedFailure('router-emitted', 'MOCKUP_ROUTER_EMISSION');
   await verifyExpectedFailure('external-base', 'MOCKUP_UNRESOLVED_REF');
+  await verifyExpectedFailure('ping-non-ascii-whitespace', 'MOCKUP_UNRESOLVED_REF');
   await verifyEscapedRootFailure();
+  await verifyEscapedSkippedReferences();
 
   const invalidFixture = copyFixture('invalid-css');
   try {

@@ -5,3 +5,8 @@
 .hex-escaped-root { background-image: url("\2f assets/logo.svg"); }
 .external { background-image: url(https://example.com/image.svg); }
 .embedded { background-image: url(data:image/svg+xml,%3Csvg%3E); }
+.escaped-external { background-image: url(\68 ttps://example.com/a.svg); }
+.escaped-protocol-relative { background-image: url(\2f\2f cdn.example.com/a.svg); }
+.escaped-data { background-image: url(\64 ata:image/svg+xml,%3Csvg%3E); }
+.escaped-fragment { mask-image: url(\23 local-icon); }
+.escaped-query { background-image: url(\3f theme=dark); }
