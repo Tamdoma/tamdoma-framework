@@ -98,7 +98,7 @@ Rationale: one HTML document can now carry a router violation, a carrier violati
 
 - [x] New `scripts/lib/mockup-prefix/script-references.js`, required by `index.js`. Dependency direction is one-way; the module holds **no** URL classification, so `isRootAbsoluteReference` / `isSkippedReference` stay in `index.js` and no circular require exists.
 - [x] Parse with `babelParser.parse(source, { sourceType: 'unambiguous', ranges: true })`. **Do not carry the precedent's `plugins: ['jsx', 'typescript']`** (`.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts#rewriteJsClasses`) — that precedent scans authored sources; dist artifacts are plain JavaScript, and the plugins would widen what parses successfully and weaken the fail-closed guarantee.
-- [x] Executable inline classification reuses the precedent rule verbatim: `src` present ⇒ not inline (the file lane already covers it); type absent, `module`, or a JavaScript MIME essence ⇒ executable; JSON-LD, importmap, speculationrules, data blocks ⇒ inert (`.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts#isExecutableInlineScript`).
+- [x] Executable inline classification preserves the precedent behavior and classifies MIME types by essence: `src` present ⇒ not inline (the file lane already covers it); type absent, exact `module`, or a JavaScript MIME essence (including parameters) ⇒ executable; JSON-LD, importmap, speculationrules, data blocks ⇒ inert (`.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts#isExecutableInlineScript`).
 - [x] Ordinal attribution reuses the precedent shape: increment over **every** `<script>` node **before** the executable test so ordinals stay stable when inert blocks are skipped; attribute as `${relativePath}#inline-script-${ordinal}` (`.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts#rewriteInlineScripts`).
 - [x] Collect candidate literals with `${line}:${column}` locations following `literalLocation` (`.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts#literalLocation`): string literals, no-expression template literals, and — at the `TemplateLiteral` level only — the template head quasi. Inspecting the head at the parent level (never at `TemplateElement`) is what prevents double reporting; dedupe by source span as the second guard.
 - [x] Convert **only** Babel `SyntaxError` into a parse-error result; every other error propagates. This matches how an invalid-CSS failure already aborts the whole transform rather than degrading (`.claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js#runSelfTest`).
@@ -163,35 +163,35 @@ Assessed inventory: 44 changed files from `git diff --name-only` plus `git ls-fi
 - Checked by agent: Codex
 - Checker LLM: API session (model label not exposed)
 - Addendum authored by: Codex
-- Implementation status: I-ready; both required QA fixes are reproduced and the implementation is ready to advance to C-ready
-- Merge readiness: not yet merge-ready; formal C-ready review remains
-- Summary: Follow-up QA reproduced the exact-slash boundary and complete-script strict-equality repairs, rechecked the contract proportionally, and found no remaining blocking defect or unrelated tracked test mutation. No implementation code was changed during this QA pass.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check verified the required MIME-essence repair and its regression fixture. Parameterized JavaScript MIME types are now scanned without changing absent-type, exact-module, `src`, or inert-data-block behavior; no required findings remain.
 
 #### Fix Checklist
 
-- [x] Make the script exemption apply only when the original candidate value is exactly `"/"`; a whitespace-padded literal such as `" / "` must not inherit the exemption.
-  - [x] Add a fixture assertion that exact `"/"` passes while `" / "` emits `MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF`.
-- [x] Replace the `transform-contract` script `includes` checks with an exact before/after comparison of the executable script text, preserving the green transformed-dist assertion.
-- [x] Re-run `bun run test:mockup-prefix` and the transformed `transform-contract` `--serve-check` after both fixes.
+- [x] Medium — Classify a parameterized JavaScript MIME type by its MIME essence before deciding whether an inline script is executable (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/script-references.js#isExecutableInlineScript`).
+  - [x] Preserve the existing `src`, absent-type, `module`, JavaScript-essence, and inert-data-block behavior while accepting parameters such as `type="text/javascript; charset=utf-8"`.
+  - [x] Add a verifier fixture proving a root-absolute literal in that executable script emits `MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF`; retain an inert non-JavaScript type as a negative control.
+  - [x] Re-run `bun run test:mockup-prefix` and the focused parameterized-MIME reproduction.
 
-#### Verification Gap
+#### Verification Gaps
 
-- `bun run framework:verify` is not green end to end. The prior QA pass reproduced that unchanged `.claude/hooks/tests/test-library-injection.ts` passes 18/18 but leaves tracked `.claude/skills/_shared/libraries/formspark/INDEX.md` inaccessible/deleted in this Windows worktree; the later invariant test then lacks an unrelated file. The file and test are outside the exact 44-file issue inventory. Follow-up QA confirmed the restored file is present with no tracked diff and `bun .claude/hooks/tests/test-validate-handoff-schema-invariants.ts` still passes 17/17 in isolation, so this remains an unrelated workflow/filesystem defect rather than evidence of a `script-url-rebase` regression.
-- Representative kit-built Astro calibration and production byte identity remain unavailable because `astro` is absent, as allowed by the rollout notes. The modeled production carrier check and helper runtime proof pass, but these do not replace the out-of-repo production build check.
+- `bun run framework:verify` still reaches the unchanged `test-subagentstart-libraries.ts` suite and fails its pre-existing parallel-worker prompt-instruction parity assertion with 2 passed / 1 failed; none of that suite's surfaces are in this issue's 44-file diff.
+- Representative kit-built Astro calibration and production byte identity remain unavailable because `astro` is absent, as allowed by the rollout notes. The modeled production carrier check and helper runtime proof pass but do not replace the out-of-repo production build check.
 
 #### Advisory (non-blocking)
 
 These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
 
-- AQ-FUNCTION-SIZE-01 — low — Function size — reproduced with Babel physical `loc` spans: changed `inspectHtml` is 51 lines and changed `runSelfTest` is 98 lines versus the 50-line advisory threshold; extract carrier collection or the transformed-fixture assertion group only if these functions grow again.
-- AQ-SIGNATURE-01 — low — Signature width — reproduced four parameters on private `pushCandidate` and `collectInlineScriptReferences` versus the three-parameter advisory threshold; the independent collection/attribution inputs provide a defensible reason not to add an options bag.
-- AQ-DRY-01 — low — DRY — the sentinel is necessarily repeated across the CommonJS framework boundary and generated-project Astro literal, while the verifier pins the literal to `ASSET_BASE_SENTINEL`; no smaller boundary-preserving remedy was found.
-- AQ-MARKDOWN-01 — low — Agent Markdown — reproduced no contents section in changed established files `kit/README.md` (275 lines), `view-transitions-guide.md` (501), `component-build.md` (149), and `whole-skill-default.md` (1512); adding structural churn is outside this leaf.
-- AQ-EXECUTION-01 — low — Execution speed — the reviewer rerun completed `bun run test:mockup-prefix` in 0.356 seconds with no declared budget; the changed walks remain linear and no unbounded nested recomputation was found.
+- AQ-FUNCTION-SIZE-01 — low — Function size — Babel physical `loc` spans measure changed `inspectHtml` at 51 lines, changed `runPrefixedServeCheck` at 52 lines, and changed `runSelfTest` at 98 lines versus the 50-line advisory threshold; extract carrier collection or one self-test assertion group only if these functions grow again.
+- AQ-SIGNATURE-01 — low — Signature width — Babel AST inspection measures four parameters on private `pushCandidate` and `collectInlineScriptReferences` versus the three-parameter advisory threshold; the independent collection and attribution inputs make an options object unnecessary for this patch.
+- AQ-DRY-01 — low — DRY — `__MOCKUP_ASSET_BASE__` is repeated across the CommonJS framework/generated-project boundary, while `runSelfTest` pins the Astro literal to exported `ASSET_BASE_SENTINEL`; no smaller boundary-preserving remedy was found.
+- AQ-MARKDOWN-01 — low — Agent Markdown — `kit/README.md` (275 lines), `view-transitions-guide.md` (501), `component-build.md` (149), and `whole-skill-default.md` (1512) remain established long files without a contents section; adding unrelated structural churn is outside this leaf.
+- AQ-EXECUTION-01 — low — Execution speed — the re-check's fresh `spawnSync` timing measured the mockup-prefix self-test at 320 ms with no declared budget; the changed dist and AST walks remain linear and no unbounded nested recomputation was found.
 - AQ-COGNITIVE-01 — not measured — Readability — no Sonar-compatible analyzer is installed; `eslint-plugin-sonarjs` is the smallest optional analyzer.
 - AQ-MAINTAINABILITY-01 — not measured — Maintainability — no Halstead Volume was produced, so rebased Maintainability Index was not computed; a Halstead-capable JavaScript metrics analyzer is the smallest optional tool.
-- AQ-DUPLICATION-01 — not measured — Duplicate-line density — reproduced 443 changed/new lines, but no `jscpd`-class analyzer is installed; manual inspection found no qualifying 100-token/10-line clone family beyond intentional fixture-carrier similarity.
-- Below-threshold samples — `transformHtmlAttribute` measures cyclomatic complexity 9 versus 10 (baseline plus its `if`, conditional, and `&&` decision points), changed-code lexical control-flow nesting peaks at 2 versus 4, and all other changed signatures are at or below three parameters. HTML/accessibility review remains proportional: every new HTML document has a title and root language, and no changed fixture adds images, inputs, color, or user-facing landmark semantics.
+- AQ-DUPLICATION-01 — not measured — Duplicate-line density — the commit contains 443 changed/new lines, but no `jscpd`-class analyzer is installed; manual inspection found no qualifying 100-token/10-line clone family beyond intentional one-line fixture-carrier similarity.
+- Below-threshold samples — manual/Babel inspection measures changed-code lexical control-flow nesting at no more than 2 versus 4 and no measured changed function above cyclomatic complexity 10. HTML/accessibility review is proportional: each new document has a title and root language, and no changed fixture adds images, inputs, color, or user-facing landmark semantics.
 
 ### Review - Claude
 
@@ -278,6 +278,7 @@ A kit component that computes an asset URL in JavaScript resolves it correctly u
 - **`external-base` is an expected-failure fixture.** `runSelfTest` registers it as `verifyExpectedFailure('external-base', 'MOCKUP_UNRESOLVED_REF')` (`.claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js#runSelfTest`), so it cannot host the wrong-projection regression assertion proposed during the rebuttal round. The live green authored-`<base href>` document is `transform-contract`'s `services/base/index.html`; step 6 targets that instead.
 - **`data-asset-base` is outside every transformer attribute inventory.** It is absent from `HTML_URL_ATTRIBUTES`, `SRCSET_ATTRIBUTES`, and the `ping`/`style` branches, so `transformHtmlAttribute` returns it unchanged today (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#transformHtmlAttribute`). The sentinel therefore needs an explicit branch; it cannot be projected accidentally, and a non-sentinel value is deliberately left alone so the invariant can see it.
 - **The generated project cannot import the framework's sentinel constant.** `scripts/lib/mockup-prefix/index.js` is CommonJS build tooling; the kit contract copies templates into projects. The template holds the sentinel as literal text, pinned to the exported constant by a `runSelfTest` assertion — one authoritative definition without a generated-project import.
+- **The cited inline-script precedent compares the full normalized `type` string, not the MIME essence.** `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts#isExecutableInlineScript` therefore does not recognize JavaScript MIME parameters even though the implementation contract requires MIME-essence classification. The repair keeps the shared behavior shape but splits parameters before the JavaScript-essence lookup in `.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/script-references.js#isExecutableInlineScript`.
 
 ## Addendum Log
 
@@ -289,3 +290,7 @@ A kit component that computes an asset URL in JavaScript resolves it correctly u
 - 2026-07-24: Quality Self-Check refreshed after QA repair; the exact-slash code and fixture added three changed/new lines without changing the advisory conclusions.
 - 2026-07-24: Codex follow-up QA (API session, model label not exposed) reproduced both required fixes, found no remaining blocking defect or unrelated tracked test mutation, and left the lifecycle at `I-ready` ready for C-ready review.
 - 2026-07-24: Claude formal contract review (claude-opus-5[1m]) found 0 required fixes and 8 advisory items with 3 measurement gaps; diagnosed the sole `framework:verify` failure as a worktree CRLF checkout artifact in an untouched file and ran every suite it aborted, all green; composed `C-fix -> C-ready`.
+- 2026-07-24: Codex contract review (API session, model label not exposed) found one required parameterized-JavaScript-MIME classification fix, recorded 5 advisory items with 3 measurement gaps, and moved the leaf to `C-fix` pending repair and re-check.
+- 2026-07-24: Codex QA (API session, model label not exposed) verified the MIME-essence repair and focused regressions; required and matching checklist items checked, lifecycle state unchanged.
+- 2026-07-24: Codex contract re-check (API session, model label not exposed) verified the required repair, found no open required fixes, retained 5 advisory items with 3 measurement gaps, and recorded merge readiness while holding the leaf at `C-ready` for operator approval.
+- 2026-07-25: Claude reconciled a two-copy divergence found at merge time: the worktree copy carried Codex's later `C-fix -> C-ready` cycle while the control-root copy carried the step checkmarks and the Claude review. Grafted Codex's superseding subsection, its MIME-essence `## Doc/Code Tensions` entry, its log entries, and the corrected step-4 classification wording into the control-root copy; no reviewer subsection content was authored or altered by the other reviewer. The Claude subsection predates the MIME-essence repair and its verdict was not restated.
