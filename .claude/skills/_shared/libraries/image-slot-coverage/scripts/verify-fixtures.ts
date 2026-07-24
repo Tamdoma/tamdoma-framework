@@ -3,8 +3,10 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { TEST_SPEC_ROOT_ENV } from '../../repo-paths';
 import { runCoverage } from './lib/coverage-core';
-import type { ApprovedAuthority, CoverageStatus, EvidenceSource, ImageCoverageReport, SlotClassification } from './lib/types';
+import { readCoverageContext } from './lib/handoff';
+import type { ApprovedAuthority, CoverageContext, CoverageStatus, EvidenceSource, ImageCoverageReport, SlotClassification } from './lib/types';
 
 interface FixtureProjectSpec {
   component_map?: Record<string, { requiresImage?: boolean }>;
@@ -134,6 +136,82 @@ function runFixture(path: string): FixtureResult {
   return { name: path, status: mismatch.length === 0 ? 'pass' : 'fail', message: mismatch };
 }
 
+function runCanonicalHandoffFixture(): FixtureResult {
+  const name = 'canonical /.spec handoff';
+  const fixturePath = join(fixtureRoot, 'all-resolved-pass');
+  const fixture = readFixture(fixturePath);
+  const expected = readExpected(fixturePath);
+  const sandboxRoot = mkdtempSync(join(tmpdir(), 'image-slot-canonical-'));
+  const fixtureRootPath = join(sandboxRoot, 'canonical-image-slot');
+  const projectPath = join(fixtureRootPath, 'project');
+  const distPath = join(projectPath, 'dist');
+  const producerHandoffPath = join(fixtureRootPath, 'producer-handoff.json');
+  const testVerifyHandoffPath = join(fixtureRootPath, 'test-verify-handoff.json');
+  const logPath = join(fixtureRootPath, 'image-coverage-report.json');
+  const canonicalRoot = '/.spec/canonical-image-slot';
+  const previousSpecRoot = process.env[TEST_SPEC_ROOT_ENV];
+
+  try {
+    process.env[TEST_SPEC_ROOT_ENV] = sandboxRoot;
+    materializeProject(projectPath, distPath, fixture);
+    writeJson(producerHandoffPath, {
+      inputs: {
+        output_path: `${canonicalRoot}/project`,
+        project_path: `${canonicalRoot}/project`,
+        dist_path: `${canonicalRoot}/project/dist`,
+        component_library_path: `${canonicalRoot}/project`,
+      },
+      outputs: {},
+    });
+    writeJson(testVerifyHandoffPath, {
+      inputs: {
+        phase_handoff_path: `${canonicalRoot}/producer-handoff.json`,
+        project_path: `${canonicalRoot}/project`,
+        dist_path: `${canonicalRoot}/project/dist`,
+      },
+      outputs: {
+        log_path: `${canonicalRoot}/image-coverage-report.json`,
+      },
+    });
+
+    const canonicalHandoffPath = `${canonicalRoot}/test-verify-handoff.json`;
+    assertCanonicalContext(readCoverageContext(canonicalHandoffPath), {
+      test_verify_handoff_path: testVerifyHandoffPath,
+      phase_handoff_path: producerHandoffPath,
+      project_path: projectPath,
+      dist_path: distPath,
+      log_path: logPath,
+      component_map_path: join(projectPath, '_component-map.json'),
+    });
+    const report = runCoverage(canonicalHandoffPath);
+    const mismatch = expectedMismatch(report, expected);
+    if (mismatch.length > 0 || !existsSync(logPath)) {
+      return { name, status: 'fail', message: mismatch || 'canonical log path was not written under the sandbox root' };
+    }
+    return { name, status: 'pass', message: '' };
+  } finally {
+    if (previousSpecRoot === undefined) delete process.env[TEST_SPEC_ROOT_ENV];
+    else process.env[TEST_SPEC_ROOT_ENV] = previousSpecRoot;
+    rmSync(sandboxRoot, { force: true, recursive: true });
+  }
+}
+
+function assertCanonicalContext(context: CoverageContext, expected: Record<string, string>): void {
+  const actual: Record<string, string> = {
+    test_verify_handoff_path: context.test_verify_handoff_path,
+    phase_handoff_path: context.phase_handoff_path,
+    project_path: context.project_path,
+    dist_path: context.dist_path,
+    log_path: context.log_path,
+    component_map_path: context.component_map_paths[0] ?? '',
+  };
+  for (const [field, expectedPath] of Object.entries(expected)) {
+    if (actual[field] !== expectedPath) {
+      throw new Error(`canonical ${field}: expected ${expectedPath}, received ${actual[field]}`);
+    }
+  }
+}
+
 function materializeProject(projectPath: string, distPath: string, fixture: FixtureProjectSpec): void {
   if (fixture.component_map !== undefined) {
     writeJson(join(projectPath, '_component-map.json'), {
@@ -198,7 +276,7 @@ function writeText(path: string, value: string): void {
   writeFileSync(path, value, 'utf8');
 }
 
-const results = fixtureDirectories(fixtureRoot).map(runFixture);
+const results = [...fixtureDirectories(fixtureRoot).map(runFixture), runCanonicalHandoffFixture()];
 const failed = results.filter((result) => result.status === 'fail');
 for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}${result.message.length === 0 ? '' : ` - ${result.message}`}`);
 if (failed.length > 0) throw new Error(`image slot coverage fixture failures: ${failed.map((result) => result.name).join(', ')}`);
