@@ -141,6 +141,8 @@ This contract deliberately defers implementation work:
 - issues 05-08 own individual skill migrations
 - `handoff-schema.md` remains the handoff schema definition surface; this contract defines field-shape semantics
 
+Scripts that consume handoff path fields must resolve them through `.claude/skills/_shared/libraries/repo-paths`; applying `node:path.resolve` directly to a handoff value violates the runtime contract. Existing skill-local imports of `.claude/hooks/infrastructure/paths` are a bounded legacy exemption pending their dedicated migration; new consumers must use the shared library.
+
 The static verification surface is `.claude/hooks/scripts/scan-skill-shape.ts`, wired into `framework:verify` through `bun run skills:scan`. That scanner owns line-budget enforcement, optional operator-supplied tracker exemptions, catalog presence, ID surjection, plural-field visibility, singular-field residue, and leaf-static checks. Legacy shape findings are reported but non-blocking until the relevant tracker row moves to `migrated` under an explicit `--tracker` config; this contract defines the durable shape while the scanner enforces the mechanical migration guardrails.
 
 ## Citation Anchors

@@ -12,7 +12,7 @@ interface SourceMatch {
 }
 
 const TEST_ROOT = path.join(process.cwd(), '.claude', 'hooks', 'tests');
-const PATHS_FILE = path.join(process.cwd(), '.claude', 'hooks', 'infrastructure', 'paths.ts');
+const REPO_PATHS_FILE = path.join(process.cwd(), '.claude', 'skills', '_shared', 'libraries', 'repo-paths', 'index.ts');
 const SANCTIONED_CONSTRUCTION_PROOFS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ['.claude/hooks/tests/fixtures/spec-root-probe.ts', new Set(["path.join(repoRoot(), '.spec'"])],
   ['.claude/hooks/tests/test-spec-sandbox-paths.ts', new Set(["path.join(repoRoot(), '.spec'"])],
@@ -48,6 +48,14 @@ function matches(filePath: string, pattern: RegExp): SourceMatch[] {
   );
 }
 
+function sameFilePath(left: string, right: string): boolean {
+  const normalizedLeft = path.resolve(left);
+  const normalizedRight = path.resolve(right);
+  return process.platform === 'win32'
+    ? normalizedLeft.toLowerCase() === normalizedRight.toLowerCase()
+    : normalizedLeft === normalizedRight;
+}
+
 function filesystemSpecMatches(filePath: string, source: string): SourceMatch[] {
   return FILESYSTEM_SPEC_PATTERNS.flatMap((expression) =>
     Array.from(source.matchAll(expression), (match) => {
@@ -67,7 +75,7 @@ function isSanctionedConstructionProof(match: SourceMatch): boolean {
 
 test('fixture lane has no direct control-root spec construction', () => {
   const offenders = tsFiles(TEST_ROOT)
-    .filter((filePath) => path.resolve(filePath) !== path.resolve(__filename))
+    .filter((filePath) => !sameFilePath(filePath, __filename))
     .flatMap((filePath) =>
       filesystemSpecMatches(filePath, fs.readFileSync(filePath, 'utf8'))
     )
@@ -108,8 +116,8 @@ test('hermeticity classifier permits logical handoff data strings', () => {
   );
 });
 
-test('paths owns the only production-default resolveInRepo spec construction', () => {
-  const matchesInPaths = matches(PATHS_FILE, /resolveInRepo\(\s*['"]\.spec['"]\s*\)/);
+test('repo paths owns the only production-default resolveInRepo spec construction', () => {
+  const matchesInPaths = matches(REPO_PATHS_FILE, /resolveInRepo\(\s*['"]\.spec['"]\s*\)/);
   assert(
     matchesInPaths.length === 1 && matchesInPaths[0].source.includes('testRoot ? path.resolve(testRoot)'),
     `canonical spec resolver drift: ${JSON.stringify(matchesInPaths)}`
@@ -127,7 +135,7 @@ test('parity repo-file fixtures use the canonical spec-aware resolver', () => {
 test('explicit child project-root rebinds preserve or deliberately bind sandbox state', () => {
   const offenders: SourceMatch[] = [];
   for (const filePath of tsFiles(TEST_ROOT)) {
-    if (filePath === __filename) {
+    if (sameFilePath(filePath, __filename)) {
       continue;
     }
     const source = fs.readFileSync(filePath, 'utf8');

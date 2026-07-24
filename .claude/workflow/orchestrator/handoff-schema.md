@@ -177,6 +177,8 @@ Warnings appear in hook logs as `[WARN]` entries. They do not block skill invoca
 
 ## Path Requirements
 
+Canonical marker-rooted handoff paths use a leading slash with `.spec`, `.claude`, or `.temp` as the first segment. Consumers resolve those values relative to the repository root through `_shared/libraries/repo-paths`; `.spec` is redirected to the active test sandbox when `TAMDOMA_TEST_SPEC_ROOT` is set. Leading-slash paths with any other first segment retain native platform resolution.
+
 ### Input Verification (MANDATORY)
 
 **CRITICAL: All paths in `inputs` must be verified against their manifest contract before writing the handoff.** The orchestrator must never write paths from memory or approximation.
