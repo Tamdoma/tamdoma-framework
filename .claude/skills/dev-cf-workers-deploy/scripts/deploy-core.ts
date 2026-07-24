@@ -3,13 +3,14 @@ import { createRequire } from "module";
 import path from "path";
 import { XMLValidator } from "fast-xml-parser";
 import { dump, load } from "js-yaml";
+import { parse } from "node-html-parser";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import { readJsonFile, writeJsonAtomic, writeYamlAtomic } from "../../_shared/libraries/atomic-write";
 import { assertValidSchema, validateForHalt } from "./libraries/json-schema";
-import { BRING_UP_EVIDENCE_NAME, DEPLOY_ERROR_NAME, GO_LIVE_EVIDENCE_NAME, PREP_EVIDENCE_NAME, REVIEW_DEPLOY_EVIDENCE_NAME, WORKERS_GO_LIVE_PRECUTOVER_SNAPSHOT_NAME, WRANGLER_CONFIG_NAME } from "./libraries/paths";
+import { BRING_UP_EVIDENCE_NAME, DEPLOY_ERROR_NAME, GO_LIVE_EVIDENCE_NAME, PREP_EVIDENCE_NAME, REVIEW_DEPLOY_EVIDENCE_NAME, REVIEW_OFF_EVIDENCE_NAME, WORKERS_GO_LIVE_PRECUTOVER_SNAPSHOT_NAME, WRANGLER_CONFIG_NAME } from "./libraries/paths";
 import {
   BringUpEvidence,
   BringUpHandoff,
@@ -29,6 +30,7 @@ import {
   ProjectDeployConfig,
   ReviewDeployEvidence,
   ReviewDeployHandoff,
+  ReviewOffEvidence,
   ResolvedCloudflareAccount,
   RecoveryResources,
 } from "./libraries/contracts";
@@ -773,6 +775,14 @@ const defaultGoLiveDependencies: GoLiveDependencies = {
   createCfRestClient,
 };
 
+export type ReviewDeployDependencies = {
+  createCfRestClient?: (account: ResolvedCloudflareAccount, dryRun: boolean) => CfRestClient;
+  commitExactFiles?: typeof commitExactFiles;
+  pushProductionBranch?: typeof pushProductionBranch;
+  verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
+  probeReviewWidget?: typeof probeReviewWidget;
+};
+
 const shouldRestoreAfter = (error: DeployHalt): boolean =>
   error.code === "WRANGLER_DEPLOY_FAILED" || error.code === "CF_CUSTOM_DOMAIN_FAILED";
 
@@ -815,55 +825,102 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
   }
 };
 
-const countOccurrences = (value: string, needle: string): number => value.split(needle).length - 1;
+const reviewWidgetProbeAttempts = 3;
+const reviewWidgetProbeRetryDelayMs = 1000;
+
+const inspectReviewScripts = (body: string): Pick<ReviewDeployEvidence["widget_probe"], "runtime_count" | "widget_count" | "runtime_in_head" | "widget_in_body"> => {
+  const root = parse(body);
+  const scripts = root.querySelectorAll("script");
+  const runtimeScripts = scripts.filter((script) => script.getAttribute("src") === reviewRuntimeUrl);
+  const widgetScripts = scripts.filter((script) => script.getAttribute("src") === reviewWidgetUrl);
+  return {
+    runtime_count: runtimeScripts.length,
+    widget_count: widgetScripts.length,
+    runtime_in_head: root.querySelectorAll(`head script[src="${reviewRuntimeUrl}"]`).length === 1,
+    widget_in_body: root.querySelectorAll(`body script[src="${reviewWidgetUrl}"]`).length === 1,
+  };
+};
+
+const reviewProbeValid = (
+  evidence: ReviewDeployEvidence["widget_probe"],
+  expected: "present" | "absent",
+): boolean => evidence.status_code === 200
+  && evidence.content_type.toLowerCase().includes("text/html")
+  && (expected === "present"
+    ? evidence.runtime_count === 1 && evidence.widget_count === 1 && evidence.runtime_in_head && evidence.widget_in_body
+    : evidence.runtime_count === 0 && evidence.widget_count === 0);
 
 export const probeReviewWidget = async (
   url: string,
   expected: "present" | "absent",
 ): Promise<ReviewDeployEvidence["widget_probe"]> => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
-  const contentType = response.headers.get("content-type") ?? "";
-  const body = await response.text();
-  const runtimeCount = countOccurrences(body, reviewRuntimeUrl);
-  const widgetCount = countOccurrences(body, reviewWidgetUrl);
-  const valid = response.status === 200
-    && contentType.toLowerCase().includes("text/html")
-    && (expected === "present" ? runtimeCount === 1 && widgetCount === 1 : runtimeCount === 0 && widgetCount === 0);
-  if (!valid) {
-    halt("REVIEW_WIDGET_PROBE_FAILED", `staging widget probe did not prove review mode ${expected}`, "validation/review-widget", {
-      url,
-      status_code: response.status,
-      content_type: contentType,
-      runtime_count: runtimeCount,
-      widget_count: widgetCount,
-    });
+  let lastEvidence: ReviewDeployEvidence["widget_probe"] | null = null;
+  let lastError: Error | null = null;
+  for (let attempt = 1; attempt <= reviewWidgetProbeAttempts; attempt += 1) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      const body = await response.text();
+      lastEvidence = {
+        status_code: response.status,
+        content_type: response.headers.get("content-type") ?? "",
+        ...inspectReviewScripts(body),
+      };
+      if (reviewProbeValid(lastEvidence, expected)) return lastEvidence;
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+    }
+    if (attempt < reviewWidgetProbeAttempts) {
+      console.warn(JSON.stringify({
+        event: "review_widget_probe_retry",
+        url,
+        expected,
+        attempt,
+        ...(lastEvidence === null ? { error: lastError?.message ?? "unknown probe failure" } : lastEvidence),
+      }));
+      await Bun.sleep(reviewWidgetProbeRetryDelayMs);
+    }
   }
-  return {
-    status_code: response.status,
-    content_type: contentType,
-    runtime_count: runtimeCount,
-    widget_count: widgetCount,
-  };
+  halt("REVIEW_WIDGET_PROBE_FAILED", `staging widget probe did not prove review mode ${expected}`, "validation/review-widget", {
+    url,
+    ...(lastEvidence ?? {
+      status_code: 0,
+      content_type: "",
+      runtime_count: 0,
+      widget_count: 0,
+      runtime_in_head: false,
+      widget_in_body: false,
+    }),
+    ...(lastError === null ? {} : { error: lastError.message }),
+  });
 };
 
-const expectedReviewCommit = async (
-  handoff: ReviewDeployHandoff,
-  config: ProjectDeployConfig,
-  account: ResolvedCloudflareAccount,
-  dryRun: boolean,
-): Promise<{ commitSha: string; remoteCommitVerified: boolean }> => {
+type ReviewCommitContext = {
+  handoff: ReviewDeployHandoff;
+  config: ProjectDeployConfig;
+  account: ResolvedCloudflareAccount;
+  dryRun: boolean;
+  dependencies: ReviewDeployDependencies;
+};
+
+const expectedReviewCommit = async ({
+  handoff,
+  config,
+  account,
+  dryRun,
+  dependencies,
+}: ReviewCommitContext): Promise<{ commitSha: string; remoteCommitVerified: boolean }> => {
   const githubToken = resolveGithubToken(account);
   if (githubToken === null) {
     halt("MISSING_ENV", "review_deploy requires the account github_token_env", "validation/preflight");
   }
   const exactFiles = [WRANGLER_CONFIG_NAME, ...handoff.inputs.affected_files];
-  const commitSha = await commitExactFiles({
+  const commitSha = await (dependencies.commitExactFiles ?? commitExactFiles)({
     project_root: handoff.inputs.project_root,
     files: exactFiles,
     message: "chore(deploy): refresh Lens site review",
     dry_run: dryRun,
   });
-  await pushProductionBranch({
+  await (dependencies.pushProductionBranch ?? pushProductionBranch)({
     owner: config.repo.owner,
     name: config.repo.name,
     project_root: handoff.inputs.project_root,
@@ -871,7 +928,7 @@ const expectedReviewCommit = async (
     github_token: githubToken,
     dry_run: dryRun,
   });
-  const remoteCommitVerified = await verifyRemoteProductionCommit({
+  const remoteCommitVerified = await (dependencies.verifyRemoteProductionCommit ?? verifyRemoteProductionCommit)({
     owner: config.repo.owner,
     name: config.repo.name,
     project_root: handoff.inputs.project_root,
@@ -883,7 +940,10 @@ const expectedReviewCommit = async (
   return { commitSha, remoteCommitVerified };
 };
 
-export const runReviewDeploy = async (handoffPath: string): Promise<ReviewDeployEvidence> => {
+export const runReviewDeploy = async (
+  handoffPath: string,
+  dependencies: ReviewDeployDependencies = {},
+): Promise<ReviewDeployEvidence> => {
   const runId = deployRunId("review-deploy");
   const handoff = await requireReviewDeployHandoff(handoffPath);
   try {
@@ -894,21 +954,21 @@ export const runReviewDeploy = async (handoffPath: string): Promise<ReviewDeploy
     const wrapperPath = reviewWrapperPath(handoff.inputs.project_root, config);
     await assertReviewWrapperMatchesKit(wrapperPath);
     const evidencePath = path.join(path.dirname(handoff.outputs.log_path), REVIEW_DEPLOY_EVIDENCE_NAME);
-    config = {
+    const reviewOnConfig: ProjectDeployConfig = {
       ...config,
       review: {
         mode: "on",
         wrapper_path: reviewWrapperRelativePath(handoff.inputs.project_root, config),
-        build_evidence_path: evidencePath,
-        probe_evidence_path: evidencePath,
       },
     };
+    await writeYamlAtomic(handoff.inputs.project_config_path, reviewOnConfig, projectDeploySchema);
+    config = reviewOnConfig;
     const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
     await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerReviewConfigFromProject(config), null, 2)}\n`);
-    const { commitSha, remoteCommitVerified } = await expectedReviewCommit(handoff, config, account, dryRun);
+    const { commitSha, remoteCommitVerified } = await expectedReviewCommit({ handoff, config, account, dryRun, dependencies });
     const productionTriggerUuid = config.builds.production_trigger_uuid
       ?? halt("BUILDS_TRIGGER_FAILED", "review_deploy requires the established production build trigger", "validation/preflight");
-    const client = createCfRestClient(account, dryRun);
+    const client = (dependencies.createCfRestClient ?? createCfRestClient)(account, dryRun);
     const buildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch);
     const buildStatus = await pollBuild(client, buildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
     if (buildStatus !== "success") {
@@ -918,8 +978,8 @@ export const runReviewDeploy = async (handoffPath: string): Promise<ReviewDeploy
       });
     }
     const widgetProbe = dryRun
-      ? { status_code: 0, content_type: "dry_run", runtime_count: 0, widget_count: 0 }
-      : await probeReviewWidget(config.worker.workers_dev_url, "present");
+      ? { status_code: 0, content_type: "dry_run", runtime_count: 0, widget_count: 0, runtime_in_head: false, widget_in_body: false }
+      : await (dependencies.probeReviewWidget ?? probeReviewWidget)(config.worker.workers_dev_url, "present");
     const evidence: ReviewDeployEvidence = {
       _schema_version: "2.0.0",
       _deploy_run_id: runId,
@@ -938,7 +998,14 @@ export const runReviewDeploy = async (handoffPath: string): Promise<ReviewDeploy
       iso_timestamp: new Date().toISOString(),
     };
     await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
-    await writeYamlAtomic(handoff.inputs.project_config_path, config, projectDeploySchema);
+    await writeYamlAtomic(handoff.inputs.project_config_path, {
+      ...config,
+      review: {
+        ...config.review!,
+        build_evidence_path: evidencePath,
+        probe_evidence_path: evidencePath,
+      },
+    }, projectDeploySchema);
     await writeDone(handoff.outputs.log_path, evidencePath);
     return evidence;
   } catch (error) {
@@ -1046,22 +1113,28 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
   }
 };
 
-const turnReviewModeOff = async (
-  handoff: GoLiveHandoff,
-  config: ProjectDeployConfig,
-  account: ResolvedCloudflareAccount,
-  client: CfRestClient,
-  evidenceDir: string,
-  dependencies: GoLiveDependencies,
-): Promise<ProjectDeployConfig> => {
-  if (config.review?.mode !== "on") return config;
-  const githubToken = resolveGithubToken(account);
-  if (githubToken === null) {
-    halt("REVIEW_MODE_ACTIVE", "go_live cannot prove review-off without the account github_token_env", "validation/review-off", {
-      review_mode_active: true,
-    });
-  }
-  const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
+type ReviewOffContext = {
+  runId: string;
+  handoff: GoLiveHandoff;
+  config: ProjectDeployConfig;
+  account: ResolvedCloudflareAccount;
+  client: CfRestClient;
+  evidenceDir: string;
+  dependencies: GoLiveDependencies;
+};
+
+type ReviewOffSourceContext = {
+  context: ReviewOffContext;
+  staticConfig: WranglerStaticAssetsConfig;
+  githubToken: string;
+};
+
+type ReviewOffSourceEvidence = {
+  commitSha: string;
+  remoteCommitVerified: true;
+};
+
+const staticReviewOffConfig = (config: ProjectDeployConfig): WranglerStaticAssetsConfig => {
   const staticConfig = wranglerConfigFromProject(config);
   const assets = staticConfig.assets as Record<string, unknown>;
   if (Object.prototype.hasOwnProperty.call(staticConfig, "main") || Object.prototype.hasOwnProperty.call(assets, "binding")) {
@@ -1069,6 +1142,16 @@ const turnReviewModeOff = async (
       review_mode_active: true,
     });
   }
+  return staticConfig;
+};
+
+const persistReviewOffSource = async ({
+  context,
+  staticConfig,
+  githubToken,
+}: ReviewOffSourceContext): Promise<ReviewOffSourceEvidence> => {
+  const { handoff, config, dependencies } = context;
+  const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
   await writeFile(wranglerConfigPath, `${JSON.stringify(staticConfig, null, 2)}\n`);
   const commitSha = await (dependencies.commitExactFiles ?? commitExactFiles)({
     project_root: handoff.inputs.project_root,
@@ -1084,7 +1167,7 @@ const turnReviewModeOff = async (
     github_token: githubToken,
     dry_run: false,
   });
-  await (dependencies.verifyRemoteProductionCommit ?? verifyRemoteProductionCommit)({
+  const remoteCommitVerified = await (dependencies.verifyRemoteProductionCommit ?? verifyRemoteProductionCommit)({
     owner: config.repo.owner,
     name: config.repo.name,
     project_root: handoff.inputs.project_root,
@@ -1093,6 +1176,20 @@ const turnReviewModeOff = async (
     expected_commit: commitSha,
     dry_run: false,
   });
+  if (!remoteCommitVerified) {
+    halt("REVIEW_MODE_ACTIVE", "review-off remote commit could not be verified", "validation/review-off", {
+      review_mode_active: true,
+      expected_commit: commitSha,
+    });
+  }
+  return { commitSha, remoteCommitVerified: true };
+};
+
+const proveReviewOffDeployment = async (
+  context: ReviewOffContext,
+  source: ReviewOffSourceEvidence,
+): Promise<ReviewOffEvidence> => {
+  const { runId, handoff, config, client, dependencies } = context;
   const productionTriggerUuid = config.builds.production_trigger_uuid
     ?? halt("REVIEW_MODE_ACTIVE", "go_live cannot prove review-off without the production build trigger", "validation/review-off", {
       review_mode_active: true,
@@ -1106,8 +1203,9 @@ const turnReviewModeOff = async (
       status: buildStatus,
     });
   }
+  let widgetProbe: ReviewDeployEvidence["widget_probe"];
   try {
-    await (dependencies.probeReviewWidget ?? probeReviewWidget)(config.worker.workers_dev_url, "absent");
+    widgetProbe = await (dependencies.probeReviewWidget ?? probeReviewWidget)(config.worker.workers_dev_url, "absent");
   } catch (error) {
     if (error instanceof DeployHalt && error.code === "REVIEW_WIDGET_PROBE_FAILED") {
       halt("REVIEW_MODE_ACTIVE", "staging still serves the Lens widget after the review-off build", "validation/review-off", {
@@ -1116,7 +1214,38 @@ const turnReviewModeOff = async (
     }
     throw error;
   }
-  const proofPath = path.join(evidenceDir, GO_LIVE_EVIDENCE_NAME);
+  return {
+    _schema_version: "2.0.0",
+    _deploy_run_id: runId,
+    deploy_action: "review_off",
+    dry_run: false,
+    worker_name: config.worker.name,
+    wrangler_config_path: path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME),
+    commit_sha: source.commitSha,
+    remote_commit_verified: source.remoteCommitVerified,
+    build_uuid: buildUuid,
+    build_status: "success",
+    static_config_proof: { main_absent: true, assets_binding_absent: true },
+    workers_dev_url: config.worker.workers_dev_url,
+    widget_probe: widgetProbe,
+    iso_timestamp: new Date().toISOString(),
+  };
+};
+
+const turnReviewModeOff = async (context: ReviewOffContext): Promise<ProjectDeployConfig> => {
+  const { handoff, config, account, evidenceDir } = context;
+  if (config.review?.mode !== "on") return config;
+  const githubToken = resolveGithubToken(account);
+  if (githubToken === null) {
+    halt("REVIEW_MODE_ACTIVE", "go_live cannot prove review-off without the account github_token_env", "validation/review-off", {
+      review_mode_active: true,
+    });
+  }
+  const staticConfig = staticReviewOffConfig(config);
+  const sourceEvidence = await persistReviewOffSource({ context, staticConfig, githubToken });
+  const evidence = await proveReviewOffDeployment(context, sourceEvidence);
+  const proofPath = path.join(evidenceDir, REVIEW_OFF_EVIDENCE_NAME);
+  await writeJsonAtomic(proofPath, evidence, deployLogSchema);
   const nextConfig: ProjectDeployConfig = {
     ...config,
     review: {
@@ -1206,7 +1335,7 @@ export const runGoLive = async (
         [],
       );
     }
-    config = await turnReviewModeOff(handoff, config, account, client, evidenceDir, dependencies);
+    config = await turnReviewModeOff({ runId, handoff, config, account, client, evidenceDir, dependencies });
     const precutoverSnapshotPath = plannedDeletedRecords.length === 0
       ? undefined
       : await writePrecutoverSnapshot(evidenceDir, config.worker.zone_id, config.worker.custom_domains, plannedDeletedRecords, new Date().toISOString());

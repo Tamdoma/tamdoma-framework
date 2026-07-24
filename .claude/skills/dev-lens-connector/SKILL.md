@@ -45,7 +45,7 @@ inputs:
         - key: site_host
           type: string
           description: "Registered workers.dev host serving the review deployment."
-        - key: built_page_path
+        - key: built_dist_path
           type: path
           description: "Known local built HTML page used as identity authority."
         - key: deployment_evidence_path
@@ -117,7 +117,7 @@ Take either audited mockup variants or a deployed built site to a client-ready L
 | `connectors/provision` | Ensure project → operator id-paste pause → mockup host → CNAME wait → refresh → domain → project key; idempotent across re-runs. | The Lens project surface for a client is not fully provisioned. | yes | project_name, mockup_host | provisioned project + review-state write |
 | `connectors/publish` | Generate the deterministic gallery, compose the upload, ensure one review link starting at the gallery, verify identity round-trip, write round state. | Variants (round 1) or the refined canon (loop rounds) are ready for client review. | yes | variants_dir, deliverable_dir | shareable review URL + `round-NNN/publish.json` |
 | `connectors/register-site-host` | Register an exact built-site staging host through the guarded Lens integration command. | A workers.dev staging deployment is ready for Lens review. | yes | site_host | registered host evidence |
-| `connectors/open-site-round` | Verify the served build and exactly-once widget markers, ensure the root review link, and open durable site review state. | A successful review deployment is ready to share. | yes | deliverable_dir, site_host, built_page_path, deployment_evidence_path | root review URL + site round state |
+| `connectors/open-site-round` | Verify the served build and exactly-once widget markers, ensure the root review link, and open durable site review state. | A successful review deployment is ready to share. | yes | deliverable_dir, site_host, built_dist_path, deployment_evidence_path | root review URL + site round state |
 | `connectors/pull` | Run the integration pull and copy the snapshot byte-identically into `_lens-review/round-NNN/annotations.json`; report that path for refine's `annotations_path`. | The client has annotated and refine needs a fresh snapshot. | yes | deliverable_dir | durable snapshot path + freshness state |
 | `connectors/resolve` | Consume leaf 03's `_applied-annotations.json`, collect one batch confirmation, dispatch N single-id guarded resolves, record per-id outcomes, continue-then-HALT on partial failure. | A refine round is applied and its annotations should close in Lens. | yes | applied_annotations_path, resolve_confirmed | per-id outcomes in `round-NNN/resolve.json` |
 | `connectors/verify-closures` | Audit resolved Lens annotations against one supplied proof manifest without mutating Lens or review state. | A resolved-state proof coverage report is needed. | yes | deliverable_dir, applied_annotations_path | integration-owned `verify-closures.latest.json` |

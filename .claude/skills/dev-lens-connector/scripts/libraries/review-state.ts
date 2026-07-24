@@ -92,6 +92,15 @@ function parseReviewLink(raw: unknown, filePath: string): ReviewLinkState {
   };
 }
 
+const roundPathFields = [
+  'publish_path',
+  'annotations_path',
+  'resolve_path',
+  'deployment_path',
+  'applied_annotations_path',
+  'verification_path'
+] as const;
+
 function parseRound(raw: unknown, index: number, filePath: string): ReviewRoundState {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error(`Review state ${filePath} is invalid: expected object rounds[${index}]`);
@@ -103,17 +112,13 @@ function parseRound(raw: unknown, index: number, filePath: string): ReviewRoundS
   if (record.status !== 'complete' && record.status !== 'incomplete') {
     throw new Error(`Review state ${filePath} is invalid: expected complete|incomplete rounds[${index}].status`);
   }
-  const round: ReviewRoundState = { round: record.round, status: record.status };
-  if (record.publish_path !== undefined) round.publish_path = requireString(record.publish_path, `rounds[${index}].publish_path`, filePath);
-  if (record.annotations_path !== undefined) round.annotations_path = requireString(record.annotations_path, `rounds[${index}].annotations_path`, filePath);
-  if (record.resolve_path !== undefined) round.resolve_path = requireString(record.resolve_path, `rounds[${index}].resolve_path`, filePath);
-  if (record.deployment_path !== undefined) round.deployment_path = requireString(record.deployment_path, `rounds[${index}].deployment_path`, filePath);
-  if (record.applied_annotations_path !== undefined) round.applied_annotations_path = requireString(record.applied_annotations_path, `rounds[${index}].applied_annotations_path`, filePath);
-  if (record.verification_path !== undefined) round.verification_path = requireString(record.verification_path, `rounds[${index}].verification_path`, filePath);
-  return round;
+  const paths = Object.fromEntries(roundPathFields.flatMap((field) => record[field] === undefined
+    ? []
+    : [[field, requireString(record[field], `rounds[${index}].${field}`, filePath)]]));
+  return { round: record.round, status: record.status, ...paths };
 }
 
-export function parseReviewSession(rawText: string, filePath: string): ReviewSession {
+function parseSessionRecord(rawText: string, filePath: string): Record<string, unknown> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawText);
@@ -127,45 +132,67 @@ export function parseReviewSession(rawText: string, filePath: string): ReviewSes
   if (record.$schema !== REVIEW_STATE_SCHEMA && record.$schema !== SITE_REVIEW_STATE_SCHEMA) {
     throw new Error(`Review state ${filePath} is invalid: expected $schema "${REVIEW_STATE_SCHEMA}" or "${SITE_REVIEW_STATE_SCHEMA}"`);
   }
+  return record;
+}
+
+type ReviewSessionCommon = Pick<ReviewSession, 'project_id' | 'active_round' | 'rounds' | 'review_link' | 'applied_annotations_path'>;
+
+function parseSessionCommon(record: Record<string, unknown>, filePath: string): ReviewSessionCommon {
   if (typeof record.active_round !== 'number' || !Number.isInteger(record.active_round) || record.active_round < 0) {
     throw new Error(`Review state ${filePath} is invalid: expected non-negative integer active_round`);
   }
   if (!Array.isArray(record.rounds)) {
     throw new Error(`Review state ${filePath} is invalid: expected array rounds`);
   }
-  const commonKeys = ['$schema', 'project_id', 'review_link', 'active_round', 'applied_annotations_path', 'rounds'];
-  requireAllowedKeys(
-    record,
-    record.$schema === REVIEW_STATE_SCHEMA
-      ? [...commonKeys, 'client_slug', 'mockup_host']
-      : [...commonKeys, 'site_host', 'start_url', 'deployment_proof_path'],
-    filePath
-  );
-  const projectId = requireString(record.project_id, 'project_id', filePath);
-  const rounds = record.rounds.map((raw, index) => parseRound(raw, index, filePath));
-  const session: ReviewSession = record.$schema === REVIEW_STATE_SCHEMA
-    ? {
-        $schema: REVIEW_STATE_SCHEMA,
-        project_id: projectId,
-        client_slug: requireString(record.client_slug, 'client_slug', filePath),
-        mockup_host: requireString(record.mockup_host, 'mockup_host', filePath),
-        active_round: record.active_round,
-        rounds
-      }
-    : {
-        $schema: SITE_REVIEW_STATE_SCHEMA,
-        project_id: projectId,
-        site_host: requireString(record.site_host, 'site_host', filePath),
-        start_url: requireString(record.start_url, 'start_url', filePath),
-        deployment_proof_path: requireString(record.deployment_proof_path, 'deployment_proof_path', filePath),
-        active_round: record.active_round,
-        rounds
-      };
-  if (record.review_link !== undefined) session.review_link = parseReviewLink(record.review_link, filePath);
-  if (record.applied_annotations_path !== undefined) {
-    session.applied_annotations_path = requireString(record.applied_annotations_path, 'applied_annotations_path', filePath);
-  }
-  return session;
+  return {
+    project_id: requireString(record.project_id, 'project_id', filePath),
+    active_round: record.active_round,
+    rounds: record.rounds.map((raw, index) => parseRound(raw, index, filePath)),
+    ...(record.review_link === undefined ? {} : { review_link: parseReviewLink(record.review_link, filePath) }),
+    ...(record.applied_annotations_path === undefined ? {} : {
+      applied_annotations_path: requireString(record.applied_annotations_path, 'applied_annotations_path', filePath)
+    })
+  };
+}
+
+const commonSessionKeys = ['$schema', 'project_id', 'review_link', 'active_round', 'applied_annotations_path', 'rounds'];
+
+function parseMockupSession(record: Record<string, unknown>, filePath: string): MockupReviewSession {
+  requireAllowedKeys(record, [...commonSessionKeys, 'client_slug', 'mockup_host'], filePath);
+  const common = parseSessionCommon(record, filePath);
+  return {
+    $schema: REVIEW_STATE_SCHEMA,
+    project_id: common.project_id,
+    client_slug: requireString(record.client_slug, 'client_slug', filePath),
+    mockup_host: requireString(record.mockup_host, 'mockup_host', filePath),
+    active_round: common.active_round,
+    rounds: common.rounds,
+    ...(common.review_link === undefined ? {} : { review_link: common.review_link }),
+    ...(common.applied_annotations_path === undefined ? {} : { applied_annotations_path: common.applied_annotations_path })
+  };
+}
+
+function parseSiteSession(record: Record<string, unknown>, filePath: string): SiteReviewSession {
+  requireAllowedKeys(record, [...commonSessionKeys, 'site_host', 'start_url', 'deployment_proof_path'], filePath);
+  const common = parseSessionCommon(record, filePath);
+  return {
+    $schema: SITE_REVIEW_STATE_SCHEMA,
+    project_id: common.project_id,
+    site_host: requireString(record.site_host, 'site_host', filePath),
+    start_url: requireString(record.start_url, 'start_url', filePath),
+    deployment_proof_path: requireString(record.deployment_proof_path, 'deployment_proof_path', filePath),
+    active_round: common.active_round,
+    rounds: common.rounds,
+    ...(common.review_link === undefined ? {} : { review_link: common.review_link }),
+    ...(common.applied_annotations_path === undefined ? {} : { applied_annotations_path: common.applied_annotations_path })
+  };
+}
+
+export function parseReviewSession(rawText: string, filePath: string): ReviewSession {
+  const record = parseSessionRecord(rawText, filePath);
+  return record.$schema === REVIEW_STATE_SCHEMA
+    ? parseMockupSession(record, filePath)
+    : parseSiteSession(record, filePath);
 }
 
 export function readReviewSession(deliverableDir: string): ReviewSession | null {
@@ -208,12 +235,14 @@ export function writeSiteReviewSession(projectDevelopmentDir: string, session: S
   return filePath;
 }
 
-export function writeSiteRoundArtifact(
-  projectDevelopmentDir: string,
-  round: number,
-  artifact: 'deployment' | 'annotations' | 'resolve' | 'verification',
-  payload: unknown
-): string {
+export interface SiteRoundArtifactInput {
+  projectDevelopmentDir: string;
+  round: number;
+  artifact: 'deployment' | 'annotations' | 'resolve' | 'verification';
+  payload: unknown;
+}
+
+export function writeSiteRoundArtifact({ projectDevelopmentDir, round, artifact, payload }: SiteRoundArtifactInput): string {
   const dir = join(siteReviewDir(projectDevelopmentDir), roundDirName(round));
   mkdirSync(dir, { recursive: true });
   const filePath = join(dir, `${artifact}.json`);

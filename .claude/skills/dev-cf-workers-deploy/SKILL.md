@@ -210,7 +210,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 
 - The skill resolves, creates, and pushes the GitHub repository only through the deploy-owned provisioning primitive when `github_token_env` is configured; otherwise it preserves the manual repo creation, first push, and numeric `repo_id` path.
 - `prep` is the only project-config producer and stamps `worker.artifact_authority` only after the configured build root passes the byte-exact finalizer-pair check and the selected package script invokes `astro build`.
-- `prep` copies the kit-owned review wrapper byte-equal into the configured project path; wrapper drift is blocking.
+- `prep` deliberately copies the kit-owned review wrapper byte-equal into every configured consumer project path; wrapper drift is blocking. The copied wrapper remains inert outside `dist/` and is not referenced by static `wrangler.jsonc` until `review_deploy` enables review mode.
 - Cloudflare authentication uses explicit process env passed to `Bun.spawn`; cached Wrangler login state is omitted.
 - `prep` must not emit `routes`, `custom_domains`, or `workers_dev` in Phase A `wrangler.jsonc`.
 - Non-dry-run `bring_up` records `go_live.config_sync_smoke` from the actual successful workers.dev liveness probe; dry-run bring-up never records smoke.
@@ -218,7 +218,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - `review_deploy` stages only rendered `wrangler.jsonc` and handoff-declared project-relative `affected_files`; path escapes and ambient worktree changes are never staged. The exact resulting commit must equal the remote production-branch head before a Workers Build is triggered.
 - Review mode exists only at the serving layer: the named assets binding serves the unchanged build output while the kit wrapper injects one runtime script and one widget script into HTML responses. Non-HTML responses pass through directly.
 - Mutating `go_live` is operator-invoked and requires `confirm_cutover: true`; unconfirmed go-live emits the cutover plan without mutation.
-- Confirmed `go_live` with review mode on must commit/push the static-only config, await its source build, structurally prove no wrapper/assets binding, and probe widget absence before writing the pre-cutover snapshot or deleting DNS records.
+- Confirmed `go_live` with review mode on must commit/push the static-only config, await its source build, structurally prove no wrapper/assets binding, probe widget absence, and persist dedicated schema-valid review-off evidence before writing the pre-cutover snapshot or deleting DNS records.
 - Non-dry-run `go_live` requires recorded config-sync smoke evidence, classifies occupied-zone apex web records, writes a secret-free pre-cutover snapshot before the first delete, deletes only confirmed exact-host `A`/`AAAA`/`CNAME` conflicts, and restores deleted records if the attach fails.
 - `config_declared` renders the go-live Wrangler config to a temporary deploy config first and writes durable `wrangler.jsonc` only after deploy succeeds.
 - `api_preserved` and `config_declared` share the same occupied-zone delete and framework-owned rollback path.

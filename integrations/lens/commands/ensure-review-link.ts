@@ -15,6 +15,21 @@ function normalizeStartUrl(value: string): string {
   return `${url.origin}${pathname}${url.search}`;
 }
 
+function selectSingleActiveReviewLink(reviewLinks: LensReviewLink[], normalizedTarget: string): LensReviewLink | undefined {
+  const matches = reviewLinks.filter(
+    (link) => link.status === 'active'
+      && link.startUrl !== null
+      && link.url !== null
+      && normalizeStartUrl(link.startUrl) === normalizedTarget
+  );
+  if (matches.length > 1) {
+    throw new Error(
+      `REVIEW_LINK_DUPLICATE_MATCH: found ${matches.length} active Lens review links for normalized start URL ${normalizedTarget}; revoke duplicates before retrying`
+    );
+  }
+  return matches[0];
+}
+
 const ensureReviewLink: IntegrationCommand = async (ctx) => {
   const startUrl = typeof ctx.args['start-url'] === 'string' ? ctx.args['start-url'].trim() : '';
   if (!startUrl) {
@@ -29,19 +44,7 @@ const ensureReviewLink: IntegrationCommand = async (ctx) => {
 
   const normalizedTarget = normalizeStartUrl(startUrl);
   const listed = await lensProvisioningRequestJson<{ reviewLinks: LensReviewLink[] }>(session, 'GET', route);
-  const matches = listed.reviewLinks.filter(
-    (link) =>
-      link.status === 'active' &&
-      link.startUrl !== null &&
-      link.url !== null &&
-      normalizeStartUrl(link.startUrl) === normalizedTarget
-  );
-  if (matches.length > 1) {
-    throw new Error(
-      `REVIEW_LINK_DUPLICATE_MATCH: found ${matches.length} active Lens review links for normalized start URL ${normalizedTarget}; revoke duplicates before retrying`
-    );
-  }
-  const match = matches[0];
+  const match = selectSingleActiveReviewLink(listed.reviewLinks, normalizedTarget);
 
   if (match) {
     console.log(`Reusing active Lens review link ${match.id} for ${match.startUrl}: ${match.url}`);

@@ -78,6 +78,23 @@ workspace: ${workspace}
 `);
 }
 
+function assertSiteReviewPlacement(phases: ParsedPhase[]): void {
+  const siteClientReviewIndex = phases.findIndex(p => p.name === 'site-client-review');
+  const analyticsExecuteIndex = phases.findIndex(p => p.name === 'analytics-apply-execute');
+  const deploymentGoLiveIndex = phases.findIndex(p => p.name === 'deployment-go-live');
+  assertEqual(siteClientReviewIndex, analyticsExecuteIndex + 1, 'site-client-review follows analytics apply');
+  assertEqual(deploymentGoLiveIndex, siteClientReviewIndex + 1, 'site-client-review precedes go-live');
+  assertEqual(phases[siteClientReviewIndex].checkpoint, true, 'site-client-review checkpoint');
+}
+
+function assertLocalBusinessOpening(phases: ParsedPhase[]): void {
+  assertEqual(phases.length, 37, 'Phase count');
+  assertEqual(phases[0].name, 'project-init', 'Phase 0 name');
+  assertEqual(phases[0].skill, 'manual', 'Phase 0 skill');
+  assertEqual(phases[0].checkpoint, false, 'Phase 0 checkpoint');
+  assertEqual(phases[0].actor, 'system', 'Phase 0 explicit actor');
+}
+
 function writeWorkspaceState(workspace: string, content: string): void {
   writeFile(path.join(tempRoot, '.spec', 'workspaces', workspace, 'orchestrator', 'state.md'), content);
 }
@@ -192,11 +209,7 @@ test('parses local-business-website blueprint', () => {
   assertNotNull(phases, 'Should parse real blueprint');
   if (!phases) throw new Error('unreachable');
 
-  assertEqual(phases.length, 37, 'Phase count');
-  assertEqual(phases[0].name, 'project-init', 'Phase 0 name');
-  assertEqual(phases[0].skill, 'manual', 'Phase 0 skill');
-  assertEqual(phases[0].checkpoint, false, 'Phase 0 checkpoint');
-  assertEqual(phases[0].actor, 'system', 'Phase 0 explicit actor');
+  assertLocalBusinessOpening(phases);
 
   assertEqual(phases[1].name, 'info-gathering', 'Phase 1 name');
   assertEqual(phases[1].skill, 'manual', 'Phase 1 skill');
@@ -232,12 +245,7 @@ test('parses local-business-website blueprint', () => {
     assertEqual(deploymentGoLive.skill, 'dev-cf-workers-deploy', 'deployment-go-live skill');
   }
 
-  const siteClientReviewIndex = phases.findIndex(p => p.name === 'site-client-review');
-  const analyticsExecuteIndex = phases.findIndex(p => p.name === 'analytics-apply-execute');
-  const deploymentGoLiveIndex = phases.findIndex(p => p.name === 'deployment-go-live');
-  assertEqual(siteClientReviewIndex, analyticsExecuteIndex + 1, 'site-client-review follows analytics apply');
-  assertEqual(deploymentGoLiveIndex, siteClientReviewIndex + 1, 'site-client-review precedes go-live');
-  assertEqual(phases[siteClientReviewIndex].checkpoint, true, 'site-client-review checkpoint');
+  assertSiteReviewPlacement(phases);
 
   const seoAuditCall = phases.find(p => p.name === 'seo-audit-call');
   assertNotNull(seoAuditCall, 'seo-audit-call phase exists');

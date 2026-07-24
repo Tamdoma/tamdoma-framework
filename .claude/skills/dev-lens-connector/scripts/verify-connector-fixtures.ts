@@ -59,7 +59,7 @@ export interface GateHalt {
 
 export type GateResult = { ok: true } | { ok: false; halt: GateHalt };
 
-export function siteIdentityGate(localDist: string, status: number | null, servedHtml: string | null): GateResult {
+export function siteIdentityGate(localBuiltDist: string, status: number | null, servedHtml: string | null): GateResult {
   if (status === null) {
     return { ok: false, halt: { code: 'SITE_HOST_UNREACHABLE', message: 'site host did not produce an HTTP observation' } };
   }
@@ -69,14 +69,17 @@ export function siteIdentityGate(localDist: string, status: number | null, serve
   const servedDist = mkdtempSync(join(tmpdir(), 'lens-served-site-'));
   try {
     writeFileSync(join(servedDist, 'index.html'), servedHtml);
-    const local = extractMetaSlice(localDist).find((entry) => entry.route === '/');
+    const local = extractMetaSlice(localBuiltDist).find((entry) => entry.route === '/');
     const served = extractMetaSlice(servedDist).find((entry) => entry.route === '/');
     if (JSON.stringify(local) !== JSON.stringify(served)) {
       return { ok: false, halt: { code: 'SITE_CONTENT_NOT_SERVED', message: 'served title, description, or first H1 differs from the local built page' } };
     }
-    const runtimeCount = servedHtml.split('https://lens.tamdoma.ai/widget-runtime.js').length - 1;
-    const widgetCount = servedHtml.split('https://lens.tamdoma.ai/widget.js').length - 1;
-    if (runtimeCount !== 1 || widgetCount !== 1) {
+    const document = parse(servedHtml);
+    const runtimeCount = document.querySelectorAll('head script[src="https://lens.tamdoma.ai/widget-runtime.js"]').length;
+    const widgetCount = document.querySelectorAll('body script[src="https://lens.tamdoma.ai/widget.js"]').length;
+    const allRuntimeCount = document.querySelectorAll('script[src="https://lens.tamdoma.ai/widget-runtime.js"]').length;
+    const allWidgetCount = document.querySelectorAll('script[src="https://lens.tamdoma.ai/widget.js"]').length;
+    if (runtimeCount !== 1 || widgetCount !== 1 || allRuntimeCount !== 1 || allWidgetCount !== 1) {
       return { ok: false, halt: { code: 'WIDGET_NOT_INJECTED', message: `expected one runtime and widget marker; got ${runtimeCount}/${widgetCount}` } };
     }
     return { ok: true };
@@ -138,6 +141,7 @@ const CONNECTOR_TARGETS = [
   'connectors/doctor',
   'connectors/provision',
   'connectors/publish',
+  'connectors/open-site-round',
   'connectors/pull',
   'connectors/resolve',
   'connectors/verify-closures'
@@ -480,6 +484,8 @@ function recordSiteIdentityCases(record: RecordCase): void {
     record('site-host-unreachable', expectHalt(siteIdentityGate(localDist, null, null), 'SITE_HOST_UNREACHABLE', ['HTTP observation']));
     record('site-content-not-served', expectHalt(siteIdentityGate(localDist, 200, injectedHtml.replace('Fixture Home', 'Wrong Home')), 'SITE_CONTENT_NOT_SERVED', ['first H1']));
     record('site-widget-not-injected', expectHalt(siteIdentityGate(localDist, 200, baseHtml), 'WIDGET_NOT_INJECTED', ['0/0']));
+    const deceptiveHtml = baseHtml.replace('</body>', '<!-- https://lens.tamdoma.ai/widget-runtime.js https://lens.tamdoma.ai/widget.js --></body>');
+    record('site-widget-prose-not-injected', expectHalt(siteIdentityGate(localDist, 200, deceptiveHtml), 'WIDGET_NOT_INJECTED', ['0/0']));
     record('site-identity-round-trip-valid', siteIdentityGate(localDist, 200, injectedHtml).ok ? [] : ['valid site identity was rejected']);
   } finally {
     rmSync(localDist, { recursive: true, force: true });
@@ -511,6 +517,28 @@ function recordResolveAndHandoffCases(record: RecordCase, context: FixtureHandof
     ])
   ]);
   record('handoff-valid-client-review', validateHandoff(JSON.parse(readFixture('handoffs/client-review.json')), context).ok ? [] : ['valid client-review handoff was rejected']);
+  const siteRoundHandoff = {
+    $schema: 'handoff-v1',
+    id: 'lens-open-site-round-fixture',
+    skill: 'dev-lens-connector',
+    mode: 'direct',
+    objective: 'Open a deployed site review round.',
+    subroutines: ['connectors/open-site-round'],
+    inputs: {
+      deliverable_dir: '.claude/skills/dev-lens-connector/fixtures',
+      site_host: 'fixture-site.workers.dev',
+      built_dist_path: '.claude/skills/dev-lens-connector/fixtures/gallery/variants',
+      deployment_evidence_path: '.claude/skills/dev-lens-connector/fixtures/manifests/applied-annotations.json'
+    },
+    outputs: {
+      log_path: '.spec/development/logs/open-site-round.md',
+      deliverable_dir: '.temp/fixtures/lens-connector/site-review'
+    },
+    verified_inputs: ['deliverable_dir', 'built_dist_path', 'deployment_evidence_path'],
+    user_confirmation: { proceed: true }
+  };
+  const siteRoundValidation = validateHandoff(siteRoundHandoff, context);
+  record('handoff-valid-open-site-round', siteRoundValidation.ok ? [] : [`valid open-site-round handoff was rejected: ${siteRoundValidation.halt.message}`]);
   record('handoff-missing-schema', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-schema.json')), context), 'INVALID_HANDOFF', ['$schema']));
   record('handoff-missing-log-path', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-log-path.json')), context), 'INVALID_HANDOFF', ['log_path']));
   record('handoff-missing-inputs', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-inputs.json')), context), 'INVALID_HANDOFF', ['project_name']));
@@ -711,7 +739,12 @@ function recordReviewStateCase(record: RecordCase): void {
     };
     writeSiteReviewSession(tempDir, siteSession);
     const siteRoundTrip = readSiteReviewSession(tempDir);
-    const siteVerificationPath = writeSiteRoundArtifact(tempDir, 1, 'verification', { round: 1, verified: true });
+    const siteVerificationPath = writeSiteRoundArtifact({
+      projectDevelopmentDir: tempDir,
+      round: 1,
+      artifact: 'verification',
+      payload: { round: 1, verified: true }
+    });
     writeRoundArtifact(tempDir, 1, 'publish', { round: 1, published: [] });
     writeRoundArtifact(tempDir, 2, 'annotations', { round: 2 });
     const rounds = scanRounds(tempDir);

@@ -346,7 +346,29 @@ export type ReviewDeployEvidence = {
     content_type: string;
     runtime_count: number;
     widget_count: number;
+    runtime_in_head: boolean;
+    widget_in_body: boolean;
   };
+  iso_timestamp: string;
+};
+
+export type ReviewOffEvidence = {
+  _schema_version: "2.0.0";
+  _deploy_run_id: string;
+  deploy_action: "review_off";
+  dry_run: false;
+  worker_name: string;
+  wrangler_config_path: string;
+  commit_sha: string;
+  remote_commit_verified: true;
+  build_uuid: string;
+  build_status: "success";
+  static_config_proof: {
+    main_absent: true;
+    assets_binding_absent: true;
+  };
+  workers_dev_url: string;
+  widget_probe: ReviewDeployEvidence["widget_probe"];
   iso_timestamp: string;
 };
 
@@ -362,7 +384,7 @@ export type DeployError = {
   recovery?: RecoveryResources;
 };
 
-export type DeployEvidence = PrepEvidence | BringUpEvidence | ReviewDeployEvidence | GoLiveEvidence;
+export type DeployEvidence = PrepEvidence | BringUpEvidence | ReviewDeployEvidence | ReviewOffEvidence | GoLiveEvidence;
 
 export type RecoveryReadbackStatus = "not_attempted_recorded_state_primary" | "unavailable_api_version";
 

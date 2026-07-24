@@ -4,12 +4,13 @@ import { cp, mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { pathToFileURL } from "url";
 import { dump, load } from "js-yaml";
+import { parse } from "node-html-parser";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { assertReviewWrapperMatchesKit, checkLiveness, createGoLiveReadinessDependencies, probeReviewWidget, runBringUp, runGoLive, runPrep, verifyDeployedSitemap, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
+import { assertReviewWrapperMatchesKit, checkLiveness, createGoLiveReadinessDependencies, probeReviewWidget, runBringUp, runGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, wranglerReviewConfigFromProject, type ReviewDeployDependencies } from "../scripts/deploy-core";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, createResolverCollector, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient } from "../scripts/libraries/github-rest";
@@ -33,6 +34,7 @@ type Fixture = {
   projectConfigPath: string;
   prepHandoffPath: string;
   bringUpHandoffPath: string;
+  reviewDeployHandoffPath: string;
   goLiveHandoffPath: string;
   logsDir: string;
 };
@@ -58,6 +60,45 @@ type ProviderDnsRecord = DnsRecord & {
   meta?: { source: string };
   created_on?: string;
 };
+
+type FixtureElement = {
+  append: (content: string, options?: { html?: boolean }) => void;
+  remove: () => void;
+};
+
+type FixtureElementHandler = { element: (element: FixtureElement) => void };
+
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+class FixtureHtmlRewriter {
+  private readonly handlers: Array<{ selector: string; handler: FixtureElementHandler }> = [];
+
+  on(selector: string, handler: FixtureElementHandler): FixtureHtmlRewriter {
+    this.handlers.push({ selector, handler });
+    return this;
+  }
+
+  async transform(response: Response): Promise<Response> {
+    let html = await response.text();
+    for (const { selector, handler } of this.handlers) {
+      const sourceUrl = selector.match(/^script\[src="(.+)"\]$/)?.[1];
+      if (sourceUrl !== undefined) {
+        const scriptPattern = new RegExp(`<script\\b(?=[^>]*\\bsrc=["']${escapeRegExp(sourceUrl)}["'])[^>]*>[\\s\\S]*?<\\/script>`, "gi");
+        html = html.replace(scriptPattern, (script) => {
+          let removed = false;
+          handler.element({ append: () => {}, remove: () => { removed = true; } });
+          return removed ? "" : script;
+        });
+        continue;
+      }
+      handler.element({
+        append: (content) => { html = html.replace(`</${selector}>`, `${content}</${selector}>`); },
+        remove: () => {},
+      });
+    }
+    return new Response(html, { status: response.status, headers: response.headers });
+  }
+}
 
 const writeJson = async (filePath: string, value: object): Promise<void> => {
   await mkdir(path.dirname(filePath), { recursive: true });
@@ -318,6 +359,7 @@ const fixturePaths = (name: string): Fixture => {
     projectConfigPath: path.join(root, ".spec", "workspaces", "website", "infrastructure", "deploy.yaml"),
     prepHandoffPath: path.join(root, "prep-handoff.json"),
     bringUpHandoffPath: path.join(root, "bring-up-handoff.json"),
+    reviewDeployHandoffPath: path.join(root, "review-deploy-handoff.json"),
     goLiveHandoffPath: path.join(root, "go-live-handoff.json"),
     logsDir: path.join(root, "logs"),
   };
@@ -413,6 +455,21 @@ const writeGoLiveFixtureHandoff = async (fixture: Fixture): Promise<void> => {
   });
 };
 
+const writeReviewDeployFixtureHandoff = async (fixture: Fixture): Promise<void> => {
+  await writeJson(fixture.reviewDeployHandoffPath, {
+    $schema: "handoff-v1",
+    objective: "deploy the Lens review wrapper",
+    inputs: {
+      deploy_action: "review_deploy",
+      project_root: fixture.projectRoot,
+      project_config_path: fixture.projectConfigPath,
+      registry_path: fixture.registryPath,
+      affected_files: [],
+    },
+    outputs: { log_path: path.join(fixture.logsDir, "review-deploy.log") },
+  });
+};
+
 const createFixture = async (name: string): Promise<Fixture> => {
   const fixture = fixturePaths(name);
   await rm(fixture.root, { recursive: true, force: true });
@@ -420,8 +477,77 @@ const createFixture = async (name: string): Promise<Fixture> => {
   await writeFixtureRegistry(fixture.registryPath);
   await writePrepFixtureHandoff(fixture);
   await writeBringUpFixtureHandoff(fixture);
+  await writeReviewDeployFixtureHandoff(fixture);
   await writeGoLiveFixtureHandoff(fixture);
   return fixture;
+};
+
+const prepareReviewDeployFixture = async (fixture: Fixture): Promise<void> => {
+  await runPrep(fixture.prepHandoffPath);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  await writeYaml(fixture.projectConfigPath, {
+    ...config,
+    builds: { ...config.builds, production_trigger_uuid: "production-trigger-1" },
+  });
+};
+
+const reviewBuildClient = (status: "success" | "failed" = "success", events: string[] = []): CfRestClient => ({
+  ...createRollbackClient([], [], [], "active"),
+  triggerBuild: async () => {
+    events.push("trigger-build");
+    return "review-build-1";
+  },
+  buildStatus: async () => status,
+});
+
+const successfulReviewProbe = async () => ({
+  status_code: 200,
+  content_type: "text/html",
+  runtime_count: 1,
+  widget_count: 1,
+  runtime_in_head: true,
+  widget_in_body: true,
+});
+
+const successfulReviewOffProbe = async () => ({
+  status_code: 200,
+  content_type: "text/html",
+  runtime_count: 0,
+  widget_count: 0,
+  runtime_in_head: false,
+  widget_in_body: false,
+});
+
+const successfulReviewDependencies = (events: string[] = []): ReviewDeployDependencies => ({
+  createCfRestClient: () => reviewBuildClient("success", events),
+  commitExactFiles: async (input) => {
+    events.push(`commit:${input.files.join(",")}`);
+    return "review-commit-1";
+  },
+  pushProductionBranch: async () => {
+    events.push("push");
+    return true;
+  },
+  verifyRemoteProductionCommit: async () => {
+    events.push("verify-remote");
+    return true;
+  },
+  probeReviewWidget: async () => {
+    events.push("probe");
+    return await successfulReviewProbe();
+  },
+});
+
+const expectReviewDeployFailureKeepsModeOn = async (
+  fixture: Fixture,
+  dependencies: ReviewDeployDependencies,
+  errorCode: string,
+): Promise<void> => {
+  await prepareReviewDeployFixture(fixture);
+  await expect(runReviewDeploy(fixture.reviewDeployHandoffPath, dependencies)).rejects.toThrow(errorCode);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.review).toEqual({ mode: "on", wrapper_path: "lens-review-worker.mjs" });
+  expect(existsSync(path.join(fixture.logsDir, "workers-review-deploy.json"))).toBe(false);
 };
 
 beforeEach(() => {
@@ -498,27 +624,6 @@ test("prep installs the byte-equal kit review wrapper", async () => {
 });
 
 test("review wrapper bypasses non-HTML and injects both widget scripts exactly once", async () => {
-  type ElementHandler = { element: (element: { append: (content: string) => void }) => void };
-  class FixtureHtmlRewriter {
-    private readonly handlers: Array<{ selector: string; handler: ElementHandler }> = [];
-
-    on(selector: string, handler: ElementHandler): FixtureHtmlRewriter {
-      this.handlers.push({ selector, handler });
-      return this;
-    }
-
-    async transform(response: Response): Promise<Response> {
-      let html = await response.text();
-      for (const { selector, handler } of this.handlers) {
-        handler.element({
-          append: (content) => {
-            html = html.replace(`</${selector}>`, `${content}</${selector}>`);
-          },
-        });
-      }
-      return new Response(html, { status: response.status, headers: response.headers });
-    }
-  }
   const globalWithRewriter = globalThis as typeof globalThis & { HTMLRewriter: typeof FixtureHtmlRewriter };
   const priorRewriter = globalWithRewriter.HTMLRewriter;
   globalWithRewriter.HTMLRewriter = FixtureHtmlRewriter;
@@ -531,17 +636,23 @@ test("review wrapper bypasses non-HTML and injects both widget scripts exactly o
     const nonHtml = new Response("asset", { headers: { "content-type": "text/plain" } });
     expect(await workerModule.default.fetch(request, { ASSETS: { fetch: async () => nonHtml } })).toBe(nonHtml);
 
+    const sourceHtml = '<html><head><script src="https://lens.tamdoma.ai/widget.js"></script></head><body>Site<!-- https://lens.tamdoma.ai/widget-runtime.js --><script src="https://lens.tamdoma.ai/widget-runtime.js"></script><script src="https://lens.tamdoma.ai/widget.js"></script></body></html>';
     const htmlResponse = await workerModule.default.fetch(request, {
-      ASSETS: { fetch: async () => new Response("<html><head></head><body>Site</body></html>", { headers: { "content-type": "text/html" } }) },
+      ASSETS: { fetch: async () => new Response(sourceHtml, { headers: { "content-type": "text/html" } }) },
     });
     const injected = await htmlResponse.text();
-    expect(injected.split("https://lens.tamdoma.ai/widget-runtime.js")).toHaveLength(2);
-    expect(injected.split("https://lens.tamdoma.ai/widget.js")).toHaveLength(2);
+    const document = parse(injected);
+    expect(document.querySelectorAll('script[src="https://lens.tamdoma.ai/widget-runtime.js"]')).toHaveLength(1);
+    expect(document.querySelectorAll('head script[src="https://lens.tamdoma.ai/widget-runtime.js"]')).toHaveLength(1);
+    expect(document.querySelectorAll('script[src="https://lens.tamdoma.ai/widget.js"]')).toHaveLength(1);
+    expect(document.querySelectorAll('body script[src="https://lens.tamdoma.ai/widget.js"]')).toHaveLength(1);
 
     const repeatResponse = await workerModule.default.fetch(request, {
       ASSETS: { fetch: async () => new Response(injected, { headers: { "content-type": "text/html" } }) },
     });
-    expect(await repeatResponse.text()).toBe(injected);
+    const repeated = parse(await repeatResponse.text());
+    expect(repeated.querySelectorAll('head script[src="https://lens.tamdoma.ai/widget-runtime.js"]')).toHaveLength(1);
+    expect(repeated.querySelectorAll('body script[src="https://lens.tamdoma.ai/widget.js"]')).toHaveLength(1);
   } finally {
     globalWithRewriter.HTMLRewriter = priorRewriter;
   }
@@ -608,7 +719,7 @@ test("review remote verification rejects a production branch that does not carry
   })).rejects.toThrow("REMOTE_COMMIT_MISMATCH");
 });
 
-test("review widget probe rejects missing injection and accepts exactly-once injection", async () => {
+test("review widget probe accepts exactly-once scripts in their canonical elements", async () => {
   globalThis.fetch = (async () => new Response(
     '<html><head><script src="https://lens.tamdoma.ai/widget-runtime.js"></script></head><body><script src="https://lens.tamdoma.ai/widget.js"></script></body></html>',
     { status: 200, headers: { "content-type": "text/html" } },
@@ -616,8 +727,32 @@ test("review widget probe rejects missing injection and accepts exactly-once inj
   await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present")).resolves.toMatchObject({
     runtime_count: 1,
     widget_count: 1,
+    runtime_in_head: true,
+    widget_in_body: true,
   });
-  await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "absent")).rejects.toThrow("REVIEW_WIDGET_PROBE_FAILED");
+});
+
+test("review widget probe rejects deceptive URL text and wrong script placement", async () => {
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  globalThis.fetch = (async () => new Response(
+    '<html><head><!-- https://lens.tamdoma.ai/widget-runtime.js --><script src="https://lens.tamdoma.ai/widget.js"></script></head><body>https://lens.tamdoma.ai/widget.js<script src="https://lens.tamdoma.ai/widget-runtime.js"></script></body></html>',
+    { status: 200, headers: { "content-type": "text/html" } },
+  )) as typeof fetch;
+  await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present")).rejects.toThrow("REVIEW_WIDGET_PROBE_FAILED");
+});
+
+test("review widget probe retries transient observations before succeeding", async () => {
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls += 1;
+    const body = calls < 3
+      ? '<html><head></head><body>not ready</body></html>'
+      : '<html><head><script src="https://lens.tamdoma.ai/widget-runtime.js"></script></head><body><script src="https://lens.tamdoma.ai/widget.js"></script></body></html>';
+    return new Response(body, { status: 200, headers: { "content-type": "text/html" } });
+  }) as typeof fetch;
+  await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present")).resolves.toMatchObject({ runtime_count: 1, widget_count: 1 });
+  expect(calls).toBe(3);
 });
 
 test("review_deploy handoff schema requires declared affected files", () => {
@@ -628,7 +763,7 @@ test("review_deploy handoff schema requires declared affected files", () => {
       project_root: "website",
       project_config_path: ".spec/workspaces/website/infrastructure/deploy.yaml",
       registry_path: ".spec/shared/infrastructure/deploy-accounts.yaml",
-      affected_files: ["src/pages/index.astro"],
+      affected_files: [],
     },
     outputs: { log_path: ".spec/workspaces/website/logs/review-deploy.log" },
   });
@@ -644,6 +779,56 @@ test("review_deploy handoff schema requires declared affected files", () => {
   });
   expect(valid).toBe(true);
   expect(invalid).toBe(false);
+});
+
+test("review_deploy config-only first enable commits the wrapper config and persists evidence", async () => {
+  const fixture = await createFixture("review-deploy-config-only");
+  await prepareReviewDeployFixture(fixture);
+  const events: string[] = [];
+  const evidence = await runReviewDeploy(fixture.reviewDeployHandoffPath, successfulReviewDependencies(events));
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(events).toEqual(["commit:wrangler.jsonc", "push", "verify-remote", "trigger-build", "probe"]);
+  expect(evidence.affected_files).toEqual([]);
+  expect(evidence.remote_commit_verified).toBe(true);
+  expect(config.review?.mode).toBe("on");
+  expect(config.review?.build_evidence_path).toBe(path.join(fixture.logsDir, "workers-review-deploy.json"));
+  expect(config.review?.probe_evidence_path).toBe(path.join(fixture.logsDir, "workers-review-deploy.json"));
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
+test("review_deploy build failure leaves conservative review-on state without evidence pointers", async () => {
+  const fixture = await createFixture("review-deploy-build-failure");
+  await expectReviewDeployFailureKeepsModeOn(fixture, {
+    ...successfulReviewDependencies(),
+    createCfRestClient: () => reviewBuildClient("failed"),
+  }, "BUILD_POLL_FAILED");
+});
+
+test("review_deploy widget failure leaves conservative review-on state without evidence pointers", async () => {
+  const fixture = await createFixture("review-deploy-widget-failure");
+  await expectReviewDeployFailureKeepsModeOn(fixture, {
+    ...successfulReviewDependencies(),
+    probeReviewWidget: async () => { throw new DeployHalt("REVIEW_WIDGET_PROBE_FAILED", "missing widget", "validation/review-widget"); },
+  }, "REVIEW_WIDGET_PROBE_FAILED");
+});
+
+test("review_deploy rejects missing GitHub credentials before committing", async () => {
+  const fixture = await createFixture("review-deploy-missing-token");
+  await prepareReviewDeployFixture(fixture);
+  delete process.env.GITHUB_REPO_TOKEN;
+  await expect(runReviewDeploy(fixture.reviewDeployHandoffPath, successfulReviewDependencies())).rejects.toThrow("MISSING_ENV");
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.review).toEqual({ mode: "on", wrapper_path: "lens-review-worker.mjs" });
+});
+
+test("review_deploy rejects remote production commit divergence", async () => {
+  const fixture = await createFixture("review-deploy-remote-divergence");
+  await expectReviewDeployFailureKeepsModeOn(fixture, {
+    ...successfulReviewDependencies(),
+    verifyRemoteProductionCommit: async () => {
+      throw new DeployHalt("REMOTE_COMMIT_MISMATCH", "remote head differs", "validation/source-commit");
+    },
+  }, "REMOTE_COMMIT_MISMATCH");
 });
 
 test("prep persists optional build poll budget", async () => {
@@ -1176,6 +1361,35 @@ test("go_live performs no DNS mutation when the review-off widget probe fails", 
 
   expect(deletedRecordIds).toEqual([]);
   expect(existsSync(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"))).toBe(false);
+});
+
+test("go_live persists dedicated review-off proof before the first DNS mutation", async () => {
+  const fixture = await createFixture("go-live-review-off-proof");
+  await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  config.builds.production_trigger_uuid = "production-trigger-1";
+  config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
+  await writeYaml(fixture.projectConfigPath, config);
+  const client: CfRestClient = {
+    ...createRollbackClient([
+      { id: "old-a", name: "www.example.test", type: "A", content: "203.0.113.10", proxied: true, ttl: 300 },
+    ], [], [], "active"),
+    triggerBuild: async () => "review-off-build",
+    buildStatus: async () => "success",
+    deleteDnsRecord: async () => { throw new Error("fixture DNS mutation reached"); },
+  };
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+    createCfRestClient: () => client,
+    commitExactFiles: async () => "review-off-commit",
+    pushProductionBranch: async () => true,
+    verifyRemoteProductionCommit: async () => true,
+    probeReviewWidget: successfulReviewOffProbe,
+  })).rejects.toThrow("fixture DNS mutation reached");
+  const proof = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-review-off.json"), "utf8"));
+  const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(validateWithSchema(deployLogSchema, proof)).toBe(true);
+  expect(persisted.review?.mode).toBe("off");
+  expect(persisted.review?.build_evidence_path).toBe(path.join(fixture.logsDir, "workers-review-off.json"));
 });
 
 test("go_live config-declared failure after DNS deletion restores exact occupied records", async () => {

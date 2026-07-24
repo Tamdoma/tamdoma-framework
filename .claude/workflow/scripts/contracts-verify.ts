@@ -109,6 +109,7 @@ export const CROSS_CHECK_MATRIX: Record<EnforcedBy, {
     evidencePredicate: (_repoRoot, evidence) => (
       /^\.claude\/skills\/[a-z][a-z0-9-]+\/(scripts|test)\//.test(evidence)
       || /^\.claude\/workspaces\/[a-z][a-z0-9-]+\/[a-z][a-z0-9-]+\/scripts\//.test(evidence)
+      || /^integrations\/[a-z][a-z0-9-]+\/(commands\/)?[a-z][a-z0-9-]*\.ts$/.test(evidence)
     )
   },
   'test-verify': {

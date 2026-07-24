@@ -11,7 +11,7 @@ inputs:
     - key: site_host
       type: string
       description: "Registered workers.dev staging host."
-    - key: built_page_path
+    - key: built_dist_path
       type: path
       description: "Known local built HTML page used as identity authority."
     - key: deployment_evidence_path
@@ -34,9 +34,9 @@ Open one built-site review round only after proving that the staging origin serv
 
 ## Process
 
-1. Read the successful `review_deploy` evidence and the known local `built_page_path`. Fetch `https://<site_host>/`. DNS, TLS, transport, or unusable HTTP failure is `SITE_HOST_UNREACHABLE`.
+1. Read the successful `review_deploy` evidence and the known local `built_dist_path`. Fetch `https://<site_host>/`. DNS, TLS, transport, or unusable HTTP failure is `SITE_HOST_UNREACHABLE`.
 2. Use `.claude/skills/_shared/libraries/meta-slice/index.js` `extractMetaSlice` on the local and served HTML. Require the deterministic title, description, and first H1 slices to match. A mismatch is `SITE_CONTENT_NOT_SERVED`; do not replace this check with a new HTML regex parser.
-3. Require the served HTML to contain exactly one `https://lens.tamdoma.ai/widget-runtime.js` and one `https://lens.tamdoma.ai/widget.js`. Otherwise halt `WIDGET_NOT_INJECTED` and require a fresh `review_deploy`.
+3. Require exactly one `<script src="https://lens.tamdoma.ai/widget-runtime.js">` under `head` and one `<script src="https://lens.tamdoma.ai/widget.js">` under `body`, with no duplicate exact-source script elements elsewhere. URL text in prose or comments is not proof. Otherwise halt `WIDGET_NOT_INJECTED` and require a fresh `review_deploy`.
 4. Dispatch `bun run integration lens ensure-review-link --start-url "https://<site_host>/" --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"`. Duplicate active normalized links propagate the integration's typed failure.
 5. Through `scripts/libraries/review-state.ts`, write `site-review/session.json` with `$schema: lens-site-review-state-v1`, the project/site/link/deployment facts, the active round, and a round artifact. Keep review state outside the deployed project tree.
 6. Report the review URL for the operator to share. This connector never sends client notifications.

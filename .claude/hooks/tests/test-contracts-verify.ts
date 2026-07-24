@@ -110,6 +110,7 @@ function baseTree(body: string, phases: string[] = ['alpha', 'beta']): FixtureTr
     '.claude/skills/test-verify/subroutines/verify/component-coverage.md': '# Component coverage\n',
     '.claude/skills/test-verify/subroutines/verify/render-coverage.md': '# Render coverage\n',
     '.claude/skills/dev-build-astro/scripts/verify.ts': '// fixture gate\n',
+    'integrations/lens/closure-proof.ts': '// fixture integration gate\n',
     '.claude/workspaces/fixture/blueprints/site.md': blueprint(phases, body)
   };
 }
@@ -193,6 +194,7 @@ test('T04 valid mixed examples exit 0', () => {
     '| `canonical-source-split-example` | development-component-build | development-page-assembly | - | - | test-verify | verification-phase | development-page-assembly | PCC-TST-003 | .claude/skills/test-verify/subroutines/verify/component-coverage.md |',
     '| `rendered-output-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-TST-004 | .claude/skills/test-verify/subroutines/verify/render-coverage.md |',
     '| `skill-gate-example` | alpha | beta | - | - | skill-gate-script | skill-gate-script | dev-build-astro gate | PCC-TST-005 | .claude/skills/dev-build-astro/scripts/verify.ts |',
+    '| `integration-gate-example` | alpha | beta | - | - | skill-gate-script | skill-gate-script | lens closure proof | PCC-TST-005A | integrations/lens/closure-proof.ts |',
     '| `framework-verify-example` | alpha | beta | - | - | framework-verify | framework-verify-script | framework:verify | PCC-TST-006 | .claude/workflow/scripts/contracts-verify.ts |'
   ]);
   assertClean(reportFor(body, [
