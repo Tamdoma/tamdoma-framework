@@ -38,6 +38,28 @@ async function verifyEscapedRootFailure() {
   assert(rootReferences.includes('\\2f assets/logo.svg'));
 }
 
+async function verifyEscapedRootProjection() {
+  const { temporaryRoot, distPath } = copyFixture('escaped-root-absolute');
+  try {
+    const stylesheetPath = path.join(distPath, 'assets', 'site.css');
+    const backslash = String.fromCharCode(92);
+    const crlfHexReference = `${backslash}2f\r\nassets/logo.svg`;
+    const continuedReference = `${backslash}\n/assets/logo.svg`;
+    fs.appendFileSync(
+      stylesheetPath,
+      `\n.crlf { background-image: url("${crlfHexReference}"); }`
+        + `\n.continued { background-image: url("${continuedReference}"); }\n`,
+    );
+    await transformDist(distPath);
+    const stylesheet = fs.readFileSync(stylesheetPath, 'utf8');
+    assert(stylesheet.includes('.crlf { background-image: url("logo.svg"); }'));
+    assert(stylesheet.includes('.continued { background-image: url("logo.svg"); }'));
+    assert.deepStrictEqual((await inspectDist(distPath)).violations, []);
+  } finally {
+    fs.rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+}
+
 async function verifyEscapedSkippedReferences() {
   const { temporaryRoot, distPath } = copyFixture('escaped-skipped');
   try {
@@ -129,6 +151,7 @@ async function runSelfTest() {
   await verifyExpectedFailure('external-base', 'MOCKUP_UNRESOLVED_REF');
   await verifyExpectedFailure('ping-non-ascii-whitespace', 'MOCKUP_UNRESOLVED_REF');
   await verifyEscapedRootFailure();
+  await verifyEscapedRootProjection();
   await verifyEscapedSkippedReferences();
   await verifyInvalidCssScalar();
 

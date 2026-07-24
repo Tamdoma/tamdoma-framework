@@ -150,12 +150,16 @@ function cssUrlNodeValue(node) {
 }
 
 function decodeLeadingCssSlash(reference) {
-  const simpleEscape = reference.match(/^\\([^\r\n\f])/);
-  if (simpleEscape?.[1] === '/') return `/${reference.slice(simpleEscape[0].length)}`;
-  const hexEscape = reference.match(/^\\([\da-fA-F]{1,6})(?:[ \t\r\n\f])?/);
-  return hexEscape && Number.parseInt(hexEscape[1], 16) === 0x2f
-    ? `/${reference.slice(hexEscape[0].length)}`
-    : reference;
+  let position = 0;
+  while (position < reference.length) {
+    if (reference[position] === '/') return `/${reference.slice(position + 1)}`;
+    if (reference[position] !== '\\') return reference;
+    const escape = consumeCssEscape(reference, position + 1);
+    position = escape.next;
+    if (escape.decoded === '') continue;
+    return escape.decoded === '/' ? `/${reference.slice(position)}` : reference;
+  }
+  return reference;
 }
 
 function projectCssReference(reference, sourceRelativePath) {
