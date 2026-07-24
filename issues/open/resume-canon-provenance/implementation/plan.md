@@ -2,49 +2,180 @@
 
 ## Inherited Intent Snapshot
 
-Requested change: Pending — inherits from approved planning synthesis.
-Execution outcome sought: Pending.
-Why this implementation matters now: Pending.
-Constraints and exclusions: Pending.
+Requested change: Make compact-boundary park/resume carry decision *provenance*, so orchestrator judgment calls stop resuming with operator-grade authority.
+Execution outcome sought: Schema `1.1.0` carries a `decisions_register` tagged by authority; the validator accepts both `1.0.0` and `1.1.0` **through the full field-validation body**; the parking skill authors classified registers at `1.1.0`; both resume protocols re-ground boundary-touching `judgment` entries and report the verdict before the operator is asked to choose.
+Why this implementation matters now: A wrong orchestrator artifact-placement judgment survived a dozen parks/resumes byte-exact and was inherited by six blueprint phases; every integrity check passed while the decision itself was never re-examined.
+Constraints and exclusions: Operator authority is final and never re-validated; digest/path/timestamp/`proceed` verification stays byte-exact and untouched; the six-predicate readiness chain is unchanged; no new artifacts, skills, or halt codes; no general per-field, per-version requiredness framework; the placement error itself is a separate seed.
 Complexity posture: Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
-Execution trigger: Planning synthesis approved and issue advanced to implementation planning.
+Execution trigger: Approve this execution brief; the issue then advances to `I-ready` and `implement-issue` executes the ordered structure below.
 
 ## Implementation Scope
 
-Pending.
+- `.claude/hooks/validation/validate-yaml-frontmatter.ts` — `validateFrontmatter`: accepted-version set for resume-state, legacy short-circuit made unreachable for resume-state, one version-gated required field.
+- `.claude/schemas/resume-state.schema.yaml` — `decisions_register` field + `required_fields` entry, `version:` bump, `_schema_version` enum widening.
+- `.claude/skills/admin-create-resume-state/SKILL.md` — Step 3 authoring contract (including the hardcoded version literal) and Step 5 verification notes.
+- `.claude/workflow/orchestrator/compact-boundary-resume.md` — `## Resume After Compact` re-grounding step and renumbering.
+- `.claude/workflow/orchestrator/startup.md` — `## Session Resume Protocol` mirrored step and renumbering.
+- `.claude/hooks/tests/test-resume-state-contract.ts` — fixture-builder extension, one assertion update, the new deterministic cases.
+- `.claude/hooks/tests/test-write-lane-reachability.ts` — `VALID_RESUME_STATE` is a preservation target, not an edit target.
+- `.claude/skills/admin-create-resume-state/kit/fixtures/` + its `README.md` — one scenario fixture.
+- `.claude/docs/reference-index.md` — the `validate-yaml-frontmatter.ts` row description.
 
 ## Non-Goals
 
-Pending.
+- No edit to `.claude/hooks/validation/freshness-predicates.ts`. All six predicates, their names, and their failure messages stay exactly as they are; the seventh predicate remains a named follow-up shape only.
+- No change to digest, path, timestamp, or `proceed: false` verification.
+- No re-validation of `operator_authorizations_carried_forward` or `last_green_verdicts` at any schema version.
+- No general per-field, per-version requiredness mechanism in the validator.
+- No new halt code in `admin-create-resume-state`; classification shortfall is not a halt condition.
+- No mutation of `resume-state.md` during resume.
+- No retro-tagging of decisions embedded in existing `1.0.0` prose surfaces.
+- No `parked_handoff_role` work; that is the sibling `resume-dispatch-semantics`.
 
 ## Deliverables
 
-Pending.
+- Validator accepting `{1.0.0, 1.1.0}` for resume-state with both versions running required-field, pattern, enum, and nested-item validation; every other version hard-failing as today.
+- Schema `1.1.0` with `decisions_register` (`decision`, `authority`, `evidence` required; `touches_boundary` with explicit `required: false`) and a widened `_schema_version` enum.
+- A parking skill that authors `1.1.0` artifacts with classified registers, an anti-laundering prohibition, and classification counts in the park log.
+- Identical re-grounding prose in both resume protocols, placed before the operator's choice, with a stated rejected-verdict consequence.
+- A deterministic test lane that pins legacy acceptance, the new register shape, and the runbook language — plus one scenario fixture that documents the semantic obligation without claiming to prove it.
+- A corrected `reference-index.md` validator row.
 
 ## Risks
 
-Pending.
+Severity-ordered. Each names the failure and the smallest check that catches it.
+
+1. **Executing the brief without changing the parking skill's Step 3 version literal.** `.claude/skills/admin-create-resume-state/SKILL.md` `### Step 3: Write Resume State` hardcodes `_schema_version: "1.0.0"`. If only the `decisions_register` wording is added, the sole producer authors legacy artifacts forever, the version gate keeps exempting them, every test stays green, and the issue delivers nothing. Both consultants independently flagged this as the top risk. Catch: the literal edit is a named step below **and** a deterministic assertion that the skill's documented version is an accepted version carrying `decisions_register`.
+2. **The legacy short-circuit swallowing resume-state validation.** If `isLegacy` is computed unchanged, `compareVersions('1.0.0', '1.1.0') < 0` is true after the bump and `validateFrontmatter` returns `{ errors: [] }` before any field rule runs; `predicateResumeStateArtifact` delegates its whole schema check there and would report `resume_state_artifact: ok` on an unvalidated artifact. Catch: step 1 makes the branch unreachable for resume-state; step 5's pattern-violating-digest case proves it end to end through the dispatch result.
+3. **Writing the digest canary as a mismatch instead of a malformation.** A well-formed digest that does not match the parked handoff is caught by `predicateParkedHandoffDigest`, which recomputes the sha256 itself and never consults the validator — that path passes under the bypass and proves nothing. Only a value violating `^sha256:[a-fA-F0-9]{64}$` exercises the skipped field-rule loop. Catch: the test case below specifies a pattern-violating value explicitly.
+4. **Verifying with `hooks:verify` alone.** `hooks:verify` resolves to `hooks:verify:core`, which is typecheck, state-fixture typecheck, selftest, parity, libraries, mojibake, image-prop wiring, and handoff fixtures. It contains neither `test:schema-version-bumps` nor `test:schema-version-gate`, and this change bumps a schema, edits a SKILL.md, and edits the reference index. A green `hooks:verify` here reads as "safe to land" while the schema gate has not run. Catch: the verification block names every command.
+5. **Omitting `required: false` from `touches_boundary`.** Nested `item_fields` are required unless the annotation is explicit, so omitting it inverts the operator-settled absent-means-`true` contract into a park-time hard failure. Catch: the case asserting that a `1.1.0` entry omitting the field validates.
+6. **Skipping the required-fields loop rather than the single field.** An over-broad exemption for `1.0.0` recreates risk 2 by another route. Catch: the exemption is written as an exact three-term condition; the pattern-violating-digest case is on a `1.0.0` fixture and so exercises the loop it must not skip.
+7. **Renumbering the runbooks and leaving stale cross-references.** Both target lists are explicitly numbered; insertion renumbers compact steps 5-6 to 6-7 and startup steps 5-9 to 6-10. Catch: a grep-before-renumber item.
+8. **The widened `_schema_version` enum looking like dead code.** After the accepted-set early return, a resume-state document can never reach the field-level enum check to fail on it — but leaving `values:` at `["1.0.0"]` fails every valid `1.1.0` artifact. The redundancy makes it look deletable. Catch: a passing-`1.1.0` case pins it.
+9. **Loose runbook language assertions.** The prose lane has no predicate behind it by explicit exclusion, so the language assertions are the only durable proof. A single-word match would pass against a runbook that dropped the obligation. Catch: assert the specific obligations — absence-means-`true`, the three report contents, the halt consequence.
+10. **Sibling collision.** `resume-dispatch-semantics` edits the same schema, skill, and runbooks. Catch: this issue lands first; the sibling extends the accepted-version set rather than introducing a second single-version bump.
 
 ## Ordered Execution Structure
 
-Pending.
+Seven steps. Steps 1 and 2 form one compatibility unit and must never be separated by other work; commit granularity within that unit is the executor's choice, but **the validator edit is applied and typechecked before the schema `version:` moves**, and the schema's four edits are atomic because the producer gate rejects a changed schema whose top-level `version` did not move.
+
+**Step 1 — Validator (`.claude/hooks/validation/validate-yaml-frontmatter.ts`, `validateFrontmatter`).**
+
+- Add module constants `RESUME_STATE_SCHEMA = 'resume-state.schema.yaml'` and `RESUME_STATE_ACCEPTED_VERSIONS = ['1.0.0', '1.1.0']`. The accepted-set constant is the sibling issue's single extension point and the single source of the error-message version list.
+- Replace the `docVersion !== currentVersion` equality check with membership in the accepted set, preserving both existing message branches: the missing-version branch keeps its exact current text, and the unsupported-version branch becomes `_schema_version: must be one of [...]`. Keep the explicit `docVersion === undefined` test — `docVersion` is typed `string | undefined` and `Array.includes` will not accept it under `tsconfig.hooks.json`; this is a type obligation, not a defensive guard.
+- Make the generic legacy short-circuit unreachable for resume-state: `isLegacy` becomes false whenever the schema file is `RESUME_STATE_SCHEMA`. This is the load-bearing line of the whole issue.
+- Gate the one required field inside the existing `required_fields` loop as an exact condition — resume-state **and** `field === 'decisions_register'` **and** `docVersion === '1.0.0'`. Do not introduce a second version registry; the approved decision explicitly rejects a general per-field version mechanism, and exact equality already prevents any future version from inheriting the exemption. Skip the single field, never the loop.
+- Update the one assertion this breaks: `blocks resume artifact with legacy schema version` asserts `_schema_version: must be "1.0.0"` verbatim against a `0.9.0` fixture. Assert the stable prefix `_schema_version: must be one of` so the sibling's set extension does not re-break it.
+- Gate: `bun run hooks:typecheck` and `bun run hooks:verify` green **with the schema still at `1.0.0`**. This proves the change is behavior-preserving with the exemption dormant, so any failure after step 2 can only come from the bump.
+
+**Step 2 — Schema (`.claude/schemas/resume-state.schema.yaml`), four atomic edits.**
+
+- Add `decisions_register` to `fields` as `type: array` with `item_fields`: `decision` (string), `authority` (enum `operator`/`framework`/`judgment`), `evidence` (string), `touches_boundary` (boolean, **explicit `required: false`**).
+- Add `decisions_register` to `required_fields`.
+- Bump top-level `version:` to `"1.1.0"`.
+- Widen the `_schema_version` field enum `values:` to `["1.0.0", "1.1.0"]`.
+- Record in the item descriptions that `evidence` carries a quote for `operator`, a doc path for `framework`, and the inference basis for `judgment`, and that an absent `touches_boundary` means `true`.
+- Gate: `bun run test:schema-version-bumps`, `bun run test:schema-version-gate`, and `bun run hooks:verify` green. A green `hooks:verify` here is the direct confirmation that the step 1 exemption holds under the bump.
+
+**Step 3 — Deterministic tests (`.claude/hooks/tests/test-resume-state-contract.ts`).**
+
+- Extend the existing `writeResumeState` options with a `decisionsRegisterYaml` field and reuse the existing `yamlArrayField` helper; do not add a second artifact builder.
+- Leave the builder's `schemaVersion: '1.0.0'` default in place. That default is what keeps the legacy-acceptance path continuously exercised by every unrelated test in the file; pass `'1.1.0'` explicitly for register cases.
+- Cases:
+  - A `1.0.0` artifact whose `next_phase_handoff_digest` **violates the schema pattern** (not a well-formed mismatch) still blocks, asserted against the dispatch result so the case traverses validator → `predicateResumeStateArtifact` → `evaluateResumeReadiness`.
+  - A `1.0.0` artifact with no `decisions_register` validates and dispatches.
+  - A plain `1.1.0` artifact validates — pins the widened enum against later deletion.
+  - A `1.1.0` artifact with a bad `authority` blocks, naming `decisions_register[0].authority`.
+  - A `1.1.0` entry omitting `touches_boundary` validates.
+  - A `1.1.0` artifact missing `decisions_register` entirely blocks.
+  - An unsupported version (`1.2.0`) still hard-fails.
+  - Runbook language assertions against both protocols: absence-means-`true`, the three report contents, the rejected-verdict halt — asserted as specific phrases, not single words.
+  - An assertion that the parking skill's documented `_schema_version` literal is an accepted version and that its Step 3 frontmatter list carries `decisions_register`. This is an addition to, never a replacement for, the direct edit in step 4.
+
+**Step 4 — Parking skill (`.claude/skills/admin-create-resume-state/SKILL.md`).**
+
+- `### Step 3: Write Resume State` — change the hardcoded literal `_schema_version: "1.0.0"` to `"1.1.0"`. This is the single edit that makes the issue non-inert.
+- Same step — add `decisions_register` to the required frontmatter list with: the classification obligation for every carried decision; authority-appropriate evidence (`operator` = quote, `framework` = doc path, `judgment` = inference basis); the `touches_boundary` stamp with unclear resolving to `true`; and the anti-laundering prohibition against recording carried decisions only in `open_items_register` descriptions, `next_phase_dispatch_cue`, or body prose.
+- `### Step 5: Emit Log` — add classification counts to the verification notes.
+- Halt codes unchanged.
+- Note: the resume-state suite copies this SKILL.md into its temp root for the log-write test, so a frontmatter mistake here surfaces there as well as in `skills:scan`.
+
+**Step 5 — Runbooks, both edited identically.**
+
+- Grep the workflow tree for numbered references to `Resume After Compact` steps 5-6 and `Session Resume Protocol` steps 5-9 **before** renumbering.
+- `.claude/workflow/orchestrator/compact-boundary-resume.md`, `## Resume After Compact`: insert the re-grounding step between step 4 (parked-handoff verification) and step 5 (dispatch-cue presentation); existing steps 5-6 renumber to 6-7.
+- `.claude/workflow/orchestrator/startup.md`, `## Session Resume Protocol`: insert immediately after step 4 so the report precedes the step-8 resume-options presentation; existing steps 5-9 renumber to 6-10.
+- Both insertions state the same four things in the same words: scope (`judgment` entries whose `touches_boundary` is true or absent); the report contents (decision, framework path consulted, `confirmed`/`rejected` verdict); the rejected-verdict consequence (dependent dispatch halts and authorization is not requested until the recovered next action is repaired or the operator explicitly decides it); and the bounded `1.0.0` legacy rule (re-ground the `next_phase_dispatch_cue` and the `open_items_register` entries about to be acted on; `operator_authorizations_carried_forward` and `last_green_verdicts` excluded at every version).
+
+**Step 6 — Scenario fixture (`.claude/skills/admin-create-resume-state/kit/fixtures/`).**
+
+- Add one seed-failure fixture alongside the existing ones, following their naming pattern: a register carrying a wrong artifact-placement `judgment` entry.
+- Register it in the fixture `README.md` inventory with an explicit note that it documents the shape and the runbook obligation, not that an orchestrator semantically rejected the judgment.
+
+**Step 7 — Index and full verification.**
+
+- `.claude/docs/reference-index.md` line 594: the `validate-yaml-frontmatter.ts` row's "strict resume-state versioning" becomes accepted-version-set wording. Spot-check the schema, skill, runbook, and test rows while there.
+- Run all of: `bun run hooks:typecheck`, `bun run hooks:verify`, `bun run test:schema-version-bumps`, `bun run test:schema-version-gate`, `bun run skills:scan`.
+- Verify the reference-index row by direct read. `docs:audit-drift` is `--self-test` only and audits the auditor, not live index rows; it does not substitute for reading the corrected row.
 
 ## Review Addendum
 
-Pending.
+Pending — populated by `check-issue` after execution.
 
 ## Regression Checklist
 
-Pending.
+- [ ] `VALID_RESUME_STATE` in `.claude/hooks/tests/test-write-lane-reachability.ts` stays at `_schema_version: "1.0.0"` with no `decisions_register`, and stays passing. It is a second live fixture outside the resume suite and the cross-harness proof that the new requirement is not unconditional.
+- [ ] `blocks resume artifact missing schema version` message text unchanged.
+- [ ] All six predicate names unchanged in `evaluateResumeReadiness` failure messages.
+- [ ] Digest, path, timestamp, and `proceed` verification untouched.
+- [ ] `selected_extension_ids` recovery rule untouched.
+- [ ] `admin-create-resume-state` halt codes unchanged.
+- [ ] `resume-state.md` never mutated during resume.
+- [ ] Every resume-state test that does not opt into `1.1.0` still passes on the builder's `1.0.0` default.
+- [ ] `bun run hooks:typecheck`
+- [ ] `bun run hooks:verify`
+- [ ] `bun run test:schema-version-bumps`
+- [ ] `bun run test:schema-version-gate`
+- [ ] `bun run skills:scan`
+- [ ] Corrected `reference-index.md` row read back directly.
 
 ## Rollout Notes
 
-Pending.
+- Steps 1 and 2 are one compatibility unit. Do not interleave other work between them: a tree carrying step 2 without step 1 turns the resume suite red wholesale and invites a "fix the tests" reflex that could reintroduce the legacy branch.
+- The schema's four edits land together. `admin-schema-sync`'s producer gate rejects a changed schema whose top-level `version` did not move, so field additions cannot precede the bump.
+- Nothing in this issue migrates existing parked artifacts. Every `1.0.0` artifact on disk keeps validating and resuming; it is simply treated as fully untagged at the runbook layer.
+- `resume-dispatch-semantics` must not bump `resume-state.schema.yaml` until this lands. Once `RESUME_STATE_ACCEPTED_VERSIONS` exists, the sibling's bump is a one-line set extension.
+- The semantic act — judging whether a carried decision is still valid — has no predicate behind it by explicit exclusion. The language assertions prove the obligation is written down; they cannot prove it was followed. State this, do not imply it.
 
 ## Done Means
 
-Pending.
+A newly parked resume state declares `1.1.0` and lists every carried decision with who authorized it; resuming re-checks only boundary-touching orchestrator judgment against framework docs and reports the verdict before the operator is asked to choose; every existing `1.0.0` artifact still validates through the full field-validation body and still resumes with zero added friction.
+
+## Grounding Anchors
+
+- `.claude/hooks/validation/validate-yaml-frontmatter.ts` - `validateFrontmatter`: the resume-state exact-version early return, the generic legacy short-circuit that follows it, `getSchemaVersion`, `compareVersions`, the required-fields loop, field-level enum/pattern rules, and nested `item_fields` requiredness. The surface all three validator edits land on.
+- `.claude/schemas/resume-state.schema.yaml` - live field inventory, `version: "1.0.0"`, the `_schema_version` enum, `required_fields`, and the `next_phase_handoff_digest` `pattern` rule that makes the digest canary load-bearing.
+- `.claude/hooks/validation/freshness-predicates.ts` - `predicateResumeStateArtifact` delegating schema validity to the validator, `predicateParkedHandoffDigest` recomputing the sha256 independently, and `evaluateResumeReadiness` ordering the chain. Establishes the two distinct digest failure mechanisms and is the file this issue must not edit.
+- `.claude/hooks/tests/test-resume-state-contract.ts` - fixture bootstrap copying the live schema into the temp root, `writeResumeState` and `yamlArrayField`, and the `blocks resume artifact with legacy schema version` assertion string.
+- `.claude/hooks/tests/test-write-lane-reachability.ts` - `VALID_RESUME_STATE`, the second live `1.0.0` fixture outside the resume suite.
+- `.claude/skills/admin-create-resume-state/SKILL.md` - `### Step 3: Write Resume State` (the hardcoded version literal and the required-frontmatter list) and `### Step 5: Emit Log`.
+- `.claude/workflow/orchestrator/compact-boundary-resume.md` - `## Resume After Compact` numbered step order.
+- `.claude/workflow/orchestrator/startup.md` - `## Session Resume Protocol` numbered step order, including the options-before-summary defect.
+- `.claude/skills/admin-schema-sync/scripts/run-producer-gate.ts` - the gate requiring a moved top-level `version` on any changed schema; the reason the schema edits are atomic.
+- `package.json` - `hooks:verify` / `hooks:verify:core` composition, and `test:schema-version-bumps`, `test:schema-version-gate`, `skills:scan`, `docs:audit-drift` as standalone scripts.
+- `.claude/docs/reference-index.md` - the `validate-yaml-frontmatter.ts` row to repair (read, partial: schema/validator rows consulted; unrelated rows skipped).
+
+## Doc/Code Tensions
+
+- **Index drift confirmed live.** `.claude/docs/reference-index.md` line 594 describes the validator as carrying "strict resume-state versioning". Accurate today, wrong the moment the accepted-version set lands. Repaired in step 7.
+- **`docs:audit-drift` cannot verify that repair.** The script resolves to `audit-reference-index-drift.ts --self-test`, which exercises the auditor rather than auditing live index rows. Claude's independent position left this as an open question; it resolves against relying on the script. The corrected row is verified by direct read.
+- **`hooks:verify` does not police schema bumps.** `hooks:verify` resolves to `hooks:verify:core`, which composes typecheck, state-fixture typecheck, selftest, parity, library verification, mojibake scan, image-prop wiring, and handoff fixtures. `test:schema-version-bumps` and `test:schema-version-gate` are standalone scripts outside that chain, so a change that bumps a schema and passes `hooks:verify` has not been gate-checked.
+- **Two distinct digest failure mechanisms, easily conflated.** A malformed-shape digest fails inside `validateFrontmatter` via the schema `pattern` field rule and is therefore skipped by the legacy short-circuit. A well-formed but mismatching digest fails inside `predicateParkedHandoffDigest`, which recomputes the sha256 itself and never calls the validator — that path is immune to the bypass. Only the first kind proves the legacy exemption holds, which is why step 3 specifies a pattern-violating value.
+- **Nested `item_fields` are required by default.** Carried forward from planning and re-confirmed: absent an explicit `required: false`, a missing item field errors. `touches_boundary` needs the annotation or the settled absent-means-`true` contract inverts into a park-time failure.
+- **The `_schema_version` enum widening is unreachable-but-mandatory.** After the accepted-set early return, no resume-state document reaches the field-level enum check, so the widened `values:` list can never fail one. Left un-widened it fails every valid `1.1.0` artifact. It reads as dead code and must be pinned by a test.
 
 ## Addendum Log
 
 - Scaffold created at issue import.
+- Implementation synthesis: authored from the approved planning decision plus both independent implementation positions and both rebuttal addendums. Resolved commit granularity as adjacency plus schema atomicity rather than a mandatory commit count (merged), the register exemption as an exact inline condition rather than a second version registry (Codex), the digest canary as pattern-violating rather than mismatching (Claude), and the verification block as the full gate list rather than `hooks:verify` alone (Claude, conceded by Codex). Adopted from both sides: the Step 3 version literal as a named edit, `VALID_RESUME_STATE` as a preservation target, and the skill-version assertion as an addition to rather than a replacement for the direct edit. Recorded the `docs:audit-drift --self-test` finding that closes Claude's open question.
