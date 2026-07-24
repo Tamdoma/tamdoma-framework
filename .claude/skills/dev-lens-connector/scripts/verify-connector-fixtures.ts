@@ -141,6 +141,7 @@ const CONNECTOR_TARGETS = [
   'connectors/doctor',
   'connectors/provision',
   'connectors/publish',
+  'connectors/register-site-host',
   'connectors/open-site-round',
   'connectors/pull',
   'connectors/resolve',
@@ -523,7 +524,7 @@ function recordResolveAndHandoffCases(record: RecordCase, context: FixtureHandof
     skill: 'dev-lens-connector',
     mode: 'direct',
     objective: 'Open a deployed site review round.',
-    subroutines: ['connectors/open-site-round'],
+    subroutines: ['connectors/register-site-host', 'connectors/open-site-round'],
     inputs: {
       deliverable_dir: '.claude/skills/dev-lens-connector/fixtures',
       site_host: 'fixture-site.workers.dev',
@@ -538,7 +539,7 @@ function recordResolveAndHandoffCases(record: RecordCase, context: FixtureHandof
     user_confirmation: { proceed: true }
   };
   const siteRoundValidation = validateHandoff(siteRoundHandoff, context);
-  record('handoff-valid-open-site-round', siteRoundValidation.ok ? [] : [`valid open-site-round handoff was rejected: ${siteRoundValidation.halt.message}`]);
+  record('handoff-valid-register-and-open-site-round', siteRoundValidation.ok ? [] : [`valid register-site-host → open-site-round handoff was rejected: ${siteRoundValidation.halt.message}`]);
   record('handoff-missing-schema', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-schema.json')), context), 'INVALID_HANDOFF', ['$schema']));
   record('handoff-missing-log-path', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-log-path.json')), context), 'INVALID_HANDOFF', ['log_path']));
   record('handoff-missing-inputs', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-inputs.json')), context), 'INVALID_HANDOFF', ['project_name']));
@@ -735,7 +736,12 @@ function recordReviewStateCase(record: RecordCase): void {
         round: 1,
         status: 'complete' as const,
         deployment_path: '.spec/workspaces/website/logs/deploy/review-deploy.latest.json'
-      }]
+      }],
+      review_link: {
+        id: 'link_fixture',
+        url: 'https://lens.tamdoma.ai/review/link_fixture',
+        start_url: 'https://fixture-site.workers.dev/'
+      }
     };
     writeSiteReviewSession(tempDir, siteSession);
     const siteRoundTrip = readSiteReviewSession(tempDir);
@@ -758,6 +764,7 @@ function recordReviewStateCase(record: RecordCase): void {
     record('review-state-helpers', [
       ...failureIf(JSON.stringify(roundTrip) !== JSON.stringify(session), 'session round-trip mismatch'),
       ...failureIf(JSON.stringify(siteRoundTrip) !== JSON.stringify(siteSession), 'site session round-trip mismatch'),
+      ...failureIf(existsSync(join(tempDir, 'site-review', 'review-link.latest.json')), 'site review link must live only in site-review/session.json'),
       ...failureIf(!existsSync(siteVerificationPath), 'site round verification artifact was not written'),
       ...failureIf(leftoverTemp.length !== 0, `atomic write left temp files: ${leftoverTemp.join(', ')}`),
       ...failureIf(rounds.length !== 2, `expected 2 scanned rounds, got ${rounds.length}`),

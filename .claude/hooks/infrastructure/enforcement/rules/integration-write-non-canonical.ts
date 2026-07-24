@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import Ajv2020 from 'ajv/dist/2020';
-import { LENS_WRITE_COMMANDS } from '../../../../../integrations/lens/write-commands';
+import { LENS_WRITE_COMMANDS, type LensWriteCommand } from '../../../../../integrations/lens/write-commands';
 import { splitShellSegments } from '../../browser-policy';
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import { resolveInRepo, resolveRepoPathField } from '../../paths';
@@ -9,16 +9,17 @@ import { validatePathSecurity } from '../../path-security';
 import type { EnforcementContext, NormalizedInvocation, Rule, RuleResult } from '../../../types';
 
 const HANDOFF_SCHEMA_PATH = '.claude/skills/dev-lens-connector/data/lens-connector-handoff.schema.json';
-const COMMAND_OWNER: Readonly<Record<string, string>> = {
-  'ensure-project': 'connectors/provision',
-  'ensure-domain': 'connectors/provision',
-  'ensure-mockup-host': 'connectors/provision',
-  'refresh-mockup-host': 'connectors/provision',
-  'rotate-key': 'connectors/provision',
-  'upload': 'connectors/publish',
-  'ensure-review-link': 'connectors/publish',
-  'resolve': 'connectors/resolve'
-};
+const COMMAND_OWNERS = {
+  'ensure-project': ['connectors/provision'],
+  'ensure-domain': ['connectors/provision'],
+  'ensure-mockup-host': ['connectors/provision'],
+  'refresh-mockup-host': ['connectors/provision'],
+  'rotate-key': ['connectors/provision'],
+  'upload': ['connectors/publish'],
+  'ensure-review-link': ['connectors/publish', 'connectors/open-site-round'],
+  'ensure-site-domain': ['connectors/register-site-host'],
+  'resolve': ['connectors/resolve']
+} as const satisfies Readonly<Record<LensWriteCommand, readonly string[]>>;
 
 type JsonPrimitive = string | number | boolean | null;
 type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
@@ -31,14 +32,14 @@ interface ConnectorHandoff {
 }
 
 interface LensWriteInvocation {
-  command: string;
+  command: LensWriteCommand;
   flags: Readonly<Record<string, string | true>>;
 }
 
 interface WriteValidationContext {
   result: RuleResult;
   write: LensWriteInvocation;
-  owner: string;
+  owners: readonly string[];
 }
 
 const handoffSchema = JSON.parse(fs.readFileSync(resolveInRepo(HANDOFF_SCHEMA_PATH), 'utf8')) as object;
@@ -110,16 +111,17 @@ function classifyLensWrite(segment: string): LensWriteInvocation | null {
       : -1;
   if (commandIndex < 0) return null;
   const command = tokens[commandIndex];
-  if (!command || !LENS_WRITE_COMMANDS.includes(command)) return null;
-  return { command, flags: parseFlags(tokens.slice(commandIndex + 1)) };
+  if (!command || !(LENS_WRITE_COMMANDS as readonly string[]).includes(command)) return null;
+  return { command: command as LensWriteCommand, flags: parseFlags(tokens.slice(commandIndex + 1)) };
 }
 
 function block(context: WriteValidationContext, message: string): void {
+  const acceptedOwners = context.owners.join(' or ');
   pushBlock(
     context.result,
     'integration-write-non-canonical',
-    `${message} Lens write "${context.write.command}" must use dev-lens-connector ${context.owner} with its current handoff path; this validates the structural connector lane, not caller identity or operator proof.`,
-    { command: context.write.command, requiredSubroutine: context.owner }
+    `${message} Lens write "${context.write.command}" must use dev-lens-connector ${acceptedOwners} with its current handoff path; this validates the structural connector lane, not caller identity or operator proof.`,
+    { command: context.write.command, acceptedSubroutines: context.owners }
   );
 }
 
@@ -186,12 +188,12 @@ function validateResolveManifest(context: WriteValidationContext, handoff: Conne
 }
 
 function validateWriteInvocation(write: LensWriteInvocation, result: RuleResult): void {
-  const owner = COMMAND_OWNER[write.command]!;
-  const context: WriteValidationContext = { result, write, owner };
+  const owners = COMMAND_OWNERS[write.command];
+  const context: WriteValidationContext = { result, write, owners };
   const handoff = loadValidatedHandoff(context);
   if (!handoff) return;
-  if (!handoff.subroutines?.includes(owner)) {
-    block(context, `Connector handoff "${write.flags['connector-handoff']}" does not select owning subroutine ${owner}.`);
+  if (!owners.some((owner) => handoff.subroutines?.includes(owner))) {
+    block(context, `Connector handoff "${write.flags['connector-handoff']}" does not select an accepted owning subroutine.`);
     return;
   }
   if (write.command === 'resolve') validateResolveManifest(context, handoff);

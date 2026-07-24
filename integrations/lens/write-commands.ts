@@ -1,4 +1,4 @@
-export const LENS_WRITE_COMMANDS: string[] = [
+export const LENS_WRITE_COMMANDS = [
   'resolve',
   'rotate-key',
   'ensure-project',
@@ -8,4 +8,6 @@ export const LENS_WRITE_COMMANDS: string[] = [
   'ensure-site-domain',
   'upload',
   'refresh-mockup-host'
-];
+] as const;
+
+export type LensWriteCommand = (typeof LENS_WRITE_COMMANDS)[number];

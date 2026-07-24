@@ -8,6 +8,7 @@ import { normalizeInvocation } from '../infrastructure/enforcement/normalize';
 import { listRules } from '../infrastructure/enforcement/engine';
 import { assert, assertEqual } from './harness/asserts';
 import { finish, test } from './harness/test-harness';
+import { LENS_WRITE_COMMANDS, type LensWriteCommand } from '../../../integrations/lens/write-commands';
 
 const fixtureRoot = path.join(process.cwd(), '.temp', 'integration-write-hook-tests');
 const bashHookPath = path.join(process.cwd(), '.claude', 'hooks', 'pretool', 'pretool-bash-astro-init.ts');
@@ -16,12 +17,12 @@ function repoRelative(filePath: string): string {
   return path.relative(process.cwd(), filePath).replace(/\\/g, '/');
 }
 
-function writeHandoff(name: string, subroutine: string, inputs: Record<string, string>): string {
+function writeHandoff(name: string, subroutine: string | string[], inputs: Record<string, string>): string {
   fs.mkdirSync(fixtureRoot, { recursive: true });
   const handoffPath = path.join(fixtureRoot, name);
   fs.writeFileSync(handoffPath, JSON.stringify({
     $schema: 'handoff-v1',
-    subroutines: [subroutine],
+    subroutines: Array.isArray(subroutine) ? subroutine : [subroutine],
     inputs,
     outputs: { log_path: '.spec/workspaces/website/logs/lens-connector.md' }
   }), 'utf8');
@@ -42,6 +43,12 @@ const publishHandoff = writeHandoff('publish.json', 'connectors/publish', {
   variants_dir: '.spec/workspaces/website/deliverables/design/variants',
   deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups'
 });
+const siteHandoff = writeHandoff('site-review.json', ['connectors/register-site-host', 'connectors/open-site-round'], {
+  deliverable_dir: '.spec/workspaces/website/deliverables/development/acme',
+  site_host: 'acme.workers.dev',
+  built_dist_path: '.spec/workspaces/website/deliverables/development/acme/dist',
+  deployment_evidence_path: '.spec/workspaces/website/logs/deploy/review-deploy.latest.json'
+});
 const appliedAnnotationsPath = '.spec/workspaces/website/deliverables/design/mockups/_applied-annotations.json';
 const resolveHandoff = writeHandoff('resolve.json', 'connectors/resolve', {
   deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups',
@@ -59,13 +66,37 @@ test('rule is registered in the critical band before browser policy', () => {
   assertEqual(rules[index]!.priority, 17, 'integration write priority');
 });
 
-test('compliant owner handoffs pass for every Lens write family', () => {
-  const commands = [
-    `bun run integration lens ensure-project --name Acme --connector-handoff "${provisionHandoff}"`,
-    `bun run integration lens upload --dir site --connector-handoff=${publishHandoff}`,
-    `bun run integration lens resolve --id ann_1 --applied-annotations "${appliedAnnotationsPath}" --connector-handoff "${resolveHandoff}"`
-  ];
-  for (const command of commands) assertEqual(blocks(command).length, 0, command);
+test('compliant owner handoffs pass exhaustively for every Lens write command', () => {
+  const handoffs: Record<LensWriteCommand, string> = {
+    'resolve': resolveHandoff,
+    'rotate-key': provisionHandoff,
+    'ensure-project': provisionHandoff,
+    'ensure-domain': provisionHandoff,
+    'ensure-mockup-host': provisionHandoff,
+    'ensure-review-link': siteHandoff,
+    'ensure-site-domain': siteHandoff,
+    'upload': publishHandoff,
+    'refresh-mockup-host': provisionHandoff
+  };
+  for (const command of LENS_WRITE_COMMANDS) {
+    const proofFlags = command === 'resolve' ? ` --applied-annotations "${appliedAnnotationsPath}"` : '';
+    const invocation = `bun run integration lens ${command}${proofFlags} --connector-handoff "${handoffs[command]}"`;
+    assertEqual(blocks(invocation).length, 0, invocation);
+  }
+});
+
+test('ensure-review-link accepts both mockup publish and built-site round owners', () => {
+  for (const handoff of [publishHandoff, siteHandoff]) {
+    const command = `bun run integration lens ensure-review-link --start-url https://acme.workers.dev/ --connector-handoff "${handoff}"`;
+    assertEqual(blocks(command).length, 0, command);
+  }
+});
+
+test('multi-owner diagnostics name every accepted ensure-review-link owner', () => {
+  const messages = blocks(`bun run integration lens ensure-review-link --connector-handoff "${provisionHandoff}"`);
+  assertEqual(messages.length, 1, 'wrong review-link owner block');
+  assert(messages[0]!.includes('connectors/publish'), 'diagnostic should name mockup publish owner');
+  assert(messages[0]!.includes('connectors/open-site-round'), 'diagnostic should name built-site round owner');
 });
 
 test('bare writes, unreadable JSON, schema failures, wrong owners, and unsafe paths all block without throwing', () => {

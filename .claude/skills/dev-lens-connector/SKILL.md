@@ -159,7 +159,7 @@ The inventory lives in `scripts/libraries/connector-halt-codes.ts`; prose and co
 
 ## Review State
 
-Mockup state lives in `<deliverable_dir>/_lens-review/`; built-site state lives in `<deliverable_dir>/site-review/`. Both use `session.json` validated by `data/review-state.schema.json`, `round-NNN/` artifacts, and `review-link.latest.json`. Each fact is written by its owning subroutine through `scripts/libraries/review-state.ts` (atomic temp-file + rename, whole-file rewrite). Session rows reference the relevant applied-annotations manifest and never duplicate its dispositions. `.temp/integrations/lens/` remains integration-owned scratch storage.
+Mockup state lives in `<deliverable_dir>/_lens-review/`; built-site state lives in `<deliverable_dir>/site-review/`. Both use `session.json` validated by `data/review-state.schema.json` and `round-NNN/` artifacts. Mockup publish also owns `review-link.latest.json`; built-site review keeps its root `review_link` only in `site-review/session.json` and does not create a parallel latest-link artifact. Each fact is written by its owning subroutine through `scripts/libraries/review-state.ts` (atomic temp-file + rename, whole-file rewrite). Session rows reference the relevant applied-annotations manifest and never duplicate its dispositions. `.temp/integrations/lens/` remains integration-owned scratch storage.
 
 ## Invariants
 
