@@ -381,10 +381,56 @@ async function inspectHtml(content, sourceRelativePath) {
   return { references, routerMarkers, mockupShims };
 }
 
+function isCssHexDigit(character) {
+  return character !== undefined && /[\da-fA-F]/.test(character);
+}
+
+function decodedCssCodePoint(hex) {
+  const codePoint = Number.parseInt(hex, 16);
+  return codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)
+    ? '\ufffd'
+    : String.fromCodePoint(codePoint);
+}
+
+function cssNewlineLength(value, start) {
+  const character = value[start];
+  if (character === '\r') return value[start + 1] === '\n' ? 2 : 1;
+  return character === '\n' || character === '\f' ? 1 : 0;
+}
+
+function cssEscapeWhitespaceLength(value, start) {
+  if (value[start] === '\r' && value[start + 1] === '\n') return 2;
+  return isAsciiWhitespace(value[start]) ? 1 : 0;
+}
+
+function consumeCssHexEscape(value, start) {
+  let end = start + 1;
+  while (end < value.length && end - start < 6 && isCssHexDigit(value[end])) end += 1;
+  const decoded = decodedCssCodePoint(value.slice(start, end));
+  return { decoded, next: end + cssEscapeWhitespaceLength(value, end) };
+}
+
+function consumeCssEscape(value, start) {
+  const newlineLength = cssNewlineLength(value, start);
+  if (newlineLength > 0) return { decoded: '', next: start + newlineLength };
+  if (isCssHexDigit(value[start])) return consumeCssHexEscape(value, start);
+  return { decoded: value[start] ?? '\ufffd', next: start + 1 };
+}
+
 function decodeCssEscapes(value) {
-  return value.replace(/\\([\da-fA-F]{1,6})(?:[ \t\r\n\f])?|\\([^\r\n\f])/g, (_match, hex, character) => (
-    hex ? String.fromCodePoint(Number.parseInt(hex, 16)) : character
-  ));
+  let decoded = '';
+  let position = 0;
+  while (position < value.length) {
+    if (value[position] !== '\\') {
+      decoded += value[position];
+      position += 1;
+      continue;
+    }
+    const escape = consumeCssEscape(value, position + 1);
+    decoded += escape.decoded;
+    position = escape.next;
+  }
+  return decoded;
 }
 
 function classifiedReference(referenceRecord) {

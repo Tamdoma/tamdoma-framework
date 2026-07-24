@@ -42,11 +42,40 @@ async function verifyEscapedSkippedReferences() {
   const { temporaryRoot, distPath } = copyFixture('escaped-skipped');
   try {
     const stylesheetPath = path.join(distPath, 'assets', 'site.css');
+    const fixtureStylesheet = fs.readFileSync(stylesheetPath, 'utf8');
+    const lfHexEscape = '\\68\nttps://example.com/crlf.svg';
+    const crlfHexEscape = '\\68\r\nttps://example.com/crlf.svg';
+    const crlfStylesheet = fixtureStylesheet
+      .replace(crlfHexEscape, lfHexEscape)
+      .replace(lfHexEscape, crlfHexEscape);
+    assert(crlfStylesheet.includes(crlfHexEscape));
+    fs.writeFileSync(stylesheetPath, crlfStylesheet);
     const originalStylesheet = fs.readFileSync(stylesheetPath, 'utf8');
     assert.deepStrictEqual((await inspectDist(distPath)).violations, []);
     await transformDist(distPath);
     assert.strictEqual(fs.readFileSync(stylesheetPath, 'utf8'), originalStylesheet);
     assert.deepStrictEqual((await inspectDist(distPath)).violations, []);
+  } finally {
+    fs.rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+}
+
+async function verifyInvalidCssScalar() {
+  const { temporaryRoot, distPath } = copyFixture('unresolved');
+  try {
+    const before = await inspectDist(distPath);
+    const invalidReferences = before.violations
+      .filter((violation) => ['\\0', '\\D800', '\\110000'].includes(violation.ref))
+      .map((violation) => violation.ref);
+    assert.deepStrictEqual(invalidReferences, ['\\0', '\\D800', '\\110000']);
+    await transformDist(distPath);
+    const after = await inspectDist(distPath);
+    assert.deepStrictEqual(
+      after.violations
+        .filter((violation) => ['\\0', '\\D800', '\\110000'].includes(violation.ref))
+        .map((violation) => violation.ref),
+      invalidReferences,
+    );
   } finally {
     fs.rmSync(temporaryRoot, { recursive: true, force: true });
   }
@@ -101,6 +130,7 @@ async function runSelfTest() {
   await verifyExpectedFailure('ping-non-ascii-whitespace', 'MOCKUP_UNRESOLVED_REF');
   await verifyEscapedRootFailure();
   await verifyEscapedSkippedReferences();
+  await verifyInvalidCssScalar();
 
   const invalidFixture = copyFixture('invalid-css');
   try {
