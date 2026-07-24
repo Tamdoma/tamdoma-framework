@@ -1,6 +1,6 @@
 # Implementation Plan
 
-Status: Synthesized from both implementation positions and both rebuttal addendums; awaiting approval to become execution-ready.
+Status: Approved for execution (2026-07-24). Synthesized from both implementation positions and both rebuttal addendums.
 
 ## Inherited Intent Snapshot
 
@@ -195,3 +195,4 @@ A kit component that computes an asset URL in JavaScript resolves it correctly u
 
 - 2026-07-24: Scaffold created at series materialization; awaits planning approval.
 - 2026-07-24: Implementation synthesis merged both independent positions and both rebuttal addendums. Settled by cross-concession: sibling `script-references.js` module (Codex conceded), exact-value carrier invariant (Codex conceded), `document.location.origin` carrier-absent helper base and inline-script attribution reuse (Claude conceded), atomic invariant-plus-fixture sequencing and the `transform-contract` split (Claude conceded). One real fork judged: the exact-`"/"` exemption is adopted with Codex's calibration fixtures and an explicit coverage-statement record of its false-negative. Judge additions neither position carried: the plural violation contract as step 1, the narrowed Babel parse options, ordinal/`src` pinning, the one-way `index.js → script-references.js` dependency direction that keeps classification in one place, the corrected wrong-projection fixture target, and the dependency-free helper-runtime proof. Both acceptance-criteria divergences restated for execution.
+- 2026-07-24: Operator approved the implementation synthesis; leaf advanced to `I-ready`. No brief content changed at approval.
