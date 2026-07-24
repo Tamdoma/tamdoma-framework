@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="stylesheet" href="/assets/site.css">
+    <link rel="canonical" href="https://example.com/remote">
+    <style>.hero { background-image: url('/assets/bg image.svg'); }</style>
+  </head>
+  <body>
+    <a href="/about/?from=nav#top" ping="/ping-one/ /ping-two/">About</a>
+    <form action="/contact/"><button formaction="/contact/?source=button">Send</button></form>
+    <blockquote cite="/about/">Quote</blockquote>
+    <object data="/assets/data.json"></object>
+    <video poster="/assets/logo.svg"></video>
+    <img
+      src="/assets/logo.svg"
+      srcset="/assets/logo.svg 1x, /assets/logo@2x.svg 2x"
+      style="background-image: url('/assets/bg image.svg')"
+      alt="Fixture"
+    >
+    <link imagesrcset="/assets/logo.svg 1x, data:image/svg+xml,%3Csvg%3E 2x">
+    <a href="//cdn.example.com/file">Protocol relative</a>
+    <a href="#local">Fragment</a>
+    <a href="?local=true">Query</a>
+    <script>const scriptOwned = "/script-owned.js";</script>
+    <script>document.addEventListener('DOMContentLoaded', () => document.dispatchEvent(new Event('astro:page-load')), { once: true });</script>
+  </body>
+</html>

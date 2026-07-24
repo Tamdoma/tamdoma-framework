@@ -34,6 +34,8 @@ The layout script must import the observer module, call `initMotion()` inside th
 
 This keeps the observer View-Transitions-safe: every `astro:page-load` re-queries the current DOM, and every `astro:before-swap` disconnects observers before the page changes.
 
+In routerless mockup builds, BaseLayout's inline DOM-ready bridge emits the same `astro:page-load` initialization event once per full document; motion consumers do not add a separate `DOMContentLoaded` path.
+
 ## Vocabulary
 
 The canonical attribute vocabulary lives at `_shared/libraries/motion-vocabulary/README.md`.

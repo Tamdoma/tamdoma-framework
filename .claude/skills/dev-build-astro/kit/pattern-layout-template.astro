@@ -47,6 +47,7 @@ const {
 
 const siteTitle = '[Site Name]';
 const fullTitle = `${title} | ${siteTitle}`;
+const mockupBuild = import.meta.env.MOCKUP_BUILD === 'true';
 
 // Build absolute URL for OG image
 const ogImageUrl = new URL(ogImage, Astro.site).href;
@@ -104,7 +105,7 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     <title>{fullTitle}</title>
 
     <!-- View Transitions: Enable SPA-like navigation (when enabled) -->
-    {enableViewTransitions && <ViewTransitions />}
+    {!mockupBuild && enableViewTransitions && <ViewTransitions />}
 
     <!--
       FONT PRELOADING - populated by font-setup subroutine (Phase 5):
@@ -219,9 +220,12 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
         initMotion();
       }
 
-      // Safe for both View Transitions enabled and disabled
+      // The mockup bridge below supplies this event when the router is absent.
       document.addEventListener('astro:page-load', init);
       document.addEventListener('astro:before-swap', teardownMotion);
     </script>
+    {mockupBuild && (
+      <script is:inline>document.addEventListener('DOMContentLoaded', () => document.dispatchEvent(new Event('astro:page-load')), { once: true });</script>
+    )}
   </body>
 </html>

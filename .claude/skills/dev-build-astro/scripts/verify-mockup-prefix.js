@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const {
+  inspectDist,
+  inspectHtml,
+  renderViolation,
+  runPrefixedServeCheck,
+  transformDist,
+} = require('./lib/mockup-prefix/index.js');
+
+const FIXTURES_PATH = path.join(__dirname, 'fixtures', 'mockup-prefix');
+
+function copyFixture(name) {
+  const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mockup-prefix-'));
+  const distPath = path.join(temporaryRoot, 'dist');
+  fs.cpSync(path.join(FIXTURES_PATH, name, 'dist'), distPath, { recursive: true });
+  return { temporaryRoot, distPath };
+}
+
+async function verifyExpectedFailure(name, expectedCode) {
+  const inspection = await inspectDist(path.join(FIXTURES_PATH, name, 'dist'));
+  assert(
+    inspection.violations.some((violation) => violation.code === expectedCode),
+    `${name} should emit ${expectedCode}`,
+  );
+}
+
+async function runSelfTest() {
+  const layoutTemplate = fs.readFileSync(
+    path.join(__dirname, '..', 'kit', 'pattern-layout-template.astro'),
+    'utf8',
+  );
+  assert(layoutTemplate.includes("const mockupBuild = import.meta.env.MOCKUP_BUILD === 'true';"));
+  assert(layoutTemplate.includes('{!mockupBuild && enableViewTransitions && <ViewTransitions />}'));
+  assert(layoutTemplate.includes("<script is:inline>document.addEventListener('DOMContentLoaded'"));
+  assert(layoutTemplate.includes("document.dispatchEvent(new Event('astro:page-load'))"));
+
+  const { temporaryRoot, distPath } = copyFixture('transform-contract');
+  try {
+    await transformDist(distPath);
+    const nestedHtml = fs.readFileSync(path.join(distPath, 'services', 'plumbing', 'index.html'), 'utf8');
+    const basedHtml = fs.readFileSync(path.join(distPath, 'services', 'base', 'index.html'), 'utf8');
+    const stylesheet = fs.readFileSync(path.join(distPath, 'assets', 'site.css'), 'utf8');
+    assert(nestedHtml.includes('href="../../about/?from=nav#top"'));
+    assert(nestedHtml.includes('src="../../assets/logo.svg"'));
+    assert(nestedHtml.includes('srcset="../../assets/logo.svg 1x, ../../assets/logo@2x.svg 2x"'));
+    assert(nestedHtml.includes('const scriptOwned = "/script-owned.js"'));
+    assert(nestedHtml.includes('href="https://example.com/remote"'));
+    assert(basedHtml.includes('<base href="../../assets/">'));
+    assert(basedHtml.includes('href="../about/"'));
+    assert(basedHtml.includes('src="logo.svg"'));
+    assert(stylesheet.includes('url("bg\\ image.svg")'));
+
+    const transformedInspection = await inspectDist(distPath);
+    assert.deepStrictEqual(transformedInspection.violations, []);
+    assert.deepStrictEqual(await runPrefixedServeCheck(distPath), []);
+  } finally {
+    fs.rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+
+  await verifyExpectedFailure('root-absolute', 'MOCKUP_ROOT_ABSOLUTE_REF');
+  await verifyExpectedFailure('unresolved', 'MOCKUP_UNRESOLVED_REF');
+  await verifyExpectedFailure('router-emitted', 'MOCKUP_ROUTER_EMISSION');
+  await verifyExpectedFailure('external-base', 'MOCKUP_UNRESOLVED_REF');
+
+  const invalidFixture = copyFixture('invalid-css');
+  try {
+    const htmlPath = path.join(invalidFixture.distPath, 'index.html');
+    const originalHtml = fs.readFileSync(htmlPath, 'utf8');
+    await assert.rejects(() => transformDist(invalidFixture.distPath));
+    assert.strictEqual(fs.readFileSync(htmlPath, 'utf8'), originalHtml);
+  } finally {
+    fs.rmSync(invalidFixture.temporaryRoot, { recursive: true, force: true });
+  }
+
+  const mockupHtml = fs.readFileSync(path.join(FIXTURES_PATH, 'mockup-shim', 'dist', 'index.html'), 'utf8');
+  const mockupInspection = await inspectHtml(mockupHtml, 'index.html');
+  assert.strictEqual(mockupInspection.routerMarkers, 0);
+  assert.strictEqual(mockupInspection.mockupShims, 1);
+
+  const productionHtml = fs.readFileSync(
+    path.join(FIXTURES_PATH, 'production-router', 'dist', 'index.html'),
+    'utf8',
+  );
+  const productionInspection = await inspectHtml(productionHtml, 'index.html');
+  assert(productionInspection.routerMarkers > 0);
+  assert.strictEqual(productionInspection.mockupShims, 0);
+  console.log('Mockup prefix fixtures: PASS');
+}
+
+function resolveDistPath(argument) {
+  const inputPath = path.resolve(argument);
+  const nestedDist = path.join(inputPath, 'dist');
+  const distPath = path.basename(inputPath) === 'dist' || !fs.existsSync(nestedDist)
+    ? inputPath
+    : nestedDist;
+  if (!fs.statSync(distPath).isDirectory()) {
+    throw new Error(`Mockup dist path is not a directory: ${distPath}`);
+  }
+  return distPath;
+}
+
+async function main() {
+  if (process.argv.includes('--self-test')) {
+    if (process.argv.length !== 3) throw new Error('Usage: node verify-mockup-prefix.js --self-test');
+    await runSelfTest();
+    return;
+  }
+
+  const serveCheck = process.argv.includes('--serve-check');
+  const positional = process.argv.slice(2).filter((argument) => argument !== '--serve-check');
+  if (positional.length !== 1) {
+    throw new Error('Usage: node verify-mockup-prefix.js <dist-or-project-path> [--serve-check]');
+  }
+  const distPath = resolveDistPath(positional[0]);
+  const violations = serveCheck
+    ? await runPrefixedServeCheck(distPath)
+    : (await inspectDist(distPath)).violations;
+  if (violations.length > 0) {
+    for (const violation of violations) {
+      console.error(renderViolation(violation));
+      if (violation.reason) console.error(`  ${violation.reason}`);
+    }
+    process.exitCode = 1;
+    return;
+  }
+  console.log(serveCheck ? 'Mockup prefixed serve check: PASS' : 'Mockup prefix verification: PASS');
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+});

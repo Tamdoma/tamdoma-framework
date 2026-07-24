@@ -1,0 +1,5 @@
+@import url('/assets/theme.css');
+.hero { background-image: url("/assets/bg\ image.svg"); }
+.icon { mask-image: url(/assets/logo.svg); }
+.external { background-image: url(https://example.com/image.svg); }
+.embedded { background-image: url(data:image/svg+xml,%3Csvg%3E); }

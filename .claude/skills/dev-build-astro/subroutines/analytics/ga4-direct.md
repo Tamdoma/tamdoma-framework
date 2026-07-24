@@ -205,6 +205,8 @@ The `astro:page-load` event fires:
 - On initial page load
 - After every View Transitions navigation
 
+Routerless mockup builds receive the initial event from BaseLayout's one DOM-ready bridge, so this consumer remains unchanged and records one page view per full document.
+
 The `{ once: false }` parameter is critical - it ensures the handler fires on every navigation, not just the first.
 
 ### Consent Mode v2

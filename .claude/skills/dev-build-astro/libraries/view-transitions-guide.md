@@ -337,6 +337,14 @@ build: {
 
 And preload critical fonts to break CSS → font chain.
 
+## Mockup Build Mode
+
+Prefix-served review mockups use the dedicated `phases/build-mockup` subroutine. The layout derives `mockupBuild` from the server-side `MOCKUP_BUILD=true` build flag and emits `<ViewTransitions />` only when `!mockupBuild && enableViewTransitions`; the production default and page-level override remain unchanged.
+
+Without the router, native document navigation does not emit Astro lifecycle events. The BaseLayout therefore owns the only sanctioned `DOMContentLoaded` listener: one plain `is:inline` script dispatches one synthetic `astro:page-load` event on each document's DOM readiness. This event means native document readiness in mockup mode, not router-swap completion. Consumer scripts continue listening only to `astro:page-load`.
+
+After the build, `dev-build-astro` owns projection of root-absolute HTML and CSS references to per-file-relative references. This includes in-page navigation; Lens receives a complete prefix-safe artifact set and never rewrites it.
+
 ## Inline Script Compliance (MANDATORY)
 
 When View Transitions are enabled, every inline script that touches the DOM must follow these rules.
@@ -480,7 +488,7 @@ Consolidate initialization into one function:
 - [ ] DOM queries inside the event handler (not cached globally)
 - [ ] Listeners use event delegation OR prevent duplicates
 - [ ] Long-lived observers cleanup on `astro:before-swap`
-- [ ] No `DOMContentLoaded` (use `astro:page-load` instead)
+- [ ] No consumer `DOMContentLoaded` listeners (the layout-owned mockup bridge is the sole exception)
 - [ ] No global element references that persist across navigations
 
 ## Browser Support

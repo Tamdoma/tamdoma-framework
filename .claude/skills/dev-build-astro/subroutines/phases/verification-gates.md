@@ -293,6 +293,7 @@ Verification gates are enforced by the posttool-skill hook via `verification-gat
 - **Evidence gates**: In addition to `type: "script"` (default), the hook supports `type: "evidence"` for non-script BLOCKING checks using required evidence assertions from files/logs.
 - **Architecture markdown, font, layout CSS, sitemap authority, archetype-intent, nav-closure, consent, and schema checks**: `verify-astro-architecture.js` Check 13, checks 20-22, the head-slot carrier check, and Check 26's byte-exact sitemap finalizer/config-pair proof are part of the architecture-compliance gate. `markdown-leak-dist`, `h1-meta-content`, `sitemap-shape`, `archetype-intent`, `nav-closure`, `consent-lifecycle`, and `schema-conformance` are co-equal built-output gates.
 - **Navigation closure**: `nav-closure` is a co-equal built-output gate. Missing `_navigation-spec.json` produces a vacuous pass with a printed notice; present-but-invalid specs, orphaned indexable routes, dangling internal nav hrefs, and stale `.navigation-closure-intent.json` rows block.
+- **Mockup prefix fixtures**: `mockup-prefix` runs only the hermetic `--self-test` corpus in the registered development gate. `phases/build-mockup` invokes the same verifier against the real transformed mockup dist and runs the separate temporary-prefix HTTP check.
 
 **TypeScript composition binding (composition-coverage gate):**
 

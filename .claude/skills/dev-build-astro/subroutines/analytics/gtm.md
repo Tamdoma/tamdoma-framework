@@ -336,6 +336,8 @@ The `astro:page-load` event fires:
 - On initial page load
 - After every View Transitions navigation
 
+Routerless mockup builds receive the initial event from BaseLayout's one DOM-ready bridge, so this consumer remains unchanged and records one page view per full document.
+
 **Critical:** `{ once: false }` parameter ensures handler fires on EVERY navigation.
 
 GTM Setup: Create a Custom Event trigger for `page_view` and use it to fire your GA4 Page View tag.

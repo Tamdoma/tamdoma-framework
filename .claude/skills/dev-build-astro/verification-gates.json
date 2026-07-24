@@ -118,6 +118,15 @@
       "args": ["${project_path}", "--schema-recommendations-path", "${schema_recommendations_path}"],
       "description": "Verifies bound schema-recommendations builds emit one Schema.org @graph JSON-LD block per indexable route, with same-page @id resolution, no residual producer tokens, and scope-specific fixture coverage for local, national, and e-commerce entity sets.",
       "timeout_ms": 15000
+    },
+    {
+      "id": "mockup-prefix",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-mockup-prefix.js",
+      "args": ["--self-test"],
+      "description": "Runs hermetic fixtures for mockup router exclusion, bridge emission, root-reference transformation, and prefix-safe static resolution.",
+      "timeout_ms": 15000
     }
   ]
 }

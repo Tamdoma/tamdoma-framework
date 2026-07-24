@@ -116,6 +116,8 @@ After provider subroutine completes, verify:
 - [ ] Handler uses `{ once: false }` for repeated navigation
 - [ ] Custom event handlers use event delegation
 
+The same handler covers routerless mockup documents because BaseLayout supplies one synthetic `astro:page-load` event at native DOM readiness; analytics components must not add their own mockup-only listener.
+
 ### 6. Return
 
 ```
