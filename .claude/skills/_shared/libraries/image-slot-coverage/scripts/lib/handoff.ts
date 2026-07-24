@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { resolveRepoPathField } from '../../../repo-paths';
 import type { ApprovedImageSource, BuildAttempt, CoverageContext, KnownExternalAllowlistEntry, LocalProvenanceException } from './types';
 import { ImageCoverageError } from './types';
 import { normalizeProvenanceSrc } from './src-resolution';
@@ -80,13 +81,13 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
     throw new ImageCoverageError('MISSING_INPUT', '--handoff requires a test-verify handoff path');
   }
 
-  const handoffPath = resolve(testVerifyHandoffPath);
+  const handoffPath = resolveRepoPathField(testVerifyHandoffPath);
   const testVerifyHandoff = readTestVerifyHandoff(handoffPath);
-  const producerHandoffPath = resolve(testVerifyHandoff.inputs.phase_handoff_path);
+  const producerHandoffPath = resolveRepoPathField(testVerifyHandoff.inputs.phase_handoff_path);
   const producerHandoff = readProducerHandoff(producerHandoffPath);
   const previousProducerHandoffPath = testVerifyHandoff.inputs.previous_phase_handoff_path.length === 0
     ? ''
-    : resolve(testVerifyHandoff.inputs.previous_phase_handoff_path);
+    : resolveRepoPathField(testVerifyHandoff.inputs.previous_phase_handoff_path);
   const previousProducerHandoff = previousProducerHandoffPath.length === 0
     ? emptyProducerHandoff
     : readProducerHandoff(previousProducerHandoffPath);
@@ -97,7 +98,7 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
     test_verify_handoff_path: handoffPath,
     phase_handoff_path: producerHandoffPath,
     previous_phase_handoff_path: previousProducerHandoffPath,
-    log_path: resolve(testVerifyHandoff.outputs.log_path),
+    log_path: resolveRepoPathField(testVerifyHandoff.outputs.log_path),
     project_path: projectPath,
     dist_path: buildResolution.distPath,
     component_map_paths: componentMapCandidates(testVerifyHandoff, producerHandoff, previousProducerHandoff, projectPath),
@@ -197,7 +198,7 @@ function resolveProjectPath(testVerifyHandoff: TestVerifyHandoff, producerHandof
     previousProducerHandoff.inputs.output_path,
   ].filter((candidate) => candidate.length > 0);
   for (const candidate of candidates) {
-    const absolute = resolve(candidate);
+    const absolute = resolveRepoPathField(candidate);
     if (existsSync(absolute)) return absolute;
   }
   return '';
@@ -215,7 +216,7 @@ function resolveDistPath(testVerifyHandoff: TestVerifyHandoff, producerHandoff: 
   ].filter((candidate) => candidate.length > 0);
 
   for (const candidate of explicitCandidates) {
-    const absolute = resolve(candidate);
+    const absolute = resolveRepoPathField(candidate);
     if (existsSync(absolute)) return { distPath: absolute, buildAttempt: emptyBuildAttempt };
   }
 
@@ -264,14 +265,16 @@ function componentMapCandidates(testVerifyHandoff: TestVerifyHandoff, producerHa
     previousProducerHandoff.outputs.project_path,
     previousProducerHandoff.inputs.output_path,
   ].filter((candidate) => candidate.length > 0).map((candidate) => {
-    const absolute = resolve(candidate);
+    const absolute = resolveRepoPathField(candidate);
     return absolute.endsWith('_component-map.json') ? absolute : join(absolute, '_component-map.json');
   });
 }
 
 function firstPresentPath(candidates: string[]): string {
-  const existing = candidates.find((candidate) => candidate.length > 0 && existsSync(resolve(candidate)));
-  return existing === undefined ? '' : resolve(existing);
+  return candidates
+    .filter((candidate) => candidate.length > 0)
+    .map(resolveRepoPathField)
+    .find(existsSync) ?? '';
 }
 
 function allowlistField(record: Record<string, unknown>): KnownExternalAllowlistEntry[] {

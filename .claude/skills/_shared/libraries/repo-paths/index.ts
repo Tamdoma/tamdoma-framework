@@ -1,0 +1,135 @@
+import * as fs from 'fs';
+import * as path from 'path';
+
+const CLAUDE_REL = process.env.CLAUDE_PATH || '.claude';
+export const TEST_SPEC_ROOT_ENV = 'TAMDOMA_TEST_SPEC_ROOT';
+
+let cachedRepoRoot: string | null = null;
+let cachedClaudeDir: string | null = null;
+
+export interface PathOperations {
+  resolve(...paths: string[]): string;
+  join(...paths: string[]): string;
+}
+
+function walkUpFind(startDir: string): string | null {
+  let dir = path.resolve(startDir);
+  const root = path.parse(dir).root;
+
+  while (dir !== root) {
+    const candidate = path.join(dir, CLAUDE_REL, 'workflow', 'orchestrator.md');
+    if (fs.existsSync(candidate)) {
+      return dir;
+    }
+    dir = path.dirname(dir);
+  }
+  return null;
+}
+
+export function detectRepoRoot(): string {
+  if (cachedRepoRoot) return cachedRepoRoot;
+
+  if (process.env.CLAUDE_PROJECT_DIR) {
+    cachedRepoRoot = process.env.CLAUDE_PROJECT_DIR;
+    cachedClaudeDir = path.join(cachedRepoRoot, CLAUDE_REL);
+    return cachedRepoRoot;
+  }
+
+  const fromCwd = walkUpFind(process.cwd());
+  if (fromCwd) {
+    cachedRepoRoot = fromCwd;
+    cachedClaudeDir = path.join(fromCwd, CLAUDE_REL);
+    return cachedRepoRoot;
+  }
+
+  const fromDirname = walkUpFind(__dirname);
+  if (fromDirname) {
+    cachedRepoRoot = fromDirname;
+    cachedClaudeDir = path.join(fromDirname, CLAUDE_REL);
+    return cachedRepoRoot;
+  }
+
+  throw new Error(
+    `Could not detect repository root. Set CLAUDE_PROJECT_DIR or run inside a repo containing ${CLAUDE_REL}/workflow/orchestrator.md.`
+  );
+}
+
+export function claudeDir(): string {
+  if (cachedClaudeDir) return cachedClaudeDir;
+  detectRepoRoot();
+  return cachedClaudeDir!;
+}
+
+export function repoRoot(): string {
+  return detectRepoRoot();
+}
+
+export function normalizePath(inputPath: string): string {
+  if (!inputPath) return '';
+  return String(inputPath).trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/\\/g, '/');
+}
+
+export function resolveInClaude(...segments: string[]): string {
+  return path.join(claudeDir(), ...segments);
+}
+
+export function resolveInRepo(...segments: string[]): string {
+  return path.join(repoRoot(), ...segments);
+}
+
+function specBaseDir(): string {
+  const testRoot = process.env[TEST_SPEC_ROOT_ENV];
+  return testRoot ? path.resolve(testRoot) : resolveInRepo('.spec');
+}
+
+export function rootSpecDir(): string {
+  return specBaseDir();
+}
+
+export const REPO_ROOT_MARKERS: ReadonlySet<string> = new Set(['.spec', '.claude', '.temp']);
+
+export function resolveRepoPathWithOps(
+  operations: PathOperations,
+  repositoryRoot: string,
+  specRoot: string,
+  inputPath: string,
+): string {
+  const normalized = normalizePath(inputPath);
+  if (/^[A-Za-z]:\//.test(normalized) || normalized.startsWith('//')) {
+    return operations.resolve(inputPath);
+  }
+
+  const repoRelative = normalized.replace(/^\/+/, '');
+  const firstSegment = repoRelative.split('/')[0];
+  if (normalized.startsWith('/') && !REPO_ROOT_MARKERS.has(firstSegment)) {
+    return operations.resolve(inputPath);
+  }
+  if (firstSegment === '.spec') {
+    return operations.join(specRoot, ...repoRelative.split('/').slice(1));
+  }
+  return operations.join(repositoryRoot, ...repoRelative.split('/'));
+}
+
+export function resolveRepoPathField(inputPath: string): string {
+  return resolveRepoPathWithOps(path, repoRoot(), specBaseDir(), inputPath);
+}
+
+export function repoRelativePath(inputPath: string): string {
+  let normalized = normalizePath(inputPath);
+  const normalizedRepoRoot = normalizePath(repoRoot());
+  const normalizedSpecRoot = normalizePath(specBaseDir());
+  if (normalized.toLowerCase() === normalizedSpecRoot.toLowerCase()) return '.spec';
+  if (normalized.toLowerCase().startsWith(`${normalizedSpecRoot.toLowerCase()}/`)) {
+    return `.spec/${normalized.slice(normalizedSpecRoot.length + 1)}`;
+  }
+  if (normalizedRepoRoot) {
+    const rootedPrefix = `${normalizedRepoRoot}/`;
+    if (normalized.toLowerCase() === normalizedRepoRoot.toLowerCase()) return '';
+    if (normalized.toLowerCase().startsWith(rootedPrefix.toLowerCase())) {
+      normalized = normalized.slice(rootedPrefix.length);
+    }
+  }
+  return normalized.replace(/^\/+/, '');
+}

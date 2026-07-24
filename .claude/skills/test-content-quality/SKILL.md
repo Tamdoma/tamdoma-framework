@@ -39,7 +39,7 @@ Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exac
 
 ## Must Not
 
-- Import `.claude/hooks/infrastructure/paths` helpers other than `resolveRepoPathField`
+- Add imports from `.claude/hooks/infrastructure/paths`; the existing `resolveRepoPathField` import is a bounded legacy exemption pending migration to `_shared/libraries/repo-paths`
 - Read hook state or active workspace state from worker scripts
 - Reimplement canonical handoff path-field normalization
 

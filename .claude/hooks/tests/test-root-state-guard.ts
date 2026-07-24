@@ -232,12 +232,18 @@ test('destructive child fails both guarded public package entry points', () => {
   withProjectRoot((root, sentinelPath) => {
     const scriptsDir = path.join(root, '.claude', 'hooks', 'scripts');
     const infrastructureDir = path.join(root, '.claude', 'hooks', 'infrastructure');
+    const repoPathsDir = path.join(root, '.claude', 'skills', '_shared', 'libraries', 'repo-paths');
     fs.mkdirSync(scriptsDir, { recursive: true });
     fs.mkdirSync(infrastructureDir, { recursive: true });
+    fs.mkdirSync(repoPathsDir, { recursive: true });
     fs.copyFileSync(guardScript, path.join(scriptsDir, 'run-with-root-state-guard.ts'));
     fs.copyFileSync(
       path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', 'paths.ts'),
       path.join(infrastructureDir, 'paths.ts')
+    );
+    fs.copyFileSync(
+      path.join(sourceRoot, '.claude', 'skills', '_shared', 'libraries', 'repo-paths', 'index.ts'),
+      path.join(repoPathsDir, 'index.ts')
     );
     for (const dependency of ['frontmatter-utils.ts', 'hook-logger.ts']) {
       fs.copyFileSync(
