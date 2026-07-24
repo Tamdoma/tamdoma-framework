@@ -151,8 +151,8 @@ also exports the pure `reindexPhase` and `phantomPhases` helpers this step uses
 when rebuilding a repaired workspace's remaining-phases table (below). This model
 wrapper retains the Step 2/4 rename-pairing judgment passed in via the handoff,
 per-workspace blueprint resolution (Step 4), `MANUAL ATTENTION` escalation, and
-report assembly — narration is formatting, not a second reasoning pass over
-workspace state.
+operator-facing status assembly. Present that narration in the terminal before
+the final `DONE`/`Log:` envelope; it is not a second writer for the core log.
 
 **Three-tier candidate rule (the core implements this):**
 
@@ -210,7 +210,7 @@ If `revision` is not null, apply the same logic to `revision.phases_remaining`.
 - NEVER modify deliverable files — only state.md
 - NEVER change `phase` or `current_phase_index` — that's the orchestrator's job
 - NEVER delete completed phase entries
-- If `dry_run: true`, skip the repaired-state writes; the reconciliation log (listing the would-be repairs) is still produced
+- If `dry_run: true`, skip repaired-state writes and legacy-log moves; the reconciliation log is still produced with `mode: dry-run`, `status: rehearsal`, and would-be headings
 
 ### 6. Verify Deliverable Paths
 
@@ -220,74 +220,46 @@ Check that existing deliverables are at paths the updated blueprint/skills expec
 For each completed phase:
   expected_path = blueprint.phase[n].output_path_pattern
   actual_path = state.completed_phases[n].deliverable_path
-  If mismatch: log warning (do NOT move files)
+  If mismatch: include a warning in the operator-facing status (do NOT move files)
 ```
 
 ### 7. Write Framework Update Log
 
-Write to `handoff.outputs.log_path`:
+`scripts/run-reconcile.ts` is the sole author of `handoff.outputs.log_path` and creates it exclusively during Step 5. Do not use `Write` or otherwise modify that path. The core-produced artifact has this shape:
 
 ```markdown
 ---
 created: [YYYY-MM-DD]
 skill: admin-apply-framework-update
-status: complete
+mode: live | dry-run
+status: complete | rehearsal
 ---
 
-# Framework Update Log
+# Framework Reconciliation Log
 
-## Changes Applied
+## Repaired (N) | Would Repair (N)
 
-### Skill Renames
-- `old-name` → `new-name` (updated N references in state.md)
+## Hard Block (N)
 
-### New Blueprint Phases
-- Phase Xa: [name] (skill: [skill-name]) — added to remaining phases
+## Manual Attention (N)
 
-### Phase Reconciliation
-- Removed phantom phases: [count] (e.g., "old-phase-1", "old-phase-2", ... max 3 samples)
-- Renamed phases: [count] (e.g., "old" → "new", ... max 3 samples)
-- Re-indexed phases: [count] (e.g., "phase: 4→5", ... max 3 samples)
-- Active block cleanup: [status summary or "N/A"]
-(If more entries exist, see state.md for full list)
+## Migrated Legacy Logs (N) | Would Migrate Legacy Logs (N)
 
-### New Handoff Schema Fields
-- `field_name` (type) — description
+## Unmigrated Legacy Logs (N)
 
-### New Skills Available
-- skill-name — description
-
-### New Subroutines
-- skill/partition/name — description
-
-### Enforcement Changes
-- Bash now validates literal `.spec/` mutations; dynamically assembled destinations inside connector processes remain outside PreToolUse visibility.
-- Enforcement-bearing PreToolUse adapters block malformed hook input and framework resolution errors with structured diagnostics; host failures that prevent hook startup remain outside framework control.
-- Canonical execution logs use exact registered skill names and registry categories (`administration` for `admin-*` skills); legacy `logs/admin/` paths are not authorized.
-- Consumer contract examples were normalized to canonical log paths where required.
-- Agent deliverable filenames with extensions are permitted by the `.spec/` write allowlist so declared file-shaped outputs remain reachable.
-- `arch-create-analytics-config` output patterns use the canonical `[project]` placeholder recognized by write-lane reachability validation.
-
-## Changes Skipped (Manual Attention)
-
-- [Any items requiring human decision]
-
-## Deliverable Path Verification
-
-| Phase | Expected | Actual | Status |
-|-------|----------|--------|--------|
-| ... | ... | ... | OK / MISMATCH |
-
-## Handoff Notes
-
-- Applied: [count] changes
-- Skipped: [count] items
-- Warnings: [count] path mismatches
+## Untouched
 ```
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Before the final envelope, present the wrapper-owned status assembled by Steps
+1, 2, 4, 5.1, and 6 under these headings when they have content: `Changes
+Applied`, `Skill Renames`, `New Blueprint Phases`, `Phase Reconciliation`, `New
+Handoff Schema Fields`, `New Skills Available`, `New Subroutines`, `Enforcement
+Changes`, `Changes Skipped (Manual Attention)`, `Deliverable Path Verification`,
+and `Handoff Notes`. This status is terminal narration, not a second artifact.
+
+**CRITICAL: End with exactly this format:**
 ```
 DONE
 Log: [handoff.outputs.log_path]
@@ -297,10 +269,12 @@ Log: [handoff.outputs.log_path]
 
 ### Execution Log Path Example
 
-Write exactly to `handoff.outputs.log_path`.
+Return the path created by `scripts/run-reconcile.ts`; do not write it again.
 
 Example only, not authoritative:
-`/.spec/administration/logs/admin-apply-framework-update/[YYYY-MM-DD]-update.md`
+Live: `/.spec/administration/logs/admin-apply-framework-update/[YYYY-MM-DD]-reconcile-[pre12]-[post12].md`
+
+Rehearsal: `/.spec/administration/logs/admin-apply-framework-update/[YYYY-MM-DD]-reconcile-[pre12]-[post12]-rehearsal.md`
 
 ## Acceptance Criteria
 
@@ -308,7 +282,7 @@ Example only, not authoritative:
 - [ ] Remaining phases listed from blueprint
 - [ ] No deliverable files modified
 - [ ] Framework update log written
-- [ ] Dry-run mode skips state writes; the reconciliation log listing would-be repairs is still produced
+- [ ] Dry-run mode skips state writes and legacy-log moves; its reconciliation log identifies itself as a rehearsal and lists would-be repairs and migrations
 
 ## Validation Checklist
 

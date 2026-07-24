@@ -63,8 +63,7 @@ Default with an active workspace:
 Shared exception:
 - only explicitly promoted outputs go to `/.spec/shared/deliverables/<category>/<name>/`
 
-No-workspace fallback:
-- root-scoped category paths (for example `/.spec/<category>/deliverables/...`) remain valid only when no workspace is active.
+Root-scoped category paths (for example `/.spec/<category>/deliverables/...`) remain valid alongside an active workspace for every category.
 
 ## Orchestrator Runbooks
 

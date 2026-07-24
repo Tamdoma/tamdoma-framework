@@ -113,11 +113,13 @@ Glob-verify the workspaces-root directory exists before writing the handoff
   },
   "verified_inputs": ["workspaces_root"],
   "outputs": {
-    "log_path": "/.spec/administration/logs/admin-apply-framework-update/<date>-reconcile.md"
+    "log_path": "/.spec/administration/logs/admin-apply-framework-update/<execution-date>-reconcile-<pre_merge_sha_12>-<post_merge_sha_12>.md"
   },
   "user_confirmation": { "proceed": true }
 }
 ```
+
+Under `dry_run: true`, append `-rehearsal` before `.md`. The date is the execution date; SHA endpoints are the first twelve lowercase hexadecimal characters.
 
 The core reads `pre_merge_sha`/`post_merge_sha` to cross-check deleted skills
 against the diff, enumerates `*/orchestrator/state.md` under `workspaces_root`,

@@ -61,7 +61,7 @@ interface SelfTestResults {
 }
 
 const SKILL_NAME_PATTERN = /^(admin|arch|cast|design|dev|meta|test|write)-[a-z0-9-]+$/;
-const PREFIX_TO_CATEGORY: Record<string, string> = {
+export const PREFIX_TO_CATEGORY: Record<string, string> = {
   admin: 'administration',
   arch: 'architecture',
   cast: 'broadcasting',
