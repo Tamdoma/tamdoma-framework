@@ -1,35 +1,144 @@
 # Implementation Plan
 
-Status: Pending planning synthesis and approval.
+Status: Synthesized from both implementation positions and both rebuttal addendums; awaiting approval to become execution-ready.
 
 ## Inherited Intent Snapshot
 
-Requested change: To be inherited from the approved planning synthesis in the sibling `planning/plan.md`.
-Execution outcome sought: Pending planning approval.
-Why this implementation matters now: Pending planning approval.
-Constraints and exclusions: Carried from `planning/plan.md` at synthesis time, including the series dependency barrier and operator-locked kit ownership.
+Requested change: Replace per-component base-path corrections with a single framework-kit mechanism that makes JavaScript-emitted asset URLs resolve under the served `/<client_slug>/` prefix, and add a gate that fails a build shipping an unrebased root-absolute URL in script text.
+Execution outcome sought: A mockup-only `data-asset-base` carrier on `<html>`, projected per document at transform time; a generated-project `src/scripts/asset-base.js` exporting `assetUrl(path)`; a Babel-parsed `MOCKUP_SCRIPT_*` detection lane inside the existing `verify-mockup-prefix.js`; doctrine that binds future generated components. No new command, no new gate id, no Lens change.
+Why this implementation matters now: Leaf 01 is merged, so the transform/verify pipeline this work extends is stable. Every JS-driven component generated from today onward reproduces the host-root 404 until the mechanism and the gate exist together.
+Constraints and exclusions: Inherited verbatim from `planning/plan.md` `## Constraints And Exclusions` — runs after the phase 01 router decision; the one-off gallery correction is context not scope; missing-content assets excluded; production root serving unaffected; no client slug hardcoded; operator-locked framework-generator-kit ownership; boundary-side (Lens) option declined, not deferred.
 Complexity posture: Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
-Execution trigger: Planning synthesis approved and this brief synthesized to `I-ready`.
+Execution trigger: This brief approved; then `implement-issue` runs it against the merged leaf-01 surfaces.
 
 ## Implementation Scope
 
-Pending implementation planning.
+One shared CommonJS library extension, one new sibling module, one kit template addition, one kit template edit, one verifier fixture expansion, and doctrine updates.
+
+- `.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js` — violation-contract widening, carrier constants and projection, carrier invariant, script-finding classification, `renderViolation` branches, exports.
+- `.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/script-references.js` — **new**; Babel parse, executable-inline classification, ordinal attribution, span-keyed literal candidate collection. Carries no mockup-prefix URL classification.
+- `.claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js` — layout-template assertions, `transform-contract` split, new expected-failure fixtures, helper-runtime proof, coverage statement.
+- `.claude/skills/dev-build-astro/scripts/fixtures/mockup-prefix/` — carrier migration across every existing fixture dist plus the new fixture battery.
+- `.claude/skills/dev-build-astro/kit/pattern-layout-template.astro` — mockup-only carrier on the `<html>` open tag.
+- `.claude/skills/dev-build-astro/kit/pattern-asset-base.js` — **new** kit template → generated-project `src/scripts/asset-base.js`.
+- `.claude/skills/dev-build-astro/kit/README.md`, `quickref.md` — template registration.
+- `.claude/skills/dev-build-astro/subroutines/phases/component-build.md`, `whole-skill-default.md` — generation doctrine.
+- `.claude/skills/dev-build-astro/subroutines/phases/build-mockup.md` — Failure Recovery rows; restated contract.
+- `.claude/skills/dev-build-astro/libraries/view-transitions-guide.md` — Mockup Build Mode restatement.
+- `.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt` — snapshot churn from the doc edits.
+- `.claude/docs/reference-index.md` — row updates.
+- `.claude/skills/dev-build-astro/verification-gates.json` — **description wording only**; id, args, blocking, timeout unchanged.
 
 ## Non-Goals
 
-Carried from `planning/plan.md` Non-Goals verbatim at synthesis time.
+Carried from `planning/plan.md` `## Non-Goals`:
+
+- In-page navigation/router behavior — settled by leaf 01 (`router-prefix-navigation`).
+- HTML caching/freshness — `mockup-html-cache` in the tamdoma-lens repo.
+- The existing per-component gallery correction — lives in a client project, not this repo.
+- Missing content assets — separate content defect.
+- URLs the framework does not author, beyond what the gate can honestly scan.
+- Any Lens-side scanning or rewriting — declined, not deferred.
+- Rewriting script text at transform time — the gate detects; it never mutates script text.
+
+Added at implementation synthesis:
+
+- No new npm dependency. `astro` and any DOM library (`jsdom`, `linkedom`) are absent from `package.json` and stay absent; the execution plan is shaped to that constraint, not around it.
+- No second dist walk and no second public entrypoint. `index.js` remains the sole `module.exports` surface for the mockup-prefix library.
+- No `@babel/parser` plugin set. Dist artifacts are plain JavaScript.
 
 ## Deliverables
 
-Pending implementation planning.
+1. A widened violation contract in the shared library that lets one file report several findings.
+2. Mockup-only `data-asset-base` carrier: sentinel emitted by the layout, projected per document at transform time, blocked by an exact-value verifier invariant.
+3. `kit/pattern-asset-base.js` → `src/scripts/asset-base.js` exporting `assetUrl(path)` with a slash-free input contract and an absolute-URL return.
+4. `MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF` and fail-closed `MOCKUP_SCRIPT_PARSE_ERROR` over executable inline scripts and shipped `.js`/`.mjs`.
+5. Fixture battery covering carrier, script detection, skip classes, the documented lone-`"/"` exemption, and a helper-runtime resolution proof.
+6. Generation doctrine plus the restated prefix-safe contract naming `dev-build-astro` as end-to-end owner; boundary option recorded as declined.
 
 ## Risks
 
-Pending implementation planning.
+1. **The gate flags framework-emitted bundles.** Vite/Astro output contains `split('/')` and `join('/')`; `isRootAbsoluteReference('/')` returns true (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#isRootAbsoluteReference`). Mitigated by the exact-`"/"` exemption in step 5 plus the calibration run in step 6. Any further skip class found by calibration is recorded in the coverage statement, never silently widened.
+2. **Carrier invariant reddens every existing fixture at once.** Mitigated by making the invariant and the fixture carriers one atomic step (step 2), never two.
+3. **`transform-contract` cannot stay green once script detection is live.** The self-test asserts `const scriptOwned = "/script-owned.js"` survives the transform and then asserts zero violations on that same dist (`.claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js#runSelfTest`). Mitigated by the fixture split in step 6.
+4. **Sentinel wired to the wrong projection source.** `transformHtml` computes a `projectionSource` that honors an authored `<base href>` and diverges from `sourceRelativePath` (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#transformHtml`). If the sentinel uses it, missing/duplicate/residual checks all still pass while every asset URL on that page silently re-roots under the `<base>` directory. Mitigated by the exact-value invariant plus the `services/base/index.html` regression assertion in step 6.
+5. **Helper returns a relative string.** Assigning a relative URL to `img.src` resolves against `document.baseURI`, which an authored `<base>` re-roots. Mitigated by the absolute-URL return shape in step 7.
+6. **Helper ships its own violation.** A `?? '/'` fallback literal inside the helper would trip the gate this change introduces. Mitigated by the `document.location.origin` carrier-absent base and by scanning the helper template itself in step 6.
+7. **Snapshot and doctrine churn.** The layout edit and doc edits move `.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt`; leaf 01 established the update path.
 
 ## Ordered Execution Structure
 
-Pending implementation planning.
+Each step leaves the suite green.
+
+### Step 1 — Widen the violation contract (prerequisite, no behavior change)
+
+- [ ] Change `inspectDistFile` to return `{ references, violations }` (array) instead of `{ references, violation }` (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#inspectDistFile`).
+- [ ] Change `inspectDist`'s per-file loop from `if (inspection.violation) violations.push(...)` to `violations.push(...inspection.violations)` (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#inspectDist`).
+- [ ] Keep `routerViolation` returning `null`-or-object; the array is built at the call site. No caller outside the library sees a change; `runPrefixedServeCheck`'s `inspection.violations.length > 0` precondition is unchanged (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#runPrefixedServeCheck`).
+- [ ] Verify: `bun run test:mockup-prefix` green with no fixture edits.
+
+Rationale: one HTML document can now carry a router violation, a carrier violation, and N script findings simultaneously. Both consultant orderings assume this; neither recorded it.
+
+### Step 2 — Carrier constants, projection, invariant, and fixture carriers (atomic)
+
+- [ ] Add `ASSET_BASE_ATTRIBUTE = 'data-asset-base'` and `ASSET_BASE_SENTINEL = '__MOCKUP_ASSET_BASE__'` as module constants in `index.js`; export both.
+- [ ] Add `projectAssetBase(sourceRelativePath)` = `projectReference('/', sourceRelativePath)`. No new path arithmetic. It yields `./` for a root document and `../../` for `services/plumbing/index.html` via the existing `pathname === '/'` special case (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#projectReference`).
+- [ ] In `transformHtmlAttribute`, add a branch **before** the `HTML_URL_ATTRIBUTES` check: an attribute named `ASSET_BASE_ATTRIBUTE` whose value is exactly `ASSET_BASE_SENTINEL` becomes `projectAssetBase(sourceRelativePath)`. Use `sourceRelativePath`, not `projectionSource` — this mirrors the live `base`/`href` carve-out in the same function (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#transformHtmlAttribute`). Any other value is left untouched, so residual sentinels and wrong values survive to be caught by the invariant.
+- [ ] Add `carrierViolation(file, inspection)` beside `routerViolation`: every HTML document must carry exactly one `data-asset-base` on the document element whose value equals `projectAssetBase(file.relativePath)`. Emit `MOCKUP_ASSET_BASE_CARRIER` with a `reason` distinguishing missing / duplicate / residual-sentinel / wrong-value. Extend `inspectHtml` to collect carrier state during its existing single walk — no second parse.
+- [ ] In the same change, add carriers to every existing fixture dist under `scripts/fixtures/mockup-prefix/`: **projected** values on already-transformed dists, **sentinel** values on transform-input dists.
+- [ ] Verify: `bun run test:mockup-prefix` green; the invariant and its fixture carriers land together or not at all.
+
+### Step 3 — Layout carrier and template pinning
+
+- [ ] Edit `<html lang="en">` in `kit/pattern-layout-template.astro` to `<html lang="en" data-asset-base={mockupBuild ? '__MOCKUP_ASSET_BASE__' : undefined}>`. `mockupBuild` is already derived in frontmatter and already gates both existing mockup branches the same way (`.claude/skills/dev-build-astro/kit/pattern-layout-template.astro#Base Layout Template`). Astro omits `undefined` attributes, so the production tag is unchanged.
+- [ ] The template carries the sentinel **as literal text**, not as an import: the kit contract copies templates into generated projects, which cannot require the framework's CommonJS library. Pin the literal to the exported constant with a `runSelfTest` assertion built from `ASSET_BASE_SENTINEL`, alongside the existing literal template assertions (`.claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js#runSelfTest`).
+- [ ] Update `.claude/hooks/tests/fixtures/legacy-full-snapshots/dev-build-astro.txt`.
+
+### Step 4 — `script-references.js` (parse and collect only)
+
+- [ ] New `scripts/lib/mockup-prefix/script-references.js`, required by `index.js`. Dependency direction is one-way; the module holds **no** URL classification, so `isRootAbsoluteReference` / `isSkippedReference` stay in `index.js` and no circular require exists.
+- [ ] Parse with `babelParser.parse(source, { sourceType: 'unambiguous', ranges: true })`. **Do not carry the precedent's `plugins: ['jsx', 'typescript']`** (`.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts#rewriteJsClasses`) — that precedent scans authored sources; dist artifacts are plain JavaScript, and the plugins would widen what parses successfully and weaken the fail-closed guarantee.
+- [ ] Executable inline classification reuses the precedent rule verbatim: `src` present ⇒ not inline (the file lane already covers it); type absent, `module`, or a JavaScript MIME essence ⇒ executable; JSON-LD, importmap, speculationrules, data blocks ⇒ inert (`.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts#isExecutableInlineScript`).
+- [ ] Ordinal attribution reuses the precedent shape: increment over **every** `<script>` node **before** the executable test so ordinals stay stable when inert blocks are skipped; attribute as `${relativePath}#inline-script-${ordinal}` (`.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts#rewriteInlineScripts`).
+- [ ] Collect candidate literals with `${line}:${column}` locations following `literalLocation` (`.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts#literalLocation`): string literals, no-expression template literals, and — at the `TemplateLiteral` level only — the template head quasi. Inspecting the head at the parent level (never at `TemplateElement`) is what prevents double reporting; dedupe by source span as the second guard.
+- [ ] Convert **only** Babel `SyntaxError` into a parse-error result; every other error propagates. This matches how an invalid-CSS failure already aborts the whole transform rather than degrading (`.claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js#runSelfTest`).
+
+### Step 5 — Wire script findings into inspection and rendering
+
+- [ ] In `inspectDistFile`, run inline-script collection for `.html` and add a `.js`/`.mjs` branch beside the existing `.html`/`.css` branches.
+- [ ] In `index.js`, classify each collected candidate: skip via `isSkippedReference` (external, protocol-relative, `data:`/`blob:`, fragment, query, already-relative), then flag via `isRootAbsoluteReference`, then apply the documented **exact-`"/"` exemption** (see Decision note below). Classification lives in one place, next to the existing static-reference classification.
+- [ ] Emit `MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF` with `file`, `location`, `ref`; emit `MOCKUP_SCRIPT_PARSE_ERROR` with `file`, `location`.
+- [ ] Extend `renderViolation` with the four-part `<code>:<file>:<location>:<ref>` and three-part `<code>:<file>:<location>` shapes; the existing two shapes are unchanged (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#renderViolation`). The CLI's existing `violation.reason` second line already carries carrier detail with no render change (`.claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js#main`).
+
+### Step 6 — Fixtures, the `transform-contract` split, and calibration
+
+- [ ] **Split `transform-contract`.** Keep an exact before/after assertion that the transformer does not mutate script text — that pin is the whole point of the fixture — but relocate the violating literal so the dist can still assert `violations` deep-equals `[]`. Move `"/script-owned.js"` into a new expected-failure fixture whose code is `MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF`, registered through the existing `verifyExpectedFailure` helper.
+- [ ] **Wrong-projection regression.** Assert the exact carrier value on `transform-contract`'s `services/base/index.html` — the live document that carries `<base href="../../assets/">` and is asserted green. Expected carrier is `../../` (projected from the file path), **not** a value derived from the `<base>` directory. (Note: the `external-base` fixture is already an expected-failure fixture for `MOCKUP_UNRESOLVED_REF`, so it cannot serve as this regression target.)
+- [ ] **Script-detection battery.** Flagged: root-absolute string literal in an inline script and in a shipped `.js`; concatenation leading literal (`"/images/" + name`); template-head leading literal; a lightbox-style JS-embedded image array. Passing: helper-compliant slash-free literals; every skip class; inert script blocks (JSON-LD, importmap) skipped; a `<script src>` element not double-counted by the inline lane. Fail-closed: malformed JS ⇒ `MOCKUP_SCRIPT_PARSE_ERROR`. Ordinal stability: a document whose inert block sits between two executable blocks, asserting the recorded ordinals.
+- [ ] **Carrier battery.** Nested-depth projection parity; residual sentinel fails; missing carrier fails; duplicate carrier fails; wrong-value carrier fails; modeled production HTML carries no carrier.
+- [ ] **Scan the helper template itself** and assert zero findings — the shipped helper must pass the gate it introduces.
+- [ ] **Calibration.** Run the extended verifier against a representative kit-built mockup dist before the fixture set is frozen. Record every surviving false-positive class in the verifier coverage statement. If calibration is not available in the execution environment, say so in the coverage statement rather than implying it ran.
+- [ ] Update the coverage statement: truly dynamic construction with no visible root-absolute literal is out of scope; the exact-`"/"` exemption and its named false-negative are stated.
+- [ ] Align the `mockup-prefix` gate `description` wording in `verification-gates.json` to the expanded coverage. Id, `args`, `blocking`, `phases`, `timeout_ms` unchanged.
+
+### Step 7 — Helper template and runtime proof
+
+- [ ] Add `kit/pattern-asset-base.js` (naming matches the live `kit/pattern-motion-observer.js` precedent) → generated-project `src/scripts/asset-base.js`. One export:
+  - input is a site-root-relative path **without** a leading slash; the helper does not validate or rewrite it;
+  - carrier present ⇒ `new URL(carrier + path, document.location.href).href`;
+  - carrier absent ⇒ `new URL(path, document.location.origin).href` — the documented production meaning, and the shape that keeps a `"/"` literal out of the helper source entirely;
+  - returns an absolute URL, never a bare relative string, so an authored `<base href>` cannot re-root it.
+- [ ] Register the template in kit `README.md` and `quickref.md` alongside the motion-observer precedent.
+- [ ] **Runtime proof, dependency-free.** `package.json` carries no DOM library, so the proof must not add one. In `runSelfTest`, read the kit template text, import it as a `data:text/javascript` module URL, stub `globalThis.document` with `{ documentElement: { dataset: { assetBase: <projected value> } }, location: { href: <synthetic prefixed document URL>, origin: <origin> } }` for the duration, and restore it in `finally`. Assert the returned URL's pathname, with the synthetic prefix stripped, is present in that fixture's `inspection.fileSet`. Also assert the authored-`<base href>` case resolves identically.
+- [ ] Do not describe a green `--serve-check` as evidence of JS execution anywhere in code comments, docs, or the coverage statement.
+
+### Step 8 — Doctrine, contract restatement, and closure
+
+- [ ] `component-build.md` and `whole-skill-default.md`: any JS-emitted local asset URL routes through `assetUrl()` with slash-free input; per-component prefix derivation is prohibited.
+- [ ] `view-transitions-guide.md` Mockup Build Mode and `build-mockup.md`: restate "prefix-safe references" to cover executable JavaScript with `dev-build-astro` as end-to-end owner; record the boundary-side option as **declined**; `integrations/lens/README.md` untouched.
+- [ ] Add Failure Recovery rows for `MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF` ("route the literal through the asset-base helper") and `MOCKUP_ASSET_BASE_CARRIER` ("re-run the transform; the layout must emit the sentinel under `mockupBuild`").
+- [ ] Update `.claude/docs/reference-index.md` rows for the new kit template and the new module.
+- [ ] Doctrine is written **last**, against the names that actually shipped.
 
 ## Review Addendum
 
@@ -37,16 +146,52 @@ None yet.
 
 ## Regression Checklist
 
-Pending implementation planning.
+- [ ] `inspectDistFile`/`inspectDist` widening changes no existing fixture outcome.
+- [ ] Transformer stays all-or-nothing: candidates computed before any write; the invalid-CSS rollback assertion still holds (`.claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js#runSelfTest`).
+- [ ] Transformer still never mutates script text — asserted by an exact before/after comparison.
+- [ ] Every pre-existing `MOCKUP_ROOT_ABSOLUTE_REF`, `MOCKUP_UNRESOLVED_REF`, `MOCKUP_ROUTER_EMISSION` fixture keeps its expected outcome.
+- [ ] `--serve-check` lane unchanged in behavior; its precondition still short-circuits on any violation.
+- [ ] No new gate id, no new registry entry, no new CLI flag, no new npm dependency.
+- [ ] `index.js` `module.exports` gains only what callers need; `script-references.js` is not a second public entry.
+- [ ] Production root serving unaffected; no client slug in build output, kit templates, or helper.
+- [ ] `bun run test:mockup-prefix`, gate lifecycle suite, `bun run skills:scan --json`, `bun run hooks:typecheck`, `bun run framework:verify` all green.
 
 ## Rollout Notes
 
-Pending implementation planning.
+- Steps 1–2 are the only ordering that is load-bearing: the violation contract must widen before anything emits multiple findings per file, and the carrier invariant must land in the same change as its fixture carriers. Steps 3–8 can be reordered if execution surfaces a reason.
+- The gate is fixture-only in the registry (`--self-test`); real artifacts are checked from `phases/build-mockup`. Nothing in this leaf changes that split, so a false positive discovered post-merge blocks a mockup build, not a hook run.
+- If calibration surfaces a false-positive class that the exact-`"/"` exemption does not cover, the honest options are a documented skip recorded in the coverage statement or a planning addendum — never a silent heuristic.
+- The production byte-identity check cannot run here (see Doc/Code Tensions). Route it to a representative consumer build as an out-of-repo verification step and record the result in the addendum log; do not gate on it.
 
 ## Done Means
 
-Pending implementation planning.
+A kit component that computes an asset URL in JavaScript resolves it correctly under the served prefix with zero component-local knowledge; a dist containing an unrebased root-absolute script literal, an unparseable executable script, or a wrong/missing/residual carrier fails `verify-mockup-prefix.js`; and the prefix-safe contract names `dev-build-astro` as end-to-end owner over executable JavaScript.
+
+## Grounding Anchors
+
+- `.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js` — the extension point: `HTML_URL_ATTRIBUTES` inventory, `isRootAbsoluteReference`, `isSkippedReference`, `projectReference`, `transformHtmlAttribute`, `transformHtml`, `routerViolation`, `inspectDistFile`, `inspectDist`, `runPrefixedServeCheck`, `renderViolation`, `module.exports`.
+- `.claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js` — `runSelfTest` layout assertions, `transform-contract` fixture assertions, `verifyExpectedFailure` registrations, invalid-CSS rollback, and the `main` CLI lanes.
+- `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts` — the live precedent for `literalLocation`, `isExecutableInlineScript`, `rewriteInlineScripts` ordinal semantics, and the Babel parse options this plan deliberately narrows.
+- `.claude/skills/dev-build-astro/kit/pattern-layout-template.astro` — `mockupBuild` derivation, both conditional mockup branches, the `<html lang="en">` open tag, and the `src/scripts/` runtime-module import precedent.
+- `.claude/skills/dev-build-astro/kit/pattern-motion-observer.js` — the `kit/pattern-*.js` → `src/scripts/*.js` template naming precedent.
+- `.claude/skills/dev-build-astro/verification-gates.json` — the fixture-only `mockup-prefix` registry entry whose id and args stay fixed.
+- `.claude/skills/dev-build-astro/scripts/fixtures/mockup-prefix/` — the eleven existing fixture dists that gain carriers, and the home of the new battery.
+- `.claude/skills/dev-build-astro/scripts/lib/` — the `architecture/` (10 files) and `composition/` (9 files) multi-file precedent that makes a `mockup-prefix/` sibling module conventional.
+- `package.json` — `@babel/parser` and `@babel/traverse` present; `astro` and every DOM library absent.
+- `issues/open/mockup-prefix-serving/02-script-urls/02s-script-url-rebase/planning/plan.md` — the approved decision this brief executes (artifact context, not a grounding surface).
+
+## Doc/Code Tensions
+
+- **Acceptance criterion "static and JS-emitted assets both resolve" is not satisfiable by `--serve-check`.** `runPrefixedServeCheck` builds its URL set from HTML files plus statically collected HTML/CSS references and fetches them; it never executes JavaScript (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#runPrefixedServeCheck`). Restated for execution: `--serve-check` proves the static half; the JS-emitted half is proved by the step-7 helper-runtime assertion against `inspection.fileSet`. Carried forward from `planning/plan.md` `## Doc/Code Tensions`.
+- **Acceptance criterion "production HTML is byte-identical" is not provable in this repository.** `astro` is not a dependency (`package.json`). Restated for execution: the hermetic lane proves the layout's carrier expression is exactly `mockupBuild`-conditional in source and that modeled production HTML carries no carrier; the byte comparison routes to a representative consumer build and is recorded, not gated. Carried forward from `planning/plan.md` `## Doc/Code Tensions`.
+- **`inspectDistFile` returns a singular violation.** It returns one `{ references, violation }` per file and `inspectDist` pushes at most one violation per file (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#inspectDistFile`, `#inspectDist`). The approved decision requires router, carrier, and N script findings to coexist on one HTML document. Resolved by step 1; recorded because neither consultant position carried it.
+- **`isRootAbsoluteReference('/')` returns true.** Confirmed live (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#isRootAbsoluteReference`). A literal reading of the approved gate rule therefore flags `split('/')` and `join('/')` in emitted bundles, and would have flagged a `?? '/'` fallback inside the helper itself. Resolved two ways: the helper uses `document.location.origin` so no such literal ships, and the gate carries a documented exact-`"/"` exemption. **Named false-negative:** a script-emitted bare host-root navigation (`location.href = "/"`) is not flagged. That is in-page navigation, which `planning/plan.md` `## Non-Goals` assigns to leaf 01 (`router-prefix-navigation`).
+- **The bounded kit scan does not settle the exemption question.** Codex's rebuttal found slash-only literals only in static HTML `href` attributes across `kit/*.js` and `kit/*.astro`. That corpus is authored kit source; the gate reads dist bundles, which are Vite output the kit never authored. The exemption is justified against the scanned corpus, not against the kit scan; step 6's calibration run is the empirical check.
+- **`external-base` is an expected-failure fixture.** `runSelfTest` registers it as `verifyExpectedFailure('external-base', 'MOCKUP_UNRESOLVED_REF')` (`.claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js#runSelfTest`), so it cannot host the wrong-projection regression assertion proposed during the rebuttal round. The live green authored-`<base href>` document is `transform-contract`'s `services/base/index.html`; step 6 targets that instead.
+- **`data-asset-base` is outside every transformer attribute inventory.** It is absent from `HTML_URL_ATTRIBUTES`, `SRCSET_ATTRIBUTES`, and the `ping`/`style` branches, so `transformHtmlAttribute` returns it unchanged today (`.claude/skills/dev-build-astro/scripts/lib/mockup-prefix/index.js#transformHtmlAttribute`). The sentinel therefore needs an explicit branch; it cannot be projected accidentally, and a non-sentinel value is deliberately left alone so the invariant can see it.
+- **The generated project cannot import the framework's sentinel constant.** `scripts/lib/mockup-prefix/index.js` is CommonJS build tooling; the kit contract copies templates into projects. The template holds the sentinel as literal text, pinned to the exported constant by a `runSelfTest` assertion — one authoritative definition without a generated-project import.
 
 ## Addendum Log
 
 - 2026-07-24: Scaffold created at series materialization; awaits planning approval.
+- 2026-07-24: Implementation synthesis merged both independent positions and both rebuttal addendums. Settled by cross-concession: sibling `script-references.js` module (Codex conceded), exact-value carrier invariant (Codex conceded), `document.location.origin` carrier-absent helper base and inline-script attribution reuse (Claude conceded), atomic invariant-plus-fixture sequencing and the `transform-contract` split (Claude conceded). One real fork judged: the exact-`"/"` exemption is adopted with Codex's calibration fixtures and an explicit coverage-statement record of its false-negative. Judge additions neither position carried: the plural violation contract as step 1, the narrowed Babel parse options, ordinal/`src` pinning, the one-way `index.js → script-references.js` dependency direction that keeps classification in one place, the corrected wrong-projection fixture target, and the dependency-free helper-runtime proof. Both acceptance-criteria divergences restated for execution.
