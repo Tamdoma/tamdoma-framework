@@ -79,7 +79,7 @@ Replace `/.spec/workspaces/<workspace>/orchestrator/resume-state.md` with YAML f
 
 Required frontmatter fields:
 
-- `_schema_version: "1.1.0"`
+- `_schema_version: "1.2.0"`
 - `parked_handoff_role` from the required input
 - `prepared_at`
 - `session_id_at_prep` when available, otherwise `null`
@@ -91,6 +91,9 @@ Required frontmatter fields:
 - `open_items_register`
 - `operator_authorizations_carried_forward`
 - `mini_blueprints_completed`
+- `decisions_register`, classifying every carried decision with `decision`, `authority` (`operator`, `framework`, or `judgment`), and authority-appropriate `evidence` (`operator` = quote, `framework` = document path, `judgment` = inference basis). Set `touches_boundary` explicitly when known; absent or unclear means `true`.
+
+Do not launder carried decisions by recording them only in `open_items_register` descriptions, `next_phase_dispatch_cue`, or body prose. Every carried decision must appear in `decisions_register`.
 
 The body must briefly name the parked phase, the dispatch cue, and any open items. Do not embed the parked handoff JSON.
 
@@ -112,6 +115,8 @@ Write one log to `handoff.outputs.log_path` with:
 - `## Resume State`
 - `## Parked Handoff`
 - `## Verification Notes`
+
+Under `## Verification Notes`, report classification counts for `operator`, `framework`, and `judgment` decisions.
 
 Return `DONE` with `Log: <path>`.
 

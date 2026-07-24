@@ -170,11 +170,15 @@ function writeResumeState(
     parkedHandoffRole?: 'armed_gate' | 'reentry_reference';
     lastGreenVerdictsYaml?: string;
     openItemsYaml?: string;
+    decisionsRegisterYaml?: string;
   } = {}
 ): void {
   const schemaVersion = options.schemaVersion || '1.0.0';
   const lastGreenVerdicts = yamlArrayField('last_green_verdicts', options.lastGreenVerdictsYaml || '[]');
   const openItems = yamlArrayField('open_items_register', options.openItemsYaml || '[]');
+  const decisionsRegister = options.decisionsRegisterYaml === undefined
+    ? ''
+    : `\n${yamlArrayField('decisions_register', options.decisionsRegisterYaml)}`;
   fs.writeFileSync(resumeStatePath(), `---
 _schema_version: "${schemaVersion}"
 ${options.parkedHandoffRole ? `parked_handoff_role: ${options.parkedHandoffRole}\n` : ''}prepared_at: ${preparedAt}
@@ -187,7 +191,7 @@ next_phase_handoff_digest: ${digest}
 next_phase_dispatch_cue: "Ask operator to authorize next-phase-dispatch."
 ${openItems}
 operator_authorizations_carried_forward: []
-mini_blueprints_completed: []
+mini_blueprints_completed: []${decisionsRegister}
 ---
 
 # Workspace Resume State
@@ -380,7 +384,7 @@ test('blocks resume artifact with undeclared legacy schema version', () => {
     fs.readFileSync(resumeStatePath(), 'utf8')
   );
   assert(!result.allowed, 'expected legacy _schema_version to block');
-  assertContains(result.message, '_schema_version: must be one of [1.0.0, 1.1.0]', 'schema message');
+  assertContains(result.message, '_schema_version: must be one of [1.0.0, 1.1.0, 1.2.0]', 'schema message');
 });
 
 test('blocks resume artifact with undeclared future schema version', () => {
@@ -391,7 +395,7 @@ test('blocks resume artifact with undeclared future schema version', () => {
     fs.readFileSync(resumeStatePath(), 'utf8')
   );
   assert(!result.allowed, 'expected future _schema_version to block');
-  assertContains(result.message, '_schema_version: must be one of [1.0.0, 1.1.0]', 'schema message');
+  assertContains(result.message, '_schema_version: must be one of [1.0.0, 1.1.0, 1.2.0]', 'schema message');
 });
 
 test('blocks unknown parked handoff role', () => {
@@ -418,6 +422,96 @@ test('resume-state 1.0.0 still receives full field validation', () => {
   );
   assert(!result.allowed, 'expected invalid 1.0.0 field to block');
   assertContains(result.message, 'prepared_at: must be a valid datetime', 'schema message');
+});
+
+test('legacy resume artifact still runs digest pattern validation', () => {
+  writeResumeState('2026-05-24T10:01:00.000Z', 'not-a-sha256-digest');
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected malformed legacy digest to block');
+  assertContains(result.message, 'resume_state_artifact', 'block predicate');
+  assertContains(result.message, 'next_phase_handoff_digest', 'schema message');
+});
+
+test('legacy resume artifact without decisions register still dispatches', () => {
+  const result = dispatchResult();
+  assert(result.allowed, `expected 1.0.0 artifact to dispatch, got ${result.message}`);
+});
+
+test('resume schema 1.1.0 without decisions register still dispatches', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), { schemaVersion: '1.1.0' });
+  const result = dispatchResult();
+  assert(result.allowed, `expected 1.1.0 artifact to dispatch, got ${result.message}`);
+});
+
+test('resume schema 1.2.0 accepts a decisions register', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.2.0',
+    decisionsRegisterYaml: '- decision: "Place the artifact here."\n  authority: framework\n  evidence: .claude/docs/framework-overview.md'
+  });
+  const result = dispatchResult();
+  assert(result.allowed, `expected 1.2.0 artifact to dispatch, got ${result.message}`);
+});
+
+test('resume schema 1.2.0 blocks invalid decision authority', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.2.0',
+    decisionsRegisterYaml: '- decision: "Place the artifact here."\n  authority: guessed\n  evidence: "Session inference."'
+  });
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected invalid decision authority to block');
+  assertContains(result.message, 'decisions_register[0].authority', 'schema message');
+});
+
+test('resume schema 1.2.0 treats touches_boundary as optional', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.2.0',
+    decisionsRegisterYaml: '- decision: "Continue the parked phase."\n  authority: judgment\n  evidence: "The parked handoff remains next."'
+  });
+  const result = dispatchResult();
+  assert(result.allowed, `expected omitted touches_boundary to validate, got ${result.message}`);
+});
+
+test('resume schema 1.2.0 requires decisions register', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), { schemaVersion: '1.2.0' });
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected missing decisions register to block');
+  assertContains(result.message, 'Missing required field: decisions_register', 'schema message');
+});
+
+test('resume schema rejects unsupported versions', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.3.0',
+    decisionsRegisterYaml: '[]'
+  });
+  const result = dispatchResult();
+  assert(!result.allowed, 'expected unsupported version to block');
+  assertContains(result.message, '_schema_version: must be one of', 'schema message');
+});
+
+test('parking skill authors accepted decision provenance artifacts', () => {
+  const skill = fs.readFileSync(path.join(__dirname, '..', '..', 'skills', 'admin-create-resume-state', 'SKILL.md'), 'utf8');
+  assertContains(skill, '_schema_version: "1.2.0"', 'parking skill version');
+  assertContains(skill, 'decisions_register', 'parking skill register');
+  assertContains(skill, 'Do not launder carried decisions', 'parking skill anti-laundering rule');
+});
+
+test('resume runbooks carry the complete re-grounding obligation', () => {
+  const runbooks = [
+    path.join(__dirname, '..', '..', 'workflow', 'orchestrator', 'compact-boundary-resume.md'),
+    path.join(__dirname, '..', '..', 'workflow', 'orchestrator', 'startup.md')
+  ].map((file) => fs.readFileSync(file, 'utf8'));
+  for (const runbook of runbooks) {
+    assertContains(runbook, '`touches_boundary` is `true` or absent', 'absence means true');
+    assertContains(runbook, 'the decision, the framework path consulted, and a `confirmed` or `rejected` verdict', 'report contents');
+    assertContains(runbook, 'A `rejected` verdict halts dependent dispatch', 'rejected verdict consequence');
+    assertContains(runbook, '`operator_authorizations_carried_forward` and `last_green_verdicts`', 'legacy exclusions');
+  }
 });
 
 test('blocks resume-state nested last_green_verdicts datetime errors', () => {

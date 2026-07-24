@@ -12,3 +12,4 @@ These fixtures document the ceremony cases for `admin-create-resume-state`.
 | `parked-handoff-proceed-true.md` | Resume validator blocks handoff JSON with `user_confirmation.proceed: true`. |
 | `parked-handoff-digest-mismatch.md` | Resume validator blocks digest drift. |
 | `operator-authorized-final-dispatch.md` | The next session can dispatch after a fresh artifact and explicit operator authorization. |
+| `judgment-placement-recheck.md` | Documents a boundary-touching placement judgment and the runbook re-grounding obligation; it does not prove semantic rejection. |
