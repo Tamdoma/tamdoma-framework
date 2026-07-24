@@ -1,27 +1,62 @@
 # Position
 
-Pending independent Codex implementation position.
+The approved planning decision is implementable as a small extension of the existing resume pipeline, but the implementation brief is still placeholder scaffolding. Implementation synthesis must turn the planning checklist into the execution contract before code work begins; it should not reinterpret the four settled decisions.
+
+The safest implementation order is provenance proof first, then the role-aware freshness contract, then the secondary re-dispatch assertion, then authoring surfaces and tests. That order prevents schema and documentation work from committing the repository to `reentry_reference` before the finalized ledger is proved durable across the boundary it is meant to attest.
+
+The runtime should keep one readiness chain. Add `parked_handoff_role` to `ResumeStateFrontmatter`, add `id` to `ParkedHandoff`, and replace `predicateParkedHandoffNotProceeding` in place. An absent role and `armed_gate` retain the existing `proceed === false` behavior; `reentry_reference` requires `getAuthorizedHandoff(id)` and must not accept a provisional admission as completed execution. The finalized and provisional stores are already separate live primitives, so no new provenance state is warranted. (`.claude/hooks/validation/freshness-predicates.ts` `ResumeStateFrontmatter`, `ParkedHandoff`, `predicateParkedHandoffNotProceeding`; `.claude/hooks/infrastructure/hook-state-gates.ts` `getAuthorizedHandoff`, `getProvisionalSpawnAdmission`, `finalizeProvisionalSpawnAdmission`)
+
+The resume-layer re-dispatch assertion should receive `invocation.handoffPath` from `prepareAgentInvocation`, not raw `toolInput`. This reuses the normalizer's existing extraction and avoids a second parser. Because normalization may prepare and rewrite handoff ownership before resume validation, canonical path equality is the stable first comparison and digest equality is the secondary comparison; neither should be described as pre-mutation enforcement. (`.claude/hooks/pretool/pretool-agent.ts` `prepareAgentInvocation`; `.claude/hooks/infrastructure/enforcement/normalize.ts` `normalizeInvocation` Agent branch)
+
+An absent candidate path must remain allowed after a valid `reentry_reference` readiness result. The existing validator permits all dispatch once readiness passes, while the spawn gate independently rejects a finalized handoff ID before other authorization tiers. The new assertion should therefore block only a resolved candidate matching the recorded path or digest and otherwise defer to normal enforcement. (`.claude/hooks/validation/validate-orchestrator-work.ts` `validateResumeDispatch`; `.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts` `classifyExistingAdmission`, `classifySpawnAuthorization`)
 
 # Recommended Direction
 
-Pending.
+1. **Prove the prerequisite without changing production code.** Extend the existing spawn-state test surface to demonstrate that a finalized admission remains in `authorized_handoffs` after the park/new-process boundary represented by the repository's persisted hook-state seam. If this fails, stop and return to planning because finalized-ledger provenance would not satisfy the approved contract. (`.claude/hooks/infrastructure/hook-state-gates.ts` `finalizeProvisionalSpawnAdmission`, `getAuthorizedHandoff`; `.claude/docs/reference-index.md` row for `test-spawn-gate-rule.ts`)
+2. **Make the schema additive.** Widen `_schema_version` to `1.0.0 | 1.1.0`; add optional `parked_handoff_role: armed_gate | reentry_reference`; do not couple field presence to the version. New skill output stamps `1.1.0`. (`.claude/schemas/resume-state.schema.yaml`; `.claude/hooks/validation/validate-yaml-frontmatter.ts`, indexed as strict resume-state validation in `.claude/docs/reference-index.md`)
+3. **Replace one predicate in place.** Preserve the chain order and all path, digest, timestamp, and green-verdict predicates. Use one role-aware predicate with role-specific diagnostics and finalized-ledger lookup for re-entry. (`.claude/hooks/validation/freshness-predicates.ts` `evaluateResumeReadiness` and current parked-handoff predicates)
+4. **Thread normalized candidate identity into resume validation.** Change `validateResumeDispatch` to accept `string | null` candidate handoff path. Under a ready `reentry_reference`, block canonical path equality first, then readable-file digest equality. A null or unreadable candidate does not match this secondary assertion and continues to the authoritative spawn gate. (`.claude/hooks/pretool/pretool-agent.ts` `prepareAgentInvocation`; `.claude/hooks/validation/validate-orchestrator-work.ts` `validateResumeDispatch`)
+5. **Keep duplicate-ID refusal authoritative.** Do not modify `classifyExistingAdmission`; test that a copied parked handoff still reaches `duplicate-handoff-id` when the secondary assertion does not own the refusal. (`.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts` `classifyExistingAdmission`)
+6. **Update the creation and runbook contracts together.** Require explicit `parked_handoff_role` input. Armed gates require `proceed: false`; re-entry references require a finalized ledger record, allow omitted confirmation, and reject an explicit contradictory `proceed: false`. Rewrite all three unconditional `proceed: false` runbook statements in the same change. (`.claude/skills/admin-create-resume-state/SKILL.md` Steps 0, 2, and 3; `.claude/workflow/orchestrator/compact-boundary-resume.md` `Park Before Compact`, `Resume After Compact`, `Refresh Stale Resume State`)
+7. **Expand the focused test suite before broad verification.** Add schema, predicate, resume-layer, spawn-layer, unrelated-dispatch, no-handoff, and armed-gate regression cases to `test-resume-state-contract.ts`; retain exact regression assertions where the planning decision promises unchanged behavior. (`.claude/hooks/tests/test-resume-state-contract.ts`)
 
 # Risks
 
-Pending.
+- **The implementation brief is not execution-ready yet.** It still says “Pending planning synthesis” throughout even though lifecycle state is `I-draft`. Implementation synthesis must replace that scaffold with ordered targets, verification, and rollout detail before `I-ready`; otherwise execution would depend on reconstructing decisions from the planning file.
+- **Digest behavior can be mis-specified.** `normalizeInvocation` calls ownership preparation before `validateResumeDispatch`; a digest comparison cannot promise to observe pre-normalization bytes. Keep path first, digest second, and test the actual call order. (`.claude/hooks/infrastructure/enforcement/normalize.ts` `normalizeInvocation` Agent branch; `.claude/hooks/pretool/pretool-agent.ts` `prepareAgentInvocation`)
+- **A broad fail-closed candidate rule would restore the production defect.** Null candidate paths occur for Agent prompts without canonical handoff paths. Only resume-state/readiness artifacts remain fail-closed; absence of a dispatch candidate is not an artifact failure. (`.claude/hooks/infrastructure/enforcement/normalize.ts` `normalizeInvocation`; `.claude/hooks/validation/validate-orchestrator-work.ts` `validateResumeDispatch`)
+- **Test state can leak across cases.** New finalized/provisional fixtures must reset the sandboxed hook state between tests or role tests can pass from stale authorization.
+- **Documentation currently states the one-shape contract as fact.** `framework-overview.md` says startup verifies `proceed: false`; leaving it unchanged would conflict with the implemented role-aware runtime. (`.claude/docs/framework-overview.md` `Session-Boundary Continuity`)
 
 # Simpler Alternative
 
-Pending.
+Implement only the role-aware freshness predicate and rely exclusively on the existing duplicate-ID hard gate for re-dispatch. That is mechanically simpler and the live gate already rejects finalized IDs, but it does not satisfy the approved path-or-digest acceptance contract. It should remain rejected unless the operator explicitly changes the planning decision. (`.claude/hooks/infrastructure/enforcement/rules/spawn-gate.ts` `classifyExistingAdmission`)
 
 # Checklist
 
-Pending.
+- [ ] Rewrite `implementation/plan.md` from the approved planning decision before execution readiness.
+- [ ] Prove finalized-ledger persistence across the boundary before dependent edits.
+- [ ] Update `resume-state.schema.yaml` additively and verify both schema versions.
+- [ ] Replace the parked-handoff predicate in the existing chain without changing unrelated predicates.
+- [ ] Thread normalized `handoffPath` into `validateResumeDispatch`; add path-first/digest-second matching.
+- [ ] Preserve null-candidate allowance and authoritative duplicate-ID enforcement.
+- [ ] Update `admin-create-resume-state` input, validation, and emitted schema version.
+- [ ] Rewrite the role-dependent runbook and overview language.
+- [ ] Add focused positive, negative, compatibility, and layer-attribution tests.
+- [ ] Run `bun run hooks:typecheck` and `bun run hooks:verify`.
 
 ## Rebuttal Addendum
 
-Pending rebuttal against Claude's independent implementation position.
+Claude's refinements to the dispatch path are sound and should be adopted. `toolInput` is dead in `validateResumeDispatch`, so replacing it with `handoffPath` is cleaner than adding a third parameter; the candidate and recorded paths must be resolved into the same absolute-path form before comparison; and the focused tests must assert the resume-layer diagnostic rather than accepting the authoritative ID gate's refusal as proof that the secondary assertion fired. The fresh-process ledger proof and the reminder to update the generated EBUSY probe call site are also concrete improvements over my initial position. (`.claude/hooks/validation/validate-orchestrator-work.ts` `validateResumeDispatch`; `.claude/hooks/pretool/pretool-agent.ts` `prepareAgentInvocation`; `.claude/hooks/validation/freshness-predicates.ts` `resolveRepoRelativePath`; `.claude/hooks/tests/test-resume-state-contract.ts` `dispatchResult` and EBUSY probe)
+
+One implementation blocker remains in Claude's schema direction. Adding an optional `type: enum` field without `nullable: true` does not make it optional in the live mapped validator: every declared enum is checked even when its value is `undefined`, unless the nullable branch skips it first. The schema entry therefore needs `nullable: true`, or the validator needs a deliberately scoped optional-field rule; the smaller change is the schema flag, with an absent-role regression test. (`.claude/hooks/validation/validate-yaml-frontmatter.ts` `validateFrontmatter` field loop)
+
+There is a second, larger versioning blocker that neither independent position fully captured. Resume-state validation currently rejects any `_schema_version` that is not exactly `getSchemaVersion('resume-state.schema.yaml')` before it evaluates the schema's `_schema_version` enum. Merely widening that enum to `1.0.0 | 1.1.0` cannot satisfy the approved compatibility contract: leaving the schema version at `1.0.0` rejects new `1.1.0` artifacts, while changing it to `1.1.0` rejects existing `1.0.0` artifacts. Implementation must narrowly reshape the resume-state special case to accept the versions declared by the schema enum while continuing to reject missing and out-of-set versions; tests must pin acceptance of both `1.0.0` and `1.1.0` and rejection of `0.9.0` and unknown future versions. (`.claude/hooks/validation/validate-yaml-frontmatter.ts` `validateFrontmatter`; `.claude/schemas/resume-state.schema.yaml` `_schema_version`)
+
+With those two corrections, I support Claude's execution shape. Implementation synthesis should incorporate the dead-parameter replacement, normalized path comparison, fresh-process provenance proof, explicit test call-site inventory, optional-field handling, and the required strict-versioning change. It should not use schema compatibility mode for `1.0.0`, because the current resume-state special case intentionally bypasses that generic behavior and the approved contract requires both versions to remain fully validated rather than silently skipping newer field rules.
 
 ## Addendum Log
 
 - Scaffold created at import.
+- Independent Codex implementation position written from the approved planning synthesis and live resume, normalization, ledger, spawn-gate, schema, skill, runbook, and test surfaces.
+- Rebuttal round 1 adopted Claude's dispatch and test refinements and identified the optional-enum and strict dual-version validator changes required for the approved additive schema contract.
