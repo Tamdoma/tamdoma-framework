@@ -528,7 +528,7 @@ Read this section when an issue changes YAML/JSON contracts, validation expectat
 | `.claude/schemas/state-root.schema.yaml` | Root activation sentinel schema for `/.spec/orchestrator/state.md`; defines `workspace:` and nullable `blueprint_call:` but does not define `mode:`. | `.claude/workflow/orchestrator/state-and-modes.md`; `.claude/workflow/orchestrator/blueprint-call.md` |
 | `.claude/schemas/state-workspace.schema.yaml` | Workspace runtime state schema for `/.spec/workspaces/<name>/orchestrator/state.md`; keeps derived workspace `mode:`, `workflow_state:`, `resume_state_path:`, and extension-selection fields for hook runtime checks and resume-safe state. | `.claude/workflow/orchestrator/state-and-modes.md`; `.claude/workflow/orchestrator/compact-boundary-resume.md` |
 | `.claude/schemas/operator-invariant.schema.yaml` | Schema for workspace-scoped operator invariant declaration frontmatter. | `.claude/workflow/orchestrator/handoff-schema.md`; `.claude/docs/concepts.md` |
-| `.claude/schemas/resume-state.schema.yaml` | Schema for workspace-scoped `resume-state.md` frontmatter, including additive armed-gate and re-entry-reference park roles. | `.claude/workflow/orchestrator/compact-boundary-resume.md`; `.claude/workflow/orchestrator/state-and-modes.md`; `.claude/docs/concepts.md` |
+| `.claude/schemas/resume-state.schema.yaml` | Schema for workspace-scoped `resume-state.md` frontmatter, including additive armed-gate and re-entry-reference park roles and, from `1.2.0`, an authority-classified `decisions_register`. | `.claude/workflow/orchestrator/compact-boundary-resume.md`; `.claude/workflow/orchestrator/state-and-modes.md`; `.claude/docs/concepts.md` |
 
 ## Agents
 
