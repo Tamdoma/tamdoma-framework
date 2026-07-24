@@ -186,7 +186,12 @@ function validateFrontmatter(
   }
 
   for (const field of schema.required_fields || []) {
-    if (frontmatter[field] === undefined) {
+    // decisions_register arrives in resume-state 1.2.0; artifacts declaring an
+    // earlier accepted version stay valid without it.
+    const exemptPreRegisterResumeField =
+      isResumeState && field === 'decisions_register' && compareVersions(docVersion, '1.2.0') < 0;
+
+    if (!exemptPreRegisterResumeField && frontmatter[field] === undefined) {
       errors.push(`Missing required field: ${field}`);
     }
   }

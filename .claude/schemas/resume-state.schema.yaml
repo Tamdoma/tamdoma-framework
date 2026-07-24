@@ -1,5 +1,5 @@
 name: resume-state-schema
-version: "1.1.0"
+version: "1.2.0"
 description: Validates workspace resume-state.md frontmatter
 
 required_fields:
@@ -13,11 +13,12 @@ required_fields:
   - open_items_register
   - operator_authorizations_carried_forward
   - mini_blueprints_completed
+  - decisions_register
 
 fields:
   _schema_version:
     type: enum
-    values: ["1.0.0", "1.1.0"]
+    values: ["1.0.0", "1.1.0", "1.2.0"]
 
   parked_handoff_role:
     type: enum
@@ -88,3 +89,20 @@ fields:
       completed_at:
         type: datetime
         format: "ISO8601"
+
+  decisions_register:
+    type: array
+    description: "Carried decisions classified by authority and provenance"
+    item_fields:
+      decision:
+        type: string
+      authority:
+        type: enum
+        values: ["operator", "framework", "judgment"]
+      evidence:
+        type: string
+        description: "Operator quote, framework document path, or judgment inference basis"
+      touches_boundary:
+        type: boolean
+        required: false
+        description: "Whether the decision affects the resumed boundary; absence means true"
