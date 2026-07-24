@@ -11,8 +11,8 @@ Execution trigger: Approve this execution brief; the issue then advances to `I-r
 
 ## Implementation Scope
 
-- `.claude/hooks/validation/validate-yaml-frontmatter.ts` — `validateFrontmatter`: accepted-version set for resume-state, legacy short-circuit made unreachable for resume-state, one version-gated required field.
-- `.claude/schemas/resume-state.schema.yaml` — `decisions_register` field + `required_fields` entry, `version:` bump, `_schema_version` enum widening.
+- `.claude/hooks/validation/validate-yaml-frontmatter.ts` — `validateFrontmatter`: one version-gated required field. The accepted-version set and the resume-state legacy-short-circuit exclusion now come from `main`; see `## Rebase Reconciliation`.
+- `.claude/schemas/resume-state.schema.yaml` — `decisions_register` field + `required_fields` entry, `version:` bump to `1.2.0`, `_schema_version` enum widening.
 - `.claude/skills/admin-create-resume-state/SKILL.md` — Step 3 authoring contract (including the hardcoded version literal) and Step 5 verification notes.
 - `.claude/workflow/orchestrator/compact-boundary-resume.md` — `## Resume After Compact` re-grounding step and renumbering.
 - `.claude/workflow/orchestrator/startup.md` — `## Session Resume Protocol` mirrored step and renumbering.
@@ -32,11 +32,21 @@ Execution trigger: Approve this execution brief; the issue then advances to `I-r
 - No retro-tagging of decisions embedded in existing `1.0.0` prose surfaces.
 - No `parked_handoff_role` work; that is the sibling `resume-dispatch-semantics`.
 
+## Rebase Reconciliation
+
+The branch was rebased onto `main` on 2026-07-25 after two siblings landed on the same surfaces. The delta the issue actually contributes changed shape; the outcome it was written to secure did not.
+
+- **Schema version is `1.2.0`, not `1.1.0`.** `resume-dispatch-semantics` merged its own `1.1.0` first, carrying `parked_handoff_role`, `next_phase_dispatch_cue`, `open_items_register`, `operator_authorizations_carried_forward`, and `mini_blueprints_completed`. Re-claiming `1.1.0` for a different field set would have given one version string two contracts, so `decisions_register` lands at `1.2.0` and the `_schema_version` enum reads `["1.0.0", "1.1.0", "1.2.0"]`.
+- **The validator rewrite is dropped in full.** `frontmatter-parser-divergence` solved the accepted-version problem generically on `main`: `validateFrontmatter` reads the accepted set from `schema.fields._schema_version.values` and excludes resume-state from the legacy short-circuit via `isLegacy = !isResumeState && ...`. That supersedes this branch's `RESUME_STATE_SCHEMA` / `RESUME_STATE_ACCEPTED_VERSIONS` constants and its eight-helper extraction of the same function. Both are gone; `main`'s structure stands. The extraction was an operator-promoted advisory item (AQ-COMPLEXITY-01, AQ-FUNCTION-SIZE-01), never a contract requirement, so no declared deliverable is lost.
+- **The version-gated required field survives, re-expressed.** The single contribution left in the validator is a four-line exemption in `main`'s required-fields loop: `decisions_register` is not required when a resume-state document declares a version below `1.2.0`. It replaces the branch's `1.0.0`-keyed literal with a `compareVersions` bound so `1.1.0` artifacts already on disk stay valid.
+- **Runbook legacy wording generalized.** Both protocols now say "pre-`1.2.0` artifacts that carry no decision register" where the brief said "`1.0.0` artifacts"; the re-grounding obligation, report contents, halt consequence, and permanent exclusions are unchanged.
+- **Both resume protocols keep `main`'s role verification.** The re-grounding step inserts after `armed_gate` / `reentry_reference` verification rather than replacing it; renumbering follows as planned.
+
 ## Deliverables
 
-- Validator accepting `{1.0.0, 1.1.0}` for resume-state with both versions running required-field, pattern, enum, and nested-item validation; every other version hard-failing as today.
-- Schema `1.1.0` with `decisions_register` (`decision`, `authority`, `evidence` required; `touches_boundary` with explicit `required: false`) and a widened `_schema_version` enum.
-- A parking skill that authors `1.1.0` artifacts with classified registers, an anti-laundering prohibition, and classification counts in the park log.
+- Validator accepting `{1.0.0, 1.1.0, 1.2.0}` for resume-state with every accepted version running required-field, pattern, enum, and nested-item validation; every other version hard-failing as today. **Delivered by `frontmatter-parser-divergence` on `main`, not by this branch** — see `## Rebase Reconciliation`.
+- Schema `1.2.0` with `decisions_register` (`decision`, `authority`, `evidence` required; `touches_boundary` with explicit `required: false`) and a widened `_schema_version` enum.
+- A parking skill that authors `1.2.0` artifacts with classified registers, an anti-laundering prohibition, and classification counts in the park log.
 - Identical re-grounding prose in both resume protocols, placed before the operator's choice, with a stated rejected-verdict consequence.
 - A deterministic test lane that pins legacy acceptance, the new register shape, and the runbook language — plus one scenario fixture that documents the semantic obligation without claiming to prove it.
 - A corrected `reference-index.md` validator row.
