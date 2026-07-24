@@ -121,24 +121,42 @@ Seven steps. Steps 1 and 2 form one compatibility unit and must never be separat
 
 ## Review Addendum
 
-Pending — populated by `check-issue` after execution.
+### Review - Codex
+
+- Last review date: 2026-07-24
+- Checked by agent: Codex
+- Checker LLM: Codex (current session)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Final QA found no contract defects, regressions, omissions, overreach, or verification gaps. Focused reviewer verification passed, and the operator-confirmed parity repair cleared the full `hooks:verify` suite.
+
+#### Fix Checklist
+
+- [x] Confirm the repaired parallel-worker prompt parity test and obtain a successful completion result for `bun run hooks:verify`; no production/code defect was found in this review.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+No advisory threshold exceedance was reproduced. The implementation Quality Self-Check inventory matches the diff, the Agent Markdown line bands were reproduced (`SKILL.md` 130 lines; compact runbook 37; startup runbook 192), and the stated dependency/export/file-reference observations match the changed surface. Cyclomatic complexity, Sonar cognitive complexity, duplicate-line density, clone families, and Maintainability Index remain not measured because compatible analyzers or required inputs are not configured; no timing budget exists, and qualitative inspection found no new loop or I/O in the validator path.
 
 ## Regression Checklist
 
-- [ ] `VALID_RESUME_STATE` in `.claude/hooks/tests/test-write-lane-reachability.ts` stays at `_schema_version: "1.0.0"` with no `decisions_register`, and stays passing. It is a second live fixture outside the resume suite and the cross-harness proof that the new requirement is not unconditional.
-- [ ] `blocks resume artifact missing schema version` message text unchanged.
-- [ ] All six predicate names unchanged in `evaluateResumeReadiness` failure messages.
-- [ ] Digest, path, timestamp, and `proceed` verification untouched.
-- [ ] `selected_extension_ids` recovery rule untouched.
-- [ ] `admin-create-resume-state` halt codes unchanged.
-- [ ] `resume-state.md` never mutated during resume.
-- [ ] Every resume-state test that does not opt into `1.1.0` still passes on the builder's `1.0.0` default.
-- [ ] `bun run hooks:typecheck`
-- [ ] `bun run hooks:verify`
-- [ ] `bun run test:schema-version-bumps`
-- [ ] `bun run test:schema-version-gate`
-- [ ] `bun run skills:scan`
-- [ ] Corrected `reference-index.md` row read back directly.
+- [x] `VALID_RESUME_STATE` in `.claude/hooks/tests/test-write-lane-reachability.ts` stays at `_schema_version: "1.0.0"` with no `decisions_register`, and stays passing. It is a second live fixture outside the resume suite and the cross-harness proof that the new requirement is not unconditional.
+- [x] `blocks resume artifact missing schema version` message text unchanged.
+- [x] All six predicate names unchanged in `evaluateResumeReadiness` failure messages.
+- [x] Digest, path, timestamp, and `proceed` verification untouched.
+- [x] `selected_extension_ids` recovery rule untouched.
+- [x] `admin-create-resume-state` halt codes unchanged.
+- [x] `resume-state.md` never mutated during resume.
+- [x] Every resume-state test that does not opt into `1.1.0` still passes on the builder's `1.0.0` default.
+- [x] `bun run hooks:typecheck`
+- [x] `bun run hooks:verify`
+- [x] `bun run test:schema-version-bumps`
+- [x] `bun run test:schema-version-gate`
+- [x] `bun run skills:scan`
+- [x] Corrected `reference-index.md` row read back directly.
 
 ## Rollout Notes
 
@@ -175,7 +193,24 @@ A newly parked resume state declares `1.1.0` and lists every carried decision wi
 - **Nested `item_fields` are required by default.** Carried forward from planning and re-confirmed: absent an explicit `required: false`, a missing item field errors. `touches_boundary` needs the annotation or the settled absent-means-`true` contract inverts into a park-time failure.
 - **The `_schema_version` enum widening is unreachable-but-mandatory.** After the accepted-set early return, no resume-state document reaches the field-level enum check, so the widened `values:` list can never fail one. Left un-widened it fails every valid `1.1.0` artifact. It reads as dead code and must be pinned by a test.
 
+### Quality Self-Check
+
+Changed-file inventory and method: inspected `git diff --stat`, `git diff --check`, and the complete diff for the validator, resume-state tests, schema, parking skill, two runbooks, fixture inventory and new fixture, and reference-index row. TypeScript uses the TypeScript Tier-2 context plus Tier 1; YAML uses Tier 1 contract-shape checks; the skill, runbooks, fixture, and index use the Agent Markdown band. The change adds no dependency and creates one documentation fixture referenced once by its inventory.
+
+- AQ-COMPLEXITY-01 — low — Complexity — `validateFrontmatter` gains two bounded resume-state conditions and no loop or nested-loop path; exact whole-function cyclomatic and cognitive complexity were not measured because no compatible analyzer is configured, and the smallest optional analyzers are ESLint `complexity` and `eslint-plugin-sonarjs`.
+- AQ-FUNCTION-SIZE-01 — low — Function size — `validateFrontmatter` was already over the 50-line advisory threshold before this diff; the change adds 13 focused lines at existing version and required-field seams rather than creating a parallel validator, so the pre-existing size is context and the smallest optional remedy is a separately approved extraction of version-policy logic.
+- AQ-DRY-01 — low — DRY — the two runbooks intentionally repeat one semantic obligation so each standalone resume protocol is complete; no clone family was mechanically measured and no duplicate-code analyzer is installed, while the accepted versions remain one code constant and the tests reuse `writeResumeState`/`yamlArrayField`.
+- AQ-DEAD-CODE-01 — low — Dead code — direct reference inspection found every new schema value consumed by validator tests and the new fixture listed in `README.md`; no new export, dependency, or unused file was introduced.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — Visual Studio rebased MI was not measured because Halstead Volume inputs were not produced; the smallest optional analyzer is a TypeScript metrics tool that reports Halstead Volume and cyclomatic complexity.
+- AQ-MARKDOWN-01 — low — Agent Markdown — `admin-create-resume-state/SKILL.md` remains below the 500-line skill-body band, the changed runbooks remain below the 200-line always-loaded-context band, headings were not added to existing documents, and machine-parsed identifiers and halt codes were preserved.
+- AQ-EXECUTION-SPEED-01 — low — Execution speed — no timing budget exists for this validation branch; qualitative inspection found constant-time accepted-version membership and no new loop, I/O, parsing, or allocation inside a hot loop.
+- AQ-ELEGANCE-01 — low — Elegance — focused contract tests pass, the change extends existing schema and validator seams, and no single-use abstraction or information-free comment was added.
+
 ## Addendum Log
 
 - Scaffold created at issue import.
 - Implementation synthesis: authored from the approved planning decision plus both independent implementation positions and both rebuttal addendums. Resolved commit granularity as adjacency plus schema atomicity rather than a mandatory commit count (merged), the register exemption as an exact inline condition rather than a second version registry (Codex), the digest canary as pattern-violating rather than mismatching (Claude), and the verification block as the full gate list rather than `hooks:verify` alone (Claude, conceded by Codex). Adopted from both sides: the Step 3 version literal as a named edit, `VALID_RESUME_STATE` as a preservation target, and the skill-version assertion as an addition to rather than a replacement for the direct edit. Recorded the `docs:audit-drift --self-test` finding that closes Claude's open question.
+- Implementation pass completed the quality self-check against the changed-file inventory before independent QA.
+- 2026-07-24 — Full verification initially failed on an unchanged parallel-worker prompt parity test; implementation paused before finalization.
+- 2026-07-24 — Operator confirmed the external block was fixed; the focused parity test and full `bun run hooks:verify` suite passed in the managed worktree.
+- 2026-07-24 — Final QA found no code defects or verification gaps; required checklist complete and advisory item count 0.
