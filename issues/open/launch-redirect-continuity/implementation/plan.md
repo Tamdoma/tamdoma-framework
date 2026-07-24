@@ -77,28 +77,98 @@ Both consultants agreed the stale-`dist/` defect is real: `targeted/apply-change
 
 Planning specified `redirect-map-review` as `skill: manual`, `checkpoint: true`. Live contracts show `skill: manual` phases are non-dispatchable and explicit `actor: user` wins actor resolution (`phase-actor.ts` `isDispatchableSnapshotPhase`, `resolvePhaseActor`), so a purely manual phase has no deterministic producer for `approved-redirect-map.json`. Both consultants converged on the correction: the phase binds to `dev-build-redirects` `phases/review-and-freeze` with `checkpoint: true` and `actor` omitted; the operator decision boundary is preserved by the ordinary checkpoint gate that the flag sets on inserted extension phases (`extension-composition.md` Checkpoint And Verification Phases). The planning intent — operator reviews every crawled `200` URL, confirms each `excluded` item-by-item, freeze at zero `unresolved` — is unchanged; only the freeze's producer becomes deterministic.
 
-## Review Addendum
-
-Implementation self-review found no missed issue surface or overscoped production change. The environment exposed no agent-spawn tool, so the mandatory second-agent QA step was performed as a degraded self-QA pass against the implementation contract, complete changed-file inventory, focused fixtures, extension seam tests, producer-consumer binding test, no-selection proof, and final diff. The pass added strict rejection for cross-origin crawl rows and emitted rules outside the approved map. It also confirmed the deliberate emitter/verifier implementation independence and the absence of a build invocation in `dev-build-redirects`.
-
-The full worktree verification has two baseline-only limitations outside this issue's diff. The worktree checkout converts `.claude/workflow/orchestrator/parallel.md` to CRLF, while `test-subagentstart-libraries.ts` performs an LF-exact multiline assertion; `hooks:verify` passes when that unchanged file is temporarily normalized and restored byte-for-byte. `contracts:verify` then stops on the unchanged satellite-network Phase Contracts row whose `consumed_by` value is `per-site-build → per-site-audit`; the control checkout already carries an unrelated uncommitted correction to `per-site-audit`. Neither baseline surface was added to this issue.
-
 ### Quality Self-Check
 
-Assessed inventory: 35 changed files after this report update — eight TypeScript files (the redirect authoring/inventory/verifier scripts, fixture runner, and focused prep-admission test), six JSON contracts/config files (five schemas plus `package.json`), two YAML files (the extension manifest and generated dependency graph), and nineteen Agent Markdown files (skill/subroutine/extension/docs/blueprint surfaces, generated context-loading coverage, plus this plan). Tier 2 was General Code for TypeScript and Agent Markdown for Markdown; JSON/YAML used Tier 1 contract, dead-state, duplication, and elegance checks because the sidecar defines no separate config band. CSS, HTML/accessibility, and Web Performance are not applicable to this diff because it changes no rendered consumer surface.
+Changed-file inventory assessed for this repair: `.claude/docs/reference-index.md`; `.claude/skills/test-verify/scripts/verify-redirect-continuity.ts`; `.claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts`; `.claude/skills/test-verify/subroutines/verify/redirect-continuity.md`; and this implementation plan. No file or dependency was added. The repair tightens the existing independent verifier before normalization and still imports no emitter generation logic.
 
-Measurement method: a one-off TypeScript Compiler AST walk counted McCabe decision constructs, lexical control-flow depth, physical function-body lines, and declared parameters across every changed/new `.ts` file; `wc -l` measured changed Markdown; `git diff --name-only` plus `git ls-files --others --exclude-standard` built the inventory; `grep -REn "npm run build|astro build" .claude/skills/dev-build-redirects` checked the build boundary; PowerShell `Measure-Command { bun run test:redirect-continuity }` measured the strict TypeScript plus fifteen-fixture workload at 0.889 seconds.
+Tier-2 bands selected: TypeScript for the verifier and fixture scripts, and Agent Markdown for the verifier leaf, reference index, and plan. CSS, HTML/accessibility, web performance, Python, and JSON Schema are not applicable to this diff. Manual decision-point and physical-line counts over `git diff HEAD` measured the two changed TypeScript function bodies: maximum cyclomatic complexity 4, maximum lexical control-flow depth 1, maximum function size 16 physical lines, and maximum signature width 2 parameters. `bun run test:redirect-continuity` exercised strict typing and all 25 fixtures; hook type checking plus skill, section, documentation, and reference-index scans covered the non-TypeScript contracts.
 
-- AQ-COMPLEXITY-01 — high — Complexity — `verifyRedirectContinuity` measured cyclomatic complexity 40 versus the above-15 hard advisory band (McCabe/NIST), from its independent rule, map, inventory, target, and report checks; the smallest optional remedy is to extract pure rule-set, source-set, and target-terminal validators while preserving oracle independence.
-- AQ-COMPLEXITY-02 — medium — Complexity — `parseCsv` and `buildInventory` each measured 15 and `normalizePath` measured 11 versus the 10 advisory threshold; the smallest optional remedies are a dedicated CSV state machine module, separated crawl-artifact loading/projection functions, and path/absolute-URL normalization branches.
-- AQ-NESTING-01 — medium — Nesting — `parseCsv` and `verifyRedirectContinuity` each measured maximum lexical control-flow depth 5 versus the maximum 4 advisory threshold; the same extractions named in AQ-COMPLEXITY-01/02 are the smallest remedies.
-- AQ-FUNCTION-SIZE-01 — medium — Function size — `verifyRedirectContinuity` measured 81 physical function-body lines versus the 50-line advisory threshold; extracting the three pure validators named in AQ-COMPLEXITY-01 is the smallest remedy.
-- AQ-READABILITY-01 — low — Cognitive complexity — not measured because no Sonar-compatible analyzer is installed and cyclomatic complexity was not substituted; the smallest optional analyzer is `eslint-plugin-sonarjs` over the eight changed TypeScript files.
-- AQ-DRY-01 — low — Duplication — changed-line density was not measured because `jscpd` is not installed; manual clone review found the plan-required independent path/variant logic families in `emit-map.ts` and `verify-redirect-continuity.ts`, plus small CLI/schema-boundary families, and confirmed they share no generation code; the smallest optional analyzer is `jscpd` scoped to the changed TypeScript inventory.
-- AQ-MAINTAINABILITY-01 — low — Maintainability Index — not measured because Halstead Volume was not computed and a line-count proxy is prohibited; the smallest optional analyzer is a TypeScript-capable Halstead/MI reporter using the Visual Studio rebased formula.
-- AQ-EXECUTION-01 — low — Execution speed — no timing budget is declared; the measured strict-typecheck plus fifteen-fixture workload completed in 0.889 seconds, and the hot-loop scan found only bounded linear parsing plus the explicitly capped 2,000-rule graph walk, with no nested repeated I/O or pure recomputation to hoist.
+AQ-COMPLEXITY-01 — resolved high — Complexity — the changed-function maximum is cyclomatic complexity 4 versus the hard threshold of 15 (McCabe/NIST); the earlier verifier excess remains repaired.
 
-Passing evidence: all new function signatures have at most two parameters; no new function other than the findings above exceeds complexity, size, or nesting thresholds; the changed skill bodies are 86, 297, and 150 lines and the modified always-loaded `llm-context.md` is 172 lines, within Agent Markdown limits; skill scanning and import/reference review found no unused new files, schemas, exports, dependencies, disposition states, or single-source constants; the changed config contracts reject unresolved approved entries, invalid targets, duplicate normalized sources, and unclassified crawl inventory rather than representing silent fallback states.
+AQ-COMPLEXITY-02 — resolved medium — Complexity — the changed-function maximum is 4 versus the threshold of 10 (McCabe/NIST); canonical syntax validation remains declarative and the rule parser's error branch is single-purpose.
+
+AQ-NESTING-01 — resolved medium — Nesting — all measured changed TypeScript functions have maximum lexical control-flow depth 1 versus the threshold of 4.
+
+AQ-FUNCTION-SIZE-01 — resolved medium — Function size — all measured changed TypeScript functions are at or below 16 physical lines versus the threshold of 50.
+
+AQ-READABILITY-01 — low — Readability — Sonar cognitive complexity remains not measured because no compatible analyzer is configured; the smallest optional analyzer is `eslint-plugin-sonarjs`. The promoted structural complexity findings were mechanically measured and repaired.
+
+AQ-DRY-01 — low — DRY — clone density remains not measured because no clone analyzer is configured; the smallest optional analyzer is `jscpd`. Manual dependency review confirms proposal and review share canonicalization while the plan-required emitter/oracle independence remains intact.
+
+AQ-MAINTAINABILITY-01 — low — Maintainability — Visual Studio rebased Maintainability Index remains not measured because Halstead Volume is unavailable; the smallest optional analyzer is one that reports Halstead Volume, cyclomatic complexity, and physical LOC per function.
+
+AQ-EXECUTION-01 — low — Execution speed — the plan declares no timing budget, so no threshold comparison is available; the strict redirect-continuity typecheck and 25-fixture suite completed successfully, and qualitative review found only a bounded three-case fixture loop with no production hot-loop change.
+
+## Review Addendum
+
+### Review - Claude
+
+- Last review date: 2026-07-24
+- Checked by agent: Claude
+- Checker LLM: Claude Fable 5 (claude-fable-5)
+- Addendum authored by: Claude
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Second re-check verified the remaining Codex High path-only source repair against live code and green fixtures on top of the previously verified fixes: inventory sources and normalized paths are canonicalized path-only while `original_url` retains the full query-bearing URL, query variants collapsing to one normalized source fail loudly, proposed/approved schemas reject query-bearing sources (`^/[^?#]*$`), redirect targets keep valid query strings, and the independent verifier rejects `?` in every emitted rule source. Residual risk: the full battery cannot be certified in this worktree because of two pre-existing, unrelated blockers recorded under `## Regression Checklist`; confirm `hooks:verify` and `contracts:verify` on `main` after merge.
+
+#### Fix Checklist
+
+- [x] Medium — Cover the stale-dist blocking conditions the W4 fixture matrix names but no fixture exercises: `Redirect target is not terminal in rebuilt dist` and `Live-route source is not present in rebuilt dist` (`verify-redirect-continuity.ts` checks both; `verify-redirect-continuity-fixtures.ts` covers only `_redirects` byte-inequality).
+  - [x] Add a fixture that removes `dist/new/index.html` so the internal redirect target is non-terminal and the verifier fails.
+  - [x] Add a fixture with a `live-route` source absent from the rebuilt `dist/` and assert the verifier fails.
+- [x] Medium — Make `validateWrangler` fail closed when the declared `wrangler_config_path` file is absent; it currently returns silently, so a mistyped path skips the Worker-code-served proof Deliverable 4 requires to fail closed (independently confirmed; same repair satisfies the wrangler sub-item of the Codex High finding).
+  - [x] Push an error when a supplied config path does not exist, and add the missing-config fixture.
+- [x] Medium — Emit the itemized excluded-source list (source, reason, confirmation) on the freeze success path; `review-and-freeze.ts` prints only an entry count on success, while Deliverable 2 requires an itemized unresolved/excluded decision list at the operator checkpoint (independently confirms the Codex checkpoint finding).
+  - [x] Include the exclusion itemization in the freeze CLI output and add an output-shape fixture.
+- [x] Medium — Reconcile the inventory contract with the planning lock: `planning/plan.md` Detailed Checklist locks source origin, crawl timestamp, original URL, normalized path, final status, and final canonical URL, while `existing-url-inventory.schema.json` and `build-redirect-inventory.ts` retain only origin/source/status (independently confirms the Codex provenance finding).
+  - [x] Extend the schema and producer with the locked fields plus fixtures, or record an operator-approved narrowing as a resolved Doc/Code Tension.
+- [x] Medium — Complete the post-execution plan bookkeeping this brief requires: every `## Regression Checklist` item is still unchecked, no implement-issue Quality Self-Check block exists, and `## Addendum Log` has no execution entry.
+  - [x] Verify and check each regression item (or record why one cannot be checked) and add the execution log entry with the quality self-check results.
+
+Verification evidence from the 2026-07-24 second re-check pass (commit `8c5bede2`): the checked Codex High item was re-verified against live code — `normalizedSource` in `build-redirect-inventory.ts` drops `url.search` while `original_url` retains the full crawled URL, `buildInventory` throws on duplicate normalized 200 sources when query variants collapse, `parseRedirectPath`/`normalizeRedirectPath` in `redirect-contract.ts` canonicalize sources path-only while `normalizeRedirectTargetPath` preserves target queries, both map schemas constrain `source` with `^/[^?#]*$`, the emitter's `sourceVariants` no longer carries query strings, and the verifier's `parseRules` pushes an unsupported-query error for any `?`-bearing emitted source; fixtures "query parameters in an emitted source fail closed" and "query-bearing crawl URLs retain provenance and emit path-only rules" cover both directions. Battery this pass: `test:redirect-continuity` (strict typecheck + 25 fixtures), `hooks:typecheck`, `skills:scan` (68 compliant), `sections:scan` (0 violations), `test-batch-prep-enforcement.ts` (25/25), and the three extension-seam selftests (4/14/6) green; `bun run generate:deps` content-stable (date stamp only).
+
+Verification evidence from the 2026-07-24 first re-check pass (commits `91ae1c59` and `e0a6e95e`): every checked Fix Checklist item in this subsection and in the Codex subsection was re-verified against live code — the two stale-dist fixtures and the missing-wrangler fixture exist and pass, `validateWrangler` pushes an error on a missing declared config and resolves `assets.directory` against `dist_root`, `buildReviewDecisionList` itemizes exclusions on the freeze success path with an output-shape fixture, `existing-url-inventory.schema.json` and the verifier now carry `crawl_timestamp`/`original_url`/`normalized_path`/`final_status`/`final_canonical_url`, `materializeMappingDecisions` writes canonical `mapping-decisions.json` from the authoring YAML exactly once and both CLI entrypoints consume only the JSON artifact, `createRedirectInventory` invokes `bun run integration seo-spider pull --url <target_url>` and derives the crawl root via `siteSlugFromUrl`/`getSeoSiteArtifactRoot` with loud failure fixtures, and the prep leaf plus extension manifest wire `target_url` and the authoring/canonical decision paths. Battery this pass: `test:redirect-continuity` (strict typecheck + 23 fixtures), `hooks:typecheck`, `skills:scan`, `sections:scan`, `test-batch-prep-enforcement.ts` (25/25), and all four extension-seam selftests green; `bun run generate:deps` byte-stable. The two environmental blockers persist unchanged and are recorded with reasons under `## Regression Checklist`: `contracts:verify` fails on the pre-existing committed `satellite-network.md:158` arrow-cell row (main passes only via an uncommitted local fix that must land separately), and the `hooks:selftest` parallel-worker prompt-parity failure is CRLF from the worktree checkout (`core.autocrlf=true`); neither surface is touched by this branch.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01, AQ-COMPLEXITY-02, and AQ-FUNCTION-SIZE-01 from the previous cycle are resolved: `verifyRedirectContinuity` was decomposed into per-check pure validators and now spans ~23 lines with a manual decision-point count of 4, and `buildInventory` is a thin composition over extracted artifact-resolution and projection helpers; both remeasure below every advisory band.
+- AQ-DRY-01 — low — DRY — `parseArgs`/`requireArg` CLI helpers remain near-identical clones in `verify-redirect-continuity.ts` and `build-redirect-inventory.ts` beside `redirect-contract.ts`'s `parseCliArgs`/`requiredArg`; oracle independence justifies duplicating normalization, not CLI parsing — extract a shared CLI helper outside emitter code or record the isolation justification.
+- AQ-READABILITY-01 — low — Readability — Sonar cognitive complexity not measured; no compatible analyzer is configured (smallest optional analyzer: `eslint-plugin-sonarjs`).
+- AQ-MAINTAINABILITY-01 — low — Maintainability — Visual Studio MI not measured; Halstead Volume was not computed (a Halstead-reporting analyzer is the smallest producer).
+- AQ-EXECUTION-01 — low — Execution speed — no declared timing budget; `test:redirect-continuity` (typecheck + 25 fixtures) completed in ~1 s wall and the qualitative hot-loop scan found no unbounded nested-loop recomputation in the changed scripts.
+
+CSS, HTML/accessibility, web-performance, and Python Tier-2 bands are not applicable to this diff (TypeScript, JSON Schema, and agent Markdown only); the new agent-Markdown surfaces stay within the 200/500-line bands with single-H1 heading discipline.
+
+### Review - Codex
+
+- Last review date: 2026-07-24
+- Checked by agent: Codex
+- Checker LLM: OpenAI API assistant (model identifier unavailable)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check verified the final fail-closed repair: raw emitted sources must already use canonical path-only syntax before normalization, and fixtures prove bare, absolute/domain-level, and query-bearing sources fail while `/old` passes. No required finding remains; the unrelated full-battery blockers remain recorded under `## Regression Checklist`.
+
+#### Fix Checklist
+
+- [x] High — Reject every emitted `_redirects` source that is not already canonical path-only syntax before normalization. `parseRules` currently passes raw sources through `normalizePath`, so both `old /new 301` and `https://other.example/old /new 301` become `/old` and receive a false PASS even though the map schemas require `^/[^?#]*$` and Cloudflare defines the source as a file path rather than a domain-level redirect.
+  - [x] Validate each raw emitted source against the canonical path-only source contract before normalization and add a report error instead of coercing invalid syntax into a valid source.
+  - [x] Add fixtures proving bare relative and absolute/domain-level emitted sources fail while `/old` remains valid.
+
+Verification evidence from the 2026-07-24 re-check pass (commit `60d507ef`): `parseRules` validates each raw source with the canonical path-only contract before calling `normalizePath` and emits a report error without constructing a rule when validation fails. The updated fixture independently exercises `old`, `https://other.example/old`, `/old?campaign=spring`, and canonical `/old`. `bun run test:redirect-continuity` passed strict TypeScript plus 25/25 fixtures; `bun run hooks:typecheck`, `test-verify-script-graph.ts` (6/6), `skills:scan`, `sections:scan`, `docs:audit-drift`, the configured reference-index audit, and `git diff --check` also passed. The reference-index rows match the live verifier, fixture, and leaf surfaces.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+No high- or medium-severity advisory threshold remains. Manual diff-bounded measurement over the latest four-file repair found two changed TypeScript callbacks with maximum cyclomatic complexity 4 (threshold 10), maximum nesting depth 1 (threshold 4), maximum function-body size 16 physical lines (threshold 50), and maximum signature width 2 (threshold 3). The two Agent Markdown edits are narrow contract updates with no heading or machine-parsed-shape drift; no file, export, dependency, or single-call abstraction was added.
+
+- AQ-READABILITY-01 — low — Readability — Sonar cognitive complexity was not measured because no compatible analyzer is configured; the smallest optional analyzer is `eslint-plugin-sonarjs` over the changed TypeScript files.
+- AQ-DRY-01 — low — DRY — duplicate-line density was not measured because no clone analyzer is configured; manual review found only the previously recorded small CLI-helper resemblance and no qualifying 100-token/10-line clone family, with `jscpd` as the smallest optional analyzer.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — Visual Studio rebased Maintainability Index was not measured because Halstead Volume is unavailable; the smallest optional analyzer must report Halstead Volume, cyclomatic complexity, and physical LOC per changed function.
+- AQ-EXECUTION-01 — low — Execution speed — no timing budget is declared; `bun run test:redirect-continuity` completed strict typechecking and 25 fixtures, and the qualitative hot-loop scan found no unbounded nested-loop recomputation.
 
 ## Regression Checklist
 
@@ -106,10 +176,11 @@ Passing evidence: all new function signatures have at most two parameters; no ne
 - [x] Existing `journey-strategy-buildout` offers, allowlist order, and both current extension registry residents untouched.
 - [x] `verify-404` (including the meta-refresh ban), sitemap, and deploy gates unchanged; `dev-cf-workers-deploy` keeps owning only the canonical-host redirect.
 - [x] `test-audit-technical-seo` batch spawning unaffected: existing `prep/compute-audit-batches` admission still passes; new validator fixture proves `prep/redirect-inventory` admission.
-- [x] `skill-dependencies.yaml` diff contains only the new producer declarations; header intact; generated via `bun run generate:deps` with no manual edits.
+- [x] `skill-dependencies.yaml` regeneration is byte-identical and its reviewed diff contains only the new producer/consumer edges; header intact; no manual edits.
 - [x] `dev-build-redirects` contains no build invocation (greppable check: no `npm run build`, no `astro build`).
 - [x] Emitter emits no identity lines; `live-route` and `excluded` produce no `_redirects` line.
 - [ ] Full battery green: `skills:scan`, `sections:scan`, `contracts:verify`, `hooks:typecheck`, extension-seam selftests, `test:redirect-continuity`, `hooks:verify`, `framework:verify`.
+  - Verification note: issue-scoped checks are green, but the full battery cannot be certified in this worktree. `hooks:verify`/`framework:verify` stop on the pre-existing SubagentStart parallel-worker prompt-parity failure caused by checkout CRLF normalization; `contracts:verify` also has a pre-existing unrelated `satellite-network.md:158` unknown-phase failure. Neither surface is changed by this issue.
 
 ## Rollout Notes
 
@@ -123,7 +194,14 @@ All seven workstreams complete, the full verification battery green, the no-sele
 
 ## Grounding Anchors
 
+- `.claude/docs/reference-index.md` - configured grounding index; redirect rows were spot-checked against the live changed surfaces.
+- `.claude/docs/llm-context.md` - canonical vocabulary for workspace, blueprint, phase, skill, extension, and Workers issue-root roles.
+- `.claude/docs/framework-overview.md` - workspace-deliverables and verification vocabulary.
 - `.claude/skills/test-audit-technical-seo/SKILL.md` - `parallelizable: true`, `unit_execution.batching`, `allowed_prep` list the inventory leaf must join.
+- `.claude/skills/test-audit-technical-seo/scripts/build-redirect-inventory.ts` - live old-origin crawl invocation, URL-slugged artifact resolution, projection, and inventory provenance behavior.
+- `.claude/workflow/skill-shape-contract.md` - exact selected-subroutine execution contract proving the inventory leaf cannot fall back to the broad crawl phase.
+- `.claude/hooks/infrastructure/handoff-resolver.ts` - selected-leaf input loading and authoritative `target_url` handoff resolution behavior.
+- `.claude/hooks/infrastructure/subroutine-registry.ts` - selected leaf frontmatter input-manifest loader used by handoff drafting.
 - `.claude/hooks/validation/validate-parallel-execution.ts` - `isAllowedPrepSubroutine` admits only listed `prep/*` targets for batching skills.
 - `.claude/hooks/infrastructure/phase-actor.ts` - `resolvePhaseActor` (explicit actor wins) and `isDispatchableSnapshotPhase` (`skill: manual` non-dispatchable) grounding the review-and-freeze shape.
 - `.claude/schemas/extension.schema.yaml` - phase fields `skill`/`checkpoint`/`actor` (actor inferred when omitted), `scope` disambiguation.
@@ -131,24 +209,49 @@ All seven workstreams complete, the full verification battery green, the no-sele
 - `.claude/skills/dev-build-astro/subroutines/targeted/apply-change.md` - apply leaf runs no build pipeline (stale-dist evidence).
 - `.claude/skills/test-verify/subroutines/verify/remediation-coverage.md` - runs `npm run build`; explicit-target rule for ambiguous file-to-route inference.
 - `.claude/skills/test-verify/SKILL.md` and `scripts/` - deterministic verification owner; `verify-*-fixtures.ts` script convention.
+- `.claude/skills/test-verify/scripts/verify-redirect-continuity.ts` - live independent-oracle behavior for origins, redirect bytes, targets, and Wrangler routing.
+- `.claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts` - redirect fixture coverage including old-origin crawl invocation/failure, missing artifacts, and project/host slug mismatch.
+- `.claude/skills/dev-build-redirects/scripts/propose-map.ts` - live canonical decisions materialization and decisions-to-proposal path.
+- `.claude/skills/dev-build-redirects/scripts/review-and-freeze.ts` - live unresolved/exclusion checkpoint reporting behavior.
 - `.claude/extensions/journey-strategy-buildout/extension.yaml` - live manifest model.
-- `.claude/extensions/README.md` - registry inventory currently naming only two residents; must be updated.
+- `.claude/extensions/README.md` - registry inventory including `redirect-continuity` alongside the existing extension residents.
 - `.claude/workflow/skill-dependencies.yaml` - generated file; regenerate via `bun run generate:deps`.
 - `package.json` - `framework:verify` chains only through named scripts to `framework:verify:core`.
 - `.claude/workspaces/website/blueprints/{local-business-website,national-brand-website,ecommerce-website,technical-seo-fix}.md` - attach points and existing `extension_points`.
 - `.claude/skills/meta-create-skill/SKILL.md`, `.claude/docs/extensions.md` - mandated scaffolding routes.
 - `.claude/skills/_shared/libraries/cf-workers-deploy/index.ts` - static-assets Wrangler shape the verifier validates.
+- `integrations/seo-spider/shared.ts` - live URL-derived site slug, SEO workspace artifact root, crawl execution, and manifest contract including `crawl_end`.
+- `.claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-ingest.md` - canonical SEO Spider column vocabulary including `Canonical Link Element 1`.
 
 ## Doc/Code Tensions
 
 - Planning's `redirect-map-review` as `skill: manual` conflicts with live dispatch contracts (`phase-actor.ts`: manual phases non-dispatchable, no deterministic freeze producer). Resolved in this brief: named-skill `dev-build-redirects` `phases/review-and-freeze` with `checkpoint: true`; operator decision boundary preserved by the ordinary checkpoint gate.
 - Planning's proposal input "final built route set" is not satisfiable at any of the four attach points (no guaranteed-fresh `dist/` exists there). Resolved: proposal derives routes from assembled `src/pages` with the dynamic-route explicit-target rule; the extension's final verify against the rebuilt `dist/` remains the binding built-output proof, preserving planning's intent.
 - Claude's independent position colocated the `coverage-report` schema under `dev-build-redirects`; the report's producer is `test-verify`. Resolved: producer owns schema; `coverage-report` schema lives with `test-verify`.
-- Producer `consumers` bindings are skill-wide in the live producer-consumer validator rather than phase-scoped. The initially declared phase-specific redirect edges therefore required future-output inputs on every `dev-build-redirects` phase and redirect-only inputs on every existing `test-verify` phase. Resolved against the live contract: retain producer declarations without unsupported skill-wide consumer claims, carry the existing schema/meta producer inputs through the inserted `dev-build-astro` rebuild phase, and rely on the extension manifest's explicit phase inputs plus extension verification for the redirect flow.
-- No other tensions observed during the implementation grounding pass.
+- The implementation brief requires `mapping-decisions.yaml` to be normalized into canonical `mapping-decisions.json` exactly once. Resolved in live code: proposal/review materialize schema-valid, sorted canonical JSON atomically and all downstream proposal consumption rejects non-JSON decisions paths.
+- The implementation brief requires itemized unresolved and excluded checkpoint evidence. Resolved in live code: review output carries both unresolved sources and excluded source/reason/confirmation records, with fixture coverage for the success and halt shapes.
+- The implementation brief's fail-closed routing proof previously diverged from `validateWrangler`, and inventory/map origins were not bound. Resolved in live code: a supplied missing Wrangler path fails, static-assets `assets.directory` must resolve to the verified `dist`, custom Worker routing remains blocked, and origins must match.
+- Planning locked crawl timestamp, original URL, normalized path, final status, and final canonical URL provenance. Resolved in the producer/schema with representative quoted-CSV and canonical fallback fixtures.
+- The configured index previously used `Cloudflare Pages` for redirect rows while the live deployment primitive uses Wrangler `Cloudflare Workers Static Assets`. Resolved: redirect rows now use the live canonical vocabulary; the index rows were spot-checked against the skill, extension, verifier, and deployment primitive.
+
+- The selected `redirect-inventory-crawl` phase previously promised an old-origin crawl while its exact leaf accepted only a hard-coded project-derived crawl root. Resolved in live code: the selected leaf now requires `target_url`, handoff drafting blocks until that authoritative URL is supplied, the inventory command invokes the existing `seo-spider pull` integration, and the producer resolves artifacts with the integration's URL-derived site slug rather than `[project]`.
+- Planning requires the shipped Cloudflare Static Assets `_redirects` artifact to preserve crawled URLs and the independent verifier to fail closed. Resolved in live code: the inventory retains the full original URL while canonicalizing sources and normalized paths to path-only, duplicate query variants fail after normalization, redirect targets retain valid query strings, approved/proposed schemas require path-only sources, and the independent verifier rejects query-bearing emitted sources with fixture coverage.
+- The configured path-only source contract previously diverged from the independent verifier because `parseRules` normalized bare and absolute/domain-level emitted sources into valid paths. Resolved in live code: raw emitted sources must already be canonical path-only syntax before normalization, invalid syntax produces report errors, and fixtures cover bare, absolute/domain-level, query-bearing, and valid `/old` sources.
 
 ## Addendum Log
 
 - 2026-07-23: Scaffold created at issue import; content pended planning approval.
 - 2026-07-23: Implementation synthesis — merged both independent positions and rebuttal addendums; adopted the spawn-safe `prep/redirect-inventory` contract, the three-leaf `dev-build-redirects` with skill-run review-and-freeze checkpoint, producer-owned schemas, independent verify oracle, post-expansion rule counting, and registry/docs/test wiring; resolved the attach-point fork by keeping `after_phase: apply-approved-fixes` with `src/pages`-derived proposal route evidence; awaiting approval in `I-synth`.
-- 2026-07-23: Implementation and degraded QA pass completed; refreshed checklist and Quality Self-Check, with unrelated worktree baseline verification limitations recorded in the Review Addendum.
+- 2026-07-23: Review cycle by Codex (OpenAI API assistant, model identifier unavailable) — five required findings, eight advisory items, and three measurement gaps (cognitive complexity, clone density, Maintainability Index); verdict not yet merge-ready.
+- 2026-07-24: Review cycle by Claude (Claude Fable 5, claude-fable-5) — five required findings (two independently confirming Codex items), seven advisory items, and two measurement gaps (cognitive complexity, Maintainability Index); battery green except two environmental failures recorded in the subsection; verdict not yet merge-ready.
+- 2026-07-24: Repair implementation — resolved every Claude and Codex required finding, promoted and repaired all high/medium quality-audit items, expanded the strict fixture suite from 15 to 20 passing cases, refreshed provenance/canonical-decision/index wiring, and completed a degraded self-QA because no reviewer-agent tool was available; issue-scoped verification is green while the two unrelated full-battery blockers remain recorded under `## Regression Checklist`.
+- 2026-07-24: Review cycle by Codex (OpenAI API assistant, model identifier unavailable) — two required findings remain; four low advisory items and three measurement gaps (cognitive complexity, clone density, Maintainability Index); promoted high/medium audit thresholds remeasured below limits; verdict not yet merge-ready.
+- 2026-07-24: Repair implementation — resolved the remaining Codex crawl-execution and grounding findings, expanded the redirect suite from 20 to 23 passing fixtures, remeasured all high/medium quality thresholds below their limits, and completed degraded self-QA because no reviewer-agent tool was available; the unrelated full-battery blockers remain recorded under `## Regression Checklist`.
+- 2026-07-24: Re-check cycle by Claude (Claude Fable 5, claude-fable-5) — verified all checked required fixes from both reviewer subsections against live code; issue-scoped battery green (23/23 fixtures); four low advisory items remain and two measurement gaps persist (cognitive complexity, Maintainability Index); verdict merge-ready, awaiting operator approval; state advanced C-fix -> C-ready.
+- 2026-07-24: Review cycle by Codex (OpenAI API assistant, model identifier unavailable) — one high required finding, four low advisory items, and three measurement gaps (cognitive complexity, clone density, Maintainability Index); prior repairs and high/medium audit thresholds verified; verdict not yet merge-ready.
+- 2026-07-24: Repair implementation — resolved the Codex path-only source finding, expanded the redirect suite from 23 to 25 passing fixtures, refreshed indexed contracts, remeasured all changed TypeScript functions below high/medium quality thresholds, and completed degraded self-QA because no reviewer-agent tool was available; the issue remains in C-fix pending independent re-check.
+- 2026-07-24: Second re-check cycle by Claude (Claude Fable 5, claude-fable-5) — verified the checked Codex High path-only source repair against live code; issue-scoped battery green (25/25 fixtures); four low advisory items remain and two measurement gaps persist (cognitive complexity, Maintainability Index); verdict merge-ready, awaiting operator approval; state advanced C-fix -> C-ready.
+- 2026-07-24: Re-check cycle by Codex (OpenAI API assistant, model identifier unavailable) — one high required finding remains after reproducing false PASS for bare and domain-level emitted sources; latest-repair structural metrics remain below all high/medium advisory thresholds, with four low advisory items and three measurement gaps; verdict not yet merge-ready.
+- 2026-07-24: Repair implementation — rejected noncanonical emitted sources before normalization, added bare/absolute/query/valid-path fixture coverage, refreshed the indexed verifier contract, remeasured all changed TypeScript functions below high/medium quality thresholds, and completed degraded self-QA because no reviewer-agent tool was available; issue-scoped verification is green and the issue remains in C-fix pending independent re-check.
+- 2026-07-24: Operator-authorized degraded self-QA — re-reviewed commit `60d507ef` against the open Codex contract, confirmed no open reviewer checklist items, reproduced 25/25 redirect fixtures plus hook typecheck and 6/6 verification-script graph checks, and found no additional defects or high/medium quality findings; issue remains in C-fix pending independent re-check.
+- 2026-07-24: Re-check cycle by Codex (OpenAI API assistant, model identifier unavailable) — verified the final fail-closed source-syntax repair, found no required findings, recorded four low advisory items and three measurement gaps (cognitive complexity, clone density, Maintainability Index), and marked the issue merge-ready awaiting operator approval.
