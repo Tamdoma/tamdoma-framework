@@ -77,39 +77,45 @@ export const validateValue = <T>(value: object, schemaPath: string): T => {
   return value as T;
 };
 
-export const normalizeRedirectPath = (input: string): string => {
-  if (/[\u0000-\u001f\u007f]/.test(input)) {
-    throw new Error(`Redirect path contains control characters: ${JSON.stringify({ input })}`);
-  }
-  if (input.includes("#")) {
-    throw new Error(`Redirect path contains a fragment: ${JSON.stringify({ input })}`);
-  }
-  if (input.includes("\\")) {
-    throw new Error(`Redirect path contains a backslash: ${JSON.stringify({ input })}`);
-  }
+interface ParsedRedirectPath {
+  pathname: string;
+  query: string;
+}
 
+const parseRedirectPath = (input: string): ParsedRedirectPath => {
+  const invalidSyntax = [
+    { invalid: /[\u0000-\u001f\u007f]/.test(input), reason: "control characters" },
+    { invalid: input.includes("#"), reason: "a fragment" },
+    { invalid: input.includes("\\"), reason: "a backslash" },
+  ].find((check) => check.invalid);
+  if (invalidSyntax) throw new Error(`Redirect path contains ${invalidSyntax.reason}: ${JSON.stringify({ input })}`);
   const trimmed = input.trim();
   const absolute = /^[a-z][a-z0-9+.-]*:/i.test(trimmed);
   if (absolute) {
     const url = new URL(trimmed);
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
-      throw new Error(`Redirect path uses a non-HTTP(S) scheme: ${JSON.stringify({ input })}`);
+    const invalid = [!new Set(["http:", "https:"]).has(url.protocol), url.username.length > 0, url.password.length > 0];
+    if (invalid.some(Boolean)) {
+      throw new Error(`Redirect path uses an invalid scheme or credentials: ${JSON.stringify({ input })}`);
     }
-    if (url.username || url.password) {
-      throw new Error(`Redirect path contains credentials: ${JSON.stringify({ input })}`);
-    }
-    return normalizePathAndQuery(`${url.pathname}${url.search}`);
+    return { pathname: url.pathname, query: url.search };
   }
-  return normalizePathAndQuery(trimmed);
+  const queryIndex = trimmed.indexOf("?");
+  return {
+    pathname: queryIndex === -1 ? trimmed : trimmed.slice(0, queryIndex),
+    query: queryIndex === -1 ? "" : trimmed.slice(queryIndex),
+  };
 };
 
-const normalizePathAndQuery = (input: string): string => {
-  const queryIndex = input.indexOf("?");
-  const pathname = queryIndex === -1 ? input : input.slice(0, queryIndex);
-  const query = queryIndex === -1 ? "" : input.slice(queryIndex);
+const normalizePathname = (pathname: string): string => {
   const rooted = pathname.startsWith("/") ? pathname : `/${pathname}`;
-  const normalizedPath = rooted.replace(/\/{2,}/g, "/");
-  return `${normalizedPath || "/"}${query}`;
+  return rooted.replace(/\/{2,}/g, "/") || "/";
+};
+
+export const normalizeRedirectPath = (input: string): string => normalizePathname(parseRedirectPath(input).pathname);
+
+const normalizeRedirectTargetPath = (input: string): string => {
+  const parsed = parseRedirectPath(input);
+  return `${normalizePathname(parsed.pathname)}${parsed.query}`;
 };
 
 export const normalizeTarget = (entry: RedirectEntry): RedirectEntry => {
@@ -122,7 +128,7 @@ export const normalizeTarget = (entry: RedirectEntry): RedirectEntry => {
     return { ...entry, source, target: target.toString() };
   }
   if (entry.target !== undefined) {
-    return { ...entry, source, target: normalizeRedirectPath(entry.target) };
+    return { ...entry, source, target: normalizeRedirectTargetPath(entry.target) };
   }
   return { ...entry, source };
 };

@@ -80,7 +80,7 @@ Load and validate the handoff before any work. A non-empty `handoff.subroutines`
 ## Invariants
 
 - Validate external JSON or YAML exactly once against the colocated schema before using it.
-- Preserve source-path case; reject fragments, control characters, credentials, non-HTTP(S) URLs, and duplicate normalized sources.
+- Preserve source-path case; normalize sources to path-only while retaining target queries; reject fragments, control characters, credentials, non-HTTP(S) URLs, and duplicate normalized sources.
 - Require `https:` for external targets and explicit targets for `redirect`, `merged`, and `external` entries.
 - Require an itemized operator confirmation and reason for every `excluded` entry.
 - Never write an approved map while any entry is `unresolved`.

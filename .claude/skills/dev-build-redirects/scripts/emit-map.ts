@@ -19,18 +19,14 @@ export interface RenderedRedirects {
 }
 
 const isPathLike = (source: string): boolean => {
-  const pathname = source.split("?", 1)[0];
-  const segment = pathname.split("/").filter(Boolean).at(-1) ?? "";
-  return pathname !== "/" && !segment.includes(".");
+  const segment = source.split("/").filter(Boolean).at(-1) ?? "";
+  return source !== "/" && !segment.includes(".");
 };
 
 const sourceVariants = (source: string): string[] => {
   if (!isPathLike(source)) return [source];
-  const queryIndex = source.indexOf("?");
-  const pathname = queryIndex === -1 ? source : source.slice(0, queryIndex);
-  const query = queryIndex === -1 ? "" : source.slice(queryIndex);
-  const withoutSlash = pathname.replace(/\/$/, "");
-  return [`${withoutSlash}${query}`, `${withoutSlash}/${query}`];
+  const withoutSlash = source.replace(/\/$/, "");
+  return [withoutSlash, `${withoutSlash}/`];
 };
 
 export const renderRedirects = (map: RedirectMap): RenderedRedirects => {

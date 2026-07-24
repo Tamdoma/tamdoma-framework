@@ -125,7 +125,7 @@ const normalizedSource = (address: string, origin: string): string => {
     throw new Error(`Crawl address contains credentials or a fragment: ${JSON.stringify({ address })}`);
   }
   if (url.origin !== origin) throw new Error(`Crawl address is outside the manifest origin: ${JSON.stringify({ address, origin })}`);
-  return `${url.pathname.replace(/\/{2,}/g, "/")}${url.search}`;
+  return url.pathname.replace(/\/{2,}/g, "/");
 };
 
 const canonicalUrl = (value: string, fallback: string): string => {

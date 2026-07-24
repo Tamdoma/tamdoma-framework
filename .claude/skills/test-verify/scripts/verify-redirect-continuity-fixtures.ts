@@ -251,6 +251,18 @@ test("rules outside the approved map fail", () => {
   cleanup(fixture);
 });
 
+test("query parameters in an emitted source fail closed", () => {
+  const fixture = createFixture();
+  const content = fs.readFileSync(fixture.inputs.publicRedirectsPath, "utf8")
+    .replace("/old /new 301", "/old?campaign=spring /new 301");
+  fs.writeFileSync(fixture.inputs.publicRedirectsPath, content, "utf8");
+  fs.writeFileSync(path.join(fixture.inputs.distRoot, "_redirects"), content, "utf8");
+  const report = verifyRedirectContinuity(fixture.inputs);
+  assert(report.verdict === "FAIL", "query-bearing source syntax must not pass verification");
+  assert(report.errors.some((error) => error.includes("unsupported query parameters")), "expected source-query error");
+  cleanup(fixture);
+});
+
 test("file-like sources emit no slash variant", () => {
   const rendered = renderRedirects(baseMap());
   assert(rendered.attribution["/legacy.pdf"].length === 1, "file-like source should have one rule");
@@ -282,10 +294,10 @@ test("mapping decisions are materialized once and proposal consumes canonical JS
   const authoringPath = path.join(root, "mapping-decisions.yaml");
   const canonicalPath = path.join(root, "mapping-decisions.json");
   writeJson(inventoryPath, inventoryForMap(inventoryMap));
-  fs.writeFileSync(authoringPath, "version: 1.0.0\ndecisions:\n  - source: old\n    disposition: unresolved\n", "utf8");
+  fs.writeFileSync(authoringPath, "version: 1.0.0\ndecisions:\n  - source: old?campaign=spring\n    disposition: unresolved\n", "utf8");
   const canonical = materializeMappingDecisions(authoringPath, canonicalPath);
   assert(fs.existsSync(canonicalPath), "canonical mapping-decisions.json should be durable");
-  assert(canonical.decisions[0].source === "/old", "canonical decisions should normalize sources");
+  assert(canonical.decisions[0].source === "/old", "canonical decisions should normalize sources to path-only");
   const proposal = buildProposedMap({ inventoryPath, decisionsPath: canonicalPath, pagesRoot });
   assert(proposal.entries[0].disposition === "unresolved", "proposal should consume canonical unresolved decision");
   expectThrow(() => buildProposedMap({ inventoryPath, decisionsPath: authoringPath, pagesRoot }), "canonical JSON artifact");
@@ -346,6 +358,31 @@ test("SEO Spider inventory requires latest, manifest, raw export and keeps only 
   expectThrow(() => buildInventory(root, inventorySchema), "outside the manifest origin");
   fs.rmSync(path.join(root, "latest.json"));
   expectThrow(() => buildInventory(root, inventorySchema), "Latest crawl pointer is missing");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("query-bearing crawl URLs retain provenance and emit path-only rules", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-query-"));
+  const crawlRoot = path.join(root, "crawls", "2026-01-01");
+  const rawRoot = path.join(crawlRoot, "raw");
+  const exportPath = path.join(rawRoot, "internal_all.csv");
+  fs.mkdirSync(rawRoot, { recursive: true });
+  writeJson(path.join(root, "latest.json"), { path: "crawls/2026-01-01" });
+  writeJson(path.join(crawlRoot, "manifest.json"), { site: "https://example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", files: [{ name: "internal_all.csv" }] });
+  fs.writeFileSync(exportPath, "Address,Status Code,Canonical Link Element 1\nhttps://example.com/old?campaign=spring,200,https://example.com/old?campaign=spring\n", "utf8");
+  const inventory = buildInventory(root, inventorySchema);
+  assert(inventory.entries[0].original_url === "https://example.com/old?campaign=spring", "inventory should retain the full original URL");
+  assert(inventory.entries[0].source === "/old", "inventory source should omit the query string");
+  assert(inventory.entries[0].normalized_path === "/old", "normalized path should omit the query string");
+  const rendered = renderRedirects({
+    version: "1.0.0",
+    origin: inventory.origin,
+    route_patterns: [],
+    entries: [{ source: inventory.entries[0].source, disposition: "redirect", target: "/new?from=legacy" }],
+  });
+  assert(rendered.content === "/old /new?from=legacy 301\n/old/ /new?from=legacy 301\n", "emitter should use path-only sources while preserving target queries");
+  fs.writeFileSync(exportPath, "Address,Status Code,Canonical Link Element 1\nhttps://example.com/old?campaign=spring,200,\nhttps://example.com/old?campaign=summer,200,\n", "utf8");
+  expectThrow(() => buildInventory(root, inventorySchema), "duplicate normalized 200 sources");
   fs.rmSync(root, { recursive: true, force: true });
 });
 

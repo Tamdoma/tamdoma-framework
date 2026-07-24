@@ -96,18 +96,14 @@ const normalizeRelativePath = (trimmed: string): string => {
 };
 
 const isPathLike = (source: string): boolean => {
-  const pathname = source.split("?", 1)[0];
-  const segment = pathname.split("/").filter(Boolean).at(-1) ?? "";
-  return pathname !== "/" && !segment.includes(".");
+  const segment = source.split("/").filter(Boolean).at(-1) ?? "";
+  return source !== "/" && !segment.includes(".");
 };
 
 const expectedSources = (source: string): string[] => {
   if (!isPathLike(source)) return [source];
-  const queryIndex = source.indexOf("?");
-  const pathname = queryIndex === -1 ? source : source.slice(0, queryIndex);
-  const query = queryIndex === -1 ? "" : source.slice(queryIndex);
-  const base = pathname.replace(/\/$/, "");
-  return [`${base}${query}`, `${base}/${query}`];
+  const base = source.replace(/\/$/, "");
+  return [base, `${base}/`];
 };
 
 const parseRules = (content: string, errors: string[]): Rule[] => content.split(/\r?\n/)
@@ -119,6 +115,7 @@ const parseRules = (content: string, errors: string[]): Rule[] => content.split(
       errors.push(`Malformed redirect rule: ${line}`);
       return [];
     }
+    if (fields[0].includes("?")) errors.push(`Redirect rule source contains unsupported query parameters: ${fields[0]}`);
     return [{ source: normalizePath(fields[0]), target: fields[1], status: fields[2] }];
   });
 

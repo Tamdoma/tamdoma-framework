@@ -24,4 +24,4 @@ bun .claude/skills/dev-build-redirects/scripts/emit-map.ts \
   --output <public_redirects_path>
 ```
 
-Record the final rule count and source-to-expanded-line attribution. Do not invoke a build; the following `dev-build-astro` phase owns rebuilding `dist/`.
+Record the final rule count and source-to-expanded-line attribution. Sources are path-only because Cloudflare Static Assets does not support matching query parameters there; destination query strings remain valid. Do not invoke a build; the following `dev-build-astro` phase owns rebuilding `dist/`.
