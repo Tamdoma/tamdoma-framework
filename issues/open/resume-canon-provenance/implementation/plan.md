@@ -131,6 +131,39 @@ Seven steps. Steps 1 and 2 form one compatibility unit and must never be separat
 
 ## Review Addendum
 
+### Review - Claude
+
+- Last review date: 2026-07-25
+- Checked by agent: Claude
+- Checker LLM: claude-opus-5 (Claude Code session)
+- Addendum authored by: Claude
+- Issue state: D-merge
+- Merge readiness: merge-ready
+- Summary: Post-rebase re-check clean. The branch was re-baselined onto `main` after `resume-dispatch-semantics` and `frontmatter-parser-divergence` landed on the same surfaces; the reconciliation is recorded in `## Rebase Reconciliation`. Every declared deliverable is still present, the delta shrank from 274 changed validator lines to 7, and all named gates plus the six shared-validation consumer suites are green.
+
+#### Fix Checklist
+
+- [x] Reconcile the `1.1.0` schema-version collision. `main` already carries its own `1.1.0`; this branch now lands `decisions_register` at `1.2.0` with `_schema_version` widened to `["1.0.0", "1.1.0", "1.2.0"]`, so no version string carries two contracts.
+- [x] Drop this branch's superseded validator rewrite. `RESUME_STATE_ACCEPTED_VERSIONS` and the eight-helper extraction are gone; `main`'s schema-driven accepted-version read and `isLegacy = !isResumeState && ...` stand unmodified. Verified the remaining delta is a single four-line exemption inside the required-fields loop.
+- [x] Confirm no `1.1.0` literal survives in the deliverables. Grep over the skill, both runbooks, and both overview docs returns nothing.
+- [x] Confirm `main`'s `armed_gate` / `reentry_reference` role verification survives in both runbooks and that the re-grounding step inserts after it. Both protocols carry identical prose; renumbering is correct (compact 5-6 → 6-7, startup 5-9 → 6-10).
+- [x] Re-run the shared-validation consumer suites, since the required-fields loop is used by every mapped schema: `test-blueprint-extension-points` 4/4, `test-blueprint-pack-refs` 5/5, `test-phase-decomposition-rules` 16/16, `test-write-lane-reachability` 33/33, `test-validate-mode-source` 20/20, `test-parallel-with-phase-flow` 7/7.
+- [x] Re-run the declared gate set: `hooks:typecheck` clean, `hooks:verify` green, resume-state contract 52/52, `test:schema-version-bumps` with `unbumped_paths: []`, `test:schema-version-gate` 52 assertions, `skills:scan` compliant=68 failures=0.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `validateFrontmatter` measures 82 against the advisory 10 and hard 15 bands (McCabe/NIST). This is `main`'s pre-existing condition, not introduced here: the diff contributes 3 of those 82 (two `&&` in the exemption predicate, one in the guarded `if`). **Do not promote this one.** The previous review cycle promoted it, the resulting eight-helper extraction rewrote the shared validation body, and that rewrite is exactly what collided head-on with `frontmatter-parser-divergence` and blocked the merge. Refactoring this function belongs in its own issue against `main`, not inside a schema change.
+- AQ-FUNCTION-SIZE-01 — medium — Function size — `validateFrontmatter` measures 152 lines against the 50-line ESLint `max-lines-per-function` threshold; the diff contributes 6. Same provenance and same recommendation as AQ-COMPLEXITY-01.
+- AQ-NESTING-01 — low — Nesting — maximum depth 6 against the depth-4 ESLint `max-depth` threshold, entirely inside `main`'s pre-existing nested `item_fields` loop. The diff adds no nesting.
+- AQ-MARKDOWN-01 — low — Agent Markdown — `startup.md` 193 lines against the 200-line always-loaded band; `compact-boundary-resume.md` 38 and `SKILL.md` 133 are well inside their bands.
+- AQ-DEAD-CODE-01 — low — Dead code — no unreferenced surface. `decisions_register` is consumed by the schema, the skill's authoring contract, both runbooks, and six tests; no new exports, files, or dependencies.
+- AQ-DRY-01 — low — DRY — the re-grounding paragraph is duplicated verbatim across `startup.md` and `compact-boundary-resume.md`. This is deliberate and pinned by the runbook language assertion: both are always-loaded orchestrator surfaces that must not depend on each other. Duplicate-line density is `not measured` — no clone analyzer is configured; `jscpd` is the smallest one that would produce it.
+- AQ-EXECUTION-SPEED-01 — low — Execution speed — no declared timing budget. The exemption adds one `compareVersions` call per required field on resume-state documents only; the resume-state suite wall time did not regress.
+- AQ-COGNITIVE-01 — low — Readability — `not measured`: `eslint-plugin-sonarjs` is not configured.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — `not measured` because Halstead Volume was not computed.
+
 ### Review - Codex
 
 - Last review date: 2026-07-24
@@ -224,3 +257,4 @@ Changed-file inventory and method: inspected `git diff --stat`, `git diff --chec
 - 2026-07-24 — Full verification initially failed on an unchanged parallel-worker prompt parity test; implementation paused before finalization.
 - 2026-07-24 — Operator confirmed the external block was fixed; the focused parity test and full `bun run hooks:verify` suite passed in the managed worktree.
 - 2026-07-24 — Final QA found no code defects or verification gaps; required checklist complete and advisory item count 0.
+- 2026-07-25 — Review - Claude; checked by agent Claude using claude-opus-5 (Claude Code session): post-rebase re-check clean after re-baselining onto main and resolving the `1.1.0` schema-version collision at `1.2.0`; superseded validator rewrite dropped, leaving a 7-line delta; all declared gates plus the six shared-validation consumer suites green; advisory item count 9, of which 6 are measured (2 medium threshold exceedances inherited from main's pre-existing `validateFrontmatter`, explicitly recommended against promotion) and 3 remain measurement gaps (Sonar cognitive complexity, Maintainability Index, clone-family density).
