@@ -251,15 +251,20 @@ test("rules outside the approved map fail", () => {
   cleanup(fixture);
 });
 
-test("query parameters in an emitted source fail closed", () => {
+test("noncanonical emitted sources fail closed while canonical paths pass", () => {
+  for (const invalidSource of ["old", "https://other.example/old", "/old?campaign=spring"]) {
+    const fixture = createFixture();
+    const content = fs.readFileSync(fixture.inputs.publicRedirectsPath, "utf8")
+      .replace("/old /new 301", `${invalidSource} /new 301`);
+    fs.writeFileSync(fixture.inputs.publicRedirectsPath, content, "utf8");
+    fs.writeFileSync(path.join(fixture.inputs.distRoot, "_redirects"), content, "utf8");
+    const report = verifyRedirectContinuity(fixture.inputs);
+    assert(report.verdict === "FAIL", `${invalidSource} source syntax must not pass verification`);
+    assert(report.errors.some((error) => error.includes("not canonical path-only syntax")), `expected canonical source error for ${invalidSource}`);
+    cleanup(fixture);
+  }
   const fixture = createFixture();
-  const content = fs.readFileSync(fixture.inputs.publicRedirectsPath, "utf8")
-    .replace("/old /new 301", "/old?campaign=spring /new 301");
-  fs.writeFileSync(fixture.inputs.publicRedirectsPath, content, "utf8");
-  fs.writeFileSync(path.join(fixture.inputs.distRoot, "_redirects"), content, "utf8");
-  const report = verifyRedirectContinuity(fixture.inputs);
-  assert(report.verdict === "FAIL", "query-bearing source syntax must not pass verification");
-  assert(report.errors.some((error) => error.includes("unsupported query parameters")), "expected source-query error");
+  assert(verifyRedirectContinuity(fixture.inputs).verdict === "PASS", "canonical /old source should pass verification");
   cleanup(fixture);
 });
 

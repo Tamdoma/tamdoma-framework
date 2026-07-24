@@ -115,7 +115,11 @@ const parseRules = (content: string, errors: string[]): Rule[] => content.split(
       errors.push(`Malformed redirect rule: ${line}`);
       return [];
     }
-    if (fields[0].includes("?")) errors.push(`Redirect rule source contains unsupported query parameters: ${fields[0]}`);
+    const canonicalSource = /^\/[^?#\u0000-\u001f\u007f\\]*$/.test(fields[0]) && !fields[0].includes("//");
+    if (!canonicalSource) {
+      errors.push(`Redirect rule source is not canonical path-only syntax: ${fields[0]}`);
+      return [];
+    }
     return [{ source: normalizePath(fields[0]), target: fields[1], status: fields[2] }];
   });
 
