@@ -267,7 +267,6 @@ assert(findRangeCollision([nextDay], liveBasename) === nextDay, "same range coll
 assert(findRangeCollision([rehearsal], liveBasename) === null, "rehearsal does not collide with live");
 assert(findRangeCollision([rehearsal], reconcileLogBasename({ date: "2026-07-25", ...normalized, dryRun: true })) === rehearsal, "rehearsals collide across dates");
 assert(findRangeCollision(["2026-07-24-reconcile.md"], liveBasename) === null, "legacy basename does not match range identity");
-assert(findRangeCollision([nextDay], liveBasename) !== null, "range-keyed legacy log is detected before migration");
 assert(normalized.preSha === pre.toLowerCase(), "SHA endpoints normalize to lowercase");
 
 for (const invalid of ["short", "not-hex-value", "abcdef12345g"]) {
@@ -290,6 +289,16 @@ try {
   destinationMismatch = error instanceof Error && error.message.startsWith("HALT: LOG_DESTINATION_MISMATCH");
 }
 assert(destinationMismatch, "non-canonical directory HALTs");
+let canonicalDateOnlyMismatch = false;
+try {
+  assertDeclaredLogPath(
+    resolveInRepo(".spec", "administration", "logs", "admin-apply-framework-update", "2026-07-24-reconcile.md"),
+    expected,
+  );
+} catch (error) {
+  canonicalDateOnlyMismatch = error instanceof Error && error.message.startsWith("HALT: LOG_DESTINATION_MISMATCH");
+}
+assert(canonicalDateOnlyMismatch, "canonical date-only declaration HALTs on full expected-path comparison");
 let dateOnlyMismatch = false;
 try {
   extractLogDate("reconcile.md");

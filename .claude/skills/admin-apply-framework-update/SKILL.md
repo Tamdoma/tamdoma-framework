@@ -225,7 +225,7 @@ For each completed phase:
 
 ### 7. Write Framework Update Log
 
-Write to `handoff.outputs.log_path`:
+`scripts/run-reconcile.ts` is the sole author of `handoff.outputs.log_path` and creates it exclusively during Step 5. Do not use `Write` or otherwise modify that path. The core-produced artifact has this shape:
 
 ```markdown
 ---
@@ -235,61 +235,19 @@ mode: live | dry-run
 status: complete | rehearsal
 ---
 
-# Framework Update Log
+# Framework Reconciliation Log
 
 ## Repaired (N) | Would Repair (N)
+
+## Hard Block (N)
+
+## Manual Attention (N)
 
 ## Migrated Legacy Logs (N) | Would Migrate Legacy Logs (N)
 
 ## Unmigrated Legacy Logs (N)
 
-## Changes Applied
-
-### Skill Renames
-- `old-name` → `new-name` (updated N references in state.md)
-
-### New Blueprint Phases
-- Phase Xa: [name] (skill: [skill-name]) — added to remaining phases
-
-### Phase Reconciliation
-- Removed phantom phases: [count] (e.g., "old-phase-1", "old-phase-2", ... max 3 samples)
-- Renamed phases: [count] (e.g., "old" → "new", ... max 3 samples)
-- Re-indexed phases: [count] (e.g., "phase: 4→5", ... max 3 samples)
-- Active block cleanup: [status summary or "N/A"]
-(If more entries exist, see state.md for full list)
-
-### New Handoff Schema Fields
-- `field_name` (type) — description
-
-### New Skills Available
-- skill-name — description
-
-### New Subroutines
-- skill/partition/name — description
-
-### Enforcement Changes
-- Bash now validates literal `.spec/` mutations; dynamically assembled destinations inside connector processes remain outside PreToolUse visibility.
-- Enforcement-bearing PreToolUse adapters block malformed hook input and framework resolution errors with structured diagnostics; host failures that prevent hook startup remain outside framework control.
-- Canonical execution logs use exact registered skill names and registry categories (`administration` for `admin-*` skills); legacy `logs/admin/` paths are not authorized.
-- Consumer contract examples were normalized to canonical log paths where required.
-- Agent deliverable filenames with extensions are permitted by the `.spec/` write allowlist so declared file-shaped outputs remain reachable.
-- `arch-create-analytics-config` output patterns use the canonical `[project]` placeholder recognized by write-lane reachability validation.
-
-## Changes Skipped (Manual Attention)
-
-- [Any items requiring human decision]
-
-## Deliverable Path Verification
-
-| Phase | Expected | Actual | Status |
-|-------|----------|--------|--------|
-| ... | ... | ... | OK / MISMATCH |
-
-## Handoff Notes
-
-- Applied: [count] changes
-- Skipped: [count] items
-- Warnings: [count] path mismatches
+## Untouched
 ```
 
 ### Return Format (CC2.x Uniform)
@@ -304,7 +262,7 @@ Log: [handoff.outputs.log_path]
 
 ### Execution Log Path Example
 
-Write exactly to `handoff.outputs.log_path`.
+Return the path created by `scripts/run-reconcile.ts`; do not write it again.
 
 Example only, not authoritative:
 Live: `/.spec/administration/logs/admin-apply-framework-update/[YYYY-MM-DD]-reconcile-[pre12]-[post12].md`

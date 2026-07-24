@@ -321,7 +321,7 @@ export const assertShaEndpoints = (
   return { preSha: preSha.toLowerCase(), postSha: postSha.toLowerCase() };
 };
 
-export const rangeKey = (preSha: string, postSha: string): string =>
+const rangeKey = (preSha: string, postSha: string): string =>
   `${preSha.slice(0, 12)}-${postSha.slice(0, 12)}`;
 
 export const reconcileLogBasename = (input: {
@@ -361,7 +361,7 @@ export const assertDeclaredLogPath = (declared: string, expected: string): void 
   }
 };
 
-export const logIdentity = (basename: string): string | null => {
+const logIdentity = (basename: string): string | null => {
   const match = /^\d{4}-\d{2}-\d{2}-(.+)$/.exec(basename);
   return match === null ? null : match[1];
 };
@@ -456,6 +456,30 @@ const hasPendingHandoffs = (workspacesRoot: string, workspace: string): boolean 
   return readdirSync(handoffsDir).some((name) => name.endsWith(".json"));
 };
 
+const renderMigrationSections = (
+  dryRun: boolean,
+  migration: LegacyMigrationPlan,
+): string[] => [
+  "",
+  `## ${dryRun ? "Would Migrate" : "Migrated"} Legacy Logs (${migration.moves.length})`,
+  ...migration.moves.map((move) =>
+    `- /.spec/admin/logs/${RECONCILE_SKILL}/${move.basename} -> /.spec/${PREFIX_TO_CATEGORY.admin}/logs/${RECONCILE_SKILL}/${move.basename}`
+  ),
+  "",
+  `## Unmigrated Legacy Logs (${migration.blocked.length})`,
+  ...migration.blocked.map((blocked) =>
+    `- source: /.spec/admin/logs/${RECONCILE_SKILL}/${blocked.basename}; destination: /.spec/${PREFIX_TO_CATEGORY.admin}/logs/${RECONCILE_SKILL}/${blocked.basename}; reason: ${blocked.reason}`
+  ),
+];
+
+const logFrontmatter = (date: string, dryRun: boolean): string[] => dryRun
+  ? ["---", `created: ${date}`, "skill: admin-apply-framework-update", "mode: dry-run", "status: rehearsal", "---"]
+  : ["---", `created: ${date}`, "skill: admin-apply-framework-update", "mode: live", "status: complete", "---"];
+
+const repairHeading = (dryRun: boolean, count: number): string => dryRun
+  ? `## Would Repair (${count})`
+  : `## Repaired (${count})`;
+
 export const renderLog = (
   handoff: ReconcileHandoff,
   buckets: ReconcileBuckets,
@@ -464,18 +488,13 @@ export const renderLog = (
   migration: LegacyMigrationPlan,
 ): string => {
   const lines: string[] = [
-    "---",
-    `created: ${date}`,
-    "skill: admin-apply-framework-update",
-    `mode: ${dryRun ? "dry-run" : "live"}`,
-    `status: ${dryRun ? "rehearsal" : "complete"}`,
-    "---",
+    ...logFrontmatter(date, dryRun),
     "",
     "# Framework Reconciliation Log",
     "",
     `Merge range: ${handoff.inputs.pre_merge_sha}..${handoff.inputs.post_merge_sha}`,
     "",
-    `## ${dryRun ? "Would Repair" : "Repaired"} (${buckets.repaired.length})`,
+    repairHeading(dryRun, buckets.repaired.length),
   ];
   for (const outcome of buckets.repaired) {
     if (outcome.kind !== "repaired") continue;
@@ -492,14 +511,7 @@ export const renderLog = (
     if (outcome.kind !== "manual_attention") continue;
     lines.push(`- ${outcome.workspace}: ambiguous ${outcome.ambiguous.join(", ")}`);
   }
-  lines.push("", `## ${dryRun ? "Would Migrate" : "Migrated"} Legacy Logs (${migration.moves.length})`);
-  for (const move of migration.moves) {
-    lines.push(`- /.spec/admin/logs/${RECONCILE_SKILL}/${move.basename} -> /.spec/${PREFIX_TO_CATEGORY.admin}/logs/${RECONCILE_SKILL}/${move.basename}`);
-  }
-  lines.push("", `## Unmigrated Legacy Logs (${migration.blocked.length})`);
-  for (const blocked of migration.blocked) {
-    lines.push(`- source: /.spec/admin/logs/${RECONCILE_SKILL}/${blocked.basename}; destination: /.spec/${PREFIX_TO_CATEGORY.admin}/logs/${RECONCILE_SKILL}/${blocked.basename}; reason: ${blocked.reason}`);
-  }
+  lines.push(...renderMigrationSections(dryRun, migration));
   lines.push(
     "",
     `## Untouched`,
@@ -510,41 +522,109 @@ export const renderLog = (
   return lines.join("\n");
 };
 
+type LogPreflight = {
+  normalizedShas: { preSha: string; postSha: string };
+  dryRun: boolean;
+  date: string;
+  canonicalDir: string;
+  legacyDir: string;
+  migration: LegacyMigrationPlan;
+};
+
+const readMarkdownBasenames = (directory: string): string[] => existsSync(directory)
+  ? readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+    .map((entry) => entry.name)
+  : [];
+
+const assertNoRangeCollision = (
+  basenames: readonly string[],
+  candidateBasename: string,
+  directory: string,
+  normalizedShas: { preSha: string; postSha: string },
+): void => {
+  const collision = findRangeCollision(basenames, candidateBasename);
+  if (collision !== null) {
+    throw logAlreadyExistsHalt(path.join(directory, collision), normalizedShas.preSha, normalizedShas.postSha, []);
+  }
+};
+
+const prepareLogPreflight = (handoff: ReconcileHandoff, logPath: string): LogPreflight => {
+  const normalizedShas = assertShaEndpoints(handoff.inputs.pre_merge_sha, handoff.inputs.post_merge_sha);
+  const dryRun = handoff.inputs.dry_run === true;
+  const date = extractLogDate(path.basename(logPath));
+  const expectedPath = expectedLogPath({ date, ...normalizedShas, dryRun });
+  assertDeclaredLogPath(logPath, expectedPath);
+  const canonicalDir = path.dirname(expectedPath);
+  const legacyDir = rootSpecPath("admin", "logs", RECONCILE_SKILL);
+  const canonicalBasenames = readMarkdownBasenames(canonicalDir);
+  const legacyBasenames = readMarkdownBasenames(legacyDir);
+  const candidateBasename = path.basename(expectedPath);
+  assertNoRangeCollision(canonicalBasenames, candidateBasename, canonicalDir, normalizedShas);
+  assertNoRangeCollision(legacyBasenames, candidateBasename, legacyDir, normalizedShas);
+  return {
+    normalizedShas,
+    dryRun,
+    date,
+    canonicalDir,
+    legacyDir,
+    migration: planLegacyMigration(legacyBasenames, canonicalBasenames),
+  };
+};
+
+const applyLegacyMoves = (
+  preflight: LogPreflight,
+  appliedMutations: string[],
+): void => {
+  if (preflight.dryRun) return;
+  for (const move of preflight.migration.moves) {
+    renameSync(path.join(preflight.legacyDir, move.basename), path.join(preflight.canonicalDir, move.basename));
+    appliedMutations.push(`migrated ${move.basename}`);
+  }
+};
+
+const applyWorkspaceRepairs = (
+  inputs: readonly WorkspaceInput[],
+  buckets: ReconcileBuckets,
+  dryRun: boolean,
+  appliedMutations: string[],
+): void => {
+  if (dryRun) return;
+  for (const outcome of buckets.repaired) {
+    if (outcome.kind !== "repaired") continue;
+    const entry = inputs.find((input) => input.workspace === outcome.workspace);
+    if (entry === undefined) throw new Error(`repaired workspace ${outcome.workspace} has no input`);
+    writeFileSync(entry.statePath, outcome.new_content);
+    appliedMutations.push(`repaired ${outcome.workspace}`);
+  }
+};
+
+const writeReconciliationLog = (
+  logPath: string,
+  content: string,
+  normalizedShas: { preSha: string; postSha: string },
+  appliedMutations: readonly string[],
+): void => {
+  try {
+    writeFileSync(logPath, content, { flag: "wx" });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      throw logAlreadyExistsHalt(logPath, normalizedShas.preSha, normalizedShas.postSha, appliedMutations);
+    }
+    throw error;
+  }
+};
+
 if (import.meta.main) {
   const handoffPath = process.argv[2];
   if (handoffPath === undefined) throw new Error("HALT: MISSING_INPUT: [handoff_path]");
   const handoff = JSON.parse(readFileSync(handoffPath, "utf8")) as ReconcileHandoff;
   if (handoff.$schema !== "handoff-v1") throw new Error("HALT: INVALID_HANDOFF: expected handoff-v1");
 
-  const { pre_merge_sha, post_merge_sha, root_workspace } = handoff.inputs;
+  const { root_workspace } = handoff.inputs;
   const { workspacesRoot, logPath } = resolveHandoffPaths(handoff);
-  const normalizedShas = assertShaEndpoints(pre_merge_sha, post_merge_sha);
-  const dryRun = handoff.inputs.dry_run === true;
-  const date = extractLogDate(path.basename(logPath));
-  const expectedPath = expectedLogPath({ date, ...normalizedShas, dryRun });
-  assertDeclaredLogPath(logPath, expectedPath);
-  const canonicalDir = path.dirname(expectedPath);
-  const canonicalBasenames = existsSync(canonicalDir)
-    ? readdirSync(canonicalDir, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
-      .map((entry) => entry.name)
-    : [];
-  const legacyDir = rootSpecPath("admin", "logs", RECONCILE_SKILL);
-  const legacyBasenames = existsSync(legacyDir)
-    ? readdirSync(legacyDir, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
-      .map((entry) => entry.name)
-    : [];
-  const canonicalCollision = findRangeCollision(canonicalBasenames, path.basename(expectedPath));
-  const legacyCollision = findRangeCollision(legacyBasenames, path.basename(expectedPath));
-  if (canonicalCollision !== null) {
-    throw logAlreadyExistsHalt(path.join(canonicalDir, canonicalCollision), normalizedShas.preSha, normalizedShas.postSha, []);
-  }
-  if (legacyCollision !== null) {
-    throw logAlreadyExistsHalt(path.join(legacyDir, legacyCollision), normalizedShas.preSha, normalizedShas.postSha, []);
-  }
-  const migration = planLegacyMigration(legacyBasenames, canonicalBasenames);
-  const renameMap = buildRenameMap(handoff, normalizedShas.preSha, normalizedShas.postSha);
+  const preflight = prepareLogPreflight(handoff, logPath);
+  const renameMap = buildRenameMap(handoff, preflight.normalizedShas.preSha, preflight.normalizedShas.postSha);
 
   const inputs: WorkspaceInput[] = enumerateWorkspaceStates(workspacesRoot).map((entry) => ({
     workspace: entry.workspace,
@@ -556,30 +636,15 @@ if (import.meta.main) {
 
   const buckets = reconcileSet(inputs, renameMap);
 
-  mkdirSync(canonicalDir, { recursive: true });
+  mkdirSync(preflight.canonicalDir, { recursive: true });
   const appliedMutations: string[] = [];
-  if (!dryRun) {
-    for (const move of migration.moves) {
-      renameSync(path.join(legacyDir, move.basename), path.join(canonicalDir, move.basename));
-      appliedMutations.push(`migrated ${move.basename}`);
-    }
-  }
-  for (const outcome of buckets.repaired) {
-    if (outcome.kind !== "repaired") continue;
-    if (dryRun) continue;
-    const entry = inputs.find((i) => i.workspace === outcome.workspace);
-    if (entry === undefined) throw new Error(`repaired workspace ${outcome.workspace} has no input`);
-    writeFileSync(entry.statePath, outcome.new_content);
-    appliedMutations.push(`repaired ${outcome.workspace}`);
-  }
-
-  try {
-    writeFileSync(logPath, renderLog(handoff, buckets, date, dryRun, migration), { flag: "wx" });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-      throw logAlreadyExistsHalt(logPath, normalizedShas.preSha, normalizedShas.postSha, appliedMutations);
-    }
-    throw error;
-  }
+  applyLegacyMoves(preflight, appliedMutations);
+  applyWorkspaceRepairs(inputs, buckets, preflight.dryRun, appliedMutations);
+  writeReconciliationLog(
+    logPath,
+    renderLog(handoff, buckets, preflight.date, preflight.dryRun, preflight.migration),
+    preflight.normalizedShas,
+    appliedMutations,
+  );
   process.stdout.write(`DONE\nLog: ${logPath}\n`);
 }
