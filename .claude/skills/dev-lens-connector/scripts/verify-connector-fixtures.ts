@@ -16,6 +16,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import Ajv2020 from 'ajv/dist/2020';
 import { parse } from 'node-html-parser';
 import {
   createHandoffValidationContext,
@@ -32,7 +33,8 @@ import {
   writeSiteRoundArtifact,
   writeSiteReviewSession,
   writeRoundArtifact,
-  type ReviewSession
+  type ReviewSession,
+  type SiteReviewSession
 } from './libraries/review-state';
 import { deriveVariantDisplay, generateGalleryHtml, listVariantFiles, parsePresentation } from './generate-gallery';
 import { classifyProbeFailure, probeMockupHost } from './probe-mockup-host';
@@ -51,6 +53,8 @@ const { extractMetaSlice } = require('../../_shared/libraries/meta-slice/index.j
 const skillRoot = '.claude/skills/dev-lens-connector';
 const fixtureRoot = `${skillRoot}/fixtures`;
 const fixtureDeliverableDir = '.temp/fixtures/lens-connector/deliverable';
+const reviewStateSchema = JSON.parse(readFileSync(join(skillRoot, 'data/review-state.schema.json'), 'utf8')) as object;
+const validateReviewState = new Ajv2020({ allErrors: true, strict: false, unicodeRegExp: false }).compile(reviewStateSchema);
 
 export interface GateHalt {
   code: ConnectorHaltCode;
@@ -725,26 +729,36 @@ function recordReviewStateCase(record: RecordCase): void {
     };
     writeReviewSession(tempDir, session);
     const roundTrip = readReviewSession(tempDir);
-    const siteSession = {
-      $schema: 'lens-site-review-state-v1' as const,
+    const siteSession: SiteReviewSession = {
+      $schema: 'lens-site-review-state-v1',
       project_id: 'proj_fixture',
       site_host: 'fixture-site.workers.dev',
       start_url: 'https://fixture-site.workers.dev/',
+      review_link: {
+        id: 'link_fixture',
+        url: 'https://lens.tamdoma.ai/review/link_fixture',
+        start_url: 'https://fixture-site.workers.dev/'
+      },
       deployment_proof_path: '.spec/workspaces/website/logs/deploy/review-deploy.latest.json',
       active_round: 1,
       rounds: [{
         round: 1,
         status: 'complete' as const,
         deployment_path: '.spec/workspaces/website/logs/deploy/review-deploy.latest.json'
-      }],
-      review_link: {
-        id: 'link_fixture',
-        url: 'https://lens.tamdoma.ai/review/link_fixture',
-        start_url: 'https://fixture-site.workers.dev/'
-      }
+      }]
     };
     writeSiteReviewSession(tempDir, siteSession);
     const siteRoundTrip = readSiteReviewSession(tempDir);
+    const mockupSchemaValid = validateReviewState(session);
+    const siteSchemaValid = validateReviewState(siteSession);
+    const linklessSiteSession = { ...siteSession, review_link: undefined };
+    const linklessSiteSchemaRejected = !validateReviewState(linklessSiteSession);
+    let linklessSiteParserRejected = false;
+    try {
+      parseReviewSession(JSON.stringify(linklessSiteSession), 'linkless-site-session.json');
+    } catch {
+      linklessSiteParserRejected = true;
+    }
     const siteVerificationPath = writeSiteRoundArtifact({
       projectDevelopmentDir: tempDir,
       round: 1,
@@ -764,6 +778,10 @@ function recordReviewStateCase(record: RecordCase): void {
     record('review-state-helpers', [
       ...failureIf(JSON.stringify(roundTrip) !== JSON.stringify(session), 'session round-trip mismatch'),
       ...failureIf(JSON.stringify(siteRoundTrip) !== JSON.stringify(siteSession), 'site session round-trip mismatch'),
+      ...failureIf(!mockupSchemaValid, 'mockup session without review_link must remain schema-valid'),
+      ...failureIf(!siteSchemaValid, 'built-site session with review_link must be schema-valid'),
+      ...failureIf(!linklessSiteSchemaRejected, 'built-site session without review_link passed the JSON Schema'),
+      ...failureIf(!linklessSiteParserRejected, 'built-site session without review_link passed parseReviewSession'),
       ...failureIf(existsSync(join(tempDir, 'site-review', 'review-link.latest.json')), 'site review link must live only in site-review/session.json'),
       ...failureIf(!existsSync(siteVerificationPath), 'site round verification artifact was not written'),
       ...failureIf(leftoverTemp.length !== 0, `atomic write left temp files: ${leftoverTemp.join(', ')}`),

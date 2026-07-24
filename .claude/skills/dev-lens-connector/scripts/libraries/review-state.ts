@@ -41,7 +41,7 @@ export interface SiteReviewSession {
   project_id: string;
   site_host: string;
   start_url: string;
-  review_link?: ReviewLinkState;
+  review_link: ReviewLinkState;
   deployment_proof_path: string;
   active_round: number;
   applied_annotations_path?: string;
@@ -135,7 +135,7 @@ function parseSessionRecord(rawText: string, filePath: string): Record<string, u
   return record;
 }
 
-type ReviewSessionCommon = Pick<ReviewSession, 'project_id' | 'active_round' | 'rounds' | 'review_link' | 'applied_annotations_path'>;
+type ReviewSessionCommon = Pick<ReviewSession, 'project_id' | 'active_round' | 'rounds' | 'applied_annotations_path'>;
 
 function parseSessionCommon(record: Record<string, unknown>, filePath: string): ReviewSessionCommon {
   if (typeof record.active_round !== 'number' || !Number.isInteger(record.active_round) || record.active_round < 0) {
@@ -148,7 +148,6 @@ function parseSessionCommon(record: Record<string, unknown>, filePath: string): 
     project_id: requireString(record.project_id, 'project_id', filePath),
     active_round: record.active_round,
     rounds: record.rounds.map((raw, index) => parseRound(raw, index, filePath)),
-    ...(record.review_link === undefined ? {} : { review_link: parseReviewLink(record.review_link, filePath) }),
     ...(record.applied_annotations_path === undefined ? {} : {
       applied_annotations_path: requireString(record.applied_annotations_path, 'applied_annotations_path', filePath)
     })
@@ -167,7 +166,7 @@ function parseMockupSession(record: Record<string, unknown>, filePath: string): 
     mockup_host: requireString(record.mockup_host, 'mockup_host', filePath),
     active_round: common.active_round,
     rounds: common.rounds,
-    ...(common.review_link === undefined ? {} : { review_link: common.review_link }),
+    ...(record.review_link === undefined ? {} : { review_link: parseReviewLink(record.review_link, filePath) }),
     ...(common.applied_annotations_path === undefined ? {} : { applied_annotations_path: common.applied_annotations_path })
   };
 }
@@ -180,10 +179,10 @@ function parseSiteSession(record: Record<string, unknown>, filePath: string): Si
     project_id: common.project_id,
     site_host: requireString(record.site_host, 'site_host', filePath),
     start_url: requireString(record.start_url, 'start_url', filePath),
+    review_link: parseReviewLink(record.review_link, filePath),
     deployment_proof_path: requireString(record.deployment_proof_path, 'deployment_proof_path', filePath),
     active_round: common.active_round,
     rounds: common.rounds,
-    ...(common.review_link === undefined ? {} : { review_link: common.review_link }),
     ...(common.applied_annotations_path === undefined ? {} : { applied_annotations_path: common.applied_annotations_path })
   };
 }

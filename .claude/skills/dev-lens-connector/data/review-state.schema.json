@@ -12,7 +12,7 @@
       "not": { "anyOf": [{ "required": ["site_host"] }, { "required": ["start_url"] }, { "required": ["deployment_proof_path"] }] }
     },
     {
-      "required": ["$schema", "project_id", "site_host", "start_url", "deployment_proof_path", "active_round", "rounds"],
+      "required": ["$schema", "project_id", "site_host", "start_url", "review_link", "deployment_proof_path", "active_round", "rounds"],
       "properties": {
         "$schema": { "const": "lens-site-review-state-v1" },
         "site_host": { "type": "string", "minLength": 1 },

@@ -22,6 +22,9 @@ function writeHandoff(name: string, subroutine: string | string[], inputs: Recor
   const handoffPath = path.join(fixtureRoot, name);
   fs.writeFileSync(handoffPath, JSON.stringify({
     $schema: 'handoff-v1',
+    id: `lens-write-fixture-${name.replace(/\.json$/, '')}`,
+    skill: 'dev-lens-connector',
+    mode: 'direct',
     subroutines: Array.isArray(subroutine) ? subroutine : [subroutine],
     inputs,
     outputs: { log_path: '.spec/workspaces/website/logs/lens-connector.md' }
@@ -43,6 +46,15 @@ const publishHandoff = writeHandoff('publish.json', 'connectors/publish', {
   variants_dir: '.spec/workspaces/website/deliverables/design/variants',
   deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups'
 });
+const missingEnvelopePath = path.join(fixtureRoot, 'missing-envelope.json');
+fs.writeFileSync(missingEnvelopePath, JSON.stringify({
+  subroutines: ['connectors/publish'],
+  inputs: {
+    variants_dir: '.spec/workspaces/website/deliverables/design/variants',
+    deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups'
+  }
+}), 'utf8');
+const missingEnvelopeHandoff = repoRelative(missingEnvelopePath);
 const siteHandoff = writeHandoff('site-review.json', ['connectors/register-site-host', 'connectors/open-site-round'], {
   deliverable_dir: '.spec/workspaces/website/deliverables/development/acme',
   site_host: 'acme.workers.dev',
@@ -99,6 +111,12 @@ test('multi-owner diagnostics name every accepted ensure-review-link owner', () 
   assert(messages[0]!.includes('connectors/open-site-round'), 'diagnostic should name built-site round owner');
 });
 
+test('valid Lens owner inputs cannot bypass the canonical handoff envelope', () => {
+  const messages = blocks(`bun run integration lens upload --dir site --connector-handoff "${missingEnvelopeHandoff}"`);
+  assertEqual(messages.length, 1, 'missing canonical envelope block');
+  assert(messages[0]!.includes('canonical handoff-v1 envelope'), 'diagnostic should name the canonical envelope');
+});
+
 test('bare writes, unreadable JSON, schema failures, wrong owners, and unsafe paths all block without throwing', () => {
   const malformedPath = path.join(fixtureRoot, 'malformed.json');
   fs.writeFileSync(malformedPath, '{', 'utf8');
@@ -107,7 +125,18 @@ test('bare writes, unreadable JSON, schema failures, wrong owners, and unsafe pa
     deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups'
   });
   const invalidSchemaPath = path.join(fixtureRoot, 'invalid-schema.json');
-  fs.writeFileSync(invalidSchemaPath, JSON.stringify({ $schema: 'wrong', inputs: {}, outputs: {} }), 'utf8');
+  fs.writeFileSync(invalidSchemaPath, JSON.stringify({
+    $schema: 'wrong',
+    id: 'lens-write-invalid-schema',
+    skill: 'dev-lens-connector',
+    mode: 'direct',
+    subroutines: ['connectors/publish'],
+    inputs: {
+      variants_dir: '.spec/workspaces/website/deliverables/design/variants',
+      deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups'
+    },
+    outputs: { log_path: '.spec/workspaces/website/logs/lens-connector.md' }
+  }), 'utf8');
   const commands = [
     'bun run integration lens upload --dir site',
     'bun run integration lens upload --dir site --connector-handoff .temp/missing.json',
@@ -160,7 +189,7 @@ test('Lens reads and SEO Spider writes remain outside the Lens connector write r
   ]) assertEqual(blocks(command).length, 0, command);
 });
 
-test('spawned Bash hook blocks a raw write and permits a compliant connector write', () => {
+test('spawned Bash hook blocks raw and noncanonical writes and permits a compliant connector write', () => {
   const run = (command: string) => spawnSync('bun', [bashHookPath], {
     cwd: process.cwd(),
     input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
@@ -171,6 +200,9 @@ test('spawned Bash hook blocks a raw write and permits a compliant connector wri
   const blocked = run('bun run integration lens upload --dir site');
   assertEqual(blocked.status, 2, 'raw write hook status');
   assert(blocked.stderr.includes('[integration-write-non-canonical]'), 'raw write hook diagnostic');
+  const noncanonical = run(`bun run integration lens upload --dir site --connector-handoff "${missingEnvelopeHandoff}"`);
+  assertEqual(noncanonical.status, 2, 'noncanonical handoff hook status');
+  assert(noncanonical.stderr.includes('canonical handoff-v1 envelope'), 'noncanonical handoff hook diagnostic');
   const allowed = run(`bun run integration lens upload --dir site --connector-handoff "${publishHandoff}"`);
   assertEqual(allowed.status, 0, `compliant hook status: ${allowed.stderr}`);
 });

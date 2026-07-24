@@ -6,6 +6,7 @@ import { splitShellSegments } from '../../browser-policy';
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import { resolveInRepo, resolveRepoPathField } from '../../paths';
 import { validatePathSecurity } from '../../path-security';
+import { validateHandoffEnvelope } from '../../../validation/validate-handoff-schema';
 import type { EnforcementContext, NormalizedInvocation, Rule, RuleResult } from '../../../types';
 
 const HANDOFF_SCHEMA_PATH = '.claude/skills/dev-lens-connector/data/lens-connector-handoff.schema.json';
@@ -26,6 +27,9 @@ type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 
 interface ConnectorHandoff {
   $schema: 'handoff-v1';
+  id: string;
+  skill: string;
+  mode: 'blueprint' | 'direct';
   subroutines?: string[];
   inputs: { [key: string]: JsonValue };
   outputs: { log_path: string };
@@ -159,8 +163,17 @@ function loadValidatedHandoff(context: WriteValidationContext): ConnectorHandoff
     block(context, `Connector handoff "${handoffFlag}" is not valid JSON: ${message}.`);
     return null;
   }
+  const envelopeResult = validateHandoffEnvelope(handoffValue);
+  if (!envelopeResult.valid) {
+    block(context, `Connector handoff "${handoffFlag}" fails the canonical handoff-v1 envelope: ${JSON.stringify(envelopeResult.errors)}.`);
+    return null;
+  }
   if (!validateHandoff(handoffValue)) {
     block(context, `Connector handoff "${handoffFlag}" fails lens-connector-handoff.schema.json: ${JSON.stringify(validateHandoff.errors)}.`);
+    return null;
+  }
+  if (handoffValue.skill !== 'dev-lens-connector') {
+    block(context, `Connector handoff "${handoffFlag}" declares skill "${handoffValue.skill}" instead of "dev-lens-connector".`);
     return null;
   }
   return handoffValue;

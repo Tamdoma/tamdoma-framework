@@ -1135,10 +1135,38 @@ function validateHandoffIdentity(h: HandoffObject, errors: string[]): void {
   }
 }
 
-function validateHandoffSkill(h: HandoffObject, invokedSkill: string | undefined, errors: string[]): void {
-  if (!h.skill) {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validateHandoffEnvelope(handoff: unknown): HandoffValidationResult {
+  if (!isRecord(handoff)) {
+    return { valid: false, errors: ['Invalid handoff: not an object'], warnings: [] };
+  }
+
+  const errors: string[] = [];
+  const h = handoff as HandoffObject;
+  if (h.$schema !== 'handoff-v1') {
+    errors.push(`Invalid or missing $schema (expected: handoff-v1, got: ${String(h.$schema)})`);
+  }
+  validateHandoffIdentity(h, errors);
+  if (typeof h.skill !== 'string' || h.skill.trim() === '') {
     errors.push('Missing skill field (required for deterministic handoffs)');
-  } else if (invokedSkill && h.skill.toLowerCase() !== invokedSkill.toLowerCase()) {
+  }
+  if (!['blueprint', 'direct'].includes(String(h.mode))) {
+    errors.push(`Invalid mode "${String(h.mode)}". Must be "blueprint" or "direct".`);
+  }
+  if (!isRecord(h.inputs)) {
+    errors.push('Missing inputs object (required for deterministic handoffs)');
+  }
+  if (!isRecord(h.outputs)) {
+    errors.push('Missing outputs object (required for deterministic handoffs)');
+  }
+  return { valid: errors.length === 0, errors, warnings: [] };
+}
+
+function validateHandoffSkillMatch(h: HandoffObject, invokedSkill: string | undefined, errors: string[]): void {
+  if (typeof h.skill === 'string' && invokedSkill && h.skill.toLowerCase() !== invokedSkill.toLowerCase()) {
     errors.push(`Handoff skill mismatch: handoff declares ${h.skill} but invoking ${invokedSkill}`);
   }
 }
@@ -1193,15 +1221,12 @@ function validateHandoffOutputs(h: HandoffObject, errors: string[]): void {
   validateBatchOutputs(h, errors);
 }
 
-function validateHandoffMode(h: HandoffObject, errors: string[]): void {
+function validateBlueprintModeContext(h: HandoffObject, errors: string[]): void {
   if (h.mode === 'blueprint' && !h.blueprint) {
     errors.push('Blueprint mode requires blueprint field');
   }
   if (h.mode === 'blueprint' && !h.phase) {
     errors.push('Blueprint mode requires phase field');
-  }
-  if (h.mode && h.mode !== 'blueprint' && h.mode !== 'direct') {
-    errors.push(`Invalid mode "${h.mode}". Must be "blueprint" or "direct".`);
   }
 }
 
@@ -1423,22 +1448,20 @@ function validateHandoffSchema(
   const errors: string[] = [];
   const warnings: string[] = [];
   let manifest: InputManifest | null = null;
+  const envelopeResult = validateHandoffEnvelope(handoff);
 
-  if (!handoff || typeof handoff !== 'object') {
-    return { valid: false, errors: ['Invalid handoff: not an object'], warnings: [] };
+  if (!isRecord(handoff)) {
+    return envelopeResult;
   }
 
   const h = handoff as HandoffObject;
+  errors.push(...envelopeResult.errors);
   const phaseContext = resolveHandoffPhaseContext(h, errors, context);
-  if (!h.$schema || h.$schema !== 'handoff-v1') {
-    errors.push(
-      `Invalid or missing $schema (expected: handoff-v1, got: ${h.$schema || 'undefined'})`
-    );
+  validateHandoffSkillMatch(h, invokedSkill, errors);
+  if (isRecord(h.outputs)) {
+    validateHandoffOutputs(h, errors);
   }
-  validateHandoffIdentity(h, errors);
-  validateHandoffSkill(h, invokedSkill, errors);
-  validateHandoffOutputs(h, errors);
-  validateHandoffMode(h, errors);
+  validateBlueprintModeContext(h, errors);
   validateUserConfirmation(h, errors);
   validateObjective(h, errors, warnings);
   const canonicalSubroutines = validateSubroutineContracts(h, phaseContext, errors, warnings);
@@ -1466,6 +1489,7 @@ export {
   resolveSubroutinePath,
   subroutineFileExists,
   validateHandoffSchema,
+  validateHandoffEnvelope,
   validateNoFillInputValue,
   validateOneOfGroups,
   validateManifestStructure,
