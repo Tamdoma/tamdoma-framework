@@ -3,7 +3,7 @@ created: '2026-07-24T09:39:03+02:00'
 seed_path: issues/open/mockup-prefix-serving.md
 leaves:
   router-prefix-navigation:
-    phase: C-ready
+    phase: C-fix
     created: '2026-07-24T09:39:03+02:00'
   script-url-rebase:
     phase: P-draft
