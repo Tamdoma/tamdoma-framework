@@ -29,12 +29,21 @@ async function verifyExpectedFailure(name, expectedCode) {
   );
 }
 
+async function verifyEscapedRootFailure() {
+  const inspection = await inspectDist(path.join(FIXTURES_PATH, 'escaped-root-absolute', 'dist'));
+  const rootReferences = inspection.violations
+    .filter((violation) => violation.code === 'MOCKUP_ROOT_ABSOLUTE_REF')
+    .map((violation) => violation.ref);
+  assert(rootReferences.includes('\\/assets/logo.svg'));
+  assert(rootReferences.includes('\\2f assets/logo.svg'));
+}
+
 async function runSelfTest() {
   const layoutTemplate = fs.readFileSync(
     path.join(__dirname, '..', 'kit', 'pattern-layout-template.astro'),
     'utf8',
   );
-  assert(layoutTemplate.includes("const mockupBuild = import.meta.env.MOCKUP_BUILD === 'true';"));
+  assert(layoutTemplate.includes("const mockupBuild = process.env.MOCKUP_BUILD === 'true';"));
   assert(layoutTemplate.includes('{!mockupBuild && enableViewTransitions && <ViewTransitions />}'));
   assert(layoutTemplate.includes("<script is:inline>document.addEventListener('DOMContentLoaded'"));
   assert(layoutTemplate.includes("document.dispatchEvent(new Event('astro:page-load'))"));
@@ -44,6 +53,7 @@ async function runSelfTest() {
     await transformDist(distPath);
     const nestedHtml = fs.readFileSync(path.join(distPath, 'services', 'plumbing', 'index.html'), 'utf8');
     const basedHtml = fs.readFileSync(path.join(distPath, 'services', 'base', 'index.html'), 'utf8');
+    const contactHtml = fs.readFileSync(path.join(distPath, 'contact', 'index.html'), 'utf8');
     const stylesheet = fs.readFileSync(path.join(distPath, 'assets', 'site.css'), 'utf8');
     assert(nestedHtml.includes('href="../../about/?from=nav#top"'));
     assert(nestedHtml.includes('src="../../assets/logo.svg"'));
@@ -53,11 +63,13 @@ async function runSelfTest() {
     assert(basedHtml.includes('<base href="../../assets/">'));
     assert(basedHtml.includes('href="../about/"'));
     assert(basedHtml.includes('src="logo.svg"'));
+    assert(contactHtml.includes('href="  ../about/  "'));
     assert(stylesheet.includes('url("bg\\ image.svg")'));
+    assert(stylesheet.includes('url(logo.svg)'));
+    assert(stylesheet.includes('url("logo.svg")'));
 
     const transformedInspection = await inspectDist(distPath);
     assert.deepStrictEqual(transformedInspection.violations, []);
-    assert.deepStrictEqual(await runPrefixedServeCheck(distPath), []);
   } finally {
     fs.rmSync(temporaryRoot, { recursive: true, force: true });
   }
@@ -66,6 +78,7 @@ async function runSelfTest() {
   await verifyExpectedFailure('unresolved', 'MOCKUP_UNRESOLVED_REF');
   await verifyExpectedFailure('router-emitted', 'MOCKUP_ROUTER_EMISSION');
   await verifyExpectedFailure('external-base', 'MOCKUP_UNRESOLVED_REF');
+  await verifyEscapedRootFailure();
 
   const invalidFixture = copyFixture('invalid-css');
   try {

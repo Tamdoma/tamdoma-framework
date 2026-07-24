@@ -17,6 +17,22 @@ const HTML_URL_ATTRIBUTES = new Set([
 const SRCSET_ATTRIBUTES = new Set(['srcset', 'imagesrcset']);
 const SKIPPED_REFERENCE = /^(?:$|#|\?|\/\/|[A-Za-z][A-Za-z\d+.-]*:)/;
 
+function isAsciiWhitespace(character) {
+  return character === '\t'
+    || character === '\n'
+    || character === '\f'
+    || character === '\r'
+    || character === ' ';
+}
+
+function trimAsciiWhitespace(value) {
+  let start = 0;
+  let end = value.length;
+  while (start < end && isAsciiWhitespace(value[start])) start += 1;
+  while (end > start && isAsciiWhitespace(value[end - 1])) end -= 1;
+  return value.slice(start, end);
+}
+
 function splitReference(reference) {
   const suffixIndex = reference.search(/[?#]/);
   return suffixIndex === -1
@@ -25,18 +41,18 @@ function splitReference(reference) {
 }
 
 function isRootAbsoluteReference(reference) {
-  const trimmed = reference.trim();
+  const trimmed = trimAsciiWhitespace(reference);
   return trimmed.startsWith('/') && !trimmed.startsWith('//');
 }
 
 function isSkippedReference(reference) {
-  return SKIPPED_REFERENCE.test(reference.trim());
+  return SKIPPED_REFERENCE.test(trimAsciiWhitespace(reference));
 }
 
 function projectReference(reference, sourceRelativePath) {
   if (!isRootAbsoluteReference(reference)) return reference;
 
-  const { pathname, suffix } = splitReference(reference.trim());
+  const { pathname, suffix } = splitReference(trimAsciiWhitespace(reference));
   const sourceDirectory = path.posix.dirname(sourceRelativePath);
   const target = pathname === '/' ? '.' : pathname.slice(1);
   const relative = path.posix.relative(sourceDirectory, target) || '.';
@@ -46,55 +62,60 @@ function projectReference(reference, sourceRelativePath) {
   return `${projected}${suffix}`;
 }
 
+function skipSrcsetSeparators(value, start) {
+  let position = start;
+  while (position < value.length && (isAsciiWhitespace(value[position]) || value[position] === ',')) {
+    position += 1;
+  }
+  return position;
+}
+
+function readSrcsetUrl(value, start) {
+  let position = start;
+  while (position < value.length && !isAsciiWhitespace(value[position])) position += 1;
+  const rawUrl = value.slice(start, position);
+  const url = rawUrl.replace(/,+$/, '');
+  return { position, standalone: rawUrl.length !== url.length, url };
+}
+
+function readSrcsetDescriptors(value, start) {
+  const descriptors = [];
+  let descriptor = '';
+  let parentheses = 0;
+  let position = start;
+  while (position < value.length) {
+    const character = value[position];
+    position += 1;
+    if (character === '(') parentheses += 1;
+    else if (character === ')') parentheses -= 1;
+    else if (character === ',' && parentheses === 0) break;
+    if (isAsciiWhitespace(character) && parentheses === 0) {
+      if (descriptor) descriptors.push(descriptor);
+      descriptor = '';
+    } else {
+      descriptor += character;
+    }
+  }
+  if (descriptor) descriptors.push(descriptor);
+  return { descriptors, position };
+}
+
 function parseSrcset(value) {
   const candidates = [];
   let position = 0;
-
   while (position < value.length) {
-    while (position < value.length && /[\s,]/.test(value[position])) position += 1;
+    position = skipSrcsetSeparators(value, position);
     if (position >= value.length) break;
-
-    const urlStart = position;
-    while (position < value.length && !/\s/.test(value[position])) position += 1;
-    let url = value.slice(urlStart, position);
-    let trailingCommas = 0;
-    while (url.endsWith(',')) {
-      url = url.slice(0, -1);
-      trailingCommas += 1;
-    }
-
-    if (trailingCommas > 0) {
-      candidates.push({ url, descriptors: [] });
+    const candidate = readSrcsetUrl(value, position);
+    position = candidate.position;
+    if (candidate.standalone) {
+      candidates.push({ url: candidate.url, descriptors: [] });
       continue;
     }
-
-    const descriptors = [];
-    let descriptor = '';
-    let parentheses = 0;
-    while (position < value.length) {
-      const character = value[position];
-      if (character === '(') parentheses += 1;
-      if (character === ')') parentheses -= 1;
-      if (character === ',' && parentheses === 0) {
-        if (descriptor.trim()) descriptors.push(descriptor.trim());
-        descriptor = '';
-        position += 1;
-        break;
-      }
-      if (/\s/.test(character) && parentheses === 0) {
-        if (descriptor.trim()) {
-          descriptors.push(descriptor.trim());
-          descriptor = '';
-        }
-      } else {
-        descriptor += character;
-      }
-      position += 1;
-    }
-    if (descriptor.trim()) descriptors.push(descriptor.trim());
-    candidates.push({ url, descriptors });
+    const descriptorResult = readSrcsetDescriptors(value, position);
+    candidates.push({ url: candidate.url, descriptors: descriptorResult.descriptors });
+    position = descriptorResult.position;
   }
-
   return candidates;
 }
 
@@ -116,13 +137,26 @@ function cssUrlNodeValue(node) {
   return significantNodes.length === 1 ? significantNodes[0].value : valueParser.stringify(node.nodes).trim();
 }
 
+function decodeLeadingCssSlash(reference) {
+  const simpleEscape = reference.match(/^\\([^\r\n\f])/);
+  if (simpleEscape?.[1] === '/') return `/${reference.slice(simpleEscape[0].length)}`;
+  const hexEscape = reference.match(/^\\([\da-fA-F]{1,6})(?:\s)?/);
+  return hexEscape && Number.parseInt(hexEscape[1], 16) === 0x2f
+    ? `/${reference.slice(hexEscape[0].length)}`
+    : reference;
+}
+
+function projectCssReference(reference, sourceRelativePath) {
+  return projectReference(decodeLeadingCssSlash(reference), sourceRelativePath);
+}
+
 function transformCssValue(value, sourceRelativePath) {
   const parsed = valueParser(value);
   parsed.walk((node) => {
     if (node.type !== 'function' || node.value.toLowerCase() !== 'url') return;
     const significantNodes = node.nodes.filter((child) => child.type !== 'space');
     const reference = cssUrlNodeValue(node);
-    const projected = projectReference(reference, sourceRelativePath);
+    const projected = projectCssReference(reference, sourceRelativePath);
     if (projected === reference) return;
 
     if (significantNodes.length === 1) {
@@ -196,7 +230,7 @@ function htmlBaseReference(document) {
 
 function baseProjectionSource(baseReference, sourceRelativePath) {
   if (baseReference === null) return sourceRelativePath;
-  const trimmed = baseReference.trim();
+  const trimmed = trimAsciiWhitespace(baseReference);
   if (/^(?:\/\/|[A-Za-z][A-Za-z\d+.-]*:)/.test(trimmed)) return sourceRelativePath;
   const { pathname } = splitReference(trimmed);
   if (!pathname) return sourceRelativePath;
@@ -209,6 +243,38 @@ async function parseHtml(content) {
   return { document: parse5.parse(content), serialize: parse5.serialize };
 }
 
+function transformHtmlAttribute(nodeName, attribute, sourceRelativePath, projectionSource) {
+  const attributeSource = nodeName === 'base' && attribute.name === 'href'
+    ? sourceRelativePath
+    : projectionSource;
+  if (HTML_URL_ATTRIBUTES.has(attribute.name)) {
+    return projectReference(attribute.value, attributeSource);
+  }
+  if (SRCSET_ATTRIBUTES.has(attribute.name)) {
+    return transformSrcset(attribute.value, projectionSource);
+  }
+  if (attribute.name === 'ping') {
+    return attribute.value
+      .split(/\s+/)
+      .map((reference) => projectReference(reference, projectionSource))
+      .join(' ');
+  }
+  if (attribute.name === 'style') {
+    return transformStyleAttribute(attribute.value, projectionSource);
+  }
+  return attribute.value;
+}
+
+function transformHtmlNode(node, sourceRelativePath, projectionSource) {
+  for (const attribute of node.attrs || []) {
+    attribute.value = transformHtmlAttribute(node.nodeName, attribute, sourceRelativePath, projectionSource);
+  }
+  if (node.nodeName !== 'style') return;
+  for (const child of node.childNodes || []) {
+    if (child.nodeName === '#text') child.value = transformStylesheet(child.value, projectionSource);
+  }
+}
+
 async function transformHtml(content, sourceRelativePath) {
   const { document, serialize } = await parseHtml(content);
   const baseNodeReference = htmlBaseReference(document);
@@ -216,32 +282,67 @@ async function transformHtml(content, sourceRelativePath) {
     ? null
     : projectReference(baseNodeReference, sourceRelativePath);
   const projectionSource = baseProjectionSource(transformedBaseReference, sourceRelativePath);
-  walkHtml(document, (node) => {
-    if (!node.attrs) return;
-    for (const attribute of node.attrs) {
-      const attributeSource = node.nodeName === 'base' && attribute.name === 'href'
-        ? sourceRelativePath
-        : projectionSource;
-      if (HTML_URL_ATTRIBUTES.has(attribute.name)) {
-        attribute.value = projectReference(attribute.value, attributeSource);
-      } else if (SRCSET_ATTRIBUTES.has(attribute.name)) {
-        attribute.value = transformSrcset(attribute.value, projectionSource);
-      } else if (attribute.name === 'ping') {
-        attribute.value = attribute.value
-          .split(/\s+/)
-          .map((reference) => projectReference(reference, projectionSource))
-          .join(' ');
-      } else if (attribute.name === 'style') {
-        attribute.value = transformStyleAttribute(attribute.value, projectionSource);
-      }
-    }
-    if (node.nodeName === 'style') {
-      for (const child of node.childNodes || []) {
-        if (child.nodeName === '#text') child.value = transformStylesheet(child.value, projectionSource);
-      }
-    }
-  });
+  walkHtml(document, (node) => transformHtmlNode(node, sourceRelativePath, projectionSource));
   return serialize(document);
+}
+
+function inspectScript(node, attributes) {
+  if (node.nodeName !== 'script') return { mockupShims: 0, routerMarkers: 0 };
+  const script = textContent(node);
+  const routerMarkers = (attributes.get('src') || '').includes('ClientRouter') ? 1 : 0;
+  const mockupShims = !attributes.has('src')
+    && attributes.get('type') !== 'module'
+    && script.includes('DOMContentLoaded')
+    && script.includes('astro:page-load')
+    ? 1
+    : 0;
+  return { mockupShims, routerMarkers };
+}
+
+function scalarReferenceRecord(nodeName, attribute, sourceRelativePath, projectionSource) {
+  const base = nodeName === 'base' && attribute.name === 'href';
+  return {
+    reference: attribute.value,
+    sourceRelativePath,
+    resolutionSourceRelativePath: base ? sourceRelativePath : projectionSource,
+    base,
+  };
+}
+
+function attributeReferenceRecords(nodeName, attribute, sourceRelativePath, projectionSource) {
+  const scalar = scalarReferenceRecord(nodeName, attribute, sourceRelativePath, projectionSource);
+  if (HTML_URL_ATTRIBUTES.has(attribute.name)) return [scalar];
+  if (SRCSET_ATTRIBUTES.has(attribute.name)) {
+    return parseSrcset(attribute.value).map(({ url }) => ({ ...scalar, reference: url, base: false }));
+  }
+  if (attribute.name === 'ping') {
+    return attribute.value.split(/\s+/).map((reference) => ({ ...scalar, reference, base: false }));
+  }
+  if (attribute.name === 'style') {
+    return collectStylesheetReferences(`a{${attribute.value}}`, sourceRelativePath)
+      .map((reference) => ({ ...scalar, reference, base: false, css: true }));
+  }
+  return [];
+}
+
+function inspectHtmlNode(node, sourceRelativePath, projectionSource) {
+  const attributes = new Map((node.attrs || []).map((attribute) => [attribute.name, attribute.value]));
+  const scriptInspection = inspectScript(node, attributes);
+  const routerMarkers = scriptInspection.routerMarkers
+    + (node.nodeName === 'meta' && attributes.get('name') === 'astro-view-transitions-enabled' ? 1 : 0);
+  const references = (node.attrs || []).flatMap((attribute) => (
+    attributeReferenceRecords(node.nodeName, attribute, sourceRelativePath, projectionSource)
+  ));
+  if (node.nodeName === 'style') {
+    references.push(...collectStylesheetReferences(textContent(node), sourceRelativePath)
+      .map((reference) => ({
+        reference,
+        sourceRelativePath,
+        resolutionSourceRelativePath: projectionSource,
+        css: true,
+      })));
+  }
+  return { references, routerMarkers, mockupShims: scriptInspection.mockupShims };
 }
 
 async function inspectHtml(content, sourceRelativePath) {
@@ -252,53 +353,10 @@ async function inspectHtml(content, sourceRelativePath) {
   let mockupShims = 0;
 
   walkHtml(document, (node) => {
-    const attributes = new Map((node.attrs || []).map((attribute) => [attribute.name, attribute.value]));
-    if (node.nodeName === 'meta' && attributes.get('name') === 'astro-view-transitions-enabled') {
-      routerMarkers += 1;
-    }
-    if (node.nodeName === 'script') {
-      const script = textContent(node);
-      if ((attributes.get('src') || '').includes('ClientRouter')) routerMarkers += 1;
-      if (
-        !attributes.has('src')
-        && attributes.get('type') !== 'module'
-        && script.includes('DOMContentLoaded')
-        && script.includes('astro:page-load')
-      ) {
-        mockupShims += 1;
-      }
-    }
-    for (const attribute of node.attrs || []) {
-      const base = node.nodeName === 'base' && attribute.name === 'href';
-      const resolutionSourceRelativePath = base ? sourceRelativePath : projectionSource;
-      if (HTML_URL_ATTRIBUTES.has(attribute.name)) {
-        references.push({ reference: attribute.value, sourceRelativePath, resolutionSourceRelativePath, base });
-      } else if (SRCSET_ATTRIBUTES.has(attribute.name)) {
-        references.push(...parseSrcset(attribute.value).map(({ url }) => ({
-          reference: url,
-          sourceRelativePath,
-          resolutionSourceRelativePath,
-        })));
-      } else if (attribute.name === 'ping') {
-        references.push(...attribute.value.split(/\s+/).map((reference) => ({
-          reference,
-          sourceRelativePath,
-          resolutionSourceRelativePath,
-        })));
-      } else if (attribute.name === 'style') {
-        references.push(...collectStylesheetReferences(`a{${attribute.value}}`, sourceRelativePath)
-          .map((reference) => ({ reference, sourceRelativePath, resolutionSourceRelativePath, css: true })));
-      }
-    }
-    if (node.nodeName === 'style') {
-      references.push(...collectStylesheetReferences(textContent(node), sourceRelativePath)
-        .map((reference) => ({
-          reference,
-          sourceRelativePath,
-          resolutionSourceRelativePath: projectionSource,
-          css: true,
-        })));
-    }
+    const inspection = inspectHtmlNode(node, sourceRelativePath, projectionSource);
+    references.push(...inspection.references);
+    routerMarkers += inspection.routerMarkers;
+    mockupShims += inspection.mockupShims;
   });
 
   return { references, routerMarkers, mockupShims };
@@ -311,7 +369,8 @@ function decodeCssEscapes(value) {
 }
 
 function decodeReferencePath(reference, css) {
-  const { pathname } = splitReference(css ? decodeCssEscapes(reference) : reference);
+  const normalizedReference = trimAsciiWhitespace(css ? decodeCssEscapes(reference) : reference);
+  const { pathname } = splitReference(normalizedReference);
   try {
     return decodeURIComponent(pathname);
   } catch (error) {
@@ -369,6 +428,65 @@ async function transformDist(distPath) {
   return candidates.filter((candidate) => candidate.original !== candidate.transformed).length;
 }
 
+function routerViolation(file, inspection) {
+  if (inspection.routerMarkers === 0 && inspection.mockupShims === 1) return null;
+  return {
+    code: 'MOCKUP_ROUTER_EMISSION',
+    file: file.relativePath,
+    reason: inspection.routerMarkers > 0
+      ? 'Astro client-router marker emitted'
+      : `expected one inline mockup bridge, found ${inspection.mockupShims}`,
+  };
+}
+
+async function inspectDistFile(file) {
+  const extension = path.extname(file.relativePath).toLowerCase();
+  if (extension === '.html') {
+    const inspection = await inspectHtml(fs.readFileSync(file.absolutePath, 'utf8'), file.relativePath);
+    return { references: inspection.references, violation: routerViolation(file, inspection) };
+  }
+  if (extension !== '.css') return { references: [], violation: null };
+  const references = collectStylesheetReferences(
+    fs.readFileSync(file.absolutePath, 'utf8'),
+    file.relativePath,
+  ).map((reference) => ({
+    reference,
+    sourceRelativePath: file.relativePath,
+    resolutionSourceRelativePath: file.relativePath,
+    css: true,
+  }));
+  return { references, violation: null };
+}
+
+function referenceViolation(referenceRecord, fileSet) {
+  const classifiedReference = referenceRecord.css
+    ? decodeLeadingCssSlash(referenceRecord.reference)
+    : referenceRecord.reference;
+  if (isRootAbsoluteReference(classifiedReference)) {
+    return {
+      code: 'MOCKUP_ROOT_ABSOLUTE_REF',
+      file: referenceRecord.sourceRelativePath,
+      ref: referenceRecord.reference,
+    };
+  }
+  const reference = trimAsciiWhitespace(referenceRecord.reference);
+  if (referenceRecord.base && /^(?:\/\/|[A-Za-z][A-Za-z\d+.-]*:)/.test(reference)) {
+    return {
+      code: 'MOCKUP_UNRESOLVED_REF',
+      file: referenceRecord.sourceRelativePath,
+      ref: referenceRecord.reference,
+    };
+  }
+  if (referenceRecord.base || isSkippedReference(referenceRecord.reference)) return null;
+  return resolveLocalReference(referenceRecord, fileSet)
+    ? null
+    : {
+      code: 'MOCKUP_UNRESOLVED_REF',
+      file: referenceRecord.sourceRelativePath,
+      ref: referenceRecord.reference,
+    };
+}
+
 async function inspectDist(distPath) {
   const files = listDistFiles(distPath);
   const fileSet = new Set(files.map((file) => file.relativePath));
@@ -376,61 +494,14 @@ async function inspectDist(distPath) {
   const references = [];
 
   for (const file of files) {
-    const extension = path.extname(file.relativePath).toLowerCase();
-    if (extension === '.html') {
-      const inspection = await inspectHtml(fs.readFileSync(file.absolutePath, 'utf8'), file.relativePath);
-      if (inspection.routerMarkers > 0 || inspection.mockupShims !== 1) {
-        violations.push({
-          code: 'MOCKUP_ROUTER_EMISSION',
-          file: file.relativePath,
-          reason: inspection.routerMarkers > 0
-            ? 'Astro client-router marker emitted'
-            : `expected one inline mockup bridge, found ${inspection.mockupShims}`,
-        });
-      }
-      references.push(...inspection.references);
-    } else if (extension === '.css') {
-      references.push(...collectStylesheetReferences(
-        fs.readFileSync(file.absolutePath, 'utf8'),
-        file.relativePath,
-      ).map((reference) => ({
-        reference,
-        sourceRelativePath: file.relativePath,
-        resolutionSourceRelativePath: file.relativePath,
-        css: true,
-      })));
-    }
+    const inspection = await inspectDistFile(file);
+    references.push(...inspection.references);
+    if (inspection.violation) violations.push(inspection.violation);
   }
 
   for (const referenceRecord of references) {
-    if (isRootAbsoluteReference(referenceRecord.reference)) {
-      violations.push({
-        code: 'MOCKUP_ROOT_ABSOLUTE_REF',
-        file: referenceRecord.sourceRelativePath,
-        ref: referenceRecord.reference,
-      });
-      continue;
-    }
-    if (
-      referenceRecord.base
-      && /^(?:\/\/|[A-Za-z][A-Za-z\d+.-]*:)/.test(referenceRecord.reference.trim())
-    ) {
-      violations.push({
-        code: 'MOCKUP_UNRESOLVED_REF',
-        file: referenceRecord.sourceRelativePath,
-        ref: referenceRecord.reference,
-      });
-      continue;
-    }
-    if (referenceRecord.base) continue;
-    if (isSkippedReference(referenceRecord.reference)) continue;
-    if (!resolveLocalReference(referenceRecord, fileSet)) {
-      violations.push({
-        code: 'MOCKUP_UNRESOLVED_REF',
-        file: referenceRecord.sourceRelativePath,
-        ref: referenceRecord.reference,
-      });
-    }
+    const violation = referenceViolation(referenceRecord, fileSet);
+    if (violation) violations.push(violation);
   }
 
   return { files, fileSet, references, violations };
@@ -443,12 +514,18 @@ function fileRequestPath(relativePath, prefix) {
     : `${prefix}/${relativePath}`;
 }
 
-function requestTarget(pathname, prefix, fileSet) {
+function normalizedRequestPath(pathname, prefix) {
   if (pathname !== prefix && !pathname.startsWith(`${prefix}/`)) return null;
   const relative = pathname.slice(prefix.length).replace(/^\//, '');
   const decoded = decodeURIComponent(relative);
   const normalized = path.posix.normalize(decoded || '.');
   if (normalized === '..' || normalized.startsWith('../') || path.posix.isAbsolute(normalized)) return null;
+  return normalized;
+}
+
+function requestTarget(pathname, prefix, fileSet) {
+  const normalized = normalizedRequestPath(pathname, prefix);
+  if (normalized === null) return null;
   if (normalized !== '.' && fileSet.has(normalized)) return normalized;
   const indexCandidate = normalized === '.' ? 'index.html' : path.posix.join(normalized, 'index.html');
   return fileSet.has(indexCandidate) ? indexCandidate : null;

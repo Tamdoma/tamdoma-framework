@@ -47,7 +47,7 @@ const {
 
 const siteTitle = '[Site Name]';
 const fullTitle = `${title} | ${siteTitle}`;
-const mockupBuild = import.meta.env.MOCKUP_BUILD === 'true';
+const mockupBuild = process.env.MOCKUP_BUILD === 'true';
 
 // Build absolute URL for OG image
 const ogImageUrl = new URL(ogImage, Astro.site).href;
