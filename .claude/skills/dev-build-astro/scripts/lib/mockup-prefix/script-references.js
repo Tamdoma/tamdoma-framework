@@ -31,7 +31,8 @@ function parseErrorLocation(error) {
 function isExecutableInlineScript(attributes) {
   if (attributes.has('src')) return false;
   const type = (attributes.get('type') || '').trim().toLowerCase();
-  return type === '' || type === 'module' || JAVASCRIPT_MIME_ESSENCES.has(type);
+  const mimeEssence = type.split(';', 1)[0].trim();
+  return type === '' || type === 'module' || JAVASCRIPT_MIME_ESSENCES.has(mimeEssence);
 }
 
 function pushCandidate(candidates, spans, node, reference) {

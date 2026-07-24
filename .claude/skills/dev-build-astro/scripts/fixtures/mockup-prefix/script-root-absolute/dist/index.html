@@ -3,7 +3,7 @@
   <head><title>Script references</title></head>
   <body>
     <script type="application/ld+json">{"image":"/inert-json.jpg"}</script>
-    <script>const image = "/inline-image.jpg"; const folder = "/images/" + name; const templated = `/templates/${name}`; const staticTemplate = `/static-template.jpg`;</script>
+    <script type="text/javascript; charset=utf-8">const image = "/inline-image.jpg"; const folder = "/images/" + name; const templated = `/templates/${name}`; const staticTemplate = `/static-template.jpg`;</script>
     <script type="importmap">{"imports":{"fixture":"/inert-import.js"}}</script>
     <script type="module">const gallery = [{ src: "/gallery-one.jpg" }, { src: "/gallery-two.jpg" }];</script>
     <script src="assets/app.js"></script>
