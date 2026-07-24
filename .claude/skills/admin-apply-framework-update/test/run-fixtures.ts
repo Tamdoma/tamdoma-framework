@@ -4,15 +4,24 @@ import path from "node:path";
 import { resolveInRepo } from "../../../hooks/infrastructure/paths";
 import {
   applyDeterministicRenames,
+  assertDeclaredLogPath,
+  assertShaEndpoints,
   classifyLiveness,
   enumerateWorkspaceStates,
+  expectedLogPath,
+  extractLogDate,
+  findRangeCollision,
   findStaleSkillReferences,
   parseStateFrontmatter,
+  planLegacyMigration,
   phantomPhases,
   resolveHandoffPaths,
   reconcileSet,
   reconcileWorkspace,
+  reconcileLogBasename,
   reindexPhase,
+  renderLog,
+  logAlreadyExistsHalt,
   UnparseableStateError,
   type RenameMap,
   type WorkspaceInput,
@@ -222,11 +231,11 @@ assert(threwNonDirRoot, "non-directory workspaces_root throws HALT: INVALID_INPU
 const resolvedHandoffPaths = resolveHandoffPaths({
   $schema: "handoff-v1",
   inputs: {
-    pre_merge_sha: "pre",
-    post_merge_sha: "post",
+    pre_merge_sha: "aaaaaaaaaaaa",
+    post_merge_sha: "bbbbbbbbbbbb",
     workspaces_root: "/.spec/workspaces/",
   },
-  outputs: { log_path: "/.spec/admin/logs/reconcile.md" },
+  outputs: { log_path: "/.spec/administration/logs/admin-apply-framework-update/2026-07-24-reconcile-aaaaaaaaaaaa-bbbbbbbbbbbb.md" },
 });
 assert(
   path.resolve(resolvedHandoffPaths.workspacesRoot) === resolveInRepo(".spec", "workspaces"),
@@ -237,12 +246,79 @@ assert(
   "handoff workspaces_root is not drive-root absolute",
 );
 assert(
-  resolvedHandoffPaths.logPath === resolveInRepo(".spec", "admin", "logs", "reconcile.md"),
+  resolvedHandoffPaths.logPath === resolveInRepo(".spec", "administration", "logs", "admin-apply-framework-update", "2026-07-24-reconcile-aaaaaaaaaaaa-bbbbbbbbbbbb.md"),
   "handoff log_path resolves under repo root",
 );
 assert(
-  resolvedHandoffPaths.logPath !== path.resolve("/.spec/admin/logs/reconcile.md"),
+  resolvedHandoffPaths.logPath !== path.resolve("/.spec/administration/logs/admin-apply-framework-update/2026-07-24-reconcile-aaaaaaaaaaaa-bbbbbbbbbbbb.md"),
   "handoff log_path is not drive-root absolute",
 );
+
+// --- Reconciliation log provenance ----------------------------------------
+const pre = "ABCDEF1234567890";
+const post = "123456ABCDEF7890";
+const normalized = assertShaEndpoints(pre, post);
+const liveBasename = reconcileLogBasename({ date: "2026-07-24", ...normalized, dryRun: false });
+const otherRange = reconcileLogBasename({ date: "2026-07-24", preSha: normalized.preSha, postSha: "ffffffffffff", dryRun: false });
+const nextDay = reconcileLogBasename({ date: "2026-07-25", ...normalized, dryRun: false });
+const rehearsal = reconcileLogBasename({ date: "2026-07-24", ...normalized, dryRun: true });
+assert(liveBasename !== otherRange, "same-day different ranges produce distinct basenames");
+assert(findRangeCollision([nextDay], liveBasename) === nextDay, "same range collides across dates");
+assert(findRangeCollision([rehearsal], liveBasename) === null, "rehearsal does not collide with live");
+assert(findRangeCollision([rehearsal], reconcileLogBasename({ date: "2026-07-25", ...normalized, dryRun: true })) === rehearsal, "rehearsals collide across dates");
+assert(findRangeCollision(["2026-07-24-reconcile.md"], liveBasename) === null, "legacy basename does not match range identity");
+assert(findRangeCollision([nextDay], liveBasename) !== null, "range-keyed legacy log is detected before migration");
+assert(normalized.preSha === pre.toLowerCase(), "SHA endpoints normalize to lowercase");
+
+for (const invalid of ["short", "not-hex-value", "abcdef12345g"]) {
+  let invalidSha = false;
+  try {
+    assertShaEndpoints(invalid, post);
+  } catch (error) {
+    invalidSha = error instanceof Error && error.message.startsWith("HALT: INVALID_INPUT");
+  }
+  assert(invalidSha, `invalid SHA ${invalid} HALTs`);
+}
+
+const expected = expectedLogPath({ date: "2026-07-24", ...normalized, dryRun: false });
+assert(extractLogDate(path.basename(expected)) === "2026-07-24", "factory date is extracted from the basename");
+assertDeclaredLogPath(expected, expected);
+let destinationMismatch = false;
+try {
+  assertDeclaredLogPath(resolveInRepo(".spec", "admin", "logs", liveBasename), expected);
+} catch (error) {
+  destinationMismatch = error instanceof Error && error.message.startsWith("HALT: LOG_DESTINATION_MISMATCH");
+}
+assert(destinationMismatch, "non-canonical directory HALTs");
+let dateOnlyMismatch = false;
+try {
+  extractLogDate("reconcile.md");
+} catch (error) {
+  dateOnlyMismatch = error instanceof Error && error.message.startsWith("HALT: LOG_DESTINATION_MISMATCH");
+}
+assert(dateOnlyMismatch, "date-less stem HALTs");
+
+const migration = planLegacyMigration(["old.md", "blocked.md"], ["blocked.md"]);
+assert(migration.moves.map((move) => move.basename).join() === "old.md", "migration plans unoccupied move");
+assert(migration.blocked.map((blocked) => blocked.basename).join() === "blocked.md", "migration records occupied destination");
+assert(planLegacyMigration([], []).moves.length === 0, "empty legacy list is a no-op");
+assert(planLegacyMigration(["old.md"], ["old.md"]).moves.length === 0, "already-migrated tree is idempotent");
+
+const dryHandoff = {
+  $schema: "handoff-v1" as const,
+  inputs: {
+    pre_merge_sha: normalized.preSha,
+    post_merge_sha: normalized.postSha,
+    workspaces_root: "/.spec/workspaces/",
+    dry_run: true,
+  },
+  outputs: { log_path: expected },
+};
+const rendered = renderLog(dryHandoff, buckets, "2026-07-24", true, migration);
+assert(rendered.includes("created: 2026-07-24"), "rendered date matches filename date");
+assert(rendered.includes("mode: dry-run") && rendered.includes("status: rehearsal"), "rehearsal identifies its mode and status");
+assert(rendered.includes("## Would Repair") && rendered.includes("## Would Migrate Legacy Logs"), "rehearsal uses would-be headings");
+assert(!logAlreadyExistsHalt(expected, normalized.preSha, normalized.postSha, []).message.includes("mutations already applied"), "preflight collision makes no mutation claim");
+assert(logAlreadyExistsHalt(expected, normalized.preSha, normalized.postSha, ["repaired website"]).message.includes("mutations already applied"), "racing collision discloses applied mutations");
 
 console.log(`admin-apply-framework-update reconcile fixtures: ${passed} assertions passed`);

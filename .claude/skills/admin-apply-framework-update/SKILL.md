@@ -210,7 +210,7 @@ If `revision` is not null, apply the same logic to `revision.phases_remaining`.
 - NEVER modify deliverable files — only state.md
 - NEVER change `phase` or `current_phase_index` — that's the orchestrator's job
 - NEVER delete completed phase entries
-- If `dry_run: true`, skip the repaired-state writes; the reconciliation log (listing the would-be repairs) is still produced
+- If `dry_run: true`, skip repaired-state writes and legacy-log moves; the reconciliation log is still produced with `mode: dry-run`, `status: rehearsal`, and would-be headings
 
 ### 6. Verify Deliverable Paths
 
@@ -231,10 +231,17 @@ Write to `handoff.outputs.log_path`:
 ---
 created: [YYYY-MM-DD]
 skill: admin-apply-framework-update
-status: complete
+mode: live | dry-run
+status: complete | rehearsal
 ---
 
 # Framework Update Log
+
+## Repaired (N) | Would Repair (N)
+
+## Migrated Legacy Logs (N) | Would Migrate Legacy Logs (N)
+
+## Unmigrated Legacy Logs (N)
 
 ## Changes Applied
 
@@ -300,7 +307,9 @@ Log: [handoff.outputs.log_path]
 Write exactly to `handoff.outputs.log_path`.
 
 Example only, not authoritative:
-`/.spec/administration/logs/admin-apply-framework-update/[YYYY-MM-DD]-update.md`
+Live: `/.spec/administration/logs/admin-apply-framework-update/[YYYY-MM-DD]-reconcile-[pre12]-[post12].md`
+
+Rehearsal: `/.spec/administration/logs/admin-apply-framework-update/[YYYY-MM-DD]-reconcile-[pre12]-[post12]-rehearsal.md`
 
 ## Acceptance Criteria
 
@@ -308,7 +317,7 @@ Example only, not authoritative:
 - [ ] Remaining phases listed from blueprint
 - [ ] No deliverable files modified
 - [ ] Framework update log written
-- [ ] Dry-run mode skips state writes; the reconciliation log listing would-be repairs is still produced
+- [ ] Dry-run mode skips state writes and legacy-log moves; its reconciliation log identifies itself as a rehearsal and lists would-be repairs and migrations
 
 ## Validation Checklist
 
