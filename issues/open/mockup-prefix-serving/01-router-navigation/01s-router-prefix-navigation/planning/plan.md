@@ -136,14 +136,24 @@ A reviewer can click through every page of a prefix-served mockup and see each o
 - `.claude/skills/dev-build-astro/libraries/view-transitions-guide.md` - router doctrine this leaf amends.
 - `.claude/skills/dev-build-astro/subroutines/analytics/gtm.md` - `astro:page-load` SPA page-view dependency needing a fallback.
 - `.claude/skills/dev-build-astro/subroutines/analytics/ga4-direct.md` - same dependency, direct-GA4 provider.
+- `.claude/skills/dev-build-astro/subroutines/analytics/apply-config.md` - analytics coordinator and validation contract that requires router lifecycle tracking.
 - `.claude/skills/dev-build-astro/subroutines/phases/verification-gates.md` - kit component-init patterns on `astro:page-load`.
+- `.claude/skills/dev-build-astro/subroutines/phases/build-verify.md` - existing production build subroutine that the mockup-build capability must complement.
 - `.claude/skills/dev-build-astro/kit/typed-header-template.astro` - typed navigation also initializes only on `astro:page-load`.
+- `.claude/skills/dev-build-astro/kit/pattern-sitemap-finalizer.cjs` - dependency-free copied-runtime precedent, contrasted with the dependency-bearing mockup transformer.
+- `.claude/skills/dev-build-astro/libraries/motion-mount-guide.md` - router-event motion mount doctrine.
 - `.claude/skills/dev-build-astro/scripts/lib/architecture/motion-check.js` - executable gate currently requires the exact router-only motion listener.
+- `.claude/skills/dev-build-astro/scripts/lib/walk-files.js` - shared cached traversal primitive available to the mockup verifier.
+- `.claude/skills/dev-build-astro/verification-gates.json` - registered-gate shape and aggregate architecture-check precedent.
 - `.claude/skills/design-create-mockup/SKILL.md` - confirms the design skill produces standalone HTML mockups rather than Astro build artifacts.
 - `.claude/skills/dev-build-astro/SKILL.md` - confirms ownership of generated Astro projects and their build path.
 - `package.json` - existing `parse5` and `postcss` parser dependencies available to a framework-owned transformer.
 - `integrations/lens/README.md` - upload pre-validation scope and `/<client_slug>/` serving contract.
+- `.claude/docs/llm-context.md` - framework skill/subroutine vocabulary and ownership model.
+- `.claude/docs/framework-overview.md` - framework execution and integration ownership vocabulary.
 - `.claude/docs/reference-index.md` - kit surface lookup (partial: Skills section consulted for dev-build-astro rows).
+- `issues/config.yaml` - configured grounding entry points for this consult pass.
+- `issues/.scripts/lifecycle.ts` - authoritative series phase transition and created-timestamp validation behavior.
 - `issue-series-structure.md` - the structural reference this series materialization honors.
 
 ## Doc/Code Tensions
@@ -154,6 +164,7 @@ A reviewer can click through every page of a prefix-served mockup and see each o
 - The planning brief's initial lifecycle inventory was incomplete: `typed-header-template.astro` also initializes only on `astro:page-load`, and `scripts/lib/architecture/motion-check.js` executable enforcement requires the exact router-only motion listener. Both must be included in implementation planning.
 - The `integrations/lens/README.md` index row describes the API guide but omits its substantive mockup publishing, prefix-validation, and serving contracts. The live README remains authoritative for this issue; the index row is partially stale as a lookup summary.
 - The acceptance phrase “no hard reload” conflicts with the selected routerless behavior, which intentionally uses a native full-document load. Planning should resolve the term as “no manual hard-reload workaround” while retaining native document navigation as the desired behavior.
+- The lifecycle contract describes a guarded transition, but the live series transition writes the requested phase before validating physical leaf timestamps. Because this series scaffold was still uncommitted and carried date-only `created` values, the first transition failed after leaving a partial working-tree phase update; the scaffold was committed with exact Git-author timestamps, reset to `P-draft`, and then transitioned successfully. This is lifecycle-tooling drift discovered during state sync, not router-navigation implementation scope.
 
 ## Addendum Log
 
