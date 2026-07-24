@@ -55,77 +55,96 @@
 
 ### Step 1 — Gating precondition, no production edit
 
-- [ ] Prove a finalized `authorized_handoffs` record for a parked handoff ID is readable after a real park → new-process → resume boundary. `getAuthorizedHandoff` re-reads persisted hook state on every call, so an in-process write-then-read passes trivially and attests nothing; the second reader must be a genuinely separate process. (`.claude/hooks/infrastructure/hook-state-gates.ts` `getAuthorizedHandoff`, `finalizeProvisionalSpawnAdmission`)
-- [ ] Write the proof in `test-resume-state-contract.ts`, reusing the existing `bun` subprocess-against-`tempRoot` pattern already present there for the EBUSY probe. Do not place it in `test-spawn-gate-rule.ts` — that separates the proof from the parked resume state, workspace state, and handoff fixtures it exists to attest.
-- [ ] If the record does not survive, stop and re-plan the provenance source. Every later step depends on this.
+- [x] Prove a finalized `authorized_handoffs` record for a parked handoff ID is readable after a real park → new-process → resume boundary. `getAuthorizedHandoff` re-reads persisted hook state on every call, so an in-process write-then-read passes trivially and attests nothing; the second reader must be a genuinely separate process. (`.claude/hooks/infrastructure/hook-state-gates.ts` `getAuthorizedHandoff`, `finalizeProvisionalSpawnAdmission`)
+- [x] Write the proof in `test-resume-state-contract.ts`, reusing the existing `bun` subprocess-against-`tempRoot` pattern already present there for the EBUSY probe. Do not place it in `test-spawn-gate-rule.ts` — that separates the proof from the parked resume state, workspace state, and handoff fixtures it exists to attest.
+- [x] If the record does not survive, stop and re-plan the provenance source. Every later step depends on this.
 
 ### Step 2 — Schema and validator, together
 
-- [ ] `resume-state.schema.yaml`: add `parked_handoff_role` under `fields` with `type: enum`, `values: ["armed_gate", "reentry_reference"]`, and **`nullable: true`**. Do not add it to `required_fields`. Absence means `armed_gate`.
-- [ ] `resume-state.schema.yaml`: widen `fields._schema_version.values` to `["1.0.0", "1.1.0"]` and set the file's own `version:` key to `"1.1.0"`.
-- [ ] `validate-yaml-frontmatter.ts`: reshape the resume-state special case to reject only a missing `_schema_version` or one absent from the schema's declared `_schema_version` enum, instead of one unequal to `getSchemaVersion(schemaFile)`. Keep both error message shapes distinguishable.
-- [ ] `validate-yaml-frontmatter.ts`: ensure the resume-state path does **not** enter the `isLegacy` compatibility branch. A `1.0.0` document under a `1.1.0` schema must receive full `required_fields` and `fields` validation, not an early empty-error return.
-- [ ] Leave every other schema's version handling untouched; the reshape is scoped to the existing `schemaFile === 'resume-state.schema.yaml'` condition.
-- [ ] Do not add unknown-field rejection. The validator iterates only `required_fields` and declared `fields`, so a `1.0.0` artifact carrying the role field is already valid — that guarantee needs a regression test, not code.
+- [x] `resume-state.schema.yaml`: add `parked_handoff_role` under `fields` with `type: enum`, `values: ["armed_gate", "reentry_reference"]`, and **`nullable: true`**. Do not add it to `required_fields`. Absence means `armed_gate`.
+- [x] `resume-state.schema.yaml`: widen `fields._schema_version.values` to `["1.0.0", "1.1.0"]` and set the file's own `version:` key to `"1.1.0"`.
+- [x] `validate-yaml-frontmatter.ts`: reshape the resume-state special case to reject only a missing `_schema_version` or one absent from the schema's declared `_schema_version` enum, instead of one unequal to `getSchemaVersion(schemaFile)`. Keep both error message shapes distinguishable.
+- [x] `validate-yaml-frontmatter.ts`: ensure the resume-state path does **not** enter the `isLegacy` compatibility branch. A `1.0.0` document under a `1.1.0` schema must receive full `required_fields` and `fields` validation, not an early empty-error return.
+- [x] Leave every other schema's version handling untouched; the reshape is scoped to the existing `schemaFile === 'resume-state.schema.yaml'` condition.
+- [x] Do not add unknown-field rejection. The validator iterates only `required_fields` and declared `fields`, so a `1.0.0` artifact carrying the role field is already valid — that guarantee needs a regression test, not code.
 
 ### Step 3 — Types and the role-aware predicate
 
-- [ ] `freshness-predicates.ts`: add `parked_handoff_role?: 'armed_gate' | 'reentry_reference'` to `ResumeStateFrontmatter` and `id?: string` to `ParkedHandoff`. Strict types; no `unknown`.
-- [ ] Replace `predicateParkedHandoffNotProceeding` in place at its existing slot in the `evaluateResumeReadiness` chain. Rename the identifier and the emitted `predicate=` diagnostic label to the role contract.
-- [ ] `armed_gate` and absent role: keep the `handoff.user_confirmation?.proceed !== false` failure and the literal message `parked handoff user_confirmation.proceed must be false` byte-for-byte — it is the operator-visible diagnostic.
-- [ ] `reentry_reference`: require a non-empty handoff `id` and `getAuthorizedHandoff(id) !== null`. Explicitly reject a provisional-only admission; `getProvisionalSpawnAdmission` proves admission, not completion. Give each failure its own message.
-- [ ] Do not re-guard the role string inside the predicate. `predicateResumeStateArtifact` runs `validateYamlFrontmatter` before any later predicate, so the role is boundary-validated once and the predicate branches on it.
-- [ ] Leave `predicateParkedHandoffPath`, `predicateParkedHandoffDigest`, and `predicateLastGreenVerdictsDoNotClaimParkedPhase` unchanged.
+- [x] `freshness-predicates.ts`: add `parked_handoff_role?: 'armed_gate' | 'reentry_reference'` to `ResumeStateFrontmatter` and `id?: string` to `ParkedHandoff`. Strict types; no `unknown`.
+- [x] Replace `predicateParkedHandoffNotProceeding` in place at its existing slot in the `evaluateResumeReadiness` chain. Rename the identifier and the emitted `predicate=` diagnostic label to the role contract.
+- [x] `armed_gate` and absent role: keep the `handoff.user_confirmation?.proceed !== false` failure and the literal message `parked handoff user_confirmation.proceed must be false` byte-for-byte — it is the operator-visible diagnostic.
+- [x] `reentry_reference`: require a non-empty handoff `id` and `getAuthorizedHandoff(id) !== null`. Explicitly reject a provisional-only admission; `getProvisionalSpawnAdmission` proves admission, not completion. Give each failure its own message.
+- [x] Do not re-guard the role string inside the predicate. `predicateResumeStateArtifact` runs `validateYamlFrontmatter` before any later predicate, so the role is boundary-validated once and the predicate branches on it.
+- [x] Leave `predicateParkedHandoffPath`, `predicateParkedHandoffDigest`, and `predicateLastGreenVerdictsDoNotClaimParkedPhase` unchanged.
 
 ### Step 4 — Dispatch threading and the secondary assertion
 
-- [ ] Change `validateResumeDispatch(toolInput, skillName)` to `validateResumeDispatch(handoffPath: string | null, skillName: string | null)`. `toolInput` is dead in the current body — the function resolves the workspace, loads workspace state, checks `workflow_state`, checks the skill exception, and calls `evaluateResumeReadiness`. Replace it rather than adding a third parameter; keeping it invites a second prompt parser. (`.claude/hooks/validation/validate-orchestrator-work.ts` `validateResumeDispatch`)
-- [ ] Pass `invocation.handoffPath` from `prepareAgentInvocation`. (`.claude/hooks/pretool/pretool-agent.ts`)
-- [ ] Update both existing call sites in `test-resume-state-contract.ts`, including the one embedded in the spawned-probe template string, in the same edit.
-- [ ] Under a ready `reentry_reference` park only: resolve both the candidate and `next_phase_handoff_path` through `resolveRepoRelativePath`, compare separator-normalized. Failing that, read the candidate and compare `sha256Digest(content)` to `next_phase_handoff_digest` — `sha256Digest` already returns the `sha256:`-prefixed form, so this is direct string equality with no prefix handling.
-- [ ] Allow a null, unreadable, or non-matching candidate through to normal enforcement. Failing an unresolvable candidate closed would re-impose the workspace-wide block this issue exists to lift.
-- [ ] Label the check in code as the secondary assertion; the authoritative refusal is `classifyExistingAdmission`'s `duplicate-handoff-id` hard gate. Do not modify that gate.
-- [ ] Leave the `admin-create-resume-state` exception and its `SPAWN_UTILITY_ALLOWLIST` entry unchanged.
+- [x] Change `validateResumeDispatch(toolInput, skillName)` to `validateResumeDispatch(handoffPath: string | null, skillName: string | null)`. `toolInput` is dead in the current body — the function resolves the workspace, loads workspace state, checks `workflow_state`, checks the skill exception, and calls `evaluateResumeReadiness`. Replace it rather than adding a third parameter; keeping it invites a second prompt parser. (`.claude/hooks/validation/validate-orchestrator-work.ts` `validateResumeDispatch`)
+- [x] Pass `invocation.handoffPath` from `prepareAgentInvocation`. (`.claude/hooks/pretool/pretool-agent.ts`)
+- [x] Update both existing call sites in `test-resume-state-contract.ts`, including the one embedded in the spawned-probe template string, in the same edit.
+- [x] Under a ready `reentry_reference` park only: resolve both the candidate and `next_phase_handoff_path` through `resolveRepoRelativePath`, compare separator-normalized. Failing that, read the candidate and compare `sha256Digest(content)` to `next_phase_handoff_digest` — `sha256Digest` already returns the `sha256:`-prefixed form, so this is direct string equality with no prefix handling.
+- [x] Allow a null, unreadable, or non-matching candidate through to normal enforcement. Failing an unresolvable candidate closed would re-impose the workspace-wide block this issue exists to lift.
+- [x] Label the check in code as the secondary assertion; the authoritative refusal is `classifyExistingAdmission`'s `duplicate-handoff-id` hard gate. Do not modify that gate.
+- [x] Leave the `admin-create-resume-state` exception and its `SPAWN_UTILITY_ALLOWLIST` entry unchanged.
 
 ### Step 5 — Creation skill
 
-- [ ] Add `parked_handoff_role` as a required input alongside `workspace` and `next_phase_handoff_path`. No inference.
-- [ ] Step 2 cross-check: `armed_gate` requires `proceed: false` (today's check, unchanged); `reentry_reference` requires a finalized ledger record for the parked handoff ID.
-- [ ] `reentry_reference` must not require `proceed: true`; an omitted `user_confirmation` is valid. A present `proceed: false` under `reentry_reference` HALTs `INVALID_HANDOFF`.
-- [ ] Stamp `_schema_version: "1.1.0"` on newly created artifacts.
+- [x] Add `parked_handoff_role` as a required input alongside `workspace` and `next_phase_handoff_path`. No inference.
+- [x] Step 2 cross-check: `armed_gate` requires `proceed: false` (today's check, unchanged); `reentry_reference` requires a finalized ledger record for the parked handoff ID.
+- [x] `reentry_reference` must not require `proceed: true`; an omitted `user_confirmation` is valid. A present `proceed: false` under `reentry_reference` HALTs `INVALID_HANDOFF`.
+- [x] Stamp `_schema_version: "1.1.0"` on newly created artifacts.
 
 ### Step 6 — Documentation
 
-- [ ] `compact-boundary-resume.md`: rewrite the three `proceed: false` mandates (Park step 2, Resume step 4, Refresh Stale Resume State) role-conditionally; add park-time shape selection.
-- [ ] `compact-boundary-resume.md`: add the ledger-loss recovery note — if the finalized record is gone the park is unresumable, and `admin-create-resume-state` is the exempt recovery lane.
-- [ ] `framework-overview.md` `Session-Boundary Continuity`: the live text states the one-shape contract as fact — the orchestrator "verifies that the parked handoff is unchanged and still has `user_confirmation.proceed: false`." Rewrite role-conditionally; this is the document a reader trusts first.
-- [ ] `resume-round-trip-example.md`: update only where its one-shape wording is affected.
-- [ ] `reference-index.md`: update rows only for surfaces actually touched. Add "park shape" vocabulary to `concepts.md` / `llm-context.md` only if it enters the contract vocabulary.
+- [x] `compact-boundary-resume.md`: rewrite the three `proceed: false` mandates (Park step 2, Resume step 4, Refresh Stale Resume State) role-conditionally; add park-time shape selection.
+- [x] `compact-boundary-resume.md`: add the ledger-loss recovery note — if the finalized record is gone the park is unresumable, and `admin-create-resume-state` is the exempt recovery lane.
+- [x] `framework-overview.md` `Session-Boundary Continuity`: the live text states the one-shape contract as fact — the orchestrator "verifies that the parked handoff is unchanged and still has `user_confirmation.proceed: false`." Rewrite role-conditionally; this is the document a reader trusts first.
+- [x] `resume-round-trip-example.md`: update only where its one-shape wording is affected.
+- [x] `reference-index.md`: update rows only for surfaces actually touched. Add "park shape" vocabulary to `concepts.md` / `llm-context.md` only if it enters the contract vocabulary.
 
 ### Step 7 — Tests and verification
 
-- [ ] Regression: absent role behaves as `armed_gate`; explicit `armed_gate` with `proceed: true` still fails with the original message text; digest mismatch, malformed handoff, missing file, and stale `prepared_at` all still hard-block.
-- [ ] Schema/version: a `1.0.0` artifact validates; a `1.0.0` artifact carrying `parked_handoff_role` validates; a `1.1.0` artifact validates; a missing `_schema_version` is rejected; `0.9.0` and an unknown future version are rejected; an unknown role value is rejected.
-- [ ] Version depth: assert a `1.0.0` artifact with a genuine field violation still errors — this pins that the compatibility branch was bypassed rather than silently passing the document.
-- [ ] Predicate: valid `reentry_reference` passes; no ledger record fails; provisional-only admission fails; missing handoff `id` fails.
-- [ ] Layer attribution: same-path re-dispatch and byte-identical copied-content re-dispatch are each refused, and each test asserts *which* layer emitted the refusal by matching the message — not merely `allowed === false`.
-- [ ] Allowance: an unrelated canonical dispatch and a non-canonical Agent prompt with no handoff path are both permitted under a ready `reentry_reference` park.
-- [ ] Reset hook state in `resetFixture` alongside the `.spec` teardown so ledger fixtures cannot leak between cases.
-- [ ] Run `bun run hooks:typecheck` and `bun run hooks:verify`.
+- [x] Regression: absent role behaves as `armed_gate`; explicit `armed_gate` with `proceed: true` still fails with the original message text; digest mismatch, malformed handoff, missing file, and stale `prepared_at` all still hard-block.
+- [x] Schema/version: a `1.0.0` artifact validates; a `1.0.0` artifact carrying `parked_handoff_role` validates; a `1.1.0` artifact validates; a missing `_schema_version` is rejected; `0.9.0` and an unknown future version are rejected; an unknown role value is rejected.
+- [x] Version depth: assert a `1.0.0` artifact with a genuine field violation still errors — this pins that the compatibility branch was bypassed rather than silently passing the document.
+- [x] Predicate: valid `reentry_reference` passes; no ledger record fails; provisional-only admission fails; missing handoff `id` fails.
+- [x] Layer attribution: same-path re-dispatch and byte-identical copied-content re-dispatch are each refused, and each test asserts *which* layer emitted the refusal by matching the message — not merely `allowed === false`.
+- [x] Allowance: an unrelated canonical dispatch and a non-canonical Agent prompt with no handoff path are both permitted under a ready `reentry_reference` park.
+- [x] Reset hook state in `resetFixture` alongside the `.spec` teardown so ledger fixtures cannot leak between cases.
+- [x] Run `bun run hooks:typecheck` and `bun run hooks:verify`. Both pass; full verify required temporary LF normalization of the unrelated worktree checkout of `parallel.md`, which was restored afterward.
 
 ## Review Addendum
 
-Pending.
+- [x] Contract scope, changed-file inventory, naming/layout, duplication, and overscope reviewed against the active worktree.
+- [x] Focused resume-state contract suite reproduced: 42 passed, 0 failed.
+- [x] `bun run hooks:typecheck` reproduced successfully.
+- [x] Full `bun run hooks:verify` failure inspected and attributed to branch-baseline drift outside this issue's diff: the worktree's CRLF `parallel.md` does not satisfy the test's LF-only multiline byte match even though the visible prompt text is present; the same test passes on current control-root `main` and none of the implicated files are changed by this issue.
+- [x] Quality Self-Check inventory and non-applicable/not-measured bases reviewed; unsupported complexity and size values corrected below.
+- [x] `bun run hooks:verify` passes end to end after temporarily normalizing the unrelated CRLF checkout of `parallel.md`; the original bytes were restored after verification.
+
+### Quality Self-Check
+
+Changed-file inventory assessed: TypeScript runtime changes in `.claude/hooks/validation/validate-yaml-frontmatter.ts`, `.claude/hooks/validation/freshness-predicates.ts`, `.claude/hooks/validation/validate-orchestrator-work.ts`, and `.claude/hooks/pretool/pretool-agent.ts`; TypeScript test changes in `.claude/hooks/tests/test-resume-state-contract.ts`; the YAML schema `.claude/schemas/resume-state.schema.yaml`; and Agent Markdown changes in `.claude/skills/admin-create-resume-state/SKILL.md`, `.claude/workflow/orchestrator/compact-boundary-resume.md`, `.claude/workflow/orchestrator/resume-round-trip-example.md`, `.claude/docs/framework-overview.md`, and `.claude/docs/reference-index.md`. The measurement basis was `git diff --stat`, `git diff --check`, manual changed-function decision-point inspection, `bun run hooks:typecheck`, the focused resume contract suite, and `bun run hooks:verify`.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — manual decision-point count using the advisory method measured `predicateParkedHandoffRole` at 9 and `validateResumeDispatch` at 12 versus the threshold 10 (McCabe/NIST); the latter count includes six `if` statements before the re-dispatch body, the `||` and `&&` short-circuits, the nested candidate/read branches, and `catch`. The exceedance is justified by the required fail-closed readiness sequence plus secondary path-or-digest assertion; the smallest optional remedy is extracting the secondary assertion.
+- AQ-SIZE-01 — low — Function size — `validateResumeDispatch` is 54 physical lines (lines 350–403 inclusive) after the required secondary assertion, above the 50-line advisory threshold; smallest optional remedy is extracting the path-or-digest comparison if later changes enlarge it, but no mandatory refactor is justified for this issue.
+- AQ-COGNITIVE-01 — low — Cognitive complexity — not measured because no compatible Sonar analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — not measured because Halstead Volume was not computed; the smallest optional analyzer is a TypeScript code-metrics tool that reports Halstead inputs and Visual Studio rebased MI.
+- AQ-DRY-01 — low — DRY — no qualifying 100-token/10-line clone family was found by manual diff inspection; exact duplicate-line density was not measured, and the smallest optional analyzer is `jscpd`.
+- AQ-DEAD-CODE-01 — low — Dead code — reference inspection confirms the new role values, schema field, predicate, threaded path parameter, and test helpers all have consumers; no new unused export or dependency was introduced.
+- AQ-MARKDOWN-01 — low — Agent Markdown — modified documents preserve one-H1/ordered-heading structure and machine-parsed identifiers; the existing `admin-create-resume-state/SKILL.md` remains below the 500-line skill-body band, while the already-large reference index is an indexed table rather than newly duplicated prose.
+- AQ-SPEED-01 — low — Execution speed — no declared runtime budget exists; qualitative hot-loop inspection found no new loop, and the only new I/O is one finalized-ledger read during readiness plus a candidate read only when path equality does not establish re-dispatch.
+- AQ-APPLICABILITY-01 — low — HTML, accessibility, CSS, and web-performance dimensions are not applicable to this diff because it changes hook TypeScript, tests, schema YAML, and Agent Markdown only.
 
 ## Regression Checklist
 
-- [ ] Armed-gate readiness failure message is byte-identical to today's.
-- [ ] All five other predicates in `evaluateResumeReadiness` are unmodified and still fire in the same order.
-- [ ] Every existing `1.0.0` resume-state artifact validates unchanged.
-- [ ] Every non-resume-state schema's version handling is unchanged.
-- [ ] `classifyExistingAdmission` and `SPAWN_UTILITY_ALLOWLIST` are unmodified.
-- [ ] `admin-create-resume-state` remains the exempt lane while readiness fails.
-- [ ] `hooks:selftest` passes without new script registration.
+- [x] Armed-gate readiness failure message is byte-identical to today's.
+- [x] All five other predicates in `evaluateResumeReadiness` are unmodified and still fire in the same order.
+- [x] Every existing `1.0.0` resume-state artifact validates unchanged.
+- [x] Every non-resume-state schema's version handling is unchanged.
+- [x] `classifyExistingAdmission` and `SPAWN_UTILITY_ALLOWLIST` are unmodified.
+- [x] `admin-create-resume-state` remains the exempt lane while readiness fails.
+- [x] `hooks:selftest` passes without new script registration.
 
 ## Rollout Notes
 
@@ -167,3 +186,6 @@ Both park shapes are representable, creatable, and resumable end-to-end under th
 
 - Scaffold created at import; content pended planning approval.
 - Implementation synthesis merged both consultant positions and both rebuttals. Added `validate-yaml-frontmatter.ts` to scope: the settled additive-schema posture is unreachable without a narrowly scoped reshape of the resume-state version special case, and `parked_handoff_role` requires `nullable: true` to be optional at all. Both consultants independently confirmed the same two blockers against live code.
+- Implementation pass added the role-aware runtime, schema/version compatibility, dispatch assertion, creation/runbook vocabulary, focused regression coverage, and the required advisory Quality Self-Check; QA review remains pending.
+- Mandatory QA reviewer pass found no implementation defect or scope drift; focused tests and typecheck pass, Quality Self-Check measurements were corrected, and full verification remains blocked only by pre-existing branch-baseline parallel worker prompt parity drift outside this issue diff.
+- Full `hooks:verify` passed after temporary LF normalization of the unrelated `parallel.md` checkout; the file was restored byte-for-byte and remains outside the issue diff.
