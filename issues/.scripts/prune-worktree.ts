@@ -45,11 +45,12 @@ export function removeManagedWorktree(execRoot: string, name: string): PruneResu
   const config = readConfig(execRoot);
   const branch = branchForSlug(name, config);
   const dir = path.join(execRoot, config.worktree_root, name);
-  const ownership = resolveIssueArtifactOwnership(execRoot, name);
   const porcelain = gitText(dir, ["status", "--porcelain", "-z"]);
-  const outside = dirtOutsideBoundary(porcelain, ownership);
-  if (outside.length > 0) {
-    throw new Error(`Refusing to remove dirty worktree ${JSON.stringify({ name, path: dir.replace(/\\/g, "/"), branch, offendingPaths: outside })}`);
+  if (porcelain.length > 0) {
+    const outside = dirtOutsideBoundary(porcelain, resolveIssueArtifactOwnership(execRoot, name));
+    if (outside.length > 0) {
+      throw new Error(`Refusing to remove dirty worktree ${JSON.stringify({ name, path: dir.replace(/\\/g, "/"), branch, offendingPaths: outside })}`);
+    }
   }
 
   const args = porcelain.length === 0 ? ["worktree", "remove", dir] : ["worktree", "remove", "--force", dir];
@@ -115,6 +116,13 @@ function assertThrows(callback: () => void, expectedMessage: string): void {
 }
 
 function runSelfTest(): void {
+  const deletedStateFixture = createFixtureRepo();
+  execGit(deletedStateFixture.root, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"], deletedStateFixture.env);
+  fs.rmSync(path.join(deletedStateFixture.root, "issues", "open", "sample", "state.yaml"));
+  const deletedStateResult = removeManagedWorktree(deletedStateFixture.root, "sample");
+  assert(!deletedStateResult.forced && !fs.existsSync(path.join(deletedStateFixture.root, "issues", "worktrees", "sample")), "expected clean worktree removal after control-root state deletion");
+  fs.rmSync(deletedStateFixture.root, { recursive: true, force: true });
+
   const forceFixture = createFixtureRepo();
   const standaloneOwnership = resolveIssueArtifactOwnership(forceFixture.root, "sample");
   assert(dirtOutsideBoundary(" M issues/open/sample/state.yaml\0", standaloneOwnership).length === 0, "expected owned dirt to be accepted");
