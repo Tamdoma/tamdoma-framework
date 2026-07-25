@@ -1275,11 +1275,11 @@ function pair(left: Payload, right: Payload, metric: NetworkPairwiseResult['metr
 }
 
 function maxContainment(left: Payload['content_shingles'], right: Payload['content_shingles']): number {
-  const scores = left.flatMap((leftPage) => right.flatMap((rightPage) => {
-    if (leftPage.shingle_hashes.length === 0 || rightPage.shingle_hashes.length === 0) return [];
-    const rightHashes = new Set(rightPage.shingle_hashes);
-    const intersection = leftPage.shingle_hashes.filter((hash) => rightHashes.has(hash)).length;
-    return [intersection / Math.min(leftPage.shingle_hashes.length, rightPage.shingle_hashes.length)];
+  const rightPages = right.map((page) => ({ count: page.shingle_hashes.length, hashes: new Set(page.shingle_hashes) }));
+  const scores = left.flatMap((leftPage) => rightPages.flatMap((rightPage) => {
+    if (leftPage.shingle_hashes.length === 0 || rightPage.count === 0) return [];
+    const intersection = leftPage.shingle_hashes.filter((hash) => rightPage.hashes.has(hash)).length;
+    return [intersection / Math.min(leftPage.shingle_hashes.length, rightPage.count)];
   }));
   return scores.length === 0 ? 0 : Number(Math.max(...scores).toFixed(6));
 }

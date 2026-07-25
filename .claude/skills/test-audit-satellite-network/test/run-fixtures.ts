@@ -956,6 +956,87 @@ function evaluatorCases(): CaseResult {
   };
 }
 
+function contentOverlapSensitivityCase(): CaseResult {
+  reset();
+  writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+  const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
+  const site2 = makeSite('site-2', { bodyText: 'Careful local roofing teams inspect every flashing joint while summer crews document gutters and repair worn tiles.' });
+  runPerSite(perSiteHandoff('site-1', site1));
+  runPerSite(perSiteHandoff('site-2', site2));
+  const near = runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-near')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
+  const nearMetric = near.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
+  const structuralMetrics = ['dom_structural_similarity', 'url_slug_jaccard', 'design_system_uniqueness'] as const;
+  const structuralMetricsPass = structuralMetrics.every((metric) => near.pairwise.find((pair) => pair.metric === metric)?.status === 'pass');
+
+  reset();
+  writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+  const site3 = makeSite('site-1', { bodyText: 'Roof specialists assess slate condition, chimney seals, drainage routes, and attic ventilation during a complete property survey.' });
+  const site4 = makeSite('site-2', { bodyText: 'Homeowners receive practical guidance about weatherproof materials, maintenance schedules, qualified contractors, warranties, and seasonal leak prevention.' });
+  runPerSite(perSiteHandoff('site-1', site3));
+  runPerSite(perSiteHandoff('site-2', site4));
+  const distinct = runNetworkComparison(networkHandoff([join(site3, '08-audit', 'per-site-comparison-payload.json'), join(site4, '08-audit', 'per-site-comparison-payload.json')], 'content-distinct')) as { overall_status: string; pairwise: Array<{ metric: string; value: number }> };
+  const distinctMetric = distinct.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
+  return {
+    name: 'content overlap is text-sensitive and retains blocking authority',
+    status: near.overall_status === 'blocked'
+      && nearMetric?.status === 'fail'
+      && structuralMetricsPass
+      && nearMetric.value > 0
+      && nearMetric.value < 1
+      && distinct.overall_status === 'pass'
+      && distinctMetric !== undefined
+      && nearMetric.value > distinctMetric.value
+      ? 'pass'
+      : 'fail'
+  };
+}
+
+function contentShingleSuppressionCase(): CaseResult {
+  reset();
+  writeBaseConfig({ sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+  const shared = 'Trusted roof advice contact our team today';
+  const site = makeSite('site-1', {
+    pages: 2,
+    pageBodyTexts: [`${shared} detailed slate inspection protects historic homes`, `${shared} emergency leak repairs protect busy households`]
+  });
+  const peer = makeSite('site-2', {
+    pages: 2,
+    pageBodyTexts: [`${shared} concise tile maintenance notes`, `${shared} seasonal gutter planning supports rural properties`]
+  });
+  runPerSite(perSiteHandoff('site-1', site));
+  runPerSite(perSiteHandoff('site-2', peer));
+  const payload = readJsonFile<{ content_shingles: Array<{ shingle_hashes: string[] }> }>(join(site, '08-audit', 'per-site-comparison-payload.json'));
+  const hashes = payload.content_shingles.flatMap((page) => page.shingle_hashes);
+  const comparison = runNetworkComparison(networkHandoff([
+    join(site, '08-audit', 'per-site-comparison-payload.json'),
+    join(peer, '08-audit', 'per-site-comparison-payload.json')
+  ], 'shared-chrome')) as { overall_status: string };
+  return {
+    name: 'content shingles suppress shared chrome, preserve page prose, and remain canonical',
+    status: comparison.overall_status === 'pass'
+      && hashes.length > 0
+      && hashes.every((hash) => /^[0-9a-f]{16}$/.test(hash))
+      && payload.content_shingles.every((page) => JSON.stringify(page.shingle_hashes) === JSON.stringify([...new Set(page.shingle_hashes)].sort()))
+      ? 'pass'
+      : 'fail'
+  };
+}
+
+function emptyContentOverlapCase(): CaseResult {
+  reset();
+  writeBaseConfig({ cross_site_content_overlap_threshold: 0, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+  const site1 = makeSite('site-1', { bodyText: 'Tiny text.' });
+  const site2 = makeSite('site-2', { bodyText: 'Brief copy.' });
+  runPerSite(perSiteHandoff('site-1', site1));
+  runPerSite(perSiteHandoff('site-2', site2));
+  const result = runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-empty')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
+  const metric = result.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
+  return {
+    name: 'empty content overlap is zero and threshold equality passes',
+    status: result.overall_status === 'pass' && metric?.value === 0 && metric.status === 'pass' ? 'pass' : 'fail'
+  };
+}
+
 function run(): CaseResult[] {
   const results: CaseResult[] = [validateCrossLeafEnumInventory(), validateSyntheticEnumDiscovery(), validateAuditRuleCoverage(), evaluatorCases(), deterministicCase(), canonicalPathFieldCase()];
 
@@ -974,86 +1055,7 @@ function run(): CaseResult[] {
     runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale'));
   }));
 
-  results.push({
-    name: 'content overlap is text-sensitive and retains blocking authority',
-    status: (() => {
-      reset();
-      writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
-      const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
-      const site2 = makeSite('site-2', { bodyText: 'Careful local roofing teams inspect every flashing joint while summer crews document gutters and repair worn tiles.' });
-      runPerSite(perSiteHandoff('site-1', site1));
-      runPerSite(perSiteHandoff('site-2', site2));
-      const near = runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-near')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
-      const nearMetric = near.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
-      const structuralMetrics = ['dom_structural_similarity', 'url_slug_jaccard', 'design_system_uniqueness'] as const;
-      const structuralMetricsPass = structuralMetrics.every((metric) => near.pairwise.find((pair) => pair.metric === metric)?.status === 'pass');
-
-      reset();
-      writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
-      const site3 = makeSite('site-1', { bodyText: 'Roof specialists assess slate condition, chimney seals, drainage routes, and attic ventilation during a complete property survey.' });
-      const site4 = makeSite('site-2', { bodyText: 'Homeowners receive practical guidance about weatherproof materials, maintenance schedules, qualified contractors, warranties, and seasonal leak prevention.' });
-      runPerSite(perSiteHandoff('site-1', site3));
-      runPerSite(perSiteHandoff('site-2', site4));
-      const distinct = runNetworkComparison(networkHandoff([join(site3, '08-audit', 'per-site-comparison-payload.json'), join(site4, '08-audit', 'per-site-comparison-payload.json')], 'content-distinct')) as { overall_status: string; pairwise: Array<{ metric: string; value: number }> };
-      const distinctMetric = distinct.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
-      return near.overall_status === 'blocked'
-        && nearMetric?.status === 'fail'
-        && structuralMetricsPass
-        && nearMetric.value > 0
-        && nearMetric.value < 1
-        && distinct.overall_status === 'pass'
-        && distinctMetric !== undefined
-        && nearMetric.value > distinctMetric.value
-        ? 'pass'
-        : 'fail';
-    })()
-  });
-
-  results.push({
-    name: 'content shingles suppress shared chrome, preserve page prose, and remain canonical',
-    status: (() => {
-      reset();
-      writeBaseConfig({ sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
-      const shared = 'Trusted roof advice contact our team today';
-      const site = makeSite('site-1', {
-        pages: 2,
-        pageBodyTexts: [`${shared} detailed slate inspection protects historic homes`, `${shared} emergency leak repairs protect busy households`]
-      });
-      const peer = makeSite('site-2', {
-        pages: 2,
-        pageBodyTexts: [`${shared} concise tile maintenance notes`, `${shared} seasonal gutter planning supports rural properties`]
-      });
-      runPerSite(perSiteHandoff('site-1', site));
-      runPerSite(perSiteHandoff('site-2', peer));
-      const payload = readJsonFile<{ content_shingles: Array<{ shingle_hashes: string[] }> }>(join(site, '08-audit', 'per-site-comparison-payload.json'));
-      const hashes = payload.content_shingles.flatMap((page) => page.shingle_hashes);
-      const comparison = runNetworkComparison(networkHandoff([
-        join(site, '08-audit', 'per-site-comparison-payload.json'),
-        join(peer, '08-audit', 'per-site-comparison-payload.json')
-      ], 'shared-chrome')) as { overall_status: string };
-      return comparison.overall_status === 'pass'
-        && hashes.length > 0
-        && hashes.every((hash) => /^[0-9a-f]{16}$/.test(hash))
-        && payload.content_shingles.every((page) => JSON.stringify(page.shingle_hashes) === JSON.stringify([...new Set(page.shingle_hashes)].sort()))
-        ? 'pass'
-        : 'fail';
-    })()
-  });
-
-  results.push({
-    name: 'empty content overlap is zero and threshold equality passes',
-    status: (() => {
-      reset();
-      writeBaseConfig({ cross_site_content_overlap_threshold: 0, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
-      const site1 = makeSite('site-1', { bodyText: 'Tiny text.' });
-      const site2 = makeSite('site-2', { bodyText: 'Brief copy.' });
-      runPerSite(perSiteHandoff('site-1', site1));
-      runPerSite(perSiteHandoff('site-2', site2));
-      const result = runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-empty')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
-      const metric = result.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
-      return result.overall_status === 'pass' && metric?.value === 0 && metric.status === 'pass' ? 'pass' : 'fail';
-    })()
-  });
+  results.push(contentOverlapSensitivityCase(), contentShingleSuppressionCase(), emptyContentOverlapCase());
 
   results.push(expectHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', 'PAYLOAD_SCHEMA_VERSION_MISMATCH', () => {
     const fixture = runPassingNetwork();
