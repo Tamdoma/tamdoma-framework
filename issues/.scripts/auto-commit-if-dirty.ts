@@ -151,7 +151,7 @@ function runSelfTest(): void {
   const prefixLookalikeReport = runAutoCommit(prefixLookalikeFixture.root, "sample", "do not commit lookalike");
   assert(prefixLookalikeReport.includes("No eligible deliverable paths") && prefixLookalikeReport.includes("Skipped 1 foreign issue-folder path"), "expected prefix lookalike to remain foreign");
 
-  // Boundary-spanning renames are an unsupported finalize input; ordinary issue-folder dirt is skipped without rename reconciliation.
+  // Boundary-spanning renames are an unsupported finalize input; foreign issue-folder dirt is skipped without rename reconciliation.
 
   console.log("auto-commit-if-dirty: self-test ok");
 }
