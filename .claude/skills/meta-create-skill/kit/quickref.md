@@ -10,6 +10,8 @@ bindings:
 
 Default-loaded context for `meta-create-skill`. Use this 80/20 list to create consistent, discoverable skills that match the flat skills architecture.
 
+- Cross-skill directives follow `/.claude/workflow/skill-shape-contract.md#cross-skill-lane-annotation` and copy its canonical lane sentence verbatim.
+
 ## Output Target
 
 Create a new skill folder at:

@@ -126,6 +126,13 @@ libraries:
 
 # [Skill Name]
 
+<!-- Cross-skill invocation: when body prose directs execution of another registered skill,
+     append this sentence verbatim at the adjacency position defined by
+     /.claude/workflow/skill-shape-contract.md#cross-skill-lane-annotation:
+     Cross to that skill through the canonical lane: draft the handoff with
+     `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`.
+     Native `Skill` invocation is rejected by design. -->
+
 ## Purpose
 
 [2-3 sentences: what this produces and why it's valuable]

@@ -30,7 +30,7 @@ Aborts teardown while the network is in `tearing_down` or `cooldown`.
 ## Process
 
 1. Require network state `tearing_down` or `cooldown`.
-2. Invoke `admin-satellite-network-decommission` with action `abort`.
+2. Invoke `admin-satellite-network-decommission` with action `abort`. Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.
 3. Preserve the teardown audit trail.
 4. Regenerate STATUS.html after the transition.
 
