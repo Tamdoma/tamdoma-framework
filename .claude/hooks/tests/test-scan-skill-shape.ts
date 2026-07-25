@@ -509,6 +509,50 @@ test('T39 tilde-fenced directives are skipped like backtick fences', () => {
   assert(toExitCode(report) === 0, `Expected a tilde-fenced directive to be skipped, got ${toExitCode(report)}`);
 });
 
+test('T41 an annotation preceding its directive does not satisfy adjacency', () => {
+  const beforeOnSameListItem = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `- ${laneSentence} Now Run \`admin-target-skill\`.`)
+  });
+  const beforeInSameBlock = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `${laneSentence}\nRun \`admin-target-skill\`.`)
+  });
+  assert(toExitCode(beforeOnSameListItem) === 1, `Expected a preceding annotation on the same list item to stay blocking, got ${toExitCode(beforeOnSameListItem)}`);
+  assert(toExitCode(beforeInSameBlock) === 1, `Expected a preceding annotation in the same block to stay blocking, got ${toExitCode(beforeInSameBlock)}`);
+});
+
+test('T42 indentation does not change a directive form', () => {
+  const indentedListItem = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `  - Run \`admin-target-skill\`.\n\n${laneSentence}`)
+  });
+  const indentedTableRow = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `  | Run \`admin-target-skill\`. | x |\n\n${laneSentence}`)
+  });
+  assert(toExitCode(indentedListItem) === 1, `Expected an indented list item to keep the list-item window, got ${toExitCode(indentedListItem)}`);
+  assert(toExitCode(indentedTableRow) === 1, `Expected an indented table row to keep the table-cell window, got ${toExitCode(indentedTableRow)}`);
+});
+
+test('T43 a tab after the list marker keeps the list-item form', () => {
+  const tabbedListItem = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `-\tRun \`admin-target-skill\`.\n\n${laneSentence}`)
+  });
+  const tabbedOrderedItem = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `1.\tRun \`admin-target-skill\`.\n\n${laneSentence}`)
+  });
+  const tabbedSibling = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `- Run \`admin-target-skill\`.\n  -\t${laneSentence}`)
+  });
+  assert(toExitCode(tabbedListItem) === 1, `Expected a tab-separated bullet to keep the list-item window, got ${toExitCode(tabbedListItem)}`);
+  assert(toExitCode(tabbedOrderedItem) === 1, `Expected a tab-separated ordered item to keep the list-item window, got ${toExitCode(tabbedOrderedItem)}`);
+  assert(toExitCode(tabbedSibling) === 1, `Expected a tab-separated sibling item to close the preceding item's window, got ${toExitCode(tabbedSibling)}`);
+});
+
 test('T40 a following block annotates only its own directive', () => {
   const report = run({
     ...compliantTree('admin-target-skill'),

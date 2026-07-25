@@ -150,6 +150,7 @@ const FINDING_CLASSIFICATION: Record<FindingKind, 'blocking' | 'report-only'> = 
 };
 const CROSS_SKILL_DIRECTIVE_VERBS = ['Run', 'Invoke', 'Delegate', 'Dispatch', 'Spawn'] as const;
 const CROSS_SKILL_LANE_SENTENCE = 'Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.';
+const CROSS_SKILL_LIST_MARKER = /^\s*(?:[-*+]|\d+[.)])[ \t]/;
 
 function defaultRoot(): string {
   return path.resolve(__dirname, '../../..');
@@ -512,51 +513,65 @@ function checkLeafStatic(skill: Skill, root: string): Finding[] {
   return findings;
 }
 
+function fencedLineIndices(lines: readonly string[]): ReadonlySet<number> {
+  const fenced = new Set<number>();
+  let fenceMarker = '';
+  for (let index = 0; index < lines.length; index++) {
+    const fenceMatch = lines[index].match(/^\s*(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      fenceMarker = fenceMarker === '' ? fenceMatch[1] : lines[index].trim().startsWith(fenceMarker) ? '' : fenceMarker;
+      fenced.add(index);
+      continue;
+    }
+    if (fenceMarker !== '') fenced.add(index);
+  }
+  return fenced;
+}
+
+function blockEndIndex(lines: readonly string[], from: number): number {
+  let end = from;
+  while (end + 1 < lines.length && lines[end + 1].trim() !== '') end++;
+  return end;
+}
+
+function crossSkillAdjacentText(lines: readonly string[], index: number): string {
+  const trimmed = lines[index].trim();
+  if (CROSS_SKILL_LIST_MARKER.test(trimmed)) {
+    let end = index;
+    while (end + 1 < lines.length) {
+      const next = lines[end + 1];
+      if (next.trim() === '' || CROSS_SKILL_LIST_MARKER.test(next) || !/^\s+/.test(next)) break;
+      end++;
+    }
+    return lines.slice(index, end + 1).join('\n');
+  }
+  if (trimmed.startsWith('|')) return lines[index];
+
+  const blockEnd = blockEndIndex(lines, index);
+  let next = blockEnd + 1;
+  while (next < lines.length && lines[next].trim() === '') next++;
+  const following = next < lines.length ? lines.slice(next, blockEndIndex(lines, next) + 1) : [];
+  return [...lines.slice(index, blockEnd + 1), ...following].join('\n');
+}
+
 function checkCrossSkillLane(skill: Skill, skillNames: ReadonlySet<string>, root: string): Finding[] {
   const findings: Finding[] = [];
   const lines = skill.content.split('\n');
+  const fenced = fencedLineIndices(lines);
   const directivePattern = new RegExp(`\\b(?:${CROSS_SKILL_DIRECTIVE_VERBS.join('|')})\\s+\\\`([^\\\`]+)\\\``, 'g');
-  let fenceTicks = '';
 
   for (let index = 0; index < lines.length; index++) {
-    const line = lines[index];
-    const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
-    if (fenceMatch) {
-      fenceTicks = fenceTicks === '' ? fenceMatch[1] : line.trim().startsWith(fenceTicks) ? '' : fenceTicks;
-      continue;
-    }
-    if (fenceTicks !== '') continue;
+    if (fenced.has(index)) continue;
 
-    const directives = [...line.matchAll(directivePattern)].filter((match) => skillNames.has(match[1]));
+    const directives = [...lines[index].matchAll(directivePattern)].filter((match) => skillNames.has(match[1]));
     if (directives.length === 0) continue;
 
-    const trimmed = line.trim();
-    const isTableRow = trimmed.startsWith('|');
-    let adjacentText = line;
-    if (/^(?:[-*+] |\d+[.)] )/.test(trimmed)) {
-      for (let cursor = index + 1; cursor < lines.length; cursor++) {
-        if (lines[cursor].trim() === '' || /^\s*(?:[-*+] |\d+[.)] )/.test(lines[cursor])) break;
-        if (!/^\s+/.test(lines[cursor])) break;
-        adjacentText += `\n${lines[cursor]}`;
-      }
-    } else if (isTableRow) {
-      adjacentText = line;
-    } else {
-      let blockEnd = index;
-      while (blockEnd + 1 < lines.length && lines[blockEnd + 1].trim() !== '') blockEnd++;
-      adjacentText = lines.slice(index, blockEnd + 1).join('\n');
-      let next = blockEnd + 1;
-      while (next < lines.length && lines[next].trim() === '') next++;
-      if (next < lines.length) {
-        let nextEnd = next;
-        while (nextEnd + 1 < lines.length && lines[nextEnd + 1].trim() !== '') nextEnd++;
-        adjacentText += `\n${lines.slice(next, nextEnd + 1).join('\n')}`;
-      }
-    }
+    const isTableRow = lines[index].trim().startsWith('|');
+    const adjacentText = crossSkillAdjacentText(lines, index);
 
-    for (let directiveIndex = 0; directiveIndex < directives.length; directiveIndex++) {
-      const start = directives[directiveIndex].index ?? 0;
-      const searchFrom = start + directives[directiveIndex][0].length;
+    for (const directive of directives) {
+      const start = directive.index ?? 0;
+      const searchFrom = start + directive[0].length;
       const following = [...adjacentText.slice(searchFrom).matchAll(directivePattern)].find((match) => skillNames.has(match[1]));
       const nextDirective = following === undefined ? adjacentText.length : searchFrom + (following.index ?? 0);
       const cellOffset = isTableRow ? adjacentText.slice(start).search(/(?<!\\)\|/) : -1;
