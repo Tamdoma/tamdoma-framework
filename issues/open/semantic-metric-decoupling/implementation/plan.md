@@ -119,7 +119,65 @@ Last, because renames must be final before index rows are written. Then run the 
 
 ## Review Addendum
 
-Independent QA reproduced both required verification gates and found the implementation materially compliant. Its one low-severity fixture-evidence finding was repaired by explicitly asserting that `dom_structural_similarity`, `url_slug_jaccard`, and `design_system_uniqueness` all pass while content overlap alone blocks; both verification gates passed again after the repair. Historical S0 evidence (the pre-runtime-edit green run and the exact expected-failure set for S1-S6) was not reproducible from the final worktree, so those checklist items remain unchecked as historical verification gaps rather than product defects.
+Implementer/QA record: independent QA reproduced both required verification gates and found the implementation materially compliant. Its one low-severity fixture-evidence finding was repaired by explicitly asserting that `dom_structural_similarity`, `url_slug_jaccard`, and `design_system_uniqueness` all pass while content overlap alone blocks; both verification gates passed again after the repair. Historical S0 evidence (the pre-runtime-edit green run and the exact expected-failure set for S1-S6) was not reproducible from the final worktree, so those checklist items remain unchecked as historical verification gaps rather than product defects.
+
+### Review - Codex
+
+- Last review date: 2026-07-25
+- Checked by agent: Codex
+- Checker LLM: Pi agent session (model label unavailable)
+- Addendum authored by: Codex
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: The implementation satisfies the behavior, migration, deletion, rename, grounding-index, and regression contracts. The final-state verification is green; only the unreproducible historical S0 sequencing evidence remains as a disclosed testing gap, not a required product fix.
+
+#### Fix Checklist
+
+- [x] No required fixes found.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-SIZE-01 — low — Function size — `test/run-fixtures.ts` `run` measured 471 physical lines (lines 959-1429) versus the 50-line advisory threshold; the change increased this pre-existing runner by adding the new fixture cases, and the smallest remedy is to extract those cases into named case functions.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because the repository has no configured Sonar-compatible analyzer for this surface; the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — not measured because Halstead Volume was not produced and a line-count proxy is prohibited; the smallest optional analyzer is a TypeScript-capable Halstead/MI reporter.
+- AQ-DRY-01 — low — DRY — diff inspection found no clone family meeting 100 tokens and 10 lines and no re-inlined single-source constant; duplicate-line density was not mechanically measured because no project clone analyzer is configured, with `jscpd` the smallest optional analyzer.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared; qualitative inspection found no repeated I/O inside the cross-page containment loop, while payload freshness intentionally rebuilds each payload once under the existing audit contract.
+
+### Review - Claude
+
+- Last review date: 2026-07-25
+- Checked by agent: Claude
+- Checker LLM: claude-opus-5 (Claude Code session model label)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Both verification gates were reproduced green independently (`hooks:typecheck` clean, fixture suite exit 0) and the metric, migration, deletion, and rename contracts all hold against the live surface. One undeclared behavioral repair to unrelated Lighthouse sampling landed with no record in any plan section; it is empirically necessary but must be documented before merge.
+
+#### Fix Checklist
+
+- [ ] Record the undeclared `writeLocalQaLighthouseFixture` repair in the plan's durable grounding surfaces.
+  - Context: `test/run-fixtures.ts` now wraps the page path in `resolve()` before hashing the local-QA Lighthouse sample order. This is **necessary, not overscope** — reverting only that hunk and rerunning `bun run test:audit-satellite-network` fails with `LIGHTHOUSE_SAMPLE_DRIFT` (verified in this review pass). But it repairs a *pre-existing* path-dependence defect in a check this issue does not otherwise touch, and it appears in no `## Implementation Scope` entry, no R1-R8 item, no `## Doc/Code Tensions` entry, and no `## Addendum Log` line.
+  - [ ] Add a `## Doc/Code Tensions` entry: `sampledPageFiles` orders remaining pages by `sha256(entry.file_path)` where the audit side has already absolutized the path through `resolveRepoPathField`, while the fixture built a relative path — so the recorded sample order and the computed sample order agreed only by coincidence of repo location. Running the suite from a worktree path exposed it.
+  - [ ] Add a one-line `## Addendum Log` entry attributing the repair to this issue so a later maintainer does not revert it as unrelated noise.
+  - [ ] No code change is required; the current `resolve()` form is correct because it makes the fixture mirror the audit engine's own path handling.
+- [ ] Reconcile R3's deletion claim with the on-disk state.
+  - Context: R3 checks "Three `test/fixtures/EMBEDDING_*/` directories deleted", but all three directories still exist in the worktree as empty directories. The claim is true in git terms — `git ls-files` tracks none of them and the three `setup.ts` files are recorded as deleted — so this is untracked working-tree residue that git prunes when main checks out the merge. It is not a product defect and not a regression.
+  - [ ] Either remove the three empty directories in the worktree, or amend the R3 wording to say the tracked fixture files are deleted.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared; `maxContainment` constructs `new Set(rightPage.shingle_hashes)` inside the outer `left.flatMap`, so it builds L×R sets where R would suffice, a hoistable loop invariant (sidecar: "hoist loop invariants"). Page counts per site are small, so the smallest remedy — precomputing the right-hand sets once above the outer loop — is optional.
+- AQ-SIZE-01 — low — Function size — independently reproduced Codex's measurement: `run` in `test/run-fixtures.ts` spans lines 959-1429, 471 physical lines, versus the 50-line threshold; pre-existing debt that this diff grew rather than created.
+- AQ-COMPLEXITY-01 — low — Complexity — recounted the three new helpers under the sidecar's counting rules: `contentShingles` 2 (base plus the `||` short-circuit in `text.toLowerCase().match(...) || []`), `suppressInvariantShingles` 2 (base plus `if`), `maxContainment` 3 (base, empty-pair `if`, final ternary) against the threshold of 10. All pass. Note the implementer's `## Quality Self-Check` records `contentShingles` as 1; the sidecar counts short-circuit conditions, so 2 is the reproducible figure. No remedy indicated.
+- AQ-DEADCODE-01 — low — Dead code — measured clean: repo-wide grep finds zero surviving references to `bootstrap-embedding-fixture`, `provider-embedding-hash`, `bootstrapEmbeddingFixture`, or `EMBEDDING_PROVIDER_UNREACHABLE`, and `withEnv`, `nonEmpty`, `commandOutput`, and `writeJson` all retain live call sites. No new unused export was introduced.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because the repository has no configured Sonar-compatible analyzer; the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — not measured because Halstead Volume was not produced and a line-count proxy is prohibited; the smallest optional analyzer is a TypeScript-capable Halstead/MI reporter.
+- AQ-DRY-01 — low — DRY and churn — no clone family meeting both 100 tokens and 10 lines and no re-inlined single-source constant found by diff inspection; duplicate-line density not mechanically measured because no clone analyzer is configured, with `jscpd` the smallest optional analyzer.
+- AQ-AGENTMD-01 — low — Agent Markdown — the reference-index rows added by S7 exceed the five rows R7 required, adding rows for the three schema files, `kit/quickref.md`, `subroutines/validation/preflight.md`, and `test/run-fixtures.ts`. These files were changed by the issue and the plan's own `## Doc/Code Tensions` flags index drift, so the additions are defensible; recorded as scope observation only.
 
 ## Regression Checklist
 
@@ -254,3 +312,5 @@ Assessed changed-file inventory: the satellite-audit runtime, schemas, wrappers,
 - Implementation synthesis: merged both independent implementation positions and both rebuttals into an eight-step ordered execution contract. Adopted Codex's surface inventory and array-ordering mechanism, adopted Claude's fixture-harness prerequisite and version-wave grouping, corrected Codex's step-1/step-4 version contradiction, resolved the halt-marker fork against the marker directory on measured evidence (22 directories vs 30 thrown codes), surfaced and settled `network-deploy-readiness.json` as a fourth versioned artifact, moved the score-gradient assertion from the distinct case to the near-duplicate case, and corrected the halt-detail mechanism against `AuditHalt`'s two-string constructor. No fork left open.
 - Implementation quality pass: assessed the complete managed-worktree diff against the advisory quality bands before independent QA; no blocking quality defect or advisory threshold exceedance was observed, with cognitive complexity, maintainability index, and duplicate density explicitly left unmeasured where no project analyzer exists.
 - Independent QA pass: reproduced typecheck, the full satellite-audit fixture suite, scoped legacy-term search, and diff cleanliness; corrected the manual McCabe count for `suppressInvariantShingles`; the one structural-metric fixture assertion finding was repaired and both verification gates passed again.
+- 2026-07-25 — Review cycle 1, checked by Codex (Pi agent session, model label unavailable): merge-ready with no required fixes; five advisory items, three of them explicit measurement gaps where no analyzer is configured.
+- 2026-07-25 — Review cycle 1, checked by Claude (claude-opus-5): two required fixes, both documentation-grade; eight advisory items, three of them explicit measurement gaps. Reproduced both verification gates independently and empirically established that the undeclared `resolve()` repair in `writeLocalQaLighthouseFixture` is necessary rather than overscope by reverting the hunk and observing `LIGHTHOUSE_SAMPLE_DRIFT`. Also reconciled a live divergence between the control-root and worktree copies of this file, in which the implementer's checked regression items existed only in the control root while the peer reviewer's subsection existed only in the worktree.
