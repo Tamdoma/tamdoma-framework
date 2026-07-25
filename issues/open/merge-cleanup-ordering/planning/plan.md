@@ -8,7 +8,7 @@ Outcome sought: A standalone issue merge completes its finalize and cleanup step
 
 Why this matters now: Both defects fired on a single real merge and both required hand-run git commands. The manual workaround removed the worktree outside the ownership boundary the scripts exist to enforce, so every recurrence silently trades a safety check for operator improvisation.
 
-Constraints and exclusions: Repo-local TypeScript under `issues/.scripts/` is the change surface. The `merge-issue` skill definition lives outside this repository at `C:/Users/ijura/.claude/skills/merge-issue/SKILL.md` and cannot be edited by a repo issue.
+Constraints and exclusions: Repo-local TypeScript under `issues/.scripts/` is the primary change surface. The `merge-issue` skill definition lives outside this repository in three byte-identical global copies - `C:/Users/ijura/.claude/skills/merge-issue/SKILL.md`, `C:/Users/ijura/.codex/skills/merge-issue/SKILL.md`, and `C:/Users/ijura/.pi/agent/skills/merge-issue/SKILL.md`. Its step order is not changed by this issue, but the two sentences describing what the changed scripts do become inaccurate once the repair lands, and any edit to one copy must be applied to all three byte-identically.
 
 Decision trigger: Planning is settled when the brief names which of the two defects this issue fixes, which repair shape each one takes, and what verification proves it.
 
@@ -17,6 +17,7 @@ Decision trigger: Planning is settled when the brief names which of the two defe
 - `issues/.scripts/prune-worktree.ts` - `removeManagedWorktree` and its self-test fixtures.
 - `issues/.scripts/auto-commit-if-dirty.ts` - `runAutoCommit`, `isIssueLifecyclePath`, `createFixtureRepo`, and its self-test fixtures.
 - `issues/.scripts/lifecycle.ts` - `resolveIssueArtifactOwnership` and `isOwnedIssueArtifactPath`, read and consumed as the existing ownership primitive; not modified.
+- `merge-issue` `SKILL.md`, all three global copies - the NORMALIZE sentence describing `auto-commit-if-dirty.ts` and the two `## Support Files` bullets for `auto-commit-if-dirty.ts` and `prune-worktree.ts`. Descriptive text only; no workflow step order, step count, or command changes.
 
 ## Non-Goals
 
@@ -24,7 +25,8 @@ Decision trigger: Planning is settled when the brief names which of the two defe
 - No change to `classify-merged-issue-roots.ts` sweep verdicts.
 - No change to lifecycle phase semantics or the `transition` verb.
 - No new exported symbol in `lifecycle.ts`, and no change to `resolveIssueArtifactOwnership` or `isOwnedIssueArtifactPath` signatures or semantics.
-- No edit to the out-of-repo `merge-issue` skill definition.
+- No change to the `merge-issue` workflow itself: its five steps, their order, the commands they invoke, and the pinned finalize message template all stay exactly as they are. Only the prose describing the two changed scripts is corrected, and only where the repair makes it false.
+- No edit to any other global skill copy. `consult-issue`, `check-issue`, `implement-issue`, and the rest are untouched by this issue even though they follow the same three-copy replication rule.
 - No rename reconciliation. Boundary-spanning renames stay an unsupported finalize input, as the existing suite comment already records (`issues/.scripts/auto-commit-if-dirty.ts:130`).
 - No unification of `parsePorcelainPaths` (`issues/.scripts/auto-commit-if-dirty.ts:13-26`) with the near-identical `porcelainPaths` (`issues/.scripts/prune-worktree.ts:25-38`). Real duplication, legitimate follow-up, deliberately out of scope for a merge-blocking bug fix.
 - No new `.claude/docs/reference-index.md` rows for the unindexed `issues/.scripts/` helpers; `issues/` sits outside `grounding.indexed_scopes`, and closing that gap would widen what the index claims to cover.
@@ -54,6 +56,8 @@ Two failures, both reproduced on the `resume-dispatch-semantics` merge on 2026-0
 - Foreign dirt left behind by finalize does not stop our scripts. `runAutoCommit` returns its skip report and the CLI exits 0; the stop arrives one step later when git refuses the NORMALIZE rebase with an unstaged-changes error naming the file but not the ownership reason. The cross-issue hard stop in `merge-branch.ts` does not cover this case because `branchIssueArtifactDeltas` inspects committed branch deltas, not worktree dirt (`issues/.scripts/merge-branch.ts:51-59`). This is accepted behavior for this issue and is recorded so a future operator does not file it as a third defect.
 - Neither changed script's `--self-test` is wired into an aggregate verify target. `hooks:verify` delegates to `hooks:verify:core`, which covers hook typechecks, hook self-tests, parity, and a fixed test list, and includes none of these scripts (`package.json:87-88`). `lifecycle.ts --self-test` runs only under `framework:verify:core` (`package.json:75`). The three script suites must therefore be invoked explicitly; a green `hooks:verify` is not evidence that they passed.
 - Both scripts already ship `--self-test` fixture suites that construct real git repositories and managed worktrees, so each repair has an existing verification home and needs no new test harness.
+- The `merge-issue` skill that drives this sequence exists as three global copies, verified byte-identical in this pass by `diff` (148 lines each): `C:/Users/ijura/.claude/skills/merge-issue/SKILL.md`, `C:/Users/ijura/.codex/skills/merge-issue/SKILL.md`, `C:/Users/ijura/.pi/agent/skills/merge-issue/SKILL.md`. This mirrors the replication rule `consult-issue` states about itself, except that `consult-issue` carries deliberate Claude/Codex role-swap adaptations while `merge-issue` carries none - so for `merge-issue` the three copies must remain literally identical, and a `diff` returning empty across all three is the verification.
+- Two sentences in that skill describe the changed scripts and become false once the repair lands. NORMALIZE calls a dirty target worktree "a residual safety net for the rare uncommitted-at-merge path" (`merge-issue/SKILL.md` - `## Merge Workflow` step 1); after the repair, own issue-folder dirt at merge time is the routine case, not the rare one - it is exactly what defect B was reported against. And `## Support Files` describes `prune-worktree.ts` with its ownership boundary but describes `auto-commit-if-dirty.ts` only as "commits dirty worktree changes or reports clean", with no ownership qualifier at all (`merge-issue/SKILL.md` - `## Support Files`). That asymmetry is precisely the contradiction this issue removes from the code, so leaving it in the skill text would preserve the defect's mental model after the defect is gone.
 
 ## Judge Synthesis
 
@@ -93,7 +97,9 @@ Two localized production edits, no new abstraction, no new harness.
 
    `eligiblePaths` is the complement; `skippedIssuePaths` is the match set. `isIssueLifecyclePath` keeps its hardcoded `issues/open/` literal - `merge-branch.ts:53` hardcodes the same literal, so this is the established sibling-script pattern and routing it through `activeIssuesRoot` would introduce a third convention during a bug fix. The skipped-path report is reworded to name foreignness, since after the repair a skipped path is by definition another issue's.
 
-Verification lands in the shipped `--self-test` suites plus `bun run hooks:verify`, with the script suites invoked explicitly because no verify aggregate covers them.
+3. **`merge-issue` `SKILL.md`, all three global copies** - correct the two sentences the repair falsifies, and only those. In NORMALIZE, drop the "rare uncommitted-at-merge path" characterization, since own issue-folder dirt at merge time is the routine case the repair exists to handle. In `## Support Files`, give the `auto-commit-if-dirty.ts` bullet the same ownership qualifier its `prune-worktree.ts` sibling already carries, so both bullets describe one ownership rule instead of two. Apply the identical edit to `.claude`, `.codex`, and `.pi/agent`, then prove equality with `diff`. No step order, step count, command, or finalize-message change.
+
+Verification lands in the shipped `--self-test` suites plus `bun run hooks:verify`, with the script suites invoked explicitly because no verify aggregate covers them. The skill copies have no test harness, so their verification is the byte-equality `diff` plus a read-back that no step, command, or message template moved.
 
 ## Detailed Checklist
 
@@ -127,7 +133,18 @@ Verification lands in the shipped `--self-test` suites plus `bun run hooks:verif
 - [ ] `auto-commit-if-dirty.ts`: keep prefix-lookalike coverage so `issues/open/sample-extra/...` classifies as foreign.
 - [ ] `auto-commit-if-dirty.ts`: preserve the existing clean-worktree and deliverable-only fixtures unchanged.
 
-**Workstream 4 - verification and regression**
+**Workstream 4 - `merge-issue` skill copies (all three, byte-identical)**
+
+- [ ] Confirm the three copies are still byte-identical before editing: `diff` `.claude/skills/merge-issue/SKILL.md` against `.codex/skills/merge-issue/SKILL.md` and against `.pi/agent/skills/merge-issue/SKILL.md`, both empty. If they have drifted, stop and reconcile before making any edit.
+- [ ] In `## Merge Workflow` step 1 (NORMALIZE), remove the "rare uncommitted-at-merge path" framing so a dirty target worktree reads as an expected finalize input rather than an exception.
+- [ ] In `## Support Files`, extend the `auto-commit-if-dirty.ts` bullet with the ownership qualifier its `prune-worktree.ts` sibling already carries: own issue artifacts are committed alongside deliverables, foreign issue paths are skipped and reported.
+- [ ] Optionally note in the `prune-worktree.ts` bullet that removal succeeds after the issue root has already been deleted, since FINALIZE deletes it one step earlier.
+- [ ] Apply the identical edit to all three copies; write, do not hand-retype.
+- [ ] Re-run both `diff` pairs and confirm both are empty.
+- [ ] Confirm by read-back that step count, step order, every `bun issues/.scripts/...` command string, and the pinned `feat(<slug>): finalize changes` message template are unchanged.
+- [ ] Sequence this workstream after the script repair is green, so the prose describes shipped behavior rather than intended behavior.
+
+**Workstream 5 - verification and regression**
 
 - [ ] `bun issues/.scripts/prune-worktree.ts --self-test` green.
 - [ ] `bun issues/.scripts/auto-commit-if-dirty.ts --self-test` green.
@@ -141,6 +158,8 @@ Verification lands in the shipped `--self-test` suites plus `bun run hooks:verif
 - [ ] No change to `merge-branch.ts`, `classify-merged-issue-roots.ts`, `resolve-worktree.ts`, or the `transition` verb.
 - [ ] No change to `resolveIssueArtifactOwnership` or `isOwnedIssueArtifactPath` signatures or semantics, and no new exported symbol in `lifecycle.ts`.
 - [ ] No `.claude/docs/reference-index.md` rows added.
+- [ ] The three `merge-issue` `SKILL.md` copies remain byte-identical to each other after the edit, and no workflow step, command, or message template moves.
+- [ ] No other global skill copy is touched.
 - [ ] Foreign-issue dirt remains uncommittable, and worktrees carrying foreign dirt remain unremovable.
 - [ ] Segment-aware matching is preserved throughout; prefix lookalikes stay foreign.
 
@@ -160,6 +179,7 @@ Verification lands in the shipped `--self-test` suites plus `bun run hooks:verif
 - `bun issues/.scripts/prune-worktree.ts --self-test` and `bun issues/.scripts/auto-commit-if-dirty.ts --self-test` cover both defects with fixtures that fail before the repair.
 - `bun issues/.scripts/merge-branch.ts --self-test` and `bun issues/.scripts/lifecycle.ts --self-test` stay green.
 - `bun run hooks:verify` exits 0.
+- The `merge-issue` `SKILL.md` copies at `.claude/skills/`, `.codex/skills/`, and `.pi/agent/skills/` are byte-identical to each other, describe the repaired auto-commit behavior including its ownership boundary, and retain their original step order, commands, and finalize-message template.
 
 ## Done Means
 
@@ -173,6 +193,7 @@ A standalone issue merge runs finalize, rebase, merge, and cleanup entirely thro
 - `issues/.scripts/auto-commit-if-dirty.ts` - `runAutoCommit`, `isIssueLifecyclePath`, `createFixtureRepo`, `runSelfTest`: the ownership-blind skip that causes defect B, and the standalone-only fixture repo.
 - `issues/.scripts/merge-branch.ts` - `runMerge`, `mergeOwnIssueArtifactDeltas`, `restoreOwnIssueRoot`, `branchIssueArtifactDeltas`: the downstream consumer that both bounds the blast radius and changes route.
 - `package.json` - `hooks:verify`, `hooks:verify:core`, `framework:verify:core`: which self-tests the aggregate verify targets actually run.
+- `C:/Users/ijura/.claude/skills/merge-issue/SKILL.md`, `C:/Users/ijura/.codex/skills/merge-issue/SKILL.md`, `C:/Users/ijura/.pi/agent/skills/merge-issue/SKILL.md` - `## Merge Workflow` step 1, `## Support Files`: the workflow step order that produces both defects, the prose the repair falsifies, and the three-copy replication surface. Verified byte-identical by `diff` in this pass.
 - `.claude/docs/reference-index.md` - checked for rows covering these scripts.
 
 ## Doc/Code Tensions
@@ -180,8 +201,12 @@ A standalone issue merge runs finalize, rebase, merge, and cleanup entirely thro
 - `.claude/docs/reference-index.md` carries a row for `issues/.scripts/classify-merged-issue-roots.ts` but none for `prune-worktree.ts`, `auto-commit-if-dirty.ts`, `merge-branch.ts`, or `resolve-worktree.ts`. `issues/` is not listed in `grounding.indexed_scopes` in `issues/config.yaml`, so the index is inconsistent with its own declared scope: one sibling script is indexed and the rest are not. Recorded as an observation; the operator scoped it out of this issue, so the inconsistency stands.
 - `bun run hooks:verify` is treated across the issue artifacts as the umbrella verification gate, but `hooks:verify:core` invokes none of the `issues/.scripts/` suites, and `lifecycle.ts --self-test` runs only under `framework:verify:core` (`package.json:75`, `package.json:87-88`). A green `hooks:verify` is therefore not evidence that the changed scripts' fixtures passed. Resolved inside this issue by naming the four suites explicitly in the checklist rather than by rewiring the verify targets.
 
+- The `merge-issue` skill's `## Support Files` section describes `prune-worktree.ts` with an explicit ownership boundary ("using `--force` only when all dirty paths are inside the owned standalone issue root or owning series container") but describes `auto-commit-if-dirty.ts` with none. That documented asymmetry is the same contradiction the code carries and this issue removes: one script ownership-aware, the other ownership-blind. Resolved inside this issue by giving both bullets one ownership rule. Related: NORMALIZE frames dirty-at-merge as "the rare uncommitted-at-merge path", which the reported defect contradicts - the issue's own `plan.md` review addendum is dirty at merge time on the normal path.
+- The earlier version of this brief asserted the `merge-issue` skill "cannot be edited by a repo issue" and named a single copy. Both halves were wrong: three copies exist, all writable, all byte-identical. Corrected in `## User Intent Snapshot`, `## Scope`, and `## Non-Goals` during synthesis follow-up.
+
 ## Addendum Log
 
 - 2026-07-25 - Issue created by Claude from the `resume-dispatch-semantics` merge follow-up; planning grill pass requested in the same invocation.
 - 2026-07-25 - Planning grill round 1 by Claude: four operator answers settled issue scope, both repair shapes, and the verification bar; no consultant position written in this pass.
 - 2026-07-25 - Planning synthesis by Claude from both independent positions and both rebuttal addendums; two forks resolved in Codex's favor, series fixture and merge-route recording adopted from both, verify-target coverage gap added from live `package.json`.
+- 2026-07-25 - Operator correction: the `merge-issue` skill has three global copies (`.claude`, `.codex`, `.pi/agent`), verified byte-identical. Scope extended to the two sentences the repair falsifies, with a byte-identical three-copy edit rule and `diff` verification; workflow steps, commands, and the finalize-message template stay out of scope.
