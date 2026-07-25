@@ -79,7 +79,7 @@ Per defect, red then green. The two scripts are independent modules with indepen
 - [x] Add the series-leaf fixture using a `leaf` worktree: leaf artifact root plus the exact shared `state.yaml` and `SERIES.md` eligible, sibling-leaf path skipped.
 - [x] Keep prefix-lookalike coverage: `issues/open/sample-extra/...` classifies as foreign. This is the one input a naive `startsWith` on the artifact root would silently misclassify, which is why the segment-aware behavior is worth pinning.
 - [x] Preserve the existing clean-worktree and deliverable-only fixtures unchanged.
-- [x] Run `bun issues/.scripts/auto-commit-if-dirty.ts --self-test`; confirm the inverted and new fixtures fail for ownership reasons, not wiring reasons.
+- [x] Run `bun issues/.scripts/auto-commit-if-dirty.ts --self-test` before the production edit; confirm the suite first fails at `ownDirtFixture` because the pre-repair filter commits only the deliverable and leaves the owned issue path excluded. Later fixtures were not independently reached in the fail-fast red run.
 
 **Step 4 - auto-commit edit, green.**
 
@@ -98,21 +98,21 @@ Per defect, red then green. The two scripts are independent modules with indepen
 
 **Step 6 - out-of-repo skill copies, last.**
 
-- [ ] Confirm the three copies are still byte-identical before editing; `diff` `.claude` against `.codex` and against `.pi/agent`, both empty. Stop and reconcile if they have drifted.
+- [x] Confirm the three copies are still byte-identical before editing; `diff` `.claude` against `.codex` and against `.pi/agent`, both empty. Stop and reconcile if they have drifted.
 - [x] In `## Merge Workflow` step 1 (NORMALIZE), remove the "rare uncommitted-at-merge path" framing so a dirty target worktree reads as an expected finalize input.
 - [x] In `## Support Files`, give the `auto-commit-if-dirty.ts` bullet the ownership qualifier its `prune-worktree.ts` sibling already carries: own issue artifacts are committed alongside deliverables, foreign issue paths are skipped and reported.
-- [ ] Apply the identical replacement to all three copies by write, not by retyping.
+- [x] Apply the identical replacement to all three copies by write, not by retyping.
 - [x] Re-run both `diff` pairs; both empty.
-- [ ] Read back and confirm step count, step order, every `bun issues/.scripts/...` command string, and the pinned `feat(<slug>): finalize changes` template are unchanged.
+- [x] Read back and confirm step count, step order, every `bun issues/.scripts/...` command string, and the pinned `feat(<slug>): finalize changes` template are unchanged.
 
 ## Review Addendum
 
 ### Quality Self-Check
 
-Assessed changed-file inventory: `issues/.scripts/prune-worktree.ts` and `issues/.scripts/auto-commit-if-dirty.ts` as TypeScript, measured from `git diff --stat`, `git diff --numstat`, and manual changed-function counts; the three global `merge-issue/SKILL.md` copies are Agent Markdown rollout surfaces outside the repository and were checked by byte comparison. No new file, export, dependency, or abstraction was introduced.
+Assessed changed-file inventory: `issues/.scripts/prune-worktree.ts` and `issues/.scripts/auto-commit-if-dirty.ts` as TypeScript, plus this implementation plan and the three global `merge-issue/SKILL.md` Agent Markdown rollout surfaces, measured from `git diff --stat`, `git diff --numstat`, manual changed-function counts, and byte comparison. The C-fix pass changes only one accuracy comment and review evidence in this plan; it introduces no new file, export, dependency, abstraction, or production branch.
 
 - AQ-FUNCTION-SIZE-01 — low — Function size — direct brace-bounded physical-line count measured `auto-commit-if-dirty.ts` `runSelfTest` at 56 lines versus the 50-line threshold; `prune-worktree.ts` `runSelfTest` measured 46 lines and both `createFixtureRepo` functions measured 33 and 24 lines, below threshold. The exceeding function is an existing fixture function extended by the implementation contract, and extracting single-use fixture modes would add elements without changing production behavior, so no remedy is applied.
-- AQ-COMPLEXITY-01 — pass — Complexity — manual McCabe count on changed production functions measured `removeManagedWorktree` at 4 (`1` base, two `if` branches, one conditional expression) and `runAutoCommit` at 7 (`1` base, three `if` branches, two filter predicate conditionals, one report conditional), below the threshold of 10; changed fixture helpers contain no threshold exceedance.
+- AQ-COMPLEXITY-01 — pass — Complexity — manual McCabe count on changed production functions measured `removeManagedWorktree` at 4 (`1` base, two `if` branches, one conditional expression) and `runAutoCommit` at 6 (`1` base, three `if` branches, one short-circuit condition, one report conditional), below the threshold of 10; changed fixture helpers contain no threshold exceedance.
 - AQ-NESTING-01 — pass — Nesting and signature width — manual lexical scan measured maximum changed-function nesting at 2 and no changed signature above 1 parameter except the existing three-parameter `runAutoCommit`, within thresholds of 4 and 3.
 - AQ-READABILITY-01 — not measured — Cognitive complexity — no compatible Sonar analyzer is configured in the project; the smallest optional analyzer is `eslint-plugin-sonarjs`, which was not installed solely for this advisory pass.
 - AQ-MAINTAINABILITY-01 — not measured — Maintainability index — Halstead Volume is not produced by the repository toolchain; the smallest optional analyzer is a TypeScript-capable Halstead/MI tool, which was not added solely for this pass.
@@ -120,6 +120,67 @@ Assessed changed-file inventory: `issues/.scripts/prune-worktree.ts` and `issues
 - AQ-DEAD-CODE-01 — pass — Dead code and elegance — reference inspection found every changed import and parameter consumed, no unused export or representable state added, and the production repair reuses lifecycle ownership primitives rather than adding a parallel rule.
 - AQ-EXECUTION-SPEED-01 — low — Execution speed — no timing budget is declared; qualitative hot-loop inspection found no new unbounded loop, repeated I/O inside a production loop, or loop-invariant recomputation. Fixture suites use bounded repositories and completed through their explicit verification commands.
 - AQ-AGENT-MARKDOWN-01 — pass — Agent Markdown — the global skill edits changed two sentences only, preserved one H1 and heading order, retained all commands and machine-sensitive templates, and remained byte-identical across all three copies.
+
+### Review - Claude
+
+- Last review date: 2026-07-25
+- Checked by agent: Claude
+- Checker LLM: claude-opus-5[1m] (Claude Code session model label)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Both production repairs match the approved contract and all four suites, the typecheck, and `hooks:verify` are green under independent re-run; the open items are artifact-accuracy defects where checkboxes assert verification the artifact does not carry.
+
+#### Fix Checklist
+
+- [x] Record the red-before-green evidence the `## Regression Checklist` "Evidence to record" item claims. The box is checked, but no fixture name or failure reason appears anywhere in `plan.md`, and the issue folder holds no implementation report to hold the transcript, so risk 4 ("red-before-green degrades into an unverified checkbox") is currently realized rather than mitigated.
+  - [x] Name the prune fixture that failed before the reorder and its one-line reason.
+  - [x] Name the auto-commit fixtures that failed before the filter change and their one-line reason.
+- [x] Reconcile the checkbox state in `## Ordered Execution Structure` and `## Regression Checklist` with what the artifact can support.
+  - [x] Step 6 leaves three items unchecked - the pre-edit byte-identity confirmation, the apply-by-write item, and the readback of step count, step order, command strings, and the `feat(<slug>): finalize changes` template - while the resulting state satisfies all three under independent verification. Check them, or state which one was not performed.
+  - [x] "The existing no-rename-reconciliation suite comment stands" is checked under "Surfaces that must not be touched" while the peer subsection requires that comment corrected. Reword the checklist item to the constraint it actually protects (no rename reconciliation is added) so the repair does not leave the artifact self-contradictory.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-FUNCTION-SIZE-01 — low — Function size — brace-bounded physical-line count measured `issues/.scripts/auto-commit-if-dirty.ts` `runSelfTest` at 56 lines (opening delimiter line 102 through closing line 157) versus the 50-line advisory threshold (ESLint `max-lines-per-function`); no other changed function exceeded. The smallest remedy is extracting the series-leaf and prefix-lookalike fixtures into a named helper, which the plan's minimal-diff posture does not ask for.
+- AQ-EXECUTION-SPEED-01 — low — Execution speed — no timing budget is declared for the `--self-test` suites; qualitative hot-loop inspection of both changed files found no unbounded loop, no I/O inside a production loop, and no hoistable loop invariant. The smallest optional remedy is a declared wall-time budget per suite.
+- AQ-READABILITY-01 — not measured — Cognitive complexity — the SonarSource algorithm was not run; no compatible analyzer is configured in this project and `eslint-plugin-sonarjs` was not installed for this pass.
+- AQ-MAINTAINABILITY-01 — not measured — Maintainability index — Halstead Volume is not produced by this toolchain, so the Visual Studio rebased MI could not be computed; the smallest optional remedy is a TypeScript-capable Halstead/MI analyzer.
+- AQ-COMPLEXITY-01 — pass — Complexity — manual decision-point count measured `removeManagedWorktree` at 4 (base 1, two `if` branches, one control-flow ternary) and `runAutoCommit` at 6 (base 1, three `if` branches, one control-flow ternary, one short-circuit `&&` in the inlined `isForeignIssueArtifact` predicate), both below the threshold of 10 (McCabe/NIST).
+- AQ-NESTING-01 — pass — Nesting and signature width — maximum lexical nesting in changed functions measured 2 against a threshold of 4; the widest changed signature is the pre-existing three-parameter `runAutoCommit`, at the threshold of 3.
+- AQ-DEAD-CODE-01 — pass — Dead code — reference search found both new `lifecycle.ts` imports and the new `worktreeName` parameter consumed at every site, and no new export, file, or dependency was added.
+- AQ-DRY-01 — pass — Duplication — the series fixture block is repeated from `prune-worktree.ts` as the plan explicitly mandates, and no changed-surface clone family meets both the 100-token and 10-line reporting bars as a new production path.
+- AQ-AGENT-MARKDOWN-01 — pass — Agent Markdown — the three `merge-issue/SKILL.md` copies verify byte-identical by `diff` across both pairs, retain one H1 and their heading order, and preserve every `bun issues/.scripts/...` command string and the pinned finalize-message template.
+
+### Review - Codex
+
+- Last review date: 2026-07-25
+- Checked by agent: Codex
+- Checker LLM: OpenAI Codex session (specific model label unavailable)
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The production behavior and regression fixtures satisfy the approved repair, but one preserved self-test comment now states the pre-repair ownership behavior and must be corrected before merge.
+
+#### Fix Checklist
+
+- [x] Correct the stale no-rename-reconciliation comment in `issues/.scripts/auto-commit-if-dirty.ts` so it says foreign issue-folder dirt is skipped while preserving the statement that boundary-spanning renames are unsupported.
+  - [x] Re-run `bun issues/.scripts/auto-commit-if-dirty.ts --self-test`.
+  - [x] Re-run `bun run hooks:typecheck` and `git diff --check`.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-FUNCTION-SIZE-01 — low — Function size — brace-bounded physical-line measurement found `issues/.scripts/auto-commit-if-dirty.ts` `runSelfTest` at 56 lines versus the 50-line advisory threshold; the smallest remedy is to extract coherent fixture setup only if the operator chooses to broaden this bug fix.
+- AQ-EXECUTION-SPEED-01 — low — Execution speed — no timing budget exists for the bounded temporary-repository self-tests, though qualitative inspection found no unbounded loop or repeated production I/O loop; the smallest optional remedy is a declared wall-time budget around each `--self-test` command.
+- AQ-READABILITY-01 — not measured — Cognitive complexity — no compatible Sonar analyzer is configured; the smallest optional analyzer is `eslint-plugin-sonarjs`, which was not installed solely for review.
+- AQ-MAINTAINABILITY-01 — not measured — Maintainability index — the repository toolchain does not produce Halstead Volume, so Visual Studio rebased MI could not be calculated; the smallest optional remedy is a TypeScript-capable Halstead/MI analyzer.
+- AQ-COMPLEXITY-01 — pass — Complexity — manual McCabe count measured changed production functions `removeManagedWorktree` at 4 and `runAutoCommit` at 6, both below the advisory threshold of 10; no remedy is indicated.
+- AQ-NESTING-01 — pass — Nesting and signature width — manual lexical inspection measured maximum nesting at 2 and at most 3 declared parameters, within thresholds of 4 and 3; no remedy is indicated.
+- AQ-DRY-01 — pass — Duplication and dead code — diff inspection found no new production clone, export, dependency, or single-use abstraction; repeated fixture content follows the plan-mandated real series shape and no qualifying 100-token/10-line clone family was introduced as a parallel production path.
 
 ## Regression Checklist
 
@@ -136,12 +197,14 @@ Assessed changed-file inventory: `issues/.scripts/prune-worktree.ts` and `issues
 - [x] `merge-branch.ts`, `classify-merged-issue-roots.ts`, `resolve-worktree.ts`, and the `transition` verb.
 - [x] `resolveIssueArtifactOwnership` and `isOwnedIssueArtifactPath` signatures and semantics; no new `lifecycle.ts` export.
 - [x] `parsePorcelainPaths` and `porcelainPaths` stay separate.
-- [x] The existing no-rename-reconciliation suite comment stands.
+- [x] Boundary-spanning rename reconciliation remains unsupported; the suite comment accurately states that only foreign issue-folder dirt is skipped.
 - [x] No `.claude/docs/reference-index.md` rows added; no other global skill copy edited.
 
 **Evidence to record**
 
 - [x] For each defect, the fixture name that failed before the repair and the one-line reason it failed. The command transcript stays in the executing workflow's implementation report, not here.
+  - Prune red evidence: `deletedStateFixture` failed in `removeManagedWorktree` because pre-repair ownership resolution required the already-deleted `issues/open/sample/state.yaml`.
+  - Auto-commit red evidence: `ownDirtFixture` was the fail-fast suite's first failure because the pre-repair filter committed only `src/feature.txt` and excluded the owned `issues/open/sample/implementation/plan.md`; subsequent new fixtures were not independently reached before the production edit.
 
 ## Rollout Notes
 
@@ -172,6 +235,7 @@ Both `--self-test` suites are green with fixtures that were red before the repai
 - `merge-issue` step 3 resolves conflicts by file class with the merge in progress. Once owned deltas are routine, the owned route may have aborted the merge before that step is reached, so the documented procedure will not always be applicable. Recorded as an accepted limitation rather than repaired, because the skill workflow is out of scope for this issue.
 - `bun run hooks:verify` is treated across the issue artifacts as the umbrella gate, but `hooks:verify:core` invokes none of the `issues/.scripts/` suites and `lifecycle.ts --self-test` runs only under `framework:verify:core`. A green `hooks:verify` is not evidence the changed suites passed, so all four are named explicitly in step 5.
 - Index coverage: not consulted. `issues/` sits outside `grounding.indexed_scopes`, so no `grounding.index` row covers these scripts and none was spot-checked.
+- The preserved `auto-commit-if-dirty.ts` no-rename-reconciliation comment previously said ordinary issue-folder dirt is skipped, while the repaired code commits owned issue artifacts and skips only foreign issue artifacts. Resolved during the C-fix repair by changing only the ownership qualifier and preserving the unsupported-rename contract.
 
 ## Addendum Log
 
@@ -179,3 +243,6 @@ Both `--self-test` suites are green with fixtures that were red before the repai
 - 2026-07-25 - Implementation synthesis by Claude from both independent positions and both rebuttal addendums. Per-defect red/green ordering adopted from Codex; the `worktreeName` fixture parameter, the report-wording correction, the conflict-disposal framing, the out-of-repo rollback note, and the asymmetric self-merge adopted from Claude; the whole-namespace fixture, the prescribed manual merge command, and the pasted test transcript rejected in Codex's favor.
 - 2026-07-25 - Implementation pass added the production repairs, red-before-green fixtures, global skill prose corrections, and the proportional Quality Self-Check.
 - 2026-07-25 - Mandatory QA reviewer pass found no production defect, reproduced the green verification and skill-copy parity, corrected the Quality Self-Check function-size evidence, and updated verified checklists.
+- 2026-07-25 - Codex review using an OpenAI Codex session (specific model label unavailable) found one required stale-comment correction, recorded 7 advisory items with 2 measurement gaps, and routed the issue to C-fix.
+- 2026-07-25 - Claude review using claude-opus-5[1m] found no production defect, re-ran all four suites plus typecheck and hooks:verify green, confirmed three-copy skill parity, raised 2 required artifact-accuracy items, and recorded 9 advisory items with 2 measurement gaps; phase already C-fix, held without a transition.
+- 2026-07-25 - C-fix implementation repaired the stale ownership comment, recorded the observed fail-fast red evidence honestly, and reconciled the rollout and preservation checklists; no high- or medium-severity advisory item was present to promote or fix.
