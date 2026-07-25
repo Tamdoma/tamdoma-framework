@@ -32,7 +32,7 @@ Starts stage 1 of `admin-satellite-network-decommission`.
 
 1. Require the network ledger state to be `live`.
 2. Write `current_state: tearing_down`.
-3. Invoke `admin-satellite-network-decommission` with action `stage_1`.
+3. Invoke `admin-satellite-network-decommission` with action `stage_1`. Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.
 4. Regenerate STATUS.html after the stage transition.
 
 ## Must Not

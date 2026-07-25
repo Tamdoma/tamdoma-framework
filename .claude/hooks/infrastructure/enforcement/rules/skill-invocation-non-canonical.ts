@@ -2,9 +2,9 @@
  * SKILL INVOCATION NON-CANONICAL RULE
  * Priority: 19
  *
- * Blocks registered framework skills from using the native Skill tool.
- * Framework skill invocation is canonical through Agent so PreToolUse can
- * inject libraries and preserve spawn authority checks.
+ * Blocks registered framework skills that reach PreToolUse from using the native Skill tool.
+ * Skills marked disable-model-invocation are rejected by the harness before this rule.
+ * Framework invocation is canonical through Agent for injection and authority checks.
  */
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';

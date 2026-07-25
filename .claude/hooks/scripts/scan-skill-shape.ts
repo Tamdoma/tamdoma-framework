@@ -6,7 +6,7 @@
  *
  * Inputs: framework skills under .claude/skills, with optional operator-supplied tracker rows via --tracker.
  * Outputs: a deterministic report of size findings, partition-shape findings, tracker orphans, and scanner errors.
- * Exit codes: 0 clean or report-only legacy shape findings; 1 size violations, migrated regressions, or tracker-row findings; 2 scanner contract errors.
+ * Exit codes: 0 clean or report-only legacy shape findings; 1 blocking findings, migrated regressions, or tracker-row findings; 2 scanner contract errors.
  * Performance budget: emits elapsed_ms in JSON and warns on stderr above 1500 ms, but never fails on timing.
  *
  * Static-vs-runtime non-overlap: this script reads markdown and filesystem shape only. It does not inspect handoff
@@ -32,7 +32,8 @@ type FindingKind =
   | 'surjection'
   | 'plural_field'
   | 'singular_residue'
-  | 'leaf_static';
+  | 'leaf_static'
+  | 'cross_skill_lane';
 type ScannerErrorKind =
   | 'tracker_missing'
   | 'header_drift'
@@ -137,6 +138,18 @@ const SCANNER_ERROR_KINDS: readonly ScannerErrorKind[] = [
   'row_width',
   'parse'
 ];
+const FINDING_CLASSIFICATION: Record<FindingKind, 'blocking' | 'report-only'> = {
+  size: 'blocking',
+  catalog_presence: 'report-only',
+  id_shape: 'report-only',
+  surjection: 'report-only',
+  plural_field: 'report-only',
+  singular_residue: 'report-only',
+  leaf_static: 'report-only',
+  cross_skill_lane: 'blocking'
+};
+const CROSS_SKILL_DIRECTIVE_VERBS = ['Run', 'Invoke', 'Delegate', 'Dispatch', 'Spawn'] as const;
+const CROSS_SKILL_LANE_SENTENCE = 'Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.';
 
 function defaultRoot(): string {
   return path.resolve(__dirname, '../../..');
@@ -499,6 +512,64 @@ function checkLeafStatic(skill: Skill, root: string): Finding[] {
   return findings;
 }
 
+function checkCrossSkillLane(skill: Skill, skillNames: ReadonlySet<string>, root: string): Finding[] {
+  const findings: Finding[] = [];
+  const lines = skill.content.split('\n');
+  const directivePattern = new RegExp(`\\b(?:${CROSS_SKILL_DIRECTIVE_VERBS.join('|')})\\s+\\\`([^\\\`]+)\\\``, 'g');
+  let fenceTicks = '';
+
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      fenceTicks = fenceTicks === '' ? fenceMatch[1] : line.trim().startsWith(fenceTicks) ? '' : fenceTicks;
+      continue;
+    }
+    if (fenceTicks !== '') continue;
+
+    const directives = [...line.matchAll(directivePattern)].filter((match) => skillNames.has(match[1]));
+    if (directives.length === 0) continue;
+
+    const trimmed = line.trim();
+    const isTableRow = trimmed.startsWith('|');
+    let adjacentText = line;
+    if (/^(?:[-*+] |\d+[.)] )/.test(trimmed)) {
+      for (let cursor = index + 1; cursor < lines.length; cursor++) {
+        if (lines[cursor].trim() === '' || /^\s*(?:[-*+] |\d+[.)] )/.test(lines[cursor])) break;
+        if (!/^\s+/.test(lines[cursor])) break;
+        adjacentText += `\n${lines[cursor]}`;
+      }
+    } else if (isTableRow) {
+      adjacentText = line;
+    } else {
+      let blockEnd = index;
+      while (blockEnd + 1 < lines.length && lines[blockEnd + 1].trim() !== '') blockEnd++;
+      adjacentText = lines.slice(index, blockEnd + 1).join('\n');
+      let next = blockEnd + 1;
+      while (next < lines.length && lines[next].trim() === '') next++;
+      if (next < lines.length) {
+        let nextEnd = next;
+        while (nextEnd + 1 < lines.length && lines[nextEnd + 1].trim() !== '') nextEnd++;
+        adjacentText += `\n${lines.slice(next, nextEnd + 1).join('\n')}`;
+      }
+    }
+
+    for (let directiveIndex = 0; directiveIndex < directives.length; directiveIndex++) {
+      const start = directives[directiveIndex].index ?? 0;
+      const searchFrom = start + directives[directiveIndex][0].length;
+      const following = [...adjacentText.slice(searchFrom).matchAll(directivePattern)].find((match) => skillNames.has(match[1]));
+      const nextDirective = following === undefined ? adjacentText.length : searchFrom + (following.index ?? 0);
+      const cellOffset = isTableRow ? adjacentText.slice(start).search(/(?<!\\)\|/) : -1;
+      const end = cellOffset === -1 ? nextDirective : Math.min(nextDirective, start + cellOffset);
+      if (!adjacentText.slice(start, end).includes(CROSS_SKILL_LANE_SENTENCE)) {
+        findings.push(makeFinding(skill, root, 'cross_skill_lane', `Cross-skill directive must include exactly: ${CROSS_SKILL_LANE_SENTENCE}`, skill.skillPath, index + 1));
+      }
+    }
+  }
+
+  return findings;
+}
+
 function shapeChecksFromFindings(skill: Skill, findings: Finding[]): ShapeChecks {
   const has = (kind: FindingKind): boolean => findings.some((finding) => finding.kind === kind);
   const status = (failed: boolean): ShapeStatus => failed ? 'fail' : 'ok';
@@ -512,7 +583,7 @@ function shapeChecksFromFindings(skill: Skill, findings: Finding[]): ShapeChecks
 }
 
 function isShapeFinding(finding: Finding): boolean {
-  return finding.kind !== 'size';
+  return FINDING_CLASSIFICATION[finding.kind] === 'report-only';
 }
 
 function classifyFindings(findings: Finding[], row: TrackerRow | undefined): { violations: Finding[]; shapeFindings: Finding[]; regressions: Finding[] } {
@@ -563,7 +634,8 @@ export function scanRepo(options: ScanOptions = {}): ScanReport {
       ...checkIdSurjection(skill, catalog.rows, root),
       ...checkPluralFieldVisibility(skill, root),
       ...checkSingularResidue(skill, root),
-      ...checkLeafStatic(skill, root)
+      ...checkLeafStatic(skill, root),
+      ...checkCrossSkillLane(skill, skillNames, root)
     ];
     const classified = classifyFindings(findings, trackerRow);
     violations.push(...classified.violations);

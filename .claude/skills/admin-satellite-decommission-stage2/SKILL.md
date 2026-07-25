@@ -27,7 +27,7 @@ Completes the second stage of `admin-satellite-network-decommission`.
 
 1. Require network state `cooldown`.
 2. Verify cooldown elapsed through the teardown skill preflight.
-3. Invoke `admin-satellite-network-decommission` with action `stage_2`.
+3. Invoke `admin-satellite-network-decommission` with action `stage_2`. Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.
 4. Record terminal archived state from the teardown output.
 5. Regenerate STATUS.html after the transition.
 

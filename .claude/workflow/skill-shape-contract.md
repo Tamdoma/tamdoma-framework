@@ -2,7 +2,7 @@
 
 ## Purpose and Scope
 
-This contract defines the durable shape for framework skills: what belongs in `SKILL.md`, what belongs in `subroutines/<partition>/<name>.md`, how selected subroutines are encoded in blueprint phases and handoff JSON, and how a spawned skill behaves when explicit subroutine targets are present or omitted. It does not migrate any skill, change hook/runtime validation, set scanner thresholds, or update generators/templates; line-budget enforcement and skill-shape verification live in `.claude/hooks/scripts/scan-skill-shape.ts`, and exemption rows, when needed, are operator-supplied via the scanner's `--tracker <path>` flag.
+This contract defines the durable shape for framework skills: what belongs in `SKILL.md`, what belongs in `subroutines/<partition>/<name>.md`, how selected subroutines are encoded in blueprint phases and handoff JSON, and how a spawned skill behaves when explicit subroutine targets are present or omitted. It does not migrate any skill, change hook/runtime validation, set scanner thresholds, or update generators/templates, except that issue `skill-invocation-lane` adds cross-skill lane guidance to the authoring templates; line-budget enforcement and skill-shape verification live in `.claude/hooks/scripts/scan-skill-shape.ts`, and exemption rows, when needed, are operator-supplied via the scanner's `--tracker <path>` flag.
 
 <a id="skill-md-allowed-content"></a>
 ## SKILL.md Ownership
@@ -24,6 +24,17 @@ Partitioned skills must include a `## Subroutines` catalog with enough metadata 
 `SKILL.md` must include a local-planning instruction block. When `handoff.subroutines` is omitted or empty, regardless of mode or handoff origin, the skill first looks for the best advertised subroutine or ordered set of advertised subroutines. It uses the whole-skill/default path when that broad path is the better fit. It halts with `NEEDS_CLARIFICATION` when no safe plan exists or required inputs are missing.
 
 `SKILL.md` must record the chosen plan and rationale in the execution log, including an empty plan when the whole-skill/default path is chosen.
+
+<a id="cross-skill-lane-annotation"></a>
+### Cross-Skill Lane Annotation
+
+Any `SKILL.md` directive that uses the base-form verb `Run`, `Invoke`, `Delegate`, `Dispatch`, or `Spawn` followed by a backticked name resolving to a registered framework skill must carry the following sentence verbatim at its form-specific adjacency position:
+
+> Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.
+
+For a list item, adjacency means the directive line and its indented continuation lines before the next blank line or list marker. For a paragraph, adjacency means the containing block or the next non-empty block. For a table directive, adjacency means the same cell. Every adjacency window ends at the next directive, so one directive's annotation never satisfies another. The scanner matches the sentence exactly; a paraphrase is a violation. Third-person descriptions such as `invokes` and `runs` are not directives. New scanner finding kinds default to blocking unless the contract explicitly classifies them as report-only.
+
+Directives inside fenced code blocks are exempt; both backtick and tilde fences are recognized. Four-space-indented code blocks are not recognized as code, because an indented block is indistinguishable from a list-item continuation line without a full markdown parser, which this contract does not require. Write example directives in fenced blocks.
 
 When a skill carries a local handoff JSON Schema, that schema owns only `handoff.inputs`. It must not close or redeclare the canonical envelope; envelope fields and their validation belong to `orchestrator/handoff-schema.md` and the live handoff hook.
 
@@ -135,7 +146,7 @@ Every surface that carries selected procedures uses the plural field name `subro
 
 This contract deliberately defers implementation work:
 
-- issue 02 owns generator and template changes, including `meta-create-skill/SKILL.md` and `_template/SKILL.md`
+- issue 02 owns generator and template changes, including `meta-create-skill/SKILL.md` and `_template/SKILL.md`, except for the cross-skill lane guidance owned by issue `skill-invocation-lane`
 - issue 03 owns hook validation, schema validation, context embedding, shared promotion, resolver migration, deprecation of legacy singular surfaces, and hook tests
 - issue 04 owns scanner thresholds and line-count enforcement
 - issues 05-08 own individual skill migrations
@@ -143,7 +154,7 @@ This contract deliberately defers implementation work:
 
 Scripts that consume handoff path fields must resolve them through `.claude/skills/_shared/libraries/repo-paths`; applying `node:path.resolve` directly to a handoff value violates the runtime contract. Existing skill-local imports of `.claude/hooks/infrastructure/paths` are a bounded legacy exemption pending their dedicated migration; new consumers must use the shared library.
 
-The static verification surface is `.claude/hooks/scripts/scan-skill-shape.ts`, wired into `framework:verify` through `bun run skills:scan`. That scanner owns line-budget enforcement, optional operator-supplied tracker exemptions, catalog presence, ID surjection, plural-field visibility, singular-field residue, and leaf-static checks. Legacy shape findings are reported but non-blocking until the relevant tracker row moves to `migrated` under an explicit `--tracker` config; this contract defines the durable shape while the scanner enforces the mechanical migration guardrails.
+The static verification surface is `.claude/hooks/scripts/scan-skill-shape.ts`, wired into `framework:verify` through `bun run skills:scan`. That scanner owns line-budget enforcement, cross-skill lane annotations, optional operator-supplied tracker exemptions, catalog presence, ID surjection, plural-field visibility, singular-field residue, and leaf-static checks. The six legacy static shape finding kinds remain report-only until the relevant tracker row moves to `migrated` under an explicit `--tracker` config; new finding kinds default to blocking unless this contract explicitly says otherwise.
 
 ## Citation Anchors
 
@@ -164,3 +175,4 @@ These anchor IDs are frozen. Renaming one is a contract amendment and requires a
 - `#mode-independent-dispatch`
 - `#plural-subroutines-field`
 - `#parallel-execution-mandate-carve-out`
+- `#cross-skill-lane-annotation`

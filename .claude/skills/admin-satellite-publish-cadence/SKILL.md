@@ -27,7 +27,7 @@ Passes through to `write-satellite-publish-cadence` after verifying at least one
 
 1. Resolve the active network ledger.
 2. Require at least one site in `live` or `handed_off`.
-3. Invoke `write-satellite-publish-cadence` with the active network handoff.
+3. Invoke `write-satellite-publish-cadence` with the active network handoff. Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.
 4. Append the emitted cadence record to `drip_history`.
 5. Regenerate STATUS.html through the satellite-network wrapper.
 

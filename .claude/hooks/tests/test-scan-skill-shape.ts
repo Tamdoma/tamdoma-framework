@@ -14,6 +14,7 @@ let passed = 0;
 let failed = 0;
 const cleanupPaths: string[] = [];
 const testPromises: Promise<void>[] = [];
+const laneSentence = 'Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.';
 
 function test(name: string, fn: () => void | Promise<void>): void {
   testPromises.push(Promise.resolve()
@@ -338,6 +339,183 @@ test('T28 explicit --tracker missing file exits 2 with tracker_missing', () => {
   const trackerPath = path.join(root, 'never-existed', 'tracker.md');
   const report = scanRepo({ root, trackerPath });
   assert(toExitCode(report) === 2 && report.scanner_errors[0]?.kind === 'tracker_missing', 'Expected tracker_missing');
+});
+
+test('T29 bare cross-skill directives are blocking', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', 'Run `admin-target-skill` now.')
+  });
+  assert(toExitCode(report) === 1 && firstViolationKind(report, 'cross_skill_lane'), 'Expected blocking cross-skill lane finding');
+});
+
+test('T30 annotated paragraph directive is clean', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `Run \`admin-target-skill\` now.\n\n${laneSentence}`)
+  });
+  assert(toExitCode(report) === 0, `Expected exit 0, got ${toExitCode(report)}`);
+});
+
+test('T30b multi-line paragraph directive annotated in the following block is clean', () => {
+  const wrappedParagraph = [
+    'Run `admin-target-skill` as the independent merge owner - remote repair,',
+    'upstream-preferred resolution, consumer preservation, and the protected-root',
+    'connector transaction all remain inside that skill. Do not extract or',
+    're-implement its merge logic here. If it halts with an uncommitted merge,',
+    'stop before capturing a post-merge ref or running any gate.'
+  ].join('\n');
+  const annotated = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `${wrappedParagraph}\n\n${laneSentence}`)
+  });
+  const bare = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', wrappedParagraph)
+  });
+  assert(toExitCode(annotated) === 0, `Expected annotated multi-line paragraph clean, got ${toExitCode(annotated)}`);
+  assert(toExitCode(bare) === 1, `Expected bare multi-line paragraph blocking, got ${toExitCode(bare)}`);
+});
+
+test('T31 annotated list and wrapped list directives are clean', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `1. Invoke \`admin-target-skill\` now.\n   ${laneSentence}`)
+  });
+  assert(toExitCode(report) === 0, `Expected exit 0, got ${toExitCode(report)}`);
+});
+
+test('T32 paraphrased or distant annotation is blocking', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `Run \`admin-target-skill\` now.\n\nUse Agent.\n\n${laneSentence}`)
+  });
+  assert(toExitCode(report) === 1, 'Expected distant annotation to remain blocking');
+});
+
+test('T33 non-skill tokens and third-person descriptions are clean', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', 'Run `validation/preflight`.\nRun `scripts/preflight.ts`.\n`admin-source-skill` owns and invokes `admin-target-skill`.')
+  });
+  assert(toExitCode(report) === 0, `Expected exit 0, got ${toExitCode(report)}`);
+});
+
+test('T34 fenced directives and the canonical sentence alone are clean', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `\`\`\`markdown\nRun \`admin-target-skill\`.\n\`\`\`\n\n${laneSentence}`)
+  });
+  assert(toExitCode(report) === 0, `Expected exit 0, got ${toExitCode(report)}`);
+});
+
+test('T35 bare list and mid-sentence directives are blocking', () => {
+  for (const body of ['1. Invoke `admin-target-skill` now.', 'Before continuing, Dispatch `admin-target-skill` now.']) {
+    const report = run({
+      ...compliantTree('admin-target-skill'),
+      '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', body)
+    });
+    assert(toExitCode(report) === 1, `Expected blocking directive for: ${body}`);
+  }
+});
+
+test('T36 table-cell adjacency is exact and blocking', () => {
+  const clean = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `| Action | Notes |\n|---|---|\n| Run \`admin-target-skill\`. ${laneSentence} | Keep. |`)
+  });
+  const bare = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', '| Action | Notes |\n|---|---|\n| Run `admin-target-skill`. | Keep. |')
+  });
+  assert(toExitCode(clean) === 0, `Expected annotated table cell clean, got ${toExitCode(clean)}`);
+  assert(toExitCode(bare) === 1, `Expected bare table cell blocking, got ${toExitCode(bare)}`);
+});
+
+test('T36b table-cell adjacency is independent of the directive column', () => {
+  const wideLeadingColumn = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `| Notes | Action |\n|---|---|\n| Keep this row intact for auditing. | Run \`admin-target-skill\`. ${laneSentence} |`)
+  });
+  const annotationInAnotherCell = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `| Action | Notes |\n|---|---|\n| Run \`admin-target-skill\`. | ${laneSentence} |`)
+  });
+  const secondCellBare = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `| Action | Also |\n|---|---|\n| Run \`admin-target-skill\`. ${laneSentence} | Run \`admin-target-skill\`. |`)
+  });
+  assert(toExitCode(wideLeadingColumn) === 0, `Expected annotated cell clean regardless of column offset, got ${toExitCode(wideLeadingColumn)}`);
+  assert(toExitCode(annotationInAnotherCell) === 1, `Expected annotation in a different cell to stay blocking, got ${toExitCode(annotationInAnotherCell)}`);
+  assert(toExitCode(secondCellBare) === 1, `Expected a bare directive in a later cell to stay blocking, got ${toExitCode(secondCellBare)}`);
+});
+
+test('T37 each same-line directive requires its own annotation', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    ...compliantTree('admin-other-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `Run \`admin-target-skill\`. ${laneSentence} Then Run \`admin-other-skill\`.`)
+  });
+  assert(toExitCode(report) === 1, 'Expected the second same-line directive to remain blocking');
+});
+
+test('T38 both live third-person forms are clean with every name registered', () => {
+  const factoryUpdateParagraph = [
+    '`admin-fetchmerge` owns and invokes `admin-pre-update-check` inside its exact-SHA',
+    'transaction after fetching and its already-up-to-date short-circuit. Do not',
+    'invoke the check a second time here. The composed preflight blocks before a',
+    'merge on `NOT_DETERMINED` or mutable at-risk overlap and requires one aggregate',
+    'operator confirmation for committed-only `AT_RISK`. If fetchmerge halts, stop',
+    'the factory update under the existing Step 3 contract.'
+  ].join('\n');
+  const writeContentLine = 'Written page markdown is deterministically checked by the `content-quality-check` blueprint phase after `content-writing-verify` and before design work begins. That phase runs `test-content-quality`, which uses `.claude/skills/_shared/libraries/humanizer-validator/` to validate only body content between YAML frontmatter and `<!-- METADATA -->`.';
+  const report = run({
+    ...compliantTree('admin-fetchmerge'),
+    ...compliantTree('admin-pre-update-check'),
+    ...compliantTree('content-quality-check'),
+    ...compliantTree('content-writing-verify'),
+    ...compliantTree('test-content-quality'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `${factoryUpdateParagraph}\n\n${writeContentLine}`)
+  });
+  assert(toExitCode(report) === 0, `Expected live third-person lines clean, got ${toExitCode(report)}`);
+});
+
+test('T38b inflected verbs stay unmatched only because of inflection, not name resolution', () => {
+  const inflected = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', 'That phase runs `admin-target-skill`.')
+  });
+  const baseForm = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', 'That phase Run `admin-target-skill`.')
+  });
+  assert(toExitCode(inflected) === 0, `Expected inflected verb clean, got ${toExitCode(inflected)}`);
+  assert(toExitCode(baseForm) === 1, `Expected the same registered name to be blocking in base form, got ${toExitCode(baseForm)}`);
+});
+
+test('T36c an escaped pipe does not end a table cell', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `| Action | Notes |\n|---|---|\n| Run \`admin-target-skill\` \\| then continue. ${laneSentence} | Keep. |`)
+  });
+  assert(toExitCode(report) === 0, `Expected an escaped pipe to stay inside the cell, got ${toExitCode(report)}`);
+});
+
+test('T39 tilde-fenced directives are skipped like backtick fences', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', '~~~\nRun `admin-target-skill`.\n~~~')
+  });
+  assert(toExitCode(report) === 0, `Expected a tilde-fenced directive to be skipped, got ${toExitCode(report)}`);
+});
+
+test('T40 a following block annotates only its own directive', () => {
+  const report = run({
+    ...compliantTree('admin-target-skill'),
+    ...compliantTree('admin-other-skill'),
+    '.claude/skills/admin-source-skill/SKILL.md': skillMd('admin-source-skill', `Run \`admin-target-skill\`.\n\nRun \`admin-other-skill\`. ${laneSentence}`)
+  });
+  assert(toExitCode(report) === 1, `Expected the bare directive in the first block to stay blocking, got ${toExitCode(report)}`);
 });
 
 test('T-LIVE function-level integration is clean and records migrated skill shape', () => {
