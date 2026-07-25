@@ -127,9 +127,9 @@ Assessed changed-file inventory: `issues/.scripts/prune-worktree.ts` and `issues
 - Checked by agent: Claude
 - Checker LLM: claude-opus-5[1m] (Claude Code session model label)
 - Addendum authored by: Claude
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: Both production repairs match the approved contract and all four suites, the typecheck, and `hooks:verify` are green under independent re-run; the open items are artifact-accuracy defects where checkboxes assert verification the artifact does not carry.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: Re-check confirms the C-fix pass repaired all three required items - the comment now names foreign issue-folder dirt, the red-before-green evidence is recorded with an honest fail-fast disclosure, and the contradictory preservation item is reworded - with the only code delta since the prior review being that one-word comment change; all four suites, the typecheck, and `hooks:verify` are green again.
 
 #### Fix Checklist
 
@@ -160,9 +160,9 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 - Checked by agent: Codex
 - Checker LLM: OpenAI Codex session (specific model label unavailable)
 - Addendum authored by: Codex
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: The production behavior and regression fixtures satisfy the approved repair, but one preserved self-test comment now states the pre-repair ownership behavior and must be corrected before merge.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting operator approval
+- Summary: The stale ownership comment and both reviewers' artifact-accuracy findings are repaired and independently verified. No required fix remains open.
 
 #### Fix Checklist
 
@@ -246,3 +246,5 @@ Both `--self-test` suites are green with fixtures that were red before the repai
 - 2026-07-25 - Codex review using an OpenAI Codex session (specific model label unavailable) found one required stale-comment correction, recorded 7 advisory items with 2 measurement gaps, and routed the issue to C-fix.
 - 2026-07-25 - Claude review using claude-opus-5[1m] found no production defect, re-ran all four suites plus typecheck and hooks:verify green, confirmed three-copy skill parity, raised 2 required artifact-accuracy items, and recorded 9 advisory items with 2 measurement gaps; phase already C-fix, held without a transition.
 - 2026-07-25 - C-fix implementation repaired the stale ownership comment, recorded the observed fail-fast red evidence honestly, and reconciled the rollout and preservation checklists; no high- or medium-severity advisory item was present to promote or fix.
+- 2026-07-25 - Claude re-check using claude-opus-5[1m] verified all three required items repaired, re-ran all four suites plus typecheck and hooks:verify green, reconfirmed three-copy skill parity, and recorded 9 advisory items with 2 measurement gaps; verdict merge-ready with phase already C-ready, held without a transition.
+- 2026-07-25 - Codex re-check using an OpenAI Codex session (specific model label unavailable) verified all required repairs, held C-ready as merge-ready awaiting operator approval, and retained 7 advisory items with 2 measurement gaps.
