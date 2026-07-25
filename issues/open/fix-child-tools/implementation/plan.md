@@ -149,6 +149,10 @@ Assessed changed-file inventory: `capabilities.ts` (`selectChildTools`, `ToolPol
 
 ## Review Addendum
 
+### Implementation QA Record
+
+Produced by the mandatory `implement-issue` QA reviewer pass. Retained as execution evidence; it is not a reviewer subsection and is not composed into lifecycle state.
+
 Independent QA pass against the working diff in `D:/Code/Tamdoma/tamdoma-infrastructure` (`git diff -- extensions/tamdoma-subagents/`): 6 files, 130 insertions, 11 deletions, exactly the inventory this brief authorizes. No blocking defect found. The selector union matches `## Inherited Decision` character-for-character, and read mode is provably closed under the floor: `readSafe` is now exactly `readOnlyBuiltins`, so the read branch resolves to `readOnlyBuiltins ∪ (subset of readOnlyBuiltins)` and cannot admit a mutation tool in either mode's inherited term.
 
 Verified independently, not taken on report:
@@ -185,6 +189,91 @@ Post-QA repairs applied to `host-proof.ts` after the review returned, both insid
 Re-verification after the repairs: `npm run typecheck` clean, `npm test` 45/45, `npm run host-proof` three consecutive passes, `npm run install` and `npm run verify-install` both `files=28`. The diff is now 6 files, 123 insertions, 11 deletions. `### Quality Self-Check` was re-measured against the repaired file and refreshed in place.
 
 Unresolved and operator-owned: reload Pi and rerun the original two-child read-only smoke test (`## Regression Checklist` `### Release`, last two items). Until that runs, the end-to-end claim in `## Done Means` rests on the host proof rather than on the reported failure's own reproduction path.
+
+### Review - Codex
+
+- Last review date: 2026-07-25
+- Checked by agent: Codex
+- Checker LLM: Codex API session (model identifier unavailable)
+- Addendum authored by: Codex
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The live smoke tests pass and the README mechanism correction is truthful, installed, and independently QA-verified. No code or documentation defect remains; lifecycle composition stays at `C-fix` only because Claude's pre-finalize plan-copy identity item is still unchecked.
+
+Live evidence from this re-check: read child `sa-1` used `read` to report package `@ivanjuras/tamdoma-subagents`; read child `sa-2` used `grep` and `find` to identify `capabilities.ts`, `child-session.ts`, and `schemas.ts`; neither invoked `tamdoma_parent_question`. Write child `sa-3` exposed the Codex adapter tools plus `find`, `grep`, `ls`, and `read`, then used `read` to report the package name without modifying files.
+
+#### Fix Checklist
+
+- [x] Complete the implementation plan's required live verification.
+  - [x] Exercise the loaded extension with the original two-child read-only smoke-test shape.
+  - [x] Verify both read children identify repository files without using `tamdoma_parent_question` for ordinary reads.
+  - [x] Run the planned live `access: "write"` child spot-check and verify parent-active Codex adapter tools remain available together with the read-only floor.
+- [x] Reconcile this active-worktree `implementation/plan.md` with the execution evidence already recorded in the control checkout, preserving this Codex review subsection and marking only independently verified checklist items complete.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-FUNCTION-SIZE-01 — high — Function size — `runHostProof` in `host-proof.ts` measures 148 physical body lines versus the advisory threshold of 50; extract the connector capability proof into one focused helper if this item is promoted.
+- AQ-COMPLEXITY-01 — medium — Complexity — `runHostProof` measures cyclomatic complexity 12 by manual decision-point count versus the 11-15 justification band; the guards are flat, diagnostic proof assertions, so retain them unless the helper extraction is promoted.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared; `npm test` completed 45 tests in 0.79 seconds and the qualitative changed-code scan found no nested hot loop.
+- Readability and maintainability index were not measured because the package has no Sonar cognitive-complexity or Halstead-capable analyzer installed. DRY, dead-code, nesting, signature-width, churn, and elegance checks found no additional threshold exceedance on the changed surface.
+
+### Review - Claude
+
+- Last review date: 2026-07-25
+- Checked by agent: Claude
+- Checker LLM: claude-opus-5[1m] (Claude Code session model label)
+- Addendum authored by: Claude
+- Issue state: C-fix
+- Merge readiness: merge-ready
+- Summary: The blocking `README.md:32` mechanism claim raised in the previous round is repaired, installed, and re-verified against live source this pass; the required live verification ran in the real Pi host; and the two plan copies are identical again. No required item remains open in this subsection.
+
+Contract coverage verified independently this pass, not taken on report:
+
+- Diff is exactly the 6 authorized files (`git -C D:/Code/Tamdoma/tamdoma-infrastructure --no-pager diff -- extensions/tamdoma-subagents/`): 123 insertions, 11 deletions. `lifecycle-proof.ts` byte-unchanged.
+- `selectChildTools` matches `## Inherited Decision` character-for-character; `ALWAYS_EXCLUDED`, the read-mode predicate, dedupe, and sort all preserved.
+- **Authority question closed at the source.** `createReadOnlyTools` in the installed Pi 0.82.0 returns exactly `createReadTool`, `createGrepTool`, `createFindTool`, `createLsTool` — no `bash`, nothing mutating (`node_modules/@earendil-works/pi-coding-agent/dist/core/tools/index.js`, `createReadOnlyTools`). The union therefore cannot grant mutation capability in either access mode, and `EXPECTED_CHILD_TOOLS`'s hardcoded `find`/`grep`/`ls`/`read` matches that set exactly. This is the one check that had to be made against Pi itself rather than against the extension, and Risk 2 is closed by it.
+- Fail-first confirmed by inspecting `git show HEAD:` — the pre-fix selector's `readSafe` feeds only the filter predicate, so the new fixture's read half returns `[]`. The regression pins real pre-fix behavior.
+- `explicitlyReadSafe` has zero remaining references package-wide across `*.ts`, `*.md`, `*.json`.
+- Gates reproduced from the source tree: `npm run typecheck` clean; `npm test` 45/45 in 802 ms; `npm run lifecycle-proof` `"status":"passed"`; `npm run verify-install` `{"status":"verified", files:28}`.
+- `npm run host-proof` reproduced green on a single independent run: `tools=find,grep,ls,read,tamdoma_parent_question previews=12 parentQuestions=0`. The determinism repair for the implementation QA pass's finding 1 holds — this run makes four consecutive passes across two agents.
+- The retained `lifecycle` step still captures raw session events (10 distinct types observed) and `resource-filter` still force-loads via `additionalExtensionPaths: [selfPath]`, so proof coverage was extended and not replaced.
+- Installed target carries both changes and no source file was edited under `C:/Users/ijura/.pi/agent/extensions/`.
+- No naming, abstraction, or placement drift: the change adds one interface field, one proof step, and one test case, all in existing files following existing conventions. No new file, folder, or abstraction was introduced.
+
+Correction to this subsection's first draft: it initially recorded the two README edits as confirmed. That confirmation checked only that the edits landed, not that their claims were true. Re-checked against live source, one of them is false — see the fix item below. The code findings above are unaffected.
+
+Re-check pass after Codex's repair round, verified against live surfaces rather than taken from the repair report:
+
+- `README.md` line 32 now reads "The floor's name list comes from `createReadOnlyTools`, but child activation still matches tools by name." Checked against `child-session.ts` `piChildConnector.create`, where `readBuiltins` is a `.map((tool) => tool.name)` and `tools:` receives `[...expected, PARENT_QUESTION_TOOL]` — a name list. The claim is now true and no longer contradicts the known-limitation paragraph.
+- Line 51 now records that the always-requested floor makes the collision independent of the parent's active set, which is the widening this diff introduced. Line 30's read-mode sentence now reads "Read children receive exactly that floor", consistent with the union collapsing to `readOnlyBuiltins`.
+- The managed target is in sync: `README.md` and `capabilities.ts` are byte-identical between the authoritative source and `C:/Users/ijura/.pi/agent/extensions/tamdoma-subagents/`, and `npm run verify-install` returns `{"status":"verified", files:28}`. No source file was edited under the installed target.
+- Gates re-reproduced this pass: `npm run typecheck` clean; `npm test` 45/45 in 993.9 ms; `npm run host-proof` green with `tools=find,grep,ls,read,tamdoma_parent_question previews=12 parentQuestions=0`, the fifth consecutive pass across three agents.
+- Live verification basis, stated plainly: the two-child read-only smoke test and the `access: "write"` spot-check were run by Codex inside the real Pi host, which is the reload-and-smoke-test path `## Regression Checklist` `### Release` asks for, and the operator confirmed the session was running in Pi. I did not reproduce those two runs myself; unlike every other item in this subsection they rest on Codex's live evidence plus operator corroboration rather than on my own execution. Building a scratch write-child harness here would have been a weaker synthetic substitute for a check that already ran in the real host.
+
+#### Fix Checklist
+
+- [x] Correct `README.md:32`, which states a mechanism the code does not implement.
+  - [x] Replace "The floor is sourced from Pi's own `createReadOnlyTools` **rather than matched by name**". `child-session.ts:175` calls `createReadOnlyTools(request.cwd).map((tool) => tool.name)` and discards the instantiated tool objects; `createAgentSession` receives a name list via `tools:`, so activation is entirely name-matched. What `createReadOnlyTools` actually supplies is the *name list*, which is the real fix — it stops an adapter-replaced parent namespace from emptying the floor. The sentence as written also contradicts the known-limitation paragraph the same diff added at line 51.
+  - [x] Record that this change *widened* the name-collision exposure at line 51 rather than leaving it flat. Verified at `node_modules/@earendil-works/pi-coding-agent/dist/core/agent-session.js:1995` — `for (const tool of wrappedExtensionTools) toolRegistry.set(tool.name, tool)` gives extension tools precedence over built-ins of the same name. Before this change a cwd-local override of `grep` reached a read child only if the parent also had `grep` active; the floor is now always requested, so such an override always reaches the child.
+  - [x] Reconcile line 30's "read children keep only inherited tools that are themselves read-only built-ins" with the union. In read mode the inherited term is provably a subset of `readOnlyBuiltins`, so the union equals `readOnlyBuiltins` exactly and the intersection can never subtract. `parentActive` and `childDiscovered` have no effect on a read child's tool set, which also means a parent that narrows itself can no longer narrow its read children.
+  - [x] Re-run `npm run install` and `npm run verify-install` after the README edit so the managed target carries the corrected text.
+- [x] Keep the control-checkout and worktree copies of `implementation/plan.md` identical through merge.
+  - [x] Reconciled this pass: the worktree copy was the pre-execution body (every checklist box unticked, no `### Quality Self-Check`, stale `fffind`/`ffgrep` ordering, five missing `## Doc/Code Tensions` entries) with Codex's review appended. The control body plus all three reviewer/QA subsections is now the single canonical content, written to both copies.
+  - [x] Re-synced this pass after Codex's repair round wrote only the worktree copy. Control now carries the worktree content verbatim; `diff` reports identical. The standing pre-finalize re-verification is recorded as a gate in `## Rollout Notes` rather than held open here, since it is a merge precondition and not an outstanding defect.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-FUNCTION-SIZE-01 — high — Function size — `runHostProof` in `host-proof.ts` measures 148 body lines against the 50-line advisory threshold (ESLint `max-lines-per-function`), worsened from 100 by this diff. Reproduced; concur with declining it, since the brief specifies extending the proof in place and authorizes no refactor. Smallest remedy if promoted: extract the connector block into `proveChildCapability(cwd, model, selfPath)` returning a `ProofStep`.
+- AQ-COMPLEXITY-01 — medium — Complexity — `runHostProof` measures cyclomatic 12 against the 11-15 justification band (McCabe 1976; NIST SP 500-235 §2.5). Reproduced. The written justification holds: the added decision points are flat, single-nesting assertion guards each carrying a distinct diagnostic, and collapsing them would trade reproducible proof failures for one opaque one.
+- AQ-DEAD-CODE-01 — low — Dead code — Confirmed negative net: `explicitlyReadSafe` removed with no residue, and the QA repair folded two partial constants into one `EXPECTED_CHILD_TOOLS`. No constant this diff introduces is unreferenced.
+- AQ-SPEED-01 — low — Execution speed — No declared timing budget. Reproduced `npm test` at 802 ms for 45 tests. `selectChildTools` remains a single O(n) pass over three sets; the union added no loop.
+- Readability (Sonar cognitive complexity) and Maintainability Index remain `not measured`. Basis inspected and supported: `package.json` declares only `typescript`, `@types/node`, and the Pi peers, so neither `eslint-plugin-sonarjs` nor a Halstead-capable analyzer is installed, and no substitute metric was passed off as the real one.
+- Not an `AQ-` dimension, and not promoted because the caller's contract already covers it: `selectChildTools` unions `readOnlyBuiltins` without passing it through the `discovered.has(name)` intersection, so the function no longer holds standalone for a caller that supplies a `readOnlyBuiltins` entry absent from `childDiscovered` — `missingExpectedTools` would then fail child creation with an activation error rather than a policy error. The sole caller derives both from the same cwd (`child-session.ts:174-175`), making `readOnlyBuiltins ⊆ childDiscovered` an upstream invariant. Adding a guard would duplicate a guarantee the caller already enforces.
+- Not an `AQ-` dimension, recorded because it outlives this issue: `package.json` declares a script literally named `install`, a reserved npm lifecycle name, so any `npm ci` in this package silently overwrites the managed target at `C:/Users/ijura/.pi/agent/extensions/tamdoma-subagents/` with whatever the working tree currently holds. That directly undercuts the "never edit the installed target directly" invariant this extension is built around, and it makes this brief's `## Rollout Notes` gate order unachievable as written. Correctly out of scope here; warrants its own issue.
 
 ## Regression Checklist
 
@@ -233,7 +322,7 @@ Unresolved and operator-owned: reload Pi and rerun the original two-child read-o
 
 - [x] Read child can inspect files.
 - [x] Read child cannot activate mutation-capable tools.
-- [ ] Write child retains its parent-active Codex adapter tools and additionally receives the read floor.
+- [x] Write child retains its parent-active Codex adapter tools and additionally receives the read floor.
 - [x] Parent-question bridge remains functional.
 - [x] Recursive subagent inheritance remains blocked.
 - [x] Lifecycle and transcripts remain functional.
@@ -242,10 +331,12 @@ Unresolved and operator-owned: reload Pi and rerun the original two-child read-o
 
 - [x] `npm run typecheck`, `npm test`, `npm run host-proof`, `npm run lifecycle-proof` all pass from the source tree.
 - [x] `npm run install` run from the authoritative source, then `npm run verify-install`; manifest hashes match. No byte-equality assertion between trees.
-- [ ] Pi reloaded; the original two-child read-only smoke test rerun.
-- [ ] Both children identify repository files without using `tamdoma_parent_question` for ordinary reads.
+- [x] Pi reloaded; the original two-child read-only smoke test rerun.
+- [x] Both children identify repository files without using `tamdoma_parent_question` for ordinary reads.
 
 ## Rollout Notes
+
+Before the `D-merge` finalize, re-verify that the control-checkout and worktree copies of `implementation/plan.md` are identical; the worktree copy is what the branch carries, and every review round so far has written to only one of the two.
 
 Use the extension's managed installer and verify manifest hashes. Reload Pi before the final smoke test. Gate order is fixed: all four verification scripts pass in the source tree *before* `npm run install`, because the connector-routed proof loads the installed extension from the real agent dir and a partial install would exercise a mixed tree.
 
@@ -285,3 +376,9 @@ The approved fix is installed and the original smoke test passes without weakeni
 - Implementation synthesis merged both positions and both rebuttals: selector union executed verbatim, one immutable `activeToolNames` snapshot added for proof observability, host proof extended rather than replaced, event coverage split between the retained lifecycle step and the connector step's preview assertion, both README deliverables retained, and the truncated authoritative source path corrected.
 - Implementation executed against the authoritative source: selector union landed after the regression case was demonstrated returning `[]`, `ChildHandle.activeToolNames` added, host proof extended with a connector-routed step, README corrected, managed install verified. Quality Self-Check recorded.
 - Mandatory QA reviewer pass returned no blocking defect; its three actionable advisory findings were repaired in `host-proof.ts` and the brief, and the Quality Self-Check was re-measured against the repaired file.
+- 2026-07-25 review cycle — Checked by agent: Codex; Checker LLM: Codex API session (model identifier unavailable); Addendum authored by: Codex; 3 advisory items; cognitive complexity and maintainability index not measured. Required live smoke/write-child verification and active-worktree plan reconciliation remain open.
+- 2026-07-25 review cycle — Checked by agent: Claude; Checker LLM: claude-opus-5[1m] (Claude Code session model label); Addendum authored by: Claude; 7 advisory items; readability and maintainability index not measured (no analyzer installed). All automated gates reproduced independently and `createReadOnlyTools` confirmed non-mutating at the Pi source. One blocking finding: `README.md:32` asserts a non-name-matched mechanism the code does not implement. Plan-copy divergence between the control checkout and the worktree reconciled this pass.
+- 2026-07-25 live re-check — Checked by agent: Codex; Checker LLM: Codex API session (model identifier unavailable); Addendum authored by: Codex; 3 advisory items retained; cognitive complexity and maintainability index not measured. Two read children and one write child completed repository reads without parent assistance; write child retained Codex adapter tools plus the read floor. State remains `C-fix` for Claude's open README correction.
+- 2026-07-25 C-fix repair — Codex corrected the README's name-matching mechanism and widened-collision wording, reinstalled and verified 28 managed files, passed typecheck and 45 tests, and received a clean independent child QA review.
+- 2026-07-25 post-repair check — Checked by agent: Codex; Checker LLM: Codex API session (model identifier unavailable); Addendum authored by: Codex; 3 advisory items retained; cognitive complexity and maintainability index not measured. README repair is clean and installed; state holds at `C-fix` solely for Claude's unchecked pre-finalize plan-copy identity item.
+- 2026-07-25 re-check cycle — Checked by agent: Claude; Checker LLM: claude-opus-5[1m] (Claude Code session model label); Addendum authored by: Claude; 7 advisory items retained unchanged; readability and maintainability index still not measured (no analyzer installed). The blocking README mechanism claim is repaired and verified true against `child-session.ts`; managed target in sync; typecheck, 45/45 tests, and host-proof re-reproduced. Plan copies re-synced control-from-worktree and the standing pre-finalize identity check moved to `## Rollout Notes`. Both reviewer subsections are now clean; composed target `C-ready`.
