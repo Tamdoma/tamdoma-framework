@@ -59,75 +59,89 @@ Per defect, red then green. The two scripts are independent modules with indepen
 
 **Step 1 - prune fixture, red.**
 
-- [ ] In `prune-worktree.ts` `runSelfTest`, add a fixture that deletes the control-root `issues/open/sample/state.yaml`, leaves the managed worktree clean, and asserts `removeManagedWorktree` returns `forced: false` with the worktree directory gone.
-- [ ] Run `bun issues/.scripts/prune-worktree.ts --self-test`; confirm the new fixture fails, and confirm the failure is the slug-resolution throw from `lifecycle.ts` rather than a fixture wiring error.
+- [x] In `prune-worktree.ts` `runSelfTest`, add a fixture that deletes the control-root `issues/open/sample/state.yaml`, leaves the managed worktree clean, and asserts `removeManagedWorktree` returns `forced: false` with the worktree directory gone.
+- [x] Run `bun issues/.scripts/prune-worktree.ts --self-test`; confirm the new fixture fails, and confirm the failure is the slug-resolution throw from `lifecycle.ts` rather than a fixture wiring error.
 
 **Step 2 - prune edit, green.**
 
-- [ ] Move the `gitText(dir, ["status", "--porcelain", "-z"])` read above the `resolveIssueArtifactOwnership(execRoot, name)` call in `removeManagedWorktree`.
-- [ ] Gate the ownership resolution and the `dirtOutsideBoundary` refusal inside `porcelain.length > 0`.
-- [ ] Leave the throw message, the `PruneResult` shape, and the `forced` flag semantics byte-identical; keep `dirtOutsideBoundary` exported and unchanged.
-- [ ] Re-run the suite; all fixtures green, including the two direct `dirtOutsideBoundary` assertions and the four existing removal/refusal fixtures.
+- [x] Move the `gitText(dir, ["status", "--porcelain", "-z"])` read above the `resolveIssueArtifactOwnership(execRoot, name)` call in `removeManagedWorktree`.
+- [x] Gate the ownership resolution and the `dirtOutsideBoundary` refusal inside `porcelain.length > 0`.
+- [x] Leave the throw message, the `PruneResult` shape, and the `forced` flag semantics byte-identical; keep `dirtOutsideBoundary` exported and unchanged.
+- [x] Re-run the suite; all fixtures green, including the two direct `dirtOutsideBoundary` assertions and the four existing removal/refusal fixtures.
 
 **Step 3 - auto-commit fixtures, red.**
 
-- [ ] Add a required `worktreeName: string` parameter to `createFixtureRepo` and thread it through all five existing call sites. This selects a name; it does not switch logic, so it stays inside the host rule against multi-mode helpers.
-- [ ] Extend the fixture contents with `issues/open/other/state.yaml` and the series triple copied verbatim from `prune-worktree.ts`'s fixture: `issues/open/series/state.yaml`, `issues/open/series/SERIES.md`, and both leaf `implementation/plan.md` files.
-- [ ] Invert `ownDirtFixture`: assert both the deliverable and the own issue-folder path appear in `HEAD`, and `git status --short` is empty afterward.
-- [ ] Invert `onlyIssueDirtFixture`: assert the commit lands, `HEAD` advances past the recorded pre-state, and status becomes clean. This is the direct proof that a following rebase can proceed.
-- [ ] Update `crossIssueDirtFixture` for the new report wording and add the assertion that the foreign path is absent from the commit's name-only output.
-- [ ] Add the series-leaf fixture using a `leaf` worktree: leaf artifact root plus the exact shared `state.yaml` and `SERIES.md` eligible, sibling-leaf path skipped.
-- [ ] Keep prefix-lookalike coverage: `issues/open/sample-extra/...` classifies as foreign. This is the one input a naive `startsWith` on the artifact root would silently misclassify, which is why the segment-aware behavior is worth pinning.
-- [ ] Preserve the existing clean-worktree and deliverable-only fixtures unchanged.
-- [ ] Run `bun issues/.scripts/auto-commit-if-dirty.ts --self-test`; confirm the inverted and new fixtures fail for ownership reasons, not wiring reasons.
+- [x] Add a required `worktreeName: string` parameter to `createFixtureRepo` and thread it through all five existing call sites. This selects a name; it does not switch logic, so it stays inside the host rule against multi-mode helpers.
+- [x] Extend the fixture contents with `issues/open/other/state.yaml` and the series triple copied verbatim from `prune-worktree.ts`'s fixture: `issues/open/series/state.yaml`, `issues/open/series/SERIES.md`, and both leaf `implementation/plan.md` files.
+- [x] Invert `ownDirtFixture`: assert both the deliverable and the own issue-folder path appear in `HEAD`, and `git status --short` is empty afterward.
+- [x] Invert `onlyIssueDirtFixture`: assert the commit lands, `HEAD` advances past the recorded pre-state, and status becomes clean. This is the direct proof that a following rebase can proceed.
+- [x] Update `crossIssueDirtFixture` for the new report wording and add the assertion that the foreign path is absent from the commit's name-only output.
+- [x] Add the series-leaf fixture using a `leaf` worktree: leaf artifact root plus the exact shared `state.yaml` and `SERIES.md` eligible, sibling-leaf path skipped.
+- [x] Keep prefix-lookalike coverage: `issues/open/sample-extra/...` classifies as foreign. This is the one input a naive `startsWith` on the artifact root would silently misclassify, which is why the segment-aware behavior is worth pinning.
+- [x] Preserve the existing clean-worktree and deliverable-only fixtures unchanged.
+- [x] Run `bun issues/.scripts/auto-commit-if-dirty.ts --self-test`; confirm the inverted and new fixtures fail for ownership reasons, not wiring reasons.
 
 **Step 4 - auto-commit edit, green.**
 
-- [ ] Extend the existing `./lifecycle.ts` import with `isOwnedIssueArtifactPath` and `resolveIssueArtifactOwnership` only. Do not import the `IssueArtifactOwnership` type; `const ownership = resolveIssueArtifactOwnership(...)` infers it.
-- [ ] Resolve `ownership` in `runAutoCommit` after the clean early-return and before the eligibility filter.
-- [ ] Replace the filter pair with `isForeignIssueArtifact = (repoPath) => isIssueLifecyclePath(repoPath) && !isOwnedIssueArtifactPath(ownership, repoPath)`. `eligiblePaths` is the complement; `skippedIssuePaths` is the match set. `isIssueLifecyclePath` is retained with its hardcoded `issues/open/` literal.
-- [ ] In the same edit, reword the skipped-path report to name foreign-issue paths. This is not deferrable: after the repair `skippedIssuePaths` holds only foreign paths, so the live `Skipped N issue-folder path(s)` wording would ship a misdescription - and three existing assertions match that literal, so splitting the wording from the filter produces a red whose cause is prose. Reporting behavior is preserved exactly: the count, the JSON path list, and its appearance on both return branches.
-- [ ] Leave `parsePorcelainPaths`, `AutoCommitError`, the CLI argument contract, and both exit codes unchanged. Add no `state.yaml` carve-out and no second ownership rule.
-- [ ] Re-run the suite; green.
+- [x] Extend the existing `./lifecycle.ts` import with `isOwnedIssueArtifactPath` and `resolveIssueArtifactOwnership` only. Do not import the `IssueArtifactOwnership` type; `const ownership = resolveIssueArtifactOwnership(...)` infers it.
+- [x] Resolve `ownership` in `runAutoCommit` after the clean early-return and before the eligibility filter.
+- [x] Replace the filter pair with `isForeignIssueArtifact = (repoPath) => isIssueLifecyclePath(repoPath) && !isOwnedIssueArtifactPath(ownership, repoPath)`. `eligiblePaths` is the complement; `skippedIssuePaths` is the match set. `isIssueLifecyclePath` is retained with its hardcoded `issues/open/` literal.
+- [x] In the same edit, reword the skipped-path report to name foreign-issue paths. This is not deferrable: after the repair `skippedIssuePaths` holds only foreign paths, so the live `Skipped N issue-folder path(s)` wording would ship a misdescription - and three existing assertions match that literal, so splitting the wording from the filter produces a red whose cause is prose. Reporting behavior is preserved exactly: the count, the JSON path list, and its appearance on both return branches.
+- [x] Leave `parsePorcelainPaths`, `AutoCommitError`, the CLI argument contract, and both exit codes unchanged. Add no `state.yaml` carve-out and no second ownership rule.
+- [x] Re-run the suite; green.
 
 **Step 5 - consumer regression.**
 
-- [ ] `bun issues/.scripts/merge-branch.ts --self-test` green - unchanged file, but the route it exercises shifts.
-- [ ] `bun issues/.scripts/lifecycle.ts --self-test` green - the ownership primitive gains a second consumer.
-- [ ] `bun run hooks:typecheck` and `bun run hooks:verify` exit 0.
+- [x] `bun issues/.scripts/merge-branch.ts --self-test` green - unchanged file, but the route it exercises shifts.
+- [x] `bun issues/.scripts/lifecycle.ts --self-test` green - the ownership primitive gains a second consumer.
+- [x] `bun run hooks:typecheck` and `bun run hooks:verify` exit 0.
 
 **Step 6 - out-of-repo skill copies, last.**
 
 - [ ] Confirm the three copies are still byte-identical before editing; `diff` `.claude` against `.codex` and against `.pi/agent`, both empty. Stop and reconcile if they have drifted.
-- [ ] In `## Merge Workflow` step 1 (NORMALIZE), remove the "rare uncommitted-at-merge path" framing so a dirty target worktree reads as an expected finalize input.
-- [ ] In `## Support Files`, give the `auto-commit-if-dirty.ts` bullet the ownership qualifier its `prune-worktree.ts` sibling already carries: own issue artifacts are committed alongside deliverables, foreign issue paths are skipped and reported.
+- [x] In `## Merge Workflow` step 1 (NORMALIZE), remove the "rare uncommitted-at-merge path" framing so a dirty target worktree reads as an expected finalize input.
+- [x] In `## Support Files`, give the `auto-commit-if-dirty.ts` bullet the ownership qualifier its `prune-worktree.ts` sibling already carries: own issue artifacts are committed alongside deliverables, foreign issue paths are skipped and reported.
 - [ ] Apply the identical replacement to all three copies by write, not by retyping.
-- [ ] Re-run both `diff` pairs; both empty.
+- [x] Re-run both `diff` pairs; both empty.
 - [ ] Read back and confirm step count, step order, every `bun issues/.scripts/...` command string, and the pinned `feat(<slug>): finalize changes` template are unchanged.
 
 ## Review Addendum
+
+### Quality Self-Check
+
+Assessed changed-file inventory: `issues/.scripts/prune-worktree.ts` and `issues/.scripts/auto-commit-if-dirty.ts` as TypeScript, measured from `git diff --stat`, `git diff --numstat`, and manual changed-function counts; the three global `merge-issue/SKILL.md` copies are Agent Markdown rollout surfaces outside the repository and were checked by byte comparison. No new file, export, dependency, or abstraction was introduced.
+
+- AQ-FUNCTION-SIZE-01 — low — Function size — direct brace-bounded physical-line count measured `auto-commit-if-dirty.ts` `runSelfTest` at 56 lines versus the 50-line threshold; `prune-worktree.ts` `runSelfTest` measured 46 lines and both `createFixtureRepo` functions measured 33 and 24 lines, below threshold. The exceeding function is an existing fixture function extended by the implementation contract, and extracting single-use fixture modes would add elements without changing production behavior, so no remedy is applied.
+- AQ-COMPLEXITY-01 — pass — Complexity — manual McCabe count on changed production functions measured `removeManagedWorktree` at 4 (`1` base, two `if` branches, one conditional expression) and `runAutoCommit` at 7 (`1` base, three `if` branches, two filter predicate conditionals, one report conditional), below the threshold of 10; changed fixture helpers contain no threshold exceedance.
+- AQ-NESTING-01 — pass — Nesting and signature width — manual lexical scan measured maximum changed-function nesting at 2 and no changed signature above 1 parameter except the existing three-parameter `runAutoCommit`, within thresholds of 4 and 3.
+- AQ-READABILITY-01 — not measured — Cognitive complexity — no compatible Sonar analyzer is configured in the project; the smallest optional analyzer is `eslint-plugin-sonarjs`, which was not installed solely for this advisory pass.
+- AQ-MAINTAINABILITY-01 — not measured — Maintainability index — Halstead Volume is not produced by the repository toolchain; the smallest optional analyzer is a TypeScript-capable Halstead/MI tool, which was not added solely for this pass.
+- AQ-DRY-01 — pass — Duplication and churn — manual diff inspection found no new production clone or single-call-site abstraction; repeated fixture state and series text deliberately mirrors the existing real-repository fixture shape required by the plan, and no qualifying 100-token/10-line clone family was introduced as a separate implementation path.
+- AQ-DEAD-CODE-01 — pass — Dead code and elegance — reference inspection found every changed import and parameter consumed, no unused export or representable state added, and the production repair reuses lifecycle ownership primitives rather than adding a parallel rule.
+- AQ-EXECUTION-SPEED-01 — low — Execution speed — no timing budget is declared; qualitative hot-loop inspection found no new unbounded loop, repeated I/O inside a production loop, or loop-invariant recomputation. Fixture suites use bounded repositories and completed through their explicit verification commands.
+- AQ-AGENT-MARKDOWN-01 — pass — Agent Markdown — the global skill edits changed two sentences only, preserved one H1 and heading order, retained all commands and machine-sensitive templates, and remained byte-identical across all three copies.
 
 ## Regression Checklist
 
 **Behavior that must not change**
 
-- [ ] Foreign-issue dirt remains uncommittable, and worktrees carrying foreign dirt remain unremovable, for both standalone issues and series leaves.
-- [ ] Segment-aware matching is preserved throughout; `issues/open/sample-extra/...` stays foreign.
-- [ ] `Refusing to remove dirty worktree` still raises with the offending paths named.
-- [ ] `PruneResult`, its `forced` flag, `AutoCommitError`, the CLI argument contracts, the commit message pass-through, and both exit codes are unchanged.
-- [ ] The skip report still carries its count and JSON path list on both `runAutoCommit` return branches.
+- [x] Foreign-issue dirt remains uncommittable, and worktrees carrying foreign dirt remain unremovable, for both standalone issues and series leaves.
+- [x] Segment-aware matching is preserved throughout; `issues/open/sample-extra/...` stays foreign.
+- [x] `Refusing to remove dirty worktree` still raises with the offending paths named.
+- [x] `PruneResult`, its `forced` flag, `AutoCommitError`, the CLI argument contracts, the commit message pass-through, and both exit codes are unchanged.
+- [x] The skip report still carries its count and JSON path list on both `runAutoCommit` return branches.
 
 **Surfaces that must not be touched**
 
-- [ ] `merge-branch.ts`, `classify-merged-issue-roots.ts`, `resolve-worktree.ts`, and the `transition` verb.
-- [ ] `resolveIssueArtifactOwnership` and `isOwnedIssueArtifactPath` signatures and semantics; no new `lifecycle.ts` export.
-- [ ] `parsePorcelainPaths` and `porcelainPaths` stay separate.
-- [ ] The existing no-rename-reconciliation suite comment stands.
-- [ ] No `.claude/docs/reference-index.md` rows added; no other global skill copy edited.
+- [x] `merge-branch.ts`, `classify-merged-issue-roots.ts`, `resolve-worktree.ts`, and the `transition` verb.
+- [x] `resolveIssueArtifactOwnership` and `isOwnedIssueArtifactPath` signatures and semantics; no new `lifecycle.ts` export.
+- [x] `parsePorcelainPaths` and `porcelainPaths` stay separate.
+- [x] The existing no-rename-reconciliation suite comment stands.
+- [x] No `.claude/docs/reference-index.md` rows added; no other global skill copy edited.
 
 **Evidence to record**
 
-- [ ] For each defect, the fixture name that failed before the repair and the one-line reason it failed. The command transcript stays in the executing workflow's implementation report, not here.
+- [x] For each defect, the fixture name that failed before the repair and the one-line reason it failed. The command transcript stays in the executing workflow's implementation report, not here.
 
 ## Rollout Notes
 
@@ -163,3 +177,5 @@ Both `--self-test` suites are green with fixtures that were red before the repai
 
 - 2026-07-25 - Placeholder file created during issue scaffolding.
 - 2026-07-25 - Implementation synthesis by Claude from both independent positions and both rebuttal addendums. Per-defect red/green ordering adopted from Codex; the `worktreeName` fixture parameter, the report-wording correction, the conflict-disposal framing, the out-of-repo rollback note, and the asymmetric self-merge adopted from Claude; the whole-namespace fixture, the prescribed manual merge command, and the pasted test transcript rejected in Codex's favor.
+- 2026-07-25 - Implementation pass added the production repairs, red-before-green fixtures, global skill prose corrections, and the proportional Quality Self-Check.
+- 2026-07-25 - Mandatory QA reviewer pass found no production defect, reproduced the green verification and skill-copy parity, corrected the Quality Self-Check function-size evidence, and updated verified checklists.
