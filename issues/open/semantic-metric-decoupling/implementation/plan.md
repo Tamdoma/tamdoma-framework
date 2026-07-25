@@ -119,80 +119,80 @@ Last, because renames must be final before index rows are written. Then run the 
 
 ## Review Addendum
 
-Pending implementation review.
+Independent QA reproduced both required verification gates and found the implementation materially compliant. Its one low-severity fixture-evidence finding was repaired by explicitly asserting that `dom_structural_similarity`, `url_slug_jaccard`, and `design_system_uniqueness` all pass while content overlap alone blocks; both verification gates passed again after the repair. Historical S0 evidence (the pre-runtime-edit green run and the exact expected-failure set for S1-S6) was not reproducible from the final worktree, so those checklist items remain unchecked as historical verification gaps rather than product defects.
 
 ## Regression Checklist
 
 ### R1 — Harness (S0)
 
-- [ ] Per-page body text threads through `SiteOptions` → `siteFixturePages` → `writeSiteDist` → `siteFixtureHtml`.
-- [ ] Existing single-string `bodyText` remains the default; every current fixture's emitted HTML is unchanged.
+- [x] Per-page body text threads through `SiteOptions` → `siteFixturePages` → `writeSiteDist` → `siteFixtureHtml`.
+- [x] Existing single-string `bodyText` remains the default; every current fixture's emitted HTML is unchanged.
 - [ ] Full suite green before `audit-core.ts` is touched.
 - [ ] Expected-failure set recorded for S1–S6.
 
 ### R2 — Metric behavior (S1, S2)
 
-- [ ] `contentShingles`: `stripHtml` → lowercase → existing `/[a-z0-9]+/g` tokenizer → five-token sliding window → `sha256(shingle).slice(0, 16)`, reusing `sha256` from `audit-io.ts`.
-- [ ] Emitted arrays deduplicated and lexically sorted at the producer.
-- [ ] `suppressInvariantShingles` drops only hashes present on **every** page of a site with at least two pages; never applied to a single-page site.
-- [ ] `maxContainment`: `max` over every cross-site page pair of `|A ∩ B| / min(|A|, |B|)`; empty-set pairs skipped; `0` when no comparable pair exists; six-decimal rounding convention.
-- [ ] Per-page shingles computed once into a local above `buildPayload`'s return; no fourth read pass over `htmlFiles(dist)`.
-- [ ] `jaccard` and `structuralSimilarity` untouched.
-- [ ] `textVector`, `centroid`, `cosine`, and the dead `text` / `vector` locals deleted with no surviving callers.
-- [ ] `contentShingles` is single-pass over the token array.
+- [x] `contentShingles`: `stripHtml` → lowercase → existing `/[a-z0-9]+/g` tokenizer → five-token sliding window → `sha256(shingle).slice(0, 16)`, reusing `sha256` from `audit-io.ts`.
+- [x] Emitted arrays deduplicated and lexically sorted at the producer.
+- [x] `suppressInvariantShingles` drops only hashes present on **every** page of a site with at least two pages; never applied to a single-page site.
+- [x] `maxContainment`: `max` over every cross-site page pair of `|A ∩ B| / min(|A|, |B|)`; empty-set pairs skipped; `0` when no comparable pair exists; six-decimal rounding convention.
+- [x] Per-page shingles computed once into a local above `buildPayload`'s return; no fourth read pass over `htmlFiles(dist)`.
+- [x] `jaccard` and `structuralSimilarity` untouched.
+- [x] `textVector`, `centroid`, `cosine`, and the dead `text` / `vector` locals deleted with no surviving callers.
+- [x] `contentShingles` is single-pass over the token array.
 
 ### R3 — Deletion (S3)
 
 - [ ] Every surface in planning W2 removed, including the four operator-doc surfaces planning added.
-- [ ] Three `test/fixtures/EMBEDDING_*/` directories deleted.
-- [ ] **No** `PAYLOAD_SCHEMA_VERSION_MISMATCH` marker directory created.
-- [ ] No deprecated alias, compatibility read, feature flag, or advisory second metric introduced.
+- [x] Three `test/fixtures/EMBEDDING_*/` directories deleted.
+- [x] **No** `PAYLOAD_SCHEMA_VERSION_MISMATCH` marker directory created.
+- [x] No deprecated alias, compatibility read, feature flag, or advisory second metric introduced.
 
 ### R4 — Rename (S4)
 
-- [ ] Settled identifiers used verbatim: metric `cross_site_content_overlap`, config key `cross_site_content_overlap_threshold`, payload field `content_shingles`, per-site check `check-cross-site-content-overlap-deferred`, network subroutine `network-content-overlap-pairwise`, helpers `contentShingles` / `maxContainment`.
-- [ ] JSON-side surfaces renamed in the same pass as the identifiers.
-- [ ] Sentinel string equality in `resolvePreflight` still guards the renamed key; the `THRESHOLDS_NOT_CALIBRATED` fixture still halts.
-- [ ] `test-audit-pbn-network` alias preserved.
+- [x] Settled identifiers used verbatim: metric `cross_site_content_overlap`, config key `cross_site_content_overlap_threshold`, payload field `content_shingles`, per-site check `check-cross-site-content-overlap-deferred`, network subroutine `network-content-overlap-pairwise`, helpers `contentShingles` / `maxContainment`.
+- [x] JSON-side surfaces renamed in the same pass as the identifiers.
+- [x] Sentinel string equality in `resolvePreflight` still guards the renamed key; the `THRESHOLDS_NOT_CALIBRATED` fixture still halts.
+- [x] `test-audit-pbn-network` alias preserved.
 
 ### R5 — Version migration (S5)
 
-- [ ] All four artifacts at `2.0.0`: per-site payload, network comparison, audit report/readiness, **and** `network-deploy-readiness.json`.
-- [ ] `validateNetworkReadiness`'s hardcoded comparison moved in the same edit as the write sites.
-- [ ] `PAYLOAD_SCHEMA_VERSION_MISMATCH` asserted inside the existing `payloadPaths.map` callback, before `verifyPayloadFreshness`.
-- [ ] Halt message composes path, expected, and received; the fixture asserts on `.code`.
-- [ ] `verifyPayloadFreshness` / `STALE_PAYLOAD_DETECTED` behavior unchanged and not masking the version rejection.
-- [ ] After S5, a passing network fixture still reaches `pass` — no `POST_AUDIT_VALIDATION_FAILED`.
+- [x] All four artifacts at `2.0.0`: per-site payload, network comparison, audit report/readiness, **and** `network-deploy-readiness.json`.
+- [x] `validateNetworkReadiness`'s hardcoded comparison moved in the same edit as the write sites.
+- [x] `PAYLOAD_SCHEMA_VERSION_MISMATCH` asserted inside the existing `payloadPaths.map` callback, before `verifyPayloadFreshness`.
+- [x] Halt message composes path, expected, and received; the fixture asserts on `.code`.
+- [x] `verifyPayloadFreshness` / `STALE_PAYLOAD_DETECTED` behavior unchanged and not masking the version rejection.
+- [x] After S5, a passing network fixture still reaches `pass` — no `POST_AUDIT_VALIDATION_FAILED`.
 
 ### R6 — Fixtures (S6)
 
-- [ ] Defect-locking case deleted; calibration case retargeted; embedding preflight and model-mismatch cases deleted.
-- [ ] Readiness peer-versions case **edited**, dropping only the `embedding_fixture_hash` assertion and keeping the Lighthouse and ExifTool assertions.
-- [ ] Near-duplicate pair → content metric fails → `blocked`; its score strictly between `0` and `1`.
-- [ ] Distinct same-topic pair → content metric passes → `pass`; asserted on verdict and on `nearDuplicateScore > distinctScore`, **not** on a non-zero floor.
-- [ ] Shared chrome with distinct body prose, including a thin page → `pass`.
-- [ ] Two-page site → suppression does not empty the corpus; asserts non-empty `shingle_hashes` in the emitted payload, not only the verdict.
-- [ ] Empty / sub-five-token corpus → deterministic `0`, no division or `undefined` error.
-- [ ] Threshold equality → passes, matching `pair`.
-- [ ] Failing content metric alone drives `blocked` with all three structural metrics passing.
-- [ ] `1.0.0`-shaped payload → `PAYLOAD_SCHEMA_VERSION_MISMATCH`, not a `TypeError`.
-- [ ] Emitted `shingle_hashes` asserted sorted, deduplicated, sixteen hex characters wide.
+- [x] Defect-locking case deleted; calibration case retargeted; embedding preflight and model-mismatch cases deleted.
+- [x] Readiness peer-versions case **edited**, dropping only the `embedding_fixture_hash` assertion and keeping the Lighthouse and ExifTool assertions.
+- [x] Near-duplicate pair → content metric fails → `blocked`; its score strictly between `0` and `1`.
+- [x] Distinct same-topic pair → content metric passes → `pass`; asserted on verdict and on `nearDuplicateScore > distinctScore`, **not** on a non-zero floor.
+- [x] Shared chrome with distinct body prose, including a thin page → `pass`.
+- [x] Two-page site → suppression does not empty the corpus; asserts non-empty `shingle_hashes` in the emitted payload, not only the verdict.
+- [x] Empty / sub-five-token corpus → deterministic `0`, no division or `undefined` error.
+- [x] Threshold equality → passes, matching `pair`.
+- [x] Failing content metric alone drives `blocked` with all three structural metrics passing.
+- [x] `1.0.0`-shaped payload → `PAYLOAD_SCHEMA_VERSION_MISMATCH`, not a `TypeError`.
+- [x] Emitted `shingle_hashes` asserted sorted, deduplicated, sixteen hex characters wide.
 
 ### R7 — Docs, index, verification (S7)
 
-- [ ] Reference-index rows added for `audit-core.ts`, both renamed scripts, and both renamed subroutine contracts; every other changed row updated.
-- [ ] `cross-leaf enum inventory` case re-checked specifically after the doc rewrites; if it trips, the inventory's `surfaces` list is updated rather than the docs reverted.
-- [ ] Scoped grep for `cross_site_semantic` and `embedding` returns no orphan outside this issue's own artifacts.
-- [ ] `bun run hooks:typecheck` passes.
-- [ ] `bun run test:audit-satellite-network` passes.
-- [ ] `git --no-pager diff` inspected and `git diff --check` clean.
+- [x] Reference-index rows added for `audit-core.ts`, both renamed scripts, and both renamed subroutine contracts; every other changed row updated.
+- [x] `cross-leaf enum inventory` case re-checked specifically after the doc rewrites; if it trips, the inventory's `surfaces` list is updated rather than the docs reverted.
+- [x] Scoped grep for `cross_site_semantic` and `embedding` returns no orphan outside this issue's own artifacts.
+- [x] `bun run hooks:typecheck` passes.
+- [x] `bun run test:audit-satellite-network` passes.
+- [x] `git --no-pager diff` inspected and `git diff --check` clean.
 
 ### R8 — Preservation (must not regress)
 
-- [ ] `dom_structural_similarity`, `url_slug_jaccard`, `design_system_uniqueness` values, thresholds, and semantics unchanged.
-- [ ] `INSUFFICIENT_SITES` / `network_comparison_min_sites` behavior unchanged.
-- [ ] `audit_run_id` determinism and byte-stable artifact writes preserved.
-- [ ] `resolve-gate.ts` untouched; no override path, no bypass flag, no soft-failure mode.
+- [x] `dom_structural_similarity`, `url_slug_jaccard`, `design_system_uniqueness` values, thresholds, and semantics unchanged.
+- [x] `INSUFFICIENT_SITES` / `network_comparison_min_sites` behavior unchanged.
+- [x] `audit_run_id` determinism and byte-stable artifact writes preserved.
+- [x] `resolve-gate.ts` untouched; no override path, no bypass flag, no soft-failure mode.
 
 ## Rollout Notes
 
@@ -233,7 +233,24 @@ All planning tensions carry forward. Four were confirmed and three added during 
 - **Confirmed — reference-index drift.** The index carries rows for `audit-io.ts`, `contrast-core.ts`, `check-rendered-contrast.ts`, one subroutine contract, and `data/jaccard-threshold.json`, but none for `scripts/audit-core.ts` or either wrapper being renamed. Confirmed live; W6/S7 closes the gap for files this issue changes.
 - **New — `AuditHalt` carries no structured detail.** Its constructor is `(code: string, message: string)` and existing call sites pass a bare path as the message; `expectHalt` compares only `.code`. Both consultant checklists asked for a halt "carrying path, expected, and received" without naming the mechanism. Resolved by composing one message string.
 
+### Quality Self-Check
+
+Assessed changed-file inventory: the satellite-audit runtime, schemas, wrappers, subroutine contracts, fixture runner, quick reference, skill definition, preflight surfaces, satellite config schema/examples, leaf-9 dependency check, and reference-index rows shown by `git status --short` in the managed worktree. Tier 2 is TypeScript for executable code, Agent Markdown for skill/subroutine/reference prose, and structured JSON for schemas/config examples. The change creates no dependency and deliberately replaces rather than clones the old embedding path.
+
+- AQ-COMPLEXITY-01 — low — Complexity — manual McCabe counts on the new or materially changed metric functions found `contentShingles` 1, `suppressInvariantShingles` 2 (base plus `if`), and `maxContainment` 3 (base, empty-pair `if`, final conditional) against the advisory threshold of 10 (McCabe/NIST); no remedy indicated.
+- AQ-NESTING-01 — low — Nesting — manual lexical inspection found maximum control-flow nesting of 2 in the changed metric path against the threshold of 4; no remedy indicated.
+- AQ-SIZE-01 — low — Function size and signatures — the three metric helpers remain below 15 physical lines and at no more than two declared parameters against thresholds of 50 lines and three parameters; no remedy indicated.
+- AQ-READABILITY-01 — low — Cognitive complexity — not measured because the repository has no configured Sonar-compatible analyzer for this surface; the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability — not measured because Halstead Volume was not produced and a line-count proxy is prohibited; the smallest optional analyzer is a TypeScript-capable Halstead/MI reporter.
+- AQ-DRY-01 — low — DRY and churn — `git --no-pager diff` inspection found no new clone family of at least 100 tokens and 10 lines, no re-inlined single-source constant, and net deletion of the parallel embedding path; duplicate-line density was not mechanically measured because no project clone analyzer is configured, with `jscpd` the smallest optional analyzer.
+- AQ-DEADCODE-01 — low — Dead code — scoped grep found no surviving `cross_site_semantic`, `paragraph_embedding`, provider/model/fixture embedding identifier, or `EMBEDDING_` halt surface in the affected audit/config/index paths; renamed wrappers are referenced by `SKILL.md`, subroutine contracts, and the reference index, so no new unused file or export was observed.
+- AQ-ELEGANCE-01 — low — Elegance — the change passes the focused tests, reveals the content-overlap intent, deletes the obsolete provider machinery, and adds only three local helpers plus thin renamed wrappers; no Ousterhout red flag or single-call-site abstraction beyond the repository's established wrapper pattern was observed.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared; qualitative hot-loop inspection confirms page shingles are computed once per payload build, while pairwise containment constructs one set per compared right page and performs bounded in-memory intersections with no repeated I/O.
+- AQ-AGENTMD-01 — low — Agent Markdown — changed prose preserves heading order and machine identifiers; the pre-existing `SKILL.md` length remains above the Agent Markdown advisory band, but this diff does not create or materially worsen that debt.
+
 ## Addendum Log
 
 - Scaffold created during portable seed import; content pending planning synthesis.
 - Implementation synthesis: merged both independent implementation positions and both rebuttals into an eight-step ordered execution contract. Adopted Codex's surface inventory and array-ordering mechanism, adopted Claude's fixture-harness prerequisite and version-wave grouping, corrected Codex's step-1/step-4 version contradiction, resolved the halt-marker fork against the marker directory on measured evidence (22 directories vs 30 thrown codes), surfaced and settled `network-deploy-readiness.json` as a fourth versioned artifact, moved the score-gradient assertion from the distinct case to the near-duplicate case, and corrected the halt-detail mechanism against `AuditHalt`'s two-string constructor. No fork left open.
+- Implementation quality pass: assessed the complete managed-worktree diff against the advisory quality bands before independent QA; no blocking quality defect or advisory threshold exceedance was observed, with cognitive complexity, maintainability index, and duplicate density explicitly left unmeasured where no project analyzer exists.
+- Independent QA pass: reproduced typecheck, the full satellite-audit fixture suite, scoped legacy-term search, and diff cleanliness; corrected the manual McCabe count for `suppressInvariantShingles`; the one structural-metric fixture assertion finding was repaired and both verification gates passed again.
