@@ -761,7 +761,7 @@
       "minimum": 0,
       "default": 3
     },
-    "cross_site_semantic_similarity_threshold": {
+    "cross_site_content_overlap_threshold": {
       "oneOf": [
         {
           "type": "number",
@@ -891,19 +891,6 @@
       "type": "integer",
       "minimum": 1,
       "default": 2
-    },
-    "embedding_model_id": {
-      "type": "string",
-      "minLength": 1
-    },
-    "embedding_provider": {
-      "type": "string",
-      "enum": [
-        "cf-workers-ai",
-        "local-sentence-transformers",
-        "openai"
-      ],
-      "default": "local-sentence-transformers"
     },
     "sites": {
       "description": "Declared satellite sites. Foundation-init requires site_id values to be exactly site-1 through site-N and sites.length to equal package.size.",

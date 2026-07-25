@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import {
   AuditHalt,
   CheckResultHalt,
@@ -67,6 +67,7 @@ interface SiteOptions {
   pageKinds?: string[];
   designSystemSlug?: string;
   bodyText?: string;
+  pageBodyTexts?: string[];
   themeMode?: 'light' | 'dark' | 'both';
   malformedDarkTokens?: boolean;
   forceDarkMedia?: boolean;
@@ -76,6 +77,7 @@ interface SiteFixturePage {
   slug: string;
   page_kind: string;
   output_path: string;
+  bodyText?: string;
 }
 
 interface LocalQaSiteOptions {
@@ -242,7 +244,7 @@ function writeBaseConfig(overrides: object): void {
   writeJson(configPath, {
     _schema_version: '0.3.0',
     network_id: 'fixture-network-2026-q2',
-    cross_site_semantic_similarity_threshold: 1,
+    cross_site_content_overlap_threshold: 1,
     url_slug_jaccard_threshold: 1,
     dom_structural_similarity_threshold: 1,
     banned_word_threshold_per_1k_words: 0.5,
@@ -259,8 +261,6 @@ function writeBaseConfig(overrides: object): void {
     sitemap_lastmod_band_days_max: 90,
     dilutor_liveness_concurrency: 4,
     network_comparison_min_sites: 2,
-    embedding_model_id: 'sentence-transformers/all-MiniLM-L6-v2',
-    embedding_provider: 'local-sentence-transformers',
     sites: [{ site_id: 'site-1' }, { site_id: 'site-2' }],
     ...overrides
   });
@@ -290,13 +290,13 @@ function siteFixturePages(siteRoot: string, options: SiteOptions): SiteFixturePa
     return {
       slug,
       page_kind: options.pageKinds?.[index] ?? (index === 0 ? 'home' : `kind-${index + 1}`),
-      output_path: index === 0 ? join(siteRoot, 'dist', 'index.html') : join(siteRoot, 'dist', slug, 'index.html')
+      output_path: index === 0 ? join(siteRoot, 'dist', 'index.html') : join(siteRoot, 'dist', slug, 'index.html'),
+      bodyText: options.pageBodyTexts?.[index]
     };
   });
 }
 
-function siteFixtureHtml(siteId: string, options: SiteOptions): string {
-  const bodyText = options.bodyText ?? `Distinct fixture paragraph for ${siteId}.`;
+function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string = options.bodyText ?? `Distinct fixture paragraph for ${siteId}.`): string {
   const tic = options.llmTic ? ' delve delve delve delve delve delve delve delve delve delve' : '';
   const schema = options.invalidSchema ? '{"@context":' : '{"@context":"https://schema.org","@type":"WebPage","name":"Fixture"}';
   const generator = options.generatorMetadata ? '<meta name="generator" content="Astro">' : '';
@@ -306,8 +306,7 @@ function siteFixtureHtml(siteId: string, options: SiteOptions): string {
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
   const pages = siteFixturePages(siteRoot, options);
-  const html = siteFixtureHtml(siteId, options);
-  pages.forEach((page) => writeText(page.output_path, html));
+  pages.forEach((page) => writeText(page.output_path, siteFixtureHtml(siteId, options, page.bodyText ?? options.bodyText)));
   writeText(join(siteRoot, 'dist', 'robots.txt'), options.invalidSitemap ? 'bad robots' : 'User-agent: *\nAllow: /\n');
   writeText(join(siteRoot, 'dist', 'sitemap.xml'), options.invalidSitemap ? '<bad />' : '<urlset><url><loc>/</loc></url></urlset>');
   writeText(join(siteRoot, 'dist', 'logo.jpg'), 'fixture image');
@@ -433,9 +432,10 @@ function writeLocalQaPages(siteRoot: string, siteId: string, rows: Array<{ page:
 
 function writeLocalQaLighthouseFixture(siteRoot: string): void {
   if (!realLighthouseMode) {
-    const remainingQuestionPages = ['page-3', 'page-4'].sort((left, right) =>
-      sha256(join(siteRoot, 'dist', left, 'index.html')).localeCompare(sha256(join(siteRoot, 'dist', right, 'index.html')))
-    );
+    const remainingQuestionPages = ['page-3', 'page-4'].sort((left, right) => {
+      const pageHash = (slug: string): string => sha256(resolve(join(siteRoot, 'dist', slug, 'index.html')));
+      return pageHash(left).localeCompare(pageHash(right));
+    });
     writeJson(join(siteRoot, 'lighthouse-recorded.json'), {
       pages: ['index', 'page-2', 'page-5', 'page-6', ...remainingQuestionPages].map((path) => ({
         path,
@@ -956,6 +956,87 @@ function evaluatorCases(): CaseResult {
   };
 }
 
+function contentOverlapSensitivityCase(): CaseResult {
+  reset();
+  writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+  const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
+  const site2 = makeSite('site-2', { bodyText: 'Careful local roofing teams inspect every flashing joint while summer crews document gutters and repair worn tiles.' });
+  runPerSite(perSiteHandoff('site-1', site1));
+  runPerSite(perSiteHandoff('site-2', site2));
+  const near = runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-near')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
+  const nearMetric = near.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
+  const structuralMetrics = ['dom_structural_similarity', 'url_slug_jaccard', 'design_system_uniqueness'] as const;
+  const structuralMetricsPass = structuralMetrics.every((metric) => near.pairwise.find((pair) => pair.metric === metric)?.status === 'pass');
+
+  reset();
+  writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+  const site3 = makeSite('site-1', { bodyText: 'Roof specialists assess slate condition, chimney seals, drainage routes, and attic ventilation during a complete property survey.' });
+  const site4 = makeSite('site-2', { bodyText: 'Homeowners receive practical guidance about weatherproof materials, maintenance schedules, qualified contractors, warranties, and seasonal leak prevention.' });
+  runPerSite(perSiteHandoff('site-1', site3));
+  runPerSite(perSiteHandoff('site-2', site4));
+  const distinct = runNetworkComparison(networkHandoff([join(site3, '08-audit', 'per-site-comparison-payload.json'), join(site4, '08-audit', 'per-site-comparison-payload.json')], 'content-distinct')) as { overall_status: string; pairwise: Array<{ metric: string; value: number }> };
+  const distinctMetric = distinct.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
+  return {
+    name: 'content overlap is text-sensitive and retains blocking authority',
+    status: near.overall_status === 'blocked'
+      && nearMetric?.status === 'fail'
+      && structuralMetricsPass
+      && nearMetric.value > 0
+      && nearMetric.value < 1
+      && distinct.overall_status === 'pass'
+      && distinctMetric !== undefined
+      && nearMetric.value > distinctMetric.value
+      ? 'pass'
+      : 'fail'
+  };
+}
+
+function contentShingleSuppressionCase(): CaseResult {
+  reset();
+  writeBaseConfig({ sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+  const shared = 'Trusted roof advice contact our team today';
+  const site = makeSite('site-1', {
+    pages: 2,
+    pageBodyTexts: [`${shared} detailed slate inspection protects historic homes`, `${shared} emergency leak repairs protect busy households`]
+  });
+  const peer = makeSite('site-2', {
+    pages: 2,
+    pageBodyTexts: [`${shared} concise tile maintenance notes`, `${shared} seasonal gutter planning supports rural properties`]
+  });
+  runPerSite(perSiteHandoff('site-1', site));
+  runPerSite(perSiteHandoff('site-2', peer));
+  const payload = readJsonFile<{ content_shingles: Array<{ shingle_hashes: string[] }> }>(join(site, '08-audit', 'per-site-comparison-payload.json'));
+  const hashes = payload.content_shingles.flatMap((page) => page.shingle_hashes);
+  const comparison = runNetworkComparison(networkHandoff([
+    join(site, '08-audit', 'per-site-comparison-payload.json'),
+    join(peer, '08-audit', 'per-site-comparison-payload.json')
+  ], 'shared-chrome')) as { overall_status: string };
+  return {
+    name: 'content shingles suppress shared chrome, preserve page prose, and remain canonical',
+    status: comparison.overall_status === 'pass'
+      && hashes.length > 0
+      && hashes.every((hash) => /^[0-9a-f]{16}$/.test(hash))
+      && payload.content_shingles.every((page) => JSON.stringify(page.shingle_hashes) === JSON.stringify([...new Set(page.shingle_hashes)].sort()))
+      ? 'pass'
+      : 'fail'
+  };
+}
+
+function emptyContentOverlapCase(): CaseResult {
+  reset();
+  writeBaseConfig({ cross_site_content_overlap_threshold: 0, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+  const site1 = makeSite('site-1', { bodyText: 'Tiny text.' });
+  const site2 = makeSite('site-2', { bodyText: 'Brief copy.' });
+  runPerSite(perSiteHandoff('site-1', site1));
+  runPerSite(perSiteHandoff('site-2', site2));
+  const result = runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-empty')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
+  const metric = result.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
+  return {
+    name: 'empty content overlap is zero and threshold equality passes',
+    status: result.overall_status === 'pass' && metric?.value === 0 && metric.status === 'pass' ? 'pass' : 'fail'
+  };
+}
+
 function run(): CaseResult[] {
   const results: CaseResult[] = [validateCrossLeafEnumInventory(), validateSyntheticEnumDiscovery(), validateAuditRuleCoverage(), evaluatorCases(), deterministicCase(), canonicalPathFieldCase()];
 
@@ -974,19 +1055,14 @@ function run(): CaseResult[] {
     runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale'));
   }));
 
-  results.push({
-    name: 'network semantic similarity fails',
-    status: (() => {
-      reset();
-      writeBaseConfig({ cross_site_semantic_similarity_threshold: 0.1 });
-      const site1 = makeSite('site-1', { bodyText: 'Same paragraph shape for semantic comparison.' });
-      const site2 = makeSite('site-2', { bodyText: 'Same paragraph shape for semantic comparison.' });
-      runPerSite(perSiteHandoff('site-1', site1));
-      runPerSite(perSiteHandoff('site-2', site2));
-      const result = runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'semantic-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
-      return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'paragraph_embedding_cosine') ? 'pass' : 'fail';
-    })()
-  });
+  results.push(contentOverlapSensitivityCase(), contentShingleSuppressionCase(), emptyContentOverlapCase());
+
+  results.push(expectHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', 'PAYLOAD_SCHEMA_VERSION_MISMATCH', () => {
+    const fixture = runPassingNetwork();
+    const payload = readJsonFile<Record<string, object | string>>(fixture.payload1);
+    writeJson(fixture.payload1, { ...payload, _schema_version: '1.0.0' });
+    runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'old-payload'));
+  }));
 
   results.push({
     name: 'network DOM similarity fails',
@@ -1031,18 +1107,7 @@ function run(): CaseResult[] {
 
   results.push(expectHalt('THRESHOLDS_NOT_CALIBRATED', 'THRESHOLDS_NOT_CALIBRATED', () => {
     reset();
-    writeBaseConfig({ cross_site_semantic_similarity_threshold: 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION' });
-    preflight(perSiteHandoff('site-1', makeSite('site-1')));
-  }));
-
-  results.push(withEnv({ AUDIT_SATELLITE_EMBEDDING_DRIFT: '1' }, () => expectHalt('EMBEDDING_PROVIDER_DRIFT', 'EMBEDDING_PROVIDER_DRIFT', () => {
-    reset();
-    preflight(perSiteHandoff('site-1', makeSite('site-1')));
-  })));
-
-  results.push(expectHalt('EMBEDDING_FIXTURE_NOT_BOOTSTRAPPED', 'EMBEDDING_FIXTURE_NOT_BOOTSTRAPPED', () => {
-    reset();
-    writeBaseConfig({ embedding_provider: 'openai', embedding_model_id: 'text-embedding-3-small' });
+    writeBaseConfig({ cross_site_content_overlap_threshold: 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION' });
     preflight(perSiteHandoff('site-1', makeSite('site-1')));
   }));
 
@@ -1060,11 +1125,9 @@ function run(): CaseResult[] {
       const readiness = JSON.parse(readFileSync(join(site, '08-audit', 'deploy-readiness.json'), 'utf8')) as {
         _lighthouse_version: string;
         _exiftool_version: string;
-        embedding_fixture_hash: string;
       };
       return readiness._lighthouse_version === process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION
         && readiness._exiftool_version === process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION
-        && readiness.embedding_fixture_hash.length === 64
         ? 'pass'
         : 'fail';
     })()
@@ -1248,12 +1311,6 @@ function run(): CaseResult[] {
     reset();
     preflight(perSiteHandoff('site-1', makeSite('site-1')));
   })));
-
-  results.push(expectHalt('EMBEDDING_MODEL_MISMATCH', 'EMBEDDING_MODEL_MISMATCH', () => {
-    reset();
-    writeBaseConfig({ embedding_model_id: 'sentence-transformers/other-model' });
-    preflight(perSiteHandoff('site-1', makeSite('site-1')));
-  }));
 
   results.push(expectHalt('TOKENIZER_VERSION_MISMATCH', 'TOKENIZER_VERSION_MISMATCH', () => {
     assertRuntimePackageMajor('node-html-parser', '5', 'TOKENIZER_VERSION_MISMATCH');

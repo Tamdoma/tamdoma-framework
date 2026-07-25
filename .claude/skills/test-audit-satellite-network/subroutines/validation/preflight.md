@@ -9,19 +9,18 @@ description: Validate audit inputs and peer tool state before audit work.
 
 ## Purpose
 
-Stop before audit work when required inputs, thresholds, embedding fixtures, or peer tools are not audit-ready.
+Stop before audit work when required inputs, thresholds, or peer tools are not audit-ready.
 
 ## Inputs
 
 - `handoff.inputs.*`
 - `satellite-network-config.json`
-- `data/embedding-fixture.json`
 
 ## Steps
 
 1. Run `scripts/preflight.ts` with the handoff path.
 2. Resolve all files required by the selected mode.
-3. Validate threshold calibration and embedding fixture availability.
+3. Validate threshold calibration.
 
 ## Outputs
 
@@ -31,5 +30,4 @@ Stop before audit work when required inputs, thresholds, embedding fixtures, or 
 
 - `MISSING_INPUTS`
 - `THRESHOLDS_NOT_CALIBRATED`
-- `EMBEDDING_FIXTURE_NOT_BOOTSTRAPPED`
 - Tool-version mismatch halt codes

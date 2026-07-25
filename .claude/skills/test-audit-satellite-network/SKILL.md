@@ -30,7 +30,7 @@ context_loading:
 |----|---------|----------|-----------|------------|-------------|
 | `phases/network-comparison` | Run network-level comparison after per-site payloads exist. | The handoff mode is network-comparison. | ordered-only | payload_paths, network_config_path | network-comparison.json, network-deploy-readiness.json |
 | `phases/per-site` | Run the per-site Quality Gate batch. | The handoff mode is per-site. | ordered-only | site_root, network_config_path | audit-report.md, deploy-readiness.json, per-site-comparison-payload.json |
-| `validation/check-cross-site-semantic-deferred` | Emit per-site paragraph vectors for later pairwise comparison. | Per-site mode reaches the semantic payload step. | yes | dist, persona | per-site-comparison-payload.json |
+| `validation/check-cross-site-content-overlap-deferred` | Emit per-site content shingles for later pairwise comparison. | Per-site mode reaches the content payload step. | yes | dist, persona | per-site-comparison-payload.json |
 | `validation/check-dilutor-liveness` | Validate dilutor URLs are live. | Per-site mode checks authority dilutors. | yes | dilutors.json | check evidence |
 | `validation/check-dom-uniqueness-deferred` | Emit structural digests for later network comparison. | Per-site mode reaches the DOM payload step. | yes | dist, anonymizer summary | per-site-comparison-payload.json |
 | `validation/check-generator-metadata` | Confirm generator metadata is absent. | Per-site mode checks built HTML. | yes | dist, anonymizer summary | check evidence |
@@ -43,7 +43,7 @@ context_loading:
 | `validation/check-sitemap-and-robots` | Verify sitemap and robots outputs. | Per-site mode checks SEO publication files. | yes | dist, network config | check evidence |
 | `validation/network-design-system-uniqueness` | Verify every site uses a distinct design system slug. | Network-comparison mode checks design uniqueness. | yes | per-site payloads | network-comparison.json |
 | `validation/network-dom-structural-pairwise` | Compare DOM structural digest similarity. | Network-comparison mode checks DOM uniqueness. | yes | per-site payloads | network-comparison.json |
-| `validation/network-paragraph-embedding-pairwise` | Compare paragraph embedding similarity. | Network-comparison mode checks semantic uniqueness. | yes | per-site payloads | network-comparison.json |
+| `validation/network-content-overlap-pairwise` | Compare page-content shingle overlap. | Network-comparison mode checks content uniqueness. | yes | per-site payloads | network-comparison.json |
 | `validation/network-url-slug-jaccard` | Compare URL slug set overlap. | Network-comparison mode checks slug overlap. | yes | per-site payloads | network-comparison.json |
 | `validation/post-audit` | Validate emitted artifacts and ledger fit. | A mode has finished checks. | ordered-only | output paths, ledger | log |
 | `validation/preflight` | Halt before audit work when inputs or tools are invalid. | Every audit invocation. | ordered-only | handoff, config, ledger | preflight evidence |
@@ -115,7 +115,7 @@ Log: [handoff.outputs.log_path]
 ## Validation Checklist
 
 - [ ] Handoff JSON was read before any audit work.
-- [ ] Preflight halts on uncalibrated thresholds, missing inputs, unsupported tool versions, and missing embedding fixtures.
+- [ ] Preflight halts on uncalibrated thresholds, missing inputs, and unsupported tool versions.
 - [ ] Per-site mode writes `08-audit/audit-report.md`, `08-audit/deploy-readiness.json`, and `08-audit/per-site-comparison-payload.json`.
 - [ ] Network-comparison mode writes `09-network/network-comparison.json` and `09-network/network-deploy-readiness.json`.
 - [ ] Runtime artifacts that the orchestrator polls contain no wall-clock timestamps.

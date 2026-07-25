@@ -9,7 +9,7 @@
     "site_id",
     "audit_run_id",
     "source_artifact_hashes",
-    "paragraph_embeddings",
+    "content_shingles",
     "structural_digests",
     "url_slugs",
     "archetype",
@@ -17,7 +17,7 @@
     "design_system_slug"
   ],
   "properties": {
-    "_schema_version": { "const": "1.0.0" },
+    "_schema_version": { "const": "2.0.0" },
     "site_id": { "type": "string", "minLength": 1 },
     "audit_run_id": { "type": "string", "minLength": 64, "maxLength": 64 },
     "source_artifact_hashes": {
@@ -32,16 +32,15 @@
         "persona_hash": { "type": "string" }
       }
     },
-    "paragraph_embeddings": {
+    "content_shingles": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["page_slug", "vector", "vector_sha256"],
+        "required": ["page_slug", "shingle_hashes"],
         "properties": {
           "page_slug": { "type": "string" },
-          "vector": { "type": "array", "items": { "type": "number" } },
-          "vector_sha256": { "type": "string" }
+          "shingle_hashes": { "type": "array", "items": { "type": "string", "pattern": "^[0-9a-f]{16}$" }, "uniqueItems": true }
         }
       }
     },
