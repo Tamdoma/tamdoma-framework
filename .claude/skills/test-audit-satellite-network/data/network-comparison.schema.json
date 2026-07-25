@@ -12,7 +12,7 @@
     "overall_status"
   ],
   "properties": {
-    "_schema_version": { "const": "1.0.0" },
+    "_schema_version": { "const": "2.0.0" },
     "audit_run_id": { "type": "string", "minLength": 64, "maxLength": 64 },
     "network_id": { "type": "string", "minLength": 1 },
     "pairwise": {
@@ -27,7 +27,7 @@
           "metric": {
             "type": "string",
             "enum": [
-              "paragraph_embedding_cosine",
+              "cross_site_content_overlap",
               "dom_structural_similarity",
               "url_slug_jaccard",
               "design_system_uniqueness"

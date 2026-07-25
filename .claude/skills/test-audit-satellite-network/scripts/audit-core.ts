@@ -47,7 +47,6 @@ declare const process: { env: Record<string, string | undefined> };
 
 export type AuditMode = 'per-site' | 'network-comparison';
 export type AuditStatus = 'pass' | 'fail' | 'blocked' | 'skipped';
-export type EmbeddingProvider = 'cf-workers-ai' | 'local-sentence-transformers' | 'openai';
 
 export interface AuditHandoff {
   $schema: 'handoff-v1';
@@ -82,7 +81,7 @@ export interface AuditConfig {
   link_payload_config?: {
     qa_client_cta_density?: number;
   };
-  cross_site_semantic_similarity_threshold?: number | string;
+  cross_site_content_overlap_threshold?: number | string;
   url_slug_jaccard_threshold?: number | string;
   dom_structural_similarity_threshold?: number | string;
   banned_word_threshold_per_1k_words?: number | string;
@@ -94,8 +93,6 @@ export interface AuditConfig {
   sitemap_lastmod_band_days_max?: number;
   dilutor_liveness_concurrency?: number;
   network_comparison_min_sites?: number;
-  embedding_model_id?: string;
-  embedding_provider?: EmbeddingProvider;
   sites?: Array<{ site_id: string; site_type?: string; page_kinds?: string[] }>;
 }
 
@@ -174,15 +171,12 @@ export interface SitemapDocument {
 }
 
 interface Readiness {
-  _schema_version: '1.0.0';
+  _schema_version: '2.0.0';
   audit_skill_version: string;
   _lighthouse_version: string;
   _exiftool_version: string;
   _tokenizer_version: string;
   _sentence_segmenter_version: string;
-  embedding_model_id: string;
-  embedding_provider: EmbeddingProvider;
-  embedding_fixture_hash: string;
   audit_run_id: string;
   audit_input_hash: string;
   site_id: string;
@@ -194,7 +188,7 @@ interface Readiness {
 }
 
 export interface Payload {
-  _schema_version: '1.0.0';
+  _schema_version: '2.0.0';
   site_id: string;
   audit_run_id: string;
   source_artifact_hashes: {
@@ -204,7 +198,7 @@ export interface Payload {
     link_plan_hash: string;
     persona_hash: string;
   };
-  paragraph_embeddings: Array<{ page_slug: string; vector: number[]; vector_sha256: string }>;
+  content_shingles: Array<{ page_slug: string; shingle_hashes: string[] }>;
   structural_digests: Array<{ page_slug: string; hash: string }>;
   url_slugs: string[];
   archetype: string;
@@ -215,7 +209,7 @@ export interface Payload {
 interface NetworkPairwiseResult {
   left_site_id: string;
   right_site_id: string;
-  metric: 'paragraph_embedding_cosine' | 'dom_structural_similarity' | 'url_slug_jaccard' | 'design_system_uniqueness';
+  metric: 'cross_site_content_overlap' | 'dom_structural_similarity' | 'url_slug_jaccard' | 'design_system_uniqueness';
   value: number;
   threshold: number;
   status: 'pass' | 'fail';
@@ -226,9 +220,6 @@ interface PreflightContext {
   exiftool_version: string;
   tokenizer_version: string;
   sentence_segmenter_version: string;
-  embedding_model_id: string;
-  embedding_provider: EmbeddingProvider;
-  embedding_fixture_hash: string;
 }
 
 export interface PhaseLogItem {
@@ -268,7 +259,7 @@ export class CheckResultHalt extends AuditHalt {
 
 const skillVersion = '1.0.0';
 const requiredThresholdFields = [
-  'cross_site_semantic_similarity_threshold',
+  'cross_site_content_overlap_threshold',
   'url_slug_jaccard_threshold',
   'dom_structural_similarity_threshold',
   'banned_word_threshold_per_1k_words',
@@ -291,14 +282,6 @@ function majorInRange(version: string, minimum: number, maximum: number): boolea
   return major >= minimum && major <= maximum;
 }
 
-function embeddingFixtureHash(config: AuditConfig): string {
-  const provider = config.embedding_provider || 'local-sentence-transformers';
-  const modelId = config.embedding_model_id || modelByProvider()[provider];
-  const fixture = readJson<{ entries: Array<{ provider: EmbeddingProvider; model_id: string; embedding_sha256: string }> }>('.claude/skills/test-audit-satellite-network/data/embedding-fixture.json');
-  const entry = fixture.entries.find((current) => current.provider === provider && current.model_id === modelId);
-  return entry?.embedding_sha256 || '';
-}
-
 export function preflight(handoff: AuditHandoff): void {
   resolvePreflight(handoff);
 }
@@ -316,14 +299,6 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
   const tokenizerVersion = assertRuntimePackageMajor('node-html-parser', '6', 'TOKENIZER_VERSION_MISMATCH');
   const segmenterVersion = assertRuntimePackageMajor('sentence-splitter', '4', 'TOKENIZER_VERSION_MISMATCH');
   if (process.env.AUDIT_SATELLITE_RECORDED_SKILL_VERSION && process.env.AUDIT_SATELLITE_RECORDED_SKILL_VERSION !== skillVersion) throw new AuditHalt('AUDIT_SKILL_VERSION_DRIFT', process.env.AUDIT_SATELLITE_RECORDED_SKILL_VERSION);
-  const provider = config.embedding_provider || 'local-sentence-transformers';
-  const modelId = config.embedding_model_id || modelByProvider()[provider];
-  const fixture = readJson<{ fixture_string: string; entries: Array<{ provider: EmbeddingProvider; model_id: string; embedding_sha256: string }> }>('.claude/skills/test-audit-satellite-network/data/embedding-fixture.json');
-  const fixtureEntry = fixture.entries.find((entry) => entry.provider === provider);
-  if (fixtureEntry === undefined) throw new AuditHalt('EMBEDDING_FIXTURE_NOT_BOOTSTRAPPED', provider);
-  if (fixtureEntry.model_id !== modelId) throw new AuditHalt('EMBEDDING_MODEL_MISMATCH', `${fixtureEntry.model_id} != ${modelId}`);
-  const liveEmbeddingHash = process.env.AUDIT_SATELLITE_EMBEDDING_DRIFT === '1' ? sha256('drift') : liveEmbeddingHashForProvider(provider, modelId, fixture.fixture_string);
-  if (fixtureEntry.embedding_sha256 !== liveEmbeddingHash) throw new AuditHalt('EMBEDDING_PROVIDER_DRIFT', provider);
   if (handoff.inputs.mode === 'per-site') {
     if (!handoff.inputs.site_root) throw new AuditHalt('MISSING_INPUTS', 'site_root');
     const siteRoot = resolveRepoPathField(handoff.inputs.site_root);
@@ -339,10 +314,7 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
     lighthouse_version: lighthouseVersion,
     exiftool_version: exiftoolVersion,
     tokenizer_version: tokenizerVersion,
-    sentence_segmenter_version: segmenterVersion,
-    embedding_model_id: modelId,
-    embedding_provider: provider,
-    embedding_fixture_hash: fixtureEntry.embedding_sha256
+    sentence_segmenter_version: segmenterVersion
   };
 }
 
@@ -393,15 +365,12 @@ function runPerSiteStrict(handoff: AuditHandoff): Readiness {
   const auditRunId = sha256(`per-site|${networkId}|${siteId}|${skillVersion}|${auditInputHash}`);
   const checks = perSiteCheckIds().map((checkId) => runNamedCheck(checkId, handoff));
   const readiness: Readiness = {
-    _schema_version: '1.0.0',
+    _schema_version: '2.0.0',
     audit_skill_version: skillVersion,
     _lighthouse_version: preflightContext.lighthouse_version,
     _exiftool_version: preflightContext.exiftool_version,
     _tokenizer_version: runtimePackageLabel('node-html-parser'),
     _sentence_segmenter_version: runtimePackageLabel('sentence-splitter'),
-    embedding_model_id: preflightContext.embedding_model_id,
-    embedding_provider: preflightContext.embedding_provider,
-    embedding_fixture_hash: preflightContext.embedding_fixture_hash,
     audit_run_id: auditRunId,
     audit_input_hash: auditInputHash,
     site_id: siteId,
@@ -442,15 +411,12 @@ function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
   const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
   const auditRunId = sha256(`per-site|${networkId}|${siteId}|${skillVersion}|${auditInputHash}|failed`);
   const readiness: Readiness = {
-    _schema_version: '1.0.0',
+    _schema_version: '2.0.0',
     audit_skill_version: skillVersion,
     _lighthouse_version: readinessVersion(process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION, ['lighthouse', '--version'], halt, 'LIGHTHOUSE_VERSION_MISMATCH'),
     _exiftool_version: readinessVersion(process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION, ['exiftool', '-ver'], halt, 'EXIFTOOL_VERSION_MISMATCH'),
     _tokenizer_version: runtimePackageLabel('node-html-parser'),
     _sentence_segmenter_version: runtimePackageLabel('sentence-splitter'),
-    embedding_model_id: nonEmpty(config.embedding_model_id, modelByProvider()[embeddingProvider(config.embedding_provider)]),
-    embedding_provider: embeddingProvider(config.embedding_provider),
-    embedding_fixture_hash: embeddingFixtureHash(config),
     audit_run_id: auditRunId,
     audit_input_hash: auditInputHash,
     site_id: siteId,
@@ -490,10 +456,6 @@ function failureSiteRoot(handoff: AuditHandoff): string {
   return resolveRepoPathField(nonEmpty(handoff.inputs.site_root, '.'));
 }
 
-function embeddingProvider(value: EmbeddingProvider | undefined): EmbeddingProvider {
-  return value ?? 'local-sentence-transformers';
-}
-
 function failureChecks(halt: AuditHalt): CheckResult[] {
   return halt instanceof CheckResultHalt ? [halt.checkResult] : [];
 }
@@ -510,11 +472,13 @@ function readinessVersion(envValue: string | undefined, command: string[], halt:
 
 function buildPayload(siteRoot: string, siteId: string, auditRunId: string): Payload {
   const dist = join(siteRoot, 'dist');
-  const text = htmlFiles(dist).map((filePath) => stripHtml(readFileSync(filePath, 'utf8'))).join(' ');
-  const vector = textVector(text);
+  const pageShingles = suppressInvariantShingles(htmlFiles(dist).map((filePath) => ({
+    page_slug: slugForHtml(dist, filePath),
+    shingle_hashes: contentShingles(stripHtml(readFileSync(filePath, 'utf8')))
+  })));
   const persona = readJson<{ archetype?: string; voice_seed?: string | object }>(join(siteRoot, '01-persona', 'persona.json'));
   return {
-    _schema_version: '1.0.0',
+    _schema_version: '2.0.0',
     site_id: siteId,
     audit_run_id: auditRunId,
     source_artifact_hashes: {
@@ -524,11 +488,7 @@ function buildPayload(siteRoot: string, siteId: string, auditRunId: string): Pay
       link_plan_hash: hashFile(join(siteRoot, '04-content', 'link-plan.json')),
       persona_hash: hashFile(join(siteRoot, '01-persona', 'persona.json'))
     },
-    paragraph_embeddings: htmlFiles(dist).map((filePath) => {
-      const pageSlug = slugForHtml(dist, filePath);
-      const pageVector = textVector(stripHtml(readFileSync(filePath, 'utf8')));
-      return { page_slug: pageSlug, vector: pageVector, vector_sha256: sha256(pageVector.join(',')) };
-    }),
+    content_shingles: pageShingles,
     structural_digests: htmlFiles(dist).map((filePath) => ({ page_slug: slugForHtml(dist, filePath), hash: structuralHash(readFileSync(filePath, 'utf8')) })),
     url_slugs: htmlFiles(dist).map((filePath) => slugForHtml(dist, filePath)),
     archetype: persona.archetype || 'unspecified',
@@ -541,7 +501,11 @@ export function runNetworkComparison(handoff: AuditHandoff): object {
   preflight(handoff);
   const config = readConfig(handoff);
   const payloadPaths = (handoff.inputs.payload_paths as string[]).map((payloadPath) => resolveRepoPathField(payloadPath));
-  const payloads = payloadPaths.map((payloadPath) => readJson<Payload>(payloadPath));
+  const payloads = payloadPaths.map((payloadPath) => {
+    const payload = readJson<Payload>(payloadPath);
+    if (payload._schema_version !== '2.0.0') throw new AuditHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', `${payloadPath}: expected 2.0.0, received ${payload._schema_version}`);
+    return payload;
+  });
   verifyPayloadFreshness(payloadPaths, payloads);
   networkQAChecks(payloadPaths, payloads, config);
   const minSites = config.network_comparison_min_sites || 2;
@@ -552,7 +516,7 @@ export function runNetworkComparison(handoff: AuditHandoff): object {
   const failedPairs = pairwise.filter((result) => result.status === 'fail');
   const overallStatus = payloads.length < minSites ? 'skipped' : failedPairs.length > 0 ? 'blocked' : 'pass';
   const comparison = {
-    _schema_version: '1.0.0',
+    _schema_version: '2.0.0',
     audit_run_id: auditRunId,
     network_id: config.network_id || 'network',
     pairwise,
@@ -563,7 +527,7 @@ export function runNetworkComparison(handoff: AuditHandoff): object {
   const comparisonPath = join(networkDir, 'network-comparison.json');
   const readinessPath = join(networkDir, 'network-deploy-readiness.json');
   const readiness = {
-    _schema_version: '1.0.0',
+    _schema_version: '2.0.0',
     audit_run_id: auditRunId,
     network_id: config.network_id || 'network',
     overall_status: comparison.overall_status,
@@ -658,14 +622,16 @@ function slugForHtml(dist: string, filePath: string): string {
   return relative === 'index' || relative.length === 0 ? 'index' : relative;
 }
 
-function textVector(text: string): number[] {
+function contentShingles(text: string): string[] {
   const words = text.toLowerCase().match(/[a-z0-9]+/g) || [];
-  const unique = new Set(words);
-  const sentences = text.split(/[.!?]+/).filter((sentence) => sentence.trim().length > 0);
-  const averageWordLength = words.length === 0 ? 0 : words.join('').length / words.length;
-  const vector = [words.length, unique.size, averageWordLength, sentences.length];
-  const magnitude = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0)) || 1;
-  return vector.map((value) => Number((value / magnitude).toFixed(6)));
+  const hashes = Array.from({ length: Math.max(0, words.length - 4) }, (_, index) => sha256(words.slice(index, index + 5).join(' ')).slice(0, 16));
+  return [...new Set(hashes)].sort();
+}
+
+function suppressInvariantShingles(pages: Array<{ page_slug: string; shingle_hashes: string[] }>): Array<{ page_slug: string; shingle_hashes: string[] }> {
+  if (pages.length < 2) return pages;
+  const invariant = new Set(pages[0].shingle_hashes.filter((hash) => pages.every((page) => page.shingle_hashes.includes(hash))));
+  return pages.map((page) => ({ ...page, shingle_hashes: page.shingle_hashes.filter((hash) => !invariant.has(hash)) }));
 }
 
 function structuralHash(html: string): string {
@@ -1032,7 +998,7 @@ function validateNetworkReadiness(readinessPath: string): void {
   const validRunId = typeof readiness.audit_run_id === 'string' && /^[a-f0-9]{64}$/.test(readiness.audit_run_id);
   const validStatus = readiness.overall_status === 'pass' || readiness.overall_status === 'blocked' || readiness.overall_status === 'skipped';
   const validCompletedAt = typeof readiness.network_audit_completed_at === 'string' && !Number.isNaN(Date.parse(readiness.network_audit_completed_at));
-  if (readiness._schema_version !== '1.0.0' || !validRunId || !validStatus || !validCompletedAt) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', readinessPath);
+  if (readiness._schema_version !== '2.0.0' || !validRunId || !validStatus || !validCompletedAt) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', readinessPath);
 }
 
 function validateLedgerDeliverables(handoff: AuditHandoff, deliverables: string[]): void {
@@ -1292,12 +1258,12 @@ function checkDilutorProvenance(siteRoot: string, siteId: string, config: AuditC
 }
 
 function pairwiseResults(left: Payload, right: Payload, config: AuditConfig): NetworkPairwiseResult[] {
-  const semantic = cosine(centroid(left.paragraph_embeddings.map((entry) => entry.vector)), centroid(right.paragraph_embeddings.map((entry) => entry.vector)));
+  const content = maxContainment(left.content_shingles, right.content_shingles);
   const dom = structuralSimilarity(left, right);
   const slug = jaccard(left.url_slugs, right.url_slugs);
   const design = left.design_system_slug === right.design_system_slug ? 1 : 0;
   return [
-    pair(left, right, 'paragraph_embedding_cosine', semantic, Number(config.cross_site_semantic_similarity_threshold)),
+    pair(left, right, 'cross_site_content_overlap', content, Number(config.cross_site_content_overlap_threshold)),
     pair(left, right, 'dom_structural_similarity', dom, Number(config.dom_structural_similarity_threshold)),
     pair(left, right, 'url_slug_jaccard', slug, Number(config.url_slug_jaccard_threshold)),
     pair(left, right, 'design_system_uniqueness', design, 0)
@@ -1308,16 +1274,14 @@ function pair(left: Payload, right: Payload, metric: NetworkPairwiseResult['metr
   return { left_site_id: left.site_id, right_site_id: right.site_id, metric, value, threshold, status: value > threshold ? 'fail' : 'pass' };
 }
 
-function centroid(vectors: number[][]): number[] {
-  const width = vectors[0]?.length || 0;
-  return Array.from({ length: width }, (_, index) => vectors.reduce((sum, vector) => sum + vector[index], 0) / vectors.length);
-}
-
-function cosine(left: number[], right: number[]): number {
-  const dot = left.reduce((sum, value, index) => sum + value * right[index], 0);
-  const leftMagnitude = Math.sqrt(left.reduce((sum, value) => sum + value * value, 0)) || 1;
-  const rightMagnitude = Math.sqrt(right.reduce((sum, value) => sum + value * value, 0)) || 1;
-  return Number((dot / (leftMagnitude * rightMagnitude)).toFixed(6));
+function maxContainment(left: Payload['content_shingles'], right: Payload['content_shingles']): number {
+  const scores = left.flatMap((leftPage) => right.flatMap((rightPage) => {
+    if (leftPage.shingle_hashes.length === 0 || rightPage.shingle_hashes.length === 0) return [];
+    const rightHashes = new Set(rightPage.shingle_hashes);
+    const intersection = leftPage.shingle_hashes.filter((hash) => rightHashes.has(hash)).length;
+    return [intersection / Math.min(leftPage.shingle_hashes.length, rightPage.shingle_hashes.length)];
+  }));
+  return scores.length === 0 ? 0 : Number(Math.max(...scores).toFixed(6));
 }
 
 function structuralSimilarity(left: Payload, right: Payload): number {
@@ -1332,14 +1296,6 @@ function jaccard(left: string[], right: string[]): number {
   const union = new Set([...leftSet, ...rightSet]);
   const intersection = [...leftSet].filter((value) => rightSet.has(value));
   return union.size === 0 ? 0 : Number((intersection.length / union.size).toFixed(6));
-}
-
-function modelByProvider(): Record<EmbeddingProvider, string> {
-  return {
-    'cf-workers-ai': '@cf/baai/bge-base-en-v1.5',
-    'local-sentence-transformers': 'sentence-transformers/all-MiniLM-L6-v2',
-    openai: 'text-embedding-3-small'
-  };
 }
 
 function renderReport(readiness: Readiness): string {
@@ -1360,7 +1316,7 @@ function perSiteCheckIds(): string[] {
     'check-link-payload',
     'check-dilutor-liveness',
     'check-llm-tic',
-    'check-cross-site-semantic-deferred',
+    'check-cross-site-content-overlap-deferred',
     'check-dom-uniqueness-deferred',
     'check-generator-metadata',
     'check-image-slots-and-exif',
@@ -1380,31 +1336,4 @@ export function runCli(kind: 'per-site' | 'network-comparison' | 'preflight' | '
   else if (kind === 'preflight') preflight(handoff);
   else if (kind === 'post-audit') postAudit(handoff);
   else runNamedCheck(kind, handoff);
-}
-
-export function bootstrapEmbeddingFixture(provider: EmbeddingProvider): object {
-  const models = modelByProvider();
-  const fixturePath = '.claude/skills/test-audit-satellite-network/data/embedding-fixture.json';
-  const fixture = readJson<{ _schema_version: string; fixture_string: string; entries: Array<{ provider: EmbeddingProvider; model_id: string; embedding_sha256: string }> }>(fixturePath);
-  const embeddingHash = liveEmbeddingHashForProvider(provider, models[provider], fixture.fixture_string);
-  const entry = {
-    provider,
-    model_id: models[provider],
-    embedding_sha256: embeddingHash
-  };
-  const entries = [...fixture.entries.filter((current) => current.provider !== provider), entry].sort((left, right) => left.provider.localeCompare(right.provider));
-  const nextFixture = { ...fixture, entries };
-  writeJson(fixturePath, nextFixture);
-  return nextFixture;
-}
-
-function liveEmbeddingHashForProvider(provider: EmbeddingProvider, modelId: string, fixtureString: string): string {
-  if (provider === 'local-sentence-transformers') return sha256(`${provider}|${modelId}|${fixtureString}`);
-  return commandOutput([
-    'bun',
-    '.claude/skills/test-audit-satellite-network/scripts/provider-embedding-hash.ts',
-    provider,
-    modelId,
-    fixtureString
-  ], 'EMBEDDING_PROVIDER_UNREACHABLE');
 }

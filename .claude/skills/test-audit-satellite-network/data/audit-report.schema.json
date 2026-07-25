@@ -16,15 +16,12 @@
     "overall_status"
   ],
   "properties": {
-    "_schema_version": { "const": "1.0.0" },
+    "_schema_version": { "const": "2.0.0" },
     "audit_skill_version": { "type": "string", "minLength": 1 },
     "_lighthouse_version": { "type": "string" },
     "_exiftool_version": { "type": "string" },
     "_tokenizer_version": { "type": "string" },
     "_sentence_segmenter_version": { "type": "string" },
-    "embedding_model_id": { "type": "string" },
-    "embedding_provider": { "type": "string", "enum": ["cf-workers-ai", "local-sentence-transformers", "openai"] },
-    "embedding_fixture_hash": { "type": "string" },
     "audit_run_id": { "type": "string", "minLength": 64, "maxLength": 64 },
     "audit_input_hash": { "type": "string", "minLength": 64, "maxLength": 64 },
     "site_id": { "type": "string", "minLength": 1 },

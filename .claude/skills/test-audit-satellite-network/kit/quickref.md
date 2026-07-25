@@ -42,7 +42,7 @@ If preflight halts with `THRESHOLDS_NOT_CALIBRATED`, update every pending thresh
 
 | field | calibration start |
 |---|---|
-| `cross_site_semantic_similarity_threshold` | `0.82` |
+| `cross_site_content_overlap_threshold` | calibration required |
 | `url_slug_jaccard_threshold` | `0.6` |
 | `dom_structural_similarity_threshold` | `0.7` |
 | `banned_word_threshold_per_1k_words` | `0.5` |
@@ -50,20 +50,6 @@ If preflight halts with `THRESHOLDS_NOT_CALIBRATED`, update every pending thresh
 | `sentence_length_variance_max` | `0.85` |
 | `sitemap_lastmod_band_days_min` | `30` |
 | `sitemap_lastmod_band_days_max` | `90` |
-
-## Embedding Bootstrap
-
-```bash
-bun .claude/skills/test-audit-satellite-network/scripts/bootstrap-embedding-fixture.ts --provider local-sentence-transformers
-```
-
-| provider | default use | bootstrap requirements |
-|---|---|---|
-| `local-sentence-transformers` | default deterministic local provider | no API credentials |
-| `cf-workers-ai` | Cloudflare production override | `CF_WORKERS_AI_TOKEN`, `CF_WORKERS_AI_URL` |
-| `openai` | OpenAI production override | `OPENAI_API_KEY` |
-
-Unbootstrapped configured providers halt with `EMBEDDING_FIXTURE_NOT_BOOTSTRAPPED`. A configured model that differs from the bootstrapped fixture halts with `EMBEDDING_MODEL_MISMATCH`.
 
 ## Test Harness
 
@@ -77,8 +63,7 @@ Default tests use fixture sites and recorded Lighthouse JSON when a fixture need
 |---|---|
 | `STALE_PAYLOAD_DETECTED` | cross-pass mutation fixture |
 | `THRESHOLDS_NOT_CALIBRATED` | uncalibrated threshold fixture |
-| `EMBEDDING_PROVIDER_DRIFT` | fixture hash mismatch |
-| `EMBEDDING_FIXTURE_NOT_BOOTSTRAPPED` | missing configured provider entry |
+| `PAYLOAD_SCHEMA_VERSION_MISMATCH` | old per-site payload fixture |
 | `MISSING_INPUTS` | missing image manifest fixture |
 | `LIGHTHOUSE_SAMPLE_TOO_SMALL` | page-kind count above sample size |
 | `LIGHTHOUSE_SAMPLE_DRIFT` | recorded Lighthouse page-count drift |
@@ -90,7 +75,6 @@ Default tests use fixture sites and recorded Lighthouse JSON when a fixture need
 | `AUDIT_SKILL_VERSION_DRIFT` | recorded audit skill version mismatch |
 | `LIGHTHOUSE_VERSION_MISMATCH` | incompatible Lighthouse version fixture |
 | `EXIFTOOL_VERSION_MISMATCH` | incompatible ExifTool version fixture |
-| `EMBEDDING_MODEL_MISMATCH` | configured model differs from fixture entry |
 | `TOKENIZER_VERSION_MISMATCH` | incompatible tokenizer fixture |
 | `BROWSER_CORE_CONNECTION_LOST` | browser-core connection-loss fixture |
 | `CLIENT_LINK_PAYLOAD_MISSING` | required client link absent from HTML |

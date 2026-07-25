@@ -149,7 +149,7 @@
   "layout_variance_seed_offset": 0,
   "layout_variance_floor_pct": 40,
   "layout_variance_retry_budget": 3,
-  "cross_site_semantic_similarity_threshold": 0.82,
+  "cross_site_content_overlap_threshold": "RECOMMENDED_DEFAULT_PENDING_CALIBRATION",
   "url_slug_jaccard_threshold": 0.6,
   "dom_structural_similarity_threshold": 0.7,
   "banned_word_threshold_per_1k_words": 0.5,
@@ -166,8 +166,6 @@
   "sitemap_lastmod_band_days_max": 90,
   "dilutor_liveness_concurrency": 4,
   "network_comparison_min_sites": 2,
-  "embedding_model_id": "sentence-transformers/all-MiniLM-L6-v2",
-  "embedding_provider": "local-sentence-transformers",
   "sites": [
     {
       "site_id": "site-1",
