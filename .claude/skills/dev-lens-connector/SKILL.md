@@ -152,6 +152,7 @@ The inventory lives in `scripts/libraries/connector-halt-codes.ts`; prose and co
 | `SITE_HOST_UNREACHABLE` | The registered staging host failed DNS, TLS, transport, or HTTP reachability. | Restore the review deployment and retry the site-round opening. |
 | `SITE_CONTENT_NOT_SERVED` | The staging host answered but its title, description, or first H1 did not match the known local built page. | Redeploy the expected source commit and retry identity verification. |
 | `WIDGET_NOT_INJECTED` | The served HTML did not contain exactly one Lens runtime marker and exactly one Lens widget marker. | Repair the review wrapper/config deployment and rerun `review_deploy`. |
+| `WIDGET_CSP_REFUSED` | The served enforced CSP is malformed or refuses a required Lens script, stylesheet, or API request. | Rerun deploy `prep` to reinstall the current wrapper, then rerun `review_deploy` and the CSP proof. |
 | `UPLOAD_COMMAND_UNAVAILABLE` | The upload command is not declared in `integrations/lens/config.yaml`. | Restore `upload` in the config's `commands` list; publish cannot mock upload success. |
 | `MISSING_APPLIED_ANNOTATIONS` | `applied_annotations_path` is absent or unreadable. | Run the refine round first (design-create-mockup `phases/whole-skill-mockup-refine`). |
 | `RESOLVE_CONFIRMATION_REQUIRED` | No explicit operator confirmation covering the enumerated id set. | Review the enumerated ids and re-invoke with `resolve_confirmed: true`. |

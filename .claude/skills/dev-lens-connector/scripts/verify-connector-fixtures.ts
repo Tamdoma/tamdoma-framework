@@ -38,6 +38,8 @@ import {
 } from './libraries/review-state';
 import { deriveVariantDisplay, generateGalleryHtml, listVariantFiles, parsePresentation } from './generate-gallery';
 import { classifyProbeFailure, probeMockupHost } from './probe-mockup-host';
+import { verifyReviewCsp } from './verify-review-csp';
+import { REVIEW_CSP_CASES } from '../../dev-cf-workers-deploy/test/review-csp-cases';
 
 interface MetaSlice {
   route: string;
@@ -497,6 +499,38 @@ function recordSiteIdentityCases(record: RecordCase): void {
   }
 }
 
+function recordReviewCspCases(record: RecordCase): void {
+  for (const fixture of REVIEW_CSP_CASES.filter((candidate) => candidate.connector !== undefined)) {
+    const headerCount = fixture.connector!.headerPolicyCount;
+    const headerPolicies = fixture.inputPolicies.slice(0, headerCount);
+    const metaPolicies = fixture.inputPolicies.slice(headerCount);
+    const html = `<html><head>${metaPolicies.map((policy) => `<meta http-equiv="Content-Security-Policy" content="${policy}">`).join('')}</head><body></body></html>`;
+    const verification = verifyReviewCsp({
+      headerPolicyList: headerPolicies.length === 0 ? null : headerPolicies.join(', '),
+      html
+    });
+    const partnerLogoOrigin = fixture.partnerLogoUrl === undefined ? null : new URL(fixture.partnerLogoUrl).origin;
+    record(`review-csp-${fixture.name}`, [
+      ...(verification.allowed === fixture.connector!.expectedAllowed
+        ? []
+        : [`expected allowed=${fixture.connector!.expectedAllowed}, got ${verification.allowed}`]),
+      ...(verification.policies.length === fixture.inputPolicies.length
+        ? []
+        : [`expected ${fixture.inputPolicies.length} enforced policies, got ${verification.policies.length}`]),
+      ...(verification.verdicts.length === fixture.inputPolicies.length * 3
+        ? []
+        : [`expected three request-kind verdicts per policy, got ${verification.verdicts.length}`]),
+      ...(partnerLogoOrigin === null || verification.verdicts.every((verdict) => verdict.required_origin !== partnerLogoOrigin)
+        ? []
+        : [`partner logo origin ${partnerLogoOrigin} entered the required CSP origin set`])
+    ]);
+  }
+  record('review-csp-malformed-meta', expectError(
+    () => verifyReviewCsp({ headerPolicyList: null, html: '<meta http-equiv="Content-Security-Policy">' }),
+    ['missing content']
+  ));
+}
+
 function recordResolveAndHandoffCases(record: RecordCase, context: FixtureHandoffValidationContext): void {
   record('missing-manifest', expectHalt(enumerateResolvableIds(null), 'MISSING_APPLIED_ANNOTATIONS', ['refine']));
   const enumeration = enumerateResolvableIds(readFixture('manifests/applied-annotations.json'));
@@ -818,6 +852,7 @@ async function run(): Promise<void> {
   await recordPartnerAndProbeCases(record);
   recordUploadCases(record);
   recordSiteIdentityCases(record);
+  recordReviewCspCases(record);
   const gallery = createGalleryFixtureContext();
   recordPublishIdentityCases(record, gallery);
   recordResolveAndHandoffCases(record, createHandoffValidationContext());

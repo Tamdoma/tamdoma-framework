@@ -1,0 +1,147 @@
+import type { ReviewRequestKind } from '../../../../integrations/lens/review-csp-contract';
+import {
+  REVIEW_API_ORIGIN,
+  REVIEW_SCRIPT_ORIGIN,
+  REVIEW_STYLESHEET_ORIGIN
+} from '../../../../integrations/lens/review-csp-contract';
+
+type EffectiveDirectives = Record<ReviewRequestKind, string | null>;
+
+export type ReviewCspCase = {
+  name: string;
+  inputPolicies: readonly string[];
+  expectedOutputPolicies: readonly string[];
+  expectedEffectiveDirectives: readonly EffectiveDirectives[];
+  reportOnlyPolicies?: readonly string[];
+  connector?: {
+    headerPolicyCount: number;
+    expectedAllowed: boolean;
+  };
+  partnerLogoUrl?: string;
+};
+
+const specificDirectives: EffectiveDirectives = {
+  'script-element': 'script-src',
+  'stylesheet-element': 'style-src',
+  'api-connection': 'connect-src'
+};
+
+const elementDirectives: EffectiveDirectives = {
+  'script-element': 'script-src-elem',
+  'stylesheet-element': 'style-src-elem',
+  'api-connection': 'connect-src'
+};
+
+const unrestrictedDirectives: EffectiveDirectives = {
+  'script-element': null,
+  'stylesheet-element': null,
+  'api-connection': null
+};
+
+const allowedPolicy = `script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`;
+
+export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
+  {
+    name: 'absent-policy',
+    inputPolicies: [],
+    expectedOutputPolicies: [],
+    expectedEffectiveDirectives: [],
+    connector: { headerPolicyCount: 0, expectedAllowed: true }
+  },
+  {
+    name: 'absent-request-chains-with-unrelated-directives',
+    inputPolicies: ["base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /csp; sandbox allow-scripts"],
+    expectedOutputPolicies: ["base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /csp; sandbox allow-scripts"],
+    expectedEffectiveDirectives: [unrestrictedDirectives]
+  },
+  {
+    name: 'default-only-self',
+    inputPolicies: ["default-src 'self'; base-uri 'self'"],
+    expectedOutputPolicies: [`default-src 'self'; base-uri 'self'; script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN}; connect-src 'self' ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [specificDirectives]
+  },
+  {
+    name: 'default-only-none',
+    inputPolicies: ["default-src 'none'; frame-ancestors 'none'"],
+    expectedOutputPolicies: [`default-src 'none'; frame-ancestors 'none'; script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [specificDirectives]
+  },
+  {
+    name: 'explicit-base-directives',
+    inputPolicies: ["script-src 'self'; style-src 'self'; connect-src 'self'"],
+    expectedOutputPolicies: [`script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN}; connect-src 'self' ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [specificDirectives]
+  },
+  {
+    name: 'explicit-element-overrides',
+    inputPolicies: ["default-src 'self'; script-src 'self'; script-src-elem 'self'; style-src 'self'; style-src-elem 'self'; connect-src 'self'"],
+    expectedOutputPolicies: [`default-src 'self'; script-src 'self'; script-src-elem 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self'; style-src-elem 'self' ${REVIEW_STYLESHEET_ORIGIN}; connect-src 'self' ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [elementDirectives]
+  },
+  {
+    name: 'request-specific-none',
+    inputPolicies: ["script-src 'none'; style-src 'none'; connect-src 'none'"],
+    expectedOutputPolicies: [allowedPolicy],
+    expectedEffectiveDirectives: [specificDirectives]
+  },
+  {
+    name: 'first-duplicate-directive-governs',
+    inputPolicies: [`script-src 'none'; script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [allowedPolicy.replace('; style-src', `; script-src ${REVIEW_SCRIPT_ORIGIN}; style-src`)],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 1, expectedAllowed: false }
+  },
+  {
+    name: 'mixed-casing-and-spacing',
+    inputPolicies: ["ScRiPt-SrC    'self'; STYLE-SRC\t'self'; CONNECT-SRC  'self'"],
+    expectedOutputPolicies: [`ScRiPt-SrC 'self' ${REVIEW_SCRIPT_ORIGIN}; STYLE-SRC 'self' ${REVIEW_STYLESHEET_ORIGIN}; CONNECT-SRC 'self' ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [specificDirectives]
+  },
+  {
+    name: 'multiple-enforced-policies',
+    inputPolicies: ["default-src 'self'", "script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'none'"],
+    expectedOutputPolicies: [
+      `default-src 'self'; script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN}; connect-src 'self' ${REVIEW_API_ORIGIN}`,
+      `script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN}; connect-src 'self' ${REVIEW_API_ORIGIN}; img-src 'none'`
+    ],
+    expectedEffectiveDirectives: [specificDirectives, specificDirectives],
+    connector: { headerPolicyCount: 1, expectedAllowed: false }
+  },
+  {
+    name: 'report-only-does-not-enforce',
+    inputPolicies: [],
+    expectedOutputPolicies: [],
+    expectedEffectiveDirectives: [],
+    reportOnlyPolicies: ["default-src 'none'"],
+    connector: { headerPolicyCount: 0, expectedAllowed: true }
+  },
+  {
+    name: 'already-reconciled',
+    inputPolicies: [`${allowedPolicy}; img-src 'none'`],
+    expectedOutputPolicies: [`${allowedPolicy}; img-src 'none'`],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 1, expectedAllowed: true }
+  },
+  {
+    name: 'meta-only-refusal',
+    inputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN}; style-src 'none'; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [allowedPolicy],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 0, expectedAllowed: false }
+  },
+  {
+    name: 'multiple-allowed-header-policies',
+    inputPolicies: [allowedPolicy, `${allowedPolicy}; base-uri 'self'`],
+    expectedOutputPolicies: [allowedPolicy, `${allowedPolicy}; base-uri 'self'`],
+    expectedEffectiveDirectives: [specificDirectives, specificDirectives],
+    connector: { headerPolicyCount: 2, expectedAllowed: true }
+  },
+  {
+    name: 'optional-partner-logo-blocked',
+    inputPolicies: [`${allowedPolicy}; img-src 'none'`],
+    expectedOutputPolicies: [`${allowedPolicy}; img-src 'none'`],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 1, expectedAllowed: true },
+    partnerLogoUrl: 'https://partner-assets.example/logo.png'
+  }
+];

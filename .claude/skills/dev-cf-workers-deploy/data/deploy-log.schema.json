@@ -6,7 +6,7 @@
       "type": "object",
       "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "worker_name", "wrangler_config_path", "commit_sha", "remote_commit_verified", "build_uuid", "build_status", "static_config_proof", "workers_dev_url", "widget_probe", "iso_timestamp"],
       "properties": {
-        "_schema_version": { "const": "2.0.0" },
+        "_schema_version": { "const": "3.0.0" },
         "_deploy_run_id": { "type": "string" },
         "deploy_action": { "const": "review_off" },
         "dry_run": { "const": false },
@@ -35,7 +35,7 @@
       "type": "object",
       "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "worker_name", "wrangler_config_path", "wrapper_path", "affected_files", "commit_sha", "remote_commit_verified", "build_uuid", "build_status", "workers_dev_url", "widget_probe", "iso_timestamp"],
       "properties": {
-        "_schema_version": { "const": "2.0.0" },
+        "_schema_version": { "const": "3.0.0" },
         "_deploy_run_id": { "type": "string" },
         "deploy_action": { "const": "review_deploy" },
         "dry_run": { "type": "boolean" },
@@ -57,7 +57,7 @@
       "type": "object",
       "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "wrangler_config_path", "project_config_path", "worker_name", "forbidden_routing_keys_present", "iso_timestamp"],
       "properties": {
-        "_schema_version": { "const": "2.0.0" },
+        "_schema_version": { "const": "3.0.0" },
         "_deploy_run_id": { "type": "string" },
         "deploy_action": { "const": "prep" },
         "dry_run": { "type": "boolean" },
@@ -73,7 +73,7 @@
       "type": "object",
       "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "_wrangler_version", "account_label", "cf_account_id", "worker_name", "worker_tag", "repo_connection_uuid", "production_trigger_uuid", "preview_trigger_uuid", "first_build_uuid", "first_build_status", "workers_dev_url", "liveness_check", "sitemap_verification", "wrangler_invocations", "iso_timestamp"],
       "properties": {
-        "_schema_version": { "const": "2.0.0" },
+        "_schema_version": { "const": "3.0.0" },
         "_deploy_run_id": { "type": "string" },
         "deploy_action": { "const": "bring_up" },
         "dry_run": { "type": "boolean" },
@@ -99,7 +99,7 @@
       "type": "object",
       "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "durability_model", "worker_name", "custom_domains", "canonical_host", "dns_preview", "cutover_summary", "custom_domain_results", "canonical_redirect_status", "liveness_check", "iso_timestamp"],
       "properties": {
-        "_schema_version": { "const": "2.0.0" },
+        "_schema_version": { "const": "3.0.0" },
         "_deploy_run_id": { "type": "string" },
         "deploy_action": { "const": "go_live" },
         "dry_run": { "type": "boolean" },
@@ -135,14 +135,60 @@
   "$defs": {
     "reviewWidgetProbe": {
       "type": "object",
-      "required": ["status_code", "content_type", "runtime_count", "widget_count", "runtime_in_head", "widget_in_body"],
+      "required": ["status_code", "content_type", "runtime_count", "widget_count", "runtime_in_head", "widget_in_body", "csp_proof"],
       "properties": {
         "status_code": { "type": "integer" },
         "content_type": { "type": "string" },
         "runtime_count": { "type": "integer" },
         "widget_count": { "type": "integer" },
         "runtime_in_head": { "type": "boolean" },
-        "widget_in_body": { "type": "boolean" }
+        "widget_in_body": { "type": "boolean" },
+        "csp_proof": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["status", "policies", "verdicts"],
+              "properties": {
+                "status": { "const": "verified" },
+                "policies": { "type": "array", "items": { "$ref": "#/$defs/reviewCspPolicy" } },
+                "verdicts": { "type": "array", "items": { "$ref": "#/$defs/reviewCspVerdict" } }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": ["status", "reason"],
+              "properties": {
+                "status": { "const": "not-required" },
+                "reason": { "enum": ["dry_run", "review_absent"] }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "reviewCspPolicy": {
+      "type": "object",
+      "required": ["source", "index", "policy"],
+      "properties": {
+        "source": { "enum": ["header", "meta"] },
+        "index": { "type": "integer", "minimum": 0 },
+        "policy": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "reviewCspVerdict": {
+      "type": "object",
+      "required": ["source", "index", "request_kind", "governing_directive", "required_origin", "allowed"],
+      "properties": {
+        "source": { "enum": ["header", "meta"] },
+        "index": { "type": "integer", "minimum": 0 },
+        "request_kind": { "enum": ["script-element", "stylesheet-element", "api-connection"] },
+        "governing_directive": { "type": ["string", "null"] },
+        "required_origin": { "type": "string" },
+        "allowed": { "type": "boolean" }
       },
       "additionalProperties": false
     },

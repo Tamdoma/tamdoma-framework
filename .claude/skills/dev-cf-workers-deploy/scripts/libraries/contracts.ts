@@ -1,4 +1,5 @@
 import type { HaltCode } from "./halt-codes";
+import type { ReviewCspObservedPolicy, ReviewCspVerdict } from "../../../../../integrations/lens/review-csp-contract";
 
 export type DeployAction = "prep" | "bring_up" | "review_deploy" | "go_live";
 
@@ -328,7 +329,7 @@ export type CustomDomainReadiness =
   };
 
 export type PrepEvidence = {
-  _schema_version: "2.0.0";
+  _schema_version: "3.0.0";
   _deploy_run_id: string;
   deploy_action: "prep";
   dry_run: boolean;
@@ -340,7 +341,7 @@ export type PrepEvidence = {
 };
 
 export type BringUpEvidence = {
-  _schema_version: "2.0.0";
+  _schema_version: "3.0.0";
   _deploy_run_id: string;
   deploy_action: "bring_up";
   dry_run: boolean;
@@ -362,7 +363,7 @@ export type BringUpEvidence = {
 };
 
 export type GoLiveEvidence = {
-  _schema_version: "2.0.0";
+  _schema_version: "3.0.0";
   _deploy_run_id: string;
   deploy_action: "go_live";
   dry_run: boolean;
@@ -386,7 +387,7 @@ export type GoLiveEvidence = {
 };
 
 export type ReviewDeployEvidence = {
-  _schema_version: "2.0.0";
+  _schema_version: "3.0.0";
   _deploy_run_id: string;
   deploy_action: "review_deploy";
   dry_run: boolean;
@@ -406,12 +407,15 @@ export type ReviewDeployEvidence = {
     widget_count: number;
     runtime_in_head: boolean;
     widget_in_body: boolean;
+    csp_proof:
+      | { status: "verified"; policies: ReviewCspObservedPolicy[]; verdicts: ReviewCspVerdict[] }
+      | { status: "not-required"; reason: "dry_run" | "review_absent" };
   };
   iso_timestamp: string;
 };
 
 export type ReviewOffEvidence = {
-  _schema_version: "2.0.0";
+  _schema_version: "3.0.0";
   _deploy_run_id: string;
   deploy_action: "review_off";
   dry_run: false;
@@ -437,7 +441,7 @@ export type DeployError = {
   phase: string;
   _deploy_run_id: string;
   iso_timestamp: string;
-  build_uuid?: string;
+  context?: Record<string, string | number | boolean | null>;
   custom_domain_readiness?: CustomDomainReadiness;
   wrangler_invocations?: WranglerInvocation[];
   recovery?: RecoveryResources;

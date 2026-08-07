@@ -3,7 +3,15 @@ import { createRequire } from "module";
 import path from "path";
 import { XMLValidator } from "fast-xml-parser";
 import { load, YAMLException } from "js-yaml";
-import { parse } from "node-html-parser";
+import { parse, type HTMLElement } from "node-html-parser";
+import {
+  REVIEW_RUNTIME_URL,
+  REVIEW_WIDGET_URL,
+  ReviewCspSyntaxError,
+  evaluatePolicyOccurrences,
+  parsePolicyOccurrences,
+  type ReviewCspPolicyOccurrence,
+} from "../../../../integrations/lens/review-csp-contract";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
@@ -105,8 +113,6 @@ const deployRunId = (action: string): string => `${action}-${Date.now()}-${proce
 const defaultBuildPollBudgetSeconds = 20 * 60;
 const buildPollIntervalSeconds = 15;
 const reviewWrapperName = "lens-review-worker.mjs";
-const reviewRuntimeUrl = "https://lens.tamdoma.ai/widget-runtime.js";
-const reviewWidgetUrl = "https://lens.tamdoma.ai/widget.js";
 
 const parseHandoff = async (handoffPath: string): Promise<Handoff> => {
   const handoff = await readJsonFile<Handoff>(handoffPath);
@@ -164,7 +170,7 @@ const writeFailure = async (
     phase: error.phase,
     _deploy_run_id: runId,
     iso_timestamp: new Date().toISOString(),
-    ...(typeof error.context.build_uuid === "string" ? { build_uuid: error.context.build_uuid } : {}),
+    ...(Object.keys(error.context).length === 0 ? {} : { context: error.context }),
     ...(readiness === undefined ? {} : { custom_domain_readiness: readiness }),
     ...(recovery === undefined ? {} : { recovery }),
     ...(wranglerInvocations === undefined || wranglerInvocations.length === 0 ? {} : { wrangler_invocations: wranglerInvocations }),
@@ -959,7 +965,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
     await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
     await writeYamlAtomic(handoff.inputs.project_config_path, projectConfig, projectDeploySchema);
     const evidence: PrepEvidence = {
-      _schema_version: "2.0.0",
+      _schema_version: "3.0.0",
       _deploy_run_id: runId,
       deploy_action: "prep",
       dry_run: handoff.inputs.dry_run === true,
@@ -982,27 +988,61 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
 const reviewWidgetProbeAttempts = 3;
 const reviewWidgetProbeRetryDelayMs = 1000;
 
-const inspectReviewScripts = (body: string): Pick<ReviewDeployEvidence["widget_probe"], "runtime_count" | "widget_count" | "runtime_in_head" | "widget_in_body"> => {
+type ReviewScriptInspection = Pick<ReviewDeployEvidence["widget_probe"], "runtime_count" | "widget_count" | "runtime_in_head" | "widget_in_body">;
+
+const inspectReviewDocument = (body: string): { root: HTMLElement; scripts: ReviewScriptInspection } => {
   const root = parse(body);
   const scripts = root.querySelectorAll("script");
-  const runtimeScripts = scripts.filter((script) => script.getAttribute("src") === reviewRuntimeUrl);
-  const widgetScripts = scripts.filter((script) => script.getAttribute("src") === reviewWidgetUrl);
+  const runtimeScripts = scripts.filter((script) => script.getAttribute("src") === REVIEW_RUNTIME_URL);
+  const widgetScripts = scripts.filter((script) => script.getAttribute("src") === REVIEW_WIDGET_URL);
   return {
-    runtime_count: runtimeScripts.length,
-    widget_count: widgetScripts.length,
-    runtime_in_head: root.querySelectorAll(`head script[src="${reviewRuntimeUrl}"]`).length === 1,
-    widget_in_body: root.querySelectorAll(`body script[src="${reviewWidgetUrl}"]`).length === 1,
+    root,
+    scripts: {
+      runtime_count: runtimeScripts.length,
+      widget_count: widgetScripts.length,
+      runtime_in_head: root.querySelectorAll(`head script[src="${REVIEW_RUNTIME_URL}"]`).length === 1,
+      widget_in_body: root.querySelectorAll(`body script[src="${REVIEW_WIDGET_URL}"]`).length === 1,
+    },
   };
 };
+
+const collectReviewCspOccurrences = (headerPolicyList: string | null, root: HTMLElement): ReviewCspPolicyOccurrence[] => {
+  const metaPolicyTexts = root.querySelectorAll("meta[http-equiv]")
+    .filter((element) => element.getAttribute("http-equiv")?.toLowerCase() === "content-security-policy")
+    .map((element) => {
+      const content = element.getAttribute("content");
+      if (content === undefined) throw new ReviewCspSyntaxError("Content-Security-Policy meta element is missing content", "");
+      return content;
+    });
+  return parsePolicyOccurrences(headerPolicyList, metaPolicyTexts);
+};
+
+const verifiedCspProof = (headerPolicyList: string | null, root: HTMLElement): Extract<ReviewDeployEvidence["widget_probe"]["csp_proof"], { status: "verified" }> => {
+  const result = evaluatePolicyOccurrences(collectReviewCspOccurrences(headerPolicyList, root));
+  return { status: "verified", policies: result.policies, verdicts: result.verdicts };
+};
+
+const reviewPlacementValid = (evidence: ReviewDeployEvidence["widget_probe"], expected: "present" | "absent"): boolean => expected === "present"
+  ? evidence.runtime_count === 1 && evidence.widget_count === 1 && evidence.runtime_in_head && evidence.widget_in_body
+  : evidence.runtime_count === 0 && evidence.widget_count === 0;
 
 const reviewProbeValid = (
   evidence: ReviewDeployEvidence["widget_probe"],
   expected: "present" | "absent",
 ): boolean => evidence.status_code === 200
   && evidence.content_type.toLowerCase().includes("text/html")
-  && (expected === "present"
-    ? evidence.runtime_count === 1 && evidence.widget_count === 1 && evidence.runtime_in_head && evidence.widget_in_body
-    : evidence.runtime_count === 0 && evidence.widget_count === 0);
+  && reviewPlacementValid(evidence, expected)
+  && (expected === "absent" || (evidence.csp_proof.status === "verified" && evidence.csp_proof.verdicts.every((verdict) => verdict.allowed)));
+
+const scalarProbeContext = (evidence: ReviewDeployEvidence["widget_probe"]): Record<string, string | number | boolean | null> => ({
+  status_code: evidence.status_code,
+  content_type: evidence.content_type,
+  runtime_count: evidence.runtime_count,
+  widget_count: evidence.widget_count,
+  runtime_in_head: evidence.runtime_in_head,
+  widget_in_body: evidence.widget_in_body,
+  csp_status: evidence.csp_proof.status,
+});
 
 export const probeReviewWidget = async (
   url: string,
@@ -1014,13 +1054,19 @@ export const probeReviewWidget = async (
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
       const body = await response.text();
+      const inspection = inspectReviewDocument(body);
+      lastError = null;
       lastEvidence = {
         status_code: response.status,
         content_type: response.headers.get("content-type") ?? "",
-        ...inspectReviewScripts(body),
+        ...inspection.scripts,
+        csp_proof: expected === "present"
+          ? verifiedCspProof(response.headers.get("content-security-policy"), inspection.root)
+          : { status: "not-required", reason: "review_absent" },
       };
       if (reviewProbeValid(lastEvidence, expected)) return lastEvidence;
     } catch (error) {
+      lastEvidence = null;
       lastError = error instanceof Error ? error : new Error(String(error));
     }
     if (attempt < reviewWidgetProbeAttempts) {
@@ -1034,16 +1080,29 @@ export const probeReviewWidget = async (
       await Bun.sleep(reviewWidgetProbeRetryDelayMs);
     }
   }
-  halt("REVIEW_WIDGET_PROBE_FAILED", `staging widget probe did not prove review mode ${expected}`, "validation/review-widget", {
+  if (lastError instanceof ReviewCspSyntaxError) {
+    halt("REVIEW_CSP_REFUSED", "staging CSP could not be evaluated", "validation/review-csp", { url, error: lastError.message });
+  }
+  if (expected === "present" && lastEvidence !== null
+    && lastEvidence.csp_proof.status === "verified" && lastEvidence.csp_proof.verdicts.some((verdict) => !verdict.allowed)) {
+    const failingRequestKinds = [...new Set(lastEvidence.csp_proof.verdicts.filter((verdict) => !verdict.allowed).map((verdict) => verdict.request_kind))];
+    halt("REVIEW_CSP_REFUSED", "staging CSP refuses required Lens requests", "validation/review-csp", {
+      url,
+      policies: JSON.stringify(lastEvidence.csp_proof.policies),
+      failing_request_kinds: JSON.stringify(failingRequestKinds),
+    });
+  }
+  return halt("REVIEW_WIDGET_PROBE_FAILED", `staging widget probe did not prove review mode ${expected}`, "validation/review-widget", {
     url,
-    ...(lastEvidence ?? {
+    ...(lastEvidence === null ? {
       status_code: 0,
       content_type: "",
       runtime_count: 0,
       widget_count: 0,
       runtime_in_head: false,
       widget_in_body: false,
-    }),
+      csp_status: "not_observed",
+    } : scalarProbeContext(lastEvidence)),
     ...(lastError === null ? {} : { error: lastError.message }),
   });
 };
@@ -1135,10 +1194,18 @@ export const runReviewDeploy = async (
       });
     }
     const widgetProbe = dryRun
-      ? { status_code: 0, content_type: "dry_run", runtime_count: 0, widget_count: 0, runtime_in_head: false, widget_in_body: false }
+      ? {
+        status_code: 0,
+        content_type: "dry_run",
+        runtime_count: 0,
+        widget_count: 0,
+        runtime_in_head: false,
+        widget_in_body: false,
+        csp_proof: { status: "not-required", reason: "dry_run" } as const,
+      }
       : await (dependencies.probeReviewWidget ?? probeReviewWidget)(config.worker.workers_dev_url, "present");
     const evidence: ReviewDeployEvidence = {
-      _schema_version: "2.0.0",
+      _schema_version: "3.0.0",
       _deploy_run_id: runId,
       deploy_action: "review_deploy",
       dry_run: dryRun,
@@ -1248,7 +1315,7 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
       });
     }
     const evidence: BringUpEvidence = {
-      _schema_version: "2.0.0",
+      _schema_version: "3.0.0",
       _deploy_run_id: runId,
       deploy_action: "bring_up",
       dry_run: dryRun,
@@ -1396,7 +1463,7 @@ const proveReviewOffDeployment = async (
     throw error;
   }
   return {
-    _schema_version: "2.0.0",
+    _schema_version: "3.0.0",
     _deploy_run_id: runId,
     deploy_action: "review_off",
     dry_run: false,
@@ -1480,7 +1547,7 @@ export const runGoLive = async (
       precutoverSnapshotPath?: string,
     ): Promise<GoLiveEvidence> => {
       const evidence: GoLiveEvidence = {
-        _schema_version: "2.0.0",
+        _schema_version: "3.0.0",
         _deploy_run_id: runId,
         deploy_action: "go_live",
         dry_run: dryRun,

@@ -19,6 +19,18 @@ import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
 import { PROJECT_DEPLOY_OWNED_REGIONS, type DnsRecord, type ProjectDeployConfig } from "../scripts/libraries/contracts";
 import { writeJsonAtomic, writeYamlAtomic } from "../../_shared/libraries/atomic-write";
+import {
+  REVIEW_API_ORIGIN,
+  REVIEW_CSP_REQUIREMENTS,
+  REVIEW_REQUEST_KINDS,
+  REVIEW_RUNTIME_URL,
+  REVIEW_SCRIPT_ORIGIN,
+  REVIEW_STYLESHEET_ORIGIN,
+  REVIEW_WIDGET_URL,
+  evaluate,
+  parsePolicy,
+} from "../../../../integrations/lens/review-csp-contract";
+import { REVIEW_CSP_CASES } from "./review-csp-cases";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -63,13 +75,28 @@ type ProviderDnsRecord = DnsRecord & {
 
 type FixtureElement = {
   append: (content: string, options?: { html?: boolean }) => void;
+  getAttribute: (name: string) => string | null;
   remove: () => void;
+  setAttribute: (name: string, value: string) => void;
 };
 
 type FixtureElementHandler = { element: (element: FixtureElement) => void };
 
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const fixtureAttribute = (tag: string, name: string): string | null => {
+  const match = new RegExp(`\\b${escapeRegExp(name)}\\s*=\\s*(["'])(.*?)\\1`, "i").exec(tag);
+  return match?.[2] ?? null;
+};
+
+const setFixtureAttribute = (tag: string, name: string, value: string): string => {
+  const pattern = new RegExp(`(\\b${escapeRegExp(name)}\\s*=\\s*)(["'])(.*?)\\2`, "i");
+  return pattern.test(tag)
+    ? tag.replace(pattern, `$1"${value}"`)
+    : tag.replace(/\s*\/?\>$/, ` ${name}="${value}">`);
+};
+
+// This attribute seam is not a Cloudflare HTMLRewriter emulator; policy semantics are tested on reconcilePolicy directly.
 class FixtureHtmlRewriter {
   private readonly handlers: Array<{ selector: string; handler: FixtureElementHandler }> = [];
 
@@ -86,14 +113,34 @@ class FixtureHtmlRewriter {
         const scriptPattern = new RegExp(`<script\\b(?=[^>]*\\bsrc=["']${escapeRegExp(sourceUrl)}["'])[^>]*>[\\s\\S]*?<\\/script>`, "gi");
         html = html.replace(scriptPattern, (script) => {
           let removed = false;
-          handler.element({ append: () => {}, remove: () => { removed = true; } });
+          handler.element({
+            append: () => {},
+            getAttribute: () => null,
+            remove: () => { removed = true; },
+            setAttribute: () => {},
+          });
           return removed ? "" : script;
+        });
+        continue;
+      }
+      if (selector === "meta[http-equiv]") {
+        html = html.replace(/<meta\b[^>]*\bhttp-equiv\s*=\s*(["']).*?\1[^>]*>/gi, (tag) => {
+          let rewritten = tag;
+          handler.element({
+            append: () => {},
+            getAttribute: (name) => fixtureAttribute(rewritten, name),
+            remove: () => {},
+            setAttribute: (name, value) => { rewritten = setFixtureAttribute(rewritten, name, value); },
+          });
+          return rewritten;
         });
         continue;
       }
       handler.element({
         append: (content) => { html = html.replace(`</${selector}>`, `${content}</${selector}>`); },
+        getAttribute: () => null,
         remove: () => {},
+        setAttribute: () => {},
       });
     }
     return new Response(html, { status: response.status, headers: response.headers });
@@ -544,6 +591,7 @@ const successfulReviewProbe = async () => ({
   widget_count: 1,
   runtime_in_head: true,
   widget_in_body: true,
+  csp_proof: { status: "verified" as const, policies: [], verdicts: [] },
 });
 
 const successfulReviewOffProbe = async () => ({
@@ -553,6 +601,7 @@ const successfulReviewOffProbe = async () => ({
   widget_count: 0,
   runtime_in_head: false,
   widget_in_body: false,
+  csp_proof: { status: "not-required" as const, reason: "review_absent" as const },
 });
 
 const reviewConfigCandidate = (): WranglerReviewConfigCandidate => ({
@@ -1000,6 +1049,95 @@ test("review wrapper bypasses non-HTML and injects both widget scripts exactly o
   }
 });
 
+test("review wrapper CSP literals and reconciliation stay in parity with the canonical contract", async () => {
+  const wrapperUrl = pathToFileURL(path.resolve(".claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs")).href;
+  const workerModule = await import(wrapperUrl) as {
+    API_ORIGIN: string;
+    RUNTIME_URL: string;
+    SCRIPT_ORIGIN: string;
+    STYLESHEET_ORIGIN: string;
+    WIDGET_URL: string;
+    reconcilePolicy: (policyText: string) => string;
+  };
+  expect({
+    runtime: workerModule.RUNTIME_URL,
+    widget: workerModule.WIDGET_URL,
+    script: workerModule.SCRIPT_ORIGIN,
+    stylesheet: workerModule.STYLESHEET_ORIGIN,
+    api: workerModule.API_ORIGIN,
+  }).toEqual({
+    runtime: REVIEW_RUNTIME_URL,
+    widget: REVIEW_WIDGET_URL,
+    script: REVIEW_SCRIPT_ORIGIN,
+    stylesheet: REVIEW_STYLESHEET_ORIGIN,
+    api: REVIEW_API_ORIGIN,
+  });
+
+  for (const fixture of REVIEW_CSP_CASES) {
+    const outputPolicies = fixture.inputPolicies.map(workerModule.reconcilePolicy);
+    expect(outputPolicies, fixture.name).toEqual(fixture.expectedOutputPolicies);
+    expect(outputPolicies.map(workerModule.reconcilePolicy), `${fixture.name} idempotence`).toEqual(outputPolicies);
+    outputPolicies.forEach((policyText, policyIndex) => {
+      const parsedInput = parsePolicy(fixture.inputPolicies[policyIndex]);
+      const parsedOutput = parsePolicy(policyText);
+      const changedIndexes = new Set(REVIEW_REQUEST_KINDS.flatMap((requestKind) => {
+        const chain = REVIEW_CSP_REQUIREMENTS[requestKind].directiveChain;
+        const index = chain
+          .map((name) => parsedInput.directives.findIndex((directive) => directive.name === name))
+          .find((directiveIndex) => directiveIndex >= 0) ?? -1;
+        return index >= 0 && parsedInput.directives[index]?.name !== "default-src" ? [index] : [];
+      }));
+      parsedInput.directives.forEach((directive, directiveIndex) => {
+        if (!changedIndexes.has(directiveIndex)) {
+          expect(parsedOutput.directives[directiveIndex], `${fixture.name} directive ${directiveIndex}`).toEqual(directive);
+        }
+      });
+      const verdicts = REVIEW_REQUEST_KINDS.map((requestKind) => evaluate(parsedOutput, requestKind));
+      expect(verdicts.map((verdict) => verdict.governing_directive), fixture.name)
+        .toEqual(Object.values(fixture.expectedEffectiveDirectives[policyIndex]));
+      expect(verdicts.every((verdict) => verdict.allowed), fixture.name).toBe(true);
+    });
+  }
+});
+
+test("review wrapper reconciles every enforced header and meta policy without touching report-only policy", async () => {
+  const globalWithRewriter = globalThis as typeof globalThis & { HTMLRewriter: typeof FixtureHtmlRewriter };
+  const priorRewriter = globalWithRewriter.HTMLRewriter;
+  globalWithRewriter.HTMLRewriter = FixtureHtmlRewriter;
+  try {
+    const wrapperUrl = pathToFileURL(path.resolve(".claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs")).href;
+    const workerModule = await import(wrapperUrl) as {
+      default: { fetch: (request: Request, env: { ASSETS: { fetch: (request: Request) => Promise<Response> } }) => Promise<Response> };
+    };
+    const multiPolicy = REVIEW_CSP_CASES.find((fixture) => fixture.name === "multiple-enforced-policies")!;
+    const metaPolicy = REVIEW_CSP_CASES.find((fixture) => fixture.name === "meta-only-refusal")!;
+    const defaultNonePolicy = REVIEW_CSP_CASES.find((fixture) => fixture.name === "default-only-none")!;
+    const sourceHtml = `<html><head><meta http-equiv="refresh" content="0"><meta http-equiv="CONTENT-SECURITY-POLICY" content="${metaPolicy.inputPolicies[0]}"><meta http-equiv="Content-Security-Policy" content="${defaultNonePolicy.inputPolicies[0]}"></head><body>Site</body></html>`;
+    const response = await workerModule.default.fetch(new Request("https://fixture.example/"), {
+      ASSETS: {
+        fetch: async () => new Response(sourceHtml, {
+          headers: {
+            "content-type": "text/html",
+            "content-security-policy": multiPolicy.inputPolicies.join(", "),
+            "content-security-policy-report-only": "default-src 'none'",
+          },
+        }),
+      },
+    });
+    expect(response.headers.get("content-security-policy")).toBe(multiPolicy.expectedOutputPolicies.join(", "));
+    expect(response.headers.get("content-security-policy-report-only")).toBe("default-src 'none'");
+    const document = parse(await response.text());
+    const cspMeta = document.querySelectorAll("meta").filter((element) => element.getAttribute("http-equiv")?.toLowerCase() === "content-security-policy");
+    expect(cspMeta.map((element) => element.getAttribute("content"))).toEqual([
+      metaPolicy.expectedOutputPolicies[0],
+      defaultNonePolicy.expectedOutputPolicies[0],
+    ]);
+    expect(document.querySelector('meta[http-equiv="refresh"]')?.getAttribute("content")).toBe("0");
+  } finally {
+    globalWithRewriter.HTMLRewriter = priorRewriter;
+  }
+});
+
 test("review config adds only main and the named assets binding to the static shape", async () => {
   const fixture = await createFixture("review-config-shape");
   await runPrep(fixture.prepHandoffPath);
@@ -1125,6 +1263,27 @@ test("review widget probe rejects deceptive URL text and wrong script placement"
   await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present")).rejects.toThrow("REVIEW_WIDGET_PROBE_FAILED");
 });
 
+test("review widget probe prioritizes observed CSP refusal over placement failure", async () => {
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  globalThis.fetch = (async () => new Response(
+    "<html><head></head><body></body></html>",
+    {
+      status: 200,
+      headers: { "content-type": "text/html", "content-security-policy": "default-src 'none'" },
+    },
+  )) as typeof fetch;
+  try {
+    await probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect((error as DeployHalt).code).toBe("REVIEW_CSP_REFUSED");
+    expect((error as DeployHalt).context.policies).toBeString();
+    expect((error as DeployHalt).context.failing_request_kinds).toBe('["script-element","stylesheet-element","api-connection"]');
+    return;
+  }
+  throw new Error("combined placement and CSP failure should prioritize CSP refusal");
+});
+
 test("review widget probe retries transient observations before succeeding", async () => {
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
   let calls = 0;
@@ -1137,6 +1296,69 @@ test("review widget probe retries transient observations before succeeding", asy
   }) as typeof fetch;
   await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present")).resolves.toMatchObject({ runtime_count: 1, widget_count: 1 });
   expect(calls).toBe(3);
+});
+
+test("review widget probe evaluates every header and meta policy from the shared cases", async () => {
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  const scripts = `<script src="${REVIEW_RUNTIME_URL}"></script></head><body><script src="${REVIEW_WIDGET_URL}"></script>`;
+  for (const fixture of REVIEW_CSP_CASES.filter((candidate) => candidate.connector !== undefined)) {
+    const headerCount = fixture.connector!.headerPolicyCount;
+    const headerPolicies = fixture.inputPolicies.slice(0, headerCount);
+    const metaPolicies = fixture.inputPolicies.slice(headerCount);
+    const metas = metaPolicies.map((policy) => `<meta http-equiv="Content-Security-Policy" content="${policy}">`).join("");
+    globalThis.fetch = (async () => new Response(`<html><head>${metas}${scripts}</body></html>`, {
+      status: 200,
+      headers: {
+        "content-type": "text/html",
+        ...(headerPolicies.length === 0 ? {} : { "content-security-policy": headerPolicies.join(", ") }),
+        ...(fixture.reportOnlyPolicies === undefined ? {} : { "content-security-policy-report-only": fixture.reportOnlyPolicies.join(", ") }),
+      },
+    })) as typeof fetch;
+    if (fixture.connector!.expectedAllowed) {
+      const evidence = await probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present");
+      expect(evidence.csp_proof.status, fixture.name).toBe("verified");
+    } else {
+      try {
+        await probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present");
+      } catch (error) {
+        expect(error, fixture.name).toBeInstanceOf(DeployHalt);
+        expect((error as DeployHalt).code, fixture.name).toBe("REVIEW_CSP_REFUSED");
+        expect((error as DeployHalt).context.failing_request_kinds, fixture.name).toBeString();
+        continue;
+      }
+      throw new Error(`${fixture.name} should have refused the required Lens request`);
+    }
+  }
+});
+
+test("review widget probe classifies malformed enforced policy as CSP refusal", async () => {
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  globalThis.fetch = (async () => new Response(
+    `<html><head><script src="${REVIEW_RUNTIME_URL}"></script></head><body><script src="${REVIEW_WIDGET_URL}"></script></body></html>`,
+    {
+      status: 200,
+      headers: { "content-type": "text/html", "content-security-policy": "script@src 'self'" },
+    },
+  )) as typeof fetch;
+  try {
+    await probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect((error as DeployHalt).code).toBe("REVIEW_CSP_REFUSED");
+    expect((error as DeployHalt).context.error).toContain("directive name is malformed");
+    return;
+  }
+  throw new Error("malformed enforced policy should have halted review proof");
+});
+
+test("review widget probe discards restrictive review-off policies", async () => {
+  globalThis.fetch = (async () => new Response("<html><head></head><body></body></html>", {
+    status: 200,
+    headers: { "content-type": "text/html", "content-security-policy": "default-src 'none'" },
+  })) as typeof fetch;
+  await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "absent")).resolves.toMatchObject({
+    csp_proof: { status: "not-required", reason: "review_absent" },
+  });
 });
 
 test("review_deploy handoff schema requires declared affected files", () => {
@@ -1205,6 +1427,20 @@ test("review_deploy assertion failure preserves deployment inputs and performs n
   expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
 });
 
+test("review_deploy dry run records no fabricated CSP observations and performs no probe fetch", async () => {
+  const fixture = await createFixture("review-deploy-dry-run-csp");
+  await prepareReviewDeployFixture(fixture);
+  const handoff = JSON.parse(await readFile(fixture.reviewDeployHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  handoff.inputs.dry_run = true;
+  await writeJson(fixture.reviewDeployHandoffPath, handoff);
+  const evidence = await runReviewDeploy(fixture.reviewDeployHandoffPath, {
+    ...successfulReviewDependencies(),
+    probeReviewWidget: async () => { throw new Error("dry run invoked the review probe"); },
+  });
+  expect(evidence.widget_probe.csp_proof).toEqual({ status: "not-required", reason: "dry_run" });
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
 test("review_deploy build failure leaves conservative review-on state without evidence pointers", async () => {
   const fixture = await createFixture("review-deploy-build-failure");
   await expectReviewDeployFailureKeepsModeOn(fixture, {
@@ -1222,6 +1458,29 @@ test("review_deploy widget failure leaves conservative review-on state without e
     ...successfulReviewDependencies(),
     probeReviewWidget: async () => { throw new DeployHalt("REVIEW_WIDGET_PROBE_FAILED", "missing widget", "validation/review-widget"); },
   }, "REVIEW_WIDGET_PROBE_FAILED");
+});
+
+test("review_deploy persists REVIEW_CSP_REFUSED as a schema-valid deploy error", async () => {
+  const fixture = await createFixture("review-deploy-csp-refused");
+  await expectReviewDeployFailureKeepsModeOn(fixture, {
+    ...successfulReviewDependencies(),
+    probeReviewWidget: async () => {
+      throw new DeployHalt("REVIEW_CSP_REFUSED", "policy refused stylesheet-element", "validation/review-csp", {
+        policies: "[]",
+        failing_request_kinds: '["stylesheet-element"]',
+      });
+    },
+  }, "REVIEW_CSP_REFUSED");
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+  expect(deployError).toMatchObject({
+    _schema_version: "1.2.0",
+    error_code: "REVIEW_CSP_REFUSED",
+    context: {
+      policies: "[]",
+      failing_request_kinds: '["stylesheet-element"]',
+    },
+  });
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
 });
 
 test("review_deploy rejects missing GitHub credentials before committing", async () => {
@@ -3293,7 +3552,7 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
     build_uuid: "build-1",
   })).toBe(true);
   expect(validateWithSchema(deployLogSchema, {
-    _schema_version: "2.0.0",
+    _schema_version: "3.0.0",
     _deploy_run_id: "go-live-1",
     deploy_action: "go_live",
     dry_run: true,
