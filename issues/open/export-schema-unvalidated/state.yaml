@@ -1,7 +1,0 @@
-slug: export-schema-unvalidated
-phase: D-merge
-created: '2026-08-07'
-seed_path: issues/open/generated-export-schema-unvalidated.md
-merge_candidate:
-  status: recorded
-  commit: 6522093e977e3552f731a2f7f04af5c67f734534
