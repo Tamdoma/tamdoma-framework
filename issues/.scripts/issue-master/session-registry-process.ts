@@ -1,0 +1,111 @@
+import { spawnSync } from 'node:child_process';
+import { processTableCommand, type CommandRequest } from '../pair-orchestrator';
+import { BoundaryParseError, CommandExecutionError } from './liveness-model';
+import type { ClaimantProcess } from './session-registry-model';
+
+export interface ProcessRow extends ClaimantProcess {
+  readonly parentPid: number;
+}
+
+export interface ProcessObservation {
+  readonly rows: readonly ProcessRow[];
+}
+
+export interface ProcessObservationDependencies {
+  readonly run: (request: CommandRequest) => string;
+}
+
+function defaultDependencies(): ProcessObservationDependencies {
+  return {
+    run: (request: CommandRequest): string => {
+      const result = spawnSync(request.command, [...request.args], {
+        cwd: request.cwd,
+        encoding: 'utf8',
+        timeout: request.timeoutMs
+      });
+      if (result.error !== undefined)
+        throw new CommandExecutionError(
+          request,
+          result.status,
+          result.stdout ?? '',
+          result.stderr ?? '',
+          result.error.message
+        );
+      if (result.status !== 0)
+        throw new CommandExecutionError(
+          request,
+          result.status,
+          result.stdout ?? '',
+          result.stderr ?? '',
+          'non-zero exit'
+        );
+      return result.stdout ?? '';
+    }
+  };
+}
+
+function parsePosixRows(raw: string): readonly ProcessRow[] {
+  return raw
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .map((line) => {
+      const match = /^\s*(\d+)\s+(\d+)\s+(.{24})\s+(.+)$/.exec(line);
+      if (match === null)
+        throw new BoundaryParseError('process-table', 'ps stdout', `could not parse row ${JSON.stringify(line)}`);
+      return {
+        pid: Number(match[1]),
+        parentPid: Number(match[2]),
+        startedAt: match[3].trim(),
+        executable: match[4].trim()
+      };
+    });
+}
+
+function parseWindowsRows(raw: string): readonly ProcessRow[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch (error) {
+    if (error instanceof SyntaxError) throw new BoundaryParseError('process-table', 'PowerShell stdout', error.message);
+    throw error;
+  }
+  const records: readonly unknown[] = Array.isArray(parsed) ? parsed : [parsed];
+  return records.map((record) => {
+    if (typeof record !== 'object' || record === null || Array.isArray(record))
+      throw new BoundaryParseError('process-table', 'PowerShell stdout', 'expected a process object');
+    const row = record as Record<string, unknown>;
+    if (Object.keys(row).sort().join('|') !== ['CreationDate', 'Name', 'ParentProcessId', 'ProcessId'].sort().join('|'))
+      throw new BoundaryParseError('process-table', 'PowerShell stdout', 'expected exact process fields');
+    if (
+      typeof row.ProcessId !== 'number' ||
+      typeof row.ParentProcessId !== 'number' ||
+      typeof row.CreationDate !== 'string' ||
+      typeof row.Name !== 'string'
+    )
+      throw new BoundaryParseError('process-table', 'PowerShell stdout', 'expected exact process fields');
+    return { pid: row.ProcessId, parentPid: row.ParentProcessId, startedAt: row.CreationDate, executable: row.Name };
+  });
+}
+
+export function observeProcessTable(
+  dependencies: ProcessObservationDependencies = defaultDependencies(),
+  platform: NodeJS.Platform = process.platform
+): ProcessObservation {
+  const raw = dependencies.run(processTableCommand(platform, 900));
+  return { rows: platform === 'win32' ? parseWindowsRows(raw) : parsePosixRows(raw) };
+}
+
+export function selectDurableClaudeClaimant(observation: ProcessObservation, hookPid: number): ClaimantProcess | null {
+  const byPid = new Map(observation.rows.map((row) => [row.pid, row]));
+  let current = byPid.get(hookPid);
+  const visited = new Set<number>();
+  while (current !== undefined) {
+    if (visited.has(current.pid))
+      throw new BoundaryParseError('process-table', 'claimant ancestry', `cycle at pid ${current.pid}`);
+    visited.add(current.pid);
+    current = byPid.get(current.parentPid);
+    if (current !== undefined && /(?:^|[\\/])claude(?:\.exe)?$/i.test(current.executable))
+      return { pid: current.pid, startedAt: current.startedAt, executable: current.executable };
+  }
+  return null;
+}

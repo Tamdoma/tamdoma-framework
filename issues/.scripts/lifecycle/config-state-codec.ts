@@ -1,0 +1,438 @@
+#!/usr/bin/env bun
+
+import * as fs from 'fs';
+import * as yaml from 'js-yaml';
+import * as path from 'path';
+import type {
+  IssueState,
+  IssuesBroadcast,
+  IssuesConfig,
+  IssuesGrounding,
+  IssuesOrchestrator,
+  IssuesOrchestratorCheckpointContextThreshold,
+  IssuesOrchestratorEscalation,
+  IssuesOrchestratorGates,
+  IssuesOrchestratorGrammar,
+  MergeCandidateEvidence,
+  OrchestratorRebuttalRounds,
+  SeriesLeafState,
+  SeriesState
+} from './lifecycle-model';
+import type { YamlMap, YamlNode } from './run-status-protocol';
+import {
+  asBoolean,
+  asClosedString,
+  asFullCommit,
+  asIssuePhase,
+  asMap,
+  asPositiveInteger,
+  asString,
+  asStringArray,
+  assertExactKeys,
+  isIssuePhase,
+  loadYamlMap
+} from './run-status-protocol';
+
+export function parseMergeCandidateEvidence(value: YamlNode, field: string): MergeCandidateEvidence {
+  const record = asMap(value, field);
+  const status = asClosedString(record.status, `${field}.status`, ['recorded', 'unverifiable'] as const);
+  if (status === 'recorded') {
+    assertExactKeys(record, ['status', 'commit'], field);
+    return { status, commit: asFullCommit(record.commit, `${field}.commit`) };
+  }
+  assertExactKeys(record, ['status', 'reason'], field);
+  return { status, reason: asClosedString(record.reason, `${field}.reason`, ['branch-ref-missing'] as const) };
+}
+
+export function mergeCandidateToYamlMap(evidence: MergeCandidateEvidence): YamlMap {
+  return evidence.status === 'recorded'
+    ? { status: evidence.status, commit: evidence.commit }
+    : { status: evidence.status, reason: evidence.reason };
+}
+
+export function mergeCandidateYamlField(evidence: MergeCandidateEvidence | undefined): { merge_candidate?: YamlMap } {
+  return evidence === undefined ? {} : { merge_candidate: mergeCandidateToYamlMap(evidence) };
+}
+
+export function parseSeriesLeaf(value: YamlNode, field: string): SeriesLeafState {
+  const record = asMap(value, field);
+  return {
+    phase: asIssuePhase(record.phase, `${field}.phase`),
+    created: asString(record.created, `${field}.created`),
+    ...(record.merge_candidate === undefined
+      ? {}
+      : {
+          merge_candidate: parseMergeCandidateEvidence(record.merge_candidate, `${field}.merge_candidate`)
+        })
+  };
+}
+
+export function parseIssueState(raw: string, filePath = 'state.yaml'): IssueState {
+  const record = loadYamlMap(raw, filePath);
+  return {
+    slug: asString(record.slug, `${filePath}.slug`),
+    phase: asIssuePhase(record.phase, `${filePath}.phase`),
+    created: asString(record.created, `${filePath}.created`),
+    ...(record.seed_path === undefined ? {} : { seed_path: asString(record.seed_path, `${filePath}.seed_path`) }),
+    ...(record.merge_candidate === undefined
+      ? {}
+      : {
+          merge_candidate: parseMergeCandidateEvidence(record.merge_candidate, `${filePath}.merge_candidate`)
+        })
+  };
+}
+
+export function parseGrounding(value: YamlNode, field: string): IssuesGrounding {
+  if (value === 'none') return value;
+  const record = asMap(value, field);
+  const { index, indexedScopes, docs, surfaces } = parseGroundingFields(record, field);
+  const configured = [index, indexedScopes, docs, surfaces].some((entry) => entry !== undefined);
+  if (!configured) {
+    throw new Error(`Expected ${field} to be none or contain index, indexed_scopes, docs, or surfaces`);
+  }
+  if (indexedScopes !== undefined && index === undefined) {
+    throw new Error(`Expected ${field}.indexed_scopes to require ${field}.index`);
+  }
+  for (const [name, paths] of [
+    ['indexed_scopes', indexedScopes],
+    ['docs', docs],
+    ['surfaces', surfaces]
+  ] as const) {
+    if (paths !== undefined && paths.length === 0) {
+      throw new Error(`Expected ${field}.${name} to contain at least one path`);
+    }
+  }
+  return { index, indexed_scopes: indexedScopes, docs, surfaces };
+}
+
+function parseGroundingFields(
+  record: YamlMap,
+  field: string
+): {
+  index?: string;
+  indexedScopes?: string[];
+  docs?: string[];
+  surfaces?: string[];
+} {
+  return {
+    ...(record.index === undefined ? {} : { index: asString(record.index, `${field}.index`) }),
+    ...(record.indexed_scopes === undefined
+      ? {}
+      : { indexedScopes: asStringArray(record.indexed_scopes, `${field}.indexed_scopes`) }),
+    ...(record.docs === undefined ? {} : { docs: asStringArray(record.docs, `${field}.docs`) }),
+    ...(record.surfaces === undefined ? {} : { surfaces: asStringArray(record.surfaces, `${field}.surfaces`) })
+  };
+}
+
+export function parseBroadcast(value: YamlNode, field: string): IssuesBroadcast {
+  const record = asMap(value, field);
+  const discord = asMap(record.discord, `${field}.discord`);
+  const webhookEnv = asStringArray(discord.webhook_env, `${field}.discord.webhook_env`);
+  if (webhookEnv.length === 0) {
+    throw new Error(`Expected ${field}.discord.webhook_env to contain at least one environment variable name`);
+  }
+  return { discord: { webhook_env: webhookEnv } };
+}
+
+export function parseOrchestratorGates(value: YamlNode, field: string): IssuesOrchestratorGates {
+  const record = asMap(value, field);
+  assertExactKeys(record, ['park_after_scaffold', 'planning_synth', 'implementation_synth', 'merge'], field);
+  return {
+    ...(record.park_after_scaffold === undefined
+      ? {}
+      : {
+          park_after_scaffold: asClosedString(record.park_after_scaffold, `${field}.park_after_scaffold`, [
+            'operator'
+          ] as const)
+        }),
+    ...(record.planning_synth === undefined
+      ? {}
+      : {
+          planning_synth: asClosedString(record.planning_synth, `${field}.planning_synth`, ['operator'] as const)
+        }),
+    ...(record.implementation_synth === undefined
+      ? {}
+      : {
+          implementation_synth: asClosedString(record.implementation_synth, `${field}.implementation_synth`, [
+            'operator',
+            'auto'
+          ] as const)
+        }),
+    ...(record.merge === undefined
+      ? {}
+      : {
+          merge: asClosedString(record.merge, `${field}.merge`, ['operator-release', 'auto-drain'] as const)
+        })
+  };
+}
+
+export function parseStringRecord(value: YamlNode, field: string): Record<string, string> {
+  const record = asMap(value, field);
+  return Object.fromEntries(Object.entries(record).map(([key, entry]) => [key, asString(entry, `${field}.${key}`)]));
+}
+
+export function parseOrchestratorGrammar(value: YamlNode, field: string): Record<string, IssuesOrchestratorGrammar> {
+  const record = asMap(value, field);
+  return Object.fromEntries(
+    Object.entries(record).map(([runtime, entry]) => {
+      const grammar = asMap(entry, `${field}.${runtime}`);
+      assertExactKeys(grammar, ['invocation', 'clear_command'], `${field}.${runtime}`);
+      return [
+        runtime,
+        {
+          invocation: asString(grammar.invocation, `${field}.${runtime}.invocation`),
+          clear_command: asString(grammar.clear_command, `${field}.${runtime}.clear_command`)
+        }
+      ];
+    })
+  );
+}
+
+export function parseContextCeiling(value: YamlNode, field: string): Record<string, number | 'auto'> {
+  const record = asMap(value, field);
+  return Object.fromEntries(
+    Object.entries(record).map(([runtime, ceiling]) => [
+      runtime,
+      ceiling === 'auto' ? ('auto' as const) : asPositiveInteger(ceiling, `${field}.${runtime}`)
+    ])
+  );
+}
+
+export function parseCheckpointContextThreshold(
+  value: YamlNode,
+  field: string
+): IssuesOrchestratorCheckpointContextThreshold {
+  const record = asMap(value, field);
+  assertExactKeys(record, ['claude'], field);
+  // Absolute token count, independent of the model's native context window.
+  return {
+    claude: asPositiveInteger(record.claude, `${field}.claude`)
+  };
+}
+
+export function parseOrchestratorEscalation(value: YamlNode, field: string): IssuesOrchestratorEscalation {
+  const record = asMap(value, field);
+  assertExactKeys(record, ['hold_minutes', 'repeat_minutes'], field);
+  return {
+    hold_minutes: asPositiveInteger(record.hold_minutes, `${field}.hold_minutes`),
+    repeat_minutes: asPositiveInteger(record.repeat_minutes, `${field}.repeat_minutes`)
+  };
+}
+
+export function parseRebuttalRounds(value: YamlNode, field: string): OrchestratorRebuttalRounds {
+  if (value === 1 || value === 2 || value === 'auto') return value;
+  throw new Error(`Expected ${field} to be one of 1, 2, auto`);
+}
+
+export function parseOrchestrator(value: YamlNode, field = 'orchestrator'): IssuesOrchestrator {
+  const record = asMap(value, field);
+  assertExactKeys(
+    record,
+    [
+      'enabled',
+      'rebuttal_rounds',
+      'gates',
+      'prompts',
+      'grammar',
+      'issue_master_context_threshold',
+      'checkpoint_context_threshold',
+      'context_ceiling',
+      'c_fix_loop_cap',
+      'escalation'
+    ],
+    field
+  );
+  const enabled = record.enabled === undefined ? undefined : asBoolean(record.enabled, `${field}.enabled`);
+  const gates = record.gates === undefined ? undefined : parseOrchestratorGates(record.gates, `${field}.gates`);
+  // Absolute token count, independent of the model's native context window.
+  const issueMasterContextThreshold = asPositiveInteger(
+    record.issue_master_context_threshold,
+    `${field}.issue_master_context_threshold`
+  );
+  const checkpointContextThreshold = parseCheckpointContextThreshold(
+    record.checkpoint_context_threshold,
+    `${field}.checkpoint_context_threshold`
+  );
+  if (enabled === true && gates?.merge === undefined) {
+    throw new Error(`Expected ${field}.gates.merge when ${field}.enabled is true; add merge: operator-release`);
+  }
+  const optional = parseOptionalOrchestratorFields(record, field, enabled, gates);
+  return {
+    ...optional,
+    issue_master_context_threshold: issueMasterContextThreshold,
+    checkpoint_context_threshold: checkpointContextThreshold,
+    ...(record.context_ceiling === undefined
+      ? {}
+      : { context_ceiling: parseContextCeiling(record.context_ceiling, `${field}.context_ceiling`) }),
+    ...(record.c_fix_loop_cap === undefined
+      ? {}
+      : { c_fix_loop_cap: asPositiveInteger(record.c_fix_loop_cap, `${field}.c_fix_loop_cap`) }),
+    ...(record.escalation === undefined
+      ? {}
+      : { escalation: parseOrchestratorEscalation(record.escalation, `${field}.escalation`) })
+  };
+}
+
+function parseOptionalOrchestratorFields(
+  record: YamlMap,
+  field: string,
+  enabled: boolean | undefined,
+  gates: IssuesOrchestratorGates | undefined
+): Partial<IssuesOrchestrator> {
+  return {
+    ...(enabled === undefined ? {} : { enabled }),
+    ...(record.rebuttal_rounds === undefined
+      ? {}
+      : { rebuttal_rounds: parseRebuttalRounds(record.rebuttal_rounds, `${field}.rebuttal_rounds`) }),
+    ...(gates === undefined ? {} : { gates }),
+    ...(record.prompts === undefined ? {} : { prompts: parseStringRecord(record.prompts, `${field}.prompts`) }),
+    ...(record.grammar === undefined ? {} : { grammar: parseOrchestratorGrammar(record.grammar, `${field}.grammar`) })
+  };
+}
+
+export function parseSeriesState(raw: string, filePath = 'state.yaml'): SeriesState {
+  const record = loadYamlMap(raw, filePath);
+  const leaves = asMap(record.leaves, `${filePath}.leaves`);
+  return {
+    series: asString(record.series, `${filePath}.series`),
+    created: asString(record.created, `${filePath}.created`),
+    ...(record.seed_path === undefined ? {} : { seed_path: asString(record.seed_path, `${filePath}.seed_path`) }),
+    leaves: Object.fromEntries(
+      Object.entries(leaves).map(([slug, leaf]) => [slug, parseSeriesLeaf(leaf, `${filePath}.leaves.${slug}`)])
+    )
+  };
+}
+
+export function parseIssuesConfig(raw: string, filePath = 'config.yaml'): IssuesConfig {
+  const record = loadYamlMap(raw, filePath);
+  return {
+    issues_root: asString(record.issues_root, `${filePath}.issues_root`),
+    scripts_dir: asString(record.scripts_dir, `${filePath}.scripts_dir`),
+    worktree_root: asString(record.worktree_root, `${filePath}.worktree_root`),
+    branch_prefix: asString(record.branch_prefix, `${filePath}.branch_prefix`),
+    grounding: parseGrounding(record.grounding, `${filePath}.grounding`),
+    ...(record.broadcast === undefined ? {} : { broadcast: parseBroadcast(record.broadcast, `${filePath}.broadcast`) }),
+    ...(record.orchestrator === undefined
+      ? {}
+      : { orchestrator: parseOrchestrator(record.orchestrator, `${filePath}.orchestrator`) })
+  };
+}
+
+export interface SeriesRow {
+  leaf: string;
+  artifact: string;
+  cells: string[];
+  lineIndex: number;
+}
+
+export interface PhysicalArtifact {
+  leaf: string;
+  repoPath: string;
+  markerSlug: string;
+}
+
+export interface ManagedWorktree {
+  name: string;
+  path: string;
+  branch: string;
+}
+
+export interface WorktreePorcelainEntry {
+  path: string;
+  branch: string;
+}
+
+export function defaultRoot(): string {
+  return process.env.LIFECYCLE_EXEC_ROOT === undefined
+    ? path.resolve(__dirname, '../../..')
+    : path.resolve(process.env.LIFECYCLE_EXEC_ROOT);
+}
+
+export function readConfig(execRoot: string): IssuesConfig {
+  const configPath = path.join(execRoot, 'issues', 'config.yaml');
+  return parseIssuesConfig(fs.readFileSync(configPath, 'utf8'), 'issues/config.yaml');
+}
+
+export function activeIssuesRoot(config: IssuesConfig): string {
+  return path.join(config.issues_root, 'open');
+}
+
+export function issueDir(config: IssuesConfig, slug: string): string {
+  return path.join(activeIssuesRoot(config), slug);
+}
+
+export function seriesDir(config: IssuesConfig, series: string): string {
+  return path.join(activeIssuesRoot(config), series);
+}
+
+export function formatYaml(value: YamlMap): string {
+  return yaml.dump(value, { lineWidth: -1, noRefs: true }).replace(/\r\n/g, '\n');
+}
+
+export function writeYaml(filePath: string, value: YamlMap): void {
+  fs.writeFileSync(filePath, formatYaml(value), 'utf8');
+}
+
+export function seriesStateToYamlMap(seriesState: SeriesState): YamlMap {
+  return {
+    series: seriesState.series,
+    created: seriesState.created,
+    ...(seriesState.seed_path === undefined ? {} : { seed_path: seriesState.seed_path }),
+    leaves: Object.fromEntries(
+      Object.entries(seriesState.leaves).map(([leaf, leafState]) => [
+        leaf,
+        {
+          phase: leafState.phase,
+          created: leafState.created,
+          ...mergeCandidateYamlField(leafState.merge_candidate)
+        }
+      ])
+    )
+  };
+}
+
+export function normalizeAbsolutePath(value: string): string {
+  return value.replace(/\\/g, '/').replace(/\/$/, '');
+}
+
+export function comparableAbsolutePath(value: string): string {
+  const normalized = normalizeAbsolutePath(value);
+  return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
+}
+
+export function markerSlugToLeaf(slug: string): string {
+  const match = /^(\d{2})([ps])-(.+)$/.exec(slug);
+  if (match === null) throw new Error(`Expected marker slug, got ${slug}`);
+  return match[3];
+}
+
+export function artifactMarkerSlug(name: string): string | null {
+  const trimmed = name.replace(/\.md$/, '');
+  return /^(\d{2})([ps])-.+$/.test(trimmed) ? trimmed : null;
+}
+
+export function parseSeriesRows(markdown: string, filePath: string): SeriesRow[] {
+  const lines = markdown.split(/\r?\n/);
+  return lines.flatMap((line, lineIndex): SeriesRow[] => {
+    if (!line.trim().startsWith('|') || line.includes('---')) return [];
+    const cells = line
+      .split('|')
+      .slice(1, -1)
+      .map((cell) => cell.trim());
+    if (cells[0] === 'Order') return [];
+    if ((cells.length === 5 && isIssuePhase(cells[2])) || (cells.length === 4 && isIssuePhase(cells[1]))) {
+      throw new Error(`Expected state-free SERIES.md row in ${filePath}; re-materialize state-free: ${line}`);
+    }
+    if (cells.length !== 4) return [];
+    const artifactMatch = /`(.+?)`/.exec(cells[3]);
+    if (artifactMatch === null) throw new Error(`Expected artifact path in ${filePath}: ${line}`);
+    return [
+      {
+        leaf: cells[2],
+        artifact: artifactMatch[1].replace(/\/$/, ''),
+        cells,
+        lineIndex
+      }
+    ];
+  });
+}

@@ -1,0 +1,308 @@
+#!/usr/bin/env bun
+
+import * as path from 'path';
+import type { IssuesOrchestrator } from '../lifecycle';
+import type { DeliveredPendingStart, EndObservation, StartObservation } from './adoption-lock-policy';
+import { renderPairFile } from './adoption-lock-policy';
+import type { AgentStatus, PaneLayoutObservation, PaneListEntry, SessionSnapshot } from './command-boundaries';
+import { asObject, parseJson } from './command-boundaries';
+import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
+import { appendSnapshotPair, sampleSeriesPairTarget } from './delivery-repair-self-test';
+import { observedEndFixture, startedDeliveryFixture, submittedPromptFixture } from './delivery-self-test-fixtures';
+import {
+  PAIR_INVARIANT_DIAGNOSTICS_KEYS,
+  assertPairInvariantDiagnostics,
+  assertSinglePairInvariantBench,
+  pairInvariantErrorFixture,
+  parsePairInvariantRecord
+} from './diagnostics-self-test-fixtures';
+import type { PairInvariantBoundary } from './driver-model';
+import { runDeclaredPairIteration } from './failure-recovery';
+import {
+  boundLayoutFixture,
+  boundPairFileFixture,
+  emptyComposerFixture,
+  paneListFixture
+} from './pair-binding-self-test';
+import type { PairPane } from './pair-discovery';
+import { parseSnapshotEnvelope } from './pair-discovery';
+import { validateTemplates } from './prompt-templates';
+import { runAutomaticAdoption } from './reconciliation-contract';
+import {
+  createPairReconciliationScheduler,
+  drainPairReconciliations,
+  schedulePairReconciliations
+} from './reconciliation-scheduler';
+import { fixtureSnapshotRecord, snapshotFixture } from './self-test-fixtures';
+import { createRunIterationHarness } from './snapshot-self-test';
+import { assert, createTestConnector } from './test-harness';
+
+function enableInvariantDiagnostics(operational: OperationalState, suffix: string): void {
+  operational.narration.diagnostics = {
+    kind: 'available',
+    run: {
+      runId: `20260731T120000000Z-${suffix}`,
+      filePath: `D:\\repo\\issues\\run\\pair-orchestrator\\${suffix}.jsonl`
+    },
+    nextReferenceNumber: 1
+  };
+}
+
+function invariantCaptureEffects(effects: HostEffects, appends: string[], narrations: string[]): HostEffects {
+  return {
+    ...effects,
+    appendText: (_filePath, content): Promise<void> =>
+      Promise.resolve().then(() => {
+        appends.push(content.trim());
+      }),
+    log: (message): void => {
+      narrations.push(message);
+    },
+    warn: (message): void => {
+      narrations.push(message);
+    }
+  };
+}
+
+export function assertPairInvariantBoundaryEvents(request: {
+  appends: readonly string[];
+  narrations: readonly string[];
+  boundary: PairInvariantBoundary;
+  message: string;
+  tabId: string;
+  target: string;
+}): void {
+  assert(request.appends.length === 1, `expected one invariant diagnostics append, got ${request.appends.join('|')}`);
+  const keys = Object.keys(asObject(parseJson(request.appends[0], 'invariant diagnostics'), 'invariant diagnostics'));
+  assert(
+    keys.join('|') === PAIR_INVARIANT_DIAGNOSTICS_KEYS.join('|'),
+    `expected invariant diagnostics exact keys, got ${keys.join('|')}`
+  );
+  assertPairInvariantDiagnostics(parsePairInvariantRecord(request.appends[0], 'invariant diagnostics'), request);
+  assert(
+    request.narrations.some(
+      (entry) =>
+        entry.includes('pair-invariant') &&
+        entry.includes(request.boundary) &&
+        entry.includes(request.message) &&
+        entry.includes('diag=d1')
+    ),
+    `expected invariant narration with boundary, original message, and diagnostics reference, got ${request.narrations.join('|')}`
+  );
+}
+
+export async function runDeclaredPairInvariantSelfTest(): Promise<void> {
+  const target = sampleSeriesPairTarget();
+  const pairFile = boundPairFileFixture({ tabId: 'tab-1', aPane: 'pane-a', bPane: 'pane-b' });
+  const pairPath = path.join(target.controlRoot, target.pairFilePath);
+  const harness = createRunIterationHarness();
+  const appends: string[] = [];
+  const narrations: string[] = [];
+  const effects: HostEffects = {
+    ...invariantCaptureEffects(harness.effects, appends, narrations),
+    readText: (filePath): Promise<string> =>
+      Promise.resolve().then(() =>
+        filePath === pairPath ? renderPairFile(pairFile) : harness.effects.readText(filePath)
+      ),
+    fileExists: (filePath): Promise<boolean> =>
+      Promise.resolve().then(() => filePath === pairPath || harness.effects.fileExists(filePath)),
+    writeTextAtomic: (): Promise<void> => Promise.resolve().then(() => undefined)
+  };
+  enableInvariantDiagnostics(harness.operational, 'declared');
+  const invariant = pairInvariantErrorFixture('declared invariant exploded');
+  let submits = 0;
+  const connector: HerdrConnector = createTestConnector({
+    snapshot: (): Promise<SessionSnapshot> =>
+      Promise.resolve().then(() => parseSnapshotEnvelope(JSON.stringify(snapshotFixture()))),
+    listPanes: (): Promise<readonly PaneListEntry[]> =>
+      Promise.resolve().then(() => paneListFixture({ pairFile, execRoot: 'D:\\repo' })),
+    layout: (): Promise<PaneLayoutObservation> =>
+      Promise.resolve().then(() => boundLayoutFixture({ tabId: 'tab-1', aPane: 'pane-a', bPane: 'pane-b' })),
+    readPane: (): Promise<string> => Promise.resolve().then(() => emptyComposerFixture()),
+    sendText: (): Promise<void> => Promise.resolve().then(() => undefined),
+    sendKeys: (): Promise<void> => Promise.resolve().then(() => undefined),
+    waitForSettled: (): Promise<AgentStatus> => Promise.resolve().then(() => 'idle'),
+    submitPrompt: (): Promise<DeliveredPendingStart> =>
+      Promise.resolve().then(() => {
+        submits += 1;
+        throw invariant;
+      }),
+    observeStart: (): Promise<StartObservation> =>
+      Promise.resolve().then(() => {
+        throw new Error('declared invariant must not observe start');
+      }),
+    observeEnd: (): Promise<EndObservation> =>
+      Promise.resolve().then(() => {
+        throw new Error('declared invariant must not observe end');
+      }),
+    notify: (): Promise<void> => Promise.resolve().then(() => undefined)
+  });
+  const result = await runDeclaredPairIteration({
+    target,
+    pairPath,
+    pairFile,
+    panes: paneListFixture({ pairFile, execRoot: 'D:\\repo' }),
+    layouts: new Map([['tab-1', boundLayoutFixture({ tabId: 'tab-1', aPane: 'pane-a', bPane: 'pane-b' })]]),
+    config: harness.config,
+    validation: validateTemplates(harness.config),
+    options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
+    connector,
+    effects,
+    operational: harness.operational
+  });
+  assert(
+    result === 'stop' && submits === 1,
+    `expected declared invariant containment, got result=${result} submits=${submits}`
+  );
+  assertSinglePairInvariantBench(harness.operational, {
+    tabId: 'tab-1',
+    boundary: 'runDeclaredPairIteration',
+    message: invariant.message
+  });
+  assertPairInvariantBoundaryEvents({
+    appends,
+    narrations,
+    boundary: 'runDeclaredPairIteration',
+    message: invariant.message,
+    tabId: 'tab-1',
+    target: 'series:series:sample'
+  });
+}
+
+export async function runAutomaticAdoptionInvariantSelfTest(): Promise<void> {
+  const snapshot = parseSnapshotEnvelope(JSON.stringify(snapshotFixture()));
+  const harness = createRunIterationHarness();
+  enableInvariantDiagnostics(harness.operational, 'auto');
+  const appends: string[] = [];
+  const narrations: string[] = [];
+  const effects = invariantCaptureEffects(harness.effects, appends, narrations);
+  const invariant = pairInvariantErrorFixture('automatic invariant exploded');
+  let submits = 0;
+  const connector: HerdrConnector = createTestConnector({
+    snapshot: (): Promise<SessionSnapshot> => Promise.resolve().then(() => snapshot),
+    waitForSettled: (): Promise<AgentStatus> => Promise.resolve().then(() => 'idle'),
+    submitPrompt: (): Promise<DeliveredPendingStart> =>
+      Promise.resolve().then(() => {
+        submits += 1;
+        throw invariant;
+      }),
+    observeStart: (): Promise<StartObservation> =>
+      Promise.resolve().then(() => {
+        throw new Error('automatic invariant must not observe start');
+      }),
+    observeEnd: (): Promise<EndObservation> =>
+      Promise.resolve().then(() => {
+        throw new Error('automatic invariant must not observe end');
+      }),
+    notify: (): Promise<void> => Promise.resolve().then(() => undefined)
+  });
+  const request = {
+    config: harness.config,
+    validation: validateTemplates(harness.config),
+    options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
+    connector,
+    effects,
+    operational: harness.operational,
+    snapshot,
+    excludedTabIds: new Set<string>()
+  };
+  const outcome = await runAutomaticAdoption(request);
+  assert(
+    outcome === 'stop' && submits === 1,
+    `expected automatic invariant containment, got outcome=${outcome} submits=${submits}`
+  );
+  const firstBench = assertSinglePairInvariantBench(harness.operational, {
+    tabId: 'tab-1',
+    boundary: 'runAutomaticAdoption',
+    message: invariant.message
+  });
+  assertPairInvariantBoundaryEvents({
+    appends,
+    narrations,
+    boundary: 'runAutomaticAdoption',
+    message: invariant.message,
+    tabId: 'tab-1',
+    target: 'series:series:sample'
+  });
+  const latched = await runAutomaticAdoption(request);
+  assert(
+    latched === 'idle' && submits === 1 && appends.length === 1,
+    `expected unchanged invariant bench to stay latched, got outcome=${latched} submits=${submits} appends=${appends.length}`
+  );
+  assert(
+    harness.operational.benched.get('tab-1') === firstBench,
+    'expected unchanged invariant state to preserve the original latched bench record'
+  );
+}
+
+export async function runWakeSchedulerInvariantSelfTest(): Promise<void> {
+  const fixture = snapshotFixture();
+  appendSnapshotPair({
+    record: fixtureSnapshotRecord(fixture),
+    tabId: 'tab-3',
+    label: 'second',
+    left: { paneId: 'pane-d', runtime: 'claude' },
+    right: { paneId: 'pane-e', runtime: 'pi', status: 'done' }
+  });
+  const snapshot = parseSnapshotEnvelope(JSON.stringify(fixture));
+  let siblingCompleted = false;
+  const harness = createRunIterationHarness(undefined, (): boolean => siblingCompleted);
+  const config: IssuesOrchestrator = { ...harness.config, context_ceiling: { claude: 1_000_000, pi: 1_000_000 } };
+  enableInvariantDiagnostics(harness.operational, 'wake');
+  const appends: string[] = [];
+  const narrations: string[] = [];
+  const effects = invariantCaptureEffects(harness.effects, appends, narrations);
+  const invariant = pairInvariantErrorFixture('wake invariant exploded');
+  const connector: HerdrConnector = createTestConnector({
+    snapshot: (): Promise<SessionSnapshot> => Promise.resolve().then(() => snapshot),
+    waitForSettled: (): Promise<AgentStatus> => Promise.resolve().then(() => 'idle'),
+    submitPrompt: (pane: PairPane, text: string): Promise<DeliveredPendingStart> =>
+      Promise.resolve().then(() => {
+        if (pane.paneId === 'pane-b') throw invariant;
+        return submittedPromptFixture(pane, text);
+      }),
+    observeStart: (pending): Promise<StartObservation> =>
+      Promise.resolve().then(() => ({
+        kind: 'started',
+        started: startedDeliveryFixture(pending)
+      })),
+    observeEnd: (started): Promise<EndObservation> =>
+      Promise.resolve().then(() => {
+        if (started.submission.pane.paneId === 'pane-e') siblingCompleted = true;
+        return { kind: 'ended', ended: observedEndFixture(started) };
+      }),
+    notify: (): Promise<void> => Promise.resolve().then(() => undefined)
+  });
+  const scheduler = createPairReconciliationScheduler();
+  schedulePairReconciliations(
+    {
+      config,
+      validation: validateTemplates(config),
+      options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
+      connector,
+      effects,
+      operational: harness.operational,
+      snapshot
+    },
+    scheduler
+  );
+  const outcome = await drainPairReconciliations(scheduler);
+  assert(
+    outcome === 'progress' && siblingCompleted,
+    `expected wake scheduler sibling progress after invariant containment, got outcome=${outcome} sibling=${siblingCompleted}`
+  );
+  assertSinglePairInvariantBench(harness.operational, {
+    tabId: 'tab-1',
+    boundary: 'schedulePairReconciliations',
+    message: invariant.message
+  });
+  assert(!harness.operational.benched.has('tab-3'), 'expected healthy wake sibling not to be benched');
+  assertPairInvariantBoundaryEvents({
+    appends,
+    narrations,
+    boundary: 'schedulePairReconciliations',
+    message: invariant.message,
+    tabId: 'tab-1',
+    target: 'series:series:sample'
+  });
+}

@@ -1,0 +1,297 @@
+import * as path from 'path';
+import { type ActivePairTarget, type IssuePhase, type PresentRunStatusRead } from '../lifecycle';
+import {
+  type AgentStatus,
+  type BenchResumePolicy,
+  type NonCurrentRunStatusRead,
+  type PromptSurface,
+  type Slot,
+  type VersionedParsedRunStatus
+} from '../pair-orchestrator';
+import type {
+  SessionDeclaration,
+  SessionRegistryVerdict,
+  SessionTuple,
+  ClaimantProcess
+} from './session-registry-model';
+import type { RotationState } from './session-rotation-model';
+
+export type JsonPrimitive = boolean | null | number | string;
+export type JsonValue = JsonPrimitive | JsonObject | JsonValue[];
+export type JsonObject = { [key: string]: JsonValue };
+
+export const HERDR_TIMEOUT_MS = 10_000;
+export const GIT_TIMEOUT_MS = 10_000;
+export const LIFECYCLE_TIMEOUT_MS = 15_000;
+export const CURRENT_RUN_DIAGNOSTICS_BYTE_LIMIT = 4 * 1_024 * 1_024;
+export const STATE_UPDATE_LOCK_ATTEMPTS = 100;
+export const STATE_UPDATE_LOCK_WAIT_MS = 10;
+export const POLL_MS = 60_000;
+export const DEADMAN_MS = 1_800_000;
+export const LIVENESS_PROTOCOL_V1 = 'issue-master-liveness/v1';
+export const LIVENESS_PROTOCOL = 'issue-master-liveness/v2';
+export const ISSUE_MASTER_RUN_DIRECTORY = path.join('issues', 'run', 'issue-master');
+export const BOUND_REASON_LIMIT = 240;
+
+export const RESUME_POLICIES: readonly BenchResumePolicy[] = ['cooldown-retry', 'pending-owner', 'state-change-only'];
+export const ACTIONABLE_SURFACES: readonly PromptSurface['kind'][] = ['empty-input', 'occupied-input', 'non-input'];
+export const AGENT_STATUSES: readonly AgentStatus[] = ['idle', 'working', 'blocked', 'done', 'unknown'];
+
+export type ObservedPresentRunStatusRead = Omit<PresentRunStatusRead, 'status'> & {
+  status: VersionedParsedRunStatus;
+};
+
+export type ObservedTargetStatusRead = ObservedPresentRunStatusRead | NonCurrentRunStatusRead | null;
+
+export type TargetContainment =
+  | {
+      kind: 'run-status';
+      verdict: NonCurrentRunStatusRead['verdict'];
+      remedy: JsonObject;
+      diagnostic: JsonObject;
+    }
+  | { kind: 'artifact-read'; path: string; code: 'EACCES' | 'ENOENT' | 'EPERM'; message: string }
+  | { kind: 'pair-file-parse'; path: string; message: string };
+
+export type WakeReason = 'deadman' | 'digest';
+
+export interface AuthorizedActionSummary {
+  targetKey: string;
+  targetPath: string;
+  phase: IssuePhase;
+  actionId: string;
+  slot: Slot;
+  semanticKey: string;
+  prompt: string;
+  class: 'supervision-residue' | 'supervision-work';
+  fingerprint: string;
+}
+
+export interface DriverCoverageSummary {
+  targetKey: string;
+  benchStateKeyFingerprint: string;
+  reference: string;
+  resumePolicy: BenchResumePolicy;
+}
+
+export type DriverObservation =
+  | {
+      kind: 'absent';
+      coverage: readonly DriverCoverageSummary[];
+      cursor: string | null;
+      pid: null;
+      reason: 'watch-process-missing';
+      runId: null;
+    }
+  | {
+      kind: 'degraded';
+      coverage: readonly DriverCoverageSummary[];
+      cursor: string | null;
+      pid: number | null;
+      reason: string;
+      runId: string | null;
+    }
+  | { kind: 'live'; coverage: readonly DriverCoverageSummary[]; cursor: string | null; pid: number; runId: string };
+
+export interface IssueMasterObservation {
+  selection:
+    'absent' | 'duplicate-agents' | 'duplicate-panes' | 'duplicate-tabs' | 'matched' | 'wrong-root' | 'wrong-runtime';
+  paneId: string | null;
+  revision: number | null;
+  sessionId: string | null;
+  stateChangeSeq: number | null;
+  status: AgentStatus | null;
+  tabId: string | null;
+}
+
+export interface WorkspaceIssueMasterLane {
+  activityFingerprint: string | null;
+  degradedReasons: readonly string[];
+  health: HealthState;
+  identity: SessionRegistryVerdict;
+  issueMaster: IssueMasterObservation;
+  lastActivityAt: string | null;
+  lastSuccessfullyDeliveredActionFingerprint: string | null;
+  lastWake: LastWakeState | null;
+  rotation: RotationState;
+  transport: TransportState;
+}
+
+export type HealthState =
+  | { kind: 'ok'; reasons: readonly [] }
+  | { kind: 'ambiguous'; reasons: readonly string[] }
+  | { kind: 'dead'; reasons: readonly string[] }
+  | { kind: 'degraded'; reasons: readonly string[] };
+
+export type TransportState =
+  | { kind: 'idle' }
+  | { dueAt: string; kind: 'latched-deadman'; sessionId: string }
+  | { actionFingerprint: string; committedAt: string; kind: 'committed'; prompt: string; reason: WakeReason }
+  | {
+      actionFingerprint: string;
+      committedAt: string;
+      deliveredAt: string;
+      kind: 'delivered';
+      prompt: string;
+      reason: WakeReason;
+    };
+
+export interface LastWakeState {
+  actionFingerprint: string;
+  changedSlugs: readonly string[];
+  prompt: string;
+  reason: WakeReason;
+  sentAt: string;
+}
+
+export interface LivenessState {
+  protocol: typeof LIVENESS_PROTOCOL;
+  observedAt: string;
+  targetFingerprints: Readonly<Record<string, string>>;
+  boardFingerprint: string;
+  changedSlugs: readonly string[];
+  authorizedActions: readonly AuthorizedActionSummary[];
+  authorizedActionFingerprint: string | null;
+  driver: DriverObservation;
+  health: HealthState;
+  lanes: Readonly<Record<string, WorkspaceIssueMasterLane>>;
+  extensions: Readonly<Record<string, JsonValue>>;
+}
+
+export interface ActionObservation {
+  actionId: string;
+  fingerprint: string;
+  outcome:
+    | 'authorized'
+    | 'covered-by-driver'
+    | 'degraded-driver'
+    | 'occupied-input'
+    | 'state-change-residue'
+    | 'target-unsettled'
+    | 'unrecognized-surface';
+  prompt: string;
+  semanticKey: string;
+  slot: Slot;
+}
+
+export interface TargetObservation {
+  actionObservations: readonly ActionObservation[];
+  authorizedActions: readonly AuthorizedActionSummary[];
+  benchStateKeyFingerprint: string | null;
+  containment: TargetContainment | null;
+  phase: IssuePhase;
+  quietReason: string | null;
+  targetFingerprint: string;
+  targetKey: string;
+  targetPath: string;
+}
+
+export interface BoardObservation {
+  observedAt: string;
+  currentObservationExtensions: Readonly<Record<string, JsonValue>>;
+  targets: readonly TargetObservation[];
+  lanes: Readonly<Record<string, ObservedWorkspaceIssueMasterLane>>;
+  driver: DriverObservation;
+  health: HealthState;
+}
+
+export type ObservedWorkspaceIssueMasterLane = Omit<
+  WorkspaceIssueMasterLane,
+  | 'activityFingerprint'
+  | 'lastActivityAt'
+  | 'lastSuccessfullyDeliveredActionFingerprint'
+  | 'lastWake'
+  | 'rotation'
+  | 'transport'
+>;
+
+export type StopEvaluation =
+  { kind: 'block-stop'; nextState: LivenessState; reason: string } | { kind: 'quiet'; nextState: LivenessState };
+
+export type WatchdogEvaluation =
+  | { kind: 'quiet'; nextState: LivenessState }
+  | { kind: 'record-dead'; nextState: LivenessState }
+  | {
+      actionFingerprint: string;
+      changedSlugs: readonly string[];
+      nextState: LivenessState;
+      prompt: string;
+      reason: WakeReason;
+      kind: 'wake-pane';
+      workspaceId: string;
+    };
+
+export interface CommandRequest {
+  args: readonly string[];
+  command: string;
+  cwd: string;
+  timeoutMs: number;
+}
+
+export class CommandExecutionError extends Error {
+  readonly request: CommandRequest;
+  readonly status: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+
+  constructor(...args: [CommandRequest, number | null, string, string, string]) {
+    const [request, status, stdout, stderr, message] = args;
+    super(
+      `${message}: ${JSON.stringify({ command: request.command, args: request.args, cwd: request.cwd, timeoutMs: request.timeoutMs, status, stdout, stderr })}`
+    );
+    this.name = 'CommandExecutionError';
+    this.request = request;
+    this.status = status;
+    this.stdout = stdout;
+    this.stderr = stderr;
+  }
+}
+
+export class BoundaryParseError extends Error {
+  readonly boundary: string;
+  readonly source: string;
+
+  constructor(boundary: string, source: string, message: string) {
+    super(`${boundary} boundary error at ${source}: ${message}`);
+    this.name = 'BoundaryParseError';
+    this.boundary = boundary;
+    this.source = source;
+  }
+}
+
+export interface ObservationEffects {
+  now(): string;
+  observeClaimantProcesses(): readonly ClaimantProcess[];
+  readSessionDeclarations(tuple: SessionTuple): readonly SessionDeclaration[];
+  readText(filePath: string): string;
+  readTargetStatus(target: ActivePairTarget): ObservedTargetStatusRead;
+  resolveGitRoot(cwd: string): string | null;
+  runHerdr(args: readonly string[]): string;
+}
+
+export interface DiagnosticsCoverageEntry {
+  benchStateKeyFingerprint: string;
+  kind: 'bench' | 'resume';
+  reference: string;
+  resumePolicy: BenchResumePolicy;
+  targetKey: string;
+}
+
+export interface DiagnosticsReadResult {
+  kind: 'available' | 'overflow' | 'unavailable';
+  raw: string | null;
+}
+
+export interface WarningRecord {
+  args: readonly string[];
+  boundary: 'git' | 'herdr' | 'lifecycle' | 'process';
+  command: string;
+  cwd: string;
+  status: number | null;
+  stderr: string;
+  stdout: string;
+  timeoutMs: number;
+}
+
+export type CommandExecutor = (request: CommandRequest) => string;
+export type WarningSink = (record: WarningRecord) => void;

@@ -1,0 +1,26 @@
+#!/usr/bin/env bun
+
+import { runGitMatrixSelfTest, runMovingHeadSelfTest } from './loop/git-matrix-self-test';
+import { runWatchdogContainmentSelfTests } from './containment-self-test';
+import { runWatchdogDeliverySelfTests } from './delivery-self-test';
+import { runWatchdogEscalationSelfTests } from './escalation-self-test';
+import { runWatchdogLockSelfTests } from './lock-self-test';
+import { runWatchdogRotationSelfTests } from './rotation-self-test';
+import { createWatchdogSelfTestContext } from './self-test-context';
+import { runWatchdogStateSelfTests } from './state-self-test';
+import { runWatchdogTransportSelfTests } from './transport-self-test';
+export async function runSelfTest(): Promise<void> {
+  await runGitMatrixSelfTest();
+
+  await runMovingHeadSelfTest();
+  const context = createWatchdogSelfTestContext();
+  await runWatchdogStateSelfTests(context);
+  runWatchdogLockSelfTests(context);
+  await runWatchdogContainmentSelfTests(context);
+  const delivery = await runWatchdogDeliverySelfTests(context);
+  await runWatchdogRotationSelfTests(context, delivery);
+  await runWatchdogTransportSelfTests(context, delivery);
+  await runWatchdogEscalationSelfTests(context);
+
+  console.log('issue-master-watchdog: self-test passed');
+}

@@ -1,0 +1,118 @@
+#!/usr/bin/env bun
+
+import type { ArtifactRecord, ArtifactTarget } from '../lifecycle';
+import type { parseWorktrees } from '../create-worktree';
+
+export interface ObservedAgentLocation {
+  kind: 'agent-location';
+  workspaceId: string;
+  tabId: string;
+  paneId: string;
+  runtimeKind: string;
+}
+
+export interface UnreadablePairEvidence {
+  kind: 'pair-evidence';
+  path: string;
+}
+
+export type ReapArtifact = ArtifactRecord | ObservedAgentLocation | UnreadablePairEvidence;
+
+export const REAP_CLASSES = [
+  'RECORDED-AND-PROVEN',
+  'RECORDED-UNPROVEN',
+  'LIVE-UNRECORDED',
+  'RETIRED-RECONCILED',
+  'UNKNOWN-UNREADABLE'
+] as const;
+
+export type ReapClass = (typeof REAP_CLASSES)[number];
+
+export interface ReapClassificationRequest {
+  recorded: boolean;
+  readable: boolean;
+  live: boolean;
+  terminal: boolean;
+}
+
+export interface ReapCandidate {
+  classification: ReapClass;
+  target?: ArtifactTarget;
+  artifact: ReapArtifact;
+  reason: string;
+  recoveryCommand?: string;
+}
+
+export type TargetedReapCandidate = ReapCandidate & { target: ArtifactTarget; artifact: ArtifactRecord };
+
+export interface HerdrIdentitySnapshot {
+  readable: boolean;
+  tabs: Map<string, { workspaceId: string; label: string }>;
+  panes: Map<string, { workspaceId: string; tabId: string }>;
+  agents: Map<string, { workspaceId: string; tabId: string; paneId: string; runtimeKind: string; status: string }>;
+  workingTabIds: Set<string>;
+  inconclusiveTabIds: Set<string>;
+}
+
+export interface ShellCandidate {
+  pid: number;
+  name: string;
+  cwd: string;
+  worktree: string;
+}
+
+export interface ShellKillError {
+  pid: number;
+  error: string;
+}
+
+export interface ShellReport {
+  repoRoot: string;
+  worktreeRoot: string;
+  liveWorktrees: string[];
+  candidates: ShellCandidate[];
+  killed: number[];
+  killErrors: ShellKillError[];
+}
+
+export interface ReapReport {
+  mode: 'report' | 'execute';
+  registryState: 'present' | 'absent-or-empty' | 'no-residue' | 'unknown';
+  message: string;
+  candidates: ReapCandidate[];
+  shellReport?: ShellReport;
+  diagnosticError?: string;
+}
+
+export interface ReapExecutionEffects {
+  removeWorktree(candidate: TargetedReapCandidate): void;
+  closeTab(candidate: TargetedReapCandidate): void;
+  readHerdr(): HerdrIdentitySnapshot;
+  retire(candidate: TargetedReapCandidate): void;
+}
+
+export interface ReapExecutionRequest {
+  candidates: ReapCandidate[];
+  worktrees: Set<string>;
+  execute: boolean;
+  effects: ReapExecutionEffects;
+}
+
+export interface ReapRuntimeEffects {
+  readHerdr(): HerdrIdentitySnapshot;
+  execution: ReapExecutionEffects;
+}
+
+export interface ReapGitEffects {
+  readWorktrees(controlRoot: string): ReturnType<typeof parseWorktrees>;
+  readMergedBranches(controlRoot: string): Set<string>;
+}
+
+export interface ReapRunRequest {
+  controlRoot: string;
+  workspaceId: string;
+  execute: boolean;
+  shellScript?: string;
+  git: ReapGitEffects;
+  runtime: ReapRuntimeEffects;
+}

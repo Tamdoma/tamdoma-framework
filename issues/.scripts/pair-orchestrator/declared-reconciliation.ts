@@ -1,0 +1,194 @@
+#!/usr/bin/env bun
+
+import type { ActivePairTarget, IssuesOrchestrator } from '../lifecycle';
+import { activePairTargetRef, duplicateClaimTargets } from './adoption-evidence';
+import type { PaneListEntry } from './command-boundaries';
+import { CommandExecutionError, OrchestratorRefusalError } from './command-boundaries';
+import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
+import { targetPath } from './diagnostics-rendering';
+import { benchOnError, runDeclaredPairIteration } from './failure-recovery';
+import type { PairIterationResult, WatchHostOptions } from './iteration-context';
+import {
+  combinePairIterationResults,
+  failedLayoutTargets,
+  readLayoutsForBoundPairs,
+  successfulLayouts
+} from './iteration-context';
+import type { DeclaredPairEntry } from './pair-adoption';
+import {
+  bindableDeclaredPairs,
+  completeBoundDeclaredPairs,
+  declaredBoundTabIds,
+  declaredHasUnbound,
+  notifyAutoHold,
+  readDeclaredPairFiles
+} from './pair-adoption';
+import type { TemplateValidation } from './reducer-policy';
+
+export interface DeclaredPairTargetsRequest {
+  targets: readonly ActivePairTarget[];
+  config: IssuesOrchestrator;
+  validation: TemplateValidation;
+  options: WatchHostOptions;
+  connector: HerdrConnector;
+  effects: HostEffects;
+  operational: OperationalState;
+}
+
+export interface DeclaredPairTargetsResult {
+  result: PairIterationResult;
+  boundTabIds: ReadonlySet<string>;
+  automaticDiscoveryRequired: boolean;
+  // Handed to the declaration-driven binding tier, which reuses the pane list already read here
+  // rather than issuing its own registry call.
+  bindable: readonly DeclaredPairEntry[];
+  panes: readonly PaneListEntry[];
+}
+
+async function benchReadFailures(
+  reads: Awaited<ReturnType<typeof readDeclaredPairFiles>>,
+  request: DeclaredPairTargetsRequest
+): Promise<readonly PairIterationResult[]> {
+  return Promise.all(
+    reads.flatMap((entry) =>
+      entry.kind === 'error'
+        ? [
+            benchOnError(
+              entry.target.pairFilePath,
+              targetPath(activePairTargetRef(entry.target)),
+              entry.error,
+              entry.target.controlRoot,
+              request.connector,
+              request.effects,
+              request.operational
+            )
+          ]
+        : []
+    )
+  );
+}
+
+async function notifyDuplicateClaims(
+  pairFiles: readonly DeclaredPairEntry[],
+  duplicates: ReturnType<typeof duplicateClaimTargets>,
+  request: DeclaredPairTargetsRequest
+): Promise<readonly PairIterationResult[]> {
+  const entries = new Map(pairFiles.map((entry) => [entry.target.pairFilePath, entry]));
+  return Promise.all(
+    [...duplicates.entries()].map(async ([pairFilePath, duplicate]) => {
+      const entry = entries.get(pairFilePath);
+      if (entry === undefined) return 'idle' as const;
+      return await notifyAutoHold({
+        operational: request.operational,
+        connector: request.connector,
+        effects: request.effects,
+        key: `${pairFilePath}|${duplicate.reason}|${duplicate.message}`,
+        label: targetPath(activePairTargetRef(entry.target)),
+        reason: `${duplicate.reason}: ${duplicate.message}`
+      });
+    })
+  );
+}
+
+type PaneLoadResult =
+  { kind: 'success'; panes: readonly PaneListEntry[] } | { kind: 'failure'; results: readonly PairIterationResult[] };
+
+async function loadDeclaredPanes(
+  entries: readonly Pick<DeclaredPairEntry, 'target'>[],
+  request: DeclaredPairTargetsRequest
+): Promise<PaneLoadResult> {
+  try {
+    return { kind: 'success', panes: await request.connector.listPanes() };
+  } catch (error) {
+    if (!(error instanceof OrchestratorRefusalError || error instanceof CommandExecutionError)) throw error;
+    const results = await Promise.all(
+      entries.map((entry) =>
+        benchOnError(
+          entry.target.pairFilePath,
+          targetPath(activePairTargetRef(entry.target)),
+          error,
+          entry.target.controlRoot,
+          request.connector,
+          request.effects,
+          request.operational
+        )
+      )
+    );
+    return { kind: 'failure', results };
+  }
+}
+
+async function benchLayoutFailures(
+  pairFiles: readonly DeclaredPairEntry[],
+  failures: ReturnType<typeof failedLayoutTargets>,
+  request: DeclaredPairTargetsRequest
+): Promise<readonly PairIterationResult[]> {
+  const entries = new Map(pairFiles.map((entry) => [entry.target.pairFilePath, entry]));
+  return Promise.all(
+    [...failures.entries()].map(([pairFilePath, error]) => {
+      const entry = entries.get(pairFilePath);
+      if (entry === undefined) throw new Error(`Expected declared pair entry for ${pairFilePath}`);
+      return benchOnError(
+        pairFilePath,
+        targetPath(activePairTargetRef(entry.target)),
+        error,
+        entry.target.controlRoot,
+        request.connector,
+        request.effects,
+        request.operational
+      );
+    })
+  );
+}
+
+export async function runDeclaredPairTargets(request: DeclaredPairTargetsRequest): Promise<DeclaredPairTargetsResult> {
+  const reads = await readDeclaredPairFiles(request.targets, request.effects);
+  const pairFiles = reads.flatMap((entry) => (entry.kind === 'pair' ? [entry] : []));
+  const readFailures = await benchReadFailures(reads, request);
+  const boundTabIds = declaredBoundTabIds(pairFiles);
+  const completeBound = completeBoundDeclaredPairs(pairFiles);
+  const duplicates = duplicateClaimTargets(completeBound);
+  const duplicateResults = await notifyDuplicateClaims(pairFiles, duplicates, request);
+  const healthyPairFiles = pairFiles.filter((entry) => !duplicates.has(entry.target.pairFilePath));
+  const healthyCompleteBound = completeBound.filter((entry) => !duplicates.has(entry.target.pairFilePath));
+  const paneLoad = await loadDeclaredPanes(healthyCompleteBound, request);
+  if (paneLoad.kind === 'failure') {
+    return {
+      result: combinePairIterationResults([...readFailures, ...duplicateResults, ...paneLoad.results]),
+      boundTabIds,
+      automaticDiscoveryRequired: true,
+      bindable: [],
+      panes: []
+    };
+  }
+  const outcomes = await readLayoutsForBoundPairs(healthyCompleteBound, paneLoad.panes, request.connector);
+  const layoutFailures = failedLayoutTargets(healthyCompleteBound, outcomes);
+  const layoutFailureResults = await benchLayoutFailures(healthyPairFiles, layoutFailures, request);
+  const runnable = healthyPairFiles.filter((entry) => !layoutFailures.has(entry.target.pairFilePath));
+  const layouts = successfulLayouts(outcomes);
+  const results = await Promise.all(
+    runnable.map((entry) =>
+      runDeclaredPairIteration({
+        target: entry.target,
+        pairPath: entry.pairPath,
+        pairFile: entry.pairFile,
+        panes: paneLoad.panes,
+        layouts,
+        config: request.config,
+        validation: request.validation,
+        options: request.options,
+        connector: request.connector,
+        effects: request.effects,
+        operational: request.operational
+      })
+    )
+  );
+  return {
+    result: combinePairIterationResults([...results, ...readFailures, ...duplicateResults, ...layoutFailureResults]),
+    boundTabIds,
+    automaticDiscoveryRequired:
+      declaredHasUnbound(pairFiles) || paneLoad.panes.some((pane) => !boundTabIds.has(pane.tabId)),
+    bindable: bindableDeclaredPairs(healthyPairFiles),
+    panes: paneLoad.panes
+  };
+}

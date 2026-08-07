@@ -1,0 +1,362 @@
+#!/usr/bin/env bun
+
+import { spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import type { observeBoard } from '../../issue-master-liveness';
+import { type LivenessState } from '../../issue-master-liveness';
+import {
+  type ContextMetric,
+  type GitObservationRequest,
+  type ObservationResult,
+  type PathObservationResult,
+  type RotationWarning
+} from '../../issue-master-session-rotation';
+import {
+  listActivePairTargets,
+  readActivePairTargetRunStatus,
+  readConfig,
+  type ActivePairTarget,
+  type IssuesConfig,
+  type PresentRunStatusRead
+} from '../../lifecycle';
+import type { createOperationalState, parseArtifactState } from '../../pair-orchestrator';
+import {
+  findTranscriptSource,
+  mergePairSession as mergePairSessionBoundary,
+  parsePairFile,
+  readPaneTranscriptEvidence,
+  targetKey,
+  type DiscoveredPair,
+  type DeliveryOutcome,
+  type HostEffects,
+  type PairFile,
+  type TargetRef,
+  type TranscriptEvidence
+} from '../../pair-orchestrator';
+import type {
+  EscalationDeliveryRequest,
+  EscalationDeliveryResult,
+  EscalationKnobs,
+  EscalationWarningRecord
+} from './escalation/escalation-model';
+
+export type JsonPrimitive = boolean | null | number | string;
+
+export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
+
+export const HERDR_TIMEOUT_MS = 15_000;
+
+export const START_TIMEOUT_MS = 15_000;
+
+export const START_POLL_MS = 500;
+
+export interface CommandRequest {
+  args: readonly string[];
+  command: string;
+  cwd: string;
+  timeoutMs: number;
+}
+
+export interface WarningRecord {
+  args: readonly string[];
+  boundary: 'context-sidecar' | 'git' | 'herdr' | 'process';
+  command: string;
+  cwd: string;
+  status: number | null;
+  stderr: string;
+  stdout: string;
+  timeoutMs: number;
+}
+
+export type WatchdogWarningRecord = WarningRecord | Extract<DeliveryOutcome, { kind: 'failed-delivery' }>;
+
+export interface WatchdogScope {
+  controlRoot: string;
+  workspaceId: string;
+}
+
+export interface WatchdogLockHandle {
+  directory: string;
+  ownerPath: string;
+  ownerRaw: string;
+}
+
+export interface LockDependencies {
+  beforeConfirmReclaim?(): void;
+  claimReclaim(filePath: string, raw: string): boolean;
+  mkdir(directory: string): void;
+  processStartedAt(pid: number): string | undefined;
+  readText(filePath: string): string;
+  removeDirectory(directory: string): void;
+  writeText(filePath: string, raw: string): void;
+}
+
+export interface TransportDependencies {
+  addLog(scope: WatchdogScope, request: GitObservationRequest): ObservationResult;
+  head(scope: WatchdogScope): ObservationResult;
+  listRootFiles(scope: WatchdogScope): readonly string[];
+  localDate(): string;
+  mergeBase(scope: WatchdogScope, request: GitObservationRequest): ObservationResult;
+  checkpointHost: CheckpointHostDependencies;
+  deliverEscalation(request: EscalationDeliveryRequest): EscalationDeliveryResult;
+  escalationConfig(scope: WatchdogScope): EscalationKnobs;
+  now(): string;
+  nowMs(): number;
+  readHeldOperatorGates(scope: WatchdogScope): readonly string[];
+  observe(scope: WatchdogScope, previous: LivenessState | null): ReturnType<typeof observeBoard>;
+  pathExists(scope: WatchdogScope, relativePath: string): boolean;
+  pathExistsAtHead(scope: WatchdogScope, request: GitObservationRequest): PathObservationResult;
+  readContextSidecar(sessionId: string): ContextMetric | null;
+  readState(scope: WatchdogScope): LivenessState | null;
+  readSurface(
+    scope: WatchdogScope,
+    paneId: string
+  ):
+    | { kind: 'empty-input' }
+    | { body: string; kind: 'occupied-input' }
+    | { kind: 'non-input'; reason: 'unrecognized-surface' | 'unsettled-pane' };
+  rotationConfig(scope: WatchdogScope): { clearCommand: string; threshold: number };
+  runHerdr(scope: WatchdogScope, args: readonly string[]): string;
+  sleep(milliseconds: number): Promise<void>;
+  warn(record: WatchdogWarningRecord): void;
+  warnEscalation(record: EscalationWarningRecord): void;
+  warnRotation(record: RotationWarning): void;
+  writeState(scope: WatchdogScope, state: LivenessState): void;
+}
+
+export interface SerializedStateUpdater {
+  commitWake(nextState: LivenessState): Promise<LivenessState>;
+  mutate(transform: (current: LivenessState) => LivenessState): Promise<LivenessState>;
+  readLatest(): Promise<LivenessState>;
+}
+
+export interface CheckpointMergePairSessionRequest {
+  controlRoot: string;
+  pairFile: Required<PairFile>;
+  sessionId: string;
+  slot: 'a' | 'b';
+  target: ActivePairTarget;
+  operational: ReturnType<typeof createOperationalState>;
+}
+
+export interface CheckpointHostDependencies {
+  activeTargets(controlRoot: string): readonly ActivePairTarget[];
+  mergePairSession(request: CheckpointMergePairSessionRequest): Promise<Required<PairFile>>;
+  readArtifacts(controlRoot: string, target: ActivePairTarget): Parameters<typeof parseArtifactState>[0];
+  readConfig(controlRoot: string): IssuesConfig;
+  readPairFile(controlRoot: string, target: ActivePairTarget): Required<PairFile>;
+  readTargetStatus(controlRoot: string, target: ActivePairTarget): PresentRunStatusRead | null;
+  readTranscript(pane: DiscoveredPair['slots']['a']): Promise<TranscriptEvidence>;
+}
+
+export class CommandExecutionError extends Error {
+  readonly request: CommandRequest;
+  readonly status: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+
+  constructor(...args: [CommandRequest, number | null, string, string, string]) {
+    const [request, status, stdout, stderr, message] = args;
+    super(
+      `${message}: ${JSON.stringify({ command: request.command, args: request.args, cwd: request.cwd, timeoutMs: request.timeoutMs, status, stdout, stderr })}`
+    );
+    this.name = 'CommandExecutionError';
+    this.request = request;
+    this.status = status;
+    this.stdout = stdout;
+    this.stderr = stderr;
+  }
+}
+
+export function structuredWarning(record: WatchdogWarningRecord): void {
+  console.warn(JSON.stringify(record));
+}
+
+export function assert(condition: boolean, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+export function herdrRequest(controlRoot: string, args: readonly string[]): CommandRequest {
+  return { command: process.env.HERDR_BIN_PATH ?? 'herdr', args, cwd: controlRoot, timeoutMs: HERDR_TIMEOUT_MS };
+}
+
+export function processStartedAtRequest(pid: number): CommandRequest {
+  return process.platform === 'win32'
+    ? {
+        command: 'powershell',
+        args: ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId = ${pid}").CreationDate`],
+        cwd: process.cwd(),
+        timeoutMs: 10_000
+      }
+    : { command: 'ps', args: ['-p', String(pid), '-o', 'lstart='], cwd: process.cwd(), timeoutMs: 10_000 };
+}
+
+export function runCommand(request: CommandRequest): string {
+  const result = spawnSync(request.command, request.args, {
+    cwd: request.cwd,
+    encoding: 'utf8',
+    timeout: request.timeoutMs
+  });
+  if (result.error !== undefined)
+    throw new CommandExecutionError(
+      request,
+      result.status,
+      result.stdout ?? '',
+      result.stderr ?? '',
+      result.error.message
+    );
+  if (result.status !== 0)
+    throw new CommandExecutionError(request, result.status, result.stdout ?? '', result.stderr ?? '', 'non-zero exit');
+  return result.stdout ?? '';
+}
+
+export function runCommandWithRetry(
+  request: CommandRequest,
+  boundary: WarningRecord['boundary'],
+  warn: (record: WarningRecord) => void,
+  execute: (request: CommandRequest) => string = runCommand
+): string {
+  try {
+    return execute(request);
+  } catch (error) {
+    if (!(error instanceof CommandExecutionError)) throw error;
+    warn({
+      boundary,
+      command: request.command,
+      args: request.args,
+      cwd: request.cwd,
+      timeoutMs: request.timeoutMs,
+      status: error.status,
+      stdout: error.stdout,
+      stderr: error.stderr
+    });
+    return execute(request);
+  }
+}
+
+export function runHerdr(controlRoot: string, args: readonly string[]): string {
+  return runCommand(herdrRequest(controlRoot, args));
+}
+
+export function observeGitCommand(request: CommandRequest, warn: (record: WarningRecord) => void): ObservationResult {
+  try {
+    return { kind: 'ok', value: runCommandWithRetry(request, 'git', warn) };
+  } catch (error) {
+    if (error instanceof CommandExecutionError) return { kind: 'failed', reason: error.message };
+    throw error;
+  }
+}
+
+export function observePathAtRevision(
+  request: CommandRequest,
+  relativePath: string,
+  warn: (record: WarningRecord) => void
+): PathObservationResult {
+  try {
+    return { kind: 'ok', exists: runCommandWithRetry(request, 'git', warn).split(/\r?\n/).includes(relativePath) };
+  } catch (error) {
+    if (error instanceof CommandExecutionError) return { kind: 'failed', reason: error.message };
+    throw error;
+  }
+}
+
+export function readRotationConfig(controlRoot: string): { clearCommand: string; threshold: number } {
+  const orchestrator = readConfig(controlRoot).orchestrator;
+  if (orchestrator === undefined) throw new Error('Issue-master watchdog requires orchestrator configuration');
+  const threshold = orchestrator.issue_master_context_threshold;
+  if (threshold === undefined)
+    throw new Error('Issue-master watchdog requires orchestrator.issue_master_context_threshold');
+  const grammar = orchestrator.grammar?.claude;
+  if (grammar === undefined) throw new Error('Issue-master watchdog requires orchestrator.grammar.claude');
+  return { clearCommand: grammar.clear_command, threshold };
+}
+
+export function activePairTargetRef(target: ActivePairTarget): TargetRef {
+  return target.target === 'issue'
+    ? { target: 'issue', slug: target.slug, phase: target.phase, stateFilePath: target.stateFilePath }
+    : {
+        target: 'series',
+        series: target.series,
+        leaf: target.leaf,
+        phase: target.phase,
+        stateFilePath: target.stateFilePath
+      };
+}
+
+export function artifactSources(
+  controlRoot: string,
+  target: ActivePairTarget
+): Parameters<typeof parseArtifactState>[0] {
+  const root = path.join(controlRoot, target.artifactRoot);
+  return {
+    planningA: fs.readFileSync(path.join(root, 'planning', 'a.md'), 'utf8'),
+    planningB: fs.readFileSync(path.join(root, 'planning', 'b.md'), 'utf8'),
+    planningPlan: fs.readFileSync(path.join(root, 'planning', 'plan.md'), 'utf8'),
+    implementationA: fs.readFileSync(path.join(root, 'implementation', 'a.md'), 'utf8'),
+    implementationB: fs.readFileSync(path.join(root, 'implementation', 'b.md'), 'utf8'),
+    implementationPlan: fs.readFileSync(path.join(root, 'implementation', 'plan.md'), 'utf8')
+  };
+}
+
+export function pairFileRecords(pairFile: PairFile, pairPath: string): Required<PairFile> {
+  if (pairFile.a === undefined || pairFile.b === undefined) {
+    throw new Error(`Expected bound pair records for checkpoint rotation at ${pairPath}`);
+  }
+  if (!('tab_id' in pairFile.a) || !('tab_id' in pairFile.b)) {
+    throw new Error(`Expected bound pair records for checkpoint rotation at ${pairPath}`);
+  }
+  return { a: pairFile.a, b: pairFile.b };
+}
+
+export function defaultPairEffects(): Pick<HostEffects, 'fileExists' | 'readText' | 'writeTextAtomic'> {
+  return {
+    fileExists: (filePath: string): Promise<boolean> => Promise.resolve(fs.existsSync(filePath)),
+    readText: (filePath: string): Promise<string> => Promise.resolve(fs.readFileSync(filePath, 'utf8')),
+    writeTextAtomic: (filePath: string, content: string): Promise<void> => {
+      const tempPath = `${filePath}.watchdog-${process.pid}`;
+      fs.writeFileSync(tempPath, content, 'utf8');
+      fs.renameSync(tempPath, filePath);
+      return Promise.resolve();
+    }
+  };
+}
+
+export function readCheckpointPairFile(controlRoot: string, target: ActivePairTarget): Required<PairFile> {
+  const pairPath = path.join(controlRoot, target.pairFilePath);
+  return pairFileRecords(parsePairFile(fs.readFileSync(pairPath, 'utf8'), target.pairFilePath), target.pairFilePath);
+}
+
+export function readCheckpointTargetStatus(controlRoot: string, target: ActivePairTarget): PresentRunStatusRead | null {
+  const statusRead = readActivePairTargetRunStatus(controlRoot, target);
+  if (!('statusState' in statusRead)) {
+    throw new Error(
+      `Expected current checkpoint run status for ${targetKey(activePairTargetRef(target))}: ${JSON.stringify(statusRead)}`
+    );
+  }
+  return statusRead.statusState === 'absent' ? null : statusRead;
+}
+
+export function defaultCheckpointHostDependencies(): CheckpointHostDependencies {
+  return {
+    activeTargets: listActivePairTargets,
+    mergePairSession: async (request: CheckpointMergePairSessionRequest): Promise<Required<PairFile>> =>
+      await mergePairSessionBoundary({
+        pairPath: path.join(request.controlRoot, request.target.pairFilePath),
+        effects: defaultPairEffects(),
+        operational: request.operational,
+        pairFile: request.pairFile,
+        sessionId: request.sessionId,
+        slot: request.slot
+      }),
+    readArtifacts: artifactSources,
+    readConfig,
+    readPairFile: readCheckpointPairFile,
+    readTargetStatus: readCheckpointTargetStatus,
+    readTranscript: (pane: DiscoveredPair['slots']['a']): Promise<TranscriptEvidence> =>
+      readPaneTranscriptEvidence(pane, {
+        findTranscript: (runtime, sessionId) => Promise.resolve(findTranscriptSource(os.homedir(), runtime, sessionId))
+      })
+  };
+}

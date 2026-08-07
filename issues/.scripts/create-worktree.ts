@@ -1,98 +1,298 @@
 // Usage: bun issues/.scripts/create-worktree.ts <name>
 // Create the configured managed worktree for the issue name.
 // Exit codes: 0=success, 1=error
-import { execFileSync, spawnSync } from "child_process";
-import * as fs from "fs";
-import * as path from "path";
-import { branchForSlug, readConfig } from "./lifecycle.ts";
+import { execFileSync, spawnSync } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import {
+  activeIssuesRoot,
+  branchForSlug,
+  discoverSeriesStates,
+  parseIssueState,
+  readArtifactRegistry,
+  readConfig,
+  recordArtifact,
+  renderRecordArtifactCommand,
+  resolveControlRoot,
+  type ArtifactTarget,
+  type WorktreeArtifactRecord
+} from './lifecycle.ts';
 
-interface WorktreeEntry {
+export interface WorktreeEntry {
   path: string;
   branch: string;
 }
 
-const name = process.argv[2];
-if (!name || process.argv.length !== 3) {
-  console.error("Usage: create-worktree.ts <worktree-name>");
-  process.exit(1);
+export interface CreateWorktreeResult {
+  name: string;
+  path: string;
+  branch: string;
 }
 
-const execRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-const config = readConfig(execRoot);
-const branch = branchForSlug(name, config);
-const dir = path.join(execRoot, config.worktree_root, name);
+export class CreateWorktreeError extends Error {}
 
 function normalizePath(value: string): string {
-  return value.replace(/\\/g, "/").replace(/\/$/, "");
+  return value.replace(/\\/g, '/').replace(/\/$/, '');
 }
 
 function branchName(ref: string): string {
-  return ref.replace("refs/heads/", "");
+  return ref.replace('refs/heads/', '');
 }
 
-function parseWorktrees(raw: string): WorktreeEntry[] {
-  const entries: WorktreeEntry[] = [];
-  let current: { path?: string; branch?: string } = {};
+function createControlRoot(execRoot: string): string {
+  const config = readConfig(execRoot);
+  const normalizedExecRoot = `${normalizePath(path.resolve(execRoot)).toLowerCase()}/`;
+  const managedMarker = `/${normalizePath(config.worktree_root).toLowerCase()}/`;
+  return normalizedExecRoot.includes(managedMarker) ? resolveControlRoot(execRoot, config) : path.resolve(execRoot);
+}
 
-  for (const line of raw.split("\n")) {
-    if (line.startsWith("worktree ")) {
-      current = { path: line.slice("worktree ".length).trim() };
-    } else if (line.startsWith("branch ")) {
-      current.branch = line.slice("branch ".length).trim();
-    } else if (line === "") {
-      if (current.path && current.branch) {
-        entries.push({ path: current.path, branch: current.branch });
-      }
+export function parseWorktrees(raw: string): WorktreeEntry[] {
+  const entries: WorktreeEntry[] = [];
+  let current: Partial<WorktreeEntry> = {};
+  for (const line of raw.split('\n')) {
+    if (line.startsWith('worktree ')) current = { path: line.slice('worktree '.length).trim() };
+    else if (line.startsWith('branch ')) current.branch = line.slice('branch '.length).trim();
+    else if (line === '') {
+      if (current.path !== undefined && current.branch !== undefined) entries.push(current as WorktreeEntry);
       current = {};
     }
   }
-
-  if (current.path && current.branch) {
-    entries.push({ path: current.path, branch: current.branch });
-  }
-
+  if (current.path !== undefined && current.branch !== undefined) entries.push(current as WorktreeEntry);
   return entries;
 }
 
-function fail(message: string): never {
-  console.error(message);
-  process.exit(1);
+export function worktreeTargetIndex(execRoot: string, names: string[]): Map<string, ArtifactTarget[]> {
+  const config = readConfig(execRoot);
+  const seriesStates = discoverSeriesStates(execRoot, config);
+  return new Map(
+    names.map((name) => {
+      const issueStatePath = path.join(execRoot, activeIssuesRoot(config), name, 'state.yaml');
+      const issueTargets: ArtifactTarget[] = fs.existsSync(issueStatePath)
+        ? [
+            {
+              target: 'issue',
+              slug: parseIssueState(
+                fs.readFileSync(issueStatePath, 'utf8'),
+                normalizePath(path.relative(execRoot, issueStatePath))
+              ).slug
+            }
+          ]
+        : [];
+      const seriesTargets: ArtifactTarget[] = seriesStates
+        .filter((series) => series.leaves[name] !== undefined)
+        .map((series) => ({ target: 'series', series: series.series, leaf: name }));
+      return [name, [...issueTargets, ...seriesTargets]];
+    })
+  );
 }
 
-function gitSucceeds(args: string[]): boolean {
-  return spawnSync("git", args, { stdio: ["ignore", "ignore", "ignore"] }).status === 0;
+export function worktreeTargets(execRoot: string, name: string): ArtifactTarget[] {
+  return worktreeTargetIndex(execRoot, [name]).get(name) ?? [];
 }
 
-function runGit(args: string[]): void {
-  const result = spawnSync("git", args, { stdio: "inherit" });
-  if (result.status !== 0) {
-    throw new Error(`git ${args.join(" ")} failed for worktree "${name}" at ${dir} on branch "${branch}"`);
+export function resolveWorktreeTarget(execRoot: string, name: string): ArtifactTarget {
+  const targets = worktreeTargets(execRoot, name);
+  if (targets.length !== 1)
+    throw new CreateWorktreeError(
+      `Expected exactly one explicit lifecycle target before worktree creation ${JSON.stringify({ name, targets })}`
+    );
+  return targets[0];
+}
+
+function worktreeList(execRoot: string): WorktreeEntry[] {
+  return parseWorktrees(execFileSync('git', ['-C', execRoot, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' }));
+}
+
+function recordObserved(execRoot: string, target: ArtifactTarget, observed: WorktreeEntry): void {
+  const artifact: WorktreeArtifactRecord = {
+    kind: 'worktree',
+    path: normalizePath(path.resolve(observed.path)),
+    branch: branchName(observed.branch)
+  };
+  try {
+    recordArtifact({ execRoot, target, artifact });
+  } catch (error) {
+    throw new CreateWorktreeError(
+      `Worktree exists but artifact recording failed ${JSON.stringify({ target, artifact, recovery: renderRecordArtifactCommand(target, artifact) })}`,
+      { cause: error }
+    );
   }
 }
 
-const normalizedDir = normalizePath(path.resolve(dir));
-const entries = parseWorktrees(execFileSync("git", ["worktree", "list", "--porcelain"], { encoding: "utf8" }));
-const exact = entries.find((entry) => normalizePath(path.resolve(entry.path)) === normalizedDir && branchName(entry.branch) === branch);
-if (exact !== undefined) {
-  console.log(JSON.stringify({ name, path: normalizePath(path.relative(execRoot, exact.path)), branch }));
-  process.exit(0);
+export function createManagedWorktree(execRoot: string, name: string): CreateWorktreeResult {
+  const controlRoot = createControlRoot(execRoot);
+  const target = resolveWorktreeTarget(controlRoot, name);
+  const config = readConfig(controlRoot);
+  const branch = branchForSlug(name, config);
+  const dir = path.join(controlRoot, config.worktree_root, name);
+  const normalizedDir = normalizePath(path.resolve(dir));
+  const before = worktreeList(controlRoot);
+  const exact = before.find(
+    (entry) => normalizePath(path.resolve(entry.path)) === normalizedDir && branchName(entry.branch) === branch
+  );
+  if (exact !== undefined) return { name, path: normalizePath(path.relative(controlRoot, exact.path)), branch };
+  const pathConflict = before.find((entry) => normalizePath(path.resolve(entry.path)) === normalizedDir);
+  if (pathConflict !== undefined)
+    throw new CreateWorktreeError(
+      `Worktree path conflict for "${name}": expected ${dir} on branch ${branch}, found branch ${branchName(pathConflict.branch)}.`
+    );
+  const branchConflict = before.find((entry) => branchName(entry.branch) === branch);
+  if (branchConflict !== undefined)
+    throw new CreateWorktreeError(
+      `Worktree branch conflict for "${name}": expected ${branch} at ${dir}, found at ${branchConflict.path}.`
+    );
+
+  fs.mkdirSync(path.dirname(dir), { recursive: true });
+  const branchExists =
+    spawnSync('git', ['-C', controlRoot, 'rev-parse', '--verify', `refs/heads/${branch}`], { stdio: 'ignore' })
+      .status === 0;
+  const addArgs = branchExists ? ['worktree', 'add', dir, branch] : ['worktree', 'add', '-b', branch, dir, 'HEAD'];
+  const add = spawnSync('git', ['-C', controlRoot, ...addArgs], { stdio: 'inherit' });
+  if (add.status !== 0)
+    throw new CreateWorktreeError(
+      `git ${addArgs.join(' ')} failed for worktree "${name}" at ${dir} on branch "${branch}"`
+    );
+
+  const observed = worktreeList(controlRoot).find(
+    (entry) => normalizePath(path.resolve(entry.path)) === normalizedDir && branchName(entry.branch) === branch
+  );
+  if (observed === undefined)
+    throw new CreateWorktreeError(
+      `git worktree add succeeded but its result was not observed ${JSON.stringify({ name, path: normalizedDir, branch })}`
+    );
+  recordObserved(controlRoot, target, observed);
+  return { name, path: normalizePath(path.relative(controlRoot, observed.path)), branch: branchName(observed.branch) };
 }
 
-const pathConflict = entries.find((entry) => normalizePath(path.resolve(entry.path)) === normalizedDir);
-if (pathConflict !== undefined) {
-  fail(`Worktree path conflict for "${name}": expected ${dir} on branch ${branch}, found branch ${branchName(pathConflict.branch)}.`);
+function assertSelfTest(condition: boolean, message: string): asserts condition {
+  if (!condition) throw new Error(message);
 }
 
-const branchConflict = entries.find((entry) => branchName(entry.branch) === branch);
-if (branchConflict !== undefined) {
-  fail(`Worktree branch conflict for "${name}": expected ${branch} at ${dir}, found at ${branchConflict.path}.`);
+type CreateFixtureRepo = () => { root: string };
+
+function runParserSelfTest(): void {
+  const parsed = parseWorktrees(
+    'worktree C:/repo\nHEAD abc\nbranch refs/heads/main\n\nworktree C:/repo/issues/worktrees/a\nHEAD def\nbranch refs/heads/worktree-a\n'
+  );
+  assertSelfTest(
+    parsed.length === 2 &&
+      parsed[1].path === 'C:/repo/issues/worktrees/a' &&
+      branchName(parsed[1].branch) === 'worktree-a',
+    'expected post-add porcelain parsing'
+  );
 }
 
-fs.mkdirSync(path.dirname(dir), { recursive: true });
-if (gitSucceeds(["rev-parse", "--verify", `refs/heads/${branch}`])) {
-  runGit(["worktree", "add", dir, branch]);
-} else {
-  runGit(["worktree", "add", "-b", branch, dir, "HEAD"]);
+function runObservedCreationSelfTest(createFixtureRepo: CreateFixtureRepo): void {
+  const target: ArtifactTarget = { target: 'series', series: 'series', leaf: 'folder' };
+  const created = createFixtureRepo();
+  try {
+    const result = createManagedWorktree(created.root, 'folder');
+    const observedPath = normalizePath(path.resolve(created.root, 'issues', 'worktrees', 'folder'));
+    assertSelfTest(
+      JSON.stringify(result) ===
+        JSON.stringify({ name: 'folder', path: 'issues/worktrees/folder', branch: 'worktree-folder' }),
+      'expected observed createManagedWorktree result'
+    );
+    assertSelfTest(
+      worktreeList(created.root).some(
+        (entry) =>
+          normalizePath(path.resolve(entry.path)) === observedPath && entry.branch === 'refs/heads/worktree-folder'
+      ),
+      'expected created worktree in fresh Git porcelain'
+    );
+    assertSelfTest(
+      JSON.stringify(readArtifactRegistry(created.root, target)?.artifacts) ===
+        JSON.stringify([{ kind: 'worktree', path: observedPath, branch: 'worktree-folder' }]),
+      'expected registry identity from observed Git result'
+    );
+  } finally {
+    fs.rmSync(created.root, { recursive: true, force: true });
+  }
 }
 
-console.log(JSON.stringify({ name, path: normalizePath(path.relative(execRoot, dir)), branch }));
+function runFailForwardSelfTest(createFixtureRepo: CreateFixtureRepo): void {
+  const target: ArtifactTarget = { target: 'series', series: 'series', leaf: 'folder' };
+  const conflicted = createFixtureRepo();
+  try {
+    const existing: WorktreeArtifactRecord = {
+      kind: 'worktree',
+      path: 'C:/conflicting/path',
+      branch: 'worktree-folder'
+    };
+    recordArtifact({ execRoot: conflicted.root, target, artifact: existing });
+    const requested: WorktreeArtifactRecord = {
+      kind: 'worktree',
+      path: normalizePath(path.resolve(conflicted.root, 'issues', 'worktrees', 'folder')),
+      branch: 'worktree-folder'
+    };
+    const recovery = renderRecordArtifactCommand(target, requested);
+    try {
+      createManagedWorktree(conflicted.root, 'folder');
+      throw new Error('expected fail-forward artifact recording conflict');
+    } catch (error) {
+      if (!(error instanceof CreateWorktreeError)) throw error;
+      assertSelfTest(
+        error.message ===
+          `Worktree exists but artifact recording failed ${JSON.stringify({ target, artifact: requested, recovery })}`,
+        'expected complete proof-backed recovery command'
+      );
+      const expectedConflict = {
+        target: 'series:series:folder',
+        filePath: normalizePath(
+          path.join(conflicted.root, 'issues', 'run', 'lifecycle', 'series%3Aseries%3Afolder.json')
+        ),
+        existing,
+        requested
+      };
+      assertSelfTest(
+        error.cause instanceof Error &&
+          error.cause.message === `Artifact identity conflict ${JSON.stringify(expectedConflict)}`,
+        'expected exact artifact conflict target, filePath, existing, and requested diagnostics'
+      );
+    }
+    assertSelfTest(
+      worktreeList(conflicted.root).some(
+        (entry) =>
+          normalizePath(path.resolve(entry.path)) === requested.path && entry.branch === 'refs/heads/worktree-folder'
+      ),
+      'expected recording failure to preserve the created worktree'
+    );
+  } finally {
+    fs.rmSync(conflicted.root, { recursive: true, force: true });
+  }
+}
+
+async function runSelfTest(): Promise<void> {
+  runParserSelfTest();
+  const { createFixtureRepo } = await import('./lifecycle/self-test-support');
+  runObservedCreationSelfTest(createFixtureRepo);
+  runFailForwardSelfTest(createFixtureRepo);
+}
+
+function runCli(): void {
+  const name = process.argv[2];
+  if (name === undefined || process.argv.length !== 3) {
+    console.error('Usage: create-worktree.ts <worktree-name>');
+    process.exitCode = 1;
+    return;
+  }
+  const execRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  try {
+    console.log(JSON.stringify(createManagedWorktree(execRoot, name)));
+  } catch (error) {
+    if (!(error instanceof CreateWorktreeError)) throw error;
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}
+
+if (import.meta.main) {
+  if (process.argv[2] === '--self-test' && process.argv.length === 3) {
+    runSelfTest()
+      .then(() => console.log('create-worktree: self-test ok'))
+      .catch((error: Error) => {
+        process.stderr.write(`${error.message}\n`);
+        process.exitCode = 1;
+      });
+  } else runCli();
+}
