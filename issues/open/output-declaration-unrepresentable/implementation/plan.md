@@ -256,6 +256,8 @@ The framework represents named-workspace artifacts and genuine log-only dispatch
 - Planning D8 names log posture for no selection, while RR1 authorizes narrowing after artifact-producing references are found. This inventory found them, so D8 retains its ID and gains catalog absence.
 - Sibling ordering on shared validators, checksums, and the SEO blueprint remains unsettled. W0/W7 require re-read/rebase rather than an asserted predecessor.
 - The active-worktree D11 test described itself as a canonical dispatchability property but filtered validator errors through `outputPolicyErrors`; unfiltered validation diverged on 18 impeccable-design phases. The implementation amendment removes that projection and repairs the two source declarations using the repository's canonical `[input_key]` syntax.
+- The configured grounding docs still reserve the unqualified term “deliverables” for `.spec/` while the live handoff contract now admits final active named-workspace artifact outputs through `outputs.deliverable_path` and `outputs.deliverable_dir`. `.claude/docs/llm-context.md` (`## Three Zones`, `## Deliverables`) and `.claude/docs/framework-overview.md` (`## Deliverables — Where the Work Product Lives`) need the intermediate-versus-final distinction recorded by Review B.
+- `.claude/docs/reference-index.md` describes `test-blueprint-output-declarations.ts` as shipped-blueprint property coverage, but the live `dispatchHandoff` constructs `mode: direct` objects and therefore bypasses blueprint identity, phase membership, objective, invariant, and subroutine-continuity validation. Review B treats the current D10/D11 proof as incomplete despite the focused test passing 4/4.
 
 ### Quality Self-Check
 
@@ -286,6 +288,42 @@ QA reran an ephemeral TypeScript compiler-AST measurement over every function ov
 - [ ] Full gates remain baseline/environment blocked: `hooks:typecheck` and guarded `hooks:verify` stop on the same four pre-existing `issues/.scripts/lifecycle/` compiler errors, while full `hooks:selftest` reaches the unchanged settings-resolution fixture and fails because its spawned process cannot find `bun`. These full-gate items remain unchecked despite all focused suites passing.
 - [ ] Byte-identical checksum idempotence remains impossible under the unchanged timestamped generator: consecutive generated file maps were identical, but `_generated` changes on every run. Timestamp-byte-idempotence items remain unchecked.
 
+### Review - B
+
+- Last review date: 2026-08-07
+- Checked by slot: B
+- Checker LLM: openai-codex/gpt-5.6-sol
+- Addendum authored by: B
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: Three required contract gaps remain: the shipped-phase property bypasses blueprint-only validation, configured grounding docs contradict the new deliverable location, and the plan's full-gate/checksum acceptance evidence is unresolved.
+
+#### Fix Checklist
+
+- [ ] **B-01 — Make D10/D11 exercise a real blueprint-phase handoff.** `test-blueprint-output-declarations.ts:dispatchHandoff` currently sets `mode: direct` and omits `blueprint`, `phase`, and `objective`, so the 4/4 result bypasses `resolveHandoffPhaseContext`, `validateBlueprintContinuity`, phase membership, operator-invariant propagation, and blueprint-only manifest behavior.
+  - [ ] Construct the property handoffs in blueprint mode from the resolved blueprint and authored phase, using the existing public phase/context seam rather than a second parser or private placement export.
+  - [ ] Prove the SEO preflight carried selection is load-bearing by showing omission or reordering fails with the canonical continuity diagnostic.
+  - [ ] Rerun the unfiltered shipped-phase property and focused schema suites.
+- [ ] **B-02 — Reconcile configured grounding vocabulary with the live output contract.** `.claude/docs/llm-context.md` and `.claude/docs/framework-overview.md` still state categorically that deliverables live in `.spec/`, while deliverable keys now legally target active named roots such as `website/` and `seo/`.
+  - [ ] Distinguish `.spec` intermediate/shared/workspace deliverables from final named-workspace artifact outputs in both configured docs without weakening global/inactive/other-workspace refusal.
+  - [ ] Refresh any materially affected reference-index wording and retain the resolved tension under `## Doc/Code Tensions`.
+- [ ] **B-03 — Resolve the required release-gate contract before sign-off.** Focused suites and contracts pass, but `hooks:typecheck` and guarded `hooks:verify` exit 2 on four unchanged lifecycle TypeScript errors; `hooks:selftest` exits 1 because settings-resolution cannot resolve `bun`; and consecutive checksum generations have equal `files` maps but unequal bytes because `_generated` changes.
+  - [ ] Obtain zero-exit evidence in the supported environment or amend the implementation plan with explicit baseline authorization; do not mark failed commands complete or weaken the commands.
+  - [ ] Define checksum idempotence over the semantic `files` map or explicitly authorize changing the timestamped generator, then rerun the agreed integrity check.
+  - [ ] Refresh the core execution/verification checkboxes and final evidence so Acceptance Criterion 11 and `Done Means` describe the result actually achieved.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — manual decision-point counts measured `validatePathSecurity` at 12 and `validateHandoffOutputs` at 11 versus the advisory threshold of 10 (McCabe/NIST); extracting the accepted-prefix and deliverable-exemption decisions is the smallest optional remedy.
+- AQ-FUNCTION-SIZE-01 — low — Function size — `validatePathSecurity` measured 51 physical body lines versus the advisory threshold of 50; the same accepted-prefix extraction is the smallest optional remedy.
+- AQ-DEAD-CODE-01 — low — Dead code — `validate-subroutine-output-posture.ts` retains unused `path` and `resolveInClaude` imports after traversal moved to the registry; remove those imports.
+- AQ-ELEGANCE-01 — low — Test durability — `SIBLING_BLOCKED_PHASES` entries are not asserted as consumed, so a renamed or removed skipped phase can leave stale authorization without failing the property; track consumed keys and assert equality with the configured map.
+- AQ-READABILITY-01 — not measured — Cognitive complexity — no compatible Sonar analyzer is installed, so cyclomatic complexity was not substituted; `eslint-plugin-sonarjs` is the smallest optional measurement path.
+- AQ-MAINTAINABILITY-01 — not measured — Maintainability — Halstead Volume was not available, so the rebased Visual Studio Maintainability Index was not fabricated; a compatible Halstead/MI analyzer is the smallest optional measurement path.
+- AQ-EXECUTION-SPEED-01 — low — Execution speed — no timing budget is declared; the focused property completed in 2.113 seconds in this review and the catalog traversal remains one full scan for each no-selection handoff, with no unbounded nested recomputation observed.
+
 ## Addendum Log
 
 - 2026-08-07 — Scaffolded during portable seed import.
@@ -298,3 +336,4 @@ QA reran an ephemeral TypeScript compiler-AST measurement over every function ov
 - 2026-08-07 — Refreshed implementation synthesis re-joined the repaired brief to active decisions D1-D13 and the applicable advisory standards. The inherited intent block now carries the required rationale and execution gate; all attempt-1 repair requirements remain integrated in W2, W5, W7, and acceptance criteria. Fresh slot-A fidelity audit is required before auto-approval can be evaluated.
 - 2026-08-07 — Block `18754ed4-7518-46f1-a345-7c58139a47df` amended implementation scope under existing D11: correct only the impeccable-design target's two `<run_root>` `outputs_written` declarations to canonical `[run_root]`, require the shipped-phase property to use the unfiltered canonical result, and authorize no skip or substitution-language expansion. No planning decision changed; the prior fidelity verdict is invalidated and recovery resumes at `fidelity.audit`.
 - 2026-08-07 — Final QA reviewer pass inspected all 23 changed entries, reran focused/contract/diff gates, reproduced advisory measurements, and found no implementation defect; baseline full gates and timestamp-byte-idempotence remain open.
+- 2026-08-07 — Slot B review by openai-codex/gpt-5.6-sol recorded three required fixes and seven advisory items; cognitive complexity, Maintainability Index, and exact duplicate-line density remain measurement gaps.
