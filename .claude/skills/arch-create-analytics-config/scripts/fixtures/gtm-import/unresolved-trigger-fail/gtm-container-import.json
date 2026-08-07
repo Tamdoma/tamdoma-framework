@@ -25,7 +25,8 @@
                 "type": "TEMPLATE",
                 "value": "analytics_storage"
               }
-            ]
+            ],
+            "key": "consentType"
           }
         },
         "tagId": "1"

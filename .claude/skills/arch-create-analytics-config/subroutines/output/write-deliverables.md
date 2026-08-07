@@ -78,6 +78,8 @@ Log: "Written: gtm-desired-state.json"
 ### Step 4: Write gtm-container-import.json (Declined GTM Only)
 
 ```
+Delete {deliverable_dir}/gtm-container-import.json if it exists.
+
 IF mode == "apply" AND decision == "declined" AND config.container.type == "gtm":
   Execute Bash exactly:
     node .claude/skills/arch-create-analytics-config/scripts/serialize-gtm-import.js \

@@ -4,13 +4,16 @@ const fs = require('fs');
 const path = require('path');
 const {
   SUPPORTED_EXPORT_FORMAT_VERSION,
+  REQUIRED_CLARITY_CONSENT_STATUS,
+  CLARITY_TAG_NAME,
+  CLARITY_VARIABLE_NAME,
+  INTERNAL_KEYS,
   IMPORT_CONSENT_TYPE_PARAMETER,
-  isNonEmptyRequiredValue
+  isNonEmptyRequiredValue,
+  importRequirementsOf,
+  referencedVariableNames
 } = require('./gtm-import-rules.js');
 
-const CLARITY_TAG_NAME = 'Clarity - Session Recording';
-const CLARITY_VARIABLE_NAME = 'Clarity Project ID';
-const INTERNAL_KEYS = new Set(['_metadata', '_notes', '_trigger_ref']);
 const RESOURCE_ID_KEYS = {
   tag: 'tagId',
   trigger: 'triggerId',
@@ -76,8 +79,14 @@ function sortedResources(kind, resources) {
     }));
 }
 
-function requiredImportValues(desiredState) {
-  const requirements = desiredState._metadata.import_requirements;
+function requiredImportValues(desiredState, desiredStatePath) {
+  const requirements = importRequirementsOf(desiredState);
+  if (!requirements) {
+    throw new GtmImportSerializationError(
+      'MISSING_IMPORT_INPUT',
+      `${desiredStatePath}: _metadata.import_requirements must be an object`
+    );
+  }
   const missing = [];
   if (!isNonEmptyRequiredValue(desiredState.measurement_id)) missing.push('measurement_id');
   if (requirements.clarity_enabled && !isNonEmptyRequiredValue(requirements.clarity_project_id)) {
@@ -86,7 +95,7 @@ function requiredImportValues(desiredState) {
   if (missing.length > 0) {
     throw new GtmImportSerializationError(
       'MISSING_IMPORT_INPUT',
-      `declined GTM import requires non-empty fields: ${missing.join(', ')}`
+      `${desiredStatePath}: declined GTM import requires non-empty fields: ${missing.join(', ')}`
     );
   }
   return requirements;
@@ -125,7 +134,7 @@ function transformTag(tag, triggerIds, measurementId) {
     : transformed.parameter;
   const consentSettings = tag.name === CLARITY_TAG_NAME
     ? {
-      consentStatus: 'required',
+      consentStatus: REQUIRED_CLARITY_CONSENT_STATUS,
       consentType: IMPORT_CONSENT_TYPE_PARAMETER
     }
     : transformed.consentSettings;
@@ -138,15 +147,6 @@ function clarityVariable(projectId) {
     type: 'c',
     parameter: [{ type: 'template', key: 'value', value: projectId }]
   };
-}
-
-function referencedVariableNames(value) {
-  if (Array.isArray(value)) return value.flatMap(referencedVariableNames);
-  if (value !== null && typeof value === 'object') {
-    return Object.values(value).flatMap(referencedVariableNames);
-  }
-  if (typeof value !== 'string') return [];
-  return Array.from(value.matchAll(/\{\{([^{}]+)\}\}/g), (match) => match[1]);
 }
 
 function assertVariableReferences(resources, variables) {
@@ -163,8 +163,8 @@ function assertVariableReferences(resources, variables) {
   }
 }
 
-function buildGtmImport(desiredState) {
-  const requirements = requiredImportValues(desiredState);
+function buildGtmImport(desiredState, desiredStatePath) {
+  const requirements = requiredImportValues(desiredState, desiredStatePath);
   const desiredTags = requirements.clarity_enabled
     ? desiredState.tags
     : desiredState.tags.filter((tag) => tag.name !== CLARITY_TAG_NAME);
@@ -199,6 +199,7 @@ function runCli(args) {
   }
   const desiredStatePath = path.resolve(parsed.desiredStatePath);
   const outputPath = path.resolve(parsed.outputPath);
+  fs.rmSync(outputPath, { force: true });
   const source = fs.readFileSync(desiredStatePath, 'utf8');
   let desiredState;
   try {
@@ -210,7 +211,7 @@ function runCli(args) {
       `${desiredStatePath}: ${error.message}`
     );
   }
-  const serialized = `${JSON.stringify(buildGtmImport(desiredState), null, 2)}\n`;
+  const serialized = `${JSON.stringify(buildGtmImport(desiredState, desiredStatePath), null, 2)}\n`;
   fs.writeFileSync(outputPath, serialized, 'utf8');
   console.log(`gtm-container-import: written ${outputPath}`);
 }

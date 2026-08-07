@@ -20,6 +20,7 @@
           "consentStatus": "required",
           "consentType": {
             "type": "LIST",
+            "key": "consentType",
             "list": [
               {
                 "type": "TEMPLATE",

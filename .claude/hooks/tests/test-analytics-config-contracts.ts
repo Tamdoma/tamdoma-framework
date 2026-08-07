@@ -21,6 +21,7 @@ interface ClarityConsentSettings {
   consentStatus: string;
   consentType: string[] | {
     type: string;
+    key: string;
     list: Array<{ type: string; value: string }>;
   };
 }
@@ -137,6 +138,7 @@ function assertClarityConsentContract(): void {
       consentStatus: 'required',
       consentType: {
         type: 'LIST',
+        key: 'consentType',
         list: [{ type: 'TEMPLATE', value: 'analytics_storage' }]
       }
     }),
@@ -149,6 +151,19 @@ function assertClarityConsentContract(): void {
   assert(
     !hasRequiredClarityConsent({ consentStatus: 'required', consentType: [] }),
     'Clarity consent assertion must reject a missing analytics_storage requirement'
+  );
+  assertConditionalImportCleanup();
+}
+
+function assertConditionalImportCleanup(): void {
+  const writer = readText(
+    '.claude/skills/arch-create-analytics-config/subroutines/output/write-deliverables.md'
+  );
+  const cleanup = writer.indexOf('Delete {deliverable_dir}/gtm-container-import.json if it exists.');
+  const applicableBranch = writer.indexOf('IF mode == "apply" AND decision == "declined"');
+  assert(
+    cleanup >= 0 && cleanup < applicableBranch,
+    'write-deliverables.md must clear stale GTM imports before evaluating the conditional branch'
   );
 }
 
