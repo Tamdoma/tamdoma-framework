@@ -77,7 +77,7 @@ Before dispatching to any subroutine, a worker whose received context lacks `<!-
 <a id="omitted-target-local-planning"></a>
 ### Mode-Independent Dispatch
 
-The discriminator for dispatch behavior is the presence and non-emptiness of `handoff.subroutines`, not `handoff.mode`.
+After a handoff passes admission, the discriminator for worker dispatch behavior is the presence and non-emptiness of `handoff.subroutines`, not `handoff.mode`.
 
 When `handoff.subroutines` is non-empty, the listed targets are mandatory. `SKILL.md` must dispatch to each listed `<partition>/<name>` subroutine, in array order, inline within the single skill invocation. It must not substitute, reorder, skip, or fall back to the whole-skill path. The controller made the choice; the skill obeys exactly.
 
@@ -89,11 +89,11 @@ This rule applies to every handoff origin:
 |---|---|---|
 | Blueprint first spawn from a phase with `subroutines:` | non-empty array | mandatory exact ordered execution |
 | Blueprint first spawn from a phase without `subroutines:` | omitted or empty | delegated local planning |
-| Blueprint follow-up dispatch inside an active phase | omitted or empty unless explicitly targeted | delegated local planning |
+| Follow-up dispatch from an active Blueprint phase | carry the phase's exact non-empty `subroutines:` declaration; omit or empty only when the phase declares none. Exact targets not declared by the active phase use a Direct Mode handoff retaining `blueprint` and `phase`. | non-empty = mandatory exact ordered execution; omitted or empty = delegated local planning |
 | Direct Mode with explicit targets | non-empty array | mandatory exact ordered execution |
 | Direct Mode without targets | omitted or empty | delegated local planning |
 
-`handoff.mode` remains first-class. It governs workspace resolution, deliverable paths, log paths, downstream verification context, checkpoint policy, and other non-dispatch concerns. `SKILL.md` may read it for those concerns, but must not use it to choose mandatory vs. delegated dispatch.
+`handoff.mode` remains first-class. Before worker execution, it participates in admission, including blueprint-phase target continuity; after admission, it governs workspace resolution, deliverable paths, log paths, downstream verification context, checkpoint policy, and other non-dispatch concerns. `SKILL.md` may read it for those concerns, but must not use it to choose mandatory vs. delegated dispatch.
 
 <a id="direct-mode-preservation"></a>
 <a id="whole-skill-fallback"></a>

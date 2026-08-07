@@ -65,6 +65,11 @@ function assertContains(actual: string | undefined, needle: string, message: str
   }
 }
 
+function mentionsBlueprintMode(text: string): boolean {
+  const normalized = text.toLowerCase();
+  return normalized.includes('mode') && normalized.includes('blueprint');
+}
+
 function rootStatePath(): string {
   return path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
 }
@@ -499,6 +504,29 @@ test('parking skill authors accepted decision provenance artifacts', () => {
   assertContains(skill, '_schema_version: "1.2.0"', 'parking skill version');
   assertContains(skill, 'decisions_register', 'parking skill register');
   assertContains(skill, 'Do not launder carried decisions', 'parking skill anti-laundering rule');
+});
+
+test('parking skill validates identity and role without consuming dispatch shape', () => {
+  const skill = fs.readFileSync(path.join(__dirname, '..', '..', 'skills', 'admin-create-resume-state', 'SKILL.md'), 'utf8');
+  const step2Start = skill.indexOf('### Step 2: Validate Parked Handoff');
+  const step3Start = skill.indexOf('### Step 3: Write Resume State');
+  assert(step2Start >= 0, 'expected parking skill Step 2 boundary');
+  assert(step3Start > step2Start, 'expected parking skill Step 3 boundary after Step 2');
+
+  const step2 = skill.slice(step2Start, step3Start);
+  const schemaItem = step2.split('\n').find((line) => line.includes('$schema:') && line.includes('handoff-v1')) ?? '';
+  assertContains(step2, 'For `armed_gate`, require `user_confirmation.proceed: false`.', 'armed gate condition');
+  assertContains(step2, 'finalized `authorized_handoffs` record', 'reentry finalized-authorization condition');
+  assertContains(step2, 'Omitted `user_confirmation` is valid', 'reentry omitted-confirmation condition');
+  assertContains(step2, 'an explicit `user_confirmation.proceed: false` is contradictory', 'reentry false-confirmation prohibition');
+  assert(!step2.split('\n').some(mentionsBlueprintMode), 'Step 2 must not require parked-candidate blueprint mode');
+  assertContains(step2, 'does not dispatch', 'park boundary');
+  assertContains(step2, 'must not assert, infer, or rewrite', 'dispatch-shape prohibition');
+  assertContains(step2, 'routing mode, target lists, or phase identity', 'dispatch-shape non-consumption');
+  assert(schemaItem.length > 0, 'expected a Step 2 item anchored by the handoff-v1 schema assertion');
+  assertContains(schemaItem, 'JSON object', 'parked handoff parse requirement');
+  assertContains(schemaItem, 'handoff.inputs.parked_handoff_role', 'selected role source');
+  assert(!mentionsBlueprintMode(schemaItem), 'schema assertion item must not require blueprint mode');
 });
 
 test('resume runbooks carry the complete re-grounding obligation', () => {
