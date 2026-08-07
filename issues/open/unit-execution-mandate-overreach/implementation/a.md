@@ -119,10 +119,42 @@ Slot B's position is stronger than mine on test-suite reality and weaker on noth
 
 ## Fidelity Audit
 
-Pending; runs after implementation synthesis, owned by this slot as the non-synthesizing peer.
+**Attempt 1 — `faithful`.** Audited implementation-plan revision: `64f6eae5` (`Synthesize implementation plan for unit-execution-mandate-overreach`), `implementation/plan.md` as committed at that revision. Evidence read: `planning/plan.md`, `implementation/plan.md`, and `advisory-quality-standards.md`. Slot B's implementation position was excluded.
+
+**Mismatches: none.**
+
+### Join — every active decision reaches implementation work and verification
+
+| Decision | Implementation work | Verification |
+| --- | --- | --- |
+| D1 | W1 item 1; W2 items 1, 4; W4 items 1-2 | mandate fixture command; `hooks:typecheck`; carve-out and runbook inspection |
+| D2 | W1 items 4-5; W2 items 1-2; W3 items 4-5; W4 item 1; W6 item 2 | mandate fixture command; helper-body inspection against the closed signal list |
+| D3 | W2 items 3, 4, 7; W3 item 6 | `hooks:typecheck`; `test-batch-prep-enforcement.ts`; validator diff |
+| D4 | W1 items 2-4, 6; W2 item 5; W3 item 2 | mandate fixture negative matrix; validator diff |
+| D5 | W1 items 1, 5; W2 item 4; W3 item 3; W4 item 4 | mandate fixture command; `contracts:verify` |
+| D6 | W1 item 5; W2 item 1; W3 item 2; W4 item 1; W5 item 1 | mandate fixture command; `git --no-pager diff -- .claude/schemas .claude/skills` |
+| D7 | W1 item 6; W3 item 7 | mandate fixture command (mixed-ordering and blueprint phase-shape cases) |
+| D8 | W1 item 3; W2 items 3, 6; W3 item 3; W4 items 1-2; W6 items 1, 3, 5 | validator diff; `hooks:selftest`; written quality self-check |
+| D9 | W4 items 1-6 | section inspection; `git --no-pager diff -- .claude/workflow/...`; `contracts:verify` |
+| D10 | W1 item 6; W3 items 1, 2, 7; W5 items 1-2; W6 items 1, 5 | catalog and blueprint assertions; production-path diff emptiness |
+| D11 | W3 items 1-7; W6 items 1, 3, 4; W7 | mandate and batch-prep fixture commands; recorded wall time |
+| D12 | W1 item 2; W2 item 5; W4 items 2-3; W5 item 3 | override notice/refusal cases; validator diff |
+
+Reverse direction: every executable item in W1-W7 carries a `Basis:` naming only active IDs from D1-D12 and a `Verify:` naming a non-interactive command or a concrete artifact state. No item cites a superseded or non-existent ID, and no item asserts behavior a cited decision forbids. Spot-checked the highest-risk pairs: W2 item 1 forbids reading `fm`, `manifest_path`, patterns, scope, and prose, matching D2's explicit non-signal list; W2 item 4 places the early return after `resolveParallelEntries` and before the `entries.length === 0` branch, matching D3 verbatim; W5 item 1 preserves D6's and D10's untouched-surface constraints.
+
+### Advisory quality standards incorporation
+
+Applicable bands are Tier 1 cross-language and the Tier 2 Agent Markdown band; Python, CSS, HTML/accessibility, and web performance have no surface in this diff and are correctly omitted rather than disclaimed. The synthesized plan carries them as execution constraints in `## Decision` under `### Applicable advisory quality constraints` and as W6 checklist items: complexity, cognitive complexity, nesting, function size, and signature width with named thresholds; DRY and clone-family inspection; dead code and unused-export/dependency checks; single-call-site abstraction and information-free comment checks; Agent Markdown byte-for-byte preservation of anchors, identifiers, and block codes plus heading-level validity; and execution speed with the required `no declared timing budget` disclosure. The `not measured` discipline for cognitive complexity and the maintainability index is stated with its reason requirement rather than substituted by a proxy. Both threshold exceptions the plan accepts — `validateUnitExecutionEntries` signature width and the single-use `dispatchCarriesUnitEvidence` helper — are recorded as written justifications rather than silently ignored, which is what the reference requires of an 11-15 band or a single-call-site abstraction.
+
+### Observations (not mismatches)
+
+- **D10's contingency branch has no route in the implementation plan.** D10 permits a manifest or blueprint edit if implementation finds a declaration independently invalid under the corrected contract, and obliges recording it as a cost; planning W4's last item carries that. Implementation W5 item 1 states the prohibition absolutely and omits the contingency. Since `implement-issue` executes `implementation/plan.md` rather than `planning/plan.md`, an executor hitting that branch has no recorded route. The failure mode is safe — the W5 diff-emptiness check stops the run rather than permitting a silent edit — and D10 itself records that the contingency is not expected to fire, so this does not rise to a mismatch. If repair happens for another reason, adding "halt and report rather than edit" to W5 item 1 closes it.
+- **The 96-entry sweep and the 72-entry no-evidence assertion overlap on the ten listed `allowed_prep` targets.** W3 item 2 dispatches allowed-prep entries with unit evidence inside the 96-file lane-correct sweep, while planning acceptance case 5 requires all 72 non-batch entries — including those ten — admitted with no unit evidence. The plan's phrasing "all 96 admits and exactly 72 no-evidence non-batch admits" reads as two passes over overlapping sets, which is the correct execution. Worth reading twice during execution; not a contract defect.
+- **The plan replaces planning W1's inference-ordering verification rather than performing it.** Planning W1 verified D3's post-`inferPhaseDefaultSubroutines` placement with `test-parallel-with-phase-flow.ts`; W3 item 6 substitutes a real temp-root state-inference pair and W3 item 8 keeps the phase-flow fixture green without citing it as mandate coverage. That substitution is recorded in `## Doc/Code Tensions` with live evidence and strengthens the proof of the same decision, so it is faithful execution of D3, not drift from it.
 
 ## Addendum Log
 
 - 2026-08-07 - Placeholder file created during portable seed import.
 - 2026-08-07 - Slot A independent implementation position written against `implementation/plan.md` and the inherited `planning/plan.md` decisions D1-D12. Counts and symbol claims re-verified live in this pass.
+- 2026-08-07 - Slot A implementation fidelity audit, attempt 1: `faithful` against `implementation/plan.md` at `64f6eae5`. Bidirectional D1-D12 join complete, no mismatches; three non-blocking observations recorded.
 - 2026-08-07 - Slot A implementation rebuttal round 1. Four concessions to slot B (stale mandate fixtures, presence semantics, narrowed pairing scope, `parseBlueprintPhases`); F5 narrowed and F8 withdrawn; W1/W5's reliance on `test-parallel-with-phase-flow.ts` recorded as a verification defect affecting both positions.
