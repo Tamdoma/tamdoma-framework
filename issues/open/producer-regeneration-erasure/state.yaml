@@ -1,4 +1,7 @@
 slug: producer-regeneration-erasure
-phase: C-ready
+phase: D-merge
 created: '2026-08-07'
 seed_path: issues/open/producer-regeneration-erasure.md
+merge_candidate:
+  status: recorded
+  commit: f9f9317898f35a3475a29636d6adc3ae26498a14
