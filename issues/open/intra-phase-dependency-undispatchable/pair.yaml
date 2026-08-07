@@ -1,0 +1,16 @@
+a:
+  runtime: "claude"
+  tab_id: "wJ:t6"
+  workspace_id: "wJ"
+  pane_id: "wJ:p6"
+  session_id: "88bc309c-439c-4660-9bfd-e832e51453a7"
+  model: "claude-opus-5"
+  role: "strategist"
+b:
+  runtime: "pi"
+  tab_id: "wJ:t6"
+  workspace_id: "wJ"
+  pane_id: "wJ:p9"
+  session_id: "019fdb7e-a0e9-7b36-8f16-b85abb48c73b"
+  model: "gpt-5.6-sol"
+  role: "implementer"
