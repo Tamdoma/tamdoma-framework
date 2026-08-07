@@ -1,26 +1,228 @@
 # Position
 
-Pending independent implementation position from slot a.
+Slot A (strategist), initial independent implementation position. Written from `implementation/plan.md` (an unwritten scaffold), the inherited decisions D1-D13 in `planning/plan.md`, and the live surfaces named below. `implementation/b.md` was not read.
+
+The implementation brief is still entirely `Pending implementation synthesis`, so this position's job is to establish the execution facts that turn D1-D13 into an ordered, verifiable plan — and to report the one place where a planning decision, taken literally, would ship a regression.
+
+## Headline: D8 step 2 is unshippable as written
+
+Planning recorded RR1 as a residual risk with an enumeration attached, and predicted it would probably "close by construction." It does not. I ran the enumeration this pass, and the hazard is live at scale.
+
+**Fifteen blueprint phases across six blueprints dispatch an `output-type: log` skill with no subroutine selection** (`.claude/workspaces/*/blueprints/*.md`):
+
+| Blueprint | Phases | Skill |
+| --- | --- | --- |
+| `landing-pages/advertising-landing-page.md` | `development-data-extraction`, `development-component-build`, `development-page-assembly` | `dev-build-astro` |
+| `seo/satellite-network.md` | `per-site-build` | `dev-build-astro` |
+| `website/ecommerce-website.md` | same three development phases | `dev-build-astro` |
+| `website/local-business-website.md` | same three development phases | `dev-build-astro` |
+| `website/national-brand-website.md` | same three development phases | `dev-build-astro` |
+| `strategy/journey-strategy-audit.md` | `r0-substrate-verify`, `report-verify` | `test-verify` |
+
+Under D8 step 2 exactly as written — "with no explicit selection, exempt only when `getSkillByName(h.skill)?.outputType === 'log'`" — every one of those fifteen phases becomes exempt from declaring any deliverable. Thirteen of them run `dev-build-astro`, the very skill both slots used in planning as the *counterexample* proving a coarse skill label must not override real artifact production (`.claude/skills/dev-build-astro/SKILL.md`). `development-page-assembly` builds Astro pages. `per-site-build` builds a site.
+
+So the merged plan closes the hazard on the explicit-selection door and leaves the no-selection door open on thirteen artifact-producing phases. That is a net loss of verification coverage against today's behavior, and it lands on the exact failure mode this issue exists to prevent: a phase that writes real files but declares nothing checkable.
+
+**The discriminator that closes it already exists and needs no new vocabulary.** Of the fourteen `output-type: log` skills, eleven declare no subroutine catalog at all (`.claude/skills/<skill>/subroutines/` absent). Exactly three carry one: `dev-build-astro` (27), `test-verify` (14), `test-content-quality` (3). Those three are precisely the skills behind all fifteen hazard phases; the eleven catalog-free skills include `admin-activate-workspace`, the case the seed actually names (`.claude/skills/admin-activate-workspace/SKILL.md`).
+
+> Withdrawn in rebuttal round 1: the discriminator is not derivable from the registry without a new primitive, and slot B's correction of the false `output-type` declaration is the better instrument. See `### Rebuttal Round 1` points 1-3. The hazard finding below stands; the recommended remedy does not.
+
+I therefore recommend narrowing D8 step 2 to: **exempt on skill posture only when the resolved skill declares `output-type: log` and declares no subroutine catalog.** This is a framework-declared, derivable property — the same registry surface D8 already consults — and it fixes what the seed named while removing the regression entirely.
+
+I am flagging this as a decision-level correction, not an execution detail. D8 is an active planning decision; narrowing its step 2 is a refinement of D8 (same ID, per `## Decision Identity Rule`), and the implementation synthesis should carry it as such rather than silently implementing something narrower than the decision text.
+
+## Execution facts planning did not have
+
+Six live findings that materially shape the ordered plan. All were established this pass.
+
+**E1 — Both output-policy call sites already pass the discriminator D6 needs; no signature change is required.** `validateOutputPaths` calls `validateOutputPathPolicy(value, \`outputs.${key}\`)` (`.claude/hooks/validation/validate-handoff-schema.ts` `validateOutputPaths`), and `outputOverlayError` builds the identical three-entry list and passes the identical `outputs.${key}` form (`.claude/hooks/infrastructure/handoff-resolver.ts` `outputOverlayError`). So the policy already receives `outputs.log_path` / `outputs.deliverable_path` / `outputs.deliverable_dir` verbatim from both paths. D6 is implementable as a pure internal branch with the existing two-parameter signature intact — which also satisfies the D4 preservation constraint that the signature gains no handoff, blueprint, or manifest parameter, by construction rather than by discipline.
+
+**E2 — D12 needs no new machinery; the seams are already built and already exercised.** `paths.ts` exports `resetWorkspaceCache()` explicitly documented as the "test helper to invalidate the cached workspace selection," and deliberately leaves the repo-root and `.claude`-dir caches intact. The test harness wraps it: `.claude/hooks/tests/harness/state-fixtures.ts` exports `resetWorkspaceCache`, `writeActiveWorkspaceState(rootStatePath, workspace)`, and `seedWorkspaceState(fixture)`; `.claude/hooks/tests/harness/temp-project-root.ts` exports `createTempProjectRoot(prefix)`, which rebinds both `CLAUDE_PROJECT_DIR` and `TAMDOMA_TEST_SPEC_ROOT` and restores them on cleanup. Both harness modules have their own tests already registered. D12 is therefore a *usage* obligation, not a build obligation — and the grounded-absence claim planning left open is closed in the negative: no new primitive is permitted here, because three already cover the need.
+
+**E3 — Adding a test file is a three-part registration protocol with an exact-order assertion, and getting it wrong fails the build.** `hooks:selftest` is a single chained command in `package.json`, and `.claude/hooks/tests/test-hooks-selftest-sandbox-wiring.ts` asserts `JSON.stringify(targets) === JSON.stringify([...BASELINE_TARGETS, ...SANCTIONED_ADDITIONS])` — an exact, ordered equality, with each entry required to match `^bun --preload (\S+) (\S+)$` against the single sanctioned preload module. So each new test file in W6/W7 requires three coordinated edits: the test file itself, an append to `hooks:selftest` in `package.json`, and a matching append to `SANCTIONED_ADDITIONS` in `test-hooks-selftest-sandbox-wiring.ts`, in the same order. Planning's W6/W7 items say "add a test" without naming this. Any executor who adds a test file and stops fails `hooks:verify` with a target-drift message that does not obviously point at the fix.
+
+**E4 — Checksums are refreshed by a script with no npm alias, and it covers test files too.** `.claude/hooks/scripts/generate-checksums.ts` writes `.claude/hooks/checksums.json`; there is no `checksum`-named entry in `package.json`, so W9 must name the direct invocation. The manifest already pins `infrastructure/path-security.ts`, `infrastructure/handoff-resolver.ts`, `validation/validate-handoff-schema.ts`, `tests/test-path-security-golden.ts`, and `tests/test-handoff-resolver.ts` — so every W1/W2/W3 code edit *and* every W6 test edit invalidates an entry. This is the last step, after all edits, exactly as W9 says; the correction is that the step needs a command, and the blast radius is wider than the three source files planning listed.
+
+**E5 — `hooks:verify` runs under a root-state guard, which is what makes the D12 hazard tractable.** The public wrapper is pinned by `test-verify-script-graph.ts` to exactly `bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run hooks:verify:core`, and that same test forbids core scripts from invoking the guard or the public wrappers. Practical consequence for W6: a new artifact-root fixture must not add its own guard invocation or its own preload; it inherits both. This constrains *how* the D12 cases are written, and the constraint is enforced by a test that will fail loudly.
+
+**E6 — `validateOutputPaths` and `outputOverlayError` are near-duplicate code today.** Both build the same three-entry `Array<{key, value}>` and both run `validatePathSecurity` before `validateOutputPathPolicy`. They differ only in error accumulation (the validator pushes to an array and continues; the resolver returns the first error) and in the validator's extra parent-directory warning. D6 correctly keeps the per-key rule inside the policy so both inherit it. I explicitly do **not** recommend unifying the two loops in this issue: the diff is already touching shared infrastructure with two sibling issues pending on the same files (D13), and the duplication is inert once the branch lives in the callee. Recording it so the implementation synthesis does not treat it as an oversight.
 
 # Recommended Direction
 
-Pending independent implementation position from slot a.
+Six ordered stages. The ordering is load-bearing: each stage's verification must be green before the next begins, because the later stages' fixtures depend on the earlier stages' behavior.
+
+**S1 — Narrow D8 step 2, then freeze the decision set.** Before any code, the implementation synthesis records the D8 refinement (skill posture exempts only when the skill declares `output-type: log` **and** carries no subroutine catalog), with the fifteen-phase enumeration as its evidence. Log the `test-verify` / `test-content-quality` no-selection phases as a named follow-up: they keep today's deliverable requirement, so there is no regression, but their genuine log-only posture stays unrepresentable until someone gives those phases explicit targets the way D10 does for preflight. That generalization is the principled long-term path and is deliberately out of scope here.
+
+**S2 — Extract the predicate (D1, D5).** Move the derivation and exact-or-descent test out of `validateWorkspaceArtifactRoot` into a message-free exported predicate in `path-security.ts`. Keep `validateWorkspaceArtifactRoot`'s three error strings byte-identical so the existing input-manifest coverage passes unchanged — that untouched suite is the regression proof for this stage. Land S2 alone and run `hooks:verify` before touching the output side; a green run here proves the extraction is behavior-preserving on the input half, which is the only half with existing coverage.
+
+**S3 — Make the policy key-aware (D3, D6, D7).** Add the branch inside `validateOutputPathPolicy` keyed on the `outputs.*` string both call sites already pass (E1). Change the error message and `test-path-security-golden.ts` in the same commit — split across commits, the golden suite is red in between and the bisect story is bad. Touch neither call site.
+
+**S4 — Posture precedence (D8 as narrowed, D9).** Refactor `validateHandoffOutputs`, add the markers to the four subroutines, leave `validateBatchOutputs` untouched. The four markers should land *after* the precedence refactor, not before: marked subroutines under the old flat logic would briefly widen the exemption.
+
+**S5 — Blueprint repair (D10).** The blueprint edit and its handoff fixture must be one atomic change, because `validateBlueprintContinuity` is bidirectional — the moment the phase declares a target, every handoff for it that lacks the identical selection fails. Sweep all `technical-seo-audit` fixtures in the same commit.
+
+**S6 — Property tests, docs, checksums (D11, D2, D13).** New test files carry the full three-part registration from E3. Checksums last, via the direct `generate-checksums.ts` invocation from E4, after every other edit including test edits.
 
 # Risks
 
-Pending independent implementation position from slot a.
+Severity-ordered.
+
+**R1 (highest) — D8 step 2 shipped literally is a verification regression on thirteen artifact-producing phases.** Established above with the full enumeration. *Smallest safe fix:* the S1 narrowing, using the subroutine-catalog discriminator. *Verification:* a fixture asserting that a no-selection handoff to `dev-build-astro` still requires a deliverable, plus a shipped-contract assertion that no blueprint phase dispatching a catalog-bearing skill is exempted by posture alone. The second is the durable one — it fails if a future skill grows a catalog or a future phase drops its selection.
+
+**R2 — The two acceptance tests can pass while asserting almost nothing.** D11 says "at least one complete handoff encoding the canonical validator accepts" per dispatchable phase. If the test *constructs* those encodings itself, it proves the test author can satisfy the validator, not that the shipped blueprint is dispatchable — and it will happily pass while the real orchestrator still cannot build a legal handoff. *Smallest safe fix:* derive every field the blueprint or its skill actually declares (phase targets, skill posture, artifact root) and let the test supply only genuinely free-form values such as timestamps and slugs; assert explicitly that the selection came from the phase declaration rather than from the fixture. *Verification:* mutate one blueprint phase's `subroutines` in a scratch copy and confirm the test fails; a test that still passes is not asserting the join.
+
+**R3 — Landing S2 and S3 in one commit destroys the only clean regression signal.** The input-side artifact-root behavior has existing coverage; the output-side has none until S3's fixtures exist. Combined, a behavior change introduced during extraction is indistinguishable from an intended output-side change. *Smallest safe fix:* the S2-then-verify-then-S3 ordering above, with the untouched input suite as the gate. *Verification:* `bun run hooks:verify` green after S2 with zero test-file edits in that commit.
+
+**R4 — The D5 slash decision widens the accepted set more than the blueprints need.** `normalizeRepoRelativePath` strips leading slashes before comparison (`path-security.ts` `normalizeRepoRelativePath`), so accepting `/seo/...` follows from reusing the predicate rather than from a considered choice. Every shipped blueprint declares the bare form. D5 decided to accept both and pin both, which I agree with for consistency with the module's existing classes — but the pinning is the whole value, and it is one checklist line that is easy to drop. *Smallest safe fix:* make the slash-prefixed case a named fixture, not a comment. *Verification:* both spellings appear as distinct assertions in `test-path-security-golden.ts`.
+
+**R5 — Prefix-boundary false negative.** The existing classes are matched with `startsWith` over strings carrying explicit trailing slashes. An artifact-root check built on `normalizeRepoRelativePath` compares against `<workspace>` and `<workspace>/`; a naive `startsWith(workspace)` without the separator admits `seonext/`. The shipped predicate already gets this right (exact equality or `${normalized}/` prefix). *Smallest safe fix:* extract that comparison verbatim rather than rewriting it. *Verification:* a fixture asserting `seonext/report.md` is refused while `seo` workspace is active — planning's W6 lists this; it must not be dropped as pedantic.
+
+**R6 — Test registration drift fails the build with a message that does not name the cause.** E3's exact-order assertion produces a target-drift diff, not "you forgot to update SANCTIONED_ADDITIONS." *Smallest safe fix:* make the three-part registration one checklist item per new test file, not three scattered ones. *Verification:* `bun run hooks:verify` after each new test file, not batched at the end.
+
+**R7 — Checksum staleness from test-file edits.** E4: the manifest pins test files, so editing `test-path-security-golden.ts` alone invalidates an entry. An executor who refreshes checksums after the source edits but before the test edits ships a stale manifest. *Smallest safe fix:* single final refresh, after S6's test edits, as the last action before verification. *Verification:* `bun run hooks:verify` immediately after the refresh, with no intervening edits.
+
+**R8 — Sibling collision on four shared surfaces (D13).** `validate-handoff-schema.ts`, `handoff-resolver.ts`, `checksums.json`, and `technical-seo-audit.md`. The checksum manifest is the sharpest: two issues refreshing it independently produce a conflict that resolves cleanly in git but leaves one issue's hashes stale. *Smallest safe fix:* whichever issue merges second re-runs `generate-checksums.ts` post-merge rather than resolving the conflict by hand. *Verification:* `bun run hooks:verify` on the merge result, not on either branch.
 
 # Simpler Alternative
 
-Pending independent implementation position from slot a.
+Skip the extraction (D1) and give `validateOutputPathPolicy` a direct call to the existing exported `validateWorkspaceArtifactRoot`, discarding its returned message array and treating empty-as-legal.
+
+This is fewer moving parts: no new exported symbol, no refactor of a function with existing coverage, no risk of the extraction changing input-side behavior — R3 disappears entirely.
+
+I do not recommend it, for two reasons that are both about direction of dependency. `validateWorkspaceArtifactRoot` is a private function inside a validation module that takes a `ManifestEntry` for its error messages; calling it from `path-security.ts` would mean either exporting it and constructing a fake manifest entry at the call site, or inverting the dependency so the infrastructure layer imports from the validation layer. Both are worse than the extraction. The existing edge already runs the other way — `validate-handoff-schema.ts` imports `normalizeRepoRelativePath` from `path-security.ts` — so extraction moves code *with* the grain and the alternative moves against it.
+
+It is worth reconsidering only if S2 turns out to be non-behavior-preserving in a way the input suite catches and the cause is not obvious. In that case, a direct call with a documented adapter is a legitimate fallback and should be raised rather than forced.
 
 # Checklist
 
-Pending independent implementation position from slot a.
+Settle before implementation synthesis closes:
+
+- [ ] Record the D8 step-2 narrowing as a refinement of D8, with the fifteen-phase enumeration as evidence, and the `test-verify` / `test-content-quality` gap as a named follow-up. (R1, S1)
+- [ ] Confirm the subroutine-catalog discriminator is derivable from the skill registry without a new frontmatter field or loader; if it is not, choose a different narrowing before any code. (R1)
+- [ ] Fix the stage ordering S2 → verify → S3 explicitly in the ordered steps, not as a suggestion. (R3)
+- [ ] Give every new test file one checklist item covering all three registration edits. (R6, E3)
+- [ ] Name `bun .claude/hooks/scripts/generate-checksums.ts` as the refresh command and place it after test edits. (R7, E4)
+- [ ] State the acceptance-test derivation rule so R2's tautology cannot pass review.
+
+Named surfaces the ordered plan must cover:
+
+- [ ] `.claude/hooks/infrastructure/path-security.ts` — extracted predicate; key-aware branch in `validateOutputPathPolicy`; revised message. (D1, D3, D5, D6, D7)
+- [ ] `.claude/hooks/validation/validate-handoff-schema.ts` — `validateWorkspaceArtifactRoot` onto the shared predicate with messages byte-identical; posture precedence in `validateHandoffOutputs`. (D1, D8)
+- [ ] `.claude/hooks/infrastructure/handoff-resolver.ts` — unmodified; verified to inherit the per-key rule. (D6, E1, E6)
+- [ ] `.claude/skills/test-audit-technical-seo/subroutines/phases/whole-skill-setup.md` and the three `dev-build-astro` subroutines — marker adoption after the precedence refactor. (D9, S4)
+- [ ] `.claude/workspaces/seo/blueprints/technical-seo-audit.md` plus every `technical-seo-audit` handoff fixture — atomic. (D10, S5)
+- [ ] `.claude/hooks/tests/test-path-security-golden.ts` — message plus the seven W6 path cases including both slash spellings and the `seonext/` boundary. (D5, D7, R4, R5)
+- [ ] `.claude/hooks/tests/test-handoff-schema-subroutine-contracts.ts` — the eight W6 posture cases plus a no-selection `dev-build-astro` case proving R1 closed.
+- [ ] New property test file(s) for D11 — with the three-part registration and the R2 derivation rule.
+- [ ] `.claude/hooks/tests/harness/state-fixtures.ts`, `.../temp-project-root.ts` — consumed, not extended. (D12, E2)
+- [ ] `package.json` `hooks:selftest` and `.claude/hooks/tests/test-hooks-selftest-sandbox-wiring.ts` `SANCTIONED_ADDITIONS` — appended in matching order. (E3)
+- [ ] `.claude/workflow/orchestrator/handoff-schema.md`, `.../input-manifest.md`, `.../invoke-contract.md`, `.claude/docs/input-manifests.md`. (D1, D3, D8)
+- [ ] `.claude/hooks/checksums.json` — single final refresh. (D13, E4, R7)
+- [ ] `.claude/docs/reference-index.md` — rows for added or materially re-described files.
+
+Preservation constraints for the executor:
+
+- [ ] `validateOutputPathPolicy` keeps its two-parameter signature. (D4, E1)
+- [ ] `validateWorkspaceArtifactRoot`'s three error strings are unchanged. (D1, R3)
+- [ ] `validateBatchOutputs` is not edited. (D8)
+- [ ] No new preload or guard invocation in any new test. (E5)
+- [ ] No new cache-reset or temp-root primitive. (D12, E2)
+- [ ] `validateOutputPaths` and `outputOverlayError` keep their existing loops; no unification in this issue. (E6)
+- [ ] Exactly one line-block changes under `.claude/workspaces/`. (D10)
 
 ## Rebuttal Addendum
 
-Pending rebuttal round 1 from slot a.
+### Rebuttal Round 1
+
+Written against slot B's independent implementation position only. Slot B's rebuttal addendum was not read.
+
+Both slots ran the RR1 enumeration independently and reached the same verdict: D8 step 2 as written is a verification regression, and it must be closed before the validator change ships. We disagree only on the instrument. Slot B is right and I am wrong.
+
+**1. I withdraw the subroutine-catalog discriminator. It is not derivable, and my own position conditioned it on being derivable.**
+
+My checklist item required confirming the discriminator comes from the skill registry "without a new frontmatter field or loader." It fails that test. `SkillInfo` carries `name`, `category`, `outputType`, `aliases`, `workspace`, `outputScope`, `inputs`, `produces`, `unitExecution`, `parallel_max`, `agent`, `path` — no subroutine catalog, and `skillInfoFromFrontmatter` populates nothing resembling one (`.claude/hooks/infrastructure/skill-registry.ts`). `subroutine-registry.ts` exports only per-id resolution and existence checks (`resolveSubroutinePath`, `subroutineFileExists`) plus loaders keyed by an already-known subroutine id; it has no enumerator (`.claude/hooks/infrastructure/subroutine-registry.ts`). Implementing my narrowing therefore means adding a directory-scan primitive to the registry layer solely to serve one validator branch.
+
+The one nearby surface that looks like a catalog — `SkillContextLoadingContract.subroutines: Record<string, string[]>` (`.claude/hooks/infrastructure/skill-registry.ts`) — is a context-loading map, not an authored inventory of what a skill can dispatch. Using it would be exactly the move slot B correctly rejected for `produces` during planning: a non-exhaustive proxy standing in for a contract it does not fully represent. My discriminator is the same error in a different field. Withdrawn.
+
+Slot B's remedy needs no new primitive at all: one frontmatter value, already parsed by the registry, already consulted by D8. On host-codebase fit it wins outright, and it leaves the operator-locked scope lock ("a skill-level bridge exempting handoffs whose resolved skill declares `output-type: log`") intact rather than adding a second condition to a decision the operator locked.
+
+**2. Slot B's remedy is right in kind and under-scoped in extent, and the reason is stronger than either of us stated.**
+
+`output-type` has no live consumer that distinguishes `log` from `artifact`. `parseSkillOutputType` narrows to the closed union (`.claude/hooks/infrastructure/skill-registry.ts`), and every downstream check tests non-null only: `validate-write-lane-reachability.ts` returns early on `contract.outputType === null`, and `validate-orchestrator-work.ts` gates on `owner.outputType !== null`. Slot B noted this as evidence the change is safe. It is also evidence of something larger: D8 step 2 is the **first** consumer to give the value authority over a validator verdict. Until now the field has been a descriptive label nothing enforced, so no declaration in the tree has ever been checked against behavior.
+
+That reframes the closure. Correcting `dev-build-astro` fixes the one false declaration both slots happened to find by tracing blueprint phases. It does not make the field trustworthy, and D8 step 2 needs it to be trustworthy across every skill it can resolve. Under slot B's remedy as written, `test-verify`'s two no-selection phases in `.claude/workspaces/strategy/blueprints/journey-strategy-audit.md` (`r0-substrate-verify`, `report-verify`) become deliverable-exempt on the strength of an unaudited label — a change of behavior justified by nothing anyone verified.
+
+I recommend slot B's instrument at slot B's scope plus one step: **audit all fourteen `output-type: log` skills against their live write behavior, correct every false declaration, and record the audit.** `dev-build-astro` is then one finding rather than the whole closure. Where the audit confirms a truthful `log` declaration, the exemption is earned; where it does not, the declaration is corrected exactly as slot B corrects this one. This keeps slot B's principle — repair the false signal instead of adding a heuristic over it — and applies it to the full set the new authority reaches.
+
+**3. Slot B's enumeration is 17; the real no-selection `dev-build-astro` population is 13.**
+
+Three of slot B's counts come from `.claude/workspaces/global/blueprints/_template.md`, where the `dev-build-astro` phase blocks sit inside a fenced ` ```yaml ` example under `## Sub-Phase Conventions` ("Example grouped execution"), not in the blueprint's phase declarations. A fourth is `.claude/workspaces/website/blueprints/technical-seo-fix.md` `apply-approved-fixes`, which does declare `subroutines: [targeted/apply-change]` — an explicit selection, governed by D8 step 1, not step 2. Removing those four leaves the 13 phases across five blueprints I enumerated.
+
+This changes no verdict; both counts establish the same hazard. It matters for two downstream items. The D11 property test enumerates blueprint phases, so a parser that treats fenced example YAML as declared phases will produce false findings against `_template.md` — the test must parse frontmatter, not the body. And the RR1 audit obligation needs the exact population, because "17 artifact-producing phases would be exempted" is not true as stated and would put a wrong number into the implementation record.
+
+**4. I adopt slot B's key-accurate error message over D7's flat wording.**
+
+Slot B's risk 2 is correct and better than my R4 framing. D7 says the message "names all three classes," which for a rejected `log_path` implies the artifact root is an available alternative for that key — false, and a message that misdescribes the rule is the same defect class this issue exists to close. Slot B's wording — `.spec`/`.temp` for all outputs, the active named artifact root additionally for deliverable keys — is the correct target. My R4 (pin both slash spellings as named fixtures rather than a comment) stands unchanged and composes with it.
+
+**5. Slot B's test wiring misses a required third edit that fails the build.**
+
+Slot B's direction 7 says to wire the new property test into `package.json` `hooks:selftest` and add its reference-index row. `hooks:selftest` targets are pinned by exact ordered equality: `JSON.stringify(targets) === JSON.stringify([...BASELINE_TARGETS, ...SANCTIONED_ADDITIONS])` in `.claude/hooks/tests/test-hooks-selftest-sandbox-wiring.ts`, with `SANCTIONED_ADDITIONS` a hand-maintained list in that same file. Appending to `package.json` alone produces a target-drift failure whose message names neither the omission nor the file to edit. Every new test file needs both edits, appended in matching order — my E3, unaddressed in slot B's position.
+
+**6. Slot B's harness assignment is right for two files and wrong for the third — and so was mine.**
+
+Slot B is correct that `test-handoff-resolver.ts` and `test-handoff-schema-subroutine-contracts.ts` already own temp roots and explicit cache resets: both call `createTempProjectRoot` at module scope and `resetWorkspaceCache()` around sentinel mutations (`.claude/hooks/tests/test-handoff-resolver.ts`, `.claude/hooks/tests/test-handoff-schema-subroutine-contracts.ts`). Overlay/full-envelope parity belongs there; I agree and it sharpens my E1.
+
+But `test-path-security-golden.ts` has neither. It requires exactly two functions from `path-security` and asserts message strings; it creates no temp root, writes no sentinel, and never touches the workspace cache (`.claude/hooks/tests/test-path-security-golden.ts`). Slot B's checklist item B4 places the other-workspace, absent-workspace, and slash-form artifact-root cases there — every one of which depends on ambient sentinel state that file cannot currently establish. My own position made the identical misassignment when it put "the seven W6 path cases" in the golden file, so this is a correction to both positions, not a point against slot B alone. The resolution: the golden file keeps the exact-message assertion and any case decidable without a workspace; the ambient-workspace path-policy cases go to a harness that already owns a temp root, rather than growing sentinel machinery inside a message-golden file.
+
+**7. Two smaller corrections.**
+
+Slot B's direction 2 keeps `validateWorkspaceArtifactRoot`'s own no-workspace and `global` branches for diagnostics while delegating "only the placement decision" to the shared predicate. That is defensible for message quality, but it leaves the refusal conditions stated in two places, which is the drift D1 exists to prevent. If the split is kept, the predicate must remain the sole authority for the verdict and a fixture must assert the two agree on the no-workspace and `global` cases; the input-side branches may then produce messages, never verdicts.
+
+Slot B's risk 6 says to "apply this issue after the agreed validator-lane predecessor." No such order is agreed. D13 explicitly records shared-surface ordering as carried, not resolved, and both sibling plans are unsynthesized. The ordering is an open dependency the implementation plan must state as open.
+
+**Where this leaves the merged plan.** Slot B's RR1 instrument replaces mine, at audit scope across all fourteen log-declared skills rather than the single correction. Slot B's error-message wording replaces D7's. Slot B's harness assignment holds for two files and is corrected for the third against both positions. My E3 registration protocol, E4 checksum blast radius, and S2-then-verify-then-S3 ordering stand unrebutted and remain in scope.
+
+### Rebuttal Round 2
+
+Written against the shared frozen fork brief `IF1-no-selection-posture-authority` in `implementation/plan.md` and this file. Slot B's round-2 response was not read.
+
+**Answer to the round-2 question: `output-type: log` plus catalog absence. I adopt slot B's rule and abandon my own.**
+
+My round-1 withdrawal of the catalog discriminator rested on one ground — no primitive exposes catalog presence, so the rule needs a new one. The frozen brief accepts that cost explicitly and points at the precedent I missed. That changes the calculus, and my round-1 conclusion does not survive it.
+
+**1. Catalog absence is not a heuristic; it is the exact complement of D8 step 1.**
+
+The framework already has a way to say "this phase's real target produces only logs": author the target in the phase and mark the subroutine `handoff_output_mode: log-only`. That is D8 step 1, and it is precisely the route D10 takes for `seo-spider-preflight` — the merged plan's own answer to its own reported failure. A no-selection bridge is therefore not a second, coarser way to express the same thing; it exists only for skills that have nothing to select. Catalog absence states that condition directly. Under my audited-`output-type` rule, the bridge instead overlaps step 1's territory: a catalog-bearing skill gets exempted by a skill-level label for work whose real targets the framework can name and mark. That is the same shape both slots already rejected in planning when we refused to let a coarse label outrank fine-grained targets — I was reintroducing it one layer up.
+
+**2. The primitive is cheaper than the brief states and lands as net deduplication.**
+
+A whole-tree subroutine enumerator already exists as the private `subroutineFiles` in the static posture scanner, including its `_`-prefixed-skill skip and its recursive `.md` walk (`.claude/hooks/validation/validate-subroutine-output-posture.ts` - `subroutineFiles`). The public subroutine registry owns per-target filesystem resolution and existence (`.claude/hooks/infrastructure/subroutine-registry.ts` - `resolveSubroutinePath`, `subroutineFileExists`), which is the correct home for a per-skill catalog-presence predicate by placement convention. So this is one small function beside functions of the same kind, with an existing walk to reuse rather than a parallel path invented for one validator branch. Two constraints on it: catalog presence must mean at least one `.md` under `subroutines/`, recursive, matching what the scanner counts — not mere directory existence, so a leftover empty directory cannot silently change a verdict; and the `_`-prefix skip convention must be preserved so template skills behave identically in both consumers. Reuse the enumerator where it removes duplication; do not restructure the scanner beyond that.
+
+**3. The partition is clean and falls on an existing category boundary.**
+
+Of the fourteen `output-type: log` skills, eleven are catalog-free and every one of them is an `admin-*` skill: `admin-activate-partner`, `admin-activate-workspace`, `admin-apply-framework-update`, `admin-create-resume-state`, `admin-design-mini-blueprint`, `admin-satellite-approve`, `admin-satellite-help`, `admin-satellite-mark-handoff`, `admin-satellite-reject`, `admin-satellite-resume`, `admin-satellite-status`. The three catalog-bearing ones are `dev-build-astro` (27), `test-verify` (14), and `test-content-quality` (3) (`.claude/skills/*/SKILL.md`, `.claude/skills/*/subroutines/`). The split is not a coincidence the rule exploits: admin skills perform one orchestrated action, dev and test skills dispatch targets. The rule therefore exempts exactly the class of skills for which "no selection" is the normal shape rather than a missing declaration.
+
+**4. Metadata drift — the required point where slot B's path is better, and where it is still exposed.**
+
+Catalog presence is re-derived from the filesystem on every run, so it cannot drift silently. `output-type` is a descriptive label that no consumer has ever enforced — every live check tests non-null only (`.claude/hooks/validation/validate-write-lane-reachability.ts`, `.claude/hooks/validation/validate-orchestrator-work.ts`) — and D8 is the first to give it authority. My round-1 audit was a one-time snapshot of a property that is not statically checkable, so its correctness begins decaying the moment it is written and nothing detects the decay. Under slot B's rule the audit is no longer load-bearing, which is the point.
+
+Slot B's path is not drift-free: a future catalog-free skill that declares `log` falsely is still exempt. That residual is real and I do not want it papered over. **Concrete mitigation I contribute:** pin the exempt set. A shipped-contract assertion enumerating the catalog-free `output-type: log` skills — today exactly the eleven `admin-*` skills above — makes any widening of the exemption a reviewed change rather than a silent one. It asserts membership, not behavior, and should say so; it is a review gate, not a verification claim. Adding a twelfth catalog-free log skill then fails the test until someone states that the exemption is intended.
+
+**5. Genuinely log-only catalog-bearing skills — the required point where slot B's path costs something.**
+
+`test-verify` and `test-content-quality` keep the deliverable requirement on no-selection phases even where their local planning genuinely writes only logs. That is not a regression — today every one of those phases already requires a deliverable — it is an improvement this issue declines to make. And the principled route for them is already in this plan: author the phase target and mark it `log-only`, exactly as D10 does for `seo-spider-preflight`. So the cost is that those phases follow the same path the issue already ships for its own reported case, later. Record it as a named follow-up alongside the D2 global-scope item, not as an unmet criterion.
+
+**6. `admin-activate-workspace` — the required acceptance case.**
+
+Catalog-free and `output-type: log`, so it is exempt under both paths (`.claude/skills/admin-activate-workspace/SKILL.md`). Acceptance criterion 3 passes under slot B's rule with no metadata edit and no audit. This case, which the seed named, is what the catalog-free partition was always about.
+
+**7. `dev-build-astro` reclassification — the required decision. My answer is: not in this issue.**
+
+Under the catalog rule `dev-build-astro` carries 27 subroutines and is therefore never exempt on skill posture, whatever its label says. Reclassifying it changes no validator verdict. Meanwhile this issue is the first change to give `log` versus `artifact` any authority at all, so flipping a frontmatter value during that transition carries blast radius nobody has audited, in exchange for no behavioral gain. Keep the diff to what the fix needs.
+
+The label is still false against the authored definition — "artifact = deliverable IS the work" versus "log = work elsewhere, this documents it" (`.claude/skills/_template/SKILL.md`) — and `dev-build-astro` builds the project rooted at its `inputs.output_path`. Record the correction as a named follow-up with that evidence. If the implementation synthesis prefers to land it anyway, it must be justified as truthful-metadata repair with an explicit statement that no validator verdict depends on it, and never presented as the RR1 closure — because under the adopted rule it is not.
+
+**What I withdraw and what stands.** Withdrawn: the audit of all fourteen `output-type: log` skills as the RR1 closure mechanism, and the reclassification of `dev-build-astro` as part of this issue. The truthfulness question the audit raised is real but is no longer load-bearing, and it belongs in the same follow-up as the reclassification. Standing unchanged from round 1: the E3 three-part test registration, the E4 checksum blast radius including test files, the S2-then-verify-then-S3 ordering, the correction of the phase enumeration to 13, and the correction of both positions' placement of ambient-workspace path cases in the sentinel-free `test-path-security-golden.ts`.
 
 ## Fidelity Audit
 
@@ -29,3 +231,6 @@ Pending.
 ## Addendum Log
 
 - 2026-08-07 — Placeholder file created during portable seed import.
+- 2026-08-07 — Slot A independent implementation position written against approved decisions D1-D13. Ran the RR1 enumeration: 15 blueprint phases across 6 blueprints dispatch an `output-type: log` skill with no subroutine selection, 13 of them `dev-build-astro`, so D8 step 2 as written is a verification regression rather than closing by construction. Recommended narrowing D8 step 2 by the subroutine-catalog discriminator (11 of 14 log skills have no catalog; the 3 that do are behind all 15 hazard phases). Established six execution facts: both policy call sites already pass the `outputs.*` key so D6 needs no signature change; D12's cache-reset and temp-root seams already exist and must be consumed rather than rebuilt; new test files require a three-part registration pinned by an exact-order assertion; checksums refresh via a direct script invocation and cover test files; `hooks:verify` runs under a pinned root-state guard that new fixtures must not duplicate; the two output-policy call sites are near-duplicates that should stay unmerged in this issue.
+- 2026-08-07 — Slot A implementation rebuttal round 1. Withdrew the subroutine-catalog discriminator: `SkillInfo` carries no catalog and `subroutine-registry.ts` exports no enumerator, so it needs a new primitive, and the nearest proxy is a context-loading map. Adopted slot B's instrument — correct the false `output-type` declaration — and widened it: `output-type` has no live consumer distinguishing `log` from `artifact`, so D8 step 2 is the first to give the field authority and all fourteen `log` skills need auditing, not just `dev-build-astro`. Corrected slot B's enumeration from 17 to 13 (three counts are fenced example YAML in `_template.md`; one phase declares an explicit selection). Adopted slot B's key-accurate error message over D7's flat wording. Raised the missing `SANCTIONED_ADDITIONS` edit in slot B's test wiring, and corrected both positions' placement of ambient-workspace path cases in the sentinel-free `test-path-security-golden.ts`.
+- 2026-08-07 — Slot A implementation rebuttal round 2 against frozen fork brief `IF1-no-selection-posture-authority`. Adopted slot B's rule: skill-posture exemption requires `output-type: log` **and** catalog absence. Reversed my round-1 withdrawal on the ground the brief supplied — a private whole-tree enumerator already exists in the posture scanner, so the predicate is one small function beside the registry's existing per-target resolution rather than a parallel path. Argued catalog absence is the exact complement of D8 step 1, not a heuristic. Verified the partition: 11 catalog-free log skills, all `admin-*`; 3 catalog-bearing (`dev-build-astro` 27, `test-verify` 14, `test-content-quality` 3). Withdrew the fourteen-skill audit as the RR1 closure and recommended **not** reclassifying `dev-build-astro` in this issue, since the catalog rule makes its label verdict-irrelevant; both demoted to one named follow-up. Contributed a drift mitigation: pin the catalog-free log-skill exempt set so widening is reviewed, asserting membership rather than behavior.
