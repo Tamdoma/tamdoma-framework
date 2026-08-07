@@ -1,25 +1,21 @@
 {
   "protocol": "issue-master-liveness/v2",
-  "observedAt": "2026-08-07T11:08:26.410Z",
+  "observedAt": "2026-08-07T11:17:50.722Z",
   "targetFingerprints": {
-    "issue:csp-contract-drift": "1686d0962fbc8fa5219acc3ff066c39b41fdaf7c1dabb51d42ff80ab3b293489",
-    "issue:export-schema-unvalidated": "273094b43eeebf842ac0db27e19b6915e3611766a8f577219205191e217b4b50",
-    "issue:intra-phase-dependency-undispatchable": "70913ed6ac080400b781789a74191e7ec71cf169a2dc60920c3772bdbdf7a60c",
-    "issue:output-declaration-unrepresentable": "e387acbee4f16636755b78cb4b9ca5c10bf98aaad89bffe34f6dcb36c444a213",
-    "issue:park-shape-unsatisfiable": "f869a1e7c1612b619770cc43b51c6f30a1d0cb32720d7af7b942427dd34435dc",
-    "issue:producer-regeneration-erasure": "07d144e627cc88dfe9ad104a747454c360602d230366a1b03c4c831d2bcbe41a",
-    "issue:render-behavior-unverified": "2d5002662876e8be563b483a1a570d4b591b53e56f591b26aecfefc0d84d49b8",
-    "issue:transport-auth-conflation": "601609f9a557ca769a03d460e58c1db4b0c3f34ef96b9967b7d32535f462f5a9",
-    "issue:unit-execution-mandate-overreach": "5d5d5869db8cb16f2b702409406ba62ac613acc1ea62eecd2573389b4c369d23"
+    "issue:csp-contract-drift": "e1b26afe763ba7f06aae04b9dba7d2436f1bc95ed251769f4229669fc759b4e7",
+    "issue:export-schema-unvalidated": "33d97ed139081a3a4ae5305a55021a2cf96dab75ab85b6bc09356687afc70dbb",
+    "issue:intra-phase-dependency-undispatchable": "2afbf9b31855438c6433cf5ef825eb1e0f167dd5a757b8420466a51247882401",
+    "issue:output-declaration-unrepresentable": "0632a85008a90dd2f93d49e25ebdd9c7dbf90df074af3c618e36664924e52e67",
+    "issue:park-shape-unsatisfiable": "79d8770c027bd71fe9484907dd1be6fcb17a9cf0f50b398d518822d8effc6892",
+    "issue:producer-regeneration-erasure": "590135f07343feadbaf5ba1f7d34c16dd765bb47e191b315ba140fceb0f49e9b",
+    "issue:render-behavior-unverified": "88d3c6d8ec93f0add7162ce80eaae47a46c4eaf2650db63a201384a20118b4ae",
+    "issue:transport-auth-conflation": "266aa7555afcdf763c42cc97ff7e21ad5ead57c99a4a85077e15999f6ce31d51",
+    "issue:unit-execution-mandate-overreach": "d2e8bd5152d71228888f592ac5af835e7e4751df36591686ee1841db2de8da4e"
   },
-  "boardFingerprint": "1a725ed8d7770e84a250a497096efcd0c881eb59c4b496991f94e12588e3c5a1",
+  "boardFingerprint": "177eaacbf404bec86ccf997f3b3791df6dc49381578655af7e8e10ca06527841",
   "changedSlugs": [
-    "csp-contract-drift",
     "export-schema-unvalidated",
-    "intra-phase-dependency-undispatchable",
-    "output-declaration-unrepresentable",
-    "park-shape-unsatisfiable",
-    "producer-regeneration-erasure"
+    "unit-execution-mandate-overreach"
   ],
   "authorizedActions": [],
   "authorizedActionFingerprint": null,
@@ -27,9 +23,21 @@
     "kind": "live",
     "coverage": [
       {
-        "targetKey": "issue:render-behavior-unverified",
-        "benchStateKeyFingerprint": "e2d3ef7e14363c62effd043be4d457c8147e84ecec0c5328d1928190a12b9ac1",
-        "reference": "d7",
+        "targetKey": "issue:export-schema-unvalidated",
+        "benchStateKeyFingerprint": "97a80910ae953c5d2835ed2812b2cf316db174e6d4bf46abd735066efa43f94e",
+        "reference": "d16",
+        "resumePolicy": "state-change-only"
+      },
+      {
+        "targetKey": "issue:output-declaration-unrepresentable",
+        "benchStateKeyFingerprint": "eb7cc3f89bf780f3ca14874ac9708a92f8680d1ca79245e2965435720fff298c",
+        "reference": "d11",
+        "resumePolicy": "cooldown-retry"
+      },
+      {
+        "targetKey": "issue:park-shape-unsatisfiable",
+        "benchStateKeyFingerprint": "8f75c6c54cb0f7174fc53a8b8fab8ee25e663d3ed97467c3664101e931270d95",
+        "reference": "d13",
         "resumePolicy": "state-change-only"
       },
       {
@@ -39,7 +47,7 @@
         "resumePolicy": "state-change-only"
       }
     ],
-    "cursor": "d7",
+    "cursor": "d16",
     "pid": 64240,
     "runId": "20260807T093319238Z-0000100216"
   },
@@ -52,10 +60,10 @@
       "issueMaster": {
         "selection": "matched",
         "paneId": "wJ:p1",
-        "revision": 40,
+        "revision": 48,
         "rootRefusal": null,
         "sessionId": "7b2191a4-0fda-4660-b85a-926f9cc65b84",
-        "stateChangeSeq": 480,
+        "stateChangeSeq": 537,
         "status": "working",
         "tabId": "wJ:t1"
       },
@@ -78,8 +86,8 @@
         "kind": "ok",
         "reasons": []
       },
-      "activityFingerprint": "ba8e56845a5e95de7e559b9c6597a990e1799be7ae8bcda2651abd825a32a0b9",
-      "lastActivityAt": "2026-08-07T11:06:21.288Z",
+      "activityFingerprint": "9bbc5ea1042c2518edd0f249e15fd5d021d6edd4975eabfdec7738a77772f41c",
+      "lastActivityAt": "2026-08-07T11:17:50.722Z",
       "lastSuccessfullyDeliveredActionFingerprint": null,
       "transport": {
         "kind": "idle"
