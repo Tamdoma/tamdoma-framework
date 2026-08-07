@@ -1,5 +1,5 @@
 protocol: completion-records/v3
-next_step: block.resolve
+next_step: check.review
 records:
   planning.position.a: complete
   planning.position.b: complete
@@ -18,7 +18,7 @@ records:
   implementation.rebuttal.round2.b: complete
   implementation.synthesize: complete
   fidelity.audit: faithful
-  implementation.execute: complete
+  repair.execute: complete
   blocked:
     events:
       - event: opened
@@ -31,5 +31,9 @@ records:
         route:
           kind: plan-amendment
           route_target: implementation
-merge_verdicts:
-  a: merge-ready
+      - event: resolved
+        block_id: 3072b8a2-8924-4ee7-b163-fadd45740ecd
+        slot: b
+        recorded_at: '2026-08-07T12:47:36.391Z'
+        resolution_action: implementation-plan-amended
+        resume_step: fidelity.audit

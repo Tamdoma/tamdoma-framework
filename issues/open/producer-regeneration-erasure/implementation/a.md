@@ -286,6 +286,50 @@ Code quality itself was not judged here; the standards stay advisory and are mea
 
 The synthesized implementation plan is a faithful execution of active planning decisions D1-D14. The bidirectional join is complete, the three planning-statement modifications are documented refinements that preserve each decision's substance, and the applicable advisory quality standards are present as execution constraints. No mismatch requires repair.
 
+**Attempt 2 — verdict: `faithful`.**
+
+**Audited revision:** the slot B plan amendment resolving block `3072b8a2-8924-4ee7-b163-fadd45740ecd`, whose terminal `## Addendum Log` entry reads "Slot B amended the implementation plan to resolve block `3072b8a2-8924-4ee7-b163-fadd45740ecd`: the root attempt remains mandatory, unchanged pre-suite `hooks:typecheck` failures require exact no-new comparison, the registered deploy suite must pass directly when unreachable in the root chain, and E7, E9, the execution join, acceptance, anchors, and tension record now state that evidence consistently."
+
+**Evidence read:** `planning/plan.md`, `implementation/plan.md`, and `advisory-quality-standards.md`. The peer's implementation position and rebuttal addendum were excluded as audit evidence.
+
+**Mismatch list: none.**
+
+### What the amendment changed
+
+The amendment is bounded to the root-verification claim: new finding I9, new judge-synthesis point 9, the D1 and D14 join-row verification cells, E7 items 5-6, E9 item 4, one acceptance criterion, two `## Grounding Anchors` entries, one `## Inputs Reviewed` line, and one `## Doc/Code Tensions` entry. No decision ID was added, renumbered, superseded, or reassigned; no scope, non-goal, deliverable, or E0-E6/E8 item changed.
+
+### The amendment does not contradict an active planning decision
+
+`bun run framework:verify` appears in planning exactly once, as the `Verify:` clause of W5's final item. It appears in no decision text (D1, D12, and D14 each state substance without naming the command) and in no planning `## Acceptance Criteria` line — all nine of those criteria are behavioral. The amendment therefore corrects a verification-method claim, not a decision.
+
+That claim is false against live repo state, and independently so. `framework:verify:core` opens with `hooks:verify:core`, whose first entry is `hooks:typecheck`, and `test:cf-workers-deploy` is the chain's last entry. `bun run hooks:typecheck` exits 2 in the **main checkout at `8bfec8dd`** on three diagnostics in unchanged `issues/.scripts/lifecycle/` files; the worktree adds one `maxAliases` diagnostic in the same unchanged area, caused by the worktree resolving root `js-yaml` 4.1.1 instead of the stamped `issues/.scripts/node_modules` `js-yaml` 5.2.2. The gate is red pre-change, for reasons the implementation plan's `## Non-Goals` explicitly excludes from repair ("No broad correction of ... the pre-existing project-wide TypeScript diagnostics"). Executing W5's `Verify:` clause literally is impossible without work the plan forbids.
+
+This is the same class of correction attempt 1 already cleared, and the plan handles it the same way: the "Verification-command divergence" tension already replaced planning's impossible `tsconfig.skills.json` pass claim with normalized no-new-diagnostics comparison. Applying a different standard to the second instance would be inconsistent.
+
+The amendment also strengthens rather than relaxes. Judge-synthesis point 9 keeps the root attempt mandatory, keeps a zero exit required once prerequisites are green, and states that any new prerequisite diagnostic, any deploy-suite failure, or any root failure after the suite becomes reachable remains blocking. It adds three evidence obligations the original single command did not carry: an exact normalized no-new-prerequisite comparison, registered-chain placement inspection, and a separate zero-exit run of the registered suite. E9 item 4 additionally forbids reporting the obstructed root command as a zero-exit pass.
+
+### Both join directions survive the amendment
+
+Forward: every active D1-D14 still carries implementation work and verification. The two amended cells retain both — D1 keeps "targeted diff review, direct suite, `skills:scan`" plus the root-gate attempt and prerequisite comparison; D14 keeps recorded pre-fix failures and the direct suite plus registered-script zero exit and root-chain placement inspection. No row was emptied.
+
+Reverse: the two replacement E7 items cite `D1, D12` and `D1, D12, D14` — all active, all in range — and each carries a non-empty, non-interactive `Verify:`. I9 is a finding and point 9 is synthesis prose; neither is an executable item requiring a basis. No superseded ID appears.
+
+### The four amended completion claims are factually true
+
+I verified each condition the amended `Verify:` clauses assert, in this pass: main reproduces exactly the three unchanged lifecycle diagnostics; the worktree adds only the `maxAliases` diagnostic in the same unchanged area; `grep -n "test:cf-workers-deploy" package.json` shows the script definition plus exactly one chain reference, positioned last in `framework:verify:core`; and `bun run test:cf-workers-deploy` exits 0 with 107 pass / 0 fail. The `[x]` marks are honest.
+
+### Advisory quality standards remain incorporated
+
+E8's six items and the `### Quality Self-Check` block are untouched by the amendment, so the execution constraints attempt 1 verified are unchanged and still present.
+
+### One observation that is not a mismatch
+
+The plan labels its three earlier planning-statement modifications explicitly ("Planning D6 correction", "Planning D7 correction", "Planning W6 correction") in `## Doc/Code Tensions`. This fourth correction is recorded in the same section with full substance — divergence, evidence, and resolution — but is titled "Review verification divergence resolved by bounded evidence" rather than naming planning W5 as the superseded surface. Traceability is present in substance; only the naming convention is inconsistent. This does not affect the join and requires no repair.
+
+### Conclusion (attempt 2)
+
+The amended implementation plan remains a faithful execution of active planning decisions D1-D14. The amendment corrects an impossible verification-method claim inherited from planning W5, replaces it with strictly more evidence while keeping the root gate mandatory and its failure modes blocking, and leaves every decision, join row, checklist basis, and advisory constraint intact. No mismatch requires repair.
+
 ## Addendum Log
 
 - 2026-08-07: Placeholder file created during portable seed import.
@@ -293,3 +337,4 @@ The synthesized implementation plan is a faithful execution of active planning d
 - 2026-08-07: Slot A implementation fidelity audit, attempt 1, verdict `faithful`. Bidirectional join verified complete across D1-D14 and all fifty E0-E9 checklist items. Three planning-statement modifications examined and cleared as refinements: the D6 `dump`-import correction, the D7 barrier strengthened to `installReviewWrapper`, and the W6 key-set-equality test replaced by path-resolution failure coverage. Advisory quality standards confirmed present as execution constraints in E8.
 - 2026-08-07: Slot A implementation rebuttal round 2 written against the frozen fork brief. F1 conceded to existing-precondition-first after verifying `assertArtifactAuthority` performs no writes and `installReviewWrapper` is the first mutation; requested D7's barrier be restated as `installReviewWrapper`. F2 answered with a merged rule placing the presence expectation on the D3 manifest entry rather than on the current schema's root `required` list. F3 held with three new `package.json` facts: three existing `bun test ./...` chain entries, a measured 1195 ms / 91-test cost, and confirmation that the planning brief's scope exclusion covers typecheck wiring only.
 - 2026-08-07: Slot A independent implementation position written. Findings I1-I13 grounded against live surfaces in this pass; the D13 writer table (I4), the `provisioned` type-hole probe (I5), and the two unrunnable verification commands (I1, I2) were verified by execution, not inspection alone.
+- 2026-08-07: Slot A implementation fidelity audit, attempt 2, verdict `faithful`, against slot B's block-`3072b8a2` plan amendment. Confirmed `bun run framework:verify` appears in planning only as W5's `Verify:` clause and in no decision text or acceptance criterion, so bounding it corrects a verification method rather than a decision; confirmed the gate is red pre-change in the main checkout at `8bfec8dd` for reasons the plan's Non-Goals exclude. Both join directions intact, the four amended completion claims verified true, advisory constraints untouched. One non-mismatch observation: the correction is not labeled "Planning W5 correction" like the plan's three earlier planning-statement corrections.
