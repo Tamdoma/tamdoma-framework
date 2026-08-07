@@ -2,9 +2,9 @@
 
 Seed: `issues/open/park-shape-unsatisfiable.md`
 
-Status: Synthesized; implementation-plan fidelity audit is required before execution readiness.
+Status: Synthesized and repaired after fidelity drift; a fresh implementation-plan fidelity audit is required before execution readiness.
 
-Plan revision: 2026-08-07 synthesis 1.
+Plan revision: 2026-08-07 synthesis 2.
 
 ## Inherited Intent Snapshot
 
@@ -41,7 +41,7 @@ Planning D1's phrase that the candidate must “carry” the selected role is sh
 1. **Park validation wording** — Step 2 item 4 validates that the parked candidate parses as a JSON object and declares `$schema: "handoff-v1"`, then applies `handoff.inputs.parked_handoff_role` without inference. It does not say the candidate carries a park-role field. Basis: D1, D7.
 2. **Boundary wording** — A short paragraph in Step 2 states that this step records a pointer and does not dispatch, and therefore must not assert, infer, or rewrite routing mode, target lists, or phase identity. Basis: D2, D3.
 3. **Dispatch documentation** — `### Mode-Independent Dispatch` distinguishes post-admission worker execution from admission. Blueprint-mode exact targets must match the active phase declaration; undeclared exact follow-up targets use a direct handoff retaining `blueprint` and `phase`. Mandatory exact ordered execution remains unchanged. Basis: D4.
-4. **Static proof** — The resume-state suite slices Step 2, proves the slice and both role-condition anchors exist, finds the asserting item by `$schema: "handoff-v1"`, rejects any `mode` requirement in that item, and checks short distinctive clauses for non-consumption. Basis: D5, D8.
+4. **Static proof** — The resume-state suite slices Step 2, proves the slice and both role-condition anchors exist, explicitly preserves the `reentry_reference` prohibition on `user_confirmation.proceed: false`, rejects a parked-candidate `mode: "blueprint"` requirement anywhere in the sliced section, keeps the narrower content-anchored check on the `$schema: "handoff-v1"` item, and checks short distinctive clauses for non-consumption. Basis: D5, D7, D8.
 5. **Runtime matrix** — The subroutine-contract suite uses `createHandoffValidationContext(() => resolvedEffectivePhases(...))` with one typed synthetic phase and an unregistered fixture skill. Eight literal encodings crossed with two roles produce 16 labeled cells. Basis: D3, D6, D7.
 6. **No fallback** — The complete matrix is required. A fixture problem blocks implementation for plan repair; it does not authorize a reduced matrix or locally reconstructed legality table. Basis: D6, D8.
 
@@ -51,7 +51,7 @@ Planning D1's phrase that the candidate must “carry” the selected role is sh
 |---|---|---|
 | `.claude/skills/admin-create-resume-state/SKILL.md` | Rewrite Step 2 item 4 and add the non-consumption paragraph. | Items 5-7, Steps 3-4, halt codes, and `Keep mode: blueprint` remain byte-unchanged. |
 | `.claude/workflow/skill-shape-contract.md` | Qualify admission versus worker execution and repair the blueprint follow-up row. | Mandatory exact ordered execution and Direct Mode no-target behavior remain unchanged. |
-| `.claude/hooks/tests/test-resume-state-contract.ts` | Add the guarded, content-anchored Step 2 static assertion. | Existing resume-state and runbook tests remain unchanged. |
+| `.claude/hooks/tests/test-resume-state-contract.ts` | Add the guarded, section-scoped and content-anchored Step 2 static assertion. | Existing resume-state and runbook tests remain unchanged. |
 | `.claude/hooks/tests/test-handoff-schema-subroutine-contracts.ts` | Add the injected-context 16-cell dispatch/park matrix beside the continuity fixtures. | Existing real-blueprint continuity negatives remain unchanged. |
 | `.claude/docs/reference-index.md` | Update the four existing rows for the skill, workflow contract, and two test suites. | Add no row and reword no unrelated entry. |
 
@@ -67,8 +67,8 @@ Read-only execution anchors: `.claude/hooks/validation/validate-handoff-schema.t
 
 ### 1. Add the proof-of-fix test while the defect is still present
 
-- [ ] In `.claude/hooks/tests/test-resume-state-contract.ts`, slice from `### Step 2: Validate Parked Handoff` to `### Step 3: Write Resume State`, assert both boundaries resolve, and assert the slice contains the `armed_gate` and `reentry_reference` condition text before evaluating the repaired contract. Basis: D5, D7. Verify: `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-resume-state-contract.ts` exits non-zero only on the new park-contract test while the old clause remains.
-- [ ] Locate the asserting numbered item inside the slice by its `$schema: "handoff-v1"` content, not by item number; assert that item does not contain a parked-candidate routing-mode requirement. Basis: D5, D8. Verify: the same pre-repair command reports the existing `mode: "blueprint"` clause as the negative-direction failure.
+- [ ] In `.claude/hooks/tests/test-resume-state-contract.ts`, slice from `### Step 2: Validate Parked Handoff` to `### Step 3: Write Resume State`, assert both boundaries resolve, and assert the slice contains the `armed_gate` condition plus the full `reentry_reference` condition, including its explicit prohibition on `user_confirmation.proceed: false`, before evaluating the repaired contract. Basis: D5, D7. Verify: `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-resume-state-contract.ts` exits non-zero only on the new park-contract test while the old clause remains, and removing the reentry prohibition from the sliced source makes the named assertion fail.
+- [ ] Reject a parked-candidate `mode: "blueprint"` requirement anywhere in the sliced Step 2 section. Also locate the asserting numbered item by its `$schema: "handoff-v1"` content, not by item number, and retain the narrower item-scoped routing-mode check as an additional diagnostic. Basis: D5, D8. Verify: the same pre-repair command reports the existing requirement as the section-scoped negative-direction failure; moving or duplicating that requirement elsewhere inside Step 2 still fails, while the legitimate Step 4 workspace-state instruction remains outside the slice.
 - [ ] Assert short distinctive positive clauses covering both “does not dispatch” and the prohibition on asserting routing mode, target lists, and phase identity; do not pin one full paragraph byte-for-byte. Basis: D2, D5. Verify: the same pre-repair command reports the absent non-consumption language as the positive-direction failure.
 
 ### 2. Repair the park and dispatch prose
@@ -105,7 +105,7 @@ Read-only execution anchors: `.claude/hooks/validation/validate-handoff-schema.t
 ### Park-role preservation
 
 - [ ] `armed_gate` still requires `user_confirmation.proceed: false`. Basis: D1, D7. Verify: focused resume-state suite exits zero and Step 2 item 5 is unchanged.
-- [ ] `reentry_reference` still requires finalized authorization and its prose still rejects explicit `proceed: false`. Basis: D1, D7. Verify: focused resume-state suite exits zero and Step 2 item 6 is unchanged.
+- [ ] `reentry_reference` still requires finalized authorization and its prose still rejects explicit `proceed: false`. Basis: D1, D7. Verify: the focused resume-state suite's named static assertion fails if the explicit-`proceed: false` prohibition is removed, and Step 2 item 6 is unchanged in this patch.
 - [ ] `INVALID_HANDOFF` remains the role-condition failure code. Basis: D1, D7. Verify: halt-table diff is empty.
 
 ### Dispatch preservation
@@ -153,9 +153,9 @@ The pre-repair red run in Ordered Execution Step 1 is expected to exit non-zero 
 1. Step 2 no longer requires or infers parked-candidate blueprint mode and applies the selected role from `handoff.inputs.parked_handoff_role` without inventing a candidate role field. Basis: D1.
 2. Step 2 explicitly says it records a pointer without dispatching and must not assert, infer, or rewrite routing mode, target lists, or phase identity. Basis: D2, D3.
 3. `skill-shape-contract.md` describes blueprint admission accurately while preserving mandatory exact ordered execution after admission. Basis: D4.
-4. The guarded, content-anchored static test fails when the non-consumption clauses disappear or a routing-mode requirement returns to the `$schema` assertion item, and it ignores the legitimate Step 4 workspace-state mode instruction. Basis: D5, D8.
+4. The guarded static test fails when the non-consumption clauses disappear or a parked-candidate `mode: "blueprint"` requirement appears anywhere in the sliced Step 2 section; it retains the content-anchored `$schema` item check as an additional diagnostic and ignores the legitimate Step 4 workspace-state mode instruction. Basis: D5, D8.
 5. The matrix contains exactly 16 labeled cells, asserts the six-valid/two-rejected dispatch truth table before the implication, and proves every dispatch-valid encoding park-ready under both legal roles through the real validator and role predicate. Basis: D3, D6, D7.
-6. Legal reentry cells omit `user_confirmation`; armed cells use `proceed: false`; finalized authorization is fixture-local and reset after the matrix. Basis: D7.
+6. Legal reentry cells omit `user_confirmation`; armed cells use `proceed: false`; finalized authorization is fixture-local and reset after the matrix; and the static Step 2 assertion fails if the `reentry_reference` prohibition on explicit `user_confirmation.proceed: false` is removed. Basis: D7.
 7. Existing production validator, freshness predicate, schemas, authorization conditions, runbooks, and real-blueprint continuity tests are unchanged. Basis: D4, D7, D8.
 8. Exactly four existing reference-index rows are current and no new row is added. Basis: D9.
 9. Advisory quality evidence is complete for changed TypeScript and Agent Markdown surfaces without installing measurement-only dependencies. Basis: D10.
@@ -163,7 +163,7 @@ The pre-repair red run in Ordered Execution Step 1 is expected to exit non-zero 
 
 ## Done Means
 
-The park skill constrains only candidate identity and the externally selected role evidence it consumes; the workflow contract matches live admission behavior; the static assertion proves the prose fix; the injected 16-cell matrix locks `dispatch-valid ⇒ parkable` without production-fixture noise; both authorization guards and all dispatch-side code remain unchanged; index rows are current; advisory evidence is recorded; and every final verification command exits zero.
+The park skill constrains only candidate identity and the externally selected role evidence it consumes; the workflow contract matches live admission behavior; the section-scoped static assertion proves the prose fix and preserves the stricter reentry prohibition; the injected 16-cell matrix locks `dispatch-valid ⇒ parkable` without production-fixture noise; both authorization guards and all dispatch-side code remain unchanged; index rows are current; advisory evidence is recorded; and every final verification command exits zero.
 
 ## Grounding Anchors
 
@@ -190,7 +190,7 @@ The park skill constrains only candidate identity and the externally selected ro
 - `admin-create-resume-state/SKILL.md` Step 2 currently requires parked-candidate `mode: "blueprint"`, while `validateBlueprintContinuity` rejects blueprint mode with exact targets when the active phase declares none. The direct encoding remains dispatch-valid. Repaired by D1-D3 without changing validator code.
 - `skill-shape-contract.md` says dispatch is mode-independent without distinguishing admission, while live blueprint admission compares exact targets with the active phase declaration. Repaired doc-side by D4.
 - Planning D1 says the candidate “carries” the selected role, while the live skill obtains the role from `handoff.inputs.parked_handoff_role` and the resume-state schema persists it. This implementation brief sharpens D1 to apply the invoking role without adding a candidate field.
-- Planning Workstream 1's bare-token verification contradicts D2's required routing-mode sentence. The implementation assertion targets the `$schema` item and required non-consumption clauses instead.
+- Planning Workstream 1's bare-token verification contradicts D2's required routing-mode sentence. The implementation assertion instead rejects the parked-candidate requirement across the sliced Step 2 section, retains the `$schema` item check as an additional diagnostic, and asserts the required non-consumption clauses.
 - Step 2's `reentry_reference` prose rejects explicit `proceed: false`, while `predicateParkedHandoffRole` checks only finalized authorization on that branch. Recorded but not repaired; legal matrix rows omit confirmation and the static assertion preserves the prose condition.
 
 ## Addendum Log
@@ -198,3 +198,5 @@ The park skill constrains only candidate identity and the externally selected ro
 - 2026-08-07 — Scaffolded during portable seed import. No implementation content until planning approval.
 - 2026-08-07 — Auto round-2 classification found no observable behavior or policy fork after slot A conceded the role-field and matrix-mechanism disagreements; no round 2 required.
 - 2026-08-07 — Slot B synthesized implementation revision 1, adopting injected-context isolation, hardened static assertions, the measured matrix truth table, explicit advisory quality constraints, and no fallback.
+- 2026-08-07 — Slot B repaired fidelity-audit attempt 1 drift in revision 2: restored D5's section-scoped negative assertion and D7's durable static assertion for the `reentry_reference` explicit-`proceed: false` prohibition; all other execution decisions remain unchanged.
+- 2026-08-07 — Slot B re-synthesized revision 2 after fidelity repair, re-evaluated both implementation positions and rebuttals, aligned the target-surface and tension summaries with the repaired static-test scope, found no new fork, and routed the plan to a fresh fidelity audit.
