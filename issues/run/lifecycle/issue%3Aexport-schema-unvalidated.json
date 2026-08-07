@@ -2,9 +2,9 @@
   "protocol": "artifact-registry/v1",
   "target": {
     "target": "issue",
-    "slug": "generated-export-schema-unvalidated"
+    "slug": "export-schema-unvalidated"
   },
-  "target_key": "issue:generated-export-schema-unvalidated",
+  "target_key": "issue:export-schema-unvalidated",
   "artifacts": [
     {
       "kind": "tab",

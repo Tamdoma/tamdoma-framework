@@ -1,49 +1,85 @@
 {
   "protocol": "issue-master-liveness/v2",
-  "observedAt": "2026-08-07T09:14:57.911Z",
-  "targetFingerprints": {},
-  "boardFingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "changedSlugs": [],
+  "observedAt": "2026-08-07T11:08:26.410Z",
+  "targetFingerprints": {
+    "issue:csp-contract-drift": "1686d0962fbc8fa5219acc3ff066c39b41fdaf7c1dabb51d42ff80ab3b293489",
+    "issue:export-schema-unvalidated": "273094b43eeebf842ac0db27e19b6915e3611766a8f577219205191e217b4b50",
+    "issue:intra-phase-dependency-undispatchable": "70913ed6ac080400b781789a74191e7ec71cf169a2dc60920c3772bdbdf7a60c",
+    "issue:output-declaration-unrepresentable": "e387acbee4f16636755b78cb4b9ca5c10bf98aaad89bffe34f6dcb36c444a213",
+    "issue:park-shape-unsatisfiable": "f869a1e7c1612b619770cc43b51c6f30a1d0cb32720d7af7b942427dd34435dc",
+    "issue:producer-regeneration-erasure": "07d144e627cc88dfe9ad104a747454c360602d230366a1b03c4c831d2bcbe41a",
+    "issue:render-behavior-unverified": "2d5002662876e8be563b483a1a570d4b591b53e56f591b26aecfefc0d84d49b8",
+    "issue:transport-auth-conflation": "601609f9a557ca769a03d460e58c1db4b0c3f34ef96b9967b7d32535f462f5a9",
+    "issue:unit-execution-mandate-overreach": "5d5d5869db8cb16f2b702409406ba62ac613acc1ea62eecd2573389b4c369d23"
+  },
+  "boardFingerprint": "1a725ed8d7770e84a250a497096efcd0c881eb59c4b496991f94e12588e3c5a1",
+  "changedSlugs": [
+    "csp-contract-drift",
+    "export-schema-unvalidated",
+    "intra-phase-dependency-undispatchable",
+    "output-declaration-unrepresentable",
+    "park-shape-unsatisfiable",
+    "producer-regeneration-erasure"
+  ],
   "authorizedActions": [],
   "authorizedActionFingerprint": null,
   "driver": {
     "kind": "live",
-    "coverage": [],
-    "cursor": null,
-    "pid": 58412,
-    "runId": "20260807T074032736Z-0000011468"
+    "coverage": [
+      {
+        "targetKey": "issue:render-behavior-unverified",
+        "benchStateKeyFingerprint": "e2d3ef7e14363c62effd043be4d457c8147e84ecec0c5328d1928190a12b9ac1",
+        "reference": "d7",
+        "resumePolicy": "state-change-only"
+      },
+      {
+        "targetKey": "issue:unit-execution-mandate-overreach",
+        "benchStateKeyFingerprint": "24418f0cf9be798c5e1979d34147ada72667d6026319c65bec01c9730af77843",
+        "reference": "d5",
+        "resumePolicy": "state-change-only"
+      }
+    ],
+    "cursor": "d7",
+    "pid": 64240,
+    "runId": "20260807T093319238Z-0000100216"
   },
   "health": {
-    "kind": "dead",
-    "reasons": [
-      "wJ:wrong-root"
-    ]
+    "kind": "ok",
+    "reasons": []
   },
   "lanes": {
     "wJ": {
       "issueMaster": {
-        "selection": "wrong-root",
+        "selection": "matched",
         "paneId": "wJ:p1",
-        "revision": 14,
-        "sessionId": "5f7da2db-6899-4391-8e87-1df1269fb280",
-        "stateChangeSeq": 97,
-        "status": "idle",
+        "revision": 40,
+        "rootRefusal": null,
+        "sessionId": "7b2191a4-0fda-4660-b85a-926f9cc65b84",
+        "stateChangeSeq": 480,
+        "status": "working",
         "tabId": "wJ:t1"
       },
       "identity": {
-        "kind": "absent"
+        "kind": "selected",
+        "declaration": {
+          "protocol": "session-registry/v1",
+          "sessionId": "7b2191a4-0fda-4660-b85a-926f9cc65b84",
+          "workspaceId": "wJ",
+          "paneId": "wJ:p1",
+          "cwd": "D:\\Code\\Tamdoma\\tamdoma-framework",
+          "declaredAt": "2026-08-07T10:28:38.609Z",
+          "claimantPid": 74496,
+          "claimantStartedAt": "2026-08-07T06:53:14.7413980Z",
+          "claimantExecutable": "claude.exe"
+        }
       },
-      "degradedReasons": [
-        "wrong-root"
-      ],
+      "degradedReasons": [],
       "health": {
-        "kind": "dead",
-        "reasons": [
-          "wrong-root"
-        ]
+        "kind": "ok",
+        "reasons": []
       },
-      "activityFingerprint": null,
-      "lastActivityAt": null,
+      "activityFingerprint": "ba8e56845a5e95de7e559b9c6597a990e1799be7ae8bcda2651abd825a32a0b9",
+      "lastActivityAt": "2026-08-07T11:06:21.288Z",
       "lastSuccessfullyDeliveredActionFingerprint": null,
       "transport": {
         "kind": "idle"
@@ -51,7 +87,7 @@
       "lastWake": null,
       "rotation": {
         "kind": "monitoring",
-        "session_id": null
+        "session_id": "7b2191a4-0fda-4660-b85a-926f9cc65b84"
       }
     }
   },
