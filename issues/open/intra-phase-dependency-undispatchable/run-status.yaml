@@ -1,5 +1,5 @@
 protocol: completion-records/v2
-next_step: implementation.position.a
+next_step: implementation.synthesize
 records:
   planning.position.a: complete
   planning.position.b: complete
@@ -7,3 +7,10 @@ records:
   planning.rebuttal.round1.b: complete
   planning.rebuttal.round2.classify: not-required
   planning.synthesize: complete
+  implementation.position.a: complete
+  implementation.position.b: complete
+  implementation.rebuttal.round1.a: complete
+  implementation.rebuttal.round1.b: complete
+  implementation.rebuttal.round2.classify: required
+  implementation.rebuttal.round2.a: complete
+  implementation.rebuttal.round2.b: complete
