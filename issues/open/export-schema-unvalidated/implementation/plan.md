@@ -329,9 +329,9 @@ Verification evidence: all 17 gate cases returned their expected exit codes and 
 - Checked by slot: A
 - Checker LLM: claude-opus-5[1m] (session-reported model)
 - Addendum authored by: A
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: D1-D18 are implemented and the 13-case gate corpus, serializer determinism, semantic hook assertion, registry entry, package registration, and worktree index audit all pass. Two defects block merge: both new scripts stack-trace instead of emitting their contracted diagnostic when the desired state lacks `_metadata.import_requirements`, and two implemented gate checks have no negative fixture.
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting peer verdict
+- Summary: Re-check of the C-fix repair. Both required fixes are verified: missing or non-object `_metadata.import_requirements` now yields one `GTM_IMPORT_INTENT_INVALID`/`MISSING_IMPORT_INPUT` line with no stack trace and no output file, and `internal-field-fail`/`duplicate-import-id-fail` independently reach the two previously unexercised gate checks. The 17-case self-test, apply-gate self-test, analytics contracts, verification-gates, contracts verification, skills scan, preservation diffs, and the live worktree index audit all pass. No blocking finding remains.
 
 #### Fix Checklist
 
@@ -348,16 +348,51 @@ Verification evidence: all 17 gate cases returned their expected exit codes and 
 
 These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
 
-- AQ-DRY-01 — medium — DRY — `CLARITY_TAG_NAME`, `CLARITY_VARIABLE_NAME`, and `INTERNAL_KEYS` are declared identically at `serialize-gtm-import.js:11-13` and `verify-gtm-import.js:19-21` while both files already `require('./gtm-import-rules.js')`; re-inlined single-source constants are reportable below the clone-family floor (SonarQube/Sonar way). Move the three declarations into the shared rules module.
-- AQ-DRY-02 — medium — DRY — `referencedVariableNames` is byte-identical at `serialize-gtm-import.js:143-150` and `verify-gtm-import.js:232-239` (8 lines, roughly 60 tokens, below the 100-token/10-line clone-family threshold); export the one pure helper from the rules module both files already import.
-- AQ-COMPLEXITY-01 — medium — Complexity — `verifySerializerFixtures` (`verify-gtm-import.js:399-448`) measured 12 by manual decision-point count against the advisory 10 (McCabe/NIST), counting one `every` predicate, four `if` guards, two `for` loops, and one two-condition `||`; its body is 49 physical lines against the 50 band. Split the determinism check, the checked-in golden comparison, and the must-fail group into three helpers.
-- AQ-DRY-03 — low — DRY — `serialize-gtm-import.js:128` inlines `consentStatus: 'required'` while `hasRequiredClarityConsent` encodes the same constant in the rules module; export the status literal alongside `IMPORT_CONSENT_TYPE_PARAMETER`.
-- AQ-CLEANUP-01 — low — Dead code and resources — `verifySerializerFixtures` creates a `fs.mkdtempSync` directory per run and never removes it; 17 `gtm-import-*` directories are already present in the system temp root, and this self-test runs inside `framework:verify:core`. Add `fs.rmSync(tempRoot, { recursive: true })` before each return.
-- AQ-ELEGANCE-01 — low — Elegance — `GtmImportInputError`'s constructor (`verify-gtm-import.js:29-31`) only forwards to `super(message)`, adding an element that reveals nothing (Beck, fewest elements); delete the constructor and keep the subclass.
-- AQ-SPEED-01 — no exceedance — Execution speed — the 13-case self-test measured 312 ms wall time against the registered 15 000 ms `timeout_ms` gate budget; the loop scan found only bounded traversals with no repeated parsing or I/O inside a nested loop.
-- AQ-COGNITIVE-01 — not measured — Readability — `eslint-plugin-sonarjs` is not installed, so SonarSource cognitive complexity was not computed; no dependency was installed to produce it. The smallest analyzer that would is `eslint-plugin-sonarjs`.
+- AQ-DRY-01 — high — DRY and clones — exact-hash grouping over the 17 fixture directories finds an eleven-member, 67-line `gtm-desired-state.json` full-file clone family, above the 10-line/100-token clone-family floor (SonarQube/Sonar way). The Quality Self-Check records the plan-contract conflict: Stage 4 requires each negative fixture directory to carry its own independently inspectable boundary set, so runtime materialization would contradict the active contract. Smallest remedy inside that constraint is a shared base desired state plus per-case overlay, which requires a plan amendment rather than a review fix.
+- AQ-SCOPE-01 — low — Scope precision — `write-deliverables.md` Step 10's outputs.json condition was changed from `{IF mode == "apply":}` to `{IF mode == "apply" AND api_results exists:}`, which reconciles an unrelated historical output list that Stage 3 explicitly excluded. It is a one-line consistency correction that makes the summary agree with Step 7's own condition and cannot regress behavior, so it is recorded rather than required. Smallest remedy is reverting that one condition.
+- AQ-DRY-02 — no exceedance — DRY, prior round resolved — the three re-inlined constants, `referencedVariableNames`, and the `consentStatus` literal now live once in `gtm-import-rules.js:1-13,53-60` and both consumers import them; no clone family of at least 100 tokens and 10 lines remains in the three new scripts.
+- AQ-COMPLEXITY-01 — no exceedance — Complexity, nesting, size, and signatures — `verifySerializerFixtures` is now a five-helper composition (`verify-gtm-import.js:565-578`), and manual decision-point counting puts the new-script maximum at `resolveApplicability` with cyclomatic 10 against the advisory 10 (McCabe/NIST), nesting 1, 28 body lines against 50, and 1 parameter against 3.
+- AQ-CLEANUP-01 — no exceedance — Dead code and resources — every `fs.mkdtempSync` root is removed in a `finally` block (`verify-gtm-import.js:540-542,560-562,575-577`); all eleven rules exports have named consumers in the serializer, gate, or hook test; `package.json` adds two scripts with no dependency or lockfile change.
+- AQ-ELEGANCE-01 — no exceedance — Elegance — the forwarding-only `GtmImportInputError` constructor is gone (`verify-gtm-import.js:30-31`); no information-free comment, fallback path, or mode flag was added.
+- AQ-SPEED-01 — no exceedance — Execution speed — the 17-case self-test plus serializer determinism, reordering, stale-output, inapplicable-retention, and fidelity-mutation checks measured 0.65 s wall time against the registered 15 000 ms `timeout_ms` gate budget; loop inspection found only bounded resource and fixture traversals.
+- AQ-COGNITIVE-01 — not measured — Readability — `eslint-plugin-sonarjs` is absent from `node_modules/.bin`, so SonarSource cognitive complexity was not computed and cyclomatic complexity was not substituted for it. The smallest analyzer that would produce it is `eslint-plugin-sonarjs`.
 - AQ-MI-01 — not measured — Maintainability — no Halstead or maintainability-index reporter is installed, so the Visual Studio rebased index was not computed; a line-count proxy was not substituted.
-- AQ-SURFACE-01 — not applicable to this diff — Tier-2 surfaces — no Python, CSS, HTML/accessibility, or web-performance surface changed, so those bands were not measured.
+- AQ-DUPLICATE-DENSITY-01 — not measured — DRY — `jscpd` is absent, so changed-line duplicate density was not measured; exact-hash grouping was used instead and is reported as AQ-DRY-01.
+- AQ-SURFACE-01 — not applicable to this diff — Tier-2 surfaces — no Python, CSS, HTML/accessibility, web-performance, or browser-rendered surface changed, so those bands were not measured.
+
+### Review - B
+
+- Last review date: 2026-08-07
+- Checked by slot: B
+- Checker LLM: OpenAI Codex (Pi session; exact model label not exposed to assistant)
+- Addendum authored by: B
+- Issue state: D-merge
+- Merge readiness: merge-ready, advanced to D-merge
+- Summary: Independent base-to-HEAD review found no mandatory defect. Review A's repairs, the exact consumer consent shape, stale-output removal, branch applicability, fidelity checks, preservation boundaries, registrations, and targeted verification all pass; slot A's merge-ready verdict was already recorded, so slot B's matching verdict advances the issue automatically.
+
+#### Fix Checklist
+
+- [x] No required fixes remain in slot B's review.
+- [x] Review A's structured missing/non-object import-intent diagnostics and independent internal-field/duplicate-ID negative cases are repaired and verified.
+- [x] The emitted consent parameter exactly includes `key: "consentType"`; bare-array and missing-key fixtures fail.
+- [x] Serializer and writer cleanup prevent stale conditional output, and inapplicable apply-elected/`ga4-direct` branches reject retained imports.
+- [x] Determinism, local references, required values, bidirectional resource-name fidelity, measurement/Clarity value fidelity, and Clarity-disabled behavior are covered by the 17-case corpus and focused mutations.
+- [x] All preservation-only surfaces remain byte-clean, the worktree index audit reports no drift, and no issue-owned failure remains in reached verification.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-DRY-01 — high — DRY and clones — exact SHA-256 grouping reproduces an eleven-member, 67-line desired-state full-file clone family, above the 100-token/10-line report floor; complete independently inspectable fixture directories are required by Stage 4 and Review A, so the smallest remedy is a plan amendment allowing shared-base-plus-overlay fixture generation.
+- AQ-SIZE-01 — low — Function size context — modified pre-existing TypeScript `run` measures 117 physical body lines versus the advisory 50, improved from 122 at the implementation base; the smallest remedy is a separately scoped test-orchestration split.
+- AQ-SCOPE-01 — low — Scope precision — `write-deliverables.md` also tightens the existing outputs-summary condition from apply mode alone to apply mode with `api_results`; it agrees with Step 7 and changes no execution behavior, while the smallest remedy is reverting that one summary condition.
+- AQ-COMPLEXITY-01 — no exceedance — Complexity, nesting, size, and signatures — the TypeScript-AST measurement over 122 function-like nodes reproduces new-script maxima of rules `7/1/9/1`, serializer `6/3/26/3`, and verifier `10/4/34/3` against the 10/4/50/3 bands; no remedy is indicated.
+- AQ-DEAD-CODE-01 — no exceedance — Dead code and resources — every shared-rules export has a named consumer, both scripts and both package commands are invoked, temporary roots are removed in `finally`, and no dependency or lockfile was added; no remedy is indicated.
+- AQ-SPEED-01 — no exceedance — Execution speed — the 17-case self-test plus serializer/applicability/fidelity mutations completed in 0.68 seconds against the 15-second gate budget, with only bounded traversals; no remedy is indicated.
+- AQ-COGNITIVE-01 — not measured — Readability — `eslint-plugin-sonarjs` is absent, so Sonar cognitive complexity was not fabricated; that plugin is the smallest optional analyzer.
+- AQ-MAINTAINABILITY-01 — not measured — Maintainability — no Halstead/MI reporter is installed, so the Visual Studio rebased maintainability index was not fabricated; a compatible JS Halstead/MI reporter is the smallest optional analyzer.
+- AQ-DUPLICATE-DENSITY-01 — not measured — DRY — `jscpd` is absent, so changed-line duplicate density was not measured; that tool is the smallest optional analyzer, while exact-hash clone evidence is reported under AQ-DRY-01.
+- AQ-SURFACE-01 — not applicable to this diff — Tier-2 surfaces — no Python, CSS, HTML/accessibility, web-performance, or browser-rendered behavior changed, so those bands were not measured.
 
 ### Review - qa
 
@@ -424,6 +459,8 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 
 ## Addendum Log
 
+- 2026-08-07 - Contract review, slot B, checker LLM OpenAI Codex (Pi session; exact model label not exposed to assistant). Base-to-HEAD review found no mandatory defect; Review A repairs, exact consent key, stale-output handling, 17-case/mutation coverage, preservation, registration, and targeted checks pass. Verdict merge-ready; 10 advisory items recorded, one high, two low, three not measured, and one non-applicable surface group.
+- 2026-08-07 - Contract re-check, slot A, checker LLM claude-opus-5[1m]. Verified both Review A required fixes against the live worktree: structured `GTM_IMPORT_INTENT_INVALID`/`MISSING_IMPORT_INPUT` diagnostics with no stack trace and no residual output, and `internal-field-fail`/`duplicate-import-id-fail` reaching the previously unexercised checks. 17-case gate self-test, apply-gate self-test, analytics contracts, verification-gates, contracts verification, skills scan, preservation diffs, and the `--worktree` index audit pass; the four `issues/.scripts/lifecycle/` typecheck diagnostics remain pre-existing and untouched by this diff. Verdict merge-ready; 11 advisory items recorded, one high (AQ-DRY-01 fixture clone family retained under the Stage 4 contract), one low scope note, three `not measured`, one non-applicable surface group.
 - 2026-08-07 - C-fix QA repair pass verified Review A diagnostics and negative cases, exact consent-key and stale-output behavior, medium AQ repairs, 77-path quality evidence, preservation, and targeted checks; only unchanged full-suite blockers and the absent plan-mode fixture remain open.
 - 2026-08-07 - Contract review, slot A, checker LLM claude-opus-5[1m]. Verified D1-D18 against the live worktree diff: 13-case gate self-test, apply-gate self-test, serializer determinism and reordering stability, semantic Clarity hook assertion, gate registry element, package registration, contracts verification, and the `--worktree` index audit all pass, and every preservation boundary is byte-clean. Two required fixes recorded in `### Review - A`: both new scripts stack-trace instead of emitting their contracted diagnostic when `_metadata.import_requirements` is absent, and the internal-field and import-side duplicate checks have no negative fixture. Ten advisory items recorded, two `not measured` (cognitive complexity, maintainability index) and one non-applicable surface group. Confirmed the QA pass's disclosure that `framework:verify` stops on four unchanged `issues/.scripts/lifecycle/` diagnostics that fail identically on `main`; not a regression from this issue. State advanced `C-ready -> C-fix`.
 - 2026-08-07 - Mandatory QA reviewer pass. Independently audited the 61-path live diff against D1-D18, all regressions, preservation boundaries, package/index registration, and advisory quality evidence; corrected two stale Quality Self-Check evidence statements, checked 42 verified plan items, and left six historical, advisory, or baseline-blocked items open in `### Review - qa`.

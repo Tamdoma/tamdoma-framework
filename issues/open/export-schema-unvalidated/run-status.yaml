@@ -1,5 +1,5 @@
 protocol: completion-records/v2
-next_step: check.review
+next_step: merge.park
 records:
   planning.position.a: complete
   planning.position.b: complete
@@ -17,3 +17,6 @@ records:
   implementation.synthesize: complete
   fidelity.audit: faithful
   repair.execute: complete
+merge_verdicts:
+  a: merge-ready
+  b: merge-ready
