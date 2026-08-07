@@ -1,5 +1,5 @@
 protocol: completion-records/v3
-next_step: check.review
+next_step: repair.execute
 records:
   planning.position.a: complete
   planning.position.b: complete

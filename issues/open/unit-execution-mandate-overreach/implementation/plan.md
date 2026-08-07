@@ -273,6 +273,43 @@ Verification context: the focused mandate fixture passed 16/16, the batch-prep f
 
 ## Review Addendum
 
+### Review - A
+
+- Last review date: 2026-08-07
+- Checked by slot: A
+- Checker LLM: claude-opus-5[1m] (session-reported model identifier)
+- Addendum authored by: A
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The seven-file patch satisfies D1-D12 and every acceptance case; I independently reproduced all six W7 command outcomes, and the three full-repository commands reproduce exactly the permitted baselines. The only remaining gap is that the plan's own completion record still reports those gates as unmet.
+
+#### Fix Checklist
+
+- [ ] Bring the W2/W3/W6/W7 completion record in line with the post-amendment verification outcome. Eight checklist items are still unchecked (`W2` items 1, 3, 6; `W3` item 8; `W6` item 3; `W7` items 4, 5, 6) even though each is satisfied, so the plan asserts on its face that implementation and verification are incomplete. This contradicts `## Done Means` and acceptance criterion 9.
+  - [ ] Check `W2` items 1, 3, and 6. Re-verified: `dispatchCarriesUnitEvidence` is present immediately before `validateUnitExecutionEntries` and reads only `handoffInputs`, `workItems`, and `entries`; `workItems` is threaded from both `validateNonParallelizableSkill` and `validateUnitExecutionGate`; and the validator diff leaves `validateInternalParallelSkill`, `validateBatchedParallelSkill`, the all-batch short-circuit, mixed-mode refusal, `missing-batch-infrastructure`, and `validateParallelWorkItems` untouched (`.claude/hooks/validation/validate-parallel-execution.ts`, 19 changed lines).
+  - [ ] Check `W3` item 8. `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-parallel-with-phase-flow.ts` exits 0 when run directly.
+  - [ ] Check `W6` item 3. The `### Quality Self-Check` already covers unused imports/helpers, duplicated parsing, clone families, nesting, comments, and Agent Markdown consistency; only its dependent full-command clause was outstanding.
+  - [ ] Check `W7` items 4, 5, and 6 and record each as `baseline failure reproduced`, the label the `## Decision` amendment clause and the `W7` preamble require. Re-run evidence: `hooks:typecheck` exits 2 with exactly the four listed `issues/.scripts/` diagnostics and no fifth; `hooks:selftest` exits 1 with `33 passed, 1 failed`, the single failure being `.claude/settings.json (configured-script-resolution): Unresolvable configured command: bun`; `hooks:verify` exits 2 at its typecheck stage reproducing the same four diagnostics. `git --no-pager diff --quiet HEAD -- <six baseline-owning paths>` exits 0.
+  - [ ] Update the closing `Verification context:` paragraph so it states the amendment outcome (`baseline failure reproduced` against unchanged owners) rather than the pre-amendment wording that the three commands are "blocked".
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — high — Complexity — `validateUnitExecutionEntries` measures cyclomatic 20 versus the above-15 advisory band (McCabe/NIST), one branch above its pre-change 19; the smallest remedy is splitting the fired-path admission loop, which the plan's narrow-diff preservation constraint excludes. Confirmed, not promoted.
+- AQ-COMPLEXITY-02 — high — Complexity — the catalog test callback measures cyclomatic 16 versus the above-15 band; the smallest remedy is extracting its sweep, representative-partition, and key-drift stages, which conflicts with the plan's single-enumeration requirement. Confirmed, not promoted.
+- AQ-SIZE-01 — low — Function size — `validateUnitExecutionEntries` measures 63 body lines and the catalog callback 92 versus the 50-line threshold; same out-of-scope remedies as AQ-COMPLEXITY-01 and AQ-COMPLEXITY-02.
+- AQ-SIGNATURE-01 — medium — Signature width — `validateUnitExecutionEntries` measures 10 parameters versus 3; the plan's Judge Synthesis item 1 explicitly requires threading `workItems` through the existing positional surface instead of a `ValidateParallelParams` refactor.
+- AQ-CHURN-01 — medium — Churn and clones — `dispatchCarriesUnitEvidence` has one call site; the plan's Judge Synthesis item 2 keeps it as the named closed mandate boundary. No other single-use production abstraction or information-free comment was introduced.
+- AQ-COGNITIVE-01 — not measured — Readability — no compatible Sonar cognitive-complexity analyzer is installed and cyclomatic complexity was not substituted; the smallest optional path is `eslint-plugin-sonarjs`, not added solely for this issue.
+- AQ-MAINTAINABILITY-01 — not measured — Maintainability — Halstead Volume is not produced by installed tooling, so the rebased Maintainability Index was not fabricated.
+- AQ-DRY-01 — not measured — DRY and elegance — no clone-density analyzer is installed; manual diff inspection found no qualifying 100-token/10-line clone family, and `parseBlueprintPhases`, `loadSubroutineInputs`, and `resolveSubroutinePath` are reused rather than reimplemented.
+- AQ-NESTING-01 — no exceedance — Nesting — maximum changed-function nesting is 3 versus the threshold of 4.
+- AQ-DEAD-CODE-01 — no exceedance — Dead code — every new import and helper in both fixtures is exercised; no export, dependency, or test-only production API was added.
+- AQ-AGENT-MARKDOWN-01 — no exceedance — Agent Markdown consistency — the carve-out anchor, heading levels, block code, and override field names are preserved byte-for-byte where their contract is unchanged, and `bun run contracts:verify` exits 0.
+- AQ-AGENT-MARKDOWN-02 — low — Reference navigation — the three modified contract documents remain over 100 lines with no contents section; pre-existing debt, not widened by this diff.
+- AQ-SPEED-01 — low — Execution speed — the mandate fixture completes 16/16 tests over the bounded 96-entry inventory in well under a second; no timing budget exists, and catalog discovery is hoisted once per run.
+
 ### Review - B
 
 - Last review date: 2026-08-07
@@ -313,4 +350,5 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 - 2026-08-07 - Independent QA found correct runtime behavior but required the omitted hook checksum registry and stronger DRY/Agent-Markdown evidence; the plan was amended to include those repository contracts without absorbing unrelated checksum drift.
 - 2026-08-07 - Follow-up QA confirmed the checksum and quality-evidence repairs, then identified and prompted correction of one remaining blanket onboarding sentence in the parallel runbook.
 - 2026-08-07 - Slot B final focused QA re-read the complete seven-file diff, verified unit-evidence scoping, the mixed-control-plane block, the override `work.items` example, all three issue-owned SHA-256 entries, and focused 16/16, 26/26, and 7/7 fixtures. Patch review is ready; lifecycle advancement remains ineligible because the recorded W7 repository gates are still unchecked.
+- 2026-08-07 - Slot A contract review (claude-opus-5[1m]): independently re-ran all six W7 commands in the issue worktree — three focused fixtures exit 0, `contracts:verify` exits 0, and `hooks:typecheck`/`hooks:selftest`/`hooks:verify` reproduce exactly the amended baselines with all six owning files unchanged; all three issue-owned SHA-256 entries match. The runtime, test, and contract-prose work satisfies D1-D12 and acceptance cases 1-9. One required fix: the plan's own W2/W3/W6/W7 completion record is stale and omits the mandated `baseline failure reproduced` labels. Advisory pass recorded 13 items, 3 not measured for lack of installed analyzers; issue advanced `C-ready -> C-fix`.
 - 2026-08-07 - Block recovery amendment under `8aaf1d68-034d-4897-aa7b-f18f7f9666df`: the operator applied the `park-shape-unsatisfiable` bounded-baseline precedent. W7 now admits only the exact four-diagnostic TypeScript baseline and exact configured-command self-test baseline when all six owning files are unchanged; every issue-owned focused command remains a zero-exit gate, non-zero full commands must be reported as `baseline failure reproduced`, D1-D12 and patch scope are unchanged, and execution may resume only after a fresh slot A fidelity audit.
