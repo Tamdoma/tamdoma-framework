@@ -22,6 +22,11 @@
       "workspace_id": "wJ",
       "tab_id": "wJ:tD",
       "pane_id": "wJ:pQ"
+    },
+    {
+      "kind": "worktree",
+      "path": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/producer-regeneration-erasure",
+      "branch": "worktree-producer-regeneration-erasure"
     }
   ]
 }

@@ -22,6 +22,11 @@
       "workspace_id": "wJ",
       "tab_id": "wJ:tB",
       "pane_id": "wJ:pN"
+    },
+    {
+      "kind": "worktree",
+      "path": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/unit-execution-mandate-overreach",
+      "branch": "worktree-unit-execution-mandate-overreach"
     }
   ]
 }
