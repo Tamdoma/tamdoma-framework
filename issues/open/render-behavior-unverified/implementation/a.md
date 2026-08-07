@@ -179,10 +179,49 @@ Slot B and I converged independently on the two defects I considered decisive fo
 
 ## Fidelity Audit
 
-Not applicable until the implementation phase reaches the fidelity audit.
+**Attempt 1 — verdict: `faithful`.**
+
+Audited revision: `implementation/plan.md` as of the 2026-08-07 addendum entry "Slot B implementation synthesis" (E1-E6, Stages 0-8, 23 ordered steps). Evidence read: `planning/plan.md`, `implementation/plan.md`, and the skill's `advisory-quality-standards.md`. Slot B's implementation position was excluded.
+
+**Forward join — every active planning decision has implementation work and verification.**
+
+| Decision | Implementation work | Verification |
+| --- | --- | --- |
+| D1 | Steps 8, 9 | Stage 2 renderer test flips green; empty diff on the shared static renderer; strict return type still requires both literals |
+| D2 | Steps 8, 10, 11, 12 (via E2) | Unit cases accept the triple and reject false/array/absent/wrong-binding/wrong-main; resolved-path comparison |
+| D3 | Steps 11, 12, 13 (via E3) | Source order places the assertion before both writes; byte-equality plus empty-event-list test |
+| D4 | Steps 10, 13 | `INVALID_CONFIG` at `validation/preflight` with named member and observed value; halt-code set unchanged |
+| D5 | Steps 14, 15 (via E4) | Direct pure-guard rejection tests plus three static-mode absence assertions |
+| D6 | Steps 16, 17, 18 | Optional property accepted, unknown property still rejected, no `halt(` call-site change, `rg '1\.1\.0'` empty, three identifier cases |
+| D7 | Step 7 | Focused file observed red on the named test, explicitly guarded against a zero-test filter result |
+| D8 | Steps 2-6, 19 (via E5) | Expanded strict compile clean per error class; 91-test baseline unchanged; one changed script line |
+| D9 | Step 20 | Phase contract names the precondition alongside the existing blocking items |
+| D10 | Steps 1, 15, 22 | Three terms plus no-shared-code statement in both siblings; empty diff on both sibling `state.yaml` files |
+
+**Reverse join — every executable item cites an active decision.** All 23 ordered steps and all ten regression sub-checklist items carry `Basis:` referencing D1-D10 only. No superseded or invented ID appears. Steps 2-5 cite D8 for narrowing repairs in `halt-codes.ts`, `env-resolver.ts`, and `github-rest.ts`; those files are unnamed in planning but sit inside the skill folder and are prerequisites of D8's own acceptance criterion, which the brief prices openly in T3 rather than absorbing silently. That is enablement of D8, not contradiction of it.
+
+**Contradiction scan — none found.** The four places where the implementation brief departs from planning's literal wording are all recorded refinements that preserve the decision:
+
+- E2 resolves D2's `main` comparison against the project root instead of comparing raw strings. Planning's cross-source intent is preserved; a literal comparison would reject every valid fixture.
+- E3 reads D3's "leaves the working tree unmodified" as covering the project configuration, `wrangler.jsonc`, and outward-facing actions, while the pre-existing `writeFailure` artifact still lands outside the project tree. Planning never asked to suppress failure evidence and D6 exists to improve that same artifact.
+- E4 extracts a pure helper behind `staticReviewOffConfig`, which keeps D5's halt code, phase, signature, and single caller.
+- T2 corrects planning's `bun test .claude/...` form to `bun test ./.claude/...`. Planning's verification intent is unreachable without it; the bare form runs zero tests.
+
+Each is recorded in `## Doc/Code Tensions` with its live-surface basis, so an executor meets the divergence in the brief rather than discovering it mid-execution.
+
+**Advisory quality standards — incorporated as execution constraints.** E6 names Tier-1 complexity, nesting, function size, and signature width with their thresholds; the cognitive-complexity `not measured` fallback; the dead-code, DRY/re-inlined-constant, clone-family, single-call-site-abstraction, and information-free-comment prohibitions. Step 23 generalizes to "each applicable Tier-1 or Agent-Markdown dimension with a measured value, `not measured`, or `not applicable to this diff` and its basis," which reaches Maintainability Index, elegance, and execution speed even though E6 does not enumerate them. The Agent-Markdown band is carried as preservation of machine-parsed identifiers, paths, schema closure, heading hierarchy, and lifecycle semantics — correct for the three changed Markdown surfaces. Python, CSS, HTML/accessibility, and web-performance bands have no changed surface and are omitted rather than disclaimed, as the reference requires.
+
+**Non-blocking coverage notes for the executor.** None of these breaks the join or contradicts a decision; each is a planning-side check whose implementation-side verification is weaker or indirect.
+
+1. Planning W1's fourth item verifies that the `deploy-core.ts` diff touches neither in-file static renderer. Step 9 states the constraint but verifies only the shared library's empty diff; the in-file guarantee rests on step 15's absence assertions.
+2. Planning W3's fourth item verifies that `wranglerReviewConfigFromProject`'s body contains no assertion call. E1 establishes the shape but no step carries that negative check explicitly.
+3. Planning W2's third item names the parity test `deploy error schema halt enum matches runtime halt codes`; step 10 verifies only that both lists remain unchanged.
+4. With the assertion injected at the seam, the pipeline-ordering test (step 13) proves placement while the unit cases (step 10) prove predicate correctness; no single test exercises the real assertion inside the real pipeline. That is a consequence of the production render being literal-typed, and the composition is sound, but it should be stated in execution evidence rather than assumed.
+5. `## Verification Steps` 1-6 carry no `Basis:` line. They restate commands already bound to decisions in the staged steps, so the join is unaffected.
 
 ## Addendum Log
 
+- 2026-08-07 - Slot A implementation fidelity audit, attempt 1: `faithful`. Bidirectional join holds across D1-D10 with no orphan decision and no uncited executable item. Four departures from planning's literal wording (resolved-path comparison, failure-evidence scope, pure review-off helper, corrected Bun command form) are recorded refinements that preserve their decisions, and the D8 type-debt prerequisite enables planning's own acceptance criterion rather than contradicting it. Advisory quality standards are incorporated through E6 and step 23. Five non-blocking verification-coverage notes recorded for the executor.
 - 2026-08-07 - Placeholder file created during portable seed import.
 - 2026-08-07 - Slot A implementation rebuttal round 1. Adopted slot B's pure review-off guard helper, `ReviewDeployDependencies` renderer seam plus candidate type, pre-write wording, fixture placement, and D10-first ordering; verified both sibling issues are at `I-draft` and that the global wrangler install cited by slot B reports `4.54.0` with `Assets.run_worker_first` typed `anyOf: [string[], boolean]`. Pressed two gaps slot B's position does not carry: the 24-error type-debt that makes D8's verification red under slot B's step-8-last ordering, and the bare `bun test` path form that executes zero tests.
 - 2026-08-07 - Slot A independent implementation position. Measurements taken against the live tree in this pass: baseline `test:migrate-deploy-workers:typecheck` green; the same flags with `deploy-core.ts` appended report 24 errors across 4 files, falling to 7 across 3 files after an experimental `halt` declaration annotation that was reverted before writing; baseline `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` reports 91 pass, 0 fail, and the same command without the `./` prefix runs zero tests.
