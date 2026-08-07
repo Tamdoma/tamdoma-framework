@@ -252,11 +252,104 @@ Under the two-view rule this needs no additional decision text: the decoded view
 
 ## Fidelity Audit
 
-Pending implementation fidelity audit.
+### Attempt 1 — `drift`
+
+**Audited implementation-plan revision:** `implementation/plan.md` as of the `## Addendum Log` entry "2026-08-07 - Implementation synthesis written by slot B", carrying execution decisions E1-E10 and checklist sections S1-S8.
+
+**Evidence:** `planning/plan.md` (D1-D13, Findings 1-12, acceptance criteria), `implementation/plan.md`, and `advisory-quality-standards.md`. Slot B's implementation position was not read.
+
+**Forward join — every active `D` has implementation work and verification.**
+
+| Decision | Implementation work | Verification |
+| --- | --- | --- |
+| D1 | S3 verifier, `authorizeClosure`, `ClosureProofReference`; S1 gating | present |
+| D2 | S3 parse shape, empty-`present` rejection, two-view matching | present |
+| D3 | S3 escaping fixtures; S7 producer statements | **partial — see M1, M2** |
+| D4 | S1 sweep, S3 regex | present |
+| D5 | S6 snapshot recomputation and prose | present |
+| D6 | S3 path rules, S4 containment | present |
+| D7 | S5 four partitions, newest-round semantics | present |
+| D8 | S3 code extension, S4 `UNREADABLE` routing | present |
+| D9 | S6 schema/leaf, S7 enforcement | present |
+| D10 | S3 optional parse, S8 preservation, `## Rollout` | present |
+| D11 | S2 all four binding constraints | present |
+| D12 | S8 acceptance-criteria item | present |
+| D13 | S6 served-surface item | **contradicted — see M3** |
+
+**Reverse join — every executable implementation item cites an active `D`.** Satisfied. All 46 checklist items across S1-S8 carry a `Basis:` naming active decision IDs, and all carry a `Verify:` clause. No item cites a superseded or invented ID. Two items lean on D1 for verification-infrastructure work (S1's script wiring and baseline capture) rather than for gate placement; that is a wide reading of D1, not a contradiction of it, and it is not recorded as a mismatch.
+
+**Mismatches.**
+
+**M1 — D3's `applied_text` cross-check has no code enforcement, and the plan asserts it as already settled.**
+D3 states that for `applied_content`, `present` "must contain `applied_text` verbatim" and that "the two fields cross-check, and a producer cannot describe one edit and anchor another." E3 says "D3's `applied_text`-verbatim cross-check is unchanged," but that check does not exist in code today and no S1-S8 item implements it. The only checklist appearance is S7's producer item — "`present` must contain `applied_text` verbatim" — whose `Verify:` inspects the Step 8 round-block example. That places the cross-check in prose the producer is asked to honor, which is the exact failure class D1 exists to remove and planning Finding 2 names as the root cause. Smallest repair: one S3 parse-or-verify item asserting `present` contains `applied_text` for `applied_content` entries, with a fixture whose `present` anchors a different string than `applied_text` and throws.
+
+**M2 — `absent` is not required for applied dispositions, so the gate degrades to presence-only.**
+D3's heading is "`absent` is required wherever a pre-edit locator exists," and for `applied_content` it states "`absent` must carry the replaced original." S3 rejects an empty `present` array (D2) and never constrains `absent`. An entry with `absent: []` therefore parses and authorizes on `present` alone — the presence-only anchor planning Finding 5 rejects outright ("'This string is in the file' is satisfied by a string that was already there"). E4's path-coverage rule does not cover this: it constrains which paths are listed, not whether a removal assertion exists. Smallest repair: one S3 item rejecting an empty or absent `absent` array for `applied_design` and `applied_content` at parse, with the anchorless case routed to `needs_operator` per D3's third clause, plus a fixture.
+
+**M3 — E9 contradicts D13's reuse clause without recording a supersession.**
+D13 says "Where local-versus-served comparison is wanted, reuse `.claude/skills/_shared/libraries/meta-slice/index.js` `extractMetaSlice`." E9 says "No HTML parser, no `.claude/` import, no `extractMetaSlice`," and S6's item implements the rejection. E9's *reason* is correct and I reached the same conclusion independently: `extractMetaSlice(distPath)` walks a directory rather than taking a fetched body, it is CommonJS under `.claude/`, and importing it from `integrations/` breaks planning's own acceptance criterion that no file under `integrations/` imports from `.claude/`. D13 is internally inconsistent with that criterion. But the fidelity contract is bidirectional: an executable item may not contradict an active `D`, and this one does. The synthesizer flagged E4 for this audit and did not flag E9, which is the item that actually diverges. Smallest repair: record the supersession explicitly — an `## Addendum Log` entry in `implementation/plan.md` marking D13's `extractMetaSlice` reuse clause superseded, naming the acceptance-criterion conflict as the reason, with D13's blocking-behavior and reporting requirements carried forward unchanged. This is plan-level bookkeeping under the Decision Identity Rule, not a planning amendment; D13's substance is preserved.
+
+**M4 — four applicable Tier-1 advisory dimensions are omitted without basis.**
+`## Quality Constraints` incorporates seven Tier-1 dimensions (Complexity, Nesting, Signature width, DRY, Dead code, Elegance, Execution speed) and disclaims the four Tier-2 bands with a stated basis. It omits four Tier-1 dimensions that do have applicable surfaces in this diff: Readability (cognitive complexity, threshold 15), Function size (at most 50 physical lines), Maintainability Index, and Churn and clones. Every one of them applies to the new TypeScript functions in `closure-proof.ts` and `closure-proof-input.ts`, and Churn-and-clones bears directly on this plan's largest structural move — two files extracted into `shared/` with their call sites rewritten, which is exactly the copied-versus-moved-lines and single-call-site-abstraction question that dimension measures. The reference's applicability rule is that a dimension which cannot apply is recorded as `not applicable to this diff` with a one-line basis; silent omission is neither incorporation nor disclosure. Smallest repair: add the four dimensions to `## Quality Constraints` as named constraints, or record each as not applicable with its basis.
+
+**Not mismatches, recorded so the next audit does not relitigate them.**
+
+- **E4's parse-time path coverage** strengthens D2/D3/D6 without contradicting them and was flagged by the synthesizer. It adds a refusal planning did not decide, and I accept it: the `.html`-member form is the one I recommended in round 2 after the stronger form's dead end, and the built-site vacuity case is correctly reasoned. The corresponding new acceptance criterion is consistent with planning's.
+- **E3's two-view matching** preserves D2's quantifiers verbatim and adds no producer obligation. Faithful.
+- **E2's new tsconfig plus chained script** satisfies D11's fourth binding constraint, which required implementation planning to state which config covers the new path.
+- **E6's `indexed_scopes` correction and E1's suite gating** are execution surfaces planning did not name; both are declared in `## Scope`, and neither contradicts a decision.
+- **The `## Rollout` section** discharges D10's cutover obligation, which planning left to implementation.
+
+**Verdict: `drift`.** First drift. `state.yaml` stays at `I-synth`. The mismatch list above routes to slot B for implementation-plan repair and a fresh audit. M1 and M2 need new checklist items; M3 and M4 need recorded text. None of the four requires reopening a planning decision.
+
+### Attempt 2 — `faithful`
+
+**Audited implementation-plan revision:** `implementation/plan.md` as of the `## Addendum Log` entry "2026-08-07 - Fidelity repair round 1, slot B, against slot A's attempt-1 `drift` verdict", carrying execution decisions E1-E11 and checklist sections S1-S8 (55 executable items).
+
+**Evidence:** `planning/plan.md` (D1-D13, Findings 1-12, acceptance criteria), `implementation/plan.md`, and `advisory-quality-standards.md`. Slot B's implementation position was not read.
+
+**Attempt-1 mismatch disposition.**
+
+| Mismatch | Repair landed | Verified against |
+| --- | --- | --- |
+| M1 — `applied_text` cross-check unenforced | E11 bullet 1 makes it a parse-time refusal; S3 item asserts a `present` anchoring a different string throws `LENS_CLOSURE_PROOF_INVALID`; S7's producer item now states the obligation is refused at parse rather than requested in prose; acceptance criterion added | D3 clause 1 |
+| M2 — `absent` unconstrained, gate degrades to presence-only | E11 bullet 2 requires a non-empty `absent` for both applied dispositions; S3 item asserts `absent: []` and omitted `absent` each throw, with `needs_operator` still parsing without evidence; shipped-fixture item tightened so the fixture satisfies E11 rather than being grandfathered; acceptance criterion added | D3 clauses 1-3, planning Finding 5 |
+| M3 — E9 contradicting D13 with no recorded supersession | `## Addendum Log` entry dated 2026-08-07 marks D13's `extractMetaSlice` reuse clause superseded, names the acceptance-criterion conflict as the reason, and carries D13's never-blocks / built-site-scope / report-in-payload-and-audit substance forward; E9 states the same; D13 stays active and keeps its ID | Decision Identity Rule; D13 |
+| M4 — four Tier-1 dimensions omitted without basis | `## Quality Constraints` adds Readability, Function size, Maintainability, and Churn and clones as named constraints, each naming its surface and its smallest remedy | `advisory-quality-standards.md` Tier 1 and `## Applicability` |
+
+All four repairs land where the mismatch was, and none reopens a planning decision.
+
+**Forward join — every active `D` has implementation work and verification.**
+
+| Decision | Implementation work | Verification |
+| --- | --- | --- |
+| D1 | S3 pure verifier, `authorizeClosure` gate, `ClosureProofReference`; S1 suite gating and baseline | present |
+| D2 | S3 parse shape and empty-`present` rejection; S4 raw/decoded content map | present |
+| D3 | E11 parse refusals with S3 items; S3 escaping fixtures; S7 producer statements and the anchorless-`needs_operator` sentence | present |
+| D4 | S1 three-file literal sweep and fixture regeneration; S3 regex | present |
+| D5 | S6 schema key, leaf forwarding, recomputation, durable-snapshot prose | present |
+| D6 | S3 path rules; S4 realpath containment with `win32` normalization | present |
+| D7 | S5 four partitions, newest-round semantics, determinism, `resolvedWithProof` consumer grep | present |
+| D8 | S3 code extension; S4 `UNREADABLE` routing and the UTF-8 gate | present |
+| D9 | S6 schema and leaf frontmatter; S7 leaves and `validateResolveManifest` | present |
+| D10 | S3 optional parse; S8 preservation; `## Rollout` | present |
+| D11 | S2 all four binding constraints plus `tsconfig.fingerprint.json`, its chained script, and the `indexed_scopes` correction | present |
+| D12 | S8 item; acceptance-criteria residual-gap bullet | present |
+| D13 | S6 served-surface item; E9 supersession recorded | present |
+
+**Reverse join — every executable implementation item cites an active `D`.** Satisfied across all 55 items in S1-S8. Every item carries both `Basis:` and `Verify:`, every cited ID is in the active D1-D13 set, and no item cites an `E` identifier as its basis or names a superseded clause. Verification is command-backed on every executable surface; the prose surfaces (producer subroutines, connector leaves, index rows, the `verify-closures` asymmetry statement) name the artifact state to inspect and the condition that makes it correct, which is what the checklist bar requires of a non-executable surface.
+
+No item contradicts its cited decision. The three additive strengthenings — E4's parse-time path coverage, E11's two refusals, and E1/E6's execution surfaces planning did not name — sit inside D2/D3/D6/D10's intent, are declared in `## Scope` or the `## Decision` preamble, and produce acceptance criteria consistent with planning's.
+
+**Advisory quality standards incorporated as execution constraints.** All eleven Tier-1 dimensions appear in `## Quality Constraints` with a named surface and a smallest remedy: Signature width and Complexity/Nesting on the verifier, Readability and Function size on `parseEntry` and the boundary loader, Maintainability on the two growing files, DRY and Churn-and-clones on the `shared/` extractions, Dead code on the new exports and the removed `resolvedWithProof` key, Elegance on the four error codes, Execution speed on the decode-once rule. Tier-2 Agent Markdown is incorporated for the producer and leaf edits. Python, CSS, HTML/accessibility, and Web performance are disclaimed with a stated basis, which the reference's `## Applicability` rule permits. The standards remain advisory: judging the written code against them is `implement-issue` and `check-issue` work, not this audit's.
+
+**Verdict: `faithful`.** The bidirectional join holds, the four attempt-1 mismatches are repaired at their source, and the applicable advisory standards are incorporated as named execution constraints. No mismatches. This discharges the fidelity gate for `I-synth -> I-ready`.
 
 ## Addendum Log
 
+- 2026-08-07 - Slot A implementation fidelity audit attempt 2: `faithful`. All four attempt-1 mismatches repaired at source — M1 and M2 became E11's parse-time refusals with S3 items, fixtures, and acceptance criteria; M3 became a recorded D13 supersession that retires no ID; M4 completed the Tier-1 constraint set. Forward and reverse joins both hold across 55 checklist items. Evidence limited to `planning/plan.md`, `implementation/plan.md`, and `advisory-quality-standards.md`.
 - 2026-08-07 - Scaffold created during portable seed import.
+- 2026-08-07 - Slot A implementation fidelity audit attempt 1: `drift`. Four mismatches — D3's `applied_text` cross-check and `absent` requirement both unenforced in code (M1, M2), E9 contradicting D13's `extractMetaSlice` reuse clause without a recorded supersession (M3), and four applicable Tier-1 advisory dimensions omitted without basis (M4). Evidence limited to `planning/plan.md`, `implementation/plan.md`, and `advisory-quality-standards.md`.
 - 2026-08-07 - Slot A implementation rebuttal round 2 written against the frozen fork brief `F1-absent-escaping`; R-A4's severity downgrade withdrawn, per-surface `absent` derivation still rejected, two-view entity-decoded matching proposed instead, grounded in fresh reads of `.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/mockup-extractor.ts`, `.../lib/normalizer.ts`, `whole-skill-mockup-refine.md` Steps 7-8, `integrations/lens/closure-proof.ts`, and `package.json`'s `framework:verify:core` chain.
 - 2026-08-07 - Slot A implementation rebuttal round 1 written against slot B's independent position; five corrections and one severity inversion grounded in fresh reads of `package.json`'s verify chain, `tsconfig.ahrefs.json`, `issues/.scripts/audit-reference-index-drift.ts`, `issues/config.yaml` `grounding.indexed_scopes`, and `.claude/docs/reference-index.md` rows 94/102/342.
 - 2026-08-07 - Slot A independent implementation position written from `implementation/plan.md`, the inherited `planning/plan.md` decisions D1-D13, and a live pass over the closure path, both producers, the connector leaves, the handoff schema, the enforcement rule, both integration test suites, the four tsconfigs, and package.json's verification chain.
