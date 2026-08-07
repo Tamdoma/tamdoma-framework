@@ -69,7 +69,12 @@ export class ReadinessHalt extends DeployHalt {
   }
 }
 
-export const halt = (
+export const halt: (
+  code: HaltCode,
+  message: string,
+  phase: string,
+  context?: Record<string, string | number | boolean | null>,
+) => never = (
   code: HaltCode,
   message: string,
   phase: string,

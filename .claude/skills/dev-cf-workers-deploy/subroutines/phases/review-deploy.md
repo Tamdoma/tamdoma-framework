@@ -26,4 +26,4 @@ outputs:
 
 # Phase: Review Deploy
 
-Run `scripts/run-review-deploy.ts` for the current handoff. This phase is enable/refresh only: it installs no alternate disable action. Exact-file commit scope, remote production-commit equality before build trigger, build success, and exactly-once runtime/widget probes are blocking. Repeated rounds rerun the same action idempotently. Review-off belongs exclusively to confirmed `phases/go-live` before DNS mutation.
+Run `scripts/run-review-deploy.ts` for the current handoff. This phase is enable/refresh only: it installs no alternate disable action. Worker-first review routing is a pre-write producer-side precondition of the blocking exact-file commit scope, remote production-commit equality before build trigger, build success, and exactly-once runtime/widget probes. Repeated rounds rerun the same action idempotently. Review-off belongs exclusively to confirmed `phases/go-live` before DNS mutation.

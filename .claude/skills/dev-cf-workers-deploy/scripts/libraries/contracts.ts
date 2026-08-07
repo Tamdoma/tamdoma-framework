@@ -373,12 +373,13 @@ export type ReviewOffEvidence = {
 };
 
 export type DeployError = {
-  _schema_version: "1.1.0";
+  _schema_version: "1.2.0";
   error_code: HaltCode;
   error_message: string;
   phase: string;
   _deploy_run_id: string;
   iso_timestamp: string;
+  build_uuid?: string;
   custom_domain_readiness?: CustomDomainReadiness;
   wrangler_invocations?: WranglerInvocation[];
   recovery?: RecoveryResources;

@@ -149,6 +149,7 @@ export const createGithubRestClient = (
           failureCode: "GITHUB_REPO_CREATE_FAILED",
           dryRunResult: { login: owner },
         });
+        if (!authenticatedUserResponse.found) halt("GITHUB_REPO_CREATE_FAILED", "GitHub authenticated user was not found", "provision/repo-provision", { owner });
         if (authenticatedUserResponse.value.login !== owner) {
           halt("GITHUB_REPO_CREATE_FAILED", "GitHub authenticated user does not match requested repository owner", "provision/repo-provision", {
             owner,

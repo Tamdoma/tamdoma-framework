@@ -10,7 +10,7 @@ import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { assertReviewWrapperMatchesKit, checkLiveness, createGoLiveReadinessDependencies, probeReviewWidget, runBringUp, runGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, wranglerReviewConfigFromProject, type ReviewDeployDependencies } from "../scripts/deploy-core";
+import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, probeReviewWidget, runBringUp, runGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, wranglerReviewConfigFromProject, type ReviewDeployDependencies, type WranglerReviewConfigCandidate } from "../scripts/deploy-core";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, createResolverCollector, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient } from "../scripts/libraries/github-rest";
@@ -518,6 +518,13 @@ const successfulReviewOffProbe = async () => ({
   widget_in_body: false,
 });
 
+const reviewConfigCandidate = (): WranglerReviewConfigCandidate => ({
+  name: "fixture-site",
+  compatibility_date: "2026-06-11",
+  main: "lens-review-worker.mjs",
+  assets: { directory: "./dist", binding: "ASSETS", not_found_handling: "404-page", run_worker_first: true },
+});
+
 const successfulReviewDependencies = (events: string[] = []): ReviewDeployDependencies => ({
   createCfRestClient: () => reviewBuildClient("success", events),
   commitExactFiles: async (input) => {
@@ -603,6 +610,7 @@ test("prep writes preview-safe wrangler config and project deploy config", async
   expect(Object.keys(wranglerConfig)).not.toContain("routes");
   expect(Object.keys(wranglerConfig)).not.toContain("custom_domains");
   expect(Object.keys(wranglerConfig)).not.toContain("workers_dev");
+  expect(JSON.stringify(wranglerConfig)).not.toContain("run_worker_first");
   expect(validateWithSchema(projectDeploySchema, projectConfig)).toBe(true);
   expect(Object.keys(projectConfig as Record<string, unknown>).sort()).toEqual(["_schema_version", "account_label", "builds", "go_live", "repo", "worker"]);
   expect((projectConfig as { worker: { artifact_authority: object } }).worker.artifact_authority).toEqual({
@@ -670,9 +678,51 @@ test("review config adds only main and the named assets binding to the static sh
     name: "fixture-site",
     compatibility_date: "2026-06-11",
     main: "lens-review-worker.mjs",
-    assets: { directory: "./dist", binding: "ASSETS", not_found_handling: "404-page" },
+    assets: { directory: "./dist", binding: "ASSETS", not_found_handling: "404-page", run_worker_first: true },
   });
   expect(Object.keys(reviewConfig).sort()).toEqual(["assets", "compatibility_date", "main", "name"]);
+});
+
+test("review config assertion accepts the behavior triple and rejects malformed worker-first values", () => {
+  const projectRoot = path.resolve("fixture-project");
+  const wrapperPath = path.join(projectRoot, "lens-review-worker.mjs");
+  const valid = reviewConfigCandidate();
+  expect(() => assertReviewConfig(valid, wrapperPath, projectRoot)).not.toThrow();
+  for (const runWorkerFirst of [false, ["/api/*"], undefined]) {
+    const candidate: WranglerReviewConfigCandidate = {
+      ...valid,
+      assets: { ...valid.assets, run_worker_first: runWorkerFirst },
+    };
+    expect(() => assertReviewConfig(candidate, wrapperPath, projectRoot)).toThrow("INVALID_CONFIG");
+  }
+});
+
+test("review config assertion rejects wrong binding and resolved main with diagnostic context", () => {
+  const projectRoot = path.resolve("fixture-project");
+  const wrapperPath = path.join(projectRoot, "lens-review-worker.mjs");
+  const valid = reviewConfigCandidate();
+  expect(() => assertReviewConfig({ ...valid, assets: { ...valid.assets, binding: "STATIC" } }, wrapperPath, projectRoot))
+    .toThrow("assets.binding");
+  try {
+    assertReviewConfig({ ...valid, main: "other-worker.mjs" }, wrapperPath, projectRoot);
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect(error).toMatchObject({ code: "INVALID_CONFIG", phase: "validation/preflight", context: { member: "main", observed_value: "other-worker.mjs" } });
+    return;
+  }
+  throw new Error("expected review config assertion to halt");
+});
+
+test("static review-off assertion rejects every review routing member", () => {
+  const valid: Parameters<typeof assertStaticReviewOffConfig>[0] = {
+    name: "fixture-site",
+    compatibility_date: "2026-06-11",
+    assets: { directory: "./dist", not_found_handling: "404-page" },
+  };
+  expect(() => assertStaticReviewOffConfig(valid)).not.toThrow();
+  expect(() => assertStaticReviewOffConfig({ ...valid, main: "lens-review-worker.mjs" })).toThrow("REVIEW_MODE_ACTIVE");
+  expect(() => assertStaticReviewOffConfig({ ...valid, assets: { ...valid.assets, binding: "ASSETS" } })).toThrow("REVIEW_MODE_ACTIVE");
+  expect(() => assertStaticReviewOffConfig({ ...valid, assets: { ...valid.assets, run_worker_first: true } })).toThrow("REVIEW_MODE_ACTIVE");
 });
 
 test("exact-file review commits never stage undeclared paths and reject project escapes", async () => {
@@ -796,12 +846,40 @@ test("review_deploy config-only first enable commits the wrapper config and pers
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
 
+test("review_deploy assertion failure preserves deployment inputs and performs no outward action", async () => {
+  const fixture = await createFixture("review-deploy-invalid-rendering");
+  await prepareReviewDeployFixture(fixture);
+  const wranglerConfigPath = path.join(fixture.projectRoot, "wrangler.jsonc");
+  const projectConfigBefore = await readFile(fixture.projectConfigPath, "utf8");
+  const wranglerConfigBefore = await readFile(wranglerConfigPath, "utf8");
+  const events: string[] = [];
+  const rejectReviewConfig: typeof assertReviewConfig = () => {
+    throw new DeployHalt("INVALID_CONFIG", "fixture malformed review config", "validation/preflight");
+  };
+
+  await expect(runReviewDeploy(fixture.reviewDeployHandoffPath, {
+    ...successfulReviewDependencies(events),
+    assertReviewConfig: rejectReviewConfig,
+  })).rejects.toThrow("INVALID_CONFIG");
+
+  expect(await readFile(fixture.projectConfigPath, "utf8")).toBe(projectConfigBefore);
+  expect(await readFile(wranglerConfigPath, "utf8")).toBe(wranglerConfigBefore);
+  expect(events).toEqual([]);
+  const deployError: { error_code: string; build_uuid?: string } = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+  expect(deployError.error_code).toBe("INVALID_CONFIG");
+  expect(deployError.build_uuid).toBeUndefined();
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+});
+
 test("review_deploy build failure leaves conservative review-on state without evidence pointers", async () => {
   const fixture = await createFixture("review-deploy-build-failure");
   await expectReviewDeployFailureKeepsModeOn(fixture, {
     ...successfulReviewDependencies(),
     createCfRestClient: () => reviewBuildClient("failed"),
   }, "BUILD_POLL_FAILED");
+  const deployError: { build_uuid?: string } = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+  expect(deployError.build_uuid).toBe("review-build-1");
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
 });
 
 test("review_deploy widget failure leaves conservative review-on state without evidence pointers", async () => {
@@ -1363,6 +1441,31 @@ test("go_live performs no DNS mutation when the review-off widget probe fails", 
   expect(existsSync(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"))).toBe(false);
 });
 
+test("go_live preserves the review-off build identifier when the build fails", async () => {
+  const fixture = await createFixture("go-live-review-off-build-failure");
+  await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8"));
+  config.builds.production_trigger_uuid = "production-trigger-1";
+  config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
+  await writeYaml(fixture.projectConfigPath, config);
+  const client: CfRestClient = {
+    ...createRollbackClient([], [], [], "active"),
+    triggerBuild: async () => "review-off-build",
+    buildStatus: async () => "failed",
+  };
+
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
+    createCfRestClient: () => client,
+    commitExactFiles: async () => "review-off-commit",
+    pushProductionBranch: async () => true,
+    verifyRemoteProductionCommit: async () => true,
+  })).rejects.toThrow("REVIEW_MODE_ACTIVE");
+
+  const deployError: { build_uuid?: string } = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
+  expect(deployError.build_uuid).toBe("review-off-build");
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+});
+
 test("go_live persists dedicated review-off proof before the first DNS mutation", async () => {
   const fixture = await createFixture("go-live-review-off-proof");
   await prepareConfirmedGoLiveConfig(fixture, "config_declared");
@@ -1387,7 +1490,9 @@ test("go_live persists dedicated review-off proof before the first DNS mutation"
   })).rejects.toThrow("fixture DNS mutation reached");
   const proof = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-review-off.json"), "utf8"));
   const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const wranglerConfig: { assets: { run_worker_first?: boolean | string[] } } = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8"));
   expect(validateWithSchema(deployLogSchema, proof)).toBe(true);
+  expect(wranglerConfig.assets.run_worker_first).toBeUndefined();
   expect(persisted.review?.mode).toBe("off");
   expect(persisted.review?.build_evidence_path).toBe(path.join(fixture.logsDir, "workers-review-off.json"));
 });
@@ -1454,6 +1559,7 @@ test("go_live config-declared success persists durable go-live wrangler config a
   const wranglerConfig = JSON.parse(await readFile(wranglerConfigPath, "utf8")) as {
     routes: Array<{ pattern: string; custom_domain: boolean }>;
     workers_dev: boolean;
+    assets: Record<string, unknown>;
   };
   const tempWranglerConfigPath = evidence.wrangler_invocations?.[0].args[2] ?? "";
   expect(evidence.wrangler_invocations).toHaveLength(1);
@@ -1466,6 +1572,7 @@ test("go_live config-declared success persists durable go-live wrangler config a
     { pattern: "example.test", custom_domain: true },
   ]);
   expect(wranglerConfig.workers_dev).toBe(false);
+  expect(wranglerConfig.assets.run_worker_first).toBeUndefined();
   expect(deletedRecordIds).toEqual([]);
   expect(restoredRecords).toEqual([]);
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
@@ -2713,12 +2820,13 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
   expect(deployErrorSchema.properties.error_code.enum.sort()).toEqual([...HALT_CODES].sort());
   for (const code of HALT_CODES) expect(quickref).toContain(code);
   expect(validateWithSchema(deployErrorSchema, {
-    _schema_version: "1.1.0",
+    _schema_version: "1.2.0",
     error_code: "CONFIG_SYNC_SMOKE_REQUIRED",
     error_message: "CONFIG_SYNC_SMOKE_REQUIRED: go_live requires recorded config-sync smoke evidence before external mutation",
     phase: "validation/preflight",
     _deploy_run_id: "go-live-1",
     iso_timestamp: "2026-06-11T00:00:00.000Z",
+    build_uuid: "build-1",
   })).toBe(true);
   expect(validateWithSchema(deployLogSchema, {
     _schema_version: "2.0.0",
@@ -2737,7 +2845,7 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
     iso_timestamp: "2026-06-11T00:00:00.000Z",
   })).toBe(true);
   expect(validateWithSchema(deployErrorSchema, {
-    _schema_version: "1.1.0",
+    _schema_version: "1.2.0",
     error_code: "WORKERS_DEV_LIVENESS_FAILED",
     error_message: "WORKERS_DEV_LIVENESS_FAILED: failed to fetch https://fixture-site.tamdoma.workers.dev/",
     phase: "validation/workers-dev-liveness",
@@ -2753,4 +2861,16 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
       first_build_uuid: "build-1",
     },
   })).toBe(true);
+});
+
+test("deploy error schema remains closed to unknown top-level properties", () => {
+  expect(validateWithSchema(deployErrorSchema, {
+    _schema_version: "1.2.0",
+    error_code: "INVALID_CONFIG",
+    error_message: "invalid",
+    phase: "validation/preflight",
+    _deploy_run_id: "prep-1",
+    iso_timestamp: "2026-06-11T00:00:00.000Z",
+    unknown_property: true,
+  })).toBe(false);
 });

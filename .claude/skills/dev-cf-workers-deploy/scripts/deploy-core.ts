@@ -54,9 +54,18 @@ import { commitExactFiles, pushProductionBranch, resolveGithubToken, verifyRemot
 
 type WranglerStaticAssetsConfig = Omit<WorkersStaticAssetsConfig, "routes" | "workers_dev">;
 type WranglerGoLiveConfig = WorkersStaticAssetsConfig;
-type WranglerReviewConfig = WranglerStaticAssetsConfig & {
+export type WranglerReviewConfigCandidate = WranglerStaticAssetsConfig & {
   main: string;
-  assets: WranglerStaticAssetsConfig["assets"] & { binding: "ASSETS" };
+  assets: WranglerStaticAssetsConfig["assets"] & {
+    binding?: string;
+    run_worker_first?: boolean | string[];
+  };
+};
+type WranglerReviewConfig = WranglerReviewConfigCandidate & {
+  assets: WranglerReviewConfigCandidate["assets"] & {
+    binding: "ASSETS";
+    run_worker_first: true;
+  };
 };
 type PackageScripts = { scripts: Record<string, string> };
 type SitemapFinalizerCheck = {
@@ -101,28 +110,33 @@ const parseHandoff = async (handoffPath: string): Promise<Handoff> => {
   return handoff;
 };
 
+const isPrepHandoff = (handoff: Handoff): handoff is PrepHandoff => handoff.inputs.deploy_action === "prep";
+const isBringUpHandoff = (handoff: Handoff): handoff is BringUpHandoff => handoff.inputs.deploy_action === "bring_up";
+const isGoLiveHandoff = (handoff: Handoff): handoff is GoLiveHandoff => handoff.inputs.deploy_action === "go_live";
+const isReviewDeployHandoff = (handoff: Handoff): handoff is ReviewDeployHandoff => handoff.inputs.deploy_action === "review_deploy";
+
 const requirePrepHandoff = async (handoffPath: string): Promise<PrepHandoff> => {
   const handoff = await parseHandoff(handoffPath);
-  if (handoff.inputs.deploy_action !== "prep") halt("INVALID_HANDOFF", "expected deploy_action prep", "prep/emit-deploy-config");
-  return handoff;
+  if (isPrepHandoff(handoff)) return handoff;
+  halt("INVALID_HANDOFF", "expected deploy_action prep", "prep/emit-deploy-config");
 };
 
 const requireBringUpHandoff = async (handoffPath: string): Promise<BringUpHandoff> => {
   const handoff = await parseHandoff(handoffPath);
-  if (handoff.inputs.deploy_action !== "bring_up") halt("INVALID_HANDOFF", "expected deploy_action bring_up", "phases/bring-up");
-  return handoff;
+  if (isBringUpHandoff(handoff)) return handoff;
+  halt("INVALID_HANDOFF", "expected deploy_action bring_up", "phases/bring-up");
 };
 
 const requireGoLiveHandoff = async (handoffPath: string): Promise<GoLiveHandoff> => {
   const handoff = await parseHandoff(handoffPath);
-  if (handoff.inputs.deploy_action !== "go_live") halt("INVALID_HANDOFF", "expected deploy_action go_live", "phases/go-live");
-  return handoff;
+  if (isGoLiveHandoff(handoff)) return handoff;
+  halt("INVALID_HANDOFF", "expected deploy_action go_live", "phases/go-live");
 };
 
 const requireReviewDeployHandoff = async (handoffPath: string): Promise<ReviewDeployHandoff> => {
   const handoff = await parseHandoff(handoffPath);
-  if (handoff.inputs.deploy_action !== "review_deploy") halt("INVALID_HANDOFF", "expected deploy_action review_deploy", "phases/review-deploy");
-  return handoff;
+  if (isReviewDeployHandoff(handoff)) return handoff;
+  halt("INVALID_HANDOFF", "expected deploy_action review_deploy", "phases/review-deploy");
 };
 
 const writeDone = async (logPath: string, evidencePath: string): Promise<void> => {
@@ -139,12 +153,13 @@ const writeFailure = async (
   wranglerInvocations?: BringUpEvidence["wrangler_invocations"],
 ): Promise<void> => {
   const payload: DeployError = {
-    _schema_version: "1.1.0",
+    _schema_version: "1.2.0",
     error_code: error.code,
     error_message: error.message,
     phase: error.phase,
     _deploy_run_id: runId,
     iso_timestamp: new Date().toISOString(),
+    ...(typeof error.context.build_uuid === "string" ? { build_uuid: error.context.build_uuid } : {}),
     ...(readiness === undefined ? {} : { custom_domain_readiness: readiness }),
     ...(recovery === undefined ? {} : { recovery }),
     ...(wranglerInvocations === undefined || wranglerInvocations.length === 0 ? {} : { wrangler_invocations: wranglerInvocations }),
@@ -319,12 +334,41 @@ export const wranglerReviewConfigFromProject = (config: ProjectDeployConfig): Wr
   return {
     ...staticConfig,
     main: config.review.wrapper_path,
-    assets: { ...staticConfig.assets, binding: "ASSETS" },
+    assets: { ...staticConfig.assets, binding: "ASSETS", run_worker_first: true },
   };
 };
 
 const forbiddenRoutingKeys = (value: object): string[] =>
   ["routes", "custom_domains", "workers_dev"].filter((key) => Object.prototype.hasOwnProperty.call(value, key));
+
+export const assertReviewConfig = (
+  candidate: WranglerReviewConfigCandidate,
+  wrapperPath: string,
+  projectRoot: string,
+): asserts candidate is WranglerReviewConfig => {
+  if (path.resolve(projectRoot, candidate.main) !== path.resolve(wrapperPath)) {
+    halt("INVALID_CONFIG", "review Wrangler config main does not match the verified wrapper", "validation/preflight", {
+      member: "main",
+      observed_value: candidate.main,
+    });
+  }
+  if (candidate.assets.binding !== "ASSETS") {
+    halt("INVALID_CONFIG", "review Wrangler config assets.binding must be ASSETS", "validation/preflight", {
+      member: "assets.binding",
+      observed_value: candidate.assets.binding ?? null,
+    });
+  }
+  if (candidate.assets.run_worker_first !== true) {
+    halt("INVALID_CONFIG", "review Wrangler config assets.run_worker_first must be true", "validation/preflight", {
+      member: "assets.run_worker_first",
+      observed_value: candidate.assets.run_worker_first === undefined
+        ? null
+        : Array.isArray(candidate.assets.run_worker_first)
+          ? JSON.stringify(candidate.assets.run_worker_first)
+          : candidate.assets.run_worker_first,
+    });
+  }
+};
 
 const readProjectConfig = async (configPath: string): Promise<ProjectDeployConfig> =>
   await readYaml<ProjectDeployConfig>(configPath, projectDeploySchema);
@@ -777,6 +821,7 @@ const defaultGoLiveDependencies: GoLiveDependencies = {
 
 export type ReviewDeployDependencies = {
   createCfRestClient?: (account: ResolvedCloudflareAccount, dryRun: boolean) => CfRestClient;
+  assertReviewConfig?: typeof assertReviewConfig;
   commitExactFiles?: typeof commitExactFiles;
   pushProductionBranch?: typeof pushProductionBranch;
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
@@ -961,10 +1006,13 @@ export const runReviewDeploy = async (
         wrapper_path: reviewWrapperRelativePath(handoff.inputs.project_root, config),
       },
     };
+    const wranglerConfig = wranglerReviewConfigFromProject(reviewOnConfig);
+    const assertRenderedReviewConfig: typeof assertReviewConfig = dependencies.assertReviewConfig ?? assertReviewConfig;
+    assertRenderedReviewConfig(wranglerConfig, wrapperPath, handoff.inputs.project_root);
     await writeYamlAtomic(handoff.inputs.project_config_path, reviewOnConfig, projectDeploySchema);
     config = reviewOnConfig;
     const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
-    await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerReviewConfigFromProject(config), null, 2)}\n`);
+    await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
     const { commitSha, remoteCommitVerified } = await expectedReviewCommit({ handoff, config, account, dryRun, dependencies });
     const productionTriggerUuid = config.builds.production_trigger_uuid
       ?? halt("BUILDS_TRIGGER_FAILED", "review_deploy requires the established production build trigger", "validation/preflight");
@@ -1134,14 +1182,30 @@ type ReviewOffSourceEvidence = {
   remoteCommitVerified: true;
 };
 
-const staticReviewOffConfig = (config: ProjectDeployConfig): WranglerStaticAssetsConfig => {
-  const staticConfig = wranglerConfigFromProject(config);
-  const assets = staticConfig.assets as Record<string, unknown>;
-  if (Object.prototype.hasOwnProperty.call(staticConfig, "main") || Object.prototype.hasOwnProperty.call(assets, "binding")) {
-    halt("REVIEW_MODE_ACTIVE", "static review-off config still declares a Worker main module or assets binding", "validation/review-off", {
+type WranglerStaticReviewOffCandidate = WranglerStaticAssetsConfig & {
+  main?: string;
+  assets: WranglerStaticAssetsConfig["assets"] & {
+    binding?: string;
+    run_worker_first?: boolean | string[];
+  };
+};
+
+export const assertStaticReviewOffConfig = (candidate: WranglerStaticReviewOffCandidate): void => {
+  const assets = candidate.assets;
+  if (
+    Object.prototype.hasOwnProperty.call(candidate, "main")
+    || Object.prototype.hasOwnProperty.call(assets, "binding")
+    || Object.prototype.hasOwnProperty.call(assets, "run_worker_first")
+  ) {
+    halt("REVIEW_MODE_ACTIVE", "static review-off config still declares review Worker routing", "validation/review-off", {
       review_mode_active: true,
     });
   }
+};
+
+const staticReviewOffConfig = (config: ProjectDeployConfig): WranglerStaticAssetsConfig => {
+  const staticConfig = wranglerConfigFromProject(config);
+  assertStaticReviewOffConfig(staticConfig);
   return staticConfig;
 };
 

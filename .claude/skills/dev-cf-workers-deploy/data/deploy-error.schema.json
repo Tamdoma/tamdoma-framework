@@ -4,7 +4,7 @@
   "type": "object",
   "required": ["_schema_version", "error_code", "error_message", "phase", "_deploy_run_id", "iso_timestamp"],
   "properties": {
-    "_schema_version": { "const": "1.1.0" },
+    "_schema_version": { "const": "1.2.0" },
     "error_code": {
       "enum": [
         "INVALID_HANDOFF",
@@ -53,6 +53,7 @@
     "phase": { "type": "string" },
     "_deploy_run_id": { "type": "string" },
     "iso_timestamp": { "type": "string" },
+    "build_uuid": { "type": "string" },
     "custom_domain_readiness": { "$ref": "#/$defs/customDomainReadiness" },
     "wrangler_invocations": { "type": "array", "items": { "$ref": "#/$defs/wranglerInvocation" } },
     "recovery": {

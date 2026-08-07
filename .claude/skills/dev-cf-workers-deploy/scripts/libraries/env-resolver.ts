@@ -6,10 +6,16 @@ export const resolveAccount = (registry: DeployAccountsRegistry, config: Project
   const entry = registry.accounts.find((account) => account.label === config.account_label) ?? halt("INVALID_CONFIG", "account_label not found in deploy registry", "validation/preflight", { account_label: config.account_label });
   const accountId = readSecret(entry.cf_account_id_env);
   const apiToken = readSecret(entry.cf_api_token_env);
-  const buildTokenUuid = entry.build_token_uuid_env === undefined ? { ok: true as const, value: null } : readSecret(entry.build_token_uuid_env);
   const resolvedAccountId = accountId.ok ? accountId.value : halt("MISSING_ENV", entry.cf_account_id_env, "validation/preflight", { env_var: entry.cf_account_id_env });
   const resolvedApiToken = apiToken.ok ? apiToken.value : halt("MISSING_ENV", entry.cf_api_token_env, "validation/preflight", { env_var: entry.cf_api_token_env });
-  const resolvedBuildTokenUuid = buildTokenUuid.ok ? buildTokenUuid.value : halt("MISSING_ENV", entry.build_token_uuid_env, "validation/preflight", { env_var: entry.build_token_uuid_env });
+  const resolvedBuildTokenUuid = entry.build_token_uuid_env === undefined
+    ? null
+    : (() => {
+      const buildTokenUuid = readSecret(entry.build_token_uuid_env);
+      return buildTokenUuid.ok
+        ? buildTokenUuid.value
+        : halt("MISSING_ENV", entry.build_token_uuid_env, "validation/preflight", { env_var: entry.build_token_uuid_env });
+    })();
   return {
     ...entry,
     resolved_account_id: resolvedAccountId,
