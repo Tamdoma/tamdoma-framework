@@ -67,7 +67,7 @@ const reconcileMetaPolicy = {
   element(element) {
     if (element.getAttribute('http-equiv')?.toLowerCase() !== 'content-security-policy') return;
     const content = element.getAttribute('content');
-    if (content === null) throw new Error('Content-Security-Policy meta element is missing content');
+    if (content === null) return;
     element.setAttribute('content', reconcilePolicy(content));
   }
 };

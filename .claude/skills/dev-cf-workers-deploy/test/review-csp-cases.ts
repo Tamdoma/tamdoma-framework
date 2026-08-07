@@ -12,6 +12,7 @@ export type ReviewCspCase = {
   inputPolicies: readonly string[];
   expectedOutputPolicies: readonly string[];
   expectedEffectiveDirectives: readonly EffectiveDirectives[];
+  expectedOutputAllowed?: boolean;
   reportOnlyPolicies?: readonly string[];
   connector?: {
     headerPolicyCount: number;
@@ -119,6 +120,42 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
     name: 'already-reconciled',
     inputPolicies: [`${allowedPolicy}; img-src 'none'`],
     expectedOutputPolicies: [`${allowedPolicy}; img-src 'none'`],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 1, expectedAllowed: true }
+  },
+  {
+    name: 'strict-dynamic-script-src',
+    inputPolicies: [`script-src 'nonce-review' 'strict-dynamic' ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src 'nonce-review' 'strict-dynamic' ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [specificDirectives],
+    expectedOutputAllowed: false,
+    connector: { headerPolicyCount: 1, expectedAllowed: false }
+  },
+  {
+    name: 'bare-host-source',
+    inputPolicies: [`script-src lens.tamdoma.ai; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src lens.tamdoma.ai ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 1, expectedAllowed: true }
+  },
+  {
+    name: 'wildcard-host-source',
+    inputPolicies: [`script-src *.tamdoma.ai; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src *.tamdoma.ai ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 1, expectedAllowed: true }
+  },
+  {
+    name: 'scheme-wildcard-source',
+    inputPolicies: [`script-src https://*; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src https://* ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 1, expectedAllowed: true }
+  },
+  {
+    name: 'wildcard-port-source',
+    inputPolicies: [`script-src https://lens.tamdoma.ai:*; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src https://lens.tamdoma.ai:* ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives],
     connector: { headerPolicyCount: 1, expectedAllowed: true }
   },

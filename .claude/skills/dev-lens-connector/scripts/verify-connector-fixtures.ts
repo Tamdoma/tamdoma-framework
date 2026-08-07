@@ -525,10 +525,14 @@ function recordReviewCspCases(record: RecordCase): void {
         : [`partner logo origin ${partnerLogoOrigin} entered the required CSP origin set`])
     ]);
   }
-  record('review-csp-malformed-meta', expectError(
-    () => verifyReviewCsp({ headerPolicyList: null, html: '<meta http-equiv="Content-Security-Policy">' }),
-    ['missing content']
-  ));
+  const contentlessMeta = verifyReviewCsp({
+    headerPolicyList: null,
+    html: '<meta http-equiv="Content-Security-Policy">'
+  });
+  record('review-csp-malformed-meta', [
+    ...(contentlessMeta.allowed ? [] : ['content-less CSP meta should not restrict Lens requests']),
+    ...(contentlessMeta.policies.length === 0 ? [] : ['content-less CSP meta should not create a policy occurrence'])
+  ]);
 }
 
 function recordResolveAndHandoffCases(record: RecordCase, context: FixtureHandoffValidationContext): void {

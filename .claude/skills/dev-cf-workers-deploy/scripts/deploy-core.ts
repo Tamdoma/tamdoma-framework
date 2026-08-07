@@ -1009,10 +1009,9 @@ const inspectReviewDocument = (body: string): { root: HTMLElement; scripts: Revi
 const collectReviewCspOccurrences = (headerPolicyList: string | null, root: HTMLElement): ReviewCspPolicyOccurrence[] => {
   const metaPolicyTexts = root.querySelectorAll("meta[http-equiv]")
     .filter((element) => element.getAttribute("http-equiv")?.toLowerCase() === "content-security-policy")
-    .map((element) => {
+    .flatMap((element) => {
       const content = element.getAttribute("content");
-      if (content === undefined) throw new ReviewCspSyntaxError("Content-Security-Policy meta element is missing content", "");
-      return content;
+      return content === undefined ? [] : [content];
     });
   return parsePolicyOccurrences(headerPolicyList, metaPolicyTexts);
 };
@@ -1043,6 +1042,41 @@ const scalarProbeContext = (evidence: ReviewDeployEvidence["widget_probe"]): Rec
   widget_in_body: evidence.widget_in_body,
   csp_status: evidence.csp_proof.status,
 });
+
+type ReviewProbeFailureContext = {
+  url: string;
+  expected: "present" | "absent";
+  evidence: ReviewDeployEvidence["widget_probe"] | null;
+  error: Error | null;
+};
+
+const haltReviewProbeFailure = ({ url, expected, evidence, error }: ReviewProbeFailureContext): never => {
+  if (error instanceof ReviewCspSyntaxError) {
+    halt("REVIEW_CSP_REFUSED", "staging CSP could not be evaluated", "validation/review-csp", { url, error: error.message });
+  }
+  if (expected === "present" && evidence !== null
+    && evidence.csp_proof.status === "verified" && evidence.csp_proof.verdicts.some((verdict) => !verdict.allowed)) {
+    const failingRequestKinds = [...new Set(evidence.csp_proof.verdicts.filter((verdict) => !verdict.allowed).map((verdict) => verdict.request_kind))];
+    halt("REVIEW_CSP_REFUSED", "staging CSP refuses required Lens requests", "validation/review-csp", {
+      url,
+      policies: JSON.stringify(evidence.csp_proof.policies),
+      failing_request_kinds: JSON.stringify(failingRequestKinds),
+    });
+  }
+  return halt("REVIEW_WIDGET_PROBE_FAILED", `staging widget probe did not prove review mode ${expected}`, "validation/review-widget", {
+    url,
+    ...(evidence === null ? {
+      status_code: 0,
+      content_type: "",
+      runtime_count: 0,
+      widget_count: 0,
+      runtime_in_head: false,
+      widget_in_body: false,
+      csp_status: "not_observed",
+    } : scalarProbeContext(evidence)),
+    ...(error === null ? {} : { error: error.message }),
+  });
+};
 
 export const probeReviewWidget = async (
   url: string,
@@ -1080,31 +1114,7 @@ export const probeReviewWidget = async (
       await Bun.sleep(reviewWidgetProbeRetryDelayMs);
     }
   }
-  if (lastError instanceof ReviewCspSyntaxError) {
-    halt("REVIEW_CSP_REFUSED", "staging CSP could not be evaluated", "validation/review-csp", { url, error: lastError.message });
-  }
-  if (expected === "present" && lastEvidence !== null
-    && lastEvidence.csp_proof.status === "verified" && lastEvidence.csp_proof.verdicts.some((verdict) => !verdict.allowed)) {
-    const failingRequestKinds = [...new Set(lastEvidence.csp_proof.verdicts.filter((verdict) => !verdict.allowed).map((verdict) => verdict.request_kind))];
-    halt("REVIEW_CSP_REFUSED", "staging CSP refuses required Lens requests", "validation/review-csp", {
-      url,
-      policies: JSON.stringify(lastEvidence.csp_proof.policies),
-      failing_request_kinds: JSON.stringify(failingRequestKinds),
-    });
-  }
-  return halt("REVIEW_WIDGET_PROBE_FAILED", `staging widget probe did not prove review mode ${expected}`, "validation/review-widget", {
-    url,
-    ...(lastEvidence === null ? {
-      status_code: 0,
-      content_type: "",
-      runtime_count: 0,
-      widget_count: 0,
-      runtime_in_head: false,
-      widget_in_body: false,
-      csp_status: "not_observed",
-    } : scalarProbeContext(lastEvidence)),
-    ...(lastError === null ? {} : { error: lastError.message }),
-  });
+  return haltReviewProbeFailure({ url, expected, evidence: lastEvidence, error: lastError });
 };
 
 type ReviewCommitContext = {

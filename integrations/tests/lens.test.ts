@@ -57,7 +57,7 @@ function makeTempDir(): string {
   return tempDir;
 }
 
-describe('Lens review CSP contract', () => {
+describe('Lens review CSP contract metadata', () => {
   test('exports the fixed script URLs, origins, request kinds, and fallback chains', () => {
     expect(REVIEW_RUNTIME_URL).toBe('https://lens.tamdoma.ai/widget-runtime.js');
     expect(REVIEW_WIDGET_URL).toBe('https://lens.tamdoma.ai/widget.js');
@@ -100,7 +100,9 @@ describe('Lens review CSP contract', () => {
     expect(cspSection).not.toContain('Strict-CSP compatibility for Lens review mode is not supported yet');
     expect(cspSection).not.toContain('font-src');
   });
+});
 
+describe('Lens review CSP evaluation', () => {
   test('parses ordered directives and evaluates first occurrences through CSP fallback chains', () => {
     const policy = parsePolicy(`DeFaUlT-SrC 'none'; script-src ${REVIEW_SCRIPT_ORIGIN}; SCRIPT-SRC 'none'; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`);
     expect(policy.directives.map((directive) => directive.name)).toEqual([
@@ -143,7 +145,44 @@ describe('Lens review CSP contract', () => {
       allowed: false
     });
   });
+});
 
+describe('Lens review CSP source expressions', () => {
+  test('accepts host-source forms that permit the fixed Lens script origin', () => {
+    const allowedSources = [
+      'lens.tamdoma.ai',
+      '*.tamdoma.ai',
+      'https://*',
+      'https://lens.tamdoma.ai:*',
+      'https://lens.tamdoma.ai:443',
+      'https://lens.tamdoma.ai/'
+    ];
+    for (const source of allowedSources) {
+      expect(evaluate(parsePolicy(`script-src ${source}`), 'script-element').allowed, source).toBe(true);
+    }
+    expect(evaluate(parsePolicy('script-src https://lens.tamdoma.ai/widget.js'), 'script-element').allowed).toBe(false);
+  });
+
+  test('refuses strict-dynamic and reports malformed scheme-qualified host sources deterministically', () => {
+    expect(evaluate(
+      parsePolicy(`script-src 'nonce-review' 'strict-dynamic' ${REVIEW_SCRIPT_ORIGIN}`),
+      'script-element'
+    ).allowed).toBe(false);
+    const malformedSources = [
+      'https://lens.tamdoma.ai:99999',
+      'https://lens..tamdoma.ai',
+      'https://.tamdoma.ai',
+      'https://tamdoma.ai.',
+      'https://*..tamdoma.ai'
+    ];
+    for (const source of malformedSources) {
+      expect(() => evaluate(parsePolicy(`script-src ${source}`), 'script-element'), source)
+        .toThrow(ReviewCspSyntaxError);
+    }
+  });
+});
+
+describe('Lens review CSP policy occurrences', () => {
   test('parses policy lists without merging policies and evaluates each occurrence', () => {
     const policies = parsePolicyList(`script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}, default-src 'none'`);
     const result = evaluatePolicyOccurrences(policies.map((policy, index) => ({ source: 'header', index, policy })));

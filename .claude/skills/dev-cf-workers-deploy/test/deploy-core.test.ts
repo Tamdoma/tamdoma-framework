@@ -36,6 +36,10 @@ const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 type FetchInput = Parameters<typeof fetch>[0];
 type FetchInit = Parameters<typeof fetch>[1];
+const fixtureFetch = (implementation: (input: FetchInput, init?: FetchInit) => Promise<Response>): typeof fetch => Object.assign(
+  implementation,
+  { preconnect: originalFetch.preconnect },
+);
 const originalSpawn = Bun.spawn;
 const originalSleep = Bun.sleep;
 
@@ -1075,7 +1079,7 @@ test("review wrapper CSP literals and reconciliation stay in parity with the can
 
   for (const fixture of REVIEW_CSP_CASES) {
     const outputPolicies = fixture.inputPolicies.map(workerModule.reconcilePolicy);
-    expect(outputPolicies, fixture.name).toEqual(fixture.expectedOutputPolicies);
+    expect(outputPolicies, fixture.name).toEqual([...fixture.expectedOutputPolicies]);
     expect(outputPolicies.map(workerModule.reconcilePolicy), `${fixture.name} idempotence`).toEqual(outputPolicies);
     outputPolicies.forEach((policyText, policyIndex) => {
       const parsedInput = parsePolicy(fixture.inputPolicies[policyIndex]);
@@ -1095,7 +1099,7 @@ test("review wrapper CSP literals and reconciliation stay in parity with the can
       const verdicts = REVIEW_REQUEST_KINDS.map((requestKind) => evaluate(parsedOutput, requestKind));
       expect(verdicts.map((verdict) => verdict.governing_directive), fixture.name)
         .toEqual(Object.values(fixture.expectedEffectiveDirectives[policyIndex]));
-      expect(verdicts.every((verdict) => verdict.allowed), fixture.name).toBe(true);
+      expect(verdicts.every((verdict) => verdict.allowed), fixture.name).toBe(fixture.expectedOutputAllowed ?? true);
     });
   }
 });
@@ -1112,7 +1116,8 @@ test("review wrapper reconciles every enforced header and meta policy without to
     const multiPolicy = REVIEW_CSP_CASES.find((fixture) => fixture.name === "multiple-enforced-policies")!;
     const metaPolicy = REVIEW_CSP_CASES.find((fixture) => fixture.name === "meta-only-refusal")!;
     const defaultNonePolicy = REVIEW_CSP_CASES.find((fixture) => fixture.name === "default-only-none")!;
-    const sourceHtml = `<html><head><meta http-equiv="refresh" content="0"><meta http-equiv="CONTENT-SECURITY-POLICY" content="${metaPolicy.inputPolicies[0]}"><meta http-equiv="Content-Security-Policy" content="${defaultNonePolicy.inputPolicies[0]}"></head><body>Site</body></html>`;
+    const contentlessMeta = '<meta http-equiv="Content-Security-Policy">';
+    const sourceHtml = `<html><head><meta http-equiv="refresh" content="0"><meta http-equiv="CONTENT-SECURITY-POLICY" content="${metaPolicy.inputPolicies[0]}"><meta http-equiv="Content-Security-Policy" content="${defaultNonePolicy.inputPolicies[0]}">${contentlessMeta}</head><body>Site</body></html>`;
     const response = await workerModule.default.fetch(new Request("https://fixture.example/"), {
       ASSETS: {
         fetch: async () => new Response(sourceHtml, {
@@ -1126,11 +1131,14 @@ test("review wrapper reconciles every enforced header and meta policy without to
     });
     expect(response.headers.get("content-security-policy")).toBe(multiPolicy.expectedOutputPolicies.join(", "));
     expect(response.headers.get("content-security-policy-report-only")).toBe("default-src 'none'");
-    const document = parse(await response.text());
+    const responseHtml = await response.text();
+    expect(responseHtml).toContain(contentlessMeta);
+    const document = parse(responseHtml);
     const cspMeta = document.querySelectorAll("meta").filter((element) => element.getAttribute("http-equiv")?.toLowerCase() === "content-security-policy");
     expect(cspMeta.map((element) => element.getAttribute("content"))).toEqual([
       metaPolicy.expectedOutputPolicies[0],
       defaultNonePolicy.expectedOutputPolicies[0],
+      undefined,
     ]);
     expect(document.querySelector('meta[http-equiv="refresh"]')?.getAttribute("content")).toBe("0");
   } finally {
@@ -1265,13 +1273,13 @@ test("review widget probe rejects deceptive URL text and wrong script placement"
 
 test("review widget probe prioritizes observed CSP refusal over placement failure", async () => {
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
-  globalThis.fetch = (async () => new Response(
+  globalThis.fetch = fixtureFetch(async () => new Response(
     "<html><head></head><body></body></html>",
     {
       status: 200,
       headers: { "content-type": "text/html", "content-security-policy": "default-src 'none'" },
     },
-  )) as typeof fetch;
+  ));
   try {
     await probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present");
   } catch (error) {
@@ -1306,14 +1314,14 @@ test("review widget probe evaluates every header and meta policy from the shared
     const headerPolicies = fixture.inputPolicies.slice(0, headerCount);
     const metaPolicies = fixture.inputPolicies.slice(headerCount);
     const metas = metaPolicies.map((policy) => `<meta http-equiv="Content-Security-Policy" content="${policy}">`).join("");
-    globalThis.fetch = (async () => new Response(`<html><head>${metas}${scripts}</body></html>`, {
+    globalThis.fetch = fixtureFetch(async () => new Response(`<html><head>${metas}${scripts}</body></html>`, {
       status: 200,
       headers: {
         "content-type": "text/html",
         ...(headerPolicies.length === 0 ? {} : { "content-security-policy": headerPolicies.join(", ") }),
         ...(fixture.reportOnlyPolicies === undefined ? {} : { "content-security-policy-report-only": fixture.reportOnlyPolicies.join(", ") }),
       },
-    })) as typeof fetch;
+    }));
     if (fixture.connector!.expectedAllowed) {
       const evidence = await probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present");
       expect(evidence.csp_proof.status, fixture.name).toBe("verified");
@@ -1333,13 +1341,13 @@ test("review widget probe evaluates every header and meta policy from the shared
 
 test("review widget probe classifies malformed enforced policy as CSP refusal", async () => {
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
-  globalThis.fetch = (async () => new Response(
+  globalThis.fetch = fixtureFetch(async () => new Response(
     `<html><head><script src="${REVIEW_RUNTIME_URL}"></script></head><body><script src="${REVIEW_WIDGET_URL}"></script></body></html>`,
     {
       status: 200,
       headers: { "content-type": "text/html", "content-security-policy": "script@src 'self'" },
     },
-  )) as typeof fetch;
+  ));
   try {
     await probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present");
   } catch (error) {
@@ -1352,12 +1360,22 @@ test("review widget probe classifies malformed enforced policy as CSP refusal", 
 });
 
 test("review widget probe discards restrictive review-off policies", async () => {
-  globalThis.fetch = (async () => new Response("<html><head></head><body></body></html>", {
+  globalThis.fetch = fixtureFetch(async () => new Response("<html><head></head><body></body></html>", {
     status: 200,
     headers: { "content-type": "text/html", "content-security-policy": "default-src 'none'" },
-  })) as typeof fetch;
+  }));
   await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "absent")).resolves.toMatchObject({
     csp_proof: { status: "not-required", reason: "review_absent" },
+  });
+});
+
+test("review widget probe skips content-less CSP meta elements", async () => {
+  globalThis.fetch = fixtureFetch(async () => new Response(
+    `<html><head><meta http-equiv="Content-Security-Policy"><script src="${REVIEW_RUNTIME_URL}"></script></head><body><script src="${REVIEW_WIDGET_URL}"></script></body></html>`,
+    { status: 200, headers: { "content-type": "text/html" } },
+  ));
+  await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present")).resolves.toMatchObject({
+    csp_proof: { status: "verified", policies: [], verdicts: [] },
   });
 });
 

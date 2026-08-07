@@ -2,7 +2,6 @@
 
 import { parse } from 'node-html-parser';
 import {
-  ReviewCspSyntaxError,
   evaluatePolicyOccurrences,
   parsePolicyOccurrences,
   type ReviewCspObservedPolicy,
@@ -23,12 +22,9 @@ export type ReviewCspVerification = {
 const metaPolicyTexts = (html: string): string[] => parse(html)
   .querySelectorAll('meta[http-equiv]')
   .filter((element) => element.getAttribute('http-equiv')?.toLowerCase() === 'content-security-policy')
-  .map((element) => {
+  .flatMap((element) => {
     const content = element.getAttribute('content');
-    if (content === undefined) {
-      throw new ReviewCspSyntaxError('Content-Security-Policy meta element is missing content', '');
-    }
-    return content;
+    return content === undefined ? [] : [content];
   });
 
 export function verifyReviewCsp(input: ReviewCspResponseInput): ReviewCspVerification {

@@ -106,19 +106,50 @@ export function parsePolicyOccurrences(
   ];
 }
 
-const sourceAllowsOrigin = (source: string, requiredOrigin: string): boolean => {
+type ReviewCspHostSource = {
+  scheme: string | null;
+  host: string;
+  port: string | null;
+  path: string | null;
+};
+
+const hostSourcePattern = /^(?:([a-z][a-z0-9+.-]*:)\/\/)?(\*|(?:\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*)(?::(\*|[0-9]+))?(\/[^\s?#]*)?$/i;
+
+const parseHostSource = (source: string, policyText: string): ReviewCspHostSource | null => {
+  const match = hostSourcePattern.exec(source);
+  if (match === null) {
+    if (source.includes('://')) throw new ReviewCspSyntaxError('CSP host source is malformed', policyText);
+    return null;
+  }
+  const port = match[3] ?? null;
+  if (port !== null && port !== '*' && Number(port) > 65535) {
+    throw new ReviewCspSyntaxError('CSP host source port is malformed', policyText);
+  }
+  return {
+    scheme: match[1]?.toLowerCase() ?? null,
+    host: match[2].toLowerCase(),
+    port,
+    path: match[4] ?? null
+  };
+};
+
+const hostMatches = (sourceHost: string, requiredHost: string): boolean => sourceHost === '*'
+  || sourceHost === requiredHost
+  || (sourceHost.startsWith('*.')
+    && requiredHost.endsWith(sourceHost.slice(1))
+    && requiredHost !== sourceHost.slice(2));
+
+const effectivePort = (url: URL): string => url.port || (url.protocol === 'https:' ? '443' : '80');
+
+const sourceAllowsOrigin = (source: string, requiredOrigin: string, policyText: string): boolean => {
   const normalizedSource = source.toLowerCase();
   const required = new URL(requiredOrigin);
   if (normalizedSource === '*' || normalizedSource === required.protocol) return true;
-  const wildcard = /^([a-z][a-z0-9+.-]*:)\/\/\*\.([^/:]+)$/.exec(normalizedSource);
-  if (wildcard !== null) {
-    return wildcard[1] === required.protocol
-      && required.hostname.endsWith(`.${wildcard[2]}`)
-      && required.hostname !== wildcard[2];
-  }
-  if (!/^[a-z][a-z0-9+.-]*:\/\//.test(normalizedSource)) return false;
-  const parsed = new URL(normalizedSource);
-  return parsed.origin === required.origin && parsed.pathname === '/' && parsed.search === '' && parsed.hash === '';
+  const hostSource = parseHostSource(normalizedSource, policyText);
+  if (hostSource === null || (hostSource.path !== null && hostSource.path !== '/')) return false;
+  return (hostSource.scheme === null || hostSource.scheme === required.protocol)
+    && hostMatches(hostSource.host, required.hostname)
+    && (hostSource.port === '*' || (hostSource.port === null ? required.port === '' : hostSource.port === effectivePort(required)));
 };
 
 export function evaluate(policy: ReviewCspPolicy, requestKind: ReviewRequestKind): Omit<ReviewCspVerdict, 'source' | 'index'> {
@@ -126,11 +157,14 @@ export function evaluate(policy: ReviewCspPolicy, requestKind: ReviewRequestKind
   const governing = requirement.directiveChain
     .map((name) => policy.directives.find((directive) => directive.name === name))
     .find((directive) => directive !== undefined);
+  const strictDynamic = requestKind === 'script-element'
+    && governing?.sources.some((source) => source.toLowerCase() === "'strict-dynamic'") === true;
   return {
     request_kind: requestKind,
     governing_directive: governing?.name ?? null,
     required_origin: requirement.origin,
-    allowed: governing === undefined || governing.sources.some((source) => sourceAllowsOrigin(source, requirement.origin))
+    allowed: governing === undefined || (!strictDynamic
+      && governing.sources.some((source) => sourceAllowsOrigin(source, requirement.origin, policy.text)))
   };
 }
 
