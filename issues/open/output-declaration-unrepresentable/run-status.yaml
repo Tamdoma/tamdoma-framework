@@ -1,5 +1,5 @@
 protocol: completion-records/v2
-next_step: planning.approve
+next_step: implementation.position.a
 records:
   planning.position.a: complete
   planning.position.b: complete
