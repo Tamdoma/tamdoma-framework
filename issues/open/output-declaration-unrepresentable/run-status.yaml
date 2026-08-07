@@ -1,5 +1,5 @@
 protocol: completion-records/v3
-next_step: repair.execute
+next_step: check.review
 records:
   planning.position.a: complete
   planning.position.b: complete
@@ -16,7 +16,7 @@ records:
   implementation.rebuttal.round2.b: complete
   implementation.synthesize: complete
   fidelity.audit: faithful
-  implementation.execute: complete
+  repair.execute: complete
   blocked:
     events:
       - event: opened
