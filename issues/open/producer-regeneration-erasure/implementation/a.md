@@ -223,11 +223,73 @@ My round-1 formulation stands unchanged and I do not want it read as softer than
 
 ## Fidelity Audit
 
-Pending.
+**Attempt 1 — verdict: `faithful`.**
+
+**Audited revision:** the slot B implementation synthesis of `issues/open/producer-regeneration-erasure/implementation/plan.md` whose terminal `## Addendum Log` entry reads "Slot B synthesized both positions and both rebuttal rounds into this execution brief, incorporated applicable advisory quality constraints, removed the temporary frozen fork brief, and left fidelity audit as the next gate."
+
+**Evidence read:** `planning/plan.md`, `implementation/plan.md`, and `advisory-quality-standards.md`. The peer's implementation position and rebuttal addendum were excluded as audit evidence.
+
+**Mismatch list: none.**
+
+### Forward join — every active decision has implementation work and verification
+
+| Decision | Implementation work | Verification |
+| --- | --- | --- |
+| D1 | E6 item 5 (registry/generator/index untouched), E6 items 1-2 (framework surfaces), E7 items 1-2 (root registration) | E6 item 5 `git --no-pager diff --name-only`; E7 item 2 `grep`; E7 item 5 `framework:verify` |
+| D2 | E2 items 1-2, 4-5; E3 items 1, 5 | E2 fresh/legacy/malformed cases; E3 preservation-equality tests |
+| D3 | E1 items 2-3; E2 item 3 | E1 isolated strict `contracts.ts` gate; E1 item 3 manifest table assertion |
+| D4 | E1 items 3-4; E2 item 5; E3 item 1 | E1 item 4 comment inspection; E3 item 1 restored-defaults assertion |
+| D5 | E2 items 2-5; E5 item 6 | E2 item 3 bad-path fixture; E2 item 4 per-region halt tests |
+| D6 | E3 items 1, 3, 4 | E3 item 4 `grep` for `writeYaml`/`dump`; E3 item 1 equality tests |
+| D7 | E3 items 2-3; E5 item 5 | E3 item 2 dual-invalid precedence test; E5 item 5 byte snapshots |
+| D8 | E1 item 1; E4 items 1-3 | E4 item 1 schema tests plus `_schema_version` diff check |
+| D9 | E1 item 1; E4 items 1, 2, 4 | E4 item 4 marker-present-incomplete halt before external mutation |
+| D10 | E2 item 1; E4 item 5 | E4 item 5 structured-payload test; registry tests unchanged |
+| D11 | E4 items 3, 6 | E4 item 6 remote-call-count assertions across three resume paths |
+| D12 | E6 items 1-4 | E6 item 1 byte-identical `## Citation Anchors`; `skills:scan` |
+| D13 | E1 item 3; E5 item 6 | E1 item 3 comparison against the I3 owner table; wrong-owner fixture |
+| D14 | E0 items 1, 4; E5 items 2-5; E7 items 1-3 | E0 item 4 recorded pre-fix red cases; E7 item 3 final suite run |
+
+No active decision is unrepresented, and no row carries work without verification or verification without work.
+
+### Reverse join — every executable item cites an active decision without contradicting it
+
+All fifty checklist items across E0-E9 carry a `Basis:` naming only IDs in the active `D1`-`D14` range and a non-empty `Verify:`. Every executable surface names a non-interactive command (`bun test ./…`, `bunx tsc`, `grep -n`, `git --no-pager diff`, `bun run skills:scan`, `bun run framework:verify`); every non-executable surface names the artifact state to inspect and the condition making it correct (E1 item 4's comment content, E6 item 1's anchor list, E6 item 3's invariant prose). No superseded ID appears, and no ID was renumbered.
+
+Three items required close reading because they modify a planning statement rather than only implementing it. Each resolves to a faithful refinement, not drift:
+
+**E3 item 4 versus D6's `dump` clause.** D6 states "`readYaml` has two callers and stays, so the `load`/`dump` imports remain"; E3 item 4 removes `dump`. D6's decision is that preservation becomes visible in the constructor signature and the write joins the shared atomic primitive. The `load`/`dump` sentence is a supporting factual claim about the consequence of deleting `writeYaml`, and it is false against live code — a fact both rounds established and the implementation plan records under `## Doc/Code Tensions` as "Planning D6 correction." Correcting a false consequence claim while executing the decision intact is refinement within the same ID, not contradiction. Implementing D6 literally would leave an unreferenced import behind the very cleanup D6 authorizes.
+
+**E3 item 2 versus D7's barrier.** D7 places the preservation read and its halts "above the `wrangler.jsonc` write"; E3 item 2 places them above `installReviewWrapper`, which is strictly earlier. A strictly stronger barrier satisfies the decision's stated property — prep halts without replacing either file — and additionally closes the wrapper-copy torn state D7's wording leaves reachable. Recorded in the plan as "Planning D7 correction." Strengthening is not contradiction.
+
+**E5 item 6 versus D13's "necessary" clause.** D13 says a manifest-to-fragment key-set equality test "is necessary but not sufficient"; E5 item 6 declines to add it. The property D13 wanted from that test — a manifest entry with no schema home is caught — is preserved by E2 item 3, which requires every live manifest path to resolve and a deliberately bad path to fail resolution. D13's own decision, that the owner column is verified rather than authored, is carried by E1 item 3's assertion against the I3 table and E5 item 6's wrong-owner fixture. The equality test becomes unable to fail once D5 requires fragments be derived from the manifest rather than hand-maintained, so the dropped item was rendered inert by an adjacent active decision, not by the implementation plan's preference. Coverage is preserved under a stronger mechanism; the plan records this as "Planning W6 correction." No decision substance is lost.
+
+**Scope check on E7.** Root test registration is not named by any planning `D`. It does not contradict one: D1's exclusion is specific to `.claude/workflow/skill-dependencies.yaml` and its generator, planning `## Non-Goals` does not exclude test-script wiring, planning `## Scope` item 5 covers the regression surface, and the acceptance criterion "Regression coverage locks both directions" is a standing property that requires an executing gate. E7 items cite `D1, D14`, which is the correct basis pair. This is an implementation-level means to an approved end, permitted by the reverse-join rule.
+
+### Advisory quality standards incorporated as execution constraints
+
+E8 carries the standards into the checklist the executor follows rather than restating them as commentary, and the selection matches the plan's changed surfaces:
+
+- Tier 1 Complexity, Nesting, Function size, and Signature width appear in E8 item 1 with the reference's own thresholds (10 / justified 11-15 / flagged above 15; nesting 4; body 50 lines; 3 parameters) and its reproducibility requirement to state the counted constructs.
+- Tier 1 Readability and Maintainability appear in E8 item 2 as an honest `not measured` disclosure with the reason and the optional analyzer, which is exactly the reference's `## Measurement Rules` instruction for Cognitive Complexity and Maintainability Index when the published algorithm and Halstead inputs are not computed. The "install no dependency for this pass" clause matches `## Optional Analyzers`.
+- Tier 1 DRY, Dead code, Churn and clones appear in E8 item 3 as concrete searches over new exports and schema members, plus the issue-specific single-authority rule.
+- Tier 1 Execution speed appears in E8 item 4 with the required no-declared-budget low-severity disclosure and the qualitative hot-loop scan, and it explicitly forbids fabricating a performance verdict.
+- Tier 2 Agent Markdown appears in E8 item 5 against the four changed Markdown surfaces, carrying the one-H1, heading-order, byte-preservation, and 500-line band rules.
+- The reference's report contract appears in E8 item 6: artifact-local `AQ-<DIMENSION>-<NN>` IDs and the non-promotion rule that an advisory exceedance is not blocking unless the same evidence proves a regression or missed requirement.
+- Tier 2 Python, CSS, HTML/Accessibility, and Web Performance have no changed surface in this plan and are correctly omitted rather than disclaimed, per `## Applicability`.
+
+Two observations that are not mismatches and require no plan change. Tier 1 Elegance is not named as its own item; its substance — no duplication, fewest elements, no single-use abstraction, no information-free comments — is carried by E8 item 3 and the single-authority constraint, so the executor is bound to the behavior even though the dimension label does not appear. And the reference's per-item evidence fields (source and smallest remedy alongside method, value, threshold, and surface) are incorporated by reference through E8 item 6's "follows the advisory report format" rather than enumerated inline. Neither changes what the executor must do.
+
+Code quality itself was not judged here; the standards stay advisory and are measured against written code by `implement-issue` and `check-issue`.
+
+### Conclusion
+
+The synthesized implementation plan is a faithful execution of active planning decisions D1-D14. The bidirectional join is complete, the three planning-statement modifications are documented refinements that preserve each decision's substance, and the applicable advisory quality standards are present as execution constraints. No mismatch requires repair.
 
 ## Addendum Log
 
 - 2026-08-07: Placeholder file created during portable seed import.
 - 2026-08-07: Slot A implementation rebuttal round 1 written against slot B's independent position. Conceded the D6 `dump`-import error, the `ENOENT`-only absence rule, the manifest-to-fragment tautology, and the `provisioned?: never` arm. Held one narrow disagreement on deriving region presence from the current schema's `required` list, verified against the schema's first commit and recommended for resolution without a round-2 fork.
+- 2026-08-07: Slot A implementation fidelity audit, attempt 1, verdict `faithful`. Bidirectional join verified complete across D1-D14 and all fifty E0-E9 checklist items. Three planning-statement modifications examined and cleared as refinements: the D6 `dump`-import correction, the D7 barrier strengthened to `installReviewWrapper`, and the W6 key-set-equality test replaced by path-resolution failure coverage. Advisory quality standards confirmed present as execution constraints in E8.
 - 2026-08-07: Slot A implementation rebuttal round 2 written against the frozen fork brief. F1 conceded to existing-precondition-first after verifying `assertArtifactAuthority` performs no writes and `installReviewWrapper` is the first mutation; requested D7's barrier be restated as `installReviewWrapper`. F2 answered with a merged rule placing the presence expectation on the D3 manifest entry rather than on the current schema's root `required` list. F3 held with three new `package.json` facts: three existing `bun test ./...` chain entries, a measured 1195 ms / 91-test cost, and confirmation that the planning brief's scope exclusion covers typecheck wiring only.
 - 2026-08-07: Slot A independent implementation position written. Findings I1-I13 grounded against live surfaces in this pass; the D13 writer table (I4), the `provisioned` type-hole probe (I5), and the two unrunnable verification commands (I1, I2) were verified by execution, not inspection alone.

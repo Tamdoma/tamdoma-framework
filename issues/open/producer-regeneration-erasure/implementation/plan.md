@@ -1,109 +1,287 @@
 # Implementation Brief: producer-regeneration-erasure
 
+## Contents
+
+- Inherited Intent Snapshot
+- Scope, Non-Goals, and Deliverables
+- Findings and Judge Synthesis
+- Decision and Decision-to-Execution Join
+- Detailed Checklist
+- Rollout, Acceptance Criteria, and Done Means
+- Grounding Anchors, Doc/Code Tensions, and Addendum Log
+
 ## Inherited Intent Snapshot
 
-`Requested change`
-Pending planning approval. Inherits from `planning/plan.md`.
-
-`Execution outcome sought`
-Pending planning approval.
-
-`Why this implementation matters now`
-Pending planning approval.
-
-`Constraints and exclusions`
-Inherited from `planning/plan.md` `## User Intent Snapshot`.
-
-`Complexity posture`
-Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
-
-`Execution trigger`
-Pending planning approval.
+- **Requested change:** Make the sole sanctioned producer of the Workers project deploy config safe to rerun after later lifecycle actions have enriched that config.
+- **Execution outcome sought:** `prep` preserves trustworthy downstream-owned state, rejects unreadable or malformed owned regions before output mutation, and leaves fresh projects genuinely empty.
+- **Why this implementation matters now:** The documented stale-schema remedy currently replaces the whole config and can erase provider identifiers or active review state, causing duplicate infrastructure or loss of review continuity.
+- **Constraints and exclusions:** Preserve sole-producer exclusivity; support earlier-schema artifacts without full current-schema validation; fail closed instead of repairing corrupt state; do not migrate a specific consumer workspace; leave the dependency registry, its generator, and reference-index maintenance out of scope.
+- **Complexity posture:** Prefer the lowest net complexity change that satisfies the issue. Reuse the existing schema validator, atomic YAML writer, action vocabulary, fixture harness, and root test-script convention instead of adding parallel infrastructure.
+- **Execution trigger:** Planning decisions D1-D14 are approved and implementation synthesis is complete. Execution begins only after slot A records a faithful implementation-plan audit and lifecycle advances the issue to `I-ready`.
 
 ## Scope
 
-Pending planning approval.
+1. Add the typed owned-region and provisioned-build contracts in `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`.
+2. Add region-scoped preservation, immutable merge, prep ordering, structured config validation, and provisioning-marker persistence in `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`.
+3. Add the `builds.provisioned` schema rule in `.claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json` without changing `_schema_version`.
+4. Extend `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` using its existing fixtures.
+5. Amend the approved contract and documentation surfaces: `.claude/workflow/skill-shape-contract.md`, `.claude/docs/concepts.md`, `.claude/skills/dev-cf-workers-deploy/SKILL.md`, and `.claude/skills/dev-cf-workers-deploy/subroutines/prep/emit-deploy-config.md`.
+6. Register the deploy-core suite through one `package.json` test script and one `framework:verify:core` chain entry.
+
+## Non-Goals
+
+- No hand-edit path for the generated deploy config.
+- No general Cloudflare provisioning redesign, remote identifier reconciliation, DNS behavior change, or review-mode redesign.
+- No change to `.claude/workflow/skill-dependencies.yaml` or `.claude/workflow/scripts/generate-skill-deps.ts`.
+- No reference-index repair for the missing direct deploy rows.
+- No broad correction of `readYaml`, registry validation, halt narrowing, failure logging, or the pre-existing project-wide TypeScript diagnostics.
+- No new halt code, dependency, generic merge library, or schema-version bump.
+- No mutable source-line citations in runtime comments.
 
 ## Deliverables
 
-Pending planning approval.
+- A typed exported manifest for `builds`, `go_live.config_sync_smoke`, and `review`, including path, lifecycle owner, sanctioned writers, and explicit existing-artifact presence policy.
+- A narrow preserved-state projection read from an earlier- or current-version YAML artifact, with `ENOENT` as the only greenfield case.
+- A pure `projectConfigFromPrep` overlay and a prep flow that preserves current eligibility-check precedence while validating preservation before the first mutation.
+- Atomic full-config replacement through `writeYamlAtomic`, with the local `writeYaml` and orphaned `dump` import removed.
+- A `builds.provisioned: true` completion fact enforced by JSON Schema and a TypeScript discriminated union.
+- Structured `INVALID_CONFIG` halts for current-config validation failures.
+- Red-first and regression coverage for preservation, corruption, provisioning consistency, crash recovery, idempotence, and no-write behavior.
+- Framework and skill prose that defines the regeneration invariant without implying unsupported scanner coverage.
+- An automated root test entry for the deploy-core suite.
+- A measured advisory quality self-check over changed TypeScript, JSON, package-script, and agent-Markdown surfaces.
 
 ## Inputs Reviewed
 
-- `issues/open/producer-regeneration-erasure/planning/plan.md`
+- `issues/open/producer-regeneration-erasure/planning/plan.md`, decisions D1-D14 and workstreams W1-W8.
+- Both implementation consultant positions and both rebuttal rounds.
+- `.claude/docs/reference-index.md` deploy, atomic-write, documentation, and workflow rows.
+- `.claude/docs/llm-context.md` and `.claude/docs/framework-overview.md`.
+- `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/json-schema.ts` and `halt-codes.ts`.
+- `.claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json`.
+- `.claude/skills/_shared/libraries/atomic-write/index.ts`.
+- `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`.
+- `.claude/workflow/skill-shape-contract.md`, `.claude/docs/concepts.md`, the deploy `SKILL.md`, and `subroutines/prep/emit-deploy-config.md`.
+- `package.json` and `tsconfig.skills.json`.
+- Consult-issue `advisory-quality-standards.md`.
 
 ## Findings
 
-Pending implementation consultant positions.
+**I1 - The existing constructor and writer erase downstream state.** `projectConfigFromPrep` accepts only the prep handoff, hardcodes `builds: {}`, omits `review` and `go_live.config_sync_smoke`, and `runPrep` replaces the artifact through a non-validating local `writeYaml`.
+
+**I2 - Prep has an earlier mutation than planning D7 names.** `installReviewWrapper` calls `mkdir` and `copyFile` before `wrangler.jsonc` is written. Preservation validation must therefore run after the existing read-only `assertArtifactAuthority` gate but before `installReviewWrapper`.
+
+**I3 - The owner table is counterintuitive and must be verified by stable symbols.**
+
+| Owned region | Primary owner | Sanctioned writers | Live assignment symbols |
+| --- | --- | --- | --- |
+| `builds` | `bring_up` | `bring_up` | `persistBuildResource` from `runBringUp` |
+| `go_live.config_sync_smoke` | `bring_up` | `bring_up` | `persistConfigSyncSmoke` from `runBringUp` |
+| `review` | `review_deploy` | `review_deploy`, `go_live` | `runReviewDeploy` and `turnReviewModeOff` |
+
+**I4 - Presence must be explicit at the ownership boundary.** A missing config file is greenfield. An existing config with no `builds` cannot safely be turned into `builds: {}` because that treats unobservable prior state as genuine emptiness. Presence policy belongs in the ownership manifest so a later schema `required` edit cannot silently change migration behavior.
+
+**I5 - Provisioning completion needs a separate typed write.** Adding `provisioned` to `keyof ProjectDeployConfig["builds"]` would allow the string-valued `persistBuildResource` lane to accept the marker key. Legacy complete configs also skip every existing identifier-persist guard, so the marker must be written by a dedicated operation after all four local identifiers resolve and before the first build trigger.
+
+**I6 - The planning verification commands require correction.** The direct command with a `./` prefix currently runs 91 tests with 91 passing. The isolated strict `contracts.ts` command passes. The broad `tsconfig.skills.json` command currently exits nonzero with 157 diagnostics, 31 under `dev-cf-workers-deploy`, so it can only be a normalized no-new-diagnostics comparison, not an absolute pass gate.
+
+**I7 - The root gate currently omits the deploy-core suite.** `package.json` already uses `bun test ./...` scripts inside `framework:verify:core` for comparable test files. The deploy suite measured 1.284 seconds in this synthesis pass, so registering it follows an existing pattern with a measured bounded cost.
+
+**I8 - Two planning checks are internally inconsistent.** Deleting `writeYaml` removes the only `dump` use, so `dump` must be removed while `load` remains. A manifest-to-fragment key-set equality check is tautological when fragments are derived from the manifest; the useful test is that every manifest path resolves to a real schema fragment and a bad path fails.
 
 ## Judge Synthesis
 
-Pending implementation synthesis.
+The consultants converged on the core repair: one typed manifest, region-scoped preservation, a pure overlay, atomic writing, a provisioned-state discriminator, structured halts, and focused documentation. Synthesis resolves the remaining execution choices as follows.
+
+1. **Prep order uses existing precondition precedence.** `assertArtifactAuthority` remains first because it is read-only, actionable, and already defines prep eligibility. Preservation read and validation follow immediately and complete before `installReviewWrapper`, the first mutation. Both round-2 positions now agree.
+2. **Presence policy is manifest-owned.** The final rule adopts slot B's fail-closed behavior and slot A's single-authority mechanism: each manifest entry carries `presence: "required" | "optional"`. `builds` is required in any existing artifact; smoke and review are optional. This avoids both silent repair and migration behavior that changes indirectly when the current JSON Schema changes.
+3. **The suite joins the root verification graph.** Slot A's measured evidence wins F3. The repository already registers direct Bun test files in `framework:verify:core`, the added cost is about 1.3 seconds, and a standing regression lock is stronger when the normal root gate executes it. The change is exactly one script plus one chain entry.
+4. **Red-first proof is limited to the preservation regressions D14 names.** Add current-version preservation, earlier-version preservation, malformed YAML, and malformed-region cases before source changes and record their expected failures. Greenfield and existing idempotence cases are controls; marker tests land with the type and schema work.
+5. **Verification uses runnable gates.** Every test path gets `./`. `contracts.ts` receives an isolated strict pass gate. The broad project typecheck is baselined before edits and compared after edits using normalized `path + TS code + message` diagnostics; pre-existing failures are not repaired.
+6. **Stable symbols replace mutable line comments.** The manifest comment records only the semantic exclusion of `worker.workers_dev_post_go_live` and `go_live.durability_model`. Owner evidence stays in this plan and in tests keyed to symbol behavior.
+7. **Region validation remains separate from final full-config validation.** The preservation reader validates carried state against manifest-selected fragments. `runPrep` retains the full current-schema check before output-file writes, and `writeYamlAtomic` validates again at the atomic deploy-config commit.
+8. **Applicable advisory standards are execution constraints, not scope expansion.** Changed TypeScript functions are measured for cyclomatic complexity, nesting, size, parameters, duplication, dead code, and qualitative hot-loop risk. Changed agent Markdown preserves heading structure, canonical anchors, machine-parsed text, and line limits. Advisory exceedances receive `AQ-*` IDs and do not become blocking unless the same evidence proves a plan defect or regression.
+
+No user decision remains.
 
 ## Decision
 
-Pending implementation synthesis.
+Execute planning decisions D1-D14 as one boundary-first repair. The implementation uses a typed path-and-presence ownership manifest, region-scoped migration reads, immutable carry-forward, artifact-authority-first prep ordering with a pre-mutation preservation barrier, schema-enforced provisioning completion, a dedicated marker write, structured config halts, focused contract prose, and registered deploy-core regression coverage. Verification uses red-first preservation proof, corrected direct test paths, isolated strict contract checking, normalized no-new broad diagnostics, the root framework gate, and the advisory quality constraints below.
+
+## Decision-to-Execution Join
+
+| Planning decision | Implementation work | Verification |
+| --- | --- | --- |
+| D1 | Local deploy repair, four approved documentation surfaces, and root test registration | Targeted diff review, direct suite, `skills:scan`, `framework:verify` |
+| D2 | `ENOENT`-only greenfield read; preserve-or-halt projection | Fresh, current, legacy, parse-failure, malformed-region, and missing-required-region tests |
+| D3 | Typed exported manifest beside `ProjectDeployConfig` using `DeployAction` | Isolated strict typecheck and manifest contract tests |
+| D4 | Exactly three manifest entries; producer-owned constants excluded | Manifest table assertion and legacy prep-default test |
+| D5 | Manifest-driven path resolution, presence policy, and fragment validation | Bad-path resolution test and region-specific halt assertions |
+| D6 | Explicit projection parameter, immutable nested overlay, atomic YAML write | Preservation equality tests, no local `writeYaml` or `dump` reference |
+| D7 | Preservation validation after authority proof and before wrapper installation | Dual-invalid precedence test and byte-identical no-write assertions |
+| D8 | Optional `provisioned: true` marker, no version bump | Schema/type tests and diff check for every `_schema_version` literal |
+| D9 | `dependentRequired` plus discriminated union; no runtime duplicate rule | Invalid marker test fails before remote mutation and names all missing identifiers |
+| D10 | `readProjectConfig` uses `validateForHalt` plus `INVALID_CONFIG` | Structured halt payload test; `readYaml` and registry lane unchanged |
+| D11 | Partial resume, legacy complete stamping, and idempotent reuse | Three focused bring-up tests with remote-call counts |
+| D12 | Skill-shape requirement, glossary row, deploy invariant, prep procedure | Anchor and table inspection, `skills:scan`, Markdown quality checks |
+| D13 | Owner/writer audit against live assignment symbols | Manifest values asserted against the I3 table and no unlisted downstream region |
+| D14 | Red-first preservation tests and durable root registration | Recorded pre-fix failures, direct suite, `test:cf-workers-deploy`, `framework:verify` |
+
+## Dependencies
+
+- No blocking code dependency. Ajv 2020, `validateForHalt`, `writeYamlAtomic`, `DeployAction`, and the existing test harness are already present.
+- No sibling-issue dependency. `export-schema-unvalidated` and `output-declaration-unrepresentable` may adopt the vocabulary independently.
+- Lifecycle dependency: slot A must complete the fidelity audit before the configured automatic gate may advance this issue from `I-synth` to `I-ready`.
 
 ## Detailed Checklist
 
-Pending implementation synthesis.
+### E0 - Capture honest baselines and red proof
+
+- [ ] Before source edits, run `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` and record the test count and wall time in implementation completion evidence. Current synthesis baseline is 91 pass, 0 fail. **Basis: D14.** **Verify:** the command exits 0 and reports a nonzero test count.
+- [ ] Before source edits, run the isolated strict contracts command: `bunx tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --esModuleInterop --types bun .claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`. **Basis: D3, D8, D9.** **Verify:** command exits 0.
+- [ ] Before source edits, capture `bunx tsc --noEmit -p tsconfig.skills.json --pretty false` output, normalize away only `(line,column)` locations, sort unique `path + TS code + message` diagnostics, and retain the baseline outside tracked files. **Basis: D3, D6, D8, D9.** **Verify:** the capture records the expected nonzero exit and a reproducible normalized file.
+- [ ] Add only the four preservation regressions first: current enriched rerun, synthetic earlier-version enriched rerun, malformed YAML, and valid YAML with a malformed owned region. Run them against untouched source and record each expected failure; keep the existing greenfield prep test green. **Basis: D2, D5, D14.** **Verify:** `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` reports the four named red cases before source repair and the greenfield control remains passing.
+
+### E1 - Declare ownership and provisioned state
+
+- [ ] In `contracts.ts`, replace the all-optional `builds` shape with a union: the incomplete arm has `provisioned?: never` and optional identifiers; the complete arm has `provisioned: true` and all four identifiers required. **Basis: D8, D9, D11.** **Verify:** the isolated strict contracts command passes, and a compile fixture with `provisioned: true` plus one missing identifier fails.
+- [ ] Export one `PROJECT_DEPLOY_OWNED_REGIONS` manifest and derive its region-key type from the object. Each entry carries a readonly path tuple, `presence: "required" | "optional"`, `owner: DeployAction`, and readonly `writers`. **Basis: D3, D5.** **Verify:** isolated strict contracts command passes and no parallel owner enum or hand-maintained region union exists.
+- [ ] Declare exactly: `builds` → path `["builds"]`, required, owner/writer `bring_up`; `go_live.config_sync_smoke` → path `["go_live", "config_sync_smoke"]`, optional, owner/writer `bring_up`; `review` → path `["review"]`, optional, owner `review_deploy`, writers `review_deploy` and `go_live`. **Basis: D3, D4, D13.** **Verify:** a manifest test compares these values to the I3 table and fails on any owner, writer, path, presence, extra, or missing entry.
+- [ ] Put one semantic comment beside the manifest stating that `worker.workers_dev_post_go_live` and `go_live.durability_model` are prep-owned constants with no downstream writer; add no mutable line citation. **Basis: D4, D13.** **Verify:** inspect the comment and `git --no-pager diff`.
+
+### E2 - Build the region-scoped preservation boundary
+
+- [ ] Add a narrow parsed-YAML reader shared by the preservation lane and `readProjectConfig` without changing `readYaml` or the registry reader. Catch YAML parse failures specifically; do not add a broad catch or convert non-`ENOENT` filesystem errors into absence. **Basis: D2, D5, D10.** **Verify:** malformed YAML maps to `INVALID_CONFIG`, `EACCES`/other read failures propagate, and existing registry tests remain green.
+- [ ] Implement `ENOENT`-only greenfield handling. A missing file returns no projection; an existing file proceeds through manifest traversal. **Basis: D2, D5.** **Verify:** fresh-file and non-`ENOENT` filesystem tests pass in the direct suite.
+- [ ] Resolve each manifest path through `projectDeploySchema.properties` and through the parsed artifact. A missing schema fragment is a contract failure, not `undefined`; do not maintain a second region list. **Basis: D3, D5.** **Verify:** a bad manifest-path fixture fails resolution while every live path resolves.
+- [ ] For an existing artifact, halt when a `presence: "required"` region is absent; omit an absent optional region; validate every present region with `validateForHalt` against its resolved fragment. Include `config_path`, dotted region, and validation errors in the `INVALID_CONFIG` halt context. **Basis: D2, D5.** **Verify:** separate tests cover missing `builds`, absent smoke/review, malformed `builds`, malformed smoke, and malformed review.
+- [ ] Return an immutable narrow projection containing only the three manifest-owned regions; ignore `_schema_version` and all producer-owned fields. **Basis: D4, D5.** **Verify:** the synthetic `1.0.0` fixture lacking current producer fields preserves owned regions and succeeds.
+
+### E3 - Repair prep without torn preservation writes
+
+- [ ] Change `projectConfigFromPrep` to accept the preserved projection explicitly and return a fresh current baseline overlaid with it. Overlay `builds` and `review` as whole regions and merge `go_live.config_sync_smoke` into the baseline `go_live` object so `durability_model` remains producer-owned. **Basis: D2, D4, D6.** **Verify:** current and legacy rerun tests assert exact owned-region equality and restored producer defaults.
+- [ ] In `runPrep`, preserve this order: `assertArtifactAuthority` → preservation read/validation → pure config construction → `installReviewWrapper` → Wrangler derivation/full-schema precheck → `wrangler.jsonc` write → `writeYamlAtomic` deploy-config commit. **Basis: D2, D6, D7.** **Verify:** a dual-invalid fixture reports the artifact-authority halt; malformed existing config leaves wrapper, Wrangler config, and deploy config byte-identical.
+- [ ] Keep the existing full current-schema `assertValidSchema` before the two target-file writes, even though `writeYamlAtomic` validates again before replacement. **Basis: D6, D7.** **Verify:** a forced invalid merged config leaves `wrangler.jsonc` unchanged and the atomic-write fixture remains green.
+- [ ] Replace the local `writeYaml` call with `writeYamlAtomic`, delete local `writeYaml`, remove `dump` from the `js-yaml` import, and retain `load` and `readYaml`. **Basis: D6.** **Verify:** `grep -n "writeYaml\\|dump" .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` shows only `writeYamlAtomic` references and no `dump`; direct suite passes.
+- [ ] Preserve Wrangler shape, artifact-authority proof, review-wrapper behavior, evidence emission, and sole-producer exclusivity. **Basis: D2, D6, D7.** **Verify:** existing prep, wrapper, custom-build-script, stale-finalizer, and preview-safe Wrangler tests remain green.
+
+### E4 - Enforce and persist provisioning completion
+
+- [ ] In `project-deploy.schema.json`, add `provisioned: { "const": true }` and `dependentRequired.provisioned` listing `repo_connection_uuid`, `production_trigger_uuid`, `preview_trigger_uuid`, and `build_token_uuid`. Keep `_schema_version` at `2.0.0`. **Basis: D8, D9.** **Verify:** schema tests name every missing dependent key and `git --no-pager diff` shows no version-value change.
+- [ ] Narrow `BuildResourceKey` to the four identifier literals so `persistBuildResource` cannot accept `provisioned` with a string. **Basis: D8, D9.** **Verify:** a compile fixture passing `"provisioned"` to `persistBuildResource` fails; broad typecheck adds no normalized diagnostic.
+- [ ] Add a dedicated atomic provisioned-state writer that constructs the complete union arm from the four resolved local identifiers. Invoke it after preview-trigger persistence and before `triggerBuild` whenever `provisioned` is absent, including legacy complete configs where no identifier changed. **Basis: D8, D11.** **Verify:** partial, legacy-complete, and already-marked tests assert the marker timing and write counts.
+- [ ] Add no runtime `provisioned`-versus-identifiers consistency branch. Let schema validation remain the single authority. **Basis: D9.** **Verify:** marker-present incomplete input halts in config validation before Wrangler, Cloudflare, or GitHub mutation.
+- [ ] Convert `readProjectConfig` alone to parse once, use `validateForHalt`, and call `halt("INVALID_CONFIG", ...)` with schema errors and `config_path`. Leave `readYaml` and registry validation unchanged. **Basis: D10.** **Verify:** invalid current config yields a `DeployHalt` payload rather than a plain `Error`; registry tests remain unchanged.
+- [ ] Preserve marker-absent crash recovery and idempotence: reuse recorded identifiers, create only missing identifiers, stamp after completion, and never duplicate already-recorded resources. **Basis: D11.** **Verify:** direct suite asserts remote-call counts for partial resume, complete legacy stamping, and already-provisioned rerun.
+
+### E5 - Lock ownership and lifecycle regression behavior
+
+- [ ] Extend the existing fixture harness rather than creating a second harness or generic test utility. **Basis: D2, D5, D9, D11, D14.** **Verify:** new cases use `createFixture` and existing handoff/client seams in `deploy-core.test.ts`.
+- [ ] Cover all three preserved regions on a current fully enriched fixture, including `builds.provisioned`, smoke evidence, and review mode/evidence paths. **Basis: D2, D4, D14.** **Verify:** exact deep equality before and after prep rerun.
+- [ ] Cover fresh output, earlier-version migration, malformed YAML, each malformed owned region, missing required `builds`, and absent optional smoke/review. **Basis: D2, D5, D14.** **Verify:** direct suite reports each named case.
+- [ ] Cover provisioned-with-missing-identifiers refusal with zero remote mutation, marker-absent partial resume, complete legacy stamping, and normal provisioned idempotence. **Basis: D9, D11, D14.** **Verify:** direct suite asserts halt type, missing-key diagnostics, persisted marker, and client call counts.
+- [ ] Cover no-write behavior for malformed preservation input across wrapper, `wrangler.jsonc`, and deploy config, plus dual-invalid halt precedence. **Basis: D7, D14.** **Verify:** byte snapshots and expected halt code/message match.
+- [ ] Keep the manifest path-resolution failure test and owner/writer table assertion; do not add the tautological key-set-equality test from planning W6. **Basis: D5, D13.** **Verify:** each test fails under a deliberately wrong path or owner fixture.
+
+### E6 - State the framework and skill contracts
+
+- [ ] Under existing anchor `#skill-md-allowed-content` in `skill-shape-contract.md` `## SKILL.md Ownership`, require a skill that declares an exclusive baseline producer to state whether reruns preserve downstream-owned regions or halt. Add no anchor and rename none. **Basis: D1, D12.** **Verify:** `## Citation Anchors` is byte-identical and the new rule sits under the existing anchor.
+- [ ] Add one two-column concept-table row defining baseline producer, downstream enricher, owned region, and regeneration invariant. Leave `## Phase-Boundary Contract Coverage` unchanged. **Basis: D1, D12.** **Verify:** inspect the table shape and `git --no-pager diff -- .claude/docs/concepts.md`.
+- [ ] Beside the deploy `SKILL.md` sole-producer invariant, state that prep reruns preserve manifest-owned downstream regions and halt before mutation when required state is absent or malformed. **Basis: D12.** **Verify:** `bun run skills:scan` passes and the skill stays under the 500-line hard band.
+- [ ] Expand `subroutines/prep/emit-deploy-config.md` with the exact read-validate-merge-write order, `ENOENT` greenfield rule, manifest presence behavior, and halt-before-wrapper boundary. **Basis: D12.** **Verify:** inspect the rendered Markdown for one H1, unskipped heading levels, and no contradiction with the skill invariant.
+- [ ] Do not touch the dependency registry, its generator, reference-index rows, or `## Phase-Boundary Contract Coverage`. **Basis: D1, D12.** **Verify:** `git --no-pager diff --name-only` excludes those surfaces.
+
+### E7 - Register and run the regression lock
+
+- [ ] Add `"test:cf-workers-deploy": "bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts"` to `package.json` beside comparable direct Bun test scripts. **Basis: D1, D14.** **Verify:** `bun run test:cf-workers-deploy` exits 0 with a nonzero test count.
+- [ ] Add `bun run test:cf-workers-deploy` once to `framework:verify:core` near the existing direct test scripts; add no alternate runner. **Basis: D1, D14.** **Verify:** `grep -n "test:cf-workers-deploy" package.json` reports exactly the script and one chain reference.
+- [ ] Run the direct suite and record final test count and wall time. **Basis: D14.** **Verify:** `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` exits 0.
+- [ ] Re-run the isolated strict contracts typecheck and broad typecheck. Normalize the broad output exactly as at baseline and require `comm -13 <before-normalized> <after-normalized>` to be empty; removed diagnostics are allowed, new diagnostics are not. **Basis: D3, D6, D8, D9.** **Verify:** isolated command exits 0 and the `comm` command prints nothing.
+- [ ] Run `bun run skills:scan` and `bun run framework:verify`. **Basis: D1, D12, D14.** **Verify:** both commands exit 0 and framework verification visibly executes `test:cf-workers-deploy`.
+
+### E8 - Apply the advisory quality constraints
+
+- [ ] Inventory every changed file and new/modified TypeScript symbol. Manually count cyclomatic decisions, maximum nesting, physical function lines, and declared parameters for each changed/new function. Target cyclomatic complexity at most 10, nesting at most 4, function body at most 50 lines, and at most 3 parameters; justify 11-15 cyclomatic complexity and flag above 15. **Basis: D2, D3, D6, D8, D9.** **Verify:** implementation completion evidence contains reproducible counts and counted constructs.
+- [ ] Report Sonar cognitive complexity and Maintainability Index as `not measured` unless a compatible already-installed analyzer produces the required algorithm and inputs; install no dependency for this pass. **Basis: D1, D14.** **Verify:** quality evidence names the unmeasured dimension, reason, and optional analyzer.
+- [ ] Check changed lines for duplicate region lists, re-inlined constants, dead exports, unused schema members, single-call-site abstractions without justification, and information-free comments. Keep the manifest as the only region/presence authority and the schema as the only provisioned-consistency authority. **Basis: D3, D5, D9, D13.** **Verify:** reference searches cover every new export/member and quality evidence records zero findings or `AQ-*` items.
+- [ ] Measure direct-suite wall time and scan manifest traversal for repeated parsing, I/O, allocation, or unbounded nested work. No hard timing budget is declared; report that as a low advisory and do not fabricate a performance pass. **Basis: D5, D14.** **Verify:** quality evidence records workload, command, wall time, and qualitative hot-loop result.
+- [ ] For changed agent Markdown, preserve one H1, heading order, locked paths/identifiers/lifecycle text, canonical anchors, and non-duplicated authoritative detail. Keep `SKILL.md` under 500 lines and give references over about 100 lines a contents list when applicable. **Basis: D1, D12.** **Verify:** `bun run skills:scan` and manual heading/duplication inspection pass.
+- [ ] Assign artifact-local `AQ-<DIMENSION>-<NN>` IDs to advisory threshold exceedances. Do not treat an advisory exceedance as blocking unless the same evidence proves a regression, missed requirement, or unjustified net-complexity increase. **Basis: D1-D14.** **Verify:** implementation completion evidence follows the advisory report format.
+
+### E9 - Final scope and regression review
+
+- [ ] Inspect `git --no-pager diff` for immutable input mutation, broad error catches, fallback behavior, duplicate validators, unrelated refactors, or edits outside the listed scope. **Basis: D1-D14.** **Verify:** diff contains only the approved code, schema, test, documentation, and `package.json` surfaces.
+- [ ] Confirm `_schema_version` remains `2.0.0` in `contracts.ts`, `deploy-core.ts`, and `project-deploy.schema.json`. **Basis: D8.** **Verify:** `grep -n -E '_schema_version.*2\\.0\\.0' .claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts .claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json` shows the expected literals and `git --no-pager diff` shows no version-value change.
+- [ ] Confirm no hand-edit path or additional deploy-config writer was introduced. **Basis: D2.** **Verify:** writer search matches prep plus the existing bring-up, review-deploy, and go-live persistence symbols only.
+- [ ] Confirm every active D1-D14 row above has both changed work and passing verification evidence. **Basis: D1-D14.** **Verify:** compare final diff and command evidence against `## Decision-to-Execution Join` with no empty row.
+
+## Rollout and Compatibility Notes
+
+- The optional marker and `dependentRequired` rule are additive; `_schema_version` remains `2.0.0`.
+- Earlier-version artifacts remain migratable because only manifest-owned regions are read and validated.
+- Existing files missing required manifest-owned `builds` now halt rather than being silently repaired.
+- Marker-absent partial and complete configs remain supported; complete configs gain the marker on the next bring-up.
+- Root verification gains one measured direct test suite. No external deployment or workspace migration occurs during implementation.
+- Future owned-region additions must update the manifest path, presence, owner/writers, schema fragment, and tests in one change.
 
 ## Acceptance Criteria
 
-Pending implementation synthesis.
-
-## Frozen Fork Brief - implementation-round-2
-
-Status: Frozen for rebuttal round 2. The three choices below remain real forks because they change halt behavior, artifact-validation policy, or the repository's automated verification surface. This brief takes no side.
-
-### F1 - Prep precondition precedence
-
-**Shared baseline:** The preservation read must run before `installReviewWrapper`, `wrangler.jsonc`, or deploy-config writes, so a malformed existing config cannot leave prep outputs partially replaced. The unresolved choice is which read-only validation runs first when both the artifact-authority inputs and the existing deploy config are invalid. `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` (`runPrep`, `assertArtifactAuthority`, `installReviewWrapper`)
-
-- **Preservation-first claim:** Slot A's round-1 response says to "read and validate the projection first thing inside the `try`, before `assertArtifactAuthority`."
-- **Existing-precondition-first claim:** Slot B's round-1 response says to "Preserve current precondition precedence: `assertArtifactAuthority` → preservation read/validation → pure config construction → `installReviewWrapper` → pre-write full-schema validation → both target writes."
-- **Consequence:** Both orders satisfy the no-write guarantee. They differ in the halt an operator sees when both inputs are invalid: preservation-first prioritizes the artifact being regenerated; existing-precondition-first preserves prep's current eligibility-check precedence.
-- **Round-2 question:** Which precedence should the execution contract require, and why is that ordering the safer policy rather than merely a preferred sequence?
-
-### F2 - Missing owned-region policy
-
-**Shared baseline:** A present owned region that fails its schema fragment must halt, while an absent optional region such as `review` is omitted from the preservation projection. The current schema root requires `builds`; the unresolved choice is whether absence of that required region in an existing artifact must halt. `.claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json` (`required`, `properties.builds`, `properties.review`)
-
-- **Schema-derived-presence claim:** Slot B's independent position says, "The preservation reader must derive required-versus-optional presence from the parent schema. `builds` is root-required, while `review` and `go_live.config_sync_smoke` are optional."
-- **Presence-only-validation claim:** Slot A's round-1 response says, "absent region → omit from the projection; present region that fails its own schema fragment → halt naming the region."
-- **Consequence:** Schema-derived presence refuses an existing artifact with no `builds`; presence-only validation lets prep supply a fresh empty `builds` baseline. The former couples migration behavior to the current schema's `required` list; the latter can treat a structurally incomplete existing artifact as genuine emptiness.
-- **Round-2 question:** Should required-region absence be a preservation halt, or should all absent regions be omitted regardless of current-schema requiredness?
-
-### F3 - Deploy-suite registration
-
-**Shared baseline:** The implementation must run `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` directly and record a nonzero test count. The current `framework:verify:core` chain does not run that suite. `package.json` (`framework:verify:core`)
-
-- **Register-or-record-gap claim:** Slot A's round-1 response says, "one `test:cf-workers-deploy` script chained into `framework:verify:core`, or an explicit recorded decision to accept the gap. Either is fine; silence is not."
-- **Direct-gate-only claim:** Slot B's round-1 response says, "do not add `test:cf-workers-deploy` to `package.json` or `framework:verify:core` in this issue."
-- **Consequence:** Registration makes the new regression suite part of the root automated gate but expands root verification scope and runtime. Direct-only verification keeps the approved repair narrower but leaves future execution dependent on a caller invoking the suite explicitly.
-- **Round-2 question:** Should this issue register the deploy suite in `framework:verify:core`, or keep direct execution as the only required gate and record that boundary explicitly?
+- Rerunning prep preserves `builds`, `go_live.config_sync_smoke`, and `review` exactly on current and earlier-version enriched artifacts.
+- A missing artifact produces genuine fresh state; an existing artifact missing required `builds` halts naming the path and region.
+- Malformed YAML or any malformed present owned region halts before wrapper, Wrangler config, or deploy-config replacement.
+- Artifact-authority validation remains the first prep precondition and wins the dual-invalid case.
+- Prep commits the full config through `writeYamlAtomic`; local `writeYaml` and `dump` are gone while `readYaml` remains.
+- `provisioned: true` cannot exist without all four identifiers in TypeScript or JSON Schema.
+- Marker-present inconsistency halts before external mutation; marker-absent partial, legacy-complete, and already-provisioned paths retain correct resume/idempotent behavior.
+- `readProjectConfig` produces a structured `INVALID_CONFIG` halt with schema errors and config path.
+- Manifest owner/writer/presence values match live assignment symbols and every manifest path resolves to a schema fragment.
+- The four preservation regressions are proven red against pre-fix source and all final deploy tests pass.
+- `test:cf-workers-deploy` is registered and runs inside `framework:verify`.
+- The skill-shape requirement, glossary row, deploy invariant, and prep procedure state one consistent regeneration contract.
+- No dependency-registry, generator, reference-index, schema-version, remote-preflight, or unrelated error-path change lands.
+- Advisory quality evidence inventories changed surfaces, reports measured dimensions honestly, and does not silently promote advisory findings.
 
 ## Done Means
 
-Pending implementation synthesis.
+The implementation plan is complete, all active planning decisions D1-D14 have a bidirectional work-and-verification join, and no user-choice fork remains. The issue stays in `I-synth` until slot A records a faithful fidelity audit. A faithful audit allows the configured automatic implementation-synthesis gate to advance the issue to `I-ready` for `implement-issue`.
 
 ## Grounding Anchors
 
-- `.claude/docs/reference-index.md` - configured first lookup surface; its deploy rows point to the skill but omit direct rows for the producer, config contract, and ownership-contract files.
-- `.claude/docs/llm-context.md` - configured compact framework vocabulary for skills, phases, artifacts, and issue grounding.
-- `.claude/docs/framework-overview.md` - configured framework overview for phase-to-skill deliverable flow and verification vocabulary.
-- `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` - live `runPrep` order and first-mutation boundary grounding F1.
-- `.claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json` - live required/optional region shape grounding F2.
-- `package.json` - live `framework:verify:core` command chain grounding F3.
-- `issues/config.yaml` and `issues/.scripts/lifecycle.ts` - configured lifecycle surfaces used to derive grounding and the authoritative `I-draft` phase.
+- `.claude/docs/reference-index.md` - configured first lookup surface; deploy and atomic-write rows are present, but direct producer/config/contract rows are absent.
+- `.claude/docs/llm-context.md` - framework vocabulary for skills, artifacts, issue lifecycle, and grounding.
+- `.claude/docs/framework-overview.md` - phase-to-skill deliverable flow and root verification context.
+- `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` - live producer, first mutation, downstream writers, config reader, and bring-up behavior.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts` - `DeployAction` and `ProjectDeployConfig` contract home.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/json-schema.ts` - Ajv 2020 validation and `validateForHalt`.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts` - existing `INVALID_CONFIG` authority.
+- `.claude/skills/dev-cf-workers-deploy/data/project-deploy.schema.json` - owned-region shapes and provisioned-state enforcement target.
+- `.claude/skills/_shared/libraries/atomic-write/index.ts` - schema-validating atomic YAML replacement.
+- `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` - existing fixture and regression surface.
+- `.claude/workflow/skill-shape-contract.md` - D12 authoring-requirement target and frozen anchors.
+- `.claude/docs/concepts.md` - glossary target; phase-boundary section intentionally unchanged.
+- `.claude/skills/dev-cf-workers-deploy/SKILL.md` - sole-producer invariant.
+- `.claude/skills/dev-cf-workers-deploy/subroutines/prep/emit-deploy-config.md` - concrete prep procedure.
+- `package.json` - test-script convention and `framework:verify:core` registration target.
+- `tsconfig.skills.json` - broad pre-existing diagnostic surface.
+- `issues/config.yaml` and `issues/.scripts/lifecycle.ts` - configured lifecycle authority and `I-synth` routing.
 
 ## Doc/Code Tensions
 
-- **Index coverage is partial:** `.claude/docs/reference-index.md` has a row for `.claude/skills/dev-cf-workers-deploy/` and several peripheral deploy files, but no direct row for `scripts/deploy-core.ts`, `scripts/libraries/contracts.ts`, or `data/project-deploy.schema.json`. Index maintenance remains outside this issue's scope.
-- **Planning import correction:** planning D6 says deleting the module-local `writeYaml` leaves both `load` and `dump` imports in use. Live code uses `dump` only inside `writeYaml`, so implementation must remove `dump` and retain `load`.
-- **Verification gap:** `package.json`'s `framework:verify:core` chain does not execute `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`; F3 freezes whether this issue closes or explicitly accepts that gap.
+- **Index coverage is partial:** the configured index points to the deploy skill and several peripheral files but has no direct row for `deploy-core.ts`, `contracts.ts`, or `project-deploy.schema.json`. This remains out of scope.
+- **Planning D6 correction:** deleting local `writeYaml` removes the only `dump` use, so implementation removes `dump` and retains `load`.
+- **Planning D7 correction:** `installReviewWrapper` mutates before `wrangler.jsonc`; the preservation barrier is therefore stated against the wrapper, not only the Wrangler write.
+- **Planning W6 correction:** a key-set equality test is tautological when fragments derive from the manifest; synthesis requires live path resolution and a bad-path failure test.
+- **Verification-command divergence:** the bare Bun test path is not runnable as intended, while the `./` form runs 91 tests. The broad TypeScript project currently has 157 pre-existing diagnostics, 31 in this skill, so synthesis replaces an impossible pass claim with isolated strict checking plus normalized no-new diagnostics.
+- **Root verification gap resolved:** `framework:verify:core` currently omits the deploy suite; this plan adds the existing-convention registration.
+- **Presence-policy fork resolved:** the live schema requires root `builds`, but preservation behavior will not derive from the current schema's root `required` list. The manifest explicitly owns required versus optional presence.
 
 ## Addendum Log
 
-- 2026-08-07: Scaffolded during portable seed import. Not yet populated; planning phase is `P-draft`.
-- 2026-08-07: Slot B classified three observable implementation forks after both round-1 responses and froze them for symmetric round-2 rebuttal: prep precondition precedence (F1), missing owned-region policy (F2), and deploy-suite registration (F3).
+- 2026-08-07: Implementation scaffold created during seed import.
+- 2026-08-07: Round-2 classification froze prep precedence, missing-region policy, and root suite registration.
+- 2026-08-07: **implementation-round-2/F1.** Quoted claims: “read and validate the projection first thing inside the `try`” versus “preserve current precondition precedence.” Consequence: dual-invalid halt priority. Disposition: keep `assertArtifactAuthority` first, then validate preservation before `installReviewWrapper`; slot A conceded after verifying both safety properties.
+- 2026-08-07: **implementation-round-2/F2.** Quoted claims: “derive required-versus-optional presence from the parent schema” versus “absent region → omit from the projection.” Consequence: either schema-coupled migration or silent repair of missing `builds`. Disposition: merged rule—manifest-owned `presence`; required `builds` halts, optional smoke/review omit.
+- 2026-08-07: **implementation-round-2/F3.** Quoted claims: “one `test:cf-workers-deploy` script chained into `framework:verify:core`” versus “do not add `test:cf-workers-deploy`.” Consequence: standing automated regression coverage versus root-gate scope/runtime. Disposition: register the suite because the root already uses the same pattern and the measured cost is about 1.3 seconds.
+- 2026-08-07: Slot B synthesized both positions and both rebuttal rounds into this execution brief, incorporated applicable advisory quality constraints, removed the temporary frozen fork brief, and left fidelity audit as the next gate.
