@@ -23,3 +23,47 @@ broadcast:
     webhook_env:
       - DISCORD_WEBHOOK_URL_1
       - DISCORD_WEBHOOK_URL_2
+orchestrator:
+  enabled: true
+  rebuttal_rounds: auto
+  gates:
+    implementation_synth: auto
+    merge: operator-release
+  prompts:
+    planning_position: '{skill} {target_path} slot {slot}'
+    planning_rebuttal_round1: '{skill} {target_path} slot {slot}'
+    planning_rebuttal_round2_classify: '{skill} {target_path} slot {slot}'
+    planning_rebuttal_round2: '{skill} {target_path} slot {slot}'
+    planning_synthesize: '{skill} {target_path} slot {slot}'
+    implementation_position: '{skill} {target_path} slot {slot}'
+    implementation_rebuttal_round1: '{skill} {target_path} slot {slot}'
+    implementation_rebuttal_round2_classify: '{skill} {target_path} slot {slot}'
+    implementation_rebuttal_round2: '{skill} {target_path} slot {slot}'
+    implementation_synthesize: '{skill} {target_path} slot {slot}'
+    fidelity_audit: '{skill} {target_path} slot {slot}'
+    fidelity_repair: '{skill} {target_path} slot {slot}'
+    implementation_execute: '{skill} {target_path}'
+    check_review: '{skill} {target_path} slot {slot}'
+    repair_execute: '{skill} {target_path}'
+    merge.execute: '/merge-issue {target}'
+    merge.shared-logic-hold: 'Target held; continuing drain for {target}: {reason}'
+  grammar:
+    claude:
+      invocation: '/{skill}'
+      clear_command: '/clear'
+    pi:
+      invocation: '/{skill}'
+      clear_command: '/clear'
+  slots:
+    a:
+      runtime: claude
+      model: 'claude-opus-5[1m]'
+    b:
+      runtime: pi
+  issue_master_context_threshold: 150000
+  checkpoint_context_threshold:
+    claude: 150000
+  context_ceiling:
+    claude: 150000
+    pi: 150000
+  c_fix_loop_cap: 3

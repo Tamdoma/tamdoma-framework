@@ -282,7 +282,7 @@ function initializeObservationRoot(): string {
 function configureObservationFixture(root: string): void {
   fs.appendFileSync(
     path.join(root, 'issues', 'config.yaml'),
-    `orchestrator:\n  enabled: false\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: 120000\n  prompts:\n    implementation_execute: '{skill} {target_path}'\n  grammar:\n    pi:\n      invocation: '/{skill}'\n      clear_command: '/new'\n`,
+    `orchestrator:\n  enabled: false\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: 120000\n  prompts:\n    implementation_execute: '{skill} {target_path}'\n  grammar:\n    pi:\n      invocation: '/{skill}'\n      clear_command: '/clear'\n`,
     'utf8'
   );
   writeObservationTarget(root, 'broken');

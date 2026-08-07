@@ -94,6 +94,7 @@ function runFullConfigRoundTripSelfTest(): void {
     ),
     'expected runtime grammar to parse'
   );
+  assertSlotComposition(orchestrator.slots);
   assert(orchestrator.issue_master_context_threshold === 150000, 'expected issue-master context threshold to parse');
   assert(orchestrator.checkpoint_context_threshold.claude === 120000, 'expected checkpoint context threshold to parse');
   assert(
@@ -101,6 +102,21 @@ function runFullConfigRoundTripSelfTest(): void {
     'expected orchestrator limits to parse'
   );
   assert(config.branch_prefix === 'worktree-', 'expected config round-trip');
+}
+
+function assertSlotComposition(
+  slots: NonNullable<ReturnType<typeof parseIssuesConfig>['orchestrator']>['slots']
+): void {
+  if (slots === undefined) throw new Error('Expected orchestrator slots fixture config');
+  assert(
+    [
+      slots.a.runtime === 'claude',
+      slots.a.model === 'claude-opus-5[1m]',
+      slots.b.runtime === 'pi',
+      slots.b.model === undefined
+    ].every(Boolean),
+    'expected orchestrator slot composition to parse'
+  );
 }
 
 function runAlternateConfigRoundTripSelfTests(): void {
@@ -181,6 +197,40 @@ function runConfigKeyValidationSelfTests(): void {
         'unknown-gate-config.yaml'
       ),
     'unknown-gate-config.yaml.orchestrator.gates.planning_syth'
+  );
+  runSlotCompositionValidationSelfTests();
+  assertThrowsContaining(
+    () =>
+      parseIssuesConfig(
+        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: 120000\n  grammar:\n    pi:\n      invocation: "/{skill}"\n      clear_command: "/new"\n',
+        'pi-new-clear-config.yaml'
+      ),
+    ['pi-new-clear-config.yaml.orchestrator.grammar.pi.clear_command', '/clear', 'rotates the pi session']
+  );
+}
+
+function runSlotCompositionValidationSelfTests(): void {
+  const slotsConfig = (slotsYaml: string): string =>
+    `issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: 120000\n  slots:\n${slotsYaml}`;
+  assertThrows(
+    () => parseIssuesConfig(slotsConfig('    a:\n      runtime: claude\n'), 'missing-slot-b-config.yaml'),
+    'missing-slot-b-config.yaml.orchestrator.slots.b'
+  );
+  assertThrows(
+    () =>
+      parseIssuesConfig(
+        slotsConfig('    a:\n      runtime: codex\n    b:\n      runtime: pi\n'),
+        'bad-slot-runtime-config.yaml'
+      ),
+    'bad-slot-runtime-config.yaml.orchestrator.slots.a.runtime'
+  );
+  assertThrows(
+    () =>
+      parseIssuesConfig(
+        slotsConfig('    a:\n      runtime: claude\n      effort: medium\n    b:\n      runtime: pi\n'),
+        'unknown-slot-key-config.yaml'
+      ),
+    'unknown-slot-key-config.yaml.orchestrator.slots.a.effort'
   );
 }
 

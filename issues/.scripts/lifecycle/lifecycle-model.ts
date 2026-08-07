@@ -148,6 +148,20 @@ export interface IssuesOrchestratorGrammar {
   clear_command: string;
 }
 
+export type OrchestratorSlotRuntime = 'claude' | 'pi';
+
+export interface IssuesOrchestratorSlot {
+  runtime: OrchestratorSlotRuntime;
+  model?: string;
+}
+
+// Required pair composition: slot a is the strategist pane, slot b the implementer pane.
+// Pair construction reads this instead of choosing runtimes ad hoc.
+export interface IssuesOrchestratorSlots {
+  a: IssuesOrchestratorSlot;
+  b: IssuesOrchestratorSlot;
+}
+
 export interface IssuesOrchestratorCheckpointContextThreshold {
   claude: number;
 }
@@ -163,6 +177,7 @@ export interface IssuesOrchestrator {
   gates?: IssuesOrchestratorGates;
   prompts?: Record<string, string>;
   grammar?: Record<string, IssuesOrchestratorGrammar>;
+  slots?: IssuesOrchestratorSlots;
   issue_master_context_threshold: number;
   checkpoint_context_threshold: IssuesOrchestratorCheckpointContextThreshold;
   context_ceiling?: Record<string, number | 'auto'>;

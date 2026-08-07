@@ -13,6 +13,8 @@ import type {
   IssuesOrchestratorEscalation,
   IssuesOrchestratorGates,
   IssuesOrchestratorGrammar,
+  IssuesOrchestratorSlot,
+  IssuesOrchestratorSlots,
   MergeCandidateEvidence,
   OrchestratorRebuttalRounds,
   SeriesLeafState,
@@ -177,15 +179,39 @@ export function parseOrchestratorGrammar(value: YamlNode, field: string): Record
     Object.entries(record).map(([runtime, entry]) => {
       const grammar = asMap(entry, `${field}.${runtime}`);
       assertExactKeys(grammar, ['invocation', 'clear_command'], `${field}.${runtime}`);
+      const clearCommand = asString(grammar.clear_command, `${field}.${runtime}.clear_command`);
+      // Pi renamed /clear to /new for *new sessions*: /new rotates the session file and
+      // strands pair.yaml on a dead id, so it is never a legal clear command.
+      if (runtime === 'pi' && clearCommand === '/new') {
+        throw new Error(`Expected ${field}.${runtime}.clear_command to be /clear, not /new (rotates the pi session)`);
+      }
       return [
         runtime,
         {
           invocation: asString(grammar.invocation, `${field}.${runtime}.invocation`),
-          clear_command: asString(grammar.clear_command, `${field}.${runtime}.clear_command`)
+          clear_command: clearCommand
         }
       ];
     })
   );
+}
+
+function parseOrchestratorSlot(value: YamlNode, field: string): IssuesOrchestratorSlot {
+  const record = asMap(value, field);
+  assertExactKeys(record, ['runtime', 'model'], field);
+  return {
+    runtime: asClosedString(record.runtime, `${field}.runtime`, ['claude', 'pi'] as const),
+    ...(record.model === undefined ? {} : { model: asString(record.model, `${field}.model`) })
+  };
+}
+
+export function parseOrchestratorSlots(value: YamlNode, field: string): IssuesOrchestratorSlots {
+  const record = asMap(value, field);
+  assertExactKeys(record, ['a', 'b'], field);
+  return {
+    a: parseOrchestratorSlot(record.a, `${field}.a`),
+    b: parseOrchestratorSlot(record.b, `${field}.b`)
+  };
 }
 
 export function parseContextCeiling(value: YamlNode, field: string): Record<string, number | 'auto'> {
@@ -234,6 +260,7 @@ export function parseOrchestrator(value: YamlNode, field = 'orchestrator'): Issu
       'gates',
       'prompts',
       'grammar',
+      'slots',
       'issue_master_context_threshold',
       'checkpoint_context_threshold',
       'context_ceiling',
@@ -286,7 +313,8 @@ function parseOptionalOrchestratorFields(
       : { rebuttal_rounds: parseRebuttalRounds(record.rebuttal_rounds, `${field}.rebuttal_rounds`) }),
     ...(gates === undefined ? {} : { gates }),
     ...(record.prompts === undefined ? {} : { prompts: parseStringRecord(record.prompts, `${field}.prompts`) }),
-    ...(record.grammar === undefined ? {} : { grammar: parseOrchestratorGrammar(record.grammar, `${field}.grammar`) })
+    ...(record.grammar === undefined ? {} : { grammar: parseOrchestratorGrammar(record.grammar, `${field}.grammar`) }),
+    ...(record.slots === undefined ? {} : { slots: parseOrchestratorSlots(record.slots, `${field}.slots`) })
   };
 }
 
