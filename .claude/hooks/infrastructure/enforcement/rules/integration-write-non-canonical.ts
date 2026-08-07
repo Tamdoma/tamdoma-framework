@@ -179,24 +179,37 @@ function loadValidatedHandoff(context: WriteValidationContext): ConnectorHandoff
   return handoffValue;
 }
 
+/**
+ * Every path resolve receives must equal the handoff input that declares it, so a dispatch cannot
+ * substantiate a closure against a deliverable or snapshot the handoff never authorized.
+ */
+const RESOLVE_PATH_BINDINGS: ReadonlyArray<{ flag: string; input: string }> = [
+  { flag: 'applied-annotations', input: 'applied_annotations_path' },
+  { flag: 'deliverable-dir', input: 'deliverable_dir' },
+  { flag: 'annotations-snapshot', input: 'annotations_path' }
+];
+
 function validateResolveManifest(context: WriteValidationContext, handoff: ConnectorHandoff): void {
   const { write } = context;
   const handoffFlag = write.flags['connector-handoff'];
-  const manifestFlag = write.flags['applied-annotations'];
-  if (typeof manifestFlag !== 'string' || manifestFlag.trim() === '') {
-    block(context, 'Resolve is missing --applied-annotations <path>.');
-    return;
-  }
-  const handoffManifest = handoff.inputs.applied_annotations_path;
-  if (typeof handoffManifest !== 'string') {
-    block(context, `Connector handoff "${handoffFlag}" lacks inputs.applied_annotations_path.`);
-    return;
-  }
-  if (comparablePath(manifestFlag) !== comparablePath(handoffManifest)) {
-    block(
-      context,
-      `Resolve manifest mismatch: --applied-annotations="${manifestFlag}" but handoff inputs.applied_annotations_path="${handoffManifest}".`
-    );
+  for (const binding of RESOLVE_PATH_BINDINGS) {
+    const flagValue = write.flags[binding.flag];
+    if (typeof flagValue !== 'string' || flagValue.trim() === '') {
+      block(context, `Resolve is missing --${binding.flag} <path>.`);
+      return;
+    }
+    const handoffValue = handoff.inputs[binding.input];
+    if (typeof handoffValue !== 'string') {
+      block(context, `Connector handoff "${handoffFlag}" lacks inputs.${binding.input}.`);
+      return;
+    }
+    if (comparablePath(flagValue) !== comparablePath(handoffValue)) {
+      block(
+        context,
+        `Resolve manifest mismatch: --${binding.flag}="${flagValue}" but handoff inputs.${binding.input}="${handoffValue}".`
+      );
+      return;
+    }
   }
 }
 

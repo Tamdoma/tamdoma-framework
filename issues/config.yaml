@@ -12,6 +12,7 @@ grounding:
     - .claude/schemas/
     - .claude/shared/
     - .claude/workspaces/
+    - shared/
   docs:
     - .claude/docs/llm-context.md
     - .claude/docs/framework-overview.md

@@ -245,7 +245,7 @@ export async function lensRequestJson<T>(
     headers['content-type'] = 'application/json';
   }
 
-  const response = await fetch(`${ctx.baseUrl}${normalizePath(ctx.basePath, route)}`, {
+  const response = await fetch(`${ctx.baseUrl}${normalizePath(ctx.basePath!, route)}`, {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined

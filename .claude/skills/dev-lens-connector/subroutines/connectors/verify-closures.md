@@ -36,14 +36,21 @@ Require both `deliverable_dir` and `applied_annotations_path` from the current h
 ### Step 2: Run The Audit
 
 ```bash
-bun run integration lens verify-closures --applied-annotations "<applied_annotations_path>"
+bun run integration lens verify-closures --applied-annotations "<applied_annotations_path>" --deliverable-dir "<deliverable_dir>"
 ```
 
-The runner fetches `status=resolved`, sorts by annotation id, and writes `verify-closures.latest.json` under the integration's project-scoped scratch directory. The supplied manifest may come from the mockup refine producer or the built-site Astro producer; both use the same five dispositions and annotation fingerprint contract. `resolvedWithProof` carries the matching round-scoped `proofReference`. `resolvedWithoutSuppliedProof` means only that the supplied manifest does not prove that resolved annotation; it is not a finding of malicious or improper resolution.
+The runner fetches `status=resolved`, sorts by annotation id, and writes `verify-closures.latest.json` under the integration's project-scoped scratch directory. The supplied manifest may come from the mockup refine producer or the built-site Astro producer; both use the same five dispositions and annotation fingerprint contract. It partitions every resolved annotation into exactly one of four sets, each carrying its own fixed `meaning` string:
+
+- `resolvedWithSubstantiatedProof` — evidence supplied and every assertion holds against the deliverable bytes.
+- `resolvedWithUnsubstantiatedProof` — evidence supplied but an assertion does not hold. This is the finding the audit exists to surface, and each member carries the failing typed code and its detail.
+- `resolvedWithUnverifiableProof` — the proving round predates the `edit_evidence` contract, so it cannot be substantiated either way. A legacy round is not a lie and is never reported as clean.
+- `resolvedWithoutSuppliedProof` — the supplied manifest does not prove that resolved annotation at all; it is not a finding of malicious or improper resolution.
+
+This subroutine is outside the connector write lane by construction: `verify-closures` is not a member of `LENS_WRITE_COMMANDS`, so it needs no `--agent-acknowledged-write` gate. That asymmetry is deliberate — promoting a read-only audit into the write lane would impose an operator write confirmation on a command that changes nothing.
 
 ### Final Step: Report
 
-Report the artifact path and both counts. Do not copy the artifact into the deliverable directory and do not mutate review state.
+Report the artifact path and all four counts. Do not copy the artifact into the deliverable directory and do not mutate review state.
 
 ## Return
 

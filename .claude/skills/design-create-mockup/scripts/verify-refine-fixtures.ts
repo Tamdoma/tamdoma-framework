@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { extractMockupCorpus } from '../../_shared/libraries/mockup-paragraph-coverage/scripts/lib/mockup-extractor';
 import { normalizeText } from '../../_shared/libraries/mockup-paragraph-coverage/scripts/lib/normalizer';
 import { extractWriterFiles } from '../../_shared/libraries/mockup-paragraph-coverage/scripts/lib/writer-extractor';
-import { annotationFingerprint } from '../../_shared/libraries/annotation-fingerprint';
+import { annotationFingerprint } from '../../../../shared/annotation-fingerprint';
 
 const DISPOSITIONS = ['applied_design', 'applied_content', 'needs_operator', 'out_of_scope', 'already_applied'] as const;
 type Disposition = (typeof DISPOSITIONS)[number];

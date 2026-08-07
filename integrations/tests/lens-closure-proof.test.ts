@@ -3,14 +3,18 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
+import { annotationFingerprint } from '../../shared/annotation-fingerprint';
 import type { IntegrationContext } from '../_internal/types';
 import { runIntegrationCli } from '../_runner';
 import {
   LensClosureProofError,
   authorizeClosure,
   buildAuditClosureProofIndex,
-  parseAppliedAnnotationsManifest
+  observeContent,
+  parseAppliedAnnotationsManifest,
+  verifyEditEvidence
 } from '../lens/closure-proof';
+import type { ObservedContent } from '../lens/closure-proof';
 import resolve from '../lens/commands/resolve';
 
 const originalFetch = globalThis.fetch;
@@ -18,6 +22,22 @@ const tempDirs: string[] = [];
 const runnerEnvironment = {
   LENS_PROJECT_API_KEY_PROD: 'api-key',
   LENS_PROJECT_ID_PROD: 'proj_123'
+};
+
+/**
+ * Every fingerprint below is a real digest of the same-named snapshot annotation, so a manifest
+ * entry and its snapshot recomputation agree by construction rather than by coincidence.
+ */
+const FINGERPRINT_OLD_1 = 'c78c499fb15febe37f1a56885ec3edaff1488ad2d99bb3e6ab4f2f1a1c5580d7';
+const FINGERPRINT_AUDIT_1 = '42432e7f72f3ddf791df0d43d6eb1427d356b62f9123596eda2cef55c687e7bf';
+const FINGERPRINT_VALID_2 = '74303ccad721fbceb462d3f99e4c78f076aa5a39f31d1d6e5945ec43ff429a40';
+const FINGERPRINT_OLD_2 = 'faf075e46eb04e73c9f930b5476b25d57bcf469b622c9ab5490fb113be685c35';
+const FINGERPRINT_X = '11ec730c3d0d560444947ab5176cba3234ffdb9f4cecdf67f406b07a427593b0';
+const FINGERPRINT_Y = '5b9f4671e1b07b46c66a91d7c4bd60adef913911c14ded4c6f104bd40f860f7f';
+
+const DELIVERABLE_FILES: Record<string, string> = {
+  'final.html': '<h1>Updated</h1>\n<p>Body copy that survived the round.</p>\n',
+  'copy/home.md': '# Updated\n\nBody copy that survived the round.\n'
 };
 
 interface RecordedRunnerRequest {
@@ -44,6 +64,28 @@ function repoRelative(filePath: string): string {
   return path.relative(process.cwd(), filePath).replace(/\\/g, '/');
 }
 
+function writeDeliverable(files: Record<string, string> = DELIVERABLE_FILES, directory: string = makeTempDir()): string {
+  for (const [relativePath, content] of Object.entries(files)) {
+    const target = path.join(directory, relativePath);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content);
+  }
+  return directory;
+}
+
+function snapshotAnnotation(id: string, label: string): Record<string, unknown> {
+  return { id, comment: label, targetType: 'element', target: { selector: `#${label}` } };
+}
+
+function writeSnapshot(
+  annotations: Array<Record<string, unknown>> = [snapshotAnnotation('ann_valid', 'valid-2')],
+  directory: string = makeTempDir()
+): string {
+  const snapshotPath = path.join(directory, 'annotations.json');
+  fs.writeFileSync(snapshotPath, JSON.stringify({ annotations }));
+  return snapshotPath;
+}
+
 function manifestValue(): Record<string, object | string> {
   return {
     $schema: 'applied-annotations-v1',
@@ -54,8 +96,8 @@ function manifestValue(): Record<string, object | string> {
         snapshot_pulled_at: '2026-07-01T10:00:00.000Z',
         page_scope: 'home',
         entries: [
-          { id: 'ann_old', fingerprint: 'old-1', disposition: 'applied_design' },
-          { id: 'ann_audit', fingerprint: 'audit-1', disposition: 'applied_design' }
+          { id: 'ann_old', fingerprint: FINGERPRINT_OLD_1, disposition: 'applied_design' },
+          { id: 'ann_audit', fingerprint: FINGERPRINT_AUDIT_1, disposition: 'applied_design' }
         ],
         touched_files: ['final.html']
       },
@@ -65,12 +107,40 @@ function manifestValue(): Record<string, object | string> {
         snapshot_pulled_at: '2026-07-02T10:00:00.000Z',
         page_scope: 'home',
         entries: [
-          { id: 'ann_valid', fingerprint: 'valid-2', disposition: 'applied_content', applied_text: 'Updated' },
-          { id: 'ann_old', fingerprint: 'old-2', disposition: 'needs_operator', reason: 'Changed request' }
+          {
+            id: 'ann_valid',
+            fingerprint: FINGERPRINT_VALID_2,
+            disposition: 'applied_content',
+            applied_text: 'Updated',
+            edit_evidence: {
+              paths: ['final.html', 'copy/home.md'],
+              present: ['Updated'],
+              absent: ['Original']
+            }
+          },
+          { id: 'ann_old', fingerprint: FINGERPRINT_OLD_2, disposition: 'needs_operator', reason: 'Changed request' }
         ],
-        touched_files: ['final.html']
+        touched_files: ['final.html', 'copy/home.md']
       }
     ]
+  };
+}
+
+/** One round carrying exactly one applied entry, so a fixture can vary just the piece under test. */
+function singleEntryManifest(
+  entry: Record<string, unknown>,
+  touchedFiles: string[] = ['final.html', 'copy/home.md']
+): Record<string, object | string> {
+  return {
+    $schema: 'applied-annotations-v1',
+    rounds: [{
+      round: 1,
+      base_file: 'final.html',
+      snapshot_pulled_at: '2026-07-02T10:00:00.000Z',
+      page_scope: 'home',
+      entries: [entry],
+      touched_files: touchedFiles
+    }]
   };
 }
 
@@ -82,6 +152,14 @@ function writeManifest(value: object = manifestValue(), directory: string = make
   const manifestPath = path.join(directory, '_applied-annotations.json');
   fs.writeFileSync(manifestPath, manifestText(value));
   return manifestPath;
+}
+
+function observedMap(files: Record<string, string>): ReadonlyMap<string, ObservedContent> {
+  return new Map(Object.entries(files).map(([key, value]) => [key, observeContent(value)]));
+}
+
+function authorizationContext(appliedAnnotationsPath: string, files: Record<string, string> = DELIVERABLE_FILES) {
+  return { appliedAnnotationsPath, observedContent: observedMap(files) };
 }
 
 function createContext(args: Record<string, string | boolean>): IntegrationContext {
@@ -156,19 +234,27 @@ afterEach(() => {
 describe('Lens closure proof parser', () => {
   test('authorizes only an applied entry from the latest round and preserves the producer fingerprint', () => {
     const manifest = parseAppliedAnnotationsManifest(manifestText(), '/proof.json');
-    expect(authorizeClosure(manifest, 'ann_valid', '/proof.json')).toEqual({
+    expect(authorizeClosure(manifest, 'ann_valid', authorizationContext('/proof.json'))).toEqual({
       appliedAnnotationsPath: '/proof.json',
       schemaId: 'applied-annotations-v1',
       round: 2,
       disposition: 'applied_content',
-      fingerprint: 'valid-2'
+      fingerprint: FINGERPRINT_VALID_2,
+      editEvidence: { paths: ['final.html', 'copy/home.md'], present: ['Updated'], absent: ['Original'] },
+      verifiedPaths: ['final.html', 'copy/home.md']
     });
+  });
+
+  test('pins the fingerprint recipe: the manifest digest equals the shared recomputation of its snapshot annotation', () => {
+    expect(annotationFingerprint({ comment: 'valid-2', targetType: 'element', target: { selector: '#valid-2' } }))
+      .toBe(FINGERPRINT_VALID_2);
   });
 
   test('all-round audit lookup finds historic applied proof without weakening authorization', () => {
     const manifest = parseAppliedAnnotationsManifest(manifestText(), '/proof.json');
     expect(buildAuditClosureProofIndex(manifest, '/proof.json').get('ann_audit')?.round).toBe(1);
-    expect(() => authorizeClosure(manifest, 'ann_audit', '/proof.json')).toThrow('LENS_CLOSURE_PROOF_MISMATCH');
+    expect(() => authorizeClosure(manifest, 'ann_audit', authorizationContext('/proof.json')))
+      .toThrow('LENS_CLOSURE_PROOF_MISMATCH');
   });
 
   test.each([
@@ -182,7 +268,7 @@ describe('Lens closure proof parser', () => {
         base_file: 'variant.html',
         snapshot_pulled_at: 'now',
         page_scope: 'home',
-        entries: [{ id: '', fingerprint: 'x', disposition: 'applied_design' }],
+        entries: [{ id: '', fingerprint: FINGERPRINT_X, disposition: 'applied_design' }],
         touched_files: []
       }]
     })],
@@ -194,21 +280,140 @@ describe('Lens closure proof parser', () => {
         snapshot_pulled_at: 'now',
         page_scope: 'home',
         entries: [
-          { id: 'ann_1', fingerprint: 'x', disposition: 'applied_design' },
-          { id: 'ann_1', fingerprint: 'y', disposition: 'applied_design' }
+          { id: 'ann_1', fingerprint: FINGERPRINT_X, disposition: 'applied_design' },
+          { id: 'ann_1', fingerprint: FINGERPRINT_Y, disposition: 'applied_design' }
         ],
         touched_files: []
       }]
-    })]
+    })],
+    ['a non-hex fingerprint', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: 'aa11',
+      disposition: 'applied_design'
+    }))],
+    ['a non-hex previous_fingerprint', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      previous_fingerprint: 'aa11',
+      disposition: 'needs_operator',
+      reason: 'changed'
+    }))],
+    ['an empty present array', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: [], absent: ['old'] }
+    }))],
+    ['a traversal evidence path', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['../../etc/passwd'], present: ['new'], absent: ['old'] }
+    }, ['../../etc/passwd']))],
+    ['an absolute evidence path', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['/abs/path'], present: ['new'], absent: ['old'] }
+    }, ['/abs/path']))],
+    ['a backslash evidence path', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['a\\b'], present: ['new'], absent: ['old'] }
+    }, ['a\\b']))],
+    ['an evidence path outside touched_files', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['stray.html'], present: ['new'], absent: ['old'] }
+    }, ['final.html']))],
+    ['applied_content evidence that omits the rendered surface', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_content',
+      applied_text: 'Updated',
+      edit_evidence: { paths: ['copy/home.md'], present: ['Updated'], absent: ['Original'] }
+    }))],
+    ['applied_content evidence with no non-rendered surface', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_content',
+      applied_text: 'Updated',
+      edit_evidence: { paths: ['final.html'], present: ['Updated'], absent: ['Original'] }
+    }, ['final.html']))],
+    ['applied_content present that does not carry applied_text verbatim', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_content',
+      applied_text: 'Updated',
+      edit_evidence: { paths: ['final.html', 'copy/home.md'], present: ['Something else'], absent: ['Original'] }
+    }))],
+    ['an applied entry with an empty absent array', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: ['new'], absent: [] }
+    }, ['final.html']))],
+    ['an applied entry omitting absent entirely', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: ['new'] }
+    }, ['final.html']))]
   ])('rejects %s', (_label, text) => {
     expect(() => parseAppliedAnnotationsManifest(text, '/proof.json')).toThrow('LENS_CLOSURE_PROOF_INVALID');
   });
 
+  test('parses a built-site round whose touched_files carry no rendered surface', () => {
+    const text = manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_content',
+      applied_text: 'Updated',
+      edit_evidence: { paths: ['src/pages/index.astro'], present: ['Updated'], absent: ['Original'] }
+    }, ['src/pages/index.astro']));
+    expect(parseAppliedAnnotationsManifest(text, '/proof.json').rounds[0]!.entries[0]!.edit_evidence?.paths)
+      .toEqual(['src/pages/index.astro']);
+  });
+
+  test('a legacy manifest with no edit_evidence still parses; only authorization refuses it', () => {
+    const text = manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design'
+    }, ['final.html']));
+    const manifest = parseAppliedAnnotationsManifest(text, '/proof.json');
+    expect(manifest.rounds[0]!.entries[0]!.edit_evidence).toBeUndefined();
+    const error = (() => {
+      try {
+        authorizeClosure(manifest, 'ann_1', authorizationContext('/proof.json'));
+      } catch (thrown) {
+        return thrown as LensClosureProofError;
+      }
+      throw new Error('Expected an evidence refusal');
+    })();
+    expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_MISSING');
+    expect(error.message).toContain('whole-skill-mockup-refine');
+    expect(error.message).toContain('apply-site-annotations');
+  });
+
+  test('a needs_operator entry may carry no edit_evidence and still parses', () => {
+    const text = manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'needs_operator',
+      reason: 'no derivable literal anchor'
+    }, ['final.html']));
+    expect(parseAppliedAnnotationsManifest(text, '/proof.json').rounds[0]!.entries[0]!.disposition).toBe('needs_operator');
+  });
+
   test('rejects missing and non-applied latest-round ids without falling back to an older round', () => {
     const manifest = parseAppliedAnnotationsManifest(manifestText(), '/proof.json');
-    expect(() => authorizeClosure(manifest, 'missing', '/proof.json')).toThrow('LENS_CLOSURE_PROOF_MISMATCH');
+    expect(() => authorizeClosure(manifest, 'missing', authorizationContext('/proof.json')))
+      .toThrow('LENS_CLOSURE_PROOF_MISMATCH');
     try {
-      authorizeClosure(manifest, 'ann_old', '/proof.json');
+      authorizeClosure(manifest, 'ann_old', authorizationContext('/proof.json'));
       throw new Error('Expected closure proof mismatch');
     } catch (error) {
       expect(error).toBeInstanceOf(LensClosureProofError);
@@ -217,20 +422,86 @@ describe('Lens closure proof parser', () => {
   });
 });
 
+describe('Lens closure substance verifier', () => {
+  test('matches a present literal against the entity-decoded view of a rendered surface', () => {
+    const verdict = verifyEditEvidence(
+      { paths: ['final.html'], present: ['Ship faster & smarter'], absent: ['Ship slower'] },
+      observedMap({ 'final.html': '<h1>Ship faster &amp; smarter</h1>' })
+    );
+    expect(verdict).toEqual({ ok: true });
+  });
+
+  test('fails an asserted-present literal that occurs in no listed path', () => {
+    const verdict = verifyEditEvidence(
+      { paths: ['final.html'], present: ['Updated'], absent: [] },
+      observedMap({ 'final.html': '<h1>Original</h1>' })
+    );
+    expect(verdict).toEqual({
+      ok: false,
+      code: 'LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT',
+      detail: 'asserted-present literal "Updated" occurs in none of final.html'
+    });
+  });
+
+  test('fails an asserted-absent literal that survives escaped on the rendered surface', () => {
+    const verdict = verifyEditEvidence(
+      { paths: ['final.html', 'copy/home.md'], present: ['Ship faster'], absent: ['Ship faster & smarter'] },
+      observedMap({ 'final.html': '<h1>Ship faster &amp; smarter</h1>', 'copy/home.md': '# Ship faster' })
+    );
+    expect(verdict).toEqual({
+      ok: false,
+      code: 'LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT',
+      detail: 'asserted-absent literal "Ship faster & smarter" still occurs in "final.html"'
+    });
+  });
+
+  test('fails rather than passing vacuously when a listed path has no observed content', () => {
+    const verdict = verifyEditEvidence(
+      { paths: ['hero.png'], present: [], absent: ['Original'] },
+      observedMap({})
+    );
+    expect(verdict).toEqual({
+      ok: false,
+      code: 'LENS_CLOSURE_EVIDENCE_UNREADABLE',
+      detail: 'evidence path "hero.png" has no readable UTF-8 content'
+    });
+  });
+});
+
 describe('Lens resolve closure boundary', () => {
+  function resolveArgs(overrides: Record<string, string | boolean> = {}): Record<string, string | boolean> {
+    return {
+      id: 'ann_valid',
+      'deliverable-dir': writeDeliverable(),
+      'annotations-snapshot': writeSnapshot(),
+      ...overrides
+    };
+  }
+
   test('requires a manifest before project lookup or PATCH', async () => {
     const requests: string[] = [];
     globalThis.fetch = mock((input: string | URL | Request) => {
       requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
       return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     }) as typeof fetch;
-    const error = await captureClosureProofError(() => resolve(createContext({ id: 'ann_valid' })));
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs())));
     expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
     expect(error.annotationId).toBe('ann_valid');
     expect(error.appliedAnnotationsPath).toBeNull();
     expect(error.message).toContain('dev-lens-connector connectors/resolve');
     expect(error.message).not.toContain('connectors/verify-closures');
     expect(requests).toEqual([]);
+  });
+
+  test('requires a deliverable directory with the existing required-flag shape', async () => {
+    const error = await captureClosureProofError(() => resolve(createContext({
+      id: 'ann_valid',
+      'applied-annotations': writeManifest()
+    })));
+    expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
+    expect(error.annotationId).toBe('ann_valid');
+    expect(error.message).toContain('--deliverable-dir');
+    expect(error.message).toContain('dev-lens-connector connectors/resolve');
   });
 
   test('rejects invalid proof before project lookup or PATCH', async () => {
@@ -240,10 +511,9 @@ describe('Lens resolve closure boundary', () => {
       requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
       return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     }) as typeof fetch;
-    const error = await captureClosureProofError(() => resolve(createContext({
-      id: 'ann_valid',
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
       'applied-annotations': invalidPath
-    })));
+    }))));
     expect(error.code).toBe('LENS_CLOSURE_PROOF_INVALID');
     expect(error.annotationId).toBe('ann_valid');
     expect(error.appliedAnnotationsPath).toBe(path.resolve(invalidPath));
@@ -254,13 +524,165 @@ describe('Lens resolve closure boundary', () => {
 
   test('retains the annotation id and resolved path for an unreadable proof manifest', async () => {
     const missingPath = path.join(makeTempDir(), 'missing.json');
-    const error = await captureClosureProofError(() => resolve(createContext({
-      id: 'ann_valid',
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
       'applied-annotations': missingPath
-    })));
+    }))));
     expect(error.code).toBe('LENS_CLOSURE_PROOF_INVALID');
     expect(error.annotationId).toBe('ann_valid');
     expect(error.appliedAnnotationsPath).toBe(path.resolve(missingPath));
+  });
+
+  test('names the offending path and issues no PATCH when an evidence file is missing', async () => {
+    const requests: string[] = [];
+    globalThis.fetch = mock((input: string | URL | Request) => {
+      requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    }) as typeof fetch;
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
+      'applied-annotations': writeManifest(),
+      'deliverable-dir': writeDeliverable({ 'final.html': '<h1>Updated</h1>' })
+    }))));
+    expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_UNREADABLE');
+    expect(error.message).toContain('copy/home.md');
+    expect(requests).toEqual([]);
+  });
+
+  test('refuses an undecodable evidence file rather than silently dropping it from the candidate set', async () => {
+    const deliverableDir = writeDeliverable({ 'final.html': '<h1>Updated</h1>' });
+    fs.mkdirSync(path.join(deliverableDir, 'copy'), { recursive: true });
+    fs.writeFileSync(path.join(deliverableDir, 'copy/home.md'), Buffer.from([0xff, 0xfe, 0xff]));
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
+      'applied-annotations': writeManifest(),
+      'deliverable-dir': deliverableDir
+    }))));
+    expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_UNREADABLE');
+    expect(error.message).toContain('not valid UTF-8');
+  });
+
+  test('refuses a resolve whose asserted-present literal is absent from the deliverable, and issues no PATCH', async () => {
+    const requests: string[] = [];
+    globalThis.fetch = mock((input: string | URL | Request) => {
+      requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    }) as typeof fetch;
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
+      'applied-annotations': writeManifest(),
+      'deliverable-dir': writeDeliverable({ 'final.html': '<h1>Original</h1>', 'copy/home.md': '# Original' })
+    }))));
+    expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT');
+    expect(requests).toEqual([]);
+  });
+
+  test('refuses a content edit whose escaped original survives on the rendered surface', async () => {
+    const manifest = writeManifest(singleEntryManifest({
+      id: 'ann_valid',
+      fingerprint: FINGERPRINT_VALID_2,
+      disposition: 'applied_content',
+      applied_text: 'Ship faster with fewer surprises',
+      edit_evidence: {
+        paths: ['final.html', 'copy/home.md'],
+        present: ['Ship faster with fewer surprises'],
+        absent: ['Ship faster & smarter']
+      }
+    }));
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
+      'applied-annotations': manifest,
+      'deliverable-dir': writeDeliverable({
+        'final.html': '<h1>Ship faster &amp; smarter</h1>\n<p>Ship faster with fewer surprises</p>',
+        'copy/home.md': '# Ship faster with fewer surprises'
+      })
+    }))));
+    expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT');
+    expect(error.message).toContain('final.html');
+  });
+
+  test('refuses a design edit whose escaped query-string asset URL survives on the rendered surface', async () => {
+    const manifest = writeManifest(singleEntryManifest({
+      id: 'ann_valid',
+      fingerprint: FINGERPRINT_VALID_2,
+      disposition: 'applied_design',
+      edit_evidence: {
+        paths: ['final.html'],
+        present: ['/assets/hero-v2.png?w=1200&fit=cover'],
+        absent: ['/assets/hero-v1.png?w=1200&fit=cover']
+      }
+    }, ['final.html']));
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
+      'applied-annotations': manifest,
+      'deliverable-dir': writeDeliverable({
+        'final.html': '<img src="/assets/hero-v2.png?w=1200&amp;fit=cover"><img src="/assets/hero-v1.png?w=1200&amp;fit=cover">'
+      })
+    }))));
+    expect(error.code).toBe('LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT');
+  });
+
+  test('authorizes an applied_text carrying & and " that landed escaped on HTML and raw in the writer deliverable', async () => {
+    const appliedText = 'Ship "faster" & smarter';
+    const manifest = writeManifest(singleEntryManifest({
+      id: 'ann_valid',
+      fingerprint: FINGERPRINT_VALID_2,
+      disposition: 'applied_content',
+      applied_text: appliedText,
+      edit_evidence: {
+        paths: ['final.html', 'copy/home.md'],
+        present: [appliedText],
+        absent: ['Ship slower']
+      }
+    }));
+    globalThis.fetch = mock(() => Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }))) as typeof fetch;
+    const result = await resolve(createContext(resolveArgs({
+      'applied-annotations': manifest,
+      'deliverable-dir': writeDeliverable({
+        'final.html': '<h1>Ship &quot;faster&quot; &amp; smarter</h1>',
+        'copy/home.md': `# ${appliedText}`
+      })
+    })));
+    expect(result.ok).toBe(true);
+  });
+
+  test('refuses a symlinked evidence path that escapes the deliverable root before reading it', () => {
+    const deliverableDir = writeDeliverable({ 'final.html': '<h1>Updated</h1>' });
+    const outsideDir = makeTempDir();
+    fs.writeFileSync(path.join(outsideDir, 'home.md'), '# Updated');
+    fs.mkdirSync(path.join(deliverableDir, 'copy'), { recursive: true });
+    try {
+      fs.symlinkSync(path.join(outsideDir, 'home.md'), path.join(deliverableDir, 'copy/home.md'), 'file');
+    } catch {
+      console.log('skipped: this platform cannot create a symlink unprivileged');
+      return;
+    }
+    return captureClosureProofError(() => resolve(createContext(resolveArgs({
+      'applied-annotations': writeManifest(),
+      'deliverable-dir': deliverableDir
+    })))).then((error) => {
+      expect(error.code).toBe('LENS_CLOSURE_PROOF_INVALID');
+      expect(error.message).toContain('outside the deliverable root');
+    });
+  });
+
+  test('refuses a fingerprint that does not survive snapshot recomputation, and issues no PATCH', async () => {
+    const requests: string[] = [];
+    globalThis.fetch = mock((input: string | URL | Request) => {
+      requests.push(typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url);
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    }) as typeof fetch;
+    const error = await captureClosureProofError(() => resolve(createContext(resolveArgs({
+      'applied-annotations': writeManifest(),
+      'annotations-snapshot': writeSnapshot([snapshotAnnotation('ann_valid', 'a-different-comment')])
+    }))));
+    expect(error.code).toBe('LENS_CLOSURE_PROOF_MISMATCH');
+    expect(error.message).toContain('snapshot recomputation');
+    expect(requests).toEqual([]);
+  });
+
+  test('requires the durable annotations snapshot', async () => {
+    const error = await captureClosureProofError(() => resolve(createContext({
+      id: 'ann_valid',
+      'applied-annotations': writeManifest(),
+      'deliverable-dir': writeDeliverable()
+    })));
+    expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
+    expect(error.message).toContain('--annotations-snapshot');
   });
 
   test('PATCHes only after proof and returns the exact proof reference', async () => {
@@ -273,7 +695,7 @@ describe('Lens resolve closure boundary', () => {
       });
       return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     }) as typeof fetch;
-    const result = await resolve(createContext({ id: 'ann_valid', 'applied-annotations': appliedAnnotationsPath }));
+    const result = await resolve(createContext(resolveArgs({ 'applied-annotations': appliedAnnotationsPath })));
     expect(requests).toEqual([{
       url: 'https://lens.example.com/v1/projects/proj_123/annotations/ann_valid',
       method: 'PATCH'
@@ -283,7 +705,32 @@ describe('Lens resolve closure boundary', () => {
       schemaId: 'applied-annotations-v1',
       round: 2,
       disposition: 'applied_content',
-      fingerprint: 'valid-2'
+      fingerprint: FINGERPRINT_VALID_2,
+      editEvidence: { paths: ['final.html', 'copy/home.md'], present: ['Updated'], absent: ['Original'] },
+      verifiedPaths: ['final.html', 'copy/home.md']
+    });
+    expect(result.servedSurface).toBeNull();
+  });
+
+  test('reports an unreachable served surface without converting a passing resolve into a failure', async () => {
+    const appliedAnnotationsPath = writeManifest();
+    globalThis.fetch = mock((input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.startsWith('https://served.example.com')) return Promise.reject(new Error('connect ECONNREFUSED'));
+      expect(init?.method).toBe('PATCH');
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    }) as typeof fetch;
+    const result = await resolve(createContext(resolveArgs({
+      'applied-annotations': appliedAnnotationsPath,
+      'served-url': 'https://served.example.com/'
+    })));
+    expect(result.ok).toBe(true);
+    expect(result.servedSurface).toEqual({
+      url: 'https://served.example.com/',
+      reachable: false,
+      detail: 'connect ECONNREFUSED',
+      presentMissing: [],
+      absentPresent: []
     });
   });
 
@@ -291,13 +738,19 @@ describe('Lens resolve closure boundary', () => {
     const fixtureDir = makeRepoTempDir();
     const appliedAnnotationsPath = writeManifest(manifestValue(), fixtureDir);
     const appliedAnnotationsArgument = repoRelative(appliedAnnotationsPath);
+    const deliverableArgument = repoRelative(writeDeliverable(DELIVERABLE_FILES, fs.mkdtempSync(path.join(fixtureDir, 'deliverable-'))));
+    const snapshotArgument = repoRelative(writeSnapshot(undefined, fixtureDir));
     const handoffPath = path.join(fixtureDir, 'resolve-handoff.json');
     fs.writeFileSync(handoffPath, JSON.stringify({
       $schema: 'handoff-v1',
+      id: 'lens-closure-proof-canonical-resolve',
+      skill: 'dev-lens-connector',
+      mode: 'direct',
       subroutines: ['connectors/resolve'],
       inputs: {
-        deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups',
-        applied_annotations_path: appliedAnnotationsArgument
+        deliverable_dir: deliverableArgument,
+        applied_annotations_path: appliedAnnotationsArgument,
+        annotations_path: snapshotArgument
       },
       outputs: { log_path: '.spec/workspaces/website/logs/lens-connector.md' }
     }));
@@ -305,6 +758,8 @@ describe('Lens resolve closure boundary', () => {
     const runnerArgs = [
       'lens', 'resolve', '--id', 'ann_valid',
       '--applied-annotations', appliedAnnotationsArgument,
+      '--deliverable-dir', deliverableArgument,
+      '--annotations-snapshot', snapshotArgument,
       '--agent-acknowledged-write', 'true', '--connector-handoff', handoffArgument
     ];
     const canonicalCommand = `bun run integration ${runnerArgs.map((token) => JSON.stringify(token)).join(' ')}`;
@@ -316,6 +771,7 @@ describe('Lens resolve closure boundary', () => {
       timeout: 8000,
       env: { ...process.env, CLAUDE_PROJECT_DIR: process.cwd(), TAMDOMA_TEST_MODE: 'true' }
     });
+    expect(hook.stderr).toBe('');
     expect(hook.status).toBe(0);
     const requests = mockResolveRunnerFetch();
     const result = await runIntegrationCli(runnerArgs, {
@@ -329,7 +785,9 @@ describe('Lens resolve closure boundary', () => {
       schemaId: 'applied-annotations-v1',
       round: 2,
       disposition: 'applied_content',
-      fingerprint: 'valid-2'
+      fingerprint: FINGERPRINT_VALID_2,
+      editEvidence: { paths: ['final.html', 'copy/home.md'], present: ['Updated'], absent: ['Original'] },
+      verifiedPaths: ['final.html', 'copy/home.md']
     });
   });
 

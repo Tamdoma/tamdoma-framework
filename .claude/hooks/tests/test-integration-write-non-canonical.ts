@@ -62,10 +62,16 @@ const siteHandoff = writeHandoff('site-review.json', ['connectors/register-site-
   deployment_evidence_path: '.spec/workspaces/website/logs/deploy/review-deploy.latest.json'
 });
 const appliedAnnotationsPath = '.spec/workspaces/website/deliverables/design/mockups/_applied-annotations.json';
+const deliverableDirPath = '.spec/workspaces/website/deliverables/design/mockups';
+const annotationsSnapshotPath = '.spec/workspaces/website/deliverables/design/mockups/_lens-review/round-002/annotations.json';
 const resolveHandoff = writeHandoff('resolve.json', 'connectors/resolve', {
-  deliverable_dir: '.spec/workspaces/website/deliverables/design/mockups',
-  applied_annotations_path: appliedAnnotationsPath
+  deliverable_dir: deliverableDirPath,
+  applied_annotations_path: appliedAnnotationsPath,
+  annotations_path: annotationsSnapshotPath
 });
+const resolveProofFlags = ` --applied-annotations "${appliedAnnotationsPath}"`
+  + ` --deliverable-dir "${deliverableDirPath}"`
+  + ` --annotations-snapshot "${annotationsSnapshotPath}"`;
 
 process.on('exit', () => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
 
@@ -91,7 +97,7 @@ test('compliant owner handoffs pass exhaustively for every Lens write command', 
     'refresh-mockup-host': provisionHandoff
   };
   for (const command of LENS_WRITE_COMMANDS) {
-    const proofFlags = command === 'resolve' ? ` --applied-annotations "${appliedAnnotationsPath}"` : '';
+    const proofFlags = command === 'resolve' ? resolveProofFlags : '';
     const invocation = `bun run integration lens ${command}${proofFlags} --connector-handoff "${handoffs[command]}"`;
     assertEqual(blocks(invocation).length, 0, invocation);
   }
@@ -158,6 +164,30 @@ test('resolve blocks missing or mismatched manifest proof paths and prints both 
   assertEqual(mismatch.length, 1, 'mismatched manifest block');
   assert(mismatch[0]!.includes(otherPath), 'block should print CLI manifest path');
   assert(mismatch[0]!.includes(appliedAnnotationsPath), 'block should print handoff manifest path');
+});
+
+test('resolve blocks a deliverable directory the handoff did not authorize', () => {
+  const otherDir = '.spec/workspaces/website/deliverables/design/other-mockups';
+  const mismatch = blocks(
+    `bun run integration lens resolve --id ann_1 --applied-annotations "${appliedAnnotationsPath}"`
+    + ` --deliverable-dir "${otherDir}" --annotations-snapshot "${annotationsSnapshotPath}"`
+    + ` --connector-handoff "${resolveHandoff}"`
+  );
+  assertEqual(mismatch.length, 1, 'mismatched deliverable block');
+  assert(mismatch[0]!.includes(otherDir), 'block should print CLI deliverable path');
+  assert(mismatch[0]!.includes(deliverableDirPath), 'block should print handoff deliverable path');
+});
+
+test('resolve blocks an annotations snapshot the handoff did not authorize', () => {
+  const otherSnapshot = '.temp/integrations/lens/proj_123/annotations.latest.json';
+  const mismatch = blocks(
+    `bun run integration lens resolve --id ann_1 --applied-annotations "${appliedAnnotationsPath}"`
+    + ` --deliverable-dir "${deliverableDirPath}" --annotations-snapshot "${otherSnapshot}"`
+    + ` --connector-handoff "${resolveHandoff}"`
+  );
+  assertEqual(mismatch.length, 1, 'mismatched snapshot block');
+  assert(mismatch[0]!.includes(otherSnapshot), 'block should print CLI snapshot path');
+  assert(mismatch[0]!.includes(annotationsSnapshotPath), 'block should print handoff snapshot path');
 });
 
 test('compound segments and direct runner spelling are classified independently', () => {

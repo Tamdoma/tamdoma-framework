@@ -1,5 +1,5 @@
 import type { IntegrationCommand } from '../../_internal/types';
-import { buildAuditClosureProofIndex } from '../closure-proof';
+import { buildAuditClosureProofIndex, verifyEditEvidence } from '../closure-proof';
 import type { ClosureProofReference } from '../closure-proof';
 import {
   getLensProjectId,
@@ -9,12 +9,29 @@ import {
   writeLensCommandArtifact
 } from '../shared';
 import type { LensAnnotation, LensAnnotationResponse } from '../shared';
-import { loadClosureProofInput } from './closure-proof-input';
+import { loadClosureProofInput, loadObservedContent, requireDeliverableRoot } from './closure-proof-input';
+
+const PARTITION_MEANING = {
+  resolvedWithSubstantiatedProof: 'Resolved in Lens, evidence supplied, and every assertion holds against the deliverable.',
+  resolvedWithUnsubstantiatedProof: 'Resolved in Lens with supplied evidence, but an assertion does not hold against the deliverable.',
+  resolvedWithUnverifiableProof: 'Resolved in Lens with proof that predates the evidence contract, so it cannot be substantiated.',
+  resolvedWithoutSuppliedProof: 'Resolved in Lens but not proven by this supplied manifest.'
+} as const;
+
+interface SubstantiatedClosure {
+  annotation: LensAnnotation;
+  proofReference: ClosureProofReference;
+}
+
+interface UnsubstantiatedClosure extends SubstantiatedClosure {
+  code: string;
+  detail: string;
+}
 
 const verifyClosures: IntegrationCommand = async (ctx) => {
-  const { appliedAnnotationsPath, manifest } = await loadClosureProofInput(ctx.args, {
-    commandName: 'Verify-closures'
-  });
+  const inputContext = { commandName: 'Verify-closures' } as const;
+  const { appliedAnnotationsPath, manifest } = await loadClosureProofInput(ctx.args, inputContext);
+  const deliverableRoot = requireDeliverableRoot(ctx.args, inputContext);
   const projectId = getLensProjectId(ctx.profile, ctx.settings, ctx.envValues);
   const params = new URLSearchParams({ status: 'resolved' });
   const response = await lensRequestJson<{ annotations: LensAnnotationResponse[] }>(
@@ -24,20 +41,33 @@ const verifyClosures: IntegrationCommand = async (ctx) => {
   );
   const annotations = response.annotations.map(parseLensAnnotation).sort((left, right) => left.id.localeCompare(right.id));
   const proofIndex = buildAuditClosureProofIndex(manifest, appliedAnnotationsPath);
-  const resolvedWithProof: Array<{ annotation: LensAnnotation; proofReference: ClosureProofReference }> = [];
+  const evidencePaths = annotations.flatMap((annotation) => proofIndex.get(annotation.id)?.editEvidence?.paths ?? []);
+  const observedContent = await loadObservedContent(deliverableRoot, evidencePaths, inputContext);
+
+  const resolvedWithSubstantiatedProof: SubstantiatedClosure[] = [];
+  const resolvedWithUnsubstantiatedProof: UnsubstantiatedClosure[] = [];
+  const resolvedWithUnverifiableProof: SubstantiatedClosure[] = [];
   const resolvedWithoutSuppliedProof: Array<{ annotation: LensAnnotation }> = [];
   for (const annotation of annotations) {
     const proofReference = proofIndex.get(annotation.id);
-    if (proofReference) resolvedWithProof.push({ annotation, proofReference });
-    else resolvedWithoutSuppliedProof.push({ annotation });
+    if (!proofReference) {
+      resolvedWithoutSuppliedProof.push({ annotation });
+    } else if (!proofReference.editEvidence) {
+      resolvedWithUnverifiableProof.push({ annotation, proofReference });
+    } else {
+      const verdict = verifyEditEvidence(proofReference.editEvidence, observedContent);
+      if (verdict.ok) resolvedWithSubstantiatedProof.push({ annotation, proofReference });
+      else resolvedWithUnsubstantiatedProof.push({ annotation, proofReference, code: verdict.code, detail: verdict.detail });
+    }
   }
+
   const payload = {
     action: 'verify-closures',
     appliedAnnotationsPath,
-    meaning: {
-      resolvedWithoutSuppliedProof: 'Resolved in Lens but not proven by this supplied manifest.'
-    },
-    resolvedWithProof,
+    meaning: PARTITION_MEANING,
+    resolvedWithSubstantiatedProof,
+    resolvedWithUnsubstantiatedProof,
+    resolvedWithUnverifiableProof,
     resolvedWithoutSuppliedProof
   };
   const artifact = await writeLensCommandArtifact(ctx.artifactDir, 'verify-closures', payload);
