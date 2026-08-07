@@ -302,11 +302,71 @@ Round-2 classification placed my R2 outside the fork set, which I accept. It sti
 
 ## Fidelity Audit
 
-Pending.
+**Attempt 1 — Verdict: `drift`.**
+
+Audited implementation-plan revision: `implementation/plan.md` as of commit `329a447f` working-tree state (Status: Blocked; addendum log ends 2026-08-07 resolver-reporting resolution).
+
+Evidence read: `planning/plan.md`, `implementation/plan.md`, `advisory-quality-standards.md`. Slot B's implementation position was excluded.
+
+### Join: every active decision has implementation work and verification
+
+| Decision | Implementation work | Verification |
+| --- | --- | --- |
+| D1 | `## Scope` contracts.ts no-change; `## Non-Goals` | W7 item 1 |
+| D2 | Decision 2; W1 predicate item; W2 order item | W4 validator matrix |
+| D3 | Decision 1; W1 items 1-5 | W1 typecheck + subroutine-contract suite |
+| D4 | Decisions 5-6; W3 items 1-9 | W4 resolver cases |
+| D5 | Decision 4; W2 items 2, 6, 7 | W4 literal-diagnostic cases; `hooks:verify` |
+| D6 | W5 items 1-5 | targeted prose read + `contracts:verify` |
+| D7 | Decision 8; W4 subroutine-contract block | inventory row + property assertion |
+| D8 | Findings §1; Status/Blocked; W0 items 1-2 | companion-issue inspection |
+| D9 | `## Rollout and Cleanup`; W0 item 3 | W7 item 1 blueprint-diff check |
+| D10 | Decision 2; W7 item 2 | targeted repository search |
+
+Reverse direction: every executable item in W0-W7 carries `Basis:` naming active IDs only, and every `Verify:` names a non-interactive command or a concrete artifact state. No item cites a superseded or non-existent decision. No item contradicts an active decision — including the placement tension, which the plan resolves by preserving D3 literally and recording the dependency edge rather than silently amending it (`## Judge Synthesis`, "Placement and reporting resolutions"), and the `ResolverSource` tension I raised in round 2, which the plan disposes of explicitly without editing `contracts.ts` (Decision 6).
+
+### Mismatches
+
+**M1 — The Elegance dimension is absent from the advisory-standards incorporation.** `advisory-quality-standards.md` `## Tier 1` lists Elegance (Beck simple-design rules plus an Ousterhout red-flag scan, threshold zero red flags) as a cross-language dimension, and `## Applicability` requires it on new or modified surfaces. W6's eight bullets incorporate Complexity, Readability, Nesting, Function size, Signature width, DRY, Dead code, Maintainability, Execution speed, and the Agent Markdown band, plus the single-call-site and information-free-comment members of Churn and clones. No bullet names Beck's rules or the red-flag scan, so the executor's Quality Self-Check carries no constraint to run it and no obligation to record its qualitative-by-kind evidence. Smallest repair: one W6 bullet naming the Elegance scan and its zero-red-flag threshold, with a `Basis:` and a `Verify:` in the same shape as the other seven.
+
+**M2 — D4's resolver-status recording obligation is not carried into the documentation items.** D4 ends: "The plan must also record that the resolver is a CLI drafting surface whose status the orchestrator is contractually obliged to honor, not a PreToolUse hook denial," and planning `### W6` item 2 makes that clause part of the `invoke-contract.md` / `handoff-drafting.md` edit. The implementation plan records the drafting-surface half in prose (`## Implementation Findings`, "The resolver remains a drafting surface: it may report an intra-phase proof, but it does not author `verified_inputs` or spawn authority"), but W5's `invoke-contract.md` and `handoff-drafting.md` items drop the orchestrator-obligation and not-a-hook-denial clause entirely; W5 item 3's nearest statement is "the resolver does not author `verified_inputs`", which is a different contract. Smallest repair: extend the W5 `invoke-contract.md` item to require the two documents to state that the resolver's status is advisory output the orchestrator must honor rather than a PreToolUse denial, and fold the same clause into that item's `Verify:` condition.
+
+### Not mismatches (attempt 1)
+
+- The plan's `Status: Blocked` on `output-directory-preexistence` is consistent with D8. D8 requires the negative result to become a follow-up seed and requires acceptance criterion 1 to be evaluated against real prior-phase artifacts rather than a pre-creating fixture; with the directory absent, criterion 1 is unreachable, so blocking execution is a faithful reading rather than an amendment.
+- Omitting the Python, CSS, HTML/accessibility, and Web-performance Tier-2 bands is correct, not a gap: no changed surface selects those bands, and the standard says a non-applicable band is omitted rather than disclaimed.
+
+---
+
+**Attempt 2 — Verdict: `faithful`.**
+
+Audited implementation-plan revision: `implementation/plan.md` after fidelity repair attempt 1 (`## Addendum Log` entries dated 2026-08-07 ending "Implementation synthesis refreshed after fidelity repair attempt 1"). Status still `Blocked` on `output-directory-preexistence`.
+
+Evidence read: `planning/plan.md`, `implementation/plan.md`, `advisory-quality-standards.md`. Slot B's implementation position remained excluded.
+
+### Both attempt-1 mismatches are closed
+
+**M1 closed.** `### W6` now carries a ninth bullet: "Apply Beck's simple-design rules and an Ousterhout red-flag scan to each changed TypeScript surface; retain zero elegance red flags or record each qualitative-by-kind finding and its smallest remedy," with `Basis: D3, D4` and a `Verify:` requiring the Quality Self-Check to name the scanned surfaces and record the pass or each red-flag kind. That matches the Elegance row's measure, threshold, and the qualitative-by-kind evidence rule in `## Evidence And Report Format`. Every Tier-1 dimension applicable to changed TypeScript is now a named execution constraint, and the Agent Markdown band remains the ninth bullet's successor.
+
+**M2 closed.** `### W5` item 2 now spans both `invoke-contract.md` Steps 2-3 and `handoff-drafting.md`, and adds: "Record that the resolver is a CLI drafting surface whose report status the orchestrator must honor: `AMBIGUOUS` and `MISSING` stop drafting through orchestrator control rather than acting as a PreToolUse hook denial." Its `Verify:` requires both documents to name the shared proof, the orchestrator obligation, and the not-a-hook-denial boundary. That satisfies D4's final sentence in full and restores planning `### W6` item 2's content. The overlap with W5 item 3 is complementary, not contradictory: item 2 fixes the status boundary, item 3 fixes the report-field semantics.
+
+### Join re-verified on the repaired revision
+
+The D1-D10 join is unchanged from attempt 1 and remains complete in both directions. Every active decision retains implementation work and a verification condition; every executable item in W0-W7 carries `Basis:` naming only active IDs plus a `Verify:` that is a non-interactive command or a concrete artifact state. The two repaired items introduce no new decision reference beyond active `D3`, `D4`, and `D6`, and contradict nothing. No implementation decision, acceptance criterion, non-goal, or preservation constraint changed between attempts, which the plan's own addendum entry asserts and this pass confirms by re-reading all of them.
+
+### Considered and not raised
+
+`advisory-quality-standards.md` `## Tier 1` "Churn and clones" also names copied-versus-moved lines and two-week re-edits. W6 incorporates that row's actionable members — duplication growth bounded on changed lines (bullet 4), single-call-site abstractions and information-free comments (bullet 5) — but not the copied-versus-moved comparison, whose measurement rule requires existing history that a not-yet-written change does not have. I did not raise this in attempt 1 against identical text and do not raise it now; recording it here rather than staying silent so the omission is a judgment on the record, not an oversight.
+
+### Standing condition, not a fidelity defect
+
+The plan remains `Blocked` on `output-directory-preexistence`, and `## Inherited Intent Snapshot` `Execution trigger` forbids starting before that companion lands. That is faithful to D8 and is a scheduling condition rather than a fidelity mismatch, but it means the fidelity gate being satisfied does not make execution safe to dispatch today.
 
 ## Addendum Log
 
 - 2026-08-07 — Placeholder file created during portable seed import.
 - 2026-08-07 — Slot A independent implementation position written against `implementation/plan.md` (scaffold only) and the inherited `planning/plan.md` decisions D1-D10. D8's gate discharged with a negative result (F1). Three amendments proposed: placement (F4), acceptance criterion 1 (F1), verification commands (F6/F7).
 - 2026-08-07 — Slot A rebuttal round 2 written against `## Frozen Fork Brief - implementation-round2-01`. Both forks resolved toward slot B's disposition. Fork I1: do not materialize the directory — doing so would erase the only live negative proof of D2's strictly-earlier rule; the audit property is instead re-measured as intra-phase-provenance error-class membership, and acceptance criterion 1 splits into a provable part and a part blocked on the D8 follow-up. Fork I2: injection precedence retained; the hard error is withdrawn as too invasive against four live callers and replaced with an assertion only the derived path can satisfy. Two round-1 overstatements in R3 withdrawn.
+- 2026-08-07 — Implementation fidelity audit attempt 2: `faithful`. Both attempt-1 mismatches are closed — W6 gained the Elegance constraint and W5 item 2 restored D4's orchestrator-honored drafting-surface boundary. The D1-D10 join is unchanged and complete. The plan stays blocked on `output-directory-preexistence`, which is a scheduling condition rather than a fidelity defect.
+- 2026-08-07 — Implementation fidelity audit attempt 1: `drift`. The D1-D10 join is complete in both directions and no item contradicts an active decision. Two mismatches: the Elegance advisory dimension is missing from W6 (M1), and D4's "drafting surface, not a hook denial" recording obligation is missing from the W5 documentation items (M2). Both are additive prose repairs; no decision needs re-synthesis.
 - 2026-08-07 — Slot A rebuttal round 1 written against slot B's independent implementation position. Seven concessions (F8 corrected, F7 and F5 reduced, B's suite mapping, collector diagnostics, containment-helper prohibition, and seed name adopted). Three disagreements sustained: helper placement (R1), the `ResolverSource` addition versus the `contracts.ts` empty-diff preservation constraint (R2), and the fixture boundary for `deliverable_dir` (R3). Four gaps recorded in B's position (G1-G4).
