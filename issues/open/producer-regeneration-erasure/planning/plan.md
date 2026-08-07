@@ -122,7 +122,56 @@ Planning is done when G1-G5 are resolved into numbered decisions with an executi
 - **Index drift:** `.claude/docs/reference-index.md` carries rows for peripheral deploy surfaces (`run-review-deploy.ts`, `domain-readiness.ts`, `github-rest.ts`, `repo-provision.ts`, `deploy-handoff.schema.json`, `precutover-snapshot.schema.json`) but no row for `scripts/deploy-core.ts`, `scripts/libraries/contracts.ts`, or `data/project-deploy.schema.json` — the three surfaces this defect actually lives in. Index coverage for this issue is `partial`. (diverged)
 - **Not yet checked:** the routing-owner claim inherited from the seed (`.claude/workflow/orchestrator/domain-routing.md` has no owner for defect repair inside an existing skill's script library) has not been re-resolved in this pass and remains unverified.
 
+## Frozen Fork Brief - PRE-R2
+
+Round-1 classification found three unresolved choices that change observable behavior or durable policy. Both slots respond under `### Rebuttal Round 2` in their own consultant file, reading only this brief and their own file. No side is taken here.
+
+Resolved by round 1 and out of scope for round 2: the `_schema_version` bump (slot B withdrew it and adopted no-bump); the `config_sync_smoke` writer attribution (slot A conceded it is `runBringUp`, not `runGoLive`); the second `review` writer `turnReviewModeOff` (slot A conceded); partial-progress provisioning semantics (slot A adopted slot B's formulation); hoisting the preservation read above the `wrangler.jsonc` write (both agree); and the reference-index rows, which are a documentation-maintenance preference with no behavioral consequence and will be disposed of in synthesis without a round.
+
+### Fork F1 - Disposition of prep-hardcoded policy fields with no downstream writer
+
+**Fields:** `worker.workers_dev_post_go_live` and `go_live.durability_model`.
+
+**Shared verified fact.** Both fields are assigned only inside `projectConfigFromPrep` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` - `projectConfigFromPrep`, the `workers_dev_post_go_live` and `durability_model` literals). Every other appearance in the module is a read: the Wrangler `workersDev` derivation, the smoke-record consistency comparison, the smoke record's own copied values, and the go-live evidence payload. No sanctioned action writes either field after prep.
+
+**The unresolved choice.** Whether the preservation manifest carries these fields, so a prep re-run leaves an existing value intact, or excludes them, so a re-run resets them to the prep literals.
+
+**Slot B's round-1 claim (quoted):** "The preservation key set should be `builds`, `go_live.durability_model`, `go_live.config_sync_smoke`, `review`, and `worker.workers_dev_post_go_live`" — and the manifest "should therefore record a lifecycle owner plus one-or-more sanctioned writers, or use a preserved-region entry shape that can express a policy-owned value with no current downstream writer."
+
+**Slot A's round-1 claim (quoted):** "They are therefore a third category that neither position named: producer-owned fields with no downstream writer... I do not think it belongs in the ownership manifest, and I no longer claim it as an erased downstream region; my position's table row for it should be treated as withdrawn."
+
+**Consequence either way.** A config-sync smoke record copies both values at write time, and go-live halts when the recorded smoke disagrees with the live config (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` - the `smoke.durability_model` and `smoke.workers_dev_post_go_live` comparison halts). Excluding the fields means a prep re-run on a project whose value differs from the prep literal silently changes go-live behavior and can strand an existing smoke record behind a mismatch halt. Including them means the manifest carries entries whose declared "owner" is a policy source with no sanctioned writer, weakening the manifest's stated meaning and carrying forward a value no writer produced. The manifest's entry shape depends on which is chosen.
+
+### Fork F2 - Enforcement authority for the provisioned-fact/identifier inconsistency
+
+**The unresolved choice.** Whether the state "`builds.provisioned` present with any covered identifier absent" is made unrepresentable in `project-deploy.schema.json`, or is left representable and caught by a runtime check inside `runBringUp`.
+
+**Slot B's round-1 and position claims (quoted):** "Before any remote mutation, `runBringUp` must halt with the missing key names when `provisioned` is true but any identifier is absent," and the checklist item "making `provisioned: true` with missing identifiers invalid **or** explicitly halt-worthy."
+
+**Slot A's round-1 claim (quoted):** "Make it invalid, in the schema, via `dependentRequired` on the `builds` object listing the four identifiers... That makes the erased-with-marker state unrepresentable rather than merely detected." Slot A adds: "Once the schema forbids the state, a config that reaches it fails inside `readProjectConfig` before `runBringUp`'s explicit check can run, so slot B's named-missing-keys halt becomes unreachable through the normal path."
+
+**Consequence either way.** A schema constraint fires inside `readProjectConfig`, which every non-prep action calls on entry, so the inconsistent state is refused by bring-up, review-deploy, and go-live alike, at the cost of a generic validation error rather than a named diagnostic and a halt point the operator cannot distinguish from ordinary schema corruption. A runtime-only check fires at one site with the missing key names and a dedicated halt code, but leaves the state legal on disk and unguarded in the other two actions. Specifying both as load-bearing is what slot A argues is incoherent; a merged form would need to name which surface is the authority and which is the diagnostic.
+
+### Fork F3 - Home for the framework regeneration vocabulary
+
+**Operator lock in force (G1):** repair `dev-cf-workers-deploy` fully and add a stated re-run-safety obligation to the framework's sole-producer documentation and skill-shape contract; no change to `.claude/workflow/skill-dependencies.yaml`. Operator lock G5 additionally places the shared sibling vocabulary in this issue.
+
+**The unresolved choice.** Whether the obligation and its four terms live solely under `.claude/workflow/skill-shape-contract.md`, or whether the vocabulary and the artifact-lifecycle obligation land in `.claude/docs/concepts.md` with only a one-line authoring requirement in the skill-shape contract.
+
+**Slot B's round-1 claim (quoted):** "`skill-shape-contract.md` explicitly owns what universal, skill-wide invariants belong in `SKILL.md`; a rule saying that an exclusive baseline producer must document preserve-or-halt behavior is an authoring/placement obligation, not runtime validation... adding it there cannot replace the explicit operator lock and is unnecessary unless synthesis finds a concrete sole-producer documentation gap beyond the two already named."
+
+**Slot A's round-1 claim (quoted):** "I withdraw the either/or framing from my P6 and propose the split: the obligation and the four terms land in `concepts.md`; a one-line authoring requirement lands in `skill-shape-contract.md` `## SKILL.md Ownership`; the concrete rule lands in the deploy skill's `SKILL.md` and `prep/emit-deploy-config.md`." Slot A grounds the split on that contract's `## Purpose and Scope` and `## What This Contract Does Not Govern` disclaiming runtime and implementation concerns.
+
+**Consequence either way.** Both paths amend `skill-shape-contract.md`, so both satisfy the G1 lock's letter; the delta is whether `.claude/docs/concepts.md` `## Phase-Boundary Contract Coverage` also gains the enrich-back direction and the four terms. Adding it creates a second documentation surface to keep consistent and expands the change beyond the two documents the lock names. Omitting it leaves the vocabulary the siblings must adopt under G5 inside a contract whose declared scope is skill authoring, and leaves the forward-only producer/consumer paragraph in `concepts.md` unamended.
+
 ## Addendum Log
 
 - 2026-08-07: Imported from portable seed `issues/open/producer-regeneration-erasure.md`. Scaffold created; `state.yaml` at `P-draft`. Grounding anchors re-resolved against live surfaces; results recorded in `## Doc/Code Tensions`.
 - 2026-08-07: Slot A position interview opened on blast radius, producer posture, ownership-declaration mechanism, and sibling-vocabulary coordination. Awaiting operator answers.
+- 2026-08-07: Operator scope lock (G1, blast radius): repair `dev-cf-workers-deploy` fully and add a stated re-run-safety obligation to the framework's sole-producer documentation and skill-shape contract; do **not** add vocabulary to the generated `.claude/workflow/skill-dependencies.yaml`.
+- 2026-08-07: Operator scope lock (G2, producer posture): carry-forward. `prep` reads the existing artifact, merges the downstream-owned regions into the newly constructed config, then writes; it halts only when the existing file is unparseable. Refuse-and-halt as the primary posture is rejected because hand-editing is excluded and re-run must remain a supported migration path.
+- 2026-08-07: Operator scope lock (G3, ownership-declaration mechanism): a typed, exported ownership manifest beside `ProjectDeployConfig` in `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts`, consumed by the preservation merge itself. Schema annotations are rejected as inert (Ajv runs `strictSchema: false`, so custom keywords are ignored); prose-only is rejected as the author-recall state the acceptance criteria forbid.
+- 2026-08-07: Operator scope lock (G5, sibling vocabulary): define the shared terms in this issue, against this issue's verified live evidence, and let `export-schema-unvalidated` and `output-declaration-unrepresentable` adopt them at their own synthesis. This issue does **not** block on either sibling.
+- 2026-08-07: Operator scope lock (preservation-read laxity): region-scoped validation. The preservation read parses the YAML, then validates only the downstream-owned regions against a narrow schema derived from the ownership manifest, ignoring `_schema_version` and every producer-owned field. It halts on unparseable YAML or a region that fails its own shape. No historical-schema archive, no version table.
+- 2026-08-07: Operator scope lock (G4, consumer hardening): bring-up gains an explicit provisioning fact that survives preservation and refuses to create remote resources when that fact is present but the identifiers are absent. Remote preflight reconciliation against the Cloudflare API is out of scope for this issue.
+- 2026-08-07: Planning round-2 classification: `required`. Three unresolved forks recorded in the temporary `## Frozen Fork Brief - PRE-R2` section; both slots owe `### Rebuttal Round 2` before synthesis.
