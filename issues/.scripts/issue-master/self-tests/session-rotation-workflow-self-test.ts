@@ -489,17 +489,52 @@ async function assertFailureLatch(bridge: SelfTestBridge, harness: WorkflowHarne
     sentinelLatched.bridge.rotation.kind === 'failed' && sentinelLatched.blocksLivenessWake,
     'expected a pre-gate sentinel failure to latch without git observation'
   );
-  const replacement = await advanceSessionRotation(
-    rotationRequest(failedBridge, { ...harness.oldSession, sessionId: 'session-2' }),
+  await assertReplacementResumeDelivery(failedBridge, harness);
+  return failedBridge;
+}
+
+async function assertReplacementResumeDelivery(
+  failedBridge: HandoffBridgeState,
+  harness: WorkflowHarness
+): Promise<void> {
+  const replacementSession = { ...harness.oldSession, sessionId: 'session-2' };
+  const adoptionPromptCount = harness.prompts.length;
+  const workingReplacement = await advanceSessionRotation(
+    rotationRequest(failedBridge, { ...replacementSession, status: 'working' }),
     harness.effects
   );
   assert(
-    !replacement.blocksLivenessWake &&
-      replacement.bridge.rotation.kind === 'monitoring' &&
-      replacement.bridge.rotation.sessionId === 'session-2',
-    'expected a recognized replacement session to reset the source-session failure latch'
+    !workingReplacement.blocksLivenessWake &&
+      workingReplacement.bridge.rotation.kind === 'monitoring' &&
+      harness.prompts.length === adoptionPromptCount,
+    'expected a working replacement session to be adopted without resume delivery'
   );
-  return failedBridge;
+  const heldReplacement = await advanceSessionRotation(rotationRequest(failedBridge, replacementSession), {
+    ...harness.effects,
+    readSurface: (): PromptSurface => ({ body: 'busy', kind: 'occupied-input' })
+  });
+  assert(
+    heldReplacement.bridge.rotation.kind === 'failed' &&
+      harness.warnings.at(-1)?.reason === 'replacement resume held: surface occupied-input',
+    'expected an occupied replacement composer to hold the failed latch for retry'
+  );
+  const undelivered = await advanceSessionRotation(rotationRequest(failedBridge, replacementSession), {
+    ...harness.effects,
+    deliverPrompt: (): Promise<DeliveryOutcome> =>
+      Promise.resolve(failedDeliveryFixture('replacement resume fixture'))
+  });
+  assert(
+    undelivered.bridge.rotation.kind === 'failed' && undelivered.blocksLivenessWake,
+    'expected a failed replacement resume delivery to hold the failed latch'
+  );
+  const replacement = await advanceSessionRotation(rotationRequest(failedBridge, replacementSession), harness.effects);
+  assert(
+    replacement.blocksLivenessWake &&
+      replacement.bridge.rotation.kind === 'monitoring' &&
+      harness.prompts.at(-1) ===
+        '/issue-master Read the latest handoff HANDOFF-2026-08-01-session20.md before resuming control-root work.',
+    'expected a settled replacement session to receive the resume prompt and complete rotation'
+  );
 }
 
 // A control root with no root handoff is the bootstrap case: the first rotation

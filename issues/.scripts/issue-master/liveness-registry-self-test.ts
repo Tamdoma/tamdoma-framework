@@ -22,7 +22,12 @@ import {
   readSessionDeclarations
 } from './session-registry-persistence';
 import { SESSION_REGISTRY_PROTOCOL, type SessionDeclaration } from './session-registry-model';
-import { observeProcessTable, selectDurableClaudeClaimant, type ProcessObservation } from './session-registry-process';
+import {
+  observeProcessTable,
+  PROCESS_OBSERVATION_ATTEMPTS,
+  selectDurableClaudeClaimant,
+  type ProcessObservation
+} from './session-registry-process';
 import { classifyIssueMasterTopology, deriveLaneHealth, workspaceIssueMasterLane } from './liveness-ownership';
 import { observeBoard } from './liveness-observation';
 import type { ObservationEffects } from './liveness-model';
@@ -166,10 +171,14 @@ function assertProcessBoundaries(predecessor: SessionDeclaration): void {
 }
 
 function assertProcessTableParsing(): void {
+  const rejectWarn = (line: string): void => {
+    throw new Error(`unexpected process observation warning: ${line}`);
+  };
   const posix = observeProcessTable(
     {
+      warn: rejectWarn,
       run: (request): string => {
-        assert(request.timeoutMs === 900, 'expected bounded POSIX process observation');
+        assert(request.timeoutMs === 5_000, 'expected bounded POSIX process observation');
         return ' 30 20 Fri Aug  1 00:00:00 2026 bun\n 20 10 Fri Aug  1 00:00:00 2026 bash\n';
       }
     },
@@ -178,8 +187,9 @@ function assertProcessTableParsing(): void {
   assert(posix.rows.length === 2 && posix.rows[0].parentPid === 20, 'expected POSIX process-table parse');
   const windows = observeProcessTable(
     {
+      warn: rejectWarn,
       run: (request): string => {
-        assert(request.timeoutMs === 900, 'expected bounded Windows process observation');
+        assert(request.timeoutMs === 5_000, 'expected bounded Windows process observation');
         return JSON.stringify({
           ProcessId: 30,
           ParentProcessId: 20,
@@ -191,34 +201,73 @@ function assertProcessTableParsing(): void {
     'win32'
   );
   assert(windows.rows[0].executable === 'claude.exe', 'expected Windows process-table parse');
+  let parseRuns = 0;
   assertBoundaryFailure(
     () =>
       observeProcessTable(
         {
-          run: (): string =>
-            JSON.stringify({
+          warn: rejectWarn,
+          run: (): string => {
+            parseRuns += 1;
+            return JSON.stringify({
               ProcessId: 30,
               ParentProcessId: 20,
               CreationDate: '2026-08-01T00:00:00.000Z',
               Name: 'claude.exe',
               Extra: true
-            })
+            });
+          }
         },
         'win32'
       ),
     'expected extra Windows process field refusal'
   );
+  assert(parseRuns === 1, 'expected no retry on a parse refusal');
   let timedOut = false;
+  let exhaustedRuns = 0;
+  const exhaustedWarnings: string[] = [];
   try {
     observeProcessTable({
+      warn: (line): void => {
+        exhaustedWarnings.push(line);
+      },
       run: (request): string => {
+        exhaustedRuns += 1;
         throw new CommandExecutionError(request, null, '', '', 'timed out');
       }
     });
   } catch (error) {
-    timedOut = error instanceof CommandExecutionError && error.request.timeoutMs === 900;
+    timedOut = error instanceof CommandExecutionError && error.request.timeoutMs === 5_000;
   }
   assert(timedOut, 'expected typed process observation timeout');
+  assert(exhaustedRuns === PROCESS_OBSERVATION_ATTEMPTS, 'expected every observation attempt before raising');
+  assert(
+    exhaustedWarnings.length === PROCESS_OBSERVATION_ATTEMPTS - 1 &&
+      exhaustedWarnings.every((line) => line.includes('"boundary":"process-table"')),
+    'expected a structured warning per failed non-final attempt'
+  );
+  let transientRuns = 0;
+  const transientWarnings: string[] = [];
+  const recovered = observeProcessTable(
+    {
+      warn: (line): void => {
+        transientWarnings.push(line);
+      },
+      run: (request): string => {
+        transientRuns += 1;
+        if (transientRuns === 1) throw new CommandExecutionError(request, null, '', '', 'spawnSync powershell ETIMEDOUT');
+        return JSON.stringify({
+          ProcessId: 30,
+          ParentProcessId: 20,
+          CreationDate: '2026-08-01T00:00:00.000Z',
+          Name: 'claude.exe'
+        });
+      }
+    },
+    'win32'
+  );
+  assert(recovered.rows[0].pid === 30, 'expected recovery after a transient observation timeout');
+  assert(transientRuns === 2 && transientWarnings.length === 1, 'expected one warned retry before recovery');
   assert(processTableCommand('win32', 900).command === 'powershell', 'expected Windows process command fixture');
 }
 

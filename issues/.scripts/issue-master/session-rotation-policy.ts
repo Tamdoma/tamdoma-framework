@@ -31,7 +31,7 @@ export function metricTriggersRotation(request: {
 
 function handoffPrompt(expectedPath: string, predecessorPath: string | null): string {
   const supersede = predecessorPath === null ? '' : `, delete the superseded ${predecessorPath} in that same commit,`;
-  return `Create the successor handoff at ${expectedPath}${supersede} and commit that exact new path before ending this turn. Do not report completion without the commit.`;
+  return `Create the successor handoff at ${expectedPath}${supersede} and commit that exact new path before ending this turn. Do not report completion without the commit. After that commit, end the turn immediately and start no further work: rotation can only clear this session while it sits idle, and the successor session resumes the mission from the handoff.`;
 }
 
 function resumePrompt(latestHandoffName: string): string {
@@ -562,12 +562,46 @@ async function advanceFailedRotation(
   if (request.session === null) return { bridge: request.bridge, blocksLivenessWake: true };
   if (request.session.sessionId === state.sourceSessionId)
     return recoverCommittedHandoff(request, state, request.session, effects);
+  return resumeReplacementSession(request, request.session, effects);
+}
+
+// A rotation that failed because the operator cleared the pane mid-flight leaves a fresh
+// replacement session sitting idle with no resume prompt; silently adopting it strands the
+// successor until the operator types the resume invocation manually. A settled replacement
+// with an empty composer therefore receives the same resume prompt the automatic clear
+// path delivers; a working replacement already resumed on its own and is only adopted.
+async function resumeReplacementSession(
+  request: AdvanceRotationRequest,
+  session: RotationSession,
+  effects: RotationEffects
+): Promise<AdvanceRotationResult> {
   const monitoring: HandoffBridgeState = {
     ...request.bridge,
-    rotation: { kind: 'monitoring', sessionId: request.session.sessionId }
+    rotation: { kind: 'monitoring', sessionId: session.sessionId }
   };
+  const latestHandoff = highestRootHandoff(effects.listRootFiles());
+  if (!sessionSettled(session) || latestHandoff === null) {
+    effects.writeBridge(monitoring);
+    return { bridge: monitoring, blocksLivenessWake: false };
+  }
+  const surface = effects.readSurface(session.paneId);
+  if (surface.kind !== 'empty-input') {
+    warnRotationHold(
+      { session, rotationState: 'failed', reason: `replacement resume held: surface ${renderSurfaceHold(surface)}` },
+      effects
+    );
+    return { bridge: request.bridge, blocksLivenessWake: true };
+  }
+  const delivery = await effects.deliverPrompt(session, resumePrompt(latestHandoff.name));
+  if (delivery.kind === 'failed-delivery') {
+    warnRotationHold(
+      { session, rotationState: 'failed', reason: `replacement resume delivery failed: ${JSON.stringify(delivery)}` },
+      effects
+    );
+    return { bridge: request.bridge, blocksLivenessWake: true };
+  }
   effects.writeBridge(monitoring);
-  return { bridge: monitoring, blocksLivenessWake: false };
+  return { bridge: monitoring, blocksLivenessWake: true };
 }
 
 // A delivery-probe timeout can classify a prompt as failed-delivery while the pane is

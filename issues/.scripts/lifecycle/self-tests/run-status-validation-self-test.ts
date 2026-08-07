@@ -36,6 +36,7 @@ export function runRunStatusValidationSelfTests(fixture: FixtureRepo): void {
   runMergeRecordValidationSelfTests(runStatusFilePath);
   runMalformedCurrentStatusSelfTests(fixture, runStatusFilePath);
   runStaleStatusSelfTests(fixture);
+  runRecordedNextStepGuardSelfTests(fixture);
   runLegacyStatusFloorSelfTests(fixture);
   runUnsupportedStatusFloorSelfTests(fixture);
 }
@@ -278,6 +279,60 @@ function runStaleStatusSelfTests(fixture: FixtureRepo): void {
         nextStep: 'planning.approve'
       }),
     'Illegal run-status successor'
+  );
+}
+
+function runRecordedNextStepGuardSelfTests(fixture: FixtureRepo): void {
+  createIssueState(fixture.root, 'recorded-guard', fixture.created);
+  writeRunStatusFixture(
+    fixture.root,
+    'issues/open/recorded-guard/run-status.yaml',
+    createVersionedRunStatus(
+      'operator.answers.wait',
+      {
+        'planning.position.a': 'complete',
+        'planning.position.b': 'complete',
+        'planning.rebuttal.round1.a': 'complete'
+      },
+      undefined
+    )
+  );
+  assertThrows(
+    () =>
+      writeRunStatusNextStep({
+        execRoot: fixture.root,
+        locator: { target: 'issue', slug: 'recorded-guard' },
+        nextStep: 'planning.position.a'
+      }),
+    'Run-status next-step already recorded'
+  );
+  const restored = writeRunStatusNextStep({
+    execRoot: fixture.root,
+    locator: { target: 'issue', slug: 'recorded-guard' },
+    nextStep: 'planning.rebuttal.round1.b'
+  });
+  assert(
+    restored.status.next_step === 'planning.rebuttal.round1.b' &&
+      restored.status.records['planning.rebuttal.round1.a'] === 'complete',
+    'expected an unrecorded next-step restore to stay writable with records preserved'
+  );
+
+  createIssueState(fixture.root, 'recorded-guard-retry', fixture.created);
+  advanceIssueToReady(fixture.root, 'recorded-guard-retry');
+  writeRunStatusFixture(
+    fixture.root,
+    'issues/open/recorded-guard-retry/run-status.yaml',
+    createVersionedRunStatus('operator.answers.wait', { 'implementation.execute': 'incomplete' }, undefined)
+  );
+  const retryResume = writeRunStatusNextStep({
+    execRoot: fixture.root,
+    locator: { target: 'issue', slug: 'recorded-guard-retry' },
+    nextStep: 'implementation.execute'
+  });
+  assert(
+    retryResume.status.next_step === 'implementation.execute' &&
+      retryResume.status.records['implementation.execute'] === 'incomplete',
+    'expected an incomplete execution record to stay resumable at its own step'
   );
 }
 

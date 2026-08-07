@@ -13,10 +13,14 @@ export interface ProcessObservation {
 
 export interface ProcessObservationDependencies {
   readonly run: (request: CommandRequest) => string;
+  readonly warn: (line: string) => void;
 }
 
 function defaultDependencies(): ProcessObservationDependencies {
   return {
+    warn: (line: string): void => {
+      process.stderr.write(`${line}\n`);
+    },
     run: (request: CommandRequest): string => {
       const result = spawnSync(request.command, [...request.args], {
         cwd: request.cwd,
@@ -87,11 +91,35 @@ function parseWindowsRows(raw: string): readonly ProcessRow[] {
   });
 }
 
+export const PROCESS_OBSERVATION_ATTEMPTS = 3;
+
+// A loaded machine can push one CIM/ps enumeration past its 5000ms bound; a lone transient
+// timeout must not kill a supervising caller, so only the exhausted last error propagates.
+function runWithRetry(dependencies: ProcessObservationDependencies, request: CommandRequest): string {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return dependencies.run(request);
+    } catch (error) {
+      if (!(error instanceof CommandExecutionError) || attempt === PROCESS_OBSERVATION_ATTEMPTS) throw error;
+      dependencies.warn(
+        JSON.stringify({
+          boundary: 'process-table',
+          attempt,
+          attempts: PROCESS_OBSERVATION_ATTEMPTS,
+          command: request.command,
+          timeoutMs: request.timeoutMs,
+          message: error.message
+        })
+      );
+    }
+  }
+}
+
 export function observeProcessTable(
   dependencies: ProcessObservationDependencies = defaultDependencies(),
   platform: NodeJS.Platform = process.platform
 ): ProcessObservation {
-  const raw = dependencies.run(processTableCommand(platform, 900));
+  const raw = runWithRetry(dependencies, processTableCommand(platform, 5_000));
   return { rows: platform === 'win32' ? parseWindowsRows(raw) : parsePosixRows(raw) };
 }
 

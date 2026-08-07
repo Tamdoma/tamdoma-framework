@@ -309,11 +309,10 @@ interface TargetDrainContext {
   outcomes: TargetOutcome[];
   target: MergeTarget;
   index: number;
-  hasRemaining: boolean;
 }
 
 async function clearAfterTarget(context: TargetDrainContext, merger: HerdrAgent): Promise<void> {
-  if (context.hasRemaining) await clearBetweenTargets(merger, context.request, context.effects);
+  await clearBetweenTargets(merger, context.request, context.effects);
 }
 
 function stopForRestoration(
@@ -482,8 +481,7 @@ export async function drainMergeLaneWithHeldLock(
       snapshot,
       outcomes,
       target: entry.target,
-      index,
-      hasRemaining: index + 1 < snapshot.entries.length
+      index
     };
     const merger = await waitForMergerReady(request, effects);
     if (await handleFreshness(context, merger)) continue;

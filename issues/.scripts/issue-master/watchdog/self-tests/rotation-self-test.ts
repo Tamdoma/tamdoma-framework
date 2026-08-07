@@ -433,6 +433,7 @@ async function assertReplacementRecovery(
 ): Promise<void> {
   const failedState = failedReplacementState(context);
   let snapshotCalls = 0;
+  const resumePrompts: string[] = [];
   const fixture = context.createPollFixture({
     previous: failedState,
     runHerdr: (args: readonly string[]): string => {
@@ -440,16 +441,19 @@ async function assertReplacementRecovery(
         snapshotCalls += 1;
         return context.snapshotRaw({ cwd: context.root, status: snapshotCalls >= 2 ? 'working' : 'idle' });
       }
-      if (args[0] === 'agent' && args[1] === 'prompt') return context.agentResultRaw('working');
+      if (args[0] === 'agent' && args[1] === 'prompt') {
+        resumePrompts.push(args.join(' '));
+        return context.agentResultRaw('working');
+      }
       throw new Error(`unexpected failed-replacement command ${args.join(' ')}`);
     }
   });
   const recovered = await pollWatchdogOnce(context.scope, fixture.dependencies);
   assert(
     recovered.lanes.ws.rotation.kind === 'monitoring' &&
-      recovered.lanes.ws.transport.kind === 'delivered' &&
-      fixture.agentPromptCount() === 1,
-    'expected a recognized replacement session to clear the source failure latch and retain normal liveness wakes'
+      resumePrompts.length === 1 &&
+      resumePrompts[0].includes('Read the latest handoff HANDOFF-2026-08-01-session1.md'),
+    'expected a settled replacement session to receive the resume prompt and clear the source failure latch'
   );
   const deliveredState = parseLivenessState(
     renderLivenessState({
@@ -465,6 +469,7 @@ async function assertReplacementRecovery(
     previous: deliveredState,
     runHerdr: (args: readonly string[]): string => {
       if (args.join(' ') === 'api snapshot') return context.snapshotRaw({ cwd: context.root, status: 'idle' });
+      if (args[0] === 'agent' && args[1] === 'prompt') return context.agentResultRaw('working');
       throw new Error(`unexpected delivered failed-replacement command ${args.join(' ')}`);
     }
   });

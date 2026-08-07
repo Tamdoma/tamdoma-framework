@@ -32,8 +32,8 @@ async function runSuccessfulSerialSelfTest(root: string): Promise<void> {
   const secondPrompt = serial.connector.events.findIndex((event) => event.includes('issues/open/second'));
   assert(firstComplete !== -1 && secondPrompt > firstComplete, 'expected second prompt only after first completion');
   assert(
-    serial.connector.events.filter((event) => event === 'clear').length === 1,
-    'expected clear only between successful targets'
+    serial.connector.events.filter((event) => event === 'clear').length === 2,
+    'expected clear after every completed target including the final one'
   );
   assert(
     serial.connector.snapshotState.agents[0].sessionId === 'fixture-session-after-clear' &&

@@ -10,4 +10,4 @@ if (!fs.existsSync(syncScript)) {
   throw new Error(`Missing payload origin sync script: ${syncScript}`);
 }
 const repoRoot = path.resolve(__dirname, '../../..');
-execFileSync('bun', [syncScript, '--into', repoRoot], { stdio: 'inherit' });
+execFileSync('bun', [syncScript, 'payload-refresh', '--into', repoRoot], { stdio: 'inherit' });

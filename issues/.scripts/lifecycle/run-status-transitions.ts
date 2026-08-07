@@ -21,10 +21,12 @@ import type {
 } from './run-status-model';
 import type { RunStatusClassificationStage, RunStatusParallelStage, YamlMap } from './run-status-protocol';
 import {
+  EXECUTION_RECORD_KEYS,
   RUN_STATUS_CLASSIFICATION_STAGES,
   RUN_STATUS_PARALLEL_STAGES,
   RUN_STATUS_RECORD_INVALIDATION_RULES,
   RUN_STATUS_RECORD_KEYS,
+  RUN_STATUS_WORKFLOW_RECORD_KEYS,
   legalRunStatusSuccessors
 } from './run-status-protocol';
 import { readConfig } from './config-state-codec';
@@ -490,6 +492,38 @@ export function reconcileRunStatusAfterPhaseTransition(execRoot: string, locator
   migrateRunStatus(target);
 }
 
+// Guards status-writes from routing next_step back onto a step whose
+// completion record already routes elsewhere. Without this, any backward
+// transition can be laundered through a status-only token (write
+// operator.answers.wait, then write the regressed step), leaving next_step
+// pointing at completed work and the driver dispatching redo turns.
+// Execution records holding 'incomplete' canonically resume at their own
+// step, so those stay writable; route-backs that drop the record via
+// invalidation stay writable because the check runs on post-invalidation
+// records.
+export function assertRunStatusNextStepNotRecorded(
+  target: RunStatusTarget,
+  current: VersionedRunStatus | undefined,
+  nextStep: RunStatusToken,
+  records: RunStatusRecords
+): void {
+  if (!(RUN_STATUS_WORKFLOW_RECORD_KEYS as readonly RunStatusToken[]).includes(nextStep)) return;
+  const recordKey = nextStep as WorkflowRunStatusRecordKey;
+  const recorded = records[recordKey];
+  if (recorded === undefined) return;
+  if ((EXECUTION_RECORD_KEYS as readonly WorkflowRunStatusRecordKey[]).includes(recordKey) && recorded === 'incomplete')
+    return;
+  throw new Error(
+    `Run-status next-step already recorded ${JSON.stringify({
+      target: target.repoPath,
+      phase: target.phase,
+      current_token: current?.next_step ?? ABSENT_RUN_STATUS_TOKEN,
+      requested_next_step: nextStep,
+      recorded_value: recorded
+    })}`
+  );
+}
+
 export function writeRunStatusNextStep(request: RunStatusNextStepWriteRequest): PresentRunStatusRead {
   const target = resolveRunStatusTarget(request);
   return mutateRunStatus({
@@ -498,6 +532,7 @@ export function writeRunStatusNextStep(request: RunStatusNextStepWriteRequest): 
     mutate: (lockedTarget, current) => {
       assertWritableStatusWrite(lockedTarget, current, request.nextStep);
       const invalidated = invalidateRunStatusNextStep(current, request.nextStep);
+      assertRunStatusNextStepNotRecorded(lockedTarget, current, request.nextStep, invalidated.records);
       return createProtocolPreservingRunStatus(
         current,
         request.nextStep,
