@@ -1,5 +1,5 @@
-protocol: completion-records/v2
-next_step: implementation.execute
+protocol: completion-records/v3
+next_step: check.review
 records:
   planning.position.a: complete
   planning.position.b: complete
@@ -14,3 +14,22 @@ records:
   implementation.rebuttal.round2.classify: not-required
   implementation.synthesize: complete
   fidelity.audit: faithful
+  implementation.execute: complete
+  blocked:
+    events:
+      - event: opened
+        block_id: 71508767-c318-480a-96a8-b3c0e9bb5cf9
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-07T12:58:14.587Z'
+        blocking_clause: The implementation plan requires an impossible strict typecheck boundary and an ambient probe that does not establish push authority.
+        evidence: Rooting repo-provision.ts, deploy-core.ts, and setup-core.ts strictly checks imported excluded env-resolver.ts and github-rest.ts, which emit reproducible errors; independent QA also proved ls-remote can select ambient access for a public repository without push credentials. The active plan Review Addendum records failed suites, diagnostics, and required amendments.
+        route:
+          kind: plan-amendment
+          route_target: implementation
+      - event: resolved
+        block_id: 71508767-c318-480a-96a8-b3c0e9bb5cf9
+        slot: b
+        recorded_at: '2026-08-07T13:05:19.584Z'
+        resolution_action: implementation-plan-amended
+        resume_step: fidelity.audit
