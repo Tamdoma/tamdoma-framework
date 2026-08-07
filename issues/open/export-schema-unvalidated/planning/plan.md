@@ -199,6 +199,14 @@ Repair the delivery contract, not just the payload: declare the export, generate
 
 A run of `arch-create-analytics-config` on the declined / no-credential branch either produces no GTM-importable file at all, halts with a named missing field, or produces a file a blocking check has proven conformant to the supported export format and faithful to the declared desired state. The operator is never handed an artifact whose only purpose is import into a product that will refuse it.
 
+## Vocabulary
+
+- **Consumer contract** — the external policy or schema that must accept the produced artifact or runtime behavior.
+- **Producer-side behavioural assertion** — a check performed by the producing workflow before it writes or publishes the consumer-facing input.
+- **Runtime probe** — the final observation of behavior after the external consumer has accepted and executed the produced input.
+
+These terms are naming-only coupling with `render-behavior-unverified`; they require no shared code between the issues.
+
 ## Grounding Anchors
 
 - `.claude/docs/reference-index.md` - lookup map; the `arch-create-analytics-config` and `dev-build-astro` rows located the gate script, its fixtures, the gate registry, and the `analytics-id-rules.js` pattern before any direct read.

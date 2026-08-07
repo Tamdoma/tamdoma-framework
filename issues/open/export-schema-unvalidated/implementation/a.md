@@ -216,10 +216,51 @@ My R3 qualification about `js-yaml` was too cautious. `verify-analytics-id.js` r
 
 ## Fidelity Audit
 
-Pending; runs after implementation synthesis.
+**Verdict: faithful.**
+
+**Audited revision:** `implementation/plan.md` as of the revision whose `## Addendum Log` head entry reads `2026-08-07 - Implementation synthesis, slot B`. Evidence read: `../planning/plan.md` (active decisions D1-D18), `implementation/plan.md`, and `advisory-quality-standards.md`. The peer's implementation position was excluded.
+
+**Forward join - every active decision has implementation work and verification.**
+
+All eighteen active IDs appear as `Basis:` citations across Stages 0-6 and the regression sub-checklists, and each carries a concrete `Verify:` condition rather than a bare assertion.
+
+| Decision | Work | Verification |
+|---|---|---|
+| D1 | Stage 2 serializer and recursive strip | recursive key assertion at every depth |
+| D2 | Stage 2 consent conversion, Stage 5 hook rewrite | `grep` finds no inlined literal; semantic assertion passes and fails on weakened consent |
+| D3 | Stage 0/6 preservation | `gtm-templates/` diff empty |
+| D4 | Execution Posture, Stage 0 log, preservation | log names both absent artifacts; apply/API and template diffs empty |
+| D5 | Stage 2 rules module | exported key list printed via `node -e`; no literal in serializer or gate |
+| D6 | Stage 3 declaration and writer enumerations | both prose surfaces match; `contracts:verify` passes; registry diff empty |
+| D7 | Stage 3 matrix, Stage 4 applicability fixtures | each branch appears once; inapplicable fixtures pass without the file |
+| D8 | Stage 1 carrier and aggregate HALT | missing-input fixtures exit non-zero, name every field, write nothing |
+| D9 | Stage 2 serializer | two runs byte-identical under `cmp` |
+| D10 | Stage 4 gate and registration | self-test exits 0; one added array element; gates test passes |
+| D11 | Stage 4 fidelity comparison | add/drop/value-mismatch fixtures fail with a fidelity diagnostic |
+| D12 | Execution Posture, Stage 0 claim bound | no changed doc uses a timeless or consumer-accepted claim |
+| D13 | Stage 4 corpus | self-test table enumerates every directory and exit code |
+| D14 | Stage 5 hook rewrite | `hooks:analytics-contracts` passes; mutation cases fail |
+| D15 | Stage 5 removal | `grep -c 'consentType'` returns 0 |
+| D16 | Stage 5 three-surface reconcile | all three describe the same two paths and timing |
+| D17 | Stage 5 registration | `framework:verify:core` output shows both scripts at exit 0 |
+| D18 | Stage 5 index rows | `--worktree export-schema-unvalidated` reports no unindexed changed surface |
+
+**Reverse join - every executable item cites an active decision without contradicting it.** Every checklist item in Stages 0-6 and in all three regression sub-checklists carries a `Basis:` naming active IDs only. No superseded ID is referenced, no ID is renumbered, and the `## Verification Steps` run-order list is covered by the Stage 6 item that carries `Basis: D1-D18`. The two frozen forks are disposed in `## Judge Synthesis` with both round-2 responses recorded and preserved in `## Addendum Log`, and the temporary `## Frozen Fork Brief` section is gone.
+
+**Advisory quality standards incorporated as execution constraints.** Stage 6 names the applicable bands with their numeric thresholds and cites the reference in `Basis:` — Tier-1 complexity, nesting, function size, and signature width; DRY density with the clone-family floor, dead code, single-use abstraction, and information-free comments; execution speed against the registered gate budget with a hot-loop scan; and the Agent Markdown band for every changed `.md`. Unmeasurable cognitive-complexity and maintainability-index values are directed to `not measured` rather than substituted, matching `## Measurement Rules`, and the acceptance criteria bar promoting advisory findings to blocking requirements or installing optional analyzers, matching `## Purpose And Precedence`. Python, CSS, HTML/accessibility, and web-performance bands have no changed surface in this diff and are correctly omitted rather than disclaimed.
+
+**Deviations recorded, neither blocking.**
+
+1. **D18's verification command was corrected, not followed.** D18's prose names `docs:audit-drift` as the check. That script is bound to `--self-test` and cannot see the issue diff, so the plan uses `--worktree export-schema-unvalidated` and keeps the self-test running as the classifier check. The decision itself — add the reference-index rows — is implemented unchanged; only the factually incorrect verification sentence is superseded, and the plan records the reason in `## Doc/Code Tensions` item 2. Correcting a wrong check is not drift from the decision it checks.
+2. **D5's "keyed by consumer" qualifier is not carried into the rules-module item.** D5 describes the module as exporting "the import-representation consent shape keyed by consumer." Fork F2 resolved that no `api` entry exists while D4's evidence lane is open, leaving one known consumer, and the plan's Stage 2 item does not state whether the surviving import representation stays under a consumer key or flattens. This is silence, not contradiction: a one-key map satisfies D5 literally and the plan forbids nothing. It is worth naming because a flat export makes the later D4-authorized API entry a restructure rather than an addition. No repair is required for `I-ready`.
+
+**Observation on verification precision, below the mismatch bar.** The `### Branch Behavior` bullet "Plan mode writes no import. Verify: branch fixture/output absence" points at a fixture the Stage 4 corpus does not enumerate; the twelve named directories cover declined GTM, declined `ga4-direct`, and apply-elected, but not `mode=plan`. Actual coverage exists at Stage 3, whose writer item requires the invocation condition to be `mode=apply` plus `decision=declined` plus `container.type=gtm` and to log a skip on every other branch, verified by inspecting the subroutine. The gate registers on `analytics-apply-execute`, which carries `inputs.mode: apply`, so plan mode is structurally outside the gate's reach and prose inspection is the correct check for it. The bullet's wording overstates what the corpus contains; the guarantee itself is verified.
+
+**Fidelity gaps carried forward:** none. This audit is fresh against the current implementation-plan revision and no earlier verdict exists for this issue.
 
 ## Addendum Log
 
+- 2026-08-07 - Implementation fidelity audit, slot A. Verdict `faithful` against the slot-B synthesis revision. Bidirectional join complete: all eighteen active decisions carry implementation work plus a concrete verification condition, and every executable item cites active IDs only. Advisory quality standards are incorporated as named execution constraints in Stage 6 with correct `not measured` handling and correct omission of non-applicable surface bands. Two non-blocking deviations recorded: D18's verification command was corrected to the live `--worktree` audit with the reason documented, and D5's "keyed by consumer" qualifier is left unstated rather than contradicted after fork F2 removed the second consumer. One sub-mismatch observation: the plan-mode regression bullet names a fixture the corpus does not enumerate, though the guarantee is verified by subroutine inspection at Stage 3.
 - 2026-08-07 - Implementation rebuttal round 2, slot A. Conceded both frozen forks to Choice 2. F1: `write-deliverables.md` Step 3 writes the builder's object, not the Jinja template, so `_metadata` already ships; and contracts rule 6 routes public IDs to `src/data/analytics.public.json`, leaving `analytics-config-v1` structurally ID-free — both facts overturn round-1 R1. Conditioned on a D8 HALT over the new field, retention of the `analytics_requirements` input carrier, `_metadata` staying stripped from the envelope, the builder/template divergence being recorded not repaired, and read-only treatment of `analytics-config.yaml`. F2: the host `assertRulesSourceParity` is a citation check, not payload deep-equality, and an `api`-named entry would pin the importer-rejected literal that D14 exists to unpin. Conditioned on the module still exporting the representation-neutral requirement so D14's test has an executable source. Also corrected two of my own round-1 errors: the audit flag is `--worktree <slug>`, and direct `require('js-yaml')` in a gate script is the established pattern rather than a departure.
 - 2026-08-07 - Implementation rebuttal round 1, slot A. Conceded the missing Clarity project ID input carrier, duplicate-name rejection, the not-applicable fixture cases, and declined-run measurement-ID sourcing. Contested `desired_state._metadata` as an ungoverned addition to `gtm-desired-state-v1` and proposed `analytics-config.yaml`'s existing `clarity:` block instead; contested the `produces` instruction as incomplete without `bun run generate:deps`; qualified the gate's `js-yaml` use as a stated departure. Downgraded P1's consumer-registry framing after `inputs_derived_path` refuted it, and restated the `produces` question as the one genuine fork for synthesis.
 - 2026-08-07 - Independent implementation position, slot A. Records four live-surface facts the planning checklist does not account for: the `produces:`/`skill-dependencies.yaml` third declaration surface and the decision not to touch it (P1); `docs:audit-drift` being registered as a fixture self-test that cannot verify D18 (P2); Workstream 1's credential dependency making it non-executable by `implement-issue`, resolved by promoting D4's non-mutation default to the primary lane (P3); and `write-deliverables.md`'s prose-execution convention defeating D9's determinism requirement unless the serializer step is an explicit Bash invocation (P4).
