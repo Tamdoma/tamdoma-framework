@@ -1,5 +1,5 @@
 protocol: completion-records/v2
-next_step: implementation.rebuttal.round2.classify
+next_step: implementation.execute
 records:
   planning.position.a: complete
   planning.position.b: complete
@@ -11,3 +11,8 @@ records:
   implementation.position.b: complete
   implementation.rebuttal.round1.a: complete
   implementation.rebuttal.round1.b: complete
+  implementation.rebuttal.round2.classify: required
+  implementation.rebuttal.round2.a: complete
+  implementation.rebuttal.round2.b: complete
+  implementation.synthesize: complete
+  fidelity.audit: faithful
