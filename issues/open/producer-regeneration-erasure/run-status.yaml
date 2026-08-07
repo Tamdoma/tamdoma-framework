@@ -1,5 +1,5 @@
-protocol: completion-records/v2
-next_step: check.review
+protocol: completion-records/v3
+next_step: block.resolve
 records:
   planning.position.a: complete
   planning.position.b: complete
@@ -19,3 +19,17 @@ records:
   implementation.synthesize: complete
   fidelity.audit: faithful
   implementation.execute: complete
+  blocked:
+    events:
+      - event: opened
+        block_id: 3072b8a2-8924-4ee7-b163-fadd45740ecd
+        source_step: check.review
+        slot: b
+        recorded_at: '2026-08-07T12:41:23.805Z'
+        blocking_clause: Strict review cannot satisfy the canonical framework verification gate while unchanged hook prerequisites fail before the registered deploy suite.
+        evidence: bun run framework:verify exits 2 in hooks:typecheck before test:cf-workers-deploy; the plan leaves E7 unchecked while E9 and acceptance claim complete root verification.
+        route:
+          kind: plan-amendment
+          route_target: implementation
+merge_verdicts:
+  a: merge-ready

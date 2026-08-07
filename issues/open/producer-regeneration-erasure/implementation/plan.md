@@ -291,6 +291,8 @@ The implementation plan is complete, all active planning decisions D1-D14 have a
 - **Verification-command divergence:** the bare Bun test path is not runnable as intended, while the `./` form runs 91 tests. The broad TypeScript project currently has 157 pre-existing diagnostics, 31 in this skill, so synthesis replaces an impossible pass claim with isolated strict checking plus normalized no-new diagnostics.
 - **Root verification gap resolved:** `framework:verify:core` currently omits the deploy suite; this plan adds the existing-convention registration.
 - **Presence-policy fork resolved:** the live schema requires root `builds`, but preservation behavior will not derive from the current schema's root `required` list. The manifest explicitly owns required versus optional presence.
+- **Review verification divergence:** the suite is registered, but `bun run framework:verify` still exits in `hooks:typecheck` before reaching `test:cf-workers-deploy`; three diagnostics reproduce in the main checkout and the worktree-only `maxAliases` diagnostic comes from unstamped worktree dependency resolution. This is outside the implementation diff, but the literal E7 and acceptance gate remains unmet until the plan is amended or the prerequisite is repaired and the root command is rerun.
+- **Review evidence divergence:** the negative TypeScript discriminator checks were executed from a temporary compile fixture, but the committed regression graph does not retain them; the malformed-optional-region and invalid-marker tests also do not assert every no-write/no-spawn boundary named by E2, E4, and E5.
 
 ## Review Addendum
 
@@ -305,6 +307,70 @@ Independent QA found no remaining blocking implementation defect. The pass stren
 - [x] Reproduce all four advisory items, inspect unmeasured/non-applicable bases, sample below-threshold counts, and correct the clone-scan qualifying-block count in the single Quality Self-Check.
 - [ ] `bun run framework:verify` exits zero and reaches `test:cf-workers-deploy`; current exit is 2 at `hooks:typecheck` on four pre-existing issue-script diagnostics.
 
+### Review - A
+
+- Last review date: 2026-08-07
+- Checked by slot: A
+- Checker LLM: claude-opus-5[1m] (Claude Code session)
+- Addendum authored by: A
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting peer verdict
+- Summary: The diff implements D1-D14 exactly as the plan describes, with no missed contract item, regression, overscope, or convention drift; the only open container item is a repo-wide pre-existing `framework:verify` prerequisite failure that this issue's Non-Goals exclude from repair.
+
+#### Fix Checklist
+
+No required fixes.
+
+- [x] Verified preservation, presence policy, prep mutation ordering, immutable overlay, atomic deploy YAML commit, provisioned discriminator and marker timing, structured `INVALID_CONFIG`, resume idempotence, documentation surfaces, scope exclusions, and single suite registration against the live worktree diff.
+- [x] Independently reproduced verification: `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` 107 pass / 0 fail / 438 expects in 1.63 s; `bun run test:cf-workers-deploy` 107 pass in 1.97 s; isolated strict `contracts.ts` typecheck exits 0; `bun run skills:scan` reports compliant=68 failures=0.
+- [x] Adjudicated the open QA gate item: it is not an open required fix. `bun run hooks:typecheck` fails identically in the **main checkout at `8bfec8dd`** (3 diagnostics in `issues/.scripts/lifecycle/`), so `framework:verify` is broken repo-wide independent of this diff, and the plan's `## Non-Goals` forbids repairing pre-existing project-wide TypeScript diagnostics.
+- [x] Corrected the QA characterization of the fourth worktree diagnostic: `run-status-boundaries.ts(275,42) TS2353 'maxAliases'` is **not** pre-existing repo-wide but a worktree environment artifact — the worktree has no stamped `issues/.scripts/node_modules` (js-yaml 5.2.2) and resolves the root js-yaml 4.1.1, whose `LoadOptions` lacks `maxAliases`. Both categories are outside the diff.
+- [x] Confirmed no regression from newly preserved `review` state: `wranglerConfigFromProject` ignores `config.review`, so prep's Phase A `wrangler.jsonc` stays preview-safe; `reviewWrapperPath` derives from `worker.root_directory` and the kit constant, not `review.wrapper_path`; and `runReviewDeploy` recomputes `wrapper_path` before use, so a preserved earlier-version value is never consumed.
+- [x] Confirmed scope: `git --no-pager diff main...HEAD --stat` touches exactly the nine planned surfaces; `skill-dependencies.yaml`, its generator, `reference-index.md`, and `## Phase-Boundary Contract Coverage` are untouched, and no `_schema_version` value changed.
+- [x] Confirmed every owned-region schema fragment is self-contained (no `$ref`/`$defs` in `project-deploy.schema.json`), so per-region `validateForHalt` against a resolved fragment is sound.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `runBringUp` measured 14 by manual McCabe decision count versus the advisory threshold of 10 (McCabe/NIST), reproduced from the implementer's count; this change worsens pre-existing debt by exactly one decision (the `config.builds.provisioned !== true` guard), so it qualifies under the applicability rule rather than being pure context. Smallest remedy is extracting the provisioning sequence, which would refactor substantial pre-existing control flow outside this repair.
+- AQ-SIZE-01 — medium — Function size — `runBringUp` measured 106 physical body lines versus the 50-line advisory threshold (ESLint `max-lines-per-function`), of which 8 are added by this change; smallest remedy is the same out-of-scope provisioning-sequence extraction.
+- AQ-PARAMS-01 — low — Signature width — `persistBuildResource` declares 4 parameters versus the advisory threshold of 3 (ESLint `max-params`); pre-existing and touched only to narrow `BuildResourceKey`, so the change does not worsen it. Smallest remedy is a typed persistence-input object, not promoted by this plan.
+- AQ-PERFORMANCE-01 — low — Execution speed — no declared timing budget exists for the deploy-core suite; measured workload `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`, wall time 1.63 s over 107 tests. The three-entry manifest traversal parses and reads once with paths of at most two segments and shows no hot-loop risk. Smallest remedy is declaring a suite budget, not a code change.
+- Readability (Sonar cognitive complexity) and Maintainability Index are `not measured`: no compatible analyzer is configured in this repository and none was installed for this pass, so neither the published cognitive-complexity algorithm nor Halstead Volume was computed. Smallest optional analyzers are `eslint-plugin-sonarjs` and an MI analyzer supplying the Visual Studio rebased inputs.
+- No other advisory threshold was exceeded. Independently re-measured new production symbols (cyclomatic / max nesting / body lines / parameters): `resolveProjectDeploySchemaFragment` 1/0/5/2 with its reduce callback 2/1/4/2, `valueAtPath` 5/1/7/2, `parseProjectConfigYaml` 3/2/13/1, `readProjectDeployOwnedProjection` 3/2/40/1 with its `flatMap` callback 4/2/25/1, `readProjectConfig` 2/1/11/1, and `persistProvisionedBuilds` 1/0/8/3 — all within thresholds. The three `persist*` write-through helpers are each under both clone bounds (10 lines and 100 tokens) and `persistProvisionedBuilds` follows the module's established sibling pattern, so it is not a duplication or single-use-abstraction finding. `resolveProjectDeploySchemaFragment` is exported with one production call site plus the plan-required bad-path test, matching the module's existing test-export convention (`assertReviewWrapperMatchesKit`, `wranglerReviewConfigFromProject`); it is not an unused export. Web performance, HTML/accessibility, CSS, and Python Tier-2 bands are `not applicable to this diff` — it contains no rendered, styled, or Python surface.
+
+### Review - B
+
+- Last review date: 2026-08-07
+- Checked by slot: B
+- Checker LLM: Pi slot-B session (model label unavailable)
+- Addendum authored by: B
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: The production implementation matches the preservation and provisioning design, but strict sign-off is blocked by the unmet canonical root gate and incomplete durable regression proof for several explicit type and pre-mutation boundaries.
+
+#### Fix Checklist
+
+- [ ] Resolve the canonical root-gate contradiction through the routed implementation-plan amendment, or rerun `bun run framework:verify` after its unchanged prerequisites pass and retain evidence that `test:cf-workers-deploy` executed successfully.
+  - [ ] Reconcile the unchecked E7 item, E9's all-rows-complete claim, and the root-gate acceptance criterion against the chosen resolution.
+- [ ] Retain automated negative TypeScript coverage for the provisioned-build discriminator and writer-key boundary in the committed regression graph.
+  - [ ] Prove `provisioned: true` with a missing identifier is rejected by TypeScript.
+  - [ ] Prove `"provisioned"` cannot enter the string-valued `persistBuildResource` key lane.
+- [ ] Complete the explicit pre-mutation boundary regressions in the existing deploy-core harness.
+  - [ ] For malformed optional smoke and review regions, assert `validation_errors` and byte/no-write behavior for the wrapper, Wrangler config, and deploy config.
+  - [ ] For marker-present incomplete builds, instrument the Wrangler spawn seam as well as fetch and assert zero external mutation before the `INVALID_CONFIG` halt.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `runBringUp` measures 14 by the prescribed manual McCabe count versus the advisory target of 10; extract the provisioning sequence if this item is promoted.
+- AQ-SIZE-01 — medium — Function size — `runBringUp` measures 106 physical body lines versus the 50-line advisory threshold; the smallest remedy is the same provisioning-sequence extraction.
+- AQ-PARAMS-01 — low — Signature width — `persistBuildResource` has four declared parameters versus the advisory threshold of three, although the width predates this diff; use a typed persistence-input object if promoted.
+- AQ-PERFORMANCE-01 — low — Execution speed — the independently rerun 107-test suite completed in 1.87 seconds with no declared timing budget; the three-entry, depth-two traversal has no hot-loop risk, and the smallest remedy is declaring a future budget.
+- Sonar cognitive complexity and Maintainability Index are `not measured` because no compatible configured analyzer supplies the published cognitive algorithm or Halstead Volume; the smallest optional analyzers are `eslint-plugin-sonarjs` and a Visual Studio-rebased MI analyzer. HTML/accessibility, CSS, Python, and web-performance Tier-2 bands are not applicable to this diff.
+
 ## Addendum Log
 
 - 2026-08-07: Implementation scaffold created during seed import.
@@ -316,3 +382,5 @@ Independent QA found no remaining blocking implementation defect. The pass stren
 - 2026-08-07: Implementation pass completed the approved code, schema, test, documentation, and root-script surfaces; focused verification passed with no new normalized TypeScript diagnostics, while full `framework:verify` stopped on four pre-existing out-of-scope issue-script diagnostics before reaching the registered deploy suite.
 - 2026-08-07: QA pass verified the contract, added resource-reuse assertions, corrected clone-scan evidence, checked all proven bookkeeping, and left only the pre-existing full-framework gate unchecked.
 - 2026-08-07: Independent QA completion pass: no implementation correction required; requested gates passed, normalized diagnostics remained unchanged, and the known full-framework prerequisite failure remains unrelated.
+- 2026-08-07: Contract review by slot A (checker LLM `claude-opus-5[1m]`, Claude Code session): no required fixes; verdict merge-ready, awaiting peer verdict. Reproduced 4 advisory items (2 medium, 2 low) and added no new ones; measurement gaps are Sonar cognitive complexity and Maintainability Index, both `not measured` for want of a configured analyzer. Adjudicated the open QA `framework:verify` item as an out-of-scope repo-wide prerequisite failure and corrected its fourth-diagnostic characterization to a worktree dependency-stamping artifact.
+- 2026-08-07: Contract review by slot B (checker LLM `Pi slot-B session`, model label unavailable): three required verification/regression gaps route the issue to C-fix; reproduced 4 advisory items (2 medium, 2 low), with Sonar cognitive complexity and Maintainability Index not measured.
