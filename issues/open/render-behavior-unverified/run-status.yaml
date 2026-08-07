@@ -1,4 +1,7 @@
 protocol: completion-records/v2
-next_step: planning.position.b
+next_step: planning.rebuttal.round2.classify
 records:
   planning.position.a: complete
+  planning.position.b: complete
+  planning.rebuttal.round1.a: complete
+  planning.rebuttal.round1.b: complete
