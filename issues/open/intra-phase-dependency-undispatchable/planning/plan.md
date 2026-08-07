@@ -2,7 +2,7 @@
 
 Seed: `issues/open/intra-phase-dependency-undispatchable.md`
 
-Status: Planning synthesized. Awaiting operator approval to begin implementation planning.
+Status: Planning synthesized and approved by the operator on 2026-08-07. Decisions D1-D10 are active and inherited by implementation planning.
 
 ## User Intent Snapshot
 
