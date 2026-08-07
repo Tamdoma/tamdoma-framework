@@ -9,6 +9,8 @@ This contract defines the durable shape for framework skills: what belongs in `S
 
 `SKILL.md` is the local entrypoint for the skill. It contains guidance that is universal within that skill: startup rules, handoff-reading rules, logging requirements, verification rules, skill-wide invariants, and navigation into the skill's advertised subroutine catalog.
 
+A skill that declares an exclusive baseline producer must state whether reruns preserve downstream-owned regions or halt.
+
 `SKILL.md` must not contain per-target phase walkthroughs: procedure that only applies when one specific subroutine is selected belongs in `subroutines/<partition>/<name>.md`. Obligations are relocated, never deleted.
 
 Partitioned skills must include a `## Subroutines` catalog with enough metadata for local planning:

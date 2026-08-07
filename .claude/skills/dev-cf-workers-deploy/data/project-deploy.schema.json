@@ -51,7 +51,11 @@
         "repo_connection_uuid": { "type": "string" },
         "production_trigger_uuid": { "type": "string" },
         "preview_trigger_uuid": { "type": "string" },
-        "build_token_uuid": { "type": "string" }
+        "build_token_uuid": { "type": "string" },
+        "provisioned": { "const": true }
+      },
+      "dependentRequired": {
+        "provisioned": ["repo_connection_uuid", "production_trigger_uuid", "preview_trigger_uuid", "build_token_uuid"]
       },
       "additionalProperties": false
     },

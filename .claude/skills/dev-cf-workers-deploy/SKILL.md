@@ -210,6 +210,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 
 - The skill resolves, creates, and pushes the GitHub repository only through the deploy-owned provisioning primitive when `github_token_env` is configured; otherwise it preserves the manual repo creation, first push, and numeric `repo_id` path.
 - `prep` is the only project-config producer and stamps `worker.artifact_authority` only after the configured build root passes the byte-exact finalizer-pair check and the selected package script invokes `astro build`.
+- `prep` reruns preserve manifest-owned downstream regions and halt before mutation when required state is absent or any present owned region is malformed.
 - `prep` deliberately copies the kit-owned review wrapper byte-equal into every configured consumer project path; wrapper drift is blocking. The copied wrapper remains inert outside `dist/` and is not referenced by static `wrangler.jsonc` until `review_deploy` enables review mode.
 - Cloudflare authentication uses explicit process env passed to `Bun.spawn`; cached Wrangler login state is omitted.
 - `prep` must not emit `routes`, `custom_domains`, or `workers_dev` in Phase A `wrangler.jsonc`.

@@ -18,6 +18,17 @@ export type DeployAccountsRegistry = {
   accounts: DeployAccount[];
 };
 
+export type ProjectDeployBuildIdentifiers = {
+  repo_connection_uuid: string;
+  production_trigger_uuid: string;
+  preview_trigger_uuid: string;
+  build_token_uuid: string;
+};
+
+export type ProjectDeployBuilds =
+  | (Partial<ProjectDeployBuildIdentifiers> & { provisioned?: never })
+  | (ProjectDeployBuildIdentifiers & { provisioned: true });
+
 export type ProjectDeployConfig = {
   _schema_version: "2.0.0";
   account_label: string;
@@ -45,12 +56,7 @@ export type ProjectDeployConfig = {
     workers_dev_post_go_live: "keep_enabled" | "disable_after_config_sync";
     build_poll_budget_seconds?: number;
   };
-  builds: {
-    repo_connection_uuid?: string;
-    production_trigger_uuid?: string;
-    preview_trigger_uuid?: string;
-    build_token_uuid?: string;
-  };
+  builds: ProjectDeployBuilds;
   go_live: {
     durability_model: "api_preserved" | "config_declared";
     config_sync_smoke?: {
@@ -66,6 +72,49 @@ export type ProjectDeployConfig = {
     build_evidence_path?: string;
     probe_evidence_path?: string;
   };
+};
+
+type ProjectDeployOwnedRegionDefinition = {
+  readonly path: readonly string[];
+  readonly presence: "required" | "optional";
+  readonly owner: DeployAction;
+  readonly writers: readonly DeployAction[];
+};
+
+// worker.workers_dev_post_go_live and go_live.durability_model are prep-owned constants with no downstream writer.
+export const PROJECT_DEPLOY_OWNED_REGIONS = {
+  builds: {
+    path: ["builds"],
+    presence: "required",
+    owner: "bring_up",
+    writers: ["bring_up"],
+  },
+  "go_live.config_sync_smoke": {
+    path: ["go_live", "config_sync_smoke"],
+    presence: "optional",
+    owner: "bring_up",
+    writers: ["bring_up"],
+  },
+  review: {
+    path: ["review"],
+    presence: "optional",
+    owner: "review_deploy",
+    writers: ["review_deploy", "go_live"],
+  },
+} as const satisfies Record<string, ProjectDeployOwnedRegionDefinition>;
+
+export type ProjectDeployOwnedRegion = keyof typeof PROJECT_DEPLOY_OWNED_REGIONS;
+
+type ValueAtPath<Value, Path extends readonly PropertyKey[]> =
+  Path extends readonly [infer Head extends keyof NonNullable<Value>, ...infer Tail extends readonly PropertyKey[]]
+    ? ValueAtPath<NonNullable<Value>[Head], Tail>
+    : NonNullable<Value>;
+
+export type ProjectDeployOwnedProjection = {
+  readonly [Region in ProjectDeployOwnedRegion]?: ValueAtPath<
+    ProjectDeployConfig,
+    (typeof PROJECT_DEPLOY_OWNED_REGIONS)[Region]["path"]
+  >;
 };
 
 export type ConfigSyncSmoke = NonNullable<ProjectDeployConfig["go_live"]["config_sync_smoke"]>;

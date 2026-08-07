@@ -10,14 +10,14 @@ import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, probeReviewWidget, runBringUp, runGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, wranglerReviewConfigFromProject, type ReviewDeployDependencies, type WranglerReviewConfigCandidate } from "../scripts/deploy-core";
+import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, probeReviewWidget, resolveProjectDeploySchemaFragment, type ReviewDeployDependencies, runBringUp, runGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, createResolverCollector, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient } from "../scripts/libraries/github-rest";
 import { commitExactFiles, provisionRepository, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
-import type { DnsRecord, ProjectDeployConfig } from "../scripts/libraries/contracts";
+import { PROJECT_DEPLOY_OWNED_REGIONS, type DnsRecord, type ProjectDeployConfig } from "../scripts/libraries/contracts";
 import { writeJsonAtomic, writeYamlAtomic } from "../../_shared/libraries/atomic-write";
 
 const originalEnv = { ...process.env };
@@ -621,6 +621,263 @@ test("prep writes preview-safe wrangler config and project deploy config", async
   expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
 });
 
+test("prep rerun preserves current enriched downstream-owned regions", async () => {
+  const fixture = await createFixture("prep-preserves-current-enriched");
+  await runPrep(fixture.prepHandoffPath);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as Record<string, unknown>;
+  const ownedRegions = {
+    builds: {
+      repo_connection_uuid: "repo-connection-1",
+      production_trigger_uuid: "production-trigger-1",
+      preview_trigger_uuid: "preview-trigger-1",
+      build_token_uuid: "build-token-1",
+      provisioned: true,
+    },
+    config_sync_smoke: {
+      durability_model: "api_preserved",
+      workers_dev_post_go_live: "keep_enabled",
+      smoke_target: "https://fixture-site.tamdoma.workers.dev/",
+      observed_at: "2026-06-11T00:00:00.000Z",
+    },
+    review: {
+      mode: "off",
+      wrapper_path: "lens-review-worker.mjs",
+      build_evidence_path: "logs/review-build.json",
+      probe_evidence_path: "logs/review-probe.json",
+    },
+  };
+  await writeYaml(fixture.projectConfigPath, {
+    ...config,
+    builds: ownedRegions.builds,
+    go_live: {
+      ...(config.go_live as Record<string, unknown>),
+      config_sync_smoke: ownedRegions.config_sync_smoke,
+    },
+    review: ownedRegions.review,
+  });
+
+  await runPrep(fixture.prepHandoffPath);
+
+  const rerun = load(await readFile(fixture.projectConfigPath, "utf8")) as {
+    builds: object;
+    go_live: { config_sync_smoke?: object };
+    review?: object;
+  };
+  expect(rerun.builds).toEqual(ownedRegions.builds);
+  expect(rerun.go_live.config_sync_smoke).toEqual(ownedRegions.config_sync_smoke);
+  expect(rerun.review).toEqual(ownedRegions.review);
+});
+
+test("prep rerun preserves earlier-version enriched downstream-owned regions", async () => {
+  const fixture = await createFixture("prep-preserves-earlier-version-enriched");
+  const ownedRegions = {
+    builds: {
+      repo_connection_uuid: "legacy-repo-connection",
+      production_trigger_uuid: "legacy-production-trigger",
+      preview_trigger_uuid: "legacy-preview-trigger",
+      build_token_uuid: "legacy-build-token",
+    },
+    config_sync_smoke: {
+      durability_model: "api_preserved",
+      workers_dev_post_go_live: "keep_enabled",
+      smoke_target: "https://legacy.tamdoma.workers.dev/",
+      observed_at: "2025-06-11T00:00:00.000Z",
+    },
+    review: {
+      mode: "on",
+      wrapper_path: "legacy-review-worker.mjs",
+      build_evidence_path: "logs/legacy-review-build.json",
+      probe_evidence_path: "logs/legacy-review-probe.json",
+    },
+  };
+  await writeYaml(fixture.projectConfigPath, {
+    _schema_version: "1.0.0",
+    builds: ownedRegions.builds,
+    go_live: { config_sync_smoke: ownedRegions.config_sync_smoke },
+    review: ownedRegions.review,
+  });
+
+  await runPrep(fixture.prepHandoffPath);
+
+  const rerun = load(await readFile(fixture.projectConfigPath, "utf8")) as {
+    _schema_version: string;
+    builds: object;
+    go_live: { durability_model: string; config_sync_smoke?: object };
+    review?: object;
+  };
+  expect(rerun._schema_version).toBe("2.0.0");
+  expect(rerun.builds).toEqual(ownedRegions.builds);
+  expect(rerun.go_live).toEqual({
+    durability_model: "config_declared",
+    config_sync_smoke: ownedRegions.config_sync_smoke,
+  });
+  expect(rerun.review).toEqual(ownedRegions.review);
+});
+
+test("prep rejects malformed existing deploy YAML", async () => {
+  const fixture = await createFixture("prep-rejects-malformed-yaml");
+  await runPrep(fixture.prepHandoffPath);
+  const wrapperPath = path.join(fixture.projectRoot, "lens-review-worker.mjs");
+  const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
+  const wrapperBefore = await readFile(wrapperPath);
+  const wranglerBefore = await readFile(wranglerPath);
+  await writeFile(fixture.projectConfigPath, "builds: [\n");
+  const configBefore = await readFile(fixture.projectConfigPath);
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+    code: "INVALID_CONFIG",
+    phase: "validation/preflight",
+    context: { config_path: fixture.projectConfigPath },
+  });
+  expect(await readFile(wrapperPath)).toEqual(wrapperBefore);
+  expect(await readFile(wranglerPath)).toEqual(wranglerBefore);
+  expect(await readFile(fixture.projectConfigPath)).toEqual(configBefore);
+});
+
+test("prep rejects malformed existing downstream-owned region", async () => {
+  const fixture = await createFixture("prep-rejects-malformed-owned-region");
+  await runPrep(fixture.prepHandoffPath);
+  const wrapperPath = path.join(fixture.projectRoot, "lens-review-worker.mjs");
+  const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
+  const wrapperBefore = await readFile(wrapperPath);
+  const wranglerBefore = await readFile(wranglerPath);
+  await writeYaml(fixture.projectConfigPath, {
+    _schema_version: "1.0.0",
+    builds: { repo_connection_uuid: 7 },
+  });
+  const configBefore = await readFile(fixture.projectConfigPath);
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+    code: "INVALID_CONFIG",
+    phase: "validation/preflight",
+    context: {
+      config_path: fixture.projectConfigPath,
+      region: "builds",
+    },
+  });
+  expect(await readFile(wrapperPath)).toEqual(wrapperBefore);
+  expect(await readFile(wranglerPath)).toEqual(wranglerBefore);
+  expect(await readFile(fixture.projectConfigPath)).toEqual(configBefore);
+});
+
+test("owned-region manifest matches lifecycle ownership and resolves every schema path", () => {
+  expect(PROJECT_DEPLOY_OWNED_REGIONS).toEqual({
+    builds: {
+      path: ["builds"],
+      presence: "required",
+      owner: "bring_up",
+      writers: ["bring_up"],
+    },
+    "go_live.config_sync_smoke": {
+      path: ["go_live", "config_sync_smoke"],
+      presence: "optional",
+      owner: "bring_up",
+      writers: ["bring_up"],
+    },
+    review: {
+      path: ["review"],
+      presence: "optional",
+      owner: "review_deploy",
+      writers: ["review_deploy", "go_live"],
+    },
+  });
+  for (const definition of Object.values(PROJECT_DEPLOY_OWNED_REGIONS)) {
+    expect(resolveProjectDeploySchemaFragment(projectDeploySchema, definition.path)).toBeDefined();
+  }
+  expect(() => resolveProjectDeploySchemaFragment(projectDeploySchema, ["builds", "missing"])).toThrow(
+    "project deploy owned-region schema path does not resolve: builds.missing",
+  );
+});
+
+test("prep rejects an existing artifact missing required builds", async () => {
+  const fixture = await createFixture("prep-rejects-missing-builds");
+  await writeYaml(fixture.projectConfigPath, { _schema_version: "1.0.0" });
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+    code: "INVALID_CONFIG",
+    context: {
+      config_path: fixture.projectConfigPath,
+      region: "builds",
+    },
+  });
+  expect(existsSync(path.join(fixture.projectRoot, "lens-review-worker.mjs"))).toBe(false);
+  expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);
+});
+
+test("prep accepts absent optional smoke and review regions", async () => {
+  const fixture = await createFixture("prep-accepts-absent-optional-regions");
+  await writeYaml(fixture.projectConfigPath, {
+    _schema_version: "1.0.0",
+    builds: {},
+  });
+
+  await runPrep(fixture.prepHandoffPath);
+
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.builds).toEqual({});
+  expect(config.go_live).toEqual({ durability_model: "config_declared" });
+  expect(config.review).toBeUndefined();
+});
+
+test("prep rejects each malformed optional owned region", async () => {
+  const fixtures = [
+    {
+      region: "go_live.config_sync_smoke",
+      artifact: { builds: {}, go_live: { config_sync_smoke: { observed_at: 7 } } },
+    },
+    {
+      region: "review",
+      artifact: { builds: {}, review: { mode: "on" } },
+    },
+  ];
+  for (const entry of fixtures) {
+    const fixture = await createFixture(`prep-rejects-malformed-${entry.region.replaceAll(".", "-")}`);
+    await writeYaml(fixture.projectConfigPath, { _schema_version: "1.0.0", ...entry.artifact });
+    await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+      code: "INVALID_CONFIG",
+      context: {
+        config_path: fixture.projectConfigPath,
+        region: entry.region,
+      },
+    });
+  }
+});
+
+test("prep propagates non-ENOENT project config read failures", async () => {
+  const fixture = await createFixture("prep-propagates-config-read-failure");
+  await mkdir(fixture.projectConfigPath, { recursive: true });
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({ code: "EISDIR" });
+  expect(existsSync(path.join(fixture.projectRoot, "lens-review-worker.mjs"))).toBe(false);
+  expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);
+});
+
+test("prep keeps artifact-authority precedence over malformed preservation input", async () => {
+  const fixture = await createFixture("prep-artifact-authority-precedence");
+  await mkdir(path.dirname(fixture.projectConfigPath), { recursive: true });
+  await writeFile(fixture.projectConfigPath, "builds: [\n");
+  await writeFile(path.join(fixture.projectRoot, "sitemap-finalizer.cjs"), "module.exports = () => {};\n");
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toThrow("SITEMAP_FINALIZER_STALE");
+  expect(await readFile(fixture.projectConfigPath, "utf8")).toBe("builds: [\n");
+  expect(existsSync(path.join(fixture.projectRoot, "lens-review-worker.mjs"))).toBe(false);
+  expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);
+});
+
+test("prep full-schema precheck protects target config writes", async () => {
+  const fixture = await createFixture("prep-full-schema-precheck");
+  const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
+  const wranglerBefore = "{\"sentinel\":true}\n";
+  await writeFile(wranglerPath, wranglerBefore);
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { custom_domains: string[] } };
+  handoff.inputs.custom_domains = [];
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toThrow("schema validation failed");
+  expect(await readFile(wranglerPath, "utf8")).toBe(wranglerBefore);
+  expect(existsSync(fixture.projectConfigPath)).toBe(false);
+});
+
 test("prep installs the byte-equal kit review wrapper", async () => {
   const fixture = await createFixture("prep-review-wrapper");
   await runPrep(fixture.prepHandoffPath);
@@ -1189,7 +1446,7 @@ test("bring_up dry run writes build evidence with redacted wrangler invocation s
   const prepDeployYaml = await readFile(fixture.projectConfigPath, "utf8");
   const evidence = await runBringUp(fixture.bringUpHandoffPath);
   const bringUpDeployYaml = await readFile(fixture.projectConfigPath, "utf8");
-  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { builds: Record<string, string> };
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { builds: ProjectDeployConfig["builds"] };
   const topLevelGoLiveMarker = "\ngo_live:\n";
   const prepBuildsIndex = prepDeployYaml.indexOf("builds:");
   const prepGoLiveIndex = prepDeployYaml.lastIndexOf(topLevelGoLiveMarker) + 1;
@@ -1206,6 +1463,7 @@ test("bring_up dry run writes build evidence with redacted wrangler invocation s
     build_token_uuid: "build-token-1",
     production_trigger_uuid: "dry-run-deploy-production",
     preview_trigger_uuid: "dry-run-deploy-preview-branches",
+    provisioned: true,
   });
   expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
@@ -1221,7 +1479,7 @@ test("bring_up records recovery resources when liveness fails after Builds wirin
   await writeJson(fixture.bringUpHandoffPath, handoff);
   const requests = await installLiveBringUpStubs(() => new Response("nope", { status: 500, headers: { "content-type": "text/html" } }));
   await expect(runBringUp(fixture.bringUpHandoffPath)).rejects.toThrow("LIVENESS_HTTP_ERROR");
-  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { builds: Record<string, string> };
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { builds: ProjectDeployConfig["builds"] };
   const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
     error_code: string;
     recovery: Record<string, string>;
@@ -1231,6 +1489,7 @@ test("bring_up records recovery resources when liveness fails after Builds wirin
     build_token_uuid: "build-token-1",
     production_trigger_uuid: "production-trigger-1",
     preview_trigger_uuid: "preview-trigger-1",
+    provisioned: true,
   });
   expect(deployError.error_code).toBe("LIVENESS_HTTP_ERROR");
   expect(deployError.recovery).toEqual({
@@ -1247,6 +1506,128 @@ test("bring_up records recovery resources when liveness fails after Builds wirin
   expect(serializedError).not.toContain("super-secret-workers-token");
   expect(serializedError).not.toContain("super-secret-github-token");
   expect(requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers"))).toHaveLength(2);
+});
+
+test("project config schema rejects provisioned builds missing every identifier", async () => {
+  const fixture = await createFixture("provisioned-builds-missing-identifiers");
+  await runPrep(fixture.prepHandoffPath);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  await writeYaml(fixture.projectConfigPath, { ...config, builds: { provisioned: true } });
+  let externalCalls = 0;
+  globalThis.fetch = (async () => {
+    externalCalls += 1;
+    throw new Error("unexpected external mutation");
+  }) as unknown as typeof fetch;
+
+  const error = await runBringUp(fixture.bringUpHandoffPath).then(
+    () => { throw new Error("expected invalid config halt"); },
+    (reason) => reason as DeployHalt,
+  );
+
+  expect(error).toBeInstanceOf(DeployHalt);
+  expect(error).toMatchObject({
+    code: "INVALID_CONFIG",
+    phase: "validation/preflight",
+    context: { config_path: fixture.projectConfigPath },
+  });
+  for (const key of ["repo_connection_uuid", "production_trigger_uuid", "preview_trigger_uuid", "build_token_uuid"]) {
+    expect(error.context.validation_errors).toContain(key);
+  }
+  expect(externalCalls).toBe(0);
+});
+
+test("bring_up resumes partial builds and stamps provisioned completion", async () => {
+  const fixture = await createFixture("bring-up-partial-provisioning");
+  await runPrep(fixture.prepHandoffPath);
+  const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.bringUpHandoffPath, handoff);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  await writeYaml(fixture.projectConfigPath, {
+    ...config,
+    builds: { repo_connection_uuid: "repo-connection-1" },
+  });
+  const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+
+  await runBringUp(fixture.bringUpHandoffPath);
+
+  const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(persisted.builds).toEqual({
+    repo_connection_uuid: "repo-connection-1",
+    build_token_uuid: "build-token-1",
+    production_trigger_uuid: "production-trigger-1",
+    preview_trigger_uuid: "preview-trigger-1",
+    provisioned: true,
+  });
+  expect(requests.filter((request) => request.url.endsWith("/builds/repos/connections"))).toHaveLength(0);
+  expect(requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers"))).toHaveLength(2);
+});
+
+test("bring_up stamps a complete legacy build set without recreating resources", async () => {
+  const fixture = await createFixture("bring-up-stamps-legacy-complete");
+  await runPrep(fixture.prepHandoffPath);
+  const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.bringUpHandoffPath, handoff);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  const legacyBuilds = {
+    repo_connection_uuid: "repo-connection-1",
+    build_token_uuid: "build-token-1",
+    production_trigger_uuid: "production-trigger-1",
+    preview_trigger_uuid: "preview-trigger-1",
+  };
+  await writeYaml(fixture.projectConfigPath, { ...config, builds: legacyBuilds });
+  const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+
+  await runBringUp(fixture.bringUpHandoffPath);
+
+  const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(persisted.builds).toEqual({ ...legacyBuilds, provisioned: true });
+  expect(requests.filter((request) => request.url.endsWith("/builds/repos/connections"))).toHaveLength(0);
+  expect(requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers"))).toHaveLength(0);
+});
+
+test("bring_up leaves an already-provisioned config byte-identical", async () => {
+  const fixture = await createFixture("bring-up-provisioned-idempotence");
+  await runPrep(fixture.prepHandoffPath);
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  await writeYaml(fixture.projectConfigPath, {
+    ...config,
+    builds: {
+      repo_connection_uuid: "dry-run-repo-connection",
+      build_token_uuid: "build-token-1",
+      production_trigger_uuid: "dry-run-deploy-production",
+      preview_trigger_uuid: "dry-run-deploy-preview-branches",
+      provisioned: true,
+    },
+  });
+  const before = await readFile(fixture.projectConfigPath);
+
+  await runBringUp(fixture.bringUpHandoffPath);
+
+  expect(await readFile(fixture.projectConfigPath)).toEqual(before);
+});
+
+test("bring_up persists provisioned completion before the first build trigger", async () => {
+  const fixture = await createFixture("bring-up-marker-before-trigger");
+  await runPrep(fixture.prepHandoffPath);
+  const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.bringUpHandoffPath, handoff);
+  await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+  const fetchStub = globalThis.fetch;
+  let markerObservedAtTrigger = false;
+  globalThis.fetch = (async (input: FetchInput, init?: FetchInit) => {
+    if (String(input).endsWith("/builds/triggers/production-trigger-1/builds")) {
+      const configAtTrigger = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+      markerObservedAtTrigger = configAtTrigger.builds.provisioned === true;
+    }
+    return await fetchStub(input, init);
+  }) as typeof fetch;
+
+  await runBringUp(fixture.bringUpHandoffPath);
+
+  expect(markerObservedAtTrigger).toBe(true);
 });
 
 test("bring_up reuses recorded Builds resources without duplicate trigger POSTs", async () => {

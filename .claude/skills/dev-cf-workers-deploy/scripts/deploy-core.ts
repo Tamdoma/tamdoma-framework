@@ -2,7 +2,7 @@ import { copyFile, mkdir, readFile, rm, writeFile } from "fs/promises";
 import { createRequire } from "module";
 import path from "path";
 import { XMLValidator } from "fast-xml-parser";
-import { dump, load } from "js-yaml";
+import { load, YAMLException } from "js-yaml";
 import { parse } from "node-html-parser";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import deployErrorSchema from "../data/deploy-error.schema.json";
@@ -27,7 +27,11 @@ import {
   PrepEvidence,
   PrepHandoff,
   PrecutoverSnapshot,
+  PROJECT_DEPLOY_OWNED_REGIONS,
+  ProjectDeployBuildIdentifiers,
   ProjectDeployConfig,
+  ProjectDeployOwnedProjection,
+  ProjectDeployOwnedRegion,
   ReviewDeployEvidence,
   ReviewDeployHandoff,
   ReviewOffEvidence,
@@ -168,18 +172,97 @@ const writeFailure = async (
   await writeJsonAtomic(errorPath, payload, deployErrorSchema);
 };
 
-const writeYaml = async (filePath: string, value: object): Promise<void> => {
-  await mkdir(path.dirname(filePath), { recursive: true });
-  await writeFile(filePath, dump(value, { lineWidth: 120, noRefs: true }));
-};
-
 const readYaml = async <T>(filePath: string, schema: object): Promise<T> => {
   const value = load(await readFile(filePath, "utf8"));
   assertValidSchema(schema, value, filePath);
   return value as T;
 };
 
-const projectConfigFromPrep = (handoff: PrepHandoff): ProjectDeployConfig => ({
+type ProjectDeploySchemaNode = object & {
+  readonly properties?: Record<string, ProjectDeploySchemaNode>;
+};
+
+type PathValue =
+  | { readonly present: false }
+  | { readonly present: true; readonly value: unknown };
+
+export const resolveProjectDeploySchemaFragment = (
+  schema: ProjectDeploySchemaNode,
+  schemaPath: readonly string[],
+): ProjectDeploySchemaNode =>
+  schemaPath.reduce((fragment, segment) => {
+    const next = fragment.properties?.[segment];
+    if (next === undefined) throw new Error(`project deploy owned-region schema path does not resolve: ${schemaPath.join(".")}`);
+    return next;
+  }, schema);
+
+const valueAtPath = (value: unknown, valuePath: readonly string[]): PathValue => {
+  if (valuePath.length === 0) return { present: true, value };
+  if (typeof value !== "object" || value === null) return { present: false };
+  const [head, ...tail] = valuePath;
+  if (!Object.prototype.hasOwnProperty.call(value, head)) return { present: false };
+  return valueAtPath((value as Record<string, unknown>)[head], tail);
+};
+
+const parseProjectConfigYaml = async (configPath: string): Promise<unknown> => {
+  const source = await readFile(configPath, "utf8");
+  try {
+    return load(source);
+  } catch (error) {
+    if (error instanceof YAMLException) {
+      halt("INVALID_CONFIG", `project deploy config is not valid YAML: ${error.message}`, "validation/preflight", {
+        config_path: configPath,
+      });
+    }
+    throw error;
+  }
+};
+
+const readProjectDeployOwnedProjection = async (configPath: string): Promise<ProjectDeployOwnedProjection> => {
+  let artifact: unknown;
+  try {
+    artifact = await parseProjectConfigYaml(configPath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw error;
+  }
+
+  const entries = Object.entries(PROJECT_DEPLOY_OWNED_REGIONS) as Array<[
+    ProjectDeployOwnedRegion,
+    (typeof PROJECT_DEPLOY_OWNED_REGIONS)[ProjectDeployOwnedRegion],
+  ]>;
+  const projectedEntries = entries.flatMap(([region, definition]) => {
+    const fragment = resolveProjectDeploySchemaFragment(
+      projectDeploySchema as ProjectDeploySchemaNode,
+      definition.path,
+    );
+    const regionValue = valueAtPath(artifact, definition.path);
+    if (!regionValue.present) {
+      if (definition.presence === "required") {
+        halt("INVALID_CONFIG", "existing project deploy config is missing a required owned region", "validation/preflight", {
+          config_path: configPath,
+          region,
+        });
+      }
+      return [];
+    }
+    const validation = validateForHalt(fragment, regionValue.value);
+    if (!validation.ok) {
+      halt("INVALID_CONFIG", `project deploy owned-region validation failed: ${validation.errors}`, "validation/preflight", {
+        config_path: configPath,
+        region,
+        validation_errors: validation.errors,
+      });
+    }
+    return [[region, regionValue.value] as const];
+  });
+  return Object.fromEntries(projectedEntries) as ProjectDeployOwnedProjection;
+};
+
+const projectConfigFromPrep = (
+  handoff: PrepHandoff,
+  preserved: ProjectDeployOwnedProjection,
+): ProjectDeployConfig => ({
   _schema_version: "2.0.0",
   account_label: handoff.inputs.account_label,
   repo: {
@@ -206,10 +289,14 @@ const projectConfigFromPrep = (handoff: PrepHandoff): ProjectDeployConfig => ({
     workers_dev_post_go_live: "disable_after_config_sync",
     ...(handoff.inputs.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: handoff.inputs.build_poll_budget_seconds }),
   },
-  builds: {},
+  builds: preserved.builds ?? {},
   go_live: {
     durability_model: "config_declared",
+    ...(preserved["go_live.config_sync_smoke"] === undefined
+      ? {}
+      : { config_sync_smoke: preserved["go_live.config_sync_smoke"] }),
   },
+  ...(preserved.review === undefined ? {} : { review: preserved.review }),
 });
 
 const configuredBuildRoot = (projectRoot: string, rootDirectory: string): string =>
@@ -370,8 +457,17 @@ export const assertReviewConfig = (
   }
 };
 
-const readProjectConfig = async (configPath: string): Promise<ProjectDeployConfig> =>
-  await readYaml<ProjectDeployConfig>(configPath, projectDeploySchema);
+const readProjectConfig = async (configPath: string): Promise<ProjectDeployConfig> => {
+  const value = await parseProjectConfigYaml(configPath);
+  const validation = validateForHalt(projectDeploySchema, value);
+  if (!validation.ok) {
+    halt("INVALID_CONFIG", `project deploy config schema validation failed: ${validation.errors}`, "validation/preflight", {
+      config_path: configPath,
+      validation_errors: validation.errors,
+    });
+  }
+  return value as ProjectDeployConfig;
+};
 
 const readRegistry = async (registryPath: string): Promise<DeployAccountsRegistry> =>
   await readYaml<DeployAccountsRegistry>(registryPath, registrySchema);
@@ -385,7 +481,7 @@ const firstBuildToken = async (client: ReturnType<typeof createCfRestClient>, ac
   return tokens[0]?.build_token_uuid ?? halt("BUILDS_TOKEN_MISSING", "no Workers Builds token available", "validation/preflight");
 };
 
-type BuildResourceKey = keyof ProjectDeployConfig["builds"];
+type BuildResourceKey = keyof ProjectDeployBuildIdentifiers;
 
 const persistBuildResource = async (
   configPath: string,
@@ -395,6 +491,19 @@ const persistBuildResource = async (
 ): Promise<ProjectDeployConfig> => {
   const builds: ProjectDeployConfig["builds"] = { ...config.builds, [key]: value };
   const nextConfig: ProjectDeployConfig = { ...config, builds };
+  await writeYamlAtomic(configPath, nextConfig, projectDeploySchema);
+  return nextConfig;
+};
+
+const persistProvisionedBuilds = async (
+  configPath: string,
+  config: ProjectDeployConfig,
+  identifiers: ProjectDeployBuildIdentifiers,
+): Promise<ProjectDeployConfig> => {
+  const nextConfig: ProjectDeployConfig = {
+    ...config,
+    builds: { ...identifiers, provisioned: true },
+  };
   await writeYamlAtomic(configPath, nextConfig, projectDeploySchema);
   return nextConfig;
 };
@@ -841,14 +950,15 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
   const handoff = await requirePrepHandoff(handoffPath);
   try {
     await assertArtifactAuthority(handoff);
-    const projectConfig = projectConfigFromPrep(handoff);
+    const preserved = await readProjectDeployOwnedProjection(handoff.inputs.project_config_path);
+    const projectConfig = projectConfigFromPrep(handoff, preserved);
     await installReviewWrapper(handoff.inputs.project_root, projectConfig);
     const wranglerConfig = wranglerConfigFromProject(projectConfig);
     assertValidSchema(projectDeploySchema, projectConfig, handoff.inputs.project_config_path);
     const forbiddenKeys = forbiddenRoutingKeys(wranglerConfig);
     const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
     await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
-    await writeYaml(handoff.inputs.project_config_path, projectConfig);
+    await writeYamlAtomic(handoff.inputs.project_config_path, projectConfig, projectDeploySchema);
     const evidence: PrepEvidence = {
       _schema_version: "2.0.0",
       _deploy_run_id: runId,
@@ -1115,6 +1225,14 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
     });
     recovery.preview_trigger_uuid = previewTriggerUuid;
     if (config.builds.preview_trigger_uuid !== previewTriggerUuid) config = await persistBuildResource(handoff.inputs.project_config_path, config, "preview_trigger_uuid", previewTriggerUuid);
+    if (config.builds.provisioned !== true) {
+      config = await persistProvisionedBuilds(handoff.inputs.project_config_path, config, {
+        repo_connection_uuid: repoConnectionUuid,
+        production_trigger_uuid: productionTriggerUuid,
+        preview_trigger_uuid: previewTriggerUuid,
+        build_token_uuid: buildTokenUuid,
+      });
+    }
     const firstBuildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch);
     recovery.first_build_uuid = firstBuildUuid;
     const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
