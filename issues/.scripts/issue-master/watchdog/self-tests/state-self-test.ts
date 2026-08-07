@@ -356,6 +356,7 @@ function assertStopWorkspaceIsolation(): void {
       throw new Error(`Unexpected target status read ${target.stateFilePath}`);
     },
     resolveGitRoot: (): string => root,
+    resolveProcessCwd: (): string => root,
     runHerdr: (args): string => {
       if (args.length === 2 && args[0] === 'api' && args[1] === 'snapshot') return stopSnapshotRaw(root);
       throw new Error(`Unexpected Herdr request ${JSON.stringify(args)}`);

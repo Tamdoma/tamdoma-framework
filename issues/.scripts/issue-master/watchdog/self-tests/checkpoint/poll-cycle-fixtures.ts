@@ -150,6 +150,7 @@ export function checkpointLivenessState(
             selection: 'matched',
             paneId: 'pane-im',
             revision: 1,
+            rootRefusal: null,
             sessionId: 'session-im',
             stateChangeSeq: 1,
             status: 'idle',

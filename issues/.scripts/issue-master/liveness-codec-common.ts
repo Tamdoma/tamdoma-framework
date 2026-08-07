@@ -97,9 +97,22 @@ export function parseDriverCoverageSummary(value: JsonValue, field: string): Dri
   };
 }
 
+function parseRootRefusal(value: JsonValue, field: string): IssueMasterObservation['rootRefusal'] {
+  if (value === null) return null;
+  const record = asObject(value, field);
+  assertExactKeys(record, ['controlRoot', 'processCwd'], field);
+  return {
+    controlRoot: asString(required(record, 'controlRoot', field), `${field}.controlRoot`),
+    processCwd: asNullableString(required(record, 'processCwd', field), `${field}.processCwd`)
+  };
+}
+
 export function parseIssueMasterObservation(value: JsonValue, field: string): IssueMasterObservation {
   const record = asObject(value, field);
-  assertExactKeys(record, ['selection', 'paneId', 'revision', 'sessionId', 'stateChangeSeq', 'status', 'tabId'], field);
+  // rootRefusal is absent in states persisted before ownership refusals became
+  // legible; absence parses as null rather than invalidating the whole state file.
+  const { rootRefusal: rootRefusalValue, ...rest } = record;
+  assertExactKeys(rest, ['selection', 'paneId', 'revision', 'sessionId', 'stateChangeSeq', 'status', 'tabId'], field);
   return {
     selection: assertOneOf(
       asString(required(record, 'selection', field), `${field}.selection`),
@@ -109,12 +122,15 @@ export function parseIssueMasterObservation(value: JsonValue, field: string): Is
         'duplicate-panes',
         'duplicate-tabs',
         'matched',
+        'root-inconclusive',
         'wrong-root',
         'wrong-runtime'
       ] as const,
       `${field}.selection`
     ),
     paneId: asNullableString(required(record, 'paneId', field), `${field}.paneId`),
+    rootRefusal:
+      rootRefusalValue === undefined ? null : parseRootRefusal(rootRefusalValue, `${field}.rootRefusal`),
     revision:
       required(record, 'revision', field) === null
         ? null
@@ -303,6 +319,16 @@ function hasCompleteIssueMasterEvidence(issueMaster: IssueMasterObservation): bo
 }
 
 export function assertIssueMasterInvariants(issueMaster: IssueMasterObservation, field: string): void {
+  if (
+    issueMaster.rootRefusal !== null &&
+    issueMaster.selection !== 'wrong-root' &&
+    issueMaster.selection !== 'root-inconclusive'
+  )
+    throw new BoundaryParseError(
+      'liveness-state',
+      field,
+      `${issueMaster.selection} issue-master state cannot carry root-refusal evidence`
+    );
   if (issueMaster.selection === 'absent') {
     if (!hasNoIssueMasterEvidence(issueMaster) && !hasOnlyTabEvidence(issueMaster))
       throw new BoundaryParseError(

@@ -93,11 +93,31 @@ export type DriverObservation =
     }
   | { kind: 'live'; coverage: readonly DriverCoverageSummary[]; cursor: string | null; pid: number; runId: string };
 
+// Root ownership evidence for a refused or inconclusive lane: the process working
+// directory that was compared (null when the process query was unavailable) and the
+// control root it failed against, persisted so an operator can distinguish a genuine
+// wrong-repository agent from an evidence problem without re-querying the multiplexer.
+export interface RootOwnershipRefusal {
+  controlRoot: string;
+  processCwd: string | null;
+}
+
 export interface IssueMasterObservation {
+  // 'root-inconclusive': the agent pane resolved but the per-pane process query
+  // could not supply a working directory; deliberately not a confident 'wrong-root'
+  // because a false negative disables supervision permanently.
   selection:
-    'absent' | 'duplicate-agents' | 'duplicate-panes' | 'duplicate-tabs' | 'matched' | 'wrong-root' | 'wrong-runtime';
+    | 'absent'
+    | 'duplicate-agents'
+    | 'duplicate-panes'
+    | 'duplicate-tabs'
+    | 'matched'
+    | 'root-inconclusive'
+    | 'wrong-root'
+    | 'wrong-runtime';
   paneId: string | null;
   revision: number | null;
+  rootRefusal: RootOwnershipRefusal | null;
   sessionId: string | null;
   stateChangeSeq: number | null;
   status: AgentStatus | null;
@@ -266,6 +286,11 @@ export interface ObservationEffects {
   readText(filePath: string): string;
   readTargetStatus(target: ActivePairTarget): ObservedTargetStatusRead;
   resolveGitRoot(cwd: string): string | null;
+  // Live foreground-process working directory for a pane, from the multiplexer's
+  // per-pane process query; null when unavailable or inconclusive. The snapshot's
+  // per-agent cwd is pane provenance (the shell's opening directory), not process
+  // state, and must not be used for root-ownership decisions.
+  resolveProcessCwd(paneId: string): string | null;
   runHerdr(args: readonly string[]): string;
 }
 

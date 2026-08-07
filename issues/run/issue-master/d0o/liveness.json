@@ -1,0 +1,64 @@
+{
+  "protocol": "issue-master-liveness/v2",
+  "observedAt": "2026-08-07T09:14:57.911Z",
+  "targetFingerprints": {},
+  "boardFingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "changedSlugs": [],
+  "authorizedActions": [],
+  "authorizedActionFingerprint": null,
+  "driver": {
+    "kind": "live",
+    "coverage": [],
+    "cursor": null,
+    "pid": 58412,
+    "runId": "20260807T074032736Z-0000011468"
+  },
+  "health": {
+    "kind": "dead",
+    "reasons": [
+      "wJ:wrong-root"
+    ]
+  },
+  "lanes": {
+    "wJ": {
+      "issueMaster": {
+        "selection": "wrong-root",
+        "paneId": "wJ:p1",
+        "revision": 14,
+        "sessionId": "5f7da2db-6899-4391-8e87-1df1269fb280",
+        "stateChangeSeq": 97,
+        "status": "idle",
+        "tabId": "wJ:t1"
+      },
+      "identity": {
+        "kind": "absent"
+      },
+      "degradedReasons": [
+        "wrong-root"
+      ],
+      "health": {
+        "kind": "dead",
+        "reasons": [
+          "wrong-root"
+        ]
+      },
+      "activityFingerprint": null,
+      "lastActivityAt": null,
+      "lastSuccessfullyDeliveredActionFingerprint": null,
+      "transport": {
+        "kind": "idle"
+      },
+      "lastWake": null,
+      "rotation": {
+        "kind": "monitoring",
+        "session_id": null
+      }
+    }
+  },
+  "extensions": {
+    "issue_master_containment": {
+      "protocol": "issue-master-containment/v1",
+      "records": []
+    }
+  }
+}

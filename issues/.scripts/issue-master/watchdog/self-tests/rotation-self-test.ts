@@ -392,18 +392,26 @@ async function assertRotationPreconditions(
     existingResult.lanes.ws.rotation.kind === 'failed' && existing.agentPromptCount() === 0,
     'expected existing successor to fail closed before delivery'
   );
+  // A control root with no root handoff is the bootstrap case, not a failure: the
+  // first rotation requests a session-one handoff with no predecessor to supersede.
   const missing = context.createPollFixture({
     previous: delivery.thresholdState,
     readContextSidecar: () => delivery.thresholdMetric,
     runHerdr: (args: readonly string[]): string => {
+      if (args.join(' ') === 'api snapshot') return context.snapshotRaw({ cwd: context.root, status: 'idle' });
+      if (args[0] === 'agent' && args[1] === 'prompt') return context.agentResultRaw('working');
       throw new Error(`unexpected missing-predecessor command ${args.join(' ')}`);
     }
   });
   missing.dependencies.listRootFiles = (): readonly string[] => [];
   const missingResult = await pollWatchdogOnce(context.scope, missing.dependencies);
+  const missingRotation = missingResult.lanes.ws.rotation;
   assert(
-    missingResult.lanes.ws.rotation.kind === 'failed' && missing.agentPromptCount() === 0,
-    'expected missing predecessor to latch failure before delivery'
+    missingRotation.kind === 'handoff-requested' &&
+      missingRotation.expectedPath === 'HANDOFF-2026-08-01-session1.md' &&
+      missingRotation.predecessorPath === null &&
+      missing.agentPromptCount() === 1,
+    'expected an empty control root to bootstrap a session-one rotation instead of latching failure'
   );
 }
 
@@ -494,6 +502,7 @@ function observedWorkspaceLane(
     issueMaster: {
       paneId,
       revision: 1,
+      rootRefusal: null,
       selection: 'matched',
       sessionId: recognizedSessionId,
       stateChangeSeq: 1,

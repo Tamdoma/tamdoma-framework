@@ -265,6 +265,7 @@ function assertTopologyRootNormalization(): void {
     classifyIssueMasterTopology({
       controlRoot: 'D:/repo/',
       resolveGitRoot: (): string => normalizePath('D:/repo'),
+      resolveProcessCwd: (): string => 'D:/repo',
       snapshot,
       workspaceId: 'workspace-a'
     }).selection === 'matched',
@@ -275,11 +276,92 @@ function assertTopologyRootNormalization(): void {
       classifyIssueMasterTopology({
         controlRoot: 'D:/Repo',
         resolveGitRoot: (): string => 'd:\\repo',
+        resolveProcessCwd: (): string => 'D:/repo',
         snapshot,
         workspaceId: 'workspace-a'
       }).selection === 'matched',
       'expected win32 topology matching to ignore path case'
     );
+}
+
+// Root ownership must come from the live process's working directory, not the
+// snapshot's pane-level cwd: the pane attribute records where the shell was opened
+// and never changes, so an agent started in the control root from a pane opened
+// elsewhere would otherwise classify wrong-root permanently.
+function assertProcessCwdOwnership(): void {
+  const paneOpenedElsewhere = {
+    ...workspaceSnapshot(),
+    agents: workspaceSnapshot().agents.map((agent) => ({ ...agent, cwd: 'D:/elsewhere' }))
+  };
+  const divergent = classifyIssueMasterTopology({
+    controlRoot: 'D:/repo',
+    resolveGitRoot: (cwd): string | null => (cwd === 'D:/repo' ? 'D:/repo' : null),
+    resolveProcessCwd: (): string => 'D:/repo',
+    snapshot: paneOpenedElsewhere,
+    workspaceId: 'workspace-a'
+  });
+  assert(
+    divergent.selection === 'matched' && divergent.rootRefusal === null,
+    'expected an agent process working in the control root to match despite divergent pane provenance'
+  );
+  const wrongRoot = classifyIssueMasterTopology({
+    controlRoot: 'D:/repo',
+    resolveGitRoot: (cwd): string | null => (cwd === 'D:/other' ? 'D:/other' : null),
+    resolveProcessCwd: (): string => 'D:/other',
+    snapshot: workspaceSnapshot(),
+    workspaceId: 'workspace-a'
+  });
+  assert(
+    wrongRoot.selection === 'wrong-root' &&
+      wrongRoot.rootRefusal?.processCwd === 'D:/other' &&
+      wrongRoot.rootRefusal.controlRoot === 'D:/repo',
+    'expected an agent process working elsewhere to refuse with legible cwd evidence'
+  );
+  assert(
+    deriveLaneHealth(wrongRoot, { kind: 'absent' }, ['wrong-root']).kind === 'dead',
+    'expected a genuine wrong-root process verdict to stay dead'
+  );
+  const inconclusive = classifyIssueMasterTopology({
+    controlRoot: 'D:/repo',
+    resolveGitRoot: (): never => {
+      throw new Error('inconclusive process cwd must not resolve a git root');
+    },
+    resolveProcessCwd: (): null => null,
+    snapshot: workspaceSnapshot(),
+    workspaceId: 'workspace-a'
+  });
+  assert(
+    inconclusive.selection === 'root-inconclusive' &&
+      inconclusive.rootRefusal?.processCwd === null &&
+      inconclusive.rootRefusal.controlRoot === 'D:/repo',
+    'expected an unavailable process cwd to classify inconclusive, not wrong-root'
+  );
+  assert(
+    deriveLaneHealth(inconclusive, { kind: 'absent' }, ['root-inconclusive']).kind === 'ambiguous',
+    'expected an inconclusive ownership verdict to invite retry instead of reading dead'
+  );
+  const refusalRoundTrip = parseLivenessState(
+    renderLivenessState(
+      nextState(null, {
+        ...baseObservation([]),
+        lanes: {
+          [FIXTURE_WORKSPACE_ID]: {
+            degradedReasons: ['wrong-root'],
+            health: { kind: 'dead', reasons: ['wrong-root'] },
+            identity: { kind: 'absent' },
+            issueMaster: wrongRoot
+          }
+        },
+        health: { kind: 'dead', reasons: [`${FIXTURE_WORKSPACE_ID}:wrong-root`] }
+      })
+    ),
+    'wrong-root-refusal-roundtrip'
+  );
+  const persistedRefusal = refusalRoundTrip.lanes[FIXTURE_WORKSPACE_ID].issueMaster.rootRefusal;
+  assert(
+    persistedRefusal?.processCwd === 'D:/other' && persistedRefusal.controlRoot === 'D:/repo',
+    'expected root-refusal evidence to survive a persisted lane-state round trip'
+  );
 }
 
 function assertWorkspaceClassification(): void {
@@ -288,6 +370,7 @@ function assertWorkspaceClassification(): void {
     classifyIssueMasterTopology({
       controlRoot: 'D:/repo',
       resolveGitRoot: (): string => 'D:/repo',
+      resolveProcessCwd: (): string => 'D:/repo',
       snapshot: source,
       workspaceId
     });
@@ -345,6 +428,7 @@ function assertWorkspaceClassification(): void {
     controlRoot: 'D:/repo',
     readDeclarations: (): readonly SessionDeclaration[] => [selected],
     resolveGitRoot: (): string => 'D:/repo',
+    resolveProcessCwd: (): string => 'D:/repo',
     snapshot,
     workspaceId: 'workspace-a'
   });
@@ -358,6 +442,7 @@ function assertWorkspaceClassification(): void {
     controlRoot: 'D:/repo',
     readDeclarations: (): readonly SessionDeclaration[] => [],
     resolveGitRoot: (): string => 'D:/repo',
+    resolveProcessCwd: (): string => 'D:/repo',
     snapshot,
     workspaceId: 'workspace-b'
   });
@@ -370,6 +455,7 @@ function assertWorkspaceClassification(): void {
     controlRoot: 'D:/repo',
     readDeclarations: (): readonly SessionDeclaration[] => [selected],
     resolveGitRoot: (): string => 'D:/repo',
+    resolveProcessCwd: (): string => 'D:/repo',
     snapshot,
     workspaceId: 'workspace-a'
   });
@@ -439,6 +525,7 @@ function assertSingleLaneBoardObservation(): void {
         throw new Error('unexpected lane-scope target status read');
       },
       resolveGitRoot: (): string => root,
+      resolveProcessCwd: (): string => root,
       runHerdr: (args): string => {
         if (args.length === 2 && args[0] === 'api' && args[1] === 'snapshot') return twoWorkspaceSnapshotRaw(root);
         throw new Error(`unexpected lane-scope command ${JSON.stringify(args)}`);
@@ -571,6 +658,7 @@ function assertDominantHealthRoundTrip(): void {
         issueMaster: {
           paneId: null,
           revision: null,
+          rootRefusal: null,
           selection: kind === 'dead' ? 'absent' : 'duplicate-tabs',
           sessionId: null,
           stateChangeSeq: null,
@@ -601,6 +689,7 @@ export async function runLivenessRegistrySelfTests(): Promise<void> {
   assertProcessBoundaries(predecessor);
   assertProcessTableParsing();
   assertWorkspaceClassification();
+  assertProcessCwdOwnership();
   assertTopologyRootNormalization();
   assertSingleLaneBoardObservation();
   assertV1RepositoryHealthConversion();

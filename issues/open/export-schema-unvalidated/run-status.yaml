@@ -1,0 +1,4 @@
+protocol: completion-records/v2
+next_step: planning.position.b
+records:
+  planning.position.a: complete

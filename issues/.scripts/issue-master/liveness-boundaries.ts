@@ -143,6 +143,35 @@ function readLockOwnerFile(ownerPath: string): string | null {
   }
 }
 
+// Live foreground-process working directory for a pane, from the multiplexer's
+// per-pane process query. Returns null when the query fails, reports no foreground
+// process, or reports processes whose working directories disagree — all inconclusive
+// for root ownership, which must not convert missing evidence into a confident
+// wrong-root verdict.
+export function processCwdOrNull(execRoot: string, paneId: string): string | null {
+  let stdout: string;
+  try {
+    stdout = runHerdr(execRoot, ['pane', 'process-info', '--pane', paneId]);
+  } catch (error) {
+    if (error instanceof CommandExecutionError) return null;
+    throw error;
+  }
+  const envelope: unknown = JSON.parse(stdout);
+  if (typeof envelope !== 'object' || envelope === null) return null;
+  const result = (envelope as { result?: { process_info?: { foreground_processes?: unknown } } }).result;
+  const processes = result?.process_info?.foreground_processes;
+  if (!Array.isArray(processes) || processes.length === 0) return null;
+  const cwds = [
+    ...new Set(
+      processes.flatMap((entry: unknown): string[] => {
+        const cwd = (entry as { cwd?: unknown }).cwd;
+        return typeof cwd === 'string' && cwd.length > 0 ? [normalizePath(cwd)] : [];
+      })
+    )
+  ];
+  return cwds.length === 1 ? cwds[0] : null;
+}
+
 export function gitRootOrNull(cwd: string): string | null {
   try {
     return gitRoot(cwd);

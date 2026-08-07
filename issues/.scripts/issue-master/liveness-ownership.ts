@@ -22,6 +22,7 @@ function emptyObservation(
     selection,
     paneId: null,
     revision: null,
+    rootRefusal: null,
     sessionId: null,
     stateChangeSeq: null,
     status: null,
@@ -31,12 +32,14 @@ function emptyObservation(
 
 function observedAgent(
   selection: IssueMasterObservation['selection'],
-  agent: SessionSnapshot['agents'][number]
+  agent: SessionSnapshot['agents'][number],
+  rootRefusal: IssueMasterObservation['rootRefusal'] = null
 ): IssueMasterObservation {
   return {
     selection,
     paneId: agent.paneId,
     revision: agent.revision,
+    rootRefusal,
     sessionId: agent.sessionId,
     stateChangeSeq: agent.stateChangeSeq,
     status: agent.status,
@@ -49,6 +52,7 @@ export function classifyIssueMasterTopology(request: {
   controlRoot: string;
   workspaceId: string;
   resolveGitRoot: (cwd: string) => string | null;
+  resolveProcessCwd: (paneId: string) => string | null;
 }): IssueMasterObservation {
   const tabs = request.snapshot.tabs.filter(
     (tab) => tab.workspaceId === request.workspaceId && tab.label === 'ISSUE-MASTER'
@@ -68,12 +72,21 @@ export function classifyIssueMasterTopology(request: {
   const agent = agents[0];
   if (agent.paneId !== layouts[0].panes[0].paneId) return emptyObservation('duplicate-panes', tab.tabId);
   if (agent.agent !== 'claude') return observedAgent('wrong-runtime', agent);
+  // Root ownership is decided from the live foreground process's working directory,
+  // not the snapshot's per-agent cwd: that field records the directory the pane's
+  // shell was opened in and never changes for the life of the pane, so an agent
+  // started in the control root from a pane opened elsewhere would classify
+  // wrong-root permanently. An unavailable process query is inconclusive, never a
+  // confident wrong-root.
+  const processCwd = request.resolveProcessCwd(agent.paneId);
+  if (processCwd === null)
+    return observedAgent('root-inconclusive', agent, { controlRoot: request.controlRoot, processCwd: null });
   // gitRoot lower-cases on win32 while controlRoot arrives raw; comparing without
   // normalizing both sides classifies every Windows lane as wrong-root.
-  const resolvedRoot = request.resolveGitRoot(agent.cwd);
+  const resolvedRoot = request.resolveGitRoot(processCwd);
   return resolvedRoot !== null && normalizePath(resolvedRoot) === normalizePath(request.controlRoot)
     ? observedAgent('matched', agent)
-    : observedAgent('wrong-root', agent);
+    : observedAgent('wrong-root', agent, { controlRoot: request.controlRoot, processCwd });
 }
 
 function selectedIdentity(
@@ -105,7 +118,11 @@ export function deriveLaneHealth(
   identity: SessionRegistryVerdict,
   reasons: readonly string[]
 ): WorkspaceIssueMasterLane['health'] {
-  const topologyAmbiguous = ['duplicate-agents', 'duplicate-panes', 'duplicate-tabs'].includes(issueMaster.selection);
+  // 'root-inconclusive' is ambiguous rather than dead: it invites a retry instead of
+  // permanently withholding supervision on missing evidence.
+  const topologyAmbiguous = ['duplicate-agents', 'duplicate-panes', 'duplicate-tabs', 'root-inconclusive'].includes(
+    issueMaster.selection
+  );
   if (topologyAmbiguous || identity.kind === 'ambiguous-claimant') return { kind: 'ambiguous', reasons };
   if (issueMaster.selection !== 'matched') return { kind: 'dead', reasons };
   return reasons.length === 0 ? { kind: 'ok', reasons: [] } : { kind: 'degraded', reasons };
@@ -123,6 +140,7 @@ export function workspaceIssueMasterLane(request: {
   controlRoot: string;
   readDeclarations: (tuple: SessionTuple) => readonly SessionDeclaration[];
   resolveGitRoot: (cwd: string) => string | null;
+  resolveProcessCwd: (paneId: string) => string | null;
   snapshot: SessionSnapshot;
   workspaceId: string;
 }): ObservedWorkspaceIssueMasterLane {

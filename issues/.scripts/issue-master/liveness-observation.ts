@@ -51,7 +51,7 @@ import {
 } from './liveness-policy';
 import { normalizePath } from './path-normalization';
 
-import { gitRootOrNull, observeDriver, readTargetStatus, runHerdr } from './liveness-boundaries';
+import { gitRootOrNull, observeDriver, processCwdOrNull, readTargetStatus, runHerdr } from './liveness-boundaries';
 import { issueMasterContainmentState, writeIssueMasterContainmentState } from './liveness-containment';
 import { classifyIssueMasterTopology, workspaceIssueMasterLane } from './liveness-ownership';
 import { readSessionDeclarations } from './session-registry-persistence';
@@ -336,6 +336,7 @@ export function defaultObservationEffects(execRoot: string, controlRoot: string)
     readText: (filePath: string): string => fs.readFileSync(filePath, 'utf8'),
     readTargetStatus: (target: ActivePairTarget): ObservedTargetStatusRead => readTargetStatus(controlRoot, target),
     resolveGitRoot: gitRootOrNull,
+    resolveProcessCwd: (paneId: string): string | null => processCwdOrNull(execRoot, paneId),
     runHerdr: (args: readonly string[]): string => runHerdr(execRoot, args)
   };
 }
@@ -435,7 +436,8 @@ function observedLanes(request: BoardSnapshotRequest): BoardObservation['lanes']
         readDeclarations: (tuple) => request.effects.readSessionDeclarations(tuple),
         snapshot: request.snapshot,
         workspaceId,
-        resolveGitRoot: (cwd) => request.effects.resolveGitRoot(cwd)
+        resolveGitRoot: (cwd) => request.effects.resolveGitRoot(cwd),
+        resolveProcessCwd: (paneId) => request.effects.resolveProcessCwd(paneId)
       })
     ])
   );
@@ -520,6 +522,7 @@ export function observeStopBoard(request: {
   const topology = classifyIssueMasterTopology({
     controlRoot: request.controlRoot,
     resolveGitRoot: (cwd) => observationEffects.resolveGitRoot(cwd),
+    resolveProcessCwd: (paneId) => observationEffects.resolveProcessCwd(paneId),
     snapshot,
     workspaceId: request.workspaceId
   });

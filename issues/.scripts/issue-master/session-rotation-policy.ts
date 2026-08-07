@@ -29,8 +29,9 @@ export function metricTriggersRotation(request: {
   return request.metric.contextWindow.totalInputTokens >= request.threshold;
 }
 
-function handoffPrompt(expectedPath: string, predecessorPath: string): string {
-  return `Create the successor handoff at ${expectedPath}, delete the superseded ${predecessorPath} in that same commit, and commit that exact new path before ending this turn. Do not report completion without the commit.`;
+function handoffPrompt(expectedPath: string, predecessorPath: string | null): string {
+  const supersede = predecessorPath === null ? '' : `, delete the superseded ${predecessorPath} in that same commit,`;
+  return `Create the successor handoff at ${expectedPath}${supersede} and commit that exact new path before ending this turn. Do not report completion without the commit.`;
 }
 
 function resumePrompt(latestHandoffName: string): string {
@@ -197,12 +198,9 @@ async function requestHandoff(
       effects
     );
   const baselineHead = head.value.trim();
+  // No predecessor is the ordinary base case of a fresh control root: the first
+  // rotation creates the first handoff (session one) instead of superseding one.
   const predecessor = highestRootHandoff(effects.listRootFiles());
-  if (predecessor === null)
-    return failInitialRotation(
-      { state: request.bridge, session, baselineHead, expectedPath: 'unavailable', reason: 'no existing root handoff' },
-      effects
-    );
   const expectedPath = expectedSuccessorPath(predecessor, effects.localDate());
   if (effects.pathExists(expectedPath))
     return failInitialRotation(
@@ -223,7 +221,7 @@ async function requestHandoff(
     // classification cannot supply the pane the reconciliation step must join on.
     sourcePaneId: session.paneId,
     baselineHead,
-    predecessorPath: predecessor.name,
+    predecessorPath: predecessor?.name ?? null,
     expectedPath,
     requestedAt,
     deadlineAt: new Date(Date.parse(requestedAt) + HANDOFF_DEADLINE_MS).toISOString()
@@ -233,7 +231,7 @@ async function requestHandoff(
     rotation: requestedRotation
   };
   effects.writeBridge(requested);
-  const delivery = await effects.deliverPrompt(session, handoffPrompt(expectedPath, predecessor.name));
+  const delivery = await effects.deliverPrompt(session, handoffPrompt(expectedPath, predecessor?.name ?? null));
   if (delivery.kind === 'failed-delivery')
     return failRotation(
       {
@@ -597,7 +595,7 @@ async function recoverCommittedHandoff(
     baselineHead: state.baselineHead,
     // The failed state does not retain the predecessor name, and the handoff commit
     // already deleted the file; nothing downstream of prompt construction reads it.
-    predecessorPath: 'unavailable',
+    predecessorPath: null,
     expectedPath: state.expectedPath,
     requestedAt: state.failedAt,
     // The original deadline died with the failed state; a fresh window keeps the

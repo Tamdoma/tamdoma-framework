@@ -1,0 +1,27 @@
+{
+  "protocol": "artifact-registry/v1",
+  "target": {
+    "target": "issue",
+    "slug": "transport-auth-conflation"
+  },
+  "target_key": "issue:transport-auth-conflation",
+  "artifacts": [
+    {
+      "kind": "tab",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tE"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tE",
+      "pane_id": "wJ:pJ"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tE",
+      "pane_id": "wJ:pR"
+    }
+  ]
+}

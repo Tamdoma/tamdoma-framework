@@ -57,6 +57,13 @@ function renderIssueMaster(lane: WorkspaceIssueMasterLane): JsonObject {
     selection: lane.issueMaster.selection,
     paneId: lane.issueMaster.paneId,
     revision: lane.issueMaster.revision,
+    rootRefusal:
+      lane.issueMaster.rootRefusal === null
+        ? null
+        : {
+            controlRoot: lane.issueMaster.rootRefusal.controlRoot,
+            processCwd: lane.issueMaster.rootRefusal.processCwd
+          },
     sessionId: lane.issueMaster.sessionId,
     stateChangeSeq: lane.issueMaster.stateChangeSeq,
     status: lane.issueMaster.status,

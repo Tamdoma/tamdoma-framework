@@ -475,7 +475,7 @@ async function assertFailureLatch(bridge: SelfTestBridge, harness: WorkflowHarne
       failedAt: '2026-08-01T00:00:00.000Z',
       kind: 'failed',
       observedHead: null,
-      reason: 'no existing root handoff',
+      reason: 'fixture pre-gate failure',
       sourceSessionId: 'session-1'
     }
   };
@@ -502,9 +502,42 @@ async function assertFailureLatch(bridge: SelfTestBridge, harness: WorkflowHarne
   return failedBridge;
 }
 
+// A control root with no root handoff is the bootstrap case: the first rotation
+// targets session one and its prompt directs no predecessor deletion.
+async function assertBootstrapFirstRotation(bridge: SelfTestBridge): Promise<void> {
+  const harness = createHarness();
+  const effects: RotationEffects = {
+    ...harness.effects,
+    listRootFiles: (): readonly string[] => [],
+    pathExists: (): boolean => false
+  };
+  const requested = await advanceSessionRotation(
+    rotationRequest(bridge, harness.oldSession, bridge.metric),
+    effects
+  );
+  assert(
+    requested.bridge.rotation.kind === 'handoff-requested' &&
+      requested.bridge.rotation.expectedPath === 'HANDOFF-2026-08-01-session1.md' &&
+      requested.bridge.rotation.predecessorPath === null,
+    'expected an empty control root to bootstrap a session-one rotation with an absent predecessor'
+  );
+  assert(
+    harness.prompts.length === 1 &&
+      harness.prompts[0].includes('HANDOFF-2026-08-01-session1.md') &&
+      !harness.prompts[0].includes('delete the superseded'),
+    'expected the bootstrap handoff prompt to direct creation without predecessor deletion'
+  );
+  const roundTripped = parseHandoffBridge(renderHandoffBridge(requested.bridge), 'bootstrap round trip').rotation;
+  assert(
+    roundTripped.kind === 'handoff-requested' && roundTripped.predecessorPath === null,
+    'expected the absent predecessor to survive a bridge round trip as an absence'
+  );
+}
+
 export async function runSessionRotationWorkflowSelfTests(bridge: SelfTestBridge): Promise<void> {
   const harness = createHarness();
   await assertHandoffGuards(bridge);
+  await assertBootstrapFirstRotation(bridge);
   const requested = await requestHandoff(bridge, harness);
   assertAnchorPersistence(requested, bridge);
   await assertObservationFailures(requested.bridge, harness);

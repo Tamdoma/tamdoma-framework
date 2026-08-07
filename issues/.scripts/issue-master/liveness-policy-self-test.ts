@@ -246,6 +246,7 @@ function assertHealthPolicy(): void {
           issueMaster: {
             paneId: null,
             revision: null,
+            rootRefusal: null,
             selection: 'absent',
             sessionId: null,
             stateChangeSeq: null,
@@ -427,6 +428,7 @@ function benchmarkObservation(): BoardObservation {
   const issueMaster: IssueMasterObservation = {
     paneId: 'pane',
     revision: 1,
+    rootRefusal: null,
     selection: 'matched',
     sessionId: 'session',
     stateChangeSeq: 1,

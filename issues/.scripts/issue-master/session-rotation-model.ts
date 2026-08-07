@@ -17,7 +17,9 @@ export interface HandoffBase {
   baselineHead: string;
   deadlineAt: string;
   expectedPath: string;
-  predecessorPath: string;
+  // null on a first rotation: a control root that has never rotated has no
+  // predecessor handoff to supersede.
+  predecessorPath: string | null;
   requestedAt: string;
   sourcePaneId: string;
   sourceSessionId: string;

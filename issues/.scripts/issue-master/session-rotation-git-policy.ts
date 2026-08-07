@@ -15,10 +15,12 @@ export function highestRootHandoff(names: readonly string[]): HandoffFile | null
   return parsed.sort((left, right) => right.session - left.session || right.name.localeCompare(left.name))[0] ?? null;
 }
 
-export function expectedSuccessorPath(predecessor: HandoffFile, localDate: string): string {
+// A control root that has never rotated has no predecessor; the empty case is
+// session zero, so the first rotation targets session one.
+export function expectedSuccessorPath(predecessor: HandoffFile | null, localDate: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(localDate))
     throw new Error(`Expected local YYYY-MM-DD date, got ${JSON.stringify(localDate)}`);
-  return `HANDOFF-${localDate}-session${predecessor.session + 1}.md`;
+  return `HANDOFF-${localDate}-session${(predecessor?.session ?? 0) + 1}.md`;
 }
 
 function addingCommits(raw: string, expectedPath: string): readonly string[] {

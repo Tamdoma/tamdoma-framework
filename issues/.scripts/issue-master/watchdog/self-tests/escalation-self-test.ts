@@ -44,6 +44,7 @@ function unhealthyObservation(
           selection: kind === 'ambiguous' ? 'duplicate-tabs' : 'absent',
           paneId: null,
           revision: null,
+          rootRefusal: null,
           sessionId: null,
           stateChangeSeq: null,
           status: null,

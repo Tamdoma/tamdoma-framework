@@ -93,6 +93,7 @@ function primaryIncidentEffects(
     readTargetStatus: () => null,
     readText: (filePath) => fs.readFileSync(filePath, 'utf8'),
     resolveGitRoot: () => root,
+    resolveProcessCwd: () => root,
     runHerdr: (args) => {
       if (args.join(' ') === 'api snapshot')
         return context.snapshotRaw({ cwd: root, sessionId: 'predecessor', status: 'idle' });
@@ -355,6 +356,7 @@ function containmentObservationEffects(request: ContainmentEffectsRequest): Obse
       return slug === 'broken' && !request.mode.repaired ? malformedStatus(slug) : currentStatus(slug);
     },
     resolveGitRoot: (): string => request.root,
+    resolveProcessCwd: (): string => request.root,
     runHerdr: (args): string => {
       if (args.join(' ') === 'api snapshot') return request.context.snapshotRaw({ cwd: request.root, status: 'idle' });
       throw new Error(`unexpected observation command ${args.join(' ')}`);

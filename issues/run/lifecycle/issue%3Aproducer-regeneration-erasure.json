@@ -1,0 +1,27 @@
+{
+  "protocol": "artifact-registry/v1",
+  "target": {
+    "target": "issue",
+    "slug": "producer-regeneration-erasure"
+  },
+  "target_key": "issue:producer-regeneration-erasure",
+  "artifacts": [
+    {
+      "kind": "tab",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tD"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tD",
+      "pane_id": "wJ:pH"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tD",
+      "pane_id": "wJ:pQ"
+    }
+  ]
+}

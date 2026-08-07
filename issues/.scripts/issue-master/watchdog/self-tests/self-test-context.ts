@@ -223,6 +223,7 @@ function issueMasterObservation(): IssueMasterObservation {
   return {
     paneId: 'pane-im',
     revision: 1,
+    rootRefusal: null,
     selection: 'matched',
     sessionId: 'session-im',
     stateChangeSeq: 1,

@@ -180,6 +180,7 @@ function targetObservationRequest(readText: (filePath: string) => string): Param
     readText,
     readTargetStatus: () => parseRunStatusRead(currentStatusRaw('present'), 'current target fixture'),
     resolveGitRoot: (): null => null,
+    resolveProcessCwd: (): null => null,
     runHerdr: (): string => ''
   };
   return {

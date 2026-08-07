@@ -1,0 +1,27 @@
+{
+  "protocol": "artifact-registry/v1",
+  "target": {
+    "target": "issue",
+    "slug": "unit-execution-mandate-overreach"
+  },
+  "target_key": "issue:unit-execution-mandate-overreach",
+  "artifacts": [
+    {
+      "kind": "tab",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tB"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tB",
+      "pane_id": "wJ:pF"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tB",
+      "pane_id": "wJ:pN"
+    }
+  ]
+}

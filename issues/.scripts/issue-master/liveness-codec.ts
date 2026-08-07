@@ -159,7 +159,7 @@ function assertIdentityInvariants(workspaceId: string, lane: WorkspaceIssueMaste
 }
 
 function assertLaneHealthInvariants(lane: WorkspaceIssueMasterLane, source: string): void {
-  const topologyAmbiguous = ['duplicate-agents', 'duplicate-panes', 'duplicate-tabs'].includes(
+  const topologyAmbiguous = ['duplicate-agents', 'duplicate-panes', 'duplicate-tabs', 'root-inconclusive'].includes(
     lane.issueMaster.selection
   );
   const expected =

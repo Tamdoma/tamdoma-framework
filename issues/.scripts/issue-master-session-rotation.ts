@@ -15,7 +15,7 @@ export type {
   RotationState,
   RotationWarning
 } from './issue-master/session-rotation-codec';
-export { advanceSessionRotation, highestRootHandoff } from './issue-master/session-rotation-policy';
+export { advanceSessionRotation, expectedSuccessorPath, highestRootHandoff } from './issue-master/session-rotation-policy';
 
 if (import.meta.main && process.argv.includes('--self-test')) {
   import('./issue-master/session-rotation-self-test')

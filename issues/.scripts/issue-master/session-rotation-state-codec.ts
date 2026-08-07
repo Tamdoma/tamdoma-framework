@@ -86,7 +86,7 @@ function parseHandoffBase(record: JsonObject, source: string): HandoffBase {
       `${source}.deadline_at`
     ),
     expectedPath: asString(required(record, 'expected_path', source), `${source}.expected_path`),
-    predecessorPath: asString(required(record, 'predecessor_path', source), `${source}.predecessor_path`),
+    predecessorPath: asNullableString(required(record, 'predecessor_path', source), `${source}.predecessor_path`),
     requestedAt: assertIsoDate(
       asString(required(record, 'requested_at', source), `${source}.requested_at`),
       `${source}.requested_at`
