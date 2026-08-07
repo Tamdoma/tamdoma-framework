@@ -11,6 +11,7 @@ phases:
     skill: test-audit-technical-seo
     checkpoint: true
     scope: setup
+    subroutines: [phases/whole-skill-setup]
   - name: seo-spider-crawl
     skill: test-audit-technical-seo
     checkpoint: false

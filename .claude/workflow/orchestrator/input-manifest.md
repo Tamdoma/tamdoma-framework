@@ -55,7 +55,7 @@ inputs:
 | `enum` | One of allowed values | Define `values: [...]` in manifest |
 | `object` | Structured object | Existence check only (typeof === 'object') |
 
-`path_class: workspace-artifact-root` marks a `type: path` input as the root of real artifacts owned by the active named workspace. No other `path_class` value is valid, and `path_class` is invalid on non-path entries.
+`path_class: workspace-artifact-root` marks a `type: path` input as the root of real artifacts owned by the active named workspace. No other `path_class` value is valid, and `path_class` is invalid on non-path entries. The same active-named-root predicate also governs `outputs.deliverable_path` and `outputs.deliverable_dir`; output fields do not carry a caller-authored `path_class`, and `outputs.log_path` does not gain artifact-root authority.
 
 ### Array item typing (optional)
 

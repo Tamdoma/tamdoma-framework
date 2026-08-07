@@ -46,7 +46,12 @@ const {
   recordProvisionalSpawnAdmission,
   resetState
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
-const { loadSubroutineHandoffOutputMode } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
+const { isActiveNamedWorkspaceArtifactPath } = require('../infrastructure/path-security') as typeof import('../infrastructure/path-security');
+const {
+  canonicalSubroutineMarkdownFiles,
+  loadSubroutineHandoffOutputMode
+} = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
+const { getSkillRegistry } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 const {
   checkSubroutineOutputPosture,
   scanLiveSubroutineOutputPostures
@@ -527,6 +532,29 @@ function makeFakeSkillHandoff(): Record<string, unknown> {
   };
 }
 
+type OutputPathKey = 'log_path' | 'deliverable_path' | 'deliverable_dir';
+
+function makeOutputPathPolicyHandoff(key: OutputPathKey, value: string): Record<string, unknown> {
+  const outputs: Record<string, string> = {
+    log_path: '.spec/test/logs/path-policy.md',
+    deliverable_path: '.spec/test/deliverables/path-policy.md'
+  };
+  if (key === 'deliverable_dir') {
+    delete outputs.deliverable_path;
+  }
+  outputs[key] = value;
+
+  return {
+    $schema: 'handoff-v1',
+    id: `output-path-policy-${key}`,
+    skill: FAKE_SKILL_NAME,
+    mode: 'direct',
+    inputs: {},
+    outputs,
+    user_confirmation: { proceed: true }
+  };
+}
+
 function makeLensOutputPostureHandoff(subroutines: unknown): Record<string, unknown> {
   return {
     $schema: 'handoff-v1',
@@ -538,6 +566,21 @@ function makeLensOutputPostureHandoff(subroutines: unknown): Record<string, unkn
     inputs: {},
     outputs: {
       log_path: '.spec/development/logs/dev-lens-connector/posture.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+}
+
+function makeLogSkillPostureHandoff(skill: string, subroutines?: unknown): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: `${skill}-output-posture`,
+    skill,
+    mode: 'direct',
+    ...(subroutines === undefined ? {} : { subroutines }),
+    inputs: {},
+    outputs: {
+      log_path: `.spec/administration/logs/${skill}/posture.md`
     },
     user_confirmation: { proceed: true }
   };
@@ -705,6 +748,80 @@ test('only a non-empty all-log-only selection exempts the handoff deliverable', 
   assertContains(batchResult.errors, 'work.items requires outputs.deliverable_dir', 'Batch requirements should remain unchanged');
 });
 
+const CATALOG_FREE_LOG_SKILLS: string[] = [
+  'admin-activate-partner',
+  'admin-activate-workspace',
+  'admin-apply-framework-update',
+  'admin-create-resume-state',
+  'admin-design-mini-blueprint',
+  'admin-satellite-approve',
+  'admin-satellite-help',
+  'admin-satellite-mark-handoff',
+  'admin-satellite-reject',
+  'admin-satellite-resume',
+  'admin-satellite-status'
+];
+
+test('catalog-free log skill membership is pinned to the eleven reviewed admin skills', () => {
+  const catalogSkills = new Set(canonicalSubroutineMarkdownFiles(tempRoot).map((entry) => entry.skill));
+  const actual = getSkillRegistry().skills
+    .filter((skill) => skill.outputType === 'log' && !catalogSkills.has(skill.name))
+    .map((skill) => skill.name)
+    .sort();
+  assertEqual(JSON.stringify(actual), JSON.stringify(CATALOG_FREE_LOG_SKILLS), 'Catalog-free log skill membership changed');
+});
+
+test('no-selection posture exempts only catalog-free log skills', () => {
+  for (const skill of CATALOG_FREE_LOG_SKILLS) {
+    const result = validateHandoffSchema(makeLogSkillPostureHandoff(skill), skill);
+    assertNotContains(result.errors, 'Missing outputs.deliverable_path', `${skill} membership should exempt the deliverable`);
+  }
+
+  for (const skill of ['dev-build-astro', 'test-verify', 'test-content-quality']) {
+    const result = validateHandoffSchema(makeLogSkillPostureHandoff(skill), skill);
+    assertContains(result.errors, 'Missing outputs.deliverable_path', `${skill} catalog should retain the deliverable requirement`);
+  }
+});
+
+test('empty and non-Markdown catalog entries do not revoke no-selection log posture', () => {
+  const catalogRoot = path.join(repoRoot(), '.claude', 'skills', 'admin-activate-workspace', 'subroutines');
+  fs.mkdirSync(path.join(catalogRoot, 'nested'), { recursive: true });
+  fs.writeFileSync(path.join(catalogRoot, 'nested', 'README.txt'), 'not canonical\n', 'utf8');
+  try {
+    const result = validateHandoffSchema(makeLogSkillPostureHandoff('admin-activate-workspace'), 'admin-activate-workspace');
+    assertNotContains(result.errors, 'Missing outputs.deliverable_path', 'Empty and non-Markdown entries should remain catalog-free');
+  } finally {
+    fs.rmSync(catalogRoot, { recursive: true, force: true });
+  }
+});
+
+test('a nested canonical Markdown file revokes no-selection log posture', () => {
+  const catalogRoot = path.join(repoRoot(), '.claude', 'skills', 'admin-activate-workspace', 'subroutines');
+  const filePath = path.join(catalogRoot, 'nested', 'first-target.md');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, '# First Target\n', 'utf8');
+  try {
+    const result = validateHandoffSchema(makeLogSkillPostureHandoff('admin-activate-workspace'), 'admin-activate-workspace');
+    assertContains(result.errors, 'Missing outputs.deliverable_path', 'First nested Markdown target should revoke the exemption');
+  } finally {
+    fs.rmSync(catalogRoot, { recursive: true, force: true });
+  }
+});
+
+test('malformed no-selection shapes do not gain the skill-posture exemption', () => {
+  for (const selection of ['phases/not-an-array', [null], ['']]) {
+    const result = validateHandoffSchema(makeLogSkillPostureHandoff('admin-activate-workspace', selection), 'admin-activate-workspace');
+    assertContains(result.errors, 'Missing outputs.deliverable_path', `Malformed selection ${JSON.stringify(selection)} should retain the deliverable requirement`);
+  }
+});
+
+test('catalog-free no-selection batch work still requires deliverable_dir', () => {
+  const handoff = makeLogSkillPostureHandoff('admin-activate-workspace');
+  handoff.work = { items: ['fixture'] };
+  const result = validateHandoffSchema(handoff, 'admin-activate-workspace');
+  assertContains(result.errors, 'work.items requires outputs.deliverable_dir', 'Batch requirements should remain below the skill-posture exemption');
+});
+
 test('later selected subroutine manifests retain required-input enforcement', () => {
   const handoff = makeLensOutputPostureHandoff(['connectors/doctor', 'connectors/provision']);
   handoff.outputs = {
@@ -785,6 +902,30 @@ test('log-only posture rejects envelope deliverables but permits scratch outputs
 test('live subroutine output postures are internally consistent', () => {
   const findings = scanLiveSubroutineOutputPostures();
   assertEqual(findings.length, 0, `Expected live posture scan to pass: ${JSON.stringify(findings)}`);
+});
+
+test('posture discovery is recursive, Markdown-only, and excludes underscore-prefixed skills', () => {
+  const fixtureRoot = path.join(tempRoot, '.temp', 'subroutine-catalog-fixture');
+  const skillsRoot = path.join(fixtureRoot, '.claude', 'skills');
+  fs.mkdirSync(path.join(skillsRoot, 'admin-empty', 'subroutines', 'nested'), { recursive: true });
+  fs.mkdirSync(path.join(skillsRoot, 'admin-text', 'subroutines', 'nested'), { recursive: true });
+  fs.writeFileSync(path.join(skillsRoot, 'admin-text', 'subroutines', 'nested', 'README.txt'), 'not canonical\n', 'utf8');
+  for (const skill of ['admin-nested', '_template', '_private']) {
+    const filePath = path.join(skillsRoot, skill, 'subroutines', 'phases', 'deep.md');
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, '---\nhandoff_output_mode: logs-only\n---\n# Deep\n', 'utf8');
+  }
+  try {
+    const files = canonicalSubroutineMarkdownFiles(fixtureRoot);
+    assertEqual(files.length, 1, `Expected only one canonical Markdown file: ${JSON.stringify(files)}`);
+    assertEqual(files[0].skill, 'admin-nested', 'Nested canonical file should retain skill identity');
+    assertEqual(files[0].subroutine, 'phases/deep', 'Nested canonical file should retain subroutine identity');
+    const findings = scanLiveSubroutineOutputPostures(fixtureRoot);
+    assertEqual(findings.length, 1, `Scanner should consume the same canonical discovery: ${JSON.stringify(findings)}`);
+    assertEqual(findings[0].skill, 'admin-nested', 'Scanner should exclude underscore-prefixed fixtures');
+  } finally {
+    fs.rmSync(fixtureRoot, { recursive: true, force: true });
+  }
 });
 
 test('canonical subroutine resolver accepts all supported partition paths on disk', () => {
@@ -1461,6 +1602,58 @@ test('subroutine handoff still enforces output path policy', () => {
   assertContains(result.errors, 'outputs must target', 'Should still enforce output path policy');
 });
 
+test('every output key accepts bare and leading-slash spec and temp paths', () => {
+  writeWorkspaceState('website');
+  for (const key of ['log_path', 'deliverable_path', 'deliverable_dir'] as const) {
+    for (const value of ['.spec/path-policy/out.md', '/.spec/path-policy/out.md', '.temp/path-policy/out.md', '/.temp/path-policy/out.md']) {
+      const result = validateHandoffSchema(makeOutputPathPolicyHandoff(key, value), FAKE_SKILL_NAME);
+      assertEqual(result.valid, true, `${key} should accept ${value}: ${JSON.stringify(result.errors)}`);
+    }
+  }
+});
+
+test('active named workspace root accepts only deliverable keys in all normalized forms', () => {
+  writeWorkspaceState('website');
+  for (const key of ['deliverable_path', 'deliverable_dir'] as const) {
+    for (const value of ['website', 'website/', '/website', '/website/', 'website/project/out.md', '/website/project/out.md']) {
+      const result = validateHandoffSchema(makeOutputPathPolicyHandoff(key, value), FAKE_SKILL_NAME);
+      assertEqual(result.valid, true, `${key} should accept active root ${value}: ${JSON.stringify(result.errors)}`);
+    }
+  }
+
+  for (const value of ['website', 'website/logs/run.md', '/website/logs/run.md']) {
+    const result = validateHandoffSchema(makeOutputPathPolicyHandoff('log_path', value), FAKE_SKILL_NAME);
+    assertContains(result.errors, 'only outputs.deliverable_path and outputs.deliverable_dir', `log_path should reject ${value}`);
+  }
+});
+
+test('named output roots fail closed for inactive, global, missing, and arbitrary roots', () => {
+  const cases: Array<{ workspace: string | null; value: string }> = [
+    { workspace: 'website', value: 'seo/' },
+    { workspace: 'website', value: 'websites/project' },
+    { workspace: 'global', value: 'global/project' },
+    { workspace: null, value: 'website/project' },
+    { workspace: 'website', value: 'arbitrary/project' }
+  ];
+  for (const testCase of cases) {
+    writeWorkspaceState(testCase.workspace);
+    for (const key of ['deliverable_path', 'deliverable_dir'] as const) {
+      const result = validateHandoffSchema(makeOutputPathPolicyHandoff(key, testCase.value), FAKE_SKILL_NAME);
+      assertContains(result.errors, `Invalid output path for outputs.${key}`, `${key} should reject ${testCase.value}`);
+    }
+  }
+});
+
+test('seo workspace accepts seo root deliverables but not seo logs', () => {
+  writeWorkspaceState('seo');
+  for (const key of ['deliverable_path', 'deliverable_dir'] as const) {
+    const result = validateHandoffSchema(makeOutputPathPolicyHandoff(key, 'seo/'), FAKE_SKILL_NAME);
+    assertEqual(result.valid, true, `${key} should accept seo/: ${JSON.stringify(result.errors)}`);
+  }
+  const logResult = validateHandoffSchema(makeOutputPathPolicyHandoff('log_path', 'seo/logs/run.md'), FAKE_SKILL_NAME);
+  assertContains(logResult.errors, 'Invalid output path for outputs.log_path', 'seo log_path should remain restricted');
+});
+
 test('structure A subroutine with all inputs removed fails for each input', () => {
   const overrides: Record<string, unknown> = {};
   for (const input of subroutineRequiredInputs) {
@@ -1502,35 +1695,47 @@ test('dev-build-astro handoff without subroutine remains valid', () => {
 test('workspace artifact root accepts the exact root and existing or future descendants', () => {
   writeWorkspaceState('website');
   fs.mkdirSync(path.join(repoRoot(), 'website', 'existing-project'), { recursive: true });
-  for (const outputPath of ['website', 'website/existing-project', 'website/future-project']) {
+  for (const outputPath of ['website', 'website/', '/website', '/website/', 'website/existing-project', '/website/future-project']) {
+    assertEqual(isActiveNamedWorkspaceArtifactPath(outputPath, tempRoot), true, `Shared predicate should accept ${outputPath}`);
     const result = validateHandoffSchema(makeAstroArtifactRootHandoff(outputPath), 'dev-build-astro');
     assertEqual(result.valid, true, `Expected ${outputPath} to pass without an existence requirement: ${JSON.stringify(result.errors)}`);
   }
   fs.rmSync(path.join(repoRoot(), 'website'), { recursive: true, force: true });
 });
 
-for (const outputPath of ['site/', 'websites/x', '.']) {
+for (const outputPath of ['site/', 'websites/x', 'seo/', '.']) {
   test(`workspace artifact root rejects ${outputPath}`, () => {
     writeWorkspaceState('website');
+    assertEqual(isActiveNamedWorkspaceArtifactPath(outputPath, tempRoot), false, `Shared predicate should reject ${outputPath}`);
     const result = validateHandoffSchema(makeAstroArtifactRootHandoff(outputPath), 'dev-build-astro');
     assertEqual(result.valid, false, `Expected ${outputPath} to be rejected`);
-    assertContains(result.errors, 'expected website/', 'Diagnostic should name the active workspace root');
-    assertContains(result.errors, `got: ${outputPath}`, 'Diagnostic should name the offending path');
+    assertTrue(
+      result.errors.includes(`Invalid workspace artifact root for input output_path: expected website/ from /.spec/orchestrator/state.md, got: ${outputPath}`),
+      `Mismatch diagnostic should remain byte-identical: ${JSON.stringify(result.errors)}`
+    );
   });
 }
 
 test('workspace artifact root fails closed without an active workspace', () => {
   writeWorkspaceState(null);
+  assertEqual(isActiveNamedWorkspaceArtifactPath('website/project', tempRoot), false, 'Shared predicate should reject without an active workspace');
   const result = validateHandoffSchema(makeAstroArtifactRootHandoff('website/project'), 'dev-build-astro');
   assertEqual(result.valid, false, 'Missing workspace should reject artifact-root paths');
-  assertContains(result.errors, '/.spec/orchestrator/state.md does not name an active workspace', 'Diagnostic should name the activation sentinel');
+  assertTrue(
+    result.errors.includes('Invalid workspace artifact root for input output_path: /.spec/orchestrator/state.md does not name an active workspace; got: website/project'),
+    `No-workspace diagnostic should remain byte-identical: ${JSON.stringify(result.errors)}`
+  );
 });
 
 test('workspace artifact root rejects the global workspace', () => {
   writeWorkspaceState('global');
+  assertEqual(isActiveNamedWorkspaceArtifactPath('global/project', tempRoot), false, 'Shared predicate should reject global scope');
   const result = validateHandoffSchema(makeAstroArtifactRootHandoff('global/project'), 'dev-build-astro');
   assertEqual(result.valid, false, 'Global workspace should reject physical artifact roots');
-  assertContains(result.errors, 'global, which has no physical /global/ artifact root', 'Diagnostic should explain the global prohibition');
+  assertTrue(
+    result.errors.includes('Invalid workspace artifact root for input output_path: /.spec/orchestrator/state.md names global, which has no physical /global/ artifact root; got: global/project'),
+    `Global diagnostic should remain byte-identical: ${JSON.stringify(result.errors)}`
+  );
 });
 
 test('classed subroutine manifest enforces workspace descent', () => {

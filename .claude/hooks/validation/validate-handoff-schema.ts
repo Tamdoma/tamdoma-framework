@@ -18,7 +18,12 @@ import {
   resolveInRepo,
   resolveRepoPathField,
 } from '../infrastructure/paths';
-import { normalizeRepoRelativePath, validateOutputPathPolicy, validatePathSecurity } from '../infrastructure/path-security';
+import {
+  isActiveNamedWorkspaceArtifactPath,
+  normalizeRepoRelativePath,
+  validateOutputPathPolicy,
+  validatePathSecurity
+} from '../infrastructure/path-security';
 import {
   formatInvalidSelection,
   readEffectivePhases,
@@ -28,6 +33,7 @@ import {
 import { resolveEffectiveOwnership } from '../infrastructure/shared-promotion';
 import {
   declaredOutputShape,
+  canonicalSubroutineMarkdownFiles,
   getCanonicalSubroutines,
   loadSubroutineHandoffOutputMode,
   loadSubroutineInputs,
@@ -720,9 +726,8 @@ function validateWorkspaceArtifactRoot(value: string, input: ManifestEntry): str
     return [`Invalid workspace artifact root for input ${input.key}: ${sentinel} names global, which has no physical /global/ artifact root; got: ${value}`];
   }
 
-  const normalizedPath = normalizeRepoRelativePath(value);
   const normalizedWorkspace = normalizeRepoRelativePath(workspace);
-  return normalizedPath === normalizedWorkspace || normalizedPath.startsWith(`${normalizedWorkspace}/`)
+  return isActiveNamedWorkspaceArtifactPath(value)
     ? []
     : [`Invalid workspace artifact root for input ${input.key}: expected ${normalizedWorkspace}/ from ${sentinel}, got: ${value}`];
 }
@@ -1183,8 +1188,11 @@ function validateBatchOutputs(h: HandoffObject, errors: string[]): void {
   }
 }
 
-function validateSubroutineOutputModes(h: HandoffObject, errors: string[]): boolean {
-  const canonical = getCanonicalSubroutines(h);
+function validateSubroutineOutputModes(
+  h: HandoffObject,
+  canonical: ReturnType<typeof getCanonicalSubroutines>,
+  errors: string[]
+): boolean {
   const skill = h.skill;
   if (!skill || canonical.entries.length === 0) {
     return false;
@@ -1202,14 +1210,29 @@ function validateSubroutineOutputModes(h: HandoffObject, errors: string[]): bool
     && statuses.filter((status) => status === 'log-only').length === canonical.entries.length;
 }
 
+function hasCatalogFreeLogSkillPosture(h: HandoffObject): boolean {
+  const hasNoSelection = h.subroutines === undefined
+    || (Array.isArray(h.subroutines) && h.subroutines.length === 0);
+  if (!hasNoSelection || !h.skill) {
+    return false;
+  }
+
+  const skill = getSkillByName(h.skill);
+  return skill?.outputType === 'log'
+    && !canonicalSubroutineMarkdownFiles().some((entry) => entry.skill === skill.name);
+}
+
 function validateHandoffOutputs(h: HandoffObject, errors: string[]): void {
   if (!h.outputs?.log_path) {
     errors.push('Missing outputs.log_path (required for log enforcement)');
   }
-  const hasLogOnlySelection = validateSubroutineOutputModes(h, errors);
+  const canonical = getCanonicalSubroutines(h);
+  const hasDeliverableExemption = canonical.entries.length > 0
+    ? validateSubroutineOutputModes(h, canonical, errors)
+    : hasCatalogFreeLogSkillPosture(h);
   const hasDeliverablePath = Boolean(h.outputs?.deliverable_path);
   const hasDeliverableDir = Boolean(h.outputs?.deliverable_dir);
-  if (!hasDeliverablePath && !hasDeliverableDir && !hasLogOnlySelection) {
+  if (!hasDeliverablePath && !hasDeliverableDir && !hasDeliverableExemption) {
     errors.push('Missing outputs.deliverable_path (file) or outputs.deliverable_dir (dir)');
   }
   if (hasDeliverablePath && hasDeliverableDir) {

@@ -1,4 +1,7 @@
-import { normalizePath as normalizeRepoPath, workspaceSpecRelative } from './paths';
+import * as fs from 'fs';
+import * as path from 'path';
+import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
+import { activeWorkspace, normalizePath as normalizeRepoPath, workspaceSpecRelative } from './paths';
 
 function getWorkspaceSpecPrefixes(): string[] {
   const relativePath = workspaceSpecRelative();
@@ -7,6 +10,37 @@ function getWorkspaceSpecPrefixes(): string[] {
 
 export function normalizeRepoRelativePath(value: string): string {
   return normalizeRepoPath(value).replace(/^\/+/, '').replace(/\/+$/, '');
+}
+
+function workspaceAtResolutionRoot(resolutionRoot?: string): string | null {
+  if (!resolutionRoot) {
+    return activeWorkspace();
+  }
+
+  const statePath = path.join(resolutionRoot, '.spec', 'orchestrator', 'state.md');
+  if (!fs.existsSync(statePath)) {
+    return null;
+  }
+
+  const frontmatter = extractFrontmatter(fs.readFileSync(statePath, 'utf8'));
+  if (!frontmatter || isFrontmatterError(frontmatter)) {
+    return null;
+  }
+
+  return typeof frontmatter.workspace === 'string' && frontmatter.workspace
+    ? frontmatter.workspace
+    : null;
+}
+
+export function isActiveNamedWorkspaceArtifactPath(value: string, resolutionRoot?: string): boolean {
+  const workspace = workspaceAtResolutionRoot(resolutionRoot);
+  if (!workspace || workspace === 'global') {
+    return false;
+  }
+
+  const normalizedPath = normalizeRepoRelativePath(value);
+  const normalizedWorkspace = normalizeRepoRelativePath(workspace);
+  return normalizedPath === normalizedWorkspace || normalizedPath.startsWith(`${normalizedWorkspace}/`);
 }
 
 export function validatePathSecurity(inputPath: unknown, key: string): string | null {
@@ -50,7 +84,8 @@ export function validatePathSecurity(inputPath: unknown, key: string): string | 
     './',
     ...getWorkspaceSpecPrefixes()
   ];
-  const isValidPrefix = validPrefixes.some(prefix => inputPath.startsWith(prefix));
+  const isValidPrefix = validPrefixes.some(prefix => inputPath.startsWith(prefix))
+    || isActiveNamedWorkspaceArtifactPath(inputPath);
   const isRelative = inputPath === '.' || /^[a-zA-Z0-9_]/.test(inputPath);
 
   if (!isValidPrefix && !isRelative) {
@@ -67,9 +102,10 @@ export function validateOutputPathPolicy(outputPath: string, key: string): strin
     ...getWorkspaceSpecPrefixes()
   ];
   const hasAllowedPrefix = allowedOutputPrefixes.some(prefix => outputPath.startsWith(prefix));
+  const isDeliverableKey = key === 'outputs.deliverable_path' || key === 'outputs.deliverable_dir';
 
-  if (!hasAllowedPrefix) {
-    return `Invalid output path for ${key}: outputs must target /.spec/ or /.temp/ directories, got: ${outputPath}`;
+  if (!hasAllowedPrefix && !(isDeliverableKey && isActiveNamedWorkspaceArtifactPath(outputPath))) {
+    return `Invalid output path for ${key}: all outputs must target /.spec/ or /.temp/ directories; only outputs.deliverable_path and outputs.deliverable_dir may instead target the active named workspace artifact root derived from /.spec/orchestrator/state.md, got: ${outputPath}`;
   }
 
   return null;

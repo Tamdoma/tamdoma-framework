@@ -41,6 +41,38 @@ export function subroutineFileExists(skillName: string, subroutineId: string, re
   return fs.existsSync(resolveSubroutinePath(skillName, subroutineId, resolutionRoot));
 }
 
+function recursiveMarkdownFiles(root: string): string[] {
+  const pending: string[] = [root];
+  const files: string[] = [];
+  while (pending.length > 0) {
+    const directory = pending.pop() as string;
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const entryPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) pending.push(entryPath);
+      else if (entry.isFile() && entry.name.endsWith('.md')) files.push(entryPath);
+    }
+  }
+  return files;
+}
+
+export function canonicalSubroutineMarkdownFiles(
+  resolutionRoot?: string
+): Array<{ skill: string; subroutine: string; path: string }> {
+  const skillsRoot = resolutionRoot
+    ? path.join(resolutionRoot, '.claude', 'skills')
+    : resolveInClaude('skills');
+  return fs.readdirSync(skillsRoot, { withFileTypes: true }).flatMap((skillEntry) => {
+    if (!skillEntry.isDirectory() || skillEntry.name.startsWith('_')) return [];
+    const subroutinesRoot = path.join(skillsRoot, skillEntry.name, 'subroutines');
+    if (!fs.existsSync(subroutinesRoot)) return [];
+    return recursiveMarkdownFiles(subroutinesRoot).map((filePath) => ({
+      skill: skillEntry.name,
+      subroutine: path.relative(subroutinesRoot, filePath).replace(/\.md$/, '').split(path.sep).join('/'),
+      path: filePath
+    }));
+  }).sort((left, right) => left.path.localeCompare(right.path));
+}
+
 export function substituteTemplateSegments(templatePath: string, inputs: Record<string, unknown> | null | undefined): string {
   return templatePath.replace(/\[([^\]]+)\]/g, (match: string, rawKey: string) => {
     const key = rawKey.trim();
