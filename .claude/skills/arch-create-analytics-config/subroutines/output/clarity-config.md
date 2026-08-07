@@ -62,9 +62,20 @@ Do NOT duplicate the tag payload here. Load from the canonical source to prevent
 
 Clarity is enabled for heatmaps and session recording. The Clarity tag fires via GTM.
 
-### GTM Variable Configuration
+### Declined GTM Import Path
 
-Create a **Constant** variable in GTM:
+Before generation, supply both public IDs:
+
+- `ga4.measurement_id` in `/.spec/shared/business/integrations/google-analytics.yaml`
+- `analytics_requirements.clarity.project_id`
+
+The deterministic serializer writes the populated **Clarity Project ID**
+Constant into `gtm-container-import.json`. It HALTs before writing the import if
+either required value is empty; this route never emits an empty Constant.
+
+### Credentialed API / Manual Setup Path
+
+After the credentialed API deployment, create a **Constant** variable in GTM:
 
 | Setting | Value |
 |---------|-------|
@@ -81,14 +92,10 @@ Create a **Constant** variable in GTM:
 
 ### Consent Mode (required)
 
-**Clarity does not automatically respect Consent Mode.** The GTM tag is configured with:
-
-```json
-"consentSettings": {
-  "consentStatus": "required",
-  "consentType": ["analytics_storage"]
-}
-```
+**Clarity does not automatically respect Consent Mode.** The canonical tag at
+`kit/gtm-templates/clarity-tag.json` must satisfy the representation-neutral
+consent requirement in `kit/contracts.md` `### GTM Tag Requirements`: consent is
+required for `analytics_storage`.
 
 This ensures Clarity only fires when `analytics_storage` consent is granted.
 
@@ -150,20 +157,18 @@ analytics:
 
 ### Consent Gating
 
-Clarity does not automatically respect Google Consent Mode. The GTM tag must have:
-
-```json
-"consentSettings": {
-  "consentStatus": "required",
-  "consentType": ["analytics_storage"]
-}
-```
+Clarity does not automatically respect Google Consent Mode. Load the canonical
+`kit/gtm-templates/clarity-tag.json` and verify it satisfies
+`kit/contracts.md` `### GTM Tag Requirements`: consent is required for
+`analytics_storage`. Do not duplicate a consumer-specific encoding here.
 
 Without this, Clarity will record sessions even when consent is denied.
 
 ### GTM Variable
 
-Clarity project ID is stored in GTM (not environment variables) because:
+Clarity project ID is stored in GTM (not environment variables). The declined
+import route populates the Constant before generation; the credentialed API
+route retains the post-deployment manual Constant step. This placement:
 1. Simplifies deployment (no env var management)
 2. Keeps Clarity configuration within GTM
 3. Easy to update without code changes

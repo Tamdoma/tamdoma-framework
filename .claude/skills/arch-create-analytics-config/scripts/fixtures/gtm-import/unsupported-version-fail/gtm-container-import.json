@@ -1,0 +1,100 @@
+{
+  "exportFormatVersion": 1,
+  "containerVersion": {
+    "tag": [
+      {
+        "name": "Clarity - Session Recording",
+        "type": "html",
+        "parameter": [
+          {
+            "type": "template",
+            "key": "html",
+            "value": "<script>clarity('{{Clarity Project ID}}')</script>"
+          }
+        ],
+        "firingTriggerId": [
+          "1"
+        ],
+        "tagFiringOption": "oncePerPage",
+        "consentSettings": {
+          "consentStatus": "required",
+          "consentType": {
+            "type": "LIST",
+            "list": [
+              {
+                "type": "TEMPLATE",
+                "value": "analytics_storage"
+              }
+            ],
+            "key": "consentType"
+          }
+        },
+        "tagId": "1"
+      },
+      {
+        "name": "GA4 - generate_lead",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "tagReference",
+            "key": "measurementId",
+            "value": "GA4 Configuration"
+          },
+          {
+            "type": "template",
+            "key": "eventName",
+            "value": "generate_lead"
+          }
+        ],
+        "firingTriggerId": [
+          "2"
+        ],
+        "tagId": "2"
+      },
+      {
+        "name": "GA4 Configuration",
+        "type": "gaawc",
+        "parameter": [
+          {
+            "type": "template",
+            "key": "measurementId",
+            "value": "G-TEST123456"
+          }
+        ],
+        "firingTriggerId": [
+          "1"
+        ],
+        "consentSettings": {
+          "consentStatus": "notSet"
+        },
+        "tagId": "3"
+      }
+    ],
+    "trigger": [
+      {
+        "name": "All Pages - Tamdoma",
+        "type": "pageview",
+        "triggerId": "1"
+      },
+      {
+        "name": "Contact Form - Form Submit",
+        "type": "formSubmission",
+        "triggerId": "2"
+      }
+    ],
+    "variable": [
+      {
+        "name": "Clarity Project ID",
+        "type": "c",
+        "parameter": [
+          {
+            "type": "template",
+            "key": "value",
+            "value": "clarity123"
+          }
+        ],
+        "variableId": "1"
+      }
+    ]
+  }
+}

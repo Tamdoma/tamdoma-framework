@@ -172,6 +172,7 @@ See `kit/templates/` for artifact formats. Output to `deliverable_dir/`:
 - `client-side-tracking.md` - Developer guide
 - `implementation-guide.md` - Implementation patterns
 - `outputs.json` - Applied IDs (apply mode only)
+- `gtm-container-import.json` - Deterministic GTM import (declined apply-mode GTM branch with all required public values only)
 
 ## Subroutine Execution Contract
 
@@ -206,7 +207,8 @@ Execute: subroutines/decisions/clarity-decision.md
 ```
 Execute: subroutines/api/check-credentials.md
   → api_mode (enabled|disabled), decision (apply-elected|declined),
-    plan_only_continue, gsc_configured, gsc_site_url
+    plan_only_continue, integrations.ga4_measurement_id,
+    gsc_configured, gsc_site_url
 
 # check-credentials Step 4 owns the apply/decline election and is the sole
 # raiser of the apply-elected-but-missing HALT (MISSING_CREDENTIALS, with the
@@ -240,6 +242,8 @@ Invoke: _shared/mapping/goal-to-gtm
   → triggers[], tags[], conversions[], variables[]
 
 Execute: subroutines/planning/generate-desired-state.md
+  # On the declined GTM branch, pass integrations.ga4_measurement_id and the
+  # normalized clarity.project_id as the import fidelity inputs.
   → gtm-desired-state.json content
 
 IF mode == "plan":
@@ -278,6 +282,7 @@ Execute: subroutines/api/fetch-docs.md
   → fetched documentation
 
 Execute: subroutines/output/write-deliverables.md
+  inputs include: decision, container.type
   → all files written to deliverable_dir
 ```
 
