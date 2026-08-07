@@ -1,5 +1,5 @@
 protocol: completion-records/v3
-next_step: check.review
+next_step: merge.park
 records:
   planning.position.a: complete
   planning.position.b: complete
@@ -33,3 +33,6 @@ records:
         recorded_at: '2026-08-07T12:10:41.517Z'
         resolution_action: implementation-plan-amended
         resume_step: fidelity.audit
+merge_verdicts:
+  a: merge-ready
+  b: merge-ready

@@ -225,6 +225,57 @@ Changed-file inventory and method: `git --no-pager diff --name-only`, `git --no-
 - Quality reproduction: all reported cyclomatic, nesting, physical-line, and parameter values were reproduced; sampled exact added-line duplication showed only syntax-only repeats and no 10-line clone family; all new symbols are consumed; the one static-call-site cell helper is justified by its repeated 16-cell execution. Cognitive complexity, Maintainability Index, and duplicate-line density remain legitimately not measured because compatible analyzer executables are absent from the active installation; no numeric timing budget exists. Heading scans reproduced one H1 and no skipped levels, and line counts reproduced 138/178/729.
 - Verification reproduction: 53/53, 78/78, 6/6, and 3/3 passed with exits 0. Focused strict TypeScript exited 2 only for unchanged pre-existing TS2339 at subroutine-contract line 813, with zero changed-code diagnostics. `hooks:typecheck` and `hooks:verify` each exited 2 with exactly the D10-permitted four diagnostics; all four baseline files are unchanged; `git diff --check` exits zero; framework scope is exactly the five planned files. The D10 baseline is accepted and is not a finding.
 
+### Review - B
+
+- Last review date: 2026-08-07
+- Checked by slot: B
+- Checker LLM: OpenAI API reviewer; exact model label unavailable in the session
+- Addendum authored by: B
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting peer verdict
+- Summary: No blocking findings. Commit `e9b36ddf` satisfies the five-surface implementation contract, preserves the named production boundaries, and reproduces every issue-owned verification gate plus only the exact D10-permitted full-gate baseline.
+
+#### Fix Checklist
+
+- [x] No required fixes; the implementation contract and regression checklist are fully verified.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-B01 — low — Complexity evidence — manual McCabe recount measured `runParkDispatchCell` at 7, the matrix callback at 3, `mentionsBlueprintMode` at 2, the `find` predicate at 2, the injected resolver at 1, and the resume-contract callback at 1 versus the threshold of 10. The Quality Self-Check conservatively reports the last callback as 2 by counting `??`, while the active standard explicitly excludes nullish coalescing; smallest remedy: correct that one evidence value to 1.
+- AQ-READABILITY-B01 — low — Cognitive complexity — not measured because no compatible Sonar cognitive-complexity analyzer is installed; the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-MAINTAINABILITY-B01 — low — Maintainability Index — not measured because Halstead Volume was not computed and no installed analyzer supplies the formula inputs; the smallest optional remedy is a TypeScript Halstead/MI reporter.
+- AQ-DRY-B01 — low — Duplicate-line density — not mechanically measured because `jscpd` is absent; manual changed-line inspection found no 100-token/10-line clone family, re-inlined single-source constant, unused export, file, or dependency. The smallest optional analyzer is `jscpd`.
+- AQ-PERFORMANCE-B01 — low — Execution speed — no numeric timing budget was declared. Reviewer runs measured 2.304 seconds for 53 resume-state cases, 4.582 seconds for 78 subroutine-contract cases, 0.168 seconds for 6 hermeticity cases, and 0.289 seconds for 3 isolation cases; the added matrix is a fixed 8 × 2 loop with no unbounded work. Smallest remedy: declare a focused-suite timing budget if one is operationally required.
+
+### Review - A
+
+- Last review date: 2026-08-07
+- Checked by slot: A
+- Checker LLM: claude-opus-5[1m] (Claude Code session model)
+- Addendum authored by: A
+- Issue state: C-ready
+- Merge readiness: merge-ready, advanced to D-merge
+- Summary: No blocking findings. Worktree commit `e9b36ddf` changes exactly the five planned surfaces, the static proof and 16-cell matrix are non-vacuous against the live validator and role predicate, and every issue-owned gate reproduced zero-exit with only the exact D10 baseline on the two full gates.
+
+#### Fix Checklist
+
+- [x] No required fixes; contract items, regression sub-checklists, and verification evidence all reproduce.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-AGENT-MARKDOWN-A01 — low — Agent Markdown — `.claude/workflow/skill-shape-contract.md` measures 178 lines with no table of contents, above the roughly 100-line reference band in the advisory standards; this is unchanged pre-existing debt that the two-line edit does not worsen. Smallest remedy: add a short contents list in a separate issue.
+- AQ-PERFORMANCE-A01 — low — Execution speed — no numeric timing budget is declared for the hook suites. Reviewer-measured wall times were 2.290 s for 53 resume-state cases and 4.498 s for 78 subroutine-contract cases; the added matrix is a fixed eight-encoding × two-role loop with no unbounded or hoistable pure work. Smallest remedy: declare a focused-suite budget if one is operationally required.
+- AQ-READABILITY-A01 — low — Cognitive complexity — not measured; no Sonar-compatible cognitive-complexity analyzer is installed (`node_modules` contains no `eslint-plugin-sonarjs`). Smallest optional analyzer: `eslint-plugin-sonarjs`.
+- AQ-MAINTAINABILITY-A01 — low — Maintainability Index — not measured; Halstead Volume was not computed and no installed analyzer supplies the Visual Studio rebased inputs. Smallest optional remedy: a TypeScript Halstead/MI reporter.
+- AQ-DRY-A01 — low — Duplicate-line density — not mechanically measured; `jscpd` is absent from the installation. Manual inspection of the added lines found no clone family meeting both 100 tokens and 10 lines and no re-inlined single-source constant. Smallest optional analyzer: `jscpd`.
+- AQ-COMPLEXITY-A01 — low — Complexity evidence — independent manual McCabe recount reproduces `runParkDispatchCell` at cyclomatic 7, nesting 1, 45 physical lines (242-286), and 2 parameters; the matrix callback at 3/2/7/0; `mentionsBlueprintMode` at 2/0/4/1; the `find` predicate at 2 with 1 parameter; and the injected resolver at 1 with 0 parameters. No Tier-1 threshold (10/4/50/3) is exceeded. The one divergence from the Quality Self-Check is the resume-contract callback, measured 1 here because the advisory measurement rules exclude nullish coalescing, versus the conservatively reported 2; this matches slot B's AQ-COMPLEXITY-B01. Smallest remedy: correct that single evidence value.
+
+Dead code and churn found no threshold exceedance: every new type, constant, helper, and late `require` binding is consumed, and the change adds no export, file, dependency, schema value, or information-free comment. Elegance found no Ousterhout red flag or Beck simple-design violation. Python, CSS, HTML/accessibility, and web-performance bands are not applicable to this diff, which touches only TypeScript tests and Agent Markdown.
+
 ## Grounding Anchors
 
 - `.claude/docs/reference-index.md` — configured lookup map; relevant skill, workflow, and test rows were spot-checked against live surfaces.
@@ -279,3 +330,5 @@ Changed-file inventory and method: `git --no-pager diff --name-only`, `git --no-
 - 2026-08-07 — Implementation execution resumed the existing managed-worktree patch after planning D10 was amended, re-ran all focused suites, reproduced only the exact unchanged four-diagnostic full-gate baseline, and refreshed the advisory quality evidence for independent QA.
 - 2026-08-07 — Implementation repaired the mandatory QA findings by using a typed authorization source, adding a mutation-proven finalized-authorization anchor, stating bidirectional Blueprint continuity, and adding focused changed-test type evidence; all affected gates were rerun.
 - 2026-08-07 — Mandatory independent QA recorded a required-fix verdict: 15/21 main items and 8/8 regression items verified; four open fixes cover typed reentry evidence, the finalized-authorization static anchor, bidirectional admission prose, and refreshed quality evidence.
+- 2026-08-07 — Slot A (claude-opus-5[1m]) contract review: no blocking findings, merge-ready; 6 advisory items recorded; cognitive complexity, Maintainability Index, and duplicate-line density remain not measured because no compatible analyzer is installed, and no timing budget is declared.
+- 2026-08-07 — Slot B review by OpenAI API reviewer found no blocking findings and recorded merge-ready awaiting peer verdict; five advisory items remain, with cognitive complexity, Maintainability Index, duplicate density, and a numeric timing budget not measured or undeclared.
