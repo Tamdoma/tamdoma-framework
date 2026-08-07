@@ -217,7 +217,7 @@ Inputs like `business_info_path`, `ia_path`, and `design_system_path` point to s
 
 ### Outputs
 
-The `outputs` object must always include `log_path` and normally includes either `deliverable_path` OR `deliverable_dir`. A non-empty explicit `subroutines` selection may omit the deliverable only when every selected subroutine declares `handoff_output_mode: log-only`. Empty, mixed, undeclared, malformed, or locally planned selections retain the deliverable requirement. Every selected subroutine's explicit posture is validated regardless of selection order or whether a deliverable is present. Batch `work.items` handoffs always retain the `deliverable_dir` requirement.
+The `outputs` object must always include `log_path` and normally includes either `deliverable_path` OR `deliverable_dir`. A non-empty explicit `subroutines` selection is authoritative and may omit the deliverable only when every selected subroutine declares `handoff_output_mode: log-only`. With no selection, omission is allowed only when the resolved skill declares `output-type: log` and has no canonical subroutine Markdown catalog; catalog-bearing skills must author and select a real log-only target. Mixed, undeclared, malformed, and unresolved catalog-bearing selections retain the deliverable requirement. Every selected subroutine's explicit posture is validated regardless of selection order or whether a deliverable is present. Batch `work.items` handoffs always retain the `deliverable_dir` requirement after either exemption.
 
 | Field | Type | When to Use |
 |-------|------|-------------|
@@ -225,6 +225,8 @@ The `outputs` object must always include `log_path` and normally includes either
 | `deliverable_path` | string | Single-file output (one deliverable per handoff) |
 | `deliverable_dir` | string | Multi-file output (batch/parallel with `work.items`) |
 | `ownership` | string | Optional. Omit for the normal project-local path. Set `shared` for intentional shared promotion or `workspace` only as an explicit override. Pre-execution hooks resolve the effective value from: subroutine contract > explicit handoff value > skill manifest `output_scope: shared` > `workspace` fallback. Resolution source labels are `subroutine`, `skill`, `skill-manifest`, and `default`. |
+
+All output keys accept repository-relative paths under `/.spec/` or `/.temp/`. `deliverable_path` and `deliverable_dir` may instead equal or descend from the active named workspace artifact root derived from `/.spec/orchestrator/state.md`; `log_path` may not. Inactive workspaces, other workspace roots, and the `global` workspace remain invalid. Global blueprint artifact-root authority is not available; `FU-GLOBAL-ARTIFACT-ROOT` tracks that separate design problem.
 
 Subroutine frontmatter may declare only the closed posture value `handoff_output_mode: log-only`. A log-only subroutine may still report integration-owned scratch outputs, but its `outputs` list must not declare envelope keys named `deliverable_path` or `deliverable_dir`.
 

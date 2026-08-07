@@ -21,9 +21,9 @@ inputs:
       type: "path"
       description: "Previous phase handoff, only when a rule needs upstream comparison."
 outputs_written:
-  - path: "<run_root>/impeccable-audit.json"
+  - path: "[run_root]/impeccable-audit.json"
     description: "Structured design audit findings, waivers, pass-2 applicability, and verdict."
-  - path: "<run_root>/impeccable-audit.md"
+  - path: "[run_root]/impeccable-audit.md"
     description: "Human-readable design audit report."
 outputs: []
 ---

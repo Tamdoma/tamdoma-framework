@@ -92,7 +92,7 @@ inputs:
 
 `path_class` is an optional closed qualifier for `type: path`. The only supported value is `workspace-artifact-root`. Any other value, or any use on a non-path entry, is a manifest-structure error.
 
-A workspace artifact root names a real project artifact location. Its normalized path must equal the active workspace named by `/.spec/orchestrator/state.md` or descend from that workspace folder. Validation fails closed when the sentinel names no workspace or names `global`, which has no physical artifact root.
+A workspace artifact root names a real project artifact location. Its normalized path must equal the active workspace named by `/.spec/orchestrator/state.md` or descend from that workspace folder. Validation fails closed when the sentinel names no workspace or names `global`, which has no physical artifact root. This predicate is shared with output validation: `deliverable_path` and `deliverable_dir` may use the active named root without a caller-authored class field, while `log_path` remains restricted to `/.spec/` or `/.temp/`. Global artifact-root output authority remains unavailable under `FU-GLOBAL-ARTIFACT-ROOT`.
 
 ### Array Item Typing
 

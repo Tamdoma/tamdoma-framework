@@ -26,7 +26,7 @@ const {
 } = require('../infrastructure/handoff-resolver') as typeof import('../infrastructure/handoff-resolver');
 const { loadSubroutineInputs } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 const { validateHandoffSchema } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
-const { resetWorkspaceCache, resolveInRepo, rootSpecPath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+const { activeWorkspace, resetWorkspaceCache, resolveInRepo, rootSpecPath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 const { writeActiveWorkspaceState } = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
 const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 
@@ -74,6 +74,27 @@ function existsFromSet(paths: string[]): (repoRelativePath: string) => boolean {
 function setWorkspace(workspace: string | null): void {
   writeActiveWorkspaceState(STATE_PATH, workspace);
   fs.writeFileSync(CONFIG_PATH, ['---', 'mode: direct', '---'].join('\n'), 'utf8');
+}
+
+type OutputPathKey = 'log_path' | 'deliverable_path' | 'deliverable_dir';
+
+function draftWithOutputPath(key: OutputPathKey, value: string): ResolverReport {
+  const outputs: NonNullable<HandoffObject['outputs']> = {
+    log_path: '.spec/test/logs/path-policy.md',
+    deliverable_path: '.spec/test/deliverables/path-policy.md'
+  };
+  if (key === 'deliverable_dir') {
+    delete outputs.deliverable_path;
+  }
+  outputs[key] = value;
+
+  return draft({
+    skillName: 'test-subroutine-stub',
+    mode: 'direct',
+    manifest: { required: [] },
+    dependencyRegistry,
+    userOverlay: { outputs }
+  });
 }
 
 function setBlueprintState(blueprint: string, phase: string): void {
@@ -238,6 +259,72 @@ test('overlay objective and output path are preserved verbatim', () => {
   assertEqual(report.draft_handoff.objective, 'Custom objective', 'Objective should round-trip');
   assertEqual(report.draft_handoff.outputs?.deliverable_path, '/.spec/custom/out.md', 'Output path should round-trip');
   assertEqual(report.draft_handoff.inputs?.style_notes, 'Keep the client wording intact', 'Optional overlay input should round-trip');
+});
+
+test('resolver output overlay matches the complete spec, temp, and named-root key matrix', () => {
+  try {
+    setWorkspace('website');
+    for (const key of ['log_path', 'deliverable_path', 'deliverable_dir'] as const) {
+      for (const value of ['.spec/path-policy/out.md', '/.spec/path-policy/out.md', '.temp/path-policy/out.md', '/.temp/path-policy/out.md']) {
+        assertEqual(draftWithOutputPath(key, value).draft_handoff.outputs?.[key], value, `${key} should preserve ${value}`);
+      }
+    }
+    for (const key of ['deliverable_path', 'deliverable_dir'] as const) {
+      for (const value of ['website', 'website/', '/website', '/website/', 'website/project/out.md', '/website/project/out.md']) {
+        assertEqual(draftWithOutputPath(key, value).draft_handoff.outputs?.[key], value, `${key} should preserve active root ${value}`);
+      }
+    }
+    for (const value of ['website', 'website/logs/run.md', '/website/logs/run.md']) {
+      assertThrowsWith(() => draftWithOutputPath('log_path', value), 'Invalid output path for outputs.log_path', `log_path should reject ${value}`);
+    }
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('resolver output overlay rejects inactive, global, missing, and arbitrary roots', () => {
+  const cases: Array<{ workspace: string | null; value: string }> = [
+    { workspace: 'website', value: 'seo/' },
+    { workspace: 'website', value: 'websites/project' },
+    { workspace: 'global', value: 'global/project' },
+    { workspace: null, value: 'website/project' },
+    { workspace: 'website', value: 'arbitrary/project' }
+  ];
+  try {
+    for (const testCase of cases) {
+      setWorkspace(testCase.workspace);
+      for (const key of ['deliverable_path', 'deliverable_dir'] as const) {
+        assertThrowsWith(() => draftWithOutputPath(key, testCase.value), `Invalid output path for outputs.${key}`, `${key} should reject ${testCase.value}`);
+      }
+    }
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('resolver accepts seo deliverables and refuses seo logs', () => {
+  try {
+    setWorkspace('seo');
+    for (const key of ['deliverable_path', 'deliverable_dir'] as const) {
+      assertEqual(draftWithOutputPath(key, 'seo/').draft_handoff.outputs?.[key], 'seo/', `${key} should preserve seo/`);
+    }
+    assertThrowsWith(() => draftWithOutputPath('log_path', 'seo/logs/run.md'), 'Invalid output path for outputs.log_path', 'seo log_path should remain restricted');
+  } finally {
+    restoreWorkspace();
+  }
+});
+
+test('workspace cache reset reverses the named-root output verdict after sentinel replacement', () => {
+  try {
+    setWorkspace('website');
+    assertEqual(activeWorkspace(), 'website', 'First workspace should warm the cache');
+    writeActiveWorkspaceState(STATE_PATH, 'seo');
+
+    assertThrowsWith(() => draftWithOutputPath('deliverable_dir', 'website/'), 'Invalid output path for outputs.deliverable_dir', 'Prior workspace root should be rejected');
+    assertEqual(draftWithOutputPath('deliverable_dir', 'seo/').draft_handoff.outputs?.deliverable_dir, 'seo/', 'Replacement workspace root should be accepted');
+  } finally {
+    restoreWorkspace();
+  }
 });
 
 test('missing overlay path becomes ambiguous without blueprint substitution', () => {

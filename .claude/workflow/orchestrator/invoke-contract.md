@@ -88,6 +88,8 @@ Step 3 input verification always runs before the handoff is written. At spawn ti
 
 ### Step 5: Write the Handoff
 
+Write `outputs.log_path` under `/.spec/` or `/.temp/`. Deliverable keys may use those classes or the active named workspace artifact root established in Step 2; `global`, inactive, other-workspace, and caller-supplied roots are not authority. A non-empty target selection controls output posture, while the no-selection log bridge applies only to catalog-free `output-type: log` skills. Batch `work.items` always requires `outputs.deliverable_dir`.
+
 Create the handoff JSON at the active runtime handoff location:
 
 - no active workspace: `/.spec/orchestrator/handoffs/[id].json`

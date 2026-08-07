@@ -5,8 +5,8 @@ Tamdoma is an AI-powered project factory. You describe what you want built (webs
 ## Three Zones
 
 - `.claude/` — **The engine.** Skills, blueprints, hooks, orchestrator. You don't edit this; it runs things.
-- `.spec/` — **The memory.** All project state, deliverables, logs, brand info, and orchestrator state live here.
-- Root folders (such as `website/` or `docs/`) — **The output.** Final shipped product.
+- `.spec/` — **The memory.** Project state, logs, brand info, and shared or intermediate workspace deliverables live here.
+- Root folders (such as `website/` or `docs/`) — **The output.** Final shipped artifacts for the active named workspace live here.
 
 The six protected root artifacts cross these broad zones: `admin-fetchmerge`
 resolves their co-ownership and provenance rules before committing. The
@@ -100,6 +100,7 @@ After init, the orchestrator runs phases in order.
 
 - **Shared** (`.spec/shared/deliverables/`) — Cross-project assets like brand tokens (colors, fonts, spacing). Any workspace can read these.
 - **Workspace** (`.spec/workspaces/<name>/deliverables/`) — Project-specific outputs (site maps, mockups, design components). Skills read shared assets and write workspace-specific deliverables.
+- **Final named-workspace artifacts** (`<active artifact_root>/`) — Shipped outputs may use `outputs.deliverable_path` or `outputs.deliverable_dir` beneath the active named workspace root. This authority does not apply to logs, global workspaces, inactive workspaces, or caller-invented roots.
 
 ## State Structure
 
