@@ -167,8 +167,21 @@ function parseStringArray(value: JsonValue | undefined, field: string, path: str
   return value as string[];
 }
 
-function parseNonEmptyStringArray(value: JsonValue | undefined, field: string, path: string): string[] {
+/**
+ * Evidence arrays carry path and literal anchors, and the verifier matches literals by substring.
+ * An empty or whitespace-only member occurs in every file, so it would satisfy `present` without
+ * proving anything and fail `absent` unconditionally; both are refused before they reach the check.
+ */
+function parseAnchorArray(value: JsonValue | undefined, field: string, path: string): string[] {
   const entries = parseStringArray(value, field, path);
+  if (entries.some((entry) => entry.trim() === '')) {
+    throw invalid(path, `${field} must not contain empty or whitespace-only members`);
+  }
+  return entries;
+}
+
+function parseNonEmptyAnchorArray(value: JsonValue | undefined, field: string, path: string): string[] {
+  const entries = parseAnchorArray(value, field, path);
   if (entries.length === 0) throw invalid(path, `${field} must not be empty`);
   return entries;
 }
@@ -205,10 +218,16 @@ function parseEditEvidence(
   round: { touchedFiles: readonly string[]; disposition: ClosureDisposition; appliedText: string | undefined }
 ): EditEvidence {
   if (!isJsonObject(value)) throw invalid(path, `${field} must be an object`);
-  const paths = parseNonEmptyStringArray(value.paths, `${field}.paths`, path);
+  const paths = parseNonEmptyAnchorArray(value.paths, `${field}.paths`, path);
   for (const evidencePath of paths) assertEvidencePathShape(evidencePath, `${field}.paths`, path, round.touchedFiles);
-  const present = parseNonEmptyStringArray(value.present, `${field}.present`, path);
-  const absent = value.absent === undefined ? [] : parseStringArray(value.absent, `${field}.absent`, path);
+  const present = parseNonEmptyAnchorArray(value.present, `${field}.present`, path);
+  const absent = value.absent === undefined ? [] : parseAnchorArray(value.absent, `${field}.absent`, path);
+  for (const removed of absent) {
+    const subsuming = present.find((literal) => literal.includes(removed));
+    if (subsuming !== undefined) {
+      throw invalid(path, `${field}.absent literal ${JSON.stringify(removed)} is a substring of ${field}.present literal ${JSON.stringify(subsuming)}; a correct edit leaves it present, so widen the absent anchor with surrounding source or route the entry to needs_operator`);
+    }
+  }
   if (round.disposition === 'applied_content') {
     assertContentPathCoverage(paths, field, path, round.touchedFiles);
     if (!present.includes(round.appliedText!)) {
@@ -320,7 +339,7 @@ function isAppliedEntry(entry: AppliedAnnotationsEntry): entry is AppliedAnnotat
 }
 
 /** Raw file text paired with its entity-decoded view, decoded once per file at the boundary. */
-export interface ObservedContent {
+interface ObservedContent {
   raw: string;
   decoded: string;
 }

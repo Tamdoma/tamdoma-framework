@@ -74,6 +74,8 @@ Only after Step 4 succeeds, atomically append one round to the existing `applied
 
 `edit_evidence.paths` name Astro source owners only, never `dist/`, and every one must be a member of this round's `touched_files`. Write the literals in the raw form they take in the source you edited; never escape them per surface. The checker matches every literal against both the raw and the entity-decoded view of every listed file. For `applied_content`, one member of `present` must equal `applied_text` verbatim, and `absent` must be non-empty for both applied dispositions; both are refused at parse rather than trusted.
 
+No `absent` literal may be a substring of any `present` literal of the same entry, and no member of `paths`, `present`, or `absent` may be empty or whitespace-only. Both are refused at parse. The substring rule matters when the replacement extends the replaced text — `Ship faster` becoming `Ship faster and further` — because the bare replaced text survives inside the correct edit and would refuse it on every re-run. Widen the `absent` literal with enough surrounding source that it cannot survive the edit, or route the entry to `needs_operator` under the no-derivable-anchor rule in Step 3.
+
 Write via temp file plus rename. Report that path as `applied_annotations_path` and the exact sorted project-relative `affected_files` for `review_deploy`. Never stage, commit, push, or resolve Lens here; those operations belong to the deploy and connector skills.
 
 ## Return

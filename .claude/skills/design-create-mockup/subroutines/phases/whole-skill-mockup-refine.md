@@ -205,6 +205,8 @@ The runner refuses the round at parse — not at resolve — when any of these d
 - For `applied_content`, `paths` contain every `.html`/`.htm` member of `touched_files` plus at least one non-`.html` member — the `["final.html", "<writer deliverable>"]` pair above.
 - For `applied_content`, one member of `present` equals `applied_text` verbatim, so the round cannot describe one edit and anchor another.
 - For both applied dispositions, `absent` is present and non-empty. Capture the pre-edit literal in Step 6 or Step 7 before the edit lands; it cannot be reconstructed afterward.
+- No `absent` literal is a substring of any `present` literal of the same entry. When the replacement extends the replaced text — `Ship faster` becoming `Ship faster and further` — the bare replaced text survives inside the correct edit and would refuse it forever. Widen the `absent` literal with enough surrounding source that it cannot survive, or route the entry to `needs_operator` under the rule below.
+- Members of `paths`, `present`, and `absent` are non-empty and not whitespace-only. An empty literal occurs in every file, so it proves nothing.
 
 An applied annotation for which no literal anchor is derivable is not resolvable and its disposition is `needs_operator`, not `applied_design` or `applied_content`.
 

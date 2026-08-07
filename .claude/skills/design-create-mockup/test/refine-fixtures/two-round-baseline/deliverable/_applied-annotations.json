@@ -11,14 +11,24 @@
           "id": "a1",
           "fingerprint": "a4cf85adad581c5bd9c6f1701771654be4b1bf8a7243712c3921cb99e3381f09",
           "disposition": "applied_design",
-          "section_ids": ["hero"]
+          "section_ids": ["hero"],
+          "edit_evidence": {
+            "paths": ["final.html"],
+            "present": ["background: #0f2440"],
+            "absent": ["background: #1e3a5f"]
+          }
         },
         {
           "id": "a2",
           "fingerprint": "787a8d80c1dabed8a5f685122d9993abbf4513e56d81f9db1db09df7fa6b8a39",
           "disposition": "applied_content",
           "applied_text": "We guarantee same-day service for every emergency call placed before noon.",
-          "section_ids": ["services"]
+          "section_ids": ["services"],
+          "edit_evidence": {
+            "paths": ["final.html", "homepage.md"],
+            "present": ["We guarantee same-day service for every emergency call placed before noon."],
+            "absent": ["We aim to offer same-day service when schedules allow."]
+          }
         },
         {
           "id": "a3",
@@ -36,7 +46,12 @@
           "id": "a5",
           "fingerprint": "1d3c57164b8a6ba542d4ab78ee338f19e7178b5d0277445c79b9f43481bcd091",
           "disposition": "applied_design",
-          "section_ids": ["hero"]
+          "section_ids": ["hero"],
+          "edit_evidence": {
+            "paths": ["final.html"],
+            "present": ["https://cdn.example.com/img/hero-2.jpg"],
+            "absent": ["src=\"img/hero-1.jpg\""]
+          }
         },
         {
           "id": "a6",

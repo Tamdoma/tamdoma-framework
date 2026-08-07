@@ -360,7 +360,37 @@ describe('Lens closure proof parser', () => {
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_design',
       edit_evidence: { paths: ['final.html'], present: ['new'] }
-    }, ['final.html'])), 'edit_evidence.absent must be a non-empty array']
+    }, ['final.html'])), 'edit_evidence.absent must be a non-empty array'],
+    ['an empty present literal that would match every file', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: [''], absent: ['old'] }
+    }, ['final.html'])), 'edit_evidence.present must not contain empty or whitespace-only members'],
+    ['an empty absent literal that would fail every file', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: ['new'], absent: [''] }
+    }, ['final.html'])), 'edit_evidence.absent must not contain empty or whitespace-only members'],
+    ['a whitespace-only present literal', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: ['   '], absent: ['old'] }
+    }, ['final.html'])), 'edit_evidence.present must not contain empty or whitespace-only members'],
+    ['an empty evidence path', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: [''], present: ['new'], absent: ['old'] }
+    }, [''])), 'edit_evidence.paths must not contain empty or whitespace-only members'],
+    ['an absent literal subsumed by a present literal', manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: { paths: ['final.html'], present: ['Ship faster and further'], absent: ['Ship faster'] }
+    }, ['final.html'])), 'absent literal "Ship faster" is a substring of rounds[0].entries[0].edit_evidence.present literal "Ship faster and further"']
   ])('rejects %s', (_label, text, expectedDetail) => {
     let thrown: LensClosureProofError | null = null;
     try {
@@ -384,6 +414,25 @@ describe('Lens closure proof parser', () => {
     }, ['src/pages/index.astro']));
     expect(parseAppliedAnnotationsManifest(text, '/proof.json').rounds[0]!.entries[0]!.edit_evidence?.paths)
       .toEqual(['src/pages/index.astro']);
+  });
+
+  test('a text-extension edit authorizes once its absent anchor is widened past the replacement', () => {
+    const text = manifestText(singleEntryManifest({
+      id: 'ann_1',
+      fingerprint: FINGERPRINT_X,
+      disposition: 'applied_design',
+      edit_evidence: {
+        paths: ['final.html'],
+        present: ['Ship faster and further'],
+        absent: ['Ship faster</p>']
+      }
+    }, ['final.html']));
+    const manifest = parseAppliedAnnotationsManifest(text, '/proof.json');
+    const authorized = authorizeClosure(manifest, 'ann_1', {
+      appliedAnnotationsPath: '/proof.json',
+      observedContent: observedMap({ 'final.html': '<p>Ship faster and further</p>\n' })
+    });
+    expect(authorized.verifiedPaths).toEqual(['final.html']);
   });
 
   test('a legacy manifest with no edit_evidence still parses; only authorization refuses it', () => {
@@ -415,6 +464,31 @@ describe('Lens closure proof parser', () => {
       reason: 'no derivable literal anchor'
     }, ['final.html']));
     expect(parseAppliedAnnotationsManifest(text, '/proof.json').rounds[0]!.entries[0]!.disposition).toBe('needs_operator');
+  });
+
+  /**
+   * The mockup producer's shipped reference round, checked against the parser that guards resolve.
+   * Its own fixture runner re-implements the shape rules; this pins the round to the real gate, so a
+   * producer contract the runner would refuse cannot ship green.
+   */
+  test('the mockup producer reference round parses and authorizes against its own deliverable bytes', () => {
+    const fixtureRoot = path.join(process.cwd(), '.claude/skills/design-create-mockup/test/refine-fixtures/two-round-baseline');
+    const manifestPath = path.join(fixtureRoot, 'deliverable/_applied-annotations.json');
+    const raw = fs.readFileSync(manifestPath, 'utf8');
+    expect(parseAppliedAnnotationsManifest(raw, manifestPath).rounds).toHaveLength(2);
+    const firstRoundOnly = JSON.parse(raw) as { rounds: unknown[] };
+    const manifest = parseAppliedAnnotationsManifest(
+      JSON.stringify({ ...firstRoundOnly, rounds: [firstRoundOnly.rounds[0]] }),
+      manifestPath
+    );
+    const observed = observedMap({
+      'final.html': fs.readFileSync(path.join(fixtureRoot, 'deliverable/final.html'), 'utf8'),
+      'homepage.md': fs.readFileSync(path.join(fixtureRoot, 'content/homepage.md'), 'utf8')
+    });
+    for (const annotationId of ['a1', 'a2', 'a5']) {
+      expect(authorizeClosure(manifest, annotationId, { appliedAnnotationsPath: manifestPath, observedContent: observed }).editEvidence)
+        .toBeDefined();
+    }
   });
 
   test('rejects missing and non-applied latest-round ids without falling back to an older round', () => {
