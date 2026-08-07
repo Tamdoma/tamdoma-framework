@@ -27,6 +27,7 @@ import {
   PrepEvidence,
   PrepHandoff,
   PrecutoverSnapshot,
+  PersistProjectDeployBuildResource,
   PROJECT_DEPLOY_OWNED_REGIONS,
   ProjectDeployBuildIdentifiers,
   ProjectDeployConfig,
@@ -481,14 +482,12 @@ const firstBuildToken = async (client: ReturnType<typeof createCfRestClient>, ac
   return tokens[0]?.build_token_uuid ?? halt("BUILDS_TOKEN_MISSING", "no Workers Builds token available", "validation/preflight");
 };
 
-type BuildResourceKey = keyof ProjectDeployBuildIdentifiers;
-
-const persistBuildResource = async (
-  configPath: string,
-  config: ProjectDeployConfig,
-  key: BuildResourceKey,
-  value: string,
-): Promise<ProjectDeployConfig> => {
+const persistBuildResource: PersistProjectDeployBuildResource = async (
+  configPath,
+  config,
+  key,
+  value,
+) => {
   const builds: ProjectDeployConfig["builds"] = { ...config.builds, [key]: value };
   const nextConfig: ProjectDeployConfig = { ...config, builds };
   await writeYamlAtomic(configPath, nextConfig, projectDeploySchema);

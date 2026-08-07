@@ -74,6 +74,15 @@ export type ProjectDeployConfig = {
   };
 };
 
+export type ProjectDeployBuildResourceKey = keyof ProjectDeployBuildIdentifiers;
+
+export type PersistProjectDeployBuildResource = (
+  configPath: string,
+  config: ProjectDeployConfig,
+  key: ProjectDeployBuildResourceKey,
+  value: string,
+) => Promise<ProjectDeployConfig>;
+
 type ProjectDeployOwnedRegionDefinition = {
   readonly path: readonly string[];
   readonly presence: "required" | "optional";

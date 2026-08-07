@@ -110,6 +110,43 @@ const writeYaml = async (filePath: string, value: object): Promise<void> => {
   await writeFile(filePath, dump(value, { lineWidth: 120, noRefs: true }));
 };
 
+const compileStrictTypeScriptFixture = async (source: string): Promise<{ exitCode: number; output: string }> => {
+  const fixturePath = path.join(
+    ".claude",
+    "skills",
+    "dev-cf-workers-deploy",
+    "test",
+    `.contracts-negative-${process.pid}-${Date.now()}.ts`,
+  );
+  await writeFile(fixturePath, source);
+  const compiler = Bun.spawn([
+    "bunx",
+    "tsc",
+    "--noEmit",
+    "--strict",
+    "--target",
+    "ES2022",
+    "--module",
+    "ESNext",
+    "--moduleResolution",
+    "bundler",
+    "--skipLibCheck",
+    "--esModuleInterop",
+    "--types",
+    "bun",
+    "--pretty",
+    "false",
+    fixturePath,
+  ], { stdout: "pipe", stderr: "pipe" });
+  const [exitCode, stdout, stderr] = await Promise.all([
+    compiler.exited,
+    new Response(compiler.stdout).text(),
+    new Response(compiler.stderr).text(),
+  ]);
+  await rm(fixturePath);
+  return { exitCode, output: `${stdout}${stderr}` };
+};
+
 const readinessDependencies = ({
   resolver_target = "fixture-site.tamdoma.workers.dev",
   sni_covers_host = true,
@@ -789,6 +826,28 @@ test("owned-region manifest matches lifecycle ownership and resolves every schem
   );
 });
 
+test("contracts reject incomplete provisioned builds and provisioned persistence keys", async () => {
+  const result = await compileStrictTypeScriptFixture(`import type { PersistProjectDeployBuildResource, ProjectDeployConfig } from "../scripts/libraries/contracts";
+
+declare const config: ProjectDeployConfig;
+declare const persistBuildResource: PersistProjectDeployBuildResource;
+
+// @ts-expect-error provisioned builds require every identifier.
+const incompleteBuilds: ProjectDeployConfig["builds"] = {
+  provisioned: true,
+  repo_connection_uuid: "repo-connection-1",
+  production_trigger_uuid: "production-trigger-1",
+  preview_trigger_uuid: "preview-trigger-1",
+};
+
+// @ts-expect-error provisioned is a completion marker, not a string resource key.
+void persistBuildResource("deploy.yaml", config, "provisioned", "true");
+void incompleteBuilds;
+`);
+
+  expect(result).toEqual({ exitCode: 0, output: "" });
+});
+
 test("prep rejects an existing artifact missing required builds", async () => {
   const fixture = await createFixture("prep-rejects-missing-builds");
   await writeYaml(fixture.projectConfigPath, { _schema_version: "1.0.0" });
@@ -823,23 +882,41 @@ test("prep rejects each malformed optional owned region", async () => {
   const fixtures = [
     {
       region: "go_live.config_sync_smoke",
+      validationToken: "durability_model",
       artifact: { builds: {}, go_live: { config_sync_smoke: { observed_at: 7 } } },
     },
     {
       region: "review",
+      validationToken: "wrapper_path",
       artifact: { builds: {}, review: { mode: "on" } },
     },
   ];
   for (const entry of fixtures) {
     const fixture = await createFixture(`prep-rejects-malformed-${entry.region.replaceAll(".", "-")}`);
+    await runPrep(fixture.prepHandoffPath);
+    const wrapperPath = path.join(fixture.projectRoot, "lens-review-worker.mjs");
+    const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
+    const wrapperBefore = await readFile(wrapperPath);
+    const wranglerBefore = await readFile(wranglerPath);
     await writeYaml(fixture.projectConfigPath, { _schema_version: "1.0.0", ...entry.artifact });
-    await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+    const configBefore = await readFile(fixture.projectConfigPath);
+    const error = await runPrep(fixture.prepHandoffPath).then(
+      () => { throw new Error("expected malformed optional region halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect(error).toMatchObject({
       code: "INVALID_CONFIG",
       context: {
         config_path: fixture.projectConfigPath,
         region: entry.region,
       },
     });
+    expect(error.context.validation_errors).toContain(entry.validationToken);
+    expect(await readFile(wrapperPath)).toEqual(wrapperBefore);
+    expect(await readFile(wranglerPath)).toEqual(wranglerBefore);
+    expect(await readFile(fixture.projectConfigPath)).toEqual(configBefore);
   }
 });
 
@@ -1514,6 +1591,11 @@ test("project config schema rejects provisioned builds missing every identifier"
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   await writeYaml(fixture.projectConfigPath, { ...config, builds: { provisioned: true } });
   let externalCalls = 0;
+  let spawnCalls = 0;
+  Bun.spawn = ((..._args: Parameters<typeof Bun.spawn>): ReturnType<typeof Bun.spawn> => {
+    spawnCalls += 1;
+    throw new Error("unexpected spawned process");
+  }) as typeof Bun.spawn;
   globalThis.fetch = (async () => {
     externalCalls += 1;
     throw new Error("unexpected external mutation");
@@ -1533,6 +1615,7 @@ test("project config schema rejects provisioned builds missing every identifier"
   for (const key of ["repo_connection_uuid", "production_trigger_uuid", "preview_trigger_uuid", "build_token_uuid"]) {
     expect(error.context.validation_errors).toContain(key);
   }
+  expect(spawnCalls).toBe(0);
   expect(externalCalls).toBe(0);
 });
 
