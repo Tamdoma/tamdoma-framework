@@ -1,26 +1,109 @@
 # Position
 
-Pending independent implementation position for slot b.
+The planning decision is implementable without changing its architecture: keep the registry unchanged, resolve API authority strictly, resolve git transport ambient-first, and pass one transport route through push and verification. The implementation brief should preserve that shape, but it must make four execution details explicit before synthesis.
+
+**1. Hoisted route resolution needs its own dependency seam.** Today `runReviewDeploy` tests replace `commitExactFiles`, `pushProductionBranch`, and `verifyRemoteProductionCommit`; neither `ReviewDeployDependencies` nor `GoLiveDependencies` can replace a resolver that runs before those helpers (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::ReviewDeployDependencies`, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::GoLiveDependencies`). If D12 hoists a real `git remote -v` call into `runReviewDeploy` without adding `resolveGithubTransportRoute?: typeof resolveGithubTransportRoute`, ordinary deploy-core fixtures will consult the host checkout before their fakes are reached. The route resolver should separately retain the existing library convention of accepting `git?: GitCommandRunner`, so URL, qualification, and argv tests stay at the transport-library layer (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::GitCommandRunner`).
+
+**2. The production trigger must be validated early, but it must not be passed into `expectedReviewCommit`.** The current function only commits exact files, pushes, and verifies the remote tip; the trigger UUID is consumed later by `client.triggerBuild` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::expectedReviewCommit`, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::runReviewDeploy`). D12's safety outcome is achieved by binding `productionTriggerUuid` before the first config write and retaining it in `runReviewDeploy`. Threading that unrelated value through `expectedReviewCommit` would create an unused coupling and make the helper appear responsible for a build operation it does not perform.
+
+**3. Discovery failures and mutation failures require different git handling.** `requireGit` converts every non-zero result into `GITHUB_PUSH_FAILED`, while D5-D6 require a failed `remote -v` or ambient `ls-remote` probe to remain data that can select the token route (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::requireGit`). Route discovery and probing must therefore call the injected runner directly, redact the captured output, and classify the exit code without using `requireGit`. After a route is selected, push and verification remain strict and must not fall through to another authority.
+
+**4. Route construction is the secret-registration boundary for both token sources.** `readSecret` registers a successfully read environment value, but `provisionRepository` receives a token as a direct argument and the existing redaction test passes a literal token without calling `readSecret` (`.claude/skills/_shared/libraries/secret-env/index.ts::readSecret`, `.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::provisionRepository`, `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts::repo provisioning redacts token-bearing spawned git output`). The token-route constructor must call `registerSecret` even when the candidate came from D9's already-held API token. Only then is it safe to delete registration from `pushProductionBranch` and `verifyRemoteProductionCommit`.
+
+One smaller clarification belongs in the implementation plan: D11 diagnostics cannot be added “at the call site” after `requireGit` has already thrown. Extend the strict git helper with a required typed failure-context argument, passing an empty object from exact-file commit calls and route diagnostics from transport calls; this preserves one redaction-and-halt path without introducing catch-and-rethrow logic (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::requireGit`, `.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::commitExactFiles`).
 
 # Recommended Direction
 
-Pending independent implementation position for slot b.
+Implement bottom-up in six slices so every call-site change consumes a completed lower-level contract.
+
+**Slice 1 — Pure identity and qualification functions in `repo-provision.ts`.** Parse `git remote -v` output into remote-name rows, normalize supported GitHub URL forms, compare normalized repository identities, require every row for a selected name to match, and choose `origin` then lexical order. Keep parsing pure; only the resolver invokes git. This reshapes the existing deploy-owned repository primitive rather than adding a parallel module (`.claude/docs/reference-index.md:190`, `.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts`).
+
+Normalize both the parsed URL identity and `config.repo.owner/name` to the same canonical casing before comparison. The planning invariant is repository identity, not spelling, and the selected remote still remains bounded by the configured owner/name.
+
+**Slice 2 — Authority resolvers and route production.** Replace `resolveGithubToken` with non-nullable `requireGithubApiToken` for REST consumers. Add one exported `resolveGithubTransportRoute` that accepts repository identity, branch, project root, account token-field metadata, dry-run state, optional held-token candidate, injected git runner, and typed unavailable-context additions. It performs local qualification, ambient probe, lazy secret read or held-token use, and the final transport-authority refusal in that order. The current nullable resolver has no authority dimension and turns a named-but-unresolvable variable into `MISSING_ENV` (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::resolveGithubToken`).
+
+The resolver should own the base `GITHUB_TRANSPORT_AUTH_UNAVAILABLE` context. Callers provide only context specific to their phase, such as `review_mode_active: true`; they should not reconstruct owner, repository, probe, or token-field diagnostics independently. This keeps the transport refusal in one place while preserving the review-off signal carried by the current halt (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::turnReviewModeOff`).
+
+**Slice 3 — Transport consumers and provisioning.** Change `pushProductionBranch` and `verifyRemoteProductionCommit` to accept `GithubTransportRoute`, return immediately for `dry-run`, and use the route's remote argument for real git operations. Route `provisionRepository` through the same resolver with its direct API token as the held-token candidate. Preserve the current fast-forward and divergence branches byte-for-byte except for route plumbing and diagnostic context (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::pushProductionBranch`).
+
+**Slice 4 — Setup and deploy call sites.** Branch `runProvisionHandoff` on `account.github_token_env === undefined`, preserving the manual `repo_id` path and resolving API authority strictly when the field exists (`.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts::runProvisionHandoff`). In `runReviewDeploy`, resolve the route and bind `productionTriggerUuid` before `writeYamlAtomic` and `writeFile`, then pass only the route into `expectedReviewCommit`. In `turnReviewModeOff`, keep the current early return for review-already-off, then resolve the route before `persistReviewOffSource` writes `wrangler.jsonc` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::runReviewDeploy`, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::turnReviewModeOff`).
+
+**Slice 5 — Tests and synchronized halt surfaces.** Update `HALT_CODES`, the deploy-error schema enum, and quickref halt list together because one existing test compares all three (`.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts::deploy error schema halt enum matches runtime halt codes`). Add resolver-level fake-git tests for normalization, total fetch/push qualification, deterministic selection, dry-run, ambient probe success, failed-probe token selection, refusal context, and redaction. Keep deploy-core tests focused on ordering and propagation by injecting resolved route objects.
+
+**Slice 6 — Type-check wiring and prose.** Extend the existing `test:migrate-deploy-workers:typecheck` command rather than creating another type-check lane; it currently names only `cf-rest.ts` from the Workers deploy tree (`package.json:test:migrate-deploy-workers:typecheck`). Reconcile the deploy skill, quickref, operator secret setup guide, setup doctor wording, and reference-index row only after the executable contract is stable (`.claude/skills/dev-cf-workers-deploy/SKILL.md::Invariants`, `.claude/skills/dev-cf-workers-deploy/kit/quickref.md:29`, `.claude/docs/secret-env-operator-setup.md`).
 
 # Risks
 
-Pending independent implementation position for slot b.
+**Blocker — host-dependent tests if the resolver is not injectable.** Review fixtures replace every existing git-using helper and therefore do not create a repository-specific remote transcript; a newly hoisted non-injected resolver would escape the fixture boundary (`.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts::successfulReviewDependencies`). Add the resolver seam before changing ordering.
+
+**High — precondition tests can accidentally erase post-mutation guarantees.** The missing-token test currently asserts the old half-enabled review state, while `BUILD_POLL_FAILED`, `REVIEW_WIDGET_PROBE_FAILED`, and `REMOTE_COMMIT_MISMATCH` intentionally use the shared “keeps mode on” helper after mutation (`.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts::review_deploy rejects missing GitHub credentials before committing`, `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts::expectReviewDeployFailureKeepsModeOn`). Invert only the prerequisite cases; do not rewrite the shared post-mutation helper.
+
+**High — direct-token redaction can regress while environment-token tests remain green.** A route created from `readSecret` is registered automatically, but D9's held-token candidate is not. A test must exercise the direct candidate and assert both thrown text and captured git output contain `<redacted>` rather than the literal (`.claude/skills/_shared/libraries/secret-env/index.ts::registerSecret`, `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts::repo provisioning redacts token-bearing spawned git output`).
+
+**Medium — a probe failure must not be mistaken for permission to retry a failed push.** The resolver may move from a failed ambient read probe to a token route, but once an ambient route is selected the current push operation must either succeed or halt. `pushProductionBranch` already has deliberate non-fast-forward refusal semantics that must remain unchanged (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::pushProductionBranch`).
+
+**Medium — review-off route resolution must stay below the no-op return.** `turnReviewModeOff` currently returns before token resolution when review mode is not on; moving resolution above that branch would make unrelated go-live runs require transport authority (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::turnReviewModeOff`).
+
+**Medium — dry-run evidence can overstate credential readiness.** D7 deliberately permits dry-run when no remote qualifies but a token field is configured, without reading that variable. Tests and docs must describe this as shape validation, not proof that the configured token currently resolves.
+
+**Low — `x-access-token` absence can pass vacuously.** Ambient-route tests must positively assert that git received the selected remote name in addition to asserting that no argv contains a credential-bearing URL.
 
 # Simpler Alternative
 
-Pending independent implementation position for slot b.
+The smallest code diff would thread `git?: GitCommandRunner` through `ReviewDeployDependencies` and `GoLiveDependencies` instead of adding a resolver dependency. That makes the hoisted operation mockable with one low-level seam.
+
+I do not recommend it. Every deploy-core test would need to model `remote -v` and `ls-remote` transcripts even when it is testing build polling, review-state persistence, or widget behavior. An injected route resolver matches the dependency style already used by that layer and leaves git protocol tests beside `repo-provision.ts`, where the existing commit, push, provisioning, and remote-verification tests already live (`.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::ReviewDeployDependencies`).
+
+Do not simplify further by resolving transport separately inside push and verification. That duplicates probes and permits the route to change between the mutation and its proof, contradicting D4's one-route-per-action contract.
 
 # Checklist
 
-Pending independent implementation position for slot b.
+**Transport core**
+
+- [ ] Add pure GitHub URL normalization and `git remote -v` parsing in `repo-provision.ts`; canonicalize both observed and configured identity and reject non-GitHub or unparseable rows. Basis: D5. Verify: table-driven cases for SSH, HTTPS, userinfo, `.git`, mixed casing, malformed input, and non-GitHub hosts.
+- [ ] Qualify a remote name only when all of its fetch/push rows match; prefer `origin`, then lexical order. Basis: D5. Verify: fake rows for matching fetch/mismatched push, duplicate qualifying names, and no qualifying names.
+- [ ] Add `GithubTransportRoute` and the injectable `resolveGithubTransportRoute`. Basis: D4-D7. Verify: a fake runner proves `remote -v` precedes the ambient probe, and that token lookup is not reached after probe success.
+- [ ] Keep discovery on the raw runner and redact its stdout/stderr before any diagnostic is retained. Basis: D6. Verify: non-zero discovery/probe results select the token/refusal path rather than throwing `GITHUB_PUSH_FAILED`.
+- [ ] Register every token-route candidate at route construction, including D9's direct held-token input. Basis: D8-D9. Verify: the literal-token redaction test remains non-vacuous and green.
+- [ ] Replace `resolveGithubToken` with `requireGithubApiToken`. Basis: D2. Verify: no REST consumer accepts `string | null`.
+
+**Consumers and ordering**
+
+- [ ] Change push and remote verification to consume the same route object and remove their `github_token`/`dry_run` inputs. Basis: D4, D8. Verify: referential-equality assertions at the deploy call sites and no ambient argv contains `x-access-token`.
+- [ ] Extend strict git failure context so D11 route diagnostics are present before `requireGit` throws. Basis: D11. Verify: an ambient failure with a configured-but-unused token records route kind and the deliberate non-use statement.
+- [ ] Route `provisionRepository` with its held API token as the fallback candidate. Basis: D9. Verify: a no-remote greenfield case uses the token route and keeps REST behavior unchanged.
+- [ ] Preserve `runProvisionHandoff`'s field-absence `repo_id` branch and add the named-but-empty `MISSING_ENV` case. Basis: D3. Verify: `bun test .claude/skills/dev-cf-workers-setup/test/setup-core.test.ts`.
+- [ ] Add `resolveGithubTransportRoute` to both deploy dependency types and their successful fixtures. Basis: D6, D12. Verify: deploy tests do not invoke host git while transport-library tests use only injected runners.
+- [ ] Bind route and `productionTriggerUuid` before the first review-deploy write; pass only route into `expectedReviewCommit`. Basis: D12. Verify: missing transport authority and missing trigger each leave project config and `wrangler.jsonc` byte-identical.
+- [ ] Resolve review-off transport after the review-already-off return and before `persistReviewOffSource`. Basis: D10, D12. Verify: refusal retains `review_mode_active: true` and leaves `wrangler.jsonc` unchanged.
+
+**Halt, regression, and documentation surfaces**
+
+- [ ] Add `GITHUB_TRANSPORT_AUTH_UNAVAILABLE` to runtime, schema, and quickref in the same change. Basis: D10. Verify: `bun test .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` passes the existing synchronization test.
+- [ ] Add route matrix tests: tokenless ambient success, named-empty ambient success, failed-probe token selection, total remote mismatch refusal, dry-run no-network behavior, and no post-selection fallback. Basis: D5-D7, D13. Verify: the deploy suite exits zero.
+- [ ] Preserve the shared post-mutation review-on helper and divergence refusal tests unchanged. Basis: D13. Verify: `git --no-pager diff` shows no semantic edit to those cases.
+- [ ] Extend `test:migrate-deploy-workers:typecheck` with `repo-provision.ts`, `deploy-core.ts`, and `setup-core.ts`, preserving concurrent additions. Basis: D14. Verify: `bun run test:migrate-deploy-workers:typecheck` exits zero.
+- [ ] Reconcile `SKILL.md`, `kit/quickref.md`, `secret-env-operator-setup.md`, `githubTokenItem`, and the reference-index row to distinguish REST authority from optional transport override. Basis: D9, D15. Verify: `bun run docs:audit-drift` exits zero and no changed prose claims the token proves ambient push authority.
+- [ ] Run the full automated gate. Verify: `bun test .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts && bun test .claude/skills/dev-cf-workers-setup/test/setup-core.test.ts && bun run test:migrate-deploy-workers:typecheck` exits zero.
+- [ ] Record the operator-owned live smoke required by the planning brief: interactively authenticated remote, no `github_token_env`, successful review build trigger.
 
 ## Rebuttal Addendum
 
-Pending rebuttal round 1 for slot b.
+### Rebuttal Round 1
+
+Slot A's three blockers are correct and independently corroborate the main execution constraints in this file. Hoisted route resolution needs a deploy-core dependency seam because the existing review dependencies replace only the downstream commit/push/verify helpers (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::ReviewDeployDependencies`). Discovery and the ambient probe cannot use `requireGit` because that helper converts every non-zero result into a terminal push failure (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::requireGit`). And route construction must register D9's directly supplied token because only environment-backed resolution reaches `readSecret` before the transport helper (`.claude/skills/_shared/libraries/secret-env/index.ts::readSecret`, `.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::provisionRepository`). These should be synthesized as required execution constraints, not optional test improvements.
+
+I adopt Slot A's smaller `requireGit` change over my initial required-context argument. An optional trailing scalar context merged into `{ exit_code }` preserves every exact-file call unchanged while letting only push and verification add D11 diagnostics. The helper already centralizes result redaction and halt construction, so catch-and-rethrow would duplicate the error origin (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::requireGit`).
+
+I disagree with one literal step in Slot A's Stage 3: `expectedReviewCommit` should receive the resolved route, but not the settled production trigger UUID. The function's complete responsibility is exact-file commit, push, and remote-tip verification; `productionTriggerUuid` is consumed later by `client.triggerBuild` in `runReviewDeploy` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::expectedReviewCommit`, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts::runReviewDeploy`). Hoisting the UUID binding before `writeYamlAtomic` proves the prerequisite was settled before mutation. Passing an otherwise unused UUID into `expectedReviewCommit` neither strengthens that ordering nor makes an illegal state unrepresentable; it only couples source-commit code to a build-trigger concern. Synthesis should preserve D12's observable ordering while dropping that unused parameter.
+
+Slot A's “token variant only through the exported factory” corollary is directionally right but should remain a production call-site rule, not prompt an opaque or branded route type. TypeScript's exported discriminated unions are structurally constructible, and deploy-core tests need to inject resolved routes. The safe executable contract is narrower: production code constructs token routes only in `resolveGithubTransportRoute`, and the direct-token redaction test reaches that branch through the resolver rather than hand-building a token route. No additional runtime guard or branding is warranted.
+
+The proposed proof that a fake git runner establishes “probe before secret read” needs correction. The current secret boundary exposes `readSecret(envVar)` with no injected observer and returns only success/failure; git argv alone cannot show whether that function was called before the probe (`.claude/skills/_shared/libraries/secret-env/index.ts::readSecret`). Do not add a secret-reader injection seam solely for this test. Prove the observable consequence with a named-but-empty token variable plus successful ambient probe, assert that ambient argv use the remote name and contain no credential URL, and inspect the resolver's straight-line order for the stronger no-read claim.
+
+One security refinement should be added to Slot A's raw-runner recommendation: redact raw discovery and probe output before retaining any text in halt context. `defaultGit` already redacts spawned output, but injected runners return unredacted `GitCommandResult` values and `requireGit` performs a second redaction at its boundary (`.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::defaultGit`, `.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts::requireGit`). The tolerant path should preserve that boundary explicitly rather than relying on the default runner.
+
+Everything else converges: inject the resolver at deploy-core and the runner at resolver level; keep review-off resolution below the already-off return; preserve the post-mutation “review remains on” helper; append to the existing type-check target; and pair the negative `x-access-token` assertion with a positive remote-name assertion. These are implementation details of one shared architecture, not a behavior-policy fork.
 
 ## Fidelity Audit
 
@@ -28,4 +111,5 @@ Pending the implementation fidelity audit.
 
 ## Addendum Log
 
-- 2026-08-07: Placeholder file created during portable seed import.
+- 2026-08-07: Rebuttal round 1, slot B. Confirmed Slot A's resolver-injection, raw-runner discovery, and direct-token registration blockers; adopted its optional `requireGit` context extension. Rejected only the unused production-trigger parameter on `expectedReviewCommit`, narrowed factory-only token-route construction to a production call-site rule, corrected the unobservable probe-before-secret-read test claim, and added raw-runner redaction as an explicit constraint.
+- 2026-08-07: Independent implementation position, slot B. Endorsed the D1-D15 architecture and added four execution constraints: inject hoisted route resolution at the deploy-core boundary, keep the production trigger out of `expectedReviewCommit`, use raw git results for tolerant discovery/probing, and register direct held-token candidates during route construction. Recommended six bottom-up implementation slices and explicit failure-context plumbing before strict git helpers throw.
