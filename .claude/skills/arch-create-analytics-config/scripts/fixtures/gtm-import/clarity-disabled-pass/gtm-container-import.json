@@ -1,0 +1,58 @@
+{
+  "exportFormatVersion": 2,
+  "containerVersion": {
+    "tag": [
+      {
+        "name": "GA4 - generate_lead",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "tagReference",
+            "key": "measurementId",
+            "value": "GA4 Configuration"
+          },
+          {
+            "type": "template",
+            "key": "eventName",
+            "value": "generate_lead"
+          }
+        ],
+        "firingTriggerId": [
+          "2"
+        ],
+        "tagId": "1"
+      },
+      {
+        "name": "GA4 Configuration",
+        "type": "gaawc",
+        "parameter": [
+          {
+            "type": "template",
+            "key": "measurementId",
+            "value": "G-TEST123456"
+          }
+        ],
+        "firingTriggerId": [
+          "1"
+        ],
+        "consentSettings": {
+          "consentStatus": "notSet"
+        },
+        "tagId": "2"
+      }
+    ],
+    "trigger": [
+      {
+        "name": "All Pages - Tamdoma",
+        "type": "pageview",
+        "triggerId": "1"
+      },
+      {
+        "name": "Contact Form - Form Submit",
+        "type": "formSubmission",
+        "triggerId": "2"
+      }
+    ],
+    "variable": []
+  }
+}

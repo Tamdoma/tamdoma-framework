@@ -13,6 +13,17 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { assert } from './harness/asserts';
 const yaml = require('js-yaml');
+const { hasRequiredClarityConsent } = require('../../skills/arch-create-analytics-config/scripts/gtm-import-rules.js') as {
+  hasRequiredClarityConsent: (settings: ClarityConsentSettings) => boolean;
+};
+
+interface ClarityConsentSettings {
+  consentStatus: string;
+  consentType: string[] | {
+    type: string;
+    list: Array<{ type: string; value: string }>;
+  };
+}
 
 function readText(relativePath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relativePath), 'utf8');
@@ -113,6 +124,34 @@ function assertApplyDefaultWiring(): void {
   }, 'wiring assertion must reject an analytics-apply-execute phase lacking inputs.mode: apply');
 }
 
+function assertClarityConsentContract(): void {
+  const clarityTag = JSON.parse(
+    readText('.claude/skills/arch-create-analytics-config/kit/gtm-templates/clarity-tag.json')
+  ) as { consentSettings: ClarityConsentSettings };
+  assert(
+    hasRequiredClarityConsent(clarityTag.consentSettings),
+    'clarity-tag.json must explicitly require analytics_storage consent'
+  );
+  assert(
+    hasRequiredClarityConsent({
+      consentStatus: 'required',
+      consentType: {
+        type: 'LIST',
+        list: [{ type: 'TEMPLATE', value: 'analytics_storage' }]
+      }
+    }),
+    'Clarity consent assertion must accept a representation change that preserves the requirement'
+  );
+  assert(
+    !hasRequiredClarityConsent({ consentStatus: 'notSet', consentType: ['analytics_storage'] }),
+    'Clarity consent assertion must reject a weakened consent status'
+  );
+  assert(
+    !hasRequiredClarityConsent({ consentStatus: 'required', consentType: [] }),
+    'Clarity consent assertion must reject a missing analytics_storage requirement'
+  );
+}
+
 function run(): void {
   const filesToScan = [
     '.claude/skills/arch-create-analytics-config/SKILL.md',
@@ -167,12 +206,7 @@ function run(): void {
     'execute-api-sequence.md must strip $-prefixed metadata keys before API calls'
   );
 
-  // Check Clarity tag template for consent gating
-  const clarityTag = readText('.claude/skills/arch-create-analytics-config/kit/gtm-templates/clarity-tag.json');
-  assert(
-    clarityTag.includes('"consentStatus": "required"') && clarityTag.includes('"consentType": ["analytics_storage"]'),
-    'clarity-tag.json must explicitly require analytics_storage consent'
-  );
+  assertClarityConsentContract();
 
   const configSchema = yaml.load(readText('.claude/skills/arch-create-analytics-config/kit/config-schema.yaml'));
   assert(configSchema && typeof configSchema === 'object', 'config-schema.yaml must parse as YAML');

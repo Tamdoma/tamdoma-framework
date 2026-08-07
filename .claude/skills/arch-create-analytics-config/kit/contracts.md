@@ -154,12 +154,19 @@ analytics_requirements:
     ga4: true|false
     gtm: true|false
     clarity: true|false|undefined  # See Clarity Decision section
+  clarity:
+    project_id: string  # Optional, non-secret public ID
   consent:
     required: true|false
     regions: [eu, us_ca]  # Optional
   spa_mode: true|false
   # events[] is deprecated - use goals[] instead
 ```
+
+`analytics_requirements.clarity.project_id` is optional except on the
+`mode=apply`, `decision=declined`, GTM import branch when Clarity is enabled.
+That branch requires the non-secret public value before import generation and
+HALTs with `MISSING_IMPORT_INPUT` when it is absent or empty.
 
 ### Clarity Decision Rules
 
@@ -240,6 +247,7 @@ Default conversions (mark in GA4 Admin when mode=apply):
 |------|-----------|
 | `outputs.json` | Only if `mode=apply` AND apply was elected and executed |
 | `analytics-apply-branch.json` | Always in `mode=apply` (preflight/execute); records the apply/decline decision |
+| `gtm-container-import.json` | Only if `mode=apply`, `decision=declined`, container type is `gtm`, and all required public values are non-empty |
 
 ### Config File Rules
 
@@ -294,6 +302,21 @@ missing-env-var NAMES. OAuth secret values are env-only and never written here.
 | enabled | (automatic) | `apply-elected` → resolve target, create/configure, publish, write `outputs.json` |
 | disabled | apply | `HALT: MISSING_CREDENTIALS` with the missing names; configure and re-run preflight |
 | disabled | decline | `declined` → ship un-configured; build stays green; gate passes |
+
+### Declined GTM Import Matrix
+
+| Branch | `gtm-container-import.json` result |
+|--------|------------------------------------|
+| `mode=plan` | Not written; the internal desired state is not an import claim |
+| `mode=apply`, `decision=apply-elected` | Not written; the credentialed API path configures and publishes GTM |
+| `mode=apply`, `decision=declined`, container type `gtm`, all required public values present | Written by `scripts/serialize-gtm-import.js` and checked by the `gtm-container-import` gate |
+| `mode=apply`, `decision=declined`, container type `gtm`, any required public value missing | `HALT: MISSING_IMPORT_INPUT` naming every missing field; no import is written |
+| Container type `ga4-direct` | Not written; no GTM import applies |
+
+The declined GTM branch requires a non-empty `measurement_id` and, when
+Clarity is enabled, a non-empty `clarity_project_id`. Missing values are an
+`INVALID_CONFIG`-class failure reported as `MISSING_IMPORT_INPUT`; the
+serializer validates all required values before writing the import file.
 
 ### Target Modes (configure-existing)
 

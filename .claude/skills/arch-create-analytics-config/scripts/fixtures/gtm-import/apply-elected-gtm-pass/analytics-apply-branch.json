@@ -1,0 +1,6 @@
+{
+  "$schema": "analytics-apply-branch-v1",
+  "decision": "apply-elected",
+  "mode": "apply",
+  "api_mode": "enabled"
+}

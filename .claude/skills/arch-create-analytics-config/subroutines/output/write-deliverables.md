@@ -27,6 +27,7 @@ Writes all output files to `deliverable_dir`. Assembles content from templates a
 | `project_slug` | From load-handoff | Project identifier |
 | `mode` | From load-handoff | plan or apply |
 | `api_mode` | From check-credentials | enabled or disabled |
+| `decision` | From check-credentials | apply-elected, declined, or n/a |
 | `config` | From all decisions | Complete configuration |
 | `desired_state` | From generate-desired-state | GTM payloads |
 | `csp_hints` | From security-hints | CSP configuration |
@@ -74,7 +75,28 @@ Write desired_state object (from generate-desired-state) to:
 Log: "Written: gtm-desired-state.json"
 ```
 
-### Step 4: Write client-side-tracking.md
+### Step 4: Write gtm-container-import.json (Declined GTM Only)
+
+```
+IF mode == "apply" AND decision == "declined" AND config.container.type == "gtm":
+  Execute Bash exactly:
+    node .claude/skills/arch-create-analytics-config/scripts/serialize-gtm-import.js \
+      --desired-state "{deliverable_dir}/gtm-desired-state.json" \
+      --output "{deliverable_dir}/gtm-container-import.json"
+
+  The command HALTs with MISSING_IMPORT_INPUT before writing when measurement_id
+  or an enabled-Clarity clarity_project_id is absent or empty.
+
+  Log: "Written: gtm-container-import.json"
+
+ELSE:
+  Log: "Skipping gtm-container-import.json (requires declined apply-mode GTM branch)"
+```
+
+The model must not hand-author or rewrite this external envelope. The serializer
+is the only internal-to-import representation boundary.
+
+### Step 5: Write client-side-tracking.md
 
 ```
 Using template: kit/templates/client-side-tracking.md.j2
@@ -91,7 +113,7 @@ Write to: {deliverable_dir}/client-side-tracking.md
 Log: "Written: client-side-tracking.md"
 ```
 
-### Step 5: Write implementation-guide.md
+### Step 6: Write implementation-guide.md
 
 ```
 Using template: kit/templates/implementation-guide.md.j2
@@ -111,7 +133,7 @@ Write to: {deliverable_dir}/implementation-guide.md
 Log: "Written: implementation-guide.md"
 ```
 
-### Step 6: Write outputs.json (Apply Mode Only)
+### Step 7: Write outputs.json (Apply Mode Only)
 
 ```
 IF mode == "apply" AND api_results exists:
@@ -133,7 +155,7 @@ ELSE:
   Log: "Skipping outputs.json (plan mode or no API results)"
 ```
 
-### Step 7: Write api-log.md
+### Step 8: Write api-log.md
 
 ```
 Using template: kit/templates/api-log.md.j2
@@ -151,7 +173,7 @@ Write to: {deliverable_dir}/api-log.md
 Log: "Written: api-log.md"
 ```
 
-### Step 8: Write notes.md
+### Step 9: Write notes.md
 
 ```
 Content:
@@ -189,7 +211,7 @@ Write to: {deliverable_dir}/notes.md
 Log: "Written: notes.md"
 ```
 
-### Step 9: Return Deliverables Summary
+### Step 10: Return Deliverables Summary
 
 ```
 DELIVERABLES_WRITTEN
@@ -204,7 +226,10 @@ Files: {file_count}
 - implementation-guide.md
 - api-log.md
 - notes.md
-{IF mode == "apply":}
+{IF mode == "apply" AND decision == "declined" AND config.container.type == "gtm":}
+- gtm-container-import.json
+{END IF}
+{IF mode == "apply" AND api_results exists:}
 - outputs.json
 {END IF}
 --- END FILES ---
@@ -221,6 +246,7 @@ Files: {file_count}
 | `api-log.md` | API call log | Yes |
 | `notes.md` | Assumptions and guidance | Yes |
 | `outputs.json` | Applied resource IDs | Only if mode=apply |
+| `gtm-container-import.json` | Supported-version GTM import envelope | Only if mode=apply, decision=declined, container.type=gtm, and all required public values are non-empty |
 
 ## Template Variables
 
@@ -251,11 +277,13 @@ Files: {file_count}
 | Directory creation fails | Permission error | HALT with error |
 | File write fails | Disk error | HALT with error |
 | Template not found | Missing template | HALT with error |
+| Required declined-GTM public value missing | Empty `measurement_id` or enabled-Clarity `clarity_project_id` | `HALT: MISSING_IMPORT_INPUT` naming all missing fields before the import is written |
 
 ## Validation
 
 - [ ] All 6 required files written
 - [ ] outputs.json written only if apply mode
+- [ ] gtm-container-import.json written only for a declined apply-mode GTM branch with all required public values
 - [ ] No placeholder text in deliverables
 - [ ] analytics-config.yaml matches schema
 - [ ] gtm-desired-state.json valid JSON

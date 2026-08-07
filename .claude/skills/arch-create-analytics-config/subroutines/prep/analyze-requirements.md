@@ -26,6 +26,9 @@ outputs:
   - key: providers.clarity
     type: boolean
     description: "Clarity status (true, false, or undefined)"
+  - key: clarity.project_id
+    type: string
+    description: "Non-secret Clarity project ID for declined GTM import generation"
   - key: consent.mode
     type: enum
     description: "Consent mode (none, external_cmp, simple_banner)"
@@ -274,6 +277,9 @@ providers:
   gtm: analytics_requirements.providers?.gtm OR true  # Default enabled
   clarity: analytics_requirements.providers?.clarity  # undefined = ask user
 
+clarity:
+  project_id: analytics_requirements.clarity?.project_id
+
 Log: "Providers: GA4={providers.ga4}, GTM={providers.gtm}, Clarity={providers.clarity}"
 ```
 
@@ -327,6 +333,9 @@ providers:
   gtm: {providers.gtm}
   clarity: {providers.clarity}
 
+clarity:
+  project_id: {clarity.project_id}
+
 consent:
   mode: {consent_mode}
   default: {consent_default}
@@ -352,6 +361,7 @@ Returns normalized configuration object:
 | `providers.ga4` | boolean | GA4 enabled |
 | `providers.gtm` | boolean | GTM enabled |
 | `providers.clarity` | boolean/undefined | Clarity status |
+| `clarity.project_id` | string/undefined | Non-secret Clarity project ID; no empty default is synthesized |
 | `consent.mode` | enum | none/external_cmp/simple_banner |
 | `consent.default` | enum | "denied" when consent is required, "granted" only for confirmed opt-out-only/no-consent-required analytics |
 | `consent.regions` | array | Regions requiring consent |

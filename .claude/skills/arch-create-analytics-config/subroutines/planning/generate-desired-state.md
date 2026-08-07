@@ -24,8 +24,11 @@ Generates the `gtm-desired-state.json` file containing all GTM resources that wi
 | Input | Source | Description |
 |-------|--------|-------------|
 | `goals` | From load-handoff | Goal definitions |
-| `measurement_id` | From apply-mode API output or committed sink | GA4 measurement ID |
+| `measurement_id` | From apply-mode API output, committed sink, or declined-branch `integrations.ga4_measurement_id` | GA4 measurement ID |
 | `clarity_enabled` | From decisions | Clarity status |
+| `clarity_project_id` | From normalized `analytics_requirements.clarity.project_id` | Non-secret Clarity project ID for declined GTM imports |
+| `decision` | From check-credentials | Apply election |
+| `container.type` | From container decision | `gtm` or `ga4-direct` |
 | `mode` | From load-handoff | plan or apply |
 | `project_slug` | From load-handoff | Project identifier |
 
@@ -99,6 +102,20 @@ Log: "Tag firing references validated"
 
 ### Step 5: Build Desired State Object
 
+For the declined GTM branch only, build the import fidelity carrier before the
+desired-state object:
+
+```json
+IF mode == "apply" AND decision == "declined" AND container.type == "gtm":
+  import_requirements = {
+    "applicable": true,
+    "clarity_enabled": clarity_enabled,
+    "clarity_project_id": clarity_project_id
+  }
+ELSE:
+  import_requirements = omitted
+```
+
 ```json
 desired_state = {
   "$schema": "gtm-desired-state-v1",
@@ -115,7 +132,8 @@ desired_state = {
   "_metadata": {
     "goals_processed": goals.length,
     "clarity_enabled": clarity_enabled,
-    "trigger_refs": trigger_refs
+    "trigger_refs": trigger_refs,
+    "import_requirements": import_requirements  // omitted outside the declined GTM branch
   }
 }
 ```

@@ -11,6 +11,16 @@
       "args": ["--deliverable-dir", "${deliverable_dir}"],
       "description": "Blocking gate for analytics-apply-execute. Reads the always-written preflight branch artifact (analytics-apply-branch.json) and outputs.json: passes declined/plan-only runs (operator elected to ship un-configured, so outputs.json is legitimately absent), passes apply-elected runs only when outputs.json has a published container version and non-empty variables/triggers/tags, and fails when apply was elected but the container was not actually configured and published.",
       "timeout_ms": 15000
+    },
+    {
+      "id": "gtm-container-import",
+      "phases": ["analytics-apply-execute"],
+      "blocking": true,
+      "type": "script",
+      "script": "scripts/verify-gtm-import.js",
+      "args": ["--deliverable-dir", "${deliverable_dir}"],
+      "description": "Blocking gate for the declined GTM import branch. Passes apply-elected and ga4-direct runs without an import, and for declined GTM validates the supported export envelope, local references, required public values, internal-field exclusion, and exact resource fidelity to gtm-desired-state.json.",
+      "timeout_ms": 15000
     }
   ]
 }

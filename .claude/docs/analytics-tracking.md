@@ -720,6 +720,7 @@ Tamdoma can optionally add Microsoft Clarity for heatmaps and session recording.
 │                                                                 │
 │  • GTM container (not supported with ga4-direct)                │
 │  • Clarity project ID from https://clarity.microsoft.com        │
+│  • GA4 measurement ID for a declined GTM import                 │
 │                                                                 │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                 │
@@ -741,6 +742,10 @@ Tamdoma can optionally add Microsoft Clarity for heatmaps and session recording.
 │  • Fires on All Pages                                           │
 │  • Uses {{Clarity Project ID}} variable                         │
 │                                                                 │
+│  In gtm-container-import.json (declined GTM only):              │
+│  • Populated Clarity Project ID Constant                        │
+│  • Supported-version typed consent representation               │
+│                                                                 │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                 │
 │  PRIVACY & CONSENT (CRITICAL)                                   │
@@ -756,17 +761,26 @@ Tamdoma can optionally add Microsoft Clarity for heatmaps and session recording.
 │                                                                 │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                 │
-│  SETUP AFTER DEPLOYMENT                                         │
-│  ═══════════════════════                                        │
+│  TWO SETUP PATHS                                                │
+│  ═══════════════                                                │
 │                                                                 │
-│  1. Go to https://clarity.microsoft.com                         │
-│  2. Create a new project or select existing                     │
-│  3. Copy project ID from Settings > Setup                       │
-│  4. In GTM, create Constant variable "Clarity Project ID"       │
-│  5. Set value to your project ID                                │
+│  Declined GTM import:                                           │
+│  1. Obtain both public IDs before generation                    │
+│  2. Set ga4.measurement_id in the integrations YAML             │
+│  3. Set analytics_requirements.clarity.project_id               │
+│  4. Import the generated, populated container file              │
+│                                                                 │
+│  Credentialed API / manual setup:                               │
+│  1. Deploy through the API path                                 │
+│  2. After deployment, create Constant "Clarity Project ID"      │
+│  3. Set the Constant to the Clarity project ID                  │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+The declined import route HALTs before writing when either required public ID
+is empty. The credentialed API route retains the existing post-deployment
+manual Constant step; neither route emits an empty Constant.
 
 ---
 
