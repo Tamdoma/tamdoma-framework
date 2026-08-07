@@ -1,7 +1,0 @@
-slug: render-behavior-unverified
-phase: D-merge
-created: '2026-08-07'
-seed_path: issues/open/render-behavior-unverified.md
-merge_candidate:
-  status: recorded
-  commit: 2a56d887fc60379cba0668902725e2379b2ee2fb
