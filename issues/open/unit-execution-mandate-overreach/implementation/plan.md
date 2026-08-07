@@ -279,9 +279,9 @@ Verification context: the focused mandate fixture passed 16/16, the batch-prep f
 - Checked by slot: A
 - Checker LLM: claude-opus-5[1m] (session-reported model identifier)
 - Addendum authored by: A
-- Issue state: C-fix
-- Merge readiness: not yet merge-ready
-- Summary: The seven-file patch satisfies D1-D12 and every acceptance case; I independently reproduced all six W7 command outcomes, and the three full-repository commands reproduce exactly the permitted baselines. The only remaining gap is that the plan's own completion record still reports those gates as unmet.
+- Issue state: C-ready
+- Merge readiness: merge-ready, advanced to D-merge
+- Summary: Re-check of the unchanged seven-file patch at `a88ab719`. I re-ran the full W7 sequence: the three focused fixtures exit 0 (16/16, 26/26, 7/7), `contracts:verify` exits 0, the three full commands reproduce exactly the permitted baselines against six unchanged owners, and all three issue-owned SHA-256 entries match. The completion-record repair is truthful and every Review - A fix item is closed.
 
 #### Fix Checklist
 
@@ -355,4 +355,5 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 - 2026-08-07 - Slot B contract review (gpt-5.6-sol): no implementation defect found; focused fixtures, contract verification, exact amended baselines, checksums, scope boundaries, and D1-D12 all confirmed. Slot A's completion-record fix remains open, so C-fix holds. Advisory pass recorded 13 items with 3 measurement gaps.
 - 2026-08-07 - Repair execution refreshed the stale W2/W3/W6/W7 completion record, recorded all three amended full-command outcomes as `baseline failure reproduced`, and retained the exact unchanged-owner evidence after rerunning the focused and repository verification sequence.
 - 2026-08-07 - Slot A independent repair QA confirmed the completion-record repair is truthful and complete; all five Review - A fix items are verified and closed.
+- 2026-08-07 - Slot A re-check (claude-opus-5[1m]): verdict merge-ready. Re-ran the whole W7 sequence against unchanged commit `a88ab719` — focused fixtures 16/16, 26/26, 7/7 and `contracts:verify` all exit 0; `hooks:typecheck` and `hooks:verify` exit 2 with exactly the four permitted diagnostics, `hooks:selftest` exits 1 with `33 passed, 1 failed` on the permitted configured-command failure, and all six baseline owners are unchanged; the three issue-owned checksum entries are the only registry changes and each matches its file. Advisory pass re-affirmed the same 13 items with no re-measurement needed (code diff byte-identical); 3 remain not measured for lack of installed analyzers. No required fix.
 - 2026-08-07 - Slot B repair re-check (gpt-5.6-sol): no implementation or repair defect found; all required checklists are closed, focused fixtures and contract verification pass, exact amended baselines and checksums reproduce, and the review is merge-ready awaiting the peer verdict. Advisory pass recorded 13 items with 3 measurement gaps.
