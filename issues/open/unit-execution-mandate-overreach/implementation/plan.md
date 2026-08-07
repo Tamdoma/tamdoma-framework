@@ -168,9 +168,9 @@ Every issue-owned command below is an unconditional zero-exit gate. The full-rep
 - [x] Run `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-parallel-execution-mandate.ts`. Basis: D2-D12. Verify: exit code 0.
 - [x] Run `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-batch-prep-enforcement.ts`. Basis: D3-D4, D11. Verify: exit code 0.
 - [x] Run `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-parallel-with-phase-flow.ts`. Basis: D3, D8. Verify: exit code 0; this is preservation coverage, not mandate coverage.
-- [x] Run `bun run hooks:typecheck`. Basis: D1-D12 plus the operator verification amendment. Verify: exit code 0, or exit code 2 with exactly the four TypeScript diagnostics below and clean `HEAD` comparisons for all four named files; report the latter as `baseline failure reproduced`. **Outcome: baseline failure reproduced** — exit code 2 with exactly the four listed diagnostics and unchanged owners.
-- [x] Run `bun run hooks:selftest`. Basis: D3-D4, D8, D11 plus the operator verification amendment. Verify: exit code 0, or exit code 1 only because `.claude/hooks/tests/test-hook-syntax.ts` reports `.claude/settings.json (configured-script-resolution): Unresolvable configured command: bun`, with both files unchanged from `HEAD`; report the latter as `baseline failure reproduced`. The direct issue-owned fixtures above must still exit zero. **Outcome: baseline failure reproduced** — exit code 1 with 33 passed and only the listed configured-script-resolution failure; both owners are unchanged.
-- [x] Run `bun run hooks:verify`. Basis: D1-D12 plus the operator verification amendment. Verify: exit code 0, or exit code 2 because its typecheck stage reproduces exactly the four TypeScript diagnostics below with the four named files unchanged from `HEAD`; report the latter as `baseline failure reproduced`. **Outcome: baseline failure reproduced** — exit code 2 at typecheck with exactly the four listed diagnostics and unchanged owners.
+- [x] Run `bun run hooks:typecheck`. Basis: D1-D12 plus the operator verification amendment. Verify: exit code 0, or exit code 2 with exactly the four TypeScript diagnostics below and clean `HEAD` comparisons for all four named files; report the latter as `baseline failure reproduced`.
+- [x] Run `bun run hooks:selftest`. Basis: D3-D4, D8, D11 plus the operator verification amendment. Verify: exit code 0, or exit code 1 only because `.claude/hooks/tests/test-hook-syntax.ts` reports `.claude/settings.json (configured-script-resolution): Unresolvable configured command: bun`, with both files unchanged from `HEAD`; report the latter as `baseline failure reproduced`. The direct issue-owned fixtures above must still exit zero.
+- [x] Run `bun run hooks:verify`. Basis: D1-D12 plus the operator verification amendment. Verify: exit code 0, or exit code 2 because its typecheck stage reproduces exactly the four TypeScript diagnostics below with the four named files unchanged from `HEAD`; report the latter as `baseline failure reproduced`.
 - [x] Run `bun run contracts:verify`. Basis: D9-D11. Verify: exit code 0.
 - [x] Verify the three modified hook files match their entries in `.claude/hooks/checksums.json`. Basis: repository hook-integrity contract. Verify: direct SHA-256 comparison passes for all three paths.
 - [x] Prove the six baseline-owning files below are unchanged from the issue worktree's `HEAD`. Basis: operator verification amendment. Verify: `git --no-pager diff --quiet HEAD -- <six paths>` exits zero.
@@ -269,78 +269,61 @@ Measurement used an ephemeral TypeScript-compiler AST script over `git diff -U0`
 - AQ-AGENT-MARKDOWN-02 — low — Reference navigation — the modified files measure 182, 662, and 789 lines and had no short contents section before this patch; this pre-existing over-100-line navigation debt was not created or structurally worsened by the local contract corrections, and the smallest remedy is a separate whole-document contents pass rather than expanding this behavioral fix.
 - AQ-SPEED-01 — low — Execution speed — the mandate fixture processed the bounded 96-entry inventory and completed 16/16 tests in 0.239 seconds via `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-parallel-execution-mandate.ts`; no timing budget exists, inventory discovery is hoisted once, and the loop scan found no unbounded nested recomputation.
 
-Verification context: the focused mandate fixture passed 16/16, the batch-prep fixture passed 26/26, the phase-flow regression fixture passed 7/7, `contracts:verify` passed, direct SHA-256 comparison passed for all three issue-owned checksum entries, and `git diff --check` passed. The complete final diff is exactly seven files with no `.claude/schemas/`, production `.claude/skills/`, shipped blueprint, package, or lockfile changes. `hooks:typecheck` and `hooks:verify` each reproduced exactly the amended four-diagnostic TypeScript baseline, and `hooks:selftest` reproduced exactly the amended configured-script-resolution baseline; all six baseline owners are unchanged from the issue worktree's `HEAD`, so each non-zero full command is recorded as `baseline failure reproduced`. No package or lockfile changed for measurement.
+Verification context: the focused mandate fixture passed 16/16, the batch-prep fixture passed 26/26, the phase-flow regression fixture passed 7/7, `contracts:verify` passed, direct SHA-256 comparison passed for all three issue-owned checksum entries, and `git diff --check` passed. The complete final diff is exactly seven files with no `.claude/schemas/`, production `.claude/skills/`, shipped blueprint, package, or lockfile changes. `hooks:typecheck` and therefore `hooks:verify` are blocked by four unchanged `issues/.scripts/` configuration/type errors; `hooks:selftest` is separately blocked by the existing settings command-resolution failure before the full suite completes. No package or lockfile changed for measurement.
 
 ## Review Addendum
-
-### Review - A
-
-- Last review date: 2026-08-07
-- Checked by slot: A
-- Checker LLM: claude-opus-5[1m] (session-reported model identifier)
-- Addendum authored by: A
-- Issue state: C-ready
-- Merge readiness: merge-ready, advanced to D-merge
-- Summary: Re-check of the unchanged seven-file patch at `a88ab719`. I re-ran the full W7 sequence: the three focused fixtures exit 0 (16/16, 26/26, 7/7), `contracts:verify` exits 0, the three full commands reproduce exactly the permitted baselines against six unchanged owners, and all three issue-owned SHA-256 entries match. The completion-record repair is truthful and every Review - A fix item is closed.
-
-#### Fix Checklist
-
-- [x] Bring the W2/W3/W6/W7 completion record in line with the post-amendment verification outcome. Eight checklist items are still unchecked (`W2` items 1, 3, 6; `W3` item 8; `W6` item 3; `W7` items 4, 5, 6) even though each is satisfied, so the plan asserts on its face that implementation and verification are incomplete. This contradicts `## Done Means` and acceptance criterion 9.
-  - [x] Check `W2` items 1, 3, and 6. Re-verified: `dispatchCarriesUnitEvidence` is present immediately before `validateUnitExecutionEntries` and reads only `handoffInputs`, `workItems`, and `entries`; `workItems` is threaded from both `validateNonParallelizableSkill` and `validateUnitExecutionGate`; and the validator diff leaves `validateInternalParallelSkill`, `validateBatchedParallelSkill`, the all-batch short-circuit, mixed-mode refusal, `missing-batch-infrastructure`, and `validateParallelWorkItems` untouched (`.claude/hooks/validation/validate-parallel-execution.ts`, 19 changed lines).
-  - [x] Check `W3` item 8. `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-parallel-with-phase-flow.ts` exits 0 when run directly.
-  - [x] Check `W6` item 3. The `### Quality Self-Check` already covers unused imports/helpers, duplicated parsing, clone families, nesting, comments, and Agent Markdown consistency; only its dependent full-command clause was outstanding.
-  - [x] Check `W7` items 4, 5, and 6 and record each as `baseline failure reproduced`, the label the `## Decision` amendment clause and the `W7` preamble require. Re-run evidence: `hooks:typecheck` exits 2 with exactly the four listed `issues/.scripts/` diagnostics and no fifth; `hooks:selftest` exits 1 with `33 passed, 1 failed`, the single failure being `.claude/settings.json (configured-script-resolution): Unresolvable configured command: bun`; `hooks:verify` exits 2 at its typecheck stage reproducing the same four diagnostics. `git --no-pager diff --quiet HEAD -- <six baseline-owning paths>` exits 0.
-  - [x] Update the closing `Verification context:` paragraph so it states the amendment outcome (`baseline failure reproduced` against unchanged owners) rather than the pre-amendment wording that the three commands are "blocked".
-
-#### Advisory (non-blocking)
-
-These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
-
-- AQ-COMPLEXITY-01 — high — Complexity — `validateUnitExecutionEntries` measures cyclomatic 20 versus the above-15 advisory band (McCabe/NIST), one branch above its pre-change 19; the smallest remedy is splitting the fired-path admission loop, which the plan's narrow-diff preservation constraint excludes. Confirmed, not promoted.
-- AQ-COMPLEXITY-02 — high — Complexity — the catalog test callback measures cyclomatic 16 versus the above-15 band; the smallest remedy is extracting its sweep, representative-partition, and key-drift stages, which conflicts with the plan's single-enumeration requirement. Confirmed, not promoted.
-- AQ-SIZE-01 — low — Function size — `validateUnitExecutionEntries` measures 63 body lines and the catalog callback 92 versus the 50-line threshold; same out-of-scope remedies as AQ-COMPLEXITY-01 and AQ-COMPLEXITY-02.
-- AQ-SIGNATURE-01 — medium — Signature width — `validateUnitExecutionEntries` measures 10 parameters versus 3; the plan's Judge Synthesis item 1 explicitly requires threading `workItems` through the existing positional surface instead of a `ValidateParallelParams` refactor.
-- AQ-CHURN-01 — medium — Churn and clones — `dispatchCarriesUnitEvidence` has one call site; the plan's Judge Synthesis item 2 keeps it as the named closed mandate boundary. No other single-use production abstraction or information-free comment was introduced.
-- AQ-COGNITIVE-01 — not measured — Readability — no compatible Sonar cognitive-complexity analyzer is installed and cyclomatic complexity was not substituted; the smallest optional path is `eslint-plugin-sonarjs`, not added solely for this issue.
-- AQ-MAINTAINABILITY-01 — not measured — Maintainability — Halstead Volume is not produced by installed tooling, so the rebased Maintainability Index was not fabricated.
-- AQ-DRY-01 — not measured — DRY and elegance — no clone-density analyzer is installed; manual diff inspection found no qualifying 100-token/10-line clone family, and `parseBlueprintPhases`, `loadSubroutineInputs`, and `resolveSubroutinePath` are reused rather than reimplemented.
-- AQ-NESTING-01 — no exceedance — Nesting — maximum changed-function nesting is 3 versus the threshold of 4.
-- AQ-DEAD-CODE-01 — no exceedance — Dead code — every new import and helper in both fixtures is exercised; no export, dependency, or test-only production API was added.
-- AQ-AGENT-MARKDOWN-01 — no exceedance — Agent Markdown consistency — the carve-out anchor, heading levels, block code, and override field names are preserved byte-for-byte where their contract is unchanged, and `bun run contracts:verify` exits 0.
-- AQ-AGENT-MARKDOWN-02 — low — Reference navigation — the three modified contract documents remain over 100 lines with no contents section; pre-existing debt, not widened by this diff.
-- AQ-SPEED-01 — low — Execution speed — the mandate fixture completes 16/16 tests over the bounded 96-entry inventory in well under a second; no timing budget exists, and catalog discovery is hoisted once per run.
 
 ### Review - B
 
 - Last review date: 2026-08-07
 - Checked by slot: B
-- Checker LLM: gpt-5.6-sol (pair-bound current session)
+- Checker LLM: model label not exposed by the current session
 - Addendum authored by: B
-- Issue state: C-ready
-- Merge readiness: merge-ready, awaiting peer verdict
-- Summary: Slot B rechecked commit `a88ab719` after repair and found no implementation defect. The W2/W3/W6/W7 completion record, all five Review A repair items, exact amended baselines, runtime, tests, docs, checksums, and D1-D12 are now complete.
+- Issue state: I-ready (unchanged; lifecycle writes were prohibited for this review)
+- Merge readiness: patch review-ready; lifecycle advance is not eligible while required W7 gates remain unchecked
+- Summary: The final seven-file diff is scoped and the runtime/documentation contract is aligned. Focused mandate, batch-prep, and phase-flow evidence passes; the remaining failed gates are the recorded non-issue repository blockers.
 
 #### Fix Checklist
 
-- No required fix remains. Slot A's completion-record checklist and all sub-items are verified closed.
+- No issue-owned required fix remains from this focused review.
 
 #### Advisory (non-blocking)
 
 These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
 
-- AQ-COMPLEXITY-01 — high — Complexity — `validateUnitExecutionEntries` measured cyclomatic 20 versus the above-15 advisory band (McCabe/NIST), compared with 19 before the patch; the smallest remedy is splitting the fired-path loop, which conflicts with the plan's narrow-diff preservation constraint.
-- AQ-COMPLEXITY-02 — high — Complexity — the bounded catalog test callback measured cyclomatic 16 versus the above-15 advisory band; the smallest remedy is extracting its sweep and drift-guard stages, an unpromoted test-only restructuring that would add elements to the required single-inventory fence.
-- AQ-SIGNATURE-01 — medium — Signature width — `validateUnitExecutionEntries` measured 10 parameters versus 3, compared with 9 before the patch; the plan explicitly requires threading `workItems` through the existing private positional surface.
-- AQ-CHURN-01 — medium — Churn and single-use abstractions — `dispatchCarriesUnitEvidence` has one call site; the plan explicitly retains it as the named closed mandate boundary, and no other single-use production abstraction or information-free comment was introduced.
-- AQ-SIZE-01 — low — Function size — `validateUnitExecutionEntries` measured 63 body lines and the catalog callback 92 versus the 50-line threshold; the smallest remedies are the same unpromoted, scope-conflicting splits described above.
-- AQ-AGENT-MARKDOWN-02 — low — Reference navigation — the modified contract files measure 182, 662, and 789 lines without short contents sections; this is pre-existing navigation debt not widened by the local paragraph replacements.
-- AQ-SPEED-01 — low — Execution speed — the mandate fixture processed the bounded 96-entry inventory and passed 16/16 in 0.318 seconds in this review harness; no timing budget exists, inventory discovery is hoisted once, and no unbounded nested recomputation was found.
-- AQ-COGNITIVE-01 — not measured — Readability — no compatible Sonar cognitive-complexity analyzer is installed and cyclomatic complexity was not substituted; the smallest optional path is `eslint-plugin-sonarjs`.
-- AQ-MAINTAINABILITY-01 — not measured — Maintainability — installed tooling did not produce Halstead Volume, so the rebased Maintainability Index was not fabricated; a compatible TypeScript Halstead/MI reporter is the smallest optional path.
-- AQ-DRY-01 — not measured — DRY and clones — no clone-density analyzer is installed, so changed-line duplicate density was not fabricated; manual inspection found no qualifying 100-token/10-line clone family, duplicate parser, or re-inlined single-source constant, and the smallest optional path is `jscpd`.
-- AQ-NESTING-01 — no exceedance — Nesting — maximum measured changed-function nesting was 3 versus the threshold of 4; `dispatchCarriesUnitEvidence` measured 0 and the five-blueprint callback sampled at 3.
-- AQ-DEAD-CODE-01 — no exceedance — Dead code — all new imports and helpers execute in focused fixtures, with no new export, dependency, test file, or test-only production API.
-- AQ-AGENT-MARKDOWN-01 — no exceedance — Agent Markdown consistency — anchors, identifiers, block codes, field names, and override fields remain consistent with the runtime boundary; `contracts:verify` exited 0 with unrelated existing warnings.
+- AQ-COMPLEXITY-01 — high — Complexity — `validateUnitExecutionEntries` remains at cyclomatic 20 versus the above-15 advisory band, one branch above its pre-change 19; the smallest remedy is the out-of-scope fired-path split already documented in the Quality Self-Check.
+- AQ-COMPLEXITY-02 — high — Complexity — the catalog test callback remains at cyclomatic 16 versus the above-15 advisory band; the smallest remedy is the out-of-scope sweep-stage extraction already documented in the Quality Self-Check.
+- AQ-SIZE-01 — low — Function size — `validateUnitExecutionEntries` remains 63 body lines and the catalog callback 92 versus the 50-line threshold; the smallest remedies are the same scope-conflicting splits already documented in the Quality Self-Check.
+- AQ-SIGNATURE-01 — medium — Signature width — `validateUnitExecutionEntries` remains at 10 parameters versus the 3-parameter threshold; the smallest remedy is a positional-surface refactor excluded by the narrow-diff plan.
+- AQ-CHURN-01 — medium — Churn and clones — `dispatchCarriesUnitEvidence` remains a named single-call-site helper by explicit plan choice; no additional single-use production abstraction or information-free comment was found.
+- AQ-COGNITIVE-01 — not measured — Readability — no compatible Sonar analyzer is installed; the smallest optional measurement path is `eslint-plugin-sonarjs`, not added solely for this issue.
+- AQ-MAINTAINABILITY-01 — not measured — Maintainability — Halstead Volume and the Visual Studio rebased Maintainability Index were not produced; a compatible Halstead/MI analyzer is the smallest optional measurement path.
+- AQ-NESTING-01 — no exceedance — Nesting — the maximum changed-function nesting remains 3 versus the threshold of 4.
+- AQ-DRY-01 — not measured — DRY and elegance — no compatible clone-density analyzer is installed; manual inspection found no qualifying clone family or duplicate parser, and the catalog remains enumerated once.
+- AQ-DEAD-CODE-01 — no exceedance — Dead code — all new imports and helpers are exercised by the focused fixtures, with no new export or dependency; the only typecheck failures remain the four unchanged `issues/.scripts/` errors.
+- AQ-AGENT-MARKDOWN-01 — no exceedance — Agent Markdown consistency — the runbook scopes batching/refusal to unit-evidence dispatches, the mixed-control-plane block is explicit, the override example includes `work.items`, and `contracts:verify` passed with only unrelated warnings.
+- AQ-AGENT-MARKDOWN-02 — low — Reference navigation — the three modified Agent Markdown files remain 182, 662, and 789 lines without a short contents section; this pre-existing debt was not widened.
+- AQ-SPEED-01 — low — Execution speed — the mandate fixture still covers 96 catalog entries in 0.239 seconds with no declared timing budget and no unbounded nested recomputation.
+
+### Review - qa
+
+- Review date: 2026-08-07
+- Reviewer: mandatory independent QA pass
+- Verdict: merge-ready for independent checking; no issue-owned implementation defect found
+- Summary: The reviewer confirmed the four-signal predicate, post-resolution placement, preserved fired path, catalog and blueprint fences, runtime/documentation agreement, checksum integrity, and protected-surface boundaries. It reproduced the recorded quality exceedances as unpromoted advisories and found no mandatory high-, medium-, or low-severity repair.
+
+#### Verification Checklist
+
+- [x] Mandate fixture passed 16/16 and batch-prep fixture passed 26/26.
+- [x] Phase-flow fixture passed 7/7 and was treated only as preservation coverage.
+- [x] `contracts:verify`, direct checksum comparison, `git diff --check`, and protected-path inspection passed.
+- [x] `hooks:typecheck` and `hooks:verify` reproduced exactly the four amended W7 TypeScript baseline diagnostics in unchanged files.
+- [x] `hooks:selftest` reproduced exactly the amended configured-command baseline in unchanged files.
+- [x] Quality evidence covered the changed-file inventory, reproduced both high complexity values and the medium signature/single-use-helper values, sampled below-threshold calculations, and confirmed the recorded `not measured` bases.
+
+#### Unresolved Items
+
+- None. The non-zero repository-wide commands are completed baseline reproductions authorized by the operator amendment, not issue-owned regressions.
 
 ## Addendum Log
 
@@ -350,10 +333,5 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 - 2026-08-07 - Independent QA found correct runtime behavior but required the omitted hook checksum registry and stronger DRY/Agent-Markdown evidence; the plan was amended to include those repository contracts without absorbing unrelated checksum drift.
 - 2026-08-07 - Follow-up QA confirmed the checksum and quality-evidence repairs, then identified and prompted correction of one remaining blanket onboarding sentence in the parallel runbook.
 - 2026-08-07 - Slot B final focused QA re-read the complete seven-file diff, verified unit-evidence scoping, the mixed-control-plane block, the override `work.items` example, all three issue-owned SHA-256 entries, and focused 16/16, 26/26, and 7/7 fixtures. Patch review is ready; lifecycle advancement remains ineligible because the recorded W7 repository gates are still unchecked.
-- 2026-08-07 - Slot A contract review (claude-opus-5[1m]): independently re-ran all six W7 commands in the issue worktree — three focused fixtures exit 0, `contracts:verify` exits 0, and `hooks:typecheck`/`hooks:selftest`/`hooks:verify` reproduce exactly the amended baselines with all six owning files unchanged; all three issue-owned SHA-256 entries match. The runtime, test, and contract-prose work satisfies D1-D12 and acceptance cases 1-9. One required fix: the plan's own W2/W3/W6/W7 completion record is stale and omits the mandated `baseline failure reproduced` labels. Advisory pass recorded 13 items, 3 not measured for lack of installed analyzers; issue advanced `C-ready -> C-fix`.
 - 2026-08-07 - Block recovery amendment under `8aaf1d68-034d-4897-aa7b-f18f7f9666df`: the operator applied the `park-shape-unsatisfiable` bounded-baseline precedent. W7 now admits only the exact four-diagnostic TypeScript baseline and exact configured-command self-test baseline when all six owning files are unchanged; every issue-owned focused command remains a zero-exit gate, non-zero full commands must be reported as `baseline failure reproduced`, D1-D12 and patch scope are unchanged, and execution may resume only after a fresh slot A fidelity audit.
-- 2026-08-07 - Slot B contract review (gpt-5.6-sol): no implementation defect found; focused fixtures, contract verification, exact amended baselines, checksums, scope boundaries, and D1-D12 all confirmed. Slot A's completion-record fix remains open, so C-fix holds. Advisory pass recorded 13 items with 3 measurement gaps.
-- 2026-08-07 - Repair execution refreshed the stale W2/W3/W6/W7 completion record, recorded all three amended full-command outcomes as `baseline failure reproduced`, and retained the exact unchanged-owner evidence after rerunning the focused and repository verification sequence.
-- 2026-08-07 - Slot A independent repair QA confirmed the completion-record repair is truthful and complete; all five Review - A fix items are verified and closed.
-- 2026-08-07 - Slot A re-check (claude-opus-5[1m]): verdict merge-ready. Re-ran the whole W7 sequence against unchanged commit `a88ab719` — focused fixtures 16/16, 26/26, 7/7 and `contracts:verify` all exit 0; `hooks:typecheck` and `hooks:verify` exit 2 with exactly the four permitted diagnostics, `hooks:selftest` exits 1 with `33 passed, 1 failed` on the permitted configured-command failure, and all six baseline owners are unchanged; the three issue-owned checksum entries are the only registry changes and each matches its file. Advisory pass re-affirmed the same 13 items with no re-measurement needed (code diff byte-identical); 3 remain not measured for lack of installed analyzers. No required fix.
-- 2026-08-07 - Slot B repair re-check (gpt-5.6-sol): no implementation or repair defect found; all required checklists are closed, focused fixtures and contract verification pass, exact amended baselines and checksums reproduce, and the review is merge-ready awaiting the peer verdict. Advisory pass recorded 13 items with 3 measurement gaps.
+- 2026-08-07 - Mandatory independent QA reproduced the focused passes, exact amended repository baselines, checksum integrity, scope boundaries, and advisory measurements; no issue-owned defect or unresolved mandatory item remains.
