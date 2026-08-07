@@ -38,11 +38,11 @@ Work produces multiple items?
 
 For skills that support parallel execution (see skill frontmatter `parallelizable: true`):
 
-**BLOCKING: If skill has `unit_execution` defined in frontmatter, you MUST use the bounded-batch prep + batch flow in this runbook. Monolithic spawns will be blocked by hooks.**
+**BLOCKING: When a dispatch to a skill with `unit_execution.batching` carries a real unit inventory or another mandate signal, you MUST use its bounded-batch lane. A capability declaration alone does not force a no-evidence dispatch into that lane.**
 
 **ENFORCEMENT: `parallelizable: true` without `unit_execution.batching` or `parallel_mode: internal` is invalid — hooks will BLOCK.**
 
-The durable dispatch carve-out lives at [skill-shape-contract.md#parallel-execution-mandate-carve-out](../skill-shape-contract.md#parallel-execution-mandate-carve-out). A handoff that targets a `unit_execution.batching` skill with `phases/whole-skill-default` or another non-batch partition is blocked with `PARALLEL_EXECUTION_MANDATE_VIOLATION`; the same code blocks `phases/whole-skill-default` against a `parallel_mode: internal` skill. The only compatibility path is the explicit `options.parallel_override` object documented in [handoff-schema.md](./handoff-schema.md).
+The durable dispatch carve-out lives at [skill-shape-contract.md#parallel-execution-mandate-carve-out](../skill-shape-contract.md#parallel-execution-mandate-carve-out). When a `unit_execution.batching` dispatch carries unit evidence, zero targets or a non-batch/non-unit target outside `unit_execution.allowed_prep` is blocked with `PARALLEL_EXECUTION_MANDATE_VIOLATION`. A no-evidence dispatch is not forced into the bounded lane. The same code separately blocks `phases/whole-skill-default` against a `parallel_mode: internal` skill. For the exceptional fired-gate case that cannot use an admitted lane, use the explicit `options.parallel_override` object documented in [handoff-schema.md](./handoff-schema.md).
 
 ## Parallelizable Skills: Required Infrastructure
 
@@ -203,7 +203,7 @@ D) Discard - Remove all results
 
 ## Bounded Parallelization (Batched Execution)
 
-> **DEFAULT MODE for unit_execution skills** - Required for skills with `unit_execution` defined.
+> **DEFAULT MODE for real unit inventories** - Required when a `unit_execution.batching` dispatch carries unit evidence.
 
 ### The Problem
 
@@ -430,13 +430,13 @@ D) Discard - Remove all results
 
 ### BLOCKING: Batching Required
 
-**If skill has `unit_execution` with `batching` config, _batch-assignments.yaml MUST exist.**
+**When real units enter a `unit_execution.batching` batch lane, `_batch-assignments.yaml` MUST exist.**
 
 Missing batch assignments → BLOCK spawn (not fallback to N-agents).
 
-The N-agents-for-N-units pattern is deprecated and removed for unit_execution skills.
+The N-agents-for-N-units pattern is deprecated and removed for unit inventories handled by `unit_execution` skills.
 
-Collapsed compatibility runs are allowed only through `options.parallel_override` with `reason`, `authorized_by`, and `applies_to_round`. The hook records every accepted override as `parallel-mandate-override` notice metadata on `RuleResult.notices[]`.
+When a dispatch carries unit evidence but cannot use an admitted bounded lane, a collapsed compatibility run is allowed only through `options.parallel_override` with `reason`, `authorized_by`, and `applies_to_round`. The hook records every accepted override as `parallel-mandate-override` notice metadata on `RuleResult.notices[]`.
 
 ### Parallel Execution Modes
 
@@ -496,9 +496,9 @@ When spawning multiple skills:
 
 ### Onboarding Checklist (Atomic Migration Order)
 
-**CRITICAL:** Follow this order exactly. Subroutines and tests FIRST, frontmatter switch LAST. The skill is non-runnable between frontmatter switch and subroutine creation — the validator blocks skills with `unit_execution` that lack matching subroutines.
+**CRITICAL:** Follow this order exactly. Subroutines and tests FIRST, frontmatter switch LAST. Between the frontmatter switch and subroutine creation, the validator blocks unit-evidence dispatches that lack matching admitted targets; no-evidence direct dispatches remain outside that gate.
 
-**IMPORTANT:** One control plane only. Do NOT combine `unit_execution` with `parallel_mode: internal` on the same skill. The validator short-circuits all `unit_execution` enforcement when `parallel_mode: internal` is declared. Choose one.
+**IMPORTANT:** One control plane only. Do NOT combine `unit_execution` with `parallel_mode: internal` on the same skill. The validator blocks mixed declarations before either lane runs. Choose one.
 
 1. **Identify the batch unit** — What is the atomic work item? (one page, one template type, one check category). Confirm units are truly independent: no shared file writes, no cross-unit coordination during batch execution. Shared reads (design tokens, brand voice, kit files) are fine.
 
@@ -613,7 +613,7 @@ See [phase-decomposition-rules.md](../phase-decomposition-rules.md) for the full
 
 Complex blueprint phases decompose into sub-phases in two ways:
 
-1. **Lifecycle sub-phases** -- A skill with `unit_execution` (prep/batch/finalize) produces one sub-phase per lifecycle stage. The orchestrator manages each stage as a separate spawn: prep once, batch N times, finalize once.
+1. **Lifecycle sub-phases** -- A real unit inventory using `unit_execution` (prep/batch/finalize) produces one sub-phase per lifecycle stage. The orchestrator manages each stage as a separate spawn: prep once, batch N times, finalize once.
 2. **Dispatch sub-phases** -- One or more subroutines that run independently become a sub-phase entry in the blueprint YAML, targeted via the `subroutines:` handoff field.
 
 Setup steps that produce no verifiable disk artifacts (environment detection, config reads) fold into the nearest lifecycle's prep subroutine as phase gates rather than becoming sub-phases.

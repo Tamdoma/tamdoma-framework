@@ -117,7 +117,11 @@ Local planning happens once at `SKILL.md` entry, before any subroutine runs. A s
 <a id="parallel-execution-mandate-carve-out"></a>
 ### Parallel-Execution Mandate Carve-Out
 
-When a target skill declares `parallelizable: true` plus `unit_execution.batching`, `phases/whole-skill-default` is not a permitted delegated plan. The handoff must enter the manifest-declared bounded-batch lane through `batch/*`, `units/*`, or an explicitly listed `unit_execution.allowed_prep` entry. A non-batch partition such as `phases/*`, `finalize/*`, `analysis/*`, `validation/*`, `build/*`, or `targeted/*` is refused before spawn with `PARALLEL_EXECUTION_MANDATE_VIOLATION`.
+For a target skill that declares `parallelizable: true` plus `unit_execution.batching`, the bounded-batch mandate applies only when the resolved dispatch carries unit evidence. The four signals are: at least one truthy `handoff.work.items` entry; presence of `inputs.unit_spec_path`; presence of `inputs.batch_assignments_path`; or a resolved `batch/*` or `units/*` target. Reserved input keys signal intent by presence even when their values are malformed, leaving the existing lane validation to report the error.
+
+Once the mandate fires, the handoff must enter `batch/*`, `units/*`, or an explicitly listed `unit_execution.allowed_prep` entry; zero resolved targets and other partitions remain refused with `PARALLEL_EXECUTION_MANDATE_VIOLATION`, and the bounded lane keeps its required inputs. Allowed-prep membership is admission inside an already-fired gate, not evidence that fires it.
+
+`manifest_path`, allowed-prep membership, omitted or empty targets, and resolved non-batch targets are not unit-evidence signals. Neither scope nor prompt prose changes that boundary. A dispatch without unit evidence follows the normal exact-target or delegated local-planning contract. This leaves a known direct-dispatch amplification hole: a controller could conceal per-unit work as repeated no-evidence direct dispatches, so controllers must represent a real unit inventory in `work.items` rather than relying on prompt prose.
 
 When a target skill declares `parallelizable: true` plus `parallel_mode: internal`, the orchestrator uses that internal parallel lane rather than inventing a whole-skill fallback. See [parallel.md](./orchestrator/parallel.md) for the runtime checklist and [handoff-schema.md](./orchestrator/handoff-schema.md) for the bounded `options.parallel_override` compatibility surface.
 

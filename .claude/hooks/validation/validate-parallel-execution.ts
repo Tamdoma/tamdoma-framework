@@ -399,12 +399,24 @@ function hasUnitSpecPath(
   return Boolean(handoffInputs?.unit_spec_path);
 }
 
+function dispatchCarriesUnitEvidence(
+  handoffInputs: Record<string, unknown> | null | undefined,
+  workItems: string[] | undefined,
+  entries: string[]
+): boolean {
+  return workItems?.some(Boolean) === true
+    || handoffInputs?.unit_spec_path !== undefined
+    || handoffInputs?.batch_assignments_path !== undefined
+    || entries.some((entry) => isBatchSubroutine(entry) || entry.split('/')[0] === 'units');
+}
+
 function validateUnitExecutionEntries(
   fm: SkillFrontmatter,
   skillName: string,
   taskContent: string,
   handoffInputs: Record<string, unknown> | null | undefined,
   handoffSubroutines: string[] | null | undefined,
+  workItems: string[] | undefined,
   parallelOverride: ParallelOverride | null,
   blueprint: string | null | undefined,
   phase: string | null | undefined,
@@ -413,6 +425,9 @@ function validateUnitExecutionEntries(
   const selectedEntries = resolveSubroutines(handoffSubroutines);
   const entries = resolveParallelEntries(selectedEntries, skillName, readStateContent);
   if (!Array.isArray(entries)) return entries;
+  if (!dispatchCarriesUnitEvidence(handoffInputs, workItems, entries)) {
+    return { allowed: true };
+  }
   const skill = skillName || String(fm.name || '');
   const hasBatching = Boolean(fm.unit_execution && typeof fm.unit_execution === 'object' && fm.unit_execution.batching);
   if (entries.length === 0) {
@@ -493,7 +508,8 @@ function validateNonParallelizableSkill(
     params.taskContent,
     params.handoffInputs,
     params.handoffSubroutines,
-    null,
+    params.workItems,
+    null, // The no-override asymmetry is deliberate and outside this issue's scope.
     params.blueprint,
     params.phase
   );
@@ -529,6 +545,7 @@ function validateUnitExecutionGate(context: ParallelSkillContext): UnitExecution
     context.params.taskContent,
     context.params.handoffInputs,
     context.params.handoffSubroutines,
+    context.params.workItems,
     context.parallelOverride,
     context.params.blueprint,
     context.params.phase,
