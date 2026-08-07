@@ -3,14 +3,16 @@ a:
   tab_id: "wJ:tP"
   workspace_id: "wJ"
   pane_id: "wJ:p13"
-  session_id: "2232a5fd-51f0-442e-9e41-b118bc91e636"
-  model: "claude-opus-5"
+  session_id: "485f6206-6578-481f-b406-c1a5f04ccf73"
+  bootstrap_pending: true
+  context_skip_consumed: true
   role: "strategist"
 b:
   runtime: "claude"
   tab_id: "wJ:tP"
   workspace_id: "wJ"
   pane_id: "wJ:p14"
-  session_id: "0e4c0e18-e813-4b43-97b0-326eecb72be5"
-  model: "claude-opus-5"
+  session_id: "c68fb5fa-416b-4135-97ed-a291b9023fea"
+  bootstrap_pending: true
+  context_skip_consumed: true
   role: "implementer"
