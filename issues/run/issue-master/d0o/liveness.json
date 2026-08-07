@@ -1,20 +1,23 @@
 {
   "protocol": "issue-master-liveness/v2",
-  "observedAt": "2026-08-07T11:17:50.722Z",
+  "observedAt": "2026-08-07T11:18:53.310Z",
   "targetFingerprints": {
-    "issue:csp-contract-drift": "e1b26afe763ba7f06aae04b9dba7d2436f1bc95ed251769f4229669fc759b4e7",
+    "issue:csp-contract-drift": "34623d7fcade90423278985c9b5f430c85657e2f42a9a5ed9bf3a24dd5bca517",
     "issue:export-schema-unvalidated": "33d97ed139081a3a4ae5305a55021a2cf96dab75ab85b6bc09356687afc70dbb",
     "issue:intra-phase-dependency-undispatchable": "2afbf9b31855438c6433cf5ef825eb1e0f167dd5a757b8420466a51247882401",
     "issue:output-declaration-unrepresentable": "0632a85008a90dd2f93d49e25ebdd9c7dbf90df074af3c618e36664924e52e67",
-    "issue:park-shape-unsatisfiable": "79d8770c027bd71fe9484907dd1be6fcb17a9cf0f50b398d518822d8effc6892",
+    "issue:park-shape-unsatisfiable": "9bdef254fb9280c5bc334b0145c0d659790ed60ee17cc8d0b9c5c60065b53a16",
     "issue:producer-regeneration-erasure": "590135f07343feadbaf5ba1f7d34c16dd765bb47e191b315ba140fceb0f49e9b",
-    "issue:render-behavior-unverified": "88d3c6d8ec93f0add7162ce80eaae47a46c4eaf2650db63a201384a20118b4ae",
-    "issue:transport-auth-conflation": "266aa7555afcdf763c42cc97ff7e21ad5ead57c99a4a85077e15999f6ce31d51",
-    "issue:unit-execution-mandate-overreach": "d2e8bd5152d71228888f592ac5af835e7e4751df36591686ee1841db2de8da4e"
+    "issue:render-behavior-unverified": "a7a091680f69b454dd59909c662237e127d86863f262e78a3c7a2583d51db66a",
+    "issue:transport-auth-conflation": "f699dc273b0315823b8b539bf7b1dbdde37ab63e4718ed9a2646e76e897d658b",
+    "issue:unit-execution-mandate-overreach": "c1472c24875d3dc0cb8089f7e374545f49a185838ced3eb402bf315a503d7bf6"
   },
-  "boardFingerprint": "177eaacbf404bec86ccf997f3b3791df6dc49381578655af7e8e10ca06527841",
+  "boardFingerprint": "a02204d26662066f77d4bd8f380c879088a070a4e65afc15123fad1229d981b6",
   "changedSlugs": [
-    "export-schema-unvalidated",
+    "csp-contract-drift",
+    "park-shape-unsatisfiable",
+    "render-behavior-unverified",
+    "transport-auth-conflation",
     "unit-execution-mandate-overreach"
   ],
   "authorizedActions": [],
@@ -47,7 +50,7 @@
         "resumePolicy": "state-change-only"
       }
     ],
-    "cursor": "d16",
+    "cursor": "d17",
     "pid": 64240,
     "runId": "20260807T093319238Z-0000100216"
   },
