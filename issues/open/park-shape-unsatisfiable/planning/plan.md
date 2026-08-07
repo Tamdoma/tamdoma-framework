@@ -2,7 +2,7 @@
 
 Seed: `issues/open/park-shape-unsatisfiable.md`
 
-Status: planning synthesized; awaiting approval to begin implementation planning.
+Status: planning approved and synthesized; amended 2026-08-07 under block `b722b784-419a-4fa7-829f-0f3c32d4ce63` (D10 verification gate). The implementation join and every earlier fidelity verdict are invalidated until implementation synthesis and the fidelity audit are refreshed.
 
 ## User Intent Snapshot
 
@@ -106,6 +106,8 @@ Test surfaces (placement settled by D5 and D6):
 
 **F9 — No install-tree deployment step is required, and `hooks:parity` is not evidence of one.** `hooks:parity` resolves to `test-enforcement-parity.ts` (`package.json:9`), which is enforcement-rule parity, not install-tree checksum verification. Both affected test suites already run inside `hooks:selftest`, which `hooks:verify:core` runs (`package.json:8,88`). Skill-shape scanning lives further out in `framework:verify:core` via `skills:scan` and `sections:scan` (`package.json:75`). Slot A's R6 concern is closed: `bun run hooks:verify` is the gate, and no separate propagation step is planned.
 
+**F11 — The original zero-exit gate was unsatisfiable against this brief's own scope constraints.** Recorded during execution as block `b722b784-419a-4fa7-829f-0f3c32d4ce63`. `bun run hooks:typecheck` and `bun run hooks:verify` exit 2 on four TypeScript diagnostics in `issues/.scripts/lifecycle/` files this issue does not touch and did not modify. The brief simultaneously required those commands to exit zero and forbade work outside the five target surfaces; in this repository both cannot hold. The five target surfaces and every focused suite pass. Repairing the lifecycle scripts is a scope expansion the operator declined; the gate is therefore narrowed to a named baseline rather than waived. This finding is the basis of D10's amended form and post-dates the original synthesis.
+
 **F10 — Widening the assertion is rejected.** Changing `SKILL.md:71` to accept the closed mode enum (`blueprint | direct`) would make parkability a superset of dispatchability by construction, but leaves the park step still asserting a routing dimension it does not consume — the exact general defect the seed names — and re-creates the failure the moment a third mode is added. Both consultants rejected it and the operator ruled it out at the position interview.
 
 ## Judge Synthesis
@@ -142,7 +144,16 @@ Ten decisions, stable IDs.
 
 **D9 — Update existing `.claude/docs/reference-index.md` rows for every materially re-described file; add no new row unless implementation creates a genuinely new file.** The planned work re-describes existing files and adds tests to existing suites, so the expected outcome is row updates only. Basis: F5, host-codebase convention.
 
-**D10 — `bun run hooks:verify` is the verification gate; no install-tree deployment or checksum step is planned.** Both affected suites run inside `hooks:selftest` under `hooks:verify:core`. If implementation discovers a live repository script that does require propagation for source-skill edits, add it then with the script named as evidence; a script name alone is not evidence. Basis: F9.
+**D10 — `bun run hooks:verify` is the verification gate, satisfied by a zero exit or by the exact pre-existing out-of-scope baseline named below; no install-tree deployment or checksum step is planned.** Both affected suites run inside `hooks:selftest` under `hooks:verify:core`. If implementation discovers a live repository script that does require propagation for source-skill edits, add it then with the script named as evidence; a script name alone is not evidence. Basis: F9, F11.
+
+Every issue-owned command is an unconditional zero-exit gate: both focused suites, both hermeticity suites, `git --no-pager diff --check`, and `git --no-pager diff --name-only`. `bun run hooks:typecheck` and `bun run hooks:verify` must still be run in full and may exit non-zero only when their complete TypeScript diagnostic set is exactly these four, in files this issue does not touch and must prove unmodified:
+
+- `issues/.scripts/lifecycle/artifact-registry-codec.ts` — `TS2550`, ES2020 does not expose `String.replaceAll`.
+- `issues/.scripts/lifecycle/cli/cli-self-test-contract.ts` — `TS1343`, CommonJS does not allow `import.meta`.
+- `issues/.scripts/lifecycle/run-status-boundaries.ts` — `TS2353`, installed `LoadOptions` does not declare `maxAliases`.
+- `issues/.scripts/lifecycle/run-status-concurrency-self-test.ts` — `TS1343`, CommonJS does not allow `import.meta`.
+
+Any fifth diagnostic, any changed diagnostic, any diagnostic in an issue target surface, or any diff in one of those four files is blocking. The result must be reported as `baseline failure reproduced` with its exit code and the four diagnostics; reporting these commands as passing when they did not is a workflow-compliance defect. This decision does not import the lifecycle-script defects into this issue's scope or authorize repairing them here.
 
 ## Dependencies
 
@@ -189,7 +200,7 @@ Ten decisions, stable IDs.
 - [ ] Read `issues/open/output-declaration-unrepresentable.md` in full and record every shared surface, helper name, and index row under this brief's `## Dependencies`, with an explicit non-conflict statement. Basis: dependency above. Verify: the implementation plan names each shared file and states the non-conflict.
 - [ ] Run `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-resume-state-contract.ts`. Basis: D5, D10. Verify: exits zero.
 - [ ] Run `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-handoff-schema-subroutine-contracts.ts`. Basis: D6, D10. Verify: exits zero.
-- [ ] Run `bun run hooks:typecheck` and `bun run hooks:verify`. Basis: D10. Verify: both exit zero.
+- [ ] Run `bun run hooks:typecheck` and `bun run hooks:verify` in full; substitute no narrower command. Basis: D10. Verify: each exits zero, or reproduces only D10's exact four-diagnostic baseline with `git diff --quiet HEAD` clean on all four named files, reported as `baseline failure reproduced`.
 
 ### Preservation constraints
 
@@ -210,14 +221,14 @@ Ten decisions, stable IDs.
 6. `skill-shape-contract.md` `### Mode-Independent Dispatch` no longer contradicts `validateBlueprintContinuity`, and its worker-execution rule is unchanged in meaning.
 7. Both park role conditions are unchanged and still refuse an already-authorized `armed_gate` handoff and a `reentry_reference` handoff with no finalized ledger record.
 8. `validateBlueprintContinuity` behavior is unchanged; existing dispatch and continuity fixtures pass unchanged.
-9. `bun run hooks:verify` passes.
+9. Every issue-owned verification command exits zero, and `bun run hooks:typecheck` and `bun run hooks:verify` each either exit zero or reproduce only D10's exact four-diagnostic baseline in unchanged out-of-scope lifecycle files, honestly reported as a baseline failure rather than a pass.
 10. `.claude/docs/reference-index.md` rows are current for every materially re-described file.
 
 Stated design principle, not an acceptance gate: a boundary operation should never reach a state where the only options are violating a documented rule or discarding operator work. This is guidance for future contract authors, demoted from a testable criterion at the operator's direction because it is unfalsifiable as written.
 
 ## Done Means
 
-`admin-create-resume-state` Step 2 constrains only what the park step consumes; the documented dispatch contract describes what the validator actually does; a sliced static assertion fails on any reintroduction of the mode requirement; a cross-product matrix locks `dispatchable ⇒ parkable` against the real validator and the real role predicate; both authorization guards and all dispatch-side behavior are untouched; and `bun run hooks:verify` passes.
+`admin-create-resume-state` Step 2 constrains only what the park step consumes; the documented dispatch contract describes what the validator actually does; a sliced static assertion fails on any reintroduction of the mode requirement; a cross-product matrix locks `dispatchable ⇒ parkable` against the real validator and the real role predicate; both authorization guards and all dispatch-side behavior are untouched; every issue-owned verification command exits zero; and each full gate either exits zero or honestly reproduces only D10's exact four-diagnostic baseline in unchanged out-of-scope lifecycle files.
 
 ## Grounding Anchors
 
@@ -245,6 +256,7 @@ Stated design principle, not an acceptance gate: a boundary operation should nev
 - `compact-boundary-resume.md:11-19` presents parking the next-phase handoff as an ordinary four-step operation with no documented behavior for a handoff whose only legal dispatch shape its own validation refuses (diverged). Addressed indirectly by D1; no edit to this runbook is planned.
 - `test-resume-state-contract.ts:13-22` materializes a temp project root containing only `.claude/schemas` files and a `workflow/templates` directory, so it cannot host a phase-declaration matrix, while `test-handoff-schema-subroutine-contracts.ts:24` copies `skills`, `schemas`, `workflow`, `workspaces`, and `extensions`. Not a doc/code contradiction, but a fixture-scope fact that determined D6's placement and refuted slot A's initial recommendation (confirmed).
 - `hooks:parity` resolves to `test-enforcement-parity.ts` (`package.json:9`), which is enforcement-rule parity rather than install-tree checksum verification; the script name alone had suggested a deployment obligation that does not exist (confirmed). Closes slot A's R6.
+- This brief originally asserted that `bun run hooks:verify` passes, while `tsconfig.hooks.json`'s ES2020/CommonJS boundary makes it exit 2 on four diagnostics in unchanged `issues/.scripts/lifecycle/` files (diverged). The brief's own scope constraints forbid repairing them, so the two requirements were jointly unsatisfiable. Repaired by D10's amended form, which narrows the permitted non-zero result to that exact baseline and keeps every issue-owned command at zero exit.
 - The role conditions in `SKILL.md:72-73` are internally consistent and correctly scoped to authorization state; nothing in this issue disturbs them (confirmed).
 - The seed's `## Grounding Anchors` list resolved fully: all six named files exist and carry the contracts attributed to them. No seed-asserted contract resolved to nothing.
 
@@ -257,4 +269,5 @@ Stated design principle, not an acceptance gate: a boundary operation should nev
 - 2026-08-07 — Scope lock (operator, position interview): the seed's global "no boundary operation can reach…" criterion is demoted to a stated design principle and removed from the testable acceptance criteria.
 - 2026-08-07 — Established fact (slot A position pass): `mode: direct` may legally carry `blueprint` and `phase` (`validate-handoff-schema.ts:1224-1231` constrains blueprint mode only), and `validate-phase-sequence.ts:319-336` resolves its target from those fields rather than from `handoff.mode`. The forced direct-mode encoding is therefore not validation-poor, which closed the open question this brief previously carried. Independently confirmed by slot B in rebuttal round 1.
 - 2026-08-07 — Round-2 classification: `not-required`. Round 1 left no fork that changes observable behavior or policy. The one engineering disagreement (test placement) resolved on fixture-scope evidence supplied by slot B and verified at synthesis; the remaining differences were conceded defects and wording, which the policy excludes from fork classification.
+- 2026-08-07 — Planning amendment (slot A, operator-directed under block `b722b784-419a-4fa7-829f-0f3c32d4ce63`). D10 refined in place — ID preserved, not superseded — to satisfy the verification gate by a zero exit or by an exact four-diagnostic baseline in four unchanged out-of-scope `issues/.scripts/lifecycle/` files, with every issue-owned command still an unconditional zero-exit gate and honest baseline reporting required. Finding F11 added as its evidence; Workstream 5's verify item, acceptance criterion 9, `## Done Means`, and `## Doc/Code Tensions` updated to match. The operator chose this over expanding the issue to repair the lifecycle-script defects. This amendment invalidates the implementation join and every earlier fidelity verdict until implementation synthesis and the fidelity audit are refreshed. No other decision changed; no ID renumbered or reused.
 - 2026-08-07 — Planning synthesis. Decisions D1-D10 assigned. Slot A's A4 placement recommendation superseded by D6 on the evidence in F5; slot A's synthetic negative fixture superseded by D8 on the reasoning in F7; the seed's "intersection" framing superseded by D3's directional containment. No decision ID was reused or renumbered.
