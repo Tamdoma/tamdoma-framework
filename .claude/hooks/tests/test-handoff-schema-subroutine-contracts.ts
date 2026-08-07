@@ -15,6 +15,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import type { NormalizedInvocation, ParsedHandoff } from '../types';
+import type { ParsedPhase } from '../infrastructure/phase-actor';
+import type { ResumeStateFrontmatter } from '../validation/freshness-predicates';
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue } from './harness/asserts';
 
@@ -30,10 +32,20 @@ for (const subtree of [['skills'], ['schemas'], ['workflow'], ['workspaces'], ['
 }
 
 const {
+  createHandoffValidationContext,
   subroutineFileExists,
   validateHandoffSchema,
   validateNoFillInputValue
-} = require('../validation/validate-handoff-schema');
+} = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
+const {
+  predicateParkedHandoffRole,
+  sha256Digest
+} = require('../validation/freshness-predicates') as typeof import('../validation/freshness-predicates');
+const {
+  finalizeProvisionalSpawnAdmission,
+  recordProvisionalSpawnAdmission,
+  resetState
+} = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { loadSubroutineHandoffOutputMode } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 const {
   checkSubroutineOutputPosture,
@@ -43,7 +55,10 @@ const libraryInjectionRule = require('../infrastructure/enforcement/rules/librar
 const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
 const { repoRoot, rootSpecPath } = require('../infrastructure/paths');
 const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
-const { writeActiveWorkspaceState } = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
+const {
+  resolvedEffectivePhases,
+  writeActiveWorkspaceState
+} = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
 const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
 const WORKSPACE_STATE_PATH = rootSpecPath('workspaces', 'website', 'orchestrator', 'state.md');
 
@@ -102,6 +117,43 @@ interface ParsedOutputWritten {
   description: string;
   ownership: string | null;
 }
+
+type ParkDispatchRole = 'armed_gate' | 'reentry_reference';
+type ParkDispatchTargetState = 'omitted' | 'non-empty';
+type ParkDispatchDeclarationState = 'none' | 'declared';
+
+interface ParkDispatchEncodingCase {
+  mode: 'blueprint' | 'direct';
+  targets: ParkDispatchTargetState;
+  declaration: ParkDispatchDeclarationState;
+  expectedDispatchValid: boolean;
+  expectedDiagnostic: string | null;
+}
+
+const PARK_DISPATCH_BLUEPRINT = 'website/park-dispatch-fixture';
+const PARK_DISPATCH_PHASE = 'park-dispatch-phase';
+const PARK_DISPATCH_SKILL = 'test-park-dispatch-fixture';
+const PARK_DISPATCH_TARGETS = ['phases/fixture-target'];
+const PARK_DISPATCH_PHASE_BASE = {
+  name: PARK_DISPATCH_PHASE,
+  skill: PARK_DISPATCH_SKILL,
+  checkpoint: false,
+  actor: 'skill',
+  scope: null,
+  parallelizable: false,
+  parallel_with: null
+} satisfies ParsedPhase;
+const PARK_DISPATCH_ROLES: ParkDispatchRole[] = ['armed_gate', 'reentry_reference'];
+const PARK_DISPATCH_ENCODINGS: ParkDispatchEncodingCase[] = [
+  { mode: 'blueprint', targets: 'omitted', declaration: 'none', expectedDispatchValid: true, expectedDiagnostic: null },
+  { mode: 'blueprint', targets: 'non-empty', declaration: 'none', expectedDispatchValid: false, expectedDiagnostic: 'handoff-subroutines-without-phase-controller' },
+  { mode: 'blueprint', targets: 'omitted', declaration: 'declared', expectedDispatchValid: false, expectedDiagnostic: 'phase-subroutines-not-carried' },
+  { mode: 'blueprint', targets: 'non-empty', declaration: 'declared', expectedDispatchValid: true, expectedDiagnostic: null },
+  { mode: 'direct', targets: 'omitted', declaration: 'none', expectedDispatchValid: true, expectedDiagnostic: null },
+  { mode: 'direct', targets: 'non-empty', declaration: 'none', expectedDispatchValid: true, expectedDiagnostic: null },
+  { mode: 'direct', targets: 'omitted', declaration: 'declared', expectedDispatchValid: true, expectedDiagnostic: null },
+  { mode: 'direct', targets: 'non-empty', declaration: 'declared', expectedDispatchValid: true, expectedDiagnostic: null }
+];
 
 function parseSubroutineRequiredInputs(skillName: string, subroutineId: string): ParsedInput[] {
   const subroutinePath = path.join(repoRoot(), '.claude', 'skills', skillName, 'subroutines', `${subroutineId}.md`);
@@ -185,6 +237,52 @@ function createPlaceholderDir(name: string): string {
   const dirPath = path.join(TEST_DIR, name);
   fs.mkdirSync(dirPath, { recursive: true });
   return `.spec/_test-subroutine-contracts/${name}/`;
+}
+
+function runParkDispatchCell(encoding: ParkDispatchEncodingCase, role: ParkDispatchRole): void {
+  const label = `mode=${encoding.mode} targets=${encoding.targets} declaration=${encoding.declaration} role=${role}`;
+  const id = `park-${encoding.mode}-${encoding.targets}-${encoding.declaration}-${role}`;
+  const phase = {
+    ...PARK_DISPATCH_PHASE_BASE,
+    ...(encoding.declaration === 'declared' ? { subroutines: [...PARK_DISPATCH_TARGETS] } : {})
+  } satisfies ParsedPhase;
+  const handoff = {
+    $schema: 'handoff-v1',
+    id,
+    skill: PARK_DISPATCH_SKILL,
+    mode: encoding.mode,
+    blueprint: PARK_DISPATCH_BLUEPRINT,
+    phase: PARK_DISPATCH_PHASE,
+    objective: 'Verify dispatch-valid handoff shapes remain parkable.',
+    inputs: {},
+    outputs: { deliverable_path: `.spec/testing/deliverables/${id}.md`, log_path: `.spec/testing/logs/${id}.md` },
+    ...(encoding.targets === 'non-empty' ? { subroutines: [...PARK_DISPATCH_TARGETS] } : {}),
+    ...(role === 'armed_gate' ? { user_confirmation: { proceed: false } } : {})
+  } satisfies ParsedHandoff;
+  const candidatePath = `.spec/workspaces/website/orchestrator/handoffs/${id}.json`;
+  const candidateContent = `${JSON.stringify(handoff, null, 2)}\n`;
+  const absoluteCandidatePath = path.join(tempRoot, candidatePath);
+  fs.mkdirSync(path.dirname(absoluteCandidatePath), { recursive: true });
+  fs.writeFileSync(absoluteCandidatePath, candidateContent, 'utf8');
+  if (role === 'reentry_reference') {
+    recordProvisionalSpawnAdmission({ handoffId: id, source: 'confirmed-gate' });
+    finalizeProvisionalSpawnAdmission(id);
+  }
+  const context = createHandoffValidationContext(() => resolvedEffectivePhases(PARK_DISPATCH_BLUEPRINT, [phase]));
+  const dispatch = validateHandoffSchema(handoff, PARK_DISPATCH_SKILL, context);
+  assertEqual(dispatch.valid, encoding.expectedDispatchValid, `${label}: unexpected dispatch verdict: ${JSON.stringify(dispatch.errors)}`);
+  if (encoding.expectedDiagnostic !== null) {
+    assertContains(dispatch.errors, encoding.expectedDiagnostic, `${label}: continuity diagnostic`);
+  }
+  const resumeState = {
+    prepared_at: '2026-08-07T00:00:00.000Z',
+    parked_handoff_role: role,
+    last_green_verdicts: [],
+    next_phase_handoff_path: candidatePath,
+    next_phase_handoff_digest: sha256Digest(candidateContent)
+  } satisfies ResumeStateFrontmatter;
+  const park = predicateParkedHandoffRole(resumeState);
+  assertTrue(!dispatch.valid || park.ok, `${label}: dispatch-valid handoff was not parkable: ${JSON.stringify(park)}`);
 }
 
 function cleanupTestDir(): void {
@@ -1233,6 +1331,16 @@ test('handoff blueprint mismatch blocks before effective continuity can be skipp
 
   assertContains(result.errors, 'handoff-blueprint-mismatch', 'Should block state/handoff blueprint mismatch explicitly');
 });
+
+resetState();
+test('every dispatch-valid encoding is parkable under both legal roles', () => {
+  for (const encoding of PARK_DISPATCH_ENCODINGS) {
+    for (const role of PARK_DISPATCH_ROLES) {
+      runParkDispatchCell(encoding, role);
+    }
+  }
+});
+resetState();
 
 test('placeholder values are rejected before type-specific validation', () => {
   const firstInput = subroutineRequiredInputs[0];
