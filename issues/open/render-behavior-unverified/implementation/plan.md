@@ -226,6 +226,75 @@ Measurement method: temporary Bun AST scripts using the repository-installed `@b
 - Cognitive complexity and Maintainability Index remain honestly not measured because no compatible analyzer or Halstead inputs are present. Duplicate density is not mechanically measured because no clone analyzer is installed; manual diff inspection found no qualifying clone family. No timing budget exists, and the new production path adds no loop or repeated I/O.
 - Main execution stages contain no task-list checkboxes. Regression checklist state after QA recheck is 10 of 10 verified; no blocking item remains.
 
+### Review - A
+
+- Last review date: 2026-08-07
+- Checked by slot: A
+- Checker LLM: claude-opus-5[1m] (Claude Code session model)
+- Addendum authored by: A
+- Issue state: C-ready
+- Merge readiness: merge-ready, awaiting peer verdict
+- Summary: Every ordered step, target surface, regression item, and acceptance criterion is satisfied in `worktree-render-behavior-unverified`; the focused suite (97 pass / 412 expectations) and the expanded strict type-check both exit zero. No required fix.
+
+#### Fix Checklist
+
+- [x] No blocking findings. Contract coverage verified independently against the worktree diff (`af893018..2a56d887`).
+  - [x] Producer assertion placement verified at `deploy-core.ts:1009-1012`: render, then assert, then the project-YAML and `wrangler.jsonc` writes; all commit/push/remote-verify/build/probe calls remain below.
+  - [x] No-mutation proof verified: the injected-assertion test snapshots both deployment inputs, asserts byte equality, asserts `events` is empty against a dependency set that records `commit`, `push`, `verify-remote`, `trigger-build`, and `probe`, and validates the failure artifact under `logsDir` against the closed schema.
+  - [x] Static-mode absence verified in prep, review-off proof, and config-declared go-live fixtures; `assertStaticReviewOffConfig` rejects `main`, `assets.binding`, and `assets.run_worker_first` with `REVIEW_MODE_ACTIVE`.
+  - [x] Evidence versioning verified: `grep -rn '1\.1\.0' .claude/skills/dev-cf-workers-deploy` returns nothing, `additionalProperties: false` is retained at schema root (`deploy-error.schema.json:199`), and the closed-schema rejection test is present.
+  - [x] Suppression scan verified: the full diff adds no ` as ` cast, non-null assertion, `@ts-ignore`, `@ts-expect-error`, or relaxed compiler flag.
+  - [x] Preservation verified: empty diff for `_shared/libraries/cf-workers-deploy/index.ts`, `kit/lens-review-worker.mjs`, and `test-verify/scripts/verify-redirect-continuity.ts`; the only diff line naming `probeReviewWidget` or `expectedReviewCommit` is the test import list.
+  - [x] Stage 0 verified: both sibling planning briefs carry the three D10 terms plus the no-shared-code statement, and both sibling `state.yaml` files are unmodified.
+  - [x] Fidelity gate verified: `implementation/a.md` records attempt-1 verdict `faithful` from the non-synthesizing slot for the synthesized revision.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-SIGNATURE-01 — medium — Signature width — pre-existing `writeFailure` declares 6 parameters (`deploy-core.ts:147-152`) and `halt` declares 4 (`halt-codes.ts:72-83`) versus the 3-parameter advisory threshold (manual declaration count; ESLint `max-params`/Clean Code); this diff changes neither call shape, so the smallest remedy is a separately planned input-object call-contract migration.
+- AQ-FUNCTION-01 — low — Function size — `runReviewDeploy` body spans `deploy-core.ts:988-1063`, about 73 physical lines versus the 50-line threshold, while this diff adds only the three-line render/assert boundary (delimiter-span count; ESLint `max-lines-per-function`/Clean Code); the smallest remedy is extraction of a cohesive post-assert deployment stage, outside this bounded repair.
+- AQ-FUNCTION-02 — low — Function size — `createRepo` spans `github-rest.ts:132-186`, 55 physical lines, inside `createGithubRestClient` at `github-rest.ts:64-188`, both above 50 (delimiter-span count; ESLint/Clean Code); the diff adds one required discriminant check and no new control structure, so the smallest remedy is a separately scoped connector-method extraction.
+- AQ-ELEGANCE-01 — low — Elegance and idiom — `resolveAccount` introduces an immediately-invoked arrow expression (`env-resolver.ts:13-18`) to scope the narrowed `build_token_uuid_env`; `grep -rn '= (() => {' --include=*.ts .claude` finds no other occurrence, while named module-level arrow helpers are the established narrowing idiom in this diff (`isPrepHandoff` and siblings). Behavior, complexity, and the plan requirement are unaffected, so this stays advisory rather than a conventions-drift blocking finding; the smallest remedy is a named `resolveBuildTokenUuid(envName: string): string` helper beside `resolveAccount`.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared for the focused suite or the deploy type-check; the observed focused run was 1240 ms and qualitative hot-loop inspection found no new loop or repeated I/O, with the assertion adding three constant-time comparisons before the writes (manual scan; host timing-gate precedent); the smallest remedy is a declared fixture wall-time budget.
+- AQ-COMPLEXITY-01 — low — Complexity and nesting — no changed function exceeds either threshold; `assertReviewConfig` reproduces at cyclomatic 6 (base 1, three `if`, two control-flow conditional expressions in the `run_worker_first` diagnostic; `??` excluded) with maximum nesting depth 2 versus thresholds 10 and 4 (manual decision-point count; McCabe/NIST); no remedy is indicated.
+- AQ-DEADCODE-01 — low — Dead code — reference search confirms all three new exports (`assertReviewConfig`, `assertStaticReviewOffConfig`, `WranglerReviewConfigCandidate`) have production or focused-test consumers, and the diff adds no file, dependency, or representable dead state (manual reference search; Knip/ts-prune convention); no remedy is indicated.
+- AQ-COGNITIVE-01 — low — Cognitive complexity — not measured; `package.json` declares no ESLint toolchain and no `eslint-plugin-sonarjs`, and cyclomatic complexity was not substituted (SonarSource); the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability Index — not measured; Halstead Volume was not computed and line count was not used as a proxy (Visual Studio rebased MI); the smallest optional analyzer is a TypeScript Halstead/MI reporter over the six changed TypeScript files.
+- AQ-DRY-01 — low — DRY and churn — duplicate-line density not mechanically measured because no clone analyzer is installed; manual changed-line inspection found no clone family meeting both 100 tokens and 10 lines, no re-inlined single-source constant, no information-free comment, and no single-call-site abstraction without a consumer (SonarQube/GitClear); the smallest optional analyzer is `jscpd` over the changed TypeScript files.
+- AQ-ARTIFACT-01 — low — JSON Schema and Agent Markdown — `deploy-error.schema.json` remains closed at every level and its halt enum is unchanged; `review-deploy.md` remains 29 lines with one H1, unchanged frontmatter identifiers, and one added sentence; the sibling vocabulary additions are naming-only (manual schema and heading inspection); no remedy is indicated.
+
+### Review - B
+
+- Last review date: 2026-08-07
+- Checked by slot: B
+- Checker LLM: OpenAI API coding agent (model identifier not exposed)
+- Addendum authored by: B
+- Issue state: D-merge
+- Merge readiness: merge-ready, advanced to D-merge
+- Summary: No blocking findings. The worktree implementation satisfies D1-D10, preserves the named non-goal surfaces, and passes the focused 97-test suite plus the expanded strict type-check.
+
+#### Fix Checklist
+
+- [x] No required fixes identified.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-SIGNATURE-01 — medium — Signature width — AST/manual declaration count reproduces 6 parameters for changed `writeFailure` and 4 for changed `halt` versus the advisory threshold of 3; both signatures pre-existed and the diff preserves their call contracts, so the smallest optional remedy is a separately scoped input-object migration.
+- AQ-FUNCTION-01 — low — Function size — Bun plus `@babel/parser` measured the changed `runReviewDeploy` body at 73 physical lines versus the advisory threshold of 50; the diff adds the three-line render/assert boundary, so the smallest optional remedy is a separately scoped extraction of the post-assert deployment stage.
+- AQ-FUNCTION-02 — low — Function size — Bun plus `@babel/parser` measured changed `createGithubRestClient` at 121 physical body lines and its changed `createRepo` method at 55 versus the advisory threshold of 50; the diff adds one required discriminant check, so the smallest optional remedy is a separately scoped connector-method extraction.
+- AQ-ELEGANCE-01 — low — Elegance and idiom — changed `resolveAccount` uses the repository's only immediately invoked arrow expression to scope the optional build-token narrowing; behavior and thresholds remain sound, and the smallest optional remedy is a named `resolveBuildTokenUuid` helper in a separate quality pass.
+- AQ-SPEED-01 — low — Execution speed — no timing budget is declared for the focused suite or deploy type-check; the observed focused run completed in 1309 ms and manual hot-loop inspection found no new loop, repeated I/O, or non-constant-time assertion work, so the smallest optional remedy is a declared fixture wall-time budget.
+- AQ-COMPLEXITY-01 — low — Complexity and nesting — manual AST decision-point counting across 46 changed-hunk-intersecting functions measured maximum cyclomatic complexity 9 and maximum lexical control-block depth 2 versus thresholds 10 and 4; `assertReviewConfig` measures cyclomatic 6, so no remedy is indicated.
+- AQ-COGNITIVE-01 — low — Cognitive complexity — not measured because no compatible Sonar analyzer is installed and cyclomatic complexity was not substituted; the smallest optional analyzer is `eslint-plugin-sonarjs`.
+- AQ-MAINTAINABILITY-01 — low — Maintainability Index — not measured because Halstead Volume was not computed and line count was not used as a proxy; the smallest optional analyzer is a TypeScript Halstead/MI reporter over the six changed TypeScript files.
+- AQ-DRY-01 — low — DRY and churn — duplicate-line density was not mechanically measured because no clone analyzer is installed; manual changed-line inspection found no clone family meeting 100 tokens and 10 lines, re-inlined single-source constant, information-free comment, or unsupported single-call-site abstraction, and the smallest optional analyzer is `jscpd`.
+- AQ-DEADCODE-01 — low — Dead code — reference search found every new export consumed by production code or focused tests, no file or dependency was added, strict type-check and 97 focused tests pass, and no representable dead state was introduced; no remedy is indicated.
+- AQ-ARTIFACT-01 — low — JSON Schema and Agent Markdown — the deploy-error schema remains closed, the phase contract preserves machine identifiers and heading hierarchy, and `review-deploy.md` remains 29 lines with one H1; no remedy is indicated.
+- AQ-APPLICABILITY-01 — low — Tier-2 applicability — Python, CSS, HTML/accessibility, and web-performance bands are not applicable because the diff contains TypeScript, JSON/JSON Schema, package wiring, and Agent Markdown only; no remedy is indicated.
+
 ## Grounding Anchors
 
 - `.claude/docs/reference-index.md` - configured lookup index; the `dev-cf-workers-deploy` rows point to the live renderer, runner, phase, kit, and schema surfaces used here.
@@ -267,3 +336,6 @@ Measurement method: temporary Bun AST scripts using the repository-installed `@b
 - 2026-08-07 - Implementation execution self-check. Captured the renderer red proof, completed D1-D10 code and vocabulary changes, recorded the wrapper-path absoluteness divergence, measured 45 changed-hunk-intersecting functions, and prepared the focused suite and strict type-check for independent QA.
 - 2026-08-07 - Independent QA review. Verified 9 of 10 regression items, corrected advisory measurement evidence, refreshed implemented grounding/tension descriptions, and held `C-ready` on six newly added test casts that violate the no-cast contract.
 - 2026-08-07 - QA recheck. Confirmed the no-cast repair, strict type-check, and 97-test focused suite; all regression and QA fix items are resolved for `C-ready`.
+- 2026-08-07 - Slot A contract review (checker LLM `claude-opus-5[1m]`). Independently verified all 23 ordered steps, the assertion placement and no-mutation proof, static-mode absence, evidence versioning and schema closure, suppression-free diff, preservation surfaces, Stage 0 vocabulary, and the fidelity gate; focused suite 97 pass / 412 expectations and expanded strict type-check exit zero. No required fix; verdict merge-ready, awaiting peer verdict.
+- 2026-08-07 - Slot A advisory pass (checker LLM `claude-opus-5[1m]`). 10 advisory items: 1 medium, 9 low; measurement gaps are cognitive complexity, Maintainability Index, and duplicate-line density (no compatible analyzer installed) plus no declared timing budget.
+- 2026-08-07 - Slot B check-issue review by OpenAI API coding agent (model identifier not exposed): merge-ready with no required fixes; 12 advisory entries recorded, with cognitive complexity, Maintainability Index, duplicate density, and timing-budget measurement gaps disclosed.
