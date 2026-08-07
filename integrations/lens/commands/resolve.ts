@@ -1,21 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { annotationFingerprint } from '../../../shared/annotation-fingerprint';
-import type { AuthorizedClosureProof, EditEvidence } from '../closure-proof';
-import { LensClosureProofError, authorizeClosure, closureEvidencePaths, observeContent } from '../closure-proof';
+import type { AuthorizedClosureProof } from '../closure-proof';
+import { LensClosureProofError, authorizeClosure, closureEvidencePaths } from '../closure-proof';
 import type { IntegrationCommand } from '../../_internal/types';
+import { reportServedSurface } from '../served-surface';
 import { getLensProjectId, lensProjectRoute, lensProvisioningRequestJson } from '../shared';
 import { loadClosureProofInput, loadObservedContent, requireDeliverableRoot } from './closure-proof-input';
-
-const SERVED_SURFACE_TIMEOUT_MS = 5000;
-
-interface ServedSurfaceReport {
-  url: string;
-  reachable: boolean;
-  detail: string | null;
-  presentMissing: string[];
-  absentPresent: string[];
-}
 
 async function readAnnotationsSnapshot(
   snapshotArgument: string,
@@ -33,8 +24,18 @@ async function readAnnotationsSnapshot(
       annotationId
     });
   }
-  const parsed = JSON.parse(text) as { annotations?: unknown };
-  if (!Array.isArray(parsed.annotations)) {
+  let parsed: { annotations?: unknown };
+  try {
+    parsed = JSON.parse(text) as { annotations?: unknown };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new LensClosureProofError({
+      code: 'LENS_CLOSURE_PROOF_INVALID',
+      message: `Annotations snapshot "${snapshotPath}" is malformed JSON (${message}).`,
+      annotationId
+    });
+  }
+  if (parsed === null || typeof parsed !== 'object' || !Array.isArray(parsed.annotations)) {
     throw new LensClosureProofError({
       code: 'LENS_CLOSURE_PROOF_INVALID',
       message: `Annotations snapshot "${snapshotPath}" must carry an annotations array.`,
@@ -54,33 +55,6 @@ async function readAnnotationsSnapshot(
     comment: String(annotation.comment),
     targetType: String(annotation.targetType),
     target: annotation.target as Record<string, unknown>
-  };
-}
-
-/**
- * D13 — report-only literal presence on the fetched served body. No HTML parser and no `.claude/`
- * import; an unreachable host or a failing literal never converts a passing resolve into a failure.
- */
-async function reportServedSurface(servedUrl: string, evidence: EditEvidence): Promise<ServedSurfaceReport> {
-  let body: string;
-  try {
-    const response = await fetch(servedUrl, { signal: AbortSignal.timeout(SERVED_SURFACE_TIMEOUT_MS) });
-    if (!response.ok) {
-      return { url: servedUrl, reachable: false, detail: `HTTP ${response.status}`, presentMissing: [], absentPresent: [] };
-    }
-    body = await response.text();
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    return { url: servedUrl, reachable: false, detail, presentMissing: [], absentPresent: [] };
-  }
-  const observed = observeContent(body);
-  const occurs = (literal: string): boolean => observed.raw.includes(literal) || observed.decoded.includes(literal);
-  return {
-    url: servedUrl,
-    reachable: true,
-    detail: null,
-    presentMissing: evidence.present.filter((literal) => !occurs(literal)),
-    absentPresent: evidence.absent.filter(occurs)
   };
 }
 

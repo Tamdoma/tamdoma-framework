@@ -137,6 +137,52 @@ test('verify-closures partitions every resolved annotation into exactly one of t
     .toBe('LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT');
 });
 
+test('verify-closures names an annotation whose evidence file is gone instead of aborting the audit', async () => {
+  const root = makeTempDir();
+  const appliedAnnotationsPath = writeVerifyManifest(root);
+  const deliverableDir = writeDeliverable(root);
+  fs.rmSync(path.join(deliverableDir, 'final.html'));
+  globalThis.fetch = mock(() => Promise.resolve(new Response(JSON.stringify({
+    annotations: [annotation('ann_b'), annotation('ann_d'), annotation('ann_e')]
+  }), { status: 200 }))) as typeof fetch;
+  const result = await verifyClosures(createVerifyContext(root, {
+    'applied-annotations': appliedAnnotationsPath,
+    'deliverable-dir': deliverableDir
+  }));
+  expect(partitionIds(result.resolvedWithUnsubstantiatedProof)).toEqual(['ann_b', 'ann_d']);
+  expect((result.resolvedWithUnsubstantiatedProof as Array<{ code: string }>).map((entry) => entry.code))
+    .toEqual(['LENS_CLOSURE_EVIDENCE_UNREADABLE', 'LENS_CLOSURE_EVIDENCE_UNREADABLE']);
+  expect(partitionIds(result.resolvedWithUnverifiableProof)).toEqual(['ann_e']);
+  expect(partitionIds(result.resolvedWithSubstantiatedProof)).toEqual([]);
+});
+
+test('verify-closures reports the served surface without moving an annotation between partitions', async () => {
+  const root = makeTempDir();
+  globalThis.fetch = mock((input: string | URL | Request) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    if (url.startsWith('https://served.example.com')) {
+      return Promise.resolve(new Response('<section class="hero hero--loose">Body copy</section>', { status: 200 }));
+    }
+    return Promise.resolve(new Response(JSON.stringify({ annotations: [annotation('ann_b')] }), { status: 200 }));
+  }) as typeof fetch;
+  const result = await verifyClosures(createVerifyContext(root, {
+    'applied-annotations': writeVerifyManifest(root),
+    'deliverable-dir': writeDeliverable(root),
+    'served-url': 'https://served.example.com/'
+  }));
+  expect(partitionIds(result.resolvedWithSubstantiatedProof)).toEqual(['ann_b']);
+  expect(result.servedSurface).toEqual([{
+    annotationId: 'ann_b',
+    served: {
+      url: 'https://served.example.com/',
+      reachable: true,
+      detail: null,
+      presentMissing: ['hero--tight'],
+      absentPresent: ['hero--loose']
+    }
+  }]);
+});
+
 test('verify-closures pins every partition meaning string byte-exactly', async () => {
   const root = makeTempDir();
   globalThis.fetch = mock(() => Promise.resolve(new Response(JSON.stringify({ annotations: [] }), { status: 200 }))) as typeof fetch;
@@ -191,11 +237,15 @@ test('verify-closures persists a deterministic audit under the scoped project ar
     resolvedWithSubstantiatedProof: result.resolvedWithSubstantiatedProof,
     resolvedWithUnsubstantiatedProof: result.resolvedWithUnsubstantiatedProof,
     resolvedWithUnverifiableProof: result.resolvedWithUnverifiableProof,
-    resolvedWithoutSuppliedProof: result.resolvedWithoutSuppliedProof
+    resolvedWithoutSuppliedProof: result.resolvedWithoutSuppliedProof,
+    servedSurface: result.servedSurface
   }, null, 2)}\n`);
-  const secondRun = await verifyClosures(verifyContextFor(makeTempDir()));
-  expect(JSON.stringify(secondRun.resolvedWithoutSuppliedProof)).toBe(JSON.stringify(result.resolvedWithoutSuppliedProof));
   expect(path.dirname(expectedPath)).toBe(ctx.artifactDir);
+
+  // Byte-identical across two runs over the same inputs: fixed partition order, annotations still
+  // sorted by id. Re-running against the same root rewrites the same artifact path.
+  await verifyClosures(verifyContextFor(root));
+  expect(fs.readFileSync(expectedPath, 'utf8')).toBe(persisted);
 });
 
 test('verify-closures required and invalid errors route callers to the read-only audit subroutine', async () => {

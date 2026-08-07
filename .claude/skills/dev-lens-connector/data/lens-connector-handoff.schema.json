@@ -58,6 +58,7 @@
         },
         "applied_annotations_path": { "type": "string", "minLength": 1 },
         "annotations_path": { "type": "string", "minLength": 1 },
+        "served_url": { "type": "string", "minLength": 1 },
         "resolve_confirmed": { "type": "boolean" },
         "confirmed_ids": {
           "type": "array",

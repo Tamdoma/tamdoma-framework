@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { AppliedAnnotationsManifest, ClosureProofRemediation, ObservedContent } from '../closure-proof';
-import { LensClosureProofError, observeContent, parseAppliedAnnotationsManifest } from '../closure-proof';
+import type { AppliedAnnotationsManifest, ClosureProofRemediation, ObservedFile } from '../closure-proof';
+import { LensClosureProofError, observeFile, parseAppliedAnnotationsManifest, unreadableFile } from '../closure-proof';
 
 interface ClosureProofInputContext {
   commandName: 'Resolve' | 'Verify-closures';
@@ -112,47 +112,41 @@ function assertContained(realEvidencePath: string, realRoot: string, evidencePat
 
 /**
  * Reads each evidence file once and pairs it with its entity-decoded view. UTF-8 decodability is a
- * gate, never a filter: an undecodable evidence file fails the closure rather than silently
- * dropping out of the candidate set and letting an assertion pass vacuously.
+ * gate, never a filter: an unreadable or undecodable file is recorded as unreadable with its reason,
+ * so `verifyEditEvidence` refuses on it rather than silently checking a smaller candidate set. Only
+ * a containment or symlink escape throws here, because that is a path-safety refusal rather than a
+ * fact about the deliverable, and it must stop the read before it happens.
  */
 export async function loadObservedContent(
   deliverableRoot: string,
   evidencePaths: readonly string[],
   context: ClosureProofInputContext
-): Promise<ReadonlyMap<string, ObservedContent>> {
-  const remediation = REMEDIATION_BY_COMMAND[context.commandName];
+): Promise<ReadonlyMap<string, ObservedFile>> {
   const realRoot = await realDirectory(deliverableRoot, context);
-  const observed = new Map<string, ObservedContent>();
+  const observed = new Map<string, ObservedFile>();
   for (const evidencePath of new Set(evidencePaths)) {
-    const resolved = path.resolve(realRoot, evidencePath);
-    let realEvidencePath: string;
-    let bytes: Buffer;
-    try {
-      realEvidencePath = await fs.realpath(resolved);
-      assertContained(realEvidencePath, realRoot, evidencePath, context);
-      bytes = await fs.readFile(realEvidencePath);
-    } catch (error) {
-      if (error instanceof LensClosureProofError) throw error;
-      const message = error instanceof Error ? error.message : String(error);
-      throw new LensClosureProofError({
-        code: 'LENS_CLOSURE_EVIDENCE_UNREADABLE',
-        message: `Cannot read evidence file "${evidencePath}" under "${deliverableRoot}": ${message}`,
-        annotationId: context.annotationId,
-        remediation
-      });
+    const realEvidencePath = await fs.realpath(path.resolve(realRoot, evidencePath)).catch(() => null);
+    if (realEvidencePath === null) {
+      observed.set(evidencePath, unreadableFile(`no file resolves under "${deliverableRoot}"`));
+      continue;
     }
-    let text: string;
-    try {
-      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    } catch {
-      throw new LensClosureProofError({
-        code: 'LENS_CLOSURE_EVIDENCE_UNREADABLE',
-        message: `Evidence file "${evidencePath}" under "${deliverableRoot}" is not valid UTF-8, so its literals cannot be checked.`,
-        annotationId: context.annotationId,
-        remediation
-      });
+    assertContained(realEvidencePath, realRoot, evidencePath, context);
+    const bytes = await fs.readFile(realEvidencePath).catch((error: unknown) => {
+      return error instanceof Error ? error : new Error(String(error));
+    });
+    if (bytes instanceof Error) {
+      observed.set(evidencePath, unreadableFile(bytes.message));
+      continue;
     }
-    observed.set(evidencePath, observeContent(text));
+    observed.set(evidencePath, decodeEvidence(bytes));
   }
   return observed;
+}
+
+function decodeEvidence(bytes: Buffer): ObservedFile {
+  try {
+    return observeFile(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  } catch {
+    return unreadableFile('the file is not valid UTF-8, so its literals cannot be checked');
+  }
 }

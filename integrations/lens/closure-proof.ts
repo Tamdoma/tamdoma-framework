@@ -40,7 +40,7 @@ export interface EditEvidence {
   absent: string[];
 }
 
-export interface AppliedAnnotationsEntry {
+interface AppliedAnnotationsEntry {
   id: string;
   fingerprint: string;
   disposition: ClosureDisposition;
@@ -80,7 +80,7 @@ export interface AuthorizedClosureProof extends ClosureProofReference {
   verifiedPaths: string[];
 }
 
-export type LensClosureEvidenceErrorCode =
+type LensClosureEvidenceErrorCode =
   | 'LENS_CLOSURE_EVIDENCE_MISSING'
   | 'LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT'
   | 'LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT'
@@ -325,11 +325,27 @@ export interface ObservedContent {
   decoded: string;
 }
 
+/**
+ * One evidence file as the boundary found it. Unreadability is carried as data rather than thrown,
+ * so the same verifier can refuse a resolve and name an unsubstantiated closure in the audit.
+ */
+export type ObservedFile =
+  | ({ readable: true } & ObservedContent)
+  | { readable: false; reason: string };
+
 export function observeContent(raw: string): ObservedContent {
   return { raw, decoded: decodeHtml(raw) };
 }
 
-export type EvidenceVerdict =
+export function observeFile(raw: string): ObservedFile {
+  return { readable: true, ...observeContent(raw) };
+}
+
+export function unreadableFile(reason: string): ObservedFile {
+  return { readable: false, reason };
+}
+
+type EvidenceVerdict =
   | { ok: true }
   | { ok: false; code: LensClosureEvidenceErrorCode; detail: string };
 
@@ -340,22 +356,23 @@ function occursIn(literal: string, content: ObservedContent): boolean {
 /**
  * Pure substance check: no filesystem access, no HTML parse, no quality judgement. It decides only
  * whether the named literals are present in, and the replaced literals gone from, the named files.
+ * Unreadable evidence is a refusal, never a silently smaller candidate set.
  */
 export function verifyEditEvidence(
   evidence: EditEvidence,
-  observed: ReadonlyMap<string, ObservedContent>
+  observed: ReadonlyMap<string, ObservedFile>
 ): EvidenceVerdict {
   const views: Array<{ path: string; content: ObservedContent }> = [];
   for (const evidencePath of evidence.paths) {
-    const content = observed.get(evidencePath);
-    if (!content) {
+    const file = observed.get(evidencePath) ?? unreadableFile('the boundary observed no content for this path');
+    if (!file.readable) {
       return {
         ok: false,
         code: 'LENS_CLOSURE_EVIDENCE_UNREADABLE',
-        detail: `evidence path "${evidencePath}" has no readable UTF-8 content`
+        detail: `evidence path "${evidencePath}" has no readable UTF-8 content: ${file.reason}`
       };
     }
-    views.push({ path: evidencePath, content });
+    views.push({ path: evidencePath, content: file });
   }
   for (const literal of evidence.present) {
     if (!views.some((view) => occursIn(literal, view.content))) {
@@ -395,7 +412,7 @@ export function closureEvidencePaths(manifest: AppliedAnnotationsManifest, annot
 export function authorizeClosure(
   manifest: AppliedAnnotationsManifest,
   annotationId: string,
-  proof: { appliedAnnotationsPath: string; observedContent: ReadonlyMap<string, ObservedContent> }
+  proof: { appliedAnnotationsPath: string; observedContent: ReadonlyMap<string, ObservedFile> }
 ): AuthorizedClosureProof {
   const { appliedAnnotationsPath, observedContent } = proof;
   const latestRound = latestRoundOf(manifest);

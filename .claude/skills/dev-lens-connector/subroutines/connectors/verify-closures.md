@@ -15,6 +15,10 @@ inputs:
     - key: applied_annotations_path
       type: path
       description: "Applied-annotations manifest whose proof coverage is being audited."
+  optional:
+    - key: served_url
+      type: string
+      description: "Built-site review only: the served page URL to report literal presence against. Report-only; never changes a partition."
 outputs:
   - key: closure_audit
     type: path
@@ -45,6 +49,8 @@ The runner fetches `status=resolved`, sorts by annotation id, and writes `verify
 - `resolvedWithUnsubstantiatedProof` — evidence supplied but an assertion does not hold. This is the finding the audit exists to surface, and each member carries the failing typed code and its detail.
 - `resolvedWithUnverifiableProof` — the proving round predates the `edit_evidence` contract, so it cannot be substantiated either way. A legacy round is not a lie and is never reported as clean.
 - `resolvedWithoutSuppliedProof` — the supplied manifest does not prove that resolved annotation at all; it is not a finding of malicious or improper resolution.
+
+For a built-site review, append `--served-url "<served_url>"` when the handoff supplies it. The audit then carries a `servedSurface` array reporting, per proven annotation, which asserted literals it found on the fetched served page. That report is advisory: partitions are decided by the local deliverable alone, and a served finding never moves an annotation between them.
 
 This subroutine is outside the connector write lane by construction: `verify-closures` is not a member of `LENS_WRITE_COMMANDS`, so it needs no `--agent-acknowledged-write` gate. That asymmetry is deliberate — promoting a read-only audit into the write lane would impose an operator write confirmation on a command that changes nothing.
 

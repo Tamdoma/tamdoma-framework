@@ -10,11 +10,11 @@ import {
   LensClosureProofError,
   authorizeClosure,
   buildAuditClosureProofIndex,
-  observeContent,
+  observeFile,
   parseAppliedAnnotationsManifest,
   verifyEditEvidence
 } from '../lens/closure-proof';
-import type { ObservedContent } from '../lens/closure-proof';
+import type { ObservedFile } from '../lens/closure-proof';
 import resolve from '../lens/commands/resolve';
 
 const originalFetch = globalThis.fetch;
@@ -154,8 +154,8 @@ function writeManifest(value: object = manifestValue(), directory: string = make
   return manifestPath;
 }
 
-function observedMap(files: Record<string, string>): ReadonlyMap<string, ObservedContent> {
-  return new Map(Object.entries(files).map(([key, value]) => [key, observeContent(value)]));
+function observedMap(files: Record<string, string>): ReadonlyMap<string, ObservedFile> {
+  return new Map(Object.entries(files).map(([key, value]) => [key, observeFile(value)]));
 }
 
 function authorizationContext(appliedAnnotationsPath: string, files: Record<string, string> = DELIVERABLE_FILES) {
@@ -258,9 +258,9 @@ describe('Lens closure proof parser', () => {
   });
 
   test.each([
-    ['malformed JSON', '{'],
-    ['wrong schema', manifestText({ ...manifestValue(), $schema: 'wrong' })],
-    ['empty rounds', manifestText({ $schema: 'applied-annotations-v1', rounds: [] })],
+    ['malformed JSON', '{', 'malformed JSON'],
+    ['wrong schema', manifestText({ ...manifestValue(), $schema: 'wrong' }), '$schema must equal'],
+    ['empty rounds', manifestText({ $schema: 'applied-annotations-v1', rounds: [] }), 'rounds must be a non-empty array'],
     ['invalid entry', manifestText({
       $schema: 'applied-annotations-v1',
       rounds: [{
@@ -271,7 +271,7 @@ describe('Lens closure proof parser', () => {
         entries: [{ id: '', fingerprint: FINGERPRINT_X, disposition: 'applied_design' }],
         touched_files: []
       }]
-    })],
+    }), 'id must be a non-empty string'],
     ['duplicate ids', manifestText({
       $schema: 'applied-annotations-v1',
       rounds: [{
@@ -285,84 +285,93 @@ describe('Lens closure proof parser', () => {
         ],
         touched_files: []
       }]
-    })],
+    }), 'contains duplicate id'],
     ['a non-hex fingerprint', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: 'aa11',
       disposition: 'applied_design'
-    }))],
+    })), 'fingerprint must be a 64-character lowercase hex SHA-256 digest'],
     ['a non-hex previous_fingerprint', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       previous_fingerprint: 'aa11',
       disposition: 'needs_operator',
       reason: 'changed'
-    }))],
+    })), 'previous_fingerprint must be a 64-character lowercase hex SHA-256 digest'],
     ['an empty present array', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_design',
       edit_evidence: { paths: ['final.html'], present: [], absent: ['old'] }
-    }))],
+    })), 'edit_evidence.present must not be empty'],
     ['a traversal evidence path', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_design',
       edit_evidence: { paths: ['../../etc/passwd'], present: ['new'], absent: ['old'] }
-    }, ['../../etc/passwd']))],
+    }, ['../../etc/passwd'])), 'must not contain ".." segments'],
     ['an absolute evidence path', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_design',
       edit_evidence: { paths: ['/abs/path'], present: ['new'], absent: ['old'] }
-    }, ['/abs/path']))],
+    }, ['/abs/path'])), 'must be deliverable-relative'],
     ['a backslash evidence path', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_design',
       edit_evidence: { paths: ['a\\b'], present: ['new'], absent: ['old'] }
-    }, ['a\\b']))],
+    }, ['a\\b'])), 'must use forward slashes'],
     ['an evidence path outside touched_files', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_design',
       edit_evidence: { paths: ['stray.html'], present: ['new'], absent: ['old'] }
-    }, ['final.html']))],
+    }, ['final.html'])), 'is not a member of the round\'s touched_files'],
     ['applied_content evidence that omits the rendered surface', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_content',
       applied_text: 'Updated',
       edit_evidence: { paths: ['copy/home.md'], present: ['Updated'], absent: ['Original'] }
-    }))],
+    })), 'must include the round\'s rendered surface "final.html"'],
     ['applied_content evidence with no non-rendered surface', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_content',
       applied_text: 'Updated',
       edit_evidence: { paths: ['final.html'], present: ['Updated'], absent: ['Original'] }
-    }, ['final.html']))],
+    }, ['final.html'])), 'must include at least one non-rendered surface'],
     ['applied_content present that does not carry applied_text verbatim', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_content',
       applied_text: 'Updated',
       edit_evidence: { paths: ['final.html', 'copy/home.md'], present: ['Something else'], absent: ['Original'] }
-    }))],
+    })), 'edit_evidence.present must contain applied_text verbatim'],
     ['an applied entry with an empty absent array', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_design',
       edit_evidence: { paths: ['final.html'], present: ['new'], absent: [] }
-    }, ['final.html']))],
+    }, ['final.html'])), 'edit_evidence.absent must be a non-empty array'],
     ['an applied entry omitting absent entirely', manifestText(singleEntryManifest({
       id: 'ann_1',
       fingerprint: FINGERPRINT_X,
       disposition: 'applied_design',
       edit_evidence: { paths: ['final.html'], present: ['new'] }
-    }, ['final.html']))]
-  ])('rejects %s', (_label, text) => {
-    expect(() => parseAppliedAnnotationsManifest(text, '/proof.json')).toThrow('LENS_CLOSURE_PROOF_INVALID');
+    }, ['final.html'])), 'edit_evidence.absent must be a non-empty array']
+  ])('rejects %s', (_label, text, expectedDetail) => {
+    let thrown: LensClosureProofError | null = null;
+    try {
+      parseAppliedAnnotationsManifest(text as string, '/proof.json');
+    } catch (error) {
+      expect(error).toBeInstanceOf(LensClosureProofError);
+      thrown = error as LensClosureProofError;
+    }
+    expect(thrown).not.toBeNull();
+    expect(thrown!.code).toBe('LENS_CLOSURE_PROOF_INVALID');
+    expect(thrown!.detail).toContain(expectedDetail as string);
   });
 
   test('parses a built-site round whose touched_files carry no rendered surface', () => {
@@ -463,7 +472,7 @@ describe('Lens closure substance verifier', () => {
     expect(verdict).toEqual({
       ok: false,
       code: 'LENS_CLOSURE_EVIDENCE_UNREADABLE',
-      detail: 'evidence path "hero.png" has no readable UTF-8 content'
+      detail: 'evidence path "hero.png" has no readable UTF-8 content: the boundary observed no content for this path'
     });
   });
 });

@@ -9,6 +9,8 @@ import {
   writeLensCommandArtifact
 } from '../shared';
 import type { LensAnnotation, LensAnnotationResponse } from '../shared';
+import type { ServedSurfaceReport } from '../served-surface';
+import { reportServedSurface } from '../served-surface';
 import { loadClosureProofInput, loadObservedContent, requireDeliverableRoot } from './closure-proof-input';
 
 const PARTITION_MEANING = {
@@ -26,6 +28,26 @@ interface SubstantiatedClosure {
 interface UnsubstantiatedClosure extends SubstantiatedClosure {
   code: string;
   detail: string;
+}
+
+/**
+ * D13 — the audit reports the same served-surface literal presence the resolve payload carries, for
+ * every annotation whose proof supplies evidence. It is report-only: a served finding never moves an
+ * annotation between partitions, which are decided by the local deliverable alone.
+ */
+async function servedSurfaceReports(
+  servedUrl: string,
+  proofs: ReadonlyArray<{ annotation: LensAnnotation; proofReference: ClosureProofReference }>
+): Promise<Array<{ annotationId: string; served: ServedSurfaceReport }>> {
+  const reports: Array<{ annotationId: string; served: ServedSurfaceReport }> = [];
+  for (const { annotation, proofReference } of proofs) {
+    if (!proofReference.editEvidence) continue;
+    reports.push({
+      annotationId: annotation.id,
+      served: await reportServedSurface(servedUrl, proofReference.editEvidence)
+    });
+  }
+  return reports;
 }
 
 const verifyClosures: IntegrationCommand = async (ctx) => {
@@ -61,6 +83,11 @@ const verifyClosures: IntegrationCommand = async (ctx) => {
     }
   }
 
+  const servedUrl = typeof ctx.args['served-url'] === 'string' ? ctx.args['served-url'].trim() : '';
+  const servedSurface = servedUrl
+    ? await servedSurfaceReports(servedUrl, [...resolvedWithSubstantiatedProof, ...resolvedWithUnsubstantiatedProof])
+    : null;
+
   const payload = {
     action: 'verify-closures',
     appliedAnnotationsPath,
@@ -68,7 +95,8 @@ const verifyClosures: IntegrationCommand = async (ctx) => {
     resolvedWithSubstantiatedProof,
     resolvedWithUnsubstantiatedProof,
     resolvedWithUnverifiableProof,
-    resolvedWithoutSuppliedProof
+    resolvedWithoutSuppliedProof,
+    servedSurface
   };
   const artifact = await writeLensCommandArtifact(ctx.artifactDir, 'verify-closures', payload);
   return {
