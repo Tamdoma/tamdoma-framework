@@ -1,6 +1,6 @@
 {
   "protocol": "issue-master-liveness/v2",
-  "observedAt": "2026-08-07T11:18:53.310Z",
+  "observedAt": "2026-08-07T11:19:56.227Z",
   "targetFingerprints": {
     "issue:csp-contract-drift": "34623d7fcade90423278985c9b5f430c85657e2f42a9a5ed9bf3a24dd5bca517",
     "issue:export-schema-unvalidated": "33d97ed139081a3a4ae5305a55021a2cf96dab75ab85b6bc09356687afc70dbb",
@@ -9,16 +9,12 @@
     "issue:park-shape-unsatisfiable": "9bdef254fb9280c5bc334b0145c0d659790ed60ee17cc8d0b9c5c60065b53a16",
     "issue:producer-regeneration-erasure": "590135f07343feadbaf5ba1f7d34c16dd765bb47e191b315ba140fceb0f49e9b",
     "issue:render-behavior-unverified": "a7a091680f69b454dd59909c662237e127d86863f262e78a3c7a2583d51db66a",
-    "issue:transport-auth-conflation": "f699dc273b0315823b8b539bf7b1dbdde37ab63e4718ed9a2646e76e897d658b",
+    "issue:transport-auth-conflation": "eea98025f66bc79c46ce03b6df9d05c85385e91ad20c17a1d47fbe83ba5c2120",
     "issue:unit-execution-mandate-overreach": "c1472c24875d3dc0cb8089f7e374545f49a185838ced3eb402bf315a503d7bf6"
   },
-  "boardFingerprint": "a02204d26662066f77d4bd8f380c879088a070a4e65afc15123fad1229d981b6",
+  "boardFingerprint": "60d3d2fde0b1277032db8dcb6e75a65607064a793ea19978d4837c070ab3e3b0",
   "changedSlugs": [
-    "csp-contract-drift",
-    "park-shape-unsatisfiable",
-    "render-behavior-unverified",
-    "transport-auth-conflation",
-    "unit-execution-mandate-overreach"
+    "transport-auth-conflation"
   ],
   "authorizedActions": [],
   "authorizedActionFingerprint": null,
@@ -42,15 +38,9 @@
         "benchStateKeyFingerprint": "8f75c6c54cb0f7174fc53a8b8fab8ee25e663d3ed97467c3664101e931270d95",
         "reference": "d13",
         "resumePolicy": "state-change-only"
-      },
-      {
-        "targetKey": "issue:unit-execution-mandate-overreach",
-        "benchStateKeyFingerprint": "24418f0cf9be798c5e1979d34147ada72667d6026319c65bec01c9730af77843",
-        "reference": "d5",
-        "resumePolicy": "state-change-only"
       }
     ],
-    "cursor": "d17",
+    "cursor": "d19",
     "pid": 64240,
     "runId": "20260807T093319238Z-0000100216"
   },
@@ -63,10 +53,10 @@
       "issueMaster": {
         "selection": "matched",
         "paneId": "wJ:p1",
-        "revision": 48,
+        "revision": 50,
         "rootRefusal": null,
         "sessionId": "7b2191a4-0fda-4660-b85a-926f9cc65b84",
-        "stateChangeSeq": 537,
+        "stateChangeSeq": 553,
         "status": "working",
         "tabId": "wJ:t1"
       },
@@ -89,8 +79,8 @@
         "kind": "ok",
         "reasons": []
       },
-      "activityFingerprint": "9bbc5ea1042c2518edd0f249e15fd5d021d6edd4975eabfdec7738a77772f41c",
-      "lastActivityAt": "2026-08-07T11:17:50.722Z",
+      "activityFingerprint": "aa9be7de277d999e408f0db3d26b9e82e220f7cfecfd843ba3589a7830be65ff",
+      "lastActivityAt": "2026-08-07T11:19:56.227Z",
       "lastSuccessfullyDeliveredActionFingerprint": null,
       "transport": {
         "kind": "idle"
