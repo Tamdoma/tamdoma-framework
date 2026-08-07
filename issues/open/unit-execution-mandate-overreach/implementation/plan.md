@@ -279,7 +279,7 @@ Verification context: the focused mandate fixture passed 16/16, the batch-prep f
 - Checked by slot: A
 - Checker LLM: claude-opus-5[1m] (session-reported model identifier)
 - Addendum authored by: A
-- Issue state: C-ready
+- Issue state: D-merge
 - Merge readiness: merge-ready, advanced to D-merge
 - Summary: Re-check of the unchanged seven-file patch at `a88ab719`. I re-ran the full W7 sequence: the three focused fixtures exit 0 (16/16, 26/26, 7/7), `contracts:verify` exits 0, the three full commands reproduce exactly the permitted baselines against six unchanged owners, and all three issue-owned SHA-256 entries match. The completion-record repair is truthful and every Review - A fix item is closed.
 
