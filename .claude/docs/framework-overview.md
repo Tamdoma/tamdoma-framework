@@ -326,7 +326,8 @@ specific techniques like "variant planning" (the subroutine).
 ## Deliverables — Where the Work Product Lives
 
 Deliverables are the **actual files produced** by skills during
-execution. They live in `.spec/` and are split into two buckets:
+execution. Shared and intermediate workspace deliverables live in `.spec/`
+and are split into two buckets:
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -373,6 +374,14 @@ during that particular project.
 
 Think of it as the **project folder** — everything created
 specifically for the job at hand.
+
+### Final Named-Workspace Artifacts — `<active artifact_root>/`
+
+Final shipped outputs may be declared through `outputs.deliverable_path` or
+`outputs.deliverable_dir` beneath the resolved artifact root of the active
+named workspace, such as `website/` or `seo/`. That authority does not extend
+to `outputs.log_path`, global workspaces, inactive or other workspace roots,
+or roots supplied only by the caller.
 
 ### How they connect
 

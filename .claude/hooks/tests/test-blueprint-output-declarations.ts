@@ -11,7 +11,12 @@ import {
   loadSubroutineOutputsWritten,
   substituteTemplateSegments
 } from '../infrastructure/subroutine-registry';
-import { activeManifestEntries, resolveEffectiveInputManifest, validateHandoffSchema } from '../validation/validate-handoff-schema';
+import {
+  activeManifestEntries,
+  createHandoffValidationContext,
+  resolveEffectiveInputManifest,
+  validateHandoffSchema
+} from '../validation/validate-handoff-schema';
 import { rootSpecPath } from '../infrastructure/paths';
 import type { HandoffObject, InputManifest, ManifestEntry } from '../types/contracts';
 import { assert, assertDeepEqual, assertEqual } from './harness/asserts';
@@ -133,28 +138,51 @@ function populateInputs(input: PopulateInputsInput): void {
     .map((entry) => entry.key);
 }
 
-function firstDeclaredOutput(handoff: HandoffObject, phase: ParsedPhase): { key: 'deliverable_path' | 'deliverable_dir'; value: string } | null {
-  let first: { key: 'deliverable_path' | 'deliverable_dir'; value: string } | null = null;
-  for (const subroutine of phase.subroutines ?? []) {
-    for (const output of loadSubroutineOutputsWritten(phase.skill, subroutine)) {
-      if (typeof output.path !== 'string' || output.path.trim() === '') continue;
-      const value = substituteTemplateSegments(output.path, handoff.inputs);
-      if (value.includes('[') || value.includes('<')) return null;
-      first ??= {
-        key: declaredOutputShape(output.path) === 'file' ? 'deliverable_path' : 'deliverable_dir',
-        value
-      };
-    }
-  }
-  return first;
+interface DeclaredOutputResolution {
+  output: { key: 'deliverable_path' | 'deliverable_dir'; value: string } | null;
+  unresolved: string[];
 }
 
-function dispatchHandoff(blueprint: ResolvedBlueprint, phase: ParsedPhase): HandoffObject {
+function firstDeclaredOutput(handoff: HandoffObject, phase: ParsedPhase): DeclaredOutputResolution {
+  const candidates = (phase.subroutines ?? []).flatMap((subroutine) =>
+    loadSubroutineOutputsWritten(phase.skill, subroutine).flatMap((output) => {
+      if (typeof output.path !== 'string' || output.path.trim() === '') return [];
+      return [{
+        rawPath: output.path,
+        subroutine,
+        value: substituteTemplateSegments(output.path, handoff.inputs)
+      }];
+    })
+  );
+  const unresolved = candidates
+    .filter((candidate) => candidate.value.includes('[') || candidate.value.includes('<'))
+    .map((candidate) => `${phase.skill}:${candidate.subroutine}:${candidate.rawPath}`);
+  const first = candidates.find((candidate) => !candidate.value.includes('[') && !candidate.value.includes('<'));
+  return {
+    output: first
+      ? {
+          key: declaredOutputShape(first.rawPath) === 'file' ? 'deliverable_path' : 'deliverable_dir',
+          value: first.value
+        }
+      : null,
+    unresolved
+  };
+}
+
+interface DispatchResult {
+  handoff: HandoffObject;
+  unresolvedOutputs: string[];
+}
+
+function dispatchHandoff(blueprint: ResolvedBlueprint, phase: ParsedPhase): DispatchResult {
   const handoff: HandoffObject = {
     $schema: 'handoff-v1',
     id: `${blueprint.qualified_name}-${phase.name}`,
     skill: phase.skill,
-    mode: 'direct',
+    mode: 'blueprint',
+    blueprint: blueprint.qualified_name,
+    phase: phase.name,
+    objective: `Execute the ${phase.name} phase from ${blueprint.qualified_name}`,
     scope: phase.scope ?? undefined,
     ...(phase.subroutines ? { subroutines: phase.subroutines } : {}),
     inputs: {},
@@ -168,38 +196,69 @@ function dispatchHandoff(blueprint: ResolvedBlueprint, phase: ParsedPhase): Hand
     loadSubroutineHandoffOutputMode(phase.skill, subroutine).status
   );
   const allLogOnly = modes.length > 0 && modes.every((mode) => mode === 'log-only');
+  const declared = firstDeclaredOutput(handoff, phase);
   if (!allLogOnly) {
-    const declared = firstDeclaredOutput(handoff, phase);
-    if (declared) handoff.outputs = { ...handoff.outputs, [declared.key]: declared.value };
-    else handoff.outputs = {
+    if (declared.output) handoff.outputs = { ...handoff.outputs, [declared.output.key]: declared.output.value };
+    else if (declared.unresolved.length === 0) handoff.outputs = {
       ...handoff.outputs,
       deliverable_dir: blueprint.workspace_scope === 'named'
         ? blueprint.artifact_root as string
         : '.spec/testing/deliverables/blueprint-output-declarations/'
     };
   }
-  return handoff;
+  return { handoff, unresolvedOutputs: declared.unresolved };
+}
+
+function blueprintValidationContext(blueprint: ResolvedBlueprint, phases: ParsedPhase[]) {
+  return createHandoffValidationContext(() => ({
+    status: 'resolved',
+    blueprint: blueprint.qualified_name,
+    phases,
+    selectionFingerprint: '[]'
+  }));
 }
 
 function validatePhaseOutputPolicy(
   blueprint: ResolvedBlueprint,
-  phase: ParsedPhase,
-  unexplainedSkips: string[]
-): void {
+  phases: ParsedPhase[],
+  phase: ParsedPhase
+): { unresolvedOutputs: string[]; unresolvedErrors: string[]; unexplainedSkip: string | null } {
   const phaseKey = `${blueprint.qualified_name}:${phase.name}`;
   const blocker = SIBLING_BLOCKED_PHASES.get(phaseKey);
   if (blocker) {
-    if (!['intra-phase-dependency-undispatchable', 'unit-execution-mandate-overreach'].includes(blocker)) {
-      unexplainedSkips.push(`${phaseKey}:${blocker}`);
-    }
-    return;
+    return {
+      unresolvedOutputs: [],
+      unresolvedErrors: [],
+      unexplainedSkip: ['intra-phase-dependency-undispatchable', 'unit-execution-mandate-overreach'].includes(blocker)
+        ? null
+        : `${phaseKey}:${blocker}`
+    };
   }
-  const result = validateHandoffSchema(dispatchHandoff(blueprint, phase), phase.skill);
+  const dispatch = dispatchHandoff(blueprint, phase);
+  const context = blueprintValidationContext(blueprint, phases);
+  if (dispatch.unresolvedOutputs.length > 0) {
+    const mutationProbe: HandoffObject = {
+      ...dispatch.handoff,
+      outputs: {
+        log_path: '.spec/testing/logs/blueprint-output-declarations.md',
+        deliverable_dir: blueprint.workspace_scope === 'named'
+          ? blueprint.artifact_root as string
+          : '.spec/testing/deliverables/blueprint-output-declarations/'
+      }
+    };
+    return {
+      unresolvedOutputs: dispatch.unresolvedOutputs,
+      unresolvedErrors: validateHandoffSchema(mutationProbe, phase.skill, context).errors,
+      unexplainedSkip: null
+    };
+  }
+  const result = validateHandoffSchema(dispatch.handoff, phase.skill, context);
   assertEqual(
     result.valid,
     true,
     `${phaseKey} should have a complete canonical handoff encoding: ${JSON.stringify(result.errors)}`
   );
+  return { unresolvedOutputs: [], unresolvedErrors: [], unexplainedSkip: null };
 }
 
 test('shipped blueprint scope partitions remain explicit', () => {
@@ -235,23 +294,43 @@ test('technical SEO preflight carries its authored log-only target in a complete
   const phase = parseBlueprintPhases(blueprint.qualified_name)?.find((entry) => entry.name === 'seo-spider-preflight');
   assert(phase !== undefined, 'seo-spider-preflight must resolve through the public phase parser');
   writeActiveWorkspaceState(ROOT_STATE_PATH, 'seo');
-  const handoff = dispatchHandoff(blueprint, phase);
+  const phases = parseBlueprintPhases(blueprint.qualified_name) ?? [];
+  const { handoff, unresolvedOutputs } = dispatchHandoff(blueprint, phase);
+  assertDeepEqual(unresolvedOutputs, [], 'preflight output declarations should fully substitute');
   assertDeepEqual(handoff.subroutines, ['phases/whole-skill-setup'], 'technical-seo-audit-preflight-crawl-handoff target drifted');
   assertEqual(handoff.outputs?.deliverable_path, undefined, 'preflight must not fabricate a deliverable_path');
   assertEqual(handoff.outputs?.deliverable_dir, undefined, 'preflight must not fabricate a deliverable_dir');
-  const result = validateHandoffSchema(handoff, phase.skill);
+  const context = blueprintValidationContext(blueprint, phases);
+  const result = validateHandoffSchema(handoff, phase.skill, context);
   assertEqual(result.valid, true, `preflight handoff should validate: ${JSON.stringify(result.errors)}`);
+
+  const withoutSelection = { ...handoff, subroutines: undefined };
+  const continuity = validateHandoffSchema(withoutSelection, phase.skill, context);
+  assert(
+    continuity.errors.includes('phase-subroutines-not-carried: blueprint phase declares subroutines but handoff.subroutines is omitted or empty'),
+    `preflight selection omission should fail canonical continuity: ${JSON.stringify(continuity.errors)}`
+  );
 });
 
 test('every non-manual shipped phase has a complete canonical handoff encoding or an explicit sibling block', () => {
+  const unresolvedOutputs: string[] = [];
+  const unresolvedErrors: string[] = [];
   const unexplainedSkips: string[] = [];
   for (const blueprint of shippedBlueprints()) {
     writeActiveWorkspaceState(ROOT_STATE_PATH, blueprint.workspace_scope === 'named' ? blueprint.workspace_package : 'global');
     const phases = parseBlueprintPhases(blueprint.qualified_name) ?? [];
     for (const phase of phases.filter((entry) => entry.skill !== 'manual' && entry.actor !== 'user')) {
-      validatePhaseOutputPolicy(blueprint, phase, unexplainedSkips);
+      const validation = validatePhaseOutputPolicy(blueprint, phases, phase);
+      unresolvedOutputs.push(...validation.unresolvedOutputs);
+      unresolvedErrors.push(...validation.unresolvedErrors);
+      if (validation.unexplainedSkip) unexplainedSkips.push(validation.unexplainedSkip);
     }
   }
+  assertDeepEqual(
+    unresolvedOutputs,
+    [],
+    `every declared skill:subroutine:path output must fully substitute; canonical errors: ${JSON.stringify(unresolvedErrors)}`
+  );
   assertDeepEqual(unexplainedSkips, [], 'every skipped phase must name an authorized sibling issue');
 });
 

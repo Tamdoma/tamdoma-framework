@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-08-07T13:02:09.779Z",
+  "_generated": "2026-08-07T13:59:41.436Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "f7d2006d78d8b2665fe71ba4daa4cffe860341afce9eabe8d6ebb10f8d11a2ca",
@@ -99,7 +99,7 @@
     "tests/test-blueprint-call-refs.ts": "24c023066037f1749c95b4b909ef9d22d2397538e6e4d1c50e92fa168bb49da5",
     "tests/test-blueprint-checkpoint-cadence.ts": "a364190bea7edd7e0da3c6702a05bce2df145c2ffa5b1c77b5f05574c2b1ba3b",
     "tests/test-blueprint-extension-points.ts": "a10c1f0614f6610e513033b5797279ca45377c535dcd814d6bf85e4c3a2d2924",
-    "tests/test-blueprint-output-declarations.ts": "6bea2d36c215d723a73600984625aaba80efd9df9b427d218c53ecbd76f617b6",
+    "tests/test-blueprint-output-declarations.ts": "4cc8f5424ef7b4fdd780103901509d5ed22b40912c3dbf83a6ff9b8de3678a3b",
     "tests/test-blueprint-pack-refs.ts": "63e1a2cdec9ba3a0347ac7c507d101baac76a3c2e4f9bfb937401877970c958b",
     "tests/test-browser-core-install.ts": "decfdb7f864ae0c30f37d1d2b14f9a754ca47130eab4277dd5c2d9d641bd3a0f",
     "tests/test-browser-override-schema.ts": "fb19aa8b307d5968b1654d29edfd902f34ae39b36543bdb0cbdc7961548d3da0",
@@ -138,7 +138,7 @@
     "tests/test-handoff-schema-conformance.ts": "6ba30990313288957325ab0ebad599ca83dff0b3bfe01964b1743c9bfb314626",
     "tests/test-handoff-schema-delta.ts": "7ed684d55548c6066a77fb0b78786860e1d1962876e4984790256d23a0bab96c",
     "tests/test-handoff-schema-ownership.ts": "c2a0d533dea50c07d644de733e311f7540a02c850fc488d5cb48495f7af41322",
-    "tests/test-handoff-schema-subroutine-contracts.ts": "5fa87b9d7516ab0ed00aee2f91ea163aa7f691f568f41db076130fe8458925ae",
+    "tests/test-handoff-schema-subroutine-contracts.ts": "2b5fd9fe70283344167939224995cac8b43654dd2e08b98560c4c439e367f219",
     "tests/test-handoff-schema-verified-inputs.ts": "cf3b02937ec55ace04029f0aa2b4d804ac2c7bba4303d8cc9e57b5de57b2fd89",
     "tests/test-handoff-schema-when-mode.ts": "cd70600183e2bb01d45b065092ae0b22acf8bd6c3b243e0817e8e910ed9b020e",
     "tests/test-hash-canonical.ts": "7ab8c4b572ceb9c67497d78f2b78fbef0635157b3aee092ed355cd5ab81df70f",
@@ -225,7 +225,7 @@
     "validation/validate-skill-invocation.ts": "f52abe207e93a098cd8ef8b76e257bde8e512b42026b76cb1897073d440d98b9",
     "validation/validate-spec-path.ts": "e037e27adb85d18f638a9c99bc39e96286c4f667b29ebb21b5df9576fc48c4bb",
     "validation/validate-state-transition.ts": "71e32a327c50c777e9e7e5b02233754525cc495366ca23d080eea0d781c20234",
-    "validation/validate-subroutine-output-posture.ts": "cd4c59398a9d5606c495039c7dd6a5f81efb3542f7bc1f0ef9431f1d31b45234",
+    "validation/validate-subroutine-output-posture.ts": "a3c2b15e0066bbdc801a4ead523ba1d5aaed1f1694d8c19434673fdc0d915ab6",
     "validation/validate-tool-budget.ts": "3dad691d0629520c11b5244cc7cbd4c32860609b359e03b275efd2a0e018bdb5",
     "validation/validate-write-lane-reachability.ts": "f812ea6f2f2c2673b7c904cf5c38624c12392d99eea004fd34e045e3259d7c9b",
     "validation/validate-yaml-frontmatter.ts": "ecfe6c8c7e118f538f1c61fa20086e345b03564b205534c418f39e23e4143b19"

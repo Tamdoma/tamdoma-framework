@@ -1,7 +1,5 @@
 import * as fs from 'fs';
-import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
-import { resolveInClaude } from '../infrastructure/paths';
 import { canonicalSubroutineMarkdownFiles } from '../infrastructure/subroutine-registry';
 
 export type SubroutineOutputPostureFindingCode =

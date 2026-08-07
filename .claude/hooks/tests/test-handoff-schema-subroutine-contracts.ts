@@ -744,8 +744,10 @@ test('only a non-empty all-log-only selection exempts the handoff deliverable', 
 
   const batch = makeLensOutputPostureHandoff(['connectors/doctor']);
   batch.work = { items: ['fixture'] };
+  batch.outputs.deliverable_path = '.spec/development/deliverables/lens-posture/result.md';
   const batchResult = validateHandoffSchema(batch, 'dev-lens-connector');
   assertContains(batchResult.errors, 'work.items requires outputs.deliverable_dir', 'Batch requirements should remain unchanged');
+  assertContains(batchResult.errors, 'Do not use outputs.deliverable_path with work.items', 'Batch deliverable_path prohibition should remain below the selected-target exemption');
 });
 
 const CATALOG_FREE_LOG_SKILLS: string[] = [
@@ -818,8 +820,10 @@ test('malformed no-selection shapes do not gain the skill-posture exemption', ()
 test('catalog-free no-selection batch work still requires deliverable_dir', () => {
   const handoff = makeLogSkillPostureHandoff('admin-activate-workspace');
   handoff.work = { items: ['fixture'] };
+  handoff.outputs.deliverable_path = '.spec/administration/deliverables/admin-activate-workspace/result.md';
   const result = validateHandoffSchema(handoff, 'admin-activate-workspace');
   assertContains(result.errors, 'work.items requires outputs.deliverable_dir', 'Batch requirements should remain below the skill-posture exemption');
+  assertContains(result.errors, 'Do not use outputs.deliverable_path with work.items', 'Batch deliverable_path prohibition should remain below the skill-posture exemption');
 });
 
 test('later selected subroutine manifests retain required-input enforcement', () => {
