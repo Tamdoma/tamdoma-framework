@@ -1,5 +1,5 @@
-protocol: completion-records/v2
-next_step: implementation.execute
+protocol: completion-records/v3
+next_step: check.review
 records:
   planning.position.a: complete
   planning.position.b: complete
@@ -16,3 +16,22 @@ records:
   implementation.rebuttal.round2.classify: not-required
   implementation.synthesize: complete
   fidelity.audit: faithful
+  implementation.execute: complete
+  blocked:
+    events:
+      - event: opened
+        block_id: 8aaf1d68-034d-4897-aa7b-f18f7f9666df
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-07T12:27:57.468Z'
+        blocking_clause: Implementation plan W7 requires hooks:typecheck, hooks:selftest, and hooks:verify to exit successfully before completion.
+        evidence: The issue-owned patch passes focused fixtures and final QA, but hooks:typecheck fails on four unchanged issues/.scripts errors, hooks:selftest fails on the pre-existing unresolvable configured command bun, and hooks:verify stops at typecheck; repairing those unrelated surfaces would exceed this issue scope.
+        route:
+          kind: operator-decision
+          necessity: External repository gate blockers must be repaired or the operator must explicitly direct a plan-level exception before this implementation can advance.
+      - event: resolved
+        block_id: 8aaf1d68-034d-4897-aa7b-f18f7f9666df
+        slot: b
+        recorded_at: '2026-08-07T12:58:42.601Z'
+        resolution_action: implementation-plan-amended
+        resume_step: fidelity.audit
