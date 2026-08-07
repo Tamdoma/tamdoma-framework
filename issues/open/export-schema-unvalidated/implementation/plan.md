@@ -323,6 +323,42 @@ Verification evidence: all 13 individual gate cases returned their expected CLI 
 
 ## Review Addendum
 
+### Review - A
+
+- Last review date: 2026-08-07
+- Checked by slot: A
+- Checker LLM: claude-opus-5[1m] (session-reported model)
+- Addendum authored by: A
+- Issue state: C-fix
+- Merge readiness: not yet merge-ready
+- Summary: D1-D18 are implemented and the 13-case gate corpus, serializer determinism, semantic hook assertion, registry entry, package registration, and worktree index audit all pass. Two defects block merge: both new scripts stack-trace instead of emitting their contracted diagnostic when the desired state lacks `_metadata.import_requirements`, and two implemented gate checks have no negative fixture.
+
+#### Fix Checklist
+
+- [ ] Emit a contracted diagnostic instead of an uncaught `TypeError` when `_metadata.import_requirements` is absent or is not an object. `verify-gtm-import.js:99` (`validateDesiredState`), `:88` (`expectedResources`), and `:291` (`validateRequiredValues`) dereference it before any validation runs, and `serialize-gtm-import.js:80` (`requiredImportValues`) does the same. Reproduced against a copy of `structural-pass` with `_metadata` removed: both scripts print a Node stack trace through the `if (!(error instanceof ...)) throw error` rethrow rather than a `CODE: path: reason` line. This is reachable, not theoretical — `generate-desired-state.md` Step 5 omits `import_requirements` outside the declined GTM branch, so any desired state written before this change, or by a run where the model omits the block, reaches the gate through a `declined` + `gtm` branch artifact. The gate's own `GTM_IMPORT_INTENT_INVALID` check for `applicable !== true` is unreachable because the dereference precedes it. Plan basis: Stage 4 requires mirroring `verify-analytics-apply.js`'s `CODE: path: reason` diagnostics; Stage 1 and D8 require a named HALT.
+  - [ ] Treat a missing or non-object `_metadata.import_requirements` as `GTM_IMPORT_INTENT_INVALID` in the gate and as `MISSING_IMPORT_INPUT` in the serializer, each naming the desired-state path.
+  - [ ] Add a `missing-import-intent-fail` fixture whose desired state carries no `_metadata.import_requirements`, expected exit 1, and register it in the `selfTest` case table.
+  - [ ] Verify: `node .claude/skills/arch-create-analytics-config/scripts/verify-gtm-import.js --self-test` exits 0, and a direct run against the new fixture prints one `GTM_IMPORT_INTENT_INVALID: <path>: <reason>` line with no stack trace.
+- [ ] Give the two currently unexercised gate checks a negative fixture. `internalFieldFindings` (`verify-gtm-import.js:219`) and the import-side duplicate name/ID branch of `validateUniqueFields` (`:149`) are implemented but no fixture reaches either: a recursive scan of all eight `gtm-container-import.json` fixtures finds no `$`-prefixed or internal key and no duplicate name or ID. `duplicate-resource-name-fail` fails earlier, at the desired-state stage — its observed diagnostic is `DUPLICATE_RESOURCE_NAME: ...gtm-desired-state.json: trigger name ... is duplicated` — so the envelope-side duplicate check never runs. Plan basis: Stage 4 requires validating "unique resource names/IDs ... and absence of stripped/internal fields" with "each named negative fixture exits 1 with the smallest failing path/resource."
+  - [ ] Add an `internal-field-fail` fixture whose import envelope retains one internal key (for example `_metadata` on a tag), expected exit 1.
+  - [ ] Add a `duplicate-import-id-fail` fixture whose import envelope carries two resources sharing a `tagId`, expected exit 1, with a desired state that itself has no duplicate so the check is reached.
+  - [ ] Verify: both fixtures appear in the `selfTest` case table and the self-test exits 0; removing either check from the gate makes the self-test fail.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-DRY-01 — medium — DRY — `CLARITY_TAG_NAME`, `CLARITY_VARIABLE_NAME`, and `INTERNAL_KEYS` are declared identically at `serialize-gtm-import.js:11-13` and `verify-gtm-import.js:19-21` while both files already `require('./gtm-import-rules.js')`; re-inlined single-source constants are reportable below the clone-family floor (SonarQube/Sonar way). Move the three declarations into the shared rules module.
+- AQ-DRY-02 — medium — DRY — `referencedVariableNames` is byte-identical at `serialize-gtm-import.js:143-150` and `verify-gtm-import.js:232-239` (8 lines, roughly 60 tokens, below the 100-token/10-line clone-family threshold); export the one pure helper from the rules module both files already import.
+- AQ-COMPLEXITY-01 — medium — Complexity — `verifySerializerFixtures` (`verify-gtm-import.js:399-448`) measured 12 by manual decision-point count against the advisory 10 (McCabe/NIST), counting one `every` predicate, four `if` guards, two `for` loops, and one two-condition `||`; its body is 49 physical lines against the 50 band. Split the determinism check, the checked-in golden comparison, and the must-fail group into three helpers.
+- AQ-DRY-03 — low — DRY — `serialize-gtm-import.js:128` inlines `consentStatus: 'required'` while `hasRequiredClarityConsent` encodes the same constant in the rules module; export the status literal alongside `IMPORT_CONSENT_TYPE_PARAMETER`.
+- AQ-CLEANUP-01 — low — Dead code and resources — `verifySerializerFixtures` creates a `fs.mkdtempSync` directory per run and never removes it; 17 `gtm-import-*` directories are already present in the system temp root, and this self-test runs inside `framework:verify:core`. Add `fs.rmSync(tempRoot, { recursive: true })` before each return.
+- AQ-ELEGANCE-01 — low — Elegance — `GtmImportInputError`'s constructor (`verify-gtm-import.js:29-31`) only forwards to `super(message)`, adding an element that reveals nothing (Beck, fewest elements); delete the constructor and keep the subclass.
+- AQ-SPEED-01 — no exceedance — Execution speed — the 13-case self-test measured 312 ms wall time against the registered 15 000 ms `timeout_ms` gate budget; the loop scan found only bounded traversals with no repeated parsing or I/O inside a nested loop.
+- AQ-COGNITIVE-01 — not measured — Readability — `eslint-plugin-sonarjs` is not installed, so SonarSource cognitive complexity was not computed; no dependency was installed to produce it. The smallest analyzer that would is `eslint-plugin-sonarjs`.
+- AQ-MI-01 — not measured — Maintainability — no Halstead or maintainability-index reporter is installed, so the Visual Studio rebased index was not computed; a line-count proxy was not substituted.
+- AQ-SURFACE-01 — not applicable to this diff — Tier-2 surfaces — no Python, CSS, HTML/accessibility, or web-performance surface changed, so those bands were not measured.
+
 ### Review - qa
 
 **Verdict:** No mandatory implementation defect was found. The 61-path live inventory is contract-scoped: 13 tracked modifications, three new CommonJS scripts, and 45 JSON/YAML boundary files in 13 fixture directories. D1-D18 and the regression sub-checklists are implemented, subject to the six deliberately unchecked evidence items below. The issue is ready for independent `check-issue` review with the unchanged repository verification blockers disclosed.
@@ -362,6 +398,7 @@ Verification evidence: all 13 individual gate cases returned their expected CLI 
 
 ## Addendum Log
 
+- 2026-08-07 - Contract review, slot A, checker LLM claude-opus-5[1m]. Verified D1-D18 against the live worktree diff: 13-case gate self-test, apply-gate self-test, serializer determinism and reordering stability, semantic Clarity hook assertion, gate registry element, package registration, contracts verification, and the `--worktree` index audit all pass, and every preservation boundary is byte-clean. Two required fixes recorded in `### Review - A`: both new scripts stack-trace instead of emitting their contracted diagnostic when `_metadata.import_requirements` is absent, and the internal-field and import-side duplicate checks have no negative fixture. Ten advisory items recorded, two `not measured` (cognitive complexity, maintainability index) and one non-applicable surface group. Confirmed the QA pass's disclosure that `framework:verify` stops on four unchanged `issues/.scripts/lifecycle/` diagnostics that fail identically on `main`; not a regression from this issue. State advanced `C-ready -> C-fix`.
 - 2026-08-07 - Mandatory QA reviewer pass. Independently audited the 61-path live diff against D1-D18, all regressions, preservation boundaries, package/index registration, and advisory quality evidence; corrected two stale Quality Self-Check evidence statements, checked 42 verified plan items, and left six historical, advisory, or baseline-blocked items open in `### Review - qa`.
 - 2026-08-07 - Implementation completion pass. Preserved the inherited diff, closed Clarity-disabled omission and structured-diagnostic gaps, verified the complete credential-free corpus and deterministic serializer, recorded advisory evidence, and left lifecycle state and commits untouched.
 
