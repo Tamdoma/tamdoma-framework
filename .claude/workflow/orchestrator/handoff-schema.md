@@ -299,6 +299,8 @@ The skill writes to these paths. Hooks read `log_path` to set pending log enforc
 
 For parallelizable skills, include a `work` block:
 
+A real unit inventory belongs in `work.items`; do not hide unit enumeration in prompt prose or repeated no-evidence dispatches.
+
 ```json
 "work": {
   "items": ["homepage", "about", "services", "contact"],
@@ -578,6 +580,9 @@ Use this only for a cross-dependency-bound compatibility run where a parallel-ex
   "subroutines": ["phases/whole-skill-default"],
   "blueprint": "local-business-website",
   "phase": "design-components",
+  "work": {
+    "items": ["homepage", "about", "services"]
+  },
   "inputs": {
     "chosen_variant_path": "/.spec/workspaces/[workspace]/deliverables/design/mockups/project/final.html",
     "design_system_path": "/.spec/workspaces/[workspace]/deliverables/design/design-system/tokens.md",

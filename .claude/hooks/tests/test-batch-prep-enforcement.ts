@@ -205,6 +205,14 @@ function cleanupTestSkill(): void {
 const ROOT_STATE_DIR = path.join(tempRoot, '.spec', 'orchestrator');
 const ROOT_STATE_PATH = path.join(ROOT_STATE_DIR, 'state.md');
 const WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
+const INFERENCE_BLUEPRINT_PATH = path.join(
+  tempRoot,
+  '.claude',
+  'workspaces',
+  'website',
+  'blueprints',
+  'unit-evidence-inference.md'
+);
 
 function resetWorkspaceCache(): void {
   const pathsModule = require('../infrastructure/paths');
@@ -233,6 +241,33 @@ function writeWorkspaceState(content: string): void {
   fs.mkdirSync(path.dirname(WORKSPACE_STATE_PATH), { recursive: true });
   fs.writeFileSync(WORKSPACE_STATE_PATH, content, 'utf8');
   resetWorkspaceCache();
+}
+
+function writeInferenceBlueprint(): void {
+  fs.writeFileSync(INFERENCE_BLUEPRINT_PATH, `---
+name: unit-evidence-inference
+version: 1.0.0
+type: blueprint
+_schema_version: "1.0.0"
+workspace_package: website
+workspace_scope: named
+artifact_root: website/
+planning_root: .spec/workspaces/website/
+phases:
+  - name: inferred-batch
+    skill: design-create-components
+    checkpoint: false
+    subroutines:
+      - batch/shape-extraction-batch
+  - name: inferred-non-batch
+    skill: design-create-components
+    checkpoint: false
+    subroutines:
+      - validation/visual-validation
+---
+
+# Unit Evidence Inference Fixture
+`, 'utf8');
 }
 
 function clearState(): void {
@@ -342,6 +377,46 @@ test('direct-mode style spawn without subroutine stays blocked', () => {
   });
   assertEqual(r.allowed, false, 'should block without explicit or inferred subroutine');
   assertIncludes(r.message, 'unit-execution-required', 'error code');
+});
+
+test('state-inferred batch target fires without work.items while non-batch mirror does not', () => {
+  activateWebsiteWorkspace();
+  writeInferenceBlueprint();
+  writeWorkspaceState(`---
+mode: blueprint
+blueprint: unit-evidence-inference
+current_phase_index: 0
+phase: inferred-batch
+---
+
+# Workspace State
+`);
+  const batch = v.validateParallelExecution({
+    taskContent: '',
+    fullSkillPath: DESIGN_SKILL,
+    skillName: 'design-create-components',
+    handoffInputs: {}
+  });
+  assertEqual(batch.allowed, false, 'state-inferred batch should fire its lane check');
+  assertIncludes(batch.message, 'batch-inputs-missing', 'state-inferred batch diagnostic');
+
+  writeWorkspaceState(`---
+mode: blueprint
+blueprint: unit-evidence-inference
+current_phase_index: 1
+phase: inferred-non-batch
+---
+
+# Workspace State
+`);
+  const nonBatch = v.validateParallelExecution({
+    taskContent: '',
+    fullSkillPath: DESIGN_SKILL,
+    skillName: 'design-create-components',
+    handoffInputs: {}
+  });
+  assertEqual(nonBatch.allowed, true, 'state-inferred non-batch should stay outside the mandate');
+  assertIncludes(nonBatch.warning, 'parallel-unknown', 'state-inferred non-batch warning');
 });
 
 cleanupTestSkill();
