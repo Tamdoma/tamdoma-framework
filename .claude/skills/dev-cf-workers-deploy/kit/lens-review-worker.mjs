@@ -55,6 +55,8 @@ export const reconcilePolicy = (policyText) => {
   return output;
 };
 
+const parsePolicyList = (policyListText) => policyListText.split(',').map((policy) => policy.trim());
+
 const scriptTag = (src) => `<script src="${src}"></script>`;
 
 const removeScript = {
@@ -83,7 +85,7 @@ export default {
     const enforcedPolicyList = reviewResponse.headers.get('content-security-policy');
     if (enforcedPolicyList !== null) {
       // Fetch combines repeated CSP fields with commas; CSP uses commas only as policy separators.
-      reviewResponse.headers.set('content-security-policy', enforcedPolicyList.split(',').map((policy) => reconcilePolicy(policy.trim())).join(', '));
+      reviewResponse.headers.set('content-security-policy', parsePolicyList(enforcedPolicyList).map(reconcilePolicy).join(', '));
     }
     return new HTMLRewriter()
       .on(`script[src="${RUNTIME_URL}"]`, removeScript)

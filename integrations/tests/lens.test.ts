@@ -163,6 +163,24 @@ describe('Lens review CSP source expressions', () => {
     expect(evaluate(parsePolicy('script-src https://lens.tamdoma.ai/widget.js'), 'script-element').allowed).toBe(false);
   });
 
+  test('accepts hyphen-edge host labels and validates every source before aggregating permission', () => {
+    const validSources = [
+      `https://-cdn.example ${REVIEW_SCRIPT_ORIGIN}`,
+      `${REVIEW_SCRIPT_ORIGIN} https://cdn-.example`
+    ];
+    for (const sources of validSources) {
+      expect(evaluate(parsePolicy(`script-src ${sources}`), 'script-element').allowed, sources).toBe(true);
+    }
+    const malformedSources = [
+      `https://bad..example ${REVIEW_SCRIPT_ORIGIN}`,
+      `${REVIEW_SCRIPT_ORIGIN} https://bad..example`
+    ];
+    for (const sources of malformedSources) {
+      expect(() => evaluate(parsePolicy(`script-src ${sources}`), 'script-element'), sources)
+        .toThrow(ReviewCspSyntaxError);
+    }
+  });
+
   test('refuses strict-dynamic and reports malformed scheme-qualified host sources deterministically', () => {
     expect(evaluate(
       parsePolicy(`script-src 'nonce-review' 'strict-dynamic' ${REVIEW_SCRIPT_ORIGIN}`),
@@ -192,9 +210,29 @@ describe('Lens review CSP policy occurrences', () => {
   });
 
   test('fails malformed policies deterministically', () => {
-    expect(() => parsePolicy("script-src 'self', style-src 'self'")).toThrow(ReviewCspSyntaxError);
     expect(() => parsePolicy('script@src https://lens.tamdoma.ai')).toThrow('CSP directive name is malformed');
     expect(() => parsePolicyList("script-src 'self',, style-src 'self'")).toThrow('empty policy');
+  });
+
+  test('permits commas inside one policy and limits policy-list splitting to header parsing', () => {
+    const policy = parsePolicy(`script-src ${REVIEW_SCRIPT_ORIGIN}; img-src https://cdn.example/assets/a,b`);
+    expect(policy.directives[1]?.sources).toEqual(['https://cdn.example/assets/a,b']);
+    expect(parsePolicyList("script-src 'self', style-src 'self'")).toHaveLength(2);
+  });
+
+  test('applies sandbox only to header script execution and accepts allow-scripts case-insensitively', () => {
+    const policyText = `script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}; sandbox`;
+    const header = evaluatePolicyOccurrences([{ source: 'header', index: 0, policy: parsePolicy(policyText) }]);
+    const meta = evaluatePolicyOccurrences([{ source: 'meta', index: 0, policy: parsePolicy(policyText) }]);
+    const allowedHeader = evaluatePolicyOccurrences([{
+      source: 'header',
+      index: 0,
+      policy: parsePolicy(`${policyText} AlLoW-ScRiPtS`)
+    }]);
+    expect(header.verdicts.find((verdict) => verdict.request_kind === 'script-element')?.allowed).toBe(false);
+    expect(header.verdicts.filter((verdict) => verdict.request_kind !== 'script-element').every((verdict) => verdict.allowed)).toBe(true);
+    expect(meta.allowed).toBe(true);
+    expect(allowedHeader.allowed).toBe(true);
   });
 });
 

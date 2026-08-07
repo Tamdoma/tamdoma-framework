@@ -17,7 +17,14 @@ import { createGithubRestClient } from "../scripts/libraries/github-rest";
 import { commitExactFiles, provisionRepository, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
-import { PROJECT_DEPLOY_OWNED_REGIONS, type DnsRecord, type ProjectDeployConfig } from "../scripts/libraries/contracts";
+import { PROJECT_DEPLOY_OWNED_REGIONS } from "../scripts/libraries/contracts";
+import type {
+  DnsRecord,
+  DryRunReviewProbe,
+  ProjectDeployConfig,
+  ReviewAbsentProbe,
+  VerifiedReviewProbe,
+} from "../scripts/libraries/contracts";
 import { writeJsonAtomic, writeYamlAtomic } from "../../_shared/libraries/atomic-write";
 import {
   REVIEW_API_ORIGIN,
@@ -27,10 +34,13 @@ import {
   REVIEW_SCRIPT_ORIGIN,
   REVIEW_STYLESHEET_ORIGIN,
   REVIEW_WIDGET_URL,
+  ReviewCspSyntaxError,
   evaluate,
+  evaluatePolicyOccurrences,
   parsePolicy,
 } from "../../../../integrations/lens/review-csp-contract";
 import { REVIEW_CSP_CASES } from "./review-csp-cases";
+import { REVIEW_EVIDENCE_TYPE_ASSERTIONS } from "./review-evidence-types";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -588,17 +598,23 @@ const reviewBuildClient = (status: "success" | "failed" = "success", events: str
   buildStatus: async () => status,
 });
 
-const successfulReviewProbe = async () => ({
+const successfulCspProof = evaluatePolicyOccurrences([{
+  source: "header",
+  index: 0,
+  policy: parsePolicy(`script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`),
+}]);
+
+const successfulReviewProbe = async (): Promise<VerifiedReviewProbe> => ({
   status_code: 200,
   content_type: "text/html",
   runtime_count: 1,
   widget_count: 1,
   runtime_in_head: true,
   widget_in_body: true,
-  csp_proof: { status: "verified" as const, policies: [], verdicts: [] },
+  csp_proof: { status: "verified", policies: successfulCspProof.policies, verdicts: successfulCspProof.verdicts },
 });
 
-const successfulReviewOffProbe = async () => ({
+const successfulReviewOffProbe = async (): Promise<ReviewAbsentProbe> => ({
   status_code: 200,
   content_type: "text/html",
   runtime_count: 0,
@@ -1096,10 +1112,15 @@ test("review wrapper CSP literals and reconciliation stay in parity with the can
           expect(parsedOutput.directives[directiveIndex], `${fixture.name} directive ${directiveIndex}`).toEqual(directive);
         }
       });
-      const verdicts = REVIEW_REQUEST_KINDS.map((requestKind) => evaluate(parsedOutput, requestKind));
-      expect(verdicts.map((verdict) => verdict.governing_directive), fixture.name)
-        .toEqual(Object.values(fixture.expectedEffectiveDirectives[policyIndex]));
-      expect(verdicts.every((verdict) => verdict.allowed), fixture.name).toBe(fixture.expectedOutputAllowed ?? true);
+      const evaluateOutput = () => REVIEW_REQUEST_KINDS.map((requestKind) => evaluate(parsedOutput, requestKind));
+      if (fixture.expectedEvaluationSyntaxError) {
+        expect(evaluateOutput, fixture.name).toThrow(ReviewCspSyntaxError);
+      } else {
+        const verdicts = evaluateOutput();
+        expect(verdicts.map((verdict) => verdict.governing_directive), fixture.name)
+          .toEqual(Object.values(fixture.expectedEffectiveDirectives[policyIndex]));
+        expect(verdicts.every((verdict) => verdict.allowed), fixture.name).toBe(fixture.expectedOutputAllowed ?? true);
+      }
     });
   }
 });
@@ -1116,8 +1137,9 @@ test("review wrapper reconciles every enforced header and meta policy without to
     const multiPolicy = REVIEW_CSP_CASES.find((fixture) => fixture.name === "multiple-enforced-policies")!;
     const metaPolicy = REVIEW_CSP_CASES.find((fixture) => fixture.name === "meta-only-refusal")!;
     const defaultNonePolicy = REVIEW_CSP_CASES.find((fixture) => fixture.name === "default-only-none")!;
+    const commaPolicy = REVIEW_CSP_CASES.find((fixture) => fixture.name === "comma-bearing-meta-source-path")!;
     const contentlessMeta = '<meta http-equiv="Content-Security-Policy">';
-    const sourceHtml = `<html><head><meta http-equiv="refresh" content="0"><meta http-equiv="CONTENT-SECURITY-POLICY" content="${metaPolicy.inputPolicies[0]}"><meta http-equiv="Content-Security-Policy" content="${defaultNonePolicy.inputPolicies[0]}">${contentlessMeta}</head><body>Site</body></html>`;
+    const sourceHtml = `<html><head><meta http-equiv="refresh" content="0"><meta http-equiv="CONTENT-SECURITY-POLICY" content="${metaPolicy.inputPolicies[0]}"><meta http-equiv="Content-Security-Policy" content="${defaultNonePolicy.inputPolicies[0]}"><meta http-equiv="Content-Security-Policy" content="${commaPolicy.inputPolicies[0]}">${contentlessMeta}</head><body>Site</body></html>`;
     const response = await workerModule.default.fetch(new Request("https://fixture.example/"), {
       ASSETS: {
         fetch: async () => new Response(sourceHtml, {
@@ -1138,6 +1160,7 @@ test("review wrapper reconciles every enforced header and meta policy without to
     expect(cspMeta.map((element) => element.getAttribute("content"))).toEqual([
       metaPolicy.expectedOutputPolicies[0],
       defaultNonePolicy.expectedOutputPolicies[0],
+      commaPolicy.expectedOutputPolicies[0],
       undefined,
     ]);
     expect(document.querySelector('meta[http-equiv="refresh"]')?.getAttribute("content")).toBe("0");
@@ -1292,6 +1315,70 @@ test("review widget probe prioritizes observed CSP refusal over placement failur
   throw new Error("combined placement and CSP failure should prioritize CSP refusal");
 });
 
+test("review widget probe classifies restrictive CSP only after response eligibility", async () => {
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  const responses = [
+    { status: 503, contentType: "text/html" },
+    { status: 200, contentType: "application/json" },
+  ];
+  for (const fixture of responses) {
+    globalThis.fetch = fixtureFetch(async () => new Response("{}", {
+      status: fixture.status,
+      headers: { "content-type": fixture.contentType, "content-security-policy": "default-src 'none'" },
+    }));
+    try {
+      await probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present");
+    } catch (error) {
+      expect(error).toBeInstanceOf(DeployHalt);
+      expect((error as DeployHalt).code, `${fixture.status} ${fixture.contentType}`).toBe("REVIEW_WIDGET_PROBE_FAILED");
+      continue;
+    }
+    throw new Error(`${fixture.status} ${fixture.contentType} should fail response eligibility`);
+  }
+});
+
+test("review widget probe follows same-origin redirects and refuses cross-origin redirects", async () => {
+  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+  let sameOriginCalls = 0;
+  globalThis.fetch = fixtureFetch(async (_input, init) => {
+    sameOriginCalls += 1;
+    expect(init?.redirect).toBe("manual");
+    return sameOriginCalls === 1
+      ? new Response("same-origin redirect", { status: 302, headers: { location: "/review" } })
+      : new Response(
+        `<html><head><script src="${REVIEW_RUNTIME_URL}"></script></head><body><script src="${REVIEW_WIDGET_URL}"></script></body></html>`,
+        { status: 200, headers: { "content-type": "text/html" } },
+      );
+  });
+  await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present")).resolves.toMatchObject({
+    csp_proof: { status: "verified" },
+  });
+  expect(sameOriginCalls).toBe(2);
+
+  let crossOriginCalls = 0;
+  globalThis.fetch = fixtureFetch(async () => {
+    crossOriginCalls += 1;
+    return new Response("redirect refused", {
+      status: 302,
+      headers: { location: "https://other.example/review" },
+    });
+  });
+  try {
+    await probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present");
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect((error as DeployHalt).code).toBe("REVIEW_WIDGET_PROBE_FAILED");
+    expect((error as DeployHalt).context).toMatchObject({
+      requested_url: "https://fixture-site.tamdoma.workers.dev/",
+      status_code: 302,
+      final_url: "https://fixture-site.tamdoma.workers.dev/",
+      location: "https://other.example/review",
+      response_body: "redirect refused",
+    });
+  }
+  expect(crossOriginCalls).toBe(3);
+});
+
 test("review widget probe retries transient observations before succeeding", async () => {
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
   let calls = 0;
@@ -1331,7 +1418,11 @@ test("review widget probe evaluates every header and meta policy from the shared
       } catch (error) {
         expect(error, fixture.name).toBeInstanceOf(DeployHalt);
         expect((error as DeployHalt).code, fixture.name).toBe("REVIEW_CSP_REFUSED");
-        expect((error as DeployHalt).context.failing_request_kinds, fixture.name).toBeString();
+        if (fixture.connector!.expectedSyntaxError) {
+          expect((error as DeployHalt).context.error, fixture.name).toBeString();
+        } else {
+          expect((error as DeployHalt).context.failing_request_kinds, fixture.name).toBeString();
+        }
         continue;
       }
       throw new Error(`${fixture.name} should have refused the required Lens request`);
@@ -1418,6 +1509,10 @@ test("review_deploy config-only first enable commits the wrapper config and pers
   expect(config.review?.build_evidence_path).toBe(path.join(fixture.logsDir, "workers-review-deploy.json"));
   expect(config.review?.probe_evidence_path).toBe(path.join(fixture.logsDir, "workers-review-deploy.json"));
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  const persisted = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-review-deploy.json"), "utf8"));
+  expect(persisted.widget_probe.csp_proof.policies).toHaveLength(1);
+  expect(persisted.widget_probe.csp_proof.verdicts).toHaveLength(3);
+  expect(validateWithSchema(deployLogSchema, persisted)).toBe(true);
 });
 
 test("review_deploy assertion failure preserves deployment inputs and performs no outward action", async () => {
@@ -1457,6 +1552,81 @@ test("review_deploy dry run records no fabricated CSP observations and performs 
   });
   expect(evidence.widget_probe.csp_proof).toEqual({ status: "not-required", reason: "dry_run" });
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
+test("review evidence types and schema reject impossible proof combinations", async () => {
+  expect(REVIEW_EVIDENCE_TYPE_ASSERTIONS).toEqual([false, false, false, false, false, false]);
+  const fixture = await createFixture("review-evidence-closed-unions");
+  await prepareReviewDeployFixture(fixture);
+  const live = await runReviewDeploy(fixture.reviewDeployHandoffPath, successfulReviewDependencies());
+  if (live.dry_run) throw new Error("live fixture unexpectedly produced dry-run evidence");
+  const dryProbe: DryRunReviewProbe = {
+    status_code: 0,
+    content_type: "dry_run",
+    runtime_count: 0,
+    widget_count: 0,
+    runtime_in_head: false,
+    widget_in_body: false,
+    csp_proof: { status: "not-required", reason: "dry_run" },
+  };
+  const absentProbe = await successfulReviewOffProbe();
+  const dry = { ...live, dry_run: true, widget_probe: dryProbe };
+  const reviewOff = {
+    _schema_version: "3.0.0",
+    _deploy_run_id: "review-off-schema",
+    deploy_action: "review_off",
+    dry_run: false,
+    worker_name: "fixture-site",
+    wrangler_config_path: "wrangler.jsonc",
+    commit_sha: "commit",
+    remote_commit_verified: true,
+    build_uuid: "build",
+    build_status: "success",
+    static_config_proof: { main_absent: true, assets_binding_absent: true },
+    workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+    widget_probe: absentProbe,
+    iso_timestamp: "2026-08-07T00:00:00.000Z",
+  };
+  expect(validateWithSchema(deployLogSchema, live)).toBe(true);
+  expect(validateWithSchema(deployLogSchema, dry)).toBe(true);
+  expect(validateWithSchema(deployLogSchema, reviewOff)).toBe(true);
+  for (const invalid of [
+    { ...live, widget_probe: absentProbe },
+    { ...live, widget_probe: dryProbe },
+    { ...dry, widget_probe: live.widget_probe },
+    { ...dry, widget_probe: absentProbe },
+    { ...reviewOff, widget_probe: live.widget_probe },
+    { ...reviewOff, widget_probe: dryProbe },
+  ]) {
+    expect(validateWithSchema(deployLogSchema, invalid)).toBe(false);
+  }
+});
+
+test("review CSP verdict schema binds request kinds to canonical origins and directive chains", async () => {
+  const fixture = await createFixture("review-verdict-closed-union");
+  await prepareReviewDeployFixture(fixture);
+  const evidence = await runReviewDeploy(fixture.reviewDeployHandoffPath, successfulReviewDependencies());
+  if (evidence.dry_run) throw new Error("live fixture unexpectedly produced dry-run evidence");
+  const [scriptVerdict, ...remainingVerdicts] = evidence.widget_probe.csp_proof.verdicts;
+  if (scriptVerdict === undefined) throw new Error("fixture did not produce a script verdict");
+  const invalidVerdicts = [
+    { ...scriptVerdict, required_origin: REVIEW_API_ORIGIN },
+    { ...scriptVerdict, governing_directive: "img-src" },
+    { ...scriptVerdict, governing_directive: "connect-src" },
+  ];
+  for (const invalidVerdict of invalidVerdicts) {
+    const invalid = {
+      ...evidence,
+      widget_probe: {
+        ...evidence.widget_probe,
+        csp_proof: {
+          ...evidence.widget_probe.csp_proof,
+          verdicts: [invalidVerdict, ...remainingVerdicts],
+        },
+      },
+    };
+    expect(validateWithSchema(deployLogSchema, invalid)).toBe(false);
+  }
 });
 
 test("review_deploy build failure leaves conservative review-on state without evidence pointers", async () => {

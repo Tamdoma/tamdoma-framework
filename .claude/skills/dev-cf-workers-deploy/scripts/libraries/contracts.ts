@@ -386,11 +386,48 @@ export type GoLiveEvidence = {
   iso_timestamp: string;
 };
 
-export type ReviewDeployEvidence = {
+export type ReviewProbePlacement = {
+  status_code: number;
+  content_type: string;
+  runtime_count: number;
+  widget_count: number;
+  runtime_in_head: boolean;
+  widget_in_body: boolean;
+};
+
+export type VerifiedReviewProof = {
+  status: "verified";
+  policies: ReviewCspObservedPolicy[];
+  verdicts: ReviewCspVerdict[];
+};
+
+export type DryRunReviewProof = { status: "not-required"; reason: "dry_run" };
+export type ReviewAbsentProof = { status: "not-required"; reason: "review_absent" };
+
+export type VerifiedReviewProbe = ReviewProbePlacement & { csp_proof: VerifiedReviewProof };
+
+export type DryRunReviewProbe = {
+  status_code: 0;
+  content_type: "dry_run";
+  runtime_count: 0;
+  widget_count: 0;
+  runtime_in_head: false;
+  widget_in_body: false;
+  csp_proof: DryRunReviewProof;
+};
+
+export type ReviewAbsentProbe = Omit<ReviewProbePlacement, "runtime_count" | "widget_count" | "runtime_in_head" | "widget_in_body"> & {
+  runtime_count: 0;
+  widget_count: 0;
+  runtime_in_head: false;
+  widget_in_body: false;
+  csp_proof: ReviewAbsentProof;
+};
+
+type ReviewDeployEvidenceCommon = {
   _schema_version: "3.0.0";
   _deploy_run_id: string;
   deploy_action: "review_deploy";
-  dry_run: boolean;
   worker_name: string;
   wrangler_config_path: string;
   wrapper_path: string;
@@ -400,19 +437,13 @@ export type ReviewDeployEvidence = {
   build_uuid: string;
   build_status: string;
   workers_dev_url: string;
-  widget_probe: {
-    status_code: number;
-    content_type: string;
-    runtime_count: number;
-    widget_count: number;
-    runtime_in_head: boolean;
-    widget_in_body: boolean;
-    csp_proof:
-      | { status: "verified"; policies: ReviewCspObservedPolicy[]; verdicts: ReviewCspVerdict[] }
-      | { status: "not-required"; reason: "dry_run" | "review_absent" };
-  };
   iso_timestamp: string;
 };
+
+export type ReviewDeployEvidence = ReviewDeployEvidenceCommon & (
+  | { dry_run: true; widget_probe: DryRunReviewProbe }
+  | { dry_run: false; widget_probe: VerifiedReviewProbe }
+);
 
 export type ReviewOffEvidence = {
   _schema_version: "3.0.0";
@@ -430,7 +461,7 @@ export type ReviewOffEvidence = {
     assets_binding_absent: true;
   };
   workers_dev_url: string;
-  widget_probe: ReviewDeployEvidence["widget_probe"];
+  widget_probe: ReviewAbsentProbe;
   iso_timestamp: string;
 };
 

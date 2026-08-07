@@ -1,11 +1,11 @@
-import type { ReviewRequestKind } from '../../../../integrations/lens/review-csp-contract';
+import type { ReviewCspVerdict, ReviewRequestKind } from '../../../../integrations/lens/review-csp-contract';
 import {
   REVIEW_API_ORIGIN,
   REVIEW_SCRIPT_ORIGIN,
   REVIEW_STYLESHEET_ORIGIN
 } from '../../../../integrations/lens/review-csp-contract';
 
-type EffectiveDirectives = Record<ReviewRequestKind, string | null>;
+type EffectiveDirectives = Record<ReviewRequestKind, ReviewCspVerdict['governing_directive']>;
 
 export type ReviewCspCase = {
   name: string;
@@ -13,11 +13,10 @@ export type ReviewCspCase = {
   expectedOutputPolicies: readonly string[];
   expectedEffectiveDirectives: readonly EffectiveDirectives[];
   expectedOutputAllowed?: boolean;
+  expectedEvaluationSyntaxError?: boolean;
   reportOnlyPolicies?: readonly string[];
-  connector?: {
-    headerPolicyCount: number;
-    expectedAllowed: boolean;
-  };
+  connector?: { headerPolicyCount: number; expectedAllowed: boolean; expectedSyntaxError?: never }
+    | { headerPolicyCount: number; expectedAllowed?: never; expectedSyntaxError: true };
   partnerLogoUrl?: string;
 };
 
@@ -124,6 +123,34 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
     connector: { headerPolicyCount: 1, expectedAllowed: true }
   },
   {
+    name: 'header-sandbox-refuses-script-execution',
+    inputPolicies: [`${allowedPolicy}; sandbox`],
+    expectedOutputPolicies: [`${allowedPolicy}; sandbox`],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 1, expectedAllowed: false }
+  },
+  {
+    name: 'header-sandbox-allows-scripts-case-insensitively',
+    inputPolicies: [`${allowedPolicy}; sandbox AlLoW-ScRiPtS allow-forms`],
+    expectedOutputPolicies: [`${allowedPolicy}; sandbox AlLoW-ScRiPtS allow-forms`],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 1, expectedAllowed: true }
+  },
+  {
+    name: 'meta-sandbox-is-ignored',
+    inputPolicies: [`${allowedPolicy}; sandbox`],
+    expectedOutputPolicies: [`${allowedPolicy}; sandbox`],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 0, expectedAllowed: true }
+  },
+  {
+    name: 'comma-bearing-meta-source-path',
+    inputPolicies: [`${allowedPolicy}; img-src https://cdn.example/assets/a,b`],
+    expectedOutputPolicies: [`${allowedPolicy}; img-src https://cdn.example/assets/a,b`],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 0, expectedAllowed: true }
+  },
+  {
     name: 'strict-dynamic-script-src',
     inputPolicies: [`script-src 'nonce-review' 'strict-dynamic' ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
     expectedOutputPolicies: [`script-src 'nonce-review' 'strict-dynamic' ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
@@ -158,6 +185,36 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
     expectedOutputPolicies: [`script-src https://lens.tamdoma.ai:* ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives],
     connector: { headerPolicyCount: 1, expectedAllowed: true }
+  },
+  {
+    name: 'hyphen-edge-host-before-exact-origin',
+    inputPolicies: [`script-src https://-cdn.example ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src https://-cdn.example ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 1, expectedAllowed: true }
+  },
+  {
+    name: 'hyphen-edge-host-after-exact-origin',
+    inputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN} https://cdn-.example; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN} https://cdn-.example; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [specificDirectives],
+    connector: { headerPolicyCount: 1, expectedAllowed: true }
+  },
+  {
+    name: 'malformed-host-before-exact-origin',
+    inputPolicies: [`script-src https://bad..example ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src https://bad..example ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [specificDirectives],
+    expectedEvaluationSyntaxError: true,
+    connector: { headerPolicyCount: 1, expectedSyntaxError: true }
+  },
+  {
+    name: 'malformed-host-after-exact-origin',
+    inputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN} https://bad..example; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN} https://bad..example; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedEffectiveDirectives: [specificDirectives],
+    expectedEvaluationSyntaxError: true,
+    connector: { headerPolicyCount: 1, expectedSyntaxError: true }
   },
   {
     name: 'meta-only-refusal',

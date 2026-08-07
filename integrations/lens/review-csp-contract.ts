@@ -40,14 +40,21 @@ export type ReviewCspPolicyOccurrence = {
   policy: ReviewCspPolicy;
 };
 
-export type ReviewCspVerdict = {
+type ReviewCspVerdictBase = {
   source: ReviewCspPolicyOccurrence['source'];
   index: number;
-  request_kind: ReviewRequestKind;
-  governing_directive: string | null;
-  required_origin: string;
   allowed: boolean;
 };
+
+type ReviewCspVerdictFor<K extends ReviewRequestKind> = ReviewCspVerdictBase & {
+  request_kind: K;
+  governing_directive: (typeof REVIEW_CSP_REQUIREMENTS)[K]['directiveChain'][number] | null;
+  required_origin: (typeof REVIEW_CSP_REQUIREMENTS)[K]['origin'];
+};
+
+export type ReviewCspVerdict = {
+  [K in ReviewRequestKind]: ReviewCspVerdictFor<K>
+}[ReviewRequestKind];
 
 export type ReviewCspObservedPolicy = {
   source: ReviewCspPolicyOccurrence['source'];
@@ -65,9 +72,6 @@ export class ReviewCspSyntaxError extends Error {
 const assertPolicyText = (policyText: string): void => {
   if (/[\u0000-\u0008\u000b-\u001f\u007f]/.test(policyText)) {
     throw new ReviewCspSyntaxError('CSP policy contains a control character', policyText);
-  }
-  if (policyText.includes(',')) {
-    throw new ReviewCspSyntaxError('CSP policy contains a policy-list separator', policyText);
   }
 };
 
@@ -113,12 +117,18 @@ type ReviewCspHostSource = {
   path: string | null;
 };
 
-const hostSourcePattern = /^(?:([a-z][a-z0-9+.-]*:)\/\/)?(\*|(?:\*\.)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*)(?::(\*|[0-9]+))?(\/[^\s?#]*)?$/i;
+const hostSourcePattern = /^(?:([a-z][a-z0-9+.-]*:)\/\/)?(\*|(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*)(?::(\*|[0-9]+))?(\/[^\s?#]*)?$/i;
+
+const looksLikeMalformedHostSource = (source: string): boolean => source.includes('://')
+  || source.includes('*')
+  || (!source.startsWith("'") && source.includes('.'));
 
 const parseHostSource = (source: string, policyText: string): ReviewCspHostSource | null => {
   const match = hostSourcePattern.exec(source);
   if (match === null) {
-    if (source.includes('://')) throw new ReviewCspSyntaxError('CSP host source is malformed', policyText);
+    if (looksLikeMalformedHostSource(source)) {
+      throw new ReviewCspSyntaxError('CSP host source is malformed', policyText);
+    }
     return null;
   }
   const port = match[3] ?? null;
@@ -141,22 +151,35 @@ const hostMatches = (sourceHost: string, requiredHost: string): boolean => sourc
 
 const effectivePort = (url: URL): string => url.port || (url.protocol === 'https:' ? '443' : '80');
 
+const portAllowsOrigin = (sourcePort: string | null, required: URL): boolean => {
+  if (sourcePort === '*') return true;
+  return sourcePort === null ? required.port === '' : sourcePort === effectivePort(required);
+};
+
+const parsedHostAllowsOrigin = (source: ReviewCspHostSource, required: URL): boolean => {
+  if (source.path !== null && source.path !== '/') return false;
+  return (source.scheme === null || source.scheme === required.protocol)
+    && hostMatches(source.host, required.hostname)
+    && portAllowsOrigin(source.port, required);
+};
+
 const sourceAllowsOrigin = (source: string, requiredOrigin: string, policyText: string): boolean => {
   const normalizedSource = source.toLowerCase();
   const required = new URL(requiredOrigin);
-  if (normalizedSource === '*' || normalizedSource === required.protocol) return true;
+  if (normalizedSource === '*') return true;
+  if (normalizedSource === required.protocol) return true;
   const hostSource = parseHostSource(normalizedSource, policyText);
-  if (hostSource === null || (hostSource.path !== null && hostSource.path !== '/')) return false;
-  return (hostSource.scheme === null || hostSource.scheme === required.protocol)
-    && hostMatches(hostSource.host, required.hostname)
-    && (hostSource.port === '*' || (hostSource.port === null ? required.port === '' : hostSource.port === effectivePort(required)));
+  return hostSource !== null && parsedHostAllowsOrigin(hostSource, required);
 };
 
-export function evaluate(policy: ReviewCspPolicy, requestKind: ReviewRequestKind): Omit<ReviewCspVerdict, 'source' | 'index'> {
+type ReviewCspEvaluation<K extends ReviewRequestKind> = Omit<ReviewCspVerdictFor<K>, 'source' | 'index'>;
+
+export function evaluate<K extends ReviewRequestKind>(policy: ReviewCspPolicy, requestKind: K): ReviewCspEvaluation<K> {
   const requirement = REVIEW_CSP_REQUIREMENTS[requestKind];
   const governing = requirement.directiveChain
     .map((name) => policy.directives.find((directive) => directive.name === name))
     .find((directive) => directive !== undefined);
+  const sourceAllowances = governing?.sources.map((source) => sourceAllowsOrigin(source, requirement.origin, policy.text)) ?? [];
   const strictDynamic = requestKind === 'script-element'
     && governing?.sources.some((source) => source.toLowerCase() === "'strict-dynamic'") === true;
   return {
@@ -164,20 +187,36 @@ export function evaluate(policy: ReviewCspPolicy, requestKind: ReviewRequestKind
     governing_directive: governing?.name ?? null,
     required_origin: requirement.origin,
     allowed: governing === undefined || (!strictDynamic
-      && governing.sources.some((source) => sourceAllowsOrigin(source, requirement.origin, policy.text)))
-  };
+      && sourceAllowances.some((allowed) => allowed))
+  } as ReviewCspEvaluation<K>;
 }
+
+const headerSandboxAllowsScripts = (occurrence: ReviewCspPolicyOccurrence): boolean => {
+  if (occurrence.source === 'meta') return true;
+  const sandbox = occurrence.policy.directives.find((directive) => directive.name === 'sandbox');
+  return sandbox === undefined || sandbox.sources.some((source) => source.toLowerCase() === 'allow-scripts');
+};
+
+const evaluateOccurrence = (
+  occurrence: ReviewCspPolicyOccurrence,
+  requestKind: ReviewRequestKind
+): ReviewCspVerdict => {
+  const verdict = evaluate(occurrence.policy, requestKind);
+  return {
+    source: occurrence.source,
+    index: occurrence.index,
+    ...verdict,
+    allowed: verdict.allowed && (requestKind !== 'script-element' || headerSandboxAllowsScripts(occurrence))
+  } as ReviewCspVerdict;
+};
 
 export function evaluatePolicyOccurrences(occurrences: readonly ReviewCspPolicyOccurrence[]): {
   policies: ReviewCspObservedPolicy[];
   verdicts: ReviewCspVerdict[];
   allowed: boolean;
 } {
-  const verdicts = occurrences.flatMap((occurrence) => REVIEW_REQUEST_KINDS.map((requestKind): ReviewCspVerdict => ({
-    source: occurrence.source,
-    index: occurrence.index,
-    ...evaluate(occurrence.policy, requestKind)
-  })));
+  const verdicts = occurrences.flatMap((occurrence) => REVIEW_REQUEST_KINDS.map((requestKind) =>
+    evaluateOccurrence(occurrence, requestKind)));
   return {
     policies: occurrences.map((occurrence) => ({
       source: occurrence.source,

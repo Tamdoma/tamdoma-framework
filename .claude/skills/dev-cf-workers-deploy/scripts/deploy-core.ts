@@ -41,11 +41,16 @@ import {
   ProjectDeployConfig,
   ProjectDeployOwnedProjection,
   ProjectDeployOwnedRegion,
+  DryRunReviewProbe,
+  ReviewAbsentProbe,
   ReviewDeployEvidence,
   ReviewDeployHandoff,
   ReviewOffEvidence,
+  ReviewProbePlacement,
   ResolvedCloudflareAccount,
   RecoveryResources,
+  VerifiedReviewProbe,
+  VerifiedReviewProof,
 } from "./libraries/contracts";
 import { CfRestClient, createCfRestClient } from "./libraries/cf-rest";
 import {
@@ -922,7 +927,7 @@ type GoLiveDependencies = {
   commitExactFiles?: typeof commitExactFiles;
   pushProductionBranch?: typeof pushProductionBranch;
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
-  probeReviewWidget?: typeof probeReviewWidget;
+  probeReviewWidget?: (url: string, expected: "absent") => Promise<ReviewAbsentProbe>;
 };
 
 type RollbackState =
@@ -939,7 +944,7 @@ export type ReviewDeployDependencies = {
   commitExactFiles?: typeof commitExactFiles;
   pushProductionBranch?: typeof pushProductionBranch;
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
-  probeReviewWidget?: typeof probeReviewWidget;
+  probeReviewWidget?: (url: string, expected: "present") => Promise<VerifiedReviewProbe>;
 };
 
 const shouldRestoreAfter = (error: DeployHalt): boolean =>
@@ -987,8 +992,70 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
 
 const reviewWidgetProbeAttempts = 3;
 const reviewWidgetProbeRetryDelayMs = 1000;
+const reviewProbeRedirectStatuses = new Set([301, 302, 303, 307, 308]);
+const reviewProbeMaxSameOriginRedirects = 5;
+const reviewProbeResponseBodyLimit = 2048;
 
-type ReviewScriptInspection = Pick<ReviewDeployEvidence["widget_probe"], "runtime_count" | "widget_count" | "runtime_in_head" | "widget_in_body">;
+type ReviewProbeFetchFailure = {
+  requested_url: string;
+  status_code: number | null;
+  final_url: string;
+  location: string | null;
+  response_body: string | null;
+};
+
+class ReviewProbeFetchError extends Error {
+  readonly failure: ReviewProbeFetchFailure;
+
+  constructor(message: string, failure: ReviewProbeFetchFailure) {
+    super(message);
+    this.name = "ReviewProbeFetchError";
+    this.failure = failure;
+  }
+}
+
+const crossOriginReviewRedirect = async (
+  requestedUrl: string,
+  finalUrl: string,
+  response: Response,
+  target: URL,
+): Promise<ReviewProbeFetchError> => new ReviewProbeFetchError(
+  `staging widget probe refused cross-origin redirect to ${target.href}`,
+  {
+    requested_url: requestedUrl,
+    status_code: response.status,
+    final_url: finalUrl,
+    location: target.href,
+    response_body: (await response.text()).slice(0, reviewProbeResponseBodyLimit),
+  },
+);
+
+const fetchReviewProbeResponse = async (requestedUrl: string): Promise<Response> => {
+  let finalUrl = requestedUrl;
+  for (let redirectCount = 0; redirectCount <= reviewProbeMaxSameOriginRedirects; redirectCount += 1) {
+    const response = await fetch(finalUrl, { redirect: "manual", signal: AbortSignal.timeout(30000) });
+    if (!reviewProbeRedirectStatuses.has(response.status)) return response;
+    const location = response.headers.get("location");
+    if (location === null) return response;
+    const target = new URL(location, finalUrl);
+    if (target.origin !== new URL(requestedUrl).origin) {
+      throw await crossOriginReviewRedirect(requestedUrl, finalUrl, response, target);
+    }
+    finalUrl = target.href;
+  }
+  throw new ReviewProbeFetchError(
+    `staging widget probe exceeded ${reviewProbeMaxSameOriginRedirects} same-origin redirects`,
+    {
+      requested_url: requestedUrl,
+      status_code: null,
+      final_url: finalUrl,
+      location: finalUrl,
+      response_body: null,
+    },
+  );
+};
+
+type ReviewScriptInspection = Pick<ReviewProbePlacement, "runtime_count" | "widget_count" | "runtime_in_head" | "widget_in_body">;
 
 const inspectReviewDocument = (body: string): { root: HTMLElement; scripts: ReviewScriptInspection } => {
   const root = parse(body);
@@ -1016,54 +1083,60 @@ const collectReviewCspOccurrences = (headerPolicyList: string | null, root: HTML
   return parsePolicyOccurrences(headerPolicyList, metaPolicyTexts);
 };
 
-const verifiedCspProof = (headerPolicyList: string | null, root: HTMLElement): Extract<ReviewDeployEvidence["widget_probe"]["csp_proof"], { status: "verified" }> => {
+const verifiedCspProof = (headerPolicyList: string | null, root: HTMLElement): VerifiedReviewProof => {
   const result = evaluatePolicyOccurrences(collectReviewCspOccurrences(headerPolicyList, root));
   return { status: "verified", policies: result.policies, verdicts: result.verdicts };
 };
 
-const reviewPlacementValid = (evidence: ReviewDeployEvidence["widget_probe"], expected: "present" | "absent"): boolean => expected === "present"
+type ReviewProbeObservation = ReviewProbePlacement & {
+  csp_proof: VerifiedReviewProof | ReviewAbsentProbe["csp_proof"] | null;
+};
+
+const reviewPlacementValid = (evidence: ReviewProbeObservation, expected: "present" | "absent"): boolean => expected === "present"
   ? evidence.runtime_count === 1 && evidence.widget_count === 1 && evidence.runtime_in_head && evidence.widget_in_body
   : evidence.runtime_count === 0 && evidence.widget_count === 0;
 
-const reviewProbeValid = (
-  evidence: ReviewDeployEvidence["widget_probe"],
-  expected: "present" | "absent",
-): boolean => evidence.status_code === 200
-  && evidence.content_type.toLowerCase().includes("text/html")
-  && reviewPlacementValid(evidence, expected)
-  && (expected === "absent" || (evidence.csp_proof.status === "verified" && evidence.csp_proof.verdicts.every((verdict) => verdict.allowed)));
+const reviewResponseEligible = (evidence: ReviewProbeObservation): boolean => evidence.status_code === 200
+  && evidence.content_type.toLowerCase().includes("text/html");
 
-const scalarProbeContext = (evidence: ReviewDeployEvidence["widget_probe"]): Record<string, string | number | boolean | null> => ({
+const verifiedReviewProbeValid = (evidence: ReviewProbeObservation): evidence is VerifiedReviewProbe =>
+  reviewResponseEligible(evidence)
+  && reviewPlacementValid(evidence, "present")
+  && evidence.csp_proof?.status === "verified"
+  && evidence.csp_proof.verdicts.every((verdict) => verdict.allowed);
+
+const absentReviewProbeValid = (evidence: ReviewProbeObservation): evidence is ReviewAbsentProbe =>
+  reviewResponseEligible(evidence)
+  && reviewPlacementValid(evidence, "absent")
+  && evidence.csp_proof?.status === "not-required"
+  && evidence.csp_proof.reason === "review_absent";
+
+const scalarProbeContext = (evidence: ReviewProbeObservation): Record<string, string | number | boolean | null> => ({
   status_code: evidence.status_code,
   content_type: evidence.content_type,
   runtime_count: evidence.runtime_count,
   widget_count: evidence.widget_count,
   runtime_in_head: evidence.runtime_in_head,
   widget_in_body: evidence.widget_in_body,
-  csp_status: evidence.csp_proof.status,
+  csp_status: evidence.csp_proof?.status ?? "not_observed",
 });
 
 type ReviewProbeFailureContext = {
   url: string;
   expected: "present" | "absent";
-  evidence: ReviewDeployEvidence["widget_probe"] | null;
+  evidence: ReviewProbeObservation | null;
   error: Error | null;
 };
 
-const haltReviewProbeFailure = ({ url, expected, evidence, error }: ReviewProbeFailureContext): never => {
-  if (error instanceof ReviewCspSyntaxError) {
-    halt("REVIEW_CSP_REFUSED", "staging CSP could not be evaluated", "validation/review-csp", { url, error: error.message });
-  }
-  if (expected === "present" && evidence !== null
-    && evidence.csp_proof.status === "verified" && evidence.csp_proof.verdicts.some((verdict) => !verdict.allowed)) {
-    const failingRequestKinds = [...new Set(evidence.csp_proof.verdicts.filter((verdict) => !verdict.allowed).map((verdict) => verdict.request_kind))];
-    halt("REVIEW_CSP_REFUSED", "staging CSP refuses required Lens requests", "validation/review-csp", {
-      url,
-      policies: JSON.stringify(evidence.csp_proof.policies),
-      failing_request_kinds: JSON.stringify(failingRequestKinds),
-    });
-  }
-  return halt("REVIEW_WIDGET_PROBE_FAILED", `staging widget probe did not prove review mode ${expected}`, "validation/review-widget", {
+const reviewProbeErrorContext = (error: Error | null): Record<string, string | number | boolean | null> => error === null
+  ? {}
+  : {
+    error: error.message,
+    ...(error instanceof ReviewProbeFetchError ? error.failure : {}),
+  };
+
+const haltIneligibleReviewResponse = ({ url, expected, evidence, error }: ReviewProbeFailureContext): never =>
+  halt("REVIEW_WIDGET_PROBE_FAILED", `staging widget probe did not prove review mode ${expected}`, "validation/review-widget", {
     url,
     ...(evidence === null ? {
       status_code: 0,
@@ -1074,33 +1147,61 @@ const haltReviewProbeFailure = ({ url, expected, evidence, error }: ReviewProbeF
       widget_in_body: false,
       csp_status: "not_observed",
     } : scalarProbeContext(evidence)),
-    ...(error === null ? {} : { error: error.message }),
+    ...reviewProbeErrorContext(error),
+  });
+
+const haltReviewProbeFailure = ({ url, expected, evidence, error }: ReviewProbeFailureContext): never => {
+  if (evidence === null || !reviewResponseEligible(evidence)) {
+    return haltIneligibleReviewResponse({ url, expected, evidence, error });
+  }
+  if (error instanceof ReviewCspSyntaxError) {
+    halt("REVIEW_CSP_REFUSED", "staging CSP could not be evaluated", "validation/review-csp", { url, error: error.message });
+  }
+  const cspProof = evidence.csp_proof;
+  if (expected === "present" && cspProof?.status === "verified" && cspProof.verdicts.some((verdict) => !verdict.allowed)) {
+    const failingRequestKinds = [...new Set(cspProof.verdicts.filter((verdict) => !verdict.allowed).map((verdict) => verdict.request_kind))];
+    halt("REVIEW_CSP_REFUSED", "staging CSP refuses required Lens requests", "validation/review-csp", {
+      url,
+      policies: JSON.stringify(cspProof.policies),
+      failing_request_kinds: JSON.stringify(failingRequestKinds),
+    });
+  }
+  return halt("REVIEW_WIDGET_PROBE_FAILED", `staging widget probe did not prove review mode ${expected}`, "validation/review-widget", {
+    url,
+    ...scalarProbeContext(evidence),
+    ...reviewProbeErrorContext(error),
   });
 };
 
-export const probeReviewWidget = async (
+export function probeReviewWidget(url: string, expected: "present"): Promise<VerifiedReviewProbe>;
+export function probeReviewWidget(url: string, expected: "absent"): Promise<ReviewAbsentProbe>;
+export async function probeReviewWidget(
   url: string,
   expected: "present" | "absent",
-): Promise<ReviewDeployEvidence["widget_probe"]> => {
-  let lastEvidence: ReviewDeployEvidence["widget_probe"] | null = null;
+): Promise<VerifiedReviewProbe | ReviewAbsentProbe> {
+  let lastEvidence: ReviewProbeObservation | null = null;
   let lastError: Error | null = null;
   for (let attempt = 1; attempt <= reviewWidgetProbeAttempts; attempt += 1) {
+    lastEvidence = null;
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      const response = await fetchReviewProbeResponse(url);
       const body = await response.text();
       const inspection = inspectReviewDocument(body);
-      lastError = null;
       lastEvidence = {
         status_code: response.status,
         content_type: response.headers.get("content-type") ?? "",
         ...inspection.scripts,
-        csp_proof: expected === "present"
-          ? verifiedCspProof(response.headers.get("content-security-policy"), inspection.root)
-          : { status: "not-required", reason: "review_absent" },
+        csp_proof: null,
       };
-      if (reviewProbeValid(lastEvidence, expected)) return lastEvidence;
+      lastError = null;
+      if (reviewResponseEligible(lastEvidence)) {
+        lastEvidence.csp_proof = expected === "present"
+          ? verifiedCspProof(response.headers.get("content-security-policy"), inspection.root)
+          : { status: "not-required", reason: "review_absent" };
+      }
+      if (expected === "present" && verifiedReviewProbeValid(lastEvidence)) return lastEvidence;
+      if (expected === "absent" && absentReviewProbeValid(lastEvidence)) return lastEvidence;
     } catch (error) {
-      lastEvidence = null;
       lastError = error instanceof Error ? error : new Error(String(error));
     }
     if (attempt < reviewWidgetProbeAttempts) {
@@ -1109,13 +1210,13 @@ export const probeReviewWidget = async (
         url,
         expected,
         attempt,
-        ...(lastEvidence === null ? { error: lastError?.message ?? "unknown probe failure" } : lastEvidence),
+        ...(lastEvidence === null ? reviewProbeErrorContext(lastError) : lastEvidence),
       }));
       await Bun.sleep(reviewWidgetProbeRetryDelayMs);
     }
   }
   return haltReviewProbeFailure({ url, expected, evidence: lastEvidence, error: lastError });
-};
+}
 
 type ReviewCommitContext = {
   handoff: ReviewDeployHandoff;
@@ -1203,22 +1304,10 @@ export const runReviewDeploy = async (
         status: buildStatus,
       });
     }
-    const widgetProbe = dryRun
-      ? {
-        status_code: 0,
-        content_type: "dry_run",
-        runtime_count: 0,
-        widget_count: 0,
-        runtime_in_head: false,
-        widget_in_body: false,
-        csp_proof: { status: "not-required", reason: "dry_run" } as const,
-      }
-      : await (dependencies.probeReviewWidget ?? probeReviewWidget)(config.worker.workers_dev_url, "present");
-    const evidence: ReviewDeployEvidence = {
+    const evidenceFields = {
       _schema_version: "3.0.0",
       _deploy_run_id: runId,
       deploy_action: "review_deploy",
-      dry_run: dryRun,
       worker_name: config.worker.name,
       wrangler_config_path: wranglerConfigPath,
       wrapper_path: wrapperPath,
@@ -1228,9 +1317,27 @@ export const runReviewDeploy = async (
       build_uuid: buildUuid,
       build_status: buildStatus,
       workers_dev_url: config.worker.workers_dev_url,
-      widget_probe: widgetProbe,
       iso_timestamp: new Date().toISOString(),
-    };
+    } as const;
+    const evidence: ReviewDeployEvidence = dryRun
+      ? {
+        ...evidenceFields,
+        dry_run: true,
+        widget_probe: {
+          status_code: 0,
+          content_type: "dry_run",
+          runtime_count: 0,
+          widget_count: 0,
+          runtime_in_head: false,
+          widget_in_body: false,
+          csp_proof: { status: "not-required", reason: "dry_run" },
+        } satisfies DryRunReviewProbe,
+      }
+      : {
+        ...evidenceFields,
+        dry_run: false,
+        widget_probe: await (dependencies.probeReviewWidget ?? probeReviewWidget)(config.worker.workers_dev_url, "present"),
+      };
     await writeJsonAtomic(evidencePath, evidence, deployLogSchema);
     await writeYamlAtomic(handoff.inputs.project_config_path, {
       ...config,
@@ -1461,7 +1568,7 @@ const proveReviewOffDeployment = async (
       status: buildStatus,
     });
   }
-  let widgetProbe: ReviewDeployEvidence["widget_probe"];
+  let widgetProbe: ReviewAbsentProbe;
   try {
     widgetProbe = await (dependencies.probeReviewWidget ?? probeReviewWidget)(config.worker.workers_dev_url, "absent");
   } catch (error) {

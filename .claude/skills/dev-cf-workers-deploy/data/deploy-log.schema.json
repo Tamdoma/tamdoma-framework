@@ -26,7 +26,7 @@
           "additionalProperties": false
         },
         "workers_dev_url": { "type": "string" },
-        "widget_probe": { "$ref": "#/$defs/reviewWidgetProbe" },
+        "widget_probe": { "$ref": "#/$defs/reviewAbsentProbe" },
         "iso_timestamp": { "type": "string" }
       },
       "additionalProperties": false
@@ -48,9 +48,16 @@
         "build_uuid": { "type": "string" },
         "build_status": { "type": "string" },
         "workers_dev_url": { "type": "string" },
-        "widget_probe": { "$ref": "#/$defs/reviewWidgetProbe" },
+        "widget_probe": {},
         "iso_timestamp": { "type": "string" }
       },
+      "allOf": [
+        {
+          "if": { "properties": { "dry_run": { "const": true } }, "required": ["dry_run"] },
+          "then": { "properties": { "widget_probe": { "$ref": "#/$defs/dryRunReviewProbe" } } },
+          "else": { "properties": { "widget_probe": { "$ref": "#/$defs/verifiedReviewProbe" } } }
+        }
+      ],
       "additionalProperties": false
     },
     {
@@ -133,7 +140,7 @@
     }
   ],
   "$defs": {
-    "reviewWidgetProbe": {
+    "verifiedReviewProbe": {
       "type": "object",
       "required": ["status_code", "content_type", "runtime_count", "widget_count", "runtime_in_head", "widget_in_body", "csp_proof"],
       "properties": {
@@ -143,29 +150,63 @@
         "widget_count": { "type": "integer" },
         "runtime_in_head": { "type": "boolean" },
         "widget_in_body": { "type": "boolean" },
-        "csp_proof": {
-          "oneOf": [
-            {
-              "type": "object",
-              "required": ["status", "policies", "verdicts"],
-              "properties": {
-                "status": { "const": "verified" },
-                "policies": { "type": "array", "items": { "$ref": "#/$defs/reviewCspPolicy" } },
-                "verdicts": { "type": "array", "items": { "$ref": "#/$defs/reviewCspVerdict" } }
-              },
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "required": ["status", "reason"],
-              "properties": {
-                "status": { "const": "not-required" },
-                "reason": { "enum": ["dry_run", "review_absent"] }
-              },
-              "additionalProperties": false
-            }
-          ]
-        }
+        "csp_proof": { "$ref": "#/$defs/verifiedReviewProof" }
+      },
+      "additionalProperties": false
+    },
+    "dryRunReviewProbe": {
+      "type": "object",
+      "required": ["status_code", "content_type", "runtime_count", "widget_count", "runtime_in_head", "widget_in_body", "csp_proof"],
+      "properties": {
+        "status_code": { "const": 0 },
+        "content_type": { "const": "dry_run" },
+        "runtime_count": { "const": 0 },
+        "widget_count": { "const": 0 },
+        "runtime_in_head": { "const": false },
+        "widget_in_body": { "const": false },
+        "csp_proof": { "$ref": "#/$defs/dryRunReviewProof" }
+      },
+      "additionalProperties": false
+    },
+    "reviewAbsentProbe": {
+      "type": "object",
+      "required": ["status_code", "content_type", "runtime_count", "widget_count", "runtime_in_head", "widget_in_body", "csp_proof"],
+      "properties": {
+        "status_code": { "type": "integer" },
+        "content_type": { "type": "string" },
+        "runtime_count": { "const": 0 },
+        "widget_count": { "const": 0 },
+        "runtime_in_head": { "const": false },
+        "widget_in_body": { "const": false },
+        "csp_proof": { "$ref": "#/$defs/reviewAbsentProof" }
+      },
+      "additionalProperties": false
+    },
+    "verifiedReviewProof": {
+      "type": "object",
+      "required": ["status", "policies", "verdicts"],
+      "properties": {
+        "status": { "const": "verified" },
+        "policies": { "type": "array", "items": { "$ref": "#/$defs/reviewCspPolicy" } },
+        "verdicts": { "type": "array", "items": { "$ref": "#/$defs/reviewCspVerdict" } }
+      },
+      "additionalProperties": false
+    },
+    "dryRunReviewProof": {
+      "type": "object",
+      "required": ["status", "reason"],
+      "properties": {
+        "status": { "const": "not-required" },
+        "reason": { "const": "dry_run" }
+      },
+      "additionalProperties": false
+    },
+    "reviewAbsentProof": {
+      "type": "object",
+      "required": ["status", "reason"],
+      "properties": {
+        "status": { "const": "not-required" },
+        "reason": { "const": "review_absent" }
       },
       "additionalProperties": false
     },
@@ -180,17 +221,47 @@
       "additionalProperties": false
     },
     "reviewCspVerdict": {
-      "type": "object",
-      "required": ["source", "index", "request_kind", "governing_directive", "required_origin", "allowed"],
-      "properties": {
-        "source": { "enum": ["header", "meta"] },
-        "index": { "type": "integer", "minimum": 0 },
-        "request_kind": { "enum": ["script-element", "stylesheet-element", "api-connection"] },
-        "governing_directive": { "type": ["string", "null"] },
-        "required_origin": { "type": "string" },
-        "allowed": { "type": "boolean" }
-      },
-      "additionalProperties": false
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["source", "index", "request_kind", "governing_directive", "required_origin", "allowed"],
+          "properties": {
+            "source": { "enum": ["header", "meta"] },
+            "index": { "type": "integer", "minimum": 0 },
+            "request_kind": { "const": "script-element" },
+            "governing_directive": { "enum": [null, "script-src-elem", "script-src", "default-src"] },
+            "required_origin": { "const": "https://lens.tamdoma.ai" },
+            "allowed": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["source", "index", "request_kind", "governing_directive", "required_origin", "allowed"],
+          "properties": {
+            "source": { "enum": ["header", "meta"] },
+            "index": { "type": "integer", "minimum": 0 },
+            "request_kind": { "const": "stylesheet-element" },
+            "governing_directive": { "enum": [null, "style-src-elem", "style-src", "default-src"] },
+            "required_origin": { "const": "https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev" },
+            "allowed": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["source", "index", "request_kind", "governing_directive", "required_origin", "allowed"],
+          "properties": {
+            "source": { "enum": ["header", "meta"] },
+            "index": { "type": "integer", "minimum": 0 },
+            "request_kind": { "const": "api-connection" },
+            "governing_directive": { "enum": [null, "connect-src", "default-src"] },
+            "required_origin": { "const": "https://tamdoma-lens-api-production.withered-silence-050f.workers.dev" },
+            "allowed": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "liveness": {
       "oneOf": [
