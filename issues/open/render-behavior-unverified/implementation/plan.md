@@ -132,22 +132,22 @@ For changed TypeScript functions, measure or manually account for cyclomatic com
 
 ### Review-on behavior
 
-- [ ] The exact rendered object contains `main`, `assets.binding`, and `assets.run_worker_first: true`. **Basis: D1, D7. Verify:** focused renderer equality test.
-- [ ] Top-level keys remain exactly `assets`, `compatibility_date`, `main`, and `name`. **Basis: D7. Verify:** existing sorted key-set assertion.
-- [ ] False, array, absent, wrong-binding, and wrong-main candidates halt before project writes. **Basis: D2-D4. Verify:** assertion unit cases plus injected pipeline-ordering case.
-- [ ] Valid review deploy still commits only declared files, verifies the remote commit, builds, probes, and persists evidence. **Basis: D3. Verify:** existing config-only first-enable test retains its event order.
+- [x] The exact rendered object contains `main`, `assets.binding`, and `assets.run_worker_first: true`. **Basis: D1, D7. Verify:** focused renderer equality test.
+- [x] Top-level keys remain exactly `assets`, `compatibility_date`, `main`, and `name`. **Basis: D7. Verify:** existing sorted key-set assertion.
+- [x] False, array, absent, wrong-binding, and wrong-main candidates halt before project writes. **Basis: D2-D4. Verify:** assertion unit cases plus injected pipeline-ordering case.
+- [x] Valid review deploy still commits only declared files, verifies the remote commit, builds, probes, and persists evidence. **Basis: D3. Verify:** existing config-only first-enable test retains its event order.
 
 ### Review-off and static modes
 
-- [ ] Prep, go-live, review-off, and redirect-continuity inputs do not acquire worker-first routing. **Basis: D5, D10. Verify:** three output absence assertions and empty diff for the redirect verifier/shared renderer.
-- [ ] A poisoned review-off candidate halts `REVIEW_MODE_ACTIVE` before source persistence or DNS mutation. **Basis: D5. Verify:** pure guard test and existing no-DNS-mutation go-live tests.
-- [ ] The live absent-widget proof remains required for go-live. **Basis: D5. Verify:** existing review-off proof tests still pass with `probeReviewWidget` unchanged.
+- [x] Prep, go-live, review-off, and redirect-continuity inputs do not acquire worker-first routing. **Basis: D5, D10. Verify:** three output absence assertions and empty diff for the redirect verifier/shared renderer.
+- [x] A poisoned review-off candidate halts `REVIEW_MODE_ACTIVE` before source persistence or DNS mutation. **Basis: D5. Verify:** pure guard test and existing no-DNS-mutation go-live tests.
+- [x] The live absent-widget proof remains required for go-live. **Basis: D5. Verify:** existing review-off proof tests still pass with `probeReviewWidget` unchanged.
 
 ### Error evidence and type safety
 
-- [ ] Closed-schema behavior remains intact after adding optional `build_uuid`. **Basis: D6. Verify:** valid-with-id, valid-without-id, and unknown-property-rejection cases.
-- [ ] Every new narrowing represents a checked runtime branch; no suppression enters the diff. **Basis: D8. Verify:** `git --no-pager diff` contains no new ` as ` cast, non-null assertion used for the repair, `@ts-ignore`, `@ts-expect-error`, or relaxed TypeScript flag.
-- [ ] The existing deploy test file and expanded type-check both execute real work. **Basis: D7, D8. Verify:** Bun reports a nonzero test count and TypeScript exits zero with `deploy-core.ts` present in the command.
+- [x] Closed-schema behavior remains intact after adding optional `build_uuid`. **Basis: D6. Verify:** valid-with-id, valid-without-id, and unknown-property-rejection cases.
+- [x] Every new narrowing represents a checked runtime branch; no suppression enters the diff. **Basis: D8. Verify:** `git --no-pager diff` contains no new ` as ` cast, non-null assertion used for the repair, `@ts-ignore`, `@ts-expect-error`, or relaxed TypeScript flag.
+- [x] The existing deploy test file and expanded type-check both execute real work. **Basis: D7, D8. Verify:** Bun reports a nonzero test count and TypeScript exits zero with `deploy-core.ts` present in the command.
 
 ## Verification Steps
 
@@ -175,18 +175,69 @@ For changed TypeScript functions, measure or manually account for cyclomatic com
 
 D1 through D10 have an implementation item and verification above; every executable item cites an active planning decision; the focused suite and expanded type-check exit zero; all five schema literals are `1.2.0`; preservation diffs are empty; advisory measurements are recorded; and no unresolved implementation fork remains. Slot A then audits this revision bidirectionally against `planning/plan.md` before lifecycle advancement to `I-ready`.
 
+### Quality Self-Check
+
+Changed-file inventory and bands: TypeScript production surfaces are `scripts/deploy-core.ts`, `scripts/libraries/contracts.ts`, `scripts/libraries/env-resolver.ts`, `scripts/libraries/github-rest.ts`, and `scripts/libraries/halt-codes.ts`; the TypeScript test surface is `test/deploy-core.test.ts`; the JSON/JSON Schema surfaces are `data/deploy-error.schema.json` and `package.json`; the Agent Markdown surface is `subroutines/phases/review-deploy.md`; and the two sibling planning briefs are lifecycle Markdown rather than always-loaded agent context. No file or dependency was added. The direct dependency relationships added are the candidate type to the strict renderer/assertion, the assertion to `ReviewDeployDependencies` and the pre-write pipeline boundary, `DeployError` to its closed schema, and `deploy-core.ts` to the existing strict type-check command.
+
+Measurement method: temporary Bun AST scripts using the repository-installed `@babel/parser` intersected function spans with `git diff --unified=0` added-line ranges, counted the advisory-standard decision constructs and lexical control blocks, and were deleted after output. Independent QA assessed 46 changed-hunk-intersecting functions. `git --no-pager diff --check`, focused type-check/test output, reference searches for every new export, and manual final-diff inspection supplied the non-numeric checks.
+
+- AQ-SIGNATURE-01 — medium — Signature width — pre-existing `writeFailure` remains at 6 parameters and `halt` remains at 4 versus the 3-parameter advisory threshold (manual declaration count; Clean Code); this diff changes neither call shape, and an input-object migration would broaden unrelated call sites, so the smallest optional remedy is a separately planned call-contract migration.
+- AQ-FUNCTION-01 — low — Function size — `runReviewDeploy` measures 73 physical body lines versus the 50-line advisory threshold, while this diff adds only the three-line render/assert boundary (AST body-delimiter span count; ESLint/Clean Code); the smallest optional remedy is extraction of a cohesive post-assert deployment stage, outside this issue's bounded repair.
+- AQ-FUNCTION-02 — low — Function size — `createGithubRestClient` measures 121 physical body lines and its modified `createRepo` method measures 55 versus 50 (AST body-delimiter span count; ESLint/Clean Code); the diff adds one required discriminant check and does not worsen control structure, so the smallest optional remedy is a separately scoped connector-method extraction.
+- AQ-SPEED-01 — low — Execution speed — no timing budget exists for the deploy type-check or focused fixture suite; qualitative hot-loop inspection found no new loop or repeated I/O, and the assertion adds three constant-time comparisons before writes (manual scan; host timing-gate precedent); the smallest optional analyzer is a declared fixture wall-time budget.
+- AQ-COMPLEXITY-01 — low — Complexity and nesting — the changed-function maximum is cyclomatic 9 and nesting depth 2 versus thresholds 10 and 4; `assertReviewConfig` measures cyclomatic 6 including its two diagnostic conditional expressions and depth 1, with nullish coalescing excluded as required (temporary AST count; McCabe/NIST), so no remedy is indicated.
+- AQ-COGNITIVE-01 — low — Cognitive complexity — not measured because no compatible Sonar analyzer is installed and cyclomatic complexity was not substituted (SonarSource); the smallest optional analyzer is `eslint-plugin-sonarjs` using the repository's ESLint toolchain.
+- AQ-MAINTAINABILITY-01 — low — Maintainability Index — not measured because Halstead Volume was not computed and line count was not used as a proxy (Visual Studio rebased MI); the smallest optional analyzer is a TypeScript Halstead/MI reporter over the six changed TypeScript files.
+- AQ-DRY-01 — low — DRY and churn — duplicate-line density was not mechanically measured because no clone analyzer is installed; manual changed-line inspection found no clone family meeting 100 tokens and 10 lines, no re-inlined single-source constant, no information-free comment, and the shared review-candidate fixture has two consumers (SonarQube/GitClear); the smallest optional analyzer is `jscpd` over the changed TypeScript files.
+- AQ-DEADCODE-01 — low — Dead code and elegance — reference search found every new export consumed by production or focused tests, strict type-check and 97 focused tests pass, and the diff adds no dependency or representable dead state (Knip/Beck/Ousterhout qualitative scan); no remedy is indicated.
+- AQ-ARTIFACT-01 — low — JSON Schema and Agent Markdown — the schema remains closed, machine identifiers and heading hierarchy are preserved, `review-deploy.md` remains 29 lines with one H1, and the sibling vocabulary additions are naming-only with no shared code (manual schema and heading inspection); no remedy is indicated.
+
+## Review Addendum
+
+### Review - qa
+
+- Last review date: 2026-08-07
+- Checked by: qa
+- Checker LLM: OpenAI API coding agent (model identifier not exposed)
+- QA verdict: ready for `C-ready`
+- Summary: The targeted repair removes all six test casts without weakening prep/review-off absence or build-error shape assertions. The strict type-check and focused 97-test suite pass, so no QA blocker remains.
+
+#### Findings
+
+- **Resolved — forbidden test casts removed.** `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` adds no ` as ` cast. Typed declarations and explicit string/key absence checks preserve the prep/review-off absence and build-error shape proofs; no non-null assertion, TypeScript suppression, or compiler relaxation was added. The repair is ready for `C-ready`.
+
+#### Fix Checklist
+
+- [x] Remove the six newly added ` as ` assertions from `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` without weakening the tests.
+  - [x] Confirm `git --no-pager diff --unified=0 -- .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts | grep '^+.* as '` has no output attributable to this implementation.
+  - [x] Rerun `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` and `bun run test:migrate-deploy-workers:typecheck`.
+
+#### Evidence
+
+- `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` — 97 pass, 0 fail, 412 expectations.
+- `bun run test:migrate-deploy-workers:typecheck` — exit 0 with `deploy-core.ts` in the command.
+- Relative fixture-root identity and all five malformed review candidates were exercised independently; every malformed case produced `INVALID_CONFIG` at `validation/preflight` with member-specific context.
+- Package wiring is one changed script line; no `1.1.0` literal remains; shared renderer, wrapper kit, redirect verifier, sibling state files, `expectedReviewCommit`, and `probeReviewWidget` are unchanged.
+
+#### Quality Evidence Verdict
+
+- The changed-file inventory is complete. Independent AST measurement corrected the implementation report from 45 to 46 changed-hunk-intersecting functions, corrected physical body-line counts to 73 for `runReviewDeploy` and 121 for `createGithubRestClient` while retaining 55 for `createRepo`, corrected `assertReviewConfig` cyclomatic complexity from 7 to 6, and corrected the focused test count from 96 to 97.
+- All reported threshold exceedances remain reproduced and advisory: `writeFailure` has 6 parameters, `halt` has 4, and the three function bodies above exceed 50 lines. The below-threshold maxima are cyclomatic 9 and nesting depth 2.
+- Cognitive complexity and Maintainability Index remain honestly not measured because no compatible analyzer or Halstead inputs are present. Duplicate density is not mechanically measured because no clone analyzer is installed; manual diff inspection found no qualifying clone family. No timing budget exists, and the new production path adds no loop or repeated I/O.
+- Main execution stages contain no task-list checkboxes. Regression checklist state after QA recheck is 10 of 10 verified; no blocking item remains.
+
 ## Grounding Anchors
 
 - `.claude/docs/reference-index.md` - configured lookup index; the `dev-cf-workers-deploy` rows point to the live renderer, runner, phase, kit, and schema surfaces used here.
 - `.claude/docs/llm-context.md` - configured vocabulary source for phase, skill, subroutine, verification, and issue-lifecycle terms.
 - `.claude/docs/framework-overview.md` - configured high-level source for phase-to-skill execution and checkpoint vocabulary.
 - `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` - live review renderer, dependency seam, write order, review-off guard, build failures, and common failure writer.
-- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts` - current arrow-level `never` annotation and runtime halt semantics.
-- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/env-resolver.ts` - optional build-token environment-name narrowing defect.
-- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/github-rest.ts` - discriminated GitHub result shape and unchecked authenticated-user reads.
-- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts` - current `DeployError` `1.1.0` type.
-- `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` - current 91-test fixture suite, exact defective review shape, event seams, and closed-schema fixtures.
-- `.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json` - current closed error evidence schema.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts` - variable-level never-returning `halt` contract and runtime halt semantics.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/env-resolver.ts` - checked optional build-token environment-name resolution.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/github-rest.ts` - discriminated GitHub result shape and checked authenticated-user reads.
+- `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts` - current `DeployError` `1.2.0` type with optional `build_uuid`.
+- `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` - current 97-test fixture suite, repaired review shape, ordering seams, and closed-schema fixtures.
+- `.claude/skills/dev-cf-workers-deploy/data/deploy-error.schema.json` - current closed `1.2.0` error evidence schema with optional `build_uuid`.
 - `.claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt` - pinned Wrangler `4.54.0` toolchain.
 - `.claude/skills/dev-cf-workers-deploy/subroutines/phases/review-deploy.md` - live blocking review-deploy contract.
 - `.claude/skills/_shared/libraries/cf-workers-deploy/index.ts` - shared static renderer that must remain unchanged.
@@ -198,17 +249,21 @@ D1 through D10 have an implementation item and verification above; every executa
 
 ## Doc/Code Tensions
 
-- **T1 (diverged, inherited and still live).** The review phase requires exactly-once runtime/widget probes, but `wranglerReviewConfigFromProject` still omits `assets.run_worker_first`; the generated artifact cannot route asset-backed page requests through the wrapper. Stages 2-4 repair and bind this contract.
-- **T2 (diverged, execution precision).** Planning W1/W4/W8 and `Done Means` use `bun test .claude/...`; Bun 1.3.4 treats that form as a filter and runs zero tests. The executable command in this brief uses `bun test ./.claude/...`, which currently runs 91 tests and 385 expectations.
-- **T3 (diverged, scope priced).** Planning D8 describes one `package.json` path addition, but the expanded strict command currently reports 24 errors across four files. The type-check acceptance criterion is unreachable without the bounded Stage 1 narrowing repairs; no flags are relaxed and all production edits remain inside `dev-cf-workers-deploy`.
+- **T1 (resolved in implementation).** The review phase requires exactly-once runtime/widget probes, and `wranglerReviewConfigFromProject` now emits literal `assets.run_worker_first: true`; the pre-write producer assertion binds that routing behavior before either deployment-input write.
+- **T2 (diverged, execution precision).** Planning W1/W4/W8 and `Done Means` use `bun test .claude/...`; Bun 1.3.4 treats that form as a filter and runs zero tests. The executable command in this brief uses `bun test ./.claude/...`; independent QA ran 97 tests and 412 expectations.
+- **T3 (resolved prerequisite).** Planning D8 describes one `package.json` path addition, while the pre-implementation expanded strict command reported 24 errors across four files. The bounded Stage 1 narrowing repairs now make the expanded command pass without relaxed flags; all production edits remain inside `dev-cf-workers-deploy`.
 - **T4 (confirmed, normalized units).** Planning D2 says rendered `main` equals the kit-verified wrapper path, while live code represents those values as relative-forward-slash and absolute-native paths. E2 preserves the decision by comparing their resolved filesystem identities.
 - **T5 (confirmed, failure evidence is separate).** `runReviewDeploy` writes failure evidence from its catch path, and the fixtures place logs outside both the project root and project-config path. The no-mutation acceptance criterion therefore must not prohibit the D6 failure artifact.
-- **T6 (diverged, sibling timing).** Planning `## Dependencies` says both vocabulary siblings are at `P-draft`; fresh lifecycle reads now place `csp-contract-drift` at `I-synth` and `export-schema-unvalidated` at `I-draft`, and neither planning brief currently carries the D10 vocabulary. Stage 0 treats the edits as naming-only, preserves every active decision and lifecycle state, and does not claim they precede already-authored sibling implementation positions.
+- **T6 (resolved, sibling timing).** Planning `## Dependencies` says both vocabulary siblings are at `P-draft`; independent QA reads place `csp-contract-drift` at `I-ready` and `export-schema-unvalidated` at `I-synth`. Both planning briefs now carry the D10 vocabulary as naming-only coupling, and their state files have no implementation diff.
 - **T7 (confirmed, pinned consumer semantics).** The repository pin and installed Wrangler package both report `4.54.0`; its schema and declaration accept `run_worker_first` as `boolean | string[]`, with literal `true` routing every request to the User Worker. The review renderer selects literal `true`; static-mode guards reject its leakage.
 - **T8 (confirmed, index spot-check).** The configured index rows for `dev-cf-workers-deploy`, `run-review-deploy.ts`, and `review-deploy.md` still match the live ownership and phase flow consulted here. No relevant index drift was observed.
+- **T9 (diverged, wrapper path absoluteness).** E2 and the inherited anchor wording call the kit-verified `wrapperPath` absolute, but live `reviewWrapperPath` uses `path.join` and therefore preserves a relative fixture `project_root`. The implemented identity check resolves both the rendered `main` against `projectRoot` and the supplied wrapper path before comparison; production behavior and the cross-source contract are unchanged.
 
 ## Addendum Log
 
 - 2026-08-07 - Scaffolded during portable seed import.
 - 2026-08-07 - Implementation round-2 classification under `orchestrator.rebuttal_rounds: auto`: not required. Both round-1 responses agree on D1-D10, the type-debt prerequisite, path normalization, review-off runtime guarding, error-evidence versioning, corrected Bun command, and the need for a test seam. The only remaining choice was renderer dependency versus assertion dependency; it changes internal test composition rather than observable behavior or policy, so synthesis selected the narrower assertion dependency without freezing a second-round fork.
 - 2026-08-07 - Slot B implementation synthesis. Adopted slot A's measured type-debt prerequisite and command correction; adopted the shared exact-value candidate type, resolved path comparison, pure review-off guard, five-literal `1.2.0` evidence bump, and D10-first ordering; selected slot B's rebuttal assertion dependency over the broader renderer dependency. Added applicable TypeScript, JSON Schema, and Agent Markdown advisory constraints and recorded current sibling-phase drift.
+- 2026-08-07 - Implementation execution self-check. Captured the renderer red proof, completed D1-D10 code and vocabulary changes, recorded the wrapper-path absoluteness divergence, measured 45 changed-hunk-intersecting functions, and prepared the focused suite and strict type-check for independent QA.
+- 2026-08-07 - Independent QA review. Verified 9 of 10 regression items, corrected advisory measurement evidence, refreshed implemented grounding/tension descriptions, and held `C-ready` on six newly added test casts that violate the no-cast contract.
+- 2026-08-07 - QA recheck. Confirmed the no-cast repair, strict type-check, and 97-test focused suite; all regression and QA fix items are resolved for `C-ready`.
