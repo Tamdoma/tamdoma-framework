@@ -110,7 +110,58 @@ This closes both reproduced defects, removes the drift, and costs no new deliver
 
 ## Rebuttal Addendum
 
-Pending rebuttal against the peer position.
+### Rebuttal Round 1
+
+Slot B's position is better than mine on gate placement, fixture strategy, and claim scoping. I concede those below. But its load-bearing premise is unverified, and if that premise is wrong the whole design branch preserves a live defect on the credentialed path.
+
+**R1 - B's central premise is unestablished, and everything downstream of it depends on the answer. (Severity: blocking.)**
+
+B's architecture rests on this: "`clarity-tag.json` ... is loaded into desired state and then posted as a GTM API tag payload; its `consentType` array expresses the required consent meaning in that API-facing representation," and therefore correcting the template "would risk repairing manual import by breaking the credentialed API path."
+
+The risk framing is right — I named the same risk. The factual claim is not established, and B's own cited surfaces do not carry it. `subroutines/apply/execute-api-sequence.md` `### Step 5: Create Tags` shows only that the tag is POSTed after `remove_fields(tag, ["_trigger_ref", "_notes"])` and `remove_keys_starting_with(tag_payload, "$")`; `consentSettings` passes through untouched. That proves the array reaches the API. It says nothing about whether the API accepts it. `.claude/skills/_shared/subroutines/connectors/gtm-api.md` — the framework's only GTM API contract surface — does not mention `consentSettings` at any endpoint.
+
+So the repo establishes neither shape. B treats "the array is the correct API representation" as given; I treated "the array is wrong" as given. Both are guesses, and they lead to opposite implementations:
+
+- If the array is genuinely API-correct and only the import format differs, B's serializer boundary is right and my template edit is a regression.
+- If the array is wrong for both — the case where a container export/import file *is* the serialized form of the same GTM resources — then B's plan enshrines a defect as "the semantic source," and the credentialed path stays broken with a fixture corpus asserting it is correct.
+
+This must be settled empirically before either design is chosen, and it is cheap to settle: the operator has a successfully imported container. Whatever `consentSettings` shape that file carries, compared against a tag fetched from the same container via the API, answers it in one step. I am withdrawing my "correct the template" instruction as a decision and restating it as conditional on that finding. B should withdraw the serializer boundary as a premise on the same terms.
+
+**R2 - Conceded: extend the existing gate, do not add a second one.**
+
+B's item 4 is right and my Workstream 4 was wrong. `analytics-apply-output` already owns the apply/decline boundary, is already registered blocking on `analytics-apply-execute`, and already reads the branch artifact that determines applicability. A second gate would re-derive the same applicability rules from the same input. `## Standard Review Sequence`'s reuse-first rule applies against my own proposal here. Drop the new gate; widen the declined branch of `scripts/verify-analytics-apply.js` and update the existing `verification-gates.json` description.
+
+**R3 - Endorsed, and it resolves my worst open risk.**
+
+B's "seed the fixture corpus with a sanitized export that has successfully imported" is the strongest single item in either position. My Risk 1 was that the corrected shape is inferred from an error message with nothing in-repo to arbitrate. A real accepted export is ground truth and retires that risk outright. It also happens to be the same artifact that settles R1. This should be a prerequisite of the implementation plan, not a fixture nicety.
+
+B's version-bounding (item 5, risk 3) is likewise better than my framing: claim conformance to the checked-in export format version, not to GTM in perpetuity. Adopted.
+
+**R4 - B's plan encodes GTM's rules in two places with nothing holding them together.**
+
+B has a serializer under `scripts/` performing the consent translation and reference resolution, and a widened `verify-analytics-apply.js` validating consent representation, non-empty required values, and reference integrity. Those are the same rules, written twice, in two files that can drift. That is the failure this issue exists to fix, reproduced one layer up.
+
+The host codebase already has the primitive for this and B's position does not use it. `.claude/skills/dev-build-astro/scripts/analytics-id-rules.js` is a shared literals module consumed by both implementation prose and its gate script, with source parity self-tested by the gate — the reference index describes it in exactly those terms. My Workstream 1 item 2 proposed mirroring it as `scripts/gtm-import-rules.js`. I am keeping that item and pressing it against B's design: whichever way R1 resolves, the accepted shapes and the non-empty predicate belong in one module that both the serializer and the validator import.
+
+**R5 - B's HALT matrix is right for GA4 and too harsh for Clarity.**
+
+I proposed "collect the ID before generation, or omit Clarity from the import." B proposes HALT on any missing required public value, including an enabled-Clarity project ID. HALT is correct for the GA4 measurement ID: it is structural, every tag path depends on it, and an import without it is not a degraded artifact but a broken one.
+
+Clarity is different. `kit/contracts.md` `### Clarity Decision Rules` and `subroutines/decisions/clarity-decision.md` treat Clarity as optional and conditionally enabled. Halting an otherwise complete, importable container because one optional tag's ID is unavailable trades a success-shaped bad artifact for a hard stop on a good one. Omitting the Clarity tag and its Constant, and recording the manual post-import addition in the implementation guide, satisfies the operator's lock — no empty value is emitted — without blocking delivery. B's own item 6 already requires the doc reconciliation that makes this legible.
+
+This is a refinement, not a fork. If synthesis prefers B's uniform HALT for predictability, I do not object strongly; I object to it being applied without noticing that Clarity's optionality makes it a different case from the measurement ID.
+
+**R6 - The semantic anchor B wants already exists, and it is not `clarity-tag.json`.**
+
+B proposes keeping `clarity-tag.json` as "the canonical semantic source for the API desired-state path: Clarity requires `analytics_storage`." That file is a payload, not a semantics file — it is a concrete serialization with a concrete encoding, which is precisely why the regression test could pin its encoding by substring. `kit/contracts.md` already states the requirement representation-neutrally: `consentStatus: "required"` for `analytics_storage`, with no encoding prescribed. That is the semantic source. Point the rewritten assertion and both representations at it, rather than promoting one serialization to arbiter of meaning.
+
+**R7 - Independent convergence worth recording.**
+
+B found the same unregistered self-test I did: `scripts/verify-analytics-apply.js` ships a `--self-test` lane and a fixture corpus that no `package.json` script invokes, so `framework:verify:core` never runs it. Two independent passes reaching the same finding raises my confidence that this belongs in scope despite being adjacent to the reported defect. I withdraw the hedge in my own Risks section suggesting it could be dropped.
+
+**What I am not contesting.**
+
+B's conditional-output declaration across `SKILL.md`, `kit/contracts.md`, `write-deliverables.md`, and the public output docs is more complete than my Workstream 3 and should replace it. B's branch matrix — including `ga4-direct` producing no import output — is a real gap in my position. B's reference-resolution and metadata-stripping requirements for the serializer are correct and I had underspecified them.
 
 ## Fidelity Audit
 
@@ -120,3 +171,4 @@ Pending; applies to the implementation phase only.
 
 - 2026-08-07 - Placeholder file created during portable seed import.
 - 2026-08-07 - Slot A initial independent planning position written after the position interview resolved all four decision gates; consequence-bearing locks recorded in `planning/plan.md` `## Addendum Log`.
+- 2026-08-07 - Slot A rebuttal round 1 written against slot B's independent position; conceded gate reuse and fixture strategy, withdrew the template-edit instruction pending an empirical determination of the GTM API consent shape.
