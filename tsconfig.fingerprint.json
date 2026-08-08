@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "types": ["bun"]
+  },
+  "include": [
+    "shared/**/*.ts",
+    ".claude/skills/design-create-mockup/scripts/verify-refine-fixtures.ts",
+    "integrations/lens/closure-proof.ts",
+    "integrations/lens/commands/closure-proof-input.ts",
+    "integrations/lens/commands/resolve.ts",
+    "integrations/lens/commands/verify-closures.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

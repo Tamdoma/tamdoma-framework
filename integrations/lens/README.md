@@ -15,10 +15,10 @@
 - `bun run integration lens project`
 - `bun run integration lens pull`
 - `bun run integration lens refresh-mockup-host --agent-acknowledged-write true --connector-handoff <handoff-path>`
-- `bun run integration lens resolve --id <annotation-id> --applied-annotations <path> --agent-acknowledged-write true --connector-handoff <handoff-path>`
+- `bun run integration lens resolve --id <annotation-id> --applied-annotations <path> --deliverable-dir <path> --annotations-snapshot <path> [--served-url <url>] --agent-acknowledged-write true --connector-handoff <handoff-path>`
 - `bun run integration lens rotate-key --agent-acknowledged-write true --connector-handoff <handoff-path>`
 - `bun run integration lens upload --dir <folder> --agent-acknowledged-write true --connector-handoff <handoff-path>`
-- `bun run integration lens verify-closures --applied-annotations <path>`
+- `bun run integration lens verify-closures --applied-annotations <path> --deliverable-dir <path> [--served-url <url>]`
 
 The integration declares a single `prod` profile — the framework always talks to production Lens, and the runner defaults to an integration's sole declared profile, so no `--profile` flag is needed.
 
@@ -192,11 +192,11 @@ Field changes: `/v1` responses use snake_case (`page_url`, `page_title`, `target
 
 The Markdown artifact is human-readable and groups annotations by page URL. The JSON artifact is the machine-readable snapshot.
 
-`verify-closures` writes `.temp/integrations/lens/<project-id>/verify-closures.latest.json`. Its `resolvedWithoutSuppliedProof` set means only that the supplied manifest does not prove those resolved annotations.
+`verify-closures` writes `.temp/integrations/lens/<project-id>/verify-closures.latest.json`. It partitions every resolved annotation into exactly one of four sets, each with its own fixed `meaning` string: `resolvedWithSubstantiatedProof` (evidence supplied and every assertion holds against the deliverable bytes), `resolvedWithUnsubstantiatedProof` (evidence supplied but an assertion fails, carrying the failing typed code), `resolvedWithUnverifiableProof` (the proving round predates the `edit_evidence` contract), and `resolvedWithoutSuppliedProof` (the supplied manifest does not prove those resolved annotations at all — not a finding of improper resolution). With `--served-url`, the artifact also carries a report-only `servedSurface` array; it never moves an annotation between partitions.
 
 ## Write Guard
 
-`resolve`, `rotate-key`, `upload`, all `ensure-*` commands, and `refresh-mockup-host` are write commands. The runner refuses to dispatch any of them without `--agent-acknowledged-write true`. PreToolUse also requires a schema-valid `--connector-handoff` selecting the command's owning `dev-lens-connector` subroutine. `resolve` additionally requires one explicit `--id` and an `--applied-annotations` manifest whose latest round proves that id was applied; `upload` requires one explicit `--dir`.
+`resolve`, `rotate-key`, `upload`, all `ensure-*` commands, and `refresh-mockup-host` are write commands. The runner refuses to dispatch any of them without `--agent-acknowledged-write true`. PreToolUse also requires a schema-valid `--connector-handoff` selecting the command's owning `dev-lens-connector` subroutine. `resolve` additionally requires one explicit `--id`, an `--applied-annotations` manifest whose latest round proves that id was applied, a `--deliverable-dir` the manifest's `edit_evidence` is checked against, and an `--annotations-snapshot` the fingerprint is recomputed from. It refuses to PATCH unless the entry's asserted-present literals are actually present in, and its asserted-absent literals actually gone from, the files the entry names — with four typed codes (`LENS_CLOSURE_EVIDENCE_MISSING`, `_PRESENT_ABSENT`, `_ABSENT_PRESENT`, `_UNREADABLE`) so a mixed batch stays diagnosable. `upload` requires one explicit `--dir`.
 
 ## CSP Requirements
 

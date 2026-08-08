@@ -35,6 +35,7 @@ import type { LensAnnotation, LensMockupFile, LensMockupViolation } from '../len
 
 const originalFetch = globalThis.fetch;
 const tempDirs: string[] = [];
+const FINGERPRINT_PROOF_1 = 'af2e1fc85f33bffdb8ea4db936cb402fee7406c71e04faa2a2c6d89e5303b0f6';
 
 function makeTempDir(): string {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-lens-'));
@@ -426,7 +427,9 @@ describe('lens resolve', () => {
   });
 
   test('patches the annotation status and returns the generic Ok response', async () => {
-    const appliedAnnotationsPath = path.join(makeTempDir(), '_applied-annotations.json');
+    const fixtureDir = makeTempDir();
+    const appliedAnnotationsPath = path.join(fixtureDir, '_applied-annotations.json');
+    const editEvidence = { paths: ['final.html'], present: ['hero--tight'], absent: ['hero--loose'] };
     fs.writeFileSync(appliedAnnotationsPath, JSON.stringify({
       $schema: 'applied-annotations-v1',
       rounds: [{
@@ -434,9 +437,21 @@ describe('lens resolve', () => {
         base_file: 'variant.html',
         snapshot_pulled_at: '2026-07-01T10:00:00.000Z',
         page_scope: 'home',
-        entries: [{ id: 'ann_1', fingerprint: 'proof-1', disposition: 'applied_design' }],
+        entries: [{
+          id: 'ann_1',
+          fingerprint: FINGERPRINT_PROOF_1,
+          disposition: 'applied_design',
+          edit_evidence: editEvidence
+        }],
         touched_files: ['final.html']
       }]
+    }));
+    const deliverableDir = path.join(fixtureDir, 'deliverable');
+    fs.mkdirSync(deliverableDir, { recursive: true });
+    fs.writeFileSync(path.join(deliverableDir, 'final.html'), '<section class="hero hero--tight"></section>');
+    const snapshotPath = path.join(fixtureDir, 'annotations.json');
+    fs.writeFileSync(snapshotPath, JSON.stringify({
+      annotations: [{ id: 'ann_1', comment: 'proof-1', targetType: 'element', target: { selector: '#proof-1' } }]
     }));
     const requests: Array<{ url: string; method: string | undefined; body: string | undefined }> = [];
     globalThis.fetch = mock((input: string | URL | Request, init?: RequestInit) => {
@@ -451,7 +466,13 @@ describe('lens resolve', () => {
 
     const result = await resolve(
       createContext({
-        args: { id: 'ann_1', 'agent-acknowledged-write': 'true', 'applied-annotations': appliedAnnotationsPath }
+        args: {
+          id: 'ann_1',
+          'agent-acknowledged-write': 'true',
+          'applied-annotations': appliedAnnotationsPath,
+          'deliverable-dir': deliverableDir,
+          'annotations-snapshot': snapshotPath
+        }
       })
     );
 
@@ -462,7 +483,9 @@ describe('lens resolve', () => {
       schemaId: 'applied-annotations-v1',
       round: 1,
       disposition: 'applied_design',
-      fingerprint: 'proof-1'
+      fingerprint: FINGERPRINT_PROOF_1,
+      editEvidence,
+      verifiedPaths: ['final.html']
     });
     expect(result.response).toEqual({ ok: true });
     expect(requests[0]).toEqual({

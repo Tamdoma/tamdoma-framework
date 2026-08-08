@@ -15,6 +15,9 @@ inputs:
     - key: applied_annotations_path
       type: path
       description: "Producer-owned applied-annotations manifest; read-only input."
+    - key: annotations_path
+      type: path
+      description: "Durable `round-NNN/annotations.json` copy-out the producer consumed; the fingerprint is recomputed from it."
   optional:
     - key: resolve_confirmed
       type: boolean
@@ -22,6 +25,9 @@ inputs:
     - key: confirmed_ids
       type: array
       description: "The id set the operator confirmed; must equal the enumerated set when present."
+    - key: served_url
+      type: string
+      description: "Built-site review only: the served page URL to report literal presence against. Report-only; never blocks."
 outputs:
   - key: resolve_state
     type: path
@@ -49,10 +55,21 @@ Without `handoff.inputs.resolve_confirmed: true`, report the enumerated id set (
 For each confirmed id, in manifest order:
 
 ```bash
-bun run integration lens resolve --id <id> --applied-annotations "<applied_annotations_path>" --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"
+bun run integration lens resolve --id <id> --applied-annotations "<applied_annotations_path>" --deliverable-dir "<deliverable_dir>" --annotations-snapshot "<annotations_path>" --agent-acknowledged-write true --connector-handoff "<handoff_json_path>"
 ```
 
+For a built-site review, append `--served-url "<served_url>"` when the handoff supplies it. The runner then reports which asserted literals it found on the fetched served page, in the resolve payload under `servedSurface`. That report never blocks: an unreachable host, a non-2xx response, and a failing literal are all recorded and the resolve outcome is unchanged.
+
+`annotations_path` is the durable `<subject-review-dir>/round-NNN/annotations.json` copy-out that `connectors/pull` writes. Never pass `.temp/integrations/lens/<project-id>/annotations.latest.json`: the runner overwrites it on every run, so round N-1's snapshot is already destroyed by the time this subroutine reads it.
+
 Record the per-id outcome (`resolved` with the runner-returned `proofReference`, or the failure's `LensHttpError` status/code/message) and CONTINUE through failures — a mid-batch failure (expired token, transient 5xx) must not leave the remainder undispatched and Lens half-resolved silently.
+
+The runner refuses a resolve whose evidence does not hold, with one of four typed halt codes. Each names a distinct remedy, and a mixed batch produces distinguishable codes rather than one undifferentiated halt:
+
+- `LENS_CLOSURE_EVIDENCE_MISSING` — the entry carries no `edit_evidence`. Re-run the producing subroutine (design-create-mockup `phases/whole-skill-mockup-refine` or dev-build-astro `targeted/apply-site-annotations`) so the round emits it. Hand-editing the manifest is never the remedy.
+- `LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT` — an asserted-present literal occurs in none of the named files. The described edit did not land; re-apply it, then re-run the producer round.
+- `LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT` — an asserted-absent literal still occurs in a named file. The replaced original survives on at least one surface; finish the replacement, then re-run the producer round.
+- `LENS_CLOSURE_EVIDENCE_UNREADABLE` — a named evidence file is missing or is not valid UTF-8. Correct `deliverable_dir` or the evidence paths, then re-run the producer round.
 
 Idempotent re-run: proof validation is mandatory on every attempt. A 2xx replay is success. Every non-2xx replay remains a typed failure unless one exact already-resolved response code is live-verified and added with a fixture; never classify by message substring or broad 4xx status.
 

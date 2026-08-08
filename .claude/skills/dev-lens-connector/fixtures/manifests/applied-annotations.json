@@ -7,12 +7,31 @@
       "snapshot_pulled_at": "2026-07-01T10:00:00.000Z",
       "page_scope": "home",
       "entries": [
-        { "id": "ann_applied_1", "fingerprint": "aa11", "disposition": "applied_design" },
-        { "id": "ann_applied_2", "fingerprint": "bb22", "disposition": "applied_content", "applied_text": "Refined headline" },
-        { "id": "ann_operator_1", "fingerprint": "cc33", "disposition": "needs_operator", "reason": "ambiguous comment" },
-        { "id": "ann_scope_1", "fingerprint": "dd44", "disposition": "out_of_scope" }
+        {
+          "id": "ann_applied_1",
+          "fingerprint": "d2bfdd94bf4e74da8abb85c6ff70b023cd00032d3f244f6b2d863f8f4ce488bc",
+          "disposition": "applied_design",
+          "edit_evidence": {
+            "paths": ["final.html"],
+            "present": ["class=\"hero hero--tight\""],
+            "absent": ["class=\"hero hero--loose\""]
+          }
+        },
+        {
+          "id": "ann_applied_2",
+          "fingerprint": "3227156740b326fddcb4e8f8a2ad7afe3c09c399d5307aa7e3e8cd0989421fbf",
+          "disposition": "applied_content",
+          "applied_text": "Ship faster with fewer surprises",
+          "edit_evidence": {
+            "paths": ["final.html", "copy/home.md"],
+            "present": ["Ship faster with fewer surprises"],
+            "absent": ["Ship faster & smarter"]
+          }
+        },
+        { "id": "ann_operator_1", "fingerprint": "881ba84ffc8b4617bf496f4319bfd0526946c336dff9429ba7e83df7689d472e", "disposition": "needs_operator", "reason": "ambiguous comment" },
+        { "id": "ann_scope_1", "fingerprint": "28e155c8c7faed9810c2e03bf9e11dbb4097e135e9756e909c94ee1906420f79", "disposition": "out_of_scope" }
       ],
-      "touched_files": ["final.html"]
+      "touched_files": ["final.html", "copy/home.md"]
     }
   ]
 }

@@ -34,23 +34,49 @@ Turn one built-site Lens snapshot into bounded Astro source changes and round-sc
 
 ### Step 1: Normalize Once
 
-Read `annotations_path` once, require an object with an `annotations` array, and normalize that in-memory snapshot once for the whole run. Do not re-pull Lens and do not re-read a mutable `.latest` artifact. For every annotation, compute the shared canonical fingerprint with `.claude/skills/_shared/libraries/annotation-fingerprint/index.ts` over `{comment, targetType, target}`.
+Read `annotations_path` once, require an object with an `annotations` array, and normalize that in-memory snapshot once for the whole run. Do not re-pull Lens and do not re-read a mutable `.latest` artifact. For every annotation, compute the shared canonical fingerprint with `shared/annotation-fingerprint/index.ts` over `{comment, targetType, target}`.
 
 ### Step 2: Map Route And Source Owner
 
-Map each annotation target to one rendered route and the smallest authoritative source owner under `output_path`: route data, Astro component/page, or Svelte island. Record the route as `page_scope`, the project-relative owner as `base_file`, and all changed project-relative files in `touched_files`. Ambiguous ownership is `needs_operator`; never guess across routes or edit `dist/`.
+Map each annotation target to one rendered route and the smallest authoritative source owner under `output_path`: route data, Astro component/page, or Svelte island. `base_file`, `page_scope`, and `touched_files` are round-scoped fields, not per-entry ones: the round records one route as `page_scope`, one project-relative owner as `base_file`, and every changed project-relative file of the round in `touched_files`. Ambiguous ownership is `needs_operator`; never guess across routes or edit `dist/`.
 
 ### Step 3: Apply And Classify
 
+Before each edit lands, capture the pre-edit literal the edit will replace. It cannot be reconstructed afterward, and a round with an empty or missing `absent` array is refused at parse.
+
 Apply bounded source edits while preserving component-first architecture and data separation. Record exactly one established disposition per annotation: `applied_design`, `applied_content`, `needs_operator`, `out_of_scope`, or `already_applied`. Only the first two authorize Lens closure. Keep `affected_files` as the sorted unique union of files actually modified by this round.
+
+An applied annotation for which no literal anchor is derivable — nothing the round can assert as introduced, nothing it can assert as replaced — is not resolvable. Its disposition is `needs_operator`. Such an edit stops auto-resolving; that is intended, not a regression.
 
 ### Step 4: Verify Before Proof
 
-Run the project's declared Astro production build and the focused regression gates implicated by `affected_files`. Confirm the built routes corresponding to every applied entry contain the intended change and that source/dist contain no Lens widget injection. Any build or regression failure halts without appending proof.
+Run the project's declared Astro production build and the focused regression gates implicated by `affected_files`. Confirm source and `dist` contain no Lens widget injection. Any build or regression failure halts without appending proof.
+
+Do not record a prose confirmation that the built routes contain the intended change: an unenforceable confirmation is exactly the failure this contract removes. `edit_evidence` in Step 5 is its machine-checked residue — the runner refuses the closure unless the named literals are actually present in, and the replaced literals actually gone from, the named files.
 
 ### Step 5: Atomic Manifest Append Last
 
-Only after Step 4 succeeds, atomically append one round to the existing `applied-annotations-v1` manifest (or create it when absent) beside the site's durable review artifacts. Each entry carries the annotation id, shared fingerprint, disposition, `base_file`, `page_scope`, and `touched_files`. Write via temp file plus rename. Report that path as `applied_annotations_path` and the exact sorted project-relative `affected_files` for `review_deploy`. Never stage, commit, push, or resolve Lens here; those operations belong to the deploy and connector skills.
+Only after Step 4 succeeds, atomically append one round to the existing `applied-annotations-v1` manifest (or create it when absent) beside the site's durable review artifacts. The round carries `base_file`, `page_scope`, and `touched_files`; each entry carries the annotation id, shared fingerprint, disposition, and — for `applied_design` and `applied_content` — `edit_evidence`:
+
+```json
+{
+  "id": "[annotation id]",
+  "fingerprint": "[sha256 hex per the shared recipe]",
+  "disposition": "applied_content",
+  "applied_text": "[required for applied_content: the accepted replacement string]",
+  "edit_evidence": {
+    "paths": ["src/pages/index.astro"],
+    "present": ["[the literal the edit introduced, in raw source form]"],
+    "absent": ["[the literal the edit replaced, captured in Step 3]"]
+  }
+}
+```
+
+`edit_evidence.paths` name Astro source owners only, never `dist/`, and every one must be a member of this round's `touched_files`. Write the literals in the raw form they take in the source you edited; never escape them per surface. The checker matches every literal against both the raw and the entity-decoded view of every listed file. For `applied_content`, one member of `present` must equal `applied_text` verbatim, and `absent` must be non-empty for both applied dispositions; both are refused at parse rather than trusted.
+
+No `absent` literal may be a substring of any `present` literal of the same entry, and no member of `paths`, `present`, or `absent` may be empty or whitespace-only. Both are refused at parse. The substring rule matters when the replacement extends the replaced text — `Ship faster` becoming `Ship faster and further` — because the bare replaced text survives inside the correct edit and would refuse it on every re-run. Widen the `absent` literal with enough surrounding source that it cannot survive the edit, or route the entry to `needs_operator` under the no-derivable-anchor rule in Step 3.
+
+Write via temp file plus rename. Report that path as `applied_annotations_path` and the exact sorted project-relative `affected_files` for `review_deploy`. Never stage, commit, push, or resolve Lens here; those operations belong to the deploy and connector skills.
 
 ## Return
 

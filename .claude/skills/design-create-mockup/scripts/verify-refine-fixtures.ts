@@ -6,10 +6,13 @@ import { join } from 'node:path';
 import { extractMockupCorpus } from '../../_shared/libraries/mockup-paragraph-coverage/scripts/lib/mockup-extractor';
 import { normalizeText } from '../../_shared/libraries/mockup-paragraph-coverage/scripts/lib/normalizer';
 import { extractWriterFiles } from '../../_shared/libraries/mockup-paragraph-coverage/scripts/lib/writer-extractor';
-import { annotationFingerprint } from '../../_shared/libraries/annotation-fingerprint';
+import { annotationFingerprint } from '../../../../shared/annotation-fingerprint';
 
 const DISPOSITIONS = ['applied_design', 'applied_content', 'needs_operator', 'out_of_scope', 'already_applied'] as const;
 type Disposition = (typeof DISPOSITIONS)[number];
+
+const RENDERED_SURFACE_PATTERN = /\.html?$/i;
+const ABSOLUTE_PATH_PATTERN = /^([A-Za-z]:)?[\\/]/;
 
 interface SnapshotAnnotation {
   id: string;
@@ -24,6 +27,12 @@ interface Snapshot {
   annotations: SnapshotAnnotation[];
 }
 
+interface EditEvidence {
+  paths: string[];
+  present: string[];
+  absent?: string[];
+}
+
 interface ManifestEntry {
   id: string;
   fingerprint: string;
@@ -32,6 +41,7 @@ interface ManifestEntry {
   previous_fingerprint?: string;
   applied_text?: string;
   section_ids?: string[];
+  edit_evidence?: EditEvidence;
 }
 
 interface ManifestRound {
@@ -74,6 +84,18 @@ function isDisposition(value: unknown): value is Disposition {
   return typeof value === 'string' && (DISPOSITIONS as readonly string[]).includes(value);
 }
 
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function isEditEvidence(value: unknown): value is EditEvidence {
+  if (typeof value !== 'object' || value === null) return false;
+  const evidence = value as Record<string, unknown>;
+  return isStringArray(evidence.paths)
+    && isStringArray(evidence.present)
+    && (evidence.absent === undefined || isStringArray(evidence.absent));
+}
+
 function isManifestEntry(value: unknown): value is ManifestEntry {
   if (typeof value !== 'object' || value === null) return false;
   const entry = value as Record<string, unknown>;
@@ -83,7 +105,8 @@ function isManifestEntry(value: unknown): value is ManifestEntry {
     && (entry.reason === undefined || typeof entry.reason === 'string')
     && (entry.previous_fingerprint === undefined || typeof entry.previous_fingerprint === 'string')
     && (entry.applied_text === undefined || typeof entry.applied_text === 'string')
-    && (entry.section_ids === undefined || (Array.isArray(entry.section_ids) && entry.section_ids.every((id) => typeof id === 'string')));
+    && (entry.section_ids === undefined || (Array.isArray(entry.section_ids) && entry.section_ids.every((id) => typeof id === 'string')))
+    && (entry.edit_evidence === undefined || isEditEvidence(entry.edit_evidence));
 }
 
 function isManifestRound(value: unknown): value is ManifestRound {
@@ -168,6 +191,80 @@ function verifyReentryRouting(rounds: ManifestRound[], failures: string[]): void
   }
 }
 
+/** The deliverable-relative path shape the closure parser enforces, mirrored so a bad round fails here first. */
+function verifyEvidencePathShape(evidencePath: string, label: string, failures: string[]): void {
+  if (evidencePath.includes('\\')) failures.push(`${label}: edit_evidence path ${evidencePath} must use forward slashes`);
+  if (ABSOLUTE_PATH_PATTERN.test(evidencePath)) failures.push(`${label}: edit_evidence path ${evidencePath} must be deliverable-relative`);
+  if (evidencePath.split('/').includes('..')) failures.push(`${label}: edit_evidence path ${evidencePath} must not contain ".." segments`);
+}
+
+/**
+ * E4's rendered-surface coverage rule for `applied_content`, plus D3's `applied_text` cross-check.
+ * Checked here rather than trusted, so the shipped reference round cannot describe one edit and
+ * anchor another.
+ */
+function verifyContentEvidenceCoverage(round: ManifestRound, entry: ManifestEntry, failures: string[]): void {
+  const evidence = entry.edit_evidence;
+  if (entry.disposition !== 'applied_content' || evidence === undefined) return;
+  const label = `round ${round.round} ${entry.id}`;
+  for (const touched of round.touched_files) {
+    if (RENDERED_SURFACE_PATTERN.test(touched) && !evidence.paths.includes(touched)) {
+      failures.push(`${label}: edit_evidence.paths must include the round's rendered surface ${touched}`);
+    }
+  }
+  if (!evidence.paths.some((candidate) => !RENDERED_SURFACE_PATTERN.test(candidate))) {
+    failures.push(`${label}: edit_evidence.paths must include at least one non-rendered surface`);
+  }
+  if (entry.applied_text !== undefined && !evidence.present.includes(entry.applied_text)) {
+    failures.push(`${label}: edit_evidence.present must contain applied_text verbatim`);
+  }
+}
+
+function verifyEntryEvidence(round: ManifestRound, entry: ManifestEntry, failures: string[]): void {
+  const label = `round ${round.round} ${entry.id}`;
+  const evidence = entry.edit_evidence;
+  if (evidence === undefined) {
+    failures.push(`${label}: ${entry.disposition} entry is missing edit_evidence`);
+    return;
+  }
+  const absent = evidence.absent ?? [];
+  const anchorArrays: Array<[string, string[]]> = [['paths', evidence.paths], ['present', evidence.present], ['absent', absent]];
+  for (const [field, anchors] of anchorArrays) {
+    if (anchors.length === 0) failures.push(`${label}: edit_evidence.${field} must not be empty`);
+    if (anchors.some((anchor) => anchor.trim() === '')) {
+      failures.push(`${label}: edit_evidence.${field} must not contain empty or whitespace-only members`);
+    }
+  }
+  for (const evidencePath of evidence.paths) {
+    verifyEvidencePathShape(evidencePath, label, failures);
+    if (!round.touched_files.includes(evidencePath)) {
+      failures.push(`${label}: edit_evidence path ${evidencePath} is not a member of the round's touched_files`);
+    }
+  }
+  for (const removed of absent) {
+    const subsuming = evidence.present.find((literal) => literal.includes(removed));
+    if (subsuming !== undefined) {
+      failures.push(`${label}: edit_evidence.absent literal "${removed}" is a substring of present literal "${subsuming}"`);
+    }
+  }
+  verifyContentEvidenceCoverage(round, entry, failures);
+}
+
+/**
+ * Executable mirror of the `applied-annotations-v1` `edit_evidence` contract the Lens closure
+ * runner enforces at parse. Without it the producer's reference round can encode a manifest
+ * `authorizeClosure` refuses, which is the unpoliceable-prose failure this contract exists to remove.
+ */
+function verifyEditEvidenceContract(rounds: ManifestRound[], failures: string[]): void {
+  for (const round of rounds) {
+    for (const entry of round.entries) {
+      if (entry.disposition === 'applied_design' || entry.disposition === 'applied_content') {
+        verifyEntryEvidence(round, entry, failures);
+      }
+    }
+  }
+}
+
 function verifyVariantSourcesUnchanged(path: string, expected: ExpectedFixture, rounds: ManifestRound[], failures: string[]): void {
   const variantFiles = readdirSync(join(path, 'variants'));
   for (const file of variantFiles) {
@@ -232,6 +329,7 @@ function runFixture(path: string): FixtureResult {
     verifyRoundAgainstSnapshot(round, snapshot, expectedRound, failures);
   }
   verifyReentryRouting(rounds, failures);
+  verifyEditEvidenceContract(rounds, failures);
   verifyVariantSourcesUnchanged(path, expected, rounds, failures);
   verifySharedStringParity(path, rounds, failures);
   return { name: path, failures };

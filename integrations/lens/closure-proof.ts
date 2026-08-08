@@ -1,4 +1,17 @@
+import { decodeHtml } from '../../shared/html-entities';
+
 const APPLIED_ANNOTATIONS_SCHEMA_ID = 'applied-annotations-v1' as const;
+
+const FINGERPRINT_PATTERN = /^[0-9a-f]{64}$/;
+const RENDERED_SURFACE_PATTERN = /\.html?$/i;
+const ABSOLUTE_PATH_PATTERN = /^([A-Za-z]:)?[\\/]/;
+
+/**
+ * Producing subroutines named in `LENS_CLOSURE_EVIDENCE_MISSING`, so an operator hitting the
+ * refusal mid-batch reads the remedy from the error rather than from the issue plan.
+ */
+const EVIDENCE_PRODUCER_SUBROUTINES =
+  'design-create-mockup phases/whole-skill-mockup-refine or dev-build-astro targeted/apply-site-annotations';
 
 const DISPOSITIONS = [
   'applied_design',
@@ -15,6 +28,18 @@ const REQUIRED_FIELD_BY_DISPOSITION: Partial<Record<ClosureDisposition, 'reason'
   applied_content: 'applied_text'
 };
 
+/**
+ * Per-entry replacement assertion. `present` literals must occur in at least one listed path;
+ * `absent` literals must occur in none of them. Both are matched against the raw and the
+ * entity-decoded view of every file, so one literal spans an escaped rendered surface and a raw
+ * writer deliverable without the producer having to serialize per surface.
+ */
+export interface EditEvidence {
+  paths: string[];
+  present: string[];
+  absent: string[];
+}
+
 interface AppliedAnnotationsEntry {
   id: string;
   fingerprint: string;
@@ -23,6 +48,7 @@ interface AppliedAnnotationsEntry {
   previous_fingerprint?: string;
   applied_text?: string;
   section_ids?: string[];
+  edit_evidence?: EditEvidence;
 }
 
 interface AppliedAnnotationsRound {
@@ -45,12 +71,26 @@ export interface ClosureProofReference {
   round: number;
   disposition: AppliedClosureDisposition;
   fingerprint: string;
+  editEvidence: EditEvidence | null;
 }
+
+/** A proof reference whose evidence has actually been checked against the deliverable bytes. */
+export interface AuthorizedClosureProof extends ClosureProofReference {
+  editEvidence: EditEvidence;
+  verifiedPaths: string[];
+}
+
+type LensClosureEvidenceErrorCode =
+  | 'LENS_CLOSURE_EVIDENCE_MISSING'
+  | 'LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT'
+  | 'LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT'
+  | 'LENS_CLOSURE_EVIDENCE_UNREADABLE';
 
 export type LensClosureProofErrorCode =
   | 'LENS_CLOSURE_PROOF_REQUIRED'
   | 'LENS_CLOSURE_PROOF_INVALID'
-  | 'LENS_CLOSURE_PROOF_MISMATCH';
+  | 'LENS_CLOSURE_PROOF_MISMATCH'
+  | LensClosureEvidenceErrorCode;
 
 export type ClosureProofRemediation = 'connectors/resolve' | 'connectors/verify-closures';
 
@@ -108,6 +148,18 @@ function parseOptionalString(value: JsonValue | undefined, field: string, path: 
   return value;
 }
 
+function requireFingerprint(value: JsonValue | undefined, field: string, path: string): string {
+  const fingerprint = requireNonEmptyString(value, field, path);
+  if (!FINGERPRINT_PATTERN.test(fingerprint)) {
+    throw invalid(path, `${field} must be a 64-character lowercase hex SHA-256 digest`);
+  }
+  return fingerprint;
+}
+
+function isAppliedDisposition(disposition: ClosureDisposition): disposition is AppliedClosureDisposition {
+  return disposition === 'applied_design' || disposition === 'applied_content';
+}
+
 function parseStringArray(value: JsonValue | undefined, field: string, path: string): string[] {
   if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
     throw invalid(path, `${field} must be an array of strings`);
@@ -115,27 +167,112 @@ function parseStringArray(value: JsonValue | undefined, field: string, path: str
   return value as string[];
 }
 
-function parseEntry(value: JsonValue, field: string, path: string): AppliedAnnotationsEntry {
+/**
+ * Evidence arrays carry path and literal anchors, and the verifier matches literals by substring.
+ * An empty or whitespace-only member occurs in every file, so it would satisfy `present` without
+ * proving anything and fail `absent` unconditionally; both are refused before they reach the check.
+ */
+function parseAnchorArray(value: JsonValue | undefined, field: string, path: string): string[] {
+  const entries = parseStringArray(value, field, path);
+  if (entries.some((entry) => entry.trim() === '')) {
+    throw invalid(path, `${field} must not contain empty or whitespace-only members`);
+  }
+  return entries;
+}
+
+function parseNonEmptyAnchorArray(value: JsonValue | undefined, field: string, path: string): string[] {
+  const entries = parseAnchorArray(value, field, path);
+  if (entries.length === 0) throw invalid(path, `${field} must not be empty`);
+  return entries;
+}
+
+function assertEvidencePathShape(evidencePath: string, field: string, path: string, touchedFiles: readonly string[]): void {
+  if (evidencePath.includes('\\')) throw invalid(path, `${field} "${evidencePath}" must use forward slashes`);
+  if (ABSOLUTE_PATH_PATTERN.test(evidencePath)) throw invalid(path, `${field} "${evidencePath}" must be deliverable-relative`);
+  if (evidencePath.split('/').includes('..')) throw invalid(path, `${field} "${evidencePath}" must not contain ".." segments`);
+  if (!touchedFiles.includes(evidencePath)) {
+    throw invalid(path, `${field} "${evidencePath}" is not a member of the round's touched_files`);
+  }
+}
+
+/**
+ * E4 — an `applied_content` entry must anchor every rendered surface the round touched plus at
+ * least one non-rendered surface, so a content edit cannot be substantiated on the writer
+ * deliverable alone while the rendered page still carries the original.
+ */
+function assertContentPathCoverage(paths: readonly string[], field: string, path: string, touchedFiles: readonly string[]): void {
+  for (const touched of touchedFiles) {
+    if (RENDERED_SURFACE_PATTERN.test(touched) && !paths.includes(touched)) {
+      throw invalid(path, `${field}.paths must include the round's rendered surface "${touched}"`);
+    }
+  }
+  if (!paths.some((candidate) => !RENDERED_SURFACE_PATTERN.test(candidate))) {
+    throw invalid(path, `${field}.paths must include at least one non-rendered surface`);
+  }
+}
+
+function parseEditEvidence(
+  value: JsonValue,
+  field: string,
+  path: string,
+  round: { touchedFiles: readonly string[]; disposition: ClosureDisposition; appliedText: string | undefined }
+): EditEvidence {
+  if (!isJsonObject(value)) throw invalid(path, `${field} must be an object`);
+  const paths = parseNonEmptyAnchorArray(value.paths, `${field}.paths`, path);
+  for (const evidencePath of paths) assertEvidencePathShape(evidencePath, `${field}.paths`, path, round.touchedFiles);
+  const present = parseNonEmptyAnchorArray(value.present, `${field}.present`, path);
+  const absent = value.absent === undefined ? [] : parseAnchorArray(value.absent, `${field}.absent`, path);
+  for (const removed of absent) {
+    const subsuming = present.find((literal) => literal.includes(removed));
+    if (subsuming !== undefined) {
+      throw invalid(path, `${field}.absent literal ${JSON.stringify(removed)} is a substring of ${field}.present literal ${JSON.stringify(subsuming)}; a correct edit leaves it present, so widen the absent anchor with surrounding source or route the entry to needs_operator`);
+    }
+  }
+  if (round.disposition === 'applied_content') {
+    assertContentPathCoverage(paths, field, path, round.touchedFiles);
+    if (!present.includes(round.appliedText!)) {
+      throw invalid(path, `${field}.present must contain applied_text verbatim`);
+    }
+  }
+  if (isAppliedDisposition(round.disposition) && absent.length === 0) {
+    throw invalid(path, `${field}.absent must be a non-empty array for disposition "${round.disposition}"`);
+  }
+  return { paths, present, absent };
+}
+
+function parseEntry(value: JsonValue, field: string, path: string, touchedFiles: readonly string[]): AppliedAnnotationsEntry {
   if (!isJsonObject(value)) throw invalid(path, `${field} must be an object`);
   const dispositionValue = value.disposition;
   if (typeof dispositionValue !== 'string' || !(DISPOSITIONS as readonly string[]).includes(dispositionValue)) {
     throw invalid(path, `${field}.disposition must be one of ${DISPOSITIONS.join(', ')}`);
   }
   const reason = parseOptionalString(value.reason, `${field}.reason`, path);
-  const previousFingerprint = parseOptionalString(value.previous_fingerprint, `${field}.previous_fingerprint`, path);
+  const previousFingerprint = value.previous_fingerprint === undefined
+    ? undefined
+    : requireFingerprint(value.previous_fingerprint, `${field}.previous_fingerprint`, path);
   const appliedText = parseOptionalString(value.applied_text, `${field}.applied_text`, path);
   const requiredField = REQUIRED_FIELD_BY_DISPOSITION[dispositionValue as ClosureDisposition];
   if (requiredField) requireNonEmptyString(value[requiredField], `${field}.${requiredField}`, path);
+  const disposition = dispositionValue as ClosureDisposition;
   const entry: AppliedAnnotationsEntry = {
     id: requireNonEmptyString(value.id, `${field}.id`, path),
-    fingerprint: requireNonEmptyString(value.fingerprint, `${field}.fingerprint`, path),
-    disposition: dispositionValue as ClosureDisposition,
+    fingerprint: requireFingerprint(value.fingerprint, `${field}.fingerprint`, path),
+    disposition,
     ...(reason === undefined ? {} : { reason }),
     ...(previousFingerprint === undefined ? {} : { previous_fingerprint: previousFingerprint }),
     ...(appliedText === undefined ? {} : { applied_text: appliedText }),
     ...(value.section_ids === undefined
       ? {}
-      : { section_ids: parseStringArray(value.section_ids, `${field}.section_ids`, path) })
+      : { section_ids: parseStringArray(value.section_ids, `${field}.section_ids`, path) }),
+    ...(value.edit_evidence === undefined
+      ? {}
+      : {
+        edit_evidence: parseEditEvidence(value.edit_evidence, `${field}.edit_evidence`, path, {
+          touchedFiles,
+          disposition,
+          appliedText
+        })
+      })
   };
   return entry;
 }
@@ -147,7 +284,8 @@ function parseRound(value: JsonValue, index: number, path: string): AppliedAnnot
     throw invalid(path, `${field}.round must be a positive integer`);
   }
   if (!Array.isArray(value.entries)) throw invalid(path, `${field}.entries must be an array`);
-  const entries = value.entries.map((entry, entryIndex) => parseEntry(entry, `${field}.entries[${entryIndex}]`, path));
+  const touchedFiles = parseStringArray(value.touched_files, `${field}.touched_files`, path);
+  const entries = value.entries.map((entry, entryIndex) => parseEntry(entry, `${field}.entries[${entryIndex}]`, path, touchedFiles));
   const duplicateIds = entries.filter((entry, entryIndex) => entries.findIndex((candidate) => candidate.id === entry.id) !== entryIndex);
   if (duplicateIds.length > 0) throw invalid(path, `${field}.entries contains duplicate id "${duplicateIds[0]!.id}"`);
   return {
@@ -156,7 +294,7 @@ function parseRound(value: JsonValue, index: number, path: string): AppliedAnnot
     snapshot_pulled_at: requireNonEmptyString(value.snapshot_pulled_at, `${field}.snapshot_pulled_at`, path),
     page_scope: requireNonEmptyString(value.page_scope, `${field}.page_scope`, path),
     entries,
-    touched_files: parseStringArray(value.touched_files, `${field}.touched_files`, path)
+    touched_files: touchedFiles
   };
 }
 
@@ -191,20 +329,112 @@ function proofReference(
     schemaId: APPLIED_ANNOTATIONS_SCHEMA_ID,
     round: round.round,
     disposition: entry.disposition,
-    fingerprint: entry.fingerprint
+    fingerprint: entry.fingerprint,
+    editEvidence: entry.edit_evidence ?? null
   };
 }
 
 function isAppliedEntry(entry: AppliedAnnotationsEntry): entry is AppliedAnnotationsEntry & { disposition: AppliedClosureDisposition } {
-  return entry.disposition === 'applied_design' || entry.disposition === 'applied_content';
+  return isAppliedDisposition(entry.disposition);
+}
+
+/** Raw file text paired with its entity-decoded view, decoded once per file at the boundary. */
+interface ObservedContent {
+  raw: string;
+  decoded: string;
+}
+
+/**
+ * One evidence file as the boundary found it. Unreadability is carried as data rather than thrown,
+ * so the same verifier can refuse a resolve and name an unsubstantiated closure in the audit.
+ */
+export type ObservedFile =
+  | ({ readable: true } & ObservedContent)
+  | { readable: false; reason: string };
+
+export function observeContent(raw: string): ObservedContent {
+  return { raw, decoded: decodeHtml(raw) };
+}
+
+export function observeFile(raw: string): ObservedFile {
+  return { readable: true, ...observeContent(raw) };
+}
+
+export function unreadableFile(reason: string): ObservedFile {
+  return { readable: false, reason };
+}
+
+type EvidenceVerdict =
+  | { ok: true }
+  | { ok: false; code: LensClosureEvidenceErrorCode; detail: string };
+
+function occursIn(literal: string, content: ObservedContent): boolean {
+  return content.raw.includes(literal) || content.decoded.includes(literal);
+}
+
+/**
+ * Pure substance check: no filesystem access, no HTML parse, no quality judgement. It decides only
+ * whether the named literals are present in, and the replaced literals gone from, the named files.
+ * Unreadable evidence is a refusal, never a silently smaller candidate set.
+ */
+export function verifyEditEvidence(
+  evidence: EditEvidence,
+  observed: ReadonlyMap<string, ObservedFile>
+): EvidenceVerdict {
+  const views: Array<{ path: string; content: ObservedContent }> = [];
+  for (const evidencePath of evidence.paths) {
+    const file = observed.get(evidencePath) ?? unreadableFile('the boundary observed no content for this path');
+    if (!file.readable) {
+      return {
+        ok: false,
+        code: 'LENS_CLOSURE_EVIDENCE_UNREADABLE',
+        detail: `evidence path "${evidencePath}" has no readable UTF-8 content: ${file.reason}`
+      };
+    }
+    views.push({ path: evidencePath, content: file });
+  }
+  for (const literal of evidence.present) {
+    if (!views.some((view) => occursIn(literal, view.content))) {
+      return {
+        ok: false,
+        code: 'LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT',
+        detail: `asserted-present literal ${JSON.stringify(literal)} occurs in none of ${evidence.paths.join(', ')}`
+      };
+    }
+  }
+  for (const literal of evidence.absent) {
+    const offender = views.find((view) => occursIn(literal, view.content));
+    if (offender) {
+      return {
+        ok: false,
+        code: 'LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT',
+        detail: `asserted-absent literal ${JSON.stringify(literal)} still occurs in "${offender.path}"`
+      };
+    }
+  }
+  return { ok: true };
+}
+
+function latestRoundOf(manifest: AppliedAnnotationsManifest): AppliedAnnotationsRound {
+  return manifest.rounds.reduce((latest, round) => round.round > latest.round ? round : latest);
+}
+
+/**
+ * The deliverable-relative files the caller must read before authorization, so the boundary reads
+ * exactly the evidence the latest-round entry names and nothing else.
+ */
+export function closureEvidencePaths(manifest: AppliedAnnotationsManifest, annotationId: string): string[] {
+  const entry = latestRoundOf(manifest).entries.find((candidate) => candidate.id === annotationId);
+  return entry?.edit_evidence?.paths ?? [];
 }
 
 export function authorizeClosure(
   manifest: AppliedAnnotationsManifest,
   annotationId: string,
-  appliedAnnotationsPath: string
-): ClosureProofReference {
-  const latestRound = manifest.rounds.reduce((latest, round) => round.round > latest.round ? round : latest);
+  proof: { appliedAnnotationsPath: string; observedContent: ReadonlyMap<string, ObservedFile> }
+): AuthorizedClosureProof {
+  const { appliedAnnotationsPath, observedContent } = proof;
+  const latestRound = latestRoundOf(manifest);
   const entry = latestRound.entries.find((candidate) => candidate.id === annotationId);
   if (!entry) {
     throw new LensClosureProofError({
@@ -223,7 +453,31 @@ export function authorizeClosure(
       disposition: entry.disposition
     });
   }
-  return proofReference(appliedAnnotationsPath, latestRound, entry);
+  const evidence = entry.edit_evidence;
+  if (!evidence) {
+    throw new LensClosureProofError({
+      code: 'LENS_CLOSURE_EVIDENCE_MISSING',
+      message: `Annotation "${annotationId}" carries no edit_evidence in round ${latestRound.round} of "${appliedAnnotationsPath}". Re-run the producing subroutine (${EVIDENCE_PRODUCER_SUBROUTINES}) so the round emits edit_evidence; hand-editing the manifest is never the remedy.`,
+      appliedAnnotationsPath,
+      annotationId,
+      disposition: entry.disposition
+    });
+  }
+  const verdict = verifyEditEvidence(evidence, observedContent);
+  if (!verdict.ok) {
+    throw new LensClosureProofError({
+      code: verdict.code,
+      message: `Annotation "${annotationId}" evidence does not hold against the deliverable: ${verdict.detail}.`,
+      appliedAnnotationsPath,
+      annotationId,
+      disposition: entry.disposition
+    });
+  }
+  return {
+    ...proofReference(appliedAnnotationsPath, latestRound, entry),
+    editEvidence: evidence,
+    verifiedPaths: evidence.paths
+  };
 }
 
 export function buildAuditClosureProofIndex(

@@ -121,7 +121,7 @@ Every later step consumes only this internal record. No later step re-reads raw 
 
 Load ALL prior round blocks from `_applied-annotations.json` beside the chosen variant when the file exists (round N re-entry). Round 1 has no prior manifest.
 
-**Fingerprint recipe (pinned).** The fingerprint is the SHA-256 hex digest of the canonical JSON serialization — object keys sorted recursively, no insignificant whitespace — of the object `{comment, targetType, target}` taken from the snapshot annotation. Volatile fields (`status`, `updatedAt`, `resolvedAt`, `pageTitle`) are excluded. `replacement_image(s)` live inside `target`, so image swaps are covered without a special case. The executable owner of this recipe is `scripts/verify-refine-fixtures.ts`; the prose here and that runner must never diverge.
+**Fingerprint recipe (pinned).** The fingerprint is the SHA-256 hex digest of the canonical JSON serialization — object keys sorted recursively, no insignificant whitespace — of the object `{comment, targetType, target}` taken from the snapshot annotation. Volatile fields (`status`, `updatedAt`, `resolvedAt`, `pageTitle`) are excluded. `replacement_image(s)` live inside `target`, so image swaps are covered without a special case. The executable owner of this recipe is `shared/annotation-fingerprint/index.ts`; the prose here and that library must never diverge.
 
 ### Step 3: Page-Scope Filter
 
@@ -142,6 +142,7 @@ Classify each remaining annotation from its internal record:
 - `design` — visual-only change: spacing, color, typography treatment, media swap via `replacement_image(s)` hosted URL. Applied in Step 6.
 - `content` — wording change to prose the writer deliverable owns. Applied in Step 7.
 - `ambiguous` — the comment does not clearly resolve to a design or content edit → disposition `needs_operator`.
+- No derivable literal anchor — the edit has no literal the round can assert as introduced and none it can assert as replaced → disposition `needs_operator`. Such an edit stops auto-resolving; that is intended, not a regression.
 - Out-of-contract requests (new sections, section reordering, layout redesign) → disposition `needs_operator`.
 - Non-resolving locators — the resolved locator matches nothing in the base HTML → disposition `needs_operator`, quoting the locator verbatim in the manifest entry reason.
 
@@ -182,7 +183,12 @@ Append one round block to `_applied-annotations.json` beside `final.html`, creat
       "reason": "[required for needs_operator; quotes non-resolving locators verbatim]",
       "previous_fingerprint": "[required when needs_operator is due to a changed fingerprint]",
       "applied_text": "[required for applied_content: the one shared replacement string]",
-      "section_ids": ["[touched section ids when known]"]
+      "section_ids": ["[touched section ids when known]"],
+      "edit_evidence": {
+        "paths": ["final.html", "[writer deliverable relative path for applied_content]"],
+        "present": ["[the literal the edit introduced, in raw source form]"],
+        "absent": ["[the literal the edit replaced, in raw source form]"]
+      }
     }
   ],
   "touched_files": ["final.html", "[writer deliverable relative path when content was applied]"]
@@ -190,6 +196,19 @@ Append one round block to `_applied-annotations.json` beside `final.html`, creat
 ```
 
 Dispositions are exactly this snake_case enum: `applied_design`, `applied_content`, `needs_operator`, `out_of_scope`, `already_applied`. Every annotation in the snapshot appears in the round block with exactly one disposition. `touched_files` never includes a base variant source file.
+
+**`edit_evidence` is required for both applied dispositions and is machine-checked, not trusted.** Write the literals in the raw form they take in the source you edited; never escape them per surface. The checker matches every literal against both the raw and the entity-decoded view of every listed file, so one raw literal covers `&` in the writer deliverable and `&amp;` in `final.html`.
+
+The runner refuses the round at parse — not at resolve — when any of these does not hold, so an unsatisfiable round is caught before it reaches Lens:
+
+- `paths` are deliverable-relative, contain no `..` segment or backslash, and are members of this round's `touched_files`.
+- For `applied_content`, `paths` contain every `.html`/`.htm` member of `touched_files` plus at least one non-`.html` member — the `["final.html", "<writer deliverable>"]` pair above.
+- For `applied_content`, one member of `present` equals `applied_text` verbatim, so the round cannot describe one edit and anchor another.
+- For both applied dispositions, `absent` is present and non-empty. Capture the pre-edit literal in Step 6 or Step 7 before the edit lands; it cannot be reconstructed afterward.
+- No `absent` literal is a substring of any `present` literal of the same entry. When the replacement extends the replaced text — `Ship faster` becoming `Ship faster and further` — the bare replaced text survives inside the correct edit and would refuse it forever. Widen the `absent` literal with enough surrounding source that it cannot survive, or route the entry to `needs_operator` under the rule below.
+- Members of `paths`, `present`, and `absent` are non-empty and not whitespace-only. An empty literal occurs in every file, so it proves nothing.
+
+An applied annotation for which no literal anchor is derivable is not resolvable and its disposition is `needs_operator`, not `applied_design` or `applied_content`.
 
 ### Step 9: Operator Checkpoint List
 
