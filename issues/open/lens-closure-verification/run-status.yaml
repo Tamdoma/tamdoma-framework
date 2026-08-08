@@ -1,5 +1,5 @@
 protocol: completion-records/v2
-next_step: merge.park
+next_step: merge.execute
 records:
   planning.position.a: complete
   planning.position.b: complete
