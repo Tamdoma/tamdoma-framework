@@ -129,12 +129,10 @@ function detect(source: string, rules: ContractRule[]): Finding[] {
     { id: 'gradient-text', pattern: /(?=[^"\n]*\bbg-clip-text\b)[^"\n]*\bbg-gradient-to-|background-clip\s*:\s*text[^}\n]*gradient/i, snippet: 'gradient text' },
     { id: 'ai-color-palette', pattern: /\bfrom-(?:purple|violet|indigo)-\d+\b[^"\n]*\bto-(?:cyan|blue|pink|fuchsia|purple|violet|indigo)-\d+\b|\btext-(?:purple|violet|indigo)-\d+\b/i, snippet: 'AI palette' },
     { id: 'overused-font', pattern: /font-family\s*:\s*['"]?(?:Inter|Roboto|Arial|Fraunces|Geist|Plus Jakarta Sans|Space Grotesk)\b/i, snippet: 'overused font' },
-    { id: 'pure-black-white', pattern: /\bbg-black\b|background(?:-color)?\s*:\s*(?:#000000|#000|rgb\(0,\s*0,\s*0\))/i, snippet: 'pure black background' },
     { id: 'gray-on-color', pattern: /\btext-(?:gray|slate|zinc|neutral|stone)-\d+\b[^"\n]*\bbg-(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+\b/i, snippet: 'gray text on colored background' },
     { id: 'side-tab', pattern: /\bborder-l-(?:[2-9]|[1-9]\d+)\b|\bborder-r-(?:[2-9]|[1-9]\d+)\b|border-(?:left|right)\s*:\s*(?:[2-9]|[1-9]\d+)px\s+solid/i, snippet: 'side accent border' },
     { id: 'nested-cards', pattern: /class="[^"]*(?:card|rounded)[^"]*"[\s\S]{0,240}class="[^"]*(?:card|rounded)[^"]*"/i, snippet: 'nested card surfaces' },
     { id: 'monotonous-spacing', pattern: /\b(?:p|px|py|gap)-4\b[\s\S]*\b(?:p|px|py|gap)-4\b[\s\S]*\b(?:p|px|py|gap)-4\b/i, snippet: 'repeated spacing token' },
-    { id: 'everything-centered', pattern: /\btext-center\b[\s\S]*\btext-center\b[\s\S]*\btext-center\b/i, snippet: 'centered text repetition' },
     { id: 'icon-tile-stack', pattern: /<svg[\s\S]{0,160}<h[1-6]\b/i, snippet: 'icon tile above heading' }
   ];
   for (const check of checks) {

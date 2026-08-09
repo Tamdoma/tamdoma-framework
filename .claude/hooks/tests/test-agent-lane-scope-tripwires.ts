@@ -22,12 +22,14 @@ const ALLOWED_LEGACY_LINES: Readonly<Record<string, readonly RegExp[]>> = {
   ],
   '.claude/skills/_shared/craftsmanship.md': [/Do Exactly Your/],
   '.claude/skills/_shared/libraries/humanizer-contract/SKILL.md': [/^## Your/],
-  '.claude/skills/_shared/libraries/impeccable-design-contract/reference/cognitive-load.md': [
+  '.claude/skills/_shared/libraries/impeccable-design-contract/reference/critique.md': [
+    /MUST run as two isolated sub-agents/,
+    /spawn A and B as two isolated, parallel sub-agents/,
+    /means exactly one thing/,
     /Intrinsic Load:/,
-    /Multi-.* Demand/
+    /Multi-.* Demand/,
+    /-focused organization/
   ],
-  '.claude/skills/_shared/libraries/impeccable-design-contract/reference/heuristics-scoring.md': [/-focused organization/],
-  '.claude/skills/_shared/libraries/impeccable-design-contract/reference/shape.md': [/-scoped/],
   '.claude/skills/_shared/subroutines/detection/placeholder-scanning.md': [/to complete/],
   '.claude/workflow/orchestrator/invoke-contract.md': [/^Rename history:/]
 };

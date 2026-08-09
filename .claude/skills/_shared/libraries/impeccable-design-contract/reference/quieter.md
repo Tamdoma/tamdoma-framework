@@ -1,19 +1,19 @@
 ---
-vendored_from: https://github.com/pbakaus/impeccable/blob/642f03d5a10eb3deb91bd511241e387e23b9aa39/.claude/skills/impeccable/reference/quieter.md
-commit_sha: 642f03d5a10eb3deb91bd511241e387e23b9aa39
+vendored_from: https://github.com/pbakaus/impeccable/blob/aee6ce9352b842217b3f57c78296a7a4fa35a7f3/.claude/skills/impeccable/reference/quieter.md
+commit_sha: aee6ce9352b842217b3f57c78296a7a4fa35a7f3
 license: Apache-2.0
 license_sha: bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9
-retrieved_at: 2026-05-19
+retrieved_at: 2026-08-08
 ---
 Quiet design is harder than bold design. Subtlety needs precision. Reduce visual intensity in designs that are too loud, aggressive, or overstimulating without losing personality or making the result generic.
 
 ---
 
-## Register
+## Visitor mode
 
-Brand: "quieter" means more restrained palette, more whitespace, more typographic air. Drama is reduced, not eliminated; the POV stays intact.
+Persuade + Experience: "quieter" means more restrained palette, more whitespace, more typographic air. Drama is reduced, not eliminated; the POV stays intact.
 
-Product: "quieter" means reducing visual noise. Fewer background accents, flatter cards, less color, less motion. The tool should disappear more completely into the task.
+Operate + Read: "quieter" means reducing visual noise. Fewer background accents, flatter cards, less color, less motion. The tool should disappear more completely into the task.
 
 ---
 

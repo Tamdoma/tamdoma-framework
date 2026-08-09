@@ -1,5 +1,5 @@
 protocol: completion-records/v3
-next_step: repair.execute
+next_step: block.resolve
 records:
   planning.position.a: complete
   planning.position.b: complete
@@ -15,6 +15,7 @@ records:
   implementation.synthesize: complete
   fidelity.audit: faithful
   implementation.execute: complete
+  repair.execute: incomplete
   blocked:
     events:
       - event: opened
@@ -33,3 +34,13 @@ records:
         recorded_at: '2026-08-07T13:05:19.584Z'
         resolution_action: implementation-plan-amended
         resume_step: fidelity.audit
+      - event: opened
+        block_id: ea992984-37b2-4e91-9808-bfefcbb7f730
+        source_step: repair.execute
+        slot: b
+        recorded_at: '2026-08-07T15:40:00.354Z'
+        blocking_clause: The implementation plan requires an operator-owned live smoke before repair completion.
+        evidence: All automated Review A/B repairs pass on the final live-main rebase, but this environment has no interactively authenticated ambient GitHub transport and cannot run review_deploy without github_token_env or record a real successful Workers build trigger. The active plan leaves only that smoke checklist item unchecked.
+        route:
+          kind: operator-decision
+          necessity: An operator must run the secret-free live smoke on an interactively authenticated machine because live ambient GitHub and Cloudflare credentials cannot be supplied or simulated by this automated environment.

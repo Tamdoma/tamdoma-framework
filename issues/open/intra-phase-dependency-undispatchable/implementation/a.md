@@ -362,8 +362,113 @@ The D1-D10 join is unchanged from attempt 1 and remains complete in both directi
 
 The plan remains `Blocked` on `output-directory-preexistence`, and `## Inherited Intent Snapshot` `Execution trigger` forbids starting before that companion lands. That is faithful to D8 and is a scheduling condition rather than a fidelity mismatch, but it means the fidelity gate being satisfied does not make execution safe to dispatch today.
 
+---
+
+**Attempt 3 — Verdict: `drift`.**
+
+Audited implementation-plan revision: `implementation/plan.md` after the block-recovery amendment for block `33ca8c62-8b73-4422-8d75-bfaaf3b4b032` (`## Addendum Log` final entry, 2026-08-07, "moved `output-directory-preexistence` from a pre-W1 execution blocker to a closeout dependency"). Status now `Ready for staged implementation`.
+
+Evidence read: `planning/plan.md`, `implementation/plan.md`, `advisory-quality-standards.md`. Slot B's implementation position remained excluded.
+
+### The amendment's substance is faithful
+
+The amendment changes scheduling, not decisions. D8 requires the concrete `deliverable_dir` value to be established before implementation planning closes, the negative result to become a follow-up defect, and acceptance criterion 1 to be evaluated against real prior-phase artifacts rather than a pre-creating fixture. All three survive: `## Implementation Findings` §1 retains the concrete path and both nearest creation surfaces; `## Dependencies and Landing Order` `### Closeout companion` requires `output-directory-preexistence` to be authored, planned, implemented, and verified before companion-dependent acceptance; `### W4` still forbids the fixture from creating the analysis directory or `findings.json`; `## Done Means` still states that staged implementation before the companion lands does not satisfy it by itself. D8 never required implementation to be withheld — only that criterion 1 not be reported from a fabricated state — so moving the companion from a pre-W1 blocker to a closeout dependency is a permitted reading rather than an amendment.
+
+D7's property is not narrowed. `### W4`'s standing-property item still reads "every shipped multi-subroutine phase admits a canonical validator-valid handoff ... Do not narrow this to provenance-error membership," and its `Verify:` still requires the post-companion condition. Nothing in the amendment reopens fork I1.
+
+No new executable item cites an inactive decision. The three new or rewritten `### W0` items cite `D8`, `D6, D9`, `D2-D8`, and `D8`, each with a `Verify:` naming a concrete artifact state or a non-interactive command.
+
+### Join re-verified on the amended revision
+
+The D1-D10 join is unchanged from attempt 2 and remains complete in both directions. Every active decision retains implementation work and a verification condition; every executable item in W0-W7 carries `Basis:` naming only active IDs. The W6 advisory-standards incorporation is byte-unchanged, including the Elegance bullet that closed M1 and the Agent Markdown band; the W5 `invoke-contract.md` item still carries D4's orchestrator-honored drafting-surface clause that closed M2.
+
+### Mismatches
+
+**M3 — The staging boundary is stated in the planning brief's workstream numbering inside a document that renumbers its own workstreams, so the amendment's central gate is ambiguous exactly where it matters.** Line 9's `Staging boundary` defers "W5's all-shipped-phase admission property" and permits "non-admission inventory work in W5" to proceed. Both clauses describe the standing audit, which is planning `### W5` but implementation `### W4` — the implementation plan's own `### W5` is `Contract documentation`, which contains no admission property and no inventory.
+
+The two readings disagree materially. Read against the planning brief's numbering, the sentence is correct and agrees with `## Inherited Intent Snapshot` `Execution trigger`, which defers the "all-phase admission" check. Read against the implementation plan's own numbering — the reading an executor working the checklist will take, because `### W0` item 3 uses implementation numbering in the same breath ("companion-independent W4-W7 items") — nothing in `### W4` is deferred, so the all-shipped-phase admission property becomes runnable now, while `### W5` contract documentation is silently pulled into the deferred set even though D6 has no companion dependency.
+
+The consequence is the failure this issue is about: the D7 property would be executed and reported against a state where `seo-analysis` cannot admit, producing a green report for an acceptance criterion the plan elsewhere states is unreachable until the companion lands. That the `Execution trigger` states the same boundary unambiguously does not cure it; a plan carrying two staging statements that contradict each other under the reader's own numbering is not an execution contract.
+
+Smallest repair: restate line 9 in the implementation plan's own W-numbering — companion-independent work is W1-W3, the focused negative and owned-positive cases in W4, the W4 inventory and directory-shaped-producer rows, all of W5 and W6, and the applicable W7 checks; deferred work is the two SEO end-to-end W4 cases, the W4 all-shipped-phase admission property, and W7 closeout plus lifecycle completion. No decision, criterion, non-goal, or preservation constraint changes.
+
+### Not mismatches (attempt 3)
+
+- `### W0` item 1 carrying `[x]` is not a premature completion claim. It records the D8 discharge that synthesis actually performed, and its `Verify:` condition — the brief names the concrete analysis path, both nearest creation surfaces, and the companion contract without claiming the directory exists — is satisfied by the current `## Implementation Findings` §1 text.
+- The absence of a landed `output-directory-preexistence` seed is not a fidelity defect against D8. D8 makes the follow-up a recorded defect, and `### Closeout companion` records it with its required properties and its landing position. Whether that seed has been authored yet is an execution-readiness question for `implement-issue`, not a plan-versus-decision mismatch.
+- Retaining `## Acceptance Criteria` item 1's post-companion phrasing while the status line reads `Ready for staged implementation` is consistent, not contradictory: the status governs when work may start, the criterion governs when the issue may be called done, and `## Done Means` states the distinction explicitly.
+
+---
+
+**Attempt 4 — Verdict: `drift`. Second consecutive drift; operator direction required.**
+
+Audited implementation-plan revision: `implementation/plan.md` after fidelity repair for attempt 3 (`## Addendum Log` final two entries, 2026-08-07, "Fidelity repair for attempt 3 corrected the staging boundary" and "Implementation synthesis refreshed after fidelity repair attempt 3").
+
+Evidence read: `planning/plan.md` (unchanged from its committed revision, confirmed by an empty working-tree diff), `implementation/plan.md`, `advisory-quality-standards.md`. Slot B's implementation position remained excluded.
+
+### M3 is closed
+
+The staging boundary at line 9 now uses this brief's own numbering throughout: it permits W1-W3, W4's focused predicate/validator/resolver cases, W4's inventory, inline-array, and directory-shaped-producer rows, all of W5 and W6, and applicable W7 checks. `### Closeout companion` bullet 4 was corrected in the same shape. `### W0` item 3's "companion-independent W4-W7 items" now agrees with both. The mismatch attempt 3 raised — a planning-numbered gate inside an implementation-numbered document — no longer exists.
+
+### Mismatches
+
+**M4 — The repair overcorrected the deferred set from one real SEO case to two, which strands the pre-companion strict-order negative and makes acceptance criterion 2's "before" half unprovable.** The corrected line 9 defers "W4's two real SEO cases," and `### Closeout companion` bullet 4 now says to re-run the D8 check "before W4's two real SEO cases." Only one of the two is companion-dependent.
+
+The two cases are not symmetric. `### W4` resolver row 5 begins "After the companion fix" and needs the truthful directory; deferring it is correct. Row 4 begins "**Before** the companion fix, the real SEO selection reports `findings_path` as provenance-satisfied while `deliverable_dir` retains the unchanged missing-path error," carries `Basis: D2, D5, D8`, and its `Verify:` is the ordinary focused resolver command. It requires the directory to be *absent*, which is the state that exists today; the companion contract removes that state rather than enabling it.
+
+Three active statements in the same document now contradict the deferral:
+
+- `## Acceptance Criteria` item 2 — "**Before and after** that companion fix, the real SEO negative proves `findings_path` is provenance-satisfied while an absent `deliverable_dir` is not excused by triage's same-index declaration." Under line 9 the "before" half can never be reported during the staged window it was written for.
+- `## Implementation Decisions` item 7 — `deliverable_dir` remains blocking and `findings_path` must be absent from the error set, `Basis: D2, D7, D8`, stated for the current pre-companion state.
+- `## Implementation Findings` §1 — "Leaving the directory absent proves that the implementation does not accidentally weaken `producerIndex < consumerIndex` to `producerIndex <= consumerIndex`." That proof *is* row 4. It is the only live instance in the shipped tree where a real declaration satisfies every predicate condition except ordering, which is why fork I1 resolved toward preserving it. Deferring it means staged W1-W3 lands D2's predicate with its central negative unexercised.
+
+`## Inherited Intent Snapshot` `Execution trigger` still defers the singular "companion-dependent end-to-end" check, and the block-recovery addendum entry likewise defers "the real SEO end-to-end case" — both singular. The repair's own addendum entry asserts "No decision or acceptance criterion changed," which is not accurate for criterion 2.
+
+Smallest repair: in line 9 and `### Closeout companion` bullet 4, replace "W4's two real SEO cases" with the after-companion case alone, and move the before-companion case into the may-proceed-now list beside the focused resolver cases. One phrase in two places; no decision, criterion, non-goal, or preservation constraint changes.
+
+### Join re-verified on the repaired revision
+
+The D1-D10 join is otherwise complete in both directions and unchanged from attempts 2 and 3. Every active decision retains implementation work and a verification condition; every executable item carries `Basis:` naming only active IDs plus a `Verify:` that is a non-interactive command or a concrete artifact state. The W6 advisory-standards incorporation is byte-unchanged, including the Elegance bullet and the Agent Markdown band, and W5 item 2 still carries D4's orchestrator-honored drafting-surface clause. No item cites a superseded or non-existent decision.
+
+### Why this is second-consecutive rather than a fresh first drift
+
+Attempt 3 returned `drift` on M3; the repair closed M3 and introduced M4 in the same edit. Both attempts audit the same post-block-recovery staging boundary, so this is the second consecutive `drift` on that surface and the operator, not the synthesizing slot, chooses the next move. The run-status file no longer carries attempt 3's `fidelity.audit: drift` record — the repair write cleared it — so the consecutive count is established by this section, not by the disk record.
+
+---
+
+**Attempt 5 — Verdict: `faithful`.**
+
+Audited implementation-plan revision: `implementation/plan.md` after fidelity repair for attempt 4 (`## Addendum Log` final two entries, 2026-08-07, "Fidelity repair for attempt 4 corrected M4" and "Implementation synthesis refreshed after fidelity repair attempt 4"). Status `Ready for staged implementation`.
+
+Evidence read: `planning/plan.md`, `implementation/plan.md`, `advisory-quality-standards.md`. Slot B's implementation position remained excluded.
+
+### M4 is closed
+
+The staging boundary at line 9 now defers exactly one real SEO case: "W4's after-companion real SEO end-to-end case and all-shipped-phase admission property, W7 closeout, and lifecycle completion wait for the companion contract," while its may-proceed list explicitly names "W4's focused predicate, validator, and resolver cases, including the pre-companion real SEO strict-order negative." `### Closeout companion` bullet 4 carries the same singular form — re-run the D8 check "before W4's after-companion real SEO end-to-end case and all-shipped-phase admission property." `### W0` item 3's `Verify:` now names the "real strict-order negative" among the focused suites that must pass during staged work.
+
+Those three statements now agree with the three that contradicted the attempt-4 text: `## Acceptance Criteria` item 2's "before and after" proof, `## Implementation Decisions` item 7's pre-companion blocking state, and `## Implementation Findings` §1's strict-order evidence. `### W4` resolver rows 4 and 5 keep their unchanged "Before the companion fix" and "After the companion fix" wording, so the deferred set matches the case that actually needs the truthful directory. `## Inherited Intent Snapshot` `Execution trigger` retains its singular "companion-dependent end-to-end" phrasing, which the corrected boundary now matches rather than exceeds.
+
+### Join re-verified on the repaired revision
+
+The D1-D10 join is complete in both directions and unchanged from attempts 2-4. Every active decision retains implementation work and a verification condition, on the same mapping recorded in the attempt-1 table. Every executable item in W0-W7 carries `Basis:` naming only active IDs plus a `Verify:` that is a non-interactive command or a concrete artifact state. No item cites a superseded or non-existent decision, and no item contradicts an active decision — including the D3 placement tension and the `ResolverSource` tension, which the plan still disposes of explicitly rather than silently amending.
+
+The advisory-quality incorporation in `### W6` is byte-unchanged: Complexity, Readability, Nesting, Function size, Signature width, DRY, Dead code, the actionable Churn-and-clones members, Elegance, Maintainability, Execution speed, and the Agent Markdown band all remain named execution constraints with `Basis:` and `Verify:` conditions. `### W5` item 2 still carries D4's orchestrator-honored drafting-surface clause. The repair changed one phrase in two places, as it claimed.
+
+### Considered and not raised
+
+- Line 9's may-proceed list does not enumerate `### W4`'s existing-parity row or its "do not change `validate-producer-consumer-bindings.ts`" row. The deferral clause is closed and exhaustive, so nothing outside it is blocked and neither row is deferred by any other statement. An enumeration gap with no contradicting statement is not a mismatch.
+- Line 9 permits "applicable W7 checks" while deferring "W7 closeout." `### W7` items 1-4 are checks applicable to landed staged work; item 5 is the full command set that declares closeout. This text is unchanged from the attempt-4 revision, where it was part of the accepted M3 repair and was not raised; raising it now against identical text would be a new standard rather than an audit finding.
+
+### Standing condition, not a fidelity defect
+
+`output-directory-preexistence` still has no authored seed or landed commit. Under the amended plan that gates companion-dependent acceptance and lifecycle completion, not the start of staged implementation, so it is a scheduling condition. The fidelity gate being satisfied does not make the after-companion end-to-end case, the all-shipped-phase admission property, or `## Done Means` reportable today.
+
 ## Addendum Log
 
+- 2026-08-07 — Implementation fidelity audit attempt 5: `faithful`. M4 is closed — the staging boundary, `### Closeout companion` bullet 4, and `### W0` item 3 now defer only the after-companion SEO end-to-end case and agree with acceptance criterion 2, implementation decision 7, and `## Implementation Findings` §1. The D1-D10 join and the W6 advisory-standards incorporation are unchanged and complete. The companion issue remains a closeout scheduling condition, not a fidelity defect.
+- 2026-08-07 — Operator direction on the second consecutive drift: implementation-plan repair, not a planning amendment. Planning `plan.md` and decisions D1-D10 stay closed; slot B repairs M4 by deferring only the after-companion SEO case and returning W4's pre-companion strict-order negative to the may-proceed-now set, then a fresh fidelity audit runs.
+- 2026-08-07 — Implementation fidelity audit attempt 4: `drift`, second consecutive. M3 is closed — the staging boundary now uses this brief's own W-numbering. One new mismatch (M4): the repair widened the deferred set from one real SEO case to two, stranding W4's pre-companion strict-order negative and making acceptance criterion 2's "before" half unprovable during the staged window. Operator direction required: implementation-plan repair or a planning amendment.
+- 2026-08-07 — Implementation fidelity audit attempt 3: `drift`. The block-recovery amendment's substance is faithful — D8 permits staged implementation, D7's property is not narrowed, and the D1-D10 join plus the W6 advisory-standards incorporation are unchanged. One mismatch (M3): the new `Staging boundary` line uses the planning brief's workstream numbering inside a document that renumbers its own workstreams, so under the executor's own numbering the all-shipped-phase admission property becomes runnable early and contract documentation is wrongly deferred. One-line repair; no decision changes.
 - 2026-08-07 — Placeholder file created during portable seed import.
 - 2026-08-07 — Slot A independent implementation position written against `implementation/plan.md` (scaffold only) and the inherited `planning/plan.md` decisions D1-D10. D8's gate discharged with a negative result (F1). Three amendments proposed: placement (F4), acceptance criterion 1 (F1), verification commands (F6/F7).
 - 2026-08-07 — Slot A rebuttal round 2 written against `## Frozen Fork Brief - implementation-round2-01`. Both forks resolved toward slot B's disposition. Fork I1: do not materialize the directory — doing so would erase the only live negative proof of D2's strictly-earlier rule; the audit property is instead re-measured as intra-phase-provenance error-class membership, and acceptance criterion 1 splits into a provable part and a part blocked on the D8 follow-up. Fork I2: injection precedence retained; the hard error is withdrawn as too invasive against four live callers and replaced with an assertion only the derived path can satisfy. Two round-1 overstatements in R3 withdrawn.

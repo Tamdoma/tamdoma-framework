@@ -1,9 +1,9 @@
 ---
-vendored_from: https://github.com/pbakaus/impeccable/blob/642f03d5a10eb3deb91bd511241e387e23b9aa39/.claude/skills/impeccable/reference/onboard.md
-commit_sha: 642f03d5a10eb3deb91bd511241e387e23b9aa39
+vendored_from: https://github.com/pbakaus/impeccable/blob/aee6ce9352b842217b3f57c78296a7a4fa35a7f3/.claude/skills/impeccable/reference/onboard.md
+commit_sha: aee6ce9352b842217b3f57c78296a7a4fa35a7f3
 license: Apache-2.0
 license_sha: bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9
-retrieved_at: 2026-05-19
+retrieved_at: 2026-08-08
 ---
 > **Additional context needed**: the "aha moment" you want users to reach, and users' experience level.
 

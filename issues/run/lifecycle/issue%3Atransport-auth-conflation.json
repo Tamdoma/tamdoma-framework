@@ -22,6 +22,11 @@
       "workspace_id": "wJ",
       "tab_id": "wJ:tE",
       "pane_id": "wJ:pR"
+    },
+    {
+      "kind": "worktree",
+      "path": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/transport-auth-conflation",
+      "branch": "worktree-transport-auth-conflation"
     }
   ]
 }

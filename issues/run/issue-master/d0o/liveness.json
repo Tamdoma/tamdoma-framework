@@ -1,20 +1,16 @@
 {
   "protocol": "issue-master-liveness/v2",
-  "observedAt": "2026-08-07T12:11:16.484Z",
+  "observedAt": "2026-08-08T05:53:58.013Z",
   "targetFingerprints": {
-    "issue:csp-contract-drift": "bc80dbbbad43c1441b4a3b643319fff2c952641ae656d5d76aab05d71c9b33c1",
-    "issue:export-schema-unvalidated": "dc3dd5cdc84a721597adef847d130dbc280a2703af7d2e8525e6eb85f188ac07",
-    "issue:intra-phase-dependency-undispatchable": "a3fbef9e5838a3f1aa4c592b7c01490304403b445cd78112b17ad8b55fb6cfe6",
-    "issue:output-declaration-unrepresentable": "2290bcdeca26800de30baea898ef072022d5f0d9c3a8e20ef010191e027f0a4d",
-    "issue:park-shape-unsatisfiable": "eebfb575fc44ce35a4d23ce52194be0e2717428b94b2304540ff08b99e7ae823",
-    "issue:producer-regeneration-erasure": "eeed35dec64524db3364244911ff2f0aa71cdd1ddf3e8619e9bcc5b14fc607df",
-    "issue:transport-auth-conflation": "31bdd2fca2e28621c7d05b1be52707fe64230aee3c80f2a6f8b68750da56478f",
-    "issue:unit-execution-mandate-overreach": "6ace8a2a1c906ae705e15262592133ce8e8d3d4482e508ef11e3e2a4afec7e4d"
+    "issue:csp-contract-drift": "27ec17fb0a7fe5d15aec68b892337029cde1d1f8284690ee9f306cc45082945d",
+    "issue:intra-phase-dependency-undispatchable": "5c69ed6c51a002433e9fc55ae7ce1e60cad5824c86c1ecd3355f27d5fae53e90",
+    "issue:output-directory-preexistence": "b2428b2275156a351beeea33981c50271e64d3ba4841b50954ced3a44856b14b",
+    "issue:transport-auth-conflation": "4f2b77607477f0765f045ca52d15c93f8f2e868882ea38d67b22f4a3bec7a975"
   },
-  "boardFingerprint": "dee57286dace0a499239521db40f7a08ea9f5d6baf67d4219f0cade4d7f2454b",
+  "boardFingerprint": "24bcbca9be49c9c8a12a46123d77064e3cfa3457d08199dd0b10dcefbbadb073",
   "changedSlugs": [
-    "park-shape-unsatisfiable",
-    "transport-auth-conflation"
+    "csp-contract-drift",
+    "output-directory-preexistence"
   ],
   "authorizedActions": [],
   "authorizedActionFingerprint": null,
@@ -22,14 +18,26 @@
     "kind": "live",
     "coverage": [
       {
-        "targetKey": "issue:intra-phase-dependency-undispatchable",
-        "benchStateKeyFingerprint": "67c829876747b776c0354360b65b832c56fddcb31f42aabf56891abf07b064af",
-        "reference": "d28",
+        "targetKey": "issue:csp-contract-drift",
+        "benchStateKeyFingerprint": "b9d0b69046d2f290d779408636d2add62ce558c8dd84fb72344df2c2d96a1eb6",
+        "reference": "d114",
+        "resumePolicy": "state-change-only"
+      },
+      {
+        "targetKey": "issue:lens-closure-verification",
+        "benchStateKeyFingerprint": "1ae7640cec71b3dfbbfc8f9858d1b6aefcc986eeda4959453b4b6c919d7367ae",
+        "reference": "d117",
+        "resumePolicy": "state-change-only"
+      },
+      {
+        "targetKey": "issue:output-directory-preexistence",
+        "benchStateKeyFingerprint": "e8aae6f54805aa80feb82e2f01e82648e94a8aaedf91bc3f166db9d64d79b0a6",
+        "reference": "d116",
         "resumePolicy": "state-change-only"
       }
     ],
-    "cursor": "d28",
-    "pid": 64240,
+    "cursor": "d118",
+    "pid": 32372,
     "runId": "20260807T093319238Z-0000100216"
   },
   "health": {
@@ -41,10 +49,10 @@
       "issueMaster": {
         "selection": "matched",
         "paneId": "wJ:p1",
-        "revision": 72,
+        "revision": 526,
         "rootRefusal": null,
-        "sessionId": "a9617dba-a02a-4794-baab-32208797f198",
-        "stateChangeSeq": 707,
+        "sessionId": "38b1d73b-3360-45b4-b714-3fd668b8fb6a",
+        "stateChangeSeq": 2166,
         "status": "working",
         "tabId": "wJ:t1"
       },
@@ -52,11 +60,11 @@
         "kind": "selected",
         "declaration": {
           "protocol": "session-registry/v1",
-          "sessionId": "a9617dba-a02a-4794-baab-32208797f198",
+          "sessionId": "38b1d73b-3360-45b4-b714-3fd668b8fb6a",
           "workspaceId": "wJ",
           "paneId": "wJ:p1",
           "cwd": "D:\\Code\\Tamdoma\\tamdoma-framework",
-          "declaredAt": "2026-08-07T11:24:09.178Z",
+          "declaredAt": "2026-08-07T18:31:30.552Z",
           "claimantPid": 74496,
           "claimantStartedAt": "2026-08-07T06:53:14.7413980Z",
           "claimantExecutable": "claude.exe"
@@ -67,16 +75,27 @@
         "kind": "ok",
         "reasons": []
       },
-      "activityFingerprint": "7ab4ec3d7d75111513f04490f557621bc9582d2574f45a64efe60fab2562bc53",
-      "lastActivityAt": "2026-08-07T12:11:16.484Z",
-      "lastSuccessfullyDeliveredActionFingerprint": null,
+      "activityFingerprint": "4999f39979ac77b171bf3858a4e1c08eb9383a5c7d12f622498dcf25a5f51fe4",
+      "lastActivityAt": "2026-08-08T05:46:40.376Z",
+      "lastSuccessfullyDeliveredActionFingerprint": "cbe64cdef8a793e52c569068a5f734173a83cc4328cad238528b5cd1931d6869",
       "transport": {
-        "kind": "idle"
+        "kind": "delivered",
+        "actionFingerprint": "cbe64cdef8a793e52c569068a5f734173a83cc4328cad238528b5cd1931d6869",
+        "committedAt": "2026-08-08T05:25:44.882Z",
+        "deliveredAt": "2026-08-08T05:25:45.575Z",
+        "prompt": "/issue-master wake changed=none reason=deadman",
+        "reason": "deadman"
       },
-      "lastWake": null,
+      "lastWake": {
+        "actionFingerprint": "cbe64cdef8a793e52c569068a5f734173a83cc4328cad238528b5cd1931d6869",
+        "changedSlugs": [],
+        "prompt": "/issue-master wake changed=none reason=deadman",
+        "reason": "deadman",
+        "sentAt": "2026-08-08T05:25:45.575Z"
+      },
       "rotation": {
         "kind": "monitoring",
-        "session_id": "a9617dba-a02a-4794-baab-32208797f198"
+        "session_id": "38b1d73b-3360-45b4-b714-3fd668b8fb6a"
       }
     }
   },

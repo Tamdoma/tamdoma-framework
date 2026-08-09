@@ -2,7 +2,7 @@
 
 ## Source And License
 
-This contract adapts the deterministic anti-pattern vocabulary from `pbakaus/impeccable` at commit `642f03d5a10eb3deb91bd511241e387e23b9aa39` under Apache-2.0. The upstream license blob is `bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9`, and `upstream-provenance.json` records the vendored file inventory. Tamdoma stores provenance on every active rule so framework-authored extensions cannot be mistaken for vendored Impeccable rules.
+This contract adapts the deterministic anti-pattern vocabulary from `pbakaus/impeccable` at commit `aee6ce9352b842217b3f57c78296a7a4fa35a7f3` under Apache-2.0. The upstream license blob is `bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9`, and `upstream-provenance.json` records the vendored file inventory. Tamdoma stores provenance on every active rule so framework-authored extensions cannot be mistaken for vendored Impeccable rules.
 
 ## Rules
 
@@ -12,11 +12,9 @@ This contract adapts the deterministic anti-pattern vocabulary from `pbakaus/imp
 | gradient-text | slop-color | hard-fail | 1 | P0 | rules/gradient-text.md |
 | ai-color-palette | slop-color | hard-fail | 1 | P1 | rules/ai-color-palette.md |
 | overused-font | slop-typography | hard-fail | 1 | P1 | rules/overused-font.md |
-| pure-black-white | quality-color | hard-fail | 1 | P1 | rules/pure-black-white.md |
 | gray-on-color | quality-color | hard-fail | 1 | P1 | rules/gray-on-color.md |
 | nested-cards | slop-layout | density-capped | 1 | P1 | rules/nested-cards.md |
 | monotonous-spacing | slop-layout | density-capped | 1 | P2 | rules/monotonous-spacing.md |
-| everything-centered | slop-layout | density-capped | 1 | P2 | rules/everything-centered.md |
 | icon-tile-stack | slop-component | density-capped | 1 | P2 | rules/icon-tile-stack.md |
 | color-theory | color-judgment | advisory | 2 | P2 | heuristics/color-theory.md |
 | typography-laws | typography-judgment | advisory | 2 | P2 | heuristics/typography-laws.md |
@@ -25,16 +23,15 @@ This contract adapts the deterministic anti-pattern vocabulary from `pbakaus/imp
 | surface-confirmation | surface-judgment | advisory | 2 | P3 | heuristics/surface-confirmation.md |
 | persona-red-flags | persona-judgment | advisory | 2 | P3 | heuristics/persona-red-flags.md |
 | hero-eyebrow-chip | slop-typography | advisory | 2 | P2 | heuristics/hero-eyebrow-chip.md |
-| repeated-section-kickers | slop-typography | advisory | 2 | P3 | heuristics/repeated-section-kickers.md |
 
 ```yaml
 resolver: impeccable_design_contract
 source:
   upstream_repository: https://github.com/pbakaus/impeccable
-  upstream_commit: 642f03d5a10eb3deb91bd511241e387e23b9aa39
+  upstream_commit: aee6ce9352b842217b3f57c78296a7a4fa35a7f3
   upstream_license: Apache-2.0
   license_sha: bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9
-  retrieved_at: 2026-05-19
+  retrieved_at: 2026-08-08
   local_contract: .claude/skills/_shared/libraries/impeccable-design-contract/
 rules:
   - rule_id: side-tab
@@ -85,18 +82,6 @@ rules:
       state: not_applicable
     failure_output:
       blocks_phase: true
-  - rule_id: pure-black-white
-    category: quality-color
-    severity: hard-fail
-    upstream_band: P1
-    provenance: pbakaus/impeccable
-    binds_to_pass: 1
-    pass_2_applicability: applicable
-    file: rules/pure-black-white.md
-    threshold:
-      state: not_applicable
-    failure_output:
-      blocks_phase: true
   - rule_id: gray-on-color
     category: quality-color
     severity: hard-fail
@@ -130,19 +115,6 @@ rules:
     binds_to_pass: 1
     pass_2_applicability: applicable
     file: rules/monotonous-spacing.md
-    threshold:
-      state: requires-calibration
-    failure_output:
-      blocks_phase: false
-      calibration_finding: true
-  - rule_id: everything-centered
-    category: slop-layout
-    severity: density-capped
-    upstream_band: P2
-    provenance: pbakaus/impeccable
-    binds_to_pass: 1
-    pass_2_applicability: applicable
-    file: rules/everything-centered.md
     threshold:
       state: requires-calibration
     failure_output:
@@ -241,18 +213,6 @@ rules:
     binds_to_pass: 2
     pass_2_applicability: applicable
     file: heuristics/hero-eyebrow-chip.md
-    threshold:
-      state: not_applicable
-    failure_output:
-      blocks_phase: false
-  - rule_id: repeated-section-kickers
-    category: slop-typography
-    severity: advisory
-    upstream_band: P3
-    provenance: pbakaus/impeccable
-    binds_to_pass: 2
-    pass_2_applicability: applicable
-    file: heuristics/repeated-section-kickers.md
     threshold:
       state: not_applicable
     failure_output:

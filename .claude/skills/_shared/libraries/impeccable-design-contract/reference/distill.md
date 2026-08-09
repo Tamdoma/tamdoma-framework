@@ -1,9 +1,9 @@
 ---
-vendored_from: https://github.com/pbakaus/impeccable/blob/642f03d5a10eb3deb91bd511241e387e23b9aa39/.claude/skills/impeccable/reference/distill.md
-commit_sha: 642f03d5a10eb3deb91bd511241e387e23b9aa39
+vendored_from: https://github.com/pbakaus/impeccable/blob/aee6ce9352b842217b3f57c78296a7a4fa35a7f3/.claude/skills/impeccable/reference/distill.md
+commit_sha: aee6ce9352b842217b3f57c78296a7a4fa35a7f3
 license: Apache-2.0
 license_sha: bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9
-retrieved_at: 2026-05-19
+retrieved_at: 2026-08-08
 ---
 Strip a design to its essence. Remove anything that doesn't earn its place: redundant elements, repeated information, decorative noise, cosmetic complexity.
 
@@ -73,8 +73,8 @@ Systematically remove complexity across these dimensions:
 - **Reduce choices**: Fewer buttons, fewer options, clearer path forward (paradox of choice is real)
 - **Smart defaults**: Make common choices automatic, only ask when necessary
 - **Inline actions**: Replace modal flows with inline editing where possible
-- **Remove steps**: Can signup be one step instead of three? Can checkout be simplified?
-- **Clear CTAs**: ONE obvious next step, not five competing actions
+- **Remove steps**: Can the flow lose a step?
+- **Clear next action**: ONE obvious next action, not five competing ones
 
 ### Content Simplification
 - **Shorter copy**: Cut every sentence in half, then do it again

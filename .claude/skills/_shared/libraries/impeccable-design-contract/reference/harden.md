@@ -1,9 +1,9 @@
 ---
-vendored_from: https://github.com/pbakaus/impeccable/blob/642f03d5a10eb3deb91bd511241e387e23b9aa39/.claude/skills/impeccable/reference/harden.md
-commit_sha: 642f03d5a10eb3deb91bd511241e387e23b9aa39
+vendored_from: https://github.com/pbakaus/impeccable/blob/aee6ce9352b842217b3f57c78296a7a4fa35a7f3/.claude/skills/impeccable/reference/harden.md
+commit_sha: aee6ce9352b842217b3f57c78296a7a4fa35a7f3
 license: Apache-2.0
 license_sha: bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9
-retrieved_at: 2026-05-19
+retrieved_at: 2026-08-08
 ---
 Designs that only work with perfect data aren't production-ready. Harden the interface against the inputs, errors, languages, and network conditions that real users will throw at it.
 
@@ -85,7 +85,7 @@ Systematically improve resilience:
 
 **Responsive text sizing**:
 - Use `clamp()` for fluid typography
-- Set minimum readable sizes (14px on mobile)
+- Set minimum readable sizes (16px body on mobile, the same floor the typography guidance sets; 14px only for genuinely secondary text. iOS Safari force-zooms focused inputs under 16px, which breaks form layouts)
 - Test text scaling (zoom to 200%)
 - Ensure containers expand with text
 
@@ -267,17 +267,6 @@ t('items', { count }) // Handles complex plural rules
 - Announce dynamic changes (live regions)
 - Descriptive alt text
 - Semantic HTML
-
-**Motion sensitivity**:
-```css
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-```
 
 **High contrast mode**:
 - Test in Windows high contrast mode

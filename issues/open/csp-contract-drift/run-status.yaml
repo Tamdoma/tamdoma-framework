@@ -17,3 +17,5 @@ records:
   implementation.synthesize: complete
   fidelity.audit: faithful
   repair.execute: complete
+merge_verdicts:
+  a: merge-ready

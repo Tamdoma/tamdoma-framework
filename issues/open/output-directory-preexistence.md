@@ -1,0 +1,64 @@
+# Seeded Issue
+
+## User Intent Snapshot
+
+Every dispatchable blueprint phase must be actually dispatchable against real prior-phase artifacts: each required path-typed input must exist on disk at dispatch, created by a named owning surface, without fixture fabrication. The operator ordered this issue created as the companion resolution of block `cc173602-0c7c-48ff-b3d8-76ee74688411` recorded on `intra-phase-dependency-undispatchable` (resolution option A: companion issue, scope preserved on both sides).
+
+## Observed Symptom
+
+The `technical-seo-audit` blueprint phase `seo-analysis` declares `deliverable_dir` as a required `path`-typed input in both of its subroutines (`validation/spider-findings-ingest`, `validation/spider-findings-triage`), and its concrete value is `.spec/workspaces/seo/deliverables/seo/technical-seo-audit/<site-slug>/`. No surface creates that directory before dispatch: the preceding crawl phase writes raw evidence under `seo/<site-slug>/crawls/<timestamp>/` (manifest plus raw exports), and the framework bootstrap hook creates only the workspace deliverables root, not the audit-run directory. Input validation therefore reports `deliverable_dir` as a blocking missing path, and `seo-analysis` cannot be dispatched against real prior-phase artifacts.
+
+## Expected Behavior
+
+At `seo-analysis` dispatch, `deliverable_dir` exists on disk as the product of a named owning surface in the preceding pipeline, so the resolver-then-validator sequence admits the phase with real crawl artifacts present, `findings.json` absent, and no pre-created fixture.
+
+## Violated Intent
+
+A phase input contract that names a required existing path implies some upstream owner is responsible for producing that path. Declaring `deliverable_dir` required-and-existing while no phase, hook, or skill step creates it makes the contract unsatisfiable in honest runs and satisfiable only by fixture fabrication, which the sibling issue's planning explicitly forbids.
+
+## Why This Is Systemic
+
+This is not a typo in one path. The blueprint pipeline has a structural gap between two ownership models: crawl evidence lands under the crawl tree while the analysis deliverable pack lands under the workspace deliverables tree, and no contract assigns any surface the duty of establishing the deliverable directory between those phases. Any blueprint phase whose first writer expects its output directory to pre-exist will hit the same gap; `seo-analysis` is the first observed instance, proven by sibling-issue QA running unfiltered canonical validation against real artifacts.
+
+## Broken Systemic Contract
+
+Every required `path`-typed input of a dispatchable phase must have a named creating owner that runs before dispatch. For `seo-analysis`, the contract must state which surface establishes `.spec/workspaces/seo/deliverables/seo/technical-seo-audit/<site-slug>/` (framework bootstrap, crawl-phase closeout, or an explicit pre-dispatch preparation step) and when, so at-dispatch existence is a guaranteed precondition rather than an accident.
+
+## Scope Of The Problem
+
+- The pre-dispatch existence contract for the `seo-analysis` `deliverable_dir`, including the concrete owning surface and its timing.
+- Whatever validation or test coverage is needed to prove at-dispatch existence in the honest (no-fixture) flow.
+
+## Recommended Direction
+
+Assign directory establishment to a named surface in the pre-dispatch path — the natural candidates are the framework's spec-bootstrap hook (extending it from the deliverables root to declared phase deliverable directories) or a crawl-to-analysis handoff step that prepares the audit-run directory from `site_slug`. Choose one owner, record why, and keep `deliverable_dir`'s input classification unchanged: the sibling issue's approved planning explicitly forbids `path_class` reclassification and placeholder-artifact creation as resolutions. Prove the contract with the sibling issue's negative evidence inverted: the same unfiltered canonical validation that today reports the missing path must pass with real prior-phase artifacts and no fabricated files.
+
+## Acceptance Criteria
+
+1. A named surface creates the concrete `seo-analysis` `deliverable_dir` before dispatch, and the contract records that owner and its timing.
+2. Unfiltered canonical validation admits `seo-analysis` in blueprint mode with both declared subroutines, real prior-phase crawl artifacts, `findings.json` absent, and no fixture fabrication.
+3. The sibling issue `intra-phase-dependency-undispatchable` can resume its blocked companion-dependent acceptance (SEO positive, all-shipped-phase admission, closeout) without modification to its approved plan.
+
+## Constraints And Exclusions
+
+- Do not reclassify `deliverable_dir`'s `path_class` or weaken any input-existence validation.
+- Do not create placeholder or fixture artifacts inside the directory; establish the directory only.
+- Do not edit the sibling issue's staged W1-W6 implementation or its plan; this issue supplies the external prerequisite only.
+- Do not broaden into general output-directory policy for all blueprints beyond what the named contract and its proof require.
+
+## Sanitized Evidence Summary
+
+During sibling-issue implementation QA, dispatch admission for a blueprint validation phase failed because its required deliverable directory input did not exist: the preceding crawl phase writes evidence to a different tree, and framework bootstrap creates only the deliverables root. The block record and the sibling planning gate (D8) both establish that the directory has no creating owner and that fixture pre-creation is a forbidden resolution.
+
+## Grounding Anchors
+
+- .claude/docs/reference-index.md
+- .claude/workspaces/seo/blueprints/technical-seo-audit.md
+- .claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-ingest.md
+- .claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-triage.md
+- .claude/skills/test-audit-technical-seo/subroutines/phases/whole-skill-crawl.md
+- .claude/hooks/infrastructure/ensure-spec-exists.ts
+
+## Doc/Code Tensions
+
+- `spider-findings-ingest.md` and `spider-findings-triage.md` declare `deliverable_dir` as a required existing `path` input, while `ensure-spec-exists.ts` creates only `.spec/workspaces/<workspace>/deliverables` and no surface creates the audit-run subdirectory — the declared contract has no honoring producer.

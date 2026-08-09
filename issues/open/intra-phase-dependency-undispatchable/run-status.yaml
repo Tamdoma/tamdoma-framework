@@ -1,5 +1,5 @@
-protocol: completion-records/v2
-next_step: implementation.execute
+protocol: completion-records/v3
+next_step: block.resolve
 records:
   planning.position.a: complete
   planning.position.b: complete
@@ -16,3 +16,31 @@ records:
   implementation.rebuttal.round2.b: complete
   implementation.synthesize: complete
   fidelity.audit: faithful
+  blocked:
+    events:
+      - event: opened
+        block_id: 33ca8c62-8b73-4422-8d75-bfaaf3b4b032
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-07T11:44:25.266Z'
+        blocking_clause: output-directory-preexistence must establish a legal pre-dispatch contract for the seo-analysis deliverable_dir before this implementation begins
+        evidence: No companion issue or landed companion commit exists. The live crawl writes seo/<site-slug>/crawls/<timestamp>/ plus latest.json, while ensure-spec-exists.ts creates only the workspace deliverables root, so the concrete analysis directory remains unavailable.
+        route:
+          kind: plan-amendment
+          route_target: implementation
+      - event: resolved
+        block_id: 33ca8c62-8b73-4422-8d75-bfaaf3b4b032
+        slot: b
+        recorded_at: '2026-08-07T11:50:29.835Z'
+        resolution_action: implementation-plan-amended
+        resume_step: fidelity.audit
+      - event: opened
+        block_id: cc173602-0c7c-48ff-b3d8-76ee74688411
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-07T14:08:51.334Z'
+        blocking_clause: Final implementation requires output-declaration-unrepresentable and unit-execution-mandate-overreach to land in order, followed by output-directory-preexistence for the truthful SEO analysis directory contract.
+        evidence: Staged W1-W6 work and focused negative proof pass in the managed worktree, but both predecessor issues remain I-ready with active uncommitted shared-surface diffs, and no output-directory-preexistence issue state exists. The plan forbids the after-companion SEO positive, all-shipped admission property, full closeout, and lifecycle completion before those dependencies land.
+        route:
+          kind: operator-decision
+          necessity: Schedule and merge the two predecessor issues in the prescribed order, then create and complete output-directory-preexistence; no consult round within this issue can supply those external code and lifecycle dependencies.

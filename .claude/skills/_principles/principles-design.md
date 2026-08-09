@@ -18,9 +18,9 @@ Design for humans, all of them. Contrast ratios matter. Touch targets need size.
 A mockup beats a description. A wireframe beats a meeting. Visual artifacts communicate design intent faster and more accurately than words. Prototype early, iterate often.
 
 ## Avoid AI-slop at design time
-Compose under `impeccable-design-contract` while designing, not as a post-hoc cleanup pass. Pass-1 hard-fail rules (`side-tab`, `gradient-text`, `ai-color-palette`, `overused-font`, `pure-black-white`, `gray-on-color`) are absolute unless the workspace carries a per-occurrence written exception.
+Compose under `impeccable-design-contract` while designing, not as a post-hoc cleanup pass. Pass-1 hard-fail rules (`side-tab`, `gradient-text`, `ai-color-palette`, `overused-font`, `gray-on-color`) are absolute unless the workspace carries a per-occurrence written exception.
 
-Pass-1 density-capped rules (`nested-cards`, `monotonous-spacing`, `everything-centered`, `icon-tile-stack`) are calibration signals while their threshold state is `requires-calibration`. They should shape choices before final audit, but they do not block until calibrated. Pass-2 advisory rules (`color-theory`, `typography-laws`, `layout-rhythm`, `motion-restraint`, `surface-confirmation`, `persona-red-flags`, `hero-eyebrow-chip`, `repeated-section-kickers`) remain HALT-mode future checks until structured-output enforcement exists.
+Pass-1 density-capped rules (`nested-cards`, `monotonous-spacing`, `icon-tile-stack`) are calibration signals while their threshold state is `requires-calibration`. They should shape choices before final audit, but they do not block until calibrated. Pass-2 advisory rules (`color-theory`, `typography-laws`, `layout-rhythm`, `motion-restraint`, `surface-confirmation`, `persona-red-flags`, `hero-eyebrow-chip`) remain HALT-mode future checks until structured-output enforcement exists.
 
 Design order is contracts first, brand direction underneath. Brand direction can justify a local exception only when the exception is written in `.spec/workspaces/<name>/impeccable-exceptions.md`; it cannot silently override pass-1 hard-fail rules.
 

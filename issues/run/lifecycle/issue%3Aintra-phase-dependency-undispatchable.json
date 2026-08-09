@@ -22,6 +22,11 @@
       "workspace_id": "wJ",
       "tab_id": "wJ:t6",
       "pane_id": "wJ:p9"
+    },
+    {
+      "kind": "worktree",
+      "path": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/intra-phase-dependency-undispatchable",
+      "branch": "worktree-intra-phase-dependency-undispatchable"
     }
   ]
 }

@@ -1,0 +1,31 @@
+{
+  "protocol": "artifact-registry/v1",
+  "target": {
+    "target": "issue",
+    "slug": "lens-closure-verification"
+  },
+  "target_key": "issue:lens-closure-verification",
+  "artifacts": [
+    {
+      "kind": "tab",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tP"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tP",
+      "pane_id": "wJ:p13"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tP",
+      "pane_id": "wJ:p14"
+    }
+  ],
+  "terminal_proof": {
+    "kind": "merged-commit",
+    "commit": "5d099d5932076a32d4d495309ddbabfe526e31e7"
+  }
+}
