@@ -90,3 +90,42 @@ rows:
     output_tokens: 2149
     dispatched_at: '2026-08-11T14:13:52.302Z'
     verified_at: '2026-08-11T14:27:02.727Z'
+  - step: check-review-b
+    slot: b
+    runtime: pi
+    model: gpt-5.6-sol
+    context_tokens: 158387
+    dispatched_at: '2026-08-11T14:19:52.075Z'
+    verified_at: '2026-08-11T14:30:18.428Z'
+  - step: repair-execute
+    slot: b
+    runtime: pi
+    model: gpt-5.6-sol
+    context_tokens: 134430
+    dispatched_at: '2026-08-11T14:46:23.564Z'
+    verified_at: '2026-08-11T15:08:59.684Z'
+  - step: check-review-a
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 118627
+    input_tokens: 2
+    cache_read_tokens: 116664
+    cache_creation_tokens: 1961
+    output_tokens: 2221
+    dispatched_at: '2026-08-11T15:09:13.311Z'
+    verified_at: '2026-08-11T15:20:16.330Z'
+  - step: check-review-b
+    slot: b
+    runtime: pi
+    model: gpt-5.6-sol
+    context_tokens: 125816
+    dispatched_at: '2026-08-11T15:16:06.586Z'
+    verified_at: '2026-08-11T15:27:32.551Z'
+  - step: repair-execute
+    slot: b
+    runtime: pi
+    model: gpt-5.6-sol
+    context_tokens: 0
+    dispatched_at: '2026-08-11T15:27:46.324Z'
+    verified_at: '2026-08-11T15:53:25.105Z'

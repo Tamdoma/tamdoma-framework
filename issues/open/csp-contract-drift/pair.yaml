@@ -3,8 +3,8 @@ a:
   tab_id: "wJ:tV"
   workspace_id: "wJ"
   pane_id: "wJ:p1A"
-  session_id: "e3968d0f-b759-4452-bc61-1c4b8b0adc47"
-  model: "claude-opus-5"
+  session_id: "9bf6359a-6519-4222-a58d-7c2fa492c225"
+  bootstrap_pending: true
   role: "strategist"
 b:
   runtime: "pi"
