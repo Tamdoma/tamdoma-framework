@@ -29,3 +29,35 @@ rows:
     output_tokens: 894
     dispatched_at: '2026-08-11T09:51:12.929Z'
     verified_at: '2026-08-11T09:55:42.921Z'
+  - step: unified-escalation-classify
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 151399
+    input_tokens: 2
+    cache_read_tokens: 151134
+    cache_creation_tokens: 263
+    output_tokens: 1167
+    dispatched_at: '2026-08-11T09:55:55.060Z'
+    verified_at: '2026-08-11T10:02:20.926Z'
+  - step: implementation-execute
+    slot: b
+    runtime: pi
+    model: gpt-5.6-sol
+    context_tokens: 125890
+    dispatched_at: '2026-08-11T10:02:33.683Z'
+    verified_at: '2026-08-11T10:08:22.897Z'
+  - step: implementation-execute
+    slot: b
+    runtime: pi
+    model: gpt-5.6-sol
+    context_tokens: 96448
+    dispatched_at: '2026-08-11T11:54:02.426Z'
+    verified_at: '2026-08-11T11:58:58.808Z'
+  - step: block-recovery-plan-amendment-implementation|410a1f3b-485d-47bf-83b8-1cbd143ba409
+    slot: b
+    runtime: pi
+    model: gpt-5.6-sol
+    context_tokens: 111879
+    dispatched_at: '2026-08-11T11:59:11.780Z'
+    verified_at: '2026-08-11T12:08:14.856Z'
