@@ -14,11 +14,12 @@ import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOf
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
 import { classifyReadiness, createResolverCollector, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient } from "../scripts/libraries/github-rest";
-import { commitExactFiles, provisionRepository, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
+import { commitExactFiles, provisionRepository, pushProductionBranch, resolveTransportRemote, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
 import { PROJECT_DEPLOY_OWNED_REGIONS, type DnsRecord, type ProjectDeployConfig } from "../scripts/libraries/contracts";
 import { writeJsonAtomic, writeYamlAtomic } from "../../_shared/libraries/atomic-write";
+import { redact, registerSecret } from "../../_shared/libraries/secret-env";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -564,6 +565,7 @@ const reviewConfigCandidate = (): WranglerReviewConfigCandidate => ({
 
 const successfulReviewDependencies = (events: string[] = []): ReviewDeployDependencies => ({
   createCfRestClient: () => reviewBuildClient("success", events),
+  resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
   commitExactFiles: async (input) => {
     events.push(`commit:${input.files.join(",")}`);
     return "review-commit-1";
@@ -1090,17 +1092,49 @@ test("exact-file review commits never stage undeclared paths and reject project 
 
 test("review remote verification rejects a production branch that does not carry the expected commit", async () => {
   await expect(verifyRemoteProductionCommit({
-    owner: "tamdoma",
-    name: "fixture-site",
     project_root: ".",
     production_branch: "main",
-    github_token: "super-secret-github-token",
+    remote: { mode: "configured", name: "origin" },
     expected_commit: "expected-head",
     dry_run: false,
     git: async (args) => args[0] === "ls-remote"
       ? { exit_code: 0, stdout: "stale-head\trefs/heads/main\n", stderr: "" }
       : { exit_code: 1, stdout: "", stderr: "unexpected git command" },
   })).rejects.toThrow("REMOTE_COMMIT_MISMATCH");
+});
+
+test("configured transport preserves non-fast-forward refusal and both helper dry runs", async () => {
+  const calls: string[][] = [];
+  const git = async (args: string[]) => {
+    calls.push(args);
+    if (args[0] === "rev-parse") return { exit_code: 0, stdout: "local-head\n", stderr: "" };
+    if (args[0] === "ls-remote") return { exit_code: 0, stdout: "remote-head\trefs/heads/main\n", stderr: "" };
+    return { exit_code: 1, stdout: "", stderr: "not an ancestor" };
+  };
+  await expect(pushProductionBranch({
+    project_root: ".",
+    production_branch: "main",
+    remote: { mode: "configured", name: "origin" },
+    dry_run: false,
+    git,
+  })).rejects.toThrow("remote production branch diverged");
+  const callsAfterRefusal = calls.length;
+  await expect(pushProductionBranch({
+    project_root: ".",
+    production_branch: "main",
+    remote: { mode: "configured", name: "origin" },
+    dry_run: true,
+    git,
+  })).resolves.toBe(false);
+  await expect(verifyRemoteProductionCommit({
+    project_root: ".",
+    production_branch: "main",
+    remote: { mode: "configured", name: "origin" },
+    expected_commit: "local-head",
+    dry_run: true,
+    git,
+  })).resolves.toBe(false);
+  expect(calls).toHaveLength(callsAfterRefusal);
 });
 
 test("review widget probe accepts exactly-once scripts in their canonical elements", async () => {
@@ -1224,13 +1258,14 @@ test("review_deploy widget failure leaves conservative review-on state without e
   }, "REVIEW_WIDGET_PROBE_FAILED");
 });
 
-test("review_deploy rejects missing GitHub credentials before committing", async () => {
-  const fixture = await createFixture("review-deploy-missing-token");
+test("review_deploy uses a configured origin without GitHub credentials", async () => {
+  const fixture = await createFixture("review-deploy-configured-origin");
   await prepareReviewDeployFixture(fixture);
   delete process.env.GITHUB_REPO_TOKEN;
-  await expect(runReviewDeploy(fixture.reviewDeployHandoffPath, successfulReviewDependencies())).rejects.toThrow("MISSING_ENV");
-  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
-  expect(config.review).toEqual({ mode: "on", wrapper_path: "lens-review-worker.mjs" });
+  const events: string[] = [];
+  const evidence = await runReviewDeploy(fixture.reviewDeployHandoffPath, successfulReviewDependencies(events));
+  expect(evidence.build_status).toBe("success");
+  expect(events).toContain("trigger-build");
 });
 
 test("review_deploy rejects remote production commit divergence", async () => {
@@ -1945,10 +1980,12 @@ test("go_live persists dedicated review-off proof before the first DNS mutation"
     buildStatus: async () => "success",
     deleteDnsRecord: async () => { throw new Error("fixture DNS mutation reached"); },
   };
+  delete process.env.GITHUB_REPO_TOKEN;
   await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies(), {
     createCfRestClient: () => client,
     commitExactFiles: async () => "review-off-commit",
     pushProductionBranch: async () => true,
+    resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
     verifyRemoteProductionCommit: async () => true,
     probeReviewWidget: successfulReviewOffProbe,
   })).rejects.toThrow("fixture DNS mutation reached");
@@ -3095,6 +3132,188 @@ test("GitHub REST create returns the verified read-back repo id", async () => {
   ]);
 });
 
+test("transport resolution prefers a matching live origin without reading a token", async () => {
+  process.env.GITHUB_REPO_TOKEN = "";
+  const calls: string[][] = [];
+  const remote = await resolveTransportRemote({
+    account: { github_token_env: "GITHUB_REPO_TOKEN" },
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    git: async (args) => {
+      calls.push(args);
+      if (args[0] === "remote") return { exit_code: 0, stdout: "git@github.com:tamdoma/fixture-site.git\n", stderr: "" };
+      return { exit_code: 0, stdout: "head\trefs/heads/main\n", stderr: "" };
+    },
+  });
+  expect(remote).toEqual({ mode: "configured", name: "origin" });
+  expect(calls).toEqual([
+    ["remote", "get-url", "origin"],
+    ["ls-remote", "--heads", "origin", "main"],
+  ]);
+  const pushCalls: string[][] = [];
+  await pushProductionBranch({
+    project_root: ".",
+    production_branch: "main",
+    remote,
+    dry_run: false,
+    git: async (args) => {
+      pushCalls.push(args);
+      if (args[0] === "rev-parse") return { exit_code: 0, stdout: "head\n", stderr: "" };
+      return { exit_code: 0, stdout: "head\trefs/heads/main\n", stderr: "" };
+    },
+  });
+  expect(JSON.stringify(pushCalls)).not.toContain("x-access-token");
+});
+
+test("matching configured transport does not register an available override token", async () => {
+  process.env.GITHUB_REPO_TOKEN = "configured-unused-override";
+  await resolveTransportRemote({
+    account: { github_token_env: "GITHUB_REPO_TOKEN" },
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    git: async (args) => args[0] === "remote"
+      ? { exit_code: 0, stdout: "https://github.com/tamdoma/fixture-site.git\n", stderr: "" }
+      : { exit_code: 0, stdout: "head\trefs/heads/main\n", stderr: "" },
+  });
+  expect(redact("configured-unused-override")).toBe("configured-unused-override");
+});
+
+test("transport resolution uses and redacts the token only after origin liveness fails", async () => {
+  process.env.GITHUB_REPO_TOKEN = "unique-transport-token";
+  const remote = await resolveTransportRemote({
+    account: { github_token_env: "GITHUB_REPO_TOKEN" },
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    git: async (args) => args[0] === "remote"
+      ? { exit_code: 0, stdout: "https://github.com/tamdoma/fixture-site.git\n", stderr: "" }
+      : { exit_code: 1, stdout: "", stderr: "ambient authentication failed" },
+  });
+  await expect(pushProductionBranch({
+    project_root: ".",
+    production_branch: "main",
+    remote,
+    dry_run: false,
+    git: async (args) => args[0] === "rev-parse"
+      ? { exit_code: 0, stdout: "local-head\n", stderr: "" }
+      : { exit_code: 1, stdout: "", stderr: "remote rejected unique-transport-token" },
+  })).rejects.toThrow("remote rejected <redacted>");
+});
+
+test("transport resolution rejects a wrong origin and targets the configured repository with the token", async () => {
+  const calls: string[][] = [];
+  const remote = await resolveTransportRemote({
+    account: { github_token: "override-token" },
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    git: async () => ({ exit_code: 0, stdout: "https://github.com/tamdoma/wrong-site.git\n", stderr: "" }),
+  });
+  await pushProductionBranch({
+    project_root: ".",
+    production_branch: "main",
+    remote,
+    dry_run: false,
+    git: async (args) => {
+      calls.push(args);
+      if (args[0] === "rev-parse") return { exit_code: 0, stdout: "local-head\n", stderr: "" };
+      if (args[0] === "ls-remote") return { exit_code: 0, stdout: "", stderr: "" };
+      return { exit_code: 0, stdout: "pushed", stderr: "" };
+    },
+  });
+  const push = calls.find((args) => args[0] === "push");
+  expect(push?.[1]).toContain("github.com/tamdoma/fixture-site.git");
+  expect(push?.[1]).not.toBe("origin");
+});
+
+test("transport resolution reports both unavailable authority routes", async () => {
+  delete process.env.GITHUB_REPO_TOKEN;
+  registerSecret("raw-transport-token");
+  try {
+    await resolveTransportRemote({
+      account: { github_token_env: "GITHUB_REPO_TOKEN" },
+      owner: "tamdoma",
+      name: "fixture-site",
+      project_root: ".",
+      production_branch: "main",
+      git: async (args) => args[0] === "remote"
+        ? { exit_code: 0, stdout: "https://github.com/tamdoma/fixture-site.git\n", stderr: "" }
+        : { exit_code: 1, stdout: "", stderr: "credential helper unavailable: raw-transport-token" },
+    });
+  } catch (error) {
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect(error).toMatchObject({
+      code: "GITHUB_PUSH_FAILED",
+      context: { attempted_mode: "configured", stderr: "credential helper unavailable: <redacted>" },
+    });
+    expect((error as Error).message).toContain("push and remote-read access to tamdoma/fixture-site");
+    expect((error as Error).message).toContain("credential helper or interactive login");
+    expect((error as Error).message).toContain("github_token_env");
+    expect(JSON.stringify(error)).not.toContain("raw-transport-token");
+    return;
+  }
+  throw new Error("expected transport resolution to halt");
+});
+
+test("repo provisioning prefers matching ambient transport while REST keeps the API token", async () => {
+  const requests: Array<{ authorization: string | null; url: string }> = [];
+  globalThis.fetch = (async (url: FetchInput, init?: FetchInit) => {
+    requests.push({ authorization: new Headers(init?.headers).get("authorization"), url: String(url) });
+    return new Response(JSON.stringify({ id: 987654, full_name: "tamdoma/fixture-site" }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const gitCalls: string[][] = [];
+  let remoteReads = 0;
+  const result = await provisionRepository({
+    owner: "tamdoma",
+    name: "fixture-site",
+    project_root: ".",
+    production_branch: "main",
+    github_token: "rest-api-token",
+    dry_run: false,
+    git: async (args) => {
+      gitCalls.push(args);
+      if (args[0] === "remote") return { exit_code: 0, stdout: "https://github.com/tamdoma/fixture-site.git\n", stderr: "" };
+      if (args[0] === "rev-parse") return { exit_code: 0, stdout: "local-head\n", stderr: "" };
+      if (args[0] === "ls-remote") {
+        remoteReads += 1;
+        return { exit_code: 0, stdout: remoteReads === 1 ? "probe-head\trefs/heads/main\n" : "", stderr: "" };
+      }
+      return { exit_code: 0, stdout: "pushed", stderr: "" };
+    },
+  });
+  expect(result).toEqual({ repo_id: "987654", created: false, pushed: true });
+  expect(requests).toEqual([{ authorization: "Bearer rest-api-token", url: "https://api.github.com/repos/tamdoma/fixture-site" }]);
+  expect(gitCalls.find((args) => args[0] === "push")?.[1]).toBe("origin");
+});
+
+test("review_deploy transport preflight failure leaves configuration and commit inputs unchanged", async () => {
+  const fixture = await createFixture("review-deploy-transport-preflight");
+  await prepareReviewDeployFixture(fixture);
+  delete process.env.GITHUB_REPO_TOKEN;
+  const wranglerConfigPath = path.join(fixture.projectRoot, "wrangler.jsonc");
+  const projectConfigBefore = await readFile(fixture.projectConfigPath, "utf8");
+  const wranglerConfigBefore = await readFile(wranglerConfigPath, "utf8");
+  const events: string[] = [];
+  await expect(runReviewDeploy(fixture.reviewDeployHandoffPath, {
+    ...successfulReviewDependencies(events),
+    resolveTransportRemote: async (input) => await resolveTransportRemote({
+      ...input,
+      git: async (args) => args[0] === "remote"
+        ? { exit_code: 0, stdout: "https://github.com/tamdoma/fixture-site.git\n", stderr: "" }
+        : { exit_code: 1, stdout: "", stderr: "credential helper unavailable" },
+    }),
+  })).rejects.toThrow("GITHUB_PUSH_FAILED");
+  expect(await readFile(fixture.projectConfigPath, "utf8")).toBe(projectConfigBefore);
+  expect(await readFile(wranglerConfigPath, "utf8")).toBe(wranglerConfigBefore);
+  expect(events).toEqual([]);
+});
+
 test("repo provisioning refuses user-owner create when the token user differs", async () => {
   const requests: Array<{ method: string; url: string }> = [];
   const gitArgs: string[][] = [];
@@ -3160,7 +3379,7 @@ test("repo provisioning creates an absent repo and performs the initial producti
   });
 
   expect(result).toEqual({ repo_id: "987654", created: true, pushed: true });
-  expect(gitArgs.map((args) => args[0])).toEqual(["rev-parse", "ls-remote", "push"]);
+  expect(gitArgs.map((args) => args[0])).toEqual(["remote", "rev-parse", "ls-remote", "push"]);
   expect(JSON.stringify(gitArgs)).not.toContain("--force");
   expect(JSON.stringify(gitArgs)).not.toContain("--force-with-lease");
 });
@@ -3188,7 +3407,7 @@ test("repo provisioning treats an already-current existing repo as an idempotent
   });
 
   expect(result).toEqual({ repo_id: "987654", created: false, pushed: false });
-  expect(gitArgs.map((args) => args[0])).toEqual(["rev-parse", "ls-remote"]);
+  expect(gitArgs.map((args) => args[0])).toEqual(["remote", "rev-parse", "ls-remote"]);
 });
 
 test("repo provisioning fast-forwards an existing repo when local HEAD is strictly ahead", async () => {
@@ -3216,7 +3435,7 @@ test("repo provisioning fast-forwards an existing repo when local HEAD is strict
   });
 
   expect(result).toEqual({ repo_id: "987654", created: false, pushed: true });
-  expect(gitArgs.map((args) => args[0])).toEqual(["rev-parse", "ls-remote", "merge-base", "push"]);
+  expect(gitArgs.map((args) => args[0])).toEqual(["remote", "rev-parse", "ls-remote", "merge-base", "push"]);
   expect(JSON.stringify(gitArgs)).not.toContain("--force");
   expect(JSON.stringify(gitArgs)).not.toContain("--force-with-lease");
 });
