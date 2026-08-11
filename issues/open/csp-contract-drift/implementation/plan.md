@@ -244,6 +244,25 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 - No threshold exceedance was found in the measured code surfaces; the implementation pass's `### Quality Self-Check` inventory matches the changed-file list and its complexity, body-size, and parameter-count claims were spot-checked against `reconcilePolicy`, `evaluate`, and the new install/integrity functions without dispute.
 - Recheck pass: AQ-DOCS-01, AQ-DOCS-02, and AQ-DOCS-03 are unrepaired and still stand as written; the repair delta introduced no new advisory item, and `reconcilePolicyList` measures three physical lines with one branch and one parameter.
 
+### Review - B
+
+- Checked by slot: B
+- Last review date: 2026-08-11
+- Merge readiness: not yet merge-ready
+- Summary: Full independent review of `e04e642f..eaa26125`. The implementation and repaired CSP behavior satisfy D1-D11, and the fresh full gate passes, but checklist item 2.1 is marked complete without the required consumer-build fixture. Evidence reproduced this pass: V-06, V-12, V-13, and V-14; V-05 remains the satisfied merge gate; V-01 through V-04 and V-07 through V-11 were reused fresh.
+
+#### Fix Checklist
+
+- [ ] `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` does not verify the consumer-build half of checklist item 2.1. The added coverage proves prep installs both files and pinned Wrangler bundles the sibling TypeScript import, but no fixture builds a consumer project with `review-csp-contract.ts` at `config.worker.root_directory` or compares the consumer's build output before and after installation. This leaves the plan's explicitly identified source-graph risk untested while the checklist claims it is complete. Basis: D2, execution checklist item 2.1, `## Risks And Open Questions`.
+  - [ ] Add the required fixture using the consumer build path, with the copied contract present at the configured wrapper location.
+  - [ ] Assert the consumer build succeeds and its application output is unchanged by installing the two review files.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+No advisory threshold exceedance was found beyond the three unrepaired documentation advisories already recorded by slot A; the implementation quality self-check covers the changed-file inventory.
+
 ### Quality Self-Check
 
 Assessed inventory: `.claude/docs/reference-index.md`; the deploy error/log schemas; `kit/lens-review-worker.mjs`; `scripts/deploy-core.ts`; `scripts/libraries/contracts.ts`; `test/deploy-core.test.ts`; `test/review-csp-cases.ts`; `subroutines/phases/review-deploy.md`; `kit/quickref.md`; `scripts/libraries/halt-codes.ts`; `test/review-evidence-types.ts`; `integrations/lens/README.md`; `integrations/lens/review-csp-contract.ts`; and `integrations/tests/lens.test.ts`. The direct dependency relationship added is the copied wrapper import of the canonical contract; the pinned Wrangler fixture proves that edge bundles and fails when unresolved.
@@ -256,6 +275,7 @@ The repository quality analyzers could not produce reports: the initialized chec
 
 ## Addendum Log
 
+- 2026-08-11 — Review slot B, full independent pass of `e04e642f..eaa26125`. One required verification fix: checklist item 2.1 lacks its specified consumer-build fixture and unchanged-output assertion. 0 new advisory items and no new measurement gaps. Verdict: not yet merge-ready. Evidence reproduced: V-06, V-12, V-13, V-14; V-05 merge gate satisfied; V-01 through V-04 and V-07 through V-11 reused fresh.
 - 2026-08-11 — Review slot A, delta-scoped recheck of `643cc55f..eaa26125`; no broad-re-review trigger fired. All seven required fixes verified and no regression on the touched surfaces; repair scope stayed inside the findings. 3 advisory items carried forward unrepaired, no new measurement gaps. Verdict: merge-ready, awaiting peer verdict. Evidence reproduced: V-06, V-12, V-13, V-14; V-05 merge gate satisfied; V-01 through V-04 and V-07 through V-11 reused fresh.
 - 2026-08-11 — C-fix repair completed all seven slot A checklist items: restored shipped connector documentation, persisted failing CSP verdicts, removed redirect overscope and unevidenced logo claims, narrowed schema bumps, centralized policy-list reconciliation with separator preservation, and removed the unrelated contents table. Focused checks and `framework:verify` pass.
 - 2026-08-11 — Review slot A, full first-cycle pass (not delta-scoped). Seven required fixes: README publishes non-existent connector halt codes, `REVIEW_CSP_REFUSED` omits governing directives and required sources, unrequested redirect rewrite touching the fenced review-off probe, unevidenced `img-src`/partner-logo contract test-locked, schema bump on three unaffected envelopes, duplicate header parser in the wrapper, unrequested README table of contents. 3 advisory items, no measurement gaps beyond the historical analyzer-config absence already recorded. Verdict: not yet merge-ready. Evidence: V-05 reproduced (`framework:verify`, exit 0, 136 pass / 0 fail); V-06 merge gate satisfied; V-01, V-02, V-03, V-04, V-07 through V-11 reused fresh.
