@@ -40,9 +40,9 @@ The root cause is a category error encoded in the account model, not a missing c
 - Because helper functions embed credentials directly in the remote URL rather than using the configured remote, the ambient path is not merely unpreferred — it is unreachable. There is no code path that would use the credential the environment already supplies.
 - The guard is duplicated at more than one action, so a fix at one call site leaves the same block standing elsewhere.
 
-Any skill that talks to a code host over both transport and API will inherit this shape unless the distinction is modelled. The pattern generalizes beyond one deploy skill to any provider integration where a CLI-level credential and an API-level credential are conflated into one required secret.
+Any skill that talks to a code host over both transport and API will inherit this shape unless the distinction is modelled. The pattern generalizes beyond one deploy skill to any provider integration where a CLI-level credential and an API-level credential are conflated into one required secret. That generalization is recorded here as an observation only: `dev-cf-workers-deploy` is the sole confirmed instance, and this issue fixes that skill rather than extracting a shared credential-authority primitive from a single example.
 
-A related ordering defect sits on the same path and compounds it: the review-deploy action writes its review-enabled configuration files *before* resolving the credential, so running it without the token does not merely fail — it leaves the working tree with review half-enabled and nothing committed. Precondition validation runs after mutation.
+A related ordering defect sits on the same path and compounds it, and is in scope for this issue: the review-deploy action writes its review-enabled configuration files *before* resolving the credential, so running it without the token does not merely fail — it leaves the working tree with review half-enabled and nothing committed. Precondition validation runs after mutation. The credential fix rewrites the same control flow in the same function, so the two land together as one reviewable change.
 
 ## Broken Systemic Contract
 
@@ -63,20 +63,20 @@ Beneath that, the deeper broken contract is the framework's requirement that a d
 
 ## Recommended Direction
 
-Separate the two authorities in the account model rather than adding conditionals at call sites. Let transport-only operations use the repository's configured remote and the environment's own credential resolution, and reserve the skill-managed secret for calls that genuinely require API authorization.
+Separate the two authorities in the account model rather than adding conditionals at call sites. Let transport-only operations use the repository's configured remote and the environment's own credential resolution, and reserve the skill-managed secret for calls that genuinely require API authorization. Confine the change to `.claude/skills/dev-cf-workers-deploy/`: its account contract, its token resolver, its transport helpers, its two blocking call sites, and its documentation. No shared credential-authority primitive is extracted under `.claude/skills/_shared/libraries/` in this issue.
 
 Where a credential-bearing remote is still wanted for non-interactive contexts, make it an override rather than the sole path: prefer the configured remote, fall back to an explicit token when one is supplied and the ambient mechanism is unavailable. Fail with a message that names the missing *authority* and the ways it can be supplied, rather than naming one environment variable as though it were the only option.
 
 Audit every consumer of the token resolver for whether it performs transport or API work, and remove the demand from the transport-only ones. Fix them together; a single-call-site fix leaves the same wall standing at the next action.
 
-Move precondition resolution ahead of configuration mutation on the review path, so a missing prerequisite cannot leave a half-enabled state on disk.
+Move precondition resolution ahead of configuration mutation on the review path, so a missing prerequisite cannot leave a half-enabled state on disk. This lands in the same change as the credential fix, not a follow-up.
 
 Reconcile the documentation and the implementation in whichever direction is chosen, so the stated optionality and the enforced requirement agree.
 
 ## Acceptance Criteria
 
-- An action that performs only transport succeeds on an account with no token configured, in a checkout whose environment already supplies credentials.
-- Actions that genuinely make API calls still require and receive an explicit credential, and still refuse to proceed without it.
+- An action that performs only transport succeeds on an account with no token configured, in a checkout whose environment already supplies credentials. Proof is automated: tests in `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`, using the existing injectable `GitCommandRunner`, assert that the transport paths target the configured remote, construct no token-bearing URL when no token is configured, and raise no missing-credential halt. A live token-free review-deploy is a sanity check, not a sign-off gate.
+- Actions that genuinely make API calls still require and receive an explicit credential, and still refuse to proceed without it, proven by the same automated suite.
 - The account model distinguishes transport authority from API authority, so a caller can request the weaker one.
 - The configured remote is reachable as a credential path; the credential-embedded URL is an override, not the only route.
 - Every consumer of the token resolver has been classified transport or API, and the transport ones no longer demand a secret.
@@ -90,7 +90,9 @@ Reconcile the documentation and the implementation in whichever direction is cho
 - Do not silently fall back to an unauthenticated remote. Absent both ambient credentials and an explicit token, the correct outcome is still a clear refusal.
 - Do not treat "a token happens to be configured" as evidence the ambient path is unavailable; prefer the configured remote where it works.
 - Any specific project's unblocking, and any local edit to a deployment registry, are local remediation and out of scope.
-- The ordering defect is named here because it sits on the same path and worsens the same failure; if it is planned separately, the two must not land in a way that leaves mutation ahead of validation.
+- The ordering defect is in scope and lands with the credential fix in the same change; splitting them is excluded, because a partial landing would leave mutation ahead of validation on the review path.
+- Extracting a shared credential-authority primitive under `.claude/skills/_shared/libraries/` is out of scope. Only `.claude/skills/dev-cf-workers-deploy/` changes; other provider integrations are untouched and no cross-skill abstraction is introduced.
+- A live end-to-end deploy against a real repository and Cloudflare account is not an acceptance gate. Sign-off rests on the skill's automated suite; requiring an operator-machine deploy is excluded.
 
 ## Sanitized Evidence Summary
 
@@ -137,3 +139,4 @@ Import-time anchor re-resolution against live surfaces (all nine seed anchors re
 ## Addendum Log
 
 - 2026-08-11 - Imported from portable seed report `issues/open/transport-auth-conflation.md`; all thirteen report sections moved verbatim, nine grounding anchors re-resolved against live surfaces with results recorded above.
+- 2026-08-11 - Brief grill: scope confined to `dev-cf-workers-deploy` with no shared primitive extraction; ordering defect kept in scope with the credential fix; acceptance proof set to the skill's automated suite rather than a live deploy.
