@@ -1107,7 +1107,12 @@ test("review wrapper bypasses non-HTML and injects both widget scripts exactly o
 
     const sourceHtml = '<html><head><script src="https://lens.tamdoma.ai/widget.js"></script></head><body>Site<!-- https://lens.tamdoma.ai/widget-runtime.js --><script src="https://lens.tamdoma.ai/widget-runtime.js"></script><script src="https://lens.tamdoma.ai/widget.js"></script></body></html>';
     const htmlResponse = await workerModule.default.fetch(request, {
-      ASSETS: { fetch: async () => new Response(sourceHtml, { headers: { "content-type": "text/html" } }) },
+      ASSETS: { fetch: async () => new Response(sourceHtml, {
+        headers: {
+          "content-type": "text/html",
+          "content-security-policy": "script-src 'self',style-src 'self'",
+        },
+      }) },
     });
     const injected = await htmlResponse.text();
     const document = parse(injected);
@@ -1115,6 +1120,7 @@ test("review wrapper bypasses non-HTML and injects both widget scripts exactly o
     expect(document.querySelectorAll('head script[src="https://lens.tamdoma.ai/widget-runtime.js"]')).toHaveLength(1);
     expect(document.querySelectorAll('script[src="https://lens.tamdoma.ai/widget.js"]')).toHaveLength(1);
     expect(document.querySelectorAll('body script[src="https://lens.tamdoma.ai/widget.js"]')).toHaveLength(1);
+    expect(htmlResponse.headers.get("content-security-policy")).toContain(",style-src");
 
     const repeatResponse = await workerModule.default.fetch(request, {
       ASSETS: { fetch: async () => new Response(injected, { headers: { "content-type": "text/html" } }) },
@@ -1389,6 +1395,13 @@ test("review widget probe prioritizes observed CSP refusal over placement failur
     expect((error as DeployHalt).code).toBe("REVIEW_CSP_REFUSED");
     expect((error as DeployHalt).context.policies).toBeString();
     expect((error as DeployHalt).context.failing_request_kinds).toBe('["script-element","stylesheet-element","api-connection","inline-style"]');
+    expect(JSON.parse((error as DeployHalt).context.failing_verdicts as string)[0]).toMatchObject({
+      source: "header",
+      index: 0,
+      governing_directive: "default-src",
+      required_source: REVIEW_SCRIPT_ORIGIN,
+      allowed: false,
+    });
     return;
   }
   throw new Error("combined placement and CSP failure should prioritize CSP refusal");
@@ -1414,48 +1427,6 @@ test("review widget probe classifies restrictive CSP only after response eligibi
     }
     throw new Error(`${fixture.status} ${fixture.contentType} should fail response eligibility`);
   }
-});
-
-test("review widget probe follows same-origin redirects and refuses cross-origin redirects", async () => {
-  Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
-  let sameOriginCalls = 0;
-  globalThis.fetch = fixtureFetch(async (_input, init) => {
-    sameOriginCalls += 1;
-    expect(init?.redirect).toBe("manual");
-    return sameOriginCalls === 1
-      ? new Response("same-origin redirect", { status: 302, headers: { location: "/review" } })
-      : new Response(
-        `<html><head><script src="${REVIEW_RUNTIME_URL}"></script></head><body><script src="${REVIEW_WIDGET_URL}"></script></body></html>`,
-        { status: 200, headers: { "content-type": "text/html" } },
-      );
-  });
-  await expect(probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present")).resolves.toMatchObject({
-    csp_proof: { status: "verified" },
-  });
-  expect(sameOriginCalls).toBe(2);
-
-  let crossOriginCalls = 0;
-  globalThis.fetch = fixtureFetch(async () => {
-    crossOriginCalls += 1;
-    return new Response("redirect refused", {
-      status: 302,
-      headers: { location: "https://other.example/review" },
-    });
-  });
-  try {
-    await probeReviewWidget("https://fixture-site.tamdoma.workers.dev/", "present");
-  } catch (error) {
-    expect(error).toBeInstanceOf(DeployHalt);
-    expect((error as DeployHalt).code).toBe("REVIEW_WIDGET_PROBE_FAILED");
-    expect((error as DeployHalt).context).toMatchObject({
-      requested_url: "https://fixture-site.tamdoma.workers.dev/",
-      status_code: 302,
-      final_url: "https://fixture-site.tamdoma.workers.dev/",
-      location: "https://other.example/review",
-      response_body: "redirect refused",
-    });
-  }
-  expect(crossOriginCalls).toBe(3);
 });
 
 test("review widget probe retries transient observations before succeeding", async () => {
@@ -1740,6 +1711,7 @@ test("review_deploy persists REVIEW_CSP_REFUSED as a schema-valid deploy error",
       throw new DeployHalt("REVIEW_CSP_REFUSED", "policy refused stylesheet-element", "validation/review-csp", {
         policies: "[]",
         failing_request_kinds: '["stylesheet-element"]',
+        failing_verdicts: '[{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directive":"style-src","required_source":"https://styles.example","allowed":false}]',
       });
     },
   }, "REVIEW_CSP_REFUSED");
@@ -1750,6 +1722,7 @@ test("review_deploy persists REVIEW_CSP_REFUSED as a schema-valid deploy error",
     context: {
       policies: "[]",
       failing_request_kinds: '["stylesheet-element"]',
+      failing_verdicts: '[{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directive":"style-src","required_source":"https://styles.example","allowed":false}]',
     },
   });
   expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
@@ -4009,7 +3982,7 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
     build_uuid: "build-1",
   })).toBe(true);
   expect(validateWithSchema(deployLogSchema, {
-    _schema_version: "3.0.0",
+    _schema_version: "2.0.0",
     _deploy_run_id: "go-live-1",
     deploy_action: "go_live",
     dry_run: true,

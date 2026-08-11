@@ -2,19 +2,6 @@
 
 `integrations/lens/` is the framework-owned bridge to the Lens annotation app. It talks to the versioned `/v1` API served at `https://tamdoma-lens-api-production.withered-silence-050f.workers.dev`.
 
-## Contents
-
-- [Commands](#commands)
-- [Required Env Vars](#required-env-vars)
-- [How Agents Reach Lens](#how-agents-reach-lens)
-- [Credential Bootstrap](#credential-bootstrap)
-- [Provisioning Commands](#provisioning-commands)
-- [Publishing Mockups](#publishing-mockups)
-- [Reviewing Built Sites](#reviewing-built-sites)
-- [Artifacts](#artifacts)
-- [Write Guard](#write-guard)
-- [CSP Requirements](#csp-requirements)
-
 ## Commands
 
 - `bun run integration lens doctor`
@@ -149,7 +136,7 @@ Each command writes its machine-readable result to `.temp/integrations/lens/<pro
 
 Built-site review does not use mockup upload. `dev-cf-workers-deploy` serves the existing `dist/` through a kit-owned wrapper only while deploy config `review.mode` is on. The wrapper injects `widget-runtime.js` and `widget.js` into HTML at serve time; source files and `dist/` remain injection-free, while non-HTML asset responses pass through unchanged.
 
-The connector registers the workers.dev host with `ensure-site-domain`, verifies a known local built page against the served title/description/first-H1 slice, and runs a fresh staging-origin proof for canonical exactly-once script placement plus effective CSP permission before it creates the root review link or durable state. Transport, unusable HTTP, and cross-origin redirects halt as `SITE_HOST_UNREACHABLE`; malformed or refusing CSP halts as `WIDGET_CSP_REFUSED`. Durable site state uses `$schema: lens-site-review-state-v1` under workspace development deliverables, outside the repository Workers Builds deploys. Each fix round pulls a byte-identical snapshot, delegates source application/proof to `dev-build-astro`, redeploys exact declared files through `review_deploy`, then resolves only annotations covered by the producer manifest. Confirmed go-live proves the static-only build and widget absence before DNS mutation.
+The connector registers the workers.dev host with `ensure-site-domain`, verifies a known local built page against the served title/description/first-H1 slice, requires exactly one of each widget marker, and ensures one review link rooted at `https://<site-host>/`. Durable site state uses `$schema: lens-site-review-state-v1` under workspace development deliverables, outside the repository Workers Builds deploys. Each fix round pulls a byte-identical snapshot, delegates source application/proof to `dev-build-astro`, redeploys exact declared files through `review_deploy`, then resolves only annotations covered by the producer manifest. Confirmed go-live proves the static-only build and widget absence before DNS mutation.
 
 Local pre-validation fails all-or-nothing before any network call: allowed extensions `.html .css .js .mjs .json .svg .png .jpg .jpeg .webp .gif .ico .woff .woff2 .ttf`, 10 MiB per file, no empty files, and POSIX-relative paths (no `..` segments, encoded separators, backslashes, or trailing slashes). Batches split at 200 files / 50 MiB. POST and DELETE share a 60/min rate limit; there is no retry loop — a rate-limited or failed run fails loudly, and because the mirror is idempotent, rerunning the same folder converges. The prune never runs after a failed upload.
 
@@ -227,5 +214,3 @@ An element-specific directive overrides its base directive. When neither is pres
 Consumers using the deploy-owned review wrapper do not change their shipped production CSP. The wrapper widens only the served review response, preserving `default-src`, report-only policy, and unrelated directives. Existing consumers must rerun deploy `prep` to reinstall the current wrapper before their next review deployment. `REVIEW_WRAPPER_MISMATCH` enforces byte parity; rerunning `prep` is the remedy.
 
 The wrapper deliberately relaxes the served review response only for these sources; review mode therefore does not exercise the consumer's original restrictions for them. A governing script directive containing `'strict-dynamic'`, a blocking header `sandbox`, or malformed CSP is refused by the review gate rather than weakened.
-
-Partner branding is optional. If a consumer's `img-src` refuses the partner-specific `session.logoUrl`, the logo may be absent while core review and annotation behavior continues. Do not add a broad image allowance for Lens review mode.

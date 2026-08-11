@@ -329,7 +329,7 @@ export type CustomDomainReadiness =
   };
 
 export type PrepEvidence = {
-  _schema_version: "3.0.0";
+  _schema_version: "2.0.0";
   _deploy_run_id: string;
   deploy_action: "prep";
   dry_run: boolean;
@@ -341,7 +341,7 @@ export type PrepEvidence = {
 };
 
 export type BringUpEvidence = {
-  _schema_version: "3.0.0";
+  _schema_version: "2.0.0";
   _deploy_run_id: string;
   deploy_action: "bring_up";
   dry_run: boolean;
@@ -363,7 +363,7 @@ export type BringUpEvidence = {
 };
 
 export type GoLiveEvidence = {
-  _schema_version: "3.0.0";
+  _schema_version: "2.0.0";
   _deploy_run_id: string;
   deploy_action: "go_live";
   dry_run: boolean;

@@ -111,6 +111,12 @@ export function parsePolicyList(policyListText: string): readonly ReviewCspPolic
   });
 }
 
+export function reconcilePolicyList(policyListText: string): string {
+  return policyListText.split(/(,\s*)/).map((part, index) =>
+    index % 2 === 0 ? reconcilePolicy(part) : part
+  ).join('');
+}
+
 export function parsePolicyOccurrences(
   headerPolicyList: string | null,
   metaPolicyTexts: readonly string[]

@@ -86,7 +86,7 @@ describe('Lens review CSP contract metadata', () => {
     });
   });
 
-  test('keeps the README CSP table and optional-logo boundary in parity with the module', () => {
+  test('keeps the README CSP table in parity with the module', () => {
     const readme = fs.readFileSync(path.join(process.cwd(), 'integrations/lens/README.md'), 'utf8');
     const cspSection = readme.split('## CSP Requirements\n')[1] ?? '';
     const labels: Record<(typeof REVIEW_REQUEST_KINDS)[number], string> = {
@@ -102,8 +102,6 @@ describe('Lens review CSP contract metadata', () => {
     });
     expect(cspSection.split('\n').filter((line) => expectedRows.some((row) => line.startsWith(row.split(' | ')[0]))))
       .toEqual(expectedRows);
-    expect(cspSection).toContain("If a consumer's `img-src` refuses the partner-specific `session.logoUrl`, the logo may be absent while core review and annotation behavior continues.");
-    expect(cspSection).toContain('Do not add a broad image allowance');
     expect(cspSection).toContain("'unsafe-inline'");
     expect(cspSection).not.toContain('<widget-origin>');
     expect(cspSection).not.toContain('Strict-CSP compatibility for Lens review mode is not supported yet');

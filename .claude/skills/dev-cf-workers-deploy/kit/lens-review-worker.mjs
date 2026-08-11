@@ -1,12 +1,11 @@
 import {
   REVIEW_RUNTIME_URL as RUNTIME_URL,
   REVIEW_WIDGET_URL as WIDGET_URL,
-  reconcilePolicy
+  reconcilePolicy,
+  reconcilePolicyList
 } from './review-csp-contract.ts';
 
 export { RUNTIME_URL, WIDGET_URL, reconcilePolicy };
-
-const parsePolicyList = (policyListText) => policyListText.split(',').map((policy) => policy.trim());
 
 const scriptTag = (src) => `<script src="${src}"></script>`;
 
@@ -35,8 +34,7 @@ export default {
     const reviewResponse = new Response(html, response);
     const enforcedPolicyList = reviewResponse.headers.get('content-security-policy');
     if (enforcedPolicyList !== null) {
-      // Fetch combines repeated CSP fields with commas; CSP uses commas only as policy separators.
-      reviewResponse.headers.set('content-security-policy', parsePolicyList(enforcedPolicyList).map(reconcilePolicy).join(', '));
+      reviewResponse.headers.set('content-security-policy', reconcilePolicyList(enforcedPolicyList));
     }
     return new HTMLRewriter()
       .on(`script[src="${RUNTIME_URL}"]`, removeScript)

@@ -17,7 +17,6 @@ export type ReviewCspCase = {
   reportOnlyPolicies?: readonly string[];
   connector?: { headerPolicyCount: number; expectedAllowed: boolean; expectedSyntaxError?: never }
     | { headerPolicyCount: number; expectedAllowed?: never; expectedSyntaxError: true };
-  partnerLogoUrl?: string;
 };
 
 const specificDirectives: EffectiveDirectives = {
@@ -232,13 +231,5 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
     expectedOutputPolicies: [allowedPolicy, `${allowedPolicy}; base-uri 'self'`],
     expectedEffectiveDirectives: [specificDirectives, specificDirectives],
     connector: { headerPolicyCount: 2, expectedAllowed: true }
-  },
-  {
-    name: 'optional-partner-logo-blocked',
-    inputPolicies: [`${allowedPolicy}; img-src 'none'`],
-    expectedOutputPolicies: [`${allowedPolicy}; img-src 'none'`],
-    expectedEffectiveDirectives: [specificDirectives],
-    connector: { headerPolicyCount: 1, expectedAllowed: true },
-    partnerLogoUrl: 'https://partner-assets.example/logo.png'
   }
 ];

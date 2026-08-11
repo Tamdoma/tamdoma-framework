@@ -991,7 +991,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
     await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
     await writeYamlAtomic(handoff.inputs.project_config_path, projectConfig, projectDeploySchema);
     const evidence: PrepEvidence = {
-      _schema_version: "3.0.0",
+      _schema_version: "2.0.0",
       _deploy_run_id: runId,
       deploy_action: "prep",
       dry_run: handoff.inputs.dry_run === true,
@@ -1013,68 +1013,6 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
 
 const reviewWidgetProbeAttempts = 3;
 const reviewWidgetProbeRetryDelayMs = 1000;
-const reviewProbeRedirectStatuses = new Set([301, 302, 303, 307, 308]);
-const reviewProbeMaxSameOriginRedirects = 5;
-const reviewProbeResponseBodyLimit = 2048;
-
-type ReviewProbeFetchFailure = {
-  requested_url: string;
-  status_code: number | null;
-  final_url: string;
-  location: string | null;
-  response_body: string | null;
-};
-
-class ReviewProbeFetchError extends Error {
-  readonly failure: ReviewProbeFetchFailure;
-
-  constructor(message: string, failure: ReviewProbeFetchFailure) {
-    super(message);
-    this.name = "ReviewProbeFetchError";
-    this.failure = failure;
-  }
-}
-
-const crossOriginReviewRedirect = async (
-  requestedUrl: string,
-  finalUrl: string,
-  response: Response,
-  target: URL,
-): Promise<ReviewProbeFetchError> => new ReviewProbeFetchError(
-  `staging widget probe refused cross-origin redirect to ${target.href}`,
-  {
-    requested_url: requestedUrl,
-    status_code: response.status,
-    final_url: finalUrl,
-    location: target.href,
-    response_body: (await response.text()).slice(0, reviewProbeResponseBodyLimit),
-  },
-);
-
-const fetchReviewProbeResponse = async (requestedUrl: string): Promise<Response> => {
-  let finalUrl = requestedUrl;
-  for (let redirectCount = 0; redirectCount <= reviewProbeMaxSameOriginRedirects; redirectCount += 1) {
-    const response = await fetch(finalUrl, { redirect: "manual", signal: AbortSignal.timeout(30000) });
-    if (!reviewProbeRedirectStatuses.has(response.status)) return response;
-    const location = response.headers.get("location");
-    if (location === null) return response;
-    const target = new URL(location, finalUrl);
-    if (target.origin !== new URL(requestedUrl).origin) {
-      throw await crossOriginReviewRedirect(requestedUrl, finalUrl, response, target);
-    }
-    finalUrl = target.href;
-  }
-  throw new ReviewProbeFetchError(
-    `staging widget probe exceeded ${reviewProbeMaxSameOriginRedirects} same-origin redirects`,
-    {
-      requested_url: requestedUrl,
-      status_code: null,
-      final_url: finalUrl,
-      location: finalUrl,
-      response_body: null,
-    },
-  );
-};
 
 type ReviewScriptInspection = Pick<ReviewProbePlacement, "runtime_count" | "widget_count" | "runtime_in_head" | "widget_in_body">;
 
@@ -1151,10 +1089,7 @@ type ReviewProbeFailureContext = {
 
 const reviewProbeErrorContext = (error: Error | null): Record<string, string | number | boolean | null> => error === null
   ? {}
-  : {
-    error: error.message,
-    ...(error instanceof ReviewProbeFetchError ? error.failure : {}),
-  };
+  : { error: error.message };
 
 const haltIneligibleReviewResponse = ({ url, expected, evidence, error }: ReviewProbeFailureContext): never =>
   halt("REVIEW_WIDGET_PROBE_FAILED", `staging widget probe did not prove review mode ${expected}`, "validation/review-widget", {
@@ -1180,11 +1115,13 @@ const haltReviewProbeFailure = ({ url, expected, evidence, error }: ReviewProbeF
   }
   const cspProof = evidence.csp_proof;
   if (expected === "present" && cspProof?.status === "verified" && cspProof.verdicts.some((verdict) => !verdict.allowed)) {
-    const failingRequestKinds = [...new Set(cspProof.verdicts.filter((verdict) => !verdict.allowed).map((verdict) => verdict.request_kind))];
+    const failingVerdicts = cspProof.verdicts.filter((verdict) => !verdict.allowed);
+    const failingRequestKinds = [...new Set(failingVerdicts.map((verdict) => verdict.request_kind))];
     halt("REVIEW_CSP_REFUSED", "staging CSP refuses required Lens requests", "validation/review-csp", {
       url,
       policies: JSON.stringify(cspProof.policies),
       failing_request_kinds: JSON.stringify(failingRequestKinds),
+      failing_verdicts: JSON.stringify(failingVerdicts),
     });
   }
   return halt("REVIEW_WIDGET_PROBE_FAILED", `staging widget probe did not prove review mode ${expected}`, "validation/review-widget", {
@@ -1205,7 +1142,7 @@ export async function probeReviewWidget(
   for (let attempt = 1; attempt <= reviewWidgetProbeAttempts; attempt += 1) {
     lastEvidence = null;
     try {
-      const response = await fetchReviewProbeResponse(url);
+      const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
       const body = await response.text();
       const inspection = inspectReviewDocument(body);
       lastEvidence = {
@@ -1460,7 +1397,7 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
       });
     }
     const evidence: BringUpEvidence = {
-      _schema_version: "3.0.0",
+      _schema_version: "2.0.0",
       _deploy_run_id: runId,
       deploy_action: "bring_up",
       dry_run: dryRun,
@@ -1689,7 +1626,7 @@ export const runGoLive = async (
       precutoverSnapshotPath?: string,
     ): Promise<GoLiveEvidence> => {
       const evidence: GoLiveEvidence = {
-        _schema_version: "3.0.0",
+        _schema_version: "2.0.0",
         _deploy_run_id: runId,
         deploy_action: "go_live",
         dry_run: dryRun,

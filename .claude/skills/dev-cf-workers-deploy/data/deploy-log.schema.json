@@ -64,7 +64,7 @@
       "type": "object",
       "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "wrangler_config_path", "project_config_path", "worker_name", "forbidden_routing_keys_present", "iso_timestamp"],
       "properties": {
-        "_schema_version": { "const": "3.0.0" },
+        "_schema_version": { "const": "2.0.0" },
         "_deploy_run_id": { "type": "string" },
         "deploy_action": { "const": "prep" },
         "dry_run": { "type": "boolean" },
@@ -80,7 +80,7 @@
       "type": "object",
       "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "_wrangler_version", "account_label", "cf_account_id", "worker_name", "worker_tag", "repo_connection_uuid", "production_trigger_uuid", "preview_trigger_uuid", "first_build_uuid", "first_build_status", "workers_dev_url", "liveness_check", "sitemap_verification", "wrangler_invocations", "iso_timestamp"],
       "properties": {
-        "_schema_version": { "const": "3.0.0" },
+        "_schema_version": { "const": "2.0.0" },
         "_deploy_run_id": { "type": "string" },
         "deploy_action": { "const": "bring_up" },
         "dry_run": { "type": "boolean" },
@@ -106,7 +106,7 @@
       "type": "object",
       "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "durability_model", "worker_name", "custom_domains", "canonical_host", "dns_preview", "cutover_summary", "custom_domain_results", "canonical_redirect_status", "liveness_check", "iso_timestamp"],
       "properties": {
-        "_schema_version": { "const": "3.0.0" },
+        "_schema_version": { "const": "2.0.0" },
         "_deploy_run_id": { "type": "string" },
         "deploy_action": { "const": "go_live" },
         "dry_run": { "type": "boolean" },
