@@ -1,64 +1,18 @@
 {
   "protocol": "issue-master-liveness/v4",
-  "observedAt": "2026-08-11T09:18:16.011Z",
-  "targetFingerprints": {
-    "issue:csp-contract-drift": "6a44faeed204e12656dff720efb5cd908affe05bc7564732a52d19165aac835b",
-    "issue:intra-phase-dependency": "fc518658b2db6c371060142f69f3963420d0a8f18d8066d6d3c59e0dcbe7b2c9",
-    "issue:output-directory-preexistence": "464e22653bc5070191d9fe6513bb1f80a66f0572f710232cb97811287eb37b92",
-    "issue:transport-auth-conflation": "d98b874c2031e1a16f295e597cc8f332843589434c0db7b84eea0aaf305811cc"
-  },
-  "boardFingerprint": "e56e14ad401d847edf84ccc19d5431a1cf5a8e5957386ac195dab5aa003c66cc",
+  "observedAt": "2026-08-11T19:12:34.046Z",
+  "targetFingerprints": {},
+  "boardFingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "changedSlugs": [],
   "authorizedActions": [],
   "authorizedActionFingerprint": null,
   "driver": {
     "kind": "live",
     "coverage": [],
-    "outcomes": [
-      {
-        "targetKey": "issue:csp-contract-drift",
-        "phase": "P-draft",
-        "nextStep": "operator.answers.wait",
-        "exitClass": "operator-gate",
-        "outcome": "suppressed",
-        "reason": "operator answers are required",
-        "reference": "d37",
-        "repeatCount": 192
-      },
-      {
-        "targetKey": "issue:intra-phase-dependency",
-        "phase": "P-draft",
-        "nextStep": "operator.answers.wait",
-        "exitClass": "operator-gate",
-        "outcome": "suppressed",
-        "reason": "operator answers are required",
-        "reference": "d35",
-        "repeatCount": 160
-      },
-      {
-        "targetKey": "issue:output-directory-preexistence",
-        "phase": "P-draft",
-        "nextStep": "operator.answers.wait",
-        "exitClass": "operator-gate",
-        "outcome": "suppressed",
-        "reason": "operator answers are required",
-        "reference": "d34",
-        "repeatCount": 160
-      },
-      {
-        "targetKey": "issue:transport-auth-conflation",
-        "phase": "P-draft",
-        "nextStep": "operator.answers.wait",
-        "exitClass": "operator-gate",
-        "outcome": "suppressed",
-        "reason": "operator answers are required",
-        "reference": "d36",
-        "repeatCount": 160
-      }
-    ],
-    "cursor": "d37",
-    "pid": 77048,
-    "runId": "20260811T084543374Z-0000093936"
+    "outcomes": [],
+    "cursor": "d1",
+    "pid": 83888,
+    "runId": "20260811T175247506Z-0000113656"
   },
   "health": {
     "kind": "ok",
@@ -69,22 +23,22 @@
       "issueMaster": {
         "selection": "matched",
         "paneId": "wJ:p17",
-        "revision": 15,
+        "revision": 179,
         "rootRefusal": null,
-        "sessionId": "a1c4ee85-17ac-452d-8302-3fc546d6d51f",
-        "stateChangeSeq": 2494,
-        "status": "idle",
+        "sessionId": "f7121cbe-db3a-4e92-9caf-ba8439421d55",
+        "stateChangeSeq": 3601,
+        "status": "done",
         "tabId": "wJ:tS"
       },
       "identity": {
         "kind": "selected",
         "declaration": {
           "protocol": "session-registry/v1",
-          "sessionId": "a1c4ee85-17ac-452d-8302-3fc546d6d51f",
+          "sessionId": "f7121cbe-db3a-4e92-9caf-ba8439421d55",
           "workspaceId": "wJ",
           "paneId": "wJ:p17",
           "cwd": "D:\\Code\\Tamdoma\\tamdoma-framework",
-          "declaredAt": "2026-08-11T09:13:02.905Z",
+          "declaredAt": "2026-08-11T17:51:17.580Z",
           "claimantPid": 39116,
           "claimantStartedAt": "2026-08-11T08:34:14.7122130Z",
           "claimantExecutable": "claude.exe"
@@ -95,27 +49,24 @@
         "kind": "ok",
         "reasons": []
       },
-      "activityFingerprint": "2a75fd9dbfa0b20004067473a1c6e51449452ba3a5ea871b57a6b5887b5e0d3a",
-      "lastActivityAt": "2026-08-11T09:18:16.011Z",
-      "lastSuccessfullyDeliveredActionFingerprint": "a3744ea40ba830328e28b8cfd646785989a65c47359d653d4d4c651f7b410fd3",
+      "activityFingerprint": "549f902f3d6498eb6d40be96012e49c59bc98be1dead7e16226f46186d24031f",
+      "lastActivityAt": "2026-08-11T18:40:52.175Z",
+      "lastSuccessfullyDeliveredActionFingerprint": "16b0a177ea4225594abf8f1c1e89004dfbc7b1db044ce2fbaa5dcfab0b550c1b",
       "transport": {
-        "kind": "delivered",
-        "actionFingerprint": "a3744ea40ba830328e28b8cfd646785989a65c47359d653d4d4c651f7b410fd3",
-        "committedAt": "2026-08-11T09:08:55.615Z",
-        "deliveredAt": "2026-08-11T09:08:56.163Z",
-        "prompt": "/issue-master wake changed=none reason=deadman",
-        "reason": "deadman"
+        "kind": "latched-deadman",
+        "dueAt": "2026-08-11T19:11:32.686Z",
+        "sessionId": "f7121cbe-db3a-4e92-9caf-ba8439421d55"
       },
       "lastWake": {
-        "actionFingerprint": "a3744ea40ba830328e28b8cfd646785989a65c47359d653d4d4c651f7b410fd3",
+        "actionFingerprint": "16b0a177ea4225594abf8f1c1e89004dfbc7b1db044ce2fbaa5dcfab0b550c1b",
         "changedSlugs": [],
         "prompt": "/issue-master wake changed=none reason=deadman",
         "reason": "deadman",
-        "sentAt": "2026-08-11T09:08:56.163Z"
+        "sentAt": "2026-08-11T18:38:49.638Z"
       },
       "rotation": {
         "kind": "monitoring",
-        "session_id": "a1c4ee85-17ac-452d-8302-3fc546d6d51f"
+        "session_id": "f7121cbe-db3a-4e92-9caf-ba8439421d55"
       }
     }
   },
@@ -129,11 +80,11 @@
       "bindings": [
         {
           "binding_key": "lane|wJ",
-          "cause": "session-rotation",
-          "epoch": 53,
+          "cause": "acknowledged-clear",
+          "epoch": 57,
           "pane_id": "wJ:p17",
-          "session_id": "b07f8404-a8eb-49e2-bbb9-9b6d26803389",
-          "updated_at": "2026-08-11T09:11:59.380Z"
+          "session_id": "f7121cbe-db3a-4e92-9caf-ba8439421d55",
+          "updated_at": "2026-08-11T17:51:16.361Z"
         }
       ],
       "watchers": []

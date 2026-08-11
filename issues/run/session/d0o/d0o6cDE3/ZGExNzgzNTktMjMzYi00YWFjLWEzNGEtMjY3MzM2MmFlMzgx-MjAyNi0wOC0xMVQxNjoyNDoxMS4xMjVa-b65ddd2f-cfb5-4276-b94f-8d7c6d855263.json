@@ -1,0 +1,11 @@
+{
+  "protocol": "session-registry/v1",
+  "sessionId": "da178359-233b-4aac-a34a-2673362ae381",
+  "workspaceId": "wJ",
+  "paneId": "wJ:p17",
+  "cwd": "D:\\Code\\Tamdoma\\tamdoma-framework",
+  "declaredAt": "2026-08-11T16:24:11.125Z",
+  "claimantPid": 39116,
+  "claimantStartedAt": "2026-08-11T08:34:14.7122130Z",
+  "claimantExecutable": "claude.exe"
+}

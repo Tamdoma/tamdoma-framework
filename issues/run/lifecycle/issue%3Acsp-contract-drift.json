@@ -37,5 +37,9 @@
       "pane_id": "wJ:p1B",
       "agent_id": "csp-drift-b"
     }
-  ]
+  ],
+  "terminal_proof": {
+    "kind": "merged-commit",
+    "commit": "19901faea493685f1cf4c68125aeb05ecac12c37"
+  }
 }

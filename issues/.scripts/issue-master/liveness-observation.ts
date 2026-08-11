@@ -81,6 +81,7 @@ interface DecisionObservationRequest {
   controlRoot: string;
   decision: ReducerDecision;
   driver: DriverObservation;
+  now: string;
   pair: DiscoveredPair | null;
   pairFile: PairFile;
   phase: IssuePhase;
@@ -255,6 +256,7 @@ export function observationFromDecision(request: DecisionObservationRequest): Ta
     driver: request.driver,
     targetKey: base.targetKey,
     benchFingerprint,
+    now: request.now,
     step: { phase: request.phase, nextStep: request.status.next_step }
   });
   const actionObservations: ActionObservation[] = [];
@@ -366,6 +368,7 @@ export function observeTarget(request: {
       reducerInput({ target: request.target, status: status.status, artifacts, config: request.config })
     ),
     driver: request.driver,
+    now: request.effects.now(),
     pair,
     pairFile,
     phase: request.target.phase,

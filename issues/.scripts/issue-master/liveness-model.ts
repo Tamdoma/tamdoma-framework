@@ -99,6 +99,9 @@ interface DriverOutcomeSummaryBase {
   exitClass: string;
   reference: string;
   repeatCount: number;
+  // ISO timestamp of the journal record this summary came from; '' when the summary was persisted
+  // before the field existed, which the coverage classifier treats as age-unknown.
+  observedAt: string;
 }
 
 export type DriverOutcomeSummary =

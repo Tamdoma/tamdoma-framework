@@ -65,6 +65,7 @@ const PLANNING_PLAN = [
   '',
   '- `issues/config.yaml` - configured lifecycle roots',
   '- `docs/absent-surface.md` - a surface that no longer exists',
+  '- `issues/open/sample/` - a directory surface anchored whole',
   '',
   '## Decision',
   '',
@@ -223,6 +224,12 @@ function runIntegritySelfTests(root: string): void {
   assert(
     before.includes('{"path":"docs/absent-surface.md","locator":"a surface that no longer exists","hash":"absent"}'),
     'expected an anchor whose surface is gone to be recorded absent'
+  );
+  assert(
+    /\{"path":"issues\/open\/sample\/","locator":"a directory surface anchored whole","hash":"sha256:[0-9a-f]+"\}/.test(
+      before
+    ),
+    'expected a directory anchor to hash its entry listing instead of crashing'
   );
   assert(
     before.includes(`"executionPolicy"`) === false &&

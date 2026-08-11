@@ -104,6 +104,7 @@ function parsedSnapshotFixture(): string {
           {
             agent: 'claude',
             agent_session: { value: 'fixture-session' },
+            name: 'launch-m',
             pane_id: 'm',
             tab_id: 'tab-merge',
             workspace_id: 'workspace-merge',
@@ -134,7 +135,7 @@ function runSnapshotCodecSelfTests(): void {
 
   assert(
     validateMerger(parsedSnapshot, 'm', path.resolve('/fixture'), 'workspace-merge').runtime === 'claude',
-    'expected merger validation by designation, pane id, workspace, runtime, and cwd'
+    'expected merger validation by designation, pane id, workspace, runtime, and cwd regardless of launcher name'
   );
 
   assert(

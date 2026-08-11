@@ -71,26 +71,6 @@ export async function waitForRegisteredMerger(
   }
 }
 
-export function isAgentPaneBusy(error: HerdrTransportError): boolean {
-  return error.context.stderr.includes('"code":"agent_pane_busy"');
-}
-
-export async function startAgentWhenShellReady(
-  paneId: string,
-  timeoutMs: number,
-  effects: MergeDrainEffects
-): Promise<void> {
-  const deadline = effects.now() + Math.min(timeoutMs, 30_000);
-  for (;;) {
-    try {
-      return await retryHerdr(() => effects.connector.startAgent(paneId, timeoutMs), effects);
-    } catch (error) {
-      if (!(error instanceof HerdrTransportError) || !isAgentPaneBusy(error) || effects.now() >= deadline) throw error;
-      await effects.sleep(2_000);
-    }
-  }
-}
-
 export async function resolveDedicatedMerger(
   controlRoot: string,
   effects: MergeDrainEffects,
@@ -102,7 +82,7 @@ export async function resolveDedicatedMerger(
   if (existingTab !== null) {
     const pane = mergerPane(initial, existingTab);
     if (initial.agents.filter((agent) => agent.tabId === existingTab.tabId).length === 0) {
-      await startAgentWhenShellReady(pane.paneId, timeoutMs, effects);
+      await retryHerdr(() => connector.startAgent(pane.paneId, timeoutMs), effects);
       return waitForRegisteredMerger(controlRoot, { paneId: pane.paneId, stage: 'restart', timeoutMs }, effects);
     }
     return validateMerger(initial, pane.paneId, controlRoot, connector.workspaceId);
@@ -120,7 +100,7 @@ export async function resolveDedicatedMerger(
     });
   }
   const pane = mergerPane(createdSnapshot, createdTab);
-  await startAgentWhenShellReady(pane.paneId, timeoutMs, effects);
+  await retryHerdr(() => connector.startAgent(pane.paneId, timeoutMs), effects);
   return waitForRegisteredMerger(controlRoot, { paneId: pane.paneId, stage: 'start', timeoutMs }, effects);
 }
 

@@ -14,6 +14,8 @@ import { observationFromDecision } from './liveness-observation';
 import { assert } from './liveness-policy';
 import { statusFixture } from './liveness-self-test-fixtures';
 
+const FIXTURE_NOW = '2026-08-01T00:10:00.000Z';
+
 function liveCoverage(resumePolicy: BenchResumePolicy): DriverObservation {
   return {
     coverage: [{ benchStateKeyFingerprint: 'bench', reference: 'd1', resumePolicy, targetKey: 'issue:fixture' }],
@@ -38,7 +40,8 @@ function assertCoverageClassification(): void {
         runId: null
       },
       targetKey: 'issue:fixture',
-      benchFingerprint: 'bench'
+      benchFingerprint: 'bench',
+      now: FIXTURE_NOW
     }) === 'uncovered',
     'expected absent driver supervision work'
   );
@@ -54,7 +57,8 @@ function assertCoverageClassification(): void {
         runId: 'run-1'
       },
       targetKey: 'issue:fixture',
-      benchFingerprint: 'bench'
+      benchFingerprint: 'bench',
+      now: FIXTURE_NOW
     }) === 'degraded',
     'expected degraded live driver to fail quiet'
   );
@@ -62,7 +66,8 @@ function assertCoverageClassification(): void {
     classifyDriverCoverage({
       driver: liveCoverage('cooldown-retry'),
       targetKey: 'issue:fixture',
-      benchFingerprint: 'bench'
+      benchFingerprint: 'bench',
+      now: FIXTURE_NOW
     }) === 'covered',
     'expected cooldown retry to remain driver-covered'
   );
@@ -70,7 +75,8 @@ function assertCoverageClassification(): void {
     classifyDriverCoverage({
       driver: liveCoverage('pending-owner'),
       targetKey: 'issue:fixture',
-      benchFingerprint: 'bench'
+      benchFingerprint: 'bench',
+      now: FIXTURE_NOW
     }) === 'covered',
     'expected pending owner to remain driver-covered'
   );
@@ -78,7 +84,8 @@ function assertCoverageClassification(): void {
     classifyDriverCoverage({
       driver: liveCoverage('state-change-only'),
       targetKey: 'issue:fixture',
-      benchFingerprint: 'bench'
+      benchFingerprint: 'bench',
+      now: FIXTURE_NOW
     }) === 'residue',
     'expected matching state-change-only bench residue'
   );
@@ -86,7 +93,8 @@ function assertCoverageClassification(): void {
     classifyDriverCoverage({
       driver: liveCoverage('state-change-only'),
       targetKey: 'issue:fixture',
-      benchFingerprint: 'stale'
+      benchFingerprint: 'stale',
+      now: FIXTURE_NOW
     }) === 'covered',
     'expected stale bench key to remain driver-covered'
   );
@@ -125,8 +133,12 @@ function assertChangedCoverage(): void {
     'expected latest outcome and bench coverage to remain independent under interleaving'
   );
   assert(
-    classifyDriverCoverage({ driver: driver, targetKey: 'issue:fixture', benchFingerprint: 'changed-bench' }) ===
-      'residue',
+    classifyDriverCoverage({
+      driver: driver,
+      targetKey: 'issue:fixture',
+      benchFingerprint: 'changed-bench',
+      now: FIXTURE_NOW
+    }) === 'residue',
     'expected changed same-policy coverage to expose current supervision residue'
   );
 }
@@ -179,6 +191,7 @@ function benchObservationRequest(): Parameters<typeof observationFromDecision>[0
       kind: 'dispatch'
     },
     driver: liveCoverage('state-change-only'),
+    now: FIXTURE_NOW,
     pair: pairFixture(),
     pairFile: parsePairFile(
       'a:\n  runtime: claude\n  model: m\n  role: strategist\n  tab_id: tab-1\n  workspace_id: ws\n  pane_id: pane-a\n  session_id: a\nb:\n  runtime: claude\n  model: m\n  role: implementer\n  tab_id: tab-1\n  workspace_id: ws\n  pane_id: pane-b\n  session_id: b\n',
@@ -237,7 +250,8 @@ function assertOutcomeEvidencePrecedence(request: Parameters<typeof observationF
     outcome: 'suppressed' as const,
     reason: 'owned-pending',
     reference: 'd2',
-    repeatCount: 1
+    repeatCount: 1,
+    observedAt: '2026-08-01T00:06:00.000Z'
   };
   const suppressed = observationFromDecision({
     ...request,
@@ -272,7 +286,39 @@ function assertOutcomeEvidencePrecedence(request: Parameters<typeof observationF
       runId: 'run-2'
     }
   });
-  assert(oldStep.quietReason === null, 'expected an old-step outcome to avoid false current-step degradation');
+  assert(oldStep.quietReason === null, 'expected a fresh old-step outcome to avoid false current-step degradation');
+
+  const staleOldStep = observationFromDecision({
+    ...request,
+    driver: {
+      kind: 'live',
+      coverage: [],
+      outcomes: [{ ...suppression, nextStep: 'fidelity.audit', observedAt: '2026-08-01T00:00:30.000Z' }],
+      cursor: 'd4',
+      pid: 3,
+      runId: 'run-2'
+    }
+  });
+  assert(
+    staleOldStep.quietReason?.includes('no-current-driver-evidence') === true,
+    `expected an old-step outcome past the evidence grace window to degrade, got ${staleOldStep.quietReason}`
+  );
+
+  const ageUnknownOldStep = observationFromDecision({
+    ...request,
+    driver: {
+      kind: 'live',
+      coverage: [],
+      outcomes: [{ ...suppression, nextStep: 'fidelity.audit', observedAt: '' }],
+      cursor: 'd4',
+      pid: 3,
+      runId: 'run-2'
+    }
+  });
+  assert(
+    ageUnknownOldStep.quietReason === null,
+    'expected an age-unknown old-step outcome to keep the pre-observedAt covered reading'
+  );
 }
 
 export function runLivenessCoverageSelfTests(): void {

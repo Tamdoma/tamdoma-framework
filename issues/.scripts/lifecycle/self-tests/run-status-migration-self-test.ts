@@ -5,11 +5,13 @@ import * as path from 'path';
 import type { SuccessfulRunStatusMigration } from '../repository-discovery';
 import { assert, createIssueState, writeIssuePhase } from '../repository-discovery';
 import type { MergeReconciliationResult, StatusMigrateAllResult } from '../run-status-boundaries';
+import type { VersionedRunStatus } from '../run-status-model';
 import { readRunStatus, readRunStatusByTargetRequest } from '../run-status-store';
 import { asPresentRunStatusRead } from '../merge-status-reconciliation';
 import { writeRunStatusNextStep } from '../run-status-transitions';
+import { parseIssueState } from '../config-state-codec';
 import type { FixtureRepo, FixtureRepoFactory } from '../self-test-support';
-import { writeFixtureFile } from '../self-test-support';
+import { assertThrowsContaining, writeFixtureFile } from '../self-test-support';
 import {
   assertVersionedStatus,
   createSeriesFixture,
@@ -24,6 +26,97 @@ export function runRunStatusMigrationSelfTests(fixture: FixtureRepo): void {
   runQualifiedMigrationSelfTests(fixture);
   runMigrationRefusalSelfTests(fixture);
   runStrandedApprovalRepairSelfTests(fixture);
+  runStrandedUnifiedSynthesizeSelfTests(fixture);
+}
+
+const STRANDED_UNIFIED_RUN_STATUS =
+  'protocol: completion-records/v5\nnext_step: unified.synthesize\nrecords:\n  unified.position.a: complete\n  unified.position.b: complete\n  unified.rebuttal.a: complete\n  unified.rebuttal.b: complete\n  unified.escalation.classify: not-required\n';
+
+const HEALED_UNIFIED_RECORDS = {
+  'unified.position.a': 'complete',
+  'unified.position.b': 'complete',
+  'unified.rebuttal.a': 'complete',
+  'unified.rebuttal.b': 'complete',
+  'unified.escalation.classify': 'not-required',
+  'unified.synthesize': 'complete'
+} as const;
+
+function assertHealedUnifiedStatus(status: VersionedRunStatus, label: string): void {
+  assert(status.protocol === 'completion-records/v5', `expected ${label} to keep the v5 protocol`);
+  assert(status.next_step === 'implementation.execute', `expected ${label} to rotate to implementation.execute`);
+  assert(
+    JSON.stringify(Object.entries(status.records).sort()) ===
+      JSON.stringify(Object.entries(HEALED_UNIFIED_RECORDS).sort()),
+    `expected ${label} to complete the unified.synthesize record`
+  );
+}
+
+function runStrandedUnifiedSynthesizeSelfTests(fixture: FixtureRepo): void {
+  createIssueState(fixture.root, 'migrate-unified-stranded', fixture.created);
+  writeIssuePhase(fixture.root, 'migrate-unified-stranded', 'P-synth');
+  writeIssuePhase(fixture.root, 'migrate-unified-stranded', 'I-synth');
+  writeIssuePhase(fixture.root, 'migrate-unified-stranded', 'I-ready');
+  writeFixtureFile(fixture.root, 'issues/open/migrate-unified-stranded/implementation/plan.md', '# Plan\n');
+  writeFixtureFile(fixture.root, 'issues/open/migrate-unified-stranded/run-status.yaml', STRANDED_UNIFIED_RUN_STATUS);
+  assert(
+    runCliCore(['status-read', 'issue', 'migrate-unified-stranded'], fixture.root, () => undefined) === 1,
+    'expected the stranded unified.synthesize status-read to fail'
+  );
+  let healOutput = '';
+  assert(
+    runCliCore(['status-migrate', 'issue', 'migrate-unified-stranded'], fixture.root, (message) => {
+      healOutput = message;
+    }) === 0,
+    'expected the stranded unified.synthesize migration to repair'
+  );
+  const heal = JSON.parse(healOutput) as SuccessfulRunStatusMigration;
+  assert(heal.outcome === 'migrated', 'expected the stranded unified.synthesize migration to report migrated');
+  assertHealedUnifiedStatus(heal.status.status, 'the migrated stranded unified status');
+
+  createIssueState(fixture.root, 'transition-unified-guard', fixture.created);
+  writeIssuePhase(fixture.root, 'transition-unified-guard', 'P-synth');
+  writeIssuePhase(fixture.root, 'transition-unified-guard', 'I-synth');
+  writeFixtureFile(fixture.root, 'issues/open/transition-unified-guard/run-status.yaml', STRANDED_UNIFIED_RUN_STATUS);
+  assertThrowsContaining(
+    () =>
+      runCliCore(
+        ['transition', 'issue', 'transition-unified-guard', 'I-ready', '--message', 'strand attempt'],
+        fixture.root,
+        () => undefined
+      ),
+    ['Refusing phase transition that would strand the run status', 'unified.synthesize']
+  );
+  assert(
+    parseIssueState(
+      fs.readFileSync(path.join(fixture.root, 'issues/open/transition-unified-guard/state.yaml'), 'utf8'),
+      'issues/open/transition-unified-guard/state.yaml'
+    ).phase === 'I-synth',
+    'expected the refused transition to leave state.yaml unchanged'
+  );
+  assert(
+    fs.readFileSync(path.join(fixture.root, 'issues/open/transition-unified-guard/run-status.yaml'), 'utf8') ===
+      STRANDED_UNIFIED_RUN_STATUS,
+    'expected the refused transition to leave the run status bytes unchanged'
+  );
+
+  writeFixtureFile(fixture.root, 'issues/open/transition-unified-guard/implementation/plan.md', '# Plan\n');
+  assert(
+    runCliCore(
+      ['transition', 'issue', 'transition-unified-guard', 'I-ready', '--message', 'heal on transition'],
+      fixture.root,
+      () => undefined
+    ) === 0,
+    'expected the provable stranded transition to advance and heal'
+  );
+  assert(
+    parseIssueState(
+      fs.readFileSync(path.join(fixture.root, 'issues/open/transition-unified-guard/state.yaml'), 'utf8'),
+      'issues/open/transition-unified-guard/state.yaml'
+    ).phase === 'I-ready',
+    'expected the healed transition to reach I-ready'
+  );
+  const healedRead = asPresentRunStatusRead(readRunStatus(fixture.root, 'transition-unified-guard'));
+  assertHealedUnifiedStatus(healedRead.status, 'the transition-healed unified status');
 }
 
 function runStrandedApprovalRepairSelfTests(fixture: FixtureRepo): void {

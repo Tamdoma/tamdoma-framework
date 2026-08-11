@@ -12,7 +12,7 @@ import {
 } from './implementation-footprint-store';
 import { targetKey } from './lifecycle-boundary-codec';
 import type { FreshCapture } from './postcondition-policy';
-import type { ReducerDecision } from './reducer-model';
+import type { ArtifactState, ReducerDecision } from './reducer-model';
 import type { WipDecision } from './wip-policy';
 import { decideWipQueue, wipGuardedKey } from './wip-policy';
 import type { PairIterationRuntime } from './pair-iteration-runtime';
@@ -71,10 +71,12 @@ async function resolveExistingPaths(
   return new Set(checked.flat());
 }
 
-// The footprint is predicted once implementation synthesis has produced a plan to predict from.
-// Before that the issue holds nothing, which is what keeps every planning pass parallel.
-function footprintDerivable(capture: FreshCapture): boolean {
-  return capture.artifacts.implementation.synthesized;
+// The footprint is predicted once a synthesis has produced `implementation/plan.md` to predict
+// from — the split lane's implementation synthesis or the unified lane's combined synthesis; the
+// plan fingerprint the prediction reads is lane-agnostic. Before that the issue holds nothing,
+// which is what keeps every planning pass parallel.
+export function footprintDerivable(artifacts: ArtifactState): boolean {
+  return artifacts.implementation.synthesized || artifacts.unified.synthesized;
 }
 
 export async function maintainImplementationFootprint(
@@ -84,7 +86,7 @@ export async function maintainImplementationFootprint(
   const controlRoot = runtime.options.execRoot;
   const target = targetKey(capture.target);
   const existing = readImplementationFootprint({ controlRoot, targetKey: target });
-  if (existing === undefined && !footprintDerivable(capture)) return undefined;
+  if (existing === undefined && !footprintDerivable(capture.artifacts)) return undefined;
   const planFingerprint = capture.artifacts.fingerprints.implementationPlan;
   // An observed footprint outranks a prediction: only its cheap lifecycle fields are refreshed here.
   if (existing !== undefined && (existing.origin === 'worktree-diff' || existing.planFingerprint === planFingerprint)) {

@@ -2,13 +2,11 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import type { ImplementationFootprint } from './implementation-footprint';
 import {
   capabilityCluster,
   deriveDiffFootprint,
   derivePlanFootprint,
   footprintClusters,
-  implementationFootprint,
   parseImplementationFootprint,
   planFootprintCandidates,
   renderImplementationFootprint
@@ -23,9 +21,13 @@ import {
   releaseImplementationFootprint,
   writeImplementationFootprint
 } from './implementation-footprint-store';
+import type { RunStatusRecords } from '../lifecycle';
+import { footprintDerivable } from './pair-iteration-footprint';
+import type { ArtifactState } from './reducer-model';
+import { parseArtifactState } from './reducer-model';
+import { completeArtifactSources, statusFixture } from './self-test-fixtures';
 import { assert, assertThrows } from './test-harness';
-import { decideWipQueue, footprintOwnsClusters, renderWipQueueNarration } from './wip-policy';
-import { renderWipBoard } from './wip-board';
+import { footprintFixture, runImplementationFootprintWipSelfTests } from './implementation-footprint-wip-self-test';
 
 // The three live implementation plans carry their target surfaces under three different headings in
 // three different row grammars, so the derivation is exercised against all three shapes rather than
@@ -154,25 +156,6 @@ function runClusterSelfTests(): void {
   );
 }
 
-function footprintFixture(request: {
-  targetKey: string;
-  phase: ImplementationFootprint['phase'];
-  nextStep: ImplementationFootprint['nextStep'];
-  paths: readonly string[];
-  separations?: readonly string[];
-}): ImplementationFootprint {
-  return implementationFootprint({
-    targetKey: request.targetKey,
-    origin: 'plan',
-    planFingerprint: 'abcd1234',
-    phase: request.phase,
-    nextStep: request.nextStep,
-    paths: request.paths,
-    separations: request.separations ?? [],
-    recordedAt: '2026-08-10T00:00:00.000Z'
-  });
-}
-
 function runCodecSelfTests(): void {
   const footprint = footprintFixture({
     targetKey: 'issue:alpha',
@@ -244,194 +227,40 @@ function runStoreSelfTests(root: string): void {
   );
 }
 
-const OWNER = footprintFixture({
-  targetKey: 'issue:alpha',
-  phase: 'C-fix',
-  nextStep: 'repair.execute',
-  paths: ['issues/.scripts/pair-orchestrator/dispatch.ts', 'issues/.scripts/pair-orchestrator/session-lock.ts']
-});
-
-function runWipPolicySelfTests(): void {
-  const overlapping = footprintFixture({
-    targetKey: 'issue:beta',
-    phase: 'I-ready',
-    nextStep: 'implementation.execute',
-    paths: ['issues/.scripts/pair-orchestrator/dispatch.ts']
-  });
-  const queued = decideWipQueue({ semanticKey: 'implementation_execute', self: overlapping, others: [OWNER] });
-  assert(queued.kind === 'queue' && queued.owner === 'issue:alpha', 'expected an overlapping execute to queue');
+// The prediction gate must open for either synthesis lane: the split lane records
+// `implementation.synthesize`, the unified lane records only `unified.synthesize`, and both write
+// the same `implementation/plan.md` the prediction derives from.
+function runFootprintDerivableSelfTests(): void {
+  const artifactsFor = (records: RunStatusRecords): ArtifactState =>
+    parseArtifactState(completeArtifactSources(), statusFixture('implementation.execute', undefined, records));
   assert(
-    queued.kind === 'queue' &&
-      renderWipQueueNarration('implementation_execute', queued) ===
-        'implementation queued: shared pair-orchestrator footprint is active in issue:alpha',
-    'expected the narration the plan states'
+    footprintDerivable(
+      artifactsFor({
+        'unified.position.a': 'complete',
+        'unified.position.b': 'complete',
+        'unified.rebuttal.a': 'complete',
+        'unified.rebuttal.b': 'complete',
+        'unified.escalation.classify': 'not-required',
+        'unified.synthesize': 'complete'
+      })
+    ),
+    'expected a unified-lane record set to make the footprint derivable'
   );
   assert(
-    decideWipQueue({ semanticKey: 'repair_execute', self: overlapping, others: [OWNER] }).kind === 'queue' &&
-      decideWipQueue({ semanticKey: 'check_review', self: overlapping, others: [OWNER] }).kind === 'queue',
-    'expected repair and final review to queue on the same overlap'
-  );
-  (['planning_position', 'implementation_position', 'implementation_synthesize', 'fidelity_audit'] as const).forEach(
-    (semanticKey) =>
-      assert(
-        decideWipQueue({ semanticKey, self: overlapping, others: [OWNER] }).kind === 'proceed',
-        `expected ${semanticKey} to stay parallel through an overlapping footprint`
-      )
-  );
-  const disjoint = footprintFixture({
-    targetKey: 'issue:gamma',
-    phase: 'I-ready',
-    nextStep: 'implementation.execute',
-    paths: ['issues/.scripts/merge-drain/merge-policy.ts']
-  });
-  assert(
-    decideWipQueue({ semanticKey: 'implementation_execute', self: disjoint, others: [OWNER] }).kind === 'proceed',
-    'expected a disjoint cluster to proceed'
+    footprintDerivable(artifactsFor({ 'implementation.synthesize': 'complete' })),
+    'expected a split-lane implementation synthesis to keep the footprint derivable'
   );
   assert(
-    decideWipQueue({ semanticKey: 'implementation_execute', self: OWNER, others: [OWNER] }).kind === 'proceed',
-    'expected a footprint never to queue behind itself'
+    !footprintDerivable(artifactsFor({ 'planning.position.a': 'complete', 'planning.position.b': 'complete' })),
+    'expected an unsynthesized issue to hold no derivable footprint'
   );
-}
-
-function runSeparationAndReleaseSelfTests(): void {
-  const sameCluster = footprintFixture({
-    targetKey: 'issue:delta',
-    phase: 'I-ready',
-    nextStep: 'implementation.execute',
-    paths: ['issues/.scripts/pair-orchestrator/narration.ts'],
-    separations: OWNER.paths
-  });
-  assert(
-    decideWipQueue({ semanticKey: 'implementation_execute', self: sameCluster, others: [OWNER] }).kind === 'proceed',
-    'expected a plan that names every held surface as out of scope to prove separation'
-  );
-  const partial = footprintFixture({
-    targetKey: 'issue:epsilon',
-    phase: 'I-ready',
-    nextStep: 'implementation.execute',
-    paths: ['issues/.scripts/pair-orchestrator/narration.ts'],
-    separations: [OWNER.paths[0]]
-  });
-  assert(
-    decideWipQueue({ semanticKey: 'implementation_execute', self: partial, others: [OWNER] }).kind === 'queue',
-    'expected a partial separation claim to queue'
-  );
-  const contested = footprintFixture({
-    targetKey: 'issue:zeta',
-    phase: 'I-ready',
-    nextStep: 'implementation.execute',
-    paths: OWNER.paths,
-    separations: OWNER.paths
-  });
-  assert(
-    decideWipQueue({ semanticKey: 'implementation_execute', self: contested, others: [OWNER] }).kind === 'queue',
-    'expected a shared file never to be separable by a declaration'
-  );
-  const waiting = footprintFixture({
-    targetKey: 'issue:beta',
-    phase: 'I-ready',
-    nextStep: 'implementation.execute',
-    paths: OWNER.paths
-  });
-  (
-    [
-      { ...OWNER, phase: 'D-merge' as const },
-      { ...OWNER, phase: 'P-draft' as const },
-      { ...OWNER, nextStep: 'park.hold' as const },
-      { ...OWNER, released: 'operator-override' as const }
-    ] as const
-  ).forEach((owner) => {
-    assert(!footprintOwnsClusters(owner), `expected ${owner.phase}/${owner.nextStep} to hold no cluster`);
-    assert(
-      decideWipQueue({ semanticKey: 'implementation_execute', self: waiting, others: [owner] }).kind === 'proceed',
-      'expected a released owner to unblock the queue'
-    );
-  });
-  assert(footprintOwnsClusters(OWNER), 'expected an executing target to own its clusters');
-}
-
-// The guard locks what a footprint names and nothing else: an empty footprint blocks nobody, and no
-// cluster stands for the repository.
-function runNoRepositoryLockSelfTest(): void {
-  const empty = footprintFixture({
-    targetKey: 'issue:eta',
-    phase: 'I-ready',
-    nextStep: 'implementation.execute',
-    paths: []
-  });
-  assert(
-    decideWipQueue({ semanticKey: 'implementation_execute', self: empty, others: [OWNER] }).kind === 'proceed',
-    'expected a target with no footprint to proceed'
-  );
-  const wide = footprintFixture({
-    targetKey: 'issue:theta',
-    phase: 'C-fix',
-    nextStep: 'repair.execute',
-    paths: ['docs/operations.md', 'README.md', 'issues/.scripts/lifecycle/run-status-store.ts']
-  });
-  assert(
-    decideWipQueue({ semanticKey: 'implementation_execute', self: empty, others: [wide] }).kind === 'proceed' &&
-      wide.clusters.length === 3 &&
-      !wide.clusters.includes(''),
-    'expected a broad footprint to name only the clusters its own paths derive'
-  );
-}
-
-// The board renders the same decision the driver makes, so it is asserted against the same fixtures.
-// Two holders of one surface each report the other: neither may dispatch while the other holds, and
-// whichever moves first is the one that waits. A parked target holds nothing, so it queues behind
-// the holder and no row queues behind it.
-function runWipBoardSelfTests(): void {
-  const parked = footprintFixture({
-    targetKey: 'issue:gamma',
-    phase: 'I-ready',
-    nextStep: 'park.hold',
-    paths: ['issues/.scripts/pair-orchestrator/dispatch.ts']
-  });
-  const rows = renderWipBoard([parked, OWNER]);
-  assert(
-    rows.length === 2 && rows[0].targetKey === 'issue:alpha' && rows[1].targetKey === 'issue:gamma',
-    'expected board rows ordered by target key'
-  );
-  assert(
-    rows[0].owns && rows[0].queued.length === 0,
-    'expected the sole holder to own its clusters and queue behind nobody'
-  );
-  assert(
-    !rows[1].owns &&
-      rows[1].queued.length === 3 &&
-      rows[1].queued.every(
-        (row) => row.owner === 'issue:alpha' && row.paths.includes('issues/.scripts/pair-orchestrator/dispatch.ts')
-      ) &&
-      rows[1].queued.map((row) => row.semanticKey).join(',') === 'implementation_execute,repair_execute,check_review',
-    'expected the parked row to hold nothing and still name the holder on every guarded key'
-  );
-  const contending = renderWipBoard([
-    OWNER,
-    footprintFixture({
-      targetKey: 'issue:beta',
-      phase: 'I-ready',
-      nextStep: 'implementation.execute',
-      paths: ['issues/.scripts/pair-orchestrator/dispatch.ts']
-    })
-  ]);
-  assert(
-    contending.every((row) => row.owns && row.queued.length === 3) &&
-      contending[0].queued[0].owner === 'issue:beta' &&
-      contending[1].queued[0].owner === 'issue:alpha',
-    'expected two holders of one surface to report each other rather than one of them silently winning'
-  );
-  assert(renderWipBoard([]).length === 0, 'expected an empty store to render no rows');
 }
 
 export function runImplementationFootprintSelfTests(root: string): void {
+  runFootprintDerivableSelfTests();
   runDerivationSelfTests();
   runClusterSelfTests();
   runCodecSelfTests();
   runStoreSelfTests(root);
-  runWipPolicySelfTests();
-  runWipBoardSelfTests();
-  runSeparationAndReleaseSelfTests();
-  runNoRepositoryLockSelfTest();
+  runImplementationFootprintWipSelfTests();
 }

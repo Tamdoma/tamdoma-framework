@@ -1,0 +1,16 @@
+{
+  "protocol": "implementation-footprint/v1",
+  "targetKey": "issue:intra-phase-dependency",
+  "origin": "plan",
+  "planFingerprint": "0703e989",
+  "phase": "D-merge",
+  "nextStep": "merge.execute",
+  "clusters": [
+    ".claude.hooks.validation"
+  ],
+  "paths": [
+    ".claude/hooks/validation/validate-handoff-schema.ts"
+  ],
+  "separations": [],
+  "recordedAt": "2026-08-11T15:24:44.707Z"
+}

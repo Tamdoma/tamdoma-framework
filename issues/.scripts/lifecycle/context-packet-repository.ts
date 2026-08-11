@@ -49,7 +49,8 @@ import {
   contentDigest,
   diffFingerprint,
   nodeRecoveryEvidenceEffects,
-  observeChangedFiles
+  observeChangedFiles,
+  pathContentDigest
 } from '../task-recovery/recovery-fingerprint';
 import type { ChangedFileDigest } from '../task-recovery/recovery-fingerprint';
 import type { TaskRecoveryPacket } from '../task-recovery/recovery-model';
@@ -154,10 +155,6 @@ export function buildDeltaVerifierPacketForTarget(request: {
   });
 }
 
-function fileDigest(absolutePath: string): string {
-  return fs.existsSync(absolutePath) ? contentDigest(fs.readFileSync(absolutePath)) : ABSENT_CONTENT_DIGEST;
-}
-
 function readArtifact(
   controlRoot: string,
   repoPath: string,
@@ -218,7 +215,7 @@ function planMarkdown(planArtifact: ContextPacketArtifact | undefined): string {
 function groundingAnchors(controlRoot: string, markdown: string): readonly ContextPacketGroundingAnchor[] {
   return parseGroundingAnchorRows(markdown).map((row) => ({
     ...row,
-    hash: fileDigest(path.join(controlRoot, row.path))
+    hash: pathContentDigest(path.join(controlRoot, row.path))
   }));
 }
 

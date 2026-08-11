@@ -3,7 +3,9 @@
 import { spawn } from 'child_process';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
+import * as path from 'path';
 import { readConfig, resolveControlRoot, type IssuesConfig } from '../lifecycle.ts';
+import { LauncherExecutionError, launchAgent } from '../launch-agent-adapter';
 import type { PostconditionEvidence, QueuedMergeTarget } from './merge-drain-model';
 import type { MergeLockOwner } from './merge-policy';
 import {
@@ -19,7 +21,6 @@ import {
   MERGER_AGENT_EFFORT,
   MERGER_AGENT_MODEL,
   MERGER_AGENT_RUNTIME,
-  MERGER_TAB_LABEL,
   comparableAbsolutePath,
   parseHerdrSnapshot,
   validateDrainTemplates
@@ -230,26 +231,20 @@ export function createSpawnHerdrConnector(
       );
     },
     startAgent: async (paneId, timeoutMs) => {
-      await run(
-        [
-          'agent',
-          'start',
-          MERGER_TAB_LABEL,
-          '--kind',
-          MERGER_AGENT_RUNTIME,
-          '--pane',
+      try {
+        await launchAgent({
+          bunPath: process.execPath,
+          launcherPath: path.resolve(import.meta.dir, '..', 'launch-agent.ts'),
           paneId,
-          '--timeout',
-          String(timeoutMs),
-          '--',
-          '--model',
-          MERGER_AGENT_MODEL,
-          '--effort',
-          MERGER_AGENT_EFFORT
-        ],
-        paneId,
-        timeoutMs
-      );
+          runtime: MERGER_AGENT_RUNTIME,
+          nativeArgs: ['--model', MERGER_AGENT_MODEL, '--effort', MERGER_AGENT_EFFORT],
+          timeoutMs: timeoutMs + 5_000,
+          spawn: spawnEffect
+        });
+      } catch (error) {
+        if (!(error instanceof LauncherExecutionError)) throw error;
+        throw new HerdrTransportError({ ...error.context, target: paneId });
+      }
     },
     waitSettled: async (target, timeoutMs) => {
       await run(agentWaitArguments(target, timeoutMs), target, timeoutMs);

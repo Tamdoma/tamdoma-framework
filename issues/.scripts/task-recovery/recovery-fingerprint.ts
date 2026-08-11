@@ -25,6 +25,16 @@ export function contentDigest(bytes: Buffer): string {
   return `${DIFF_FINGERPRINT_ALGORITHM}:${createHash(DIFF_FINGERPRINT_ALGORITHM).update(bytes).digest('hex')}`;
 }
 
+// A grounding anchor may name a directory surface (a deploy tree, a payload root). Its digest is
+// the sorted entry listing: the anchor flags a reopen when the tree's membership changes, without
+// the recursive read a content hash would need.
+export function pathContentDigest(absolutePath: string): string {
+  if (!fs.existsSync(absolutePath)) return ABSENT_CONTENT_DIGEST;
+  return fs.statSync(absolutePath).isDirectory()
+    ? contentDigest(Buffer.from(JSON.stringify(fs.readdirSync(absolutePath).sort()), 'utf8'))
+    : contentDigest(fs.readFileSync(absolutePath));
+}
+
 // Ordered by path so the fingerprint is a property of the worktree state, not of the order git
 // happened to report it in. A file git no longer reports is simply not in the list; a reported file
 // that no longer exists on disk (a deletion) contributes the absent sentinel.

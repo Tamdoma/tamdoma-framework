@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
+import * as path from 'path';
 import * as yaml from 'js-yaml';
-import type { RunStatusToken } from './lifecycle-model';
+import type { IssuePhase, RunStatusToken } from './lifecycle-model';
 import type { VersionedRunStatus } from './run-status-model';
 import type { YamlMap } from './run-status-protocol';
 import type { RunStatusLocator, RunStatusMigrateResult, RunStatusTarget } from './repository-discovery';
@@ -55,8 +56,7 @@ export function migrateRunStatus(target: RunStatusTarget): RunStatusMigrateResul
     }
     if (verdict.verdict === 'unsupported-future') return runStatusVerdictRead(lockedTarget, verdict);
     if (verdict.verdict === 'malformed') {
-      const repaired =
-        repairStrandedApprovalRunStatus(lockedTarget, raw) ?? repairMergeHoldRouteBackRunStatus(lockedTarget, raw);
+      const repaired = repairMalformedRunStatus(lockedTarget, raw);
       return repaired === undefined
         ? runStatusVerdictRead(lockedTarget, verdict)
         : finalizeRunStatusMigration(lockedTarget, repaired);
@@ -120,6 +120,77 @@ export function repairMergeHoldRouteBackRunStatus(
   const candidateRaw = yaml.dump({ ...retained, records, next_step: 'repair.execute' });
   const candidateVerdict = judgeRunStatus(candidateRaw, target.repoPath, runStatusJudgeContext(target));
   return candidateVerdict.verdict === 'current' ? candidateVerdict.status : undefined;
+}
+
+export function repairMalformedRunStatus(target: RunStatusTarget, raw: string): VersionedRunStatus | undefined {
+  return (
+    repairStrandedApprovalRunStatus(target, raw) ??
+    repairMergeHoldRouteBackRunStatus(target, raw) ??
+    repairStrandedUnifiedSynthesizeRunStatus(target, raw)
+  );
+}
+
+// The unified synthesis pass transitions before its closing status-record — the one consult pass
+// that does — so a pass that runs `transition I-synth -> I-ready` without recording
+// `unified.synthesize: complete` strands `next_step: unified.synthesize` in a phase that no longer
+// admits it. The stranding is provable from durable evidence alone: the phase says the transition
+// ran, the classify record says the escalation gate passed, and the combined plan exists on disk.
+// The repair completes the missing record and rotates to execution — the only gate outcome a
+// target already at `I-ready` can be on.
+export function repairStrandedUnifiedSynthesizeRunStatus(
+  target: RunStatusTarget,
+  raw: string
+): VersionedRunStatus | undefined {
+  if (target.phase !== 'I-ready') return undefined;
+  const record = loadRunStatusMapForRepair(target, raw);
+  if (record?.next_step !== 'unified.synthesize') return undefined;
+  const records = unifiedStrandedSynthesisRecords(record);
+  if (records === undefined) return undefined;
+  if (!fs.existsSync(path.join(path.dirname(target.filePath), 'implementation', 'plan.md'))) return undefined;
+  const candidateRaw = yaml.dump({
+    ...record,
+    records: { ...records, 'unified.synthesize': 'complete' },
+    next_step: 'implementation.execute'
+  });
+  const candidateVerdict = judgeRunStatus(candidateRaw, target.repoPath, runStatusJudgeContext(target));
+  return candidateVerdict.verdict === 'current' ? candidateVerdict.status : undefined;
+}
+
+function unifiedStrandedSynthesisRecords(record: YamlMap): YamlMap | undefined {
+  const records = record.records;
+  if (typeof records !== 'object' || records === null || Array.isArray(records)) return undefined;
+  return records['unified.escalation.classify'] === 'not-required' && records['unified.synthesize'] === undefined
+    ? records
+    : undefined;
+}
+
+// Preflight for phase transitions: judge the run status as it would read at the target phase and
+// refuse, before `state.yaml` changes, any transition whose result would be malformed with no
+// repair candidate — the post-transition reconcile could not heal it, and the CLI's own mutation
+// floor would then refuse every repair, leaving hand-editing as the only exit. A malformed result
+// a repair candidate covers is allowed through: the reconcile that follows the phase write heals
+// it durably.
+export function assertPhaseTransitionKeepsRunStatusDrivable(
+  execRoot: string,
+  locator: RunStatusLocator,
+  toPhase: IssuePhase
+): void {
+  const target = resolveRunStatusTarget({ execRoot, locator });
+  if (!fs.existsSync(target.filePath)) return;
+  const projected: RunStatusTarget = { ...target, phase: toPhase, resolved: { ...target.resolved, phase: toPhase } };
+  const raw = fs.readFileSync(projected.filePath, 'utf8');
+  const verdict = judgeRunStatus(raw, projected.repoPath, runStatusJudgeContext(projected));
+  if (verdict.verdict !== 'malformed' || repairMalformedRunStatus(projected, raw) !== undefined) return;
+  throw new Error(
+    `Refusing phase transition that would strand the run status ${JSON.stringify({
+      target: projected.repoPath,
+      fromPhase: target.phase,
+      toPhase,
+      diagnostic: verdict.diagnostic,
+      remedy:
+        "record the pass's closing status-record (or status-write a successor the target phase admits) before transitioning"
+    })}`
+  );
 }
 
 function loadRunStatusMapForRepair(target: RunStatusTarget, raw: string): YamlMap | undefined {

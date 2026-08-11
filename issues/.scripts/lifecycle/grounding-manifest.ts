@@ -6,7 +6,7 @@ import { BoundaryParseError } from './boundary-error';
 import { readConfig } from './config-state-codec';
 import type { ContextPacketGroundingAnchor, ContextPacketPhaseFolder } from './context-packet-model';
 import { parseDocCodeTensions, parseGroundingAnchorRows } from './grounding-scan';
-import { ABSENT_CONTENT_DIGEST, contentDigest } from '../task-recovery/recovery-fingerprint';
+import { contentDigest, pathContentDigest } from '../task-recovery/recovery-fingerprint';
 
 // The grounding both positions did, recorded once and keyed by the revision it was done against.
 // Every later pass of the phase compares its own live anchor hashes with the ones recorded here and
@@ -188,10 +188,6 @@ export function readGroundingManifest(request: {
   return parseGroundingManifest(fs.readFileSync(filePath, 'utf8'), path.basename(filePath));
 }
 
-function fileDigest(absolutePath: string): string {
-  return fs.existsSync(absolutePath) ? contentDigest(fs.readFileSync(absolutePath)) : ABSENT_CONTENT_DIGEST;
-}
-
 export interface GroundingManifestRecordRequest {
   controlRoot: string;
   targetKey: string;
@@ -225,11 +221,11 @@ function observeManifest(request: GroundingManifestRecordRequest): GroundingMani
         ? []
         : [...(grounding.index === undefined ? [] : [grounding.index]), ...(grounding.docs ?? [])].map((docPath) => ({
             path: docPath,
-            hash: fileDigest(path.join(request.controlRoot, docPath))
+            hash: pathContentDigest(path.join(request.controlRoot, docPath))
           })),
     anchors: parseGroundingAnchorRows(planMarkdown).map((row) => ({
       ...row,
-      hash: fileDigest(path.join(request.controlRoot, row.path))
+      hash: pathContentDigest(path.join(request.controlRoot, row.path))
     })),
     tensions: parseDocCodeTensions(planMarkdown),
     recordedAt: request.now()

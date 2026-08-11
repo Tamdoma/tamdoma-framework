@@ -233,7 +233,10 @@ export async function benchOnError(
     resume: { kind: 'pair-context', value: `error|${key}` },
     kind: 'error',
     headAtBench,
-    retryable: error instanceof CommandExecutionError,
+    // pair-evidence-absent reads live registry state that can blip for seconds (e.g. a claude
+    // pane mid-clear has no registered agent_session); without the cooldown retry such a bench
+    // holds until the control-root head moves, which on a quiet main is indefinite.
+    retryable: error instanceof CommandExecutionError || reason === 'pair-evidence-absent',
     benchedAt: Date.parse(effects.now()),
     retries: prior !== undefined && prior.key === key ? prior.retries : 0
   });

@@ -31,12 +31,17 @@ orchestrator:
     implementation_synth: auto
     merge: operator-release
   prompts:
+    unified_position: '{skill} {target_path} slot {slot}'
+    unified_rebuttal: '{skill} {target_path} slot {slot}'
+    unified_escalation_classify: '{skill} {target_path} slot {slot}'
+    unified_synthesize: '{skill} {target_path} slot {slot}'
     planning_position: '{skill} {target_path} slot {slot}'
     planning_rebuttal_round1: '{skill} {target_path} slot {slot}'
     planning_rebuttal_round2_classify: '{skill} {target_path} slot {slot}'
     planning_rebuttal_round2: '{skill} {target_path} slot {slot}'
     planning_synthesize: '{skill} {target_path} slot {slot}'
     implementation_position: '{skill} {target_path} slot {slot}'
+    implementation_rebuttal_round1_classify: '{skill} {target_path} slot {slot}'
     implementation_rebuttal_round1: '{skill} {target_path} slot {slot}'
     implementation_rebuttal_round2_classify: '{skill} {target_path} slot {slot}'
     implementation_rebuttal_round2: '{skill} {target_path} slot {slot}'

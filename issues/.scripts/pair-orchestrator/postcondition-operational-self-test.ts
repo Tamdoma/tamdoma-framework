@@ -123,6 +123,17 @@ export async function runErrorBenchConstructionSelfTests(): Promise<void> {
     operational.benched.get('wX:t2')?.retryable === false,
     'expected a refusal with command evidence to remain non-retryable'
   );
+
+  const evidenceBlip = new OrchestratorRefusalError(
+    'pair-evidence-absent',
+    'Expected exactly one registry-visible claude pane for declared slot a, got 0'
+  );
+  await benchOnError('wX:t3', 'sample', evidenceBlip, 'D:\\repo', connector, harness.effects, operational);
+  const evidenceBench = operational.benched.get('wX:t3');
+  assert(
+    evidenceBench?.retryable === true && evidenceBench.retries === 0,
+    `expected a pair-evidence-absent refusal to construct an unspent retryable bench, got ${JSON.stringify(evidenceBench)}`
+  );
 }
 
 export async function runErrorBenchHoldSelfTests(): Promise<void> {

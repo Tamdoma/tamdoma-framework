@@ -22,6 +22,7 @@ import {
 } from '../run-status-store';
 import { reconcileMergeTarget } from '../merge-status-reconciliation';
 import {
+  assertPhaseTransitionKeepsRunStatusDrivable,
   migrateAllRunStatuses,
   migrateRunStatus,
   reconcileRunStatusAfterPhaseTransition
@@ -402,6 +403,7 @@ export function runIssueTransitionCli(args: string[], transition: TransitionCliC
   const message = parseMessage(args, 'Usage: lifecycle.ts transition issue <slug> <to-phase> --message <message>');
   if (args.length !== 6 || args[1] !== 'issue' || !isIssuePhase(args[3]))
     throw new Error('Usage: lifecycle.ts transition issue <slug> <to-phase> --message <message>');
+  assertPhaseTransitionKeepsRunStatusDrivable(transition.controlRoot, { target: 'issue', slug: args[2] }, args[3]);
   writeIssuePhase(transition.controlRoot, args[2], args[3]);
   reconcileRunStatusAfterPhaseTransition(transition.controlRoot, { target: 'issue', slug: args[2] });
   commitCheckpoint(transition.controlRoot, [normalizeRepoPath(issueDir(transition.controlConfig, args[2]))], message);
@@ -416,6 +418,11 @@ export function runSeriesTransitionCli(args: string[], transition: TransitionCli
   );
   if (args.length !== 7 || args[1] !== 'series' || !isIssuePhase(args[4]))
     throw new Error('Usage: lifecycle.ts transition series <series> <leaf> <to-phase> --message <message>');
+  assertPhaseTransitionKeepsRunStatusDrivable(
+    transition.controlRoot,
+    { target: 'series', series: args[2], leaf: args[3] },
+    args[4]
+  );
   transitionSeriesLeaf(transition.controlRoot, transition.controlConfig, args[2], args[3], args[4]);
   reconcileRunStatusAfterPhaseTransition(transition.controlRoot, { target: 'series', series: args[2], leaf: args[3] });
   const seriesStateRepoPath = normalizeRepoPath(path.join(seriesDir(transition.controlConfig, args[2]), 'state.yaml'));

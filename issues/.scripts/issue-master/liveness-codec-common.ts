@@ -244,9 +244,12 @@ export function parseDriverOutcomeSummary(value: JsonValue, field: string): Driv
     `${field}.outcome`
   );
   const commonKeys = ['targetKey', 'phase', 'nextStep', 'exitClass', 'outcome', 'reference', 'repeatCount'] as const;
+  // observedAt entered the summary after states were already persisted without it; a summary
+  // missing the key parses as age-unknown ('') rather than failing the whole state read.
+  const observedKeys = 'observedAt' in record ? ([...commonKeys, 'observedAt'] as const) : commonKeys;
   assertExactKeys(
     record,
-    outcome === 'suppressed' ? [...commonKeys, 'reason'] : [...commonKeys, 'startEvidence'],
+    outcome === 'suppressed' ? [...observedKeys, 'reason'] : [...observedKeys, 'startEvidence'],
     field
   );
   const common = {
@@ -259,7 +262,8 @@ export function parseDriverOutcomeSummary(value: JsonValue, field: string): Driv
     ),
     exitClass: asString(required(record, 'exitClass', field), `${field}.exitClass`),
     reference: asString(required(record, 'reference', field), `${field}.reference`),
-    repeatCount: asNumber(required(record, 'repeatCount', field), `${field}.repeatCount`)
+    repeatCount: asNumber(required(record, 'repeatCount', field), `${field}.repeatCount`),
+    observedAt: 'observedAt' in record ? asString(required(record, 'observedAt', field), `${field}.observedAt`) : ''
   };
   return outcome === 'suppressed'
     ? { ...common, outcome, reason: asString(required(record, 'reason', field), `${field}.reason`) }

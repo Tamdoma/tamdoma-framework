@@ -27,6 +27,15 @@ const WIP_ACTION_FAMILIES: Readonly<Partial<Record<SemanticPromptKey, string>>> 
   check_review: 'review'
 };
 
+// The guarded semantic key a footprint's own recorded next step would spend, so the policy can ask
+// whether an owner it is about to wait behind is itself waiting. Any other step means the owner can
+// progress without this guard's permission.
+const WIP_GUARDED_STEPS: Readonly<Partial<Record<DriverRunStatusToken, SemanticPromptKey>>> = {
+  'implementation.execute': 'implementation_execute',
+  'repair.execute': 'repair_execute',
+  'check.review': 'check_review'
+};
+
 export function wipGuardedKey(semanticKey: SemanticPromptKey): boolean {
   return WIP_GUARDED_KEYS.includes(semanticKey);
 }
@@ -79,41 +88,85 @@ function firstByTargetKey<T extends { owner: ImplementationFootprint }>(candidat
   return [...candidates].sort((left, right) => left.owner.targetKey.localeCompare(right.owner.targetKey))[0];
 }
 
-// A queued pass waits behind exactly one owner — the lowest target key among those it overlaps — so
-// the queue is deterministic and the narration names one issue rather than a set.
+interface WipQueueCandidate extends WipQueueReason {
+  ownerFootprint: ImplementationFootprint;
+}
+
+// The single owner a guarded pass would wait behind — the lowest target key among those it overlaps,
+// on shared files first and shared clusters second — so the queue is deterministic and the narration
+// names one issue rather than a set.
+function queueCandidate(
+  self: ImplementationFootprint,
+  others: readonly ImplementationFootprint[]
+): WipQueueCandidate | undefined {
+  const owners = others.filter((other) => other.targetKey !== self.targetKey && footprintOwnsClusters(other));
+  const onPaths = firstByTargetKey(
+    owners
+      .map((owner) => ({ owner, paths: shared(self.paths, owner.paths) }))
+      .filter((candidate) => candidate.paths.length > 0)
+  );
+  if (onPaths !== undefined) {
+    return {
+      ownerFootprint: onPaths.owner,
+      owner: onPaths.owner.targetKey,
+      clusters: [...new Set(onPaths.paths.map(capabilityCluster))].sort(),
+      paths: onPaths.paths
+    };
+  }
+  // The cluster fallback compensates for prediction coarseness: a plan-origin footprint names a
+  // module it will touch without proving which files. Once both sides are observed worktree diffs,
+  // the path comparison above is exact — a cluster shared on disjoint observed files is not a
+  // contention surface, and the shared-logic merge hold remains the backstop for edits either
+  // repair adds later.
+  const onClusters = firstByTargetKey(
+    owners
+      .filter((owner) => self.origin !== 'worktree-diff' || owner.origin !== 'worktree-diff')
+      .map((owner) => ({ owner, clusters: shared(self.clusters, owner.clusters) }))
+      .filter(
+        (candidate) => candidate.clusters.length > 0 && !provenSeparate(self, candidate.owner, candidate.clusters)
+      )
+  );
+  return onClusters === undefined
+    ? undefined
+    : { ownerFootprint: onClusters.owner, owner: onClusters.owner.targetKey, clusters: onClusters.clusters, paths: [] };
+}
+
+// A queue is only worth joining when its owner can eventually release. An owner whose own recorded
+// next step is guarded and queues back into this issue — directly or through further owners — never
+// will: every member of that cycle owns clusters through `D-merge`, and the steps that reach
+// `D-merge` are exactly the ones being queued. The cycle is broken deterministically: the lowest
+// target key in it proceeds and every other member keeps waiting behind its owner. The shared-logic
+// merge hold stays as the merge-time backstop for the overlap the proceeding member then creates.
+function deadlocked(
+  self: ImplementationFootprint,
+  blocked: WipQueueCandidate,
+  others: readonly ImplementationFootprint[]
+): boolean {
+  const byTarget = new Map(others.map((footprint) => [footprint.targetKey, footprint]));
+  byTarget.set(self.targetKey, self);
+  const board = [...byTarget.values()];
+  const chain = [self.targetKey];
+  let current = blocked.ownerFootprint;
+  while (!chain.includes(current.targetKey)) {
+    chain.push(current.targetKey);
+    if (WIP_GUARDED_STEPS[current.nextStep] === undefined) return false;
+    const next = queueCandidate(current, board);
+    if (next === undefined) return false;
+    current = next.ownerFootprint;
+  }
+  if (current.targetKey !== self.targetKey) return false;
+  return [...chain].sort((left, right) => left.localeCompare(right))[0] === self.targetKey;
+}
+
 export function decideWipQueue(request: {
   semanticKey: SemanticPromptKey;
   self: ImplementationFootprint;
   others: readonly ImplementationFootprint[];
 }): WipDecision {
   if (!wipGuardedKey(request.semanticKey)) return { kind: 'proceed' };
-  const owners = request.others.filter(
-    (other) => other.targetKey !== request.self.targetKey && footprintOwnsClusters(other)
-  );
-  const onPaths = firstByTargetKey(
-    owners
-      .map((owner) => ({ owner, paths: shared(request.self.paths, owner.paths) }))
-      .filter((candidate) => candidate.paths.length > 0)
-  );
-  if (onPaths !== undefined) {
-    return {
-      kind: 'queue',
-      owner: onPaths.owner.targetKey,
-      clusters: [...new Set(onPaths.paths.map(capabilityCluster))].sort(),
-      paths: onPaths.paths
-    };
-  }
-  const onClusters = firstByTargetKey(
-    owners
-      .map((owner) => ({ owner, clusters: shared(request.self.clusters, owner.clusters) }))
-      .filter(
-        (candidate) =>
-          candidate.clusters.length > 0 && !provenSeparate(request.self, candidate.owner, candidate.clusters)
-      )
-  );
-  return onClusters === undefined
-    ? { kind: 'proceed' }
-    : { kind: 'queue', owner: onClusters.owner.targetKey, clusters: onClusters.clusters, paths: [] };
+  const blocked = queueCandidate(request.self, request.others);
+  if (blocked === undefined || deadlocked(request.self, blocked, request.others)) return { kind: 'proceed' };
+  return { kind: 'queue', owner: blocked.owner, clusters: blocked.clusters, paths: blocked.paths };
 }
 
 // Existing narration vocabulary, with the action family named so a queued review does not report

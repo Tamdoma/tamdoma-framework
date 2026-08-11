@@ -1,0 +1,39 @@
+{
+  "protocol": "bounded-qa/v1",
+  "verdict": "findings",
+  "reviewed_files": [
+    ".claude/docs/reference-index.md",
+    ".claude/hooks/tests/test-blueprint-output-declarations.ts",
+    ".claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts",
+    ".claude/skills/test-audit-technical-seo/subroutines/phases/whole-skill-crawl.md",
+    ".claude/workspaces/seo/blueprints/technical-seo-audit.md",
+    "issues/open/general-phase-output-directory-ownership.md",
+    "issues/open/output-directory-preexistence/implementation/plan.md"
+  ],
+  "reproduced_checks": [
+    { "id": "V-01", "result": "pass" },
+    { "id": "V-02", "result": "pass" },
+    { "id": "V-04", "result": "pass" },
+    { "id": "V-05", "result": "pass" },
+    { "id": "V-08", "result": "pass" }
+  ],
+  "findings": [
+    {
+      "id": "QA-01",
+      "severity": "advisory",
+      "checklist_ids": ["Execution Checklist 1.5"],
+      "surface": "issues/.scripts/package.json quality analyzers",
+      "evidence_locator": "V-06 and V-07",
+      "smallest_remedy": "Restore the package's referenced root analyzer and formatting inputs, then rerun quality; do not broaden this issue to supply them."
+    },
+    {
+      "id": "AQ-SIZE-01",
+      "severity": "advisory",
+      "checklist_ids": [],
+      "surface": ".claude/hooks/tests/test-blueprint-output-declarations.ts",
+      "evidence_locator": "Quality Self-Check",
+      "smallest_remedy": "Leave advisory unless promoted; extraction would add single-use helpers."
+    }
+  ],
+  "unchecked_items": ["Execution Checklist 1.5 dead-code analyzer clause"]
+}

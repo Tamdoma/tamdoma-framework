@@ -66,9 +66,19 @@ export {
   updatePersistedLivenessState
 } from './issue-master/liveness-persistence';
 export { observeBoard, observeStopBoard } from './issue-master/liveness-observation';
+export {
+  MONITOR_GUARD_RETIRED_EXIT_CODE,
+  classifyMonitorGuardLane,
+  evaluateMonitorGuard,
+  runMonitorGuardCli
+} from './issue-master/monitor-guard';
+export type { MonitorGuardLane, MonitorGuardVerdict } from './issue-master/monitor-guard';
 
 if (import.meta.main) {
-  if (process.argv.includes('--self-test')) {
+  if (process.argv[2] === 'monitor-guard') {
+    const { runMonitorGuardCli } = await import('./issue-master/monitor-guard');
+    process.exit(runMonitorGuardCli(process.argv.slice(3)));
+  } else if (process.argv.includes('--self-test')) {
     const { runSelfTest } = await import('./issue-master/liveness-self-test');
     await runSelfTest(import.meta.path);
   } else if (process.argv.some((argument) => argument.startsWith('--state-update-'))) {

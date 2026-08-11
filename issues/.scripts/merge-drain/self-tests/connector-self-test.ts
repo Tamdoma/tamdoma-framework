@@ -2,7 +2,7 @@
 
 import * as path from 'path';
 import { MERGER_AGENT_RUNTIME, MERGER_TAB_LABEL } from '../herdr-boundaries';
-import { HerdrTransportError, resolveDedicatedMerger } from '../merger-selection';
+import { HerdrTransportError, resolveDedicatedMerger, retryHerdr } from '../merger-selection';
 import type { SpawnResult } from '../repository-effects';
 import { assert, assertRejects, createSpawnHerdrConnector } from '../repository-effects';
 import { FakeConnector } from '../pure-self-tests';
@@ -15,6 +15,13 @@ async function runInjectedConnectorSelfTest(root: string): Promise<void> {
     'C:\\Tools\\herdr-preview.exe',
     (command, args): Promise<SpawnResult> => {
       spawnedCommands.push([command, ...args].join(' '));
+      if (args[0]?.endsWith('launch-agent.ts') === true) {
+        return Promise.resolve({
+          status: 0,
+          stdout: JSON.stringify({ pane_id: 'm', kind: 'claude', path: 'typed' }),
+          stderr: 'agent_pane_busy'
+        });
+      }
       return Promise.resolve({
         status: 0,
         stdout: JSON.stringify({
@@ -39,9 +46,34 @@ async function runInjectedConnectorSelfTest(root: string): Promise<void> {
   assert(
     spawnedCommands[0].startsWith('C:\\Tools\\herdr-preview.exe api snapshot') &&
       spawnedCommands[1].includes('tab create --workspace workspace-merge') &&
-      spawnedCommands[2] ===
-        'C:\\Tools\\herdr-preview.exe agent start merger --kind claude --pane m --timeout 1000 -- --model claude-opus-5[1m] --effort medium',
-    `expected connector factory to inject the Herdr binary path, workspace, and exact merger start command, got ${spawnedCommands.join('|')}`
+      spawnedCommands[2].includes('launch-agent.ts m claude -- --model claude-opus-5[1m] --effort medium') &&
+      spawnedCommands.length === 3,
+    `expected connector factory to use one launcher subprocess without a busy retry, got ${spawnedCommands.join('|')}`
+  );
+
+  let failedLauncherAttempts = 0;
+  const failedConnector = createSpawnHerdrConnector(
+    'herdr',
+    (_command, args): Promise<SpawnResult> => {
+      if (args[0]?.endsWith('launch-agent.ts') !== true) throw new Error(`Unexpected command ${args.join(' ')}`);
+      failedLauncherAttempts += 1;
+      return Promise.resolve({ status: 2, stdout: 'launcher-out', stderr: 'launcher-error' });
+    },
+    'workspace-merge'
+  );
+  const retryFixture = fakeDrainEffects(root, []);
+  const retryEffects = { ...retryFixture.effects, connector: failedConnector };
+  await assertRejects(async () => {
+    await retryHerdr(() => failedConnector.startAgent('m', 1_000), retryEffects);
+  }, 'launcher-error');
+  assert(
+    failedLauncherAttempts === 2 &&
+      retryFixture.warnings.length === 1 &&
+      retryFixture.warnings[0].target === 'm' &&
+      retryFixture.warnings[0].status === 2 &&
+      retryFixture.warnings[0].stdout === 'launcher-out' &&
+      retryFixture.warnings[0].stderr === 'launcher-error',
+    'expected launcher transport failure to warn with full context, retry once, and raise the final failure'
   );
 }
 

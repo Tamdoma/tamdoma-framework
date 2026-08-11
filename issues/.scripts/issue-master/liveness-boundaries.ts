@@ -325,7 +325,8 @@ export function latestCoverage(records: readonly DiagnosticsRecord[]): {
               outcome: record.outcome,
               reason: record.reason,
               reference: record.reference,
-              repeatCount: record.repeatCount
+              repeatCount: record.repeatCount,
+              observedAt: record.timestamp
             }
           : {
               targetKey: record.target,
@@ -335,7 +336,8 @@ export function latestCoverage(records: readonly DiagnosticsRecord[]): {
               outcome: record.outcome,
               startEvidence: record.startEvidence,
               reference: record.reference,
-              repeatCount: record.repeatCount
+              repeatCount: record.repeatCount,
+              observedAt: record.timestamp
             }
       );
       continue;

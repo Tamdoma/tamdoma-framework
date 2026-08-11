@@ -27,7 +27,7 @@ import { artifactRootRepoPath, resolveSeriesLeafArtifact } from '../repository-d
 import { isUuid } from '../run-status-boundaries';
 import { createProtocolPreservingRunStatus, resolveRunStatusTarget, runStatusTargetKey } from '../run-status-store';
 import { mutateRunStatus, pauseForRunStatusHook, writeDMergeCandidate } from '../merge-status-reconciliation';
-import { captureRecordedMergeCandidate, isDualMergeReady } from '../run-status-transitions';
+import { captureRecordedMergeCandidate, invalidateRunStatusNextStep, isDualMergeReady } from '../run-status-transitions';
 
 export function advanceDualMergeReadyPhase(target: RunStatusTarget, evidence: MergeCandidateEvidence): boolean {
   pauseForRunStatusHook('before-phase-advance');
@@ -80,12 +80,19 @@ export function writeRunStatusMergeVerdict(request: RunStatusMergeVerdictWriteRe
       capturedMergeCandidate = isDualMergeReady(mergeVerdicts)
         ? captureRecordedMergeCandidate(lockedTarget)
         : undefined;
-      return createProtocolPreservingRunStatus(
-        current,
-        isDualMergeReady(mergeVerdicts) ? 'merge.park' : current.next_step,
-        current.records,
-        mergeVerdicts
-      );
+      if (isDualMergeReady(mergeVerdicts))
+        return createProtocolPreservingRunStatus(current, 'merge.park', current.records, mergeVerdicts);
+      // A settled check cycle with any not-yet-merge-ready verdict routes to
+      // repair; leaving next_step at check.review strands the driver on a
+      // stale stage with no dispatchable action.
+      return mergeVerdicts.a !== undefined && mergeVerdicts.b !== undefined
+        ? createProtocolPreservingRunStatus(
+            current,
+            'repair.execute',
+            invalidateRunStatusNextStep(current, 'repair.execute').records,
+            mergeVerdicts
+          )
+        : createProtocolPreservingRunStatus(current, current.next_step, current.records, mergeVerdicts);
     },
     afterWrite: (lockedTarget, written) => {
       const mergeVerdicts = written.merge_verdicts;
