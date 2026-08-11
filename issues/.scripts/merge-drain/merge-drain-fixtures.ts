@@ -33,6 +33,21 @@ const FAKE_DRAIN_TEMPLATES = {
   sharedLogicHold: 'Target held; continuing drain for {target}: {reason}'
 };
 
+function fakeReadFresh(state: FakeDrainState): MergeDrainEffects['readFresh'] {
+  return (target) =>
+    state.mergedTargets.has(target.identity)
+      ? { phase: null, runStatus: { kind: 'absent' }, worktree: null }
+      : {
+          phase: 'D-merge',
+          runStatus: {
+            kind: 'current',
+            nextStep: 'merge.execute',
+            mergeVerdicts: { a: 'merge-ready', b: 'merge-ready' }
+          },
+          worktree: { name: target.worktreeName, path: target.worktreePath, branch: target.branch }
+        };
+}
+
 function createFakeDrainEffects(
   root: string,
   entries: readonly QueuedMergeTarget[],
@@ -86,18 +101,7 @@ function createFakeDrainEffects(
       state.lockReleases += 1;
     },
     discover: (releaseId, createdAt) => freezeMergeSnapshot(entries, releaseId, createdAt),
-    readFresh: (target) =>
-      state.mergedTargets.has(target.identity)
-        ? { phase: null, runStatus: { kind: 'absent' }, worktree: null }
-        : {
-            phase: 'D-merge',
-            runStatus: {
-              kind: 'current',
-              nextStep: 'merge.execute',
-              mergeVerdicts: { a: 'merge-ready', b: 'merge-ready' }
-            },
-            worktree: { name: target.worktreeName, path: target.worktreePath, branch: target.branch }
-          },
+    readFresh: fakeReadFresh(state),
     releasePark: (target) => {
       state.fakeEvents.push(`release-park:${target.identity}`);
     },
@@ -203,6 +207,44 @@ export function runConsumedSeedRestorationSelfTest(root: string): void {
   assert(
     laneCanContinue(successfulMerge, restoration),
     'expected a consumed untracked seed to stay inside the target-owned merge boundary'
+  );
+}
+
+export function runVolatileRunStateRestorationSelfTest(root: string): void {
+  const repositoryRoot = path.join(root, 'volatile-run-state');
+  const issueDirectory = path.join(repositoryRoot, 'issues', 'open', 'volatile');
+  const runDirectory = path.join(repositoryRoot, 'issues', 'run', 'issue-master');
+  fs.mkdirSync(issueDirectory, { recursive: true });
+  fs.mkdirSync(runDirectory, { recursive: true });
+  fs.writeFileSync(path.join(issueDirectory, 'state.yaml'), 'slug: volatile\nphase: D-merge\n');
+  fs.writeFileSync(path.join(runDirectory, 'liveness.json'), '{"observedAt":"before"}\n');
+  execFileSync('git', ['init', '-b', 'main', repositoryRoot], { stdio: 'ignore' });
+  execFileSync('git', ['-C', repositoryRoot, 'config', 'user.email', 'fixture@example.com']);
+  execFileSync('git', ['-C', repositoryRoot, 'config', 'user.name', 'Fixture']);
+  execFileSync('git', ['-C', repositoryRoot, 'add', '.']);
+  execFileSync('git', ['-C', repositoryRoot, 'commit', '-m', 'volatile baseline'], { stdio: 'ignore' });
+  const entry = fixtureStandalone('volatile', 1_000);
+  const baseline = captureLaneBaseline(repositoryRoot, entry.target);
+  fs.writeFileSync(path.join(runDirectory, 'liveness.json'), '{"observedAt":"after"}\n');
+  fs.mkdirSync(path.join(repositoryRoot, 'issues', 'run', 'session'), { recursive: true });
+  fs.writeFileSync(path.join(repositoryRoot, 'issues', 'run', 'session', 'log.jsonl'), '{"event":"churn"}\n');
+  fs.rmSync(issueDirectory, { recursive: true });
+  execFileSync('git', ['-C', repositoryRoot, 'add', '--', 'issues/open']);
+  execFileSync('git', ['-C', repositoryRoot, 'commit', '-m', 'merge consumed the target'], { stdio: 'ignore' });
+  const restoration = compareLaneRestoration(baseline, captureLaneBaseline(repositoryRoot, entry.target));
+  const successfulMerge = classifyPostcondition(
+    entry.target,
+    baseEvidence({ worktreePresent: false, branch: 'merged', issueRootPresent: false })
+  );
+  assert(
+    laneCanContinue(successfulMerge, restoration),
+    'expected concurrent machinery run-state churn to stay outside the restoration boundary'
+  );
+  fs.writeFileSync(path.join(repositoryRoot, 'stray.txt'), 'residue\n');
+  const strayRestoration = compareLaneRestoration(baseline, captureLaneBaseline(repositoryRoot, entry.target));
+  assert(
+    !laneCanContinue(successfulMerge, strayRestoration),
+    'expected non-run-state residue to still fail restoration'
   );
 }
 

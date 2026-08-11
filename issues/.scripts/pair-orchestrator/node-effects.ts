@@ -29,11 +29,17 @@ import type {
 import type { TranscriptSource } from './transcript-policy';
 import { captureWatchSourceSnapshot } from './watch-sources';
 
-export function createNodeHostEffects(socketPath: string, execRoot: string, workspaceId: string): HostEffects {
+export function createNodeHostEffects(
+  socketPath: string,
+  execRoot: string,
+  workspaceId: string,
+  paneId: string
+): HostEffects {
   return {
     execute: executeCommand,
     spawnRelease: (request): Promise<ReleaseLaunch> => spawnReleaseProcess(request),
     readText: (filePath): Promise<string> => fs.promises.readFile(filePath, 'utf8'),
+    listDirectory: (directory): Promise<readonly string[]> => fs.promises.readdir(directory),
     readWatchSources: captureWatchSourceSnapshot,
     appendText: (filePath, content): Promise<void> => fs.promises.appendFile(filePath, content, 'utf8'),
     fileExists: (filePath): Promise<boolean> => Promise.resolve().then(() => fs.existsSync(filePath)),
@@ -67,7 +73,8 @@ export function createNodeHostEffects(socketPath: string, execRoot: string, work
       Promise.resolve().then(() => readConfig(execRoot).orchestrator),
     discoverMergeQueueSummary: (controlRoot): Promise<MergeQueueSummary> =>
       Promise.resolve().then(() => discoverMergeQueueSummary(controlRoot, readConfig(controlRoot))),
-    initializeDiagnosticsRun: (diagnosticsRoot): DiagnosticsRun => initializeDiagnosticsRun(diagnosticsRoot, workspaceId),
+    initializeDiagnosticsRun: (diagnosticsRoot): DiagnosticsRun =>
+      initializeDiagnosticsRun(diagnosticsRoot, workspaceId),
     async makeDirectoryExclusive(directory: string): Promise<boolean> {
       try {
         await fs.promises.mkdir(directory);
@@ -87,6 +94,7 @@ export function createNodeHostEffects(socketPath: string, execRoot: string, work
     temporaryDirectory: os.tmpdir(),
     socketPath,
     workspaceId,
+    paneId,
     execRoot,
     subscribeControls,
     log: console.log,

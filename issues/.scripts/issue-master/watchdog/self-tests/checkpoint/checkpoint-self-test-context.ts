@@ -6,6 +6,11 @@ import {
   type CheckpointContextRotationState
 } from '../../../../checkpoint-context-rotation';
 import type { observeBoard } from '../../../../issue-master-liveness';
+import {
+  parseIssueMasterMonitorEpochState,
+  writeIssueMasterMonitorEpochState,
+  type MonitorEpochState
+} from '../../../monitor-epochs';
 import { type DriverObservation, type LivenessState, type TransportState } from '../../../../issue-master-liveness';
 import { type ActivePairTarget, type IssuesConfig, type PresentRunStatusRead } from '../../../../lifecycle';
 import {
@@ -42,6 +47,7 @@ interface RunCaseRequest {
   freshStatusAbsent?: boolean;
   freshNextStep?: PresentRunStatusRead['status']['next_step'];
   initialNextStep?: PresentRunStatusRead['status']['next_step'];
+  monitorEpochState?: MonitorEpochState;
   pairFile?: Required<PairFile>;
   records: PresentRunStatusRead['status']['records'];
   replacementSessionId?: string;
@@ -129,14 +135,18 @@ function fixtureConfig(): IssuesConfig {
 }
 
 function initialExtensions(request: RunCaseRequest): LivenessState['extensions'] {
-  return request.checkpointState === undefined
-    ? {
-        checkpoint_context_rotation: {
-          protocol: 'checkpoint-context-rotation/v1',
-          trackers: { 'issue:checkpoint-fixture|a': { observedRecords: [], sessionId: 'session-a1', stage: null } }
+  const checkpointExtensions =
+    request.checkpointState === undefined
+      ? {
+          checkpoint_context_rotation: {
+            protocol: 'checkpoint-context-rotation/v1',
+            trackers: { 'issue:checkpoint-fixture|a': { observedRecords: [], sessionId: 'session-a1', stage: null } }
+          }
         }
-      }
-    : writeCheckpointContextRotationState({}, request.checkpointState);
+      : writeCheckpointContextRotationState({}, request.checkpointState);
+  return request.monitorEpochState === undefined
+    ? checkpointExtensions
+    : writeIssueMasterMonitorEpochState(checkpointExtensions, request.monitorEpochState);
 }
 
 function snapshotResponse(environment: CaseEnvironment, request: RunCaseRequest, runtime: CaseRuntime): string {
@@ -268,6 +278,7 @@ async function runCheckpointCase(environment: CaseEnvironment, request: RunCaseR
   const state = checkpointLivenessState(
     request.driver ?? {
       coverage: [],
+      outcomes: [],
       cursor: null,
       kind: 'absent',
       pid: null,
@@ -285,7 +296,11 @@ async function runCheckpointCase(environment: CaseEnvironment, request: RunCaseR
     host: createHost(environment, request, runtime, counts),
     updater: memory.updater
   });
-  return { counts, state: parseCheckpointContextRotationState(result.extensions) };
+  return {
+    counts,
+    epochs: parseIssueMasterMonitorEpochState(result.extensions),
+    state: parseCheckpointContextRotationState(result.extensions)
+  };
 }
 
 function parsedFixtureStatus(records: PresentRunStatusRead['status']['records']): VersionedParsedRunStatus {

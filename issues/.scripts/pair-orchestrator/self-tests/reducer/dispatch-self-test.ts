@@ -17,6 +17,12 @@ import {
   statusFixtureV3
 } from '../../self-test-fixtures';
 import { assert } from '../../test-harness';
+import { assertWarmChainMarks } from './warm-chain-self-test';
+import {
+  assertClassificationRecordProgress,
+  assertCombinedClassifySynthesisDispatch,
+  assertImplementationRebuttalGateDispatch
+} from './rebuttal-gate-self-test';
 export function runDispatchReducerSelfTests(pair: DiscoveredPair, covered: Set<RefusalClass>): void {
   const pending = parseArtifactState(baseArtifactSources(), statusFixture('planning.position.a'));
   const complete = parseArtifactState(
@@ -32,6 +38,7 @@ export function runDispatchReducerSelfTests(pair: DiscoveredPair, covered: Set<R
   assertRecoveryRouteDispatch(complete);
   assertRecoveryIdentity();
   assertRecoveryOperatorGate(complete);
+  assertWarmChainMarks(pending);
 }
 
 function assertActionClassification(complete: ReturnType<typeof parseArtifactState>): void {
@@ -46,6 +53,7 @@ function assertActionClassification(complete: ReturnType<typeof parseArtifactSta
       status: statusFixture(token, undefined, completeRecords()),
       artifacts: complete,
       implementationSynthGate: 'operator',
+      implementationRebuttalGate: 'always',
       rebuttalRounds: 'auto'
     });
   }
@@ -65,6 +73,7 @@ function assertPositionDispatch(
     status: statusFixture('planning.position.a'),
     artifacts: pending,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -80,6 +89,7 @@ function assertPositionDispatch(
     status: statusFixture('planning.position.b'),
     artifacts: planningAComplete,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -93,6 +103,7 @@ function assertPositionDispatch(
     status: statusFixture('planning.rebuttal.round1.a'),
     artifacts: pending,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -105,6 +116,7 @@ function assertPositionDispatch(
     status: statusFixture('planning.position.a', undefined, completeRecords()),
     artifacts: complete,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -118,6 +130,7 @@ function assertPositionDispatch(
     status: statusFixture('planning.rebuttal.round1.a', undefined, completeRecords()),
     artifacts: complete,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -149,6 +162,7 @@ function assertPlanningRebuttalDispatch(pair: DiscoveredPair): void {
     status: statusFixture('planning.rebuttal.round1.a'),
     artifacts: stalePlanningJoin,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -164,6 +178,7 @@ function assertPlanningRebuttalDispatch(pair: DiscoveredPair): void {
     status: statusFixture('planning.rebuttal.round1.a'),
     artifacts: stalePlanningJoin,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 1
   });
 
@@ -197,6 +212,7 @@ function assertPlanningRebuttalDispatch(pair: DiscoveredPair): void {
     status: statusFixture('planning.rebuttal.round1.a'),
     artifacts: onePlanningRebuttal,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -224,6 +240,7 @@ function assertImplementationRebuttalDispatch(pair: DiscoveredPair): void {
     status: statusFixture('implementation.rebuttal.round1.b'),
     artifacts: staleImplementationJoin,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -239,6 +256,7 @@ function assertImplementationRebuttalDispatch(pair: DiscoveredPair): void {
     status: statusFixture('implementation.rebuttal.round1.b'),
     artifacts: staleImplementationJoin,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 1
   });
 
@@ -259,6 +277,9 @@ function assertImplementationRebuttalDispatch(pair: DiscoveredPair): void {
   });
 
   assertRepairLoopSynthesizeDispatch();
+  assertImplementationRebuttalGateDispatch();
+  assertCombinedClassifySynthesisDispatch();
+  assertClassificationRecordProgress();
 }
 
 function assertRepairLoopSynthesizeDispatch(): void {
@@ -279,6 +300,7 @@ function assertRepairLoopSynthesizeDispatch(): void {
     status: repairLoopStatus,
     artifacts: parseArtifactState(completeArtifactSources(), repairLoopStatus),
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 1
   });
 
@@ -295,13 +317,11 @@ function assertRepairLoopSynthesizeDispatch(): void {
     status: settledStatus,
     artifacts: parseArtifactState(completeArtifactSources(), settledStatus),
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 1
   });
 
-  assert(
-    settled.kind === 'stale',
-    'expected a substantive synthesize record without pending repair to stay stale'
-  );
+  assert(settled.kind === 'stale', 'expected a substantive synthesize record without pending repair to stay stale');
 }
 
 function assertCheckDispatch(complete: ReturnType<typeof parseArtifactState>): void {
@@ -310,6 +330,7 @@ function assertCheckDispatch(complete: ReturnType<typeof parseArtifactState>): v
     status: statusFixture('check.review', undefined, completeRecords()),
     artifacts: complete,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -326,6 +347,7 @@ function assertCheckDispatch(complete: ReturnType<typeof parseArtifactState>): v
     status: statusFixture('check.review', { a: 'merge-ready' }, completeRecords()),
     artifacts: complete,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -339,6 +361,7 @@ function assertCheckDispatch(complete: ReturnType<typeof parseArtifactState>): v
     status: statusFixture('check.review', { a: 'merge-ready', b: 'not-yet-merge-ready' }, completeRecords()),
     artifacts: complete,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -364,6 +387,7 @@ function assertRecoveryDispatch(complete: ReturnType<typeof parseArtifactState>)
     ),
     artifacts: complete,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -393,6 +417,7 @@ function assertRecoveryDispatch(complete: ReturnType<typeof parseArtifactState>)
     ),
     artifacts: complete,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -415,6 +440,7 @@ function assertRecoveryRouteDispatch(complete: ReturnType<typeof parseArtifactSt
     ),
     artifacts: complete,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -443,6 +469,7 @@ function assertRecoveryRouteDispatch(complete: ReturnType<typeof parseArtifactSt
     ),
     artifacts: complete,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -492,6 +519,7 @@ function assertRecoveryOperatorGate(complete: ReturnType<typeof parseArtifactSta
     ),
     artifacts: complete,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 

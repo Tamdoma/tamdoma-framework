@@ -22,10 +22,18 @@ import type {
   RunStatusRecordKey,
   RunStatusRecords,
   RunStatusV3Records,
+  RunStatusV4Records,
+  RunStatusV5Records,
   VersionedRunStatus
 } from '../run-status-model';
 import type { YamlMap, YamlNode } from '../run-status-protocol';
-import { RUN_STATUS_RECORD_KEYS, RUN_STATUS_SLOTS, legalRunStatusSuccessors } from '../run-status-protocol';
+import {
+  RUN_STATUS_PRE_V4_RECORD_KEYS,
+  RUN_STATUS_PRE_V5_RECORD_KEYS,
+  RUN_STATUS_RECORD_KEYS,
+  RUN_STATUS_SLOTS,
+  legalRunStatusSuccessors
+} from '../run-status-protocol';
 import type { RunStatusBlockLedgerReduction } from '../run-status-boundaries';
 import {
   assertRunStatusBlockResolution,
@@ -285,7 +293,7 @@ export function parseRunStatusV3RecordsForJudge(
   context: RunStatusJudgeContext
 ): RunStatusV3Records {
   const record = runStatusAsMap(value, field, runStatusFilePath, context);
-  assertRunStatusExactKeys(record, [...RUN_STATUS_RECORD_KEYS, 'blocked'], field, runStatusFilePath, context);
+  assertRunStatusExactKeys(record, [...RUN_STATUS_PRE_V4_RECORD_KEYS, 'blocked'], field, runStatusFilePath, context);
   if (record.blocked === undefined) {
     throwRunStatusContentError(
       runStatusFilePath,
@@ -295,7 +303,7 @@ export function parseRunStatusV3RecordsForJudge(
     );
   }
   return {
-    ...RUN_STATUS_RECORD_KEYS.reduce<RunStatusRecords>((records, key) => {
+    ...RUN_STATUS_PRE_V4_RECORD_KEYS.reduce<RunStatusRecords>((records, key) => {
       const entry = record[key];
       return entry === undefined
         ? records
@@ -303,6 +311,65 @@ export function parseRunStatusV3RecordsForJudge(
     }, {}),
     blocked: parseRunStatusBlockedLedgerForJudge(record.blocked, `${field}.blocked`, runStatusFilePath, context)
   };
+}
+
+// v4 and v5 both carry their whole record vocabulary plus an optional blocked ledger, so they
+// supersede every predecessor rather than branching the shape again. Only the allowed key list
+// separates them: a v4 file may not carry a unified-lane key.
+function parseRunStatusOptionallyBlockedRecordsForJudge(
+  ...[value, field, allowedKeys, runStatusFilePath, context]: [
+    YamlNode,
+    string,
+    readonly RunStatusRecordKey[],
+    string,
+    RunStatusJudgeContext
+  ]
+): RunStatusV4Records {
+  const record = runStatusAsMap(value, field, runStatusFilePath, context);
+  assertRunStatusExactKeys(record, [...allowedKeys, 'blocked'], field, runStatusFilePath, context);
+  return {
+    ...allowedKeys.reduce<RunStatusRecords>((records, key) => {
+      const entry = record[key];
+      return entry === undefined
+        ? records
+        : { ...records, [key]: runStatusRecordValue(key, entry, `${field}.${key}`, runStatusFilePath, context) };
+    }, {}),
+    ...(record.blocked === undefined
+      ? {}
+      : {
+          blocked: parseRunStatusBlockedLedgerForJudge(record.blocked, `${field}.blocked`, runStatusFilePath, context)
+        })
+  };
+}
+
+export function parseRunStatusV4RecordsForJudge(
+  value: YamlNode,
+  field: string,
+  runStatusFilePath: string,
+  context: RunStatusJudgeContext
+): RunStatusV4Records {
+  return parseRunStatusOptionallyBlockedRecordsForJudge(
+    value,
+    field,
+    RUN_STATUS_PRE_V5_RECORD_KEYS,
+    runStatusFilePath,
+    context
+  );
+}
+
+export function parseRunStatusV5RecordsForJudge(
+  value: YamlNode,
+  field: string,
+  runStatusFilePath: string,
+  context: RunStatusJudgeContext
+): RunStatusV5Records {
+  return parseRunStatusOptionallyBlockedRecordsForJudge(
+    value,
+    field,
+    RUN_STATUS_RECORD_KEYS,
+    runStatusFilePath,
+    context
+  );
 }
 
 export function parseLegacyRunStatusForJudge(

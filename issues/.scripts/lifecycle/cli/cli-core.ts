@@ -7,10 +7,17 @@ import {
   firstHandledCliOutcome,
   runAdvanceCli,
   runArtifactCli,
+  runBudgetCheckCli,
   runPairTargetsCli,
+  runGroundingManifestCli,
+  runPassContextCli,
+  runDeltaVerifierPacketCli,
+  runQaPacketCli,
   runPhaseCli,
   runResolveCli,
-  runStatusCli
+  runStatusCli,
+  runTokenReportCli,
+  runTokenRollUpCli
 } from '../lifecycle-cli';
 import { runTransitionCli } from '../transition-cli';
 
@@ -29,14 +36,21 @@ export function runCliCore(
     runPhaseCli(args, context),
     runResolveCli(args, context),
     runPairTargetsCli(args, context),
+    runPassContextCli(args, context),
+    runQaPacketCli(args, context),
+    runDeltaVerifierPacketCli(args, context),
+    runGroundingManifestCli(args, context),
     runArtifactCli(args, context),
+    runTokenReportCli(args, context),
+    runTokenRollUpCli(args, context),
+    runBudgetCheckCli(args, context),
     runStatusCli(args, context),
     runAdvanceCli(args, context),
     runTransitionCli(args, context)
   );
   if (outcome.handled) return outcome.exitCode;
   log(
-    'issues lifecycle module is inert; run with --self-test, --audit-bridge, phase, resolve, pair-targets, record-artifact, retire-artifact, status-read, status-migrate, status-migrate-all, reconcile-merge, status-write, status-record, status-verdict, open-block, resolve-block, transition, or advance <series> <leaf> <to-phase>'
+    'issues lifecycle module is inert; run with --self-test, --audit-bridge, phase, resolve, pair-targets, pass-context, qa-packet, delta-verifier-packet, grounding-manifest, record-artifact, retire-artifact, token-report, token-rollup, budget-check, status-read, status-migrate, status-migrate-all, reconcile-merge, status-write, status-record, status-verdict, open-block, resolve-block, transition, or advance <series> <leaf> <to-phase>'
   );
   return 0;
 }

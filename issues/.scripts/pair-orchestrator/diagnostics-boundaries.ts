@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import type { RecoverySemanticPromptKey, SemanticPromptKey } from '../lifecycle/execution-policy';
 import type { CommandRequest } from './command-boundaries';
 import { BoundaryParseError, CommandExecutionError, OrchestratorRefusalError } from './command-boundaries';
 import { parseDiagnosticsRecord, type CommandResult } from './diagnostics-rendering';
@@ -211,35 +212,10 @@ export function isAgentPromptStalledFailure(error: CommandExecutionError): boole
   );
 }
 
-export type SemanticPromptKey =
-  | 'planning_position'
-  | 'planning_rebuttal_round1'
-  | 'planning_rebuttal_round2_classify'
-  | 'planning_rebuttal_round2'
-  | 'planning_synthesize'
-  | 'implementation_position'
-  | 'implementation_rebuttal_round1'
-  | 'implementation_rebuttal_round2_classify'
-  | 'implementation_rebuttal_round2'
-  | 'implementation_synthesize'
-  | 'implementation_approve'
-  | 'fidelity_audit'
-  | 'fidelity_repair'
-  | 'implementation_execute'
-  | 'check_review'
-  | 'repair_execute';
-
-export type RecoverySemanticPromptKey =
-  | 'block_recovery_consult_round_planning'
-  | 'block_recovery_consult_round_implementation'
-  | 'block_recovery_plan_amendment_planning'
-  | 'block_recovery_plan_amendment_implementation';
-
-export type ConfiguredPromptKey =
-  | Exclude<SemanticPromptKey, 'implementation_approve'>
-  | RecoverySemanticPromptKey
-  | 'merge.execute'
-  | 'merge.shared-logic-hold';
+// The pair driver's vocabulary door for the semantic step keys. They are defined next to the
+// execution policy they key, in `lifecycle/execution-policy.ts`, so the lifecycle domain can resolve
+// a policy for a context packet without importing the pair driver.
+export type { ConfiguredPromptKey, RecoverySemanticPromptKey, SemanticPromptKey } from '../lifecycle/execution-policy';
 
 export const MERGE_LANE_PROMPT_KEYS = ['merge.execute', 'merge.shared-logic-hold'] as const;
 
@@ -303,6 +279,12 @@ export const RECOVERY_PROMPT_DEFAULTS: Readonly<Record<RecoverySemanticPromptKey
 ) as Readonly<Record<RecoverySemanticPromptKey, string>>;
 
 export type ArtifactAction =
+  | 'unified-position-a'
+  | 'unified-position-b'
+  | 'unified-rebuttal-a'
+  | 'unified-rebuttal-b'
+  | 'unified-escalation-classify'
+  | 'unified-synthesize'
   | 'planning-position-a'
   | 'planning-position-b'
   | 'planning-rebuttal-round1-a'
@@ -313,6 +295,7 @@ export type ArtifactAction =
   | 'planning-synthesize'
   | 'implementation-position-a'
   | 'implementation-position-b'
+  | 'implementation-rebuttal-round1-classify'
   | 'implementation-rebuttal-round1-a'
   | 'implementation-rebuttal-round1-b'
   | 'implementation-rebuttal-round2-classify'

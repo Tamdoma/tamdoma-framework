@@ -1,7 +1,13 @@
 #!/usr/bin/env bun
 
 import type { IssuePhase, RunStatusToken } from '../lifecycle-model';
-import { RUN_STATUS_PREDECESSOR_PROTOCOL, RUN_STATUS_PROTOCOL_V2, RUN_STATUS_PROTOCOL_V3 } from '../lifecycle-model';
+import {
+  RUN_STATUS_PREDECESSOR_PROTOCOL,
+  RUN_STATUS_PROTOCOL_V2,
+  RUN_STATUS_PROTOCOL_V3,
+  RUN_STATUS_PROTOCOL_V4,
+  RUN_STATUS_PROTOCOL_V5
+} from '../lifecycle-model';
 import type {
   JsonYamlMap,
   LegacyRunStatus,
@@ -16,11 +22,13 @@ import type {
   RunStatusUnsupportedFutureVerdict,
   VersionedRunStatus,
   VersionedRunStatusV2,
-  VersionedRunStatusV3
+  VersionedRunStatusV3,
+  VersionedRunStatusV4,
+  VersionedRunStatusV5
 } from '../run-status-model';
 import type { YamlMap } from '../run-status-protocol';
 import {
-  RUN_STATUS_RECORD_KEYS,
+  RUN_STATUS_PRE_V4_RECORD_KEYS,
   RUN_STATUS_WORKFLOW_RECORD_KEYS,
   legalRunStatusSuccessors
 } from '../run-status-protocol';
@@ -37,6 +45,8 @@ import {
   parseRunStatusMergeVerdictsForJudge,
   parseRunStatusRecordsForJudge,
   parseRunStatusV3RecordsForJudge,
+  parseRunStatusV4RecordsForJudge,
+  parseRunStatusV5RecordsForJudge,
   pendingResolvedBlockRecovery,
   reduceRunStatusBlockLedger
 } from './run-status-ledger-codec';
@@ -62,14 +72,19 @@ export function parseVersionedRunStatusForJudge(
     );
   }
   const protocol = runStatusString(record.protocol, `${runStatusFilePath}.protocol`, runStatusFilePath, context);
-  if (protocol !== RUN_STATUS_PROTOCOL_V2 && protocol !== RUN_STATUS_PROTOCOL_V3) {
+  if (
+    protocol !== RUN_STATUS_PROTOCOL_V2 &&
+    protocol !== RUN_STATUS_PROTOCOL_V3 &&
+    protocol !== RUN_STATUS_PROTOCOL_V4 &&
+    protocol !== RUN_STATUS_PROTOCOL_V5
+  ) {
     throwRunStatusContentError(
       runStatusFilePath,
       context,
       `${runStatusFilePath}.protocol`,
-      `Expected ${runStatusFilePath}.protocol to be one of ${RUN_STATUS_PROTOCOL_V2}, ${RUN_STATUS_PROTOCOL_V3}`,
+      `Expected ${runStatusFilePath}.protocol to be one of ${RUN_STATUS_PROTOCOL_V2}, ${RUN_STATUS_PROTOCOL_V3}, ${RUN_STATUS_PROTOCOL_V4}, ${RUN_STATUS_PROTOCOL_V5}`,
       protocol,
-      [RUN_STATUS_PROTOCOL_V2, RUN_STATUS_PROTOCOL_V3]
+      [RUN_STATUS_PROTOCOL_V2, RUN_STATUS_PROTOCOL_V3, RUN_STATUS_PROTOCOL_V4, RUN_STATUS_PROTOCOL_V5]
     );
   }
   if (record.records === undefined) {
@@ -86,56 +101,74 @@ export function parseVersionedRunStatusForJudge(
   return status;
 }
 
+type SupportedRunStatusProtocol =
+  | typeof RUN_STATUS_PROTOCOL_V2
+  | typeof RUN_STATUS_PROTOCOL_V3
+  | typeof RUN_STATUS_PROTOCOL_V4
+  | typeof RUN_STATUS_PROTOCOL_V5;
+
+function parseJudgedMergeVerdicts(
+  ...[record, runStatusFilePath, context]: [YamlMap, string, RunStatusJudgeContext]
+): Pick<VersionedRunStatus, 'merge_verdicts'> {
+  return record.merge_verdicts === undefined
+    ? {}
+    : {
+        merge_verdicts: parseRunStatusMergeVerdictsForJudge(
+          record.merge_verdicts,
+          `${runStatusFilePath}.merge_verdicts`,
+          runStatusFilePath,
+          context
+        )
+      };
+}
+
 function buildVersionedStatus(
   ...[record, protocol, nextStep, runStatusFilePath, context]: [
     YamlMap,
-    typeof RUN_STATUS_PROTOCOL_V2 | typeof RUN_STATUS_PROTOCOL_V3,
+    SupportedRunStatusProtocol,
     RunStatusToken,
     string,
     RunStatusJudgeContext
   ]
 ): VersionedRunStatus {
+  const field = `${runStatusFilePath}.records`;
+  // Field order is part of the emitted JSON contract the driver boundary asserts on, so every branch
+  // writes protocol, next_step, records, merge_verdicts in that order.
+  const verdicts = parseJudgedMergeVerdicts(record, runStatusFilePath, context);
+  if (protocol === RUN_STATUS_PROTOCOL_V5) {
+    return {
+      protocol,
+      next_step: nextStep,
+      records: parseRunStatusV5RecordsForJudge(record.records, field, runStatusFilePath, context),
+      ...verdicts
+    } satisfies VersionedRunStatusV5;
+  }
+  if (protocol === RUN_STATUS_PROTOCOL_V4) {
+    return {
+      protocol,
+      next_step: nextStep,
+      records: parseRunStatusV4RecordsForJudge(record.records, field, runStatusFilePath, context),
+      ...verdicts
+    } satisfies VersionedRunStatusV4;
+  }
   return protocol === RUN_STATUS_PROTOCOL_V3
     ? ({
-        protocol: RUN_STATUS_PROTOCOL_V3,
+        protocol,
         next_step: nextStep,
-        records: parseRunStatusV3RecordsForJudge(
-          record.records,
-          `${runStatusFilePath}.records`,
-          runStatusFilePath,
-          context
-        ),
-        ...(record.merge_verdicts === undefined
-          ? {}
-          : {
-              merge_verdicts: parseRunStatusMergeVerdictsForJudge(
-                record.merge_verdicts,
-                `${runStatusFilePath}.merge_verdicts`,
-                runStatusFilePath,
-                context
-              )
-            })
+        records: parseRunStatusV3RecordsForJudge(record.records, field, runStatusFilePath, context),
+        ...verdicts
       } satisfies VersionedRunStatusV3)
     : ({
-        protocol: RUN_STATUS_PROTOCOL_V2,
+        protocol,
         next_step: nextStep,
         records: parseRunStatusRecordsForJudge(
           record.records,
-          `${runStatusFilePath}.records`,
-          RUN_STATUS_RECORD_KEYS,
+          field,
+          RUN_STATUS_PRE_V4_RECORD_KEYS,
           runStatusFilePath,
           context
         ),
-        ...(record.merge_verdicts === undefined
-          ? {}
-          : {
-              merge_verdicts: parseRunStatusMergeVerdictsForJudge(
-                record.merge_verdicts,
-                `${runStatusFilePath}.merge_verdicts`,
-                runStatusFilePath,
-                context
-              )
-            })
+        ...verdicts
       } satisfies VersionedRunStatusV2);
 }
 

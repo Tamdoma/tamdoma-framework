@@ -156,7 +156,11 @@ async function runAutomatic(
 }
 
 async function runExplicit(input: ExplicitRunInput): Promise<string> {
-  const outcome = explicitSelection(buildLiveAgents(input.snapshot, input.workspaceId), input.paneId, input.effects.now());
+  const outcome = explicitSelection(
+    buildLiveAgents(input.snapshot, input.workspaceId),
+    input.paneId,
+    input.effects.now()
+  );
   if (outcome.kind === 'refused') throw new RefusalError(outcome.report);
   await deliverNudge(input.effects, input.execRoot, outcome.paneId);
   return outcome.paneId;
@@ -204,13 +208,18 @@ function reportCliError(error: unknown, effects: HostEffects): number {
   throw error;
 }
 
-export async function runCli(
-  selfTest: () => Promise<void>,
-  argv: readonly string[] = process.argv.slice(2),
-  execRoot = process.cwd(),
-  effects: HostEffects = createNodeEffects(),
-  env: NodeJS.ProcessEnv = process.env
-): Promise<number> {
+export interface RunCliOptions {
+  argv?: readonly string[];
+  execRoot?: string;
+  effects?: HostEffects;
+  env?: NodeJS.ProcessEnv;
+}
+
+export async function runCli(selfTest: () => Promise<void>, options: RunCliOptions = {}): Promise<number> {
+  const argv = options.argv ?? process.argv.slice(2);
+  const execRoot = options.execRoot ?? process.cwd();
+  const effects = options.effects ?? createNodeEffects();
+  const env = options.env ?? process.env;
   const mode = parseCliMode(argv);
   if (mode.kind === 'help') {
     effects.writeStdout(renderHelp());

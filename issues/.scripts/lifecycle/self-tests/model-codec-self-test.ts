@@ -14,11 +14,14 @@ import type {
 import { RUN_STATUS_ALLOWED_SENTENCES, RUN_STATUS_SENTENCES } from '../run-status-model';
 import { RUN_STATUS_WORKFLOW_RECORD_KEYS, legalRunStatusSuccessors } from '../run-status-protocol';
 import {
+  artifactMarkerSlug,
   formatYaml,
+  isMarkerSlug,
   parseIssueState,
   parseIssuesConfig,
   parseSeriesRows,
-  parseSeriesState
+  parseSeriesState,
+  parseSeriesTableRows
 } from '../config-state-codec';
 import {
   assert,
@@ -38,6 +41,12 @@ import {
 
 export function runWorkflowRecordOwnerSelfTests(): void {
   const expectedOwners: Record<WorkflowRunStatusRecordKey, RunStatusSlot> = {
+    'unified.position.a': 'a',
+    'unified.position.b': 'b',
+    'unified.rebuttal.a': 'a',
+    'unified.rebuttal.b': 'b',
+    'unified.escalation.classify': 'a',
+    'unified.synthesize': 'a',
     'planning.position.a': 'a',
     'planning.position.b': 'b',
     'planning.rebuttal.round1.a': 'a',
@@ -48,6 +57,7 @@ export function runWorkflowRecordOwnerSelfTests(): void {
     'planning.synthesize': 'a',
     'implementation.position.a': 'a',
     'implementation.position.b': 'b',
+    'implementation.rebuttal.round1.classify': 'b',
     'implementation.rebuttal.round1.a': 'a',
     'implementation.rebuttal.round1.b': 'b',
     'implementation.rebuttal.round2.classify': 'b',
@@ -323,6 +333,37 @@ function runSeriesRowValidationSelfTests(): void {
       ),
     're-materialize state-free'
   );
+  runMarkerCodecSelfTests();
+  runSeriesTableRowSelfTests();
+}
+
+function runMarkerCodecSelfTests(): void {
+  assert(isMarkerSlug('01s-sample'), 'expected a marker slug to be recognized without a suffix');
+  assert(!isMarkerSlug('sample'), 'expected a plain slug to be rejected');
+  assert(artifactMarkerSlug('01s-sample.md', 'file') === '01s-sample', 'expected a marker file to shed its suffix');
+  assert(artifactMarkerSlug('02p-folder', 'directory') === '02p-folder', 'expected a directory root to be accepted');
+  // A directory literally named `01p-foo.md` used to resolve to leaf `foo` and impersonate the
+  // marker file of that name; it now keeps the suffix and fails the state comparison.
+  assert(artifactMarkerSlug('01p-foo.md', 'directory') === '01p-foo.md', 'expected a directory to keep its suffix');
+  assert(artifactMarkerSlug('planning', 'directory') === null, 'expected an unmarked directory to be skipped');
+}
+
+function runSeriesTableRowSelfTests(): void {
+  const markdown = [
+    '| Order | Mode | Leaf   | File               |',
+    '|-------|------|--------|--------------------|',
+    '| 01    | s    | sample | `01s-sample.md`    |',
+    '| 02    | p    | folder | extra | `02p-folder/` |',
+    'prose'
+  ].join('\n');
+  const rows = parseSeriesTableRows(markdown);
+  assert(rows.length === 2, `expected the header and prose dropped, got ${rows.length}`);
+  assert(rows[0].cells.length === 4 && rows[0].cells[2] === 'sample', 'expected the four-cell row read whole');
+  assert(rows[1].cells.length === 5, 'expected a wider row surfaced for the caller to judge');
+  assert(rows[1].line.includes('extra'), 'expected the raw line carried for error messages');
+  // Every SERIES.md reader now sits on this one row split, so a width change cannot reach one
+  // consumer and miss the other two.
+  assert(parseSeriesRows(markdown, 'shared-rows.md').length === 1, 'expected only four-cell rows to become leaves');
 }
 
 export function runRunStatusSentenceSelfTests(): void {

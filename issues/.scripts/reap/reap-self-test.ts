@@ -4,7 +4,12 @@ import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { classifyReapCandidate, planReapActions, protectedShellWorktrees, provenAbsentHerdrCandidates } from './reap-classifier';
+import {
+  classifyReapCandidate,
+  planReapActions,
+  protectedShellWorktrees,
+  provenAbsentHerdrCandidates
+} from './reap-classifier';
 import type { ReapCandidate } from './reap-model';
 import { indexHerdrSnapshot } from './reap-evidence';
 import {
@@ -12,86 +17,34 @@ import {
   parseReapCliOptions,
   recordedCandidates,
   runReapWithGitEffects,
-  type HerdrIdentitySnapshot,
   type ReapExecutionEffects,
-  type ReapGitEffects,
-  type ReapRuntimeEffects
+  type ReapGitEffects
 } from '../reap';
 import {
   ARTIFACT_REGISTRY_PROTOCOL,
-  agentLocationIdentity,
   artifactIdentity,
   artifactTargetKey,
   readConfig,
   recordArtifact,
-  type ArtifactRecord,
   type ArtifactRegistryDocument,
   type ArtifactTarget
 } from '../lifecycle';
 import { buildReapReport, ReapObservationError, renderReapReport } from './reap-report';
+import { HerdrReadError, parseReapHerdrSnapshot, readHerdrSnapshot, type ReapBoundaryError } from './reap-effects';
 import {
-  HerdrReadError,
-  parseReapHerdrSnapshot,
-  readHerdrSnapshot,
-  ReapBoundaryError,
-  type CommandResult
-} from './reap-effects';
+  assert,
+  candidate,
+  executionCandidates,
+  failedCommand,
+  herdrSnapshot,
+  initialGitFailure,
+  reapRuntime,
+  twoWorkspaceRawSnapshot
+} from './reap-self-test-fixtures';
 import { runReapBoundarySelfTests } from './reap-boundary-self-test';
+import { runReapRunStoreSelfTests } from './reap-run-stores-self-test';
 import { runReapRepairSelfTests } from './reap-repair-self-test';
 import { runReapTerminalProofSelfTests } from './reap-terminal-proof-self-test';
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function failedCommand(): CommandResult {
-  return { command: 'herdr', args: ['api', 'snapshot'], status: 7, signal: null, stdout: 'out', stderr: 'err' };
-}
-
-function herdrSnapshot(request: {
-  tabs?: Array<[string, { workspaceId: string; label: string }]>;
-  panes?: Array<[string, { workspaceId: string; tabId: string }]>;
-  agents?: Array<[string, { workspaceId: string; tabId: string; paneId: string; status: string }]>;
-  workingTabIds?: string[];
-}): HerdrIdentitySnapshot {
-  const agents = request.agents ?? [];
-  return {
-    readable: true,
-    tabs: new Map(request.tabs ?? []),
-    panes: new Map(request.panes ?? []),
-    agents: new Map(
-      agents.map(([runtimeKind, agent]) => [
-        agentLocationIdentity(agent.workspaceId, agent.tabId, agent.paneId),
-        { ...agent, runtimeKind }
-      ])
-    ),
-    workingTabIds: new Set(request.workingTabIds ?? []),
-    inconclusiveTabIds: new Set(agents.flatMap(([, agent]) => (agent.status === 'unknown' ? [agent.tabId] : [])))
-  };
-}
-
-function reapRuntime(readHerdr: () => HerdrIdentitySnapshot): ReapRuntimeEffects {
-  const unexpectedEffect = (): never => {
-    throw new Error('unexpected reap execution effect');
-  };
-  return {
-    readHerdr,
-    execution: {
-      removeWorktree: unexpectedEffect,
-      closeTab: unexpectedEffect,
-      readHerdr,
-      retire: unexpectedEffect
-    }
-  };
-}
-
-function candidate(
-  classification: ReapCandidate['classification'],
-  target: ArtifactTarget,
-  artifact: ArtifactRecord
-): ReapCandidate {
-  return { classification, target, artifact, reason: 'fixture' };
-}
 
 function runClassifierSelfTests(): void {
   assert(
@@ -211,7 +164,8 @@ function runFailedFreshReadSelfTest(tab: ReapCandidate, absentPane: ReapCandidat
           events.push('read-herdr');
           throw new Error('fresh read failed');
         },
-        retire: () => events.push('retire')
+        retire: () => events.push('retire'),
+        clearRunStore: () => events.push('clear-run-store')
       }
     });
     throw new Error('expected failed fresh read');
@@ -238,7 +192,8 @@ function runFailedCloseSelfTest(candidates: ReapCandidate[]): void {
           events.push('read-herdr');
           return herdrSnapshot({});
         },
-        retire: () => events.push('retire')
+        retire: () => events.push('retire'),
+        clearRunStore: () => events.push('clear-run-store')
       }
     });
     throw new Error('expected failed close');
@@ -246,50 +201,6 @@ function runFailedCloseSelfTest(candidates: ReapCandidate[]): void {
     assert(error instanceof Error && error.message === 'close failed', 'expected close failure propagation');
   }
   assert(events.join() === 'close', 'expected failed close to leave the worktree and every record untouched');
-}
-
-function executionCandidates(): {
-  candidates: ReapCandidate[];
-  tab: ReapCandidate;
-  absentPane: ReapCandidate;
-} {
-  const target: ArtifactTarget = { target: 'issue', slug: 'sample' };
-  const worktree = candidate('RECORDED-AND-PROVEN', target, {
-    kind: 'worktree',
-    path: 'observed/path',
-    branch: 'observed-branch'
-  });
-  const tab = candidate('RECORDED-AND-PROVEN', target, {
-    kind: 'tab',
-    workspaceId: 'workspace',
-    tabId: 'tab'
-  });
-  const pane = candidate('RECORDED-AND-PROVEN', target, {
-    kind: 'pane',
-    workspaceId: 'workspace',
-    tabId: 'tab',
-    paneId: 'pane-survives'
-  });
-  const absentPane = candidate('RECORDED-AND-PROVEN', target, {
-    kind: 'pane',
-    workspaceId: 'workspace',
-    tabId: 'tab',
-    paneId: 'pane-absent'
-  });
-  const agent = candidate('RECORDED-AND-PROVEN', target, {
-    kind: 'agent',
-    workspaceId: 'workspace',
-    tabId: 'tab',
-    paneId: 'pane-survives',
-    agentId: 'agent-a'
-  });
-  const reconciled = candidate('RETIRED-RECONCILED', target, {
-    kind: 'pane',
-    workspaceId: 'workspace',
-    tabId: 'old-tab',
-    paneId: 'old-pane'
-  });
-  return { candidates: [worktree, tab, pane, absentPane, agent, reconciled], tab, absentPane };
 }
 
 function runExecutionSelfTests(): void {
@@ -305,7 +216,8 @@ function runExecutionSelfTests(): void {
         agents: [['agent-a', { workspaceId: 'workspace', tabId: 'tab', paneId: 'pane-survives', status: 'idle' }]]
       });
     },
-    retire: (item) => events.push(`retire:${artifactIdentity(item.artifact)}`)
+    retire: (item) => events.push(`retire:${artifactIdentity(item.artifact)}`),
+    clearRunStore: () => events.push('clear-run-store')
   };
   executeCandidates({
     candidates: fixture.candidates,
@@ -330,7 +242,8 @@ function runExecutionSelfTests(): void {
         reportEvents.push('read-herdr');
         return herdrSnapshot({});
       },
-      retire: (item) => reportEvents.push(`retire:${item.classification}:${artifactIdentity(item.artifact)}`)
+      retire: (item) => reportEvents.push(`retire:${item.classification}:${artifactIdentity(item.artifact)}`),
+      clearRunStore: () => reportEvents.push('clear-run-store')
     }
   });
   assert(
@@ -345,34 +258,6 @@ function runExecutionSelfTests(): void {
   );
   runFailedFreshReadSelfTest(fixture.tab, fixture.absentPane);
   runFailedCloseSelfTest(fixture.candidates);
-}
-
-function twoWorkspaceRawSnapshot(): string {
-  return JSON.stringify({
-    result: {
-      type: 'session_snapshot',
-      snapshot: {
-        tabs: [
-          { workspace_id: 'workspace-a', tab_id: 'tab-own', label: 'sample' },
-          { workspace_id: 'workspace-b', tab_id: 'tab-foreign', label: 'sample' }
-        ],
-        panes: [{ pane_id: 'pane-own' }, { pane_id: 'pane-foreign' }],
-        layouts: [
-          { workspace_id: 'workspace-a', tab_id: 'tab-own', panes: [{ pane_id: 'pane-own' }] },
-          { workspace_id: 'workspace-b', tab_id: 'tab-foreign', panes: [{ pane_id: 'pane-foreign' }] }
-        ],
-        agents: [
-          {
-            workspace_id: 'workspace-b',
-            tab_id: 'tab-foreign',
-            pane_id: 'pane-foreign',
-            agent: 'claude',
-            agent_status: 'working'
-          }
-        ]
-      }
-    }
-  });
 }
 
 function runWorkspaceConfinementSelfTests(): void {
@@ -443,18 +328,6 @@ function runValidHerdrStatusSelfTest(): void {
     '{"result":{"type":"session_snapshot","snapshot":{"tabs":[{"workspace_id":"workspace","tab_id":"tab","label":"sample"}],"panes":[{"pane_id":"pane"}],"layouts":[{"workspace_id":"workspace","tab_id":"tab","panes":[{"pane_id":"pane"}]}],"agents":[{"workspace_id":"workspace","tab_id":"tab","pane_id":"pane","agent":"agent","agent_status":"working"}]}}}'
   );
   assert(snapshot.agents[0]?.status === 'working', 'expected a live-contract Herdr status to parse');
-}
-
-function initialGitFailure(operation: string, args: string[]): ReapBoundaryError {
-  return new ReapBoundaryError({
-    operation,
-    args,
-    cwd: 'fixture-root',
-    status: 9,
-    signal: null,
-    stdout: 'partial Git output',
-    stderr: 'Git observation failed'
-  });
 }
 
 function assertInitialGitFailure(root: string, git: ReapGitEffects, expected: ReapBoundaryError): void {
@@ -596,6 +469,7 @@ export function runReapSelfTest(): void {
   runInitialGitFailureSelfTests();
   runEmptyObservationFailureSelfTests();
   runReapRepairSelfTests();
+  runReapRunStoreSelfTests();
   runReapBoundarySelfTests();
   runReapTerminalProofSelfTests();
 }

@@ -5,6 +5,8 @@ import {
   RUN_STATUS_BLOCK_NOTIFICATION_MAX_CODE_POINTS as BLOCK_NOTIFICATION_MAX_CODEPOINTS,
   RUN_STATUS_PROTOCOL,
   RUN_STATUS_PROTOCOL_V3,
+  RUN_STATUS_PROTOCOL_V4,
+  RUN_STATUS_PROTOCOL_V5,
   RUN_STATUS_RECORD_VALUE_OPTIONS
 } from '../lifecycle';
 import {
@@ -19,7 +21,7 @@ import {
   parseJson,
   required
 } from './command-boundaries';
-import type { DriverRunStatusProtocol, JsonObject, JsonValue } from './driver-model';
+import type { JsonObject, JsonValue } from './driver-model';
 import {
   BLOCK_RESOLUTION_ACTIONS,
   BLOCK_RESUME_STEPS,
@@ -159,22 +161,14 @@ export function parseBlockedLedger(value: JsonValue, field: string): ParsedBlock
   };
 }
 
-export function parseRunStatusRecords(
-  protocol: typeof RUN_STATUS_PROTOCOL,
+export function parseRunStatusRecords(value: JsonValue, field: string): Pick<VersionedV2ParsedRunStatus, 'records'> {
+  return { records: parseRunStatusScalarRecords(value, field) };
+}
+
+export function parseBlockedRunStatusRecords(
   value: JsonValue,
   field: string
-): Pick<VersionedV2ParsedRunStatus, 'records'>;
-export function parseRunStatusRecords(
-  protocol: typeof RUN_STATUS_PROTOCOL_V3,
-  value: JsonValue,
-  field: string
-): Pick<VersionedV3ParsedRunStatus, 'blocked' | 'records'>;
-export function parseRunStatusRecords(
-  protocol: DriverRunStatusProtocol,
-  value: JsonValue,
-  field: string
-): Pick<VersionedParsedRunStatus, 'records'> | Pick<VersionedV3ParsedRunStatus, 'records' | 'blocked'> {
-  if (protocol === RUN_STATUS_PROTOCOL) return { records: parseRunStatusScalarRecords(value, field) };
+): Pick<VersionedV3ParsedRunStatus, 'blocked' | 'records'> {
   const record = asObject(value, field);
   assertExactKeys(record, [...Object.keys(RUN_STATUS_RECORD_VALUE_OPTIONS), 'blocked'], field);
   const scalarRecord = Object.fromEntries(Object.entries(record).filter(([key]) => key !== 'blocked'));
@@ -182,6 +176,12 @@ export function parseRunStatusRecords(
     records: parseRunStatusScalarRecords(scalarRecord, field),
     blocked: parseBlockedLedger(required(record, 'blocked', field), `${field}.blocked`)
   };
+}
+
+// v3 always carries the ledger and v2 never can; v4 and v5 carry it only when the target actually
+// blocked, so for those two the records themselves decide which shape the status parses into.
+function recordsCarryBlockedLedger(records: JsonValue): boolean {
+  return typeof records === 'object' && records !== null && !Array.isArray(records) && 'blocked' in records;
 }
 
 export function parseStatusReadCommon(
@@ -232,31 +232,48 @@ export function parseCurrentStatusRead(record: JsonObject, source: string): Stat
       'protocol and records must be present for current status'
     );
   }
-  const observedProtocol = assertOneOf(
-    asString(protocol, `${source}.status.protocol`),
-    [RUN_STATUS_PROTOCOL, RUN_STATUS_PROTOCOL_V3] as const,
-    `${source}.status.protocol`
-  );
-  const parsedStatus: ParsedRunStatus =
-    observedProtocol === RUN_STATUS_PROTOCOL
-      ? {
-          kind: 'versioned-v2',
-          protocol: RUN_STATUS_PROTOCOL,
-          ...parseRunStatusRecords(observedProtocol, records, `${source}.status.records`),
-          ...commonStatus
-        }
-      : {
-          kind: 'versioned-v3',
-          protocol: RUN_STATUS_PROTOCOL_V3,
-          ...parseRunStatusRecords(observedProtocol, records, `${source}.status.records`),
-          ...commonStatus
-        };
   return {
     ...common,
     statusState: 'present',
-    status: parsedStatus,
+    status: parseVersionedStatusRecord(protocol, records, commonStatus, `${source}.status`),
     terminalSentence: asString(required(record, 'terminalSentence', source), `${source}.terminalSentence`)
   };
+}
+
+function parseVersionedStatusRecord(
+  ...[protocol, records, commonStatus, source]: [
+    JsonValue,
+    JsonValue,
+    Pick<ParsedRunStatus, 'next_step' | 'merge_verdicts'>,
+    string
+  ]
+): ParsedRunStatus {
+  const observedProtocol = assertOneOf(
+    asString(protocol, `${source}.protocol`),
+    [RUN_STATUS_PROTOCOL, RUN_STATUS_PROTOCOL_V3, RUN_STATUS_PROTOCOL_V4, RUN_STATUS_PROTOCOL_V5] as const,
+    `${source}.protocol`
+  );
+  if (observedProtocol === RUN_STATUS_PROTOCOL) {
+    return {
+      kind: 'versioned-v2',
+      protocol: observedProtocol,
+      ...parseRunStatusRecords(records, `${source}.records`),
+      ...commonStatus
+    };
+  }
+  return observedProtocol === RUN_STATUS_PROTOCOL_V3 || recordsCarryBlockedLedger(records)
+    ? {
+        kind: 'versioned-v3',
+        protocol: observedProtocol,
+        ...parseBlockedRunStatusRecords(records, `${source}.records`),
+        ...commonStatus
+      }
+    : {
+        kind: 'versioned-v2',
+        protocol: observedProtocol,
+        ...parseRunStatusRecords(records, `${source}.records`),
+        ...commonStatus
+      };
 }
 
 export interface LifecycleDiagnosticBase {

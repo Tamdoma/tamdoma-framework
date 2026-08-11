@@ -1,10 +1,10 @@
 import { CommandExecutionError, OrchestratorRefusalError } from './command-boundaries';
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
-import { CommandAbortedError } from './diagnostics-boundaries';
+import { CommandAbortedError, DiagnosticsOperationError } from './diagnostics-boundaries';
 import { PairIterationInvariantError } from './dispatch';
 import { WATCH_POLL_MS } from './driver-model';
 import { benchOnError, benchPairInvariant, errorBenchHolds } from './failure-recovery';
-import type { WatchHostOptions } from './iteration-context';
+import type { ReconciliationOptions } from './iteration-context';
 import { targetKey } from './lifecycle-boundary-codec';
 import { adoptPair } from './pair-adoption';
 import type { SharedSnapshotReader, WatchControlGeneration, WatchControlStore } from './pair-binding';
@@ -14,7 +14,7 @@ import { runPairIteration } from './pair-iteration';
 import type { AdoptedPair } from './postcondition-policy';
 
 export interface WatchPairLoopRuntime {
-  options: WatchHostOptions;
+  options: ReconciliationOptions;
   control: WatchControlStore;
   snapshots: SharedSnapshotReader;
   connector: HerdrConnector;
@@ -22,6 +22,7 @@ export interface WatchPairLoopRuntime {
   operational: OperationalState;
   stopSignal: AbortSignal;
   registry: Map<string, Promise<void>>;
+  onDiagnosticsFailure(error: DiagnosticsOperationError): void;
 }
 
 type PairStepResult = 'progress' | 'idle' | 'stop' | 'detached' | 'handled';
@@ -139,24 +140,35 @@ async function refreshPair(pair: DiscoveredPair, runtime: WatchPairLoopRuntime):
   return outcome.pair;
 }
 
+async function holdOrStepPair(
+  pair: DiscoveredPair,
+  generation: WatchControlStore['current'],
+  runtime: WatchPairLoopRuntime
+): Promise<'continue' | 'stop'> {
+  if (
+    generation.paused ||
+    (await errorBenchHolds(pair.tabId, runtime.options.execRoot, runtime.effects, runtime.operational))
+  ) {
+    if (runtime.options.once) return 'stop';
+    await sleepUntilControlChange(WATCH_POLL_MS, runtime.effects, runtime.stopSignal);
+    return 'continue';
+  }
+  return (await waitAfterPairStep(await runActivePairStep(pair, generation, runtime), runtime)) ? 'continue' : 'stop';
+}
+
 async function runPairLoop(initialPair: DiscoveredPair, runtime: WatchPairLoopRuntime): Promise<void> {
   let pair: DiscoveredPair | undefined = initialPair;
   try {
     while (pair !== undefined && runtime.control.current.stopKind === undefined) {
-      const generation = runtime.control.current;
-      if (
-        generation.paused ||
-        (await errorBenchHolds(pair.tabId, runtime.options.execRoot, runtime.effects, runtime.operational))
-      ) {
-        if (runtime.options.once) return;
-        await sleepUntilControlChange(WATCH_POLL_MS, runtime.effects, runtime.stopSignal);
-      } else if (!(await waitAfterPairStep(await runActivePairStep(pair, generation, runtime), runtime))) {
-        return;
-      }
+      if ((await holdOrStepPair(pair, runtime.control.current, runtime)) === 'stop') return;
       if (runtime.control.current.stopKind !== undefined) return;
       pair = await refreshPair(pair, runtime);
     }
   } catch (error) {
+    if (error instanceof DiagnosticsOperationError) {
+      runtime.onDiagnosticsFailure(error);
+      return;
+    }
     if (!(error instanceof CommandAbortedError)) throw error;
   }
 }

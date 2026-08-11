@@ -4,28 +4,24 @@ Pending independent planning position for slot B.
 
 # Recommended Direction
 
-Pending.
+To be written from `planning/plan.md`.
 
 # Risks
 
-Pending.
+To be written from `planning/plan.md`.
 
 # Simpler Alternative
 
-Pending.
+To be written from `planning/plan.md`.
 
 # Checklist
 
-Pending.
+To be written from `planning/plan.md`.
 
 ## Rebuttal Addendum
 
-Pending rebuttal round 1.
-
-## Fidelity Audit
-
-Pending.
+Pending rebuttal against the peer slot's independent position.
 
 ## Addendum Log
 
-- 2026-08-07 — Placeholder file created during portable seed import.
+- 2026-08-11: Placeholder file created during portable seed import.

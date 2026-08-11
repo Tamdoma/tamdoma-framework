@@ -15,7 +15,7 @@ export async function runSelfTest(): Promise<void> {
   await runMovingHeadSelfTest();
   const context = createWatchdogSelfTestContext();
   await runWatchdogStateSelfTests(context);
-  runWatchdogLockSelfTests(context);
+  await runWatchdogLockSelfTests(context);
   await runWatchdogContainmentSelfTests(context);
   const delivery = await runWatchdogDeliverySelfTests(context);
   await runWatchdogRotationSelfTests(context, delivery);

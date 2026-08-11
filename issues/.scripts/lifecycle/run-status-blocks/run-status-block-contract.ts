@@ -23,14 +23,9 @@ import type {
   RunStatusTarget,
   RunStatusTargetRequest
 } from '../repository-discovery';
-import { resolveSeriesLeafArtifact } from '../repository-discovery';
+import { artifactRootRepoPath, resolveSeriesLeafArtifact } from '../repository-discovery';
 import { isUuid } from '../run-status-boundaries';
-import {
-  artifactRootRepoPath,
-  createProtocolPreservingRunStatus,
-  resolveRunStatusTarget,
-  runStatusTargetKey
-} from '../run-status-store';
+import { createProtocolPreservingRunStatus, resolveRunStatusTarget, runStatusTargetKey } from '../run-status-store';
 import { mutateRunStatus, pauseForRunStatusHook, writeDMergeCandidate } from '../merge-status-reconciliation';
 import { captureRecordedMergeCandidate, isDualMergeReady } from '../run-status-transitions';
 

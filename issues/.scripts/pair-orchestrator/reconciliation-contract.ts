@@ -13,7 +13,7 @@ import { runDeclaredPairBinding } from './declared-pair-binding';
 import { runDeclaredPairTargets } from './declared-reconciliation';
 import type { DiagnosticsRun, WatchDiagnosticsWorkerOptions } from './driver-model';
 import { MERGE_RELEASE_COMMAND, MERGE_RELEASE_SCRIPT_PATH } from './driver-model';
-import type { PairIterationResult, WatchHostOptions } from './iteration-context';
+import type { PairIterationResult, ReconciliationOptions, WatchHostOptions } from './iteration-context';
 import { combinePairIterationResults } from './iteration-context';
 import { targetKey } from './lifecycle-boundary-codec';
 import { normalizeFilesystemPath } from './pair-discovery';
@@ -44,7 +44,7 @@ export interface WatchWorkerOptions extends WatchHostOptions {
   diagnostics: WatchDiagnosticsWorkerOptions;
 }
 
-export type WatchHostOutcome = 'completed' | 'reload' | 'reload-diagnostics-unavailable';
+export type WatchHostOutcome = 'completed' | 'handover-retired' | 'reload' | 'reload-diagnostics-unavailable';
 
 export interface WatchWorkerSpawnRequest {
   command: string;
@@ -151,7 +151,7 @@ export async function runIteration(request: RepositoryReconciliationRequest): Pr
 export interface RepositoryReconciliationRequest {
   config: IssuesOrchestrator;
   validation: TemplateValidation;
-  options: WatchHostOptions;
+  options: ReconciliationOptions;
   connector: HerdrConnector;
   effects: HostEffects;
   operational: OperationalState;

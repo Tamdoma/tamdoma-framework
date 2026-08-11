@@ -1,9 +1,11 @@
 #!/usr/bin/env bun
 
-import type { IssuesOrchestrator } from '../lifecycle';
+import type { IssuesOrchestrator, ModelClass } from '../lifecycle';
+import { mechanicalStepRemit } from '../lifecycle';
 import type { TemplatePlaceholder } from './command-boundaries';
 import {
   BoundaryParseError,
+  GRAMMAR_SWITCH_PLACEHOLDERS,
   RECOVERY_TEMPLATE_PLACEHOLDERS,
   TEMPLATE_PLACEHOLDERS,
   asArray,
@@ -17,7 +19,8 @@ import {
 } from './command-boundaries';
 import type { ActionSpec, ConfiguredPromptKey, SemanticPromptKey } from './diagnostics-boundaries';
 import { MERGE_LANE_PROMPT_KEYS, RECOVERY_ACTION_SPECS, RECOVERY_PROMPT_DEFAULTS } from './diagnostics-boundaries';
-import { targetPath } from './diagnostics-rendering';
+import type { SemanticExecutionPolicy } from '../lifecycle/execution-policy';
+import { renderExecutionPolicyBlock, resolveExecutionPolicy } from '../lifecycle/execution-policy';
 import type { JsonObject, RuntimeKind, Slot } from './driver-model';
 import {
   IMPLEMENTATION_SYNTHESIS_AUTHORIZATION,
@@ -25,7 +28,6 @@ import {
   PARK_RELEASE_FORM,
   PLANNING_SYNTHESIS_AUTHORIZATION
 } from './driver-model';
-import type { TargetRef } from './lifecycle-boundary-model';
 import type { ActionClass, DriveAction } from './reducer-model';
 import { ACTION_CLASSIFICATION, ACTION_SPECS } from './reducer-model';
 import type { TemplateValidation } from './reducer-policy';
@@ -113,6 +115,32 @@ function validateRuntimeGrammar(runtime: string, grammar: NonNullable<IssuesOrch
       `orchestrator.grammar.${runtime}.invocation`,
       'missing required placeholder skill'
     );
+  validateSwitchGrammar(runtime, 'model_command', grammar.model_command);
+  validateSwitchGrammar(runtime, 'effort_command', grammar.effort_command);
+}
+
+// A switch command that does not carry its one value would put every step on the same model, which
+// the tier rollout would then read as evidence that routing changed nothing.
+function validateSwitchGrammar(
+  runtime: string,
+  field: keyof typeof GRAMMAR_SWITCH_PLACEHOLDERS,
+  value: string | undefined
+): void {
+  if (value === undefined) return;
+  const required = GRAMMAR_SWITCH_PLACEHOLDERS[field];
+  const unknown = templateTokens(value).filter((token) => token !== required);
+  if (unknown.length > 0)
+    throw new BoundaryParseError(
+      'templates',
+      `orchestrator.grammar.${runtime}.${field}`,
+      `unresolved placeholder(s): ${unknown.join(', ')}`
+    );
+  if (!templateTokens(value).includes(required))
+    throw new BoundaryParseError(
+      'templates',
+      `orchestrator.grammar.${runtime}.${field}`,
+      `missing required placeholder ${required}`
+    );
 }
 
 export function validateTemplates(config: IssuesOrchestrator): TemplateValidation {
@@ -182,11 +210,14 @@ export function renderTemplate(template: string, values: TemplateValues): string
   return rendered;
 }
 
+// `targetRoot` is the dispatched target's issue root as a repository-relative path — what the pass
+// opens. Callers hand it in rather than deriving it here: the driver has it on the resolved run
+// status, the issue-master on the published `pairRoot`, and both are the same directory.
 export function renderActionPrompt(
   action: DriveAction,
   template: string,
   invocation: string,
-  target: TargetRef
+  targetRoot: string
 ): string {
   const spec =
     action.kind === 'standard'
@@ -196,14 +227,14 @@ export function renderActionPrompt(
     skill: spec.skill,
     phase_folder: spec.phaseFolder,
     slot: action.slot,
-    target_path: targetPath(target),
+    target_path: targetRoot,
     block_id: action.kind === 'recovery' ? action.blockId : ''
   });
   return renderTemplate(template, {
     skill: skillInvocation,
     phase_folder: spec.phaseFolder,
     slot: action.slot,
-    target_path: targetPath(target),
+    target_path: targetRoot,
     block_id: action.kind === 'recovery' ? action.blockId : ''
   });
 }
@@ -214,11 +245,44 @@ function dispatchTemplate(action: DriveAction, prompts: IssuesOrchestrator['prom
     : prompts?.[action.semanticKey];
 }
 
+// `implementation_approve` is the one dispatched key with no configurable prompt and no execution
+// policy row: it is the operator-owned authorization sentence, returned verbatim before any of the
+// configured rendering runs. Every other dispatched action resolves to a configured key.
+export function configuredPromptKey(action: DriveAction): ConfiguredPromptKey | undefined {
+  if (action.kind === 'recovery') return action.semanticKey;
+  return action.semanticKey === 'implementation_approve' ? undefined : action.semanticKey;
+}
+
+export function dispatchExecutionPolicy(action: DriveAction): SemanticExecutionPolicy | undefined {
+  const key = configuredPromptKey(action);
+  return key === undefined ? undefined : resolveExecutionPolicy(key);
+}
+
+// The policy rides at the end of the prompt so the prompt head — the identity every delivery and
+// settle observation matches on — stays the template's own first line.
+function attachExecutionPolicy(prompt: string, action: DriveAction): string {
+  const policy = dispatchExecutionPolicy(action);
+  if (policy === undefined)
+    throw new BoundaryParseError('templates', `${action.semanticKey}`, 'has no execution policy row');
+  return `${prompt}\n\n${renderExecutionPolicyBlock(policy)}`;
+}
+
+// A step actually routed to the mechanical class carries its narrow remit into the prompt, so the
+// cheap model can never be handed a whole-role task by omission. The block rides after the execution
+// policy, behind the same stable-prefix rule, and is absent whenever the step is not mechanical —
+// which is every dispatch under the default `shadow` tier, and every render done for comparison
+// rather than for submission.
+export function attachMechanicalRemit(prompt: string, action: DriveAction, modelClass: ModelClass | undefined): string {
+  const key = configuredPromptKey(action);
+  if (modelClass !== 'mechanical' || key === undefined) return prompt;
+  return `${prompt}\nmodel-class ${JSON.stringify({ class: modelClass, remit: mechanicalStepRemit(key) })}`;
+}
+
 export function renderDispatchPrompt(
   action: DriveAction,
   runtime: RuntimeKind,
   config: Pick<IssuesOrchestrator, 'grammar' | 'prompts'>,
-  target: TargetRef
+  targetRoot: string
 ): string {
   if (action.kind === 'standard' && action.semanticKey === 'implementation_approve')
     return IMPLEMENTATION_SYNTHESIS_AUTHORIZATION;
@@ -228,7 +292,16 @@ export function renderDispatchPrompt(
   const invocation = config.grammar?.[runtime]?.invocation;
   if (invocation === undefined)
     refuse('grammar-missing', `Missing invocation grammar for runtime ${runtime}`, { slot: action.slot });
-  return renderActionPrompt(action, template, invocation, target);
+  return attachExecutionPolicy(renderActionPrompt(action, template, invocation, targetRoot), action);
+}
+
+// Per-component split of the latest assistant usage record. Only adapters that report the split
+// populate it; `tokens` stays the single cross-runtime context measure the ceiling policy uses.
+export interface TranscriptUsageBreakdown {
+  inputTokens: number;
+  cacheReadTokens: number;
+  cacheCreationTokens: number;
+  outputTokens?: number;
 }
 
 export interface TranscriptUsage {
@@ -237,6 +310,7 @@ export interface TranscriptUsage {
   sourcePath: string;
   model: string;
   tokens: number;
+  breakdown?: TranscriptUsageBreakdown;
 }
 
 export interface TranscriptBaseline {
@@ -257,7 +331,7 @@ export interface TranscriptTimeline {
   sessionId: string;
   sourcePath: string;
   recordCount: number;
-  latestUsage?: { model: string; tokens: number };
+  latestUsage?: { model: string; tokens: number; breakdown?: TranscriptUsageBreakdown };
   records: readonly ParsedTranscriptRecord[];
 }
 
@@ -344,12 +418,18 @@ export function parseClaudeTranscriptTimeline(raw: string, sessionId: string, so
     records.push({ kind: 'assistant', sourceLine: index + 1 });
     const message = asObject(required(record, 'message', field), `${field}.message`);
     const usage = asObject(required(message, 'usage', `${field}.message`), `${field}.message.usage`);
+    const breakdown: TranscriptUsageBreakdown = {
+      inputTokens: finiteUsageNumber(usage, 'input_tokens', `${field}.message.usage`),
+      cacheReadTokens: finiteUsageNumber(usage, 'cache_read_input_tokens', `${field}.message.usage`),
+      cacheCreationTokens: finiteUsageNumber(usage, 'cache_creation_input_tokens', `${field}.message.usage`),
+      ...(optional(usage, 'output_tokens') === undefined
+        ? {}
+        : { outputTokens: finiteUsageNumber(usage, 'output_tokens', `${field}.message.usage`) })
+    };
     latestUsage = {
       model: asString(required(message, 'model', `${field}.message`), `${field}.message.model`),
-      tokens:
-        finiteUsageNumber(usage, 'cache_read_input_tokens', `${field}.message.usage`) +
-        finiteUsageNumber(usage, 'cache_creation_input_tokens', `${field}.message.usage`) +
-        finiteUsageNumber(usage, 'input_tokens', `${field}.message.usage`)
+      tokens: breakdown.inputTokens + breakdown.cacheReadTokens + breakdown.cacheCreationTokens,
+      breakdown
     };
   });
   return { runtime: 'claude', sessionId, sourcePath, recordCount: allRecords.length, latestUsage, records };

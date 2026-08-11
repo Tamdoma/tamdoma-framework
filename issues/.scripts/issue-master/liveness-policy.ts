@@ -12,7 +12,6 @@ import type {
   BoardObservation,
   DriverObservation,
   HealthState,
-  JsonObject,
   JsonValue,
   LivenessState,
   StopEvaluation,
@@ -23,64 +22,30 @@ import type {
   WatchdogEvaluation,
   WorkspaceIssueMasterLane
 } from './liveness-model';
-import { BOUND_REASON_LIMIT, BoundaryParseError, DEADMAN_MS, LIVENESS_PROTOCOL } from './liveness-model';
+import { BOUND_REASON_LIMIT, DEADMAN_MS, LIVENESS_PROTOCOL } from './liveness-model';
+// The JSON boundary primitives live one level below this policy so a codec may use them without
+// importing the policy that consumes the codec.
+export {
+  asArray,
+  asNullableString,
+  asNumber,
+  asObject,
+  asString,
+  assertExactKeys,
+  assertOneOf,
+  parseJson,
+  required
+} from './json-boundary';
 import { initialWorkspaceLane, selectedLaneSession } from './liveness-ownership';
+import {
+  classifyWakeReason,
+  observeWakeObservables,
+  parseWakeObservableState,
+  writeWakeObservableState
+} from './wake-observables';
 
 export function assert(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
-}
-
-export function parseJson(raw: string, source: string): JsonValue {
-  try {
-    return JSON.parse(raw) as JsonValue;
-  } catch (error) {
-    if (error instanceof SyntaxError) throw new BoundaryParseError('json', source, error.message);
-    throw error;
-  }
-}
-
-export function asArray(value: JsonValue, field: string): JsonValue[] {
-  if (!Array.isArray(value)) throw new BoundaryParseError('json', field, 'expected an array');
-  return value;
-}
-
-export function asNullableString(value: JsonValue, field: string): string | null {
-  return value === null ? null : asString(value, field);
-}
-
-export function asNumber(value: JsonValue, field: string): number {
-  if (typeof value !== 'number' || !Number.isFinite(value))
-    throw new BoundaryParseError('json', field, 'expected a finite number');
-  return value;
-}
-
-export function asObject(value: JsonValue, field: string): JsonObject {
-  if (typeof value !== 'object' || value === null || Array.isArray(value))
-    throw new BoundaryParseError('json', field, 'expected an object');
-  return value;
-}
-
-export function asString(value: JsonValue, field: string): string {
-  if (typeof value !== 'string') throw new BoundaryParseError('json', field, 'expected a string');
-  return value;
-}
-
-export function assertExactKeys(record: JsonObject, keys: readonly string[], field: string): void {
-  const unexpected = Object.keys(record).filter((key) => !keys.includes(key));
-  if (unexpected.length > 0) throw new BoundaryParseError('json', field, `unexpected key(s): ${unexpected.join(', ')}`);
-  const missing = keys.filter((key) => record[key] === undefined);
-  if (missing.length > 0) throw new BoundaryParseError('json', field, `missing key(s): ${missing.join(', ')}`);
-}
-
-export function assertOneOf<T extends string>(value: string, options: readonly T[], field: string): T {
-  if (options.includes(value as T)) return value as T;
-  throw new BoundaryParseError('json', field, `expected one of ${options.join(', ')}, got ${JSON.stringify(value)}`);
-}
-
-export function required(record: JsonObject, key: string, field: string): JsonValue {
-  const value = record[key];
-  if (value === undefined) throw new BoundaryParseError('json', field, `missing ${key}`);
-  return value;
 }
 
 export function stableStringify(value: JsonValue): string {
@@ -263,7 +228,10 @@ export function nextState(previous: LivenessState | null, observation: BoardObse
     driver: observation.driver,
     health: deriveHealth(lanes, observation.driver, observation.targets),
     lanes,
-    extensions: { ...(previous?.extensions ?? {}), ...observation.currentObservationExtensions }
+    extensions: writeWakeObservableState(
+      { ...(previous?.extensions ?? {}), ...observation.currentObservationExtensions },
+      observeWakeObservables(observation.targets)
+    )
   };
 }
 
@@ -362,7 +330,12 @@ export function evaluateWatchdogState(
       ? { kind: 'record-dead', nextState: state }
       : { kind: 'quiet', nextState: state };
   const [workspaceId, lane] = selected;
-  const reason: WakeReason = digestWakeDue(previous, state, lane) ? 'digest' : 'deadman';
+  const reason: WakeReason = digestWakeDue(previous, state, lane)
+    ? classifyWakeReason(
+        parseWakeObservableState(previous?.extensions ?? {}),
+        parseWakeObservableState(state.extensions)
+      )
+    : 'deadman';
   return {
     kind: 'wake-pane',
     actionFingerprint: state.authorizedActionFingerprint ?? sha256({ observedAt: state.observedAt, reason: 'deadman' }),

@@ -1,7 +1,8 @@
-import { ISSUE_PHASES } from '../lifecycle';
+import { ISSUE_PHASES, RUN_STATUS_TOKENS } from '../lifecycle';
 import type {
   AuthorizedActionSummary,
   DriverCoverageSummary,
+  DriverOutcomeSummary,
   DriverObservation,
   HealthState,
   IssueMasterObservation,
@@ -10,7 +11,7 @@ import type {
   LastWakeState,
   TransportState
 } from './liveness-model';
-import { AGENT_STATUSES, BoundaryParseError, RESUME_POLICIES } from './liveness-model';
+import { AGENT_STATUSES, BoundaryParseError, RESUME_POLICIES, WAKE_REASONS } from './liveness-model';
 import {
   asArray,
   asNullableString,
@@ -129,8 +130,7 @@ export function parseIssueMasterObservation(value: JsonValue, field: string): Is
       `${field}.selection`
     ),
     paneId: asNullableString(required(record, 'paneId', field), `${field}.paneId`),
-    rootRefusal:
-      rootRefusalValue === undefined ? null : parseRootRefusal(rootRefusalValue, `${field}.rootRefusal`),
+    rootRefusal: rootRefusalValue === undefined ? null : parseRootRefusal(rootRefusalValue, `${field}.rootRefusal`),
     revision:
       required(record, 'revision', field) === null
         ? null
@@ -189,7 +189,7 @@ export function parseTransportState(value: JsonValue, field: string): TransportS
   }
   const reason = assertOneOf(
     asString(required(record, 'reason', field), `${field}.reason`),
-    ['deadman', 'digest'] as const,
+    WAKE_REASONS,
     `${field}.reason`
   );
   if (kind === 'committed') {
@@ -224,7 +224,7 @@ export function parseLastWakeState(value: JsonValue, field: string): LastWakeSta
     prompt: asString(required(record, 'prompt', field), `${field}.prompt`),
     reason: assertOneOf(
       asString(required(record, 'reason', field), `${field}.reason`),
-      ['deadman', 'digest'] as const,
+      WAKE_REASONS,
       `${field}.reason`
     ),
     sentAt: asString(required(record, 'sentAt', field), `${field}.sentAt`)
@@ -236,24 +236,67 @@ function parseAbsentDriverReason(reason: string, field: string): 'watch-process-
   return assertOneOf(reason, ['watch-process-missing'] as const, field);
 }
 
-export function parseDriverObservation(value: JsonValue, field: string): DriverObservation {
+export function parseDriverOutcomeSummary(value: JsonValue, field: string): DriverOutcomeSummary {
+  const record = asObject(value, field);
+  const outcome = assertOneOf(
+    asString(required(record, 'outcome', field), `${field}.outcome`),
+    ['dispatch-started', 'suppressed'] as const,
+    `${field}.outcome`
+  );
+  const commonKeys = ['targetKey', 'phase', 'nextStep', 'exitClass', 'outcome', 'reference', 'repeatCount'] as const;
+  assertExactKeys(
+    record,
+    outcome === 'suppressed' ? [...commonKeys, 'reason'] : [...commonKeys, 'startEvidence'],
+    field
+  );
+  const common = {
+    targetKey: asString(required(record, 'targetKey', field), `${field}.targetKey`),
+    phase: asString(required(record, 'phase', field), `${field}.phase`),
+    nextStep: assertOneOf(
+      asString(required(record, 'nextStep', field), `${field}.nextStep`),
+      RUN_STATUS_TOKENS,
+      `${field}.nextStep`
+    ),
+    exitClass: asString(required(record, 'exitClass', field), `${field}.exitClass`),
+    reference: asString(required(record, 'reference', field), `${field}.reference`),
+    repeatCount: asNumber(required(record, 'repeatCount', field), `${field}.repeatCount`)
+  };
+  return outcome === 'suppressed'
+    ? { ...common, outcome, reason: asString(required(record, 'reason', field), `${field}.reason`) }
+    : {
+        ...common,
+        outcome,
+        startEvidence: assertOneOf(
+          asString(required(record, 'startEvidence', field), `${field}.startEvidence`),
+          ['observed-start', 'durable-progress'] as const,
+          `${field}.startEvidence`
+        )
+      };
+}
+
+function parseDriverObservationWithOutcomes(value: JsonValue, field: string, current: boolean): DriverObservation {
   const record = asObject(value, field);
   const kind = assertOneOf(
     asString(required(record, 'kind', field), `${field}.kind`),
     ['absent', 'degraded', 'live'] as const,
     `${field}.kind`
   );
+  const commonKeys = current
+    ? ['kind', 'coverage', 'outcomes', 'cursor', 'pid', 'runId']
+    : ['kind', 'coverage', 'cursor', 'pid', 'runId'];
+  const outcomes = current ? parseOutcomes(record, field) : [];
   if (kind === 'live') {
-    assertExactKeys(record, ['kind', 'coverage', 'cursor', 'pid', 'runId'], field);
+    assertExactKeys(record, commonKeys, field);
     return {
       kind,
       coverage: parseCoverage(record, field),
+      outcomes,
       cursor: asNullableString(required(record, 'cursor', field), `${field}.cursor`),
       pid: asNumber(required(record, 'pid', field), `${field}.pid`),
       runId: asString(required(record, 'runId', field), `${field}.runId`)
     };
   }
-  assertExactKeys(record, ['kind', 'coverage', 'cursor', 'pid', 'reason', 'runId'], field);
+  assertExactKeys(record, [...commonKeys, 'reason'], field);
   const coverage = parseCoverage(record, field);
   const cursor = asNullableString(required(record, 'cursor', field), `${field}.cursor`);
   const reason = asString(required(record, 'reason', field), `${field}.reason`);
@@ -263,6 +306,7 @@ export function parseDriverObservation(value: JsonValue, field: string): DriverO
     return {
       kind,
       coverage,
+      outcomes,
       cursor,
       pid: null,
       reason: parseAbsentDriverReason(reason, `${field}.reason`),
@@ -272,6 +316,7 @@ export function parseDriverObservation(value: JsonValue, field: string): DriverO
   return {
     kind,
     coverage,
+    outcomes,
     cursor,
     pid: required(record, 'pid', field) === null ? null : asNumber(required(record, 'pid', field), `${field}.pid`),
     reason,
@@ -279,9 +324,23 @@ export function parseDriverObservation(value: JsonValue, field: string): DriverO
   };
 }
 
+export function parseDriverObservation(value: JsonValue, field: string): DriverObservation {
+  return parseDriverObservationWithOutcomes(value, field, true);
+}
+
+export function parseLegacyDriverObservation(value: JsonValue, field: string): DriverObservation {
+  return parseDriverObservationWithOutcomes(value, field, false);
+}
+
 function parseCoverage(record: JsonObject, field: string): readonly DriverCoverageSummary[] {
   return asArray(required(record, 'coverage', field), `${field}.coverage`).map((entry, index) =>
     parseDriverCoverageSummary(entry, `${field}.coverage[${index}]`)
+  );
+}
+
+function parseOutcomes(record: JsonObject, field: string): readonly DriverOutcomeSummary[] {
+  return asArray(required(record, 'outcomes', field), `${field}.outcomes`).map((entry, index) =>
+    parseDriverOutcomeSummary(entry, `${field}.outcomes[${index}]`)
   );
 }
 
@@ -318,48 +377,33 @@ function hasCompleteIssueMasterEvidence(issueMaster: IssueMasterObservation): bo
   );
 }
 
-export function assertIssueMasterInvariants(issueMaster: IssueMasterObservation, field: string): void {
-  if (
-    issueMaster.rootRefusal !== null &&
+function rootRefusalViolation(issueMaster: IssueMasterObservation): string | null {
+  return issueMaster.rootRefusal !== null &&
     issueMaster.selection !== 'wrong-root' &&
     issueMaster.selection !== 'root-inconclusive'
-  )
-    throw new BoundaryParseError(
-      'liveness-state',
-      field,
-      `${issueMaster.selection} issue-master state cannot carry root-refusal evidence`
-    );
-  if (issueMaster.selection === 'absent') {
-    if (!hasNoIssueMasterEvidence(issueMaster) && !hasOnlyTabEvidence(issueMaster))
-      throw new BoundaryParseError(
-        'liveness-state',
-        field,
-        'absent issue-master state must carry at most tabId evidence'
-      );
-    return;
-  }
-  if (issueMaster.selection === 'duplicate-tabs') {
-    if (!hasNoIssueMasterEvidence(issueMaster))
-      throw new BoundaryParseError(
-        'liveness-state',
-        field,
-        `${issueMaster.selection} issue-master state must be fully null`
-      );
-    return;
-  }
-  if (issueMaster.selection === 'duplicate-panes' || issueMaster.selection === 'duplicate-agents') {
-    if (!hasOnlyTabEvidence(issueMaster))
-      throw new BoundaryParseError(
-        'liveness-state',
-        field,
-        `${issueMaster.selection} issue-master state must carry only tabId evidence`
-      );
-    return;
-  }
-  if (!hasCompleteIssueMasterEvidence(issueMaster))
-    throw new BoundaryParseError(
-      'liveness-state',
-      field,
-      `${issueMaster.selection} issue-master state must be fully populated`
-    );
+    ? `${issueMaster.selection} issue-master state cannot carry root-refusal evidence`
+    : null;
+}
+
+function selectionEvidenceViolation(issueMaster: IssueMasterObservation): string | null {
+  if (issueMaster.selection === 'absent')
+    return hasNoIssueMasterEvidence(issueMaster) || hasOnlyTabEvidence(issueMaster)
+      ? null
+      : 'absent issue-master state must carry at most tabId evidence';
+  if (issueMaster.selection === 'duplicate-tabs')
+    return hasNoIssueMasterEvidence(issueMaster)
+      ? null
+      : `${issueMaster.selection} issue-master state must be fully null`;
+  if (issueMaster.selection === 'duplicate-panes' || issueMaster.selection === 'duplicate-agents')
+    return hasOnlyTabEvidence(issueMaster)
+      ? null
+      : `${issueMaster.selection} issue-master state must carry only tabId evidence`;
+  return hasCompleteIssueMasterEvidence(issueMaster)
+    ? null
+    : `${issueMaster.selection} issue-master state must be fully populated`;
+}
+
+export function assertIssueMasterInvariants(issueMaster: IssueMasterObservation, field: string): void {
+  const violation = rootRefusalViolation(issueMaster) ?? selectionEvidenceViolation(issueMaster);
+  if (violation !== null) throw new BoundaryParseError('liveness-state', field, violation);
 }

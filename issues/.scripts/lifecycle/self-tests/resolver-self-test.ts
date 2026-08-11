@@ -30,6 +30,14 @@ import { runCliCore } from '../cli/cli-core';
 import { runApprovalSelfTests, runRunStatusSelfTests } from './run-status-target-self-test';
 import { runAuditAndTransitionSelfTests, runRunStatusCheckpointSelfTests } from './audit-transition-self-test';
 import { runArtifactRegistrySelfTests } from './artifact-registry-self-test';
+import { runArtifactBudgetSelfTests } from './artifact-budget-self-test';
+import { runTokenLedgerSelfTests } from './token-ledger-self-test';
+import { runContextPacketSelfTests } from './context-packet-self-test';
+import { runContextPacketScaleSelfTests } from './context-packet-scale-self-test';
+import { runVerificationIntegrationSelfTests } from './verification-integration-self-test';
+import { runGroundingManifestSelfTests } from './grounding-manifest-self-test';
+import { runModelClassSelfTests } from './model-class-self-test';
+import { runUnifiedLaneSelfTests } from './unified-lane-self-test';
 
 type ActivePairTarget = ReturnType<typeof listActivePairTargets>[number];
 
@@ -329,11 +337,19 @@ function runResolveCliSelfTest(resolveFixture: FixtureRepo): void {
 
 export function runSelfTest(): void {
   runArtifactRegistrySelfTests();
+  runTokenLedgerSelfTests();
+  runArtifactBudgetSelfTests();
+  runContextPacketSelfTests();
+  runContextPacketScaleSelfTests();
+  runVerificationIntegrationSelfTests();
+  runGroundingManifestSelfTests();
+  runModelClassSelfTests();
   const createFixture = createFixtureRepoFactory();
   runParsingSelfTests();
   runStateSelfTests();
   runIssueMasterSettingsSelfTests();
   runRunStatusSelfTests(createFixture);
+  runUnifiedLaneSelfTests(createFixture());
   const fixture = runFixtureLifecycleSelfTests(createFixture);
   runApprovalSelfTests(createFixture);
   runAuditAndTransitionSelfTests(createFixture);

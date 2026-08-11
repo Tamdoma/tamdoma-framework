@@ -2,7 +2,7 @@
 
 import * as path from 'path';
 import type { ActivePairTarget } from '../lifecycle';
-import type { LockOwner } from './adoption-lock-policy';
+import type { CurrentLockOwner, LaunchOwnerBinding, LockOwner } from './adoption-lock-policy';
 import { decideSessionLock, parseLockOwner, sessionLockIdentity } from './adoption-lock-policy';
 import {
   BoundaryParseError,
@@ -33,28 +33,33 @@ import {
 import type { TranscriptUsage } from './prompt-templates';
 import type { TranscriptSource } from './transcript-policy';
 import { parseClaudeTranscript, parsePiTranscript } from './transcript-policy';
+import { createPendingWakeToken, pendingWakeDirectory } from './session-lock-requests';
+import type { SessionLockAttemptResult, SessionLockHandle } from './session-lock-contract';
 
-export interface SessionLockHandle {
-  directory: string;
-  pendingWakeDirectory: string;
-  owner: LockOwner;
-}
+export {
+  acknowledgePairHandoverRequest,
+  cleanupPairHandoverRequest,
+  consumePendingWakeToken,
+  createPendingWakeToken,
+  ordinaryWakeRequested,
+  pendingWakeDirectory,
+  publishPairHandoverRequest,
+  readPendingPairRequests,
+  validateHandoverContender
+} from './session-lock-requests';
+export { SessionLockProtocolError } from './session-lock-contract';
+export type { SessionLockAttemptResult, SessionLockHandle } from './session-lock-contract';
 
 export type SessionLockAcquireResult = { kind: 'acquired'; handle: SessionLockHandle } | { kind: 'contended' };
 
-export function pendingWakeDirectory(lockDirectory: string): string {
-  return `${lockDirectory}.pending-wake`;
-}
+export class SessionLockRefusalError extends Error {
+  readonly owner: LockOwner;
 
-export async function consumePendingWakeToken(lockDirectory: string, effects: HostEffects): Promise<boolean> {
-  const tokenDirectory = pendingWakeDirectory(lockDirectory);
-  if (!(await effects.fileExists(tokenDirectory))) return false;
-  await effects.removeDirectory(tokenDirectory);
-  return true;
-}
-
-export async function createPendingWakeToken(lockDirectory: string, effects: HostEffects): Promise<void> {
-  await effects.makeDirectoryExclusive(pendingWakeDirectory(lockDirectory));
+  constructor(owner: LockOwner) {
+    super(`Pair orchestrator already owns Herdr session ${owner.sessionName}: ${JSON.stringify(owner)}`);
+    this.name = 'SessionLockRefusalError';
+    this.owner = owner;
+  }
 }
 
 export async function ownerIsLive(owner: LockOwner, effects: HostEffects): Promise<boolean> {
@@ -68,8 +73,8 @@ export async function ownerIsLive(owner: LockOwner, effects: HostEffects): Promi
 export async function createSessionLockOwner(
   identity: ReturnType<typeof sessionLockIdentity>,
   effects: HostEffects,
-  diagnosticsRunId: string | null = null
-): Promise<LockOwner> {
+  request: { diagnosticsRunId: string | null; launchOwner: LaunchOwnerBinding; paneId: string }
+): Promise<CurrentLockOwner> {
   const startedAt = await effects.processStartedAt(effects.pid);
   if (startedAt === undefined)
     throw new Error(
@@ -82,50 +87,98 @@ export async function createSessionLockOwner(
     socketPath: identity.socketPath,
     workspaceId: identity.workspaceId,
     execRoot: normalizeFilesystemPath(effects.execRoot),
-    diagnosticsRunId
+    diagnosticsRunId: request.diagnosticsRunId,
+    paneId: request.paneId,
+    ownership: request.launchOwner
   };
 }
 
 export async function acquireSessionLock(
   effects: HostEffects,
-  diagnosticsRunId: string | null = null
-): Promise<SessionLockHandle> {
+  request: {
+    currentSessionId: string | null;
+    diagnosticsRunId: string | null;
+    launchOwner: LaunchOwnerBinding;
+    paneId: string;
+  }
+): Promise<SessionLockAttemptResult> {
   const identity = sessionLockIdentity(effects.socketPath, effects.temporaryDirectory, effects.workspaceId);
-  const owner = await createSessionLockOwner(identity, effects, diagnosticsRunId);
+  const owner = await createSessionLockOwner(identity, effects, request);
+  const ownerRaw = JSON.stringify(owner) + '\n';
   const ownerPath = path.join(identity.directory, 'owner.json');
   if (await effects.makeDirectoryExclusive(identity.directory)) {
-    await effects.writeTextAtomic(ownerPath, JSON.stringify(owner) + '\n');
-    await consumePendingWakeToken(identity.directory, effects);
-    return { directory: identity.directory, pendingWakeDirectory: pendingWakeDirectory(identity.directory), owner };
+    await effects.writeTextAtomic(ownerPath, ownerRaw);
+    return {
+      kind: 'acquired',
+      handle: {
+        directory: identity.directory,
+        pendingWakeDirectory: pendingWakeDirectory(identity.directory),
+        owner,
+        ownerRaw
+      }
+    };
   }
-  const existing = parseLockOwner(await effects.readText(ownerPath), ownerPath);
-  const decision = decideSessionLock(existing, await ownerIsLive(existing, effects));
+  const existingRaw = await effects.readText(ownerPath);
+  const existing = parseLockOwner(existingRaw, ownerPath);
+  const decision = decideSessionLock(existing, await ownerIsLive(existing, effects), {
+    kind: 'lock-owner',
+    contender: owner,
+    currentSessionId: request.currentSessionId
+  });
   if (decision.kind === 'refuse') {
-    throw new Error(
-      `Pair orchestrator already owns Herdr session ${identity.sessionName}: ${JSON.stringify(decision.owner)}`
-    );
+    throw new SessionLockRefusalError(decision.owner);
+  }
+  if (decision.kind === 'handover') {
+    return { kind: 'handover', incumbent: decision.incumbent, incumbentRaw: existingRaw, contender: owner };
   }
   await effects.removeDirectory(identity.directory);
-  await consumePendingWakeToken(identity.directory, effects);
   if (!(await effects.makeDirectoryExclusive(identity.directory))) {
     throw new Error(`Pair orchestrator lock was reacquired concurrently for Herdr session ${identity.sessionName}`);
   }
-  await effects.writeTextAtomic(ownerPath, JSON.stringify(owner) + '\n');
-  return { directory: identity.directory, pendingWakeDirectory: pendingWakeDirectory(identity.directory), owner };
+  await effects.writeTextAtomic(ownerPath, ownerRaw);
+  return {
+    kind: 'acquired',
+    handle: {
+      directory: identity.directory,
+      pendingWakeDirectory: pendingWakeDirectory(identity.directory),
+      owner,
+      ownerRaw
+    }
+  };
+}
+
+export function currentSessionLockDirectory(
+  effects: Pick<HostEffects, 'socketPath' | 'temporaryDirectory' | 'workspaceId'>
+): string {
+  return sessionLockIdentity(effects.socketPath, effects.temporaryDirectory, effects.workspaceId).directory;
 }
 
 export async function acquireSessionLockOrRequestWake(effects: HostEffects): Promise<SessionLockAcquireResult> {
   try {
-    return { kind: 'acquired', handle: await acquireSessionLock(effects) };
+    const result = await acquireSessionLock(effects, {
+      currentSessionId: null,
+      diagnosticsRunId: null,
+      launchOwner: { kind: 'operator-shell-owned' },
+      paneId: effects.paneId
+    });
+    if (result.kind === 'handover') throw new Error('Operator-owned wake host cannot request session handover');
+    return result;
   } catch (error) {
-    if (!(error instanceof Error) || !error.message.includes('already owns Herdr session')) throw error;
+    if (!(error instanceof SessionLockRefusalError)) throw error;
     const identity = sessionLockIdentity(effects.socketPath, effects.temporaryDirectory, effects.workspaceId);
     await createPendingWakeToken(identity.directory, effects);
     try {
-      return { kind: 'acquired', handle: await acquireSessionLock(effects) };
+      const result = await acquireSessionLock(effects, {
+        currentSessionId: null,
+        diagnosticsRunId: null,
+        launchOwner: { kind: 'operator-shell-owned' },
+        paneId: effects.paneId
+      });
+      if (result.kind === 'handover')
+        throw new Error('Operator-owned wake host cannot request session handover', { cause: error });
+      return result;
     } catch (retryError) {
-      if (!(retryError instanceof Error) || !retryError.message.includes('already owns Herdr session'))
-        throw retryError;
+      if (!(retryError instanceof SessionLockRefusalError)) throw retryError;
       return { kind: 'contended' };
     }
   }
@@ -133,9 +186,9 @@ export async function acquireSessionLockOrRequestWake(effects: HostEffects): Pro
 
 export async function releaseSessionLock(handle: SessionLockHandle, effects: HostEffects): Promise<void> {
   const ownerPath = path.join(handle.directory, 'owner.json');
-  const current = parseLockOwner(await effects.readText(ownerPath), ownerPath);
-  if (current.pid !== handle.owner.pid || current.startedAt !== handle.owner.startedAt) {
-    throw new Error(`Refusing to release a session lock owned by another process: ${JSON.stringify(current)}`);
+  const currentRaw = await effects.readText(ownerPath);
+  if (currentRaw !== handle.ownerRaw) {
+    throw new Error(`Refusing to release a session lock owned by another process: ${currentRaw.trim()}`);
   }
   await effects.removeDirectory(handle.directory);
 }

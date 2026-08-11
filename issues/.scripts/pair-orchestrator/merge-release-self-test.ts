@@ -72,7 +72,12 @@ async function runOperatorMergeReleaseSelfTest(root: string): Promise<void> {
   const operatorRequest: RepositoryReconciliationRequest = {
     config: templateConfig(),
     validation: validateTemplates(templateConfig()),
-    options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: path.join(root, 'pause.flag') },
+    options: {
+      execRoot: 'D:\\repo',
+      workspaceId: 'workspace-1',
+      once: true,
+      pauseFilePath: path.join(root, 'pause.flag')
+    },
     connector: operatorConnector,
     effects: operatorEffects,
     operational: operatorOperational,
@@ -133,7 +138,12 @@ async function runAutomaticMergeReleaseSelfTests(root: string): Promise<void> {
   const autoRequest = {
     config: autoConfig,
     validation: validateTemplates(autoConfig),
-    options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: path.join(root, 'pause.flag') },
+    options: {
+      execRoot: 'D:\\repo',
+      workspaceId: 'workspace-1',
+      once: true,
+      pauseFilePath: path.join(root, 'pause.flag')
+    },
     connector: autoConnector,
     effects: autoEffects,
     snapshot
@@ -153,9 +163,15 @@ async function runAutomaticMergeReleaseSelfTests(root: string): Promise<void> {
   const restartOperational = createOperationalState();
   await reconcileRepositoryOnce({ ...autoRequest, operational: restartOperational });
   assert(autoRequests.length === 3, `expected watcher restart relaunch count, got ${autoRequests.length}`);
+  await runAutomaticReleaseLaunchFailureSelfTest(autoRequest);
+}
+
+async function runAutomaticReleaseLaunchFailureSelfTest(
+  autoRequest: Omit<RepositoryReconciliationRequest, 'operational'>
+): Promise<void> {
   let failed = 0;
   const failingEffects: HostEffects = {
-    ...autoEffects,
+    ...autoRequest.effects,
     spawnRelease: (): Promise<ReleaseLaunch> =>
       Promise.resolve().then(() => {
         failed += 1;

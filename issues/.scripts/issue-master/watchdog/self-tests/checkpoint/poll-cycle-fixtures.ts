@@ -121,7 +121,7 @@ export function checkpointLivenessState(
 ): LivenessState {
   return parseLivenessState(
     renderLivenessState({
-      protocol: 'issue-master-liveness/v2',
+      protocol: 'issue-master-liveness/v4',
       observedAt: '2026-08-01T00:00:00.000Z',
       targetFingerprints: {},
       boardFingerprint: 'checkpoint-board',

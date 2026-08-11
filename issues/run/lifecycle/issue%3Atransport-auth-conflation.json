@@ -9,24 +9,33 @@
     {
       "kind": "tab",
       "workspace_id": "wJ",
-      "tab_id": "wJ:tE"
+      "tab_id": "wJ:tY"
     },
     {
       "kind": "pane",
       "workspace_id": "wJ",
-      "tab_id": "wJ:tE",
-      "pane_id": "wJ:pJ"
+      "tab_id": "wJ:tY",
+      "pane_id": "wJ:p1G"
     },
     {
       "kind": "pane",
       "workspace_id": "wJ",
-      "tab_id": "wJ:tE",
-      "pane_id": "wJ:pR"
+      "tab_id": "wJ:tY",
+      "pane_id": "wJ:p1H"
     },
     {
-      "kind": "worktree",
-      "path": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/transport-auth-conflation",
-      "branch": "worktree-transport-auth-conflation"
+      "kind": "agent",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tY",
+      "pane_id": "wJ:p1G",
+      "agent_id": "transport-auth-a"
+    },
+    {
+      "kind": "agent",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tY",
+      "pane_id": "wJ:p1H",
+      "agent_id": "transport-auth-b"
     }
   ]
 }

@@ -55,7 +55,9 @@ export function renderWatchWorkerArgs(options: WatchWorkerOptions): readonly str
     '--diagnostics-available',
     options.diagnostics.available ? 'yes' : 'no',
     '--first-worker',
-    options.diagnostics.firstWorker ? 'yes' : 'no'
+    options.diagnostics.firstWorker ? 'yes' : 'no',
+    '--pinned-owner-binding',
+    JSON.stringify(options.launchOwner)
   ];
 }
 

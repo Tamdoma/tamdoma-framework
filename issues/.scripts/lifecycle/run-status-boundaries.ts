@@ -26,6 +26,8 @@ import {
   RUN_STATUS_BLOCK_TEXT_MAX_CODE_POINTS,
   RUN_STATUS_PROTOCOL_V2,
   RUN_STATUS_PROTOCOL_V3,
+  RUN_STATUS_PROTOCOL_V4,
+  RUN_STATUS_PROTOCOL_V5,
   RUN_STATUS_STATUS_ONLY_TOKENS,
   RUN_STATUS_TOKENS
 } from './lifecycle-model';
@@ -40,8 +42,8 @@ import type {
   RunStatusRecordValue,
   RunStatusStatusOnlyToken,
   UnsupportedRunStatus,
+  BlockedCarryingRunStatus,
   VersionedRunStatus,
-  VersionedRunStatusV3,
   WorkflowRunStatusRecordKey
 } from './run-status-model';
 import { RUN_STATUS_RECORD_VALUE_OPTIONS } from './run-status-model';
@@ -56,7 +58,7 @@ import {
   assertExactKeys,
   normalizeRepoPath
 } from './run-status-protocol';
-import { activeIssuesRoot, issueDir, markerSlugToLeaf, readConfig } from './config-state-codec';
+import { activeIssuesRoot, isMarkerSlug, issueDir, markerSlugToLeaf, readConfig } from './config-state-codec';
 import type {
   CommitContainmentResult,
   RunStatusLocator,
@@ -139,7 +141,7 @@ export const RUN_STATUS_HOOK_STAGE_ENV = 'LIFECYCLE_RUN_STATUS_HOOK_STAGE';
 
 export function resolveSlug(execRoot: string, slug: string): IssuePhaseRead | SeriesLeafPhaseRead {
   const inputSlug = slug;
-  const lookupSlug = /^\d{2}[ps]-.+$/.test(inputSlug) ? markerSlugToLeaf(inputSlug) : inputSlug;
+  const lookupSlug = isMarkerSlug(inputSlug) ? markerSlugToLeaf(inputSlug) : inputSlug;
   const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
   const controlConfig = readConfig(controlRoot);
   const standaloneStatePath = path.join(controlRoot, issueDir(controlConfig, lookupSlug), 'state.yaml');
@@ -197,7 +199,11 @@ export function isRunStatusStatusOnlyToken(value: RunStatusToken): value is RunS
 
 export function isVersionedRunStatus(status: RunStatus | UnsupportedRunStatus): status is VersionedRunStatus {
   return (
-    'protocol' in status && (status.protocol === RUN_STATUS_PROTOCOL_V2 || status.protocol === RUN_STATUS_PROTOCOL_V3)
+    'protocol' in status &&
+    (status.protocol === RUN_STATUS_PROTOCOL_V2 ||
+      status.protocol === RUN_STATUS_PROTOCOL_V3 ||
+      status.protocol === RUN_STATUS_PROTOCOL_V4 ||
+      status.protocol === RUN_STATUS_PROTOCOL_V5)
   );
 }
 
@@ -442,8 +448,9 @@ export function runStatusBlockResolutionAction(
   return runStatusBlockClosedString(value, field, RUN_STATUS_BLOCK_RESOLUTION_ACTIONS, runStatusFilePath, context);
 }
 
-export function isRunStatusV3(status: VersionedRunStatus): status is VersionedRunStatusV3 {
-  return status.protocol === RUN_STATUS_PROTOCOL_V3;
+// v3 requires the blocked ledger and v4/v5 permit it; only v2 cannot express one at all.
+export function carriesRunStatusBlockedLedger(status: VersionedRunStatus): status is BlockedCarryingRunStatus {
+  return status.protocol !== RUN_STATUS_PROTOCOL_V2;
 }
 
 export function copyRunStatusBlockRoute(route: RunStatusBlockRoute): RunStatusBlockRoute {
@@ -486,7 +493,7 @@ export function copyRunStatusBlockedLedger(
 }
 
 export function runStatusBlockedLedger(status: VersionedRunStatus | undefined): RunStatusBlockedLedger | undefined {
-  return status === undefined || !isRunStatusV3(status)
+  return status === undefined || !carriesRunStatusBlockedLedger(status)
     ? undefined
     : copyRunStatusBlockedLedger(status.records.blocked);
 }

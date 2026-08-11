@@ -7,7 +7,7 @@ import { REQUIRED_SKILLS, shouldNotifyGate } from './adoption-lock-policy';
 import type { PaneLayoutObservation, PaneListEntry, SnapshotLayoutPane, SnapshotRect } from './command-boundaries';
 import { BoundaryParseError, refuse } from './command-boundaries';
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
-import { targetPath } from './diagnostics-rendering';
+import { targetLabel } from './diagnostics-rendering';
 import type { NarratedNotificationRequest, NotificationRequest, RuntimeKind, Slot } from './driver-model';
 import type { TargetRef } from './lifecycle-boundary-model';
 import { emitOperationalNarration } from './narration';
@@ -213,7 +213,7 @@ export async function notifyUtilityPaneComposition(request: {
   const layout = request.layouts.get(a.tab_id);
   if (layout === undefined) return;
   const signature = utilityPaneLayoutSignature(layout, new Set([a.pane_id, b.pane_id]));
-  const title = `Pair utility panes: ${targetPath(activePairTargetRef(request.target))}`;
+  const title = `Pair utility panes: ${targetLabel(activePairTargetRef(request.target))}`;
   const key = `${request.target.pairFilePath}|utility|${signature ?? '<none>'}`;
   if (signature === undefined && request.operational.gateKeys.get(title) === undefined) return;
   const body =
@@ -222,11 +222,11 @@ export async function notifyUtilityPaneComposition(request: {
     key,
     title,
     body,
-    pair: targetPath(activePairTargetRef(request.target)),
+    pair: targetLabel(activePairTargetRef(request.target)),
     event: {
       channel: 'log',
       kind: 'state',
-      target: targetPath(activePairTargetRef(request.target)),
+      target: targetLabel(activePairTargetRef(request.target)),
       reason: body
     }
   });
@@ -292,7 +292,7 @@ export function buildBoundPairObservation(request: {
     pair: {
       tabId: panes.a.record.tab_id,
       workspaceId: panes.a.record.workspace_id,
-      label: targetPath(activePairTargetRef(request.target)),
+      label: targetLabel(activePairTargetRef(request.target)),
       repoRoot: normalizeFilesystemPath(request.execRoot),
       protocol: 0,
       version: 'pair.yaml',

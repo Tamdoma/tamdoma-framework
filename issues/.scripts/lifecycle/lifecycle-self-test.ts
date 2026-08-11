@@ -2,6 +2,7 @@
 
 export {
   runApprovalSelfTests,
+  runArtifactBudgetSelfTests,
   runAuditAndTransitionSelfTests,
   runCliCore,
   runMergeReconciliationSelfTests,
@@ -17,5 +18,6 @@ export {
   runRunStatusValidationSelfTests,
   runRunStatusVerdictSelfTests,
   runRunStatusWorktreeCliSelfTests,
-  runSelfTest
+  runSelfTest,
+  runTokenLedgerSelfTests
 } from './self-tests/run-lifecycle-self-tests';

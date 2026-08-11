@@ -77,6 +77,11 @@ export function runManagedBlockSelfTest(): Promise<void> {
       'issue-master-watchdog.ts',
       'expected imwatch to invoke the stamped watchdog'
     );
+    assertIncludes(
+      renderIssueMasterManagedBlock('\n'),
+      'bun $script.FullName --operator-shell-owner',
+      'expected imwatch to declare operator-shell ownership'
+    );
   });
 }
 
@@ -86,6 +91,11 @@ function runCurrentProfileFixtureSelfTest(): Promise<void> {
       CURRENT_PROFILE_BODY,
       'bun $script.FullName release',
       'expected ship wrapper to call the canonical release command'
+    );
+    assertIncludes(
+      CURRENT_PROFILE_BODY,
+      'bun $script.FullName watch --operator-shell-owner',
+      'expected orch to declare operator-shell ownership without changing its other arguments'
     );
     assert(
       !CURRENT_PROFILE_BODY.includes(['herdr', ''].join(' ')),

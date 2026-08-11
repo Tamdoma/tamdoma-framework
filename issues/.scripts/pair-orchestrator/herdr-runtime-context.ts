@@ -1,10 +1,4 @@
-import type {
-  AgentStatus,
-  CommandRequest,
-  PaneLayoutObservation,
-  PaneListEntry,
-  SessionSnapshot
-} from './command-boundaries';
+import type { AgentStatus, CommandRequest, PaneListEntry, SessionSnapshot } from './command-boundaries';
 import { BoundaryParseError, CommandExecutionError } from './command-boundaries';
 import type { HostEffects, OperationalState, PaneNarrationContext, PromptExpectation } from './connector-contract';
 import { classifyPromptSurface, retryReadOnlyHerdrCommand, stripFaintGhostText } from './connector-contract';
@@ -28,11 +22,12 @@ import {
   stagedEvidenceFromPromptSurface,
   workingAgentPromptArguments
 } from './delivery-contract';
-import { PROMPT_TIMEOUT_MS, SETTLE_TIMEOUT_MS, SNAPSHOT_TIMEOUT_MS } from './driver-model';
+import { PROMPT_TIMEOUT_MS, SNAPSHOT_TIMEOUT_MS } from './driver-model';
 import { emitOperationalNarration } from './narration';
 import type { PairPane } from './pair-discovery';
-import { parsePaneLayoutEnvelope, parsePaneListEnvelope, parseSnapshotEnvelope } from './pair-discovery';
+import { parsePaneListEnvelope, parseSnapshotEnvelope } from './pair-discovery';
 import type { SubmittedPrompt } from './postcondition-policy';
+import { longToolRunNarration } from './settle-policy';
 import type { TranscriptBaseline, TranscriptMatchResult, TranscriptUserTurn } from './prompt-templates';
 import { normalizedPromptHead } from './prompt-templates';
 import type { TranscriptSource } from './transcript-policy';
@@ -67,7 +62,7 @@ type PaneRequest = {
   readonly narration?: PaneNarrationContext;
 };
 
-type WaitRequest = PaneRequest & {
+export type WaitRequest = PaneRequest & {
   readonly timeoutMs: number;
 };
 
@@ -178,12 +173,12 @@ async function settleWaitRaw(context: HerdrRuntimeContext, request: WaitRequest)
       ) {
         throw error;
       }
-      emitOperationalNarration(context.operational, context.effects, request.narration?.pair ?? 'watch', {
-        channel: 'warn',
-        kind: 'retry',
-        target: request.narration?.target ?? request.paneId,
-        reason: `pane ${request.paneId} still working after ${request.timeoutMs}ms settle wait; continuing to wait`
-      });
+      emitOperationalNarration(
+        context.operational,
+        context.effects,
+        request.narration?.pair ?? 'watch',
+        longToolRunNarration({ paneId: request.paneId, target: request.narration?.target ?? request.paneId })
+      );
     }
   }
 }
@@ -335,11 +330,7 @@ async function preparePromptSurface(context: HerdrRuntimeContext, request: Promp
   context.promptResidueClaims.delete(request.pane.paneId);
   const initial = await promptSurface(context, request);
   if (initial.surface.kind === 'empty-input') return;
-  if (
-    initial.surface.kind !== 'occupied-input' ||
-    normalizePendingPayload(initial.surface.body) !== normalizePendingPayload(request.text) ||
-    !matchesPromptResidueClaim(claim, request)
-  )
+  if (!driverOwnsStagedSurface(context, request, claim, initial.surface))
     throw unsafePromptSurface(context, request, initial);
   const paneId = request.pane.paneId;
   const clearRequest = command(context, ['pane', 'send-keys', paneId, 'ctrl+u'], SNAPSHOT_TIMEOUT_MS, request.signal);
@@ -363,6 +354,25 @@ async function preparePromptSurface(context: HerdrRuntimeContext, request: Promp
     unsafePromptSurface(context, request, cleared),
     request,
     stagedEvidenceFromPromptSurface(cleared.surface, request.text)
+  );
+}
+
+// Occupied composer text may be reclaimed only when it is this submission's own text and the
+// driver can name where it came from: a residue claim from a failed delivery, or a reset-context
+// command the driver submitted and has not yet seen acknowledged. Anything else is foreign
+// operator input. Requiring the text to match this request is what keeps a decided reset from
+// being skipped — a different prompt over staged clear text is still refused.
+function driverOwnsStagedSurface(
+  context: HerdrRuntimeContext,
+  request: PromptSubmissionRequest,
+  claim: PromptResidueClaim | undefined,
+  surface: ReturnType<typeof classifyPromptSurface>
+): boolean {
+  if (surface.kind !== 'occupied-input') return false;
+  if (normalizePendingPayload(surface.body) !== normalizePendingPayload(request.text)) return false;
+  return (
+    matchesPromptResidueClaim(claim, request) ||
+    context.operational.stagedClears.get(request.pane.paneId) === normalizePendingPayload(request.text)
   );
 }
 
@@ -522,16 +532,6 @@ export async function listPanes(context: HerdrRuntimeContext): Promise<readonly 
   return retainCommandFailure(() => parsePaneListEnvelope(result.stdout), request, result);
 }
 
-export async function layout(context: HerdrRuntimeContext, paneId: string): Promise<PaneLayoutObservation> {
-  const result = await retryReadOnlyHerdrCommand(
-    context.effects.execute,
-    command(context, ['pane', 'layout', '--pane', paneId], SNAPSHOT_TIMEOUT_MS),
-    context.effects,
-    context.operational
-  );
-  return parsePaneLayoutEnvelope(result.stdout, `herdr pane layout ${paneId}`);
-}
-
 export async function readPane(context: HerdrRuntimeContext, paneId: string): Promise<string> {
   const result = await retryReadOnlyHerdrCommand(
     context.effects.execute,
@@ -540,25 +540,4 @@ export async function readPane(context: HerdrRuntimeContext, paneId: string): Pr
     context.operational
   );
   return result.stdout;
-}
-
-export async function notify(context: HerdrRuntimeContext, title: string, body: string): Promise<void> {
-  await retryReadOnlyHerdrCommand(
-    context.effects.execute,
-    command(context, ['notification', 'show', title, '--body', body, '--sound', 'request'], SNAPSHOT_TIMEOUT_MS),
-    context.effects,
-    context.operational
-  );
-}
-
-export async function sendText(context: HerdrRuntimeContext, paneId: string, text: string): Promise<void> {
-  await context.effects.execute(command(context, ['pane', 'send-text', paneId, text], SNAPSHOT_TIMEOUT_MS));
-}
-
-export async function sendKeys(context: HerdrRuntimeContext, paneId: string, keys: string): Promise<void> {
-  await context.effects.execute(command(context, ['pane', 'send-keys', paneId, keys], SNAPSHOT_TIMEOUT_MS));
-}
-
-export function settledRequest(paneId: string, signal?: AbortSignal, narration?: PaneNarrationContext): WaitRequest {
-  return { paneId, timeoutMs: SETTLE_TIMEOUT_MS, signal, narration };
 }

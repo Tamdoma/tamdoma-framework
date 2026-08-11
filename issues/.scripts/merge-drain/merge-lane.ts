@@ -6,6 +6,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {
   activeIssuesRoot,
+  artifactRootRepoPath,
   classifyCommitContainment,
   discoverSeriesStates,
   findSeriesLeavesByPhase,
@@ -14,6 +15,7 @@ import {
   normalizeRepoPath,
   parseIssueState,
   parseSeriesState,
+  parseSeriesTableRows,
   type IssuePhase,
   type IssuesConfig,
   type ManagedWorktree,
@@ -85,7 +87,11 @@ export function targetExcludingPathspec(controlRoot: string, target: MergeTarget
     `:(exclude)${artifactDirectory}/**`,
     // The recorded seed lives beside the artifact directory and is consumed by a successful merge,
     // so it is the target's own surface and must not count as merger residue.
-    ...(target.seedPath === undefined ? [] : [`:(exclude)${target.seedPath}`])
+    ...(target.seedPath === undefined ? [] : [`:(exclude)${target.seedPath}`]),
+    // Machinery run state (liveness, watchdog, driver diagnostics, session logs) mutates
+    // concurrently with the drain, so it can never count as merger residue.
+    ':(exclude)issues/run',
+    ':(exclude)issues/run/**'
   ];
 }
 
@@ -340,14 +346,7 @@ export function targetPlanPath(controlRoot: string, target: MergeTarget): string
 }
 
 export function countSeriesRows(markdown: string, leaf: string): number {
-  return markdown.split(/\r?\n/).filter((line) => {
-    if (!line.trim().startsWith('|') || line.includes('---')) return false;
-    const cells = line
-      .split('|')
-      .slice(1, -1)
-      .map((cell) => cell.trim());
-    return cells.length === 4 && cells[2] === leaf;
-  }).length;
+  return parseSeriesTableRows(markdown).filter((row) => row.cells.length === 4 && row.cells[2] === leaf).length;
 }
 
 export function readCurrentTargetPhase(controlRoot: string, target: MergeTarget): IssuePhase | null {
@@ -361,8 +360,12 @@ export function readCurrentTargetPhase(controlRoot: string, target: MergeTarget)
 }
 
 export function targetArtifactDirectory(controlRoot: string, target: MergeTarget): string {
+  // A merged target's artifact root is already gone when the postcondition reads it, and an absent
+  // path has no file-versus-directory answer to give.
   const artifactPath = path.join(controlRoot, target.artifactRoot);
-  return fs.existsSync(artifactPath) && fs.statSync(artifactPath).isFile() ? path.dirname(artifactPath) : artifactPath;
+  return fs.existsSync(artifactPath)
+    ? path.join(controlRoot, artifactRootRepoPath(controlRoot, target.artifactRoot))
+    : artifactPath;
 }
 
 export function targetRunStatusPath(controlRoot: string, target: MergeTarget): string {

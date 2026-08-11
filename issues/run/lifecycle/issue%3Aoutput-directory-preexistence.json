@@ -9,19 +9,33 @@
     {
       "kind": "tab",
       "workspace_id": "wJ",
-      "tab_id": "wJ:tN"
+      "tab_id": "wJ:tX"
     },
     {
       "kind": "pane",
       "workspace_id": "wJ",
-      "tab_id": "wJ:tN",
-      "pane_id": "wJ:p0"
+      "tab_id": "wJ:tX",
+      "pane_id": "wJ:p1E"
     },
     {
       "kind": "pane",
       "workspace_id": "wJ",
-      "tab_id": "wJ:tN",
-      "pane_id": "wJ:p11"
+      "tab_id": "wJ:tX",
+      "pane_id": "wJ:p1F"
+    },
+    {
+      "kind": "agent",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tX",
+      "pane_id": "wJ:p1E",
+      "agent_id": "output-dir-pre-a"
+    },
+    {
+      "kind": "agent",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tX",
+      "pane_id": "wJ:p1F",
+      "agent_id": "output-dir-pre-b"
     }
   ]
 }

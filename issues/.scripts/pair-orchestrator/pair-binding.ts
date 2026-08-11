@@ -8,7 +8,7 @@ import { parseLockOwner, sessionLockIdentity } from './adoption-lock-policy';
 import type { PaneLayoutObservation, PaneListEntry, SessionSnapshot } from './command-boundaries';
 import { BoundaryParseError, refuse } from './command-boundaries';
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
-import { targetPath } from './diagnostics-rendering';
+import { targetLabel } from './diagnostics-rendering';
 import type { RuntimeKind } from './driver-model';
 import { SETTLE_DEBOUNCE_MS } from './driver-model';
 import { createHerdrConnector } from './herdr-connector';
@@ -233,7 +233,7 @@ export async function runPairBindWithConnector(
   if (
     request.expectedTarget !== undefined &&
     request.expectedTarget !== targetKey(target) &&
-    request.expectedTarget !== targetPath(target)
+    request.expectedTarget !== targetLabel(target)
   ) {
     refuse(
       'focused-pane',

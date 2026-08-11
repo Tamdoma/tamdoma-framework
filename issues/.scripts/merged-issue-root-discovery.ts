@@ -3,14 +3,17 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {
   activeIssuesRoot,
+  artifactRootRepoPath,
   branchForSlug,
   classifyCommitContainment,
+  collectPhysicalArtifacts,
   discoverSeriesStates,
   isSeriesContainerRetirementEligible,
   readConfig,
   seriesDir,
   type IssuePhase,
   type IssuesConfig,
+  type PhysicalArtifact,
   type SeriesState
 } from './lifecycle';
 import {
@@ -24,10 +27,6 @@ import {
   type RootClassification
 } from './merged-issue-root-classifier';
 
-interface SeriesLeafArtifact {
-  leaf: string;
-  repoPath: string;
-}
 interface GatheringContext {
   execRoot: string;
   config: IssuesConfig;
@@ -95,39 +94,19 @@ export function resolveDeliverableProof(execRoot: string, planPath: string): Del
     : { kind: 'declared-absent', paths, missingPaths };
 }
 
-function resolveIssuePlanPath(execRoot: string, rootPath: string): string {
-  const candidates = issuePlanCandidates(rootPath);
+export function resolveIssuePlanPath(execRoot: string, rootPath: string): string {
+  const candidates = issuePlanCandidates(artifactRootRepoPath(execRoot, rootPath));
   const present = candidates.find((candidate) => fs.existsSync(path.join(execRoot, candidate)));
   return path.join(execRoot, present ?? candidates[0]);
-}
-
-function artifactMarkerSlug(name: string): string | null {
-  const trimmed = name.replace(/\.md$/, '');
-  return /^(\d{2})([ps])-.+$/.test(trimmed) ? trimmed : null;
-}
-
-function markerSlugToLeaf(slug: string): string {
-  const match = /^(\d{2})([ps])-(.+)$/.exec(slug);
-  if (match === null) throw new Error(`Expected marker slug, got ${slug}`);
-  return match[3];
-}
-
-function collectSeriesLeafArtifacts(execRoot: string, relDir: string, results: SeriesLeafArtifact[]): void {
-  for (const entry of fs.readdirSync(path.join(execRoot, relDir), { withFileTypes: true })) {
-    const repoPath = normalizeRepoPath(path.join(relDir, entry.name));
-    const markerSlug = artifactMarkerSlug(entry.name);
-    if (markerSlug !== null) results.push({ leaf: markerSlugToLeaf(markerSlug), repoPath });
-    if (entry.isDirectory() && markerSlug === null) collectSeriesLeafArtifacts(execRoot, repoPath, results);
-  }
 }
 
 function seriesLeafArtifactsByPhase(
   context: GatheringContext,
   seriesState: SeriesState,
   phase: IssuePhase
-): SeriesLeafArtifact[] {
-  const artifacts: SeriesLeafArtifact[] = [];
-  collectSeriesLeafArtifacts(
+): PhysicalArtifact[] {
+  const artifacts: PhysicalArtifact[] = [];
+  collectPhysicalArtifacts(
     context.execRoot,
     normalizeRepoPath(seriesDir(context.config, seriesState.series)),
     artifacts

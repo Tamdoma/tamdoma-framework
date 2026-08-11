@@ -85,7 +85,8 @@ function assertExecuteVeto(candidates: ReapCandidate[], label: string): void {
       readHerdr: () => {
         throw new Error(`unexpected fresh Herdr read for ${label}`);
       },
-      retire: () => events.push('retire')
+      retire: () => events.push('retire'),
+      clearRunStore: () => events.push('clear-run-store')
     }
   });
   assert(events.length === 0, `expected ${label} to perform no execute effects, got ${JSON.stringify(events)}`);
@@ -107,7 +108,8 @@ function runExecutionRepairSelfTests(): void {
       removeWorktree: () => absentEvents.push('remove'),
       closeTab: () => absentEvents.push('close'),
       readHerdr: () => herdrSnapshot({}),
-      retire: (item) => absentEvents.push(`retire:${artifactIdentity(item.artifact)}`)
+      retire: (item) => absentEvents.push(`retire:${artifactIdentity(item.artifact)}`),
+      clearRunStore: () => absentEvents.push('clear-run-store')
     }
   });
   assert(
@@ -128,7 +130,8 @@ function runExecutionRepairSelfTests(): void {
           if (item.artifact.tabId === 'tab-2') throw new Error('second close failed');
         },
         readHerdr: () => herdrSnapshot({ tabs: [['tab-2', { workspaceId: 'workspace', label: 'sample' }]] }),
-        retire: (item) => sequentialEvents.push(`retire:${artifactIdentity(item.artifact)}`)
+        retire: (item) => sequentialEvents.push(`retire:${artifactIdentity(item.artifact)}`),
+        clearRunStore: () => sequentialEvents.push('clear-run-store')
       }
     });
   } catch (error) {
@@ -147,7 +150,8 @@ function runExecutionRepairSelfTests(): void {
       removeWorktree: () => concurrentEvents.push('remove'),
       closeTab: (item) => concurrentEvents.push(`close:${artifactIdentity(item.artifact)}`),
       readHerdr: () => herdrSnapshot({}),
-      retire: (item) => concurrentEvents.push(`retire:${artifactIdentity(item.artifact)}`)
+      retire: (item) => concurrentEvents.push(`retire:${artifactIdentity(item.artifact)}`),
+      clearRunStore: () => concurrentEvents.push('clear-run-store')
     }
   });
   assert(
@@ -179,7 +183,8 @@ function runReportReconciliationProtectionSelfTest(): void {
         removeWorktree: () => retired.push('remove'),
         closeTab: () => retired.push('close'),
         readHerdr: () => herdrSnapshot({}),
-        retire: (item) => retired.push(artifactIdentity(item.artifact))
+        retire: (item) => retired.push(artifactIdentity(item.artifact)),
+        clearRunStore: () => retired.push('clear-run-store')
       }
     });
     assert(retired.length === 0, `expected report cycle ${cycle} to retain the target protection identity`);
@@ -197,7 +202,8 @@ function runReportReconciliationProtectionSelfTest(): void {
       removeWorktree: () => retired.push('remove'),
       closeTab: () => retired.push('close'),
       readHerdr: () => herdrSnapshot({}),
-      retire: (item) => retired.push(artifactIdentity(item.artifact))
+      retire: (item) => retired.push(artifactIdentity(item.artifact)),
+      clearRunStore: () => retired.push('clear-run-store')
     }
   });
   assert(retired.join() === 'worktree,tab:tab', 'expected target-wide affirmative absence to reconcile every record');

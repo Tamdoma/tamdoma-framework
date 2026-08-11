@@ -1,0 +1,41 @@
+{
+  "protocol": "artifact-registry/v1",
+  "target": {
+    "target": "issue",
+    "slug": "intra-phase-dependency"
+  },
+  "target_key": "issue:intra-phase-dependency",
+  "artifacts": [
+    {
+      "kind": "tab",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tW"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tW",
+      "pane_id": "wJ:p1C"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tW",
+      "pane_id": "wJ:p1D"
+    },
+    {
+      "kind": "agent",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tW",
+      "pane_id": "wJ:p1C",
+      "agent_id": "intra-phase-dep-a"
+    },
+    {
+      "kind": "agent",
+      "workspace_id": "wJ",
+      "tab_id": "wJ:tW",
+      "pane_id": "wJ:p1D",
+      "agent_id": "intra-phase-dep-b"
+    }
+  ]
+}

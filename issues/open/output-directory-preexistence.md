@@ -1,3 +1,5 @@
+Archived: imported into output-directory-preexistence on 2026-08-11
+
 # Seeded Issue
 
 ## User Intent Snapshot

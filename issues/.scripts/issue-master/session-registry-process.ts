@@ -1,7 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { processTableCommand, type CommandRequest } from '../pair-orchestrator';
 import { BoundaryParseError, CommandExecutionError } from './liveness-model';
-import type { ClaimantProcess } from './session-registry-model';
+import {
+  claimantMatchesProcess,
+  classifySessionDeclarations,
+  readSessionDeclarations
+} from './session-registry-persistence';
+import type { ClaimantProcess, SessionRegistryVerdict, SessionTuple } from './session-registry-model';
 
 export interface ProcessRow extends ClaimantProcess {
   readonly parentPid: number;
@@ -136,4 +141,17 @@ export function selectDurableClaudeClaimant(observation: ProcessObservation, hoo
       return { pid: current.pid, startedAt: current.startedAt, executable: current.executable };
   }
   return null;
+}
+
+export function observeSessionRegistryVerdict(
+  controlRoot: string,
+  tuple: SessionTuple,
+  dependencies?: ProcessObservationDependencies,
+  platform?: NodeJS.Platform
+): SessionRegistryVerdict {
+  const observation = observeProcessTable(dependencies, platform);
+  const byPid = new Map(observation.rows.map((row) => [row.pid, row]));
+  return classifySessionDeclarations(readSessionDeclarations(controlRoot, tuple), (declaration) =>
+    claimantMatchesProcess(declaration, byPid.get(declaration.claimantPid))
+  );
 }

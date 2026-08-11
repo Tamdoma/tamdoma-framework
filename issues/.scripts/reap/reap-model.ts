@@ -16,13 +16,34 @@ export interface UnreadablePairEvidence {
   path: string;
 }
 
-export type ReapArtifact = ArtifactRecord | ObservedAgentLocation | UnreadablePairEvidence;
+export const RUN_STORES = [
+  'recovery-packets',
+  'child-registry',
+  'grounding-manifest',
+  'implementation-footprint',
+  'verification'
+] as const;
+
+export type RunStore = (typeof RUN_STORES)[number];
+
+// A run store holds per-target operational state, never artifact registry records, so its residue
+// carries the on-disk directory segment and the entries it holds rather than an identity. Every
+// store under `issues/run/` names its targets the same way, so one residue shape covers them all.
+export interface RunStoreResidue {
+  kind: 'run-store';
+  store: RunStore;
+  segment: string;
+  entries: readonly string[];
+}
+
+export type ReapArtifact = ArtifactRecord | ObservedAgentLocation | UnreadablePairEvidence | RunStoreResidue;
 
 export const REAP_CLASSES = [
   'RECORDED-AND-PROVEN',
   'RECORDED-UNPROVEN',
   'LIVE-UNRECORDED',
   'RETIRED-RECONCILED',
+  'ORPHANED-AND-PROVEN',
   'UNKNOWN-UNREADABLE'
 ] as const;
 
@@ -44,6 +65,11 @@ export interface ReapCandidate {
 }
 
 export type TargetedReapCandidate = ReapCandidate & { target: ArtifactTarget; artifact: ArtifactRecord };
+
+export type RunStoreReapCandidate = ReapCandidate & {
+  target: ArtifactTarget;
+  artifact: RunStoreResidue;
+};
 
 export interface HerdrIdentitySnapshot {
   readable: boolean;
@@ -89,6 +115,7 @@ export interface ReapExecutionEffects {
   closeTab(candidate: TargetedReapCandidate): void;
   readHerdr(): HerdrIdentitySnapshot;
   retire(candidate: TargetedReapCandidate): void;
+  clearRunStore(candidate: RunStoreReapCandidate): void;
 }
 
 export interface ReapExecutionRequest {

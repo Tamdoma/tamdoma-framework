@@ -24,7 +24,7 @@ export function runCli(
   effects: HostEffects,
   env: NodeJS.ProcessEnv = { HERDR_WORKSPACE_ID: FIXTURE_WORKSPACE_ID }
 ): Promise<number> {
-  return runNudgePaneCli(rejectUnexpectedSelfTest, argv, execRoot, effects, env);
+  return runNudgePaneCli(rejectUnexpectedSelfTest, { argv, execRoot, effects, env });
 }
 
 export function assert(condition: boolean, message: string): void {
@@ -141,6 +141,32 @@ export function standardSnapshot(status = 'idle' as AgentStatus, secondPi: Snaps
     [
       { tabId: 'watcher-tab', panes: [{ paneId: 'watcher-pane' }] },
       ...(secondPi === null ? [] : [{ tabId: secondPi.tabId, panes: [{ paneId: secondPi.paneId }] }])
+    ]
+  );
+}
+
+export function twoWorkspaceSnapshot(): string {
+  return snapshotFixture(
+    [
+      { paneId: 'pi-pane', tabId: 'pair-tab', sessionId: 'pi-session', agent: 'pi', status: 'idle' },
+      {
+        paneId: 'foreign-pi',
+        tabId: 'foreign-tab',
+        sessionId: 'foreign-session',
+        agent: 'pi',
+        status: 'idle',
+        workspaceId: 'workspace-2'
+      }
+    ],
+    [
+      { tabId: 'pair-tab', label: 'alpha' },
+      { tabId: 'foreign-tab', label: 'alpha-2', workspaceId: 'workspace-2' },
+      { tabId: 'watcher-tab', label: WATCHER_TAB_LABEL },
+      { tabId: 'foreign-watcher-tab', label: WATCHER_TAB_LABEL, workspaceId: 'workspace-2' }
+    ],
+    [
+      { tabId: 'watcher-tab', panes: [{ paneId: 'watcher-pane' }] },
+      { tabId: 'foreign-watcher-tab', panes: [{ paneId: 'foreign-watcher-pane' }], workspaceId: 'workspace-2' }
     ]
   );
 }

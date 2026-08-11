@@ -1,11 +1,6 @@
 #!/usr/bin/env bun
 
-export {
-  DEADMAN_MS,
-  ISSUE_MASTER_RUN_DIRECTORY,
-  LIVENESS_PROTOCOL,
-  POLL_MS
-} from './issue-master/liveness-model';
+export { DEADMAN_MS, ISSUE_MASTER_RUN_DIRECTORY, LIVENESS_PROTOCOL, POLL_MS } from './issue-master/liveness-model';
 export type {
   ActionObservation,
   AuthorizedActionSummary,

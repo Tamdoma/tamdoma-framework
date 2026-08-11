@@ -29,6 +29,7 @@ export function baseObservation(
   lastDriver: DriverObservation = {
     kind: 'absent',
     coverage: [],
+    outcomes: [],
     cursor: null,
     pid: null,
     reason: 'watch-process-missing',
@@ -109,8 +110,14 @@ export function actionFixture(overrides: Partial<AuthorizedActionSummary> = {}):
   return { ...merged, fingerprint: actionSummaryFingerprint(merged) };
 }
 
+// Legacy protocol fixtures carry the driver record without the v4 outcome collection.
+export function withoutOutcomes(driver: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(driver).filter(([key]) => key !== 'outcomes'));
+}
+
 export function knownV1Fixture(current: LivenessState): object {
   const lane = current.lanes[FIXTURE_WORKSPACE_ID];
+  const legacyDriver = withoutOutcomes(current.driver);
   return {
     protocol: LIVENESS_PROTOCOL_V1,
     observedAt: current.observedAt,
@@ -123,7 +130,7 @@ export function knownV1Fixture(current: LivenessState): object {
     issueMaster: lane.issueMaster,
     activityFingerprint: lane.activityFingerprint,
     lastActivityAt: lane.lastActivityAt,
-    driver: current.driver,
+    driver: legacyDriver,
     health: current.health,
     transport: lane.transport,
     lastWake: lane.lastWake,

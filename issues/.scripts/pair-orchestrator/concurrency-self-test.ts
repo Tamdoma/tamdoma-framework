@@ -7,20 +7,34 @@ import { asArray, required } from './command-boundaries';
 import type { HerdrConnector, HostEffects } from './connector-contract';
 import { appendSnapshotPair } from './delivery-repair-self-test';
 import { observedEndFixture, startedDeliveryFixture, submittedPromptFixture } from './delivery-self-test-fixtures';
+import { dispatchActions } from './dispatch';
 import type { DiagnosticsRun } from './driver-model';
-import { watchHostSessionSnapshot } from './endpoint-self-test-fixtures';
+import { pairSnapshotFixture, watchHostSessionSnapshot } from './endpoint-self-test-fixtures';
+import { adoptedPairFixture } from './historical-bootstrap-fixtures';
+import type { DeliveryFixtureState } from './pair-bind-self-test';
+import { deliveryFixtureEffects } from './pair-bind-self-test';
 import { createSharedSnapshotReader } from './pair-binding';
-import type { PairPane } from './pair-discovery';
+import type { DiscoveredPair, PairPane } from './pair-discovery';
 import { parseSnapshotEnvelope } from './pair-discovery';
 import type { StartedDelivery } from './postcondition-policy';
+import { benchResumeFingerprintFromAdopted } from './postcondition-policy';
 import { retryableTransportError } from './prompt-surface-self-test';
 import { validateTemplates } from './prompt-templates';
 import {
+  createOperationalState,
   createPairReconciliationScheduler,
   drainPairReconciliations,
   schedulePairReconciliations
 } from './reconciliation-scheduler';
-import { fixtureSnapshotRecord, snapshotFixture } from './self-test-fixtures';
+import { standardAction } from './reducer-model';
+import {
+  baseArtifactSources,
+  completeArtifactSources,
+  fixtureSnapshotRecord,
+  snapshotFixture,
+  statusFixture,
+  templateConfig
+} from './self-test-fixtures';
 import { createRunIterationHarness } from './snapshot-self-test';
 import { assert, createTestConnector } from './test-harness';
 
@@ -182,6 +196,66 @@ export async function runIterationConcurrencySelfTest(): Promise<void> {
   assert(harness.operational.benched.has('tab-2'), 'expected tab-2 to carry an error bench record');
 }
 
+// A parallel stage is dispatched to both slots at once, not one slot after the other: the pair's two
+// prompts share a skill preamble, and sending them back-to-back is what keeps that prefix cached
+// across the pair. Both submissions are held open until the second arrives, so a serialized dispatch
+// deadlocks into the failsafe instead of passing.
+export async function runParallelStageDispatchSelfTest(pair: DiscoveredPair): Promise<void> {
+  const config: IssuesOrchestrator = { ...templateConfig(), context_ceiling: { claude: 1_000_000, pi: 1_000_000 } };
+  const state: DeliveryFixtureState = {
+    phase: 'P-draft',
+    status: statusFixture('planning.position.a'),
+    artifacts: baseArtifactSources()
+  };
+  const adopted = adoptedPairFixture(pair, 'P-draft', statusFixture('planning.position.a'));
+  const releases: Array<() => void> = [];
+  const submittedPanes: string[] = [];
+  const connector: HerdrConnector = createTestConnector({
+    snapshot: (): Promise<SessionSnapshot> => Promise.resolve().then(() => pairSnapshotFixture(pair)),
+    waitForSettled: (): Promise<AgentStatus> => Promise.resolve().then(() => 'idle'),
+    submitPrompt: (pane: PairPane, text: string): Promise<DeliveredPendingStart> =>
+      new Promise((resolve, reject) => {
+        submittedPanes.push(pane.paneId);
+        const failsafe = setTimeout(
+          () => reject(new Error('parallel stage serialized: both slots never overlapped')),
+          3_000
+        );
+        releases.push((): void => {
+          clearTimeout(failsafe);
+          resolve(submittedPromptFixture(pane, text));
+        });
+        if (releases.length === 2) for (const release of releases.splice(0)) release();
+      }),
+    observeStart: (pending: DeliveredPendingStart): Promise<StartObservation> =>
+      Promise.resolve().then(() => ({ kind: 'started', started: startedDeliveryFixture(pending) })),
+    observeEnd: (started: StartedDelivery): Promise<EndObservation> =>
+      Promise.resolve().then(() => {
+        state.artifacts = completeArtifactSources();
+        return { kind: 'ended', ended: observedEndFixture(started) };
+      }),
+    notify: (): Promise<void> => Promise.resolve().then(() => undefined)
+  });
+  const result = await dispatchActions({
+    adopted,
+    actions: [
+      standardAction('planning-position-a', 'a', 'planning_position'),
+      standardAction('planning-position-b', 'b', 'planning_position')
+    ],
+    context: {
+      config,
+      execRoot: 'D:\\repo',
+      connector,
+      effects: deliveryFixtureEffects(state, config),
+      operational: createOperationalState(),
+      invariantState: { resume: benchResumeFingerprintFromAdopted(adopted) }
+    }
+  });
+  assert(
+    result === 'progress' && submittedPanes.length === 2,
+    `expected both parallel-stage slots to dispatch, got result=${JSON.stringify(result)} submits=${submittedPanes.join('|')}`
+  );
+}
+
 interface TransportIsolationState {
   appendAttempts: number;
   degradationEvents: string[];
@@ -305,8 +379,14 @@ export async function runIterationTransportIsolationSelfTest(): Promise<void> {
   harness.operational.narration.diagnostics = { kind: 'available', run: diagnosticsRun, nextReferenceNumber: 1 };
   const effects: HostEffects = {
     ...harness.effects,
-    appendText: (): Promise<void> =>
+    // Only the diagnostics append is under test here; the token ledger append is separate
+    // instrumentation and must not be counted as a diagnostics degradation attempt. A failed
+    // decision-outcome append is required persistence and raises instead of latching, so this
+    // advisory-latch fixture fails only the advisory records.
+    appendText: (filePath, content): Promise<void> =>
       Promise.resolve().then(() => {
+        if (filePath !== diagnosticsRun.filePath) return;
+        if (content.includes('"decision-outcome"')) return;
         state.appendAttempts += 1;
         throw new Error('disk full');
       }),

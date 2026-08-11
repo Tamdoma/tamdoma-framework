@@ -1,6 +1,12 @@
 #!/usr/bin/env bun
 
-import type { RUN_STATUS_PROTOCOL, RUN_STATUS_PROTOCOL_V3 } from '../lifecycle';
+import type {
+  OrchestratorContextPolicy,
+  RUN_STATUS_PROTOCOL,
+  RUN_STATUS_PROTOCOL_V3,
+  RUN_STATUS_PROTOCOL_V4,
+  RUN_STATUS_PROTOCOL_V5
+} from '../lifecycle';
 import {
   RUN_STATUS_BLOCK_NOTIFICATION_MAX_CODE_POINTS as BLOCK_NOTIFICATION_MAX_CODEPOINTS,
   RUN_STATUS_TOKENS
@@ -47,7 +53,18 @@ export const MALFORMED_NOTIFICATION_VALUE_MAX_CODEPOINTS = Math.floor(
 
 export type DriverRunStatusToken = (typeof DRIVER_RUN_STATUS_TOKENS)[number];
 
-export type DriverRunStatusProtocol = typeof RUN_STATUS_PROTOCOL | typeof RUN_STATUS_PROTOCOL_V3;
+// Every protocol the lifecycle may hand the driver. The driver reads a validated `status-read`, so
+// what it needs from the version is one thing only: whether the records carry a blocked ledger. v2
+// never does, v3 always does, v4 and v5 may.
+export type DriverRunStatusProtocol =
+  | typeof RUN_STATUS_PROTOCOL
+  | typeof RUN_STATUS_PROTOCOL_V3
+  | typeof RUN_STATUS_PROTOCOL_V4
+  | typeof RUN_STATUS_PROTOCOL_V5;
+
+export type DriverBlockedRunStatusProtocol = Exclude<DriverRunStatusProtocol, typeof RUN_STATUS_PROTOCOL>;
+
+export type DriverUnblockedRunStatusProtocol = Exclude<DriverRunStatusProtocol, typeof RUN_STATUS_PROTOCOL_V3>;
 
 export type BlockRouteTarget = (typeof BLOCK_ROUTE_TARGETS)[number];
 
@@ -67,17 +84,22 @@ export const PARK_RELEASE_FORM = 'release park and continue';
 
 export const DEFAULT_C_FIX_LOOP_CAP = 3;
 
+// Stage 1 of the staged context rollout: reset at every durable lifecycle boundary, ceiling
+// unchanged. `per-step` becomes the default only on an operator flip backed by ledger evidence.
+export const DEFAULT_CONTEXT_POLICY: OrchestratorContextPolicy = 'per-phase';
+
 export const WATCH_POLL_MS = 1_000;
 
 export const SNAPSHOT_TIMEOUT_MS = 10_000;
 
 export const LIFECYCLE_TIMEOUT_MS = 15_000;
 
-export const START_OBSERVATION_TIMEOUT_MS = 15_000;
-
-export const SETTLE_TIMEOUT_MS = 120_000;
-
+// The settle windows themselves live in `settle-policy.ts`, one named class per question the driver
+// is actually asking. The debounce is not one of them: it is the re-sample interval every class
+// shares, not a ceiling on any wait.
 export const SETTLE_DEBOUNCE_MS = 10_000;
+
+export const CLEAR_ACKNOWLEDGEMENT_TIMEOUT_MS = 30_000;
 
 export const BENCH_RETRY_COOLDOWN_MS = 120_000;
 
@@ -109,7 +131,8 @@ export type NarrationSink = Pick<Console, 'log' | 'warn'>;
 
 export type NarrationChannel = 'log' | 'warn';
 
-export type NarrationKind = 'driver' | 'dispatch' | 'settle' | 'retry' | 'bench' | 'resume' | 'gate' | 'state';
+export type NarrationKind =
+  'driver' | 'dispatch' | 'settle' | 'retry' | 'bench' | 'resume' | 'gate' | 'state' | 'telemetry';
 
 export type CommandFailureClass = 'spawn' | 'timeout' | 'nonzero-exit' | 'malformed-output';
 
@@ -185,8 +208,58 @@ export interface BenchCoverageResumeDiagnosticsRecord extends BenchCoverageDiagn
 
 export type BenchCoverageDiagnosticsRecord = BenchCoverageBenchDiagnosticsRecord | BenchCoverageResumeDiagnosticsRecord;
 
+export interface HandoverDiagnosticsRecord {
+  reference: string;
+  kind: 'handover-waiting' | 'handover-acknowledged' | 'handover-stalled';
+  timestamp: string;
+  lane: 'pair';
+  workspaceId: string;
+  paneId: string;
+  contenderSessionId: string;
+  contenderPid: number;
+  contenderStartedAt: string;
+  incumbentPid: number;
+  incumbentStartedAt: string;
+  requestAgeMs: number;
+  classification: 'unacknowledged' | 'acknowledged-draining';
+  latestValidation: 'live-current' | 'request-consumed';
+}
+
+export interface DecisionOutcomeDiagnosticsRecordBase {
+  reference: string;
+  kind: 'decision-outcome';
+  timestamp: string;
+  pair: string;
+  tabId: string;
+  target: string;
+  phase: string;
+  nextStep: DriverRunStatusToken;
+  exitClass: string;
+  repeatCount: number;
+}
+
+export interface DispatchStartedDiagnosticsRecord extends DecisionOutcomeDiagnosticsRecordBase {
+  outcome: 'dispatch-started';
+  actionId: string;
+  slot: Slot;
+  semanticKey: string;
+  startEvidence: 'observed-start' | 'durable-progress';
+}
+
+export interface SuppressedDiagnosticsRecord extends DecisionOutcomeDiagnosticsRecordBase {
+  outcome: 'suppressed';
+  reason: string;
+  classification: string;
+}
+
+export type DecisionOutcomeDiagnosticsRecord = DispatchStartedDiagnosticsRecord | SuppressedDiagnosticsRecord;
+
 export type DiagnosticsRecord =
-  CommandDiagnosticsRecord | PairInvariantDiagnosticsRecord | BenchCoverageDiagnosticsRecord;
+  | CommandDiagnosticsRecord
+  | PairInvariantDiagnosticsRecord
+  | BenchCoverageDiagnosticsRecord
+  | HandoverDiagnosticsRecord
+  | DecisionOutcomeDiagnosticsRecord;
 
 export interface CurrentDiagnosticsRunMatch {
   pid: number;
@@ -263,6 +336,15 @@ export interface DriverNarrationState {
   diagnostics: DiagnosticsState;
   failureTails: Map<string, CommandFailureNarrationTail>;
   failureSequence: Promise<void>;
+  // Pair label -> the last operational narration emitted for it and how many byte-identical repeats
+  // have been withheld since. Narration is state-change driven: an unchanged board says nothing, and
+  // the count is flushed onto the next line that does change so nothing is lost, only compressed.
+  repeats: Map<string, NarrationRepeat>;
+}
+
+export interface NarrationRepeat {
+  event: NarrationEvent;
+  suppressed: number;
 }
 
 export interface WatchDiagnosticsWorkerOptions {

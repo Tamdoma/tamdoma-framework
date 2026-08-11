@@ -31,6 +31,17 @@ function diagnosticsRunFixture(root: string): DiagnosticsRun {
   };
 }
 
+function watchOptions(root: string, once: boolean) {
+  return {
+    execRoot: root,
+    workspaceId: 'workspace-1',
+    paneId: 'pane-driver',
+    launchOwner: { kind: 'session-owned' as const, sessionId: 'session-pinned' },
+    once,
+    pauseFilePath: path.join(root, 'pause.flag')
+  };
+}
+
 function runReloadSupervisor(
   root: string,
   diagnosticsRun: DiagnosticsRun
@@ -42,21 +53,16 @@ function runReloadSupervisor(
   const requestLog: WatchWorkerSpawnRequest[] = [];
   let activeWorkers = 0;
   let maximumWorkers = 0;
-  const exitCode = runWatchSupervisor(
-    { execRoot: root, workspaceId: 'workspace-1', once: false, pauseFilePath: path.join(root, 'pause.flag') },
-    {
-      initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
-      spawnWatchWorker: (request): WatchWorkerSpawnResult => {
-        requestLog.push(request);
-        activeWorkers += 1;
-        maximumWorkers = Math.max(maximumWorkers, activeWorkers);
-        activeWorkers -= 1;
-        return requestLog.length < 3
-          ? { kind: 'status', status: WATCH_RELOAD_EXIT_CODE }
-          : { kind: 'status', status: 0 };
-      }
+  const exitCode = runWatchSupervisor(watchOptions(root, false), {
+    initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
+    spawnWatchWorker: (request): WatchWorkerSpawnResult => {
+      requestLog.push(request);
+      activeWorkers += 1;
+      maximumWorkers = Math.max(maximumWorkers, activeWorkers);
+      activeWorkers -= 1;
+      return requestLog.length < 3 ? { kind: 'status', status: WATCH_RELOAD_EXIT_CODE } : { kind: 'status', status: 0 };
     }
-  );
+  });
   return { exitCode, maximumWorkers, requestLog };
 }
 
@@ -86,7 +92,9 @@ function runReloadSupervisorSelfTest(root: string): void {
         '--diagnostics-available',
         'yes',
         '--first-worker',
-        'yes'
+        'yes',
+        '--pinned-owner-binding',
+        '{"kind":"session-owned","sessionId":"session-pinned"}'
       ].join('|'),
     `unexpected first worker argv ${requestLog[0].argv.join('|')}`
   );
@@ -104,7 +112,9 @@ function runReloadSupervisorSelfTest(root: string): void {
         '--diagnostics-available',
         'yes',
         '--first-worker',
-        'no'
+        'no',
+        '--pinned-owner-binding',
+        '{"kind":"session-owned","sessionId":"session-pinned"}'
       ].join('|'),
     `unexpected second worker argv ${requestLog[1].argv.join('|')}`
   );
@@ -122,7 +132,9 @@ function runReloadSupervisorSelfTest(root: string): void {
         '--diagnostics-available',
         'yes',
         '--first-worker',
-        'no'
+        'no',
+        '--pinned-owner-binding',
+        '{"kind":"session-owned","sessionId":"session-pinned"}'
       ].join('|'),
     `unexpected third worker argv ${requestLog[2].argv.join('|')}`
   );
@@ -132,16 +144,13 @@ function runReloadSupervisorSelfTest(root: string): void {
 function runOnceSupervisorSelfTest(root: string): void {
   const diagnosticsRun = diagnosticsRunFixture(root);
   const onceRequest: WatchWorkerSpawnRequest[] = [];
-  runWatchSupervisor(
-    { execRoot: root, workspaceId: 'workspace-1', once: true, pauseFilePath: path.join(root, 'pause.flag') },
-    {
-      initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
-      spawnWatchWorker: (request): WatchWorkerSpawnResult => {
-        onceRequest.push(request);
-        return { kind: 'status', status: 0 };
-      }
+  runWatchSupervisor(watchOptions(root, true), {
+    initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
+    spawnWatchWorker: (request): WatchWorkerSpawnResult => {
+      onceRequest.push(request);
+      return { kind: 'status', status: 0 };
     }
-  );
+  });
   assert(
     onceRequest.length === 1 &&
       onceRequest[0].argv.join('|') ===
@@ -158,7 +167,9 @@ function runOnceSupervisorSelfTest(root: string): void {
           '--diagnostics-available',
           'yes',
           '--first-worker',
-          'yes'
+          'yes',
+          '--pinned-owner-binding',
+          '{"kind":"session-owned","sessionId":"session-pinned"}'
         ].join('|'),
     `expected --once to route through the same private worker path, got ${onceRequest.map((request) => request.argv.join('|')).join(' / ')}`
   );
@@ -167,18 +178,15 @@ function runOnceSupervisorSelfTest(root: string): void {
 function runDegradedSupervisorSelfTest(root: string): void {
   const diagnosticsRun = diagnosticsRunFixture(root);
   const degradedRequests: WatchWorkerSpawnRequest[] = [];
-  runWatchSupervisor(
-    { execRoot: root, workspaceId: 'workspace-1', once: false, pauseFilePath: path.join(root, 'pause.flag') },
-    {
-      initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
-      spawnWatchWorker: (request): WatchWorkerSpawnResult => {
-        degradedRequests.push(request);
-        return degradedRequests.length === 1
-          ? { kind: 'status', status: WATCH_RELOAD_DIAGNOSTICS_UNAVAILABLE_EXIT_CODE }
-          : { kind: 'status', status: 0 };
-      }
+  runWatchSupervisor(watchOptions(root, false), {
+    initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
+    spawnWatchWorker: (request): WatchWorkerSpawnResult => {
+      degradedRequests.push(request);
+      return degradedRequests.length === 1
+        ? { kind: 'status', status: WATCH_RELOAD_DIAGNOSTICS_UNAVAILABLE_EXIT_CODE }
+        : { kind: 'status', status: 0 };
     }
-  );
+  });
   assert(
     degradedRequests[1]?.argv.join('|') ===
       [
@@ -193,7 +201,9 @@ function runDegradedSupervisorSelfTest(root: string): void {
         '--diagnostics-available',
         'no',
         '--first-worker',
-        'no'
+        'no',
+        '--pinned-owner-binding',
+        '{"kind":"session-owned","sessionId":"session-pinned"}'
       ].join('|'),
     `expected degraded reload handoff to latch diagnostics unavailable, got ${degradedRequests.map((request) => request.argv.join('|')).join(' / ')}`
   );
@@ -202,48 +212,36 @@ function runDegradedSupervisorSelfTest(root: string): void {
 function runSupervisorFailureSelfTests(root: string): void {
   const diagnosticsRun = diagnosticsRunFixture(root);
   assert(
-    runWatchSupervisor(
-      { execRoot: root, workspaceId: 'workspace-1', once: false, pauseFilePath: path.join(root, 'pause.flag') },
-      {
-        initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
-        spawnWatchWorker: (): WatchWorkerSpawnResult => ({ kind: 'status', status: 9 })
-      }
-    ) === 9,
+    runWatchSupervisor(watchOptions(root, false), {
+      initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
+      spawnWatchWorker: (): WatchWorkerSpawnResult => ({ kind: 'status', status: 9 })
+    }) === 9,
     'expected non-reload status propagation'
   );
   assert(
-    runWatchSupervisor(
-      { execRoot: root, workspaceId: 'workspace-1', once: false, pauseFilePath: path.join(root, 'pause.flag') },
-      {
-        initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
-        spawnWatchWorker: (): WatchWorkerSpawnResult => ({ kind: 'signal', status: null, signal: 'SIGTERM' })
-      }
-    ) === 1,
+    runWatchSupervisor(watchOptions(root, false), {
+      initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
+      spawnWatchWorker: (): WatchWorkerSpawnResult => ({ kind: 'signal', status: null, signal: 'SIGTERM' })
+    }) === 1,
     'expected signal exits to take the existing non-reload failure result'
   );
   assert(
-    runWatchSupervisor(
-      { execRoot: root, workspaceId: 'workspace-1', once: false, pauseFilePath: path.join(root, 'pause.flag') },
-      {
-        initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
-        spawnWatchWorker: (): WatchWorkerSpawnResult => ({ kind: 'null-status', status: null, signal: null })
-      }
-    ) === 1,
+    runWatchSupervisor(watchOptions(root, false), {
+      initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
+      spawnWatchWorker: (): WatchWorkerSpawnResult => ({ kind: 'null-status', status: null, signal: null })
+    }) === 1,
     'expected null-status exits to take the existing non-reload failure result'
   );
   try {
-    runWatchSupervisor(
-      { execRoot: root, workspaceId: 'workspace-1', once: false, pauseFilePath: path.join(root, 'pause.flag') },
-      {
-        initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
-        spawnWatchWorker: (): WatchWorkerSpawnResult => ({
-          kind: 'launch-error',
-          status: null,
-          signal: null,
-          cause: new Error('spawn failed')
-        })
-      }
-    );
+    runWatchSupervisor(watchOptions(root, false), {
+      initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
+      spawnWatchWorker: (): WatchWorkerSpawnResult => ({
+        kind: 'launch-error',
+        status: null,
+        signal: null,
+        cause: new Error('spawn failed')
+      })
+    });
     throw new Error('Expected launch failure');
   } catch (error) {
     assert(
@@ -265,7 +263,9 @@ function runSupervisorFailureSelfTests(root: string): void {
           '--diagnostics-available',
           'yes',
           '--first-worker',
-          'yes'
+          'yes',
+          '--pinned-owner-binding',
+          '{"kind":"session-owned","sessionId":"session-pinned"}'
         ].join('|'),
       `unexpected launch-error argv ${error.request.argv.join('|')}`
     );

@@ -10,8 +10,9 @@ import type { DriveActionId } from './diagnostics-boundaries';
 import { CommandAbortedError } from './diagnostics-boundaries';
 import { dispatchAction, dispatchAttempt } from './dispatch';
 import type { Slot } from './driver-model';
+import { BENCH_RETRY_COOLDOWN_MS } from './driver-model';
 import { adoptedPairFixture } from './historical-bootstrap-fixtures';
-import type { InFlightEndpoint, WatchHostOptions } from './iteration-context';
+import type { InFlightEndpoint, PairIterationResult, WatchHostOptions } from './iteration-context';
 import { inFlightKey } from './iteration-context';
 import type { DeliveryFixtureState } from './pair-bind-self-test';
 import { deliveryFixtureEffects } from './pair-bind-self-test';
@@ -22,6 +23,7 @@ import { runPairIteration } from './pair-iteration';
 import type { StartedDelivery } from './postcondition-policy';
 import { benchResumeFingerprintFromAdopted } from './postcondition-policy';
 import { transcriptStartedDeliveryFixture } from './prompt-surface-self-test';
+import { retryableTransportError } from './prompt-surface-self-test';
 import { normalizedPromptHead, validateTemplates } from './prompt-templates';
 import { createOperationalState } from './reconciliation-scheduler';
 import type { DriveAction } from './reducer-model';
@@ -132,7 +134,14 @@ export async function runMixedSiblingOutcomeCase(
   const effects = deliveryFixtureEffects(state, config);
   const operational = createOperationalState();
   const adopted = adoptedPairFixture(pair, 'P-draft', statusFixture('planning.position.a'));
-  const options: WatchHostOptions = { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' };
+  const options: WatchHostOptions = {
+    execRoot: 'D:\\repo',
+    workspaceId: 'workspace-1',
+    paneId: 'pane-driver',
+    launchOwner: { kind: 'operator-shell-owned' },
+    once: true,
+    pauseFilePath: 'pause.flag'
+  };
   const validation = validateTemplates(config);
   const first = await runPairIteration(adopted, config, validation, options, connector, effects, operational);
   assert(first === 'stop', `expected the mixed ${failureMode} cycle to bench, got ${first}`);
@@ -148,6 +157,97 @@ export async function runMixedSiblingOutcomeCase(
     submits.length === submitsAfterLoss,
     `expected no redispatch of the lost action past its one-redelivery allowance after a sibling success, got ${submits.slice(submitsAfterLoss).join('|')}`
   );
+}
+
+function commandTransportFailureConnector(attempts: { count: number }): HerdrConnector {
+  return createTestConnector({
+    snapshot: (): Promise<SessionSnapshot> =>
+      Promise.resolve().then(() => parseSnapshotEnvelope(JSON.stringify(snapshotFixture()))),
+    waitForSettled: (): Promise<AgentStatus> => Promise.resolve().then(() => 'idle'),
+    submitPrompt: (pane: PairPane): Promise<DeliveredPendingStart> =>
+      Promise.resolve().then(() => {
+        attempts.count += 1;
+        throw retryableTransportError(pane.paneId, attempts.count);
+      }),
+    notify: (): Promise<void> => Promise.resolve().then(() => undefined)
+  });
+}
+
+function assertCommandTransportRetryOutcome(request: {
+  readonly third: PairIterationResult;
+  readonly attempts: number;
+  readonly state: DeliveryFixtureState;
+  readonly pair: DiscoveredPair;
+  readonly narrations: readonly string[];
+}): void {
+  const { third, attempts, state, pair, narrations } = request;
+  assert(third === 'idle', `expected the spent same-key bench to hold, got ${third}`);
+  assert(attempts === 2, `expected exactly two command submission attempts, got ${attempts}`);
+  assert(
+    state.phase === 'I-ready' &&
+      state.status.next_step === 'implementation.execute' &&
+      Object.values(pair.slots).every((slot) => slot.status === 'idle' || slot.status === 'done'),
+    'expected lifecycle state and settled pane statuses to remain constant across the retry flow'
+  );
+  assert(
+    narrations.some(
+      (message) => message.includes('command transport failure') && message.includes('after one settled-pane retry')
+    ),
+    `expected the existing settled-pane retry narration, got ${narrations.join('|')}`
+  );
+}
+
+export async function runCommandTransportBenchRetryCase(
+  pair: DiscoveredPair,
+  config: IssuesOrchestrator
+): Promise<void> {
+  const state: DeliveryFixtureState = {
+    phase: 'I-ready',
+    status: statusFixture('implementation.execute'),
+    artifacts: baseArtifactSources()
+  };
+  let nowMs = Date.parse('2026-07-28T12:00:00.000Z');
+  const attempts = { count: 0 };
+  const narrations: string[] = [];
+  const connector = commandTransportFailureConnector(attempts);
+  const baseEffects = deliveryFixtureEffects(state, config);
+  const effects = {
+    ...baseEffects,
+    now: (): string => new Date(nowMs).toISOString(),
+    log: (message: string): void => {
+      narrations.push(message);
+    }
+  };
+  const operational = createOperationalState();
+  const adopted = adoptedPairFixture(pair, state.phase, state.status);
+  const options: WatchHostOptions = {
+    execRoot: 'D:\\repo',
+    workspaceId: 'workspace-1',
+    paneId: 'pane-driver',
+    launchOwner: { kind: 'operator-shell-owned' },
+    once: true,
+    pauseFilePath: 'pause.flag'
+  };
+  const validation = validateTemplates(config);
+  const first = await runPairIteration(adopted, config, validation, options, connector, effects, operational);
+  const firstBench = operational.benched.get(pair.tabId);
+  assert(first === 'stop', `expected initial command transport failure to bench, got ${first}`);
+  assert(
+    firstBench?.retryable === true && firstBench.retries === 0,
+    `expected an unspent retryable command transport bench, got ${JSON.stringify(firstBench)}`
+  );
+  const headAtBench = firstBench.headAtBench;
+  nowMs += BENCH_RETRY_COOLDOWN_MS;
+  const second = await runPairIteration(adopted, config, validation, options, connector, effects, operational);
+  const secondBench = operational.benched.get(pair.tabId);
+  assert(second === 'stop', `expected the cooldown redispatch to re-bench on failure, got ${second}`);
+  assert(
+    secondBench?.retries === 1 && secondBench.headAtBench === headAtBench,
+    `expected the spent budget and unchanged control head to survive re-bench, got ${JSON.stringify(secondBench)}`
+  );
+
+  const third = await runPairIteration(adopted, config, validation, options, connector, effects, operational);
+  assertCommandTransportRetryOutcome({ third, attempts: attempts.count, state, pair, narrations });
 }
 
 export async function runClearDetachmentDescriptorCase(pair: DiscoveredPair, action: DriveAction): Promise<void> {

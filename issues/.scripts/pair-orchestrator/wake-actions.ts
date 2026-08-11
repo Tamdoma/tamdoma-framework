@@ -11,7 +11,7 @@ import { refuseNonCurrentStatus, targetArguments } from './diagnostics-rendering
 import type { DriverRunStatusToken, Slot } from './driver-model';
 import { PARK_RELEASE_FORM, SETTLE_DEBOUNCE_MS } from './driver-model';
 import { createHerdrConnector } from './herdr-connector';
-import type { WatchHostOptions } from './iteration-context';
+import type { ReconciliationOptions } from './iteration-context';
 import { freshCapture } from './iteration-context';
 import type { PresentVersionedStatusRead } from './lifecycle-boundary-codec';
 import { isNonCurrentStatusRead, targetKey } from './lifecycle-boundary-codec';
@@ -43,6 +43,7 @@ import type { SessionLockHandle } from './session-lock';
 import {
   acquireSessionLockOrRequestWake,
   consumePendingWakeToken,
+  ordinaryWakeRequested,
   readTargetStatus,
   refuseMalformedStatus,
   releaseSessionLock,
@@ -54,7 +55,7 @@ export { sameWatchSourceSnapshot, watchLifecyclePath, watchMergeDrainPath, watch
 
 export interface WakePassRequest {
   lock: SessionLockHandle;
-  options: WatchHostOptions;
+  options: ReconciliationOptions;
   effects: HostEffects;
   sourceAtLaunch: WatchSourceSnapshot;
   migratedRoots: Set<string>;
@@ -217,14 +218,14 @@ export async function runWakePass(request: WakePassRequest): Promise<WatchHostOu
     for (const entry of await eligibleControlRoots(snapshot, options.execRoot, options.workspaceId, effects)) {
       await reconcileEligibleRoot(entry, request, snapshot, connector, runtimes);
     }
-    if (await consumePendingWakeToken(lock.directory, effects)) continue;
+    if (ordinaryWakeRequested(await consumePendingWakeToken(lock.directory, effects))) continue;
     const schedulers = [...runtimes.values()].map((runtime) => runtime.scheduler);
     if ((await waitForReconciliationsOrWake(lock.directory, schedulers, effects)) === 'wake') continue;
     return await drainAll('completed');
   }
 }
 
-export async function runWakeHost(options: WatchHostOptions, effects: HostEffects): Promise<void> {
+export async function runWakeHost(options: ReconciliationOptions, effects: HostEffects): Promise<void> {
   const identity = sessionLockIdentity(effects.socketPath, effects.temporaryDirectory, effects.workspaceId);
   const operational = createOperationalState(undefined, initializeStandaloneNarration(options.execRoot, effects));
   const sourceAtLaunch = await readWatchSourceSnapshot(effects);
@@ -246,7 +247,7 @@ export async function runWakeHost(options: WatchHostOptions, effects: HostEffect
       await releaseSessionLock(acquired.handle, effects);
     }
     if (outcome === 'reload' || outcome === 'reload-diagnostics-unavailable') break;
-    if (!(await consumePendingWakeToken(identity.directory, effects))) break;
+    if (!ordinaryWakeRequested(await consumePendingWakeToken(identity.directory, effects))) break;
   }
   flushAllFailureNarrationTails(operational, effects);
 }
@@ -370,7 +371,7 @@ export async function unparkPair(
     });
   const slot: Slot = adopted.pair.slots.a.paneId === paneId ? 'a' : 'b';
   const narration = paneNarrationContext(adopted.pair.label, slot, 'park-release');
-  const pending = await connector.submitPrompt(pane, PARK_RELEASE_FORM, undefined, narration);
+  const pending = await connector.submitPrompt(pane, PARK_RELEASE_FORM, { narration });
   const started = await connector.observeStart(pending, undefined, narration);
   if (started.kind === 'expired')
     refuse('focused-pane', `Park release prompt was not delivered`, { target: targetKey(adopted.target), paneId });

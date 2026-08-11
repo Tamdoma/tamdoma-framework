@@ -1,7 +1,11 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT, parseDiagnosticsRecord } from '../pair-orchestrator';
+import {
+  CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT,
+  parseCurrentDiagnosticsRunEvidence,
+  parseDiagnosticsRecord
+} from '../pair-orchestrator';
 
 import { commandResultWithRetry, parseRunStatusRead, readDiagnosticsWithinBoundary } from './liveness-boundaries';
 import { parseLivenessState } from './liveness-codec';
@@ -184,22 +188,47 @@ function assertLivenessStateInvariants(deliveredDeadman: LivenessState): void {
 function assertDiagnosticsLimits(): void {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-master-liveness-'));
   const filePath = path.join(directory, 'diagnostics.jsonl');
+  const line = (index: number, pair = 'fixture'): string =>
+    `{"reference":"d${index}","kind":"bench","timestamp":"2026-08-01T00:00:00.000Z","pair":"${pair}","tabId":"tab-1","target":"issue:fixture","benchStateKeyFingerprint":"abc","resumePolicy":"state-change-only"}`;
+  const read = (): ReturnType<typeof readDiagnosticsWithinBoundary> =>
+    readDiagnosticsWithinBoundary(filePath, CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT);
   try {
-    const lines = Array.from(
-      { length: CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT + 1 },
-      (_, index) =>
-        `{"reference":"d${index}","kind":"bench","timestamp":"2026-08-01T00:00:00.000Z","pair":"fixture","tabId":"tab-1","target":"issue:fixture","benchStateKeyFingerprint":"abc","resumePolicy":"state-change-only"}`
-    );
-    fs.writeFileSync(filePath, `${lines.join('\n')}\n`, 'utf8');
+    const longRun = Array.from({ length: 5_000 }, (_, index) => line(index + 1));
+    fs.writeFileSync(filePath, `${longRun.join('\n')}\n`, 'utf8');
+    const tail = read();
     assert(
-      readDiagnosticsWithinBoundary(filePath, CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT).kind === 'overflow',
-      'expected bounded diagnostics overflow detection'
+      tail.kind === 'available' && tail.raw?.split('\n').length === CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT,
+      'expected a long healthy run to retain the latest 512 records'
     );
-    fs.writeFileSync(filePath, 'x'.repeat(CURRENT_RUN_DIAGNOSTICS_BYTE_LIMIT + 1), 'utf8');
-    assert(
-      readDiagnosticsWithinBoundary(filePath, CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT).kind === 'overflow',
-      'expected bounded diagnostics byte overflow detection'
-    );
+    assert(tail.raw?.startsWith(line(4_489)) === true && tail.raw.endsWith(line(5_000)), 'expected latest tail order');
+
+    const exactly = Array.from({ length: CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT }, (_, index) => line(index + 1));
+    fs.writeFileSync(filePath, `${exactly.join('\r\n')}\r\n`, 'utf8');
+    assert(read().kind === 'available', 'expected exactly 512 CRLF records to remain legal');
+
+    fs.writeFileSync(filePath, `not-json\n${exactly.join('\n')}\n`, 'utf8');
+    const historicalMalformed = read();
+    assert(historicalMalformed.kind === 'available', 'expected malformed history before the window to be discarded');
+    if (historicalMalformed.kind === 'available') {
+      const evidence = parseCurrentDiagnosticsRunEvidence(
+        { pid: 1, runId: 'run', filePath },
+        historicalMalformed.raw,
+        CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT
+      );
+      assert(evidence.kind === 'records', 'expected retained records after malformed history to parse');
+    }
+
+    fs.writeFileSync(filePath, `${line(1)}\n{"partial":`, 'utf8');
+    const torn = read();
+    assert(torn.kind === 'available' && torn.raw === line(1), 'expected an unterminated final record to be dropped');
+
+    const multibyte = line(1, `${'a'.repeat(4_050)}🙂`);
+    fs.writeFileSync(filePath, `\n${multibyte}\n\n`, 'utf8');
+    const utf8 = read();
+    assert(utf8.kind === 'available' && utf8.raw?.includes('🙂') === true, 'expected split UTF-8 chunks to decode');
+
+    fs.writeFileSync(filePath, `${'x'.repeat(CURRENT_RUN_DIAGNOSTICS_BYTE_LIMIT + 1)}\n`, 'utf8');
+    assert(read().kind === 'overflow', 'expected bounded diagnostics byte overflow detection');
   } finally {
     fs.rmSync(directory, { force: true, recursive: true });
   }

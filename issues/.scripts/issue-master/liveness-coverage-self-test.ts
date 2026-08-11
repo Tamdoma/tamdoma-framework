@@ -1,0 +1,281 @@
+#!/usr/bin/env bun
+
+import {
+  parseArtifactState,
+  parseDiagnosticsRecord,
+  parsePairFile,
+  type BenchResumePolicy,
+  type DiscoveredPair
+} from '../pair-orchestrator';
+import { latestCoverage } from './liveness-boundaries';
+import { classifyDriverCoverage } from './liveness-driver-coverage';
+import type { DriverObservation } from './liveness-model';
+import { observationFromDecision } from './liveness-observation';
+import { assert } from './liveness-policy';
+import { statusFixture } from './liveness-self-test-fixtures';
+
+function liveCoverage(resumePolicy: BenchResumePolicy): DriverObservation {
+  return {
+    coverage: [{ benchStateKeyFingerprint: 'bench', reference: 'd1', resumePolicy, targetKey: 'issue:fixture' }],
+    outcomes: [],
+    cursor: 'd1',
+    kind: 'live',
+    pid: 3,
+    runId: 'run-1'
+  };
+}
+
+function assertCoverageClassification(): void {
+  assert(
+    classifyDriverCoverage({
+      driver: {
+        coverage: [],
+        outcomes: [],
+        cursor: null,
+        kind: 'absent',
+        pid: null,
+        reason: 'watch-process-missing',
+        runId: null
+      },
+      targetKey: 'issue:fixture',
+      benchFingerprint: 'bench'
+    }) === 'uncovered',
+    'expected absent driver supervision work'
+  );
+  assert(
+    classifyDriverCoverage({
+      driver: {
+        coverage: [],
+        outcomes: [],
+        cursor: null,
+        kind: 'degraded',
+        pid: 3,
+        reason: 'diagnostics-malformed',
+        runId: 'run-1'
+      },
+      targetKey: 'issue:fixture',
+      benchFingerprint: 'bench'
+    }) === 'degraded',
+    'expected degraded live driver to fail quiet'
+  );
+  assert(
+    classifyDriverCoverage({
+      driver: liveCoverage('cooldown-retry'),
+      targetKey: 'issue:fixture',
+      benchFingerprint: 'bench'
+    }) === 'covered',
+    'expected cooldown retry to remain driver-covered'
+  );
+  assert(
+    classifyDriverCoverage({
+      driver: liveCoverage('pending-owner'),
+      targetKey: 'issue:fixture',
+      benchFingerprint: 'bench'
+    }) === 'covered',
+    'expected pending owner to remain driver-covered'
+  );
+  assert(
+    classifyDriverCoverage({
+      driver: liveCoverage('state-change-only'),
+      targetKey: 'issue:fixture',
+      benchFingerprint: 'bench'
+    }) === 'residue',
+    'expected matching state-change-only bench residue'
+  );
+  assert(
+    classifyDriverCoverage({
+      driver: liveCoverage('state-change-only'),
+      targetKey: 'issue:fixture',
+      benchFingerprint: 'stale'
+    }) === 'covered',
+    'expected stale bench key to remain driver-covered'
+  );
+  assertChangedCoverage();
+}
+
+function assertChangedCoverage(): void {
+  const changed = latestCoverage([
+    parseDiagnosticsRecord(
+      '{"reference":"d1","kind":"bench","timestamp":"2026-08-01T00:00:00.000Z","pair":"fixture","tabId":"tab-1","target":"issue:fixture","benchStateKeyFingerprint":"old-bench","resumePolicy":"state-change-only"}',
+      'old coverage'
+    ),
+    parseDiagnosticsRecord(
+      '{"reference":"d2","kind":"decision-outcome","timestamp":"2026-08-01T00:00:30.000Z","pair":"fixture","tabId":"tab-1","target":"issue:fixture","phase":"I-ready","nextStep":"implementation.execute","exitClass":"owned-pending","outcome":"suppressed","reason":"owned-pending","classification":"idle","repeatCount":1}',
+      'current outcome'
+    ),
+    parseDiagnosticsRecord(
+      '{"reference":"d3","kind":"bench","timestamp":"2026-08-01T00:01:00.000Z","pair":"fixture","tabId":"tab-1","target":"issue:fixture","benchStateKeyFingerprint":"changed-bench","resumePolicy":"state-change-only"}',
+      'changed coverage'
+    )
+  ]);
+  const driver: DriverObservation = {
+    coverage: changed.coverage,
+    outcomes: changed.outcomes,
+    cursor: changed.cursor,
+    kind: 'live',
+    pid: 3,
+    runId: 'run-1'
+  };
+  assert(
+    changed.coverage[0]?.benchStateKeyFingerprint === 'changed-bench',
+    'expected latest liveness coverage to receive the changed bench fingerprint'
+  );
+  assert(
+    changed.outcomes[0]?.outcome === 'suppressed' && changed.cursor === 'd3',
+    'expected latest outcome and bench coverage to remain independent under interleaving'
+  );
+  assert(
+    classifyDriverCoverage({ driver: driver, targetKey: 'issue:fixture', benchFingerprint: 'changed-bench' }) ===
+      'residue',
+    'expected changed same-policy coverage to expose current supervision residue'
+  );
+}
+
+function pairFixture(): DiscoveredPair {
+  const paneBase = {
+    cwd: 'd:/repo',
+    runtime: 'claude' as const,
+    status: 'idle' as const,
+    tabId: 'tab-1',
+    workspaceId: 'ws'
+  };
+  return {
+    label: 'fixture',
+    protocol: 1,
+    repoRoot: 'd:/repo',
+    slots: {
+      a: { ...paneBase, paneId: 'pane-a', rect: { height: 10, width: 10, x: 0, y: 0 }, sessionId: 'a', slot: 'a' },
+      b: { ...paneBase, paneId: 'pane-b', rect: { height: 10, width: 10, x: 11, y: 0 }, sessionId: 'b', slot: 'b' }
+    },
+    tabId: 'tab-1',
+    version: '1',
+    workspaceId: 'ws'
+  };
+}
+
+function benchObservationRequest(): Parameters<typeof observationFromDecision>[0] {
+  const status = statusFixture('implementation.execute');
+  return {
+    artifacts: parseArtifactState(
+      {
+        implementationA: '',
+        implementationB: '',
+        implementationPlan: '',
+        planningA: '',
+        planningB: '',
+        planningPlan: ''
+      },
+      status
+    ),
+    config: {
+      checkpoint_context_threshold: { claude: 120000 },
+      grammar: { claude: { clear_command: '/clear', invocation: '/{skill}' } },
+      issue_master_context_threshold: 150000,
+      prompts: { implementation_execute: '{skill} {target_path}' }
+    },
+    controlRoot: 'D:/repo',
+    decision: {
+      actions: [{ id: 'implementation-execute', kind: 'standard', semanticKey: 'implementation_execute', slot: 'b' }],
+      kind: 'dispatch'
+    },
+    driver: liveCoverage('state-change-only'),
+    pair: pairFixture(),
+    pairFile: parsePairFile(
+      'a:\n  runtime: claude\n  model: m\n  role: strategist\n  tab_id: tab-1\n  workspace_id: ws\n  pane_id: pane-a\n  session_id: a\nb:\n  runtime: claude\n  model: m\n  role: implementer\n  tab_id: tab-1\n  workspace_id: ws\n  pane_id: pane-b\n  session_id: b\n',
+      'pair.yaml'
+    ),
+    phase: 'I-ready',
+    readSurface: () => ({ kind: 'empty-input' }),
+    status,
+    target: {
+      artifactRoot: 'issues/open/fixture',
+      controlRoot: 'd:/repo',
+      pairFilePath: 'issues/open/fixture/pair.yaml',
+      pairRoot: 'issues/open/fixture',
+      phase: 'I-ready',
+      sharedArtifactPaths: [],
+      slug: 'fixture',
+      stateFilePath: 'issues/open/fixture/state.yaml',
+      target: 'issue'
+    },
+    targetRef: { phase: 'I-ready', slug: 'fixture', stateFilePath: 'issues/open/fixture/state.yaml', target: 'issue' }
+  };
+}
+
+function assertBenchObservation(): void {
+  const request = benchObservationRequest();
+  const observation = observationFromDecision(request);
+  assert(
+    observation.authorizedActions.length === 0 || observation.authorizedActions[0]?.class === 'supervision-residue',
+    'expected bench observation to be action-compatible'
+  );
+
+  const startup = observationFromDecision({
+    ...request,
+    driver: { kind: 'live', coverage: [], outcomes: [], cursor: null, pid: 3, runId: 'run-2' }
+  });
+  assert(startup.quietReason === null, 'expected a new live run with a null cursor to receive startup grace');
+
+  const missing = observationFromDecision({
+    ...request,
+    driver: { kind: 'live', coverage: [], outcomes: [], cursor: 'd1', pid: 3, runId: 'run-2' }
+  });
+  assert(
+    missing.quietReason?.includes('no-current-driver-evidence') === true,
+    `expected missing current evidence to degrade after driver work, got ${missing.quietReason}`
+  );
+
+  assertOutcomeEvidencePrecedence(request);
+}
+
+function assertOutcomeEvidencePrecedence(request: Parameters<typeof observationFromDecision>[0]): void {
+  const suppression = {
+    targetKey: 'issue:fixture',
+    phase: 'I-ready',
+    nextStep: 'implementation.execute' as const,
+    exitClass: 'owned-pending',
+    outcome: 'suppressed' as const,
+    reason: 'owned-pending',
+    reference: 'd2',
+    repeatCount: 1
+  };
+  const suppressed = observationFromDecision({
+    ...request,
+    driver: { kind: 'live', coverage: [], outcomes: [suppression], cursor: 'd2', pid: 3, runId: 'run-2' }
+  });
+  assert(
+    suppressed.quietReason?.includes('suppressed:owned-pending') === true,
+    `expected current suppression evidence to degrade, got ${suppressed.quietReason}`
+  );
+
+  const started = observationFromDecision({
+    ...request,
+    driver: {
+      kind: 'live',
+      coverage: [],
+      outcomes: [{ ...suppression, outcome: 'dispatch-started', startEvidence: 'observed-start' }],
+      cursor: 'd3',
+      pid: 3,
+      runId: 'run-2'
+    }
+  });
+  assert(started.quietReason === null, 'expected current dispatch-started evidence to cover the target');
+
+  const oldStep = observationFromDecision({
+    ...request,
+    driver: {
+      kind: 'live',
+      coverage: [],
+      outcomes: [{ ...suppression, nextStep: 'fidelity.audit' }],
+      cursor: 'd4',
+      pid: 3,
+      runId: 'run-2'
+    }
+  });
+  assert(oldStep.quietReason === null, 'expected an old-step outcome to avoid false current-step degradation');
+}
+
+export function runLivenessCoverageSelfTests(): void {
+  assertCoverageClassification();
+  assertBenchObservation();
+}

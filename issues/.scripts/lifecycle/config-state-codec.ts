@@ -15,11 +15,17 @@ import type {
   IssuesOrchestratorGrammar,
   IssuesOrchestratorSlot,
   IssuesOrchestratorSlots,
+  IssuePhaseDepth,
   MergeCandidateEvidence,
+  OrchestratorContextPolicy,
+  OrchestratorPhaseDepth,
   OrchestratorRebuttalRounds,
   SeriesLeafState,
   SeriesState
 } from './lifecycle-model';
+import { ISSUE_PHASE_DEPTHS, ORCHESTRATOR_CONTEXT_POLICIES, ORCHESTRATOR_PHASE_DEPTHS } from './lifecycle-model';
+import { parseModelClassFields } from './model-class-codec';
+import { assertModelClassConfiguration } from './model-class-validation';
 import type { YamlMap, YamlNode } from './run-status-protocol';
 import {
   asBoolean,
@@ -56,11 +62,16 @@ export function mergeCandidateYamlField(evidence: MergeCandidateEvidence | undef
   return evidence === undefined ? {} : { merge_candidate: mergeCandidateToYamlMap(evidence) };
 }
 
+export function parseIssuePhaseDepth(value: YamlNode, field: string): IssuePhaseDepth {
+  return asClosedString(value, field, ISSUE_PHASE_DEPTHS);
+}
+
 export function parseSeriesLeaf(value: YamlNode, field: string): SeriesLeafState {
   const record = asMap(value, field);
   return {
     phase: asIssuePhase(record.phase, `${field}.phase`),
     created: asString(record.created, `${field}.created`),
+    ...(record.phases === undefined ? {} : { phases: parseIssuePhaseDepth(record.phases, `${field}.phases`) }),
     ...(record.merge_candidate === undefined
       ? {}
       : {
@@ -76,6 +87,7 @@ export function parseIssueState(raw: string, filePath = 'state.yaml'): IssueStat
     phase: asIssuePhase(record.phase, `${filePath}.phase`),
     created: asString(record.created, `${filePath}.created`),
     ...(record.seed_path === undefined ? {} : { seed_path: asString(record.seed_path, `${filePath}.seed_path`) }),
+    ...(record.phases === undefined ? {} : { phases: parseIssuePhaseDepth(record.phases, `${filePath}.phases`) }),
     ...(record.merge_candidate === undefined
       ? {}
       : {
@@ -138,7 +150,11 @@ export function parseBroadcast(value: YamlNode, field: string): IssuesBroadcast 
 
 export function parseOrchestratorGates(value: YamlNode, field: string): IssuesOrchestratorGates {
   const record = asMap(value, field);
-  assertExactKeys(record, ['park_after_scaffold', 'planning_synth', 'implementation_synth', 'merge'], field);
+  assertExactKeys(
+    record,
+    ['park_after_scaffold', 'planning_synth', 'implementation_synth', 'implementation_rebuttal', 'merge'],
+    field
+  );
   return {
     ...(record.park_after_scaffold === undefined
       ? {}
@@ -160,6 +176,14 @@ export function parseOrchestratorGates(value: YamlNode, field: string): IssuesOr
             'auto'
           ] as const)
         }),
+    ...(record.implementation_rebuttal === undefined
+      ? {}
+      : {
+          implementation_rebuttal: asClosedString(record.implementation_rebuttal, `${field}.implementation_rebuttal`, [
+            'always',
+            'auto'
+          ] as const)
+        }),
     ...(record.merge === undefined
       ? {}
       : {
@@ -178,7 +202,11 @@ export function parseOrchestratorGrammar(value: YamlNode, field: string): Record
   return Object.fromEntries(
     Object.entries(record).map(([runtime, entry]) => {
       const grammar = asMap(entry, `${field}.${runtime}`);
-      assertExactKeys(grammar, ['invocation', 'clear_command'], `${field}.${runtime}`);
+      assertExactKeys(
+        grammar,
+        ['invocation', 'clear_command', 'model_command', 'effort_command'],
+        `${field}.${runtime}`
+      );
       const clearCommand = asString(grammar.clear_command, `${field}.${runtime}.clear_command`);
       // Pi renamed /clear to /new for *new sessions*: /new rotates the session file and
       // strands pair.yaml on a dead id, so it is never a legal clear command.
@@ -189,7 +217,13 @@ export function parseOrchestratorGrammar(value: YamlNode, field: string): Record
         runtime,
         {
           invocation: asString(grammar.invocation, `${field}.${runtime}.invocation`),
-          clear_command: clearCommand
+          clear_command: clearCommand,
+          ...(grammar.model_command === undefined
+            ? {}
+            : { model_command: asString(grammar.model_command, `${field}.${runtime}.model_command`) }),
+          ...(grammar.effort_command === undefined
+            ? {}
+            : { effort_command: asString(grammar.effort_command, `${field}.${runtime}.effort_command`) })
         }
       ];
     })
@@ -236,6 +270,10 @@ export function parseCheckpointContextThreshold(
   };
 }
 
+export function parseContextPolicy(value: YamlNode, field: string): OrchestratorContextPolicy {
+  return asClosedString(value, field, ORCHESTRATOR_CONTEXT_POLICIES);
+}
+
 export function parseOrchestratorEscalation(value: YamlNode, field: string): IssuesOrchestratorEscalation {
   const record = asMap(value, field);
   assertExactKeys(record, ['hold_minutes', 'repeat_minutes'], field);
@@ -243,6 +281,10 @@ export function parseOrchestratorEscalation(value: YamlNode, field: string): Iss
     hold_minutes: asPositiveInteger(record.hold_minutes, `${field}.hold_minutes`),
     repeat_minutes: asPositiveInteger(record.repeat_minutes, `${field}.repeat_minutes`)
   };
+}
+
+export function parsePhaseDepth(value: YamlNode, field: string): OrchestratorPhaseDepth {
+  return asClosedString(value, field, ORCHESTRATOR_PHASE_DEPTHS);
 }
 
 export function parseRebuttalRounds(value: YamlNode, field: string): OrchestratorRebuttalRounds {
@@ -257,13 +299,18 @@ export function parseOrchestrator(value: YamlNode, field = 'orchestrator'): Issu
     [
       'enabled',
       'rebuttal_rounds',
+      'phases',
       'gates',
       'prompts',
       'grammar',
       'slots',
+      'steps',
+      'model_classes',
+      'model_routing',
       'issue_master_context_threshold',
       'checkpoint_context_threshold',
       'context_ceiling',
+      'context_policy',
       'c_fix_loop_cap',
       'escalation'
     ],
@@ -284,6 +331,7 @@ export function parseOrchestrator(value: YamlNode, field = 'orchestrator'): Issu
     throw new Error(`Expected ${field}.gates.merge when ${field}.enabled is true; add merge: operator-release`);
   }
   const optional = parseOptionalOrchestratorFields(record, field, enabled, gates);
+  assertModelClassConfiguration(optional, field);
   return {
     ...optional,
     issue_master_context_threshold: issueMasterContextThreshold,
@@ -311,10 +359,15 @@ function parseOptionalOrchestratorFields(
     ...(record.rebuttal_rounds === undefined
       ? {}
       : { rebuttal_rounds: parseRebuttalRounds(record.rebuttal_rounds, `${field}.rebuttal_rounds`) }),
+    ...(record.phases === undefined ? {} : { phases: parsePhaseDepth(record.phases, `${field}.phases`) }),
     ...(gates === undefined ? {} : { gates }),
     ...(record.prompts === undefined ? {} : { prompts: parseStringRecord(record.prompts, `${field}.prompts`) }),
     ...(record.grammar === undefined ? {} : { grammar: parseOrchestratorGrammar(record.grammar, `${field}.grammar`) }),
-    ...(record.slots === undefined ? {} : { slots: parseOrchestratorSlots(record.slots, `${field}.slots`) })
+    ...(record.slots === undefined ? {} : { slots: parseOrchestratorSlots(record.slots, `${field}.slots`) }),
+    ...parseModelClassFields(record, field),
+    ...(record.context_policy === undefined
+      ? {}
+      : { context_policy: parseContextPolicy(record.context_policy, `${field}.context_policy`) })
   };
 }
 
@@ -344,6 +397,14 @@ export function parseIssuesConfig(raw: string, filePath = 'config.yaml'): Issues
       ? {}
       : { orchestrator: parseOrchestrator(record.orchestrator, `${filePath}.orchestrator`) })
   };
+}
+
+export type SeriesLeafForm = 'file' | 'directory';
+
+export interface SeriesTableRow {
+  line: string;
+  cells: string[];
+  lineIndex: number;
 }
 
 export interface SeriesRow {
@@ -412,6 +473,7 @@ export function seriesStateToYamlMap(seriesState: SeriesState): YamlMap {
         {
           phase: leafState.phase,
           created: leafState.created,
+          ...(leafState.phases === undefined ? {} : { phases: leafState.phases }),
           ...mergeCandidateYamlField(leafState.merge_candidate)
         }
       ])
@@ -434,20 +496,30 @@ export function markerSlugToLeaf(slug: string): string {
   return match[3];
 }
 
-export function artifactMarkerSlug(name: string): string | null {
-  const trimmed = name.replace(/\.md$/, '');
-  return /^(\d{2})([ps])-.+$/.test(trimmed) ? trimmed : null;
+export function isMarkerSlug(value: string): boolean {
+  return /^(\d{2})([ps])-.+$/.test(value);
 }
 
-export function parseSeriesRows(markdown: string, filePath: string): SeriesRow[] {
-  const lines = markdown.split(/\r?\n/);
-  return lines.flatMap((line, lineIndex): SeriesRow[] => {
+export function artifactMarkerSlug(name: string, form: SeriesLeafForm): string | null {
+  // Only the flat marker file carries `.md`; a directory named `01p-foo.md` keeps its suffix, so it
+  // yields leaf `foo.md` and fails the state comparison instead of impersonating leaf `foo`.
+  const slug = form === 'file' ? name.replace(/\.md$/, '') : name;
+  return isMarkerSlug(slug) ? slug : null;
+}
+
+export function parseSeriesTableRows(markdown: string): SeriesTableRow[] {
+  return markdown.split(/\r?\n/).flatMap((line, lineIndex): SeriesTableRow[] => {
     if (!line.trim().startsWith('|') || line.includes('---')) return [];
     const cells = line
       .split('|')
       .slice(1, -1)
       .map((cell) => cell.trim());
-    if (cells[0] === 'Order') return [];
+    return cells[0] === 'Order' ? [] : [{ line, cells, lineIndex }];
+  });
+}
+
+export function parseSeriesRows(markdown: string, filePath: string): SeriesRow[] {
+  return parseSeriesTableRows(markdown).flatMap(({ line, cells, lineIndex }): SeriesRow[] => {
     if ((cells.length === 5 && isIssuePhase(cells[2])) || (cells.length === 4 && isIssuePhase(cells[1]))) {
       throw new Error(`Expected state-free SERIES.md row in ${filePath}; re-materialize state-free: ${line}`);
     }

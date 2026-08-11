@@ -1,12 +1,3 @@
-import {
-  parseArtifactState,
-  parseDiagnosticsRecord,
-  parsePairFile,
-  type BenchResumePolicy,
-  type DiscoveredPair
-} from '../pair-orchestrator';
-
-import { latestCoverage } from './liveness-boundaries';
 import { parseLivenessState } from './liveness-codec';
 import type {
   DriverObservation,
@@ -17,8 +8,9 @@ import type {
   TargetObservation,
   TransportState
 } from './liveness-model';
-import { classifyDriverCoverage, observationFromDecision } from './liveness-observation';
 import { renderLivenessState } from './liveness-persistence';
+import { runLivenessCoverageSelfTests } from './liveness-coverage-self-test';
+import { assertKnownProtocolConversions } from './liveness-migration-self-test';
 import {
   assert,
   changedSlugs,
@@ -31,13 +23,10 @@ import {
 } from './liveness-policy';
 import {
   actionFixture,
-  assertThrows,
   baseObservation,
   emptyContainmentExtensions,
   FIXTURE_WORKSPACE_ID,
-  knownV1Fixture,
-  observationAt,
-  statusFixture
+  observationAt
 } from './liveness-self-test-fixtures';
 
 function assertRoundTripAndStop(): void {
@@ -70,27 +59,11 @@ function assertLegacyAbsentReasonNormalization(): void {
   );
 }
 
-function assertKnownV1Conversion(): void {
-  const current = nextState(null, baseObservation([actionFixture()]));
-  const v1 = knownV1Fixture(current);
-  const converted = parseLivenessState(JSON.stringify(v1), 'known-v1');
-  assert(Object.keys(converted.lanes).length === 0, 'expected v1 lane-local evidence to cold start');
-  assert(
-    converted.extensions.custom !== undefined && converted.extensions.session_handoff_bridge === undefined,
-    'expected non-handoff v1 extension preservation and legacy handoff bridge removal'
-  );
-  assertThrows(() => parseLivenessState(JSON.stringify({ ...v1, extra: true }), 'malformed-v1'), 'unexpected key');
-  assertThrows(
-    () => parseLivenessState(JSON.stringify({ ...v1, protocol: 'issue-master-liveness/v3' }), 'future'),
-    'unsupported protocol'
-  );
-}
-
 function deliveredDigestState(): LivenessState {
   const wake = evaluateWatchdog(null, baseObservation([actionFixture()]), Date.parse('2026-08-01T00:00:00.000Z'));
   assert(
-    wake.kind === 'wake-pane' && wake.reason === 'digest' && wake.prompt.includes('changed=fixture'),
-    'expected digest wake'
+    wake.kind === 'wake-pane' && wake.reason === 'lifecycle' && wake.prompt.includes('changed=fixture'),
+    'expected a first-sighting wake to name the lifecycle observable'
   );
   const delivered = withDeliveredTransport(
     withCommittedTransport(wake.nextState, {
@@ -122,8 +95,8 @@ function deliveredDigestState(): LivenessState {
     Date.parse('2026-08-01T00:07:00.000Z')
   );
   assert(
-    reappeared.kind === 'wake-pane' && reappeared.reason === 'digest',
-    'expected the same action to wake after an intervening empty board'
+    reappeared.kind === 'wake-pane' && reappeared.reason === 'run-status',
+    'expected the same action to wake after an intervening empty board, naming the action set that returned'
   );
   return delivered;
 }
@@ -264,161 +237,20 @@ function assertHealthPolicy(): void {
     null,
     {
       ...baseObservation([]),
-      driver: { coverage: [], cursor: null, kind: 'degraded', pid: 4, reason: 'diagnostics-malformed', runId: 'run' },
+      driver: {
+        coverage: [],
+        outcomes: [],
+        cursor: null,
+        kind: 'degraded',
+        pid: 4,
+        reason: 'diagnostics-malformed',
+        runId: 'run'
+      },
       health: { kind: 'degraded', reasons: ['diagnostics-malformed'] }
     },
     Date.parse('2026-08-01T00:29:00.000Z')
   );
   assert(degraded.kind === 'quiet', 'expected degraded driver to stay quiet');
-}
-
-function liveCoverage(resumePolicy: BenchResumePolicy): DriverObservation {
-  return {
-    coverage: [{ benchStateKeyFingerprint: 'bench', reference: 'd1', resumePolicy, targetKey: 'issue:fixture' }],
-    cursor: 'd1',
-    kind: 'live',
-    pid: 3,
-    runId: 'run-1'
-  };
-}
-
-function assertCoverageClassification(): void {
-  assert(
-    classifyDriverCoverage(
-      { coverage: [], cursor: null, kind: 'absent', pid: null, reason: 'watch-process-missing', runId: null },
-      'issue:fixture',
-      'bench'
-    ) === 'uncovered',
-    'expected absent driver supervision work'
-  );
-  assert(
-    classifyDriverCoverage(
-      { coverage: [], cursor: null, kind: 'degraded', pid: 3, reason: 'diagnostics-malformed', runId: 'run-1' },
-      'issue:fixture',
-      'bench'
-    ) === 'degraded',
-    'expected degraded live driver to fail quiet'
-  );
-  assert(
-    classifyDriverCoverage(liveCoverage('cooldown-retry'), 'issue:fixture', 'bench') === 'covered',
-    'expected cooldown retry to remain driver-covered'
-  );
-  assert(
-    classifyDriverCoverage(liveCoverage('pending-owner'), 'issue:fixture', 'bench') === 'covered',
-    'expected pending owner to remain driver-covered'
-  );
-  assert(
-    classifyDriverCoverage(liveCoverage('state-change-only'), 'issue:fixture', 'bench') === 'residue',
-    'expected matching state-change-only bench residue'
-  );
-  assert(
-    classifyDriverCoverage(liveCoverage('state-change-only'), 'issue:fixture', 'stale') === 'covered',
-    'expected stale bench key to remain driver-covered'
-  );
-  assertChangedCoverage();
-}
-
-function assertChangedCoverage(): void {
-  const changed = latestCoverage([
-    parseDiagnosticsRecord(
-      '{"reference":"d1","kind":"bench","timestamp":"2026-08-01T00:00:00.000Z","pair":"fixture","tabId":"tab-1","target":"issue:fixture","benchStateKeyFingerprint":"old-bench","resumePolicy":"state-change-only"}',
-      'old coverage'
-    ),
-    parseDiagnosticsRecord(
-      '{"reference":"d2","kind":"bench","timestamp":"2026-08-01T00:01:00.000Z","pair":"fixture","tabId":"tab-1","target":"issue:fixture","benchStateKeyFingerprint":"changed-bench","resumePolicy":"state-change-only"}',
-      'changed coverage'
-    )
-  ]);
-  const driver: DriverObservation = {
-    coverage: changed.coverage,
-    cursor: changed.cursor,
-    kind: 'live',
-    pid: 3,
-    runId: 'run-1'
-  };
-  assert(
-    changed.coverage[0]?.benchStateKeyFingerprint === 'changed-bench',
-    'expected latest liveness coverage to receive the changed bench fingerprint'
-  );
-  assert(
-    classifyDriverCoverage(driver, 'issue:fixture', 'changed-bench') === 'residue',
-    'expected changed same-policy coverage to expose current supervision residue'
-  );
-}
-
-function pairFixture(): DiscoveredPair {
-  const paneBase = {
-    cwd: 'd:/repo',
-    runtime: 'claude' as const,
-    status: 'idle' as const,
-    tabId: 'tab-1',
-    workspaceId: 'ws'
-  };
-  return {
-    label: 'fixture',
-    protocol: 1,
-    repoRoot: 'd:/repo',
-    slots: {
-      a: { ...paneBase, paneId: 'pane-a', rect: { height: 10, width: 10, x: 0, y: 0 }, sessionId: 'a', slot: 'a' },
-      b: { ...paneBase, paneId: 'pane-b', rect: { height: 10, width: 10, x: 11, y: 0 }, sessionId: 'b', slot: 'b' }
-    },
-    tabId: 'tab-1',
-    version: '1',
-    workspaceId: 'ws'
-  };
-}
-
-function assertBenchObservation(): void {
-  const status = statusFixture('implementation.execute');
-  const observation = observationFromDecision({
-    artifacts: parseArtifactState(
-      {
-        implementationA: '',
-        implementationB: '',
-        implementationPlan: '',
-        planningA: '',
-        planningB: '',
-        planningPlan: ''
-      },
-      status
-    ),
-    config: {
-      checkpoint_context_threshold: { claude: 120000 },
-      grammar: { claude: { clear_command: '/clear', invocation: '/{skill}' } },
-      issue_master_context_threshold: 150000,
-      prompts: { implementation_execute: '{skill} {target_path}' }
-    },
-    controlRoot: 'D:/repo',
-    decision: {
-      actions: [{ id: 'implementation-execute', kind: 'standard', semanticKey: 'implementation_execute', slot: 'b' }],
-      kind: 'dispatch'
-    },
-    driver: liveCoverage('state-change-only'),
-    pair: pairFixture(),
-    pairFile: parsePairFile(
-      'a:\n  runtime: claude\n  model: m\n  role: strategist\n  tab_id: tab-1\n  workspace_id: ws\n  pane_id: pane-a\n  session_id: a\nb:\n  runtime: claude\n  model: m\n  role: implementer\n  tab_id: tab-1\n  workspace_id: ws\n  pane_id: pane-b\n  session_id: b\n',
-      'pair.yaml'
-    ),
-    phase: 'I-ready',
-    readSurface: () => ({ kind: 'empty-input' }),
-    status,
-    target: {
-      artifactRoot: 'issues/open/fixture',
-      controlRoot: 'd:/repo',
-      pairFilePath: 'issues/open/fixture/pair.yaml',
-      pairRoot: 'issues/open/fixture',
-      phase: 'I-ready',
-      sharedArtifactPaths: [],
-      slug: 'fixture',
-      stateFilePath: 'issues/open/fixture/state.yaml',
-      target: 'issue'
-    },
-    targetRef: { phase: 'I-ready', slug: 'fixture', stateFilePath: 'issues/open/fixture/state.yaml', target: 'issue' }
-  });
-  assert(
-    observation.authorizedActions.length === 0 || observation.authorizedActions[0]?.class === 'supervision-residue',
-    'expected bench observation to be action-compatible'
-  );
 }
 
 function benchmarkObservation(): BoardObservation {
@@ -437,6 +269,7 @@ function benchmarkObservation(): BoardObservation {
   };
   const driver: DriverObservation = {
     coverage: [],
+    outcomes: [],
     cursor: null,
     kind: 'absent',
     pid: null,
@@ -498,14 +331,13 @@ function runBenchmark(): number {
 export function runLivenessPolicySelfTests(): { deliveredDeadman: LivenessState; elapsed: number } {
   assertRoundTripAndStop();
   assertLegacyAbsentReasonNormalization();
-  assertKnownV1Conversion();
+  assertKnownProtocolConversions();
   const deliveredDeadman = assertDeliveredDeadman(deliveredDigestState());
   assertHealthPolicy();
-  assertCoverageClassification();
+  runLivenessCoverageSelfTests();
   const changed = changedSlugs({ 'issue:fixture': 'x', 'issue:gone': 'old' }, [
     baseObservation([actionFixture()]).targets[0]
   ]);
   assert(changed.join('|') === 'fixture|gone', `expected changed slug detection, got ${changed.join('|')}`);
-  assertBenchObservation();
   return { deliveredDeadman, elapsed: runBenchmark() };
 }

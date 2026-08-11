@@ -1,15 +1,21 @@
 #!/usr/bin/env bun
 
+import * as fs from 'fs';
+import * as path from 'path';
 import type { IssuesOrchestrator } from '../lifecycle';
+import { listActivePairTargets, readActivePairTargetRunStatus, resolveSlug } from '../lifecycle';
+import { createFixtureRepo, writeFixtureFile } from '../lifecycle/self-test-support';
 import type { RefusalClass } from './command-boundaries';
+import { targetRootRepoPath } from './diagnostics-rendering';
 import {
   IMPLEMENTATION_SYNTHESIS_AUTHORIZATION,
   MERGE_RELEASE_AUTHORIZATION,
   PARK_RELEASE_FORM,
   PLANNING_SYNTHESIS_AUTHORIZATION
 } from './driver-model';
-import type { TargetRef } from './lifecycle-boundary-model';
+import { renderExecutionPolicyBlock, resolveExecutionPolicy } from '../lifecycle/execution-policy';
 import {
+  normalizedPromptHead,
   renderActionPrompt,
   renderDispatchPrompt,
   renderTemplate,
@@ -20,7 +26,7 @@ import {
 } from './prompt-templates';
 import { standardAction } from './reducer-model';
 import { requiredSemanticKeys } from './reducer-policy';
-import { targetFixture, templateConfig } from './self-test-fixtures';
+import { targetRootFixture, templateConfig } from './self-test-fixtures';
 import { assert, assertThrows } from './test-harness';
 
 export function runSlotGrammarSelfTests(config: IssuesOrchestrator): void {
@@ -92,30 +98,65 @@ export function runSlotGrammarSelfTests(config: IssuesOrchestrator): void {
   );
 }
 
+// The rendered budgets per dispatched key: one bounded QA on implementation, the risk-gated
+// delta-verifier ceiling on repair, nothing anywhere else.
+function runChildBudgetSelfTests(config: IssuesOrchestrator, targetRoot: string): void {
+  const repairPrompt = renderDispatchPrompt(
+    standardAction('repair-execute', 'a', 'repair_execute'),
+    'claude',
+    config,
+    targetRoot
+  );
+  assert(
+    repairPrompt.includes('"maxChildren":1') && repairPrompt.includes('"allowedChildRoles":["bounded-delta-verifier"]'),
+    'expected the repair execute dispatch to carry the risk-gated delta-verifier ceiling'
+  );
+  (['fidelity_audit', 'check_review'] as const).forEach((key) => {
+    const rendered = renderDispatchPrompt(
+      standardAction(key === 'check_review' ? 'check-review-a' : 'fidelity-audit', 'a', key),
+      'claude',
+      config,
+      targetRoot
+    );
+    assert(
+      rendered.includes('"maxChildren":0') && rendered.includes('"allowedChildRoles":[]'),
+      `expected the rendered ${key} dispatch to carry a zero child budget`
+    );
+  });
+}
+
 function runTemplateConfigSelfTests(covered: Set<RefusalClass>): void {
   const config = templateConfig();
   assert(validateTemplates(config).missingRequired.length === 0, 'expected complete template config');
   runSlotGrammarSelfTests(config);
-  const target: TargetRef = {
-    target: 'issue',
-    slug: 'fixture-issue',
-    phase: 'I-ready',
-    stateFilePath: 'issues/open/fixture-issue/state.yaml'
-  };
+  const targetRoot = 'issues/open/fixture-issue';
   const consultPrompt = renderDispatchPrompt(
     standardAction('planning-position-a', 'a', 'planning_position'),
     'claude',
     config,
-    target
+    targetRoot
   );
   assert(consultPrompt.includes('slot a'), 'expected a rendered consult dispatch to carry its assigned slot');
+  assert(
+    consultPrompt.endsWith(renderExecutionPolicyBlock(resolveExecutionPolicy('planning_position'))),
+    'expected every configured dispatch to close with its execution policy block'
+  );
+  assert(
+    normalizedPromptHead(consultPrompt).startsWith('/consult-issue'),
+    'expected the attached policy to leave the prompt head — the delivery identity — the template invocation'
+  );
   const executePrompt = renderDispatchPrompt(
     standardAction('implementation-execute', 'b', 'implementation_execute'),
     'claude',
     config,
-    target
+    targetRoot
   );
   assert(!executePrompt.includes('slot '), 'expected a rendered implement-issue dispatch to carry no slot token');
+  assert(
+    executePrompt.includes('"maxChildren":1') && executePrompt.includes('"allowedChildRoles":["bounded-qa"]'),
+    'expected the implementation execute dispatch to carry exactly one bounded-qa child budget'
+  );
+  runChildBudgetSelfTests(config, targetRoot);
   const missing = validateTemplates({
     ...config,
     prompts: { planning_position: '{skill} {phase_folder} {slot} {target_path}' }
@@ -234,9 +275,12 @@ function runTemplateRenderingSelfTests(): void {
     standardAction('planning-position-a', 'a', 'planning_position'),
     config.prompts?.planning_position ?? '',
     config.grammar?.claude.invocation ?? '',
-    targetFixture()
+    targetRootFixture()
   );
-  assert(rendered === '/consult-issue planning slot a target series/sample', `unexpected rendered prompt ${rendered}`);
+  assert(
+    rendered === '/consult-issue planning slot a target issues/open/series/01-sample',
+    `unexpected rendered prompt ${rendered}`
+  );
   const recoveryRendered = renderDispatchPrompt(
     {
       kind: 'recovery',
@@ -249,17 +293,20 @@ function runTemplateRenderingSelfTests(): void {
     },
     'claude',
     config,
-    targetFixture('C-fix')
+    targetRootFixture()
   );
   assert(
-    recoveryRendered === '/consult-issue planning slot b target series/sample block block-9',
+    recoveryRendered ===
+      `/consult-issue planning slot b target issues/open/series/01-sample block block-9
+
+${renderExecutionPolicyBlock(resolveExecutionPolicy('block_recovery_plan_amendment_planning'))}`,
     `unexpected recovery prompt ${recoveryRendered}`
   );
   const implementationApproval = renderDispatchPrompt(
     standardAction('implementation-approve', 'b', 'implementation_approve'),
     'pi',
     { ...config, prompts: {}, grammar: {} },
-    targetFixture()
+    targetRootFixture()
   );
   assert(
     implementationApproval === IMPLEMENTATION_SYNTHESIS_AUTHORIZATION,
@@ -278,9 +325,79 @@ function runTemplateRenderingSelfTests(): void {
   );
 }
 
+// `{target_path}` is a promise a dispatched agent acts on, so it is proved against a real
+// repository rather than a literal: the tri-form fixture carries a standalone issue plus all three
+// leaf shapes, and every rendered value has to name a directory that exists. The same pass pins the
+// two derivations of that directory together — the driver takes it from the run-status file it has
+// already resolved, the issue-master from the published `pairRoot`, and a divergence would make the
+// two render different prompts for one target.
+function runDispatchTargetRootSelfTests(): void {
+  const { root } = createFixtureRepo();
+  const pairRecord = 'a: { runtime: claude, model: m, role: strategist }\n';
+  ['sample', 'series/01-sample', 'series/02-folder/02p-folder'].forEach((leafRoot) =>
+    writeFixtureFile(root, `issues/open/${leafRoot}/pair.yaml`, pairRecord)
+  );
+  const config = templateConfig();
+  const targets = listActivePairTargets(root);
+  assert(targets.length === 4, `expected the tri-form fixture to publish four pair targets, got ${targets.length}`);
+  targets.forEach((target) => {
+    assert(
+      fs.statSync(path.join(root, target.pairRoot)).isDirectory(),
+      `expected ${target.pairRoot} to name a directory that exists`
+    );
+    const statusRead = readActivePairTargetRunStatus(root, target);
+    assert(
+      'runStatusFilePath' in statusRead && targetRootRepoPath(statusRead.runStatusFilePath) === target.pairRoot,
+      `expected the driver and the published pair root to agree for ${target.pairRoot}`
+    );
+    const rendered = renderDispatchPrompt(
+      standardAction('planning-position-a', 'a', 'planning_position'),
+      'claude',
+      config,
+      target.pairRoot
+    );
+    assert(
+      rendered.includes(` target ${target.pairRoot}`),
+      `expected the rendered dispatch to carry the resolvable target path, got ${rendered}`
+    );
+  });
+  const standalone = targets.find((target) => target.target === 'issue');
+  assert(
+    standalone?.pairRoot === 'issues/open/sample',
+    `expected a standalone issue to render its own issue root, got ${standalone?.pairRoot}`
+  );
+  // The bridge the skills state: the rendered path's last segment is the slug shorthand every
+  // target verb accepts. It holds for the directory-form leaf, the only shape a materializer may
+  // create; a marker-form leaf's root is its marker's parent and names the leaf to nobody.
+  const directoryForm = 'issues/open/series/02-folder/02p-folder';
+  assert(
+    JSON.stringify(resolveSlug(root, path.posix.basename(directoryForm))) ===
+      JSON.stringify({
+        target: 'series',
+        series: 'series',
+        leaf: 'folder',
+        phase: 'P-draft',
+        stateFilePath: 'issues/open/series/state.yaml'
+      }),
+    'expected a directory-form leaf root to end in the slug shorthand the target verbs accept'
+  );
+  const seriesRoots = targets.filter((target) => target.target === 'series').map((target) => target.pairRoot);
+  assert(
+    JSON.stringify(seriesRoots.slice().sort()) ===
+      JSON.stringify([
+        'issues/open/series/01-sample',
+        'issues/open/series/02-folder/02p-folder',
+        'issues/open/series/03-marker'
+      ]),
+    `expected directory-form leaf roots for every leaf shape, got ${JSON.stringify(seriesRoots)}`
+  );
+  fs.rmSync(root, { recursive: true, force: true });
+}
+
 export function runTemplateSelfTests(covered: Set<RefusalClass>): void {
   runTemplateConfigSelfTests(covered);
   runTemplateRefusalSelfTests();
   runRecoveryTemplateRefusalSelfTests();
   runTemplateRenderingSelfTests();
+  runDispatchTargetRootSelfTests();
 }

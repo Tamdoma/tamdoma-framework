@@ -1,16 +1,16 @@
 a:
   runtime: "claude"
-  tab_id: "wJ:tN"
+  tab_id: "wJ:tX"
   workspace_id: "wJ"
-  pane_id: "wJ:p0"
-  session_id: "f5b9eac8-a350-42b8-aefb-a98a9c5f9d5a"
+  pane_id: "wJ:p1E"
+  session_id: "c7284e08-6994-49a8-b4fc-8f27acd93006"
   model: "claude-opus-5"
   role: "strategist"
 b:
   runtime: "pi"
-  tab_id: "wJ:tN"
+  tab_id: "wJ:tX"
   workspace_id: "wJ"
-  pane_id: "wJ:p11"
-  session_id: "019fdcd3-80af-756c-8079-e00c0ff96b29"
-  model: "gpt-5.6-sol"
+  pane_id: "wJ:p1F"
+  session_id: "019ff00d-43e9-76ce-a0b4-c1bddec3c4d0"
+  bootstrap_pending: true
   role: "implementer"

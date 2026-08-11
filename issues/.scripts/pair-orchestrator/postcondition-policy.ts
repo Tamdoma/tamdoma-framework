@@ -18,6 +18,7 @@ import type { PostconditionCapture, PostconditionDecision, PostconditionSuccessR
 import {
   PHASE_PROGRESS,
   actionArtifactFingerprint,
+  completionRecordsAdvanced,
   openedBlockProgress,
   recoveryFollowOnProgress,
   resolvedBlockProgress
@@ -52,6 +53,7 @@ export function evaluateLifecycleProgress(
   if (actionArtifactFingerprint(action, before.artifacts) !== actionArtifactFingerprint(action, after.artifacts)) {
     return 'artifact-advance';
   }
+  if (completionRecordsAdvanced(action, before.status, after.status)) return 'record-advance';
   if (before.phase !== after.phase && PHASE_PROGRESS[before.phase].includes(after.phase)) {
     return 'phase-progress';
   }
@@ -168,6 +170,9 @@ export interface BenchRecord {
   benchedAt: number;
   retries: number;
   owner?: DriveAction;
+  // The target whose active implementation footprint this pass is queued behind. Its release, not a
+  // state change of this pair, is the resume condition — the same shape as `owner`, one issue up.
+  wipOwner?: string;
 }
 
 export function shouldResumeBench(record: BenchRecord, fingerprint: BenchResumeFingerprint): boolean {

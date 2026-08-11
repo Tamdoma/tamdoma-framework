@@ -8,7 +8,13 @@ export {
   STATUS_WRITE_USAGE
 } from './cli/cli-interface';
 export type { CliContext, CliOutcome, TransitionCliContext } from './cli/cli-interface';
-export { ARTIFACT_USAGE } from './cli/cli-interface';
+export {
+  ARTIFACT_USAGE,
+  BUDGET_CHECK_USAGE,
+  PASS_CONTEXT_USAGE,
+  TOKEN_REPORT_USAGE,
+  TOKEN_ROLLUP_USAGE
+} from './cli/cli-interface';
 export {
   OPEN_BLOCK_USAGE,
   PAIR_TARGETS_USAGE,
@@ -20,10 +26,15 @@ export {
   parseRunStatusLocatorWithTail,
   runAdvanceCli,
   runArtifactCli,
+  runBudgetCheckCli,
   runIssueTransitionCli,
   runOpenBlockCli,
   runPairTargetsCli,
+  runGroundingManifestCli,
+  runPassContextCli,
   runPhaseCli,
+  runDeltaVerifierPacketCli,
+  runQaPacketCli,
   runReconcileMergeCli,
   runResolveBlockCli,
   runResolveCli,
@@ -34,5 +45,7 @@ export {
   runStatusReadCli,
   runStatusRecordCli,
   runStatusVerdictCli,
-  runStatusWriteCli
+  runStatusWriteCli,
+  runTokenReportCli,
+  runTokenRollUpCli
 } from './cli/cli-handlers';

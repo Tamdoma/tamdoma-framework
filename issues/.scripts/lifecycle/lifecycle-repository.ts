@@ -29,6 +29,7 @@ import {
   writeYaml
 } from './config-state-codec';
 import {
+  artifactRootRepoPath,
   assert,
   assertSeriesMatchesPhysical,
   discoverSeriesStates,
@@ -210,12 +211,6 @@ export function resolveIssueArtifactOwnership(execRoot: string, slug: string): I
   };
 }
 
-export function pairRootForArtifact(controlRoot: string, artifactRoot: string): string {
-  return fs.statSync(path.join(controlRoot, artifactRoot)).isDirectory()
-    ? artifactRoot
-    : normalizeRepoPath(path.dirname(artifactRoot));
-}
-
 export function listPairTargets(execRoot: string): PairTarget[] {
   const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
   const config = readConfig(controlRoot);
@@ -234,7 +229,7 @@ export function listPairTargets(execRoot: string): PairTarget[] {
           if (typeof record.slug !== 'string') return [];
           const phase = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), repoStatePath).phase;
           const artifactRoot = normalizeRepoPath(issueDir(config, entry.name));
-          const pairRoot = pairRootForArtifact(controlRoot, artifactRoot);
+          const pairRoot = artifactRootRepoPath(controlRoot, artifactRoot);
           const pairFilePath = `${pairRoot}/pair.yaml`;
           return fs.existsSync(path.join(controlRoot, pairFilePath))
             ? [
@@ -258,7 +253,7 @@ export function listPairTargets(execRoot: string): PairTarget[] {
     const seriesRoot = normalizeRepoPath(seriesDir(config, seriesState.series));
     return Object.entries(seriesState.leaves).flatMap(([leaf, leafState]): PairTarget[] => {
       const artifactRoot = resolveSeriesLeafArtifact(controlRoot, config, seriesState.series, leaf).repoPath;
-      const pairRoot = pairRootForArtifact(controlRoot, artifactRoot);
+      const pairRoot = artifactRootRepoPath(controlRoot, artifactRoot);
       const pairFilePath = `${pairRoot}/pair.yaml`;
       return fs.existsSync(path.join(controlRoot, pairFilePath))
         ? [
@@ -319,6 +314,7 @@ export function transitionSeriesLeaf(
       [leaf]: {
         phase: to,
         created: current.created,
+        ...(current.phases === undefined ? {} : { phases: current.phases }),
         ...(current.merge_candidate === undefined ? {} : { merge_candidate: current.merge_candidate })
       }
     }
@@ -358,6 +354,7 @@ export function advanceSeriesLeafForApprovalRoot(
       [leaf]: {
         phase: to,
         created: current.created,
+        ...(current.phases === undefined ? {} : { phases: current.phases }),
         ...(current.merge_candidate === undefined ? {} : { merge_candidate: current.merge_candidate })
       }
     }

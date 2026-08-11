@@ -75,6 +75,20 @@ function reduceMergeStage(input: ReducerInput): ReducerDecision | undefined {
     : undefined;
 }
 
+function reduceJoinedUnifiedRebuttal(input: ReducerInput): ReducerDecision | undefined {
+  const nextStep = input.status.next_step;
+  if (
+    (nextStep === 'unified.rebuttal.a' || nextStep === 'unified.rebuttal.b') &&
+    positionsComplete(input.artifacts.unified.rebuttal)
+  ) {
+    return singleAction(
+      standardAction('unified-escalation-classify', 'a', 'unified_escalation_classify'),
+      input.artifacts.unified.escalationRecorded
+    );
+  }
+  return undefined;
+}
+
 function reduceJoinedPlanningRoundOne(input: ReducerInput): ReducerDecision | undefined {
   const nextStep = input.status.next_step;
   if (
@@ -138,6 +152,7 @@ function reduceClassifiedAction(input: ReducerInput): ReducerDecision {
 export function reduceDispatch(input: ReducerInput): ReducerDecision {
   return (
     reduceMergeStage(input) ??
+    reduceJoinedUnifiedRebuttal(input) ??
     reduceJoinedPlanningRoundOne(input) ??
     reduceJoinedImplementationRoundOne(input) ??
     reduceClassifiedAction(input)

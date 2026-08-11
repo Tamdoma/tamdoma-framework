@@ -5,6 +5,7 @@ import {
   branchForSlug,
   parseIssueState,
   parseSeriesState,
+  parseSeriesTableRows,
   type IssuePhase,
   type IssuesConfig,
   type ManagedWorktree,
@@ -216,13 +217,8 @@ export function discoverEligibleCandidates(
 
 export function parseSeriesLeafOrder(markdown: string, filePath: string): Map<string, number> {
   const orderedLeaves: string[] = [];
-  for (const line of markdown.split(/\r?\n/)) {
-    if (!line.trim().startsWith('|') || line.includes('---')) continue;
-    const cells = line
-      .split('|')
-      .slice(1, -1)
-      .map((cell) => cell.trim());
-    if (cells[0] === 'Order' || cells.length !== 4) continue;
+  for (const { line, cells } of parseSeriesTableRows(markdown)) {
+    if (cells.length !== 4) continue;
     const leaf = cells[2];
     if (leaf.length === 0) throw new Error(`Expected leaf name in ${filePath}: ${line}`);
     if (orderedLeaves.includes(leaf)) throw new Error(`Expected one SERIES.md row for ${leaf} in ${filePath}`);

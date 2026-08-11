@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
 
 import { parseIssuesConfig } from '../config-state-codec';
+import { ORCHESTRATOR_CONTEXT_POLICIES } from '../lifecycle-model';
 import { assert, parseWorktreePorcelain } from '../repository-discovery';
 import { assertThrows, assertThrowsContaining, fixtureConfigYaml } from './fixture-repository';
+import { runImplementationRebuttalGateConfigSelfTests } from './config-gate-self-test';
 
 function requiredOrchestrator(
   config: ReturnType<typeof parseIssuesConfig>
@@ -15,6 +17,27 @@ export function runConfigRoundTripSelfTests(): void {
   runFullConfigRoundTripSelfTest();
   runAlternateConfigRoundTripSelfTests();
   runEscalationConfigSelfTests();
+  runContextPolicyConfigSelfTests();
+}
+
+function runContextPolicyConfigSelfTests(): void {
+  ORCHESTRATOR_CONTEXT_POLICIES.forEach((policy) => {
+    assert(
+      requiredOrchestrator(
+        parseIssuesConfig(`${ESCALATION_CONFIG_PREFIX}  context_policy: ${policy}\n`, `${policy}-config.yaml`)
+      ).context_policy === policy,
+      `expected orchestrator.context_policy ${policy} to round-trip`
+    );
+  });
+  assert(
+    requiredOrchestrator(parseIssuesConfig(ESCALATION_CONFIG_PREFIX, 'absent-context-policy.yaml')).context_policy ===
+      undefined,
+    'expected an absent orchestrator.context_policy to parse as undefined'
+  );
+  assertThrowsContaining(
+    () => parseIssuesConfig(`${ESCALATION_CONFIG_PREFIX}  context_policy: per-issue\n`, 'unknown-context-policy.yaml'),
+    ['orchestrator.context_policy']
+  );
 }
 
 const ESCALATION_CONFIG_PREFIX =
@@ -98,7 +121,11 @@ function runFullConfigRoundTripSelfTest(): void {
   assert(orchestrator.issue_master_context_threshold === 150000, 'expected issue-master context threshold to parse');
   assert(orchestrator.checkpoint_context_threshold.claude === 120000, 'expected checkpoint context threshold to parse');
   assert(
-    [orchestrator.context_ceiling?.claude === 150000, orchestrator.c_fix_loop_cap === 3].every(Boolean),
+    [
+      orchestrator.context_ceiling?.claude === 150000,
+      orchestrator.context_policy === 'per-phase',
+      orchestrator.c_fix_loop_cap === 3
+    ].every(Boolean),
     'expected orchestrator limits to parse'
   );
   assert(config.branch_prefix === 'worktree-', 'expected config round-trip');
@@ -172,6 +199,7 @@ function runAlternateConfigRoundTripSelfTests(): void {
 }
 
 export function runConfigValidationSelfTests(): void {
+  runImplementationRebuttalGateConfigSelfTests();
   runConfigKeyValidationSelfTests();
   runContextThresholdTypeSelfTests();
   runContextThresholdRangeSelfTests();

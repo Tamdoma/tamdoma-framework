@@ -14,7 +14,10 @@ export type {
   CurrentDiagnosticsRunEvidence,
   CurrentDiagnosticsRunMatch,
   CurrentDiagnosticsRunSelection,
+  DecisionOutcomeDiagnosticsRecord,
   DiagnosticsRecord,
+  DriverRunStatusToken,
+  JsonValue,
   RuntimeKind,
   Slot
 } from './pair-orchestrator/driver-model';
@@ -78,7 +81,7 @@ export {
   diagnosticsRunIdFromNow,
   parseDiagnosticsRecord,
   targetArguments,
-  targetPath
+  targetLabel
 } from './pair-orchestrator/diagnostics-rendering';
 export type { CommandResult } from './pair-orchestrator/diagnostics-rendering';
 export {
@@ -175,9 +178,13 @@ export {
   decideSessionLock,
   evaluateAdoption,
   gateNotificationKey,
+  handoverStallDue,
+  parseHandoverContender,
+  parseLaunchOwnerBinding,
   parseLockOwner,
   reduceBlockCounter,
   reduceCFixCounter,
+  requireCurrentLockOwner,
   ReleaseLaunchError,
   resolveSessionLockEvidence,
   selectDriverEvidence,
@@ -194,8 +201,13 @@ export type {
   CFixEvent,
   DeliveredPendingStart,
   EndObservation,
-  LockDecision,
+  CurrentLockOwner,
+  HandoverContender,
+  LaunchOwnerBinding,
   LockOwner,
+  OwnerLockDecision,
+  ParsedOwnerBinding,
+  ReclaimLockDecision,
   PromptSurface,
   ReleaseLaunch,
   ReleaseSpawnRequest,
@@ -232,7 +244,7 @@ export type { SessionLockAcquireResult } from './pair-orchestrator/session-lock'
 export { transcriptEvidence } from './pair-orchestrator/adoption-evidence';
 export { mergePairSession } from './pair-orchestrator/pair-adoption';
 export type { MergePairSessionRequest } from './pair-orchestrator/pair-adoption';
-export type { WatchHostOptions } from './pair-orchestrator/iteration-context';
+export type { ReconciliationOptions, WatchHostOptions } from './pair-orchestrator/iteration-context';
 export { clearSlotSession, readPaneTranscriptEvidence } from './pair-orchestrator/delivery-context';
 export type { ClearSlotSessionRequest, ClearSlotSessionResult } from './pair-orchestrator/delivery-context';
 export {
@@ -275,6 +287,62 @@ export {
   resolveContextWindowSource,
   spawnReleaseProcess
 } from './pair-orchestrator/node-runtime';
+export {
+  CHILD_REGISTRY_DIRECTORY,
+  CHILD_REGISTRY_PROTOCOL,
+  CHILD_REGISTRY_STATUSES,
+  CHILD_ROLES,
+  childRegistryIdentity,
+  childRegistryRecord,
+  decideChildSpawn
+} from './pair-orchestrator/child-registry';
+export type {
+  ChildActivitySummary,
+  ChildRegistryIdentity,
+  ChildRegistryRecord,
+  ChildRegistryStatus,
+  ChildSpawnDecision
+} from './pair-orchestrator/child-registry';
+export {
+  childRegistryDirectory,
+  childRegistryRecordDigests,
+  childRegistryTargetDirectory,
+  clearChildRegistryRecords,
+  readChildRegistryRecord,
+  writeChildRegistryRecord
+} from './pair-orchestrator/child-registry-store';
+export type { ChildRegistryClearResult } from './pair-orchestrator/child-registry-store';
+export {
+  IMPLEMENTATION_FOOTPRINT_DIRECTORY,
+  IMPLEMENTATION_FOOTPRINT_PROTOCOL,
+  capabilityCluster,
+  derivePlanFootprint,
+  footprintClusters,
+  implementationFootprint,
+  planFootprintCandidates
+} from './pair-orchestrator/implementation-footprint';
+export type {
+  FootprintSurfaces,
+  ImplementationFootprint,
+  ImplementationFootprintOrigin
+} from './pair-orchestrator/implementation-footprint';
+export {
+  clearImplementationFootprint,
+  implementationFootprintDirectory,
+  implementationFootprintEntries,
+  implementationFootprintTargetDirectory,
+  listImplementationFootprints,
+  readImplementationFootprint,
+  writeImplementationFootprint
+} from './pair-orchestrator/implementation-footprint-store';
+export type { ImplementationFootprintClearResult } from './pair-orchestrator/implementation-footprint-store';
+export {
+  WIP_GUARDED_KEYS,
+  decideWipQueue,
+  footprintOwnsClusters,
+  renderWipQueueNarration
+} from './pair-orchestrator/wip-policy';
+export type { WipDecision } from './pair-orchestrator/wip-policy';
 export { renderHelp } from './pair-orchestrator/cli-help';
 export { runCli } from './pair-orchestrator/cli';
 

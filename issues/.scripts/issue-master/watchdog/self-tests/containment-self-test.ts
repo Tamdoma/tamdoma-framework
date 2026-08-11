@@ -191,7 +191,15 @@ async function assertReducerFailureEscapesPoll(
     observeTarget({
       config: undefined,
       controlRoot: root,
-      driver: { coverage: [], cursor: null, kind: 'absent', pid: null, reason: 'watch-process-missing', runId: null },
+      driver: {
+        coverage: [],
+        outcomes: [],
+        cursor: null,
+        kind: 'absent',
+        pid: null,
+        reason: 'watch-process-missing',
+        runId: null
+      },
       effects: {
         ...effects,
         readTargetStatus: (): TargetStatusRead => ({

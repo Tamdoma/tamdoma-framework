@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import { isActionTelemetryFilePath } from './action-telemetry-model';
 import * as path from 'path';
 import type { IssuesOrchestrator } from '../lifecycle';
 import type { DeliveredPendingStart, EndObservation, StartObservation } from './adoption-lock-policy';
@@ -51,9 +52,11 @@ function enableInvariantDiagnostics(operational: OperationalState, suffix: strin
 function invariantCaptureEffects(effects: HostEffects, appends: string[], narrations: string[]): HostEffects {
   return {
     ...effects,
-    appendText: (_filePath, content): Promise<void> =>
+    // Diagnostics records only; the token ledger and action telemetry appends are separate
+    // instrumentation.
+    appendText: (filePath, content): Promise<void> =>
       Promise.resolve().then(() => {
-        appends.push(content.trim());
+        if (filePath.endsWith('.jsonl') && !isActionTelemetryFilePath(filePath)) appends.push(content.trim());
       }),
     log: (message): void => {
       narrations.push(message);
@@ -72,20 +75,22 @@ export function assertPairInvariantBoundaryEvents(request: {
   tabId: string;
   target: string;
 }): void {
-  assert(request.appends.length === 1, `expected one invariant diagnostics append, got ${request.appends.join('|')}`);
-  const keys = Object.keys(asObject(parseJson(request.appends[0], 'invariant diagnostics'), 'invariant diagnostics'));
+  const invariantAppends = request.appends.filter((entry) => entry.includes('"pair-invariant"'));
+  assert(invariantAppends.length === 1, `expected one invariant diagnostics append, got ${request.appends.join('|')}`);
+  const keys = Object.keys(asObject(parseJson(invariantAppends[0], 'invariant diagnostics'), 'invariant diagnostics'));
   assert(
     keys.join('|') === PAIR_INVARIANT_DIAGNOSTICS_KEYS.join('|'),
     `expected invariant diagnostics exact keys, got ${keys.join('|')}`
   );
-  assertPairInvariantDiagnostics(parsePairInvariantRecord(request.appends[0], 'invariant diagnostics'), request);
+  const invariantRecord = parsePairInvariantRecord(invariantAppends[0], 'invariant diagnostics');
+  assertPairInvariantDiagnostics(invariantRecord, request);
   assert(
     request.narrations.some(
       (entry) =>
         entry.includes('pair-invariant') &&
         entry.includes(request.boundary) &&
         entry.includes(request.message) &&
-        entry.includes('diag=d1')
+        entry.includes(`diag=${invariantRecord.reference}`)
     ),
     `expected invariant narration with boundary, original message, and diagnostics reference, got ${request.narrations.join('|')}`
   );

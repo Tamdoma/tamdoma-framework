@@ -9,7 +9,7 @@ import { activePairTargetRef, transcriptEvidence } from './adoption-evidence';
 import type { PaneListEntry, SnapshotTab } from './command-boundaries';
 import { BoundaryParseError, CommandExecutionError, OrchestratorRefusalError, refuse } from './command-boundaries';
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
-import { targetPath } from './diagnostics-rendering';
+import { targetLabel } from './diagnostics-rendering';
 import type { Slot } from './driver-model';
 import { benchOnError } from './failure-recovery';
 import type { PairIterationResult } from './iteration-context';
@@ -160,7 +160,7 @@ export interface DeclaredPairBindRequest {
 
 export async function bindDeclaredPair(request: DeclaredPairBindRequest): Promise<string> {
   const pairFile = requiredPairFile(request.entry.pairFile, request.entry.target.pairFilePath);
-  const label = targetPath(activePairTargetRef(request.entry.target));
+  const label = targetLabel(activePairTargetRef(request.entry.target));
   const tab = resolveBindingTab(request.tabs, label);
   const tabPanes = resolveBindingPanes(request.panes, tab, request.entry.target.controlRoot);
   const assigned = assignBindingPanes(pairFile, tabPanes);
@@ -213,7 +213,7 @@ async function bindOneDeclaredPair(
   request: DeclaredPairBindingRequest,
   boundTabIds: Set<string>
 ): Promise<PairIterationResult> {
-  const label = targetPath(activePairTargetRef(entry.target));
+  const label = targetLabel(activePairTargetRef(entry.target));
   try {
     boundTabIds.add(
       await bindDeclaredPair({

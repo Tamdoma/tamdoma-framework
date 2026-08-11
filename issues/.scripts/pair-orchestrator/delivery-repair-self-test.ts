@@ -6,7 +6,8 @@ import { RUN_STATUS_PROTOCOL } from '../lifecycle';
 import type { MemoryLockStore } from './adoption-self-test';
 import { memoryLockEffects } from './adoption-self-test';
 import { CommandExecutionError, asArray, required, type CommandRequest } from './command-boundaries';
-import { connectorStatusFixtures, type SnapshotPairFixture } from './connector-boundary-self-test';
+import { type SnapshotPairFixture } from './connector-boundary-self-test';
+import { connectorStatusFixtures } from './connector-boundary-self-test-fixtures';
 import type { HerdrConnector, HostEffects } from './connector-contract';
 import {
   bareAgentPromptArguments,
@@ -467,7 +468,7 @@ async function runPromptClaimRefusalSelfTest(root: string): Promise<void> {
     const connector = createHerdrConnector(root, effects, createOperationalState(), 1);
     const narration = { pair: 'pair', slot: 'b', target: 'pair:b', action: 'action-a' } as const;
     await assertRejects(
-      () => connector.submitPrompt(connectorTestPane('b'), 'text', undefined, narration).then(() => undefined),
+      () => connector.submitPrompt(connectorTestPane('b'), 'text', { narration }).then(() => undefined),
       'failed-delivery'
     );
     const callCount = calls.length;
@@ -478,9 +479,8 @@ async function runPromptClaimRefusalSelfTest(root: string): Promise<void> {
     await assertRejects(
       () =>
         nextConnector
-          .submitPrompt(nextPane, mode === 'payload' ? 'other text' : 'text', undefined, {
-            ...narration,
-            action: mode === 'action' ? 'action-b' : 'action-a'
+          .submitPrompt(nextPane, mode === 'payload' ? 'other text' : 'text', {
+            narration: { ...narration, action: mode === 'action' ? 'action-b' : 'action-a' }
           })
           .then(() => undefined),
       'Raw pane delivery refused'

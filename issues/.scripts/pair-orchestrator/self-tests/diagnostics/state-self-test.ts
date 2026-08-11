@@ -5,7 +5,8 @@ import { emitCommandFailureNarration } from '../../connector-contract';
 import {
   runConcurrentDiagnosticsDegradationSelfTest,
   runConcurrentDiagnosticsOrderingSelfTest,
-  runDegradedHeartbeatSelfTest
+  runDegradedHeartbeatSelfTest,
+  runRequiredOutcomePersistenceSelfTest
 } from '../../diagnostics-degradation-self-test';
 import type { CommandFailureNarrationContext } from '../../driver-model';
 import { emitOperationalNarration } from '../../narration';
@@ -142,6 +143,8 @@ async function runDegradedDiagnosticsSelfTests(shared: DiagnosticsSelfTestContex
   );
 
   await runDegradedHeartbeatSelfTest(fixture);
+
+  await runRequiredOutcomePersistenceSelfTest(fixture);
 
   await runConcurrentDiagnosticsOrderingSelfTest(fixture);
 

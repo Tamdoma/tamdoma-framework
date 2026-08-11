@@ -3,6 +3,7 @@
 import type {
   IssuePhase,
   IssuesOrchestrator,
+  OrchestratorImplementationRebuttalGate,
   OrchestratorMergeGate,
   RunStatusRecordKey,
   RunStatusRecords
@@ -11,6 +12,7 @@ import type { RefusalClass } from './command-boundaries';
 import type {
   ActionSpec,
   ArtifactAction,
+  ConfiguredPromptKey,
   RecoveryActionId,
   RecoveryActionSpec,
   RecoverySemanticPromptKey,
@@ -18,9 +20,35 @@ import type {
 } from './diagnostics-boundaries';
 import { RECOVERY_ACTION_SPECS } from './diagnostics-boundaries';
 import type { BlockRouteTarget, DriverRunStatusToken, Slot } from './driver-model';
+import { DRIVER_RUN_STATUS_TOKENS } from './driver-model';
 import type { BlockRoute, VersionedParsedRunStatus } from './lifecycle-boundary-model';
+import { stableHash } from './stable-hash';
 
 export const ACTION_SPECS: Readonly<Record<SemanticPromptKey, ActionSpec>> = {
+  unified_position: {
+    semanticKey: 'unified_position',
+    skill: 'consult-issue',
+    phaseFolder: 'planning',
+    owner: 'both'
+  },
+  unified_rebuttal: {
+    semanticKey: 'unified_rebuttal',
+    skill: 'consult-issue',
+    phaseFolder: 'planning',
+    owner: 'both'
+  },
+  unified_escalation_classify: {
+    semanticKey: 'unified_escalation_classify',
+    skill: 'consult-issue',
+    phaseFolder: 'planning',
+    owner: 'a'
+  },
+  unified_synthesize: {
+    semanticKey: 'unified_synthesize',
+    skill: 'consult-issue',
+    phaseFolder: 'planning',
+    owner: 'a'
+  },
   planning_position: {
     semanticKey: 'planning_position',
     skill: 'consult-issue',
@@ -56,6 +84,12 @@ export const ACTION_SPECS: Readonly<Record<SemanticPromptKey, ActionSpec>> = {
     skill: 'consult-issue',
     phaseFolder: 'implementation',
     owner: 'both'
+  },
+  implementation_rebuttal_round1_classify: {
+    semanticKey: 'implementation_rebuttal_round1_classify',
+    skill: 'consult-issue',
+    phaseFolder: 'implementation',
+    owner: 'b'
   },
   implementation_rebuttal_round1: {
     semanticKey: 'implementation_rebuttal_round1',
@@ -120,6 +154,12 @@ export const ACTION_CLASSIFICATION: Readonly<Record<DriverRunStatusToken, Action
   'park.hold': { kind: 'operator-gate', reason: 'park release is operator-owned' },
   'park.release': { kind: 'operator-gate', reason: 'operator release is being handled in the adopted pane' },
   'operator.answers.wait': { kind: 'operator-gate', reason: 'operator answers are required' },
+  'unified.position.a': { kind: 'driveable', semanticKey: 'unified_position' },
+  'unified.position.b': { kind: 'driveable', semanticKey: 'unified_position' },
+  'unified.rebuttal.a': { kind: 'driveable', semanticKey: 'unified_rebuttal' },
+  'unified.rebuttal.b': { kind: 'driveable', semanticKey: 'unified_rebuttal' },
+  'unified.escalation.classify': { kind: 'driveable', semanticKey: 'unified_escalation_classify' },
+  'unified.synthesize': { kind: 'driveable', semanticKey: 'unified_synthesize' },
   'planning.position.a': { kind: 'driveable', semanticKey: 'planning_position' },
   'planning.position.b': { kind: 'driveable', semanticKey: 'planning_position' },
   'planning.rebuttal.round1.a': { kind: 'driveable', semanticKey: 'planning_rebuttal_round1' },
@@ -131,6 +171,10 @@ export const ACTION_CLASSIFICATION: Readonly<Record<DriverRunStatusToken, Action
   'planning.approve': { kind: 'operator-gate', reason: 'planning approval is operator-owned' },
   'implementation.position.a': { kind: 'driveable', semanticKey: 'implementation_position' },
   'implementation.position.b': { kind: 'driveable', semanticKey: 'implementation_position' },
+  'implementation.rebuttal.round1.classify': {
+    kind: 'driveable',
+    semanticKey: 'implementation_rebuttal_round1_classify'
+  },
   'implementation.rebuttal.round1.a': { kind: 'driveable', semanticKey: 'implementation_rebuttal_round1' },
   'implementation.rebuttal.round1.b': { kind: 'driveable', semanticKey: 'implementation_rebuttal_round1' },
   'implementation.rebuttal.round2.classify': {
@@ -177,6 +221,13 @@ export interface ArtifactSources {
 }
 
 export interface ArtifactState {
+  unified: {
+    positions: Readonly<Record<Slot, boolean>>;
+    rebuttal: Readonly<Record<Slot, boolean>>;
+    escalationRecorded: boolean;
+    escalated: boolean;
+    synthesized: boolean;
+  };
   planning: {
     positions: Readonly<Record<Slot, boolean>>;
     rebuttalRound1: Readonly<Record<Slot, boolean>>;
@@ -187,6 +238,8 @@ export interface ArtifactState {
   };
   implementation: {
     positions: Readonly<Record<Slot, boolean>>;
+    rebuttalGateRecorded: boolean;
+    requiresRoundOne: boolean;
     rebuttalRound1: Readonly<Record<Slot, boolean>>;
     classificationRecorded: boolean;
     requiresRoundTwo: boolean;
@@ -213,7 +266,11 @@ export function recordComplete(records: RunStatusRecords, key: RunStatusRecordKe
 
 export function recordVerdict(
   records: RunStatusRecords,
-  key: 'planning.rebuttal.round2.classify' | 'implementation.rebuttal.round2.classify'
+  key:
+    | 'unified.escalation.classify'
+    | 'planning.rebuttal.round2.classify'
+    | 'implementation.rebuttal.round1.classify'
+    | 'implementation.rebuttal.round2.classify'
 ): 'required' | 'not-required' | undefined {
   const value = records[key];
   return value === undefined ? undefined : value;
@@ -231,15 +288,34 @@ export function parseArtifactState(sources: ArtifactSources, status: VersionedPa
   const records = status.records;
   const planningRoundTwo = recordVerdict(records, 'planning.rebuttal.round2.classify');
   const implementationRoundTwo = recordVerdict(records, 'implementation.rebuttal.round2.classify');
+  const implementationRebuttalGate = recordVerdict(records, 'implementation.rebuttal.round1.classify');
+  const unifiedEscalation = recordVerdict(records, 'unified.escalation.classify');
   return {
+    unified: {
+      positions: {
+        a: recordComplete(records, 'unified.position.a'),
+        b: recordComplete(records, 'unified.position.b')
+      },
+      rebuttal: {
+        a: recordComplete(records, 'unified.rebuttal.a'),
+        b: recordComplete(records, 'unified.rebuttal.b')
+      },
+      escalationRecorded: unifiedEscalation !== undefined,
+      escalated: unifiedEscalation === 'required',
+      synthesized: recordComplete(records, 'unified.synthesize')
+    },
+    // An escalated unified debate IS the planning debate: the unified lane writes the same
+    // `planning/a.md` and `planning/b.md` a split issue's positions and round-1 rebuttals write, so
+    // the split lane resumes on them rather than re-running two passes to produce the same files.
+    // A split issue carries no `unified.*` record, so the substitution is invisible to it.
     planning: {
       positions: {
-        a: recordComplete(records, 'planning.position.a'),
-        b: recordComplete(records, 'planning.position.b')
+        a: recordComplete(records, 'planning.position.a') || recordComplete(records, 'unified.position.a'),
+        b: recordComplete(records, 'planning.position.b') || recordComplete(records, 'unified.position.b')
       },
       rebuttalRound1: {
-        a: recordComplete(records, 'planning.rebuttal.round1.a'),
-        b: recordComplete(records, 'planning.rebuttal.round1.b')
+        a: recordComplete(records, 'planning.rebuttal.round1.a') || recordComplete(records, 'unified.rebuttal.a'),
+        b: recordComplete(records, 'planning.rebuttal.round1.b') || recordComplete(records, 'unified.rebuttal.b')
       },
       classificationRecorded: planningRoundTwo !== undefined,
       requiresRoundTwo: planningRoundTwo === 'required',
@@ -254,6 +330,8 @@ export function parseArtifactState(sources: ArtifactSources, status: VersionedPa
         a: recordComplete(records, 'implementation.position.a'),
         b: recordComplete(records, 'implementation.position.b')
       },
+      rebuttalGateRecorded: implementationRebuttalGate !== undefined,
+      requiresRoundOne: implementationRebuttalGate === 'required',
       rebuttalRound1: {
         a: recordComplete(records, 'implementation.rebuttal.round1.a'),
         b: recordComplete(records, 'implementation.rebuttal.round1.b')
@@ -289,6 +367,10 @@ export interface StandardDriveAction {
   id: ArtifactAction;
   slot: Slot;
   semanticKey: SemanticPromptKey;
+  // The prior step this dispatch may chain warm off. Present only where the reducer can see that the
+  // pane's previous step leaves exactly this step's inputs in context; the context policy still
+  // decides, and only chains when the pane really did settle that step last.
+  chainAfter?: ConfiguredPromptKey;
 }
 
 export interface RecoveryDriveAction {
@@ -322,6 +404,7 @@ export interface ReducerInput {
   artifacts: ArtifactState;
   mergeGate?: OrchestratorMergeGate;
   implementationSynthGate: 'operator' | 'auto';
+  implementationRebuttalGate: OrchestratorImplementationRebuttalGate;
   rebuttalRounds: NonNullable<IssuesOrchestrator['rebuttal_rounds']>;
 }
 
@@ -329,8 +412,17 @@ export function positionsComplete(positions: Readonly<Record<Slot, boolean>>): b
   return positions.a && positions.b;
 }
 
-export function standardAction(id: ArtifactAction, slot: Slot, semanticKey: SemanticPromptKey): StandardDriveAction {
-  return { kind: 'standard', id, slot, semanticKey };
+export function standardAction(
+  id: ArtifactAction,
+  slot: Slot,
+  semanticKey: SemanticPromptKey,
+  chainAfter?: ConfiguredPromptKey
+): StandardDriveAction {
+  return { kind: 'standard', id, slot, semanticKey, ...(chainAfter === undefined ? {} : { chainAfter }) };
+}
+
+export function actionChainAfter(action: DriveAction): ConfiguredPromptKey | undefined {
+  return action.kind === 'standard' ? action.chainAfter : undefined;
 }
 
 export function isRecoveryDriveAction(action: DriveAction): action is RecoveryDriveAction {
@@ -343,11 +435,23 @@ export function recoveryActionSpec(
   return RECOVERY_ACTION_SPECS[`${route.kind}:${route.route_target}`];
 }
 
-export function stableHash(value: string): string {
-  let hash = 2166136261;
-  for (const character of value) {
-    hash ^= character.charCodeAt(0);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0).toString(16).padStart(8, '0');
+// The single run-status token a dispatched semantic key runs under, where it has one. Slot-split
+// keys (both consult positions, both rebuttal rounds) are dispatched under two tokens and so name no
+// single step; every per-step operational record keyed by this returns none for them rather than
+// picking one arbitrarily.
+export function semanticStepToken(semanticKey: ConfiguredPromptKey): DriverRunStatusToken | undefined {
+  const tokens = DRIVER_RUN_STATUS_TOKENS.filter((token) => {
+    const entry = ACTION_CLASSIFICATION[token];
+    return entry.kind === 'driveable' && entry.semanticKey === semanticKey;
+  });
+  return tokens.length === 1 ? tokens[0] : undefined;
+}
+
+// The inverse, for a caller holding a step token rather than an action — a wrapper naming the step
+// its child belongs to. `implementation.approve` is the code-owned authorization: it carries no
+// configured prompt, and therefore no execution policy to answer a spawn with.
+export function stepSemanticKey(token: DriverRunStatusToken): ConfiguredPromptKey | undefined {
+  const entry = ACTION_CLASSIFICATION[token];
+  if (entry.kind !== 'driveable' || entry.semanticKey === 'implementation_approve') return undefined;
+  return entry.semanticKey;
 }

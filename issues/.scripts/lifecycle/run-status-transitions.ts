@@ -1,11 +1,13 @@
 #!/usr/bin/env bun
 
-import * as fs from 'fs';
-import * as yaml from 'js-yaml';
 import type {
   IssuePhase,
   IssuesConfig,
+  IssuesOrchestrator,
   MergeCandidateEvidence,
+  IssuePhaseDepth,
+  OrchestratorImplementationRebuttalGate,
+  OrchestratorPhaseDepth,
   OrchestratorRebuttalRounds,
   RunStatusSlot,
   RunStatusToken
@@ -19,7 +21,7 @@ import type {
   VersionedRunStatus,
   WorkflowRunStatusRecordKey
 } from './run-status-model';
-import type { RunStatusClassificationStage, RunStatusParallelStage, YamlMap } from './run-status-protocol';
+import type { RunStatusClassificationStage, RunStatusParallelStage } from './run-status-protocol';
 import {
   EXECUTION_RECORD_KEYS,
   RUN_STATUS_CLASSIFICATION_STAGES,
@@ -27,48 +29,25 @@ import {
   RUN_STATUS_RECORD_INVALIDATION_RULES,
   RUN_STATUS_RECORD_KEYS,
   RUN_STATUS_WORKFLOW_RECORD_KEYS,
-  legalRunStatusSuccessors
+  legalRunStatusSuccessors,
+  requiresRunStatusV5
 } from './run-status-protocol';
 import { readConfig } from './config-state-codec';
 import type {
-  RunStatusLocator,
-  RunStatusMigrateResult,
   RunStatusNextStepWriteRequest,
   RunStatusRecordWriteRequest,
   RunStatusTarget
 } from './repository-discovery';
-import type { BranchCommitResult, StatusMigrateAllEntry, StatusMigrateAllResult } from './run-status-boundaries';
-import { RunStatusContentError, isRunStatusStatusOnlyToken, loadRunStatusYamlMap } from './run-status-boundaries';
+import type { BranchCommitResult } from './run-status-boundaries';
+import { isRunStatusStatusOnlyToken } from './run-status-boundaries';
 import { assertLegalRunStatusSuccessorForStatus, latestResolvedBlockRecovery } from './run-status-verdict';
 import {
   copyRunStatusRecords,
   createProtocolPreservingRunStatus,
-  createVersionedRunStatus,
-  judgeRunStatus,
-  presentRunStatusRead,
-  refreshRunStatusTargetPhase,
   resolveManagedBranchCommit,
-  resolveRunStatusTarget,
-  runStatusJudgeContext,
-  runStatusVerdictRead
+  resolveRunStatusTarget
 } from './run-status-store';
-import {
-  discoverRunStatusMigrationTargets,
-  mergeCandidateCaptureDiagnostic,
-  mergeRunStatusRecord,
-  mutateRunStatus,
-  withRunStatusLock,
-  writeRunStatusAtomic
-} from './merge-status-reconciliation';
-
-export function migrateAllRunStatuses(execRoot: string): StatusMigrateAllResult {
-  return {
-    results: discoverRunStatusMigrationTargets(execRoot).map((target): StatusMigrateAllEntry => ({
-      target: target.resolved,
-      result: migrateRunStatus(target)
-    }))
-  };
-}
+import { mergeCandidateCaptureDiagnostic, mergeRunStatusRecord, mutateRunStatus } from './merge-status-reconciliation';
 
 export function withoutRunStatusRecordKeys(
   records: RunStatusRecords,
@@ -138,9 +117,14 @@ export function runStatusRecordSlot(recordKey: WorkflowRunStatusRecordKey): RunS
 export type WorkflowRunStatusRecordOwner = { kind: 'slot'; slot: RunStatusSlot } | { kind: 'unmappable' };
 
 const FIXED_WORKFLOW_RECORD_OWNERS: Partial<Record<WorkflowRunStatusRecordKey, RunStatusSlot>> = {
+  // The unified lane's classification and synthesis stay with slot A, because escalation hands the
+  // debate to `planning.synthesize`, which slot A already owns: one slot synthesizes either way.
+  'unified.escalation.classify': 'a',
+  'unified.synthesize': 'a',
   'planning.synthesize': 'a',
   'fidelity.audit': 'a',
   'planning.rebuttal.round2.classify': 'a',
+  'implementation.rebuttal.round1.classify': 'b',
   'implementation.rebuttal.round2.classify': 'b',
   'implementation.synthesize': 'b',
   'fidelity.repair': 'b',
@@ -177,7 +161,53 @@ export function joinedRoundOneSuccessor(stage: RunStatusParallelStage, config: I
       : 'implementation.rebuttal.round2.classify';
 }
 
+export function configuredPhaseDepth(config: IssuesConfig): OrchestratorPhaseDepth {
+  return config.orchestrator?.phases ?? 'auto';
+}
+
+// Which lane a target opens in. A per-issue posture wins outright — an operator who fixed it at
+// create or import has already made the choice. Otherwise the configured default decides, and `auto`
+// opens unified, because `auto` is unified-with-escalation rather than a third lane.
+export function resolveIssuePhaseDepth(config: IssuesConfig, posture: IssuePhaseDepth | undefined): IssuePhaseDepth {
+  if (posture !== undefined) return posture;
+  return configuredPhaseDepth(config) === 'split' ? 'split' : 'unified';
+}
+
+// The first run-status token a newly created or imported target writes.
+export function openingRunStatusToken(depth: IssuePhaseDepth): RunStatusToken {
+  return depth === 'unified' ? 'unified.position.a' : 'planning.position.a';
+}
+
+// Which lane a target is actually on, read from what it has already recorded rather than from the
+// configuration it opened under — a repository default may have moved since. An escalated debate is
+// split-lane work from the gate onwards even though its unified records stay on disk, so escalation
+// decides the answer wherever it is recorded.
+export function recordedIssuePhaseDepth(records: RunStatusRecords): IssuePhaseDepth {
+  if (records['unified.escalation.classify'] === 'required') return 'split';
+  return requiresRunStatusV5(records) ? 'unified' : 'split';
+}
+
+// An escalated issue rejoins the split lane at the point its debate has already reached: the
+// unified positions plus their one rebuttal round are a planning phase that has finished round one,
+// so the successor is exactly what a joined planning round one gets under the configured rounds.
+export function classificationStageRequiredSuccessor(
+  stage: RunStatusClassificationStage,
+  config: IssuesConfig
+): RunStatusToken {
+  if (stage.key !== 'unified.escalation.classify') return stage.requiredSuccessor;
+  return configuredRebuttalRounds(config) === 1 ? 'planning.synthesize' : 'planning.rebuttal.round2.classify';
+}
+
+export function configuredImplementationRebuttalGate(
+  orchestrator: IssuesOrchestrator | undefined
+): OrchestratorImplementationRebuttalGate {
+  return orchestrator?.gates?.implementation_rebuttal ?? 'always';
+}
+
 export function parallelStageJoinedSuccessor(stage: RunStatusParallelStage, config: IssuesConfig): RunStatusToken {
+  if (stage.key === 'implementation.position' && configuredImplementationRebuttalGate(config.orchestrator) === 'auto') {
+    return 'implementation.rebuttal.round1.classify';
+  }
   return stage.key.endsWith('round1') ? joinedRoundOneSuccessor(stage, config) : stage.joinedSuccessor;
 }
 
@@ -243,16 +273,31 @@ export function serialRunStatusRecordSuccessors(
   records: RunStatusRecords,
   request: RunStatusRecordSuccessorRequest
 ): readonly RunStatusToken[] | undefined {
-  if (request.recordKey === 'planning.synthesize')
-    return [
-      request.phase === 'P-draft' || request.phase === 'P-synth' ? 'planning.approve' : 'implementation.position.a'
-    ];
+  if (request.recordKey === 'planning.synthesize') return planningSynthesizeSuccessors(request);
+  if (request.recordKey === 'unified.synthesize') return unifiedSynthesizeSuccessors(request);
   if (request.recordKey === 'implementation.synthesize') return ['fidelity.audit'];
   if (request.recordKey === 'fidelity.audit') return fidelityAuditSuccessors(current, records, request);
   if (request.recordKey === 'fidelity.repair') return ['implementation.synthesize'];
   if (request.recordKey === 'implementation.execute') return executionSuccessor(request, 'implementation.execute');
   if (request.recordKey === 'repair.execute') return executionSuccessor(request, 'repair.execute');
   return undefined;
+}
+
+function planningSynthesizeSuccessors(request: RunStatusRecordSuccessorRequest): readonly RunStatusToken[] {
+  return [
+    request.phase === 'P-draft' || request.phase === 'P-synth' ? 'planning.approve' : 'implementation.position.a'
+  ];
+}
+
+// The unified lane has no plan-to-plan join, so no fidelity audit stands between its synthesis and
+// execution. The implementation-synthesis approval gate is the one thing it keeps: the combined brief
+// is the brief an operator would have approved.
+function unifiedSynthesizeSuccessors(request: RunStatusRecordSuccessorRequest): readonly RunStatusToken[] {
+  return [
+    request.config.orchestrator?.gates?.implementation_synth === 'auto'
+      ? 'implementation.execute'
+      : 'implementation.approve'
+  ];
 }
 
 function executionSuccessor(
@@ -307,7 +352,7 @@ export function canonicalRunStatusRecordSuccessor(
   if (classificationStage !== undefined) {
     const canonicalNextStep =
       request.recordValue === 'required'
-        ? classificationStage.requiredSuccessor
+        ? classificationStageRequiredSuccessor(classificationStage, request.config)
         : classificationStage.notRequiredSuccessor;
     if (request.requestedNextStep !== canonicalNextStep) {
       throwIllegalRunStatusRecordSuccessor(context, { canonical_next_step: canonicalNextStep });
@@ -382,114 +427,6 @@ export function classifyRunStatusRecordWrite(
   throw new Error(
     `Illegal run-status record write ${JSON.stringify({ target: target.repoPath, phase: target.phase, current_token: current.next_step, record_key: request.recordKey, record_value: request.recordValue, requested_next_step: request.requestedNextStep, slot: runStatusRecordSlot(request.recordKey) })}`
   );
-}
-
-export function migrateRunStatus(target: RunStatusTarget): RunStatusMigrateResult {
-  return withRunStatusLock<RunStatusMigrateResult>(target, () => {
-    const lockedTarget = refreshRunStatusTargetPhase(target);
-    if (!fs.existsSync(lockedTarget.filePath)) {
-      throw new Error(`Expected run status ${lockedTarget.repoPath}`);
-    }
-    const raw = fs.readFileSync(lockedTarget.filePath, 'utf8');
-    const verdict = judgeRunStatus(raw, lockedTarget.repoPath, runStatusJudgeContext(lockedTarget));
-    if (verdict.verdict === 'current') {
-      return { outcome: 'noop', status: presentRunStatusRead(lockedTarget, verdict.status) };
-    }
-    if (verdict.verdict === 'legacy') {
-      return finalizeRunStatusMigration(
-        lockedTarget,
-        createVersionedRunStatus(
-          verdict.status.next_step,
-          'records' in verdict.status ? verdict.status.records : {},
-          verdict.status.merge_verdicts
-        )
-      );
-    }
-    if (verdict.verdict === 'unsupported-future') return runStatusVerdictRead(lockedTarget, verdict);
-    if (verdict.verdict === 'malformed') {
-      const repaired =
-        repairStrandedApprovalRunStatus(lockedTarget, raw) ?? repairMergeHoldRouteBackRunStatus(lockedTarget, raw);
-      return repaired === undefined
-        ? runStatusVerdictRead(lockedTarget, verdict)
-        : finalizeRunStatusMigration(lockedTarget, repaired);
-    }
-    const exhaustive: never = verdict;
-    return exhaustive;
-  });
-}
-
-function finalizeRunStatusMigration(lockedTarget: RunStatusTarget, status: VersionedRunStatus): RunStatusMigrateResult {
-  writeRunStatusAtomic(lockedTarget.filePath, status);
-  const refreshedTarget = refreshRunStatusTargetPhase(lockedTarget);
-  const migratedVerdict = judgeRunStatus(
-    fs.readFileSync(refreshedTarget.filePath, 'utf8'),
-    refreshedTarget.repoPath,
-    runStatusJudgeContext(refreshedTarget)
-  );
-  if (migratedVerdict.verdict !== 'current') {
-    throw new Error(
-      `Expected migrated run status to be current ${JSON.stringify({ target: refreshedTarget.repoPath, verdict: migratedVerdict.verdict })}`
-    );
-  }
-  return { outcome: 'migrated', status: presentRunStatusRead(refreshedTarget, migratedVerdict.status) };
-}
-
-export const STRANDED_APPROVAL_SUCCESSORS: Partial<Record<RunStatusToken, RunStatusToken>> = {
-  'planning.approve': 'implementation.position.a',
-  'implementation.approve': 'implementation.execute',
-  'merge.approve': 'merge.park'
-};
-
-export function repairStrandedApprovalRunStatus(
-  target: RunStatusTarget,
-  raw: string
-): VersionedRunStatus | undefined {
-  const record = loadRunStatusMapForRepair(target, raw);
-  const strandedToken = record?.next_step;
-  if (typeof strandedToken !== 'string') return undefined;
-  const successor = STRANDED_APPROVAL_SUCCESSORS[strandedToken as RunStatusToken];
-  if (successor === undefined || record === undefined) return undefined;
-  const candidateRaw = yaml.dump({ ...record, next_step: successor });
-  const candidateVerdict = judgeRunStatus(candidateRaw, target.repoPath, runStatusJudgeContext(target));
-  return candidateVerdict.verdict === 'current' ? candidateVerdict.status : undefined;
-}
-
-// A D-merge -> C-fix route-back strands the merge-hold token in a phase where
-// it is illegal; the repair resumes at repair.execute, drops the now-stale
-// merge verdicts so re-arrival at D-merge requires a fresh dual verdict, and
-// drops the pre-route-back repair.execute completion record — retaining it
-// makes the pending repair read as already substantive, so the driver benches
-// the target instead of dispatching the repair it was routed back for.
-export function repairMergeHoldRouteBackRunStatus(
-  target: RunStatusTarget,
-  raw: string
-): VersionedRunStatus | undefined {
-  if (target.phase !== 'C-fix') return undefined;
-  const record = loadRunStatusMapForRepair(target, raw);
-  if (record?.next_step !== 'merge.shared-logic-hold') return undefined;
-  const { merge_verdicts: staleVerdicts, ...retained } = record;
-  const records =
-    typeof retained.records === 'object' && retained.records !== null && !Array.isArray(retained.records)
-      ? Object.fromEntries(Object.entries(retained.records).filter(([key]) => key !== 'repair.execute'))
-      : retained.records;
-  const candidateRaw = yaml.dump({ ...retained, records, next_step: 'repair.execute' });
-  const candidateVerdict = judgeRunStatus(candidateRaw, target.repoPath, runStatusJudgeContext(target));
-  return candidateVerdict.verdict === 'current' ? candidateVerdict.status : undefined;
-}
-
-function loadRunStatusMapForRepair(target: RunStatusTarget, raw: string): YamlMap | undefined {
-  try {
-    return loadRunStatusYamlMap(raw, target.repoPath, runStatusJudgeContext(target));
-  } catch (error) {
-    if (error instanceof yaml.YAMLException || error instanceof RunStatusContentError) return undefined;
-    throw error;
-  }
-}
-
-export function reconcileRunStatusAfterPhaseTransition(execRoot: string, locator: RunStatusLocator): void {
-  const target = resolveRunStatusTarget({ execRoot, locator });
-  if (!fs.existsSync(target.filePath)) return;
-  migrateRunStatus(target);
 }
 
 // Guards status-writes from routing next_step back onto a step whose

@@ -242,6 +242,12 @@ export function targetFixture(phase: IssuePhase = 'P-draft'): TargetRef {
   return { target: 'series', series: 'series', leaf: 'sample', phase, stateFilePath: 'issues/open/series/state.yaml' };
 }
 
+// `targetFixture()`'s issue root in the tri-form fixture repository: leaf `sample` is the
+// marker-form artifact `01-sample/01s-sample.md`, so its root is the directory the marker sits in.
+export function targetRootFixture(): string {
+  return 'issues/open/series/01-sample';
+}
+
 export function transcriptFixtures(): { claude: string; pi: string } {
   return {
     claude: [
@@ -290,4 +296,9 @@ export function adoptionEvidence(pair: DiscoveredPair): AdoptionEvidence {
     },
     existingPair: {}
   };
+}
+
+export function emptyComposerFixture(): string {
+  const divider = '─'.repeat(20);
+  return `${divider}\n❯\n${divider}\n`;
 }

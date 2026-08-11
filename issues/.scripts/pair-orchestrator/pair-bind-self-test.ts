@@ -43,7 +43,11 @@ async function runPairBindLockSelfTest(covered: Set<RefusalClass>): Promise<void
     processStartedAt: new Map([[7, 'live-start']])
   };
   const liveEffects = memoryLockEffects('D:\\repo', 7, liveStore);
-  const liveIdentity = sessionLockIdentity(liveEffects.socketPath, liveEffects.temporaryDirectory, liveEffects.workspaceId);
+  const liveIdentity = sessionLockIdentity(
+    liveEffects.socketPath,
+    liveEffects.temporaryDirectory,
+    liveEffects.workspaceId
+  );
   liveStore.files.set(
     path.join(liveIdentity.directory, 'owner.json'),
     `${JSON.stringify({ pid: 7, startedAt: 'live-start', sessionName: liveIdentity.sessionName, socketPath: liveIdentity.socketPath })}\n`
@@ -367,6 +371,7 @@ export function deliveryFixtureEffects(state: DeliveryFixtureState, config: Issu
       }),
     readText: (filePath: string): Promise<string> =>
       Promise.resolve().then(() => artifactSourceText(filePath, state.artifacts)),
+    listDirectory: (): Promise<readonly string[]> => Promise.resolve([]),
     readWatchSources: captureWatchSourceSnapshot,
     appendText: (): Promise<void> => Promise.resolve().then(() => undefined),
     fileExists: (filePath: string): Promise<boolean> => Promise.resolve().then(() => filePath.endsWith('.md')),
@@ -395,6 +400,7 @@ export function deliveryFixtureEffects(state: DeliveryFixtureState, config: Issu
     temporaryDirectory: 'D:\\temp',
     socketPath: 'fixture.sock',
     workspaceId: 'workspace-1',
+    paneId: 'pane-driver',
     execRoot: 'D:\\repo',
     subscribeControls: (): (() => void) => (): void => undefined,
     log: (): void => undefined,

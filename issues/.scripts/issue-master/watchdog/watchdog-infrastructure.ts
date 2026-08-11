@@ -10,19 +10,26 @@ export {
   defaultLockDependencies,
   ensureRunDirectory,
   lockDirectory,
+  monitorEpochState,
   ownerPath,
   ownerRaw,
   paneReadRequest,
   processStartedAt,
   readLockOwnerRaw,
-  updateCheckpointState
+  updateCheckpointState,
+  updateMonitorEpochState,
+  watchdogHandoverDirectory
 } from './infrastructure/default-host';
 export {
+  WatchdogHandoverProtocolError,
+  acknowledgeWatchdogHandoverRequest,
   acquireLock,
   claimReclaimOwnership,
+  cleanupWatchdogHandoverRequest,
   deliverRotationCommand,
   deliverRotationPrompt,
   parseExistingLockOwner,
+  readWatchdogHandoverRequests,
   releaseLock,
   retryHerdrCommand
 } from './infrastructure/lock-delivery';

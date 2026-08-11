@@ -7,13 +7,21 @@ import type {
   RunStatusRecordValue,
   WorkflowRunStatusRecordKey
 } from '../run-status-model';
-import { RUN_STATUS_RECORD_INVALIDATION_RULES } from '../run-status-protocol';
+import {
+  IMPLEMENTATION_AFTER_CLASSIFICATION_KEYS,
+  IMPLEMENTATION_AFTER_POSITION_KEYS,
+  IMPLEMENTATION_AFTER_REBUTTAL_GATE_KEYS,
+  IMPLEMENTATION_AFTER_ROUND_ONE_KEYS,
+  IMPLEMENTATION_AFTER_ROUND_TWO_KEYS,
+  RUN_STATUS_RECORD_INVALIDATION_RULES
+} from '../run-status-protocol';
 import { copyRunStatusRecords, createVersionedRunStatus } from '../run-status-store';
 import { asPresentRunStatusRead, mergeRunStatusRecord } from '../merge-status-reconciliation';
 import { withoutRunStatusRecordKeys, writeRunStatusNextStep, writeRunStatusRecord } from '../run-status-transitions';
 import { transitionSeriesLeaf } from '../lifecycle-repository';
 import type { FixtureRepo } from '../self-test-support';
 import { writeFixtureFile } from '../self-test-support';
+import { assert } from '../repository-discovery';
 import {
   RUN_STATUS_FULL_RECORDS_FIXTURE,
   assertVersionedStatus,
@@ -293,7 +301,23 @@ const RUN_STATUS_INVALIDATION_CASES: RunStatusInvalidationCase[] = [
   }
 ];
 
+// The implementation invalidation rules are slices of one ordered key list, so inserting a key
+// silently shifts every rule below it. Pin each cut point to the key it must start at.
+function assertImplementationCutPoints(): void {
+  const cutPoints: readonly (readonly [readonly WorkflowRunStatusRecordKey[], WorkflowRunStatusRecordKey])[] = [
+    [IMPLEMENTATION_AFTER_POSITION_KEYS, 'implementation.rebuttal.round1.classify'],
+    [IMPLEMENTATION_AFTER_REBUTTAL_GATE_KEYS, 'implementation.rebuttal.round1.a'],
+    [IMPLEMENTATION_AFTER_ROUND_ONE_KEYS, 'implementation.rebuttal.round2.classify'],
+    [IMPLEMENTATION_AFTER_CLASSIFICATION_KEYS, 'implementation.rebuttal.round2.a'],
+    [IMPLEMENTATION_AFTER_ROUND_TWO_KEYS, 'implementation.synthesize']
+  ];
+  for (const [keys, expectedFirst] of cutPoints) {
+    assert(keys[0] === expectedFirst, `expected the invalidation slice to start at ${expectedFirst}, got ${keys[0]}`);
+  }
+}
+
 export function runRunStatusInvalidationSelfTests(fixture: FixtureRepo): void {
+  assertImplementationCutPoints();
   const mergeVerdicts: RunStatusMergeVerdicts = { a: 'merge-ready', b: 'not-yet-merge-ready' };
   for (const testCase of RUN_STATUS_INVALIDATION_CASES) {
     writeFixtureFile(

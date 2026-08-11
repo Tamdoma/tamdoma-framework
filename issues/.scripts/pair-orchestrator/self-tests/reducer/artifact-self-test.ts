@@ -98,6 +98,7 @@ function assertCompletedArtifactState(): void {
     status: statusFixture('check.review', undefined, completeRecords()),
     artifacts: paraphrase,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -106,6 +107,7 @@ function assertCompletedArtifactState(): void {
     status: statusFixture('check.review', undefined, completeRecords()),
     artifacts: complete,
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 

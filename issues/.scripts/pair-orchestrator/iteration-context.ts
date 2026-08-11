@@ -2,18 +2,28 @@
 
 import * as path from 'path';
 import type { ActivePairTarget, IssuesOrchestrator } from '../lifecycle';
+import { configuredImplementationRebuttalGate } from '../lifecycle';
 import { activePairTargetRef, buildBoundPairObservation, requireBoundPairRecord } from './adoption-evidence';
 import type { PaneLayoutObservation, PaneListEntry } from './command-boundaries';
 import { CommandExecutionError, OrchestratorRefusalError, refuse } from './command-boundaries';
 import type { HerdrConnector, HostEffects, InFlightDescriptor, OperationalState } from './connector-contract';
-import { persistDiagnosticsRecord } from './connector-contract';
+import { persistDiagnosticsRecord, persistRequiredOutcome } from './connector-contract';
 import { refuseNonCurrentStatus } from './diagnostics-rendering';
-import type { BenchCoverageDiagnosticsRecord, BenchResumePolicy, Slot } from './driver-model';
+import type {
+  BenchCoverageDiagnosticsRecord,
+  BenchResumePolicy,
+  DecisionOutcomeDiagnosticsRecord,
+  DispatchStartedDiagnosticsRecord,
+  DriverRunStatusToken,
+  Slot,
+  SuppressedDiagnosticsRecord
+} from './driver-model';
 import type { PresentVersionedStatusRead } from './lifecycle-boundary-codec';
 import { isNonCurrentStatusRead, targetKey } from './lifecycle-boundary-codec';
 import { assertPairIdentity } from './lifecycle-boundary-model';
 import type { CompleteBoundDeclaredPair } from './pair-adoption';
 import { refreshPairRecordEvidence } from './pair-adoption';
+import type { LaunchOwnerBinding } from './adoption-lock-policy';
 import { pairFileReleased } from './pair-file-codec';
 import type { AdoptedPair, BenchRecord, BenchResumeFingerprint, FreshCapture, PairFile } from './postcondition-policy';
 import { fingerprintBenchStateKey, pairRecordLocation } from './postcondition-policy';
@@ -219,21 +229,127 @@ export interface InFlightEndpoint {
   sessionId: string;
 }
 
-export interface WatchHostOptions {
+export interface ReconciliationOptions {
   execRoot: string;
   workspaceId: string;
   once: boolean;
   pauseFilePath: string;
 }
 
+export interface WatchHostOptions extends ReconciliationOptions {
+  paneId: string;
+  launchOwner: LaunchOwnerBinding;
+}
+
 export type PairIterationResult = 'progress' | 'idle' | 'stop' | 'detached';
+
+export const MAX_OUTCOME_REPEAT_GAP = 32;
+
+type PendingDecisionOutcome =
+  | Omit<DispatchStartedDiagnosticsRecord, 'reference' | 'timestamp' | 'repeatCount'>
+  | Omit<SuppressedDiagnosticsRecord, 'reference' | 'timestamp' | 'repeatCount'>;
+
+export function shouldEmitOutcomeCount(count: number, lastEmittedCount: number): boolean {
+  return (
+    (count <= MAX_OUTCOME_REPEAT_GAP && (count & (count - 1)) === 0) ||
+    count - lastEmittedCount >= MAX_OUTCOME_REPEAT_GAP
+  );
+}
+
+export function decisionOutcomeIdentity(outcome: PendingDecisionOutcome): string {
+  return JSON.stringify(outcome);
+}
+
+function countedDecisionOutcome(
+  operational: OperationalState,
+  outcome: PendingDecisionOutcome,
+  timestamp: string
+): DecisionOutcomeDiagnosticsRecord | null {
+  const counterKey = JSON.stringify([outcome.target, outcome.outcome]);
+  const identity = decisionOutcomeIdentity(outcome);
+  const previous = operational.outcomeCounters.get(counterKey);
+  const count = previous?.identity === identity ? previous.count + 1 : 1;
+  const lastEmittedCount = previous?.identity === identity ? previous.lastEmittedCount : 0;
+  const emit = shouldEmitOutcomeCount(count, lastEmittedCount);
+  operational.outcomeCounters.set(counterKey, {
+    identity,
+    count,
+    lastEmittedCount: emit ? count : lastEmittedCount
+  });
+  if (!emit) return null;
+  return outcome.outcome === 'suppressed'
+    ? { ...outcome, reference: 'pending', timestamp, repeatCount: count }
+    : { ...outcome, reference: 'pending', timestamp, repeatCount: count };
+}
+
+async function emitDecisionOutcome(
+  operational: OperationalState,
+  effects: Pick<HostEffects, 'appendText' | 'log' | 'warn' | 'now'>,
+  outcome: PendingDecisionOutcome
+): Promise<void> {
+  const record = countedDecisionOutcome(operational, outcome, effects.now());
+  if (record !== null) await persistRequiredOutcome(operational, effects, record);
+}
+
+type OutcomeContext = {
+  adopted: AdoptedPair;
+  phase: string;
+  nextStep: DriverRunStatusToken;
+  exitClass: string;
+};
+
+export function emitSuppressedOutcome(
+  operational: OperationalState,
+  effects: Pick<HostEffects, 'appendText' | 'log' | 'warn' | 'now'>,
+  context: OutcomeContext & { reason: string; classification: string }
+): Promise<void> {
+  const record: Omit<SuppressedDiagnosticsRecord, 'reference' | 'timestamp' | 'repeatCount'> = {
+    kind: 'decision-outcome',
+    pair: context.adopted.pair.label,
+    tabId: context.adopted.pair.tabId,
+    target: targetKey(context.adopted.target),
+    phase: context.phase,
+    nextStep: context.nextStep,
+    exitClass: context.exitClass,
+    outcome: 'suppressed',
+    reason: context.reason,
+    classification: context.classification
+  };
+  return emitDecisionOutcome(operational, effects, record);
+}
+
+export function emitDispatchStartedOutcome(
+  operational: OperationalState,
+  effects: Pick<HostEffects, 'appendText' | 'log' | 'warn' | 'now'>,
+  context: OutcomeContext & {
+    action: DriveAction;
+    startEvidence: DispatchStartedDiagnosticsRecord['startEvidence'];
+  }
+): Promise<void> {
+  const record: Omit<DispatchStartedDiagnosticsRecord, 'reference' | 'timestamp' | 'repeatCount'> = {
+    kind: 'decision-outcome',
+    pair: context.adopted.pair.label,
+    tabId: context.adopted.pair.tabId,
+    target: targetKey(context.adopted.target),
+    phase: context.phase,
+    nextStep: context.nextStep,
+    exitClass: context.exitClass,
+    outcome: 'dispatch-started',
+    actionId: context.action.id,
+    slot: context.action.slot,
+    semanticKey: context.action.semanticKey,
+    startEvidence: context.startEvidence
+  };
+  return emitDecisionOutcome(operational, effects, record);
+}
 
 export type DispatchActionsResult =
   | PairIterationResult
   | 'no-progress'
   | 'blocked'
   | { kind: 'undelivered'; action: DriveAction }
-  | { kind: 'end-unobserved'; action: DriveAction };
+  | { kind: 'end-unobserved'; action: DriveAction }
+  | { kind: 'clear-unacknowledged'; action: DriveAction };
 
 export interface PairIterationInvariantState {
   resume: BenchResumeFingerprint;
@@ -274,6 +390,7 @@ export function reducerForCapture(capture: FreshCapture, config: IssuesOrchestra
     artifacts: capture.artifacts,
     mergeGate: config.gates?.merge,
     implementationSynthGate: config.gates?.implementation_synth ?? 'operator',
+    implementationRebuttalGate: configuredImplementationRebuttalGate(config),
     rebuttalRounds: config.rebuttal_rounds ?? 1
   });
 }
@@ -291,8 +408,8 @@ export function pendingAction(decision: ReducerDecision, action: DriveAction): b
 }
 
 export function benchResumePolicy(record: BenchRecord): BenchResumePolicy {
-  if (record.owner !== undefined) return 'pending-owner';
-  return record.kind === 'state' && record.retryable && record.retries === 0 ? 'cooldown-retry' : 'state-change-only';
+  if (record.owner !== undefined || record.wipOwner !== undefined) return 'pending-owner';
+  return record.retryable && record.retries === 0 ? 'cooldown-retry' : 'state-change-only';
 }
 
 export function benchCoverageChanged(previous: BenchRecord | undefined, next: BenchRecord): boolean {

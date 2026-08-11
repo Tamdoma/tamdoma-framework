@@ -272,7 +272,9 @@ async function runSelfTest(): Promise<void> {
 function runCli(): void {
   const name = process.argv[2];
   if (name === undefined || process.argv.length !== 3) {
-    console.error('Usage: create-worktree.ts <worktree-name>');
+    // `console.error` colours its output red, pipe or not, so a caller parsing this CLI's stderr
+    // only receives the message itself when it is written directly.
+    process.stderr.write('Usage: create-worktree.ts <worktree-name>\n');
     process.exitCode = 1;
     return;
   }
@@ -281,7 +283,7 @@ function runCli(): void {
     console.log(JSON.stringify(createManagedWorktree(execRoot, name)));
   } catch (error) {
     if (!(error instanceof CreateWorktreeError)) throw error;
-    console.error(error.message);
+    process.stderr.write(`${error.message}\n`);
     process.exitCode = 1;
   }
 }

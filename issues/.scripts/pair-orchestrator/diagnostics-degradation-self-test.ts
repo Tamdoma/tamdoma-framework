@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 
 import type { HostEffects } from './connector-contract';
-import { emitCommandFailureNarration } from './connector-contract';
+import { emitCommandFailureNarration, persistRequiredOutcome } from './connector-contract';
+import { DiagnosticsOperationError } from './diagnostics-boundaries';
 import { parseDiagnosticsRecord } from './diagnostics-rendering';
 import type {
   CommandDiagnosticsRecord,
@@ -126,6 +127,44 @@ export async function runDegradedHeartbeatSelfTest(fixture: DiagnosticsFailureFi
     !events.some((entry) => entry.includes('d1-unavailable')),
     `expected no mixed diagnostics range, got ${events.join('|')}`
   );
+}
+
+export async function runRequiredOutcomePersistenceSelfTest(fixture: DiagnosticsFailureFixture): Promise<void> {
+  const record = {
+    reference: 'pending',
+    kind: 'decision-outcome' as const,
+    timestamp: '2026-07-30T00:00:00.000Z',
+    pair: 'fixture',
+    tabId: 'tab-1',
+    target: 'issue:fixture',
+    phase: 'I-ready',
+    nextStep: 'implementation.execute' as const,
+    exitClass: 'owned-pending',
+    outcome: 'suppressed' as const,
+    reason: 'owned-pending',
+    classification: 'idle',
+    repeatCount: 1
+  };
+  const effects = {
+    appendText: (): Promise<void> => Promise.reject(new Error('disk full')),
+    log: (): void => undefined,
+    warn: (): void => undefined
+  };
+  const available = createOperationalState({ kind: 'available', run: fixture.run, nextReferenceNumber: 1 });
+  try {
+    await persistRequiredOutcome(available, effects, record);
+    throw new Error('Expected required diagnostics persistence to fail');
+  } catch (error) {
+    assert(
+      error instanceof DiagnosticsOperationError &&
+        error.targetPath === fixture.diagnosticsPath &&
+        error.cause.message === 'disk full',
+      `expected required append context, got ${String(error)}`
+    );
+  }
+  const disabled = createOperationalState({ kind: 'unavailable', run: fixture.run });
+  await persistRequiredOutcome(disabled, effects, record);
+  assert(disabled.narration.diagnostics.kind === 'unavailable', 'expected a pre-disabled worker to continue');
 }
 
 export async function runConcurrentDiagnosticsOrderingSelfTest(fixture: DiagnosticsFailureFixture): Promise<void> {

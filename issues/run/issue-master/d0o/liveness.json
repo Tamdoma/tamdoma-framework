@@ -1,44 +1,64 @@
 {
-  "protocol": "issue-master-liveness/v2",
-  "observedAt": "2026-08-08T05:53:58.013Z",
+  "protocol": "issue-master-liveness/v4",
+  "observedAt": "2026-08-11T09:18:16.011Z",
   "targetFingerprints": {
-    "issue:csp-contract-drift": "27ec17fb0a7fe5d15aec68b892337029cde1d1f8284690ee9f306cc45082945d",
-    "issue:intra-phase-dependency-undispatchable": "5c69ed6c51a002433e9fc55ae7ce1e60cad5824c86c1ecd3355f27d5fae53e90",
-    "issue:output-directory-preexistence": "b2428b2275156a351beeea33981c50271e64d3ba4841b50954ced3a44856b14b",
-    "issue:transport-auth-conflation": "4f2b77607477f0765f045ca52d15c93f8f2e868882ea38d67b22f4a3bec7a975"
+    "issue:csp-contract-drift": "6a44faeed204e12656dff720efb5cd908affe05bc7564732a52d19165aac835b",
+    "issue:intra-phase-dependency": "fc518658b2db6c371060142f69f3963420d0a8f18d8066d6d3c59e0dcbe7b2c9",
+    "issue:output-directory-preexistence": "464e22653bc5070191d9fe6513bb1f80a66f0572f710232cb97811287eb37b92",
+    "issue:transport-auth-conflation": "d98b874c2031e1a16f295e597cc8f332843589434c0db7b84eea0aaf305811cc"
   },
-  "boardFingerprint": "24bcbca9be49c9c8a12a46123d77064e3cfa3457d08199dd0b10dcefbbadb073",
-  "changedSlugs": [
-    "csp-contract-drift",
-    "output-directory-preexistence"
-  ],
+  "boardFingerprint": "e56e14ad401d847edf84ccc19d5431a1cf5a8e5957386ac195dab5aa003c66cc",
+  "changedSlugs": [],
   "authorizedActions": [],
   "authorizedActionFingerprint": null,
   "driver": {
     "kind": "live",
-    "coverage": [
+    "coverage": [],
+    "outcomes": [
       {
         "targetKey": "issue:csp-contract-drift",
-        "benchStateKeyFingerprint": "b9d0b69046d2f290d779408636d2add62ce558c8dd84fb72344df2c2d96a1eb6",
-        "reference": "d114",
-        "resumePolicy": "state-change-only"
+        "phase": "P-draft",
+        "nextStep": "operator.answers.wait",
+        "exitClass": "operator-gate",
+        "outcome": "suppressed",
+        "reason": "operator answers are required",
+        "reference": "d37",
+        "repeatCount": 192
       },
       {
-        "targetKey": "issue:lens-closure-verification",
-        "benchStateKeyFingerprint": "1ae7640cec71b3dfbbfc8f9858d1b6aefcc986eeda4959453b4b6c919d7367ae",
-        "reference": "d117",
-        "resumePolicy": "state-change-only"
+        "targetKey": "issue:intra-phase-dependency",
+        "phase": "P-draft",
+        "nextStep": "operator.answers.wait",
+        "exitClass": "operator-gate",
+        "outcome": "suppressed",
+        "reason": "operator answers are required",
+        "reference": "d35",
+        "repeatCount": 160
       },
       {
         "targetKey": "issue:output-directory-preexistence",
-        "benchStateKeyFingerprint": "e8aae6f54805aa80feb82e2f01e82648e94a8aaedf91bc3f166db9d64d79b0a6",
-        "reference": "d116",
-        "resumePolicy": "state-change-only"
+        "phase": "P-draft",
+        "nextStep": "operator.answers.wait",
+        "exitClass": "operator-gate",
+        "outcome": "suppressed",
+        "reason": "operator answers are required",
+        "reference": "d34",
+        "repeatCount": 160
+      },
+      {
+        "targetKey": "issue:transport-auth-conflation",
+        "phase": "P-draft",
+        "nextStep": "operator.answers.wait",
+        "exitClass": "operator-gate",
+        "outcome": "suppressed",
+        "reason": "operator answers are required",
+        "reference": "d36",
+        "repeatCount": 160
       }
     ],
-    "cursor": "d118",
-    "pid": 32372,
-    "runId": "20260807T093319238Z-0000100216"
+    "cursor": "d37",
+    "pid": 77048,
+    "runId": "20260811T084543374Z-0000093936"
   },
   "health": {
     "kind": "ok",
@@ -48,25 +68,25 @@
     "wJ": {
       "issueMaster": {
         "selection": "matched",
-        "paneId": "wJ:p1",
-        "revision": 526,
+        "paneId": "wJ:p17",
+        "revision": 15,
         "rootRefusal": null,
-        "sessionId": "38b1d73b-3360-45b4-b714-3fd668b8fb6a",
-        "stateChangeSeq": 2166,
-        "status": "working",
-        "tabId": "wJ:t1"
+        "sessionId": "a1c4ee85-17ac-452d-8302-3fc546d6d51f",
+        "stateChangeSeq": 2494,
+        "status": "idle",
+        "tabId": "wJ:tS"
       },
       "identity": {
         "kind": "selected",
         "declaration": {
           "protocol": "session-registry/v1",
-          "sessionId": "38b1d73b-3360-45b4-b714-3fd668b8fb6a",
+          "sessionId": "a1c4ee85-17ac-452d-8302-3fc546d6d51f",
           "workspaceId": "wJ",
-          "paneId": "wJ:p1",
+          "paneId": "wJ:p17",
           "cwd": "D:\\Code\\Tamdoma\\tamdoma-framework",
-          "declaredAt": "2026-08-07T18:31:30.552Z",
-          "claimantPid": 74496,
-          "claimantStartedAt": "2026-08-07T06:53:14.7413980Z",
+          "declaredAt": "2026-08-11T09:13:02.905Z",
+          "claimantPid": 39116,
+          "claimantStartedAt": "2026-08-11T08:34:14.7122130Z",
           "claimantExecutable": "claude.exe"
         }
       },
@@ -75,27 +95,27 @@
         "kind": "ok",
         "reasons": []
       },
-      "activityFingerprint": "4999f39979ac77b171bf3858a4e1c08eb9383a5c7d12f622498dcf25a5f51fe4",
-      "lastActivityAt": "2026-08-08T05:46:40.376Z",
-      "lastSuccessfullyDeliveredActionFingerprint": "cbe64cdef8a793e52c569068a5f734173a83cc4328cad238528b5cd1931d6869",
+      "activityFingerprint": "2a75fd9dbfa0b20004067473a1c6e51449452ba3a5ea871b57a6b5887b5e0d3a",
+      "lastActivityAt": "2026-08-11T09:18:16.011Z",
+      "lastSuccessfullyDeliveredActionFingerprint": "a3744ea40ba830328e28b8cfd646785989a65c47359d653d4d4c651f7b410fd3",
       "transport": {
         "kind": "delivered",
-        "actionFingerprint": "cbe64cdef8a793e52c569068a5f734173a83cc4328cad238528b5cd1931d6869",
-        "committedAt": "2026-08-08T05:25:44.882Z",
-        "deliveredAt": "2026-08-08T05:25:45.575Z",
+        "actionFingerprint": "a3744ea40ba830328e28b8cfd646785989a65c47359d653d4d4c651f7b410fd3",
+        "committedAt": "2026-08-11T09:08:55.615Z",
+        "deliveredAt": "2026-08-11T09:08:56.163Z",
         "prompt": "/issue-master wake changed=none reason=deadman",
         "reason": "deadman"
       },
       "lastWake": {
-        "actionFingerprint": "cbe64cdef8a793e52c569068a5f734173a83cc4328cad238528b5cd1931d6869",
+        "actionFingerprint": "a3744ea40ba830328e28b8cfd646785989a65c47359d653d4d4c651f7b410fd3",
         "changedSlugs": [],
         "prompt": "/issue-master wake changed=none reason=deadman",
         "reason": "deadman",
-        "sentAt": "2026-08-08T05:25:45.575Z"
+        "sentAt": "2026-08-11T09:08:56.163Z"
       },
       "rotation": {
         "kind": "monitoring",
-        "session_id": "38b1d73b-3360-45b4-b714-3fd668b8fb6a"
+        "session_id": "a1c4ee85-17ac-452d-8302-3fc546d6d51f"
       }
     }
   },
@@ -103,6 +123,20 @@
     "issue_master_containment": {
       "protocol": "issue-master-containment/v1",
       "records": []
+    },
+    "issue_master_monitor_epochs": {
+      "protocol": "issue-master-monitor-epochs/v1",
+      "bindings": [
+        {
+          "binding_key": "lane|wJ",
+          "cause": "session-rotation",
+          "epoch": 53,
+          "pane_id": "wJ:p17",
+          "session_id": "b07f8404-a8eb-49e2-bbb9-9b6d26803389",
+          "updated_at": "2026-08-11T09:11:59.380Z"
+        }
+      ],
+      "watchers": []
     }
   }
 }

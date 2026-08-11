@@ -4,11 +4,14 @@ import * as path from 'path';
 import type { IssuesOrchestrator } from '../lifecycle';
 import type { DeliveredPendingStart, EndObservation, StartObservation } from './adoption-lock-policy';
 import type { AgentStatus, SessionSnapshot } from './command-boundaries';
-import type { HerdrConnector } from './connector-contract';
+import type { HerdrConnector, OperationalState } from './connector-contract';
 import { observedEndFixture, startedDeliveryFixture, submittedPromptFixture } from './delivery-self-test-fixtures';
+import { BENCH_RETRY_COOLDOWN_MS } from './driver-model';
 import { watchHostSessionSnapshot } from './endpoint-self-test-fixtures';
+import { benchOnError } from './failure-recovery';
 import type { PairPane } from './pair-discovery';
 import type { StartedDelivery } from './postcondition-policy';
+import { retryableTransportError } from './prompt-surface-self-test';
 import { normalizedPromptHead } from './prompt-templates';
 import { statusFixture, templateConfig } from './self-test-fixtures';
 import { assert, createTestConnector } from './test-harness';
@@ -52,6 +55,7 @@ export async function runWatchHostSchedulerSelfTest(root: string): Promise<void>
   });
   const execution = await runSchedulerExecution(root, pauseFilePath, currentSnapshot, harness);
   assertSchedulerExecution(execution);
+  await runLiveLoopRetryBudgetOwnershipSelfTest(path.join(root, 'retry-budget'));
 }
 
 async function runSchedulerExecution(
@@ -143,6 +147,131 @@ function assertSchedulerExecution(execution: SchedulerExecutionResult): void {
     `expected same-pair serialization, got ${events.join('|')}`
   );
   assert(slowDetached, 'expected quit to detach the slow in-flight pair loop');
+}
+
+interface RetryBudgetCoordination {
+  currentTime: number;
+  hostSleepRelease: (() => void) | undefined;
+  retrySleepRelease: (() => void) | undefined;
+  failInitialAttempt: (() => void) | undefined;
+  attempts: number;
+}
+
+function createRetryBudgetSleep(
+  state: RetryBudgetCoordination,
+  operational: () => OperationalState,
+  benchOuterError: () => Promise<'stop'>
+): () => Promise<void> {
+  return (): Promise<void> =>
+    new Promise((resolve, reject) => {
+      const record = operational().benched.get('tab-1');
+      if (record === undefined) {
+        state.hostSleepRelease = resolve;
+        state.failInitialAttempt?.();
+        return;
+      }
+      if (state.retrySleepRelease === undefined) {
+        void benchOuterError().then(() => {
+          const directBench = operational().benched.get('tab-1');
+          assert(
+            directBench?.kind === 'error' && directBench.retryable && directBench.retries === 0,
+            'expected benchOnError to construct a direct unspent retryable error bench'
+          );
+          state.currentTime += BENCH_RETRY_COOLDOWN_MS;
+          state.retrySleepRelease = resolve;
+          state.hostSleepRelease?.();
+        }, reject);
+        return;
+      }
+      assert(
+        record.kind === 'error' && record.retries === 0,
+        'expected host discovery to leave the live pair loop error retry unspent'
+      );
+      state.retrySleepRelease();
+    });
+}
+
+function createRetryBudgetConnector(request: {
+  readonly snapshot: SessionSnapshot;
+  readonly state: RetryBudgetCoordination;
+  readonly harness: ReturnType<typeof createWatchHostSchedulerHarness>;
+}): HerdrConnector {
+  const { snapshot, state, harness } = request;
+  return createTestConnector({
+    snapshot: (): Promise<SessionSnapshot> => Promise.resolve().then(() => snapshot),
+    waitForSettled: (): Promise<AgentStatus> => Promise.resolve().then(() => 'idle'),
+    submitPrompt: (pane: PairPane, text: string): Promise<DeliveredPendingStart> => {
+      const head = normalizedPromptHead(text);
+      if (head === '/clear' || head === '/new') return Promise.resolve(submittedPromptFixture(pane, text));
+      state.attempts += 1;
+      if (state.attempts === 1) {
+        return new Promise((_resolve, reject) => {
+          state.failInitialAttempt = (): void => {
+            reject(retryableTransportError(pane.paneId, 1));
+          };
+          if (state.hostSleepRelease !== undefined) state.failInitialAttempt();
+        });
+      }
+      // The loop spends the retry inside errorBenchHolds and the iteration's resume then consumes
+      // the released record before redispatching. The head is pinned, so a second attempt can only
+      // be reached through that spend — a host-side spend instead trips the sleep-branch assertion.
+      assert(
+        harness.operational.benched.get('tab-1') === undefined,
+        'expected the spent error bench to be consumed by the authorized retry attempt'
+      );
+      harness.controls().quit();
+      return Promise.resolve(submittedPromptFixture(pane, text));
+    },
+    observeStart: (pending: DeliveredPendingStart): Promise<StartObservation> =>
+      Promise.resolve().then(() => ({ kind: 'started', started: startedDeliveryFixture(pending) })),
+    observeEnd: (started: StartedDelivery): Promise<EndObservation> =>
+      Promise.resolve().then(() => ({ kind: 'ended', ended: observedEndFixture(started) })),
+    notify: (title: string): Promise<void> =>
+      Promise.resolve().then(() => {
+        harness.notifications.push(title);
+      })
+  });
+}
+
+async function runLiveLoopRetryBudgetOwnershipSelfTest(root: string): Promise<void> {
+  const snapshot = watchHostSessionSnapshot(root, [
+    { tabId: 'tab-1', label: 'sample', leftPaneId: 'pane-a', rightPaneId: 'pane-b' }
+  ]);
+  const state: RetryBudgetCoordination = {
+    currentTime: Date.parse('2026-07-28T12:00:00.000Z'),
+    hostSleepRelease: undefined,
+    retrySleepRelease: undefined,
+    failInitialAttempt: undefined,
+    attempts: 0
+  };
+  const harness = createWatchHostSchedulerHarness({
+    root,
+    pauseFilePath: path.join(root, 'pause.flag'),
+    lifecycleStates: { sample: [{ phase: 'I-ready', status: statusFixture('implementation.execute') }] },
+    sleep: createRetryBudgetSleep(
+      state,
+      (): OperationalState => harness.operational,
+      () =>
+        benchOnError(
+          'tab-1',
+          'sample',
+          retryableTransportError('pane-a', 1),
+          root,
+          connector,
+          harness.effects,
+          harness.operational
+        )
+    )
+  });
+  const connector = createRetryBudgetConnector({ snapshot, state, harness });
+  const outcome = await runWatchHostWithConnector(
+    watchWorkerFixtureOptions(root, path.join(root, 'pause.flag'), false),
+    { ...harness.effects, now: (): string => new Date(state.currentTime).toISOString() },
+    connector,
+    harness.operational
+  );
+  assert(outcome === 'completed', `expected retry ownership fixture to stop via quit, got ${outcome}`);
+  assert(state.attempts === 2, `expected one initial failure and one authorized retry attempt, got ${state.attempts}`);
 }
 
 export async function runWatchHostRemovalRetirementSelfTest(root: string): Promise<void> {

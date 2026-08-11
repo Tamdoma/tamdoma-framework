@@ -51,7 +51,7 @@ import {
   RUN_STATUS_HOOK_TAG_ENV,
   RUN_STATUS_LOCK_RETRY_MS,
   RUN_STATUS_LOCK_TIMEOUT_MS,
-  isRunStatusV3,
+  runStatusBlockedLedger,
   isVersionedRunStatus
 } from './run-status-boundaries';
 import {
@@ -213,6 +213,13 @@ export function runStatusBlockedLedgerToYamlMap(blocked: RunStatusBlockedLedger)
   return { events: blocked.events.map(runStatusBlockEventToYamlMap) };
 }
 
+function versionedRunStatusRecordsToYamlMap(status: VersionedRunStatus): YamlMap {
+  const blocked = runStatusBlockedLedger(status);
+  return blocked === undefined
+    ? runStatusRecordsToYamlMap(status.records)
+    : { ...runStatusRecordsToYamlMap(status.records), blocked: runStatusBlockedLedgerToYamlMap(blocked) };
+}
+
 export function runStatusToYamlMap(status: RunStatus): YamlMap {
   if (!isVersionedRunStatus(status)) {
     return {
@@ -230,12 +237,7 @@ export function runStatusToYamlMap(status: RunStatus): YamlMap {
   return {
     protocol: status.protocol,
     next_step: status.next_step,
-    records: isRunStatusV3(status)
-      ? {
-          ...runStatusRecordsToYamlMap(status.records),
-          blocked: runStatusBlockedLedgerToYamlMap(status.records.blocked)
-        }
-      : runStatusRecordsToYamlMap(status.records),
+    records: versionedRunStatusRecordsToYamlMap(status),
     ...(status.merge_verdicts === undefined
       ? {}
       : {
@@ -279,7 +281,13 @@ export function withRunStatusLock<T>(target: RunStatusTarget, callback: () => T)
 export interface FileLockRequest {
   filePath: string;
   displayPath: string;
-  purpose?: 'run-status' | 'artifact-registry';
+  purpose?:
+    | 'run-status'
+    | 'artifact-registry'
+    | 'token-ledger-aggregate'
+    | 'task-recovery'
+    | 'verification'
+    | 'implementation-footprint';
 }
 
 export function withFileLock<T>(request: FileLockRequest, callback: () => T): T {

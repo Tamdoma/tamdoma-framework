@@ -87,8 +87,9 @@ export function parseDeliverablePaths(planContent: string): string[] {
   return Array.from(paths).sort((left, right) => left.localeCompare(right));
 }
 
-export function issuePlanCandidates(rootPath: string): string[] {
-  const issueRootPath = rootPath.endsWith('.md') ? normalizeRepoPath(path.dirname(rootPath)) : rootPath;
+// The caller resolves the artifact root; a marker file's parent directory is a filesystem question
+// answered once, by `artifactRootRepoPath`, never re-derived from the name here.
+export function issuePlanCandidates(issueRootPath: string): string[] {
   return [`${issueRootPath}/implementation/plan.md`, `${issueRootPath}/implementation/agreement.md`];
 }
 

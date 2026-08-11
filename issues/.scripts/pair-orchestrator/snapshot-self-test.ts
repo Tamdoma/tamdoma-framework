@@ -1,33 +1,24 @@
 #!/usr/bin/env bun
 
-import * as path from 'path';
-import type { IssuesOrchestrator } from '../lifecycle';
-import { RUN_STATUS_PROTOCOL } from '../lifecycle';
-import { type MergeQueueSummary } from '../merge-drain';
-import type { ReleaseLaunch } from './adoption-lock-policy';
-import type { CommandRequest, RefusalClass } from './command-boundaries';
+import type { RefusalClass } from './command-boundaries';
 import { CommandExecutionError, OrchestratorRefusalError, asArray, asObject, required } from './command-boundaries';
-import type { HostEffects, OperationalState } from './connector-contract';
 import type { CommandResult } from './diagnostics-rendering';
-import { diagnosticsRunDirectory, refuseNonCurrentStatus } from './diagnostics-rendering';
-import type { DiagnosticsRun, JsonObject, RuntimeKind } from './driver-model';
+import { refuseNonCurrentStatus } from './diagnostics-rendering';
+import type { JsonObject } from './driver-model';
 import { isNonCurrentStatusRead } from './lifecycle-boundary-codec';
 import type { NonCurrentRunStatusRead, TargetRef } from './lifecycle-boundary-model';
 import { acceptClearedSlotSession, assertPairIdentity } from './lifecycle-boundary-model';
 import type { DiscoveredPair } from './pair-discovery';
 import { discoverPairOutcomes, discoverPairs, parseSnapshotEnvelope } from './pair-discovery';
-import { candidateControlRoots, createOperationalState } from './reconciliation-scheduler';
-import {
-  cloneFixture,
-  fixtureSnapshotRecord,
-  snapshotFixture,
-  templateConfig,
-  transcriptFixtures
-} from './self-test-fixtures';
+import { cloneFixture, fixtureSnapshotRecord, snapshotFixture } from './self-test-fixtures';
+export { createRunIterationHarness } from './run-iteration-self-test-harness';
+export type { RunIterationHarness } from './run-iteration-self-test-harness';
 import { readTargetStatus } from './session-lock';
 import { assert, assertRefusal } from './test-harness';
-import type { TranscriptSource } from './transcript-policy';
-import { captureWatchSourceSnapshot } from './watch-sources';
+import {
+  runControlRootWorkspaceIsolationSelfTest,
+  runWorkspaceIsolationSelfTest
+} from './workspace-isolation-self-test';
 
 export function runSnapshotSelfTests(covered: Set<RefusalClass>): DiscoveredPair {
   const { parsed, pair } = runSnapshotDiscoverySelfTests();
@@ -56,7 +47,11 @@ function runSnapshotDiscoverySelfTests(): {
     'snapshot.agents'
   );
   asObject(sameRuntimeAgents[1], 'agent').agent = 'claude';
-  const sameRuntimePair = discoverPairs(parseSnapshotEnvelope(JSON.stringify(sameRuntimeFixture)), 'D:\\repo', 'workspace-1')[0];
+  const sameRuntimePair = discoverPairs(
+    parseSnapshotEnvelope(JSON.stringify(sameRuntimeFixture)),
+    'D:\\repo',
+    'workspace-1'
+  )[0];
   assert(
     [sameRuntimePair.slots.a.runtime === 'claude', sameRuntimePair.slots.b.runtime === 'claude'].every(Boolean),
     'expected a same-runtime pair to discover'
@@ -88,7 +83,10 @@ function runSnapshotRefusalSelfTests(
   const assertMutation = (reason: RefusalClass, mutate: (snapshot: JsonObject) => void): void => {
     const fixture = cloneFixture();
     mutate(fixtureSnapshotRecord(fixture));
-    assertRefusal(() => discoverPairs(parseSnapshotEnvelope(JSON.stringify(fixture)), 'D:\\repo', 'workspace-1'), reason);
+    assertRefusal(
+      () => discoverPairs(parseSnapshotEnvelope(JSON.stringify(fixture)), 'D:\\repo', 'workspace-1'),
+      reason
+    );
     covered.add(reason);
   };
   assertRefusal(() => parseSnapshotEnvelope('{}'), 'snapshot-envelope');
@@ -203,89 +201,6 @@ function runSiblingIsolationSelfTest(pair: DiscoveredPair): void {
   );
 }
 
-// Discovery is confined to one workspace: valid pairs in workspaces A and B under the same repo
-// root never leak into each other's outcomes.
-function runWorkspaceIsolationSelfTest(): void {
-  const twoWorkspaces = cloneFixture();
-  const snapshot = fixtureSnapshotRecord(twoWorkspaces);
-  asArray(required(snapshot, 'agents', 'snapshot'), 'agents').push(
-    {
-      agent: 'claude',
-      agent_session: { value: 'claude-session-b' },
-      agent_status: 'idle',
-      cwd: 'D:\\repo',
-      pane_id: 'pane-c',
-      tab_id: 'tab-b',
-      workspace_id: 'workspace-2',
-      revision: 61,
-      state_change_seq: 71
-    },
-    {
-      agent: 'pi',
-      agent_session: { value: 'pi-session-b' },
-      agent_status: 'idle',
-      cwd: 'D:\\repo',
-      pane_id: 'pane-d',
-      tab_id: 'tab-b',
-      workspace_id: 'workspace-2',
-      revision: 62,
-      state_change_seq: 72
-    }
-  );
-  asArray(required(snapshot, 'tabs', 'snapshot'), 'tabs').push({
-    tab_id: 'tab-b',
-    workspace_id: 'workspace-2',
-    label: 'sample-b'
-  });
-  asArray(required(snapshot, 'layouts', 'snapshot'), 'layouts').push({
-    tab_id: 'tab-b',
-    workspace_id: 'workspace-2',
-    panes: [
-      { pane_id: 'pane-c', rect: { x: 18, y: 1, width: 65, height: 38 } },
-      { pane_id: 'pane-d', rect: { x: 83, y: 1, width: 64, height: 38 } }
-    ]
-  });
-  const parsed = parseSnapshotEnvelope(JSON.stringify(twoWorkspaces));
-  const outcomesA = discoverPairOutcomes(parsed, 'D:\\repo', 'workspace-1');
-  const outcomesB = discoverPairOutcomes(parsed, 'D:\\repo', 'workspace-2');
-  assert(
-    outcomesA.length === 1 && outcomesA[0].kind === 'pair' && outcomesA[0].pair.tabId === 'tab-1',
-    "expected workspace-1 discovery to return only workspace-1's pair"
-  );
-  assert(
-    outcomesB.length === 1 && outcomesB[0].kind === 'pair' && outcomesB[0].pair.workspaceId === 'workspace-2',
-    "expected workspace-2 discovery to return only workspace-2's pair"
-  );
-}
-
-// The wake host derives candidate control roots from agent cwds: agents in a foreign
-// workspace contribute no candidate roots to this driver's sweep.
-function runControlRootWorkspaceIsolationSelfTest(): void {
-  const twoWorkspaces = cloneFixture();
-  asArray(required(fixtureSnapshotRecord(twoWorkspaces), 'agents', 'snapshot'), 'agents').push({
-    agent: 'claude',
-    agent_session: { value: 'foreign-session' },
-    agent_status: 'idle',
-    cwd: 'D:\\foreign-root',
-    pane_id: 'pane-f',
-    tab_id: 'tab-f',
-    workspace_id: 'workspace-2',
-    revision: 63,
-    state_change_seq: 73
-  });
-  const parsed = parseSnapshotEnvelope(JSON.stringify(twoWorkspaces));
-  const rootsA = candidateControlRoots(parsed, 'D:\\repo', 'workspace-1');
-  assert(
-    rootsA.length === 1 && rootsA[0] === path.resolve('D:\\repo'),
-    "expected workspace-1's control-root sweep to exclude the foreign workspace's agent cwd"
-  );
-  const rootsB = candidateControlRoots(parsed, 'D:\\repo', 'workspace-2');
-  assert(
-    rootsB.some((root) => root === path.resolve('D:\\foreign-root')),
-    "expected workspace-2's control-root sweep to retain its own agent cwd"
-  );
-}
-
 function runClearedSessionSelfTest(pair: DiscoveredPair): void {
   const clearedSession = cloneFixture();
   const clearedAgents = asArray(required(fixtureSnapshotRecord(clearedSession), 'agents', 'snapshot'), 'agents');
@@ -373,169 +288,4 @@ export interface MalformedBenchNotificationAssertion {
   distinctExpectedKey: string;
   visibleIdentity: { target: TargetRef; blockId: string; diagnostic: string };
   distinctDiagnostic: string;
-}
-
-export interface RunIterationHarness {
-  config: IssuesOrchestrator;
-  effects: HostEffects;
-  operational: OperationalState;
-}
-
-function iterationPhaseResult(second: boolean, completed: boolean): CommandResult {
-  return {
-    exitStatus: 0,
-    stdout: JSON.stringify(
-      second
-        ? {
-            target: 'issue',
-            slug: 'second',
-            phase: completed ? 'C-ready' : 'I-ready',
-            stateFilePath: 'issues/open/second/state.yaml'
-          }
-        : {
-            target: 'series',
-            series: 'series',
-            leaf: 'sample',
-            phase: 'I-ready',
-            stateFilePath: 'issues/open/series/state.yaml'
-          }
-    ),
-    stderr: ''
-  };
-}
-
-function iterationStatusResult(second: boolean, completed: boolean): CommandResult {
-  return {
-    exitStatus: 0,
-    stdout: JSON.stringify({
-      slug: second ? 'second' : 'sample',
-      phase: second && completed ? 'C-ready' : 'I-ready',
-      runStatusFilePath: second
-        ? 'issues/open/second/run-status.yaml'
-        : 'issues/open/series/01-sample/01p-sample/run-status.yaml',
-      statusState: 'present',
-      status:
-        second && completed
-          ? {
-              protocol: RUN_STATUS_PROTOCOL,
-              next_step: 'check.review',
-              records: { 'implementation.execute': 'complete' }
-            }
-          : { protocol: RUN_STATUS_PROTOCOL, next_step: 'implementation.execute', records: {} },
-      terminalSentence: 'fixture'
-    }),
-    stderr: ''
-  };
-}
-
-export function createRunIterationHarness(
-  log: (message: string) => void = (): void => undefined,
-  secondCompleted: () => boolean = (): boolean => false
-): RunIterationHarness {
-  const transcripts = transcriptFixtures();
-  const written = new Map<string, string>();
-  const implementationPlan =
-    '# Implementation Brief\n\n## Implementation Decisions\n\nA substantive executor-authored decision set.\n\n## Ordered Execution Structure\n\n- [ ] pending execution item\n';
-  const artifactFor = (filePath: string): string =>
-    filePath.endsWith('plan.md')
-      ? filePath.includes('implementation')
-        ? implementationPlan
-        : '# Planning Brief\n\n## Intent\n\nA seeded issue brief.\n'
-      : '# Position\n\nSubstantive position.\n\n## Rebuttal Addendum\n\nSubstantive rebuttal.\n';
-  const execute = (request: CommandRequest): Promise<CommandResult> =>
-    Promise.resolve().then(() => {
-      if (request.command === 'git') {
-        return request.args.includes('worktree')
-          ? { exitStatus: 0, stdout: 'worktree D:\\repo\n', stderr: '' }
-          : { exitStatus: 0, stdout: `${'ab'.repeat(20)}\n`, stderr: '' };
-      }
-      const verb = request.args.find((arg) => arg === 'resolve' || arg === 'status-read' || arg === 'phase');
-      if (request.args.includes('pair-targets')) return { exitStatus: 0, stdout: '[]', stderr: '' };
-      const second = request.args.includes('second');
-      if (verb === 'resolve' || verb === 'phase') return iterationPhaseResult(second, secondCompleted());
-      if (verb === 'status-read') return iterationStatusResult(second, secondCompleted());
-      throw new Error(`Unexpected command in concurrency fixture: ${request.command} ${request.args.join(' ')}`);
-    });
-  return createRunIterationHarnessResult({ log, transcripts, written, artifactFor, execute });
-}
-
-interface RunIterationHarnessFixture {
-  log: (message: string) => void;
-  transcripts: ReturnType<typeof transcriptFixtures>;
-  written: Map<string, string>;
-  artifactFor: (filePath: string) => string;
-  execute: (request: CommandRequest) => Promise<CommandResult>;
-}
-
-function createRunIterationHarnessResult(fixture: RunIterationHarnessFixture): RunIterationHarness {
-  const { log, transcripts, written, artifactFor, execute } = fixture;
-  return {
-    config: templateConfig(),
-    effects: {
-      execute,
-      spawnRelease: (): Promise<ReleaseLaunch> => Promise.resolve().then(() => ({ pid: 99 })),
-      appendText: (filePath: string, content: string): Promise<void> =>
-        Promise.resolve().then(() => {
-          written.set(filePath, `${written.get(filePath) ?? ''}${content}`);
-        }),
-      readText: (filePath: string): Promise<string> =>
-        Promise.resolve().then(() => {
-          if (filePath.endsWith('slot-default')) return filePath.includes('.claude') ? 'a' : 'b';
-          const stored = written.get(filePath);
-          if (stored !== undefined) return stored;
-          if (filePath.endsWith('.md')) return artifactFor(filePath);
-          throw new Error(`Unexpected readText in concurrency fixture: ${filePath}`);
-        }),
-      readWatchSources: captureWatchSourceSnapshot,
-      fileExists: (filePath: string): Promise<boolean> =>
-        Promise.resolve().then(
-          () =>
-            filePath.endsWith('SKILL.md') ||
-            filePath.endsWith('slot-default') ||
-            filePath.endsWith('.md') ||
-            written.has(filePath)
-        ),
-      createTextExclusive: (): Promise<boolean> => Promise.resolve().then(() => true),
-      writeTextAtomic: (filePath: string, content: string): Promise<void> =>
-        Promise.resolve().then(() => {
-          written.set(filePath, content);
-        }),
-      removeFile: (): Promise<void> => Promise.resolve().then(() => undefined),
-      findTranscript: (runtime: RuntimeKind): Promise<TranscriptSource | undefined> =>
-        Promise.resolve().then(() =>
-          runtime === 'claude'
-            ? { sourcePath: 'claude.jsonl', raw: transcripts.claude }
-            : { sourcePath: 'pi.jsonl', raw: transcripts.pi }
-        ),
-      resolveContextWindow: (): Promise<number> => Promise.resolve().then(() => 1_000_000),
-      readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> =>
-        Promise.resolve().then(() => templateConfig()),
-      discoverMergeQueueSummary: (): Promise<MergeQueueSummary> =>
-        Promise.resolve().then(() => ({
-          eligibleIdentities: [],
-          eligibleCount: 0,
-          signature: 'empty'
-        })),
-      initializeDiagnosticsRun: (execRoot): DiagnosticsRun => ({
-        runId: '20260728T120000000Z-0000000001',
-        filePath: path.join(diagnosticsRunDirectory(execRoot, 'workspace-1'), '20260728T120000000Z-0000000001.jsonl')
-      }),
-      makeDirectoryExclusive: (): Promise<boolean> => Promise.resolve().then(() => true),
-      removeDirectory: (): Promise<void> => Promise.resolve().then(() => undefined),
-      processStartedAt: (): Promise<string | undefined> => Promise.resolve().then(() => undefined),
-      sleep: (): Promise<void> => Promise.resolve().then(() => undefined),
-      now: (): string => '2026-07-28T12:00:00.000Z',
-      pid: 1,
-      homeDirectory: 'D:\\home',
-      temporaryDirectory: 'D:\\temp',
-      socketPath: 'fixture.sock',
-      workspaceId: 'workspace-1',
-      execRoot: 'D:\\repo',
-      herdrBinPath: 'herdr-fixture',
-      subscribeControls: (): (() => void) => (): void => undefined,
-      log,
-      warn: (): void => undefined
-    },
-    operational: createOperationalState()
-  };
 }

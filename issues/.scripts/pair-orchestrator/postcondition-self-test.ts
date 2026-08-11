@@ -1,9 +1,7 @@
 #!/usr/bin/env bun
 
-import type { BlockCounterState, CFixCounter } from './adoption-lock-policy';
-import { reduceBlockCounter, reduceCFixCounter, shouldNotifyGate } from './adoption-lock-policy';
-import { type AgentStatus, type CommandRequest, CommandExecutionError, type RefusalClass } from './command-boundaries';
-import { decideTransportRetry, paneNarrationContext } from './connector-contract';
+import { type AgentStatus, type RefusalClass } from './command-boundaries';
+import { paneNarrationContext } from './connector-contract';
 import { observedEndFixture, startedDeliveryFixture, submittedPromptFixture } from './delivery-self-test-fixtures';
 import { dispatchResultForStop } from './dispatch';
 import { BENCH_RETRY_COOLDOWN_MS } from './driver-model';
@@ -19,9 +17,14 @@ import {
   shouldResumeBench,
   shouldRetryBench
 } from './postcondition-policy';
-import { errorBenchHolds } from './failure-recovery';
+import {
+  runErrorBenchConstructionSelfTests,
+  runErrorBenchHoldSelfTests,
+  runOperationalCounterSelfTests,
+  runRetryableErrorBenchHoldSelfTests,
+  runTransportRetrySelfTests
+} from './postcondition-operational-self-test';
 import { pendingDeliveryKey } from './reconciliation-contract';
-import { createOperationalState } from './reconciliation-scheduler';
 import { type DriveAction, type RecoveryDriveAction, parseArtifactState, standardAction } from './reducer-model';
 import {
   baseArtifactSources,
@@ -438,126 +441,13 @@ function runSettledPostconditionSelfTests(pair: DiscoveredPair): void {
   );
 }
 
-function runOperationalCounterSelfTests(covered: Set<RefusalClass>): void {
-  assert(
-    shouldNotifyGate(undefined, 'key') && !shouldNotifyGate('key', 'key') && shouldNotifyGate('key', 'other'),
-    'expected gate dedupe tuple behavior'
-  );
-  const counter: CFixCounter = { count: 0, cap: 2, phase: 'C-fix' };
-  const first = reduceCFixCounter(counter, 'C-fix', 'repair-completed');
-  assert(first.kind === 'continue' && first.state.count === 1, 'expected first C-fix count');
-  const second = reduceCFixCounter(first.state, 'C-fix', 'repair-completed');
-  assert(second.kind === 'stop' && second.state.count === 2, 'expected stop at C-fix cap');
-  assert(reduceCFixCounter(second.state, 'C-ready', 'observe').state.count === 0, 'expected C-fix reset outside phase');
-  const blockCounterStart: BlockCounterState = { seenIds: new Set(), count: 0, cap: 2 };
-  const blockCounterFirst = reduceBlockCounter(blockCounterStart, ['block-1']);
-  assert(
-    blockCounterFirst.kind === 'continue' && blockCounterFirst.state.count === 1,
-    'expected first unresolved block to increment once'
-  );
-  assert(
-    reduceBlockCounter(blockCounterFirst.state, ['block-1']).state.count === 1,
-    'expected polling the same unresolved block not to increment'
-  );
-  const blockCounterSecond = reduceBlockCounter(blockCounterFirst.state, ['block-1', 'block-2']);
-  assert(
-    blockCounterSecond.kind === 'stop' && blockCounterSecond.state.count === 2,
-    'expected every newly observed unresolved block to stop at the configured limit while an older block remains active'
-  );
-  const blockCounterAtCap = reduceBlockCounter(blockCounterSecond.state, []);
-  assert(
-    blockCounterAtCap.kind === 'stop' && blockCounterAtCap.state.count === 2,
-    'expected resolved blocks to retain the seen count and the cap to stay latched'
-  );
-  assert(
-    reduceBlockCounter(blockCounterSecond.state, ['block-1']).kind === 'stop',
-    'expected polling a seen block at cap to remain stopped until driver restart'
-  );
-  covered.add('c-fix-cap');
-}
-
-function runTransportRetrySelfTests(): void {
-  const request: CommandRequest = { command: 'herdr', args: ['agent', 'wait'], cwd: '.', timeoutMs: 1 };
-  const error = new CommandExecutionError(request, 'nonzero-exit', 1, '', 'transport failure', 'failed');
-  assert(
-    decideTransportRetry(0, error).kind === 'retry' && decideTransportRetry(1, error).kind === 'raise',
-    'expected a read-only transport retry once then raise'
-  );
-  const promptRequest: CommandRequest = { command: 'herdr', args: ['agent', 'prompt'], cwd: '.', timeoutMs: 1 };
-  const promptError = new CommandExecutionError(promptRequest, 'nonzero-exit', 1, '', 'agent_prompt_stalled', 'failed');
-  assert(
-    decideTransportRetry(0, promptError).kind === 'raise',
-    'expected prompt submission failures not to bypass delivery observation through transport retry'
-  );
-  const lifecycleRequest: CommandRequest = {
-    command: 'bun',
-    args: ['lifecycle.ts', 'phase', 'issue', 'sample'],
-    cwd: '.',
-    timeoutMs: 1
-  };
-  const lifecycleError = new CommandExecutionError(lifecycleRequest, 'nonzero-exit', 1, '', 'missing issue', 'failed');
-  assert(
-    decideTransportRetry(0, lifecycleError).kind === 'raise',
-    'expected lifecycle failures to propagate without dispatch retry'
-  );
-}
-
-async function runErrorBenchHoldSelfTests(): Promise<void> {
-  const headA = 'a'.repeat(40);
-  const headB = 'b'.repeat(40);
-  let currentHead = headA;
-  const effects = {
-    execute: (request: CommandRequest): Promise<{ exitStatus: number; stdout: string; stderr: string }> =>
-      Promise.resolve({
-        exitStatus: 0,
-        stdout: request.args[0] === 'worktree' ? 'worktree D:/control-root\n' : `${currentHead}\n`,
-        stderr: ''
-      })
-  };
-  const errorBench: BenchRecord = {
-    key: 'error|no-binding|resolve failed',
-    resume: { kind: 'pair-context', value: 'error|no-binding' },
-    kind: 'error',
-    headAtBench: headA,
-    retryable: false,
-    benchedAt: 0,
-    retries: 0
-  };
-  const operational = createOperationalState();
-  operational.benched.set('wX:t1', errorBench);
-  assert(
-    await errorBenchHolds('wX:t1', 'D:/control-root', effects, operational),
-    'expected an error bench to hold while the control-root head is unchanged'
-  );
-  assert(
-    operational.benched.has('wX:t1'),
-    'expected a holding error bench to keep its record'
-  );
-  assert(
-    !(await errorBenchHolds('wX:t2', 'D:/control-root', effects, operational)),
-    'expected a tab without a bench record not to hold'
-  );
-  operational.benched.set('wX:t3', { ...errorBench, kind: 'state', retryable: true });
-  assert(
-    !(await errorBenchHolds('wX:t3', 'D:/control-root', effects, operational)),
-    'expected state benches to stay outside the error-bench hold'
-  );
-  currentHead = headB;
-  assert(
-    !(await errorBenchHolds('wX:t1', 'D:/control-root', effects, operational)),
-    'expected a control-root head advance to release the error bench'
-  );
-  assert(
-    !operational.benched.has('wX:t1'),
-    'expected the released error bench record to be deleted for a fresh attempt'
-  );
-}
-
 export async function runPostconditionAndOperationalSelfTests(
   pair: DiscoveredPair,
   covered: Set<RefusalClass>
 ): Promise<void> {
+  await runErrorBenchConstructionSelfTests();
   await runErrorBenchHoldSelfTests();
+  await runRetryableErrorBenchHoldSelfTests();
   runBenchStateKeySelfTests(pair);
   runBenchRetrySelfTests();
   runAdoptedBenchFingerprintSelfTests(pair);

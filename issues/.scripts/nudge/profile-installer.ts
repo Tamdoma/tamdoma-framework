@@ -61,7 +61,7 @@ function imwatch {
     if ($repoRoot -ne $controlRoot) { Write-Error "imwatch: run imwatch from the initialized control-root checkout ($controlRoot), not a worktree."; return }
     if (-not (Test-Path (Join-Path $controlRoot 'issues\\config.yaml'))) { Write-Error "imwatch: no issues\\config.yaml under $controlRoot; run imwatch from the root of an initialized repo."; return }
     $script = @(Get-Item (Join-Path $controlRoot 'issues\\.scripts\\issue-master-watchdog.ts') -ErrorAction SilentlyContinue)[0]
-    if ($script) { bun $script.FullName }
+    if ($script) { bun $script.FullName --operator-shell-owner }
     else { Write-Error "No issue-master-watchdog.ts found under $controlRoot\\issues\\.scripts; run imwatch from the root of a repo with an initialized issues folder." }
 }
 # <<< issue-master (managed by install-nudge-profile.ts) <<<
@@ -69,7 +69,7 @@ function imwatch {
 
 export const CURRENT_PROFILE_BODY = `function orch {
     $script = @(Get-Item 'issues\\.scripts\\pair-orchestrator.ts' -ErrorAction SilentlyContinue)[0]
-    if ($script) { bun $script.FullName watch }
+    if ($script) { bun $script.FullName watch --operator-shell-owner }
     else { Write-Error "No pair-orchestrator.ts found under $PWD; run orch from the root of a repo with an initialized issues folder." }
 }
 

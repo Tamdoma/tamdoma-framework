@@ -304,28 +304,33 @@ function initializeMemoryDiagnosticsRun(
   return { runId, filePath };
 }
 
-export function memoryLockEffects(
-  root: string,
-  pid: number,
-  store: MemoryLockStore,
-  workspaceId = 'workspace-1'
-): HostEffects {
+function memoryStoreFileEffects(
+  store: MemoryLockStore
+): Pick<
+  HostEffects,
+  | 'readText'
+  | 'appendText'
+  | 'fileExists'
+  | 'createTextExclusive'
+  | 'listDirectory'
+  | 'writeTextAtomic'
+  | 'removeFile'
+  | 'makeDirectoryExclusive'
+  | 'removeDirectory'
+> {
   return {
-    execute: (): Promise<CommandResult> =>
-      Promise.resolve().then(() => {
-        throw new Error('unexpected command');
-      }),
-    spawnRelease: (): Promise<ReleaseLaunch> =>
-      Promise.resolve().then(() => {
-        throw new Error('unexpected release launch');
-      }),
     readText: (filePath): Promise<string> =>
       Promise.resolve().then(() => {
         const value = store.files.get(filePath);
         if (value === undefined) throw new Error(`Missing memory file ${filePath}`);
         return value;
       }),
-    readWatchSources: captureWatchSourceSnapshot,
+    listDirectory: (directory): Promise<readonly string[]> =>
+      Promise.resolve().then(() =>
+        [...store.files.keys()]
+          .filter((filePath) => path.dirname(filePath) === directory)
+          .map((filePath) => path.basename(filePath))
+      ),
     appendText: (filePath, content): Promise<void> =>
       Promise.resolve().then(() => {
         store.files.set(filePath, `${store.files.get(filePath) ?? ''}${content}`);
@@ -335,6 +340,7 @@ export function memoryLockEffects(
     createTextExclusive: (filePath, content): Promise<boolean> =>
       Promise.resolve().then(() => {
         if (store.files.has(filePath)) return false;
+        store.directories.add(path.dirname(filePath));
         store.files.set(filePath, content);
         return true;
       }),
@@ -346,18 +352,6 @@ export function memoryLockEffects(
       Promise.resolve().then(() => {
         store.files.delete(filePath);
       }),
-    findTranscript: (): Promise<TranscriptSource> =>
-      Promise.resolve().then(() => {
-        throw new Error('unexpected transcript');
-      }),
-    resolveContextWindow: (): Promise<number> =>
-      Promise.resolve().then(() => {
-        throw new Error('unexpected context window');
-      }),
-    readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> => Promise.resolve().then(() => undefined),
-    discoverMergeQueueSummary: (): Promise<MergeQueueSummary> =>
-      Promise.resolve().then(() => ({ eligibleIdentities: [], eligibleCount: 0, signature: 'empty' })),
-    initializeDiagnosticsRun: (execRoot): DiagnosticsRun => initializeMemoryDiagnosticsRun(execRoot, workspaceId, pid, store),
     makeDirectoryExclusive: (directory): Promise<boolean> =>
       Promise.resolve().then(() => {
         if (store.directories.has(directory)) return false;
@@ -370,7 +364,40 @@ export function memoryLockEffects(
         [...store.files.keys()]
           .filter((filePath) => filePath.startsWith(`${directory}${path.sep}`))
           .forEach((filePath) => store.files.delete(filePath));
+      })
+  };
+}
+
+export function memoryLockEffects(
+  root: string,
+  pid: number,
+  store: MemoryLockStore,
+  workspaceId = 'workspace-1'
+): HostEffects {
+  return {
+    ...memoryStoreFileEffects(store),
+    execute: (): Promise<CommandResult> =>
+      Promise.resolve().then(() => {
+        throw new Error('unexpected command');
       }),
+    spawnRelease: (): Promise<ReleaseLaunch> =>
+      Promise.resolve().then(() => {
+        throw new Error('unexpected release launch');
+      }),
+    readWatchSources: captureWatchSourceSnapshot,
+    findTranscript: (): Promise<TranscriptSource> =>
+      Promise.resolve().then(() => {
+        throw new Error('unexpected transcript');
+      }),
+    resolveContextWindow: (): Promise<number> =>
+      Promise.resolve().then(() => {
+        throw new Error('unexpected context window');
+      }),
+    readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> => Promise.resolve().then(() => undefined),
+    discoverMergeQueueSummary: (): Promise<MergeQueueSummary> =>
+      Promise.resolve().then(() => ({ eligibleIdentities: [], eligibleCount: 0, signature: 'empty' })),
+    initializeDiagnosticsRun: (execRoot): DiagnosticsRun =>
+      initializeMemoryDiagnosticsRun(execRoot, workspaceId, pid, store),
     processStartedAt: (ownerPid): Promise<string | undefined> =>
       Promise.resolve().then(() => store.processStartedAt.get(ownerPid)),
     sleep: (): Promise<void> => Promise.resolve().then(() => undefined),
@@ -381,6 +408,7 @@ export function memoryLockEffects(
     temporaryDirectory: root,
     socketPath: path.join(root, 'sessions', 'fixture', 'herdr.sock'),
     workspaceId,
+    paneId: 'pane-fixture',
     execRoot: root,
     subscribeControls: (): (() => void) => () => undefined,
     log: (): void => undefined,

@@ -275,6 +275,30 @@ function twoTargetIsolationStore(fixture: TwoTargetIsolationFixture): {
   };
 }
 
+function twoTargetClearedSnapshot(fixture: TwoTargetIsolationFixture): SessionSnapshot {
+  return {
+    id: 'two-target-cleared-snapshot',
+    agents: [
+      {
+        agent: fixture.healthyPairFile.b.runtime,
+        sessionId: `${fixture.healthyPairFile.b.session_id}-cleared`,
+        status: 'idle' as const,
+        cwd: 'D:\\repo',
+        paneId: fixture.healthyPairFile.b.pane_id,
+        tabId: fixture.healthyPairFile.b.tab_id,
+        workspaceId: fixture.healthyPairFile.b.workspace_id,
+        revision: 1,
+        stateChangeSeq: 1
+      }
+    ],
+    layouts: [],
+    tabs: [],
+    paneIds: [fixture.healthyPairFile.b.pane_id],
+    protocol: 1,
+    version: 'two-target-fixture'
+  };
+}
+
 export async function runTwoTargetIsolationFixture(fixture: TwoTargetIsolationFixture): Promise<readonly string[]> {
   const { badPaneIds, badPairPath, store } = twoTargetIsolationStore(fixture);
   const notifications: string[] = [];
@@ -287,28 +311,7 @@ export async function runTwoTargetIsolationFixture(fixture: TwoTargetIsolationFi
     connector: {
       // The healthy target's slot-b clear (before implementation-execute) observes adoption through
       // this snapshot; no other path in this fixture reads it.
-      snapshot: (): Promise<SessionSnapshot> =>
-        Promise.resolve().then(() => ({
-          id: 'two-target-cleared-snapshot',
-          agents: [
-            {
-              agent: fixture.healthyPairFile.b.runtime,
-              sessionId: `${fixture.healthyPairFile.b.session_id}-cleared`,
-              status: 'idle' as const,
-              cwd: 'D:\\repo',
-              paneId: fixture.healthyPairFile.b.pane_id,
-              tabId: fixture.healthyPairFile.b.tab_id,
-              workspaceId: fixture.healthyPairFile.b.workspace_id,
-              revision: 1,
-              stateChangeSeq: 1
-            }
-          ],
-          layouts: [],
-          tabs: [],
-          paneIds: [fixture.healthyPairFile.b.pane_id],
-          protocol: 1,
-          version: 'two-target-fixture'
-        })),
+      snapshot: (): Promise<SessionSnapshot> => Promise.resolve().then(() => twoTargetClearedSnapshot(fixture)),
       listPanes: (): Promise<readonly PaneListEntry[]> =>
         Promise.resolve().then(() => [
           ...paneListFixture({ pairFile: fixture.badPairFile, execRoot: 'D:\\repo' }),

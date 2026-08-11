@@ -20,7 +20,12 @@ import type {
   RotationWarning
 } from '../../../issue-master-session-rotation';
 import { type AgentStatus } from '../../../pair-orchestrator';
-import type { LockDependencies, TransportDependencies, WatchdogScope, WatchdogWarningRecord } from '../watchdog-contract';
+import type {
+  TransportDependencies,
+  WatchdogLaunchScope,
+  WatchdogScope,
+  WatchdogWarningRecord
+} from '../watchdog-contract';
 import { runCommand } from '../watchdog-contract';
 import type {
   EscalationDeliveryRequest,
@@ -29,6 +34,7 @@ import type {
   EscalationWarningRecord
 } from '../escalation/escalation-model';
 import { emptyCheckpointHostDependencies } from './checkpoint/poll-cycle-fixtures';
+import { createLockFixture } from './lock-fixture';
 
 interface SnapshotRequest {
   agent?: string;
@@ -40,20 +46,6 @@ interface SnapshotRequest {
   missingTab?: boolean;
   sessionId?: string;
   status: AgentStatus;
-}
-
-interface LockFixtureRequest {
-  beforeConfirmReclaim?: () => void;
-  existingOwnerRaw: string | null;
-  existingReclaimRaw?: string;
-  processStartedAtByPid: Map<number, string | undefined>;
-  writeOwnerFails?: boolean;
-}
-
-interface LockFixtureResult {
-  dependencies: LockDependencies;
-  removed(): number;
-  replaceOwner(raw: string): void;
 }
 
 interface PollFixtureRequest {
@@ -77,14 +69,6 @@ interface PollFixtureResult {
   sendTextCount(): number;
   warnings: WatchdogWarningRecord[];
   writes: LivenessState[];
-}
-
-interface LockFixtureState {
-  currentOwnerRaw: string | null;
-  initialReclaimSeeded: boolean;
-  present: boolean;
-  reclaimClaims: Map<string, string>;
-  removed: number;
 }
 
 interface PollFixtureState {
@@ -258,7 +242,15 @@ function wakeObservation(): ReturnType<typeof observeBoard> {
     currentObservationExtensions: {
       issue_master_containment: { protocol: 'issue-master-containment/v1', records: [] }
     },
-    driver: { coverage: [], cursor: null, kind: 'absent', pid: null, reason: 'watch-process-missing', runId: null },
+    driver: {
+      coverage: [],
+      outcomes: [],
+      cursor: null,
+      kind: 'absent',
+      pid: null,
+      reason: 'watch-process-missing',
+      runId: null
+    },
     health: { kind: 'ok', reasons: [] },
     lanes: { ws: observedLane() },
     observedAt: '2026-08-01T00:00:00.000Z',
@@ -299,78 +291,44 @@ function wakeObservation(): ReturnType<typeof observeBoard> {
   };
 }
 
+function rotatedSessionObservation(): ReturnType<typeof observeBoard> {
+  const base = wakeObservation();
+  const lane = base.lanes.ws;
+  if (lane.identity.kind !== 'selected') throw new Error('expected selected rotation fixture identity');
+  return {
+    ...base,
+    lanes: {
+      ws: {
+        ...lane,
+        identity: {
+          kind: 'selected',
+          declaration: { ...lane.identity.declaration, sessionId: 'session-im-2' }
+        },
+        issueMaster: { ...lane.issueMaster, sessionId: 'session-im-2' }
+      }
+    },
+    observedAt: '2026-08-01T00:02:00.000Z'
+  };
+}
+
 function quietObservation(): ReturnType<typeof observeBoard> {
   return {
     currentObservationExtensions: {
       issue_master_containment: { protocol: 'issue-master-containment/v1', records: [] }
     },
-    driver: { coverage: [], cursor: null, kind: 'absent', pid: null, reason: 'watch-process-missing', runId: null },
+    driver: {
+      coverage: [],
+      outcomes: [],
+      cursor: null,
+      kind: 'absent',
+      pid: null,
+      reason: 'watch-process-missing',
+      runId: null
+    },
     health: { kind: 'ok', reasons: [] },
     lanes: { ws: observedLane() },
     observedAt: '2026-08-01T00:31:00.000Z',
     targets: []
-  };
-}
-
-function missingError(): NodeJS.ErrnoException {
-  return Object.assign(new Error('missing'), { code: 'ENOENT' });
-}
-
-function createLockDependencies(request: LockFixtureRequest, state: LockFixtureState): LockDependencies {
-  return {
-    beforeConfirmReclaim: request.beforeConfirmReclaim,
-    claimReclaim: (filePath: string, raw: string): boolean => {
-      if (!state.initialReclaimSeeded) {
-        state.initialReclaimSeeded = true;
-        if (request.existingReclaimRaw !== undefined) state.reclaimClaims.set(filePath, request.existingReclaimRaw);
-      }
-      if (state.reclaimClaims.has(filePath)) return false;
-      state.reclaimClaims.set(filePath, raw);
-      return true;
-    },
-    mkdir: (): void => {
-      if (state.present) throw Object.assign(new Error('already exists'), { code: 'EEXIST' });
-      state.present = true;
-    },
-    processStartedAt: (pid: number): string | undefined => request.processStartedAtByPid.get(pid),
-    readText: (filePath: string): string => {
-      if (path.basename(filePath) === 'owner.json') {
-        if (!state.present || state.currentOwnerRaw === null) throw missingError();
-        return state.currentOwnerRaw;
-      }
-      const raw = state.reclaimClaims.get(filePath);
-      if (raw === undefined) throw missingError();
-      return raw;
-    },
-    removeDirectory: (): void => {
-      state.removed += 1;
-      state.present = false;
-      state.currentOwnerRaw = null;
-      state.reclaimClaims.clear();
-    },
-    writeText: (_filePath: string, raw: string): void => {
-      if (request.writeOwnerFails === true) throw new Error('owner write failed');
-      state.currentOwnerRaw = raw;
-      state.present = true;
-    }
-  };
-}
-
-function createLockFixture(request: LockFixtureRequest): LockFixtureResult {
-  const state: LockFixtureState = {
-    currentOwnerRaw: request.existingOwnerRaw,
-    initialReclaimSeeded: false,
-    present: request.existingOwnerRaw !== null,
-    reclaimClaims: new Map(),
-    removed: 0
-  };
-  return {
-    dependencies: createLockDependencies(request, state),
-    removed: (): number => state.removed,
-    replaceOwner: (raw: string): void => {
-      state.currentOwnerRaw = raw;
-      state.present = true;
-    }
   };
 }
 
@@ -403,6 +361,7 @@ function createPollDependencies(
     mergeBase: (): ObservationResult => ({ kind: 'ok', value: 'fixture-head' }),
     now: (): string => nowValues[state.nowIndex++] ?? nowValues[nowValues.length - 1],
     nowMs: (): number => state.nowMsValue,
+    sessionRegistryVerdict: () => ({ kind: 'absent' }),
     observe: request.observe ?? (() => wakeObservation()),
     pathExists: (): boolean => false,
     pathExistsAtHead: (): PathObservationResult => ({ exists: false, kind: 'ok' }),
@@ -419,6 +378,10 @@ function createPollDependencies(
     sleep: (milliseconds: number): Promise<void> => {
       state.nowMsValue += milliseconds;
       return Promise.resolve();
+    },
+    waitForLoopGap: (_scope, _ownerRaw, milliseconds): Promise<'deadline'> => {
+      state.nowMsValue += milliseconds;
+      return Promise.resolve('deadline');
     },
     warn: (record: WatchdogWarningRecord): void => {
       result.warnings.push(record);
@@ -461,12 +424,18 @@ function makeState(): LivenessState {
 
 export function createWatchdogSelfTestContext() {
   const repository = initializeRepository();
-  const scope: WatchdogScope = { controlRoot: repository.root, workspaceId: 'ws' };
+  const scope: WatchdogLaunchScope = {
+    controlRoot: repository.root,
+    workspaceId: 'ws',
+    paneId: 'pane-watchdog',
+    launchOwner: { kind: 'operator-shell-owned' }
+  };
   return {
     agentResultRaw,
     createLockFixture,
     createPollFixture,
     makeState,
+    rotatedSessionObservation,
     ownerFixtureRaw: (pid: number, startedAt: string): string =>
       `${JSON.stringify({ pid, sessionName: 'issue-master-watchdog', socketPath: 'issue-master-watchdog', startedAt })}\n`,
     quietObservation,

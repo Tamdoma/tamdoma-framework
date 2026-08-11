@@ -1,11 +1,12 @@
 import type { IssuesOrchestrator } from '../lifecycle';
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
-import { CommandAbortedError } from './diagnostics-boundaries';
+import { BoundaryParseError, selectSnapshotSession } from './command-boundaries';
+import { CommandAbortedError, DiagnosticsOperationError } from './diagnostics-boundaries';
 import { emitNarration } from './diagnostics-rendering';
 import { WATCH_POLL_MS } from './driver-model';
 import { benchOnError, errorBenchHolds } from './failure-recovery';
-import type { WatchHostOptions } from './iteration-context';
-import { emitOperationalNarration } from './narration';
+import type { ReconciliationOptions } from './iteration-context';
+import { emitOperationalNarration, persistHandoverDiagnostics } from './narration';
 import type { SharedSnapshotReader, WatchControlGeneration, WatchControlStore } from './pair-binding';
 import { createSharedSnapshotReader, logDetachedHandoffs, sleepUntilControlChange } from './pair-binding';
 import { discoverPairOutcomes } from './pair-discovery';
@@ -20,9 +21,22 @@ import {
   resumeWithFlag
 } from './reconciliation-scheduler';
 import type { SessionLockHandle } from './session-lock';
-import { acquireSessionLock, consumePendingWakeToken, releaseSessionLock, runStatusMigrateAll } from './session-lock';
+import {
+  SessionLockProtocolError,
+  acknowledgePairHandoverRequest,
+  acquireSessionLock,
+  cleanupPairHandoverRequest,
+  consumePendingWakeToken,
+  currentSessionLockDirectory,
+  publishPairHandoverRequest,
+  readPendingPairRequests,
+  releaseSessionLock,
+  runStatusMigrateAll,
+  validateHandoverContender
+} from './session-lock';
 import { readWatchSourceSnapshot } from './wake-actions';
 import { sameWatchSourceSnapshot } from './watch-sources';
+import { handoverDiagnosticsRecord, waitForPairHandover, type PairHandoverProtocol } from './watch-host-handover';
 import type { WatchPairLoopRuntime } from './watch-pair-loop';
 import { createWatchPairLoop } from './watch-pair-loop';
 
@@ -31,11 +45,12 @@ interface WatchRuntimeState {
   validation: TemplateValidation;
   migrationComplete: boolean;
   tailsFlushed: boolean;
+  diagnosticsFailure: DiagnosticsOperationError | null;
 }
 
 interface WatchHostRuntime {
   workerOptions: WatchWorkerOptions;
-  options: WatchHostOptions;
+  options: ReconciliationOptions;
   effects: HostEffects;
   connector: HerdrConnector;
   operational: OperationalState;
@@ -49,6 +64,56 @@ interface WatchHostRuntime {
   state: WatchRuntimeState;
 }
 
+async function currentPairSession(options: WatchWorkerOptions, connector: HerdrConnector): Promise<string> {
+  return selectSnapshotSession(await connector.snapshot(), options.workspaceId, options.paneId);
+}
+
+function createPairHandoverProtocol(workerOptions: WatchWorkerOptions, effects: HostEffects): PairHandoverProtocol {
+  return {
+    acquire: (currentSessionId): ReturnType<typeof acquireSessionLock> =>
+      acquireSessionLock(effects, {
+        currentSessionId,
+        diagnosticsRunId: workerOptions.diagnostics.available ? workerOptions.diagnostics.run.runId : null,
+        launchOwner: workerOptions.launchOwner,
+        paneId: workerOptions.paneId
+      }),
+    cleanup: (stored): ReturnType<typeof cleanupPairHandoverRequest> => cleanupPairHandoverRequest(stored, effects),
+    publish: (lockDirectory, request): ReturnType<typeof publishPairHandoverRequest> =>
+      publishPairHandoverRequest(lockDirectory, request, effects),
+    read: (lockDirectory): ReturnType<typeof readPendingPairRequests> =>
+      readPendingPairRequests(lockDirectory, effects),
+    validate: (contender, currentSessionId): ReturnType<typeof validateHandoverContender> =>
+      validateHandoverContender(contender, currentSessionId, effects)
+  };
+}
+
+async function acquireWatchSessionLock(request: {
+  workerOptions: WatchWorkerOptions;
+  effects: HostEffects;
+  connector: HerdrConnector;
+  operational: OperationalState;
+}): Promise<SessionLockHandle> {
+  const { workerOptions, effects, connector, operational } = request;
+  const currentSessionId =
+    workerOptions.launchOwner.kind === 'session-owned' ? await currentPairSession(workerOptions, connector) : null;
+  const attempt = await acquireSessionLock(effects, {
+    currentSessionId,
+    diagnosticsRunId: workerOptions.diagnostics.available ? workerOptions.diagnostics.run.runId : null,
+    launchOwner: workerOptions.launchOwner,
+    paneId: workerOptions.paneId
+  });
+  return attempt.kind === 'acquired'
+    ? attempt.handle
+    : waitForPairHandover({
+        attempt,
+        lockDirectory: currentSessionLockDirectory(effects),
+        effects,
+        protocol: createPairHandoverProtocol(workerOptions, effects),
+        readCurrentSessionId: (): Promise<string> => currentPairSession(workerOptions, connector),
+        persistDiagnostics: (record): Promise<void> => persistHandoverDiagnostics(operational, effects, record)
+      });
+}
+
 function publishControl(runtime: WatchHostRuntime, next: Omit<WatchControlGeneration, 'generation'>): void {
   runtime.control.current = { ...next, generation: runtime.control.current.generation + 1 };
 }
@@ -56,12 +121,21 @@ function publishControl(runtime: WatchHostRuntime, next: Omit<WatchControlGenera
 function requestStop(
   runtime: WatchHostRuntime,
   stopKind: WatchHostOutcome,
-  reason: 'operator-stop' | 'source-reload' | 'config-disabled'
+  reason: 'operator-stop' | 'source-reload' | 'config-disabled' | 'diagnostics-unavailable'
 ): void {
   if (runtime.control.current.stopKind !== undefined) return;
   publishControl(runtime, { ...runtime.control.current, stopKind });
-  logDetachedHandoffs(runtime.operational, runtime.effects, reason);
+  logDetachedHandoffs(
+    runtime.operational,
+    runtime.effects,
+    reason === 'diagnostics-unavailable' ? 'source-reload' : reason
+  );
   runtime.stopController.abort();
+}
+
+function requestHandoverDrain(runtime: WatchHostRuntime): void {
+  if (runtime.control.current.stopKind !== undefined) return;
+  publishControl(runtime, { ...runtime.control.current, stopKind: 'handover-retired' });
 }
 
 async function togglePause(runtime: WatchHostRuntime): Promise<void> {
@@ -141,6 +215,49 @@ async function stopForSourceAdvance(runtime: WatchHostRuntime): Promise<boolean>
   return true;
 }
 
+async function acceptPendingPairHandover(runtime: WatchHostRuntime): Promise<boolean> {
+  const pending = await consumePendingWakeToken(runtime.lock.directory, runtime.effects);
+  const handovers = pending.kind === 'handover' || pending.kind === 'wake-and-handover' ? pending.requests : [];
+  if (handovers.length === 0) return false;
+  const first = handovers[0];
+  const currentSessionId = selectSnapshotSession(
+    await runtime.connector.snapshot(),
+    first.request.contender.workspaceId,
+    first.request.contender.paneId
+  );
+  const acknowledged = await acknowledgePairHandoverRequest(runtime.lock, currentSessionId, runtime.effects);
+  if (acknowledged === null) return false;
+  const now = runtime.effects.now();
+  await persistHandoverDiagnostics(
+    runtime.operational,
+    runtime.effects,
+    handoverDiagnosticsRecord(acknowledged, runtime.lock.owner, {
+      kind: 'handover-acknowledged',
+      classification: 'acknowledged-draining',
+      latestValidation: 'request-consumed',
+      requestAgeMs: Date.parse(now) - Date.parse(first.request.publishedAt),
+      timestamp: now
+    })
+  );
+  requestHandoverDrain(runtime);
+  return true;
+}
+
+async function handoverStopsWatch(runtime: WatchHostRuntime): Promise<boolean> {
+  try {
+    return await acceptPendingPairHandover(runtime);
+  } catch (error) {
+    if (!(error instanceof SessionLockProtocolError || error instanceof BoundaryParseError)) throw error;
+    emitOperationalNarration(runtime.operational, runtime.effects, 'watch', {
+      channel: 'warn',
+      kind: 'driver',
+      target: 'watch',
+      reason: 'session handover request refused; incumbent retained'
+    });
+    return false;
+  }
+}
+
 async function refreshWatchControl(runtime: WatchHostRuntime): Promise<boolean> {
   if (!runtime.state.migrationComplete) {
     await runStatusMigrateAll(runtime.options.execRoot, runtime.effects);
@@ -168,13 +285,13 @@ async function refreshWatchControl(runtime: WatchHostRuntime): Promise<boolean> 
     paused: runtime.operational.paused,
     stopKind: runtime.control.current.stopKind
   });
-  await consumePendingWakeToken(runtime.lock.directory, runtime.effects);
-  return true;
+  return !(await handoverStopsWatch(runtime));
 }
 
 async function reconcileWatchPairs(runtime: WatchHostRuntime): Promise<void> {
   const snapshot = await runtime.snapshots.read(runtime.stopController.signal);
   for (const outcome of discoverPairOutcomes(snapshot, runtime.options.execRoot, runtime.options.workspaceId)) {
+    if (outcome.kind === 'pair' && runtime.loops.has(outcome.pair.tabId)) continue;
     const outcomeTabId = outcome.kind === 'pair' ? outcome.pair.tabId : outcome.tabId;
     if (await errorBenchHolds(outcomeTabId, runtime.options.execRoot, runtime.effects, runtime.operational)) continue;
     if (outcome.kind === 'refusal') {
@@ -187,7 +304,7 @@ async function reconcileWatchPairs(runtime: WatchHostRuntime): Promise<void> {
         runtime.effects,
         runtime.operational
       );
-    } else if (!runtime.loops.has(outcome.pair.tabId)) {
+    } else {
       const loop = createWatchPairLoop(outcome.pair, runtime.pairLoop);
       runtime.loops.set(outcome.pair.tabId, loop);
     }
@@ -216,6 +333,7 @@ async function runWatchLoop(runtime: WatchHostRuntime): Promise<void> {
   let watching = true;
   while (watching) watching = await runWatchCycle(runtime);
   await Promise.all([...runtime.loops.values()]);
+  if (runtime.state.diagnosticsFailure !== null) throw runtime.state.diagnosticsFailure;
 }
 
 async function initializeWatchRuntime(
@@ -227,18 +345,17 @@ async function initializeWatchRuntime(
     IssuesOrchestrator
   ]
 ): Promise<WatchHostRuntime> {
-  const options: WatchHostOptions = workerOptions;
-  const sourceAtLaunch = await readWatchSourceSnapshot(effects);
+  const options: ReconciliationOptions = workerOptions;
   const validation = validateTemplates(config);
   const snapshots = createSharedSnapshotReader(connector);
-  const lock = await acquireSessionLock(
-    effects,
-    workerOptions.diagnostics.available ? workerOptions.diagnostics.run.runId : null
-  );
+  const lock = await acquireWatchSessionLock({ workerOptions, effects, connector, operational });
+  const sourceAtLaunch = await readWatchSourceSnapshot(effects);
   const stopController = new AbortController();
   const control: WatchControlStore = { current: { generation: 0, config, validation, paused: false } };
   const loops = new Map<string, Promise<void>>();
-  const pairLoop = {
+  // The loop callback closes over `runtime`, which is declared below and initialized before any
+  // loop can invoke the callback.
+  const pairLoop: WatchPairLoopRuntime = {
     options,
     control,
     snapshots,
@@ -246,9 +363,13 @@ async function initializeWatchRuntime(
     effects,
     operational,
     stopSignal: stopController.signal,
-    registry: loops
+    registry: loops,
+    onDiagnosticsFailure: (error): void => {
+      runtime.state.diagnosticsFailure = error;
+      requestStop(runtime, 'reload-diagnostics-unavailable', 'diagnostics-unavailable');
+    }
   };
-  return {
+  const runtime: WatchHostRuntime = {
     workerOptions,
     options,
     effects,
@@ -261,8 +382,9 @@ async function initializeWatchRuntime(
     control,
     loops,
     pairLoop,
-    state: { config, validation, migrationComplete: false, tailsFlushed: false }
+    state: { config, validation, migrationComplete: false, tailsFlushed: false, diagnosticsFailure: null }
   };
+  return runtime;
 }
 
 async function executeWatchRuntime(runtime: WatchHostRuntime): Promise<WatchHostOutcome> {
@@ -271,6 +393,7 @@ async function executeWatchRuntime(runtime: WatchHostRuntime): Promise<WatchHost
     await announceWatchStart(runtime);
     await runWatchLoop(runtime);
   } catch (error) {
+    if (error instanceof DiagnosticsOperationError) return 'reload-diagnostics-unavailable';
     if (!(error instanceof CommandAbortedError && runtime.control.current.stopKind !== undefined)) throw error;
     await Promise.all([...runtime.loops.values()]);
     return runtime.control.current.stopKind;

@@ -30,6 +30,7 @@ function runCompletionDecisionSelfTests(): void {
       status: statusFixture('planning.synthesize'),
       artifacts: withoutRoundTwo,
       implementationSynthGate: 'operator',
+      implementationRebuttalGate: 'always',
       rebuttalRounds: 1
     }).kind === 'dispatch',
     'expected one-round config to proceed to synthesis'
@@ -41,6 +42,7 @@ function runCompletionDecisionSelfTests(): void {
       status: statusFixture('planning.synthesize'),
       artifacts: withoutRoundTwo,
       implementationSynthGate: 'operator',
+      implementationRebuttalGate: 'always',
       rebuttalRounds: 2
     }).kind === 'refusal',
     'expected two-round config to require joined round two'
@@ -52,6 +54,7 @@ function runCompletionDecisionSelfTests(): void {
       status: statusFixture('planning.synthesize'),
       artifacts: withoutRoundTwo,
       implementationSynthGate: 'operator',
+      implementationRebuttalGate: 'always',
       rebuttalRounds: 'auto'
     }).kind === 'refusal',
     'expected auto config to honor required round-two record policy'
@@ -62,6 +65,7 @@ function runCompletionDecisionSelfTests(): void {
     status: statusFixture('implementation.approve', undefined, completeRecords()),
     artifacts: complete,
     implementationSynthGate: 'auto',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -81,6 +85,7 @@ function runCompletionDecisionSelfTests(): void {
       status: statusFixture('implementation.approve', undefined, completeRecords()),
       artifacts: driftArtifacts,
       implementationSynthGate: 'auto',
+      implementationRebuttalGate: 'always',
       rebuttalRounds: 'auto'
     }).kind === 'operator-gate',
     'expected drift auto-approval refusal'
@@ -98,6 +103,7 @@ function runMergeCompletionSelfTests(): void {
     artifacts: complete,
     mergeGate: 'operator-release',
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -112,6 +118,7 @@ function runMergeCompletionSelfTests(): void {
     artifacts: complete,
     mergeGate: 'auto-drain',
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -126,6 +133,7 @@ function runMergeCompletionSelfTests(): void {
     artifacts: complete,
     mergeGate: 'operator-release',
     implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
 
@@ -224,6 +232,7 @@ function runLegalStatusCases(): void {
         status: statusFixture(token, undefined, completeRecords()),
         artifacts: complete,
         implementationSynthGate: 'operator',
+        implementationRebuttalGate: 'always',
         rebuttalRounds: 'auto'
       });
     }

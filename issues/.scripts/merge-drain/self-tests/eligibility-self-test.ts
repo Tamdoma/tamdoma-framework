@@ -1,7 +1,17 @@
 #!/usr/bin/env bun
 
 import { decideMergeEligibility, mergeQueueSignature } from '../merge-drain-model';
+import type { MergeEligibilityRunStatus } from '../merge-drain-model';
 import { assert } from '../repository-effects';
+
+type CurrentEligibilityRunStatus = Extract<MergeEligibilityRunStatus, { kind: 'current' }>;
+
+function currentRunStatus(
+  nextStep: CurrentEligibilityRunStatus['nextStep'],
+  mergeVerdicts: CurrentEligibilityRunStatus['mergeVerdicts']
+): MergeEligibilityRunStatus {
+  return { kind: 'current', nextStep, mergeVerdicts };
+}
 
 function ineligibleReason(
   evidence: Parameters<typeof decideMergeEligibility>[0]
@@ -31,11 +41,7 @@ export function runEligibilitySelfTests(): void {
   assert(
     ineligibleReason({
       phase: 'D-merge',
-      runStatus: {
-        kind: 'current',
-        nextStep: 'operator.answers.wait',
-        mergeVerdicts: { a: 'merge-ready', b: 'merge-ready' }
-      },
+      runStatus: currentRunStatus('operator.answers.wait', { a: 'merge-ready', b: 'merge-ready' }),
       worktree: { name: 'alpha', path: 'issues/worktrees/alpha', branch: 'worktree-alpha' }
     }) === 'next-step',
     'expected a non-park non-execute next step to be ineligible'
@@ -53,11 +59,7 @@ export function runEligibilitySelfTests(): void {
   assert(
     ineligibleReason({
       phase: 'D-merge',
-      runStatus: {
-        kind: 'current',
-        nextStep: 'merge.shared-logic-hold',
-        mergeVerdicts: { a: 'merge-ready', b: 'merge-ready' }
-      },
+      runStatus: currentRunStatus('merge.shared-logic-hold', { a: 'merge-ready', b: 'merge-ready' }),
       worktree: { name: 'alpha', path: 'issues/worktrees/alpha', branch: 'worktree-alpha' }
     }) === 'hold',
     'expected hold to exclude release eligibility'
@@ -66,11 +68,7 @@ export function runEligibilitySelfTests(): void {
   assert(
     ineligibleReason({
       phase: 'D-merge',
-      runStatus: {
-        kind: 'current',
-        nextStep: 'merge.execute',
-        mergeVerdicts: { a: 'merge-ready', b: 'not-yet-merge-ready' }
-      },
+      runStatus: currentRunStatus('merge.execute', { a: 'merge-ready', b: 'not-yet-merge-ready' }),
       worktree: { name: 'alpha', path: 'issues/worktrees/alpha', branch: 'worktree-alpha' }
     }) === 'merge-verdicts',
     'expected both merge verdicts to be merge-ready'

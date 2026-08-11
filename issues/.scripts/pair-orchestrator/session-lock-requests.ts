@@ -1,0 +1,230 @@
+import * as path from 'path';
+import {
+  asObject,
+  asString,
+  assertExactKeys,
+  assertOneOf,
+  parseHandoverContender,
+  parseJson,
+  required
+} from './command-boundaries';
+import {
+  SessionLockProtocolError,
+  type CurrentLockOwner,
+  type HandoverContender,
+  type PairHandoverRequest,
+  type PairPendingConsumption,
+  type PairPendingRequest,
+  type SessionLockRequestEffects,
+  type SessionLockHandle,
+  type StoredPairHandoverRequest,
+  type StoredPairPendingRequest
+} from './session-lock-contract';
+import { stableHash } from './stable-hash';
+
+export function pendingWakeDirectory(lockDirectory: string): string {
+  return `${lockDirectory}.pending-wake`;
+}
+
+function parsePairPendingRequest(raw: string, source: string): PairPendingRequest {
+  const record = asObject(parseJson(raw, source), source);
+  const kind = assertOneOf(
+    asString(required(record, 'kind', source), `${source}.kind`),
+    ['wake', 'session-handover'] as const,
+    `${source}.kind`
+  );
+  assertExactKeys(
+    record,
+    kind === 'wake' ? ['kind'] : ['kind', 'contender', 'incumbentOwnerRaw', 'publishedAt'],
+    source
+  );
+  return kind === 'wake'
+    ? { kind }
+    : {
+        kind,
+        contender: parseHandoverContender(required(record, 'contender', source), `${source}.contender`),
+        incumbentOwnerRaw: asString(required(record, 'incumbentOwnerRaw', source), `${source}.incumbentOwnerRaw`),
+        publishedAt: asString(required(record, 'publishedAt', source), `${source}.publishedAt`)
+      };
+}
+
+export async function readPendingPairRequests(
+  lockDirectory: string,
+  effects: Pick<SessionLockRequestEffects, 'fileExists' | 'listDirectory' | 'readText'>
+): Promise<readonly StoredPairPendingRequest[]> {
+  const directory = pendingWakeDirectory(lockDirectory);
+  if (!(await effects.fileExists(directory))) return [];
+  const entries = await effects.listDirectory(directory);
+  return Promise.all(
+    [...entries].sort().map(async (entry): Promise<StoredPairPendingRequest> => {
+      const filePath = path.join(directory, entry);
+      const raw = await effects.readText(filePath);
+      return { filePath, raw, request: parsePairPendingRequest(raw, filePath) };
+    })
+  );
+}
+
+// The one narrowing point for stored pending entries: everything downstream of a
+// session-handover filter carries the narrowed request instead of re-guarding the union.
+function isStoredHandoverRequest(entry: StoredPairPendingRequest): entry is StoredPairHandoverRequest {
+  return entry.request.kind === 'session-handover';
+}
+
+export async function consumePendingWakeToken(
+  lockDirectory: string,
+  effects: SessionLockRequestEffects
+): Promise<PairPendingConsumption> {
+  const entries = await readPendingPairRequests(lockDirectory, effects);
+  const wake = entries.filter((entry) => entry.request.kind === 'wake');
+  const handovers = entries.filter(isStoredHandoverRequest);
+  await Promise.all(wake.map((entry) => effects.removeFile(entry.filePath)));
+  if (wake.length === 0) return handovers.length === 0 ? { kind: 'none' } : { kind: 'handover', requests: handovers };
+  return handovers.length === 0 ? { kind: 'wake' } : { kind: 'wake-and-handover', requests: handovers };
+}
+
+export function ordinaryWakeRequested(consumption: PairPendingConsumption): boolean {
+  switch (consumption.kind) {
+    case 'none':
+    case 'handover':
+      return false;
+    case 'wake':
+    case 'wake-and-handover':
+      return true;
+  }
+}
+
+export async function createPendingWakeToken(
+  lockDirectory: string,
+  effects: Pick<SessionLockRequestEffects, 'createTextExclusive'>
+): Promise<void> {
+  await effects.createTextExclusive(path.join(pendingWakeDirectory(lockDirectory), 'wake.json'), '{"kind":"wake"}\n');
+}
+
+function handoverContenderFromOwner(owner: CurrentLockOwner): HandoverContender {
+  if (owner.ownership.kind !== 'session-owned') {
+    throw new SessionLockProtocolError('Session handover requires a session-owned contender', {
+      owner: JSON.stringify(owner)
+    });
+  }
+  return {
+    sessionId: owner.ownership.sessionId,
+    pid: owner.pid,
+    startedAt: owner.startedAt,
+    workspaceId: owner.workspaceId,
+    paneId: owner.paneId
+  };
+}
+
+function pairHandoverRequestPath(lockDirectory: string, contender: HandoverContender): string {
+  return path.join(pendingWakeDirectory(lockDirectory), `handover-${stableHash(JSON.stringify(contender))}.json`);
+}
+
+export async function validateHandoverContender(
+  contender: HandoverContender,
+  currentSessionId: string,
+  effects: Pick<SessionLockRequestEffects, 'processStartedAt'>
+): Promise<void> {
+  const startedAt = await effects.processStartedAt(contender.pid);
+  if (startedAt !== contender.startedAt || currentSessionId !== contender.sessionId) {
+    throw new SessionLockProtocolError('Session handover contender validation failed', {
+      contender: JSON.stringify(contender),
+      observedStartedAt: startedAt ?? null,
+      currentSessionId
+    });
+  }
+}
+
+export async function publishPairHandoverRequest(
+  lockDirectory: string,
+  request: { contender: CurrentLockOwner; incumbentOwnerRaw: string },
+  effects: SessionLockRequestEffects
+): Promise<StoredPairHandoverRequest> {
+  const contender = handoverContenderFromOwner(request.contender);
+  await validateHandoverContender(contender, contender.sessionId, effects);
+  const existing = await readPendingPairRequests(lockDirectory, effects);
+  if (existing.some((entry) => entry.request.kind === 'session-handover')) {
+    throw new SessionLockProtocolError('Conflicting pair session handover request', {
+      contender: JSON.stringify(contender),
+      lockDirectory
+    });
+  }
+  const pending: PairHandoverRequest = {
+    kind: 'session-handover',
+    contender,
+    incumbentOwnerRaw: request.incumbentOwnerRaw,
+    publishedAt: effects.now()
+  };
+  const raw = JSON.stringify(pending) + '\n';
+  const filePath = pairHandoverRequestPath(lockDirectory, contender);
+  if (!(await effects.createTextExclusive(filePath, raw))) {
+    throw new SessionLockProtocolError('Pair session handover request already exists', {
+      contender: JSON.stringify(contender),
+      filePath
+    });
+  }
+  const claims = (await readPendingPairRequests(lockDirectory, effects)).filter(
+    (entry) => entry.request.kind === 'session-handover'
+  );
+  if (claims.length !== 1 || claims[0].filePath !== filePath || claims[0].raw !== raw) {
+    await effects.removeFile(filePath);
+    throw new SessionLockProtocolError('Conflicting pair session handover claims', {
+      contender: JSON.stringify(contender),
+      filePath,
+      claimCount: claims.length
+    });
+  }
+  return { filePath, raw, request: pending };
+}
+
+export async function acknowledgePairHandoverRequest(
+  handle: SessionLockHandle,
+  currentSessionId: string,
+  effects: SessionLockRequestEffects
+): Promise<StoredPairHandoverRequest | null> {
+  const ownerRaw = await effects.readText(path.join(handle.directory, 'owner.json'));
+  if (ownerRaw !== handle.ownerRaw) {
+    throw new SessionLockProtocolError('Pair session lock owner drifted before handover acknowledgement', {
+      lockDirectory: handle.directory,
+      expectedOwnerRaw: handle.ownerRaw,
+      observedOwnerRaw: ownerRaw
+    });
+  }
+  const handovers = (await readPendingPairRequests(handle.directory, effects)).filter(isStoredHandoverRequest);
+  if (handovers.length === 0) return null;
+  if (handovers.length !== 1) {
+    throw new SessionLockProtocolError('Conflicting pair session handover claims', {
+      lockDirectory: handle.directory,
+      claimCount: handovers.length
+    });
+  }
+  const stored = handovers[0];
+  if (stored.request.incumbentOwnerRaw !== handle.ownerRaw) {
+    throw new SessionLockProtocolError('Pair session handover request owner binding drifted', {
+      filePath: stored.filePath,
+      expectedOwnerRaw: handle.ownerRaw,
+      requestOwnerRaw: stored.request.incumbentOwnerRaw
+    });
+  }
+  if (
+    handle.owner.ownership.kind !== 'session-owned' ||
+    stored.request.contender.workspaceId !== handle.owner.workspaceId ||
+    stored.request.contender.paneId !== handle.owner.paneId ||
+    stored.request.contender.sessionId === handle.owner.ownership.sessionId
+  ) {
+    throw new SessionLockProtocolError('Pair session handover contender identity does not succeed incumbent', {
+      filePath: stored.filePath,
+      contender: JSON.stringify(stored.request.contender),
+      incumbent: JSON.stringify(handle.owner)
+    });
+  }
+  await validateHandoverContender(stored.request.contender, currentSessionId, effects);
+  await effects.removeFile(stored.filePath);
+  return stored;
+}
+
+export async function cleanupPairHandoverRequest(
+  stored: StoredPairPendingRequest,
+  effects: Pick<SessionLockRequestEffects, 'fileExists' | 'removeFile'>
+): Promise<void> {
+  if (await effects.fileExists(stored.filePath)) await effects.removeFile(stored.filePath);
+}

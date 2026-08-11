@@ -1,14 +1,11 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import type { ActivePairTarget } from '../lifecycle';
 import {
   diagnosticsRunIdFromNow,
   OrchestratorRefusalError,
   processStartedAtCommand,
-  sessionLockIdentity,
-  type DiscoveredPair,
-  type NonCurrentRunStatusRead
+  sessionLockIdentity
 } from '../pair-orchestrator';
 
 import {
@@ -20,8 +17,16 @@ import {
   parseRunStatusRead,
   processStartedAt
 } from './liveness-boundaries';
-import { artifactSources, observeTarget, parseObservedPairFile } from './liveness-observation';
-import type { CommandExecutor, CommandRequest, ObservationEffects, WarningRecord } from './liveness-model';
+import { observeTarget } from './liveness-observation';
+import {
+  ARTIFACT_TARGET,
+  currentStatusRaw,
+  discoveredPair,
+  nonCurrentStatusRaw,
+  STATUS_REQUEST
+} from './liveness-observation-self-test-fixtures';
+import { artifactSources, parseObservedPairFile } from './liveness-target-sources';
+import type { CommandExecutor, ObservationEffects, WarningRecord } from './liveness-model';
 import { CommandExecutionError } from './liveness-model';
 import { assert } from './liveness-policy';
 import { normalizePath } from './path-normalization';
@@ -30,46 +35,6 @@ import { normalizePath } from './path-normalization';
 const GONE_PID = 999991;
 
 const DRIVER_WORKSPACE = 'workspace-1';
-
-const STATUS_REQUEST: CommandRequest = {
-  command: 'bun',
-  args: ['issues/.scripts/lifecycle.ts', 'status-read', 'issue', 'sample'],
-  cwd: 'D:/repo',
-  timeoutMs: 15_000
-};
-
-function nonCurrentStatusRaw(verdict: NonCurrentRunStatusRead['verdict']): string {
-  const status =
-    verdict === 'legacy'
-      ? { protocol: 'completion-records/v1', next_step: 'implementation.execute', records: {} }
-      : verdict === 'unsupported-future'
-        ? { protocol: 'completion-records/v9', content: { future: true } }
-        : undefined;
-  return JSON.stringify({
-    slug: 'sample',
-    phase: 'I-ready',
-    runStatusFilePath: 'issues/open/sample/run-status.yaml',
-    verdict,
-    drivable: false,
-    remedy: { action: 'repair' },
-    diagnostic: { field: 'protocol', message: verdict },
-    ...(status === undefined ? {} : { status })
-  });
-}
-
-function currentStatusRaw(statusState: 'absent' | 'present'): string {
-  return JSON.stringify({
-    slug: 'sample',
-    phase: 'I-ready',
-    runStatusFilePath: 'issues/open/sample/run-status.yaml',
-    statusState,
-    status:
-      statusState === 'absent'
-        ? null
-        : { protocol: 'completion-records/v2', next_step: 'implementation.execute', records: {} },
-    terminalSentence: statusState === 'absent' ? null : 'fixture'
-  });
-}
 
 function assertStatusBoundaryClassification(): void {
   for (const verdict of ['malformed', 'legacy', 'unsupported-future'] as const) {
@@ -137,41 +102,6 @@ function assertFatalStatusNeighbors(): void {
   assertUnclassifiedStatusFailure('', null);
 }
 
-const ARTIFACT_TARGET: ActivePairTarget = {
-  target: 'issue',
-  slug: 'sample',
-  phase: 'I-ready',
-  stateFilePath: 'issues/open/sample/state.yaml',
-  controlRoot: 'D:/repo',
-  pairRoot: 'issues/open/sample',
-  pairFilePath: 'issues/open/sample/pair.yaml',
-  artifactRoot: 'issues/open/sample',
-  sharedArtifactPaths: []
-};
-
-function discoveredPair(tabId: string): DiscoveredPair {
-  const pane = (slot: 'a' | 'b') => ({
-    slot,
-    runtime: slot === 'a' ? ('claude' as const) : ('pi' as const),
-    sessionId: `session-${slot}`,
-    status: 'idle' as const,
-    paneId: `pane-${slot}`,
-    tabId,
-    workspaceId: 'workspace',
-    cwd: 'D:/repo',
-    rect: { height: 1, width: 1, x: slot === 'a' ? 0 : 1, y: 0 }
-  });
-  return {
-    tabId,
-    workspaceId: 'workspace',
-    label: 'sample',
-    repoRoot: 'D:/repo',
-    protocol: 1,
-    version: '1',
-    slots: { a: pane('a'), b: pane('b') }
-  };
-}
-
 function targetObservationRequest(readText: (filePath: string) => string): Parameters<typeof observeTarget>[0] {
   const effects: ObservationEffects = {
     now: (): string => '2026-08-04T00:00:00.000Z',
@@ -186,7 +116,15 @@ function targetObservationRequest(readText: (filePath: string) => string): Param
   return {
     config: undefined,
     controlRoot: 'D:/repo',
-    driver: { coverage: [], cursor: null, kind: 'absent', pid: null, reason: 'watch-process-missing', runId: null },
+    driver: {
+      coverage: [],
+      outcomes: [],
+      cursor: null,
+      kind: 'absent',
+      pid: null,
+      reason: 'watch-process-missing',
+      runId: null
+    },
     effects,
     pairByLabel: new Map(),
     readSurface: (): never => {

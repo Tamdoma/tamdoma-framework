@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import * as path from 'path';
-import { encodeSessionRegistrySegment } from '../issue-master/session-registry-codec';
+import { encodeSessionRegistrySegment } from '../lifecycle/path-segment-codec';
 import type { CommandExecutionError } from './command-boundaries';
 import {
   asArray,
@@ -20,8 +20,10 @@ import type {
   CommandDiagnosticsRecord,
   CommandFailureNarrationContext,
   CurrentDiagnosticsRunSelection,
+  DecisionOutcomeDiagnosticsRecord,
   DiagnosticsRecord,
   DiagnosticsRunCandidate,
+  HandoverDiagnosticsRecord,
   JsonObject,
   JsonValue,
   NarrationEvent,
@@ -31,6 +33,7 @@ import type {
 } from './driver-model';
 import {
   BENCH_RESUME_POLICIES,
+  DRIVER_RUN_STATUS_TOKENS,
   DIAGNOSTICS_RUN_FILE_PATTERN,
   MALFORMED_NOTIFICATION_VALUE_MAX_CODEPOINTS,
   NARRATION_PREFIX
@@ -71,8 +74,20 @@ export function targetArguments(target: TargetRef): readonly string[] {
   return target.target === 'issue' ? ['issue', target.slug] : ['series', target.series, target.leaf];
 }
 
-export function targetPath(target: TargetRef): string {
+// A display label, never a repository path: no phase folder, no marker prefix, and a series leaf's
+// `<series>/<leaf>` form resolves to nothing on disk. Pane titles, narration, and the pair-label
+// lookups compare against it, so it must stay byte-stable for unchanged state. Anything that has to
+// be opened wants `targetRootRepoPath` instead.
+export function targetLabel(target: TargetRef): string {
   return target.target === 'issue' ? target.slug : `${target.series}/${target.leaf}`;
+}
+
+// The target's issue root: the directory holding its phase folders, `pair.yaml`, and its run status.
+// `lifecycle.ts pair-targets` publishes the same value as `pairRoot`; both sides derive it from the
+// one `artifactRootRepoPath` call in `resolveRunStatusTarget`, so the run-status file the driver has
+// already resolved names the same directory without a second filesystem read.
+export function targetRootRepoPath(runStatusFilePath: string): string {
+  return path.posix.dirname(runStatusFilePath);
 }
 
 export interface CommandResult {
@@ -180,7 +195,7 @@ export function parseCommandDiagnosticsRecord(value: JsonObject, source: string)
     timestamp: asString(required(value, 'timestamp', source), `${source}.timestamp`),
     narrationKind: assertOneOf(
       asString(required(value, 'narrationKind', source), `${source}.narrationKind`),
-      ['driver', 'dispatch', 'settle', 'retry', 'bench', 'resume', 'gate', 'state'] as const,
+      ['driver', 'dispatch', 'settle', 'retry', 'bench', 'resume', 'gate', 'state', 'telemetry'] as const,
       `${source}.narrationKind`
     ),
     pair: asString(required(value, 'pair', source), `${source}.pair`),
@@ -282,18 +297,149 @@ export function parseBenchCoverageDiagnosticsRecord(
   };
 }
 
+export function parseHandoverDiagnosticsRecord(value: JsonObject, source: string): HandoverDiagnosticsRecord {
+  assertExactKeys(
+    value,
+    [
+      'reference',
+      'kind',
+      'timestamp',
+      'lane',
+      'workspaceId',
+      'paneId',
+      'contenderSessionId',
+      'contenderPid',
+      'contenderStartedAt',
+      'incumbentPid',
+      'incumbentStartedAt',
+      'requestAgeMs',
+      'classification',
+      'latestValidation'
+    ],
+    source
+  );
+  return {
+    reference: asString(required(value, 'reference', source), `${source}.reference`),
+    kind: assertOneOf(
+      asString(required(value, 'kind', source), `${source}.kind`),
+      ['handover-waiting', 'handover-acknowledged', 'handover-stalled'] as const,
+      `${source}.kind`
+    ),
+    timestamp: asString(required(value, 'timestamp', source), `${source}.timestamp`),
+    lane: assertOneOf(asString(required(value, 'lane', source), `${source}.lane`), ['pair'] as const, `${source}.lane`),
+    workspaceId: asString(required(value, 'workspaceId', source), `${source}.workspaceId`),
+    paneId: asString(required(value, 'paneId', source), `${source}.paneId`),
+    contenderSessionId: asString(required(value, 'contenderSessionId', source), `${source}.contenderSessionId`),
+    contenderPid: asNumber(required(value, 'contenderPid', source), `${source}.contenderPid`),
+    contenderStartedAt: asString(required(value, 'contenderStartedAt', source), `${source}.contenderStartedAt`),
+    incumbentPid: asNumber(required(value, 'incumbentPid', source), `${source}.incumbentPid`),
+    incumbentStartedAt: asString(required(value, 'incumbentStartedAt', source), `${source}.incumbentStartedAt`),
+    requestAgeMs: asNumber(required(value, 'requestAgeMs', source), `${source}.requestAgeMs`),
+    classification: assertOneOf(
+      asString(required(value, 'classification', source), `${source}.classification`),
+      ['unacknowledged', 'acknowledged-draining'] as const,
+      `${source}.classification`
+    ),
+    latestValidation: assertOneOf(
+      asString(required(value, 'latestValidation', source), `${source}.latestValidation`),
+      ['live-current', 'request-consumed'] as const,
+      `${source}.latestValidation`
+    )
+  };
+}
+
+export function parseDecisionOutcomeDiagnosticsRecord(
+  value: JsonObject,
+  source: string
+): DecisionOutcomeDiagnosticsRecord {
+  const outcome = assertOneOf(
+    asString(required(value, 'outcome', source), `${source}.outcome`),
+    ['dispatch-started', 'suppressed'] as const,
+    `${source}.outcome`
+  );
+  const commonKeys = [
+    'reference',
+    'kind',
+    'timestamp',
+    'pair',
+    'tabId',
+    'target',
+    'phase',
+    'nextStep',
+    'exitClass',
+    'outcome',
+    'repeatCount'
+  ] as const;
+  assertExactKeys(
+    value,
+    outcome === 'dispatch-started'
+      ? [...commonKeys, 'actionId', 'slot', 'semanticKey', 'startEvidence']
+      : [...commonKeys, 'reason', 'classification'],
+    source
+  );
+  const common = {
+    reference: asString(required(value, 'reference', source), `${source}.reference`),
+    kind: 'decision-outcome' as const,
+    timestamp: asString(required(value, 'timestamp', source), `${source}.timestamp`),
+    pair: asString(required(value, 'pair', source), `${source}.pair`),
+    tabId: asString(required(value, 'tabId', source), `${source}.tabId`),
+    target: asString(required(value, 'target', source), `${source}.target`),
+    phase: asString(required(value, 'phase', source), `${source}.phase`),
+    nextStep: assertOneOf(
+      asString(required(value, 'nextStep', source), `${source}.nextStep`),
+      DRIVER_RUN_STATUS_TOKENS,
+      `${source}.nextStep`
+    ),
+    exitClass: asString(required(value, 'exitClass', source), `${source}.exitClass`),
+    repeatCount: asNumber(required(value, 'repeatCount', source), `${source}.repeatCount`)
+  };
+  return outcome === 'dispatch-started'
+    ? {
+        ...common,
+        outcome,
+        actionId: asString(required(value, 'actionId', source), `${source}.actionId`),
+        slot: assertOneOf(
+          asString(required(value, 'slot', source), `${source}.slot`),
+          ['a', 'b'] as const,
+          `${source}.slot`
+        ),
+        semanticKey: asString(required(value, 'semanticKey', source), `${source}.semanticKey`),
+        startEvidence: assertOneOf(
+          asString(required(value, 'startEvidence', source), `${source}.startEvidence`),
+          ['observed-start', 'durable-progress'] as const,
+          `${source}.startEvidence`
+        )
+      }
+    : {
+        ...common,
+        outcome,
+        reason: asString(required(value, 'reason', source), `${source}.reason`),
+        classification: asString(required(value, 'classification', source), `${source}.classification`)
+      };
+}
+
 export function parseDiagnosticsRecord(raw: string, source: string): DiagnosticsRecord {
   const value = asObject(parseJson(raw, source), source);
   const kind = optional(value, 'kind');
   if (kind === undefined) return parseCommandDiagnosticsRecord(value, source);
   const parsedKind = assertOneOf(
     asString(kind, `${source}.kind`),
-    ['pair-invariant', 'bench', 'resume'] as const,
+    [
+      'pair-invariant',
+      'bench',
+      'resume',
+      'handover-waiting',
+      'handover-acknowledged',
+      'handover-stalled',
+      'decision-outcome'
+    ] as const,
     `${source}.kind`
   );
-  return parsedKind === 'pair-invariant'
-    ? parsePairInvariantDiagnosticsRecord(value, source)
-    : parseBenchCoverageDiagnosticsRecord(value, source, parsedKind);
+  if (parsedKind === 'pair-invariant') return parsePairInvariantDiagnosticsRecord(value, source);
+  if (parsedKind === 'decision-outcome') return parseDecisionOutcomeDiagnosticsRecord(value, source);
+  return parsedKind === 'bench' || parsedKind === 'resume'
+    ? parseBenchCoverageDiagnosticsRecord(value, source, parsedKind)
+    : parseHandoverDiagnosticsRecord(value, source);
 }
 
 export function diagnosticsRunPidFromFilePath(filePath: string): number | null {

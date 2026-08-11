@@ -35,7 +35,9 @@ function lockEvidence(
       socketPath: 'socket',
       workspaceId: 'workspace-1',
       execRoot: execRoot ?? normalizeFilesystemPath(root),
-      diagnosticsRunId
+      diagnosticsRunId,
+      paneId: 'pane-driver',
+      ownership: { kind: 'operator-shell-owned' }
     }
   };
 }

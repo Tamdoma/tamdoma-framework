@@ -5,21 +5,35 @@ import * as path from 'path';
 import { type ClearDeliveryResult, type RotationSession } from '../../../issue-master-session-rotation';
 import {
   WORKING_AGENT_PROMPT_TIMEOUT_MS,
+  BoundaryParseError,
   OrchestratorRefusalError,
   decideSessionLock,
   failedDelivery,
   parseLockOwner,
+  parseHandoverContender,
+  requireCurrentLockOwner,
   parseSnapshotEnvelope,
   settledAgentPromptArguments,
   stagedEvidenceFromPromptSurface,
   workingAgentPromptArguments,
   workingAgentPromptResultFailure,
-  type AgentStatus,
   type DeliveryOutcome,
+  type HandoverContender,
+  type JsonValue,
+  type CurrentLockOwner,
   type SessionSnapshot,
   type StagedDeliveryEvidence
 } from '../../../pair-orchestrator';
-import type { LockDependencies, TransportDependencies, WatchdogLockHandle, WatchdogScope } from '../watchdog-contract';
+import type {
+  LockDependencies,
+  StoredWatchdogHandoverRequest,
+  TransportDependencies,
+  WatchdogHandoverRequest,
+  WatchdogLockAcquireResult,
+  WatchdogLockHandle,
+  WatchdogLaunchScope,
+  WatchdogScope
+} from '../watchdog-contract';
 import {
   CommandExecutionError,
   START_POLL_MS,
@@ -33,8 +47,123 @@ import {
   lockDirectory,
   ownerPath,
   ownerRaw,
-  readLockOwnerRaw
+  readLockOwnerRaw,
+  watchdogHandoverDirectory
 } from './default-host';
+
+export class WatchdogHandoverProtocolError extends Error {
+  constructor(message: string, context: Readonly<Record<string, string | number | null>>) {
+    super(`${message}: ${JSON.stringify(context)}`);
+    this.name = 'WatchdogHandoverProtocolError';
+  }
+}
+
+function parseWatchdogHandoverRequest(raw: string, source: string): WatchdogHandoverRequest {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw) as unknown;
+  } catch (error) {
+    if (error instanceof SyntaxError) throw new BoundaryParseError('watchdog-handover', source, error.message);
+    throw error;
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw new BoundaryParseError('watchdog-handover', source, 'expected an object');
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).sort().join('|');
+  if (keys !== ['contender', 'incumbentOwnerRaw', 'kind', 'publishedAt'].sort().join('|'))
+    throw new BoundaryParseError('watchdog-handover', source, 'expected exact request fields');
+  if (
+    record.kind !== 'session-handover' ||
+    typeof record.incumbentOwnerRaw !== 'string' ||
+    typeof record.publishedAt !== 'string'
+  )
+    throw new BoundaryParseError('watchdog-handover', source, 'expected exact request fields');
+  return {
+    kind: record.kind,
+    contender: parseHandoverContender(record.contender as JsonValue, `${source}.contender`),
+    incumbentOwnerRaw: record.incumbentOwnerRaw,
+    publishedAt: record.publishedAt
+  };
+}
+
+export function readWatchdogHandoverRequests(
+  scope: WatchdogScope,
+  dependencies: LockDependencies
+): readonly StoredWatchdogHandoverRequest[] {
+  const directory = watchdogHandoverDirectory(scope);
+  return [...dependencies.listDirectory(directory)].sort().map((entry) => {
+    const filePath = path.join(directory, entry);
+    const raw = dependencies.readText(filePath);
+    return { filePath, raw, request: parseWatchdogHandoverRequest(raw, filePath) };
+  });
+}
+
+function watchdogContender(owner: CurrentLockOwner): HandoverContender {
+  if (owner.ownership.kind !== 'session-owned') {
+    throw new WatchdogHandoverProtocolError('Watchdog handover requires a session-owned contender', {
+      owner: JSON.stringify(owner)
+    });
+  }
+  return {
+    sessionId: owner.ownership.sessionId,
+    pid: owner.pid,
+    startedAt: owner.startedAt,
+    workspaceId: owner.workspaceId,
+    paneId: owner.paneId
+  };
+}
+
+function validateWatchdogContender(
+  contender: HandoverContender,
+  currentSessionId: string,
+  dependencies: LockDependencies
+): void {
+  const startedAt = dependencies.processStartedAt(contender.pid);
+  if (startedAt !== contender.startedAt || currentSessionId !== contender.sessionId) {
+    throw new WatchdogHandoverProtocolError('Watchdog handover contender validation failed', {
+      contender: JSON.stringify(contender),
+      observedStartedAt: startedAt ?? null,
+      currentSessionId
+    });
+  }
+}
+
+function publishWatchdogHandoverRequest(
+  scope: WatchdogScope,
+  request: { contender: CurrentLockOwner; incumbentOwnerRaw: string },
+  dependencies: LockDependencies
+): StoredWatchdogHandoverRequest {
+  const contender = watchdogContender(request.contender);
+  validateWatchdogContender(contender, contender.sessionId, dependencies);
+  const existing = readWatchdogHandoverRequests(scope, dependencies);
+  if (existing.length > 0)
+    throw new WatchdogHandoverProtocolError('Conflicting watchdog handover request', {
+      requestCount: existing.length,
+      contender: JSON.stringify(contender)
+    });
+  const pending: WatchdogHandoverRequest = {
+    kind: 'session-handover',
+    contender,
+    incumbentOwnerRaw: request.incumbentOwnerRaw,
+    publishedAt: dependencies.now()
+  };
+  const raw = JSON.stringify(pending) + '\n';
+  const filePath = path.join(
+    watchdogHandoverDirectory(scope),
+    `handover-${createHash('sha256').update(JSON.stringify(contender)).digest('hex')}.json`
+  );
+  if (!dependencies.createExclusive(filePath, raw))
+    throw new WatchdogHandoverProtocolError('Watchdog handover request already exists', { filePath });
+  const claims = readWatchdogHandoverRequests(scope, dependencies);
+  if (claims.length !== 1 || claims[0].filePath !== filePath || claims[0].raw !== raw) {
+    dependencies.removeFile(filePath);
+    throw new WatchdogHandoverProtocolError('Conflicting watchdog handover claims', {
+      filePath,
+      requestCount: claims.length
+    });
+  }
+  return { filePath, raw, request: pending };
+}
 
 export function parseExistingLockOwner(raw: string, filePath: string): ReturnType<typeof parseLockOwner> {
   try {
@@ -52,7 +181,7 @@ export function claimReclaimOwnership(directory: string, raw: string, dependenci
     if (claimantRaw === null) throw new Error(`Watchdog lock reclamation changed at ${candidatePath}`);
     const claimant = parseExistingLockOwner(claimantRaw, candidatePath);
     const startedAt = dependencies.processStartedAt(claimant.pid);
-    const decision = decideSessionLock(claimant, startedAt === claimant.startedAt);
+    const decision = decideSessionLock(claimant, startedAt === claimant.startedAt, { kind: 'reclaim-claimant' });
     if (decision.kind === 'refuse')
       throw new Error(
         `Watchdog lock reclamation is ambiguous at ${candidatePath}: another reclaimer already claimed it`
@@ -83,24 +212,34 @@ function tryCreateLock(
 }
 
 export function acquireLock(
-  scope: WatchdogScope,
+  scope: WatchdogLaunchScope,
+  currentSessionId: string | null,
   dependencies: LockDependencies = defaultLockDependencies()
-): WatchdogLockHandle {
+): WatchdogLockAcquireResult {
   ensureRunDirectory(scope);
   const directory = lockDirectory(scope);
   const lockOwnerPath = ownerPath(scope);
-  const raw = ownerRaw((pid: number) => dependencies.processStartedAt(pid));
+  const raw = ownerRaw(scope, (pid: number) => dependencies.processStartedAt(pid));
+  const contender = requireCurrentLockOwner(parseExistingLockOwner(raw, lockOwnerPath), lockOwnerPath);
   for (;;) {
     const created = tryCreateLock(directory, lockOwnerPath, raw, dependencies);
-    if (created !== null) return created;
+    if (created !== null) return { kind: 'acquired', handle: created };
     const existingRaw = readLockOwnerRaw(lockOwnerPath, dependencies);
     if (existingRaw === null)
       throw new Error(`Watchdog lock ownership is ambiguous at ${lockOwnerPath}: owner file is missing`);
     const existing = parseExistingLockOwner(existingRaw, lockOwnerPath);
     const startedAt = dependencies.processStartedAt(existing.pid);
-    const decision = decideSessionLock(existing, startedAt === existing.startedAt);
+    const decision = decideSessionLock(existing, startedAt === existing.startedAt, {
+      kind: 'lock-owner',
+      contender,
+      currentSessionId
+    });
     if (decision.kind === 'refuse')
       throw new Error(`Issue-master watchdog already owns ${JSON.stringify(decision.owner)}`);
+    if (decision.kind === 'handover') {
+      publishWatchdogHandoverRequest(scope, { contender, incumbentOwnerRaw: existingRaw }, dependencies);
+      return { kind: 'handover', contender, incumbent: decision.incumbent, incumbentRaw: existingRaw };
+    }
     claimReclaimOwnership(directory, raw, dependencies);
     dependencies.beforeConfirmReclaim?.();
     const currentRaw = readLockOwnerRaw(lockOwnerPath, dependencies);
@@ -108,6 +247,59 @@ export function acquireLock(
       throw new Error(`Watchdog lock ownership changed during reclaim at ${lockOwnerPath}`);
     dependencies.removeDirectory(directory);
   }
+}
+
+export function acknowledgeWatchdogHandoverRequest(
+  scope: WatchdogScope,
+  request: { handle: WatchdogLockHandle; currentSessionId: string },
+  dependencies: LockDependencies = defaultLockDependencies()
+): StoredWatchdogHandoverRequest | null {
+  const { handle, currentSessionId } = request;
+  const currentRaw = dependencies.readText(handle.ownerPath);
+  if (currentRaw !== handle.ownerRaw) {
+    throw new WatchdogHandoverProtocolError('Watchdog owner drifted before handover acknowledgement', {
+      ownerPath: handle.ownerPath,
+      expectedOwnerRaw: handle.ownerRaw,
+      observedOwnerRaw: currentRaw
+    });
+  }
+  const requests = readWatchdogHandoverRequests(scope, dependencies);
+  if (requests.length === 0) return null;
+  if (requests.length !== 1)
+    throw new WatchdogHandoverProtocolError('Conflicting watchdog handover claims', {
+      requestCount: requests.length
+    });
+  const stored = requests[0];
+  const incumbent = parseExistingLockOwner(handle.ownerRaw, handle.ownerPath);
+  if (
+    stored.request.incumbentOwnerRaw !== handle.ownerRaw ||
+    incumbent.ownership.kind !== 'session-owned' ||
+    stored.request.contender.workspaceId !== incumbent.workspaceId ||
+    stored.request.contender.paneId !== incumbent.paneId ||
+    stored.request.contender.sessionId === incumbent.ownership.sessionId
+  ) {
+    throw new WatchdogHandoverProtocolError('Watchdog handover identity does not succeed incumbent', {
+      filePath: stored.filePath,
+      contender: JSON.stringify(stored.request.contender),
+      incumbent: JSON.stringify(incumbent)
+    });
+  }
+  validateWatchdogContender(stored.request.contender, currentSessionId, dependencies);
+  dependencies.removeFile(stored.filePath);
+  return stored;
+}
+
+export function cleanupWatchdogHandoverRequest(
+  scope: WatchdogScope,
+  contender: CurrentLockOwner,
+  dependencies: LockDependencies = defaultLockDependencies()
+): void {
+  const identity = watchdogContender(contender);
+  const expected = `handover-${createHash('sha256').update(JSON.stringify(identity)).digest('hex')}.json`;
+  const stored = readWatchdogHandoverRequests(scope, dependencies).find(
+    (request) => path.basename(request.filePath) === expected
+  );
+  if (stored !== undefined) dependencies.removeFile(stored.filePath);
 }
 
 export function releaseLock(

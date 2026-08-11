@@ -6,7 +6,7 @@ import { CommandExecutionError, OrchestratorRefusalError } from './command-bound
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
 import { PairIterationInvariantError } from './dispatch';
 import { benchOnError, benchPairInvariant, errorBenchHolds } from './failure-recovery';
-import type { PairIterationResult, WatchHostOptions } from './iteration-context';
+import type { PairIterationResult, ReconciliationOptions } from './iteration-context';
 import { combinePairIterationResults } from './iteration-context';
 import { targetKey } from './lifecycle-boundary-codec';
 import { adoptPair, autoHoldReason, notifyAutoHold } from './pair-adoption';
@@ -20,7 +20,7 @@ type AutomaticPairOutcome = ReturnType<typeof discoverPairOutcomes>[number];
 export interface AutomaticAdoptionRequest {
   config: IssuesOrchestrator;
   validation: TemplateValidation;
-  options: WatchHostOptions;
+  options: ReconciliationOptions;
   connector: HerdrConnector;
   effects: HostEffects;
   operational: OperationalState;

@@ -18,7 +18,7 @@ import type {
 import type { BenchRecord, PairFile } from './postcondition-policy';
 import { validateTemplates } from './prompt-templates';
 import { createOperationalState } from './reconciliation-scheduler';
-import { templateConfig, transcriptFixtures } from './self-test-fixtures';
+import { emptyComposerFixture, templateConfig, transcriptFixtures } from './self-test-fixtures';
 import { assert, createTestConnector, reconcileRepositoryFixtureOnce } from './test-harness';
 
 function declaredRawFixtures() {
@@ -166,7 +166,7 @@ function declaredRawConnector(state: DeclaredRawState): HerdrConnector {
           { paneId: 'pane-b', rect: { x: 83, y: 1, width: 64, height: 38 } }
         ]
       }),
-    readPane: () => Promise.resolve(''),
+    readPane: () => Promise.resolve(emptyComposerFixture()),
     sendText: (paneId) =>
       Promise.resolve().then(() => {
         state.rawCommands.push(`send-text:${paneId}`);
@@ -205,8 +205,7 @@ export async function runDeclaredRawTransportSelfTest(): Promise<void> {
   );
   assert(
     // Two raw sends: the slot-b-before-implement /clear (in-place for pi) and the prompt.
-    state.rawCommands.join('|') ===
-      'send-text:pane-b|send-keys:pane-b:enter|send-text:pane-b|send-keys:pane-b:enter',
+    state.rawCommands.join('|') === 'send-text:pane-b|send-keys:pane-b:enter|send-text:pane-b|send-keys:pane-b:enter',
     `expected raw pane clear and prompt transport, got ${state.rawCommands.join('|')}`
   );
   assert(
@@ -224,8 +223,7 @@ export async function runDeclaredRawTransportSelfTest(): Promise<void> {
     operational
   });
   assert(
-    state.rawCommands.join('|') ===
-      'send-text:pane-b|send-keys:pane-b:enter|send-text:pane-b|send-keys:pane-b:enter',
+    state.rawCommands.join('|') === 'send-text:pane-b|send-keys:pane-b:enter|send-text:pane-b|send-keys:pane-b:enter',
     `expected pending evidence hold not to resend, got ${state.rawCommands.join('|')}`
   );
 }

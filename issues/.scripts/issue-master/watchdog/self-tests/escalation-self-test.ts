@@ -55,7 +55,15 @@ function unhealthyObservation(
         health: { kind, reasons: [kind === 'ambiguous' ? 'duplicate-tabs' : 'absent'] }
       }
     },
-    driver: { kind: 'absent', coverage: [], cursor: null, pid: null, reason: 'watch-process-missing', runId: null },
+    driver: {
+      kind: 'absent',
+      coverage: [],
+      outcomes: [],
+      cursor: null,
+      pid: null,
+      reason: 'watch-process-missing',
+      runId: null
+    },
     health: { kind, reasons: [`ws:${kind === 'ambiguous' ? 'duplicate-tabs' : 'absent'}`] }
   };
 }

@@ -1,14 +1,21 @@
 #!/usr/bin/env bun
 
 import { artifactTargetKey, type ArtifactRecord } from '../lifecycle';
-import type { ReapCandidate, ReapClass, ReapClassificationRequest, TargetedReapCandidate } from './reap-model';
+import type {
+  ReapCandidate,
+  ReapClass,
+  ReapClassificationRequest,
+  RunStoreReapCandidate,
+  TargetedReapCandidate
+} from './reap-model';
 
 export type { TargetedReapCandidate } from './reap-model';
 
-export interface ReapAction {
-  operation: 'remove-worktree' | 'close-tab' | 'retire-absent';
-  candidate: TargetedReapCandidate;
-}
+export type ReapAction =
+  | { operation: 'remove-worktree'; candidate: TargetedReapCandidate }
+  | { operation: 'close-tab'; candidate: TargetedReapCandidate }
+  | { operation: 'retire-absent'; candidate: TargetedReapCandidate }
+  | { operation: 'clear-run-store'; candidate: RunStoreReapCandidate };
 
 export function classifyReapCandidate(request: ReapClassificationRequest): ReapClass {
   if (!request.readable) return 'UNKNOWN-UNREADABLE';
@@ -21,12 +28,26 @@ function isTargetedArtifactCandidate(candidate: ReapCandidate): candidate is Tar
   return (
     candidate.target !== undefined &&
     candidate.artifact.kind !== 'agent-location' &&
-    candidate.artifact.kind !== 'pair-evidence'
+    candidate.artifact.kind !== 'pair-evidence' &&
+    candidate.artifact.kind !== 'run-store'
   );
+}
+
+// A segment that never decoded to a target key carries no target, so it cannot reach the clear
+// operation at all; the class alone decides the rest, and report mode plans nothing.
+function isRunStoreCandidate(candidate: ReapCandidate): candidate is RunStoreReapCandidate {
+  return candidate.artifact.kind === 'run-store' && candidate.target !== undefined;
+}
+
+function planRunStoreAction(candidate: RunStoreReapCandidate, execute: boolean): ReapAction[] {
+  return execute && candidate.classification === 'ORPHANED-AND-PROVEN'
+    ? [{ operation: 'clear-run-store', candidate }]
+    : [];
 }
 
 export function planReapActions(candidates: ReapCandidate[], execute: boolean): ReapAction[] {
   return candidates.flatMap((candidate): ReapAction[] => {
+    if (isRunStoreCandidate(candidate)) return planRunStoreAction(candidate, execute);
     if (!isTargetedArtifactCandidate(candidate)) return [];
     const targeted = candidate;
     if (candidate.classification === 'RETIRED-RECONCILED') {
@@ -57,6 +78,7 @@ export function provenAbsentHerdrCandidates(
       candidate.target !== undefined &&
       candidate.artifact.kind !== 'agent-location' &&
       candidate.artifact.kind !== 'pair-evidence' &&
+      candidate.artifact.kind !== 'run-store' &&
       (candidate.classification === 'RECORDED-AND-PROVEN' || candidate.classification === 'RETIRED-RECONCILED') &&
       candidate.artifact.kind !== 'worktree' &&
       !isLive(candidate.artifact)
@@ -71,7 +93,8 @@ export function recordedHerdrCandidates(candidates: ReapCandidate[], worktree: R
       artifactTargetKey(candidate.target) === artifactTargetKey(worktree.target) &&
       candidate.artifact.kind !== 'worktree' &&
       candidate.artifact.kind !== 'agent-location' &&
-      candidate.artifact.kind !== 'pair-evidence'
+      candidate.artifact.kind !== 'pair-evidence' &&
+      candidate.artifact.kind !== 'run-store'
   );
 }
 

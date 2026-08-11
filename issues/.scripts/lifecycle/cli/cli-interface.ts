@@ -33,5 +33,26 @@ export const STATUS_WRITE_USAGE =
 export const STATUS_VERDICT_USAGE =
   'Usage: lifecycle.ts status-verdict <slug> <a|b> <merge-ready|not-yet-merge-ready> OR lifecycle.ts status-verdict issue <slug> <a|b> <merge-ready|not-yet-merge-ready> OR lifecycle.ts status-verdict series <series> <leaf> <a|b> <merge-ready|not-yet-merge-ready>';
 
+export const TOKEN_REPORT_USAGE =
+  'Usage: lifecycle.ts token-report --all OR lifecycle.ts token-report <slug> OR lifecycle.ts token-report issue <slug> OR lifecycle.ts token-report series <series> <leaf>';
+
+export const BUDGET_CHECK_USAGE =
+  'Usage: lifecycle.ts budget-check <slug> OR lifecycle.ts budget-check issue <slug> OR lifecycle.ts budget-check series <series> <leaf>';
+
+export const TOKEN_ROLLUP_USAGE =
+  'Usage: lifecycle.ts token-rollup <slug> OR lifecycle.ts token-rollup issue <slug> OR lifecycle.ts token-rollup series <series> <leaf>';
+
+export const PASS_CONTEXT_USAGE =
+  'Usage: lifecycle.ts pass-context <issue <slug>|series <series> <leaf>> [step-key]; the step key defaults to the run status successor';
+
+export const QA_PACKET_USAGE =
+  'Usage: lifecycle.ts qa-packet <slug> OR lifecycle.ts qa-packet issue <slug> OR lifecycle.ts qa-packet series <series> <leaf>';
+
+export const DELTA_VERIFIER_PACKET_USAGE =
+  'Usage: lifecycle.ts delta-verifier-packet <slug> OR lifecycle.ts delta-verifier-packet issue <slug> OR lifecycle.ts delta-verifier-packet series <series> <leaf>';
+
+export const GROUNDING_MANIFEST_USAGE =
+  'Usage: lifecycle.ts grounding-manifest record <issue <slug>|series <series> <leaf>> <planning|implementation> OR lifecycle.ts grounding-manifest clear <issue <slug>|series <series> <leaf>>';
+
 export const ARTIFACT_USAGE =
   'Usage: lifecycle.ts <record-artifact|retire-artifact> issue <slug> <artifact-json> OR lifecycle.ts <record-artifact|retire-artifact> series <series> <leaf> <artifact-json>';

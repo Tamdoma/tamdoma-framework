@@ -46,6 +46,14 @@ import {
   writeYaml
 } from './config-state-codec';
 
+// Every consumer of a leaf artifact needs the directory that holds the phase folders, and a leaf is
+// addressed as either a directory root or a flat marker file. This is the one site that decides it.
+export function artifactRootRepoPath(controlRoot: string, artifactRepoPath: string): string {
+  return fs.statSync(path.join(controlRoot, artifactRepoPath)).isDirectory()
+    ? artifactRepoPath
+    : normalizeRepoPath(path.dirname(artifactRepoPath));
+}
+
 export function collectPhysicalArtifacts(execRoot: string, relDir: string, results: PhysicalArtifact[]): void {
   const absoluteDir = path.join(execRoot, relDir);
   for (const entry of fs.readdirSync(absoluteDir, { withFileTypes: true })) {
@@ -53,7 +61,7 @@ export function collectPhysicalArtifacts(execRoot: string, relDir: string, resul
     if (entry.isDirectory() && parseIssueRootName(entry.name) !== null) {
       throw new Error(`Stray prefixed migration artifact ${repoPath}`);
     }
-    const markerSlug = artifactMarkerSlug(entry.name);
+    const markerSlug = artifactMarkerSlug(entry.name, entry.isDirectory() ? 'directory' : 'file');
     if (markerSlug !== null) {
       results.push({ leaf: markerSlugToLeaf(markerSlug), repoPath, markerSlug });
     }
@@ -94,7 +102,10 @@ export function resolveSeriesLeafArtifact(
   const absolutePath = path.join(execRoot, repoPath);
   if (!fs.existsSync(absolutePath)) throw new Error(`Expected ${series}:${leaf} artifact ${repoPath}`);
 
-  const markerSlug = artifactMarkerSlug(path.basename(repoPath));
+  const markerSlug = artifactMarkerSlug(
+    path.basename(repoPath),
+    fs.statSync(absolutePath).isDirectory() ? 'directory' : 'file'
+  );
   if (markerSlug === null) throw new Error(`Expected marker artifact for ${series}:${leaf}, got ${repoPath}`);
   const artifact = { leaf: markerSlugToLeaf(markerSlug), repoPath, markerSlug };
   assert(artifact.leaf === leaf, `Expected ${series}:${leaf} artifact ${repoPath}, got ${artifact.leaf}`);
@@ -220,6 +231,7 @@ export function writeIssuePhase(execRoot: string, slug: string, to: IssuePhase):
     phase: to,
     created: current.created,
     ...(current.seed_path === undefined ? {} : { seed_path: current.seed_path }),
+    ...(current.phases === undefined ? {} : { phases: current.phases }),
     ...mergeCandidateYamlField(current.merge_candidate)
   });
   const written = parseIssueState(

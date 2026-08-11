@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
 import * as checkpoint from '../../../checkpoint-context-rotation';
+import { configuredImplementationRebuttalGate } from '../../../lifecycle';
 import type { LivenessState } from '../../../issue-master-liveness';
 import * as pairApi from '../../../pair-orchestrator';
 import type {
@@ -12,127 +13,26 @@ import type {
 import { activePairTargetRef } from '../watchdog-contract';
 import * as runtime from '../watchdog-infrastructure';
 import * as policy from '../checkpoint-policy';
+import { pruneSlotMonitorBindings, slotBindingKey } from '../../monitor-epochs';
+import { runSuccessor } from './checkpoint-successor-delivery';
 import {
+  bindSlotSuccessorMonitor,
   coveredByDriver,
   createStateController,
   handleImmediateOpportunity,
   pairMap,
   parsedCheckpointStatus,
   recordFailure,
-  recordNoSuccessor,
+  retireStaleSuccessorMonitor,
   type Opportunity,
   type ProcessingEnvironment,
   type RotationOpportunity,
   type RotationRequest,
   type SlotContext,
-  type SuccessorSubmission,
-  type SuccessorRequest,
   type Target,
   type UsageEvaluation,
   type ClearEvaluation
 } from './checkpoint-processing-state';
-async function submitSuccessor(
-  context: SlotContext,
-  request: SuccessorRequest,
-  action: pairApi.DriveAction
-): Promise<SuccessorSubmission> {
-  const prompt = pairApi.renderDispatchPrompt(
-    action,
-    request.activePair.slots[context.slot].runtime,
-    request.config,
-    context.targetRef
-  );
-  try {
-    const pending = await context.connector.submitPrompt(request.activePair.slots[context.slot], prompt);
-    const started = await context.connector.observeStart(pending);
-    return started.kind === 'started' ? { kind: 'started' } : { kind: 'failed', reason: started.kind };
-  } catch (error) {
-    return {
-      error: error instanceof Error ? error.message : String(error),
-      kind: 'failed',
-      reason: 'successor-send'
-    };
-  }
-}
-async function deliverSuccessor(
-  context: SlotContext,
-  request: SuccessorRequest,
-  qualified: Extract<ReturnType<typeof policy.qualifyCheckpointSuccessor>, { kind: 'deliver' }>
-): Promise<void> {
-  const action = qualified.action;
-  const attempt: checkpoint.CheckpointSuccessorAttempt = { actionId: action.id, semanticKey: action.semanticKey };
-  context.state.replace(
-    checkpoint.recordSuccessorAttempt({
-      attempt,
-      expectedSuccessor: qualified.expected,
-      fingerprint: request.fingerprint,
-      observedRecords: context.observedRecords,
-      replacementSessionId: request.replacementSessionId,
-      scope: context.scope,
-      state: context.state.checkpoint(),
-      threshold: request.threshold,
-      usedTokens: request.usedTokens
-    })
-  );
-  await context.state.commit();
-  const submission = await submitSuccessor(context, request, action);
-  if (submission.kind === 'failed') {
-    await recordFailure(context, {
-      extras: { actionId: action.id, ...(submission.error === undefined ? {} : { error: submission.error }) },
-      fingerprint: request.fingerprint,
-      reason: submission.reason,
-      sessionId: request.replacementSessionId
-    });
-    return;
-  }
-  context.state.replace(
-    checkpoint.recordSuccessorDelivered({
-      attempt,
-      expectedSuccessor: qualified.expected,
-      fingerprint: request.fingerprint,
-      observedRecords: context.observedRecords,
-      replacementSessionId: request.replacementSessionId,
-      scope: context.scope,
-      state: context.state.checkpoint(),
-      threshold: request.threshold,
-      usedTokens: request.usedTokens
-    })
-  );
-  await context.state.commit();
-}
-
-async function runSuccessor(context: SlotContext, request: SuccessorRequest): Promise<void> {
-  const freshStatusRead = context.host.readTargetStatus(context.watchdogScope.controlRoot, context.target);
-  if (freshStatusRead === null) {
-    await recordNoSuccessor(context, request, 'status-absent');
-    return;
-  }
-  const freshStatus = parsedCheckpointStatus(freshStatusRead);
-  const freshArtifacts = pairApi.parseArtifactState(
-    context.host.readArtifacts(context.watchdogScope.controlRoot, context.target),
-    freshStatus
-  );
-  const decision = pairApi.reduceDispatch({
-    artifacts: freshArtifacts,
-    implementationSynthGate: request.config.gates?.implementation_synth ?? 'operator',
-    mergeGate: request.config.gates?.merge,
-    phase: freshStatusRead.phase,
-    rebuttalRounds: request.config.rebuttal_rounds ?? 1,
-    status: freshStatus
-  });
-  const qualified = policy.qualifyCheckpointSuccessor({
-    decision,
-    expected: request.expectedSuccessor,
-    freshPhase: freshStatusRead.phase,
-    slot: context.slot
-  });
-  if (qualified.kind === 'no-successor') {
-    await recordNoSuccessor(context, request, qualified.reason);
-    return;
-  }
-  await deliverSuccessor(context, request, qualified);
-}
-
 function clearedStage(
   context: SlotContext
 ): Extract<checkpoint.CheckpointStage, { kind: 'clear-requested' | 'cleared-with-replacement-session' }> | null {
@@ -180,8 +80,19 @@ async function handleReplacementOpportunity(
         usedTokens: stage.usedTokens
       })
     );
+    bindSlotSuccessorMonitor(context, { expectedSuccessor: stage.expectedSuccessor, replacementSessionId });
     await context.state.commit();
   }
+  const successorRequest = {
+    activePair: context.pair,
+    config,
+    expectedSuccessor: stage.expectedSuccessor,
+    fingerprint: opportunity.fingerprint,
+    replacementSessionId,
+    threshold: stage.threshold,
+    usedTokens: stage.usedTokens
+  };
+  if (await retireStaleSuccessorMonitor(context, successorRequest)) return;
   const activePair =
     opportunity.kind === 'replacement-session'
       ? {
@@ -287,6 +198,7 @@ async function clearCheckpoint(context: SlotContext, request: RotationRequest): 
   const clearResult = await pairApi.clearSlotSession({
     clearCommand,
     connector: context.connector,
+    operational: context.operational,
     pair: context.pair,
     slot: context.slot
   });
@@ -338,6 +250,10 @@ async function adoptAndRunSuccessor(
       usedTokens: request.usedTokens
     })
   );
+  bindSlotSuccessorMonitor(context, {
+    expectedSuccessor: request.expectedSuccessor,
+    replacementSessionId: cleared.replacementSessionId
+  });
   await context.state.commit();
   await runSuccessor(context, {
     activePair: cleared.pair,
@@ -391,6 +307,7 @@ async function handleRotationOpportunity(context: SlotContext, opportunity: Rota
   const initialDecision = pairApi.reduceDispatch({
     artifacts,
     implementationSynthGate: config.gates?.implementation_synth ?? 'operator',
+    implementationRebuttalGate: configuredImplementationRebuttalGate(config),
     mergeGate: config.gates?.merge,
     phase: context.target.phase,
     rebuttalRounds: config.rebuttal_rounds ?? 1,
@@ -473,13 +390,15 @@ export async function processCheckpointCandidates(request: {
   );
   const operational = pairApi.createOperationalState();
   const latestState = await updater.readLatest();
+  const activeScopes = checkpoint.sortCheckpointScopes(
+    activeTargets.flatMap((target) => (['a', 'b'] as const).map((slot) => runtime.checkpointScope(target, slot)))
+  );
   const state = createStateController(
     latestState,
-    checkpoint.pruneCheckpointState(
-      runtime.checkpointTrackerState(latestState),
-      checkpoint.sortCheckpointScopes(
-        activeTargets.flatMap((target) => (['a', 'b'] as const).map((slot) => runtime.checkpointScope(target, slot)))
-      )
+    checkpoint.pruneCheckpointState(runtime.checkpointTrackerState(latestState), activeScopes),
+    pruneSlotMonitorBindings(
+      runtime.monitorEpochState(latestState),
+      activeScopes.map((scope) => slotBindingKey(pairApi.targetKey(scope.target), scope.slot))
     ),
     updater
   );

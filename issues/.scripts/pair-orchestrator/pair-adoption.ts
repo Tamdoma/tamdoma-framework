@@ -316,7 +316,14 @@ export async function adoptPair(
     mergeDriverPairFileUpdate(current, existingPair, proposed)
   );
   emitModelRefreshes({ pair: reconciled, before: existingPair, after: written, effects, operational });
-  return { pair: reconciled, target, status, pairPath, released: pairFileReleased(written), identitySource: 'snapshot' };
+  return {
+    pair: reconciled,
+    target,
+    status,
+    pairPath,
+    released: pairFileReleased(written),
+    identitySource: 'snapshot'
+  };
 }
 
 // pi session identity is transcript-owned: pi self-registration with Herdr can fail after a

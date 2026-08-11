@@ -15,6 +15,7 @@ import { RECOVERY_ACTION_SPECS } from './diagnostics-boundaries';
 import { OPERATOR_DECISION_NECESSITY_STANDARD } from './driver-model';
 import { slotAwareStandardKeys } from './prompt-templates';
 import { ACTION_SPECS } from './reducer-model';
+import { WIP_GUARDED_KEYS } from './wip-policy';
 
 export function renderHelp(): string {
   const configLines = CONSUMED_CONFIG_KEYS.map((entry) => `  ${entry.key.padEnd(32)} ${entry.purpose}`);
@@ -34,6 +35,13 @@ export function renderHelp(): string {
     '       pair-orchestrator.ts adopt-release --pane <id>',
     '       pair-orchestrator.ts pair-bind --pane <id> [target]',
     '       pair-orchestrator.ts park-unpark --pane <id>',
+    '       pair-orchestrator.ts usage-report [--since <iso-date>] [--group-by target,semantic-key,slot,outcome]',
+    '       pair-orchestrator.ts child-registry decide <issue <slug>|series <series> <leaf>> <semantic-step> --fingerprint <digest> --role <bounded-qa|bounded-delta-verifier> [--spawn-capability available|absent]',
+    '       pair-orchestrator.ts child-registry record <issue <slug>|series <series> <leaf>> <semantic-step> --fingerprint <digest> --role <role> --status <live|completed|failed> [--result <pointer>]',
+    '       pair-orchestrator.ts child-registry clear <issue <slug>|series <series> <leaf>>',
+    '       pair-orchestrator.ts footprint refresh <issue <slug>|series <series> <leaf>>  (observes the current working tree)',
+    '       pair-orchestrator.ts footprint <release|clear|show> <issue <slug>|series <series> <leaf>>',
+    '       pair-orchestrator.ts footprint board                                                    (every live footprint and who queues behind whom)',
     '       pair-orchestrator.ts --self-test',
     '       pair-orchestrator.ts --help',
     '',
@@ -51,8 +59,14 @@ export function renderHelp(): string {
     `  text bounds        ${BLOCK_TEXT_MAX_CODEPOINTS} code points at lifecycle write; ${BLOCK_NOTIFICATION_MAX_CODEPOINTS} code points in driver notifications`,
     `  block cap          c_fix_loop_cap per target, per driver run, counted once per unresolved block_id`,
     '',
+    'WIP footprint guard (planning is never queued):',
+    ...WIP_GUARDED_KEYS.map((semanticKey) => `  ${semanticKey}`),
+    '',
     `Template placeholders: ${TEMPLATE_PLACEHOLDERS.map((key) => `{${key}}`).join(', ')}`,
     `Recovery placeholders: ${RECOVERY_TEMPLATE_PLACEHOLDERS.map((key) => `{${key}}`).join(', ')}`,
+    '  {target_path}      repository-relative issue root of the dispatched target: the directory',
+    '                     holding its phase folders, pair.yaml, and run status. Same value as',
+    '                     `lifecycle.ts pair-targets` pairRoot; its last segment is the slug shorthand.',
     '',
     'Named refusal classes:',
     ...refusalLines

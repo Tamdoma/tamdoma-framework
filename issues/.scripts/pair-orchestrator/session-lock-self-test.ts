@@ -13,19 +13,34 @@ import type { MemoryLockStore } from './adoption-self-test';
 import { memoryLockEffects } from './adoption-self-test';
 import type { SnapshotAgent } from './command-boundaries';
 import { CommandExecutionError } from './command-boundaries';
+import type { HostEffects } from './connector-contract';
 import type { CommandResult } from './diagnostics-rendering';
 import { PAIR_ORCHESTRATOR_ENTRY_PATH } from './entry-path';
 import { normalizeFilesystemPath } from './pair-discovery';
 import { templateConfig } from './self-test-fixtures';
+import { runSessionLockHandoverSelfTests } from './session-lock-handover-self-test';
 import {
   acquireSessionLock,
   acquireSessionLockOrRequestWake,
   consumePendingWakeToken,
   createPendingWakeToken,
+  ordinaryWakeRequested,
   releaseSessionLock
 } from './session-lock';
+import type { SessionLockHandle } from './session-lock';
 import { assert, assertRejects, watchSourceSnapshotFixture } from './test-harness';
 import { runWakeHost, watchLifecyclePath, watchMergeDrainPath } from './wake-actions';
+
+async function acquireOperatorLock(effects: HostEffects): Promise<SessionLockHandle> {
+  const result = await acquireSessionLock(effects, {
+    currentSessionId: null,
+    diagnosticsRunId: null,
+    launchOwner: { kind: 'operator-shell-owned' },
+    paneId: effects.paneId
+  });
+  if (result.kind !== 'acquired') throw new Error('Expected operator-owned fixture lock acquisition');
+  return result.handle;
+}
 
 async function runOwnerReclaimSelfTest(root: string): Promise<void> {
   const store: MemoryLockStore = {
@@ -37,13 +52,13 @@ async function runOwnerReclaimSelfTest(root: string): Promise<void> {
     ])
   };
   const firstEffects = memoryLockEffects(root, 101, store);
-  const first = await acquireSessionLock(firstEffects);
+  const first = await acquireOperatorLock(firstEffects);
   await assertRejects(async () => {
-    await acquireSessionLock(memoryLockEffects(root, 202, store));
+    await acquireOperatorLock(memoryLockEffects(root, 202, store));
   }, 'already owns Herdr session');
   store.processStartedAt.delete(101);
   store.processStartedAt.set(202, '2026-07-28T00:00:0202Z');
-  const reclaimed = await acquireSessionLock(memoryLockEffects(root, 202, store));
+  const reclaimed = await acquireOperatorLock(memoryLockEffects(root, 202, store));
   assert(reclaimed.owner.pid === 202, 'expected dead-owner lock reclaim');
   assert(
     !store.directories.has(reclaimed.pendingWakeDirectory),
@@ -60,9 +75,9 @@ async function runPidReuseSelfTest(root: string): Promise<void> {
     files: new Map(),
     processStartedAt: new Map([[303, 'process-start-a']])
   };
-  const original = await acquireSessionLock(memoryLockEffects(root, 303, reuseStore));
+  const original = await acquireOperatorLock(memoryLockEffects(root, 303, reuseStore));
   reuseStore.processStartedAt.set(303, 'process-start-b');
-  const reusedPid = await acquireSessionLock(
+  const reusedPid = await acquireOperatorLock(
     memoryLockEffects(root, 404, {
       ...reuseStore,
       processStartedAt: new Map([...reuseStore.processStartedAt, [404, 'process-start-c']])
@@ -88,7 +103,7 @@ async function runWakeTokenSelfTests(root: string): Promise<void> {
       [502, 'start-502']
     ])
   };
-  const contendedOwner = await acquireSessionLock(memoryLockEffects(root, 501, contendedStore));
+  const contendedOwner = await acquireOperatorLock(memoryLockEffects(root, 501, contendedStore));
   const contended = await acquireSessionLockOrRequestWake(memoryLockEffects(root, 502, contendedStore));
   assert(
     contended.kind === 'contended' && contendedStore.directories.has(contendedOwner.pendingWakeDirectory),
@@ -96,7 +111,8 @@ async function runWakeTokenSelfTests(root: string): Promise<void> {
   );
   await consumePendingWakeToken(contendedOwner.directory, memoryLockEffects(root, 501, contendedStore));
   assert(
-    !contendedStore.directories.has(contendedOwner.pendingWakeDirectory),
+    (await consumePendingWakeToken(contendedOwner.directory, memoryLockEffects(root, 501, contendedStore))).kind ===
+      'none',
     'expected lock owner to drain the pending token'
   );
   await releaseSessionLock(contendedOwner, memoryLockEffects(root, 501, contendedStore));
@@ -106,15 +122,18 @@ async function runWakeTokenSelfTests(root: string): Promise<void> {
     files: new Map(),
     processStartedAt: new Map([[601, 'start-601']])
   };
-  const beforeRelease = await acquireSessionLock(memoryLockEffects(root, 601, beforeReleaseStore));
+  const beforeRelease = await acquireOperatorLock(memoryLockEffects(root, 601, beforeReleaseStore));
   assert(
-    !(await consumePendingWakeToken(beforeRelease.directory, memoryLockEffects(root, 601, beforeReleaseStore))),
+    (await consumePendingWakeToken(beforeRelease.directory, memoryLockEffects(root, 601, beforeReleaseStore))).kind ===
+      'none',
     'expected empty final owner check'
   );
   await createPendingWakeToken(beforeRelease.directory, memoryLockEffects(root, 601, beforeReleaseStore));
   await releaseSessionLock(beforeRelease, memoryLockEffects(root, 601, beforeReleaseStore));
   assert(
-    await consumePendingWakeToken(beforeRelease.directory, memoryLockEffects(root, 601, beforeReleaseStore)),
+    ordinaryWakeRequested(
+      await consumePendingWakeToken(beforeRelease.directory, memoryLockEffects(root, 601, beforeReleaseStore))
+    ),
     'expected token created between empty check and release to survive for post-release recheck'
   );
 
@@ -123,11 +142,13 @@ async function runWakeTokenSelfTests(root: string): Promise<void> {
     files: new Map(),
     processStartedAt: new Map([[701, 'start-701']])
   };
-  const afterRelease = await acquireSessionLock(memoryLockEffects(root, 701, afterReleaseStore));
+  const afterRelease = await acquireOperatorLock(memoryLockEffects(root, 701, afterReleaseStore));
   await releaseSessionLock(afterRelease, memoryLockEffects(root, 701, afterReleaseStore));
   await createPendingWakeToken(afterRelease.directory, memoryLockEffects(root, 701, afterReleaseStore));
   assert(
-    await consumePendingWakeToken(afterRelease.directory, memoryLockEffects(root, 701, afterReleaseStore)),
+    ordinaryWakeRequested(
+      await consumePendingWakeToken(afterRelease.directory, memoryLockEffects(root, 701, afterReleaseStore))
+    ),
     'expected token created between release and post-release recheck to survive'
   );
 }
@@ -156,18 +177,20 @@ async function runLockSchemaSelfTest(root: string): Promise<void> {
     processStartedAt: new Map([[801, 'start-801']])
   };
   const schemaEffects = memoryLockEffects(root, 801, schemaStore);
-  const schemaHandle = await acquireSessionLock(schemaEffects);
+  const schemaHandle = await acquireOperatorLock(schemaEffects);
   const schemaOwnerPath = path.join(schemaHandle.directory, 'owner.json');
   const roundTripped = parseLockOwner(schemaStore.files.get(schemaOwnerPath) ?? '', schemaOwnerPath);
   assert(
-    roundTripped.execRoot === normalizeFilesystemPath(root),
-    `expected the lock owner to record its normalized exec root, got ${JSON.stringify(roundTripped.execRoot)}`
+    roundTripped.execRoot === normalizeFilesystemPath(root) &&
+      roundTripped.paneId === schemaEffects.paneId &&
+      roundTripped.ownership.kind === 'operator-shell-owned',
+    `expected the current operator-owned lock schema, got ${JSON.stringify(roundTripped)}`
   );
   await releaseSessionLock(schemaHandle, schemaEffects);
 
   assert(
-    parseLockOwner(LEGACY_OWNER_JSON, 'legacy-owner').execRoot === null,
-    'expected a pre-exec-root lock to parse with a null exec root instead of throwing'
+    parseLockOwner(LEGACY_OWNER_JSON, 'legacy-owner').ownership.kind === 'legacy',
+    'expected a pre-ownership lock to parse only as legacy instead of throwing'
   );
 }
 
@@ -190,7 +213,7 @@ async function runLegacyLockRolloverSelfTest(root: string): Promise<void> {
   legacyLiveStore.directories.add(legacyIdentity.directory);
   legacyLiveStore.files.set(path.join(legacyIdentity.directory, 'owner.json'), LEGACY_OWNER_JSON);
   await assertRejects(async () => {
-    await acquireSessionLock(legacyLiveEffects);
+    await acquireOperatorLock(legacyLiveEffects);
   }, 'already owns Herdr session');
 
   const legacyDeadStore: MemoryLockStore = {
@@ -201,7 +224,7 @@ async function runLegacyLockRolloverSelfTest(root: string): Promise<void> {
   const legacyDeadEffects = memoryLockEffects(root, 902, legacyDeadStore);
   legacyDeadStore.directories.add(legacyIdentity.directory);
   legacyDeadStore.files.set(path.join(legacyIdentity.directory, 'owner.json'), LEGACY_OWNER_JSON);
-  const upgraded = await acquireSessionLock(legacyDeadEffects);
+  const upgraded = await acquireOperatorLock(legacyDeadEffects);
   const upgradedOwner = parseLockOwner(
     legacyDeadStore.files.get(path.join(upgraded.directory, 'owner.json')) ?? '',
     'upgraded-owner'
@@ -227,8 +250,8 @@ async function runWorkspaceDisjointLockSelfTest(root: string): Promise<void> {
   };
   const effectsA = memoryLockEffects(root, 111, store, 'workspace-a');
   const effectsB = memoryLockEffects(root, 222, store, 'workspace-b');
-  const lockA = await acquireSessionLock(effectsA);
-  const lockB = await acquireSessionLock(effectsB);
+  const lockA = await acquireOperatorLock(effectsA);
+  const lockB = await acquireOperatorLock(effectsB);
   assert(lockA.directory !== lockB.directory, 'expected workspace-scoped lock identities to be disjoint');
   const ownerA = parseLockOwner(store.files.get(path.join(lockA.directory, 'owner.json')) ?? '', 'owner-a');
   const ownerB = parseLockOwner(store.files.get(path.join(lockB.directory, 'owner.json')) ?? '', 'owner-b');
@@ -250,7 +273,9 @@ function runLockEvidenceSelfTest(root: string): void {
     socketPath: 'socket',
     workspaceId: 'workspace-1',
     execRoot: 'D:/repo',
-    diagnosticsRunId: null
+    diagnosticsRunId: null,
+    paneId: 'pane-driver',
+    ownership: { kind: 'operator-shell-owned' }
   };
   const evidenceInputs = (
     readOwner: (ownerPath: string) => string | null,
@@ -272,7 +297,8 @@ function runLockEvidenceSelfTest(root: string): void {
     'expected an unparseable owner file to resolve as unreadable rather than throwing'
   );
   assert(
-    resolveSessionLockEvidence(evidenceInputs(() => LEGACY_OWNER_JSON, LEGACY_OWNER_PROBED_STARTED_AT)).kind === 'legacy',
+    resolveSessionLockEvidence(evidenceInputs(() => LEGACY_OWNER_JSON, LEGACY_OWNER_PROBED_STARTED_AT)).kind ===
+      'legacy',
     'expected a pre-exec-root owner to resolve as legacy lock evidence'
   );
   assert(
@@ -293,7 +319,10 @@ function runLockEvidenceSelfTest(root: string): void {
 }
 
 export async function runLockSelfTests(root: string): Promise<void> {
-  assert(decideSessionLock(undefined, false).kind === 'acquire', 'expected absent lock acquisition');
+  assert(
+    decideSessionLock(undefined, false, { kind: 'reclaim-claimant' }).kind === 'acquire',
+    'expected absent lock acquisition'
+  );
   const owner: LockOwner = {
     pid: 1,
     startedAt: 'start',
@@ -301,10 +330,16 @@ export async function runLockSelfTests(root: string): Promise<void> {
     socketPath: 'socket',
     workspaceId: 'workspace-1',
     execRoot: 'D:/repo',
-    diagnosticsRunId: null
+    diagnosticsRunId: null,
+    paneId: 'pane-driver',
+    ownership: { kind: 'operator-shell-owned' }
   };
-  assert(decideSessionLock(owner, true).kind === 'refuse', 'expected live lock refusal');
-  assert(decideSessionLock(owner, false).kind === 'reclaim', 'expected dead lock reclaim');
+  assert(decideSessionLock(owner, true, { kind: 'reclaim-claimant' }).kind === 'refuse', 'expected live lock refusal');
+  assert(
+    decideSessionLock(owner, false, { kind: 'reclaim-claimant' }).kind === 'reclaim',
+    'expected dead lock reclaim'
+  );
+  await runSessionLockHandoverSelfTests(root);
   await runOwnerReclaimSelfTest(root);
   await runPidReuseSelfTest(root);
   await runWakeTokenSelfTests(root);

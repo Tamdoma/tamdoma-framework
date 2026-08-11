@@ -1,12 +1,7 @@
 #!/usr/bin/env bun
 
-import type {
-  ActivePairTarget,
-  IssuePhase,
-  RUN_STATUS_PROTOCOL,
-  RUN_STATUS_PROTOCOL_V3,
-  RunStatusRecords
-} from '../lifecycle';
+import type { ActivePairTarget, IssuePhase, RunStatusRecords } from '../lifecycle';
+import type { DriverBlockedRunStatusProtocol, DriverUnblockedRunStatusProtocol } from './driver-model';
 import type { SessionSnapshot } from './command-boundaries';
 import {
   BoundaryParseError,
@@ -288,15 +283,17 @@ export interface ParsedBlockedLedger {
   resolutions: ReadonlyMap<string, BlockResolvedEvent>;
 }
 
+// The two driver-side shapes are "carries a blocked ledger" and "does not". A v4 or v5 status lands
+// in whichever one its own records say it is, which is why the protocol unions overlap.
 export interface VersionedV2ParsedRunStatus extends ParsedRunStatusBase {
   kind: 'versioned-v2';
-  protocol: typeof RUN_STATUS_PROTOCOL;
+  protocol: DriverUnblockedRunStatusProtocol;
   records: RunStatusRecords;
 }
 
 export interface VersionedV3ParsedRunStatus extends ParsedRunStatusBase {
   kind: 'versioned-v3';
-  protocol: typeof RUN_STATUS_PROTOCOL_V3;
+  protocol: DriverBlockedRunStatusProtocol;
   records: RunStatusRecords;
   blocked: ParsedBlockedLedger;
 }

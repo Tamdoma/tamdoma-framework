@@ -1,3 +1,3 @@
 #!/usr/bin/env bun
 
-export { runLoop } from './watchdog-loop-runtime';
+export { runLoop, runWatchdogLoop } from './watchdog-loop-runtime';

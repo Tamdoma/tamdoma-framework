@@ -90,6 +90,7 @@ export const fixtureConfigYaml = [
   '  context_ceiling:',
   '    claude: 150000',
   '    pi: 150000',
+  '  context_policy: per-phase',
   '  c_fix_loop_cap: 3',
   ''
 ].join('\n');

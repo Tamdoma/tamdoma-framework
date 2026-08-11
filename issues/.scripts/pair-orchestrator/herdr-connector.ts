@@ -2,18 +2,15 @@
 
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
 import { resolveHerdrBinaryPath } from './connector-contract';
-import { SETTLE_DEBOUNCE_MS, START_OBSERVATION_TIMEOUT_MS } from './driver-model';
+import { SETTLE_DEBOUNCE_MS } from './driver-model';
+import { SETTLE_WINDOWS } from './settle-policy';
 import { observeEnd, observeStart } from './herdr-observations';
+import { layout, notify, sendKeys, sendText, settledRequest } from './herdr-pane-io';
 import {
   type HerdrRuntimeContext,
-  layout,
   listPanes,
-  notify,
   readPane,
-  sendKeys,
-  sendText,
   settleWait,
-  settledRequest,
   snapshot,
   submitPrompt
 } from './herdr-runtime-context';
@@ -25,7 +22,7 @@ export function createHerdrConnector(
     operational,
     settleDebounceMs = SETTLE_DEBOUNCE_MS,
     herdrBinPath = resolveHerdrBinaryPath(process.env),
-    startObservationTimeoutMs = START_OBSERVATION_TIMEOUT_MS
+    startObservationTimeoutMs = SETTLE_WINDOWS['delivery-acknowledgement'].timeoutMs
   ]: [
     string,
     Pick<HostEffects, 'appendText' | 'execute' | 'log' | 'warn' | 'now' | 'sleep' | 'findTranscript'>,
@@ -52,8 +49,7 @@ export function createHerdrConnector(
     sendText: (paneId, text) => sendText(context, paneId, text),
     sendKeys: (paneId, keys) => sendKeys(context, paneId, keys),
     waitForSettled: (paneId, signal, narration) => settleWait(context, settledRequest(paneId, signal, narration)),
-    submitPrompt: (pane, text, signal, narration, expectation) =>
-      submitPrompt(context, { pane, text, signal, narration, expectation }),
+    submitPrompt: (pane, text, options) => submitPrompt(context, { pane, text, ...options }),
     observeStart: (pending, signal, narration) => observeStart(context, pending, { signal, narration }),
     observeEnd: (started, signal, narration) => observeEnd(context, started, { signal, narration }),
     notify: (title, body) => notify(context, title, body)

@@ -118,8 +118,7 @@ async function runExistingMergerSelfTests(root: string): Promise<void> {
   const workspaceScopedMerger = await resolveFakeMerger(root, foreignWorkspace);
 
   assert(
-    workspaceScopedMerger.paneId === 'm' &&
-      !foreignWorkspace.events.some((event) => event.includes('foreign-ws-pane')),
+    workspaceScopedMerger.paneId === 'm' && !foreignWorkspace.events.some((event) => event.includes('foreign-ws-pane')),
     'expected a merger-labeled tab in a foreign workspace at the same control root to be invisible to selection'
   );
 

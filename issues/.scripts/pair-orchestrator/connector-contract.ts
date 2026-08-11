@@ -22,8 +22,8 @@ import type {
   SessionSnapshot
 } from './command-boundaries';
 import { CommandExecutionError } from './command-boundaries';
-import type { DriveActionId } from './diagnostics-boundaries';
-import { RawDeliveryAttemptError, UnsafePromptSurfaceError } from './diagnostics-boundaries';
+import type { ConfiguredPromptKey, DriveActionId } from './diagnostics-boundaries';
+import { DiagnosticsOperationError, RawDeliveryAttemptError, UnsafePromptSurfaceError } from './diagnostics-boundaries';
 import type { CommandResult } from './diagnostics-rendering';
 import { emitNarration, renderFailureNarrationReason, summarizeCommandFailure } from './diagnostics-rendering';
 import type {
@@ -32,6 +32,7 @@ import type {
   CommandFailureNarrationTail,
   DiagnosticsRecord,
   DiagnosticsRun,
+  DecisionOutcomeDiagnosticsRecord,
   DriverNarrationState,
   RuntimeKind,
   Slot
@@ -47,6 +48,7 @@ export interface HostEffects {
   execute(request: CommandRequest): Promise<CommandResult>;
   spawnRelease(request: ReleaseSpawnRequest): Promise<ReleaseLaunch>;
   readText(filePath: string): Promise<string>;
+  listDirectory(directory: string): Promise<readonly string[]>;
   readWatchSources(): Promise<WatchSourceSnapshot>;
   appendText(filePath: string, content: string): Promise<void>;
   fileExists(filePath: string): Promise<boolean>;
@@ -69,6 +71,7 @@ export interface HostEffects {
   temporaryDirectory: string;
   socketPath: string;
   workspaceId: string;
+  paneId: string;
   execRoot: string;
   subscribeControls(controls: WatchControls): () => void;
   log(message: string): void;
@@ -90,6 +93,12 @@ export function paneNarrationContext(pair: string, slot: Slot, action: string): 
   return { pair, slot, target: `${pair}:${slot}`, action };
 }
 
+export interface SubmitPromptOptions {
+  signal?: AbortSignal;
+  narration?: PaneNarrationContext;
+  expectation?: PromptExpectation;
+}
+
 export interface HerdrConnector {
   snapshot(signal?: AbortSignal, narration?: PaneNarrationContext): Promise<SessionSnapshot>;
   listPanes(): Promise<readonly PaneListEntry[]>;
@@ -98,13 +107,7 @@ export interface HerdrConnector {
   sendText(paneId: string, text: string): Promise<void>;
   sendKeys(paneId: string, keys: string): Promise<void>;
   waitForSettled(paneId: string, signal?: AbortSignal, narration?: PaneNarrationContext): Promise<AgentStatus>;
-  submitPrompt(
-    pane: PairPane,
-    text: string,
-    signal?: AbortSignal,
-    narration?: PaneNarrationContext,
-    expectation?: PromptExpectation
-  ): Promise<DeliveredPendingStart>;
+  submitPrompt(pane: PairPane, text: string, options?: SubmitPromptOptions): Promise<DeliveredPendingStart>;
   observeStart(
     pending: DeliveredPendingStart,
     signal?: AbortSignal,
@@ -158,6 +161,27 @@ export async function retryReadOnlyHerdrCommand(
   }
 }
 
+function nonSgrEscapeLength(tail: string): number {
+  const other = /^(\[[0-9;?]*[ -/]*[@-~]|[@-~])/.exec(tail);
+  return other === null ? 1 : other[0].length + 1;
+}
+
+function parseSgrCodes(parameters: string): readonly number[] {
+  return parameters.length === 0 ? [0] : parameters.split(';').map((code) => Number(code));
+}
+
+function faintAfterSgrCodes(codes: readonly number[], initial: boolean): boolean {
+  let faint = initial;
+  for (let position = 0; position < codes.length; position += 1) {
+    const code = codes[position];
+    if (code === 0 || code === 22) faint = false;
+    else if (code === 2) faint = true;
+    else if (code === 38 || code === 48 || code === 58)
+      position += codes[position + 1] === 2 ? 4 : codes[position + 1] === 5 ? 2 : 0;
+  }
+  return faint;
+}
+
 // Claude Code renders history-autosuggest ghost text in the composer with the SGR faint
 // attribute (ESC[2m); genuinely staged operator or driver text never renders faint. An
 // ANSI-formatted pane read therefore lets surface classification ignore suggestions that
@@ -178,18 +202,10 @@ export function stripFaintGhostText(raw: string): string {
     const tail = raw.slice(index + 1);
     const sgr = /^\[([0-9;]*)m/.exec(tail);
     if (sgr === null) {
-      const other = /^(\[[0-9;?]*[ -/]*[@-~]|[@-~])/.exec(tail);
-      index += other === null ? 1 : other[0].length + 1;
+      index += nonSgrEscapeLength(tail);
       continue;
     }
-    const codes = sgr[1].length === 0 ? [0] : sgr[1].split(';').map((code) => Number(code));
-    for (let position = 0; position < codes.length; position += 1) {
-      const code = codes[position];
-      if (code === 0 || code === 22) faint = false;
-      else if (code === 2) faint = true;
-      else if (code === 38 || code === 48 || code === 58)
-        position += codes[position + 1] === 2 ? 4 : codes[position + 1] === 5 ? 2 : 0;
-    }
+    faint = faintAfterSgrCodes(parseSgrCodes(sgr[1]), faint);
     index += sgr[0].length + 1;
   }
   return plain;
@@ -227,6 +243,7 @@ export interface OperationalState {
   paused: boolean;
   inFlight: Map<string, InFlightDescriptor>;
   gateKeys: Map<string, string>;
+  outcomeCounters: Map<string, OutcomeCounter>;
   cFix: Map<string, CFixCounter>;
   blockCounters: Map<string, BlockCounterState>;
   benched: Map<string, BenchRecord>;
@@ -234,8 +251,30 @@ export interface OperationalState {
   autoReleaseLaunchKey: string | null;
   sessionCandidates: Map<string, { sessionId: string; observations: number }>;
   pendingClears: Map<string, string>;
+  // Pane id -> the normalized reset-context command the driver submitted and has not yet seen
+  // acknowledged. A composer still holding exactly that text is the driver's own unacknowledged
+  // submission, not foreign operator input, so prompt-surface preparation may reclaim it.
+  stagedClears: Map<string, string>;
+  // In-flight endpoint key -> the semantic key of the last dispatch that pane settled, so the
+  // execution policy's `contextBoundaryAfter` can be honoured before the pane's next prompt.
+  settledSemanticKeys: Map<string, ConfiguredPromptKey>;
+  // In-flight endpoint key -> the `model|effort` state this driver run last switched that pane to.
+  // A pane the driver has no memory of is switched again rather than assumed: the cost is one extra
+  // switch command per pane per run, and the alternative is a pass silently running on whatever the
+  // pane happened to be left on.
+  paneModels: Map<string, string>;
+  // Target-and-slot keys of the panes that have sat at an operator-gated stall since their last
+  // dispatch, so the pane that resumes one resumes from a reset context instead of a transcript the
+  // operator's decision has already superseded.
+  operatorStalls: Set<string>;
   pendingDeliveries: Map<string, PendingDelivery>;
   narration: DriverNarrationState;
+}
+
+export interface OutcomeCounter {
+  identity: string;
+  count: number;
+  lastEmittedCount: number;
 }
 
 export interface PendingDelivery {
@@ -307,19 +346,22 @@ export function diagnosticsRecordFromFailure(
   };
 }
 
-export async function persistDiagnosticsRecord(
+type DiagnosticsAppendResult =
+  { kind: 'persisted'; reference: string } | { kind: 'disabled' } | { kind: 'failed'; path: string; cause: Error };
+
+async function appendDiagnosticsRecord(
   state: OperationalState,
   effects: Pick<HostEffects, 'appendText' | 'log' | 'warn'>,
   record: DiagnosticsRecord
-): Promise<string> {
+): Promise<DiagnosticsAppendResult> {
   const diagnostics = state.narration.diagnostics;
-  if (diagnostics.kind === 'unavailable') return 'unavailable';
+  if (diagnostics.kind === 'unavailable') return { kind: 'disabled' };
   const reference = `d${diagnostics.nextReferenceNumber}`;
   const persistedRecord: DiagnosticsRecord = { ...record, reference };
   try {
     await effects.appendText(diagnostics.run.filePath, `${JSON.stringify(persistedRecord)}\n`);
     state.narration.diagnostics = { ...diagnostics, nextReferenceNumber: diagnostics.nextReferenceNumber + 1 };
-    return reference;
+    return { kind: 'persisted', reference };
   } catch (error) {
     if (!(error instanceof Error)) throw error;
     state.narration.diagnostics = { kind: 'unavailable', run: diagnostics.run };
@@ -329,8 +371,27 @@ export async function persistDiagnosticsRecord(
       target: 'watch',
       reason: `diagnostics append failed at ${diagnostics.run.filePath}; diag=unavailable`
     });
-    return 'unavailable';
+    return { kind: 'failed', path: diagnostics.run.filePath, cause: error };
   }
+}
+
+export async function persistDiagnosticsRecord(
+  state: OperationalState,
+  effects: Pick<HostEffects, 'appendText' | 'log' | 'warn'>,
+  record: DiagnosticsRecord
+): Promise<string> {
+  const result = await appendDiagnosticsRecord(state, effects, record);
+  return result.kind === 'persisted' ? result.reference : 'unavailable';
+}
+
+export async function persistRequiredOutcome(
+  state: OperationalState,
+  effects: Pick<HostEffects, 'appendText' | 'log' | 'warn'>,
+  record: DecisionOutcomeDiagnosticsRecord
+): Promise<void> {
+  const result = await appendDiagnosticsRecord(state, effects, record);
+  if (result.kind !== 'failed') return;
+  throw new DiagnosticsOperationError('append required outcome', result.path, result.cause);
 }
 
 export function emitCommandFailureNarration(

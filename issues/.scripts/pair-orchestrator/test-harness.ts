@@ -13,6 +13,7 @@ import type { PairPane } from './pair-discovery';
 import type { AdoptedPair, StartedDelivery, SubmittedPrompt } from './postcondition-policy';
 import { benchResumeFingerprintFromAdopted } from './postcondition-policy';
 import { normalizedPromptHead } from './prompt-templates';
+import { emptyComposerFixture } from './self-test-fixtures';
 import type { RepositoryReconciliationRequest, WatchSourceSnapshot } from './reconciliation-contract';
 import { reconcileRepositoryOnce } from './reconciliation-scheduler';
 import type { DriveAction } from './reducer-model';
@@ -49,9 +50,10 @@ export function createTestConnector<T extends Partial<HerdrConnector>>(overrides
     snapshot: (): Promise<never> => unexpected('snapshot'),
     listPanes: (): Promise<never> => unexpected('listPanes'),
     layout: (): Promise<never> => unexpected('layout'),
-    // The pi render settle gate reads every pi pane before dispatch; an idle (non-working)
-    // render is the benign default so fixtures only model the render when they test the gate.
-    readPane: (): Promise<string> => Promise.resolve(''),
+    // The pi render settle gate and the clear-acknowledgement wait both read the pane render; an
+    // idle, empty composer is the benign default so fixtures only model the render when they
+    // test those gates.
+    readPane: (): Promise<string> => Promise.resolve(emptyComposerFixture()),
     sendText: (): Promise<never> => unexpected('sendText'),
     sendKeys: (): Promise<never> => unexpected('sendKeys'),
     waitForSettled: (): Promise<never> => unexpected('waitForSettled'),

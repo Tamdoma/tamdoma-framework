@@ -149,48 +149,11 @@ function assertLiveHostExemption(root: string): void {
     startedAtMs: diagnosticsRunStartedAtMs(hostRunId)
   };
 
-  assert(
-    exemptFromDiagnosticsPruning(path.join(hostDirectory, hostFileName), hostExemption),
-    'expected the live lock owner run file to be exempt from pruning'
-  );
-  assert(
-    !exemptFromDiagnosticsPruning(path.join(hostDirectory, hostFileName), null),
-    'expected no exemption when the lock yields no live owner'
-  );
-  assert(
-    !exemptFromDiagnosticsPruning(path.join(hostDirectory, hostFileName), {
-      runId: null,
-      pid: hostPid + 1,
-      startedAtMs: hostExemption.startedAtMs
-    }),
-    'expected a dead or foreign owner pid to leave its run file prunable'
-  );
-  assert(
-    !exemptFromDiagnosticsPruning(path.join(hostDirectory, hostFileName), {
-      runId: null,
-      pid: hostPid,
-      startedAtMs: diagnosticsRunStartedAtMs('20260730T000000000Z-0000424242')
-    }),
-    'expected a run file older than the live owner start to stay prunable after PID reuse'
-  );
-  // The run id is minted by the supervisor while the lock owner is the worker, so the declared
-  // run id must exempt the file even when the owner pid and start time both disagree with it.
-  const splitExemption: DiagnosticsRunExemption = {
-    runId: hostRunId,
-    pid: hostPid + 1,
-    startedAtMs: hostExemption.startedAtMs + 2
-  };
-  assert(
-    exemptFromDiagnosticsPruning(path.join(hostDirectory, hostFileName), splitExemption),
-    'expected the declared run id to exempt the supervisor-minted run file for a worker lock owner'
-  );
-  assert(
-    !exemptFromDiagnosticsPruning(path.join(hostDirectory, hostFileName), {
-      runId: '20260730T000000000Z-0000424242',
-      pid: hostPid,
-      startedAtMs: hostExemption.startedAtMs
-    }),
-    'expected a foreign declared run id to leave the file prunable despite matching pid evidence'
+  const splitExemption = assertHostExemptionPredicates(
+    path.join(hostDirectory, hostFileName),
+    hostPid,
+    hostRunId,
+    hostExemption
   );
 
   for (let cycle = 0; cycle < 300; cycle += 1) {
@@ -224,6 +187,55 @@ function assertLiveHostExemption(root: string): void {
   );
 }
 
+function assertHostExemptionPredicates(
+  hostFilePath: string,
+  hostPid: number,
+  hostRunId: string,
+  hostExemption: DiagnosticsRunExemption
+): DiagnosticsRunExemption {
+  assert(
+    exemptFromDiagnosticsPruning(hostFilePath, hostExemption),
+    'expected the live lock owner run file to be exempt from pruning'
+  );
+  assert(!exemptFromDiagnosticsPruning(hostFilePath, null), 'expected no exemption when the lock yields no live owner');
+  assert(
+    !exemptFromDiagnosticsPruning(hostFilePath, {
+      runId: null,
+      pid: hostPid + 1,
+      startedAtMs: hostExemption.startedAtMs
+    }),
+    'expected a dead or foreign owner pid to leave its run file prunable'
+  );
+  assert(
+    !exemptFromDiagnosticsPruning(hostFilePath, {
+      runId: null,
+      pid: hostPid,
+      startedAtMs: diagnosticsRunStartedAtMs('20260730T000000000Z-0000424242')
+    }),
+    'expected a run file older than the live owner start to stay prunable after PID reuse'
+  );
+  // The run id is minted by the supervisor while the lock owner is the worker, so the declared
+  // run id must exempt the file even when the owner pid and start time both disagree with it.
+  const splitExemption: DiagnosticsRunExemption = {
+    runId: hostRunId,
+    pid: hostPid + 1,
+    startedAtMs: hostExemption.startedAtMs + 2
+  };
+  assert(
+    exemptFromDiagnosticsPruning(hostFilePath, splitExemption),
+    'expected the declared run id to exempt the supervisor-minted run file for a worker lock owner'
+  );
+  assert(
+    !exemptFromDiagnosticsPruning(hostFilePath, {
+      runId: '20260730T000000000Z-0000424242',
+      pid: hostPid,
+      startedAtMs: hostExemption.startedAtMs
+    }),
+    'expected a foreign declared run id to leave the file prunable despite matching pid evidence'
+  );
+  return splitExemption;
+}
+
 // The exemption probe spawns a subprocess, so it must resolve once per initialization rather than
 // once per deletion candidate.
 function assertExemptionResolution(root: string, retentionTimestamp: string): void {
@@ -240,7 +252,9 @@ function assertExemptionResolution(root: string, retentionTimestamp: string): vo
     socketPath: probeIdentity.socketPath,
     workspaceId: 'workspace-1',
     execRoot: normalizeFilesystemPath(probeExecRoot),
-    diagnosticsRunId: `${retentionTimestamp}-0000700000`
+    diagnosticsRunId: `${retentionTimestamp}-0000700000`,
+    paneId: 'pane-driver',
+    ownership: { kind: 'operator-shell-owned' }
   };
   fs.writeFileSync(path.join(probeIdentity.directory, 'owner.json'), `${JSON.stringify(probeOwner)}\n`, 'utf8');
   fs.mkdirSync(diagnosticsRunDirectory(probeExecRoot, 'workspace-1'), { recursive: true });

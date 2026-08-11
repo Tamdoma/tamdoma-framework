@@ -43,7 +43,7 @@ function unreachableRuntimeEffects(): ReapRuntimeEffects {
   };
   return {
     readHerdr: fail,
-    execution: { removeWorktree: fail, closeTab: fail, readHerdr: fail, retire: fail }
+    execution: { removeWorktree: fail, closeTab: fail, readHerdr: fail, retire: fail, clearRunStore: fail }
   };
 }
 
@@ -234,6 +234,9 @@ function finalizeRuntimeEffects(
     retire: (candidate) => {
       counts.retirements += 1;
       retireArtifact({ execRoot: root, target: candidate.target, artifact: candidate.artifact });
+    },
+    clearRunStore: () => {
+      throw new Error('post-FINALIZE reap fixture has no recovery packet residue');
     }
   };
   return { readHerdr: () => live, execution };

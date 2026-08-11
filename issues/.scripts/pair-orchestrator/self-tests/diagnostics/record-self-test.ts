@@ -14,6 +14,7 @@ import {
 import type {
   BenchCoverageBenchDiagnosticsRecord,
   BenchCoverageResumeDiagnosticsRecord,
+  DecisionOutcomeDiagnosticsRecord,
   PairInvariantDiagnosticsRecord
 } from '../../driver-model';
 import type { PairInvariantBenchContext } from '../../failure-recovery';
@@ -23,7 +24,11 @@ import {
   benchCoverageChanged,
   benchResumePolicy,
   diagnosticsRecordFromBenchCoverage,
-  emitBenchCoverageDiagnostics
+  emitBenchCoverageDiagnostics,
+  emitDispatchStartedOutcome,
+  emitSuppressedOutcome,
+  MAX_OUTCOME_REPEAT_GAP,
+  shouldEmitOutcomeCount
 } from '../../iteration-context';
 import { emitOperationalNarration } from '../../narration';
 import { discoverPairs, parseSnapshotEnvelope } from '../../pair-discovery';
@@ -42,7 +47,79 @@ export async function runRecordDiagnosticsSelfTests(shared: DiagnosticsSelfTestC
   assertRejectedDiagnostics(parsedRecord, invariant.invariantRecord, coverage.benchCoverageRecord);
   assertBenchCoveragePolicies(coverage.diagnosticsPair, coverage.benchKey);
   await assertBenchCoverageNarration(shared.run, coverage.diagnosticsPair, coverage.benchKey);
+  await assertDecisionOutcomeDiagnostics(shared.run, coverage.diagnosticsPair, shared.diagnosticsPath);
   return { ...coverage, ...invariant, parsedRecord };
+}
+
+async function assertDecisionOutcomeDiagnostics(
+  run: DiagnosticsSelfTestContext['run'],
+  diagnosticsPair: ReturnType<typeof discoverPairs>[number],
+  diagnosticsPath: string
+): Promise<void> {
+  const adopted = adoptedPairFixture(diagnosticsPair, 'I-ready', statusFixture('implementation.execute'));
+  const state = createOperationalState({ kind: 'available', run, nextReferenceNumber: 1 });
+  const appends: string[] = [];
+  const effects = {
+    appendText: (_filePath: string, content: string): Promise<void> => {
+      appends.push(content.trim());
+      return Promise.resolve();
+    },
+    log: (): void => undefined,
+    warn: (): void => undefined,
+    now: (): string => '2026-07-30T00:00:07.000Z'
+  };
+  for (let count = 1; count <= 65; count += 1) {
+    await emitSuppressedOutcome(state, effects, {
+      adopted,
+      phase: 'I-ready',
+      nextStep: 'implementation.execute',
+      exitClass: 'owned-pending',
+      reason: 'owned-pending',
+      classification: 'idle'
+    });
+  }
+  const suppressionCounts = appends.map((raw) => {
+    const record = parseDiagnosticsRecord(raw, diagnosticsPath);
+    assert('kind' in record && record.kind === 'decision-outcome', 'expected decision outcome parsing');
+    return record.repeatCount;
+  });
+  assert(
+    suppressionCounts.join('|') === '1|2|4|8|16|32|64',
+    `expected bounded outcome cadence, got ${suppressionCounts.join('|')}`
+  );
+  assert(MAX_OUTCOME_REPEAT_GAP * 9 < 512, 'expected nine-pair repeat gap to fit the diagnostics window');
+  assert(shouldEmitOutcomeCount(64, 32) && !shouldEmitOutcomeCount(63, 32), 'expected fixed repeat gap cadence');
+
+  await emitDispatchStartedOutcome(state, effects, {
+    adopted,
+    phase: 'I-ready',
+    nextStep: 'implementation.execute',
+    exitClass: 'dispatch-started',
+    action: { kind: 'standard', id: 'implementation-execute', slot: 'b', semanticKey: 'implementation_execute' },
+    startEvidence: 'observed-start'
+  });
+  const started = parseDiagnosticsRecord(appends.at(-1) ?? '', diagnosticsPath);
+  assert(
+    'kind' in started &&
+      started.kind === 'decision-outcome' &&
+      started.outcome === 'dispatch-started' &&
+      started.repeatCount === 1,
+    'expected dispatch and suppression counters to remain separate'
+  );
+
+  await emitSuppressedOutcome(state, effects, {
+    adopted,
+    phase: 'I-ready',
+    nextStep: 'implementation.execute',
+    exitClass: 'reanchor',
+    reason: 'reanchor',
+    classification: 'idle'
+  });
+  const reset = parseDiagnosticsRecord(appends.at(-1) ?? '', diagnosticsPath) as DecisionOutcomeDiagnosticsRecord;
+  assert(reset.outcome === 'suppressed' && reset.repeatCount === 1, 'expected identity changes to reset one class');
+  assert(state.outcomeCounters.size === 2, 'expected at most two outcome counters for one target');
+
+  assertDiagnosticsRecordRejected(JSON.stringify({ ...reset, extra: true }), 'unexpected key(s): extra');
 }
 
 function assertCommandDiagnostics(root: string, diagnosticsPath: string) {
@@ -124,7 +201,11 @@ function assertInvariantDiagnostics(diagnosticsPath: string) {
 }
 
 function assertCoverageDiagnostics(diagnosticsPath: string) {
-  const diagnosticsPair = discoverPairs(parseSnapshotEnvelope(JSON.stringify(snapshotFixture())), 'D:\\repo', 'workspace-1')[0];
+  const diagnosticsPair = discoverPairs(
+    parseSnapshotEnvelope(JSON.stringify(snapshotFixture())),
+    'D:\\repo',
+    'workspace-1'
+  )[0];
 
   const diagnosticsArtifacts = parseArtifactState(baseArtifactSources(), statusFixture('implementation.execute'));
 
@@ -197,7 +278,7 @@ function assertRejectedDiagnostics(
 
   assertDiagnosticsRecordRejected(
     JSON.stringify({ ...invariantRecord, kind: 'command' }),
-    'expected one of pair-invariant, bench, resume'
+    'expected one of pair-invariant, bench, resume, handover-waiting, handover-acknowledged, handover-stalled, decision-outcome'
   );
 
   assertDiagnosticsRecordRejected(JSON.stringify({ ...invariantRecord, argv: ['herdr'] }), 'unexpected key(s): argv');
@@ -250,7 +331,7 @@ function assertBenchCoveragePolicies(
     benchResumePolicy({ ...cooldownBench, retries: 1 }) === 'state-change-only',
     'expected exhausted retry coverage classification'
   );
-
+  assertErrorBenchCoveragePolicies(cooldownBench, pendingOwnerAction);
   assert(benchCoverageChanged(undefined, cooldownBench), 'expected the first bench coverage event to emit');
 
   assert(!benchCoverageChanged(cooldownBench, { ...cooldownBench }), 'expected unchanged bench coverage not to emit');
@@ -280,6 +361,22 @@ function assertBenchCoveragePolicies(
   assert(
     changedBenchCoverage.benchStateKeyFingerprint === fingerprintBenchStateKey(changedBenchKey),
     'expected changed bench coverage to carry the current key fingerprint'
+  );
+}
+
+function assertErrorBenchCoveragePolicies(cooldownBench: BenchRecord, pendingOwnerAction: DriveAction): void {
+  const errorBench = { ...cooldownBench, kind: 'error' as const };
+  assert(
+    benchResumePolicy(errorBench) === 'cooldown-retry',
+    'expected unspent retryable error benches to emit cooldown-retry coverage'
+  );
+  assert(
+    benchResumePolicy({ ...errorBench, retries: 1 }) === 'state-change-only',
+    'expected spent retryable error benches to emit state-change-only coverage'
+  );
+  assert(
+    benchResumePolicy({ ...errorBench, owner: pendingOwnerAction }) === 'pending-owner',
+    'expected owner precedence for retryable error bench coverage'
   );
 }
 

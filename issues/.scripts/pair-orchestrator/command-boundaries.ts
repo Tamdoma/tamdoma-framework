@@ -2,6 +2,7 @@
 
 import type { CommandFailureClass, JsonObject, JsonValue, RuntimeKind } from './driver-model';
 import { RECOVERY_TEMPLATE_PLACEHOLDER } from './driver-model';
+import type { HandoverContender } from './session-lock-contract';
 
 export const CONSUMED_CONFIG_KEYS = [
   { key: 'enabled', purpose: 'durable watch-loop kill switch' },
@@ -9,12 +10,24 @@ export const CONSUMED_CONFIG_KEYS = [
   { key: 'gates.implementation_synth', purpose: 'conditional faithful-synthesis authorization' },
   { key: 'gates.merge', purpose: 'merge release notice or auto-drain policy' },
   { key: 'prompts', purpose: 'semantic prompt templates' },
-  { key: 'grammar', purpose: 'runtime invocation and clear commands' },
+  { key: 'grammar', purpose: 'runtime invocation, clear, and model/effort switch commands' },
+  { key: 'steps', purpose: 'per-step, per-slot model class and effort overrides' },
+  { key: 'model_classes', purpose: 'per-runtime capability-class to concrete-model adapter' },
+  { key: 'model_routing', purpose: 'shadow | mechanical | standard | all rollout tier' },
   { key: 'context_ceiling', purpose: 'per-runtime context ceilings' },
+  { key: 'context_policy', purpose: 'per-step | per-phase | ceiling-only context reset cadence' },
   { key: 'c_fix_loop_cap', purpose: 'per-driver-run repair cap' }
 ] as const;
 
 export const TEMPLATE_PLACEHOLDERS = ['skill', 'phase_folder', 'slot', 'target_path'] as const;
+
+// The switch grammars carry exactly one value each: the concrete model the class resolved to, and
+// the reasoning effort the step asked for. They are not prompt templates and share no placeholders
+// with them, so a `{skill}` in a switch command is a config error rather than a silent no-op.
+export const GRAMMAR_SWITCH_PLACEHOLDERS = {
+  model_command: 'model',
+  effort_command: 'effort'
+} as const;
 
 export type TemplatePlaceholder = (typeof TEMPLATE_PLACEHOLDERS)[number];
 
@@ -34,6 +47,7 @@ export const REFUSAL_CLASSES = [
   'no-binding',
   'ambiguous-binding',
   'grammar-missing',
+  'model-class-missing',
   'skill-missing',
   'slot-marker-missing',
   'slot-grammar-slotless',
@@ -149,6 +163,20 @@ export function optional(record: JsonObject, key: string): JsonValue | undefined
   return record[key];
 }
 
+export function parseHandoverContender(value: JsonValue, source: string): HandoverContender {
+  const record = asObject(value, source);
+  assertExactKeys(record, ['sessionId', 'pid', 'startedAt', 'workspaceId', 'paneId'], source);
+  const pid = asNumber(required(record, 'pid', source), `${source}.pid`);
+  if (!Number.isInteger(pid) || pid <= 0) throw new BoundaryParseError('handover', source, `invalid pid ${pid}`);
+  return {
+    sessionId: asString(required(record, 'sessionId', source), `${source}.sessionId`),
+    pid,
+    startedAt: asString(required(record, 'startedAt', source), `${source}.startedAt`),
+    workspaceId: asString(required(record, 'workspaceId', source), `${source}.workspaceId`),
+    paneId: asString(required(record, 'paneId', source), `${source}.paneId`)
+  };
+}
+
 export function assertExactKeys(record: JsonObject, keys: readonly string[], field: string): void {
   const unexpected = Object.keys(record).filter((key) => !keys.includes(key));
   if (unexpected.length > 0) {
@@ -205,6 +233,18 @@ export interface SessionSnapshot {
   paneIds: readonly string[];
   protocol: number;
   version: string;
+}
+
+export function selectSnapshotSession(snapshot: SessionSnapshot, workspaceId: string, paneId: string): string {
+  const candidates = snapshot.agents.filter((agent) => agent.workspaceId === workspaceId && agent.paneId === paneId);
+  if (candidates.length !== 1) {
+    throw new BoundaryParseError(
+      'snapshot',
+      'agent_session',
+      `expected one current session for ${JSON.stringify({ workspaceId, paneId })}, found ${candidates.length}`
+    );
+  }
+  return candidates[0].sessionId;
 }
 
 export interface PaneListEntry {

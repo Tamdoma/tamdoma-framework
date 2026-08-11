@@ -13,14 +13,31 @@ import type {
   RunStatusToken
 } from './lifecycle-model';
 import { ISSUE_PHASES } from './lifecycle-model';
-import type { JsonYamlMap, JsonYamlValue, RunStatusRecordKey, WorkflowRunStatusRecordKey } from './run-status-model';
-import { RUN_STATUS_RECORD_VALUE_OPTIONS, RUN_STATUS_WORKFLOW_RECORD_VALUE_OPTIONS } from './run-status-model';
+import type {
+  JsonYamlMap,
+  JsonYamlValue,
+  RunStatusRecordKey,
+  RunStatusRecords,
+  WorkflowRunStatusRecordKey
+} from './run-status-model';
+import {
+  RUN_STATUS_RECORD_VALUE_OPTIONS,
+  RUN_STATUS_V4_ONLY_RECORD_KEYS,
+  RUN_STATUS_V5_ONLY_RECORD_KEYS,
+  RUN_STATUS_WORKFLOW_RECORD_VALUE_OPTIONS
+} from './run-status-model';
 
 export const legalRunStatusSuccessors: Record<IssuePhase, readonly RunStatusToken[]> = {
   'P-draft': [
     'park.hold',
     'park.release',
     'operator.answers.wait',
+    'unified.position.a',
+    'unified.position.b',
+    'unified.rebuttal.a',
+    'unified.rebuttal.b',
+    'unified.escalation.classify',
+    'unified.synthesize',
     'planning.position.a',
     'planning.position.b',
     'planning.rebuttal.round1.a',
@@ -33,6 +50,10 @@ export const legalRunStatusSuccessors: Record<IssuePhase, readonly RunStatusToke
   ],
   'P-synth': [
     'operator.answers.wait',
+    'unified.rebuttal.a',
+    'unified.rebuttal.b',
+    'unified.escalation.classify',
+    'unified.synthesize',
     'planning.rebuttal.round2.classify',
     'planning.rebuttal.round2.a',
     'planning.rebuttal.round2.b',
@@ -45,6 +66,7 @@ export const legalRunStatusSuccessors: Record<IssuePhase, readonly RunStatusToke
     'operator.answers.wait',
     'implementation.position.a',
     'implementation.position.b',
+    'implementation.rebuttal.round1.classify',
     'implementation.rebuttal.round1.a',
     'implementation.rebuttal.round1.b',
     'implementation.rebuttal.round2.classify',
@@ -56,9 +78,11 @@ export const legalRunStatusSuccessors: Record<IssuePhase, readonly RunStatusToke
   ],
   'I-synth': [
     'operator.answers.wait',
+    'unified.synthesize',
     'planning.synthesize',
     'implementation.position.a',
     'implementation.position.b',
+    'implementation.rebuttal.round1.classify',
     'implementation.rebuttal.round1.a',
     'implementation.rebuttal.round1.b',
     'implementation.rebuttal.round2.classify',
@@ -122,7 +146,29 @@ export const RUN_STATUS_WORKFLOW_RECORD_KEYS = Object.keys(
   RUN_STATUS_WORKFLOW_RECORD_VALUE_OPTIONS
 ) as WorkflowRunStatusRecordKey[];
 
+// The record vocabulary a v4 file may carry: everything except the unified-lane keys. The protocol
+// field is the single place a reader learns which vocabulary applies, so a v5-only key inside a v4
+// file is malformed rather than tolerated.
+export const RUN_STATUS_PRE_V5_RECORD_KEYS = RUN_STATUS_RECORD_KEYS.filter(
+  (key): boolean => !(RUN_STATUS_V5_ONLY_RECORD_KEYS as readonly string[]).includes(key)
+);
+
+// The same rule one version down: a v2 or v3 file may carry neither the v4 nor the v5 vocabulary.
+export const RUN_STATUS_PRE_V4_RECORD_KEYS = RUN_STATUS_PRE_V5_RECORD_KEYS.filter(
+  (key): boolean => !(RUN_STATUS_V4_ONLY_RECORD_KEYS as readonly string[]).includes(key)
+);
+
+export function requiresRunStatusV4(records: RunStatusRecords): boolean {
+  return RUN_STATUS_V4_ONLY_RECORD_KEYS.some((key) => records[key] !== undefined);
+}
+
+export function requiresRunStatusV5(records: RunStatusRecords): boolean {
+  return RUN_STATUS_V5_ONLY_RECORD_KEYS.some((key) => records[key] !== undefined);
+}
+
 export type RunStatusParallelStageKey =
+  | 'unified.position'
+  | 'unified.rebuttal'
   | 'planning.position'
   | 'planning.rebuttal.round1'
   | 'planning.rebuttal.round2'
@@ -137,6 +183,16 @@ export interface RunStatusParallelStage {
 }
 
 export const RUN_STATUS_PARALLEL_STAGES: readonly RunStatusParallelStage[] = [
+  {
+    key: 'unified.position',
+    keys: ['unified.position.a', 'unified.position.b'],
+    joinedSuccessor: 'unified.rebuttal.a'
+  },
+  {
+    key: 'unified.rebuttal',
+    keys: ['unified.rebuttal.a', 'unified.rebuttal.b'],
+    joinedSuccessor: 'unified.escalation.classify'
+  },
   {
     key: 'planning.position',
     keys: ['planning.position.a', 'planning.position.b'],
@@ -176,6 +232,23 @@ export interface RunStatusClassificationStage {
 }
 
 export const RUN_STATUS_CLASSIFICATION_STAGES: readonly RunStatusClassificationStage[] = [
+  // The W8 escalation gate. `required` hands the debate to the split lane: the unified positions and
+  // their one rebuttal round are the planning debate, so the split lane resumes at the planning
+  // synthesis (or at its round-2 classification when a second round is configured — see
+  // `classificationStageRequiredSuccessor`) and runs on unchanged from there, operator planning gate
+  // and fidelity audit included. `not-required` continues into the one combined synthesis.
+  {
+    key: 'unified.escalation.classify',
+    requiredSuccessor: 'planning.synthesize',
+    notRequiredSuccessor: 'unified.synthesize'
+  },
+  // The implementation rebuttal gate. `not-required` skips round 1 — and with it round 2, which
+  // only ever follows round 1 — straight to synthesis; `required` runs the round as configured.
+  {
+    key: 'implementation.rebuttal.round1.classify',
+    requiredSuccessor: 'implementation.rebuttal.round1.a',
+    notRequiredSuccessor: 'implementation.synthesize'
+  },
   {
     key: 'planning.rebuttal.round2.classify',
     requiredSuccessor: 'planning.rebuttal.round2.a',
@@ -204,6 +277,7 @@ export const FIDELITY_AND_EXECUTION_RECORD_KEYS = [
 export const IMPLEMENTATION_RECORD_KEYS = [
   'implementation.position.a',
   'implementation.position.b',
+  'implementation.rebuttal.round1.classify',
   'implementation.rebuttal.round1.a',
   'implementation.rebuttal.round1.b',
   'implementation.rebuttal.round2.classify',
@@ -213,13 +287,17 @@ export const IMPLEMENTATION_RECORD_KEYS = [
   ...FIDELITY_AND_EXECUTION_RECORD_KEYS
 ] as const;
 
+// Cut points into the list above, in its own order. `run-status-self-test.ts` pins each one to the
+// key it must start at, so an inserted key fails the test rather than silently shifting a rule.
 export const IMPLEMENTATION_AFTER_POSITION_KEYS = IMPLEMENTATION_RECORD_KEYS.slice(2);
 
-export const IMPLEMENTATION_AFTER_ROUND_ONE_KEYS = IMPLEMENTATION_RECORD_KEYS.slice(4);
+export const IMPLEMENTATION_AFTER_REBUTTAL_GATE_KEYS = IMPLEMENTATION_RECORD_KEYS.slice(3);
 
-export const IMPLEMENTATION_AFTER_CLASSIFICATION_KEYS = IMPLEMENTATION_RECORD_KEYS.slice(5);
+export const IMPLEMENTATION_AFTER_ROUND_ONE_KEYS = IMPLEMENTATION_RECORD_KEYS.slice(5);
 
-export const IMPLEMENTATION_AFTER_ROUND_TWO_KEYS = IMPLEMENTATION_RECORD_KEYS.slice(7);
+export const IMPLEMENTATION_AFTER_CLASSIFICATION_KEYS = IMPLEMENTATION_RECORD_KEYS.slice(6);
+
+export const IMPLEMENTATION_AFTER_ROUND_TWO_KEYS = IMPLEMENTATION_RECORD_KEYS.slice(8);
 
 export const PLANNING_AFTER_POSITION_KEYS = [
   'planning.rebuttal.round1.a',
@@ -230,6 +308,26 @@ export const PLANNING_AFTER_POSITION_KEYS = [
   'planning.synthesize',
   ...IMPLEMENTATION_RECORD_KEYS
 ] as const;
+
+// The unified lane can hand off to the split one at its escalation gate, so re-running a unified
+// step invalidates the split continuation as well as the unified one. `PLANNING_AFTER_POSITION_KEYS`
+// already carries every planning and implementation key, which is exactly that continuation.
+export const UNIFIED_RECORD_KEYS = [
+  'unified.position.a',
+  'unified.position.b',
+  'unified.rebuttal.a',
+  'unified.rebuttal.b',
+  'unified.escalation.classify',
+  'unified.synthesize',
+  ...PLANNING_AFTER_POSITION_KEYS
+] as const;
+
+// Cut points into the list above, in its own order, pinned by `run-status-self-test.ts`.
+export const UNIFIED_AFTER_POSITION_KEYS = UNIFIED_RECORD_KEYS.slice(2);
+
+export const UNIFIED_AFTER_REBUTTAL_KEYS = UNIFIED_RECORD_KEYS.slice(4);
+
+export const UNIFIED_AFTER_CLASSIFICATION_KEYS = UNIFIED_RECORD_KEYS.slice(5);
 
 export const PLANNING_AFTER_ROUND_ONE_KEYS = PLANNING_AFTER_POSITION_KEYS.slice(2);
 
@@ -245,6 +343,14 @@ export function invalidationRule(
 }
 
 export const RUN_STATUS_RECORD_INVALIDATION_RULES: Record<WorkflowRunStatusRecordKey, RunStatusInvalidationRule> = {
+  'unified.position.a': invalidationRule(UNIFIED_AFTER_POSITION_KEYS, true),
+  'unified.position.b': invalidationRule(UNIFIED_AFTER_POSITION_KEYS, true),
+  'unified.rebuttal.a': invalidationRule(UNIFIED_AFTER_REBUTTAL_KEYS, true),
+  'unified.rebuttal.b': invalidationRule(UNIFIED_AFTER_REBUTTAL_KEYS, true),
+  'unified.escalation.classify': invalidationRule(UNIFIED_AFTER_CLASSIFICATION_KEYS, true),
+  // The one combined brief is what execution and review ran against, so a re-synthesis invalidates
+  // both, exactly as `implementation.synthesize` does in the split lane.
+  'unified.synthesize': invalidationRule(FIDELITY_AND_EXECUTION_RECORD_KEYS, true),
   'planning.position.a': invalidationRule(PLANNING_AFTER_POSITION_KEYS),
   'planning.position.b': invalidationRule(PLANNING_AFTER_POSITION_KEYS),
   'planning.rebuttal.round1.a': invalidationRule(PLANNING_AFTER_ROUND_ONE_KEYS),
@@ -255,6 +361,7 @@ export const RUN_STATUS_RECORD_INVALIDATION_RULES: Record<WorkflowRunStatusRecor
   'planning.synthesize': invalidationRule(IMPLEMENTATION_RECORD_KEYS, true),
   'implementation.position.a': invalidationRule(IMPLEMENTATION_AFTER_POSITION_KEYS),
   'implementation.position.b': invalidationRule(IMPLEMENTATION_AFTER_POSITION_KEYS),
+  'implementation.rebuttal.round1.classify': invalidationRule(IMPLEMENTATION_AFTER_REBUTTAL_GATE_KEYS),
   'implementation.rebuttal.round1.a': invalidationRule(IMPLEMENTATION_AFTER_ROUND_ONE_KEYS),
   'implementation.rebuttal.round1.b': invalidationRule(IMPLEMENTATION_AFTER_ROUND_ONE_KEYS),
   'implementation.rebuttal.round2.classify': invalidationRule(IMPLEMENTATION_AFTER_CLASSIFICATION_KEYS),
@@ -286,7 +393,11 @@ export class YamlContentError extends Error {
 
 export const allowedTransitions: Record<IssuePhase, IssuePhase[]> = {
   'P-draft': ['P-synth'],
-  'P-synth': ['I-draft'],
+  // `I-synth` is the unified lane's exit: one combined synthesis replaces the planning approval and
+  // the whole implementation debate, so the issue lands where a split issue lands after its
+  // implementation synthesis. Nothing else may take that edge — reaching it needs a `unified.*`
+  // record, which only the unified lane writes.
+  'P-synth': ['I-draft', 'I-synth'],
   'I-draft': ['I-synth'],
   'I-synth': ['I-ready'],
   'I-ready': ['C-ready'],

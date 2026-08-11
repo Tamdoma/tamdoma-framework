@@ -34,7 +34,7 @@ import {
   renderOperatorReleaseNotice,
   runIteration
 } from './reconciliation-contract';
-import { consumePendingWakeToken } from './session-lock';
+import { consumePendingWakeToken, ordinaryWakeRequested } from './session-lock';
 
 async function notifyWakeFailure(root: string, error: Error, connector: HerdrConnector): Promise<void> {
   if (!(
@@ -282,9 +282,10 @@ export async function waitForReconciliationsOrWake(
 ): Promise<'wake' | 'drained'> {
   for (;;) {
     const active = [...schedulers].flatMap((scheduler) => [...scheduler.registry.values()]);
-    if (active.length === 0) return (await consumePendingWakeToken(lockDirectory, effects)) ? 'wake' : 'drained';
+    if (active.length === 0)
+      return ordinaryWakeRequested(await consumePendingWakeToken(lockDirectory, effects)) ? 'wake' : 'drained';
     await Promise.race([...active, effects.sleep(WATCH_POLL_MS)]);
-    if (await consumePendingWakeToken(lockDirectory, effects)) return 'wake';
+    if (ordinaryWakeRequested(await consumePendingWakeToken(lockDirectory, effects))) return 'wake';
   }
 }
 
@@ -313,7 +314,7 @@ export async function resumeWithFlag(
 export function createDriverNarrationState(
   diagnostics: DiagnosticsState = { kind: 'unavailable', run: null }
 ): DriverNarrationState {
-  return { diagnostics, failureTails: new Map(), failureSequence: Promise.resolve() };
+  return { diagnostics, failureTails: new Map(), failureSequence: Promise.resolve(), repeats: new Map() };
 }
 
 export async function initializeWorkerDiagnosticsState(
@@ -351,12 +352,17 @@ export function createOperationalState(
     paused: false,
     inFlight: new Map(),
     gateKeys: new Map(),
+    outcomeCounters: new Map(),
     cFix: new Map(),
     blockCounters: new Map(),
     benched: new Map(),
     pairFileWrites: new Map(),
     sessionCandidates: new Map(),
     pendingClears: new Map(),
+    stagedClears: new Map(),
+    settledSemanticKeys: new Map(),
+    paneModels: new Map(),
+    operatorStalls: new Set(),
     pendingDeliveries: new Map(),
     autoReleaseLaunchKey: null,
     narration

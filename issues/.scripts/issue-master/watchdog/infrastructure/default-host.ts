@@ -10,6 +10,11 @@ import {
   type CheckpointScope
 } from '../../../checkpoint-context-rotation';
 import {
+  parseIssueMasterMonitorEpochState,
+  writeIssueMasterMonitorEpochState,
+  type MonitorEpochState
+} from '../../monitor-epochs';
+import {
   issueMasterWorkspaceDirectory,
   mergeOwnedExtensions,
   observeBoard,
@@ -25,6 +30,8 @@ import {
   type RotationWarning
 } from '../../../issue-master-session-rotation';
 import { type ActivePairTarget } from '../../../lifecycle';
+import { observeSessionRegistryVerdict } from '../../session-registry-process';
+import type { SessionRegistryVerdict } from '../../session-registry-model';
 import {
   CommandExecutionError as PairCommandExecutionError,
   classifyPromptSurface,
@@ -42,6 +49,7 @@ import type {
   SerializedStateUpdater,
   TransportDependencies,
   WarningRecord,
+  WatchdogLaunchScope,
   WatchdogScope
 } from '../watchdog-contract';
 import {
@@ -162,7 +170,40 @@ function escalationDependencies(): Pick<
   };
 }
 
-export function defaultDependencies(): TransportDependencies {
+function currentSessionRegistryVerdict(scope: WatchdogLaunchScope): SessionRegistryVerdict {
+  return observeSessionRegistryVerdict(scope.controlRoot, { workspaceId: scope.workspaceId, paneId: scope.paneId });
+}
+
+async function waitForWatchdogLoopGap(
+  scope: WatchdogScope,
+  _ownerRaw: string,
+  milliseconds: number
+): Promise<'deadline' | 'handover'> {
+  const deadline = Date.now() + milliseconds;
+  while (Date.now() < deadline) {
+    const directory = watchdogHandoverDirectory(scope);
+    if (fs.existsSync(directory) && fs.readdirSync(directory).length > 0) return 'handover';
+    await Bun.sleep(Math.min(500, deadline - Date.now()));
+  }
+  return 'deadline';
+}
+
+async function sleepTransport(milliseconds: number): Promise<void> {
+  await Bun.sleep(milliseconds);
+}
+
+function warnRotation(record: RotationWarning): void {
+  console.warn(JSON.stringify(record));
+}
+
+function writeLivenessState(scope: WatchdogScope, state: LivenessState): void {
+  replacePersistedLivenessState(scope.controlRoot, scope.workspaceId, state);
+}
+
+function gitObservationDependencies(): Pick<
+  TransportDependencies,
+  'addLog' | 'head' | 'mergeBase' | 'pathExistsAtHead'
+> {
   const warn = structuredWarning;
   return {
     addLog: (scope: WatchdogScope, request: GitObservationRequest): ObservationResult =>
@@ -185,8 +226,6 @@ export function defaultDependencies(): TransportDependencies {
         },
         warn
       ),
-    checkpointHost: defaultCheckpointHostDependencies(),
-    ...escalationDependencies(),
     head: (scope: WatchdogScope): ObservationResult =>
       observeGitCommand(
         {
@@ -197,8 +236,6 @@ export function defaultDependencies(): TransportDependencies {
         },
         warn
       ),
-    listRootFiles: (scope: WatchdogScope): readonly string[] => fs.readdirSync(scope.controlRoot),
-    localDate: currentLocalDate,
     mergeBase: (scope: WatchdogScope, request: GitObservationRequest): ObservationResult =>
       observeGitCommand(
         {
@@ -209,12 +246,6 @@ export function defaultDependencies(): TransportDependencies {
         },
         warn
       ),
-    now: (): string => new Date().toISOString(),
-    nowMs: (): number => Date.now(),
-    observe: (scope: WatchdogScope, previous: LivenessState | null) =>
-      observeBoard(scope.controlRoot, scope.workspaceId, previous),
-    pathExists: (scope: WatchdogScope, relativePath: string): boolean =>
-      fs.existsSync(path.join(scope.controlRoot, relativePath)),
     pathExistsAtHead: (scope: WatchdogScope, request: GitObservationRequest): PathObservationResult =>
       observePathAtRevision(
         {
@@ -225,7 +256,24 @@ export function defaultDependencies(): TransportDependencies {
         },
         request.expectedPath,
         warn
-      ),
+      )
+  };
+}
+
+export function defaultDependencies(): TransportDependencies {
+  const warn = structuredWarning;
+  return {
+    ...gitObservationDependencies(),
+    checkpointHost: defaultCheckpointHostDependencies(),
+    ...escalationDependencies(),
+    listRootFiles: (scope: WatchdogScope): readonly string[] => fs.readdirSync(scope.controlRoot),
+    localDate: currentLocalDate,
+    now: (): string => new Date().toISOString(),
+    nowMs: (): number => Date.now(),
+    observe: (scope: WatchdogScope, previous: LivenessState | null) =>
+      observeBoard(scope.controlRoot, scope.workspaceId, previous),
+    pathExists: (scope: WatchdogScope, relativePath: string): boolean =>
+      fs.existsSync(path.join(scope.controlRoot, relativePath)),
     // The runtime's own context accounting, teed per session into
     // ~/.claude/context-window/<sessionId>.json. Absent (new or non-claude session) and
     // still-unreported (null percentage) sidecars are legitimate quiet states.
@@ -237,16 +285,12 @@ export function defaultDependencies(): TransportDependencies {
     rotationConfig: (scope: WatchdogScope): ReturnType<typeof readRotationConfig> =>
       readRotationConfig(scope.controlRoot),
     runHerdr: (scope: WatchdogScope, args: readonly string[]): string => runHerdr(scope.controlRoot, args),
-    sleep: async (milliseconds: number): Promise<void> => {
-      await Bun.sleep(milliseconds);
-    },
+    sessionRegistryVerdict: currentSessionRegistryVerdict,
+    sleep: sleepTransport,
+    waitForLoopGap: waitForWatchdogLoopGap,
     warn,
-    warnRotation: (record: RotationWarning): void => {
-      console.warn(JSON.stringify(record));
-    },
-    writeState: (scope: WatchdogScope, state: LivenessState): void => {
-      replacePersistedLivenessState(scope.controlRoot, scope.workspaceId, state);
-    }
+    warnRotation,
+    writeState: writeLivenessState
   };
 }
 
@@ -365,12 +409,27 @@ export function updateCheckpointState(
   };
 }
 
+export function monitorEpochState(livenessState: LivenessState): MonitorEpochState {
+  return parseIssueMasterMonitorEpochState(livenessState.extensions);
+}
+
+export function updateMonitorEpochState(livenessState: LivenessState, epochState: MonitorEpochState): LivenessState {
+  return {
+    ...livenessState,
+    extensions: writeIssueMasterMonitorEpochState(livenessState.extensions, epochState)
+  };
+}
+
 export function lockDirectory(scope: WatchdogScope): string {
   return path.join(issueMasterWorkspaceDirectory(scope.controlRoot, scope.workspaceId), 'watchdog.lock');
 }
 
 export function ownerPath(scope: WatchdogScope): string {
   return path.join(lockDirectory(scope), 'owner.json');
+}
+
+export function watchdogHandoverDirectory(scope: WatchdogScope): string {
+  return `${lockDirectory(scope)}.handover`;
 }
 
 export function processStartedAt(
@@ -381,13 +440,23 @@ export function processStartedAt(
   return output.length === 0 ? undefined : output;
 }
 
-export function ownerRaw(resolveStartedAt: (pid: number) => string | undefined): string {
+export function ownerRaw(scope: WatchdogLaunchScope, resolveStartedAt: (pid: number) => string | undefined): string {
   const startedAt = resolveStartedAt(process.pid);
   if (startedAt === undefined)
     throw new Error(
       `Current process identity is unavailable for watchdog lock ${JSON.stringify({ pid: process.pid })}`
     );
-  return `${JSON.stringify({ pid: process.pid, startedAt, sessionName: 'issue-master-watchdog', socketPath: 'issue-master-watchdog' })}\n`;
+  return `${JSON.stringify({
+    pid: process.pid,
+    startedAt,
+    sessionName: 'issue-master-watchdog',
+    socketPath: 'issue-master-watchdog',
+    workspaceId: scope.workspaceId,
+    execRoot: scope.controlRoot,
+    diagnosticsRunId: null,
+    paneId: scope.paneId,
+    ownership: scope.launchOwner
+  })}\n`;
 }
 
 export function defaultLockDependencies(): LockDependencies {
@@ -402,13 +471,30 @@ export function defaultLockDependencies(): LockDependencies {
         throw error;
       }
     },
+    createExclusive: (filePath: string, raw: string): boolean => {
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      try {
+        fs.writeFileSync(filePath, raw, { encoding: 'utf8', flag: 'wx' });
+        return true;
+      } catch (error) {
+        if (error instanceof Error && 'code' in error && (error as NodeJS.ErrnoException).code === 'EEXIST')
+          return false;
+        throw error;
+      }
+    },
+    listDirectory: (directory: string): readonly string[] =>
+      fs.existsSync(directory) ? fs.readdirSync(directory) : [],
     mkdir: (directory: string): void => {
       fs.mkdirSync(directory);
     },
+    now: (): string => new Date().toISOString(),
     processStartedAt,
     readText: (filePath: string): string => fs.readFileSync(filePath, 'utf8'),
     removeDirectory: (directory: string): void => {
       fs.rmSync(directory, { recursive: true, force: true });
+    },
+    removeFile: (filePath: string): void => {
+      fs.rmSync(filePath);
     },
     writeText: (filePath: string, raw: string): void => {
       fs.writeFileSync(filePath, raw, 'utf8');

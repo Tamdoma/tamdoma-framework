@@ -11,7 +11,7 @@ import {
   malformedBenchNotificationBody,
   normalizeNarrationReason,
   summarizeCommandFailure,
-  targetPath
+  targetLabel
 } from './diagnostics-rendering';
 import { PairIterationInvariantError, notifyOnceAfterNarration } from './dispatch';
 import type {
@@ -19,7 +19,8 @@ import type {
   PairInvariantBoundary,
   PairInvariantDiagnosticsRecord
 } from './driver-model';
-import type { PairIterationResult, WatchHostOptions } from './iteration-context';
+import { BENCH_RETRY_COOLDOWN_MS } from './driver-model';
+import type { PairIterationResult, ReconciliationOptions } from './iteration-context';
 import { adoptDeclaredPairTarget } from './iteration-context';
 import { targetKey, truncateCodePoints } from './lifecycle-boundary-codec';
 import { emitOperationalNarration } from './narration';
@@ -39,7 +40,7 @@ interface DeclaredPairIterationRequest {
   layouts: ReadonlyMap<string, PaneLayoutObservation>;
   config: IssuesOrchestrator;
   validation: TemplateValidation;
-  options: WatchHostOptions;
+  options: ReconciliationOptions;
   connector: HerdrConnector;
   effects: HostEffects;
   operational: OperationalState;
@@ -65,7 +66,7 @@ async function runAdoptedDeclaredPairIteration(
     return benchPairInvariant({
       context: {
         tabId: adopted.pair.tabId,
-        label: targetPath(activePairTargetRef(request.target)),
+        label: targetLabel(activePairTargetRef(request.target)),
         target: targetKey(activePairTargetRef(request.target)),
         boundary: 'runDeclaredPairIteration',
         resume: error.resume
@@ -102,14 +103,14 @@ export async function runDeclaredPairIteration(request: DeclaredPairIterationReq
         connector: request.connector,
         effects: request.effects,
         key: `${request.target.pairFilePath}|${error.reason}|${error.message}`,
-        label: targetPath(activePairTargetRef(request.target)),
+        label: targetLabel(activePairTargetRef(request.target)),
         reason: refusalHoldReason
       });
     }
     if (!(error instanceof OrchestratorRefusalError || error instanceof CommandExecutionError)) throw error;
     return benchOnError(
       request.target.pairFilePath,
-      targetPath(activePairTargetRef(request.target)),
+      targetLabel(activePairTargetRef(request.target)),
       error,
       request.target.controlRoot,
       request.connector,
@@ -226,14 +227,15 @@ export async function benchOnError(
     await notifyRefusalBench(notificationRequest, error);
   }
   const headAtBench = (await readControlHead(execRoot, effects)).head;
+  const prior = operational.benched.get(tabId);
   operational.benched.set(tabId, {
     key,
     resume: { kind: 'pair-context', value: `error|${key}` },
     kind: 'error',
     headAtBench,
-    retryable: false,
+    retryable: error instanceof CommandExecutionError,
     benchedAt: Date.parse(effects.now()),
-    retries: 0
+    retries: prior !== undefined && prior.key === key ? prior.retries : 0
   });
   return 'stop';
 }
@@ -241,13 +243,18 @@ export async function benchOnError(
 export async function errorBenchHolds(
   tabId: string,
   execRoot: string,
-  effects: Pick<HostEffects, 'execute'>,
+  effects: Pick<HostEffects, 'execute' | 'now'>,
   operational: OperationalState
 ): Promise<boolean> {
   const record = operational.benched.get(tabId);
-  if (record === undefined || record.kind !== 'error' || record.retryable) return false;
-  if ((await readControlHead(execRoot, effects)).head === record.headAtBench) return true;
-  operational.benched.delete(tabId);
+  if (record === undefined || record.kind !== 'error') return false;
+  if ((await readControlHead(execRoot, effects)).head !== record.headAtBench) {
+    operational.benched.delete(tabId);
+    return false;
+  }
+  if (!record.retryable || record.retries >= 1) return true;
+  if (Date.parse(effects.now()) - record.benchedAt < BENCH_RETRY_COOLDOWN_MS) return true;
+  operational.benched.set(tabId, { ...record, retries: 1 });
   return false;
 }
 

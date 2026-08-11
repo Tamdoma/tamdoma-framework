@@ -66,7 +66,7 @@ async function assertPendingDeliveryGate(context: CheckpointConsumerSelfTestCont
       committedAt: '2026-08-01T00:00:00.000Z',
       kind: 'committed',
       prompt: '/pending',
-      reason: 'digest'
+      reason: 'run-status'
     }
   });
   assert(
@@ -80,7 +80,15 @@ async function assertPendingDeliveryGate(context: CheckpointConsumerSelfTestCont
 
 async function assertDriverGates(context: CheckpointConsumerSelfTestContext): Promise<void> {
   const degraded = await context.runCase({
-    driver: { coverage: [], cursor: null, kind: 'degraded', pid: null, reason: 'diagnostics-malformed', runId: null },
+    driver: {
+      coverage: [],
+      outcomes: [],
+      cursor: null,
+      kind: 'degraded',
+      pid: null,
+      reason: 'diagnostics-malformed',
+      runId: null
+    },
     records: context.noReadRecords,
     snapshot: checkpointSnapshotRaw(context.root, {}),
     transcript: transcript(200)
@@ -110,6 +118,7 @@ async function assertDriverGates(context: CheckpointConsumerSelfTestContext): Pr
           targetKey: targetKey(context.targetRef)
         }
       ],
+      outcomes: [],
       cursor: null,
       kind: 'live',
       pid: 1,

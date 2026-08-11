@@ -1,4 +1,3 @@
 protocol: completion-records/v2
-next_step: planning.position.b
-records:
-  planning.position.a: complete
+next_step: operator.answers.wait
+records: {}

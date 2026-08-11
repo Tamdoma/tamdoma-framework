@@ -1,3 +1,5 @@
+Archived: imported into intra-phase-dependency on 2026-08-11
+
 # Seeded Issue
 
 ## User Intent Snapshot

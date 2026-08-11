@@ -4,6 +4,11 @@ import * as fs from 'fs';
 import * as path from 'path';
 import type { AgentStatus, CommandRequest } from './command-boundaries';
 import { CommandExecutionError, asArray, asObject, required } from './command-boundaries';
+import {
+  connectorStatusFixtures,
+  rawBoundaryFailureFixture,
+  stalledPromptConnectorFixture
+} from './connector-boundary-self-test-fixtures';
 import { decideTransportRetry } from './connector-contract';
 import { connectorTestEffectDefaults, observeDeliveredPrompt } from './connector-overlap-self-test';
 import { FailedDeliveryError, RawDeliveryAttemptError } from './diagnostics-boundaries';
@@ -13,24 +18,10 @@ import { createHerdrConnector } from './herdr-connector';
 import { createNodeHostEffects } from './node-effects';
 import { findTranscriptSource, resolveContextWindowSource } from './node-runtime';
 import { createOperationalState } from './reconciliation-scheduler';
-import { cloneFixture, fixtureSnapshotRecord, snapshotFixture } from './self-test-fixtures';
+import { fixtureSnapshotRecord, snapshotFixture } from './self-test-fixtures';
 import { assert, assertRefusal, assertRejects, assertThrows } from './test-harness';
 import type { TranscriptSource } from './transcript-policy';
 import { connectorTestEffects, connectorTestPane } from './wake-host-self-test';
-
-export function connectorStatusFixtures() {
-  const workingFixture = snapshotFixture();
-  asObject(
-    asArray(required(fixtureSnapshotRecord(workingFixture), 'agents', 'snapshot'), 'agents')[1],
-    'agent'
-  ).agent_status = 'working';
-  const idleFixture = cloneFixture();
-  asObject(
-    asArray(required(fixtureSnapshotRecord(idleFixture), 'agents', 'snapshot'), 'agents')[1],
-    'agent'
-  ).agent_status = 'idle';
-  return { idleFixture, workingFixture };
-}
 
 async function runRawConnectorFallbackSelfTest(root: string): Promise<void> {
   const paneB = connectorTestPane('b');
@@ -144,64 +135,6 @@ async function runConfirmationConnectorFallbackSelfTest(root: string): Promise<v
     'expected exactly one fallback Enter'
   );
   assert(confirmationReadCount === 3, `expected primary failure and fallback pane reads, got ${confirmationReadCount}`);
-}
-
-function rawBoundaryFailureFixture(
-  root: string,
-  failedVerb: 'send-text' | 'send-keys'
-): {
-  calls: CommandRequest[];
-  connector: ReturnType<typeof createHerdrConnector>;
-  pane: ReturnType<typeof connectorTestPane>;
-} {
-  const pane = connectorTestPane('b');
-  const emptyComposer = '────────────────────\n❯\n────────────────────\n';
-  const stagedComposer = '────────────────────\n❯ text\n────────────────────\n';
-  const { idleFixture } = connectorStatusFixtures();
-  const calls: CommandRequest[] = [];
-  let promptAttempts = 0;
-  let readCount = 0;
-  const connector = createHerdrConnector(
-    root,
-    {
-      ...connectorTestEffectDefaults(),
-      execute: (request: CommandRequest): Promise<CommandResult> =>
-        Promise.resolve().then(() => {
-          calls.push(request);
-          if (request.args[1] === 'prompt') {
-            promptAttempts += 1;
-            if (failedVerb === 'send-keys' && promptAttempts === 2)
-              return {
-                exitStatus: 0,
-                stdout: JSON.stringify({ result: { agent: { agent_status: 'working' } } }),
-                stderr: ''
-              };
-            throw new CommandExecutionError(
-              request,
-              'nonzero-exit',
-              1,
-              '',
-              '{"error":{"code":"agent_not_ready"}}',
-              'Command failed'
-            );
-          }
-          if (request.args[1] === 'snapshot') return { exitStatus: 0, stdout: JSON.stringify(idleFixture), stderr: '' };
-          if (request.args[1] === 'read') {
-            readCount += 1;
-            return { exitStatus: 0, stdout: readCount === 4 ? stagedComposer : emptyComposer, stderr: '' };
-          }
-          if (request.args[1] === failedVerb && (failedVerb === 'send-text' || request.args[3] === 'enter'))
-            throw new CommandExecutionError(request, 'nonzero-exit', 1, 'raw stdout', 'raw stderr', 'Command failed');
-          return { exitStatus: 0, stdout: '', stderr: '' };
-        }),
-      warn: (): void => undefined,
-      sleep: (): Promise<void> => Promise.resolve().then(() => undefined),
-      findTranscript: (): Promise<TranscriptSource | undefined> => Promise.resolve().then(() => undefined)
-    },
-    createOperationalState(),
-    1
-  );
-  return { calls, connector, pane };
 }
 
 async function runRawBoundaryFailureCase(root: string, failedVerb: 'send-text' | 'send-keys'): Promise<void> {
@@ -332,32 +265,9 @@ async function runLongTurnConnectorSelfTest(root: string): Promise<void> {
 
 async function runStalledConnectorSelfTest(root: string): Promise<void> {
   const paneA = connectorTestPane('a');
-  const stalledCalls: string[] = [];
-  const stalled = createHerdrConnector(
+  const { calls: stalledCalls, connector: stalled } = stalledPromptConnectorFixture(
     root,
-    {
-      ...connectorTestEffectDefaults(),
-      execute: (request: CommandRequest): Promise<CommandResult> =>
-        Promise.resolve().then(() => {
-          stalledCalls.push(request.args.slice(0, 2).join(' '));
-          if (request.args[1] === 'snapshot')
-            return { exitStatus: 0, stdout: JSON.stringify(snapshotFixture()), stderr: '' };
-          if (request.args[1] === 'read')
-            return { exitStatus: 0, stdout: '────────────────────\n❯\n────────────────────', stderr: '' };
-          throw new CommandExecutionError(
-            request,
-            'nonzero-exit',
-            1,
-            '',
-            '{"error":{"code":"agent_prompt_stalled","message":"agent prompt produced no observed state change within 5000 ms; status is idle and state_change_seq remained 1799"},"id":"cli:agent:prompt"}',
-            'Command failed'
-          );
-        }),
-      warn: (): void => undefined,
-      sleep: (): Promise<void> => Promise.resolve().then(() => undefined),
-      findTranscript: (): Promise<TranscriptSource | undefined> => Promise.resolve().then(() => undefined)
-    },
-    createOperationalState()
+    '{"error":{"code":"agent_prompt_stalled","message":"agent prompt produced no observed state change within 5000 ms; status is idle and state_change_seq remained 1799"},"id":"cli:agent:prompt"}'
   );
   let stalledError: FailedDeliveryError | undefined;
   try {
@@ -400,32 +310,9 @@ async function runStalledConnectorSelfTest(root: string): Promise<void> {
 // expected shape of a successful pi delivery, not a transport failure to bench.
 async function runPiStalledDeliveredSelfTest(root: string): Promise<void> {
   const paneB = connectorTestPane('b');
-  const piStalledCalls: string[] = [];
-  const piStalled = createHerdrConnector(
+  const { calls: piStalledCalls, connector: piStalled } = stalledPromptConnectorFixture(
     root,
-    {
-      ...connectorTestEffectDefaults(),
-      execute: (request: CommandRequest): Promise<CommandResult> =>
-        Promise.resolve().then(() => {
-          piStalledCalls.push(request.args.slice(0, 2).join(' '));
-          if (request.args[1] === 'snapshot')
-            return { exitStatus: 0, stdout: JSON.stringify(snapshotFixture()), stderr: '' };
-          if (request.args[1] === 'read')
-            return { exitStatus: 0, stdout: '────────────────────\n❯\n────────────────────', stderr: '' };
-          throw new CommandExecutionError(
-            request,
-            'nonzero-exit',
-            1,
-            '',
-            '{"error":{"code":"agent_prompt_stalled","message":"agent prompt produced no observed state change within 5000 ms; status is idle and state_change_seq remained 54"},"id":"cli:agent:prompt"}',
-            'Command failed'
-          );
-        }),
-      warn: (): void => undefined,
-      sleep: (): Promise<void> => Promise.resolve().then(() => undefined),
-      findTranscript: (): Promise<TranscriptSource | undefined> => Promise.resolve().then(() => undefined)
-    },
-    createOperationalState()
+    '{"error":{"code":"agent_prompt_stalled","message":"agent prompt produced no observed state change within 5000 ms; status is idle and state_change_seq remained 54"},"id":"cli:agent:prompt"}'
   );
   const delivered = await piStalled.submitPrompt(paneB, 'text');
   assert(
@@ -448,37 +335,11 @@ async function runStalledWorkingPaneDeliveredSelfTest(root: string): Promise<voi
     asArray(required(fixtureSnapshotRecord(workingPaneA), 'agents', 'snapshot'), 'agents')[0],
     'agent'
   ).agent_status = 'working';
-  const stalledWorkingCalls: string[] = [];
   let stalledWorkingSnapshots = 0;
-  const stalledWorking = createHerdrConnector(
+  const { calls: stalledWorkingCalls, connector: stalledWorking } = stalledPromptConnectorFixture(
     root,
-    {
-      ...connectorTestEffectDefaults(),
-      execute: (request: CommandRequest): Promise<CommandResult> =>
-        Promise.resolve().then(() => {
-          stalledWorkingCalls.push(request.args.slice(0, 2).join(' '));
-          if (request.args[1] === 'snapshot')
-            return {
-              exitStatus: 0,
-              stdout: JSON.stringify(stalledWorkingSnapshots++ === 0 ? snapshotFixture() : workingPaneA),
-              stderr: ''
-            };
-          if (request.args[1] === 'read')
-            return { exitStatus: 0, stdout: '────────────────────\n❯\n────────────────────', stderr: '' };
-          throw new CommandExecutionError(
-            request,
-            'nonzero-exit',
-            1,
-            '',
-            '{"error":{"code":"agent_prompt_stalled","message":"agent prompt produced no observed state change within 10000 ms"},"id":"cli:agent:prompt"}',
-            'Command failed'
-          );
-        }),
-      warn: (): void => undefined,
-      sleep: (): Promise<void> => Promise.resolve().then(() => undefined),
-      findTranscript: (): Promise<TranscriptSource | undefined> => Promise.resolve().then(() => undefined)
-    },
-    createOperationalState()
+    '{"error":{"code":"agent_prompt_stalled","message":"agent prompt produced no observed state change within 10000 ms"},"id":"cli:agent:prompt"}',
+    () => (stalledWorkingSnapshots++ === 0 ? snapshotFixture() : workingPaneA)
   );
   const delivered = await stalledWorking.submitPrompt(paneA, 'text');
   assert(
@@ -518,7 +379,7 @@ async function runClearExpectationSelfTest(root: string): Promise<void> {
     },
     createOperationalState()
   );
-  const cleared = await clearConnector.submitPrompt(paneA, '/clear', undefined, undefined, 'clear');
+  const cleared = await clearConnector.submitPrompt(paneA, '/clear', { expectation: 'clear' });
   assert(
     cleared.kind === 'delivered-pending-start' &&
       clearArgs.length === 1 &&
@@ -605,7 +466,7 @@ export async function runFilesystemBoundarySelfTests(root: string): Promise<void
   fs.mkdirSync(path.join(root, '.claude', 'projects'), { recursive: true });
   assert(findTranscriptSource(root, 'claude', 'missing') === undefined, 'expected a missing session transcript source');
   const pairPath = path.join(root, 'atomic', 'pair.yaml');
-  const effects = createNodeHostEffects(path.join(root, 'socket'), root, 'workspace-1');
+  const effects = createNodeHostEffects(path.join(root, 'socket'), root, 'workspace-1', 'pane-fixture');
   await effects.writeTextAtomic(pairPath, 'a: fixture\n');
   assert(fs.readFileSync(pairPath, 'utf8') === 'a: fixture\n', 'expected atomic pair.yaml content');
   assert(fs.readdirSync(path.dirname(pairPath)).join('|') === 'pair.yaml', 'expected no pair.yaml temporary sibling');

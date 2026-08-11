@@ -3,7 +3,7 @@
 import * as path from 'path';
 import type { IssuesOrchestrator } from '../lifecycle';
 import { type MergeQueueSummary } from '../merge-drain';
-import type { ReleaseLaunch, WatchControls } from './adoption-lock-policy';
+import { type ReleaseLaunch, type WatchControls } from './adoption-lock-policy';
 import type { MemoryLockStore } from './adoption-self-test';
 import { memoryLockEffects } from './adoption-self-test';
 import type { HostEffects } from './connector-contract';
@@ -15,9 +15,11 @@ import { runWatchWorker } from './node-runtime';
 import { templateConfig } from './self-test-fixtures';
 import { assert, assertRejects, watchSourceSnapshotFixture } from './test-harness';
 import { watchLifecyclePath, watchMergeDrainPath } from './wake-actions';
+import { runWatchHostHandoverSelfTests } from './watch-host-handover-self-test';
 import { runWatchHostFixture } from './watch-host-test-harness';
 
 export async function runWatchHostSelfTests(root: string): Promise<void> {
+  await runWatchHostHandoverSelfTests(root);
   await runDisabledAndUnchangedWatchHostSelfTests(root);
   await runReloadWatchHostSelfTests(root);
   await runQuitWatchHostSelfTests(root);
@@ -246,6 +248,8 @@ async function runWatchWorkerAssertions(
     {
       execRoot: root,
       workspaceId: 'workspace-1',
+      paneId: 'pane-driver',
+      launchOwner: { kind: 'operator-shell-owned' },
       once: true,
       pauseFilePath: path.join(root, 'pause.flag'),
       diagnostics: {
@@ -281,6 +285,8 @@ async function runWatchWorkerAssertions(
     {
       execRoot: root,
       workspaceId: 'workspace-1',
+      paneId: 'pane-driver',
+      launchOwner: { kind: 'operator-shell-owned' },
       once: true,
       pauseFilePath: path.join(root, 'pause.flag'),
       diagnostics: {

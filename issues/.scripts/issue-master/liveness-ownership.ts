@@ -47,6 +47,31 @@ function observedAgent(
   };
 }
 
+function observedAgentRoot(
+  request: {
+    controlRoot: string;
+    resolveGitRoot: (cwd: string) => string | null;
+    resolveProcessCwd: (paneId: string) => string | null;
+  },
+  agent: SessionSnapshot['agents'][number]
+): IssueMasterObservation {
+  // Root ownership is decided from the live foreground process's working directory,
+  // not the snapshot's per-agent cwd: that field records the directory the pane's
+  // shell was opened in and never changes for the life of the pane, so an agent
+  // started in the control root from a pane opened elsewhere would classify
+  // wrong-root permanently. An unavailable process query is inconclusive, never a
+  // confident wrong-root.
+  const processCwd = request.resolveProcessCwd(agent.paneId);
+  if (processCwd === null)
+    return observedAgent('root-inconclusive', agent, { controlRoot: request.controlRoot, processCwd: null });
+  // gitRoot lower-cases on win32 while controlRoot arrives raw; comparing without
+  // normalizing both sides classifies every Windows lane as wrong-root.
+  const resolvedRoot = request.resolveGitRoot(processCwd);
+  return resolvedRoot !== null && normalizePath(resolvedRoot) === normalizePath(request.controlRoot)
+    ? observedAgent('matched', agent)
+    : observedAgent('wrong-root', agent, { controlRoot: request.controlRoot, processCwd });
+}
+
 export function classifyIssueMasterTopology(request: {
   snapshot: SessionSnapshot;
   controlRoot: string;
@@ -72,21 +97,7 @@ export function classifyIssueMasterTopology(request: {
   const agent = agents[0];
   if (agent.paneId !== layouts[0].panes[0].paneId) return emptyObservation('duplicate-panes', tab.tabId);
   if (agent.agent !== 'claude') return observedAgent('wrong-runtime', agent);
-  // Root ownership is decided from the live foreground process's working directory,
-  // not the snapshot's per-agent cwd: that field records the directory the pane's
-  // shell was opened in and never changes for the life of the pane, so an agent
-  // started in the control root from a pane opened elsewhere would classify
-  // wrong-root permanently. An unavailable process query is inconclusive, never a
-  // confident wrong-root.
-  const processCwd = request.resolveProcessCwd(agent.paneId);
-  if (processCwd === null)
-    return observedAgent('root-inconclusive', agent, { controlRoot: request.controlRoot, processCwd: null });
-  // gitRoot lower-cases on win32 while controlRoot arrives raw; comparing without
-  // normalizing both sides classifies every Windows lane as wrong-root.
-  const resolvedRoot = request.resolveGitRoot(processCwd);
-  return resolvedRoot !== null && normalizePath(resolvedRoot) === normalizePath(request.controlRoot)
-    ? observedAgent('matched', agent)
-    : observedAgent('wrong-root', agent, { controlRoot: request.controlRoot, processCwd });
+  return observedAgentRoot(request, agent);
 }
 
 function selectedIdentity(

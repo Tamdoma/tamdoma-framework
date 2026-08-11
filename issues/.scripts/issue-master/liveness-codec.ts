@@ -8,7 +8,15 @@ import type {
   TransportState,
   WorkspaceIssueMasterLane
 } from './liveness-model';
-import { BOUND_REASON_LIMIT, BoundaryParseError, LIVENESS_PROTOCOL, LIVENESS_PROTOCOL_V1 } from './liveness-model';
+import {
+  BOUND_REASON_LIMIT,
+  BoundaryParseError,
+  LEGACY_DIGEST_WAKE_REASON,
+  LIVENESS_PROTOCOL,
+  LIVENESS_PROTOCOL_V1,
+  LIVENESS_PROTOCOL_V2,
+  LIVENESS_PROTOCOL_V3
+} from './liveness-model';
 import {
   asArray,
   asNullableString,
@@ -26,6 +34,7 @@ import {
   assertIssueMasterInvariants,
   parseAuthorizedActionSummary,
   parseDriverObservation,
+  parseLegacyDriverObservation,
   parseHealthState,
   parseIssueMasterObservation,
   parseLastWakeState,
@@ -227,7 +236,7 @@ function assertLaneDeliveryInvariants(lane: WorkspaceIssueMasterLane, source: st
     );
 }
 
-function parseV2(record: JsonObject, source: string): LivenessState {
+function parseCurrent(record: JsonObject, source: string, legacyDriver: boolean): LivenessState {
   assertExactKeys(record, ROOT_V2_KEYS, source);
   const laneRecord = asObject(required(record, 'lanes', source), `${source}.lanes`);
   const lanes = Object.fromEntries(
@@ -238,7 +247,7 @@ function parseV2(record: JsonObject, source: string): LivenessState {
         parseLane(laneRecord[workspaceId], workspaceId, `${source}.lanes.${workspaceId}`)
       ])
   );
-  const state = parseRepositoryState(record, source, lanes);
+  const state = parseRepositoryState(record, source, lanes, legacyDriver);
   assertAggregateHealthInvariants(state, source);
   return state;
 }
@@ -246,7 +255,8 @@ function parseV2(record: JsonObject, source: string): LivenessState {
 function parseRepositoryState(
   record: JsonObject,
   source: string,
-  lanes: Readonly<Record<string, WorkspaceIssueMasterLane>>
+  lanes: Readonly<Record<string, WorkspaceIssueMasterLane>>,
+  legacyDriver: boolean
 ): LivenessState {
   const targetRecord = asObject(required(record, 'targetFingerprints', source), `${source}.targetFingerprints`);
   return {
@@ -268,7 +278,9 @@ function parseRepositoryState(
       required(record, 'authorizedActionFingerprint', source),
       `${source}.authorizedActionFingerprint`
     ),
-    driver: parseDriverObservation(required(record, 'driver', source), `${source}.driver`),
+    driver: legacyDriver
+      ? parseLegacyDriverObservation(required(record, 'driver', source), `${source}.driver`)
+      : parseDriverObservation(required(record, 'driver', source), `${source}.driver`),
     health: parseHealthState(required(record, 'health', source), `${source}.health`),
     lanes,
     extensions: asObject(required(record, 'extensions', source), `${source}.extensions`)
@@ -344,7 +356,7 @@ function parseV1(record: JsonObject, source: string): LivenessState {
       ([namespace]) => namespace !== 'session_handoff_bridge'
     )
   );
-  const driver = parseDriverObservation(required(record, 'driver', source), `${source}.driver`);
+  const driver = parseLegacyDriverObservation(required(record, 'driver', source), `${source}.driver`);
   const laneReason = legacy.issueMaster.selection === 'matched' ? null : legacy.issueMaster.selection;
   const repositoryReasons = [
     ...new Set([
@@ -366,7 +378,7 @@ function parseV1(record: JsonObject, source: string): LivenessState {
     lanes: {},
     extensions
   };
-  return parseV2(convertedRecord, source);
+  return parseCurrent(convertedRecord, source, true);
 }
 
 function parseLegacyLane(record: JsonObject, source: string): LegacyLaneEvidence {
@@ -431,10 +443,56 @@ function assertLegacyDeliveryInvariants(legacy: LegacyLaneEvidence, source: stri
     throw new BoundaryParseError('liveness-state', source, 'invalid v1 delivered transport evidence');
 }
 
+// v2 differs from v3 in one closed list, so the migration is a token rewrite rather than a reshape:
+// every persisted `digest` becomes `run-status`, which is what the bucket meant. Rewriting both the
+// transport and the wake record keeps the delivered-transport invariant satisfied, because that
+// invariant compares the two reasons to each other.
+function migratedWakeReason(value: JsonValue): JsonValue {
+  return value === LEGACY_DIGEST_WAKE_REASON ? 'run-status' : value;
+}
+
+function migratedLaneReasons(value: JsonValue, field: string): JsonValue {
+  const lane = asObject(value, field);
+  const transport = asObject(required(lane, 'transport', field), `${field}.transport`);
+  const lastWake = required(lane, 'lastWake', field);
+  return {
+    ...lane,
+    transport:
+      transport.reason === undefined ? transport : { ...transport, reason: migratedWakeReason(transport.reason) },
+    lastWake:
+      lastWake === null
+        ? null
+        : {
+            ...asObject(lastWake, `${field}.lastWake`),
+            reason: migratedWakeReason(asObject(lastWake, `${field}.lastWake`).reason)
+          }
+  };
+}
+
+function parseV2(record: JsonObject, source: string): LivenessState {
+  const laneRecord = asObject(required(record, 'lanes', source), `${source}.lanes`);
+  return parseCurrent(
+    {
+      ...record,
+      protocol: LIVENESS_PROTOCOL,
+      lanes: Object.fromEntries(
+        Object.keys(laneRecord).map((workspaceId) => [
+          workspaceId,
+          migratedLaneReasons(laneRecord[workspaceId], `${source}.lanes.${workspaceId}`)
+        ])
+      )
+    },
+    source,
+    true
+  );
+}
+
 export function parseLivenessState(raw: string, source: string): LivenessState {
   const record = asObject(parseJson(raw, source), source);
   const protocol = asString(required(record, 'protocol', source), `${source}.protocol`);
   if (protocol === LIVENESS_PROTOCOL_V1) return parseV1(record, source);
-  if (protocol === LIVENESS_PROTOCOL) return parseV2(record, source);
+  if (protocol === LIVENESS_PROTOCOL_V2) return parseV2(record, source);
+  if (protocol === LIVENESS_PROTOCOL_V3) return parseCurrent(record, source, true);
+  if (protocol === LIVENESS_PROTOCOL) return parseCurrent(record, source, false);
   throw new BoundaryParseError('liveness-state', source, `unsupported protocol ${JSON.stringify(protocol)}`);
 }

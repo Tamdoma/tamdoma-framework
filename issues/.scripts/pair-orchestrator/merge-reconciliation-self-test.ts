@@ -2,6 +2,7 @@
 
 import * as path from 'path';
 import { dMergeCapture } from './discovery-isolation-self-test';
+import { BENCH_RETRY_COOLDOWN_MS } from './driver-model';
 import { runPairIteration } from './pair-iteration';
 import { benchResumeFingerprintFromCapture, benchStateKey } from './postcondition-policy';
 import { createDMergeIterationHarness } from './prompt-surface-self-test';
@@ -51,8 +52,8 @@ async function runRecordedMergeReconciliationSelfTest(): Promise<void> {
   );
   const recordedBench = recordedHarness.operational.benched.get(recordedHarness.adopted.pair.tabId);
   assert(
-    recordedBench !== undefined && recordedBench.key.includes('detected'),
-    'expected landed record to participate in the bench key'
+    recordedBench !== undefined && recordedBench.key.includes('detected') && recordedBench.retryable === false,
+    'expected landed record to participate in the bench key and remain non-retryable'
   );
   const forbiddenCalls = ['merge-issue', 'merge-drain', 'merge-branch', 'push', 'broadcast', 'cleanup'];
   assert(
@@ -86,6 +87,31 @@ async function runRecordedMergeReconciliationSelfTest(): Promise<void> {
     alreadyHarness.notifications.length === 0 &&
       alreadyHarness.logs.some((message) => message.includes('merge landed — finalization pending; run merge-issue')),
     'expected already-recorded reconciliation to retain landed bench without notifying'
+  );
+}
+
+async function runUnrelatedSpentRetryableBenchSelfTest(): Promise<void> {
+  const harness = createDMergeIterationHarness([{ outcome: 'recorded', raw: { outcome: 'recorded' } }]);
+  const capture = dMergeCapture(harness.adopted.pair, harness.adopted.target, false);
+  harness.operational.benched.set(harness.adopted.pair.tabId, {
+    key: benchStateKey(capture),
+    resume: benchResumeFingerprintFromCapture(capture),
+    kind: 'state',
+    headAtBench: 'a'.repeat(40),
+    retryable: true,
+    benchedAt: 0,
+    retries: 1
+  });
+  assert(
+    (await runMergeHarness(harness)) === 'stop' && harness.reconcileCalls() === 1,
+    'expected an unrelated spent retryable bench not to suppress D-merge reconciliation'
+  );
+  const finalizationBench = harness.operational.benched.get(harness.adopted.pair.tabId);
+  assert(
+    finalizationBench?.retryable === false &&
+      finalizationBench.retries === 0 &&
+      harness.logs.some((message) => message.includes('merge landed — finalization pending; run merge-issue')),
+    'expected merge reconciliation to replace an unrelated retry bench with the non-retryable finalization bench'
   );
 }
 
@@ -131,6 +157,36 @@ async function runDeferredMergeReconciliationSelfTests(): Promise<void> {
   );
 }
 
+async function assertMergeCommandErrorRetryFlow(
+  harness: ReturnType<typeof createDMergeIterationHarness>
+): Promise<void> {
+  const tabId = harness.adopted.pair.tabId;
+  const initialBench = harness.operational.benched.get(tabId);
+  assert(
+    initialBench?.retryable === true && initialBench.retries === 0,
+    `expected merge command error to construct an unspent retryable bench, got ${JSON.stringify(initialBench)}`
+  );
+  assert(
+    (await runMergeHarness(harness)) === 'idle' && harness.reconcileCalls() === 1,
+    'expected merge reconciliation command retry to hold before cooldown'
+  );
+  const retryTime = Date.parse(harness.effects.now()) + BENCH_RETRY_COOLDOWN_MS;
+  harness.effects.now = (): string => new Date(retryTime).toISOString();
+  assert(
+    (await runMergeHarness(harness)) === 'stop' && harness.reconcileCalls() === 2,
+    'expected one merge reconciliation command retry after cooldown'
+  );
+  assert(
+    harness.operational.benched.get(tabId)?.key === initialBench.key &&
+      harness.operational.benched.get(tabId)?.retries === 1,
+    'expected failed merge reconciliation retry to preserve the spent budget'
+  );
+  assert(
+    (await runMergeHarness(harness)) === 'idle' && harness.reconcileCalls() === 2,
+    'expected no further merge reconciliation command retry for the same stable bench key'
+  );
+}
+
 async function runContainmentCommandErrorSelfTest(): Promise<void> {
   const commandErrorRaw = {
     outcome: 'command-error',
@@ -169,6 +225,7 @@ async function runContainmentCommandErrorSelfTest(): Promise<void> {
     ),
     'expected command-error bench to carry lifecycle context'
   );
+  await assertMergeCommandErrorRetryFlow(commandErrorHarness);
 }
 
 async function runCandidateCommandErrorSelfTest(): Promise<void> {
@@ -221,6 +278,7 @@ async function runCandidateCommandErrorSelfTest(): Promise<void> {
 
 export async function runMergeReconciliationIterationSelfTests(): Promise<void> {
   await runRecordedMergeReconciliationSelfTest();
+  await runUnrelatedSpentRetryableBenchSelfTest();
   await runDeferredMergeReconciliationSelfTests();
   await runContainmentCommandErrorSelfTest();
   await runCandidateCommandErrorSelfTest();

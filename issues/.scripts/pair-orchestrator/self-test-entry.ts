@@ -16,6 +16,7 @@ import { REFUSAL_CLASSES } from './command-boundaries';
 import {
   runIterationConcurrencySelfTest,
   runIterationTransportIsolationSelfTest,
+  runParallelStageDispatchSelfTest,
   runSharedSnapshotReaderSelfTest
 } from './concurrency-self-test';
 import {
@@ -24,6 +25,7 @@ import {
   runFilesystemBoundarySelfTests
 } from './connector-boundary-self-test';
 import { runConnectorBinaryPathSelfTest, runConnectorOverlapSelfTest } from './connector-overlap-self-test';
+import { runChildRegistrySelfTests } from './child-registry-self-test';
 import { runContextSelfTests } from './context-policy-self-test';
 import { runDeclaredPairBindingSelfTests } from './declared-pair-binding-self-test';
 import { runDeclaredPairBindingWiringSelfTests } from './declared-pair-binding-wiring-self-test';
@@ -38,6 +40,9 @@ import {
 } from './discovery-isolation-self-test';
 import { runDispatchDeliverySelfTests } from './dispatch-delivery-self-test';
 import { NARRATION_PREFIX } from './driver-model';
+import { runExecutionPolicySelfTests } from './execution-policy-self-test';
+import { runSettlePolicySelfTests } from './settle-policy-self-test';
+import { runModelRoutingSelfTests } from './model-routing-self-test';
 import { PAIR_ORCHESTRATOR_ENTRY_PATH } from './entry-path';
 import { runMergePairSessionSelfTest, runPairFileQueueSelfTest } from './historical-bootstrap-fixtures';
 import {
@@ -67,8 +72,13 @@ import { runTemplateSelfTests } from './prompt-template-self-test';
 import { runArtifactAndReducerSelfTests } from './reducer-self-tests';
 import { runRepairChecklistSelfTests } from './repair-checklist-self-tests';
 import { runLockSelfTests } from './session-lock-self-test';
+import { runActionTelemetrySelfTests } from './action-telemetry-self-test';
 import { runSnapshotSelfTests } from './snapshot-self-test';
 import { assert, assertThrows } from './test-harness';
+import { runTokenLedgerWriteSelfTests } from './token-ledger-write-self-test';
+import { runArtifactBudgetWarningSelfTests } from './artifact-budget-warning-self-test';
+import { runImplementationFootprintSelfTests } from './implementation-footprint-self-test';
+import { runWipQueueIterationSelfTest } from './wip-queue-self-test';
 import {
   runConnectorEndAndDetachmentSelfTests,
   runTranscriptObservationSelfTests
@@ -84,7 +94,13 @@ import {
 import { runWatchHostSelfTests, runWatchWorkerSelfTest } from './watch-host-self-test';
 import { runReleaseLaunchSelfTests, runWatchSupervisorSelfTests } from './watch-supervisor-self-test';
 
-import { parsePaneArg, parseWatchArgs, parseWatchWorkerArgs } from './cli';
+import {
+  parseChildRegistryIdentity,
+  parseLaunchOwnershipMode,
+  parsePaneArg,
+  parseWatchArgs,
+  parseWatchWorkerArgs
+} from './cli';
 import { renderHelp } from './cli-help';
 
 export function runSourceScanSelfTests(ownSource: string): void {
@@ -177,6 +193,9 @@ async function runBehaviorSelfTests(root: string, covered: Set<RefusalClass>, ow
   const pair = runSnapshotSelfTests(covered);
   await runLifecycleBoundarySelfTests(covered);
   runArtifactAndReducerSelfTests(pair, covered);
+  runExecutionPolicySelfTests();
+  await runModelRoutingSelfTests(covered);
+  runChildRegistrySelfTests(root);
   runTemplateSelfTests(covered);
   runContextSelfTests(covered);
   runAdoptionSelfTests(pair, covered);
@@ -199,6 +218,13 @@ async function runBehaviorSelfTests(root: string, covered: Set<RefusalClass>, ow
   await runTranscriptObservationSelfTests(root);
   await runConnectorEndAndDetachmentSelfTests(root);
   await runDispatchDeliverySelfTests(pair);
+  await runParallelStageDispatchSelfTest(pair);
+  await runTokenLedgerWriteSelfTests(path.join(root, 'token-ledger'));
+  runArtifactBudgetWarningSelfTests();
+  runImplementationFootprintSelfTests(path.join(root, 'implementation-footprint'));
+  runSettlePolicySelfTests();
+  await runWipQueueIterationSelfTest(path.join(root, 'wip-queue'), pair);
+  await runActionTelemetrySelfTests(path.join(root, 'action-telemetry'));
 }
 
 async function runHostSelfTests(root: string): Promise<void> {
@@ -259,12 +285,23 @@ function assertCoverageAndCli(covered: Set<RefusalClass>): void {
       renderHelp().includes('consult-round') &&
       renderHelp().includes('plan-amendment') &&
       renderHelp().includes('operator-decision') &&
+      renderHelp().includes('child-registry record') &&
       !renderHelp().includes(['drain', 'focused'].join('-')),
     'expected help from code tables without retired focused-drain usage'
   );
-  assert(parseWatchArgs(['--once', '--pause-file', 'pause.flag'], 'workspace-1').once, 'expected watch --once parsing');
+  assertWatchCliParsing();
+  assertOwnershipAndIdentityCliParsing();
+}
+
+function assertWatchCliParsing(): void {
   assert(
-    parseWatchWorkerArgs([
+    parseWatchArgs(['--once', '--pause-file', 'pause.flag'], 'workspace-1', 'pane-driver', {
+      kind: 'operator-shell-owned'
+    }).once,
+    'expected watch --once parsing'
+  );
+  const worker = parseWatchWorkerArgs(
+    [
       '--once',
       '--pause-file',
       'pause.flag',
@@ -275,13 +312,63 @@ function assertCoverageAndCli(covered: Set<RefusalClass>): void {
       '--diagnostics-available',
       'yes',
       '--first-worker',
-      'no'
-    ], 'workspace-1').diagnostics.available,
-    'expected private worker diagnostics flag parsing'
+      'no',
+      '--pinned-owner-binding',
+      '{"kind":"session-owned","sessionId":"session-pinned"}'
+    ],
+    'workspace-1',
+    'pane-driver'
   );
+  assert(worker.diagnostics.available, 'expected private worker diagnostics flag parsing');
+  assert(
+    worker.launchOwner.kind === 'session-owned',
+    'expected private worker parsing to retain the pinned owner binding'
+  );
+}
+
+function assertOwnershipAndIdentityCliParsing(): void {
+  assert(
+    parseLaunchOwnershipMode([]).mode === 'operator-shell-owned' &&
+      parseLaunchOwnershipMode(['--operator-shell-owner']).mode === 'operator-shell-owned' &&
+      parseLaunchOwnershipMode(['--session-owner']).mode === 'session-owned',
+    'expected bare, explicit operator, and explicit session ownership parsing'
+  );
+  assertThrows(() => parseLaunchOwnershipMode(['--session-owner', '--operator-shell-owner']), 'at most one');
   assert(parsePaneArg(['--pane', 'pane-a']) === 'pane-a', 'expected focused-pane CLI parsing');
-  assertThrows(() => parseWatchArgs(['--once'], 'workspace-1'), '--pause-file');
+  const childIdentity = parseChildRegistryIdentity([
+    'series',
+    'optimization',
+    'leaf',
+    'implementation.execute',
+    '--fingerprint',
+    'sha256:abc',
+    '--role',
+    'bounded-qa'
+  ]);
+  assert(
+    childIdentity.targetKey === 'series:optimization:leaf' &&
+      childIdentity.semanticStep === 'implementation.execute' &&
+      childIdentity.childRole === 'bounded-qa',
+    'expected the child registry CLI to name an identity the wrapper can write under'
+  );
+  assertThrows(
+    () => parseWatchArgs(['--once'], 'workspace-1', 'pane-driver', { kind: 'operator-shell-owned' }),
+    '--pause-file'
+  );
   assertThrows(() => parsePaneArg(['--pane']), '--pane');
+  assertThrows(
+    () =>
+      parseChildRegistryIdentity([
+        'issue',
+        'sample',
+        'implementation.execute',
+        '--fingerprint',
+        'sha256:abc',
+        '--role',
+        'implementer'
+      ]),
+    '--role'
+  );
 }
 
 export async function runSelfTest(): Promise<void> {

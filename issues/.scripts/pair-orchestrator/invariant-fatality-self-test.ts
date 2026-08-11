@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import { isActionTelemetryFilePath } from './action-telemetry-model';
 import * as path from 'path';
 import type { IssuesOrchestrator } from '../lifecycle';
 import type { DeliveredPendingStart, EndObservation, StartObservation } from './adoption-lock-policy';
@@ -57,9 +58,11 @@ export async function runWatchHostInvariantSelfTest(root: string): Promise<void>
   const appends: string[] = [];
   const effects: HostEffects = {
     ...harness.effects,
-    appendText: (_filePath, content): Promise<void> =>
+    // Diagnostics records only; the token ledger and action telemetry appends are separate
+    // instrumentation.
+    appendText: (filePath, content): Promise<void> =>
       Promise.resolve().then(() => {
-        appends.push(content.trim());
+        if (filePath.endsWith('.jsonl') && !isActionTelemetryFilePath(filePath)) appends.push(content.trim());
       })
   };
   const invariant = pairInvariantErrorFixture('watch invariant exploded');

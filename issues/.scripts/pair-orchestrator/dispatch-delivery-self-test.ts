@@ -17,9 +17,11 @@ import {
 import {
   inFlightDescriptorFixture,
   runClearDetachmentDescriptorCase,
+  runCommandTransportBenchRetryCase,
   runMixedSiblingOutcomeCase,
   runProgressOnlyFastCompletionCase
 } from './endpoint-self-test-fixtures';
+import { runFidelityAuditOutcomeReproduction } from './fidelity-outcome-self-test';
 import { adoptedPairFixture } from './historical-bootstrap-fixtures';
 import { inFlightKey, renderInFlightEndpoint } from './iteration-context';
 import type { DeliveryFixtureState } from './pair-bind-self-test';
@@ -282,8 +284,10 @@ export async function runDispatchDeliverySelfTests(pair: DiscoveredPair): Promis
   await runDetachedDispatchSelfTest(pair, config, action);
   runDetachedHandoffSelfTest();
   await runProgressOnlyFastCompletionCase(pair, config, action);
+  await runCommandTransportBenchRetryCase(pair, config);
   await runMixedSiblingOutcomeCase(pair, config, 'undelivered-final');
   await runMixedSiblingOutcomeCase(pair, config, 'end-unobserved');
+  await runFidelityAuditOutcomeReproduction(pair);
   await runClearDetachmentDescriptorCase(pair, action);
   await runEndpointOwnershipSelfTests(pair, config, action);
 }

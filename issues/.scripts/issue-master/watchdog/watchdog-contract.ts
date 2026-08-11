@@ -28,10 +28,14 @@ import {
   parsePairFile,
   readPaneTranscriptEvidence,
   targetKey,
+  type CurrentLockOwner,
   type DiscoveredPair,
   type DeliveryOutcome,
   type HostEffects,
+  type HandoverContender,
+  type LockOwner,
   type PairFile,
+  type LaunchOwnerBinding,
   type TargetRef,
   type TranscriptEvidence
 } from '../../pair-orchestrator';
@@ -41,6 +45,7 @@ import type {
   EscalationKnobs,
   EscalationWarningRecord
 } from './escalation/escalation-model';
+import type { SessionRegistryVerdict } from '../session-registry-model';
 
 export type JsonPrimitive = boolean | null | number | string;
 
@@ -70,11 +75,43 @@ export interface WarningRecord {
   timeoutMs: number;
 }
 
-export type WatchdogWarningRecord = WarningRecord | Extract<DeliveryOutcome, { kind: 'failed-delivery' }>;
+export interface WatchdogHandoverWarningRecord {
+  kind: 'handover-waiting' | 'handover-acknowledged' | 'handover-stalled';
+  lane: 'watchdog';
+  workspaceId: string;
+  paneId: string;
+  contenderSessionId: string;
+  contenderPid: number;
+  contenderStartedAt: string;
+  incumbentPid: number;
+  incumbentStartedAt: string;
+  requestAgeMs: number;
+  classification: 'unacknowledged' | 'acknowledged-draining';
+  latestValidation: 'live-current' | 'request-consumed';
+}
+
+export interface WatchdogHandoverRefusalWarningRecord {
+  kind: 'handover-refused';
+  lane: 'watchdog';
+  workspaceId: string;
+  paneId: string;
+  reason: string;
+}
+
+export type WatchdogWarningRecord =
+  | WarningRecord
+  | Extract<DeliveryOutcome, { kind: 'failed-delivery' }>
+  | WatchdogHandoverWarningRecord
+  | WatchdogHandoverRefusalWarningRecord;
 
 export interface WatchdogScope {
   controlRoot: string;
   workspaceId: string;
+}
+
+export interface WatchdogLaunchScope extends WatchdogScope {
+  paneId: string;
+  launchOwner: LaunchOwnerBinding;
 }
 
 export interface WatchdogLockHandle {
@@ -83,13 +120,34 @@ export interface WatchdogLockHandle {
   ownerRaw: string;
 }
 
+export interface WatchdogHandoverRequest {
+  kind: 'session-handover';
+  contender: HandoverContender;
+  incumbentOwnerRaw: string;
+  publishedAt: string;
+}
+
+export interface StoredWatchdogHandoverRequest {
+  filePath: string;
+  raw: string;
+  request: WatchdogHandoverRequest;
+}
+
+export type WatchdogLockAcquireResult =
+  | { kind: 'acquired'; handle: WatchdogLockHandle }
+  | { kind: 'handover'; contender: CurrentLockOwner; incumbent: LockOwner; incumbentRaw: string };
+
 export interface LockDependencies {
   beforeConfirmReclaim?(): void;
   claimReclaim(filePath: string, raw: string): boolean;
+  createExclusive(filePath: string, raw: string): boolean;
+  listDirectory(directory: string): readonly string[];
   mkdir(directory: string): void;
+  now(): string;
   processStartedAt(pid: number): string | undefined;
   readText(filePath: string): string;
   removeDirectory(directory: string): void;
+  removeFile(filePath: string): void;
   writeText(filePath: string, raw: string): void;
 }
 
@@ -104,6 +162,7 @@ export interface TransportDependencies {
   escalationConfig(scope: WatchdogScope): EscalationKnobs;
   now(): string;
   nowMs(): number;
+  sessionRegistryVerdict(scope: WatchdogLaunchScope): SessionRegistryVerdict;
   readHeldOperatorGates(scope: WatchdogScope): readonly string[];
   observe(scope: WatchdogScope, previous: LivenessState | null): ReturnType<typeof observeBoard>;
   pathExists(scope: WatchdogScope, relativePath: string): boolean;
@@ -120,6 +179,7 @@ export interface TransportDependencies {
   rotationConfig(scope: WatchdogScope): { clearCommand: string; threshold: number };
   runHerdr(scope: WatchdogScope, args: readonly string[]): string;
   sleep(milliseconds: number): Promise<void>;
+  waitForLoopGap(scope: WatchdogScope, ownerRaw: string, milliseconds: number): Promise<'deadline' | 'handover'>;
   warn(record: WatchdogWarningRecord): void;
   warnEscalation(record: EscalationWarningRecord): void;
   warnRotation(record: RotationWarning): void;

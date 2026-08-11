@@ -2,7 +2,8 @@ import type { DeliveredPendingStart, EndObservation, StartObservation } from './
 import type { AgentStatus } from './command-boundaries';
 import type { PaneNarrationContext } from './connector-contract';
 import { CommandAbortedError } from './diagnostics-boundaries';
-import { SETTLE_TIMEOUT_MS, WATCH_POLL_MS } from './driver-model';
+import { WATCH_POLL_MS } from './driver-model';
+import { emitOperationalNarration } from './narration';
 import {
   abortableSleep,
   command,
@@ -16,7 +17,8 @@ import {
 } from './herdr-runtime-context';
 import type { StartedDelivery } from './postcondition-policy';
 import type { TranscriptMatchResult } from './prompt-templates';
-import { matchTranscriptAssistantTurn } from './transcript-policy';
+import { compactionHoldNarration, SETTLE_WINDOWS, trueStallNarration } from './settle-policy';
+import { matchTranscriptAssistantTurn, transcriptCompactionPending } from './transcript-policy';
 
 type ObservationRequest = {
   readonly signal?: AbortSignal;
@@ -93,20 +95,57 @@ function endedAfterWorking(started: StartedDelivery, settledStatus: AgentStatus)
   };
 }
 
+async function compactionPending(context: HerdrRuntimeContext, started: StartedDelivery): Promise<boolean> {
+  const pane = started.submission.pane;
+  return transcriptCompactionPending({
+    runtime: pane.runtime,
+    sessionId: pane.sessionId,
+    source: await deliveryTranscript(context, pane)
+  });
+}
+
+function narrate(
+  context: HerdrRuntimeContext,
+  request: ObservationRequest,
+  event: ReturnType<typeof compactionHoldNarration>
+): void {
+  emitOperationalNarration(context.operational, context.effects, request.narration?.pair ?? 'watch', event);
+}
+
+async function settleOnce(
+  context: HerdrRuntimeContext,
+  started: StartedDelivery,
+  request: ObservationRequest
+): Promise<AgentStatus> {
+  return await settleWait(context, {
+    paneId: started.submission.pane.paneId,
+    timeoutMs: SETTLE_WINDOWS['long-tool-run'].timeoutMs,
+    signal: request.signal,
+    narration: request.narration
+  });
+}
+
+// The compaction hold costs exactly one further settle wait. That wait already extends for as long
+// as the pane keeps reporting `working`, so the model resuming after its summary is waited out
+// inside it; a boundary still unanswered afterwards is a pane with no completion evidence at all,
+// which is the true-stall outcome rather than a completion this function may claim.
 async function settleWorking(
   context: HerdrRuntimeContext,
   started: StartedDelivery,
   request: ObservationRequest
 ): Promise<EndObservation> {
-  return endedAfterWorking(
-    started,
-    await settleWait(context, {
-      paneId: started.submission.pane.paneId,
-      timeoutMs: SETTLE_TIMEOUT_MS,
-      signal: request.signal,
-      narration: request.narration
-    })
+  const status = await settleOnce(context, started, request);
+  if (!(await compactionPending(context, started))) return endedAfterWorking(started, status);
+  const paneId = started.submission.pane.paneId;
+  narrate(context, request, compactionHoldNarration({ paneId, target: request.narration?.target ?? paneId }));
+  const afterCompaction = await settleOnce(context, started, request);
+  if (!(await compactionPending(context, started))) return endedAfterWorking(started, afterCompaction);
+  narrate(
+    context,
+    request,
+    trueStallNarration({ paneId, status: afterCompaction, target: request.narration?.target ?? paneId })
   );
+  return { kind: 'unobserved', started, settledStatus: afterCompaction };
 }
 
 async function observeDurableOutcome(
@@ -147,6 +186,10 @@ async function observeTranscriptCompletion(
     { paneId, signal: request.signal, narration: request.narration },
     status
   );
+  if (confirmed.kind !== 'working' && (await compactionPending(context, started))) {
+    narrate(context, request, compactionHoldNarration({ paneId, target: request.narration?.target ?? paneId }));
+    return undefined;
+  }
   return confirmed.kind === 'working'
     ? undefined
     : {
@@ -171,9 +214,17 @@ async function observeExpiredEnd(
     { paneId, signal: request.signal, narration: request.narration },
     status
   );
-  return confirmed.kind === 'working'
-    ? settleWorking(context, started, request)
-    : { kind: 'unobserved', started, settledStatus: confirmed.status };
+  if (confirmed.kind === 'working') return settleWorking(context, started, request);
+  if (await compactionPending(context, started)) {
+    narrate(context, request, compactionHoldNarration({ paneId, target: request.narration?.target ?? paneId }));
+    return settleWorking(context, started, request);
+  }
+  narrate(
+    context,
+    request,
+    trueStallNarration({ paneId, status: confirmed.status, target: request.narration?.target ?? paneId })
+  );
+  return { kind: 'unobserved', started, settledStatus: confirmed.status };
 }
 
 async function observeTranscriptEndUntilExpired(
@@ -181,7 +232,7 @@ async function observeTranscriptEndUntilExpired(
   started: StartedDelivery,
   request: ObservationRequest
 ): Promise<EndObservation> {
-  let remainingMs = SETTLE_TIMEOUT_MS;
+  let remainingMs = SETTLE_WINDOWS['true-stall'].timeoutMs;
   for (;;) {
     const paneId = started.submission.pane.paneId;
     const current = await snapshot(context, request.signal, request.narration);

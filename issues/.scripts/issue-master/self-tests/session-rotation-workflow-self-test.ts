@@ -1,12 +1,11 @@
 import type { JsonObject } from '../../issue-master-liveness';
-import { failedDelivery, type DeliveryOutcome } from '../../pair-orchestrator';
+import { type DeliveryOutcome } from '../../pair-orchestrator';
 import {
   assert,
   assertBoundaryError,
   parseHandoffBridge,
   renderHandoffBridge,
   type ClearDeliveryResult,
-  type GitObservationRequest,
   type HandoffBridgeState,
   type ObservationResult,
   type PathObservationResult,
@@ -17,97 +16,16 @@ import {
 } from '../session-rotation-codec';
 import { advanceSessionRotation } from '../session-rotation-policy';
 import type { SelfTestBridge } from './session-rotation-policy-self-test';
+import {
+  createHarness,
+  failedDeliveryFixture,
+  failedRotationFixture,
+  observationFailureFixtures,
+  rotationRequest,
+  type WorkflowHarness
+} from './session-rotation-workflow-self-test-fixtures';
 
 type RotationResult = Awaited<ReturnType<typeof advanceSessionRotation>>;
-
-function failedDeliveryFixture(reason: string): Extract<DeliveryOutcome, { kind: 'failed-delivery' }> {
-  return failedDelivery({
-    paneId: 'pane',
-    action: 'rotation-fixture',
-    staged: { kind: 'empty-input' },
-    command: {
-      operation: 'herdr',
-      args: ['agent', 'prompt', 'pane', 'fixture'],
-      cwd: 'D:\\repo',
-      status: 1,
-      stdout: '',
-      stderr: reason
-    }
-  });
-}
-
-interface WorkflowHarness {
-  commands: string[];
-  effects: RotationEffects;
-  oldSession: RotationSession;
-  prompts: string[];
-  warnings: RotationWarning[];
-  writes: HandoffBridgeState[];
-}
-
-function createHarness(): WorkflowHarness {
-  const writes: HandoffBridgeState[] = [];
-  const prompts: string[] = [];
-  const commands: string[] = [];
-  const warnings: RotationWarning[] = [];
-  const effects: RotationEffects = {
-    addLog: (request: GitObservationRequest): ObservationResult => ({
-      kind: 'ok',
-      value: `commit:add\nA\t${request.expectedPath}\n`
-    }),
-    deliverCommand: (_session: RotationSession, command: string): Promise<ClearDeliveryResult> => {
-      commands.push(command);
-      return Promise.resolve({ kind: 'cleared', replacementSessionId: 'session-2' });
-    },
-    deliverPrompt: (_session: RotationSession, prompt: string): Promise<DeliveryOutcome> => {
-      prompts.push(prompt);
-      return Promise.resolve({ kind: 'delivered' });
-    },
-    head: (): ObservationResult => ({ kind: 'ok', value: 'head' }),
-    listRootFiles: (): readonly string[] => ['HANDOFF-2026-08-01-session20.md'],
-    localDate: (): string => '2026-08-01',
-    mergeBase: (request: GitObservationRequest): ObservationResult => ({ kind: 'ok', value: request.baselineHead }),
-    now: (): string => '2026-08-01T00:00:30.000Z',
-    pathExists: (relativePath: string): boolean =>
-      relativePath.endsWith('session21.md') && writes.some((entry) => entry.rotation.kind === 'handoff-requested'),
-    pathExistsAtHead: (request: GitObservationRequest): PathObservationResult => ({
-      exists:
-        request.expectedPath.endsWith('session21.md') &&
-        writes.some((entry) => entry.rotation.kind === 'handoff-requested'),
-      kind: 'ok'
-    }),
-    readSurface: (): PromptSurface => ({ kind: 'empty-input' }),
-    warn: (record: RotationWarning): void => {
-      warnings.push(record);
-    },
-    writeBridge: (state: HandoffBridgeState): void => {
-      writes.push(state);
-    }
-  };
-  return {
-    commands,
-    effects,
-    oldSession: {
-      paneId: 'pane',
-      revision: 1,
-      sessionId: 'session-1',
-      stateChangeSeq: 1,
-      status: 'idle',
-      workspaceId: 'workspace-a'
-    },
-    prompts,
-    warnings,
-    writes
-  };
-}
-
-function rotationRequest(
-  bridge: HandoffBridgeState,
-  session: RotationSession,
-  metric: SelfTestBridge['metric'] | null = null
-) {
-  return { bridge, clearCommand: '/configured-clear', metric, session, threshold: 150_000 };
-}
 
 async function requestHandoff(bridge: SelfTestBridge, harness: WorkflowHarness): Promise<RotationResult> {
   const requested = await advanceSessionRotation(
@@ -171,32 +89,6 @@ function assertAnchorPersistence(requested: RotationResult, bridge: SelfTestBrid
     parseHandoffBridge(renderHandoffBridge(bridge), 'monitoring round trip').rotation.kind === 'monitoring',
     'expected a resting monitoring bridge to round trip unchanged'
   );
-}
-
-function observationFailureFixtures(): readonly { effects(base: RotationEffects): RotationEffects; name: string }[] {
-  return [
-    {
-      name: 'merge-base',
-      effects: (base) => ({
-        ...base,
-        mergeBase: (): ObservationResult => ({ kind: 'failed', reason: 'merge-base fixture failure' })
-      })
-    },
-    {
-      name: 'add-log',
-      effects: (base) => ({
-        ...base,
-        addLog: (): ObservationResult => ({ kind: 'failed', reason: 'add-log fixture failure' })
-      })
-    },
-    {
-      name: 'path-at-head',
-      effects: (base) => ({
-        ...base,
-        pathExistsAtHead: (): PathObservationResult => ({ kind: 'failed', reason: 'path-at-head fixture failure' })
-      })
-    }
-  ];
 }
 
 async function assertObservationFailure(
@@ -337,6 +229,26 @@ async function assertClearGuards(verified: HandoffBridgeState, harness: Workflow
   assert(blocked.bridge.rotation.kind === 'clear-requested', 'expected blocked clear to retain clear-requested');
 }
 
+async function assertSelfResumedCompletion(
+  cleared: HandoffBridgeState,
+  newSession: RotationSession,
+  harness: WorkflowHarness
+): Promise<void> {
+  const selfResumedPromptCount = harness.prompts.length;
+  const selfResumed = await advanceSessionRotation(
+    rotationRequest(cleared, { ...newSession, status: 'working' }),
+    harness.effects
+  );
+  assert(
+    selfResumed.bridge.rotation.kind === 'monitoring' &&
+      selfResumed.bridge.rotation.sessionId === 'session-2' &&
+      !selfResumed.blocksLivenessWake &&
+      harness.prompts.length === selfResumedPromptCount &&
+      harness.warnings.at(-1)?.reason === 'replacement session self-resumed before resume delivery',
+    'expected a working replacement session to complete rotation without resume delivery'
+  );
+}
+
 async function assertResume(cleared: HandoffBridgeState, harness: WorkflowHarness): Promise<void> {
   const newSession: RotationSession = { ...harness.oldSession, sessionId: 'session-2' };
   const surfaces: readonly PromptSurface[] = [
@@ -354,19 +266,7 @@ async function assertResume(cleared: HandoffBridgeState, harness: WorkflowHarnes
       `expected ${surface.kind} resume surface to refuse prompt delivery`
     );
   }
-  const selfResumedPromptCount = harness.prompts.length;
-  const selfResumed = await advanceSessionRotation(
-    rotationRequest(cleared, { ...newSession, status: 'working' }),
-    harness.effects
-  );
-  assert(
-    selfResumed.bridge.rotation.kind === 'monitoring' &&
-      selfResumed.bridge.rotation.sessionId === 'session-2' &&
-      !selfResumed.blocksLivenessWake &&
-      harness.prompts.length === selfResumedPromptCount &&
-      harness.warnings.at(-1)?.reason === 'replacement session self-resumed before resume delivery',
-    'expected a working replacement session to complete rotation without resume delivery'
-  );
+  await assertSelfResumedCompletion(cleared, newSession, harness);
   const ambiguous = await advanceSessionRotation(rotationRequest(cleared, newSession), {
     ...harness.effects,
     deliverPrompt: (): Promise<DeliveryOutcome> => Promise.resolve(failedDeliveryFixture('ambiguous resume fixture'))
@@ -384,21 +284,6 @@ async function assertResume(cleared: HandoffBridgeState, harness: WorkflowHarnes
         '/issue-master Read the latest handoff HANDOFF-2026-08-01-session20.md before resuming control-root work.',
     'expected one fresh-session resume referencing the latest root handoff'
   );
-}
-
-function failedRotationFixture(bridge: SelfTestBridge, expectedPath: string): HandoffBridgeState {
-  return {
-    ...bridge,
-    rotation: {
-      baselineHead: 'base',
-      expectedPath,
-      failedAt: '2026-08-01T00:00:10.000Z',
-      kind: 'failed',
-      observedHead: 'base',
-      reason: 'agent_prompt_stalled fixture',
-      sourceSessionId: 'session-1'
-    }
-  };
 }
 
 async function assertCommittedHandoffRecovery(bridge: SelfTestBridge): Promise<void> {
@@ -520,8 +405,7 @@ async function assertReplacementResumeDelivery(
   );
   const undelivered = await advanceSessionRotation(rotationRequest(failedBridge, replacementSession), {
     ...harness.effects,
-    deliverPrompt: (): Promise<DeliveryOutcome> =>
-      Promise.resolve(failedDeliveryFixture('replacement resume fixture'))
+    deliverPrompt: (): Promise<DeliveryOutcome> => Promise.resolve(failedDeliveryFixture('replacement resume fixture'))
   });
   assert(
     undelivered.bridge.rotation.kind === 'failed' && undelivered.blocksLivenessWake,
@@ -546,10 +430,7 @@ async function assertBootstrapFirstRotation(bridge: SelfTestBridge): Promise<voi
     listRootFiles: (): readonly string[] => [],
     pathExists: (): boolean => false
   };
-  const requested = await advanceSessionRotation(
-    rotationRequest(bridge, harness.oldSession, bridge.metric),
-    effects
-  );
+  const requested = await advanceSessionRotation(rotationRequest(bridge, harness.oldSession, bridge.metric), effects);
   assert(
     requested.bridge.rotation.kind === 'handoff-requested' &&
       requested.bridge.rotation.expectedPath === 'HANDOFF-2026-08-01-session1.md' &&

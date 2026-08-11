@@ -20,14 +20,16 @@ import type {
   SessionSnapshot,
   SnapshotLayoutPane
 } from './command-boundaries';
-import { targetPath } from './diagnostics-rendering';
+import { targetLabel } from './diagnostics-rendering';
 import type { Slot } from './driver-model';
 import { refreshPairRecordEvidence } from './pair-adoption';
 import type { DiscoveredPair } from './pair-discovery';
 import { parsePaneLayoutEnvelope, parsePaneListEnvelope } from './pair-discovery';
 import type { BoundPairRecord } from './postcondition-policy';
 import { createOperationalState } from './reconciliation-scheduler';
-import { adoptionEvidence } from './self-test-fixtures';
+import { adoptionEvidence, emptyComposerFixture } from './self-test-fixtures';
+
+export { emptyComposerFixture };
 import { assert, assertRefusal, assertRejects } from './test-harness';
 import type { TranscriptSource } from './transcript-policy';
 
@@ -286,10 +288,6 @@ export function boundPairFileFixture(request: {
   };
 }
 
-export function emptyComposerFixture(): string {
-  return '────────────────────\n❯\n────────────────────\n';
-}
-
 export function targetPhaseJson(target: ActivePairTarget, phase: IssuePhase): string {
   return JSON.stringify(
     target.target === 'issue'
@@ -305,7 +303,7 @@ export function targetStatusJson(
   records: RunStatusRecords = {}
 ): string {
   return JSON.stringify({
-    slug: targetPath(activePairTargetRef(target)),
+    slug: targetLabel(activePairTargetRef(target)),
     phase,
     runStatusFilePath: `${target.artifactRoot}/run-status.yaml`,
     statusState: 'present',

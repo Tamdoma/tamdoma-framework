@@ -23,7 +23,8 @@ import {
   runCli,
   sendCount,
   snapshotFixture,
-  standardSnapshot
+  standardSnapshot,
+  twoWorkspaceSnapshot
 } from './pane-self-test-fixtures';
 
 async function runTranscriptSelfTests(): Promise<void> {
@@ -407,31 +408,8 @@ async function runPromptSurfaceSelfTests(): Promise<void> {
 }
 
 async function runWorkspaceConfinementSelfTests(): Promise<void> {
-  const twoWorkspaceSnapshot = snapshotFixture(
-    [
-      { paneId: 'pi-pane', tabId: 'pair-tab', sessionId: 'pi-session', agent: 'pi', status: 'idle' },
-      {
-        paneId: 'foreign-pi',
-        tabId: 'foreign-tab',
-        sessionId: 'foreign-session',
-        agent: 'pi',
-        status: 'idle',
-        workspaceId: 'workspace-2'
-      }
-    ],
-    [
-      { tabId: 'pair-tab', label: 'alpha' },
-      { tabId: 'foreign-tab', label: 'alpha-2', workspaceId: 'workspace-2' },
-      { tabId: 'watcher-tab', label: WATCHER_TAB_LABEL },
-      { tabId: 'foreign-watcher-tab', label: WATCHER_TAB_LABEL, workspaceId: 'workspace-2' }
-    ],
-    [
-      { tabId: 'watcher-tab', panes: [{ paneId: 'watcher-pane' }] },
-      { tabId: 'foreign-watcher-tab', panes: [{ paneId: 'foreign-watcher-pane' }], workspaceId: 'workspace-2' }
-    ]
-  );
   const automatic = createFixtureContext({
-    snapshotRaw: twoWorkspaceSnapshot,
+    snapshotRaw: twoWorkspaceSnapshot(),
     watcherText: [
       'pair-orchestrator: Pair benched: alpha - transcript-model: missing pi transcript',
       'pair-orchestrator: Pair benched: alpha-2 - transcript-model: missing pi transcript'
@@ -444,7 +422,7 @@ async function runWorkspaceConfinementSelfTests(): Promise<void> {
   } finally {
     cleanupFixture(automatic);
   }
-  const explicitForeign = createFixtureContext({ snapshotRaw: twoWorkspaceSnapshot });
+  const explicitForeign = createFixtureContext({ snapshotRaw: twoWorkspaceSnapshot() });
   try {
     const exitCode = await runCli(['foreign-pi'], explicitForeign.root, explicitForeign.effects);
     assert(exitCode === 1, 'expected explicit selection of a foreign-workspace pane to refuse');

@@ -10,9 +10,11 @@ import { slotGrammarOffenders } from './prompt-templates';
 import { templateConfig, transcriptFixtures } from './self-test-fixtures';
 import { requireTranscriptUsage } from './session-lock';
 import { assert, assertRefusal, assertRefusalMessage, assertThrows } from './test-harness';
+import type { ContextPolicyInput } from './transcript-policy';
 import {
   decideBootstrapContextSkip,
   decideContextPolicy,
+  operatorStallEndsContext,
   parseClaudeTranscript,
   parsePiTranscript,
   resolveAutoContextCeiling
@@ -125,48 +127,170 @@ function runTranscriptVariantSelfTests(): void {
   );
 }
 
-function runContextPolicySelfTests(covered: Set<RefusalClass>): void {
-  const overCeiling = decideContextPolicy({
-    slot: 'b',
-    action: 'repair-execute',
-    tokens: 205_000,
+function contextDecisionFixture(overrides: Partial<ContextPolicyInput>): ReturnType<typeof decideContextPolicy> {
+  return decideContextPolicy({
+    policy: 'per-phase',
+    semanticKey: 'planning_position',
+    previousSemanticKey: undefined,
+    chainAfter: undefined,
+    operatorStall: false,
+    tokens: 1,
     ceiling: 150_000,
-    phase: 'C-fix'
+    ...overrides
+  });
+}
+
+// Every durable boundary the staged rollout names, expressed the way the execution-policy table
+// owns it: `contextBoundaryBefore` on the action being dispatched, `contextBoundaryAfter` on the
+// action the pane last settled.
+const BOUNDARY_CASES: readonly (readonly [string, Partial<ContextPolicyInput>])[] = [
+  ['after planning synthesis', { previousSemanticKey: 'planning_synthesize' }],
+  ['after implementation synthesis', { previousSemanticKey: 'implementation_synthesize' }],
+  ['after fidelity completion', { previousSemanticKey: 'fidelity_repair' }],
+  ['before implementation execute', { semanticKey: 'implementation_execute' }],
+  ['after implementation execute', { previousSemanticKey: 'implementation_execute' }],
+  ['before check review', { semanticKey: 'check_review' }],
+  ['before repair execute', { semanticKey: 'repair_execute' }],
+  ['after a completed C-fix cycle', { previousSemanticKey: 'repair_execute' }],
+  ['after a terminal issue result', { previousSemanticKey: 'merge.execute' }]
+];
+
+// The chain mark is a request, not a decision: it only spends its exception on the one hop whose
+// prior step the pane actually settled, and it never buys a step out of a durable boundary or the
+// ceiling.
+function runWarmChainSelfTests(): void {
+  const chained = contextDecisionFixture({
+    policy: 'per-step',
+    semanticKey: 'planning_synthesize',
+    previousSemanticKey: 'planning_rebuttal_round2_classify',
+    chainAfter: 'planning_rebuttal_round2_classify'
+  });
+  assert(
+    chained.kind === 'keep' &&
+      chained.reason === 'warm-chain' &&
+      chained.chainedAfter === 'planning_rebuttal_round2_classify',
+    'expected the marked no-fork classify hop to keep its context under per-step'
+  );
+  const unmarkedNextHop = contextDecisionFixture({
+    semanticKey: 'implementation_position',
+    previousSemanticKey: 'planning_synthesize',
+    chainAfter: undefined
+  });
+  assert(
+    unmarkedNextHop.kind === 'clear-before-next-prompt' && unmarkedNextHop.reason === 'phase-boundary',
+    'expected the hop after a chained one to reset like any other'
+  );
+  const wrongPrior = contextDecisionFixture({
+    policy: 'per-step',
+    semanticKey: 'planning_synthesize',
+    previousSemanticKey: 'planning_rebuttal_round2',
+    chainAfter: 'planning_rebuttal_round2_classify'
+  });
+  assert(
+    wrongPrior.kind === 'clear-before-next-prompt' && wrongPrior.reason === 'fresh-step',
+    'expected a chain mark whose prior step the pane did not settle to reset'
+  );
+  const interview = contextDecisionFixture({
+    policy: 'per-step',
+    semanticKey: 'planning_position',
+    previousSemanticKey: 'planning_position',
+    chainAfter: 'planning_position'
+  });
+  assert(interview.kind === 'keep' && interview.reason === 'warm-chain', 'expected a resumed interview to chain');
+  const boundary = contextDecisionFixture({
+    semanticKey: 'check_review',
+    previousSemanticKey: 'check_review',
+    chainAfter: 'check_review'
+  });
+  assert(
+    boundary.kind === 'clear-before-next-prompt' && boundary.reason === 'phase-boundary',
+    'expected a durable boundary to outrank a chain mark'
+  );
+  const overCeiling = contextDecisionFixture({
+    semanticKey: 'planning_position',
+    previousSemanticKey: 'planning_position',
+    chainAfter: 'planning_position',
+    tokens: 205_000
   });
   assert(
     overCeiling.kind === 'clear-before-next-prompt' && overCeiling.reason === 'over-ceiling',
-    'expected ceiling to win in b C-fix'
+    'expected the ceiling to outrank a chain mark'
   );
-  const clearA = decideContextPolicy({
-    slot: 'a',
-    action: 'check-review-a',
-    tokens: 1,
-    ceiling: 150_000,
-    phase: 'C-ready'
+}
+
+function runOperatorStallSelfTests(): void {
+  const resumed = contextDecisionFixture({ operatorStall: true, semanticKey: 'planning_rebuttal_round1' });
+  assert(
+    resumed.kind === 'clear-before-next-prompt' && resumed.reason === 'operator-stall',
+    'expected a pane resuming from an operator-gated stall to reset under per-phase'
+  );
+  const chainedThroughStall = contextDecisionFixture({
+    operatorStall: true,
+    semanticKey: 'planning_position',
+    previousSemanticKey: 'planning_position',
+    chainAfter: 'planning_position'
   });
   assert(
-    clearA.kind === 'clear-before-next-prompt' && clearA.reason === 'slot-a-before-check',
-    'expected a clear before every check'
+    chainedThroughStall.kind === 'clear-before-next-prompt' && chainedThroughStall.reason === 'operator-stall',
+    'expected a stall boundary to outrank a chain mark'
   );
-  const keepB = decideContextPolicy({
-    slot: 'b',
-    action: 'repair-execute',
-    tokens: 1,
-    ceiling: 150_000,
-    phase: 'C-fix'
+  const ceilingOnly = contextDecisionFixture({ policy: 'ceiling-only', operatorStall: true });
+  assert(ceilingOnly.kind === 'keep', 'expected ceiling-only to ignore the stall boundary like every other boundary');
+  assert(
+    operatorStallEndsContext('planning.approve') &&
+      operatorStallEndsContext('park.hold') &&
+      operatorStallEndsContext('merge.approve') &&
+      !operatorStallEndsContext('operator.answers.wait'),
+    'expected every parked or approval stall to end the pane context and the answered interview to keep it'
+  );
+}
+
+function runContextPolicySelfTests(covered: Set<RefusalClass>): void {
+  const overCeiling = contextDecisionFixture({ policy: 'ceiling-only', tokens: 205_000 });
+  assert(
+    overCeiling.kind === 'clear-before-next-prompt' && overCeiling.reason === 'over-ceiling',
+    'expected the ceiling to clear under every policy'
+  );
+  BOUNDARY_CASES.forEach(([label, overrides]) => {
+    const decision = contextDecisionFixture(overrides);
+    assert(
+      decision.kind === 'clear-before-next-prompt' && decision.reason === 'phase-boundary',
+      `expected a per-phase reset ${label}`
+    );
+    const ceilingOnly = contextDecisionFixture({ ...overrides, policy: 'ceiling-only' });
+    assert(ceilingOnly.kind === 'keep', `expected ceiling-only to ignore the boundary ${label}`);
   });
-  assert(keepB.kind === 'keep' && keepB.reason === 'slot-b-continuity', 'expected b continuity under ceiling');
-  const clearBImplement = decideContextPolicy({
-    slot: 'b',
-    action: 'implementation-execute',
-    tokens: 1,
-    ceiling: 150_000,
-    phase: 'I-ready'
+  // Superseded deliberately: B used to keep its transcript through the whole C-fix loop. Its
+  // continuity now comes from the review addendum and recovery packet on disk.
+  const repairAfterCheck = contextDecisionFixture({
+    semanticKey: 'repair_execute',
+    previousSemanticKey: 'check_review'
   });
   assert(
-    clearBImplement.kind === 'clear-before-next-prompt' && clearBImplement.reason === 'slot-b-before-implement',
-    'expected b clear before every implementation execution'
+    repairAfterCheck.kind === 'clear-before-next-prompt' && repairAfterCheck.reason === 'phase-boundary',
+    'expected the C-fix continuity carve-out to be gone'
   );
+  const shadowed = contextDecisionFixture({ semanticKey: 'planning_rebuttal_round1' });
+  assert(
+    shadowed.kind === 'keep' && shadowed.reason === 'within-ceiling' && shadowed.shadowClearReason === 'fresh-step',
+    'expected a non-boundary per-phase step to shadow the per-step reset without taking it'
+  );
+  const perStep = contextDecisionFixture({ policy: 'per-step', semanticKey: 'planning_rebuttal_round1' });
+  assert(
+    perStep.kind === 'clear-before-next-prompt' && perStep.reason === 'fresh-step',
+    'expected per-step to reset before every dispatch'
+  );
+  const ceilingOnlyKeep = contextDecisionFixture({ policy: 'ceiling-only', semanticKey: 'check_review' });
+  assert(
+    ceilingOnlyKeep.kind === 'keep' &&
+      ceilingOnlyKeep.reason === 'within-ceiling' &&
+      ceilingOnlyKeep.shadowClearReason === undefined,
+    'expected ceiling-only to neither reset nor shadow'
+  );
+  runWarmChainSelfTests();
+  runOperatorStallSelfTests();
+  const codeOwned = contextDecisionFixture({ semanticKey: undefined });
+  assert(codeOwned.kind === 'keep', 'expected an action without an execution-policy row to carry no boundary');
   assert(
     decideBootstrapContextSkip(false) === 'skip-once' && decideBootstrapContextSkip(true) === 'refuse',
     'expected exactly one bootstrap ceiling skip per session'

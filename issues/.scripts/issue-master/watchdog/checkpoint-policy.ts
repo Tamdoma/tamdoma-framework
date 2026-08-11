@@ -31,10 +31,11 @@ import {
   type ReducerDecision,
   type StagedDeliveryEvidence
 } from '../../pair-orchestrator';
+import { bindLaneWakeMonitor, retireLaneWakeMonitor } from './monitor-epoch-policy';
 import type { JsonPrimitive, SerializedStateUpdater, TransportDependencies, WatchdogScope } from './watchdog-contract';
 import { CommandExecutionError, activePairTargetRef, herdrRequest } from './watchdog-contract';
 import type { checkpointTrackerState } from './watchdog-infrastructure';
-import { deliverRotationCommand, deliverRotationPrompt, retryHerdrCommand } from './watchdog-infrastructure';
+import { deliverRotationCommand, deliverRotationPrompt } from './watchdog-infrastructure';
 
 function completeRotationSession(workspaceId: string, lane: WorkspaceIssueMasterLane): RotationSession {
   const issueMaster = lane.issueMaster;
@@ -108,6 +109,7 @@ export function persistPrimaryState(
 
 interface WakeLane {
   paneId: string;
+  sessionId: string;
   workspaceId: string;
 }
 
@@ -117,7 +119,7 @@ function selectWakeLane(state: LivenessState, workspaceId: string): WakeLane | n
   const issueMaster = lane.issueMaster;
   if (issueMaster.paneId === null || issueMaster.revision === null || issueMaster.stateChangeSeq === null) return null;
   if (issueMaster.status !== 'idle' || lane.identity.kind !== 'selected') return null;
-  return { paneId: issueMaster.paneId, workspaceId };
+  return { paneId: issueMaster.paneId, sessionId: lane.identity.declaration.sessionId, workspaceId };
 }
 
 interface WakeSubmissionRequest {
@@ -192,13 +194,22 @@ async function deliverWake(
   if (lane === null || dependencies.readSurface(scope, lane.paneId).kind !== 'empty-input')
     return await updater.commitWake(evaluation.nextState);
   const committedAt = dependencies.now();
-  const committedState = withCommittedTransport(evaluation.nextState, {
-    actionFingerprint: evaluation.actionFingerprint,
-    committedAt,
-    prompt: evaluation.prompt,
-    reason: evaluation.reason,
-    workspaceId: lane.workspaceId
-  });
+  const committedState = bindLaneWakeMonitor(
+    withCommittedTransport(evaluation.nextState, {
+      actionFingerprint: evaluation.actionFingerprint,
+      committedAt,
+      prompt: evaluation.prompt,
+      reason: evaluation.reason,
+      workspaceId: lane.workspaceId
+    }),
+    {
+      at: committedAt,
+      expectedAction: evaluation.actionFingerprint,
+      paneId: lane.paneId,
+      sessionId: lane.sessionId,
+      workspaceId: lane.workspaceId
+    }
+  );
   await updater.commitWake(committedState);
   const started = submitWake(dependencies, {
     scope,
@@ -208,14 +219,17 @@ async function deliverWake(
   });
   if (!started) return committedState;
   return await updater.commitWake(
-    withDeliveredTransport(committedState, {
-      actionFingerprint: evaluation.actionFingerprint,
-      committedAt,
-      deliveredAt: dependencies.now(),
-      prompt: evaluation.prompt,
-      reason: evaluation.reason,
-      workspaceId: lane.workspaceId
-    })
+    retireLaneWakeMonitor(
+      withDeliveredTransport(committedState, {
+        actionFingerprint: evaluation.actionFingerprint,
+        committedAt,
+        deliveredAt: dependencies.now(),
+        prompt: evaluation.prompt,
+        reason: evaluation.reason,
+        workspaceId: lane.workspaceId
+      }),
+      lane.workspaceId
+    )
   );
 }
 

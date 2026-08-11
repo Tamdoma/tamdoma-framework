@@ -12,6 +12,7 @@ import {
   type LivenessState,
   type WorkspaceIssueMasterLane
 } from './liveness-model';
+import { ISSUE_MASTER_MONITOR_EPOCH_EXTENSION_KEY, parseIssueMasterMonitorEpochState } from './monitor-epochs';
 import { encodeSessionRegistrySegment, renderSessionDeclaration } from './session-registry-codec';
 import type { SessionDeclaration } from './session-registry-model';
 import { renderRotation } from './session-rotation-state-codec';
@@ -143,6 +144,7 @@ export function readPersistedLivenessState(controlRoot: string, workspaceId: str
   if (!fs.existsSync(filePath)) return null;
   const state = parseLivenessState(fs.readFileSync(filePath, 'utf8'), filePath);
   parseIssueMasterContainmentState(state.extensions);
+  parseIssueMasterMonitorEpochState(state.extensions);
   return state;
 }
 
@@ -206,18 +208,31 @@ export function replacePersistedLivenessState(
   }));
 }
 
+const OBSERVATION_OWNED_EXTENSION_KEYS = [
+  ISSUE_MASTER_CONTAINMENT_EXTENSION_KEY,
+  ISSUE_MASTER_MONITOR_EPOCH_EXTENSION_KEY
+] as const;
+
 export function mergeOwnedExtensions(
   current: Readonly<Record<string, JsonValue>>,
   candidate: Readonly<Record<string, JsonValue>>
 ): Readonly<Record<string, JsonValue>> {
-  const foreign = Object.fromEntries(
-    Object.entries(current).filter(([namespace]) => namespace !== ISSUE_MASTER_CONTAINMENT_EXTENSION_KEY)
+  const owned: readonly string[] = OBSERVATION_OWNED_EXTENSION_KEYS;
+  const foreign = Object.fromEntries(Object.entries(current).filter(([namespace]) => !owned.includes(namespace)));
+  const adopted = Object.fromEntries(
+    OBSERVATION_OWNED_EXTENSION_KEYS.flatMap((namespace) => {
+      const value = candidate[namespace];
+      return value === undefined ? [] : [[namespace, value] as const];
+    })
   );
-  const containment = candidate[ISSUE_MASTER_CONTAINMENT_EXTENSION_KEY];
-  return containment === undefined ? foreign : { ...foreign, [ISSUE_MASTER_CONTAINMENT_EXTENSION_KEY]: containment };
+  return { ...foreign, ...adopted };
 }
 
-export function readLivenessExtension(controlRoot: string, workspaceId: string, namespace: string): JsonValue | undefined {
+export function readLivenessExtension(
+  controlRoot: string,
+  workspaceId: string,
+  namespace: string
+): JsonValue | undefined {
   return readPersistedLivenessState(controlRoot, workspaceId)?.extensions[namespace];
 }
 

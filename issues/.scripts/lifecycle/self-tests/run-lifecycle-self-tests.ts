@@ -18,4 +18,6 @@ export {
   runRunStatusWorktreeCliSelfTests
 } from './run-status-target-self-test';
 export { runAuditAndTransitionSelfTests, runRunStatusCheckpointSelfTests } from './audit-transition-self-test';
+export { runTokenLedgerSelfTests } from './token-ledger-self-test';
+export { runArtifactBudgetSelfTests } from './artifact-budget-self-test';
 export { runResolverSelfTests, runSelfTest } from './resolver-self-test';

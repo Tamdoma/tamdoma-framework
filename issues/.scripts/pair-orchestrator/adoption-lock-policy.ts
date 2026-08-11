@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import * as path from 'path';
-import { encodeSessionRegistrySegment } from '../issue-master/session-registry-codec';
+import { encodeSessionRegistrySegment } from '../lifecycle/path-segment-codec';
 import type { IssuePhase } from '../lifecycle';
 import { type MergeQueueSummary } from '../merge-drain';
 import type { AgentStatus } from './command-boundaries';
@@ -11,6 +11,7 @@ import {
   asObject,
   asString,
   assertExactKeys,
+  assertOneOf,
   optional,
   parseJson,
   refuse,
@@ -18,7 +19,7 @@ import {
 } from './command-boundaries';
 import type { ActionSpec, ConfiguredPromptKey } from './diagnostics-boundaries';
 import { diagnosticsRunCandidateFromFilePath, selectCurrentDiagnosticsRunFile } from './diagnostics-rendering';
-import type { CurrentDiagnosticsRunSelection, DriverRunStatusToken, Slot } from './driver-model';
+import type { CurrentDiagnosticsRunSelection, DriverRunStatusToken, JsonValue, Slot } from './driver-model';
 import { targetKey } from './lifecycle-boundary-codec';
 import type { TargetRef } from './lifecycle-boundary-model';
 import type { DiscoveredPair } from './pair-discovery';
@@ -33,7 +34,18 @@ import type {
   StartedDelivery
 } from './postcondition-policy';
 import type { TranscriptUsage } from './prompt-templates';
-import { stableHash } from './reducer-model';
+import type { CurrentLockOwner, LaunchOwnerBinding, LockOwner } from './session-lock-contract';
+import { stableHash } from './stable-hash';
+
+export { handoverStallDue } from './session-lock-contract';
+export type {
+  CurrentLockOwner,
+  HandoverContender,
+  LaunchOwnerBinding,
+  LockOwner,
+  ParsedOwnerBinding
+} from './session-lock-contract';
+export { parseHandoverContender } from './command-boundaries';
 
 export function renderPairFile(pair: PairFile): string {
   const lines = (['a', 'b'] as const).flatMap((slot) => {
@@ -177,22 +189,6 @@ export function evaluateAdoption(evidence: AdoptionEvidence): Required<PairFile>
   return mergePairFile(evidence.existingPair, adopted, evidence.releasedMode ?? 'preserve-released');
 }
 
-export interface LockOwner {
-  pid: number;
-  startedAt: string;
-  sessionName: string;
-  socketPath: string;
-  // Locks written before exec-root and workspace attribution landed carry neither field; they
-  // parse as null so an incumbent pre-deploy lock still refuses or reclaims instead of failing
-  // at the acquire site.
-  workspaceId: string | null;
-  execRoot: string | null;
-  // The diagnostics journal is named by the supervisor's pid while the lock is owned by the
-  // worker's pid, so the owner declares its journal run id directly. Locks written before this
-  // attribution (and non-watch lock holders) parse as null and fall back to pid matching.
-  diagnosticsRunId: string | null;
-}
-
 // The session lock is per Herdr session while diagnostics directories are per control root, so an
 // owner must be attributed to a root before its evidence counts for this repository.
 export type SessionLockEvidence =
@@ -210,12 +206,55 @@ export interface SessionLockEvidenceInputs {
   processStartedAt: (pid: number) => string | undefined;
 }
 
-export type LockDecision =
+export type ReclaimLockDecision =
   { kind: 'acquire' } | { kind: 'reclaim'; previous: LockOwner } | { kind: 'refuse'; owner: LockOwner };
 
-export function decideSessionLock(existing: LockOwner | undefined, ownerLive: boolean): LockDecision {
+export type OwnerLockDecision =
+  ReclaimLockDecision | { kind: 'handover'; incumbent: LockOwner; contender: CurrentLockOwner };
+
+export type LockEncounter =
+  { kind: 'reclaim-claimant' } | { kind: 'lock-owner'; contender: CurrentLockOwner; currentSessionId: string | null };
+
+export function decideSessionLock(
+  existing: LockOwner | undefined,
+  ownerLive: boolean,
+  encounter: { kind: 'reclaim-claimant' }
+): ReclaimLockDecision;
+export function decideSessionLock(
+  existing: LockOwner | undefined,
+  ownerLive: boolean,
+  encounter: Extract<LockEncounter, { kind: 'lock-owner' }>
+): OwnerLockDecision;
+export function decideSessionLock(
+  existing: LockOwner | undefined,
+  ownerLive: boolean,
+  encounter: LockEncounter
+): OwnerLockDecision {
   if (existing === undefined) return { kind: 'acquire' };
-  return ownerLive ? { kind: 'refuse', owner: existing } : { kind: 'reclaim', previous: existing };
+  if (!ownerLive) return { kind: 'reclaim', previous: existing };
+  if (encounter.kind === 'reclaim-claimant') return { kind: 'refuse', owner: existing };
+  const contender = encounter.contender;
+  return existing.ownership.kind === 'session-owned' &&
+    contender.ownership.kind === 'session-owned' &&
+    existing.workspaceId === contender.workspaceId &&
+    existing.paneId === contender.paneId &&
+    existing.ownership.sessionId !== contender.ownership.sessionId &&
+    encounter.currentSessionId === contender.ownership.sessionId
+    ? { kind: 'handover', incumbent: existing, contender }
+    : { kind: 'refuse', owner: existing };
+}
+
+export function parseLaunchOwnerBinding(value: JsonValue, source: string): LaunchOwnerBinding {
+  const record = asObject(value, source);
+  const kind = assertOneOf(
+    asString(required(record, 'kind', source), `${source}.kind`),
+    ['session-owned', 'operator-shell-owned'] as const,
+    `${source}.kind`
+  );
+  assertExactKeys(record, kind === 'session-owned' ? ['kind', 'sessionId'] : ['kind'], source);
+  return kind === 'session-owned'
+    ? { kind, sessionId: asString(required(record, 'sessionId', source), `${source}.sessionId`) }
+    : { kind };
 }
 
 export function sessionLockIdentity(
@@ -240,7 +279,17 @@ export function parseLockOwner(raw: string, source: string): LockOwner {
   const record = asObject(parseJson(raw, source), source);
   assertExactKeys(
     record,
-    ['pid', 'startedAt', 'sessionName', 'socketPath', 'workspaceId', 'execRoot', 'diagnosticsRunId'],
+    [
+      'pid',
+      'startedAt',
+      'sessionName',
+      'socketPath',
+      'workspaceId',
+      'execRoot',
+      'diagnosticsRunId',
+      'paneId',
+      'ownership'
+    ],
     source
   );
   const pid = asNumber(required(record, 'pid', source), `${source}.pid`);
@@ -248,6 +297,8 @@ export function parseLockOwner(raw: string, source: string): LockOwner {
   const workspaceId = optional(record, 'workspaceId');
   const execRoot = optional(record, 'execRoot');
   const diagnosticsRunId = optional(record, 'diagnosticsRunId');
+  const paneId = optional(record, 'paneId');
+  const ownership = optional(record, 'ownership');
   return {
     pid,
     startedAt: asString(required(record, 'startedAt', source), `${source}.startedAt`),
@@ -258,8 +309,17 @@ export function parseLockOwner(raw: string, source: string): LockOwner {
     diagnosticsRunId:
       diagnosticsRunId === undefined || diagnosticsRunId === null
         ? null
-        : asString(diagnosticsRunId, `${source}.diagnosticsRunId`)
+        : asString(diagnosticsRunId, `${source}.diagnosticsRunId`),
+    paneId: paneId === undefined ? null : asString(paneId, `${source}.paneId`),
+    ownership: ownership === undefined ? { kind: 'legacy' } : parseLaunchOwnerBinding(ownership, `${source}.ownership`)
   };
+}
+
+export function requireCurrentLockOwner(owner: LockOwner, source: string): CurrentLockOwner {
+  if (owner.workspaceId === null || owner.paneId === null || owner.ownership.kind === 'legacy') {
+    throw new BoundaryParseError('lock', source, 'expected a current ownership binding and workspace/pane tuple');
+  }
+  return { ...owner, workspaceId: owner.workspaceId, paneId: owner.paneId, ownership: owner.ownership };
 }
 
 // Reads the session lock and classifies its owner. Shared by the liveness observer and the

@@ -30,6 +30,12 @@ function requestMatches(request: CommandRequest, command: string, args: readonly
   return request.command === command && args.every((arg) => request.args.includes(arg));
 }
 
+function seedWakeRequest(store: MemoryLockStore, lockDirectory: string): void {
+  const directory = pendingWakeDirectory(lockDirectory);
+  store.directories.add(directory);
+  store.files.set(path.join(directory, 'wake.json'), '{"kind":"wake"}\n');
+}
+
 export async function runRepeatedWakePassSelfTest(root: string, pausePath: string): Promise<void> {
   await runRepeatedWakePasses(root, pausePath);
   await runWakeCommandFailureSelfTest(root, pausePath);
@@ -77,7 +83,7 @@ async function runRepeatedWakePasses(root: string, pausePath: string): Promise<v
           if (requestMatches(request, 'bun', ['pair-targets'])) return { exitStatus: 0, stdout: '[]', stderr: '' };
           if (requestMatches(request, request.command, ['api', 'snapshot'])) {
             wakeSnapshots += 1;
-            if (wakeSnapshots === 1) wakeStore.directories.add(pendingWakeDirectory(wakeIdentity.directory));
+            if (wakeSnapshots === 1) seedWakeRequest(wakeStore, wakeIdentity.directory);
             return { exitStatus: 0, stdout: rawSnapshot, stderr: '' };
           }
           if (requestMatches(request, request.command, ['notification', 'show'])) {
@@ -212,7 +218,10 @@ async function runWakeCommandFailureSelfTest(root: string, pausePath: string): P
       }
     }
   );
-  const failureDiagnosticsPath = path.join(diagnosticsRunDirectory(root, 'workspace-1'), '20260728T000000000Z-0000000803.jsonl');
+  const failureDiagnosticsPath = path.join(
+    diagnosticsRunDirectory(root, 'workspace-1'),
+    '20260728T000000000Z-0000000803.jsonl'
+  );
   const failureRecords = failureStore.files.get(failureDiagnosticsPath) ?? '';
   assertWakeCommandFailureResults(failureRecords, failureNarrations, failureNotifications);
 }
@@ -287,7 +296,10 @@ async function runWakeTailFlushSelfTest(root: string, pausePath: string): Promis
       }
     }
   );
-  const tailDiagnosticsPath = path.join(diagnosticsRunDirectory(root, 'workspace-1'), '20260728T000000000Z-0000000804.jsonl');
+  const tailDiagnosticsPath = path.join(
+    diagnosticsRunDirectory(root, 'workspace-1'),
+    '20260728T000000000Z-0000000804.jsonl'
+  );
   const tailRecords = tailStore.files.get(tailDiagnosticsPath) ?? '';
   assert(
     tailRecords.startsWith('{"reference":"d1"') && tailRecords.includes('\n{"reference":"d2"'),
@@ -301,6 +313,22 @@ async function runWakeTailFlushSelfTest(root: string, pausePath: string): Promis
     tailNarrations.at(-1)?.endsWith('diag=d2') === true,
     `expected wake tail flush to be the final orderly-exit narration, got ${tailNarrations.join('|')}`
   );
+}
+
+function wakeIndependenceStaticResult(
+  request: CommandRequest,
+  fastRoot: string,
+  slowRoot: string
+): CommandResult | undefined {
+  if (requestMatches(request, request.command, ['api', 'snapshot'])) {
+    return { exitStatus: 0, stdout: wakeHostSnapshotRaw(fastRoot, slowRoot), stderr: '' };
+  }
+  if (requestMatches(request, request.command, ['notification', 'show']))
+    return { exitStatus: 0, stdout: '', stderr: '' };
+  if (request.args.includes('status-migrate-all'))
+    return { exitStatus: 0, stdout: JSON.stringify({ results: [] }), stderr: '' };
+  if (requestMatches(request, 'bun', ['pair-targets'])) return { exitStatus: 0, stdout: '[]', stderr: '' };
+  return undefined;
 }
 
 export async function runWakePairIndependenceSelfTest(root: string, pausePath: string): Promise<void> {
@@ -330,13 +358,8 @@ export async function runWakePairIndependenceSelfTest(root: string, pausePath: s
       readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> =>
         Promise.resolve().then(() => templateConfig()),
       execute: async (request): Promise<CommandResult> => {
-        if (requestMatches(request, request.command, ['api', 'snapshot'])) {
-          return { exitStatus: 0, stdout: wakeHostSnapshotRaw(fastRoot, slowRoot), stderr: '' };
-        }
-        if (requestMatches(request, request.command, ['notification', 'show']))
-          return { exitStatus: 0, stdout: '', stderr: '' };
-        if (request.args.includes('status-migrate-all'))
-          return { exitStatus: 0, stdout: JSON.stringify({ results: [] }), stderr: '' };
+        const staticResult = wakeIndependenceStaticResult(request, fastRoot, slowRoot);
+        if (staticResult !== undefined) return staticResult;
         if (requestMatches(request, 'git', ['worktree', 'list', '--porcelain'])) {
           if (request.cwd === slowRoot) {
             slowPending = true;
@@ -356,10 +379,9 @@ export async function runWakePairIndependenceSelfTest(root: string, pausePath: s
         }
         if (requestMatches(request, 'git', ['rev-parse', 'HEAD'])) {
           if ([request.cwd === fastRoot, fastReconciliations === 1].every(Boolean))
-            store.directories.add(pendingWakeDirectory(identity.directory));
+            seedWakeRequest(store, identity.directory);
           return { exitStatus: 0, stdout: `${'a'.repeat(40)}\n`, stderr: '' };
         }
-        if (requestMatches(request, 'bun', ['pair-targets'])) return { exitStatus: 0, stdout: '[]', stderr: '' };
         throw new Error(`unexpected wake independence command ${JSON.stringify(request)}`);
       }
     }

@@ -153,6 +153,8 @@ export async function runWatchHostFixture(
       {
         execRoot: root,
         workspaceId: 'workspace-1',
+        paneId: 'pane-driver',
+        launchOwner: { kind: 'operator-shell-owned' },
         once: options.once,
         pauseFilePath: path.join(root, 'pause.flag'),
         diagnostics: {
@@ -430,6 +432,8 @@ export function watchWorkerFixtureOptions(execRoot: string, pauseFilePath: strin
   return {
     execRoot,
     workspaceId: 'workspace-1',
+    paneId: 'pane-driver',
+    launchOwner: { kind: 'operator-shell-owned' },
     once,
     pauseFilePath,
     diagnostics: {

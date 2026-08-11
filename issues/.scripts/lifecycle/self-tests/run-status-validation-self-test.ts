@@ -21,6 +21,7 @@ import {
   writeRunStatusFixture
 } from '../run-status-self-test-support';
 import { runCliCore } from '../cli/cli-core';
+import { runRunStatusProtocolVersionSelfTests } from './run-status-protocol-version-self-test';
 
 interface VerdictFixture {
   label: string;
@@ -39,6 +40,7 @@ export function runRunStatusValidationSelfTests(fixture: FixtureRepo): void {
   runRecordedNextStepGuardSelfTests(fixture);
   runLegacyStatusFloorSelfTests(fixture);
   runUnsupportedStatusFloorSelfTests(fixture);
+  runRunStatusProtocolVersionSelfTests();
 }
 
 function runInitialRunStatusValidationSelfTests(fixture: FixtureRepo): string {

@@ -5,6 +5,8 @@ import type {
   RUN_STATUS_PREDECESSOR_PROTOCOL,
   RUN_STATUS_PROTOCOL_V2,
   RUN_STATUS_PROTOCOL_V3,
+  RUN_STATUS_PROTOCOL_V4,
+  RUN_STATUS_PROTOCOL_V5,
   RUN_STATUS_STATUS_ONLY_TOKENS,
   RunStatusBlockedLedger,
   RunStatusMergeVerdict,
@@ -12,6 +14,14 @@ import type {
 } from './lifecycle-model';
 
 export const RUN_STATUS_WORKFLOW_RECORD_VALUE_OPTIONS = {
+  'unified.position.a': ['complete'],
+  'unified.position.b': ['complete'],
+  'unified.rebuttal.a': ['complete'],
+  'unified.rebuttal.b': ['complete'],
+  // `required` means escalation is required: the debate found a decision-level fork, so the issue
+  // leaves the unified lane for the split one. `not-required` continues into the unified synthesis.
+  'unified.escalation.classify': ['required', 'not-required'],
+  'unified.synthesize': ['complete'],
   'planning.position.a': ['complete'],
   'planning.position.b': ['complete'],
   'planning.rebuttal.round1.a': ['complete'],
@@ -22,6 +32,7 @@ export const RUN_STATUS_WORKFLOW_RECORD_VALUE_OPTIONS = {
   'planning.synthesize': ['complete'],
   'implementation.position.a': ['complete'],
   'implementation.position.b': ['complete'],
+  'implementation.rebuttal.round1.classify': ['required', 'not-required'],
   'implementation.rebuttal.round1.a': ['complete'],
   'implementation.rebuttal.round1.b': ['complete'],
   'implementation.rebuttal.round2.classify': ['required', 'not-required'],
@@ -39,6 +50,21 @@ export const RUN_STATUS_RECORD_VALUE_OPTIONS = {
   'merge.landed': ['detected']
 } as const satisfies Record<string, readonly string[]>;
 
+// The record keys a v2/v3 reader has no parse for. Their presence is what makes a status v4, and
+// their absence from the v2/v3 allowed-key lists is what stops a v4-only key riding a v2 file.
+export const RUN_STATUS_V4_ONLY_RECORD_KEYS = ['implementation.rebuttal.round1.classify'] as const;
+
+// The unified-lane vocabulary. Their presence is what makes a status v5; their absence from every
+// earlier version's allowed-key list is what stops one riding a v2/v3/v4 file.
+export const RUN_STATUS_V5_ONLY_RECORD_KEYS = [
+  'unified.position.a',
+  'unified.position.b',
+  'unified.rebuttal.a',
+  'unified.rebuttal.b',
+  'unified.escalation.classify',
+  'unified.synthesize'
+] as const;
+
 export type RunStatusStatusOnlyToken = (typeof RUN_STATUS_STATUS_ONLY_TOKENS)[number];
 
 export type RunStatusRecordKey = keyof typeof RUN_STATUS_RECORD_VALUE_OPTIONS;
@@ -55,6 +81,10 @@ export type RunStatusRecords = {
 };
 
 export type RunStatusV3Records = RunStatusRecords & { blocked: RunStatusBlockedLedger };
+
+export type RunStatusV4Records = RunStatusRecords & { blocked?: RunStatusBlockedLedger };
+
+export type RunStatusV5Records = RunStatusRecords & { blocked?: RunStatusBlockedLedger };
 
 export interface RunStatusMergeVerdicts {
   a?: RunStatusMergeVerdict;
@@ -87,7 +117,24 @@ export interface VersionedRunStatusV3 {
   merge_verdicts?: RunStatusMergeVerdicts;
 }
 
-export type VersionedRunStatus = VersionedRunStatusV2 | VersionedRunStatusV3;
+export interface VersionedRunStatusV4 {
+  protocol: typeof RUN_STATUS_PROTOCOL_V4;
+  next_step: RunStatusToken;
+  records: RunStatusV4Records;
+  merge_verdicts?: RunStatusMergeVerdicts;
+}
+
+export interface VersionedRunStatusV5 {
+  protocol: typeof RUN_STATUS_PROTOCOL_V5;
+  next_step: RunStatusToken;
+  records: RunStatusV5Records;
+  merge_verdicts?: RunStatusMergeVerdicts;
+}
+
+export type VersionedRunStatus =
+  VersionedRunStatusV2 | VersionedRunStatusV3 | VersionedRunStatusV4 | VersionedRunStatusV5;
+
+export type BlockedCarryingRunStatus = VersionedRunStatusV3 | VersionedRunStatusV4 | VersionedRunStatusV5;
 
 export interface UnsupportedRunStatus {
   protocol: string;
@@ -230,6 +277,12 @@ export type NonCurrentRunStatusRead = RunStatusLegacyRead | RunStatusUnsupported
 export type RunStatusRead = PresentRunStatusRead | AbsentRunStatusRead | NonCurrentRunStatusRead;
 
 export const RUN_STATUS_ALLOWED_SENTENCES = [
+  'Next step: Run consult-issue in slot A to write its independent unified position.',
+  'Next step: Run consult-issue in slot B to write its independent unified position.',
+  'Next step: Run consult-issue in slot A to write its unified rebuttal.',
+  'Next step: Run consult-issue in slot B to write its unified rebuttal.',
+  'Next step: Run consult-issue to classify the unified debate for escalation.',
+  'Next step: Run consult-issue to synthesize the unified plan.',
   'Next step: Run consult-issue in slot A to write its independent planning position.',
   'Next step: Run consult-issue in slot B to write its independent planning position.',
   'Next step: Run consult-issue in slot A to write its planning rebuttal.',
@@ -257,6 +310,12 @@ export const RUN_STATUS_SENTENCES: Record<RunStatusToken, string> = {
   'park.hold': 'Next step: None.',
   'park.release': 'Next step: None.',
   'operator.answers.wait': 'Next step: None.',
+  'unified.position.a': 'Next step: Run consult-issue in slot A to write its independent unified position.',
+  'unified.position.b': 'Next step: Run consult-issue in slot B to write its independent unified position.',
+  'unified.rebuttal.a': 'Next step: Run consult-issue in slot A to write its unified rebuttal.',
+  'unified.rebuttal.b': 'Next step: Run consult-issue in slot B to write its unified rebuttal.',
+  'unified.escalation.classify': 'Next step: Run consult-issue to classify the unified debate for escalation.',
+  'unified.synthesize': 'Next step: Run consult-issue to synthesize the unified plan.',
   'planning.position.a': 'Next step: Run consult-issue in slot A to write its independent planning position.',
   'planning.position.b': 'Next step: Run consult-issue in slot B to write its independent planning position.',
   'planning.rebuttal.round1.a': 'Next step: Run consult-issue in slot A to write its planning rebuttal.',
@@ -270,6 +329,7 @@ export const RUN_STATUS_SENTENCES: Record<RunStatusToken, string> = {
     'Next step: Run consult-issue in slot A to write its independent implementation position.',
   'implementation.position.b':
     'Next step: Run consult-issue in slot B to write its independent implementation position.',
+  'implementation.rebuttal.round1.classify': 'Next step: Run consult-issue to synthesize the implementation phase.',
   'implementation.rebuttal.round1.a': 'Next step: Run consult-issue in slot A to write its implementation rebuttal.',
   'implementation.rebuttal.round1.b': 'Next step: Run consult-issue in slot B to write its implementation rebuttal.',
   'implementation.rebuttal.round2.classify': 'Next step: Run consult-issue to synthesize the implementation phase.',

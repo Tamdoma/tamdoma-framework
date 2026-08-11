@@ -1,4 +1,7 @@
-import { parseIssueRootName } from './lifecycle';
+import * as fs from 'fs';
+import * as path from 'path';
+import { assertSeriesMatchesPhysical, normalizeAbsolutePath, parseIssueRootName, parseSeriesState } from './lifecycle';
+import { createFixtureRepo, type FixtureRepo } from './lifecycle/self-test-support';
 import {
   classifyIssueRoot,
   classifyIssueRootEntry,
@@ -9,6 +12,7 @@ import {
   type DeliverableProof,
   type IssueRootSignals
 } from './merged-issue-root-classifier';
+import { collectIssueRootSignals, resolveIssuePlanPath } from './merged-issue-root-discovery';
 
 function assert(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -128,8 +132,9 @@ function testParsing(): void {
   assert(parseDeliverablePaths('## Deliverables\n\nShip it.\n').length === 0, 'expected prose ignored');
   assert(issuePlanCandidates('issues/open/D-merge-foo')[0].endsWith('/implementation/plan.md'), 'expected plan first');
   assert(
-    issuePlanCandidates('issues/open/series/D-merge-leaf.md')[0] === 'issues/open/series/implementation/plan.md',
-    'expected file parent plan'
+    issuePlanCandidates('issues/open/series/01-sample')[1] ===
+      'issues/open/series/01-sample/implementation/agreement.md',
+    'expected legacy agreement second'
   );
   assert(parseIssueRootName('D-merge-01p-foo')?.slug === '01p-foo', 'expected prefixed slug');
   const seed = classifyIssueRootEntry({ name: 'bar.md', isDirectory: false, hasStateYaml: false });
@@ -140,9 +145,41 @@ function testParsing(): void {
   );
 }
 
+function testSharedRootResolution(fixture: FixtureRepo): void {
+  const planFor = (rootPath: string): string =>
+    normalizeAbsolutePath(path.relative(fixture.root, resolveIssuePlanPath(fixture.root, rootPath)));
+  assert(
+    planFor('issues/open/series/01-sample/01s-sample.md') === 'issues/open/series/01-sample/implementation/plan.md',
+    'expected a marker file to resolve its plan beside itself'
+  );
+  assert(
+    planFor('issues/open/series/02-folder/02p-folder') ===
+      'issues/open/series/02-folder/02p-folder/implementation/plan.md',
+    'expected a directory root to resolve its plan inside itself'
+  );
+}
+
+// Discovery walked the series tree with a private copy of the marker codec that omitted the guard,
+// so the two walks disagreed about the same tree. They are one walk now; this pins that they are.
+function testStrayPrefixRejection(fixture: FixtureRepo): void {
+  const strayRoot = path.join(fixture.root, 'issues', 'open', 'series', '03-marker', 'P-draft-03s-stray');
+  fs.mkdirSync(strayRoot, { recursive: true });
+  const seriesState = parseSeriesState(
+    fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'),
+    'issues/open/series/state.yaml'
+  );
+  const expected = 'Stray prefixed migration artifact issues/open/series/03-marker/P-draft-03s-stray';
+  assertThrows(() => assertSeriesMatchesPhysical(fixture.root, fixture.config, seriesState), expected);
+  assertThrows(() => collectIssueRootSignals(fixture.root), expected);
+  fs.rmSync(strayRoot, { recursive: true, force: true });
+}
+
 export function runMergedIssueRootSelfTest(): void {
   testIssueRootVerdicts();
   testContainerAndSeedVerdicts();
   testParsing();
+  const fixture = createFixtureRepo();
+  testSharedRootResolution(fixture);
+  testStrayPrefixRejection(fixture);
   console.log('classify-merged-issue-roots: self-test ok');
 }

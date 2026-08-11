@@ -8,9 +8,39 @@ import { createSerializedStateUpdater, defaultDependencies } from './watchdog-in
 import { pollLivenessOnce, rotationEffects, rotationSession } from './checkpoint-policy';
 import { processCheckpointCandidates } from './checkpoint-consumer-api';
 import { runEscalationOnce } from './escalation-api';
+import { advanceLaneEpochOnAdoption, retireStaleLaneMonitors } from './monitor-epoch-policy';
+
+interface LaneAdoption {
+  at: string;
+  paneId: string;
+  sessionId: string;
+  workspaceId: string;
+}
 
 function rotationBridge(rotation: HandoffBridgeState['rotation']): HandoffBridgeState {
   return { rotation };
+}
+
+// A rotation that ends back in 'monitoring' on a session other than the one it started from
+// has adopted a successor; that is the boundary the lane's monitor epoch advances on.
+function laneAdoption(request: {
+  at: string;
+  rotation: HandoffBridgeState['rotation'];
+  session: { paneId: string; sessionId: string };
+  workspaceId: string;
+}): readonly LaneAdoption[] {
+  const rotation = request.rotation;
+  if (rotation.kind !== 'monitoring' || rotation.sessionId === null) return [];
+  return rotation.sessionId === request.session.sessionId
+    ? []
+    : [
+        {
+          at: request.at,
+          paneId: request.session.paneId,
+          sessionId: rotation.sessionId,
+          workspaceId: request.workspaceId
+        }
+      ];
 }
 
 export async function pollWatchdogOnce(
@@ -24,6 +54,7 @@ export async function pollWatchdogOnce(
   const evaluation = evaluateWatchdog(previous, observation, nowMs);
   const updatedLanes = { ...(evaluation.nextState.lanes ?? {}) };
   const rotationBlockedWakeWorkspaces = new Set<string>();
+  const adoptions: LaneAdoption[] = [];
   for (const [workspaceId, lane] of Object.entries(updatedLanes).sort(([left], [right]) => left.localeCompare(right))) {
     const session = rotationSession({ lane, workspaceId });
     if (session === null) continue;
@@ -41,6 +72,9 @@ export async function pollWatchdogOnce(
     const reasons =
       metric === null ? [...lane.degradedReasons, 'degraded:context-sidecar-missing'] : lane.degradedReasons;
     if (rotation.blocksLivenessWake) rotationBlockedWakeWorkspaces.add(workspaceId);
+    adoptions.push(
+      ...laneAdoption({ at: observation.observedAt, rotation: rotation.bridge.rotation, session, workspaceId })
+    );
     updatedLanes[workspaceId] = {
       ...lane,
       rotation: rotation.bridge.rotation,
@@ -48,11 +82,17 @@ export async function pollWatchdogOnce(
       health: reasons.length === 0 ? lane.health : { kind: 'degraded', reasons: [...new Set(reasons)].sort() }
     };
   }
-  const rotatedState = {
-    ...evaluation.nextState,
-    health: deriveHealth(updatedLanes, observation.driver, observation.targets),
-    lanes: updatedLanes
-  };
+  // Retirement reconciles against the board observation taken before this cycle's rotation,
+  // so the adoptions apply last: otherwise the pre-rotation session id would be reconciled
+  // back over the successor and spend an epoch doing it.
+  const rotatedState = adoptions.reduce(
+    advanceLaneEpochOnAdoption,
+    retireStaleLaneMonitors({
+      ...evaluation.nextState,
+      health: deriveHealth(updatedLanes, observation.driver, observation.targets),
+      lanes: updatedLanes
+    })
+  );
   const rotatedEvaluation = evaluateWatchdogState(previous, rotatedState, nowMs, rotationBlockedWakeWorkspaces);
   const updater = createSerializedStateUpdater(scope, dependencies, rotatedState);
   const checkpointState = await processCheckpointCandidates({

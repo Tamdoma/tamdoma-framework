@@ -1,6 +1,12 @@
 #!/usr/bin/env bun
 
 import { parseLivenessState, renderLivenessState } from '../../../issue-master-liveness';
+import {
+  laneBindingKey,
+  laneWakeWatcherKey,
+  monitorBinding,
+  parseIssueMasterMonitorEpochState
+} from '../../monitor-epochs';
 import { CommandExecutionError, assert, herdrRequest } from '../watchdog-contract';
 import { pollWatchdogOnce } from '../poll-cycle-api';
 import { runCheckpointConsumerSelfTests } from './checkpoint/checkpoint-consumer-self-test';
@@ -219,6 +225,42 @@ async function assertRestartBoundaries(
   );
 }
 
+// A committed wake is the lane's predecessor monitor. Once the session it was bound to has
+// rotated away, re-driving it would narrate at a dead context, so it retires to idle and
+// the lane becomes wakeable again instead of latching on the unconfirmed send forever.
+async function assertRotatedLaneRetiresCommittedWake(context: WatchdogSelfTestContext): Promise<void> {
+  const blocked = context.createPollFixture({
+    previous: null,
+    runHerdr: (args: readonly string[]): string => {
+      if (args.join(' ') === 'api snapshot') return context.snapshotRaw({ cwd: context.root, status: 'idle' });
+      if (args[0] === 'agent' && args[1] === 'prompt') return context.agentResultRaw('blocked');
+      throw new Error(`unexpected command ${args.join(' ')}`);
+    }
+  });
+  const committed = await pollWatchdogOnce(context.scope, blocked.dependencies);
+  assert(committed.lanes.ws.transport.kind === 'committed', 'expected a committed wake monitor fixture');
+  const rotated = context.createPollFixture({
+    observe: () => context.rotatedSessionObservation(),
+    previous: parseLivenessState(renderLivenessState(committed), 'committed wake monitor'),
+    runHerdr: (args: readonly string[]): string => {
+      if (args.join(' ') === 'api snapshot') return context.snapshotRaw({ cwd: context.root, status: 'idle' });
+      if (args[0] === 'agent' && args[1] === 'prompt') return context.agentResultRaw('blocked');
+      throw new Error(`unexpected command ${args.join(' ')}`);
+    }
+  });
+  const state = await pollWatchdogOnce(context.scope, rotated.dependencies);
+  const epochs = parseIssueMasterMonitorEpochState(state.extensions);
+  const binding = monitorBinding(epochs, laneBindingKey('ws'));
+  const watcher = epochs.watchers.find((entry) => entry.watcher_key === laneWakeWatcherKey('ws'));
+  assert(
+    rotated.agentPromptCount() === 1 &&
+      binding?.epoch === 2 &&
+      binding.session_id === 'session-im-2' &&
+      watcher?.session_id === 'session-im-2',
+    `expected a rotated session to retire its predecessor wake monitor and rebind: ${JSON.stringify({ prompts: rotated.agentPromptCount(), binding, watcher })}`
+  );
+}
+
 export async function runWatchdogTransportSelfTests(
   context: WatchdogSelfTestContext,
   delivery: WatchdogDeliverySelfTestContext
@@ -231,5 +273,6 @@ export async function runWatchdogTransportSelfTests(
   await assertDoneResult(context);
   await assertBlockedResult(context);
   await assertRestartBoundaries(context, delivery);
+  await assertRotatedLaneRetiresCommittedWake(context);
   await runCheckpointConsumerSelfTests(context.root);
 }

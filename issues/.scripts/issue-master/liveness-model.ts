@@ -3,6 +3,7 @@ import { type ActivePairTarget, type IssuePhase, type PresentRunStatusRead } fro
 import {
   type AgentStatus,
   type BenchResumePolicy,
+  type DriverRunStatusToken,
   type NonCurrentRunStatusRead,
   type PromptSurface,
   type Slot,
@@ -29,7 +30,14 @@ export const STATE_UPDATE_LOCK_WAIT_MS = 10;
 export const POLL_MS = 60_000;
 export const DEADMAN_MS = 1_800_000;
 export const LIVENESS_PROTOCOL_V1 = 'issue-master-liveness/v1';
-export const LIVENESS_PROTOCOL = 'issue-master-liveness/v2';
+export const LIVENESS_PROTOCOL_V2 = 'issue-master-liveness/v2';
+// v3 keeps v2's shape and widens one closed list: a wake reason now names the observable that
+// changed rather than the single `digest` bucket. A v2 reader hitting a v3 token would answer
+// `malformed` where it must answer `unsupported-future`, so the vocabulary change is a version.
+export const LIVENESS_PROTOCOL_V3 = 'issue-master-liveness/v3';
+// v4 adds the driver's per-target decision outcomes. Every earlier protocol parses with outcomes
+// empty until the next current observation supplies real evidence.
+export const LIVENESS_PROTOCOL = 'issue-master-liveness/v4';
 export const ISSUE_MASTER_RUN_DIRECTORY = path.join('issues', 'run', 'issue-master');
 export const BOUND_REASON_LIMIT = 240;
 
@@ -53,7 +61,17 @@ export type TargetContainment =
   | { kind: 'artifact-read'; path: string; code: 'EACCES' | 'ENOENT' | 'EPERM'; message: string }
   | { kind: 'pair-file-parse'; path: string; message: string };
 
-export type WakeReason = 'deadman' | 'digest';
+// Every reason except `deadman` names the observable whose change authorized the wake, so the
+// issue-master is told what moved instead of being told that something did. `deadman` stays
+// timer-based on purpose: it is the fail-safe that fires when nothing was observed at all, and an
+// event cannot announce its own absence.
+export const WAKE_REASONS = ['agent-settled', 'deadman', 'file-change', 'lifecycle', 'run-status'] as const;
+
+export type WakeReason = (typeof WAKE_REASONS)[number];
+
+// v2 wrote one bucket for every observed change. It maps to `run-status` because that is what the
+// bucket meant: the authorized action set moved while the board was being polled.
+export const LEGACY_DIGEST_WAKE_REASON = 'digest';
 
 export interface AuthorizedActionSummary {
   targetKey: string;
@@ -74,10 +92,27 @@ export interface DriverCoverageSummary {
   resumePolicy: BenchResumePolicy;
 }
 
+interface DriverOutcomeSummaryBase {
+  targetKey: string;
+  phase: string;
+  nextStep: DriverRunStatusToken;
+  exitClass: string;
+  reference: string;
+  repeatCount: number;
+}
+
+export type DriverOutcomeSummary =
+  | (DriverOutcomeSummaryBase & {
+      outcome: 'dispatch-started';
+      startEvidence: 'observed-start' | 'durable-progress';
+    })
+  | (DriverOutcomeSummaryBase & { outcome: 'suppressed'; reason: string });
+
 export type DriverObservation =
   | {
       kind: 'absent';
       coverage: readonly DriverCoverageSummary[];
+      outcomes: readonly DriverOutcomeSummary[];
       cursor: string | null;
       pid: null;
       reason: 'watch-process-missing';
@@ -86,12 +121,20 @@ export type DriverObservation =
   | {
       kind: 'degraded';
       coverage: readonly DriverCoverageSummary[];
+      outcomes: readonly DriverOutcomeSummary[];
       cursor: string | null;
       pid: number | null;
       reason: string;
       runId: string | null;
     }
-  | { kind: 'live'; coverage: readonly DriverCoverageSummary[]; cursor: string | null; pid: number; runId: string };
+  | {
+      kind: 'live';
+      coverage: readonly DriverCoverageSummary[];
+      outcomes: readonly DriverOutcomeSummary[];
+      cursor: string | null;
+      pid: number;
+      runId: string;
+    };
 
 // Root ownership evidence for a refused or inconclusive lane: the process working
 // directory that was compared (null when the process query was unavailable) and the
@@ -267,17 +310,7 @@ export class CommandExecutionError extends Error {
   }
 }
 
-export class BoundaryParseError extends Error {
-  readonly boundary: string;
-  readonly source: string;
-
-  constructor(boundary: string, source: string, message: string) {
-    super(`${boundary} boundary error at ${source}: ${message}`);
-    this.name = 'BoundaryParseError';
-    this.boundary = boundary;
-    this.source = source;
-  }
-}
+export { BoundaryParseError } from '../lifecycle/boundary-error';
 
 export interface ObservationEffects {
   now(): string;

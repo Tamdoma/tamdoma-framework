@@ -11,6 +11,8 @@ export {
   parseRunStatusMergeVerdictsForJudge,
   parseRunStatusRecordsForJudge,
   parseRunStatusV3RecordsForJudge,
+  parseRunStatusV4RecordsForJudge,
+  parseRunStatusV5RecordsForJudge,
   pendingResolvedBlockRecovery,
   reduceRunStatusBlockLedger
 } from './run-status-verdict/run-status-ledger-codec';

@@ -57,6 +57,16 @@ export function artifactTargetKey(target: ArtifactTarget): string {
     : `series:${targetComponent(target.series, 'target.series')}:${targetComponent(target.leaf, 'target.leaf')}`;
 }
 
+// The inverse of `artifactTargetKey`. A key read back from a path segment is external data until it
+// parses, so a malformed key is a reported outcome rather than a throw that aborts the caller's sweep.
+export function parseArtifactTargetKey(targetKey: string): ArtifactTarget | undefined {
+  const parts = targetKey.split(':');
+  if (parts.some((part) => part.length === 0)) return undefined;
+  if (parts.length === 2 && parts[0] === 'issue') return { target: 'issue', slug: parts[1] };
+  if (parts.length === 3 && parts[0] === 'series') return { target: 'series', series: parts[1], leaf: parts[2] };
+  return undefined;
+}
+
 export function artifactRegistryFileName(target: ArtifactTarget): string {
   return `${encodeURIComponent(artifactTargetKey(target))}.json`;
 }

@@ -12,7 +12,6 @@ import {
   type ArtifactRegistryDocument,
   type IssuesConfig
 } from './lifecycle';
-import { worktreeTargetIndex } from './create-worktree';
 import type { parseWorktrees } from './create-worktree';
 import {
   classifyReapCandidate,
@@ -49,6 +48,7 @@ import type {
   ReapReport,
   ReapRunRequest,
   ReapRuntimeEffects,
+  RunStore,
   ShellReport
 } from './reap/reap-model';
 import {
@@ -56,11 +56,16 @@ import {
   readInitialGitObservations,
   ReapObservationError,
   renderReapReport,
-  renderRecoveryCommand,
   throwPostCloseObservationError,
   throwReapObservationError,
   type ReapObservationFailureRequest
 } from './reap/reap-report';
+import { orphanRunStoreResidue } from './reap/reap-run-stores';
+import { unrecordedWorktrees } from './reap/reap-unrecorded-worktrees';
+import { clearTaskRecoveryPackets } from './task-recovery';
+import { clearChildRegistryRecords, clearImplementationFootprint } from './pair-orchestrator';
+import { clearGroundingManifests } from './lifecycle';
+import { clearVerificationLedger } from './verification';
 
 export {
   ReapObservationError,
@@ -142,20 +147,16 @@ function candidateProofReadable(proofReadable: boolean, artifact: ArtifactRecord
 
 export function recordedCandidates(request: RecordedCandidateRequest): ReapCandidate[] {
   return request.documents.flatMap((document) => {
-    if (
-      document.artifacts.some((item) => item.kind !== 'worktree' && item.workspaceId !== request.workspaceId)
-    ) {
+    if (document.artifacts.some((item) => item.kind !== 'worktree' && item.workspaceId !== request.workspaceId)) {
       // Every workspace is a world for itself: a target whose recorded Herdr artifacts live in a
       // foreign workspace is unobservable from here, so every artifact (including the shared
       // worktree) is retained and shell-protected.
-      return document.artifacts.map(
-        (artifact): ReapCandidate => ({
-          classification: 'RECORDED-UNPROVEN',
-          target: document.target,
-          artifact,
-          reason: 'recorded Herdr artifacts belong to a foreign workspace; every artifact for the target was retained'
-        })
-      );
+      return document.artifacts.map((artifact): ReapCandidate => ({
+        classification: 'RECORDED-UNPROVEN',
+        target: document.target,
+        artifact,
+        reason: 'recorded Herdr artifacts belong to a foreign workspace; every artifact for the target was retained'
+      }));
     }
     const worktree = document.artifacts.find((item) => item.kind === 'worktree');
     const herdrArtifacts = document.artifacts.filter((item) => item.kind !== 'worktree');
@@ -205,64 +206,11 @@ export function recordedCandidates(request: RecordedCandidateRequest): ReapCandi
   });
 }
 
-interface UnrecordedWorktreeRequest {
-  controlRoot: string;
-  config: IssuesConfig;
-  documents: ArtifactRegistryDocument[];
-  entries: ReturnType<typeof parseWorktrees>;
-}
-
-function unrecordedWorktrees(request: UnrecordedWorktreeRequest): ReapCandidate[] {
-  const managedRoot = path.resolve(request.controlRoot, request.config.worktree_root);
-  const recorded = new Set(
-    request.documents.flatMap((document) =>
-      document.artifacts
-        .filter((artifact) => artifact.kind === 'worktree')
-        .map((artifact) => path.resolve(artifact.path))
-    )
-  );
-  const candidates = request.entries.filter((entry) => {
-    const observedPath = path.resolve(entry.path);
-    return observedPath.startsWith(`${managedRoot}${path.sep}`) && !recorded.has(observedPath);
-  });
-  const targetsByName = worktreeTargetIndex(
-    request.controlRoot,
-    candidates.map((entry) => path.basename(path.resolve(entry.path)))
-  );
-  return candidates.flatMap((entry): ReapCandidate[] => {
-    const observedPath = path.resolve(entry.path);
-    const name = path.basename(observedPath);
-    const artifact: ArtifactRecord = {
-      kind: 'worktree',
-      path: observedPath.replace(/\\/g, '/'),
-      branch: entry.branch.replace('refs/heads/', '')
-    };
-    const targets = targetsByName.get(name) ?? [];
-    if (targets.length !== 1)
-      return [
-        {
-          classification: 'UNKNOWN-UNREADABLE',
-          artifact,
-          reason: `fresh Git proof found an unrecorded managed worktree but target resolution returned ${targets.length} candidates`
-        }
-      ];
-    const target = targets[0];
-    return [
-      {
-        classification: 'LIVE-UNRECORDED',
-        target,
-        artifact,
-        reason: 'fresh Git proof found an unrecorded managed worktree',
-        recoveryCommand: renderRecoveryCommand(target, artifact)
-      }
-    ];
-  });
-}
-
 function classifyRun(request: ReapClassificationCycle): ReapCandidate[] {
   return [
     ...recordedCandidates(request),
     ...unrecordedWorktrees(request),
+    ...orphanRunStoreResidue(request),
     ...(request.herdr.readable ? unrecordedHerdr(request.controlRoot, request.documents, request.herdr) : [])
   ];
 }
@@ -292,7 +240,8 @@ function executeCloseAction(request: CloseActionRequest): HerdrIdentitySnapshot 
 
 export function executeCandidates(request: ReapExecutionRequest): void {
   const actions = planReapActions(request.candidates, request.execute);
-  const closeActions = actions.filter((action) => action.operation === 'close-tab');
+  const closeActions = actions.flatMap((action) => (action.operation === 'close-tab' ? [action] : []));
+  const retireActions = actions.flatMap((action) => (action.operation === 'retire-absent' ? [action] : []));
   const retired = new Set<string>();
   let fresh: HerdrIdentitySnapshot | undefined;
   const retire = (candidate: TargetedReapCandidate): void => {
@@ -302,7 +251,7 @@ export function executeCandidates(request: ReapExecutionRequest): void {
     retired.add(key);
   };
   if (!request.execute) {
-    for (const action of actions.filter((action) => action.operation === 'retire-absent')) retire(action.candidate);
+    for (const action of retireActions) retire(action.candidate);
     return;
   }
   for (const action of closeActions) {
@@ -315,8 +264,10 @@ export function executeCandidates(request: ReapExecutionRequest): void {
       retire
     });
   }
-  for (const action of actions.filter((action) => action.operation === 'retire-absent')) retire(action.candidate);
-  for (const action of actions.filter((candidate) => candidate.operation === 'remove-worktree')) {
+  for (const action of retireActions) retire(action.candidate);
+  for (const action of actions.flatMap((item) => (item.operation === 'clear-run-store' ? [item] : [])))
+    request.effects.clearRunStore(action.candidate);
+  for (const action of actions.flatMap((item) => (item.operation === 'remove-worktree' ? [item] : []))) {
     const herdrCandidates = recordedHerdrCandidates(request.candidates, action.candidate);
     const allHerdrAbsent =
       fresh === undefined
@@ -325,6 +276,7 @@ export function executeCandidates(request: ReapExecutionRequest): void {
             (candidate) =>
               candidate.artifact.kind !== 'agent-location' &&
               candidate.artifact.kind !== 'pair-evidence' &&
+              candidate.artifact.kind !== 'run-store' &&
               !artifactLive(candidate.artifact, request.worktrees, fresh)
           );
     if (!allHerdrAbsent) continue;
@@ -403,7 +355,20 @@ function readShellReport(context: ReapRuntimeContext, candidates: ReapCandidate[
   }
 }
 
-function executionEffects(controlRoot: string, readHerdr: () => HerdrIdentitySnapshot): ReapExecutionEffects {
+// Exhaustive over `RUN_STORES`, so registering a store without wiring its clear fails compilation
+// rather than silently sweeping it through another store's clear.
+const RUN_STORE_CLEARS: Readonly<Record<RunStore, (request: { controlRoot: string; targetKey: string }) => unknown>> = {
+  'recovery-packets': clearTaskRecoveryPackets,
+  'child-registry': clearChildRegistryRecords,
+  'grounding-manifest': clearGroundingManifests,
+  'implementation-footprint': clearImplementationFootprint,
+  verification: clearVerificationLedger
+};
+
+export function reapExecutionEffects(
+  controlRoot: string,
+  readHerdr: () => HerdrIdentitySnapshot
+): ReapExecutionEffects {
   return {
     removeWorktree: (candidate) => {
       if (candidate.artifact.kind !== 'worktree') throw new Error('Expected worktree reap candidate');
@@ -415,13 +380,15 @@ function executionEffects(controlRoot: string, readHerdr: () => HerdrIdentitySna
     },
     readHerdr,
     retire: (candidate) =>
-      retireArtifact({ execRoot: controlRoot, target: candidate.target, artifact: candidate.artifact })
+      retireArtifact({ execRoot: controlRoot, target: candidate.target, artifact: candidate.artifact }),
+    clearRunStore: (candidate) =>
+      RUN_STORE_CLEARS[candidate.artifact.store]({ controlRoot, targetKey: artifactTargetKey(candidate.target) })
   };
 }
 
 function runtimeEffects(controlRoot: string, workspaceId: string): ReapRuntimeEffects {
   const readHerdr = (): HerdrIdentitySnapshot => indexHerdrSnapshot(readHerdrSnapshot(controlRoot), workspaceId);
-  return { readHerdr, execution: executionEffects(controlRoot, readHerdr) };
+  return { readHerdr, execution: reapExecutionEffects(controlRoot, readHerdr) };
 }
 
 export function runReapWithGitEffects(request: ReapRunRequest): ReapReport {
@@ -478,12 +445,7 @@ export function runReapWithGitEffects(request: ReapRunRequest): ReapReport {
   });
 }
 
-export function runReap(
-  controlRoot: string,
-  workspaceId: string,
-  execute: boolean,
-  shellScript?: string
-): ReapReport {
+export function runReap(controlRoot: string, workspaceId: string, execute: boolean, shellScript?: string): ReapReport {
   return runReapWithGitEffects({
     controlRoot,
     workspaceId,

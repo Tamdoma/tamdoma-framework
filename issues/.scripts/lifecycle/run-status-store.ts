@@ -15,7 +15,13 @@ import type {
   RunStatusToken,
   SeriesLeafPhaseRead
 } from './lifecycle-model';
-import { RUN_STATUS_PREDECESSOR_PROTOCOL, RUN_STATUS_PROTOCOL_V2, RUN_STATUS_PROTOCOL_V3 } from './lifecycle-model';
+import {
+  RUN_STATUS_PREDECESSOR_PROTOCOL,
+  RUN_STATUS_PROTOCOL_V2,
+  RUN_STATUS_PROTOCOL_V3,
+  RUN_STATUS_PROTOCOL_V4,
+  RUN_STATUS_PROTOCOL_V5
+} from './lifecycle-model';
 import type {
   AbsentRunStatusRead,
   NonCurrentRunStatusRead,
@@ -47,11 +53,13 @@ import {
   RUN_STATUS_WORKFLOW_RECORD_KEYS,
   asClosedString,
   branchForSlug,
-  normalizeRepoPath
+  normalizeRepoPath,
+  requiresRunStatusV4,
+  requiresRunStatusV5
 } from './run-status-protocol';
 import { issueDir, mergeCandidateYamlField, parseIssueState, parseSeriesState, readConfig } from './config-state-codec';
 import type { RunStatusTarget, RunStatusTargetRequest } from './repository-discovery';
-import { resolveControlRoot, resolveSeriesLeafArtifact } from './repository-discovery';
+import { artifactRootRepoPath, resolveControlRoot, resolveSeriesLeafArtifact } from './repository-discovery';
 import type { BranchCommitResult } from './run-status-boundaries';
 import {
   RunStatusContentError,
@@ -71,6 +79,17 @@ import {
   runStatusUnsupportedFutureVerdict
 } from './run-status-verdict';
 
+import type { RunStatusProtocol } from './lifecycle-model';
+
+export function isSupportedRunStatusProtocol(protocol: string): protocol is RunStatusProtocol {
+  return (
+    protocol === RUN_STATUS_PROTOCOL_V2 ||
+    protocol === RUN_STATUS_PROTOCOL_V3 ||
+    protocol === RUN_STATUS_PROTOCOL_V4 ||
+    protocol === RUN_STATUS_PROTOCOL_V5
+  );
+}
+
 export function judgeRunStatus(
   raw: string,
   runStatusFilePath: string,
@@ -87,7 +106,7 @@ export function judgeRunStatus(
         RUN_STATUS_PREDECESSOR_PROTOCOL
       );
     }
-    if (typeof protocol === 'string' && protocol !== RUN_STATUS_PROTOCOL_V2 && protocol !== RUN_STATUS_PROTOCOL_V3) {
+    if (typeof protocol === 'string' && !isSupportedRunStatusProtocol(protocol)) {
       return runStatusUnsupportedFutureVerdict(runStatusFilePath, context, protocol, record);
     }
     if (protocol !== undefined || record.records !== undefined) {
@@ -171,24 +190,43 @@ export function copyRunStatusMergeVerdicts(
       };
 }
 
+// The written protocol is the lowest version that can express the status: v5 once a unified-lane
+// key is present, v4 once a v4-only record key is, v3 for a blocked ledger without either, v2
+// otherwise. A target therefore only ever moves up a version when it records something the older
+// vocabulary has no word for, and a split-lane target never reaches v5 at all.
 export function createVersionedRunStatus(
   nextStep: RunStatusToken,
   records: RunStatusRecords,
   mergeVerdicts: RunStatusMergeVerdicts | undefined,
   blocked?: RunStatusBlockedLedger
 ): VersionedRunStatus {
+  const copiedRecords = copyRunStatusRecords(records);
+  const verdicts = mergeVerdicts === undefined ? {} : { merge_verdicts: copyRunStatusMergeVerdicts(mergeVerdicts) };
+  if (requiresRunStatusV5(copiedRecords)) {
+    return {
+      protocol: RUN_STATUS_PROTOCOL_V5,
+      next_step: nextStep,
+      records:
+        blocked === undefined ? copiedRecords : { ...copiedRecords, blocked: copyRunStatusBlockedLedger(blocked) },
+      ...verdicts
+    };
+  }
+  if (requiresRunStatusV4(copiedRecords)) {
+    return {
+      protocol: RUN_STATUS_PROTOCOL_V4,
+      next_step: nextStep,
+      records:
+        blocked === undefined ? copiedRecords : { ...copiedRecords, blocked: copyRunStatusBlockedLedger(blocked) },
+      ...verdicts
+    };
+  }
   return blocked === undefined
-    ? {
-        protocol: RUN_STATUS_PROTOCOL_V2,
-        next_step: nextStep,
-        records: copyRunStatusRecords(records),
-        ...(mergeVerdicts === undefined ? {} : { merge_verdicts: copyRunStatusMergeVerdicts(mergeVerdicts) })
-      }
+    ? { protocol: RUN_STATUS_PROTOCOL_V2, next_step: nextStep, records: copiedRecords, ...verdicts }
     : {
         protocol: RUN_STATUS_PROTOCOL_V3,
         next_step: nextStep,
-        records: { ...copyRunStatusRecords(records), blocked: copyRunStatusBlockedLedger(blocked) },
-        ...(mergeVerdicts === undefined ? {} : { merge_verdicts: copyRunStatusMergeVerdicts(mergeVerdicts) })
+        records: { ...copiedRecords, blocked: copyRunStatusBlockedLedger(blocked) },
+        ...verdicts
       };
 }
 
@@ -221,12 +259,6 @@ export function presentRunStatusRead(target: RunStatusTarget, status: VersionedR
     status,
     terminalSentence: runStatusReadTerminalSentence(status)
   };
-}
-
-export function artifactRootRepoPath(controlRoot: string, artifactRepoPath: string): string {
-  return fs.statSync(path.join(controlRoot, artifactRepoPath)).isDirectory()
-    ? artifactRepoPath
-    : normalizeRepoPath(path.dirname(artifactRepoPath));
 }
 
 export function resolveRunStatusArtifactRoot(execRoot: string, resolved: IssuePhaseRead | SeriesLeafPhaseRead): string {
@@ -476,6 +508,7 @@ export function issueStateToYamlMap(state: IssueState): YamlMap {
     phase: state.phase,
     created: state.created,
     ...(state.seed_path === undefined ? {} : { seed_path: state.seed_path }),
+    ...(state.phases === undefined ? {} : { phases: state.phases }),
     ...mergeCandidateYamlField(state.merge_candidate)
   };
 }

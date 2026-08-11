@@ -5,9 +5,9 @@ import { activePairTargetRef, duplicateClaimTargets } from './adoption-evidence'
 import type { PaneListEntry } from './command-boundaries';
 import { CommandExecutionError, OrchestratorRefusalError } from './command-boundaries';
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
-import { targetPath } from './diagnostics-rendering';
+import { targetLabel } from './diagnostics-rendering';
 import { benchOnError, runDeclaredPairIteration } from './failure-recovery';
-import type { PairIterationResult, WatchHostOptions } from './iteration-context';
+import type { PairIterationResult, ReconciliationOptions } from './iteration-context';
 import {
   combinePairIterationResults,
   failedLayoutTargets,
@@ -29,7 +29,7 @@ export interface DeclaredPairTargetsRequest {
   targets: readonly ActivePairTarget[];
   config: IssuesOrchestrator;
   validation: TemplateValidation;
-  options: WatchHostOptions;
+  options: ReconciliationOptions;
   connector: HerdrConnector;
   effects: HostEffects;
   operational: OperationalState;
@@ -55,7 +55,7 @@ async function benchReadFailures(
         ? [
             benchOnError(
               entry.target.pairFilePath,
-              targetPath(activePairTargetRef(entry.target)),
+              targetLabel(activePairTargetRef(entry.target)),
               entry.error,
               entry.target.controlRoot,
               request.connector,
@@ -83,7 +83,7 @@ async function notifyDuplicateClaims(
         connector: request.connector,
         effects: request.effects,
         key: `${pairFilePath}|${duplicate.reason}|${duplicate.message}`,
-        label: targetPath(activePairTargetRef(entry.target)),
+        label: targetLabel(activePairTargetRef(entry.target)),
         reason: `${duplicate.reason}: ${duplicate.message}`
       });
     })
@@ -105,7 +105,7 @@ async function loadDeclaredPanes(
       entries.map((entry) =>
         benchOnError(
           entry.target.pairFilePath,
-          targetPath(activePairTargetRef(entry.target)),
+          targetLabel(activePairTargetRef(entry.target)),
           error,
           entry.target.controlRoot,
           request.connector,
@@ -130,7 +130,7 @@ async function benchLayoutFailures(
       if (entry === undefined) throw new Error(`Expected declared pair entry for ${pairFilePath}`);
       return benchOnError(
         pairFilePath,
-        targetPath(activePairTargetRef(entry.target)),
+        targetLabel(activePairTargetRef(entry.target)),
         error,
         entry.target.controlRoot,
         request.connector,

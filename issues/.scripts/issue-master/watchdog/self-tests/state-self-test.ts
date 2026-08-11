@@ -419,7 +419,10 @@ async function assertPollAdoptsFreshObservation(context: WatchdogSelfTestContext
 export async function runWatchdogStateSelfTests(context: WatchdogSelfTestContext): Promise<void> {
   const state = context.makeState();
   replacePersistedLivenessState(context.root, 'ws', state);
-  assert(readPersistedLivenessState(context.root, 'ws')?.protocol === 'issue-master-liveness/v2', 'expected state roundtrip');
+  assert(
+    readPersistedLivenessState(context.root, 'ws')?.protocol === 'issue-master-liveness/v4',
+    'expected state roundtrip'
+  );
   await assertPollAdoptsFreshObservation(context);
   assertOwnedExtensionMerge();
   assertQuietContainmentPersistence(context, state);

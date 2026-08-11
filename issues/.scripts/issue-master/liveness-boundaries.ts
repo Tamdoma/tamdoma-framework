@@ -21,6 +21,7 @@ import type {
   DiagnosticsCoverageEntry,
   DiagnosticsReadResult,
   DriverCoverageSummary,
+  DriverOutcomeSummary,
   DriverObservation,
   ObservedTargetStatusRead,
   WarningRecord,
@@ -219,42 +220,84 @@ export function currentDiagnosticsPaths(controlRoot: string, workspaceId: string
     .sort();
 }
 
-interface DiagnosticsScanState {
-  nonEmptyLines: number;
-  remainder: string;
-  segments: readonly string[];
+type RetainedTail = { lines: Buffer[]; bytes: number };
+
+function retainLine(tail: RetainedTail, rawLine: Buffer, rawByteCount: number): 'blank' | 'overflow' | 'retained' {
+  const line = rawLine.at(-1) === 0x0d ? rawLine.subarray(0, rawLine.length - 1) : rawLine;
+  if (line.toString('utf8').trim().length === 0) return 'blank';
+  tail.bytes += rawByteCount;
+  if (tail.bytes > CURRENT_RUN_DIAGNOSTICS_BYTE_LIMIT) return 'overflow';
+  tail.lines.push(Buffer.from(line));
+  return 'retained';
 }
 
-function scanDiagnosticsChunk(state: DiagnosticsScanState, chunk: string, limit: number): DiagnosticsScanState | null {
-  const lines = `${state.remainder}${chunk}`.split(/\r?\n/);
-  const remainder = lines.pop() ?? '';
-  const nonEmptyLines = state.nonEmptyLines + lines.filter((line) => line.trim().length > 0).length;
-  if (nonEmptyLines > limit) return null;
+// Splits complete lines off the end of the chunk, newest first, until the limit fills. Returns the
+// unconsumed prefix, or null on byte overflow.
+function consumeCompleteLines(tail: RetainedTail, bytes: Buffer, limit: number): Buffer | null {
+  let rest = bytes;
+  for (
+    let newline = rest.lastIndexOf(0x0a);
+    newline >= 0 && tail.lines.length < limit;
+    newline = rest.lastIndexOf(0x0a)
+  ) {
+    const rawLine = rest.subarray(newline + 1);
+    rest = rest.subarray(0, newline);
+    if (retainLine(tail, rawLine, rawLine.length + 1) === 'overflow') return null;
+  }
+  return rest;
+}
+
+type ChunkOutcome = { kind: 'continue'; carry: Buffer; finalBoundaryFound: boolean } | { kind: 'overflow' };
+
+// The writer terminates records with a newline, so bytes after the last newline are a potentially
+// torn concurrent append: they are dropped rather than classified.
+function consumeChunk(tail: RetainedTail, chunk: Buffer, limit: number, finalBoundaryFound: boolean): ChunkOutcome {
+  let bytes = chunk;
+  if (!finalBoundaryFound) {
+    const finalNewline = bytes.lastIndexOf(0x0a);
+    if (finalNewline === -1) return { kind: 'continue', carry: Buffer.alloc(0), finalBoundaryFound: false };
+    bytes = bytes.subarray(0, finalNewline);
+  }
+  const remaining = consumeCompleteLines(tail, bytes, limit);
+  if (remaining === null) return { kind: 'overflow' };
+  if (tail.lines.length < limit && remaining.length + tail.bytes > CURRENT_RUN_DIAGNOSTICS_BYTE_LIMIT)
+    return { kind: 'overflow' };
+  return { kind: 'continue', carry: remaining, finalBoundaryFound: true };
+}
+
+function readReverseTail(descriptor: number, limit: number): DiagnosticsReadResult {
+  const buffer = Buffer.alloc(4_096);
+  const tail: RetainedTail = { lines: [], bytes: 0 };
+  let position = fs.fstatSync(descriptor).size;
+  let carry: Buffer = Buffer.alloc(0);
+  let finalBoundaryFound = false;
+  while (position > 0 && tail.lines.length < limit) {
+    const chunkStart = Math.max(0, position - buffer.length);
+    const bytesRead = fs.readSync(descriptor, buffer, 0, position - chunkStart, chunkStart);
+    position = chunkStart;
+    const chunk = Buffer.concat([buffer.subarray(0, bytesRead), carry]);
+    const outcome = consumeChunk(tail, chunk, limit, finalBoundaryFound);
+    if (outcome.kind === 'overflow') return { kind: 'overflow', raw: null };
+    carry = outcome.carry;
+    finalBoundaryFound = outcome.finalBoundaryFound;
+  }
+  const oldestLineRetainable = position === 0 && finalBoundaryFound && tail.lines.length < limit;
+  if (oldestLineRetainable && retainLine(tail, carry, carry.length) === 'overflow')
+    return { kind: 'overflow', raw: null };
   return {
-    nonEmptyLines,
-    remainder,
-    segments: lines.length === 0 ? state.segments : [...state.segments, `${lines.join('\n')}\n`]
+    kind: 'available',
+    raw: tail.lines
+      .reverse()
+      .map((line) => line.toString('utf8'))
+      .join('\n')
   };
 }
 
 export function readDiagnosticsWithinBoundary(filePath: string, limit: number): DiagnosticsReadResult {
   if (!fs.existsSync(filePath)) return { kind: 'unavailable', raw: null };
   const descriptor = fs.openSync(filePath, 'r');
-  const buffer = Buffer.alloc(4_096);
-  let scan: DiagnosticsScanState = { nonEmptyLines: 0, remainder: '', segments: [] };
-  let position = 0;
   try {
-    while (true) {
-      const bytesRead = fs.readSync(descriptor, buffer, 0, buffer.length, position);
-      if (bytesRead === 0) break;
-      position += bytesRead;
-      if (position > CURRENT_RUN_DIAGNOSTICS_BYTE_LIMIT) return { kind: 'overflow', raw: null };
-      const next = scanDiagnosticsChunk(scan, buffer.toString('utf8', 0, bytesRead), limit);
-      if (next === null) return { kind: 'overflow', raw: null };
-      scan = next;
-    }
-    if (scan.remainder.trim().length > 0 && scan.nonEmptyLines === limit) return { kind: 'overflow', raw: null };
-    return { kind: 'available', raw: `${scan.segments.join('')}${scan.remainder}` };
+    return readReverseTail(descriptor, limit);
   } finally {
     fs.closeSync(descriptor);
   }
@@ -262,12 +305,41 @@ export function readDiagnosticsWithinBoundary(filePath: string, limit: number): 
 
 export function latestCoverage(records: readonly DiagnosticsRecord[]): {
   coverage: readonly DriverCoverageSummary[];
+  outcomes: readonly DriverOutcomeSummary[];
   cursor: string | null;
 } {
   const current = new Map<string, DiagnosticsCoverageEntry>();
+  const outcomes = new Map<string, DriverOutcomeSummary>();
   let cursor: string | null = null;
   for (const record of records) {
     cursor = record.reference;
+    if ('kind' in record && record.kind === 'decision-outcome') {
+      outcomes.set(
+        record.target,
+        record.outcome === 'suppressed'
+          ? {
+              targetKey: record.target,
+              phase: record.phase,
+              nextStep: record.nextStep,
+              exitClass: record.exitClass,
+              outcome: record.outcome,
+              reason: record.reason,
+              reference: record.reference,
+              repeatCount: record.repeatCount
+            }
+          : {
+              targetKey: record.target,
+              phase: record.phase,
+              nextStep: record.nextStep,
+              exitClass: record.exitClass,
+              outcome: record.outcome,
+              startEvidence: record.startEvidence,
+              reference: record.reference,
+              repeatCount: record.repeatCount
+            }
+      );
+      continue;
+    }
     if (!('kind' in record) || (record.kind !== 'bench' && record.kind !== 'resume')) continue;
     const benchRecord = record;
     current.set(benchRecord.target, {
@@ -288,14 +360,21 @@ export function latestCoverage(records: readonly DiagnosticsRecord[]): {
         resumePolicy: entry.resumePolicy
       }))
       .sort((left, right) => left.targetKey.localeCompare(right.targetKey)),
+    outcomes: [...outcomes.values()].sort((left, right) => left.targetKey.localeCompare(right.targetKey)),
     cursor
   };
 }
 
+function degradedDriver(reason: string, match: { pid: number | null; runId: string | null }): DriverObservation {
+  return { kind: 'degraded', coverage: [], outcomes: [], cursor: null, pid: match.pid, reason, runId: match.runId };
+}
+
+const NO_DRIVER_MATCH = { pid: null, runId: null };
+
 export function observeDriver(controlRoot: string, workspaceId: string): DriverObservation {
   const socketPath = process.env.HERDR_SOCKET_PATH;
   if (socketPath === undefined || socketPath.length === 0)
-    return { kind: 'degraded', coverage: [], cursor: null, pid: null, reason: 'socket-path-missing', runId: null };
+    return degradedDriver('socket-path-missing', NO_DRIVER_MATCH);
   const lockEvidence = resolveSessionLockEvidence({
     socketPath,
     temporaryDirectory: os.tmpdir(),
@@ -306,46 +385,31 @@ export function observeDriver(controlRoot: string, workspaceId: string): DriverO
   const selection = selectDriverEvidence(lockEvidence, controlRoot, currentDiagnosticsPaths(controlRoot, workspaceId));
   if (selection.kind === 'degraded') {
     return selection.reason === 'watch-process-missing'
-      ? { kind: 'absent', coverage: [], cursor: null, pid: null, reason: 'watch-process-missing', runId: null }
-      : { kind: 'degraded', coverage: [], cursor: null, pid: null, reason: selection.reason, runId: null };
+      ? {
+          kind: 'absent',
+          coverage: [],
+          outcomes: [],
+          cursor: null,
+          pid: null,
+          reason: 'watch-process-missing',
+          runId: null
+        }
+      : degradedDriver(selection.reason, NO_DRIVER_MATCH);
   }
   const diagnostics = readDiagnosticsWithinBoundary(selection.match.filePath, CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT);
-  if (diagnostics.kind === 'unavailable')
-    return {
-      kind: 'degraded',
-      coverage: [],
-      cursor: null,
-      pid: selection.match.pid,
-      reason: 'diagnostics-unavailable',
-      runId: selection.match.runId
-    };
-  if (diagnostics.kind === 'overflow')
-    return {
-      kind: 'degraded',
-      coverage: [],
-      cursor: null,
-      pid: selection.match.pid,
-      reason: 'diagnostics-overflow',
-      runId: selection.match.runId
-    };
+  if (diagnostics.kind === 'unavailable') return degradedDriver('diagnostics-unavailable', selection.match);
+  if (diagnostics.kind === 'overflow') return degradedDriver('diagnostics-overflow', selection.match);
   const evidence = parseCurrentDiagnosticsRunEvidence(
     selection.match,
     diagnostics.raw,
     CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT
   );
-  if (evidence.kind === 'degraded')
-    return {
-      kind: 'degraded',
-      coverage: [],
-      cursor: null,
-      pid: selection.match.pid,
-      reason: evidence.reason,
-      runId: selection.match.runId
-    };
+  if (evidence.kind === 'degraded') return degradedDriver(evidence.reason, selection.match);
   const summarized = latestCoverage(evidence.records);
   return {
     kind: 'live',
     coverage: summarized.coverage,
+    outcomes: summarized.outcomes,
     cursor: summarized.cursor,
     pid: selection.match.pid,
     runId: selection.match.runId

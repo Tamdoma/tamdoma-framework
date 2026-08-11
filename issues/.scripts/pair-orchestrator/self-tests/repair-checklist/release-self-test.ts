@@ -240,6 +240,40 @@ function duplicateClaimsConnector(state: DuplicateState) {
   };
 }
 
+function duplicateClaimsPhaseResult(state: DuplicateState, healthyTarget: DeclaredTargetFixture): CommandResult {
+  return {
+    exitStatus: 0,
+    stdout: JSON.stringify({
+      target: 'issue',
+      slug: 'healthy',
+      phase: state.healthySent ? 'C-ready' : 'I-ready',
+      stateFilePath: healthyTarget.stateFilePath
+    }),
+    stderr: ''
+  };
+}
+
+function duplicateClaimsStatusResult(state: DuplicateState): CommandResult {
+  return {
+    exitStatus: 0,
+    stdout: JSON.stringify({
+      slug: 'healthy',
+      phase: state.healthySent ? 'C-ready' : 'I-ready',
+      runStatusFilePath: 'issues/open/healthy/run-status.yaml',
+      statusState: 'present',
+      status: state.healthySent
+        ? {
+            protocol: RUN_STATUS_PROTOCOL,
+            next_step: 'check.review',
+            records: { 'implementation.execute': 'complete' }
+          }
+        : { protocol: RUN_STATUS_PROTOCOL, next_step: 'implementation.execute', records: {} },
+      terminalSentence: 'fixture'
+    }),
+    stderr: ''
+  };
+}
+
 function duplicateClaimsEffects(
   implementationEffects: HostEffects,
   fixture: ReturnType<typeof duplicateClaimsFixture>,
@@ -257,38 +291,8 @@ function duplicateClaimsEffects(
         if (request.command === 'git' && request.args.join(' ') === 'rev-parse HEAD')
           return { exitStatus: 0, stdout: `${'a'.repeat(40)}\n`, stderr: '' };
         const verb = request.args.find((arg) => arg === 'phase' || arg === 'status-read');
-        if (verb === 'phase') {
-          return {
-            exitStatus: 0,
-            stdout: JSON.stringify({
-              target: 'issue',
-              slug: 'healthy',
-              phase: state.healthySent ? 'C-ready' : 'I-ready',
-              stateFilePath: healthyTarget.stateFilePath
-            }),
-            stderr: ''
-          };
-        }
-        if (verb === 'status-read') {
-          return {
-            exitStatus: 0,
-            stdout: JSON.stringify({
-              slug: 'healthy',
-              phase: state.healthySent ? 'C-ready' : 'I-ready',
-              runStatusFilePath: 'issues/open/healthy/run-status.yaml',
-              statusState: 'present',
-              status: state.healthySent
-                ? {
-                    protocol: RUN_STATUS_PROTOCOL,
-                    next_step: 'check.review',
-                    records: { 'implementation.execute': 'complete' }
-                  }
-                : { protocol: RUN_STATUS_PROTOCOL, next_step: 'implementation.execute', records: {} },
-              terminalSentence: 'fixture'
-            }),
-            stderr: ''
-          };
-        }
+        if (verb === 'phase') return duplicateClaimsPhaseResult(state, healthyTarget);
+        if (verb === 'status-read') return duplicateClaimsStatusResult(state);
         throw new Error(`unexpected duplicate fixture command ${JSON.stringify(request)}`);
       }),
     readText: (filePath: string): Promise<string> =>

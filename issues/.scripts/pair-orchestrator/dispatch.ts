@@ -102,6 +102,10 @@ function collectDecisions(
   if (undelivered !== undefined) {
     return { kind: 'result', result: { kind: 'undelivered', action: undelivered.action } };
   }
+  const clearUnacknowledgedIndex = results.findIndex((result) => result.kind === 'clear-unacknowledged');
+  if (clearUnacknowledgedIndex >= 0) {
+    return { kind: 'result', result: { kind: 'clear-unacknowledged', action: actions[clearUnacknowledgedIndex] } };
+  }
   const endUnobservedIndex = results.findIndex((result) => result.kind === 'end-unobserved');
   if (endUnobservedIndex >= 0) {
     return { kind: 'result', result: { kind: 'end-unobserved', action: actions[endUnobservedIndex] } };

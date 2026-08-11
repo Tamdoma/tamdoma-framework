@@ -4,6 +4,8 @@ import { runLivenessEscalationSelfTests } from './liveness-escalation-self-test'
 import { runLivenessObservationSelfTests } from './liveness-observation-self-test';
 import { runLivenessPolicySelfTests } from './liveness-policy-self-test';
 import { runLivenessRegistrySelfTests } from './liveness-registry-self-test';
+import { runMonitorEpochSelfTests } from './monitor-epochs-self-test';
+import { runWakeObservableSelfTests } from './wake-observables-self-test';
 
 export async function runSelfTest(entryPath: string): Promise<void> {
   const policy = runLivenessPolicySelfTests();
@@ -12,5 +14,7 @@ export async function runSelfTest(entryPath: string): Promise<void> {
   runLivenessObservationSelfTests();
   runLivenessContainmentSelfTests();
   runLivenessEscalationSelfTests();
+  runMonitorEpochSelfTests();
+  runWakeObservableSelfTests();
   console.log('issue-master-liveness: self-test passed (100 targets x100: ' + policy.elapsed + 'ms)');
 }

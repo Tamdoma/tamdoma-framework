@@ -1,6 +1,6 @@
 import type { IssuesOrchestrator } from '../lifecycle';
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
-import type { PairIterationInvariantState, WatchHostOptions } from './iteration-context';
+import type { PairIterationInvariantState, ReconciliationOptions } from './iteration-context';
 import { freshCapture } from './iteration-context';
 import type { AdoptedPair, FreshCapture } from './postcondition-policy';
 import { benchResumeFingerprintFromCapture } from './postcondition-policy';
@@ -10,7 +10,7 @@ export type PairIterationRuntime = {
   readonly adopted: AdoptedPair;
   readonly config: IssuesOrchestrator;
   readonly validation: TemplateValidation;
-  readonly options: WatchHostOptions;
+  readonly options: ReconciliationOptions;
   readonly connector: HerdrConnector;
   readonly effects: HostEffects;
   readonly operational: OperationalState;

@@ -1,5 +1,6 @@
 import * as checkpoint from '../../../checkpoint-context-rotation';
 import type { LivenessState } from '../../../issue-master-liveness';
+import * as epoch from '../../monitor-epochs';
 import type { IssuesConfig } from '../../../lifecycle';
 import * as pairApi from '../../../pair-orchestrator';
 import type {
@@ -47,8 +48,10 @@ export function pairMap(
 export interface CheckpointStateController {
   checkpoint(): checkpoint.CheckpointContextRotationState;
   commit(): Promise<void>;
+  epochs(): epoch.MonitorEpochState;
   latest(): LivenessState;
   replace(next: checkpoint.CheckpointContextRotationState): void;
+  replaceEpochs(next: epoch.MonitorEpochState): void;
 }
 
 export interface ProcessingEnvironment {
@@ -115,21 +118,88 @@ export type ClearEvaluation =
 export function createStateController(
   initialLatest: LivenessState,
   initialCheckpoint: checkpoint.CheckpointContextRotationState,
+  initialEpochs: epoch.MonitorEpochState,
   updater: SerializedStateUpdater
 ): CheckpointStateController {
   let latestState = initialLatest;
   let checkpointState = initialCheckpoint;
+  let epochState = initialEpochs;
   return {
     checkpoint: (): checkpoint.CheckpointContextRotationState => checkpointState,
     commit: async (): Promise<void> => {
-      latestState = await updater.mutate((current) => runtime.updateCheckpointState(current, checkpointState));
+      latestState = await updater.mutate((current) =>
+        runtime.updateMonitorEpochState(runtime.updateCheckpointState(current, checkpointState), epochState)
+      );
       checkpointState = runtime.checkpointTrackerState(latestState);
+      epochState = runtime.monitorEpochState(latestState);
     },
+    epochs: (): epoch.MonitorEpochState => epochState,
     latest: (): LivenessState => latestState,
     replace: (next: checkpoint.CheckpointContextRotationState): void => {
       checkpointState = next;
+    },
+    replaceEpochs: (next: epoch.MonitorEpochState): void => {
+      epochState = next;
     }
   };
+}
+
+export function slotMonitorKeys(context: SlotContext): { bindingKey: string; watcherKey: string } {
+  const key = pairApi.targetKey(context.targetRef);
+  return {
+    bindingKey: epoch.slotBindingKey(key, context.slot),
+    watcherKey: epoch.slotSuccessorWatcherKey(key, context.slot)
+  };
+}
+
+// The clear boundary: the slot's epoch advances once, which drops the predecessor's
+// successor watcher, and the fresh expectation is bound to the new epoch.
+export function bindSlotSuccessorMonitor(
+  context: SlotContext,
+  request: { expectedSuccessor: checkpoint.CheckpointSuccessorExpectation | null; replacementSessionId: string }
+): void {
+  const keys = slotMonitorKeys(context);
+  const at = context.state.latest().observedAt;
+  const advanced = epoch.advanceMonitorEpoch(context.state.epochs(), {
+    at,
+    bindingKey: keys.bindingKey,
+    cause: 'acknowledged-clear',
+    paneId: context.pane.paneId,
+    sessionId: request.replacementSessionId
+  });
+  context.state.replaceEpochs(
+    request.expectedSuccessor === null
+      ? advanced
+      : epoch.bindMonitorWatcher(advanced, {
+          at,
+          bindingKey: keys.bindingKey,
+          expectedAction: request.expectedSuccessor.semanticKey,
+          paneId: context.pane.paneId,
+          sessionId: request.replacementSessionId,
+          targetKey: pairApi.targetKey(context.targetRef),
+          watcherKey: keys.watcherKey,
+          workspaceId: context.watchdogScope.workspaceId
+        })
+  );
+}
+
+// A pending successor is only dispatched while its binding is still the live one. Any pane
+// replacement or further session rotation reconciles the epoch forward, which retires the
+// watcher, and the tracker terminates instead of narrating at a dead context.
+export async function retireStaleSuccessorMonitor(context: SlotContext, request: SuccessorRequest): Promise<boolean> {
+  if (request.expectedSuccessor === null) return false;
+  const keys = slotMonitorKeys(context);
+  const reconciled = epoch.reconcileMonitorBinding(context.state.epochs(), {
+    at: context.state.latest().observedAt,
+    bindingKey: keys.bindingKey,
+    paneId: context.pane.paneId,
+    sessionId: context.pane.sessionId
+  });
+  context.state.replaceEpochs(reconciled);
+  const verdict = epoch.classifyMonitorWatcher(reconciled, keys.watcherKey);
+  if (verdict.kind === 'live') return false;
+  await recordNoSuccessor(context, request, `monitor-retired:${verdict.reason}`);
+  return true;
 }
 
 export async function recordFailure(context: SlotContext, request: FailureRequest): Promise<void> {

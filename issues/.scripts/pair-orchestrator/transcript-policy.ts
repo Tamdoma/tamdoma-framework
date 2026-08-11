@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
 
-import type { IssuePhase } from '../lifecycle';
+import type { IssuePhase, OrchestratorContextPolicy, WorkflowRunStatusRecordKey } from '../lifecycle';
 import { BoundaryParseError, asObject, asString, optional, required } from './command-boundaries';
-import type { DriveActionId } from './diagnostics-boundaries';
-import type { JsonObject, RuntimeKind, Slot } from './driver-model';
+import type { ConfiguredPromptKey } from './diagnostics-boundaries';
+import type { DriverRunStatusToken, JsonObject, RuntimeKind, Slot } from './driver-model';
 import { AUTO_CONTEXT_FRACTIONS } from './driver-model';
+import { resolveExecutionPolicy } from '../lifecycle/execution-policy';
 import type { VersionedParsedRunStatus } from './lifecycle-boundary-model';
 import type {
   ParsedTranscriptRecord,
@@ -76,7 +77,8 @@ export function requireTranscriptUsageTimeline(timeline: TranscriptTimeline): Tr
     sessionId: timeline.sessionId,
     sourcePath: timeline.sourcePath,
     model: timeline.latestUsage.model,
-    tokens: timeline.latestUsage.tokens
+    tokens: timeline.latestUsage.tokens,
+    ...(timeline.latestUsage.breakdown === undefined ? {} : { breakdown: timeline.latestUsage.breakdown })
   };
 }
 
@@ -130,6 +132,29 @@ export function matchTranscriptAssistantTurn(
   if (assistant !== undefined)
     return { kind: 'matched', value: { sourcePath: timeline.sourcePath, assistantLine: assistant.sourceLine } };
   return timeline.recordCount === turn.userLine ? { kind: 'abstain', reason: 'not-yet-flushed' } : { kind: 'no-match' };
+}
+
+// A Claude pane reads `done` while the runtime produces its compaction summary, and pane status
+// alone cannot tell that apart from a finished turn — which is how a compaction flap gets read as
+// completion. The transcript can tell them apart: a compaction boundary with no assistant record
+// after it means the turn is mid-compaction, so any settled sample taken there is not completion
+// evidence. Pi emits no compaction record at all (see `action-telemetry.ts`), so the answer for a
+// pi pane is a truthful `false` rather than an unknown.
+export function transcriptCompactionPending(request: {
+  runtime: RuntimeKind;
+  sessionId: string;
+  source: TranscriptSource | undefined;
+}): boolean {
+  const source = request.source;
+  if (source === undefined || request.runtime !== 'claude') return false;
+  const records = parseJsonLines(source.raw, source.sourcePath).filter(
+    (record) => record.sessionId === request.sessionId
+  );
+  const boundary = records.reduce<number>(
+    (found, record, index) => (record.isCompactSummary === true ? index : found),
+    -1
+  );
+  return boundary < 0 ? false : !records.slice(boundary + 1).some((record) => record.type === 'assistant');
 }
 
 export function parseClaudeTranscript(raw: string, sessionId: string, sourcePath: string): TranscriptUsage {
@@ -189,30 +214,88 @@ export function parseTranscriptTurnEvidence(request: {
   return { state: turns[turns.length - 1] === 'assistant' ? 'settled' : 'in-progress', sequence: turns.length };
 }
 
+export type ContextClearReason = 'over-ceiling' | 'phase-boundary' | 'operator-stall' | 'fresh-step';
+
+// Host-neutral: a decision states that the pane must resume from a reset context before its next
+// prompt. Which command achieves that is the adapter's business — pi submits an acknowledged
+// in-place clear, Claude adopts a successor session — so nothing here assumes a session id changes.
 export type ContextDecision =
-  | { kind: 'keep'; reason: 'within-ceiling' | 'slot-b-continuity' }
-  | { kind: 'clear-before-next-prompt'; reason: 'over-ceiling' | 'slot-a-before-check' | 'slot-b-before-implement' };
+  | { kind: 'keep'; reason: 'within-ceiling'; shadowClearReason?: 'fresh-step' }
+  | { kind: 'keep'; reason: 'warm-chain'; chainedAfter: ConfiguredPromptKey }
+  | { kind: 'clear-before-next-prompt'; reason: ContextClearReason };
 
 export interface ContextPolicyInput {
-  slot: Slot;
-  action: DriveActionId;
+  policy: OrchestratorContextPolicy;
+  // The incoming dispatch, and the last dispatch this pane settled. `implementation_approve` is
+  // code-owned rather than configured, so it carries no execution-policy row and no boundary.
+  semanticKey: ConfiguredPromptKey | undefined;
+  previousSemanticKey: ConfiguredPromptKey | undefined;
+  // The prior step this dispatch may chain warm off, as the reducer marked it. The hop chains only
+  // when that is also the step the pane actually settled last.
+  chainAfter: ConfiguredPromptKey | undefined;
+  // Set when this pane has sat at an operator-gated stall since its last dispatch.
+  operatorStall: boolean;
   tokens: number;
   ceiling: number;
-  phase: IssuePhase;
+}
+
+function crossesDurableBoundary(input: ContextPolicyInput): boolean {
+  const entering = input.semanticKey !== undefined && resolveExecutionPolicy(input.semanticKey).contextBoundaryBefore;
+  const left =
+    input.previousSemanticKey !== undefined && resolveExecutionPolicy(input.previousSemanticKey).contextBoundaryAfter;
+  return entering || left;
+}
+
+// A warm chain is the one exception to per-step clearing: the pane's last settled step is exactly
+// the material the incoming step needs, so the hop keeps its context and skips the reset
+// choreography. A durable boundary still wins — chaining is a cost decision, and the boundary set is
+// a correctness one — so a chain mark can never erase one.
+function chainsWarm(input: ContextPolicyInput): ConfiguredPromptKey | undefined {
+  return input.chainAfter !== undefined &&
+    input.chainAfter === input.previousSemanticKey &&
+    !crossesDurableBoundary(input)
+    ? input.chainAfter
+    : undefined;
 }
 
 export function decideContextPolicy(input: ContextPolicyInput): ContextDecision {
   if (input.tokens > input.ceiling) return { kind: 'clear-before-next-prompt', reason: 'over-ceiling' };
-  if (input.slot === 'a' && input.action === 'check-review-a') {
-    return { kind: 'clear-before-next-prompt', reason: 'slot-a-before-check' };
-  }
-  if (input.slot === 'b' && input.action === 'implementation-execute') {
-    return { kind: 'clear-before-next-prompt', reason: 'slot-b-before-implement' };
-  }
-  if (input.slot === 'b' && (input.phase === 'C-fix' || input.action === 'repair-execute')) {
-    return { kind: 'keep', reason: 'slot-b-continuity' };
-  }
-  return { kind: 'keep', reason: 'within-ceiling' };
+  if (input.policy === 'ceiling-only') return { kind: 'keep', reason: 'within-ceiling' };
+  if (input.operatorStall) return { kind: 'clear-before-next-prompt', reason: 'operator-stall' };
+  const chainedAfter = chainsWarm(input);
+  if (chainedAfter !== undefined) return { kind: 'keep', reason: 'warm-chain', chainedAfter };
+  if (input.policy === 'per-step') return { kind: 'clear-before-next-prompt', reason: 'fresh-step' };
+  if (crossesDurableBoundary(input)) return { kind: 'clear-before-next-prompt', reason: 'phase-boundary' };
+  // Stage 2 shadow mode: under `per-phase` the per-step decision is computed and recorded so the
+  // ledger can price Stage 3, but it is never executed.
+  return { kind: 'keep', reason: 'within-ceiling', shadowClearReason: 'fresh-step' };
+}
+
+// The operator-gated stalls that end a pane's useful context. A pane parked at one of these resumes
+// long after any prompt-cache prefix has expired and after the operator has changed the durable
+// inputs the resuming pass re-reads, so it resumes from a reset context rather than paying to carry
+// a transcript nothing will consult. `operator.answers.wait` is deliberately absent: the position
+// interview it stalls resumes in the same pane on the operator's own answers, and that hop is the
+// warm chain the reducer marks instead.
+const OPERATOR_STALL_CONTEXT_BOUNDARIES: ReadonlySet<DriverRunStatusToken> = new Set<DriverRunStatusToken>([
+  'park.hold',
+  'park.release',
+  'planning.approve',
+  'implementation.approve',
+  'fidelity.operator-direction',
+  'merge.approve',
+  'merge.park',
+  'merge.shared-logic-hold'
+]);
+
+export function operatorStallEndsContext(token: DriverRunStatusToken): boolean {
+  return OPERATOR_STALL_CONTEXT_BOUNDARIES.has(token);
+}
+
+// Panes are identified for the stall by target and slot rather than by live endpoint: the point of
+// the mark is to survive the whole stall, and a session id can rotate underneath it.
+export function operatorStallKey(target: string, slot: Slot): string {
+  return `${target}|${slot}`;
 }
 
 export function resolveAutoContextCeiling(runtime: RuntimeKind, contextWindow: number): number {
@@ -232,7 +315,13 @@ export interface PostconditionCapture {
 export type PostconditionDecision =
   | {
       kind: 'success';
-      reason: 'artifact-advance' | 'phase-progress' | 'gate-or-terminal-successor' | 'block-opened' | 'block-resolved';
+      reason:
+        | 'artifact-advance'
+        | 'record-advance'
+        | 'phase-progress'
+        | 'gate-or-terminal-successor'
+        | 'block-opened'
+        | 'block-resolved';
     }
   | { kind: 'stop'; reason: 'blocked' | 'settled-without-progress' };
 
@@ -264,11 +353,38 @@ export function recoveryFollowOnProgress(action: RecoveryDriveAction, after: Pos
   );
 }
 
+// The multi-record success contract (W7). A classification step's deliverable is its completion
+// record, not an artifact: the round-1 gate recording `required` writes nothing at all, and a
+// verdict of `not-required` continues into the synthesis inside the same invocation and so satisfies
+// two records from one delivered action. Both are invisible to the single-artifact fingerprint.
+//
+// The table is closed to the classification actions on purpose. Everywhere else the artifact is the
+// deliverable, and a completion record written over an unchanged artifact is the "claimed done, wrote
+// nothing" case the fingerprint check exists to catch.
+export const MULTI_RECORD_ADVANCE_KEYS: Readonly<
+  Partial<Record<DriveAction['id'], readonly WorkflowRunStatusRecordKey[]>>
+> = {
+  'unified-escalation-classify': ['unified.escalation.classify', 'unified.synthesize'],
+  'planning-rebuttal-round2-classify': ['planning.rebuttal.round2.classify', 'planning.synthesize'],
+  'implementation-rebuttal-round1-classify': ['implementation.rebuttal.round1.classify', 'implementation.synthesize'],
+  'implementation-rebuttal-round2-classify': ['implementation.rebuttal.round2.classify', 'implementation.synthesize']
+};
+
+export function completionRecordsAdvanced(
+  action: DriveAction,
+  before: VersionedParsedRunStatus,
+  after: VersionedParsedRunStatus
+): boolean {
+  const keys = MULTI_RECORD_ADVANCE_KEYS[action.id];
+  return keys !== undefined && keys.some((key) => before.records[key] !== after.records[key]);
+}
+
 export type PostconditionSuccessReason = Extract<PostconditionDecision, { kind: 'success' }>['reason'];
 
 export const PHASE_PROGRESS: Readonly<Record<IssuePhase, readonly IssuePhase[]>> = {
   'P-draft': ['P-synth'],
-  'P-synth': ['I-draft'],
+  // `I-synth` is the unified lane's exit, matching `allowedTransitions`.
+  'P-synth': ['I-draft', 'I-synth'],
   'I-draft': ['I-synth'],
   'I-synth': ['I-ready'],
   'I-ready': ['C-ready'],
@@ -283,6 +399,12 @@ type DirectFingerprintActionId = Exclude<
 >;
 
 const ACTION_FINGERPRINT_SOURCE: Readonly<Record<DirectFingerprintActionId, keyof ArtifactState['fingerprints']>> = {
+  'unified-position-a': 'planningA',
+  'unified-rebuttal-a': 'planningA',
+  'unified-position-b': 'planningB',
+  'unified-rebuttal-b': 'planningB',
+  'unified-escalation-classify': 'planningPlan',
+  'unified-synthesize': 'implementationPlan',
   'planning-position-a': 'planningA',
   'planning-rebuttal-round1-a': 'planningA',
   'planning-rebuttal-round2-a': 'planningA',
@@ -298,6 +420,7 @@ const ACTION_FINGERPRINT_SOURCE: Readonly<Record<DirectFingerprintActionId, keyo
   'implementation-position-b': 'implementationB',
   'implementation-rebuttal-round1-b': 'implementationB',
   'implementation-rebuttal-round2-b': 'implementationB',
+  'implementation-rebuttal-round1-classify': 'implementationPlan',
   'implementation-rebuttal-round2-classify': 'implementationPlan',
   'implementation-synthesize': 'implementationPlan',
   'fidelity-repair': 'implementationPlan',
