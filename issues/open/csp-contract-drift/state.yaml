@@ -1,4 +1,7 @@
 slug: csp-contract-drift
-phase: C-ready
+phase: D-merge
 created: '2026-08-11'
 seed_path: issues/open/csp-contract-drift.md
+merge_candidate:
+  status: recorded
+  commit: ad4e4e5579eff914f3d73c25fea918dda5c1e4e6

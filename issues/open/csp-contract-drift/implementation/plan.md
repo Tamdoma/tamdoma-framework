@@ -258,8 +258,8 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 
 - Checked by slot: B
 - Last review date: 2026-08-11
-- Merge readiness: not yet merge-ready
-- Summary: Full independent re-review of `e04e642f..75596099`. The prior consumer-source-graph item is repaired, but the four-kind model still certifies inline styling when `style-src-elem` or `style-src-attr` blocks the actual inline sink. A direct contract reproduction returns `allowed: true` after leaving `style-src-attr 'none'` intact and materializing a `style-src-elem` that lacks `'unsafe-inline'`. Required commands reproduced successfully: V-06/V-16 full gate, V-12, V-13/V-18, V-14, V-15/V-22, and V-20/V-21; V-05 remains the fresh satisfied merge gate, but the behavioral finding blocks merge readiness.
+- Merge readiness: merge-ready, advanced to D-merge
+- Summary: Delta-scoped recheck of `75596099..ad4e4e55`; no broad-re-review trigger fired. The repair closes the inline-style finding: the canonical model evaluates and additively reconciles both element and attribute directive chains, persisted verdicts bind both governing directives in order, and canonical, wrapper, probe, and schema regressions cover refusal before reconciliation and admission afterward. V-05 remains the satisfied merge gate; reproduced V-06/V-16, V-13/V-18, V-14/V-19, V-15, V-17, V-20/V-21, and V-23 with the corrected `./` test path (the recorded path-only forms fail discovery as recorded).
 
 #### Fix Checklist
 
@@ -276,7 +276,7 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 
 These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
 
-No new advisory threshold exceedance was found. The three documentation advisories and AQ-TEST-01 remain non-blocking; the new inline-style item is blocking contract behavior, not an advisory-quality measurement.
+No new advisory threshold exceedance was found. The existing documentation advisories and AQ-TEST-01 remain non-blocking.
 
 ### Quality Self-Check
 
@@ -295,6 +295,8 @@ Fourth repair revision measurement: the canonical contract now models one or mor
 The repository quality analyzers could not produce reports: the initialized checkout does not contain the root `jscpd.json`, `dependency-cruiser.config.cjs`, or `knip.json` files referenced by `issues/.scripts/package.json`. That limitation remains historical quality-self-check context; the required full gate has since been rerun on the current control checkout and exits 0.
 
 ## Addendum Log
+
+- 2026-08-11 — Review slot B, delta-scoped recheck of `75596099..ad4e4e55`; no broad-re-review trigger fired. The inline-style repair is verified: both sink directive chains are evaluated and reconciled, verdict evidence preserves both governing directives in order, and canonical, wrapper, probe, and schema regressions pass. 0 new advisory items; existing documentation and test-hermeticity advisories remain non-blocking. Verdict: merge-ready, advanced to D-merge. Evidence reproduced: V-06/V-16 full gate, V-13/V-18 typecheck, V-14/V-19 docs audit, V-15 affected suite (136 pass / 0 fail), V-17 Lens suite (82 pass / 0 fail), V-20/V-21 consumer fixture (1 pass / 0 fail with corrected path), and V-23 focused CSP suites (3 pass / 0 fail with corrected path); V-05 remained the fresh satisfied merge gate.
 
 - 2026-08-11 — Review slot A, delta-scoped recheck of `75596099..ad4e4e55`; no broad-re-review trigger fired, with the canonical contract module re-read whole because the delta changes evaluator and reconciler semantics. Slot B's inline-style finding is verified repaired: two directive chains per inline sink, admission requiring every present governing directive, additive per-chain reconciliation, and order-bound schema positions for the persisted verdict. Seven independent edge cases reproduced, all idempotent with `style-src` materialized at most once. All required-fix items across all three reviewer subsections are verified. 2 new advisory items (AQ-DOCS-04 low, plus the fourth-pass measurement note); measurement gap unchanged (no root analyzer configs). Verdict: merge-ready, awaiting peer verdict. Evidence reproduced: V-06/V-16 `framework:verify` exit 0 (fresh full gate), V-15/V-22 (136 pass / 0 fail), V-12/V-17 (82 pass / 0 fail), V-13/V-18, V-14/V-19, V-20/V-21 (1 pass / 0 fail), V-23 focused CSP suites (0 fail; recorded failure was a missing `./` path prefix); V-01 through V-05 and V-07 through V-11 reused fresh.
 - 2026-08-11 — C-fix repair closed slot B's inline-style finding: the single request kind now proves and reconciles both `style-src-elem` and `style-src-attr` fallback chains, persisted verdicts list both governing directives, and canonical, wrapper, deploy-probe, and schema regressions cover refusal before reconciliation and admission afterward.
