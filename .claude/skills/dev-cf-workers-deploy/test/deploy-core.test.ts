@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync } from "fs";
-import { cp, mkdir, readFile, rm, writeFile } from "fs/promises";
+import { chmod, cp, mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { pathToFileURL } from "url";
 import { dump, load } from "js-yaml";
@@ -474,6 +474,20 @@ const materializeArtifactAuthorityProject = async (projectRoot: string): Promise
     path.join(projectRoot, "sitemap-finalizer.cjs"),
     await readFile(path.join(".claude", "skills", "dev-build-astro", "kit", "pattern-sitemap-finalizer.cjs")),
   );
+};
+
+const materializeConsumerBuild = async (projectRoot: string): Promise<void> => {
+  const astroBin = path.join(projectRoot, "node_modules", ".bin", "astro");
+  await mkdir(path.dirname(astroBin), { recursive: true });
+  await mkdir(path.join(projectRoot, "src", "pages"), { recursive: true });
+  await writeFile(path.join(projectRoot, "src", "pages", "index.astro"), "<h1>Fixture site</h1>\n");
+  await writeFile(astroBin, `#!/usr/bin/env bun
+import { mkdir, readFile, writeFile } from "fs/promises";
+await mkdir("dist", { recursive: true });
+await writeFile("dist/index.html", await readFile("src/pages/index.astro"));
+`);
+  await chmod(astroBin, 0o755);
+  await writeFile(`${astroBin}.cmd`, "@bun \"%~dp0\\astro\" %*\r\n");
 };
 
 const writeFixtureRegistry = async (registryPath: string): Promise<void> => {
@@ -1036,6 +1050,28 @@ test("prep installs the byte-equal kit review wrapper", async () => {
   await expect(assertReviewWrapperMatchesKit(wrapperPath)).resolves.toBeUndefined();
   await writeFile(contractPath, "export {};\n");
   await expect(assertReviewWrapperMatchesKit(wrapperPath)).rejects.toThrow("REVIEW_WRAPPER_MISMATCH");
+});
+
+test("prep review files leave the consumer build output unchanged", async () => {
+  const fixture = await createFixture("prep-review-consumer-build");
+  await materializeConsumerBuild(fixture.projectRoot);
+  const build = (): ReturnType<typeof Bun.spawnSync> => Bun.spawnSync([process.execPath, "run", "build"], {
+    cwd: fixture.projectRoot,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+
+  const before = build();
+  expect(before.exitCode, before.stderr.toString()).toBe(0);
+  const outputBefore = await readFile(path.join(fixture.projectRoot, "dist", "index.html"));
+  await rm(path.join(fixture.projectRoot, "dist"), { recursive: true });
+
+  await runPrep(fixture.prepHandoffPath);
+  expect(existsSync(path.join(fixture.projectRoot, "lens-review-worker.mjs"))).toBe(true);
+  expect(existsSync(path.join(fixture.projectRoot, "review-csp-contract.ts"))).toBe(true);
+  const after = build();
+  expect(after.exitCode, after.stderr.toString()).toBe(0);
+  expect(await readFile(path.join(fixture.projectRoot, "dist", "index.html"))).toEqual(outputBefore);
 });
 
 test("pinned Wrangler bundles the copied review wrapper and CSP contract", async () => {
