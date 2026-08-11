@@ -184,7 +184,29 @@ Inherited from `planning/plan.md` and extended by the debate's live reads.
 
 ## Review Addendum
 
-### Quality Self-Check
+### Review - A
+
+- Checked by slot: A
+- Last review date: 2026-08-11
+- Merge readiness: not yet merge-ready
+- Summary: The production change satisfies D1-D7 and D10 as written and every focused suite, `hooks:typecheck`, `hooks:selftest`, and the full `hooks:verify` gate reproduce green in the worktree; merge is held by a stale verification ledger and by checklist 5.2's tension-row correction never reaching the control-root artifact. Reproduced V-01, V-02, V-03, V-04, V-05, V-06, V-10, V-17, V-20, V-21, V-22 (all pass) and V-14, V-15, V-16 (still fail: analyzer configs absent repo-wide).
+
+#### Fix Checklist
+- [ ] Record a fresh full-tier verification entry against the current revision. `verification.mergeGate` is `blocked` with reason `stale-full-entry`, and `recordedFingerprint` `sha256:a3ab1d71…` predates diff fingerprint `sha256:8e5de857…`; ten entries including V-17 `bun run hooks:verify` are stale. Reproduction passes, but a reviewer's reproduction records nothing, so the gate stays blocked and `merge-issue` would re-derive the same block.
+  - [ ] Rerun and record `bun run hooks:typecheck`, `bun run hooks:selftest`, and `bun run hooks:verify` through `issues/.scripts/verification.ts` against this revision.
+  - [ ] Confirm `pass-context` then reports `mergeGate.kind: satisfied`.
+- [ ] Deliver Execution Checklist 5.2 to the authoritative artifact. The control-root `issues/open/intra-phase-dependency/planning/plan.md:129-131` still marks three tensions `(diverged)` that this change closed; the only edit exists uncommitted in the worktree issue-folder snapshot and revises line 131 alone. `issues/.scripts/auto-commit-if-dirty.ts:29,85` skips every `issues/open/**` path at finalize, so that worktree edit can never merge.
+  - [ ] Update the control-root `planning/plan.md` row 129 (validator holds intra-phase and cross-phase path inputs to one existence precondition — closed by D1/D2).
+  - [ ] Update row 130 (`resolveEffectiveInputManifest` flat-concatenation leaves no downstream rule able to tell provenance apart — closed by D2's separate resolver).
+  - [ ] Update row 131 (`handoff-schema.md` forward-reference warning — closed by D11), matching the wording already drafted in the worktree snapshot.
+  - [ ] Verify the checklist's own condition: no tension row in the control-root `planning/plan.md` still describes a divergence the merged code has closed.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-EVIDENCE-01 — medium — Measurement gap — `cd issues/.scripts && bun run duplication`, `architecture`, and `dead-code` (V-14, V-15, V-16) still exit non-zero because `jscpd.json`, `dependency-cruiser.config.cjs`, and `knip.json` are absent from both the control root and the worktree; reproduced during this review. Duplication density, architecture-boundary, and dead-export bands are therefore unmeasured for this diff and rest on the implementation pass's hand measurement, which I spot-checked and found consistent with the source. Repository-level fix, outside this issue's locked footprint.
+- AQ-FIXTURE-01 — low — Verification fidelity — `test-blueprint-output-declarations.ts:81` associates a consumer input key to an earlier producer's declared output by the name heuristic `basename(output) + '_path'`, and falls back silently through `??` to `fixturePath`, which materializes a target. A naming mismatch would therefore restore the false pass the D8 waiver removal was meant to end, without any signal. Measured across all 12 shipped blueprints: 39 multi-subroutine phases, exactly 1 consumer/earlier-file-producer pair, heuristic hits it, 0 misses — so no live gap today. Making the fallback loud (enumerate unwired in-phase producer outputs) would keep it that way.
 
 Assessed inventory: `.claude/hooks/validation/validate-handoff-schema.ts`, the three modified hook test files, `.claude/workflow/orchestrator/handoff-schema.md`, and the resolved tension row in `planning/plan.md`. Hand measurement covered every new or modified function because the repository analyzer commands `cd issues/.scripts && bun run duplication`, `architecture`, and `dead-code` could not analyze this worktree: its base lacks their referenced root configuration files.
 
@@ -192,8 +214,8 @@ No measured threshold was exceeded. `resolveInPhaseInputProvenance` is 29 physic
 
 ## Addendum Log
 
+- 2026-08-11: Review - A, delta mode not applicable (first review of this cycle, entered at `C-ready`); 2 required fixes, 2 advisory items (highest medium); measurement gaps: duplication, architecture, and dead-code analyzers unrunnable repo-wide.
 - 2026-08-11: Status: Blocked. Blocked by: the synchronized baseline restored `hooks:typecheck`, `hooks:selftest`, and `hooks:verify`, but the required duplication, architecture, and dead-code analyzers still cannot load their referenced root configuration files. Unblocks when: the repository analyzer configuration is restored and all three analyzer commands pass against this worktree.
 - 2026-08-11: Implementation pass completed the provenance resolver, enforcement wiring, focused regressions, waiver removal, property-builder correction, documentation alignment, and quality evidence refresh.
 - 2026-08-11: Scaffolded during portable seed import.
 - 2026-08-11: Unified escalation gate classified `not-required` — no decision-level fork survived round 1.
-- 2026-08-11: Combined synthesis written from `planning/a.md` C1-C11 and `planning/b.md` C1-C5 plus both rebuttals. Fork dispositions: `verified_inputs` listing — a-C4 withdrawn, b-C2 adopted (D5); new unmatched-path error — a-C5 conceded to b-C3 (D6); coverage test — a-C10's "add a sweep" corrected by b-C4's discovery of the existing waived suite (D8); test placement — split per b's response to a-C10 (D9); acceptance-criterion wording — a-C9 diagnosis merged with b's counter-wording (D10); directory containment — a's rebuttal disputed b Risk 1 and b-C3's "contains or equals" unopposed, resolved to file-shape exact equality (D3); documentation scope — a-C11 chosen over b's objection on the brief's own tension record (D11).
