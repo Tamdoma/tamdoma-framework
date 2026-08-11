@@ -44,7 +44,7 @@ The conflict is structural, not a quirk of one subroutine pair:
 
 - The producer-consumer chain is the framework's own documented execution model. Prep writes specs and batch assignments; batch subroutines read them; finalize reads batch output. Any of those expressed as required path inputs within one phase hits this identically.
 - Three independently authored rules interlock to produce it. Each is defensible alone; nothing tests them together, and no rule references the others.
-- The structural precondition is widespread: 35 phases across 5 shipped blueprints declare two or more subroutines. Whether each chains a required path input was not exhaustively established, but every one of them is subject to the exact-count rule that forecloses staged dispatch, so none can be split if it needs to be.
+- The structural precondition is widespread: 39 phases across 6 shipped blueprints declare two or more subroutines. Whether each chains a required path input was not exhaustively established, but every one of them is subject to the exact-count rule that forecloses staged dispatch, so none can be split if it needs to be.
 - `verified_inputs` has no vocabulary for provenance. A subroutine cannot declare "this input is produced upstream within this phase", so the validator cannot treat it differently even in principle.
 - The escape hatch is circular by construction, not merely absent. The write authority needed to satisfy the precondition is granted only by the dispatch the precondition blocks.
 - Failure surfaces at dispatch, after the phase is correctly resolved and scoped, so the work is fully planned before it is discovered to be unencodable.
@@ -61,7 +61,9 @@ The contract as implemented: "a blueprint phase may declare such a sequence, but
 
 Confirmed undispatchable: `technical-seo-audit` phase `seo-analysis`, declaring `validation/spider-findings-ingest` then `validation/spider-findings-triage`, where triage requires `findings_path` that ingest produces.
 
-Structural precondition present in 35 phases across 5 blueprints (`advertising-landing-page`, `technical-seo-audit`, `ecommerce-website`, `local-business-website`, `national-brand-website`), each declaring two or more subroutines and each subject to the exact-count rule. An exhaustive count of which of those chain a required path input was attempted and not cleanly established; treat 35 as the population at risk, not as the confirmed defect count.
+Structural precondition present in 39 phases across 6 blueprints (`advertising-landing-page`, `technical-seo-audit`, `ecommerce-website`, `local-business-website`, `national-brand-website`, `fixture-extension-proof`), each declaring two or more subroutines and each subject to the exact-count rule. An exhaustive count of which of those chain a required path input was attempted and not cleanly established; treat 39 as the population at risk, not as the confirmed defect count.
+
+Scope of repair is defined by evidence, not enumerated up front: land the validator fix and the new coverage test, then repair exactly those phases the test proves broken. No proactive audit-and-fix sweep over all 39 phases, and no shipping a known-red test with the failures deferred to follow-up issues.
 
 This is the third phase of the same four-phase blueprint to be blocked by a different contract. Two sibling issues cover the other two.
 
@@ -69,11 +71,11 @@ This is the third phase of the same four-phase blueprint to be blocked by a diff
 
 Give `verified_inputs` a notion of provenance, so an input produced within the phase is verified as a declared forward reference rather than as an existing file.
 
-Worth weighing jointly rather than in isolation:
+Provenance is inferred, not declared. The validator already loads every selected subroutine's `outputs_written`; it walks the declared sequence and, for each required path input, checks whether an earlier subroutine in that same sequence declares it as an output, skipping the existence check when one does. No subroutine contract gains a new field and no contract file is edited. This is chosen over an explicit per-input marker (`provenance: in-phase` or similar) because the wiring data is already on disk and already loaded, so the fix is subtraction rather than new vocabulary; because a marker can be forgotten on rename and reproduce this exact bug; and because inference covers every at-risk phase without per-file edits. No hybrid marker-overrides-inference path is added.
 
-- Let a subroutine mark a required path input as produced-upstream-in-phase, and have the validator check that some earlier subroutine in the declared sequence writes that path — a stronger check than file existence, because it validates the wiring rather than a side effect.
-- Verify such inputs after execution instead of before, so the guarantee is kept without the impossible precondition.
-- If staged dispatch of a multi-subroutine phase is to remain forbidden, ensure the single-dispatch path is always encodable; if it is to be allowed, define a supported way to express partial execution of a declared phase.
+The check that replaces existence is stronger than what it removes: it validates that the consumer is wired to a path some earlier subroutine actually writes, rather than that a file happens to be present.
+
+Staged dispatch is out of scope. The blueprint-mode exact subroutine-count rule stays exactly as it is. Once provenance inference lands, the single-dispatch path is always encodable, which is the stated test of a fix, and the count rule then guards partial execution at no cost. Defining a supported way to express partial execution of a declared phase is separate feature work with its own resume, idempotency, and state questions, and does not belong in this issue.
 
 The test of a fix is that a phase can declare a producer and its consumer together and be dispatched without pre-creating anything.
 
@@ -92,7 +94,9 @@ The test of a fix is that a phase can declare a producer and its consumer togeth
 - Do not fix it by pre-creating placeholder artifacts, in the framework or by convention. A placeholder at the consumer's read path converts a loud failure into a silent one.
 - Do not fix it by relaxing the orchestrator-write guard. That guard behaved correctly here; it is the precondition that is wrong.
 - Do not fix it by rewriting affected blueprints to split producer and consumer into separate phases. That hides the defect behind blueprint churn and leaves the contract unable to express a normal shape.
-- Two sibling issues, `unit-execution-mandate-overreach` and `output-declaration-unrepresentable`, block other phases of this same blueprint through different contracts. All three produce the same pressure toward fabrication; plan them together, do not merge them.
+- Do not add a per-input provenance field to subroutine contracts, and do not change the blueprint-mode exact subroutine-count rule. Both were considered and rejected above.
+- Do not sweep the 39 at-risk phases proactively, and do not defer test failures to follow-up issues. Repair exactly what the new coverage test proves broken, in this issue.
+- Two sibling issues, `unit-execution-mandate-overreach` and `output-declaration-unrepresentable`, block other phases of this same blueprint through different contracts. All three produce the same pressure toward fabrication; plan them together, do not merge them. This issue is nevertheless cleared to plan, implement, and merge independently: it has its own root cause, its own surface, and its own acceptance test, and neither sibling is imported into this repository. If implementation finds an actual conflicting edit in `validate-handoff-schema.ts`, raise it then rather than holding the fix now.
 
 ## Sanitized Evidence Summary
 
@@ -133,3 +137,4 @@ Re-resolved against live surfaces during the import grounding pass; these verdic
 ## Addendum Log
 
 - 2026-08-11: Imported from portable seed report `issues/open/intra-phase-dependency-undispatchable.md`; slug shortened to `intra-phase-dependency`. Grounding anchors re-resolved live; results recorded under `## Doc/Code Tensions`.
+- 2026-08-11: Brief grill round 1 — operator locked inferred (not declared) provenance, evidence-defined repair scope, exact-count rule out of scope, and independent landing from the two sibling issues.

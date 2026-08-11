@@ -3,7 +3,7 @@ a:
   tab_id: "wJ:tW"
   workspace_id: "wJ"
   pane_id: "wJ:p1C"
-  session_id: "88e1dace-f274-4fdb-a406-4f7fefc74e41"
+  session_id: "a0431d85-cc7f-41be-b276-bd4c23f2cbe2"
   model: "claude-opus-5"
   role: "strategist"
 b:
@@ -12,5 +12,5 @@ b:
   workspace_id: "wJ"
   pane_id: "wJ:p1D"
   session_id: "019ff00d-43a7-795a-8c26-ea825b8f08a1"
-  bootstrap_pending: true
+  model: "gpt-5.6-sol"
   role: "implementer"
