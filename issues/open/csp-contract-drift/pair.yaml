@@ -4,7 +4,7 @@ a:
   workspace_id: "wJ"
   pane_id: "wJ:p1A"
   session_id: "9bf6359a-6519-4222-a58d-7c2fa492c225"
-  bootstrap_pending: true
+  model: "claude-opus-5"
   role: "strategist"
 b:
   runtime: "pi"

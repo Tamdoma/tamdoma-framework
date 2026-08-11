@@ -257,7 +257,7 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 - Checked by slot: B
 - Last review date: 2026-08-11
 - Merge readiness: not yet merge-ready
-- Summary: Delta-scoped recheck of `eaa26125..e3b40ed5`; no broad-re-review trigger fired. The repair invokes the fixture's `build` script, but replaces Astro with a local shim that only copies `src/pages/index.astro`, so it cannot exercise the consumer source graph or prove that the copied TypeScript contract is harmless to a real consumer build. The required commands all pass, including the fresh V-16 full gate; packet-required stale commands V-05/V-06, V-12 through V-15, and V-18 were reproduced.
+- Summary: Full independent re-review of `e04e642f..75596099`. The prior consumer-source-graph item is repaired, but the four-kind model still certifies inline styling when `style-src-elem` or `style-src-attr` blocks the actual inline sink. A direct contract reproduction returns `allowed: true` after leaving `style-src-attr 'none'` intact and materializing a `style-src-elem` that lacks `'unsafe-inline'`. Required commands reproduced successfully: V-06/V-16 full gate, V-12, V-13/V-18, V-14, V-15/V-22, and V-20/V-21; V-05 remains the fresh satisfied merge gate, but the behavioral finding blocks merge readiness.
 
 #### Fix Checklist
 
@@ -265,11 +265,16 @@ These items have no bearing on merge readiness unless the operator explicitly pr
   - [x] Replace the generated `node_modules/.bin/astro` shim with a real consumer build/typecheck fixture that can fail on an incompatible copied contract.
   - [x] Keep the before/after application-output comparison and prove the fixture fails when the copied contract is made incompatible with that consumer toolchain.
 
+- [ ] **High — the gate falsely certifies inline styles that CSP still blocks.** `integrations/lens/review-csp-contract.ts` defines `inline-style` with only `['style-src', 'default-src']`. For `style-src 'self'; style-src-elem 'none'; style-src-attr 'none'`, `reconcilePolicy` widens `style-src`, replaces `style-src-elem` only with the external stylesheet origin, and leaves `style-src-attr 'none'` untouched; `evaluate(..., 'inline-style')` nevertheless returns `allowed: true`. CSP applies `style-src-elem` to inline `<style>` elements and `style-src-attr` to style attributes, while D4 explicitly says the requirement covers both. The deploy gate can therefore pass a review response on which the widget's inline styling remains blocked, violating the requested policy-aware gate and the acceptance criterion that every requirement be admitted. Basis: D3, D4, D8, `## Acceptance Criteria`.
+  - [ ] Amend the four-kind contract so the single `inline-style` requirement proves both inline sinks, including their element/attribute directive overrides, without weakening the separate external-stylesheet requirement.
+  - [ ] Reconcile each governing inline-style directive additively and make the persisted verdict evidence identify every governing directive needed for the one request kind.
+  - [ ] Add canonical, wrapper, and deploy-probe regressions using explicit `style-src-elem 'none'` and `style-src-attr 'none'`; each must fail before reconciliation and pass only when both inline sinks are admitted.
+
 #### Advisory (non-blocking)
 
 These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
 
-No advisory threshold exceedance was found beyond the three unrepaired documentation advisories already recorded by slot A; the implementation quality self-check covers the changed-file inventory.
+No new advisory threshold exceedance was found. The three documentation advisories and AQ-TEST-01 remain non-blocking; the new inline-style item is blocking contract behavior, not an advisory-quality measurement.
 
 ### Quality Self-Check
 
@@ -287,6 +292,7 @@ The repository quality analyzers could not produce reports: the initialized chec
 
 ## Addendum Log
 
+- 2026-08-11 — Review slot B, full independent re-review of `e04e642f..75596099`. One new required fix: the four-kind evaluator/reconciler ignores `style-src-elem` and `style-src-attr` for `inline-style`, so the deploy gate can certify a policy that still blocks both inline sinks. Prior consumer-build finding verified repaired. 0 new advisory items. Verdict: not yet merge-ready. Evidence reproduced: V-06/V-16, V-12, V-13/V-18, V-14, V-15/V-22, V-20/V-21; V-05 remains the satisfied merge gate.
 - 2026-08-11 — Review slot A, delta-scoped recheck of `e3b40ed5..75596099`; no broad-re-review trigger fired. The consumer-build fixture is now falsifiable: consumer `tsc` with a root-discovering `include` compiles the copied `review-csp-contract.ts`, and the test proves a type-incompatible copy fails the build. All required-fix items in both reviewer subsections are verified. 1 new advisory item (AQ-TEST-01, low); measurement gap unchanged (no root analyzer configs). Verdict: merge-ready, awaiting peer verdict. Evidence reproduced: V-06/V-16 `framework:verify` exit 0, V-15/V-22 (136 pass / 0 fail), V-20/V-21 focused fixture (1 pass / 0 fail), V-12 (81 pass / 0 fail), V-13/V-18, V-14; V-01 through V-05, V-07 through V-11, V-17, V-19 reused fresh.
 - 2026-08-11 — C-fix repair replaced the content-blind consumer-build shim with a root-discovering TypeScript check plus deterministic application build, retained the before/after output comparison, and proved the check fails for an incompatible copied contract. V-21 focused, V-22 affected, and V-05 full verification pass.
 - 2026-08-11 — Review slot B, delta-scoped recheck of `eaa26125..e3b40ed5`; no broad-re-review trigger fired. The consumer-build item remains open because the fixture replaces Astro with a content-blind copy shim and cannot exercise the source-graph risk it claims to verify. 0 new advisory items; measurement gap unchanged. Verdict: not yet merge-ready. Packet-required V-05/V-06, V-12 through V-15, and V-18 commands reproduced successfully; V-16 remains the fresh satisfied full gate.
