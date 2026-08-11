@@ -71,7 +71,7 @@ These fields are active runtime surfaces when blueprint mode, disk verification,
 | `phase` | string\|null | Active blueprint phase in Blueprint mode. Set to `null` in Direct mode. |
 | `scope` | string\|null | Scope discriminator for duplicate-skill phases. Include it when the blueprint uses the same skill in multiple phases that need disambiguation. |
 | `objective` | string | User outcome framing for the skill. Include it when the skill benefits from explicit intent beyond the raw task instruction. Required when `subroutines` is omitted or empty so the skill can plan locally. |
-| `verified_inputs` | string[] | Include when the manifest declares any `type: path` or `source: deliverable` inputs. Hooks reject handoffs that omit required verified keys. |
+| `verified_inputs` | string[] | Include when the manifest declares any `type: path` or `source: deliverable` inputs. Hooks reject handoffs that omit required verified keys, including paths produced by an earlier selected subroutine in the same phase. |
 | `operator_invariant_refs` | string[] | Resolver-populated references to active workspace operator invariants declared at `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. The resolver auto-populates this field only when a workspace is active. Operators do not author it through `user_overlay`. |
 | `libraries` | object | Include when additional methodology must be published to the canonical `Agent` spawn lane's handoff-sibling sidecar via additive `force_load`. |
 | `fidelity_sources` | string[]\|null | Paths to HTML artifacts whose CSS classes, `<style>` definitions, and structural nesting must be preserved verbatim by the receiving skill. This is prompt-facing context for the LLM agent, not a hook-enforced field. Include when the skill receives HTML from a prior phase (mockup, component library) that is authoritative source material. For page-assembly scope, structured entries `[{path, authority, surface, page_id}]` are also supported; see Page-Assembly Authority Convention. For component-build scope, the existing `string[]\|null` form continues unchanged. |
@@ -161,7 +161,6 @@ The handoff validator may return **warnings** alongside errors. Warnings are non
 | Warning Condition | Meaning |
 |-------------------|---------|
 | `objective` field is empty string | Consider providing a meaningful objective or omitting the field |
-| Input path references non-existent file | File may not exist yet (forward-reference); verify it will be created before the skill reads it |
 | Output path parent directory does not exist | Directory may need to be created; the skill can handle this but early awareness helps |
 | `verified_inputs` references key not in `inputs` | Verification list names a key that doesn't exist in the handoff inputs |
 
@@ -169,6 +168,7 @@ The handoff validator may return **warnings** alongside errors. Warnings are non
 
 | Error Condition | Meaning |
 |-----------------|---------|
+| Required `type: path` input references a non-existent file without an exact earlier in-phase producer | An absent path blocks unless a strictly earlier selected subroutine declares that exact file-shaped `outputs_written` path; directory declarations and later producers do not qualify |
 | `verified_inputs` missing but manifest has path/deliverable inputs | Orchestrator must include `verified_inputs` when the skill has verifiable inputs; it cannot bypass verification by omitting the field |
 | Required `type: path` input not listed in `verified_inputs` | Orchestrator must verify all required path inputs during the invoke contract verify step before writing the handoff |
 | `source: deliverable` input not listed in `verified_inputs` | Orchestrator must verify all deliverable-sourced inputs (for example, `content`, `navigation`) during the invoke contract verify step; these are object inputs backed by disk deliverables |
@@ -184,11 +184,11 @@ Canonical marker-rooted handoff paths use a leading slash with `.spec`, `.claude
 **CRITICAL: All paths in `inputs` must be verified against their manifest contract before writing the handoff.** The orchestrator must never write paths from memory or approximation.
 
 **Rules:**
-- Ordinary `type: path` inputs must be confirmed via Glob before inclusion
+- Ordinary `type: path` inputs must be confirmed via Glob before inclusion, unless a strictly earlier selected subroutine declares the exact file-shaped output path
 - `path_class: workspace-artifact-root` inputs must pass path security and equal or descend from the active named workspace's `<workspace>/` artifact root. They may name a not-yet-created target, but are invalid when the root activation sentinel has no workspace or names `global`.
 - Deliverable-backed inputs (formerly inline objects like `content`, `navigation`) are now `type: path`; pass the verified path and let the skill read the file directly
-- If an ordinary path does not exist at the expected location, HALT and ask the user; do not guess alternatives
-- Include every verified path key in `verified_inputs`, including workspace artifact roots
+- If an ordinary path does not exist at the expected location and no strictly earlier selected subroutine declares that exact file-shaped output, HALT and ask the user; do not guess alternatives
+- Include every verified path key in `verified_inputs`, including workspace artifact roots and exact earlier in-phase outputs
 
 See [invoke-contract.md](./invoke-contract.md) Step 3 for the full verification protocol.
 

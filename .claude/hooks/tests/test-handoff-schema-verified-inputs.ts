@@ -16,7 +16,11 @@
  * with synthetic manifests (no registry mocking needed).
  */
 
-const { validateVerifiedInputs, validateManifestStructure } = require('../validation/validate-handoff-schema');
+import * as fs from 'fs';
+import { rootSpecPath } from '../infrastructure/paths';
+import type { HandoffObject } from '../types/contracts';
+
+const { validateHandoffSchema, validateVerifiedInputs, validateManifestStructure } = require('../validation/validate-handoff-schema');
 
 import { test, finish } from './harness/test-harness';
 import { assertEqual, assertTrue } from './harness/asserts';
@@ -123,6 +127,35 @@ test('missing verified_inputs + null manifest â†’ no enforcement (backward 
   const warnings: string[] = [];
   validateVerifiedInputs(h, null, errors, warnings);
   assertEqual(errors.length, 0, 'Should have no errors with null manifest');
+});
+
+test('in-phase produced path must still be listed in verified_inputs', () => {
+  const deliverableDir = rootSpecPath('_test-verified-inputs/provenance');
+  const manifestPath = rootSpecPath('_test-verified-inputs/manifest.json');
+  fs.mkdirSync(deliverableDir, { recursive: true });
+  fs.writeFileSync(manifestPath, '{}', 'utf8');
+  const h: HandoffObject = {
+    $schema: 'handoff-v1',
+    id: 'verified-in-phase-provenance',
+    skill: 'test-audit-technical-seo',
+    mode: 'direct',
+    subroutines: ['validation/spider-findings-ingest', 'validation/spider-findings-triage'],
+    inputs: {
+      manifest_path: manifestPath,
+      site_slug: 'fixture-site',
+      deliverable_dir: deliverableDir,
+      findings_path: `${deliverableDir}/findings.json`
+    },
+    outputs: {
+      log_path: '.spec/_test-verified-inputs/provenance.log',
+      deliverable_path: `${deliverableDir}/remediation-plan.md`
+    },
+    verified_inputs: ['manifest_path', 'deliverable_dir'],
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(h, 'test-audit-technical-seo');
+  assertContains(result.errors, 'findings_path" is not listed in verified_inputs', 'Matched provenance must not bypass verified-input listing');
+  assertNotContains(result.errors, 'findings_path" references non-existent file', 'Fixture must prove the omitted key is a matched in-phase output');
 });
 
 // ============================================================================

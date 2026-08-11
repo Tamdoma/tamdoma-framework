@@ -33,6 +33,7 @@ for (const subtree of [['skills'], ['schemas'], ['workflow'], ['workspaces'], ['
 
 const {
   createHandoffValidationContext,
+  resolveInPhaseInputKeys,
   subroutineFileExists,
   validateHandoffSchema,
   validateNoFillInputValue
@@ -331,6 +332,15 @@ const PARITY_SUBROUTINE_IDS: string[] = [
   'report/parity-unparseable-test'
 ];
 const MALFORMED_OUTPUT_MODE_SUBROUTINE = 'connectors/malformed-output-mode-test';
+const PROVENANCE_SUBROUTINE_IDS = [
+  'validation/provenance-producer-test',
+  'validation/provenance-consumer-test',
+  'validation/provenance-directory-test',
+  'validation/provenance-placeholder-test',
+  'validation/provenance-precondition-test',
+  'validation/provenance-variant-test',
+  'validation/provenance-unparseable-test'
+];
 
 function paritySubroutinePath(subroutineId: string): string {
   return path.join(
@@ -377,6 +387,61 @@ function cleanupParitySubroutines(): void {
   for (const subroutineId of PARITY_SUBROUTINE_IDS) {
     fs.rmSync(paritySubroutinePath(subroutineId), { force: true });
   }
+}
+
+function writeProvenanceSubroutine(subroutineId: string, inputs: string, outputPath?: string): void {
+  const filePath = path.join(repoRoot(), '.claude', 'skills', 'test-audit-technical-seo', 'subroutines', `${subroutineId}.md`);
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `---
+name: ${subroutineId}
+parent_skill: test-audit-technical-seo
+inputs:
+${inputs}
+${outputPath === undefined ? '' : `outputs_written:\n  - path: "${outputPath}"\n` }---
+
+# Provenance Fixture
+`, 'utf8');
+}
+
+function writeUnparseableProvenanceSubroutine(): void {
+  const filePath = path.join(repoRoot(), '.claude', 'skills', 'test-audit-technical-seo', 'subroutines', 'validation/provenance-unparseable-test.md');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `---
+name: validation/provenance-unparseable-test
+inputs:
+  required:
+    - key: deliverable_dir
+      type: path
+outputs_written:
+  - path: "[deliverable_dir]/findings.json"
+    description: "missing close quote
+---
+
+# Provenance Fixture
+`, 'utf8');
+}
+
+function cleanupProvenanceSubroutines(): void {
+  for (const subroutineId of PROVENANCE_SUBROUTINE_IDS) {
+    fs.rmSync(path.join(repoRoot(), '.claude', 'skills', 'test-audit-technical-seo', 'subroutines', `${subroutineId}.md`), { force: true });
+  }
+}
+
+function makeProvenanceHandoff(subroutines: string[], inputOverrides: Record<string, unknown> = {}): HandoffObject {
+  const deliverableDir = createPlaceholderDir('provenance').replace(/\/$/, '');
+  const externalPath = createPlaceholder('provenance-external.json');
+  const findingsPath = `${deliverableDir}/findings.json`;
+  return {
+    $schema: 'handoff-v1',
+    id: 'in-phase-provenance',
+    skill: 'test-audit-technical-seo',
+    mode: 'direct',
+    subroutines,
+    inputs: { deliverable_dir: deliverableDir, findings_path: findingsPath, external_path: externalPath, ...inputOverrides },
+    outputs: { log_path: '.spec/_test-subroutine-contracts/provenance.log', deliverable_path: findingsPath },
+    verified_inputs: ['deliverable_dir', 'findings_path', 'external_path'],
+    user_confirmation: { proceed: true }
+  };
 }
 
 function writeMalformedOutputModeSubroutine(): void {
@@ -1108,6 +1173,145 @@ test('handoff with plural subroutines for skill without manifest has no manifest
 });
 
 console.log('');
+console.log('In-phase required path provenance:');
+
+function writeBasicProvenancePair(producerOutput = '[deliverable_dir]/findings.json'): void {
+  writeProvenanceSubroutine('validation/provenance-producer-test', `  required:
+    - key: deliverable_dir
+      type: path
+`, producerOutput);
+  writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
+    - key: findings_path
+      type: path
+    - key: external_path
+      type: path
+`);
+}
+
+test('strictly earlier file output satisfies an absent required path input', () => {
+  writeBasicProvenancePair();
+  const handoff = makeProvenanceHandoff(['validation/provenance-producer-test', 'validation/provenance-consumer-test']);
+  const findingsPath = (handoff.inputs as Record<string, string>).findings_path;
+  assertEqual(fs.existsSync(path.join(repoRoot(), findingsPath)), false, 'Forward target must not be materialized by the fixture');
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertNotContains(result.errors, 'findings_path" references non-existent file', 'Matched earlier output should exempt existence only');
+  assertEqual(result.valid, true, `Matched provenance handoff should validate: ${JSON.stringify(result.errors)}`);
+});
+
+test('later producer does not satisfy an earlier consumer', () => {
+  writeBasicProvenancePair();
+  const handoff = makeProvenanceHandoff(['validation/provenance-consumer-test', 'validation/provenance-producer-test']);
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Reversed order must retain existence enforcement');
+});
+
+test('different earlier file output reports candidates and retains existence enforcement', () => {
+  writeBasicProvenancePair();
+  const handoff = makeProvenanceHandoff(
+    ['validation/provenance-producer-test', 'validation/provenance-consumer-test'],
+    { findings_path: `${createPlaceholderDir('provenance')}other.json` }
+  );
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Unmatched target must retain existence enforcement');
+  assertContains(result.errors, 'earlier declared outputs considered', 'Mismatch should name the candidates considered');
+  assertContains(result.errors, 'provenance-producer-test', 'Candidate diagnostic should name the producer');
+});
+
+test('directory-shaped earlier declaration does not grant file provenance', () => {
+  writeProvenanceSubroutine('validation/provenance-directory-test', `  required:
+    - key: deliverable_dir
+      type: path
+`, '[deliverable_dir]/');
+  writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
+    - key: findings_path
+      type: path
+  `);
+  const handoff = makeProvenanceHandoff(['validation/provenance-directory-test', 'validation/provenance-consumer-test']);
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertEqual(resolveInPhaseInputKeys(handoff, handoff.subroutines ?? []).has('findings_path'), false, 'Directory containment must not grant provenance');
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Directory containment must retain existence enforcement');
+});
+
+test('unresolved earlier output placeholder does not grant provenance', () => {
+  writeBasicProvenancePair('[missing_key]/findings.json');
+  const handoff = makeProvenanceHandoff(['validation/provenance-producer-test', 'validation/provenance-consumer-test']);
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'subroutine-output-placeholder-unresolved', 'Existing parity diagnostic should remain');
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Unresolved output must not grant provenance');
+});
+
+test('a producer that first requires the same key does not grant provenance', () => {
+  writeProvenanceSubroutine('validation/provenance-precondition-test', `  required:
+    - key: findings_path
+      type: path
+`, '[findings_path]');
+  writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
+    - key: findings_path
+      type: path
+  `);
+  const handoff = makeProvenanceHandoff(['validation/provenance-precondition-test', 'validation/provenance-consumer-test']);
+  assertEqual(resolveInPhaseInputKeys(handoff, handoff.subroutines ?? []).has('findings_path'), false, 'Earlier precondition must exclude the key');
+});
+
+test('inactive variant path input receives no provenance exemption', () => {
+  writeProvenanceSubroutine('validation/provenance-producer-test', `  required:
+    - key: deliverable_dir
+      type: path
+`, '[deliverable_dir]/findings.json');
+  writeProvenanceSubroutine('validation/provenance-variant-test', `  required: []
+  variants:
+    - when:
+        gate: active
+      required:
+        - key: findings_path
+          type: path
+  `);
+  const handoff = makeProvenanceHandoff(['validation/provenance-producer-test', 'validation/provenance-variant-test'], { gate: 'inactive' });
+  assertEqual(resolveInPhaseInputKeys(handoff, handoff.subroutines ?? []).has('findings_path'), false, 'Inactive variant must not contribute provenance');
+});
+
+test('missing subroutine manifest does not fall back to the skill manifest for provenance', () => {
+  writeProvenanceSubroutine('validation/provenance-producer-test', `  required:
+    - key: deliverable_dir
+      type: path
+  `, '[deliverable_dir]/findings.json');
+  const handoff = makeProvenanceHandoff(['validation/provenance-producer-test', 'validation/not-present']);
+  assertEqual(resolveInPhaseInputKeys(handoff, handoff.subroutines ?? []).has('findings_path'), false, 'Missing manifest must not use the skill fallback');
+});
+
+test('unparseable producer frontmatter grants no provenance and retains its parity diagnostic', () => {
+  writeUnparseableProvenanceSubroutine();
+  writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
+    - key: findings_path
+      type: path
+`);
+  const handoff = makeProvenanceHandoff(['validation/provenance-unparseable-test', 'validation/provenance-consumer-test']);
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'subroutine-outputs-written-unparseable', 'Unparseable producer should retain the parity diagnostic');
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Unparseable producer must not grant provenance');
+});
+
+test('path traversal remains blocked for an otherwise matched in-phase input', () => {
+  writeBasicProvenancePair('[deliverable_dir]/../findings.json');
+  const handoff = makeProvenanceHandoff(
+    ['validation/provenance-producer-test', 'validation/provenance-consumer-test'],
+    { findings_path: '.spec/_test-subroutine-contracts/provenance/../findings.json' }
+  );
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'path traversal', 'Existence exemption must retain path security');
+});
+
+test('unrelated absent required path remains blocked', () => {
+  writeBasicProvenancePair();
+  const handoff = makeProvenanceHandoff(
+    ['validation/provenance-producer-test', 'validation/provenance-consumer-test'],
+    { external_path: '.spec/_test-subroutine-contracts/missing-external.json' }
+  );
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'external_path" references non-existent file', 'External precondition must still exist before dispatch');
+});
+
+console.log('');
 console.log('Selected subroutine output parity:');
 
 test('selected subroutine output parity accepts matching report-build deliverable_path', () => {
@@ -1793,5 +1997,6 @@ test('global workspace handoff without classed inputs remains valid', () => {
 });
 
 cleanupTestDir();
+cleanupProvenanceSubroutines();
 cleanupFixture();
 finish();

@@ -8,6 +8,7 @@ import { isActiveNamedWorkspaceArtifactPath } from '../infrastructure/path-secur
 import {
   declaredOutputShape,
   loadSubroutineHandoffOutputMode,
+  loadSubroutineInputs,
   loadSubroutineOutputsWritten,
   substituteTemplateSegments
 } from '../infrastructure/subroutine-registry';
@@ -43,7 +44,6 @@ const EXPECTED_GLOBAL_BLUEPRINTS: string[] = [
 ];
 const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
 const FIXTURE_ROOT = rootSpecPath('_test-blueprint-output-declarations');
-const SIBLING_BLOCKED_PHASES = new Map<string, string>();
 
 function shippedBlueprints(): ResolvedBlueprint[] {
   const template = resolveBlueprint('_template');
@@ -79,11 +79,30 @@ function fixturePath(blueprint: ResolvedBlueprint, phase: ParsedPhase, key: stri
   return `.spec/${relative.split(path.sep).join('/')}/`;
 }
 
-function manifestValue(entry: ManifestEntry, blueprint: ResolvedBlueprint, phase: ParsedPhase): unknown {
+function earlierDeclaredOutput(handoff: HandoffObject, phase: ParsedPhase, key: string): string | null {
+  const subroutines = phase.subroutines ?? [];
+  const consumerIndex = subroutines.findIndex((subroutine) => {
+    const manifest = loadSubroutineInputs(phase.skill, subroutine);
+    return manifest !== null && activeManifestEntries(handoff, manifest).some((entry) => entry.key === key);
+  });
+  if (consumerIndex < 1) return null;
+  const candidate = subroutines.slice(0, consumerIndex).flatMap((subroutine) =>
+    loadSubroutineOutputsWritten(phase.skill, subroutine)
+  ).find((output) => {
+    if (typeof output.path !== 'string' || declaredOutputShape(output.path) !== 'file') return false;
+    const basename = path.posix.basename(output.path, path.posix.extname(output.path)).replace(/-/g, '_');
+    return key === `${basename}_path`;
+  });
+  if (typeof candidate?.path !== 'string') return null;
+  const value = substituteTemplateSegments(candidate.path, handoff.inputs);
+  return value.includes('[') ? null : value;
+}
+
+function manifestValue(entry: ManifestEntry, handoff: HandoffObject, blueprint: ResolvedBlueprint, phase: ParsedPhase): unknown {
   if (entry.type === 'path') {
     return entry.path_class === 'workspace-artifact-root'
       ? `${blueprint.workspace_package}/property-fixture`
-      : fixturePath(blueprint, phase, entry.key);
+      : earlierDeclaredOutput(handoff, phase, entry.key) ?? fixturePath(blueprint, phase, entry.key);
   }
   if (entry.type === 'boolean') return true;
   if (entry.type === 'number' || entry.type === 'integer') return 1;
@@ -115,21 +134,21 @@ interface PopulateInputsInput {
 function populateInputs(input: PopulateInputsInput): void {
   const { handoff, manifest, blueprint, phase } = input;
   const inputs: Record<string, unknown> = {};
-  for (const entry of manifest.required ?? []) {
-    inputs[entry.key] = manifestValue(entry, blueprint, phase);
-  }
   handoff.inputs = inputs;
+  for (const entry of manifest.required ?? []) {
+    inputs[entry.key] = manifestValue(entry, handoff, blueprint, phase);
+  }
 
   for (const group of manifest.one_of ?? []) {
     if (!group.keys.some((key) => inputs[key] !== undefined)) {
       const entry = allManifestEntries(manifest).find((candidate) => candidate.key === group.keys[0]);
-      inputs[group.keys[0]] = entry ? manifestValue(entry, blueprint, phase) : 'fixture-value';
+      inputs[group.keys[0]] = entry ? manifestValue(entry, handoff, blueprint, phase) : 'fixture-value';
     }
   }
 
   for (const entry of activeManifestEntries(handoff, manifest)) {
     if (!(manifest.optional ?? []).includes(entry) && inputs[entry.key] === undefined) {
-      inputs[entry.key] = manifestValue(entry, blueprint, phase);
+      inputs[entry.key] = manifestValue(entry, handoff, blueprint, phase);
     }
   }
   handoff.verified_inputs = activeManifestEntries(handoff, manifest)
@@ -223,16 +242,6 @@ function validatePhaseOutputPolicy(
   phase: ParsedPhase
 ): { unresolvedOutputs: string[]; unresolvedErrors: string[]; unexplainedSkip: string | null } {
   const phaseKey = `${blueprint.qualified_name}:${phase.name}`;
-  const blocker = SIBLING_BLOCKED_PHASES.get(phaseKey);
-  if (blocker) {
-    return {
-      unresolvedOutputs: [],
-      unresolvedErrors: [],
-      unexplainedSkip: ['intra-phase-dependency-undispatchable', 'unit-execution-mandate-overreach'].includes(blocker)
-        ? null
-        : `${phaseKey}:${blocker}`
-    };
-  }
   const dispatch = dispatchHandoff(blueprint, phase);
   const context = blueprintValidationContext(blueprint, phases);
   if (dispatch.unresolvedOutputs.length > 0) {
