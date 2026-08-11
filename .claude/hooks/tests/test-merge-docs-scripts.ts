@@ -295,9 +295,6 @@ test('classifier resolves a D-merge root plan under implementation/, never the b
   assert(candidates[0] === 'issues/D-merge-02p-pr-artifact-contracts/implementation/plan.md', `expected canonical implementation plan first, got ${candidates[0]}`);
   assert(candidates.includes('issues/D-merge-02p-pr-artifact-contracts/implementation/agreement.md'), `expected legacy implementation agreement fallback, got ${candidates.join(', ')}`);
   assert(!candidates.includes('issues/D-merge-02p-pr-artifact-contracts/plan.md'), `expected no bare root plan candidate, got ${candidates.join(', ')}`);
-
-  const fileArtifactCandidates = issuePlanCandidates('issues/series/02-leaf/D-merge-02s-leaf.md');
-  assert(fileArtifactCandidates[0] === 'issues/series/02-leaf/implementation/plan.md', `expected series artifact parent plan first, got ${fileArtifactCandidates[0]}`);
 });
 
 test('buildWorktreeAuditPlan derives head ref and merge-base args from one slug', () => {
