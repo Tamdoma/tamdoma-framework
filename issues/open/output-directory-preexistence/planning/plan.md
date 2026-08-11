@@ -28,15 +28,16 @@ Every required `path`-typed input of a dispatchable phase must have a named crea
 
 - The pre-dispatch existence contract for the `seo-analysis` `deliverable_dir`, including the concrete owning surface and its timing.
 - Whatever validation or test coverage is needed to prove at-dispatch existence in the honest (no-fixture) flow.
+- Scope is the single observed instance: `seo-analysis`'s `deliverable_dir` and nothing else. The general pattern — any blueprint phase whose first writer expects its output directory to pre-exist — is recorded as a documented observation and a follow-up issue, not implemented here. Sibling `technical-seo-audit` phases such as `seo-review` are out of scope even where they share the shape, and no framework-level rule that auto-creates every declared required `path` input is in scope, because a validator check that satisfies itself checks nothing.
 
 ## Recommended Direction
 
-Assign directory establishment to a named surface in the pre-dispatch path — the natural candidates are the framework's spec-bootstrap hook (extending it from the deliverables root to declared phase deliverable directories) or a crawl-to-analysis handoff step that prepares the audit-run directory from `site_slug`. Choose one owner, record why, and keep `deliverable_dir`'s input classification unchanged: the sibling issue's approved planning explicitly forbids `path_class` reclassification and placeholder-artifact creation as resolutions. Prove the contract with the sibling issue's negative evidence inverted: the same unfiltered canonical validation that today reports the missing path must pass with real prior-phase artifacts and no fabricated files.
+Assign directory establishment to a named surface in the pre-dispatch path — the natural candidates are the framework's spec-bootstrap hook (extending it from the deliverables root to declared phase deliverable directories) or a crawl-to-analysis handoff step that prepares the audit-run directory from `site_slug`. Neither candidate is pre-committed: both stay open and the planning debate selects the owner on evidence. The creation-timing posture is fixed, however, and constrains both candidates equally: create the directory as late as possible while still guaranteeing existence at dispatch, and only for the site actually under audit, rather than eagerly at bootstrap across all declared deliverable directories. Because git does not track empty directories, an aborted run must be able to leave at most one stray empty directory, not a set of them across every workspace. Choose one owner, record why, and keep `deliverable_dir`'s input classification unchanged: the sibling issue's approved planning explicitly forbids `path_class` reclassification and placeholder-artifact creation as resolutions. Prove the contract with the sibling issue's negative evidence inverted: the same unfiltered canonical validation that today reports the missing path must pass with real prior-phase artifacts and no fabricated files.
 
 ## Acceptance Criteria
 
 1. A named surface creates the concrete `seo-analysis` `deliverable_dir` before dispatch, and the contract records that owner and its timing.
-2. Unfiltered canonical validation admits `seo-analysis` in blueprint mode with both declared subroutines, real prior-phase crawl artifacts, `findings.json` absent, and no fixture fabrication.
+2. Unfiltered canonical validation admits `seo-analysis` in blueprint mode with both declared subroutines, real prior-phase crawl artifacts, `findings.json` absent, and no fixture fabrication. The real crawl artifacts are a committed crawl output tree captured once from an actual SEO Spider crawl, which is genuine prior-phase output and reruns deterministically without network access or a tool license. A live crawl executed at verification time is excluded as unrepeatable, and a hand-authored crawl tree matching the manifest schema is excluded as fabricated input — fabricated inputs are what hid this defect.
 3. The sibling issue `intra-phase-dependency-undispatchable` can resume its blocked companion-dependent acceptance (SEO positive, all-shipped-phase admission, closeout) without modification to its approved plan.
 
 ## Constraints And Exclusions
@@ -44,7 +45,8 @@ Assign directory establishment to a named surface in the pre-dispatch path — t
 - Do not reclassify `deliverable_dir`'s `path_class` or weaken any input-existence validation.
 - Do not create placeholder or fixture artifacts inside the directory; establish the directory only.
 - Do not edit the sibling issue's staged W1-W6 implementation or its plan; this issue supplies the external prerequisite only.
-- Do not broaden into general output-directory policy for all blueprints beyond what the named contract and its proof require.
+- Do not broaden into general output-directory policy for all blueprints beyond what the named contract and its proof require; the general pattern is documented and handed to a follow-up issue, never implemented here.
+- Do not add empty-directory cleanup on aborted runs; the late, site-scoped creation posture bounds that residue, and building cleanup machinery expands this issue past the prerequisite it exists to supply.
 
 ## Sanitized Evidence Summary
 
@@ -75,3 +77,4 @@ Import-time anchor re-resolution (all six seed anchors resolved against live sur
 ## Addendum Log
 
 - 2026-08-11: Imported from portable seed report `issues/open/output-directory-preexistence.md`; every seed section moved verbatim and all six seed anchors re-resolved against live surfaces.
+- 2026-08-11: Brief grill round 1 sharpened scope to the single `seo-analysis` instance, left the owning-surface choice to the debate while fixing a late site-scoped creation posture, and pinned acceptance evidence to a committed real crawl output tree.

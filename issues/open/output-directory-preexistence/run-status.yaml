@@ -1,3 +1,7 @@
-protocol: completion-records/v2
-next_step: operator.answers.wait
-records: {}
+protocol: completion-records/v5
+next_step: unified.escalation.classify
+records:
+  unified.position.a: complete
+  unified.position.b: complete
+  unified.rebuttal.a: complete
+  unified.rebuttal.b: complete
