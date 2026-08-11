@@ -37,5 +37,9 @@
       "pane_id": "wJ:p1D",
       "agent_id": "intra-phase-dep-b"
     }
-  ]
+  ],
+  "terminal_proof": {
+    "kind": "merged-commit",
+    "commit": "9cfb8ca359d70e925e442d9d4bc4c3f6b638720b"
+  }
 }
