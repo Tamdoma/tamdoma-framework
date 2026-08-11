@@ -18,6 +18,7 @@ import {
   validateHandoffSchema
 } from '../validation/validate-handoff-schema';
 import { rootSpecPath } from '../infrastructure/paths';
+import { resolveAnalysisDirectory } from '../../skills/test-audit-technical-seo/scripts/prepare-analysis-directory';
 import type { HandoffObject, InputManifest, ManifestEntry } from '../types/contracts';
 import { assert, assertDeepEqual, assertEqual } from './harness/asserts';
 import { writeActiveWorkspaceState } from './harness/state-fixtures';
@@ -42,9 +43,7 @@ const EXPECTED_GLOBAL_BLUEPRINTS: string[] = [
 ];
 const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
 const FIXTURE_ROOT = rootSpecPath('_test-blueprint-output-declarations');
-const SIBLING_BLOCKED_PHASES = new Map<string, string>([
-  ['seo/technical-seo-audit:seo-analysis', 'intra-phase-dependency-undispatchable']
-]);
+const SIBLING_BLOCKED_PHASES = new Map<string, string>();
 
 function shippedBlueprints(): ResolvedBlueprint[] {
   const template = resolveBlueprint('_template');
@@ -310,6 +309,104 @@ test('technical SEO preflight carries its authored log-only target in a complete
     continuity.errors.includes('phase-subroutines-not-carried: blueprint phase declares subroutines but handoff.subroutines is omitted or empty'),
     `preflight selection omission should fail canonical continuity: ${JSON.stringify(continuity.errors)}`
   );
+});
+
+test('technical SEO analysis directory exists at dispatch only after crawl closeout preparation', () => {
+  const blueprint = resolveBlueprint('seo/technical-seo-audit');
+  assert(blueprint !== null, 'technical SEO blueprint must resolve');
+  const phases = parseBlueprintPhases(blueprint.qualified_name) ?? [];
+  const phase = phases.find((entry) => entry.name === 'seo-analysis');
+  assert(phase !== undefined, 'seo-analysis must resolve through the public phase parser');
+  writeActiveWorkspaceState(ROOT_STATE_PATH, 'seo');
+
+  const siteSlug = 'mdconsultingny-com';
+  const fixtureSource = path.resolve(import.meta.dir, 'fixtures/technical-seo-crawl', siteSlug);
+  const stagedSiteRoot = path.join(FIXTURE_ROOT, 'technical-seo-crawl', siteSlug);
+  fs.cpSync(fixtureSource, stagedSiteRoot, { recursive: true });
+  const manifestPath = path.join(stagedSiteRoot, 'crawls', '2026.08.11.04.53.58', 'manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+    status: string;
+    files: Array<{ name: string }>;
+  };
+  assertEqual(manifest.status, 'complete', 'honest crawl fixture must be complete');
+  for (const file of manifest.files) {
+    assert(fs.existsSync(path.join(path.dirname(manifestPath), 'raw', file.name)), `crawl fixture is missing ${file.name}`);
+  }
+
+  const deliverableDir = `.spec/workspaces/seo/deliverables/seo/technical-seo-audit/${siteSlug}`;
+  const absoluteDeliverableDir = resolveAnalysisDirectory(siteSlug);
+  assertEqual(
+    absoluteDeliverableDir,
+    rootSpecPath('workspaces', 'seo', 'deliverables', 'seo', 'technical-seo-audit', siteSlug),
+    'analysis directory resolver drifted from the blueprint path'
+  );
+  assertEqual(fs.existsSync(absoluteDeliverableDir), false, 'deliverable_dir must be absent before preparation');
+
+  const handoff: HandoffObject = {
+    $schema: 'handoff-v1',
+    id: 'technical-seo-analysis-honest-dispatch',
+    skill: phase.skill,
+    mode: 'blueprint',
+    blueprint: blueprint.qualified_name,
+    phase: phase.name,
+    objective: 'Execute honest technical SEO analysis dispatch validation',
+    scope: phase.scope,
+    subroutines: ['validation/spider-findings-ingest', 'validation/spider-findings-triage'],
+    inputs: {
+      manifest_path: `.spec/_test-blueprint-output-declarations/technical-seo-crawl/${siteSlug}/crawls/2026.08.11.04.53.58/manifest.json`,
+      site_slug: siteSlug,
+      deliverable_dir: deliverableDir,
+      findings_path: `${deliverableDir}/findings.json`
+    },
+    verified_inputs: ['manifest_path', 'deliverable_dir', 'findings_path'],
+    outputs: {
+      log_path: '.spec/testing/logs/blueprint-output-declarations.md',
+      deliverable_path: `${deliverableDir}/findings.json`
+    },
+    user_confirmation: { proceed: true }
+  };
+  const context = blueprintValidationContext(blueprint, phases);
+  const beforePreparation = validateHandoffSchema(handoff, phase.skill, context);
+  assert(
+    beforePreparation.errors.includes(`Input path "deliverable_dir" references non-existent file: ${deliverableDir}`),
+    `negative control must report the exact missing deliverable_dir path: ${JSON.stringify(beforePreparation.errors)}`
+  );
+
+  const preparerPath = path.resolve(import.meta.dir, '../../skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts');
+  const preparation = Bun.spawnSync([
+    'bun',
+    preparerPath,
+    '--site-slug',
+    siteSlug
+  ], { cwd: path.resolve(import.meta.dir, '../../..'), env: process.env, stdout: 'pipe', stderr: 'pipe' });
+  assertEqual(
+    preparation.exitCode,
+    0,
+    `analysis directory preparer failed: ${new TextDecoder().decode(preparation.stderr)}`
+  );
+  assertEqual(fs.existsSync(absoluteDeliverableDir), true, 'deliverable_dir must exist after preparation');
+  assertDeepEqual(fs.readdirSync(absoluteDeliverableDir), [], 'preparer must leave deliverable_dir empty');
+  assertEqual(fs.existsSync(path.join(absoluteDeliverableDir, 'findings.json')), false, 'findings.json must be absent at dispatch');
+
+  const afterPreparation = validateHandoffSchema(handoff, phase.skill, context);
+  assertEqual(
+    afterPreparation.errors.some((error) => error.includes('deliverable_dir')),
+    false,
+    `prepared handoff must contain no deliverable_dir error: ${JSON.stringify(afterPreparation.errors)}`
+  );
+
+  for (const invalidSlug of ['', '   ', 'bad/slug']) {
+    const refusal = Bun.spawnSync(
+      ['bun', preparerPath, '--site-slug', invalidSlug],
+      { cwd: path.resolve(import.meta.dir, '../../..'), env: process.env, stdout: 'pipe', stderr: 'pipe' }
+    );
+    const stderr = new TextDecoder().decode(refusal.stderr);
+    assert(refusal.exitCode !== 0, `preparer must refuse invalid slug ${JSON.stringify(invalidSlug)}`);
+    assert(
+      stderr.includes(JSON.stringify({ received: invalidSlug })),
+      `preparer refusal must name the received slug: ${stderr}`
+    );
+  }
 });
 
 test('every non-manual shipped phase has a complete canonical handoff encoding or an explicit sibling block', () => {

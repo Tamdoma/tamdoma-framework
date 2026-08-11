@@ -65,6 +65,7 @@ PROMOTE REMEDIATION PLAN
 ### seo-spider-crawl
 - Run `bun run integration seo-spider pull --url <target>`
 - Write raw evidence to `seo/<site-slug>/crawls/<timestamp>/`
+- After crawl verification, establish the site-scoped analysis deliverable directory
 
 ### seo-analysis
 - Run `validation/spider-findings-ingest`
@@ -85,6 +86,7 @@ PROMOTE REMEDIATION PLAN
 ### Crawl -> Analysis
 - `manifest.json` exists
 - Raw exports exist under `raw/`
+- `.spec/workspaces/seo/deliverables/seo/technical-seo-audit/<site-slug>/` exists before analysis dispatch
 
 ### Analysis -> Review
 - `findings.json` exists
@@ -99,6 +101,7 @@ PROMOTE REMEDIATION PLAN
 |---|---|---|---|---|---|---|---|---|---|
 | `technical-seo-audit-preflight-crawl-handoff` | seo-spider-preflight | seo-spider-crawl | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SEOA-001 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `technical-seo-audit-crawl-analysis-handoff` | seo-spider-crawl | seo-analysis | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SEOA-002 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `technical-seo-audit-analysis-directory-owner` | seo-spider-crawl | seo-analysis | - | - | skill-gate-script | skill-gate-script | .claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts | PCC-SEOA-004 | .claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts |
 | `technical-seo-audit-analysis-review-handoff` | seo-analysis | seo-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SEOA-003 | .claude/hooks/validation/validate-handoff-schema.ts |
 
 ### Advisory

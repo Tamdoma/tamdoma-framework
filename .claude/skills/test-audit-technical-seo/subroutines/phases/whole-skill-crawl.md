@@ -45,3 +45,7 @@ Confirm that:
 - raw export files exist under `seo/<site-slug>/crawls/<timestamp>/raw/`
 
 If the crawl fails, stop and report the concrete failure instead of pretending the crawl succeeded.
+
+### C3. Establish the Analysis Deliverable Directory
+
+Run `bun .claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts --site-slug <site-slug>` with the normalized slug returned by the C1 pull result.
