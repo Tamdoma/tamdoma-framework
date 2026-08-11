@@ -65,7 +65,7 @@ No framework-wide rule that auto-creates declared `path` inputs, no `path_class`
    - [x] Give it a single-purpose CLI accepting the crawl-returned slug, creating the directory through `ensureDirExists`, matching `build-redirect-inventory.ts` argument handling and exit codes. Basis: D2. Verify: `bun .claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts --site-slug <slug>` exits 0 twice in a row and leaves one directory.
    - [x] Refuse an empty, whitespace-only, or path-separator-bearing slug with a specific error naming the received value. Basis: D2, D11. Verify: three negative invocations each exit non-zero with the offending value in the message.
    - [x] Write nothing inside the created directory — no marker, no placeholder, no `findings.json`. Basis: D9, `planning/plan.md` `## Constraints And Exclusions`. Verify: the directory is empty after a successful run.
-   - [ ] Keep every function inside the D11 bands and add no export the D6 test does not consume. Basis: D11. Verify: `bun run hooks:typecheck` passes and `bun run dead-code` reports no new unused export.
+   - [x] Keep every function inside the D11 bands and add no export the D6 test does not consume. Basis: D11. Verify: `bun run hooks:typecheck` passes; substitute dead-code evidence is the direct `resolveAnalysisDirectory` import and call in the D6 test because the repository's `dead-code` command cannot analyze `.claude/**` without the absent root `knip.json`.
 
 2. **Wire the crawl-phase closeout.**
    - [x] Add `### C3. Establish the Analysis Deliverable Directory` to `whole-skill-crawl.md`, after C2, invoking the D2 script with the slug returned by the C1 pull result. Basis: D1, D2. Verify: the step follows C2, names the exact command, and matches the file's existing `### C<n>.` heading form.
@@ -169,10 +169,31 @@ V-06 attempted the repository analyzers (`duplication`, `architecture`, `dead-co
 
 ## Review Addendum
 
-None yet.
+### Review - A
+
+- Checked by slot: A
+- Last review date: 2026-08-11
+- Merge readiness: not yet merge-ready
+- Summary: Full-change review (phase `C-ready`, no prior cycle). Every D1-D10 decision is implemented on the named surfaces and the honest proof is genuine; reproduced V-01 (preparer twice plus three refusals, the two targeted test files, `contracts:verify`, `docs:audit-drift`) and the full gate `bun run framework:verify` (exit 0, fresh against `sha256:706d8ea9`, matching `mergeGate` entry V-11). One placement finding blocks: the new fixture row was added to the reference index's `## Skills` section rather than `## Hooks`, where every other `.claude/hooks/**` and fixture row lives.
+
+#### Fix Checklist
+- [x] `.claude/docs/reference-index.md:243` — the new `.claude/hooks/tests/fixtures/technical-seo-crawl/` row sits inside `## Skills` (line 19-286), while the established placement pattern puts hooks-owned rows, including fixture directories such as `.claude/hooks/scripts/fixtures/section-shape-alignment/`, in `## Hooks` (line 563+) beside the `.claude/hooks/tests/` row. No reason for the deviation is stated in the plan or the self-check. Required by execution checklist item 7 bullet 3, which registers the row without licensing a new placement convention.
+  - [x] Move only that one row into `## Hooks`, adjacent to the `.claude/hooks/tests/` entries; leave the `prepare-analysis-directory.ts` row in `## Skills` where the other `test-audit-technical-seo` script rows live.
+  - [x] Rerun `bun run docs:audit-drift` and `bun run contracts:verify`.
+- [x] `implementation/plan.md` execution checklist item 1, last bullet, is the only unresolved box in the plan and its stated verification (`bun run dead-code`) cannot run in this repository — `issues/.scripts` `dead-code`, `duplication`, and `architecture` reference absent root configs (`knip.json`, `jscpd.json`, `dependency-cruiser.config.cjs`) and target `issues/.scripts herdr skills/*`, not `.claude/**`. The substance is verified (`hooks:typecheck` passes inside the reproduced gate; the sole new export `resolveAnalysisDirectory` is consumed by the D6 test), so the record, not the work, is incomplete.
+  - [x] Resolve the box: check it and state the substitute evidence, or retain it explicitly with the analyzer-unavailability reason already recorded in `### Quality Self-Check`.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-SIZE-01 — low — Function size — concurred with the implementation self-check: the new honest-flow test body in `.claude/hooks/tests/test-blueprint-output-declarations.ts` measures 98 physical lines against the 50-line advisory threshold. The remedy would introduce single-use helpers, and the case reads as one linear proof; no promotion recommended.
+- Measurement coverage: the analyzer-backed dimensions (DRY, dependency shape, dead code) have no attached report because the host analyzers are unrunnable here for the reason recorded above; hand sweep over the changed surface found zero new unused exports, files, or dependencies, no clone family, and the two changed Agent Markdown files each keep one H1 with no skipped heading levels.
 
 ## Addendum Log
 
+- 2026-08-11: Repair pass moved the technical SEO crawl fixture index row into `## Hooks` and resolved the final execution checkbox with direct consumer evidence for the exported resolver.
+- 2026-08-11: Review - A, full-change mode, not yet merge-ready: 2 required fixes (reference-index row placement, one unresolved checklist box); 2 advisory items, highest severity low; analyzer-backed advisory dimensions unmeasurable in this repository; reused V-11 and reproduced V-01's targeted commands plus `framework:verify`.
 - 2026-08-11: Implementation quality self-check recorded; repository analyzers were attempted but blocked by absent root config files, and AQ-SIZE-01 records the long honest-flow test body.
 - 2026-08-11: Placeholder file created during portable seed import.
 - 2026-08-11: Unified escalation gate classified the remaining disagreement `not-required`; combined synthesis written. Fork F1 (proof location and construction) merged from b-C4's location and a-C5's construction constraint; a-C5's new package script withdrawn; b-C3's contract-row amendment replaced with a new `skill-gate-script` row; D9 narrows both positions' "zero validation errors" to `deliverable_dir` on live composition evidence.
