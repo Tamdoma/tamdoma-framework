@@ -31,7 +31,8 @@ import {
   evaluate,
   evaluatePolicyOccurrences,
   parsePolicy,
-  parsePolicyList
+  parsePolicyList,
+  reconcilePolicy
 } from '../lens/review-csp-contract';
 import { LENS_WRITE_COMMANDS } from '../lens/write-commands';
 import {
@@ -66,22 +67,25 @@ describe('Lens review CSP contract metadata', () => {
       'script-element': {
         requiredSource: REVIEW_SCRIPT_ORIGIN,
         baseDirective: 'script-src',
-        directiveChain: ['script-src-elem', 'script-src', 'default-src']
+        directiveChains: [['script-src-elem', 'script-src', 'default-src']]
       },
       'stylesheet-element': {
         requiredSource: REVIEW_STYLESHEET_ORIGIN,
         baseDirective: 'style-src',
-        directiveChain: ['style-src-elem', 'style-src', 'default-src']
+        directiveChains: [['style-src-elem', 'style-src', 'default-src']]
       },
       'api-connection': {
         requiredSource: REVIEW_API_ORIGIN,
         baseDirective: 'connect-src',
-        directiveChain: ['connect-src', 'default-src']
+        directiveChains: [['connect-src', 'default-src']]
       },
       'inline-style': {
         requiredSource: "'unsafe-inline'",
         baseDirective: 'style-src',
-        directiveChain: ['style-src', 'default-src']
+        directiveChains: [
+          ['style-src-elem', 'style-src', 'default-src'],
+          ['style-src-attr', 'style-src', 'default-src']
+        ]
       }
     });
   });
@@ -97,7 +101,9 @@ describe('Lens review CSP contract metadata', () => {
     };
     const expectedRows = REVIEW_REQUEST_KINDS.map((requestKind) => {
       const requirement = REVIEW_CSP_REQUIREMENTS[requestKind];
-      const chain = requirement.directiveChain.map((directive) => `\`${directive}\``).join(' → ');
+      const chain = requirement.directiveChains
+        .map((directives) => directives.map((directive) => `\`${directive}\``).join(' → '))
+        .join(' and ');
       return `| ${labels[requestKind]} | ${chain} | \`${requirement.requiredSource}\` |`;
     });
     expect(cspSection.split('\n').filter((line) => expectedRows.some((row) => line.startsWith(row.split(' | ')[0]))))
@@ -119,25 +125,25 @@ describe('Lens review CSP evaluation', () => {
     expect(REVIEW_REQUEST_KINDS.map((requestKind) => evaluate(policy, requestKind))).toEqual([
       {
         request_kind: 'script-element',
-        governing_directive: 'script-src',
+        governing_directives: ['script-src'],
         required_source: REVIEW_SCRIPT_ORIGIN,
         allowed: true
       },
       {
         request_kind: 'stylesheet-element',
-        governing_directive: 'style-src',
+        governing_directives: ['style-src'],
         required_source: REVIEW_STYLESHEET_ORIGIN,
         allowed: true
       },
       {
         request_kind: 'api-connection',
-        governing_directive: 'connect-src',
+        governing_directives: ['connect-src'],
         required_source: REVIEW_API_ORIGIN,
         allowed: true
       },
       {
         request_kind: 'inline-style',
-        governing_directive: 'style-src',
+        governing_directives: ['style-src', 'style-src'],
         required_source: "'unsafe-inline'",
         allowed: true
       }
@@ -146,16 +152,28 @@ describe('Lens review CSP evaluation', () => {
 
   test('treats an absent chain as unrestricted and honors element overrides and none', () => {
     expect(evaluate(parsePolicy("base-uri 'self'"), 'script-element')).toMatchObject({
-      governing_directive: null,
+      governing_directives: [null],
       allowed: true
     });
     expect(evaluate(parsePolicy(`script-src ${REVIEW_SCRIPT_ORIGIN}; script-src-elem 'none'`), 'script-element')).toMatchObject({
-      governing_directive: 'script-src-elem',
+      governing_directives: ['script-src-elem'],
       allowed: false
     });
     expect(evaluate(parsePolicy("default-src 'none'"), 'api-connection')).toMatchObject({
-      governing_directive: 'default-src',
+      governing_directives: ['default-src'],
       allowed: false
+    });
+  });
+
+  test('requires both inline style sinks and reports their governing directives', () => {
+    const policyText = "style-src 'self'; style-src-elem 'none'; style-src-attr 'none'";
+    expect(evaluate(parsePolicy(policyText), 'inline-style')).toMatchObject({
+      governing_directives: ['style-src-elem', 'style-src-attr'],
+      allowed: false
+    });
+    expect(evaluate(parsePolicy(reconcilePolicy(policyText)), 'inline-style')).toMatchObject({
+      governing_directives: ['style-src-elem', 'style-src-attr'],
+      allowed: true
     });
   });
 });

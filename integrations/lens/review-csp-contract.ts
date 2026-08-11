@@ -13,27 +13,30 @@ export const REVIEW_CSP_REQUIREMENTS = {
   'script-element': {
     requiredSource: REVIEW_SCRIPT_ORIGIN,
     baseDirective: 'script-src',
-    directiveChain: ['script-src-elem', 'script-src', 'default-src']
+    directiveChains: [['script-src-elem', 'script-src', 'default-src']]
   },
   'stylesheet-element': {
     requiredSource: REVIEW_STYLESHEET_ORIGIN,
     baseDirective: 'style-src',
-    directiveChain: ['style-src-elem', 'style-src', 'default-src']
+    directiveChains: [['style-src-elem', 'style-src', 'default-src']]
   },
   'api-connection': {
     requiredSource: REVIEW_API_ORIGIN,
     baseDirective: 'connect-src',
-    directiveChain: ['connect-src', 'default-src']
+    directiveChains: [['connect-src', 'default-src']]
   },
   'inline-style': {
     requiredSource: "'unsafe-inline'",
     baseDirective: 'style-src',
-    directiveChain: ['style-src', 'default-src']
+    directiveChains: [
+      ['style-src-elem', 'style-src', 'default-src'],
+      ['style-src-attr', 'style-src', 'default-src']
+    ]
   }
 } as const satisfies Record<ReviewRequestKind, {
   requiredSource: string;
   baseDirective: string;
-  directiveChain: readonly string[];
+  directiveChains: readonly (readonly string[])[];
 }>;
 
 export type ReviewCspDirective = {
@@ -58,9 +61,16 @@ type ReviewCspVerdictBase = {
   allowed: boolean;
 };
 
+type GoverningDirectives<K extends ReviewRequestKind> = {
+  [I in keyof (typeof REVIEW_CSP_REQUIREMENTS)[K]['directiveChains']]:
+    (typeof REVIEW_CSP_REQUIREMENTS)[K]['directiveChains'][I] extends readonly string[]
+      ? (typeof REVIEW_CSP_REQUIREMENTS)[K]['directiveChains'][I][number] | null
+      : never;
+};
+
 type ReviewCspVerdictFor<K extends ReviewRequestKind> = ReviewCspVerdictBase & {
   request_kind: K;
-  governing_directive: (typeof REVIEW_CSP_REQUIREMENTS)[K]['directiveChain'][number] | null;
+  governing_directives: GoverningDirectives<K>;
   required_source: (typeof REVIEW_CSP_REQUIREMENTS)[K]['requiredSource'];
 };
 
@@ -199,19 +209,20 @@ type ReviewCspEvaluation<K extends ReviewRequestKind> = Omit<ReviewCspVerdictFor
 
 export function evaluate<K extends ReviewRequestKind>(policy: ReviewCspPolicy, requestKind: K): ReviewCspEvaluation<K> {
   const requirement = REVIEW_CSP_REQUIREMENTS[requestKind];
-  const governing = requirement.directiveChain
+  const governing = requirement.directiveChains.map((chain) => chain
     .map((name) => policy.directives.find((directive) => directive.name === name))
-    .find((directive) => directive !== undefined);
-  const sourceAllowances = governing?.sources.map((source) =>
-    sourceAllowsRequirement(source, requirement.requiredSource, policy.text)) ?? [];
+    .find((directive) => directive !== undefined));
+  const sourceAllowances = governing.map((directive) => directive?.sources.map((source) =>
+    sourceAllowsRequirement(source, requirement.requiredSource, policy.text)) ?? []);
   const strictDynamic = requestKind === 'script-element'
-    && governing?.sources.some((source) => source.toLowerCase() === "'strict-dynamic'") === true;
+    && governing.some((directive) => directive?.sources.some((source) =>
+      source.toLowerCase() === "'strict-dynamic'"));
   return {
     request_kind: requestKind,
-    governing_directive: governing?.name ?? null,
+    governing_directives: governing.map((directive) => directive?.name ?? null),
     required_source: requirement.requiredSource,
-    allowed: governing === undefined || (!strictDynamic
-      && sourceAllowances.some((allowed) => allowed))
+    allowed: !strictDynamic && governing.every((directive, index) =>
+      directive === undefined || sourceAllowances[index].some((allowed) => allowed))
   } as ReviewCspEvaluation<K>;
 }
 
@@ -248,9 +259,11 @@ const appendDirective = (policyText: string, directive: string): string => polic
   : `${policyText}; ${directive}`;
 
 export function reconcilePolicy(policyText: string): string {
-  return REVIEW_REQUEST_KINDS.reduce((output, requestKind) => {
-    const requirement = REVIEW_CSP_REQUIREMENTS[requestKind];
-    const governing = requirement.directiveChain
+  return REVIEW_REQUEST_KINDS.flatMap((requestKind) => REVIEW_CSP_REQUIREMENTS[requestKind].directiveChains.map((chain) => ({
+    chain,
+    requirement: REVIEW_CSP_REQUIREMENTS[requestKind]
+  }))).reduce((output, { chain, requirement }) => {
+    const governing = chain
       .map((name) => parseReconciliationDirectives(output).find((directive) => directive?.name === name))
       .find((directive): directive is ReconciliationDirective => directive != null);
     if (governing === undefined) return output;

@@ -224,12 +224,12 @@
       "oneOf": [
         {
           "type": "object",
-          "required": ["source", "index", "request_kind", "governing_directive", "required_source", "allowed"],
+          "required": ["source", "index", "request_kind", "governing_directives", "required_source", "allowed"],
           "properties": {
             "source": { "enum": ["header", "meta"] },
             "index": { "type": "integer", "minimum": 0 },
             "request_kind": { "const": "script-element" },
-            "governing_directive": { "enum": [null, "script-src-elem", "script-src", "default-src"] },
+            "governing_directives": { "type": "array", "minItems": 1, "prefixItems": [{ "enum": [null, "script-src-elem", "script-src", "default-src"] }], "items": false },
             "required_source": { "type": "string" },
             "allowed": { "type": "boolean" }
           },
@@ -237,12 +237,12 @@
         },
         {
           "type": "object",
-          "required": ["source", "index", "request_kind", "governing_directive", "required_source", "allowed"],
+          "required": ["source", "index", "request_kind", "governing_directives", "required_source", "allowed"],
           "properties": {
             "source": { "enum": ["header", "meta"] },
             "index": { "type": "integer", "minimum": 0 },
             "request_kind": { "const": "stylesheet-element" },
-            "governing_directive": { "enum": [null, "style-src-elem", "style-src", "default-src"] },
+            "governing_directives": { "type": "array", "minItems": 1, "prefixItems": [{ "enum": [null, "style-src-elem", "style-src", "default-src"] }], "items": false },
             "required_source": { "type": "string" },
             "allowed": { "type": "boolean" }
           },
@@ -250,12 +250,12 @@
         },
         {
           "type": "object",
-          "required": ["source", "index", "request_kind", "governing_directive", "required_source", "allowed"],
+          "required": ["source", "index", "request_kind", "governing_directives", "required_source", "allowed"],
           "properties": {
             "source": { "enum": ["header", "meta"] },
             "index": { "type": "integer", "minimum": 0 },
             "request_kind": { "const": "api-connection" },
-            "governing_directive": { "enum": [null, "connect-src", "default-src"] },
+            "governing_directives": { "type": "array", "minItems": 1, "prefixItems": [{ "enum": [null, "connect-src", "default-src"] }], "items": false },
             "required_source": { "type": "string" },
             "allowed": { "type": "boolean" }
           },
@@ -263,12 +263,20 @@
         },
         {
           "type": "object",
-          "required": ["source", "index", "request_kind", "governing_directive", "required_source", "allowed"],
+          "required": ["source", "index", "request_kind", "governing_directives", "required_source", "allowed"],
           "properties": {
             "source": { "enum": ["header", "meta"] },
             "index": { "type": "integer", "minimum": 0 },
             "request_kind": { "const": "inline-style" },
-            "governing_directive": { "enum": [null, "style-src", "default-src"] },
+            "governing_directives": {
+              "type": "array",
+              "minItems": 2,
+              "prefixItems": [
+                { "enum": [null, "style-src-elem", "style-src", "default-src"] },
+                { "enum": [null, "style-src-attr", "style-src", "default-src"] }
+              ],
+              "items": false
+            },
             "required_source": { "type": "string" },
             "allowed": { "type": "boolean" }
           },

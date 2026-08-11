@@ -207,7 +207,7 @@ Lens review mode makes these four required request kinds:
 | Script element | `script-src-elem` → `script-src` → `default-src` | `https://lens.tamdoma.ai` |
 | Stylesheet element | `style-src-elem` → `style-src` → `default-src` | `https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev` |
 | API connection | `connect-src` → `default-src` | `https://tamdoma-lens-api-production.withered-silence-050f.workers.dev` |
-| Inline style | `style-src` → `default-src` | `'unsafe-inline'` |
+| Inline style | `style-src-elem` → `style-src` → `default-src` and `style-src-attr` → `style-src` → `default-src` | `'unsafe-inline'` |
 
 An element-specific directive overrides its base directive. When neither is present, `default-src` governs that request kind; when the entire chain is absent, that request kind is unrestricted by CSP.
 

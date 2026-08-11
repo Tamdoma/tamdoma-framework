@@ -1200,11 +1200,12 @@ test("review wrapper CSP literals and reconciliation stay in parity with the can
       const parsedInput = parsePolicy(fixture.inputPolicies[policyIndex]);
       const parsedOutput = parsePolicy(policyText);
       const changedIndexes = new Set(REVIEW_REQUEST_KINDS.flatMap((requestKind) => {
-        const chain = REVIEW_CSP_REQUIREMENTS[requestKind].directiveChain;
-        const index = chain
-          .map((name) => parsedInput.directives.findIndex((directive) => directive.name === name))
-          .find((directiveIndex) => directiveIndex >= 0) ?? -1;
-        return index >= 0 && parsedInput.directives[index]?.name !== "default-src" ? [index] : [];
+        return REVIEW_CSP_REQUIREMENTS[requestKind].directiveChains.flatMap((chain) => {
+          const index = chain
+            .map((name) => parsedInput.directives.findIndex((directive) => directive.name === name))
+            .find((directiveIndex) => directiveIndex >= 0) ?? -1;
+          return index >= 0 && parsedInput.directives[index]?.name !== "default-src" ? [index] : [];
+        });
       }));
       parsedInput.directives.forEach((directive, directiveIndex) => {
         if (!changedIndexes.has(directiveIndex)) {
@@ -1216,7 +1217,7 @@ test("review wrapper CSP literals and reconciliation stay in parity with the can
         expect(evaluateOutput, fixture.name).toThrow(ReviewCspSyntaxError);
       } else {
         const verdicts = evaluateOutput();
-        expect(verdicts.map((verdict) => verdict.governing_directive), fixture.name)
+        expect(verdicts.map((verdict) => verdict.governing_directives), fixture.name)
           .toEqual(Object.values(fixture.expectedEffectiveDirectives[policyIndex]));
         expect(verdicts.every((verdict) => verdict.allowed), fixture.name).toBe(fixture.expectedOutputAllowed ?? true);
       }
@@ -1443,7 +1444,7 @@ test("review widget probe prioritizes observed CSP refusal over placement failur
     expect(JSON.parse((error as DeployHalt).context.failing_verdicts as string)[0]).toMatchObject({
       source: "header",
       index: 0,
-      governing_directive: "default-src",
+      governing_directives: ["default-src"],
       required_source: REVIEW_SCRIPT_ORIGIN,
       allowed: false,
     });
@@ -1710,9 +1711,14 @@ test("review CSP verdict schema binds request kinds to canonical directive chain
   if (evidence.dry_run) throw new Error("live fixture unexpectedly produced dry-run evidence");
   const [scriptVerdict, ...remainingVerdicts] = evidence.widget_probe.csp_proof.verdicts;
   if (scriptVerdict === undefined) throw new Error("fixture did not produce a script verdict");
+  const inlineStyleVerdict = evidence.widget_probe.csp_proof.verdicts.find((verdict) =>
+    verdict.request_kind === "inline-style");
+  if (inlineStyleVerdict === undefined) throw new Error("fixture did not produce an inline-style verdict");
   const invalidVerdicts = [
-    { ...scriptVerdict, governing_directive: "img-src" },
-    { ...scriptVerdict, governing_directive: "connect-src" },
+    { ...scriptVerdict, governing_directives: ["img-src"] },
+    { ...scriptVerdict, governing_directives: ["connect-src"] },
+    { ...inlineStyleVerdict, governing_directives: ["style-src-attr", "style-src-elem"] },
+    { ...inlineStyleVerdict, governing_directives: ["style-src"] },
   ];
   for (const invalidVerdict of invalidVerdicts) {
     const invalid = {
@@ -1721,7 +1727,8 @@ test("review CSP verdict schema binds request kinds to canonical directive chain
         ...evidence.widget_probe,
         csp_proof: {
           ...evidence.widget_probe.csp_proof,
-          verdicts: [invalidVerdict, ...remainingVerdicts],
+          verdicts: [invalidVerdict, ...remainingVerdicts.filter((verdict) =>
+            verdict.request_kind !== invalidVerdict.request_kind)],
         },
       },
     };
@@ -1756,7 +1763,7 @@ test("review_deploy persists REVIEW_CSP_REFUSED as a schema-valid deploy error",
       throw new DeployHalt("REVIEW_CSP_REFUSED", "policy refused stylesheet-element", "validation/review-csp", {
         policies: "[]",
         failing_request_kinds: '["stylesheet-element"]',
-        failing_verdicts: '[{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directive":"style-src","required_source":"https://styles.example","allowed":false}]',
+        failing_verdicts: '[{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src"],"required_source":"https://styles.example","allowed":false}]',
       });
     },
   }, "REVIEW_CSP_REFUSED");
@@ -1767,7 +1774,7 @@ test("review_deploy persists REVIEW_CSP_REFUSED as a schema-valid deploy error",
     context: {
       policies: "[]",
       failing_request_kinds: '["stylesheet-element"]',
-      failing_verdicts: '[{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directive":"style-src","required_source":"https://styles.example","allowed":false}]',
+      failing_verdicts: '[{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src"],"required_source":"https://styles.example","allowed":false}]',
     },
   });
   expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);

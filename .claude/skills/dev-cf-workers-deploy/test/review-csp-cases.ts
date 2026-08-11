@@ -5,7 +5,7 @@ import {
   REVIEW_STYLESHEET_ORIGIN
 } from '../../../../integrations/lens/review-csp-contract';
 
-type EffectiveDirectives = Record<ReviewRequestKind, ReviewCspVerdict['governing_directive']>;
+type EffectiveDirectives = Record<ReviewRequestKind, ReviewCspVerdict['governing_directives']>;
 
 export type ReviewCspCase = {
   name: string;
@@ -20,24 +20,24 @@ export type ReviewCspCase = {
 };
 
 const specificDirectives: EffectiveDirectives = {
-  'script-element': 'script-src',
-  'stylesheet-element': 'style-src',
-  'api-connection': 'connect-src',
-  'inline-style': 'style-src'
+  'script-element': ['script-src'],
+  'stylesheet-element': ['style-src'],
+  'api-connection': ['connect-src'],
+  'inline-style': ['style-src', 'style-src']
 };
 
 const elementDirectives: EffectiveDirectives = {
-  'script-element': 'script-src-elem',
-  'stylesheet-element': 'style-src-elem',
-  'api-connection': 'connect-src',
-  'inline-style': 'style-src'
+  'script-element': ['script-src-elem'],
+  'stylesheet-element': ['style-src-elem'],
+  'api-connection': ['connect-src'],
+  'inline-style': ['style-src-elem', 'style-src']
 };
 
 const unrestrictedDirectives: EffectiveDirectives = {
-  'script-element': null,
-  'stylesheet-element': null,
-  'api-connection': null,
-  'inline-style': null
+  'script-element': [null],
+  'stylesheet-element': [null],
+  'api-connection': [null],
+  'inline-style': [null, null]
 };
 
 const allowedPolicy = `script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`;
@@ -77,8 +77,32 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
   {
     name: 'explicit-element-overrides',
     inputPolicies: ["default-src 'self'; script-src 'self'; script-src-elem 'self'; style-src 'self'; style-src-elem 'self'; connect-src 'self'"],
-    expectedOutputPolicies: [`default-src 'self'; script-src 'self'; script-src-elem 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' 'unsafe-inline'; style-src-elem 'self' ${REVIEW_STYLESHEET_ORIGIN}; connect-src 'self' ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`default-src 'self'; script-src 'self'; script-src-elem 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' 'unsafe-inline'; style-src-elem 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [elementDirectives]
+  },
+  {
+    name: 'explicit-inline-style-overrides',
+    inputPolicies: ["style-src 'self'; style-src-elem 'none'; style-src-attr 'none'"],
+    expectedOutputPolicies: [`style-src 'self'; style-src-elem ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; style-src-attr 'unsafe-inline'`],
+    expectedEffectiveDirectives: [{
+      'script-element': [null],
+      'stylesheet-element': ['style-src-elem'],
+      'api-connection': [null],
+      'inline-style': ['style-src-elem', 'style-src-attr']
+    }],
+    connector: { headerPolicyCount: 1, expectedAllowed: false }
+  },
+  {
+    name: 'admitted-inline-style-overrides',
+    inputPolicies: [`style-src 'self'; style-src-elem ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; style-src-attr 'unsafe-inline'`],
+    expectedOutputPolicies: [`style-src 'self'; style-src-elem ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; style-src-attr 'unsafe-inline'`],
+    expectedEffectiveDirectives: [{
+      'script-element': [null],
+      'stylesheet-element': ['style-src-elem'],
+      'api-connection': [null],
+      'inline-style': ['style-src-elem', 'style-src-attr']
+    }],
+    connector: { headerPolicyCount: 1, expectedAllowed: true }
   },
   {
     name: 'request-specific-none',
