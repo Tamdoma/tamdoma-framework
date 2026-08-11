@@ -179,10 +179,28 @@ Measurement: `bun run test:migrate-deploy-workers:typecheck` covered strict typi
 
 ## Review Addendum
 
-None yet.
+### Review - A
+
+- Checked by slot: A
+- Last review date: 2026-08-11
+- Merge readiness: merge-ready, awaiting peer verdict
+- Summary: Full first-pass review of `0f262a05..9a7611a3`; every decision D1-D12 and both acceptance sets are met with no blocking finding. Evidence reproduced rather than reused: the full gate `bun run test:cf-workers-deploy && bun run test:migrate-deploy-workers:typecheck && bun run validators:verify-secret-env-index` (122 pass / 0 fail, typecheck clean, validator ok), covering the reproduce marks on stale `V-01`, `V-02`, `V-03` and re-establishing `V-04`'s satisfied merge gate.
+
+#### Fix Checklist
+
+No required fixes.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-CLARITY-01 — low — Clarity — `repo-provision.ts:transportRemoteArgument` recovers the token by parsing it back out of the URL it selects (`decodeURIComponent(new URL(remote.url).password)`) in order to call `registerSecret`, under a name shaped like a pure accessor. `readSecret` already registers every token that reaches this path (`_shared/libraries/secret-env/index.ts:readSecret`), so the call is a redundant safety net bought with a URL round-trip; registering at construction in `resolveTransportRemote`'s token branch would be equivalent and direct.
+- AQ-COVERAGE-01 — low — Coverage — `## Verification` case 3 reads "Wrong **or absent** `origin`"; the suite exercises only the wrong-`origin` half, so the `configured.exit_code !== 0` branch of `resolveTransportRemote` — the branch that also sources the halt's sanitized stderr — is unexercised. One extra fake returning a non-zero `remote get-url` would close it.
+- AQ-BEHAVIOR-01 — low — Behavior — `runReviewDeploy` resolves transport before the `dryRun` read, so a dry run now performs a real `git ls-remote` network probe and can halt `GITHUB_PUSH_FAILED` where it previously needed only the env var. This follows from D9 (the config writes on that path are not dry-run gated), but it is an unstated behavior change and no test covers dry-run review deploy against the real resolver.
 
 ## Addendum Log
 
 - 2026-08-11 - Scaffolded during portable seed import.
 - 2026-08-11 - Unified escalation gate classified `not-required`; combined synthesis written from `planning/a.md` and `planning/b.md` with twelve decisions and no surviving fork.
 - 2026-08-11 - Implementation reconciled the resolver's required production-branch/direct-provisioning inputs and recorded the measured quality self-check; no advisory findings were raised.
+- 2026-08-11 - Review slot A, broad first-pass review: no required fixes, 3 advisory items (highest severity low), no measurement gaps; full gate reproduced green.

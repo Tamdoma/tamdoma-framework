@@ -8,3 +8,5 @@ records:
   unified.escalation.classify: not-required
   unified.synthesize: complete
   implementation.execute: complete
+merge_verdicts:
+  a: merge-ready
