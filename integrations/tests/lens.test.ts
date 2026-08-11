@@ -61,19 +61,27 @@ describe('Lens review CSP contract metadata', () => {
   test('exports the fixed script URLs, origins, request kinds, and fallback chains', () => {
     expect(REVIEW_RUNTIME_URL).toBe('https://lens.tamdoma.ai/widget-runtime.js');
     expect(REVIEW_WIDGET_URL).toBe('https://lens.tamdoma.ai/widget.js');
-    expect(REVIEW_REQUEST_KINDS).toEqual(['script-element', 'stylesheet-element', 'api-connection']);
+    expect(REVIEW_REQUEST_KINDS).toEqual(['script-element', 'stylesheet-element', 'api-connection', 'inline-style']);
     expect(REVIEW_CSP_REQUIREMENTS).toEqual({
       'script-element': {
-        origin: REVIEW_SCRIPT_ORIGIN,
+        requiredSource: REVIEW_SCRIPT_ORIGIN,
+        baseDirective: 'script-src',
         directiveChain: ['script-src-elem', 'script-src', 'default-src']
       },
       'stylesheet-element': {
-        origin: REVIEW_STYLESHEET_ORIGIN,
+        requiredSource: REVIEW_STYLESHEET_ORIGIN,
+        baseDirective: 'style-src',
         directiveChain: ['style-src-elem', 'style-src', 'default-src']
       },
       'api-connection': {
-        origin: REVIEW_API_ORIGIN,
+        requiredSource: REVIEW_API_ORIGIN,
+        baseDirective: 'connect-src',
         directiveChain: ['connect-src', 'default-src']
+      },
+      'inline-style': {
+        requiredSource: "'unsafe-inline'",
+        baseDirective: 'style-src',
+        directiveChain: ['style-src', 'default-src']
       }
     });
   });
@@ -84,18 +92,19 @@ describe('Lens review CSP contract metadata', () => {
     const labels: Record<(typeof REVIEW_REQUEST_KINDS)[number], string> = {
       'script-element': 'Script element',
       'stylesheet-element': 'Stylesheet element',
-      'api-connection': 'API connection'
+      'api-connection': 'API connection',
+      'inline-style': 'Inline style'
     };
     const expectedRows = REVIEW_REQUEST_KINDS.map((requestKind) => {
       const requirement = REVIEW_CSP_REQUIREMENTS[requestKind];
       const chain = requirement.directiveChain.map((directive) => `\`${directive}\``).join(' → ');
-      return `| ${labels[requestKind]} | ${chain} | \`${requirement.origin}\` |`;
+      return `| ${labels[requestKind]} | ${chain} | \`${requirement.requiredSource}\` |`;
     });
     expect(cspSection.split('\n').filter((line) => expectedRows.some((row) => line.startsWith(row.split(' | ')[0]))))
       .toEqual(expectedRows);
     expect(cspSection).toContain("If a consumer's `img-src` refuses the partner-specific `session.logoUrl`, the logo may be absent while core review and annotation behavior continues.");
     expect(cspSection).toContain('Do not add a broad image allowance');
-    expect(cspSection).not.toContain("'unsafe-inline'");
+    expect(cspSection).toContain("'unsafe-inline'");
     expect(cspSection).not.toContain('<widget-origin>');
     expect(cspSection).not.toContain('Strict-CSP compatibility for Lens review mode is not supported yet');
     expect(cspSection).not.toContain('font-src');
@@ -104,7 +113,7 @@ describe('Lens review CSP contract metadata', () => {
 
 describe('Lens review CSP evaluation', () => {
   test('parses ordered directives and evaluates first occurrences through CSP fallback chains', () => {
-    const policy = parsePolicy(`DeFaUlT-SrC 'none'; script-src ${REVIEW_SCRIPT_ORIGIN}; SCRIPT-SRC 'none'; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`);
+    const policy = parsePolicy(`DeFaUlT-SrC 'none'; script-src ${REVIEW_SCRIPT_ORIGIN}; SCRIPT-SRC 'none'; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`);
     expect(policy.directives.map((directive) => directive.name)).toEqual([
       'default-src', 'script-src', 'script-src', 'style-src', 'connect-src'
     ]);
@@ -113,19 +122,25 @@ describe('Lens review CSP evaluation', () => {
       {
         request_kind: 'script-element',
         governing_directive: 'script-src',
-        required_origin: REVIEW_SCRIPT_ORIGIN,
+        required_source: REVIEW_SCRIPT_ORIGIN,
         allowed: true
       },
       {
         request_kind: 'stylesheet-element',
         governing_directive: 'style-src',
-        required_origin: REVIEW_STYLESHEET_ORIGIN,
+        required_source: REVIEW_STYLESHEET_ORIGIN,
         allowed: true
       },
       {
         request_kind: 'api-connection',
         governing_directive: 'connect-src',
-        required_origin: REVIEW_API_ORIGIN,
+        required_source: REVIEW_API_ORIGIN,
+        allowed: true
+      },
+      {
+        request_kind: 'inline-style',
+        governing_directive: 'style-src',
+        required_source: "'unsafe-inline'",
         allowed: true
       }
     ]);
@@ -205,7 +220,7 @@ describe('Lens review CSP policy occurrences', () => {
     const policies = parsePolicyList(`script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}, default-src 'none'`);
     const result = evaluatePolicyOccurrences(policies.map((policy, index) => ({ source: 'header', index, policy })));
     expect(result.policies).toHaveLength(2);
-    expect(result.verdicts).toHaveLength(6);
+    expect(result.verdicts).toHaveLength(8);
     expect(result.allowed).toBe(false);
   });
 
@@ -221,7 +236,7 @@ describe('Lens review CSP policy occurrences', () => {
   });
 
   test('applies sandbox only to header script execution and accepts allow-scripts case-insensitively', () => {
-    const policyText = `script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}; sandbox`;
+    const policyText = `script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}; sandbox`;
     const header = evaluatePolicyOccurrences([{ source: 'header', index: 0, policy: parsePolicy(policyText) }]);
     const meta = evaluatePolicyOccurrences([{ source: 'meta', index: 0, policy: parsePolicy(policyText) }]);
     const allowedHeader = evaluatePolicyOccurrences([{

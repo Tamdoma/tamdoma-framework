@@ -472,6 +472,7 @@ export type DeployError = {
   phase: string;
   _deploy_run_id: string;
   iso_timestamp: string;
+  build_uuid?: string;
   context?: Record<string, string | number | boolean | null>;
   custom_domain_readiness?: CustomDomainReadiness;
   wrangler_invocations?: WranglerInvocation[];

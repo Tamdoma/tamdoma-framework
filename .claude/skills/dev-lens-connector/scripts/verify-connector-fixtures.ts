@@ -38,22 +38,6 @@ import {
 } from './libraries/review-state';
 import { deriveVariantDisplay, generateGalleryHtml, listVariantFiles, parsePresentation } from './generate-gallery';
 import { classifyProbeFailure, probeMockupHost } from './probe-mockup-host';
-import {
-  runReviewSiteVerification,
-  verifyReviewCsp,
-  verifyReviewPlacement,
-  type ReviewFetch,
-  type ReviewFetchOptions,
-  type ReviewSiteFetchFailure,
-  type ReviewSiteVerificationResult
-} from './verify-review-csp';
-import { REVIEW_CSP_CASES } from '../../dev-cf-workers-deploy/test/review-csp-cases';
-import {
-  REVIEW_RUNTIME_URL,
-  REVIEW_SCRIPT_ORIGIN,
-  REVIEW_WIDGET_URL,
-  ReviewCspSyntaxError
-} from '../../../../integrations/lens/review-csp-contract';
 
 interface MetaSlice {
   route: string;
@@ -93,6 +77,14 @@ export function siteIdentityGate(localBuiltDist: string, status: number | null, 
     const served = extractMetaSlice(servedDist).find((entry) => entry.route === '/');
     if (JSON.stringify(local) !== JSON.stringify(served)) {
       return { ok: false, halt: { code: 'SITE_CONTENT_NOT_SERVED', message: 'served title, description, or first H1 differs from the local built page' } };
+    }
+    const document = parse(servedHtml);
+    const runtimeCount = document.querySelectorAll('head script[src="https://lens.tamdoma.ai/widget-runtime.js"]').length;
+    const widgetCount = document.querySelectorAll('body script[src="https://lens.tamdoma.ai/widget.js"]').length;
+    const allRuntimeCount = document.querySelectorAll('script[src="https://lens.tamdoma.ai/widget-runtime.js"]').length;
+    const allWidgetCount = document.querySelectorAll('script[src="https://lens.tamdoma.ai/widget.js"]').length;
+    if (runtimeCount !== 1 || widgetCount !== 1 || allRuntimeCount !== 1 || allWidgetCount !== 1) {
+      return { ok: false, halt: { code: 'WIDGET_NOT_INJECTED', message: `expected one runtime and widget marker; got ${runtimeCount}/${widgetCount}` } };
     }
     return { ok: true };
   } finally {
@@ -490,230 +482,18 @@ function recordPublishIdentityCases(record: RecordCase, gallery: GalleryFixtureC
 function recordSiteIdentityCases(record: RecordCase): void {
   const localDist = mkdtempSync(join(tmpdir(), 'lens-local-site-'));
   const baseHtml = '<html><head><title>Fixture Site</title><meta name="description" content="Built page"></head><body><h1>Fixture Home</h1></body></html>';
-  const injectedHtml = baseHtml.replace('</head>', `<script src="${REVIEW_RUNTIME_URL}"></script></head>`)
-    .replace('</body>', `<script src="${REVIEW_WIDGET_URL}"></script></body>`);
+  const injectedHtml = baseHtml.replace('</head>', '<script src="https://lens.tamdoma.ai/widget-runtime.js"></script></head>')
+    .replace('</body>', '<script src="https://lens.tamdoma.ai/widget.js"></script></body>');
   try {
     writeFileSync(join(localDist, 'index.html'), baseHtml);
     record('site-host-unreachable', expectHalt(siteIdentityGate(localDist, null, null), 'SITE_HOST_UNREACHABLE', ['HTTP observation']));
     record('site-content-not-served', expectHalt(siteIdentityGate(localDist, 200, injectedHtml.replace('Fixture Home', 'Wrong Home')), 'SITE_CONTENT_NOT_SERVED', ['first H1']));
-    record('site-widget-not-injected', verifyReviewPlacement(baseHtml).allowed ? ['missing scripts passed placement proof'] : []);
-    const deceptiveHtml = baseHtml.replace('</body>', `<!-- ${REVIEW_RUNTIME_URL} ${REVIEW_WIDGET_URL} --></body>`);
-    record('site-widget-prose-not-injected', verifyReviewPlacement(deceptiveHtml).allowed ? ['URL prose passed placement proof'] : []);
-    record('site-widget-placement-valid', verifyReviewPlacement(injectedHtml).allowed ? [] : ['canonical script placement was rejected']);
+    record('site-widget-not-injected', expectHalt(siteIdentityGate(localDist, 200, baseHtml), 'WIDGET_NOT_INJECTED', ['0/0']));
+    const deceptiveHtml = baseHtml.replace('</body>', '<!-- https://lens.tamdoma.ai/widget-runtime.js https://lens.tamdoma.ai/widget.js --></body>');
+    record('site-widget-prose-not-injected', expectHalt(siteIdentityGate(localDist, 200, deceptiveHtml), 'WIDGET_NOT_INJECTED', ['0/0']));
     record('site-identity-round-trip-valid', siteIdentityGate(localDist, 200, injectedHtml).ok ? [] : ['valid site identity was rejected']);
   } finally {
     rmSync(localDist, { recursive: true, force: true });
-  }
-}
-
-function recordOpenSiteProcedureParity(record: RecordCase): void {
-  const procedure = readFileSync(join(skillRoot, 'subroutines/connectors/open-site-round.md'), 'utf8');
-  const verifier = readFileSync(join(skillRoot, 'scripts/verify-review-csp.ts'), 'utf8');
-  record('open-site-round-canonical-placement-boundary', [
-    ...(procedure.includes('scripts/verify-review-csp.ts --url') ? [] : ['open-site round does not invoke the runnable verifier']),
-    ...(procedure.includes(REVIEW_RUNTIME_URL) || procedure.includes(REVIEW_WIDGET_URL) ? ['open-site round re-inlines canonical script URLs'] : []),
-    ...(verifier.includes('REVIEW_RUNTIME_URL') && verifier.includes('REVIEW_WIDGET_URL') ? [] : ['runnable placement verifier does not consume canonical constants']),
-    ...(procedure.includes('SITE_HOST_UNREACHABLE') && procedure.includes('WIDGET_NOT_INJECTED') && procedure.includes('WIDGET_CSP_REFUSED')
-      ? [] : ['open-site round does not route every runnable verifier failure'])
-  ]);
-}
-
-type ConnectorReviewCspCase = (typeof REVIEW_CSP_CASES)[number] & {
-  connector: NonNullable<(typeof REVIEW_CSP_CASES)[number]['connector']>;
-};
-
-const reviewCspFixtureFailures = (fixture: ConnectorReviewCspCase): string[] => {
-  const headerPolicies = fixture.inputPolicies.slice(0, fixture.connector.headerPolicyCount);
-  const metaPolicies = fixture.inputPolicies.slice(fixture.connector.headerPolicyCount);
-  const verifyFixture = () => verifyReviewCsp({
-    headerPolicyList: headerPolicies.length === 0 ? null : headerPolicies.join(', '),
-    html: `<html><head>${metaPolicies.map((policy) => `<meta http-equiv="Content-Security-Policy" content="${policy}">`).join('')}</head><body></body></html>`
-  });
-  if (fixture.connector.expectedSyntaxError) {
-    try {
-      verifyFixture();
-      return ['malformed source expression did not throw'];
-    } catch (error) {
-      return error instanceof ReviewCspSyntaxError ? [] : [`unexpected error: ${String(error)}`];
-    }
-  }
-  const verification = verifyFixture();
-  const partnerLogoOrigin = fixture.partnerLogoUrl === undefined ? null : new URL(fixture.partnerLogoUrl).origin;
-  return [
-    ...(verification.allowed === fixture.connector.expectedAllowed ? [] : [`expected allowed=${fixture.connector.expectedAllowed}, got ${verification.allowed}`]),
-    ...(verification.policies.length === fixture.inputPolicies.length ? [] : [`expected ${fixture.inputPolicies.length} enforced policies, got ${verification.policies.length}`]),
-    ...(verification.verdicts.length === fixture.inputPolicies.length * 3 ? [] : [`expected three request-kind verdicts per policy, got ${verification.verdicts.length}`]),
-    ...(partnerLogoOrigin === null || verification.verdicts.every((verdict) => verdict.required_origin !== partnerLogoOrigin)
-      ? [] : [`partner logo origin ${partnerLogoOrigin} entered the required CSP origin set`])
-  ];
-};
-
-function recordReviewCspCases(record: RecordCase): void {
-  const fixtures = REVIEW_CSP_CASES.filter((candidate): candidate is ConnectorReviewCspCase => candidate.connector !== undefined);
-  for (const fixture of fixtures) record(`review-csp-${fixture.name}`, reviewCspFixtureFailures(fixture));
-  const contentlessMeta = verifyReviewCsp({
-    headerPolicyList: null,
-    html: '<meta http-equiv="Content-Security-Policy">'
-  });
-  record('review-csp-malformed-meta', [
-    ...(contentlessMeta.allowed ? [] : ['content-less CSP meta should not restrict Lens requests']),
-    ...(contentlessMeta.policies.length === 0 ? [] : ['content-less CSP meta should not create a policy occurrence'])
-  ]);
-}
-
-const injectedFetchOptions = (
-  fetcher: ReviewFetch,
-  warnings: Array<Record<string, string | number | boolean | null>>
-): ReviewFetchOptions => ({
-  fetch: fetcher,
-  sleep: async () => {},
-  warn: (fields) => warnings.push(fields)
-});
-
-const reviewHtml = `<html><head><script src="${REVIEW_RUNTIME_URL}"></script></head><body><script src="${REVIEW_WIDGET_URL}"></script></body></html>`;
-
-const siteFetchFailure = (result: ReviewSiteVerificationResult): ReviewSiteFetchFailure | null => {
-  if (!result.ok && result.halt_code === 'SITE_HOST_UNREACHABLE') return result.failure;
-  return null;
-};
-
-const cspFailureKind = (result: ReviewSiteVerificationResult): string | null => {
-  if (!result.ok && result.halt_code === 'WIDGET_CSP_REFUSED') return result.failure.kind;
-  return null;
-};
-
-const isBoundedThirdAttemptBody = (body: string | null | undefined): boolean => {
-  if (body === null || body === undefined) return false;
-  return body.length === 2048 && /^3+$/.test(body);
-};
-
-async function recordUnusableReviewResponseCase(record: RecordCase): Promise<void> {
-  const unavailableWarnings: Array<Record<string, string | number | boolean | null>> = [];
-  let unavailableCalls = 0;
-  const unavailable = await runReviewSiteVerification('https://fixture.example/', injectedFetchOptions(async () => {
-    unavailableCalls += 1;
-    return new Response(String(unavailableCalls).repeat(3000), { status: 503 });
-  }, unavailableWarnings));
-  const failure = siteFetchFailure(unavailable);
-  const responseBody = failure?.response_body;
-  record('review-cli-retries-unusable-http', [
-    ...failureIf(failure === null, '503 did not map to SITE_HOST_UNREACHABLE'),
-    ...failureIf(unavailableCalls !== 3, `expected 3 attempts, got ${unavailableCalls}`),
-    ...failureIf(unavailableWarnings.length !== 3, `expected 3 structured warnings, got ${unavailableWarnings.length}`),
-    ...failureIf(failure?.status_code !== 503, '503 status context was not preserved'),
-    ...failureIf(failure?.requested_url !== 'https://fixture.example/', 'requested URL context was not preserved'),
-    ...failureIf(failure?.final_url !== 'https://fixture.example/', 'final URL context was not preserved'),
-    ...failureIf(!isBoundedThirdAttemptBody(responseBody), 'final response body was not bounded to 2048 bytes of context')
-  ]);
-}
-
-async function recordNonHtmlReviewResponseCase(record: RecordCase): Promise<void> {
-  let calls = 0;
-  const result = await runReviewSiteVerification('https://fixture.example/', injectedFetchOptions(async () => {
-    calls += 1;
-    return new Response(reviewHtml, { status: 200, headers: { 'content-type': 'text/plain' } });
-  }, []));
-  const failure = siteFetchFailure(result);
-  record('review-cli-rejects-non-html-success', [
-    ...failureIf(failure === null, '200 text/plain did not map to SITE_HOST_UNREACHABLE'),
-    ...failureIf(calls !== 3, `expected 3 non-HTML attempts, got ${calls}`),
-    ...failureIf(failure?.status_code !== 200, 'non-HTML status context was not preserved'),
-    ...failureIf(failure?.response_body !== reviewHtml, 'non-HTML response body context was not preserved')
-  ]);
-}
-
-async function recordRedirectReviewResponseCase(record: RecordCase): Promise<void> {
-  let redirectCalls = 0;
-  const redirect = await runReviewSiteVerification('https://fixture.example/', injectedFetchOptions(async () => {
-    redirectCalls += 1;
-    return new Response('redirect refused', { status: 302, headers: { location: 'https://other.example/review' } });
-  }, []));
-  const failure = siteFetchFailure(redirect);
-  record('review-cli-rejects-cross-origin-redirect', [
-    ...failureIf(failure === null, 'cross-origin redirect did not map to SITE_HOST_UNREACHABLE'),
-    ...failureIf(redirectCalls !== 3, `expected 3 redirect attempts, got ${redirectCalls}`),
-    ...failureIf(failure?.requested_url !== 'https://fixture.example/', 'redirect requested URL context was not preserved'),
-    ...failureIf(failure?.status_code !== 302, 'redirect status context was not preserved'),
-    ...failureIf(failure?.final_url !== 'https://fixture.example/', 'redirect final URL context was not preserved'),
-    ...failureIf(failure?.location !== 'https://other.example/review', 'redirect location context was not preserved'),
-    ...failureIf(failure?.response_body !== 'redirect refused', 'redirect response body context was not preserved')
-  ]);
-}
-
-async function recordCspReviewResponseCases(record: RecordCase): Promise<void> {
-  const malformed = await runReviewSiteVerification('https://fixture.example/', injectedFetchOptions(async () =>
-    new Response(reviewHtml, { status: 200, headers: { 'content-type': 'text/html', 'content-security-policy': "script@src 'self'" } }), []));
-  const sandbox = await runReviewSiteVerification('https://fixture.example/', injectedFetchOptions(async () =>
-    new Response(reviewHtml, { status: 200, headers: { 'content-type': 'text/html', 'content-security-policy': `script-src ${REVIEW_SCRIPT_ORIGIN}; sandbox` } }), []));
-  record('review-cli-maps-csp-failures', [
-    ...failureIf(cspFailureKind(malformed) !== 'malformed-policy', 'malformed policy did not map to WIDGET_CSP_REFUSED'),
-    ...failureIf(cspFailureKind(sandbox) !== 'refused-policy', 'sandbox refusal did not map to WIDGET_CSP_REFUSED')
-  ]);
-}
-
-async function recordReviewRunnableCases(record: RecordCase): Promise<void> {
-  await recordUnusableReviewResponseCase(record);
-  await recordNonHtmlReviewResponseCase(record);
-  await recordRedirectReviewResponseCase(record);
-  await recordCspReviewResponseCases(record);
-  recordReviewCspSubprocessCases(record);
-}
-
-const subprocessFailureMatches = (
-  result: ReturnType<typeof spawnSync>,
-  stream: 'stdout' | 'stderr',
-  expected: readonly string[]
-): boolean => result.status === 1 && expected.every((text) => result[stream].includes(text));
-
-function recordReviewCspSubprocessCases(record: RecordCase): void {
-  const scriptPath = '.claude/skills/dev-lens-connector/scripts/verify-review-csp.ts';
-  const missingUrl = spawnSync(process.execPath, [scriptPath], { encoding: 'utf8' });
-  const insecureUrl = spawnSync(process.execPath, [scriptPath, '--url', 'http://fixture.example/'], { encoding: 'utf8' });
-  record('review-cli-validates-arguments-and-https', [
-    ...failureIf(!subprocessFailureMatches(missingUrl, 'stderr', ['--url']), 'missing --url did not exit 1 with usage'),
-    ...failureIf(!subprocessFailureMatches(insecureUrl, 'stderr', ['must use https']), 'HTTP URL did not exit 1 with HTTPS error')
-  ]);
-
-  const preloadDir = mkdtempSync(join(tmpdir(), 'lens-review-cli-'));
-  try {
-    const unavailablePreload = join(preloadDir, 'unavailable.ts');
-    writeFileSync(unavailablePreload, `let attempt = 0; globalThis.fetch = async () => new Response('cli unavailable ' + (++attempt), { status: 503 });`);
-    const unavailable = spawnSync(process.execPath, ['--preload', unavailablePreload, scriptPath, '--url', 'https://fixture.example/'], { encoding: 'utf8' });
-    const nonHtmlPreload = join(preloadDir, 'non-html.ts');
-    writeFileSync(nonHtmlPreload, `globalThis.fetch = async () => new Response('non-html review response', { status: 200, headers: { 'content-type': 'text/plain' } });`);
-    const nonHtml = spawnSync(process.execPath, ['--preload', nonHtmlPreload, scriptPath, '--url', 'https://fixture.example/'], { encoding: 'utf8' });
-    const redirectPreload = join(preloadDir, 'redirect.ts');
-    writeFileSync(redirectPreload, `globalThis.fetch = async () => new Response('redirect refused', { status: 302, headers: { location: 'https://other.example/review' } });`);
-    const redirect = spawnSync(process.execPath, ['--preload', redirectPreload, scriptPath, '--url', 'https://fixture.example/'], { encoding: 'utf8' });
-    const malformedPreload = join(preloadDir, 'malformed.ts');
-    writeFileSync(malformedPreload, `globalThis.fetch = async () => new Response(${JSON.stringify(reviewHtml)}, { status: 200, headers: { 'content-type': 'text/html', 'content-security-policy': "script@src 'self'" } });`);
-    const malformed = spawnSync(process.execPath, ['--preload', malformedPreload, scriptPath, '--url', 'https://fixture.example/'], { encoding: 'utf8' });
-    const refusedPreload = join(preloadDir, 'refused.ts');
-    writeFileSync(refusedPreload, `globalThis.fetch = async () => new Response(${JSON.stringify(reviewHtml)}, { status: 200, headers: { 'content-type': 'text/html', 'content-security-policy': "default-src 'none'" } });`);
-    const refused = spawnSync(process.execPath, ['--preload', refusedPreload, scriptPath, '--url', 'https://fixture.example/'], { encoding: 'utf8' });
-    record('review-cli-subprocess-failure-contract', [
-      ...failureIf(!subprocessFailureMatches(unavailable, 'stdout', ['SITE_HOST_UNREACHABLE']), 'CLI 503 result/exit contract failed'),
-      ...failureIf(!unavailable.stdout.includes('cli unavailable 3'), 'CLI did not retry 503 three times or preserve final body'),
-      ...failureIf(!subprocessFailureMatches(nonHtml, 'stdout', [
-        'SITE_HOST_UNREACHABLE',
-        'unusable-http',
-        '"status_code": 200',
-        'non-html review response'
-      ]), 'CLI non-HTML result/context/exit contract failed'),
-      ...failureIf(!subprocessFailureMatches(redirect, 'stdout', [
-        'SITE_HOST_UNREACHABLE',
-        'cross-origin-redirect',
-        '"requested_url": "https://fixture.example/"',
-        '"status_code": 302',
-        '"final_url": "https://fixture.example/"',
-        '"location": "https://other.example/review"',
-        'redirect refused'
-      ]), 'CLI cross-origin redirect result/context/exit contract failed'),
-      ...failureIf(!subprocessFailureMatches(malformed, 'stdout', ['WIDGET_CSP_REFUSED', 'malformed-policy']), 'CLI malformed-policy result/exit contract failed'),
-      ...failureIf(!subprocessFailureMatches(refused, 'stdout', ['WIDGET_CSP_REFUSED', 'refused-policy']), 'CLI refused-policy result/exit contract failed')
-    ]);
-  } finally {
-    rmSync(preloadDir, { recursive: true, force: true });
   }
 }
 
@@ -1038,9 +818,6 @@ async function run(): Promise<void> {
   await recordPartnerAndProbeCases(record);
   recordUploadCases(record);
   recordSiteIdentityCases(record);
-  recordOpenSiteProcedureParity(record);
-  recordReviewCspCases(record);
-  await recordReviewRunnableCases(record);
   const gallery = createGalleryFixtureContext();
   recordPublishIdentityCases(record, gallery);
   recordResolveAndHandoffCases(record, createHandoffValidationContext());

@@ -5,24 +5,36 @@ export const REVIEW_SCRIPT_ORIGIN = 'https://lens.tamdoma.ai';
 export const REVIEW_STYLESHEET_ORIGIN = 'https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev';
 export const REVIEW_API_ORIGIN = 'https://tamdoma-lens-api-production.withered-silence-050f.workers.dev';
 
-export const REVIEW_REQUEST_KINDS = ['script-element', 'stylesheet-element', 'api-connection'] as const;
+export const REVIEW_REQUEST_KINDS = ['script-element', 'stylesheet-element', 'api-connection', 'inline-style'] as const;
 
 export type ReviewRequestKind = (typeof REVIEW_REQUEST_KINDS)[number];
 
 export const REVIEW_CSP_REQUIREMENTS = {
   'script-element': {
-    origin: REVIEW_SCRIPT_ORIGIN,
+    requiredSource: REVIEW_SCRIPT_ORIGIN,
+    baseDirective: 'script-src',
     directiveChain: ['script-src-elem', 'script-src', 'default-src']
   },
   'stylesheet-element': {
-    origin: REVIEW_STYLESHEET_ORIGIN,
+    requiredSource: REVIEW_STYLESHEET_ORIGIN,
+    baseDirective: 'style-src',
     directiveChain: ['style-src-elem', 'style-src', 'default-src']
   },
   'api-connection': {
-    origin: REVIEW_API_ORIGIN,
+    requiredSource: REVIEW_API_ORIGIN,
+    baseDirective: 'connect-src',
     directiveChain: ['connect-src', 'default-src']
+  },
+  'inline-style': {
+    requiredSource: "'unsafe-inline'",
+    baseDirective: 'style-src',
+    directiveChain: ['style-src', 'default-src']
   }
-} as const satisfies Record<ReviewRequestKind, { origin: string; directiveChain: readonly string[] }>;
+} as const satisfies Record<ReviewRequestKind, {
+  requiredSource: string;
+  baseDirective: string;
+  directiveChain: readonly string[];
+}>;
 
 export type ReviewCspDirective = {
   name: string;
@@ -49,7 +61,7 @@ type ReviewCspVerdictBase = {
 type ReviewCspVerdictFor<K extends ReviewRequestKind> = ReviewCspVerdictBase & {
   request_kind: K;
   governing_directive: (typeof REVIEW_CSP_REQUIREMENTS)[K]['directiveChain'][number] | null;
-  required_origin: (typeof REVIEW_CSP_REQUIREMENTS)[K]['origin'];
+  required_source: (typeof REVIEW_CSP_REQUIREMENTS)[K]['requiredSource'];
 };
 
 export type ReviewCspVerdict = {
@@ -172,6 +184,11 @@ const sourceAllowsOrigin = (source: string, requiredOrigin: string, policyText: 
   return hostSource !== null && parsedHostAllowsOrigin(hostSource, required);
 };
 
+const sourceAllowsRequirement = (source: string, requiredSource: string, policyText: string): boolean =>
+  requiredSource.startsWith("'")
+    ? source.toLowerCase() === requiredSource.toLowerCase()
+    : sourceAllowsOrigin(source, requiredSource, policyText);
+
 type ReviewCspEvaluation<K extends ReviewRequestKind> = Omit<ReviewCspVerdictFor<K>, 'source' | 'index'>;
 
 export function evaluate<K extends ReviewRequestKind>(policy: ReviewCspPolicy, requestKind: K): ReviewCspEvaluation<K> {
@@ -179,16 +196,66 @@ export function evaluate<K extends ReviewRequestKind>(policy: ReviewCspPolicy, r
   const governing = requirement.directiveChain
     .map((name) => policy.directives.find((directive) => directive.name === name))
     .find((directive) => directive !== undefined);
-  const sourceAllowances = governing?.sources.map((source) => sourceAllowsOrigin(source, requirement.origin, policy.text)) ?? [];
+  const sourceAllowances = governing?.sources.map((source) =>
+    sourceAllowsRequirement(source, requirement.requiredSource, policy.text)) ?? [];
   const strictDynamic = requestKind === 'script-element'
     && governing?.sources.some((source) => source.toLowerCase() === "'strict-dynamic'") === true;
   return {
     request_kind: requestKind,
     governing_directive: governing?.name ?? null,
-    required_origin: requirement.origin,
+    required_source: requirement.requiredSource,
     allowed: governing === undefined || (!strictDynamic
       && sourceAllowances.some((allowed) => allowed))
   } as ReviewCspEvaluation<K>;
+}
+
+type ReconciliationDirective = {
+  index: number;
+  name: string;
+  sources: readonly string[];
+};
+
+const parseReconciliationDirectives = (policyText: string): Array<ReconciliationDirective | null> =>
+  policyText.split(';').map((raw, index) => {
+    const match = /^(\s*)([A-Za-z0-9-]+)([\s\S]*?)(\s*)$/.exec(raw);
+    return match === null ? null : {
+      index,
+      name: match[2].toLowerCase(),
+      sources: match[3].trim().split(/\s+/).filter(Boolean)
+    };
+  });
+
+const widenedSources = (sources: readonly string[], requiredSource: string): readonly string[] => {
+  const withoutNone = sources.filter((source) => source.toLowerCase() !== "'none'");
+  return withoutNone.some((source) => source.toLowerCase() === requiredSource.toLowerCase())
+    ? withoutNone
+    : [...withoutNone, requiredSource];
+};
+
+const replaceDirectiveSources = (raw: string, sources: readonly string[]): string => {
+  const match = /^(\s*)([A-Za-z0-9-]+)[\s\S]*?(\s*)$/.exec(raw)!;
+  return `${match[1]}${match[2]}${sources.length === 0 ? '' : ` ${sources.join(' ')}`}${match[3]}`;
+};
+
+const appendDirective = (policyText: string, directive: string): string => policyText.trimEnd().endsWith(';')
+  ? `${policyText} ${directive}`
+  : `${policyText}; ${directive}`;
+
+export function reconcilePolicy(policyText: string): string {
+  return REVIEW_REQUEST_KINDS.reduce((output, requestKind) => {
+    const requirement = REVIEW_CSP_REQUIREMENTS[requestKind];
+    const governing = requirement.directiveChain
+      .map((name) => parseReconciliationDirectives(output).find((directive) => directive?.name === name))
+      .find((directive): directive is ReconciliationDirective => directive != null);
+    if (governing === undefined) return output;
+    const sources = widenedSources(governing.sources, requirement.requiredSource);
+    if (governing.name === 'default-src') {
+      return appendDirective(output, `${requirement.baseDirective} ${sources.join(' ')}`);
+    }
+    const segments = output.split(';');
+    segments[governing.index] = replaceDirectiveSources(segments[governing.index], sources);
+    return segments.join(';');
+  }, policyText);
 }
 
 const headerSandboxAllowsScripts = (occurrence: ReviewCspPolicyOccurrence): boolean => {

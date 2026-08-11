@@ -23,22 +23,25 @@ export type ReviewCspCase = {
 const specificDirectives: EffectiveDirectives = {
   'script-element': 'script-src',
   'stylesheet-element': 'style-src',
-  'api-connection': 'connect-src'
+  'api-connection': 'connect-src',
+  'inline-style': 'style-src'
 };
 
 const elementDirectives: EffectiveDirectives = {
   'script-element': 'script-src-elem',
   'stylesheet-element': 'style-src-elem',
-  'api-connection': 'connect-src'
+  'api-connection': 'connect-src',
+  'inline-style': 'style-src'
 };
 
 const unrestrictedDirectives: EffectiveDirectives = {
   'script-element': null,
   'stylesheet-element': null,
-  'api-connection': null
+  'api-connection': null,
+  'inline-style': null
 };
 
-const allowedPolicy = `script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`;
+const allowedPolicy = `script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`;
 
 export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
   {
@@ -57,25 +60,25 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
   {
     name: 'default-only-self',
     inputPolicies: ["default-src 'self'; base-uri 'self'"],
-    expectedOutputPolicies: [`default-src 'self'; base-uri 'self'; script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN}; connect-src 'self' ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`default-src 'self'; base-uri 'self'; script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives]
   },
   {
     name: 'default-only-none',
     inputPolicies: ["default-src 'none'; frame-ancestors 'none'"],
-    expectedOutputPolicies: [`default-src 'none'; frame-ancestors 'none'; script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`default-src 'none'; frame-ancestors 'none'; script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives]
   },
   {
     name: 'explicit-base-directives',
     inputPolicies: ["script-src 'self'; style-src 'self'; connect-src 'self'"],
-    expectedOutputPolicies: [`script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN}; connect-src 'self' ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives]
   },
   {
     name: 'explicit-element-overrides',
     inputPolicies: ["default-src 'self'; script-src 'self'; script-src-elem 'self'; style-src 'self'; style-src-elem 'self'; connect-src 'self'"],
-    expectedOutputPolicies: [`default-src 'self'; script-src 'self'; script-src-elem 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self'; style-src-elem 'self' ${REVIEW_STYLESHEET_ORIGIN}; connect-src 'self' ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`default-src 'self'; script-src 'self'; script-src-elem 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' 'unsafe-inline'; style-src-elem 'self' ${REVIEW_STYLESHEET_ORIGIN}; connect-src 'self' ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [elementDirectives]
   },
   {
@@ -86,7 +89,7 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
   },
   {
     name: 'first-duplicate-directive-governs',
-    inputPolicies: [`script-src 'none'; script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    inputPolicies: [`script-src 'none'; script-src ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
     expectedOutputPolicies: [allowedPolicy.replace('; style-src', `; script-src ${REVIEW_SCRIPT_ORIGIN}; style-src`)],
     expectedEffectiveDirectives: [specificDirectives],
     connector: { headerPolicyCount: 1, expectedAllowed: false }
@@ -94,15 +97,15 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
   {
     name: 'mixed-casing-and-spacing',
     inputPolicies: ["ScRiPt-SrC    'self'; STYLE-SRC\t'self'; CONNECT-SRC  'self'"],
-    expectedOutputPolicies: [`ScRiPt-SrC 'self' ${REVIEW_SCRIPT_ORIGIN}; STYLE-SRC 'self' ${REVIEW_STYLESHEET_ORIGIN}; CONNECT-SRC 'self' ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`ScRiPt-SrC 'self' ${REVIEW_SCRIPT_ORIGIN}; STYLE-SRC 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; CONNECT-SRC 'self' ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives]
   },
   {
     name: 'multiple-enforced-policies',
     inputPolicies: ["default-src 'self'", "script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'none'"],
     expectedOutputPolicies: [
-      `default-src 'self'; script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN}; connect-src 'self' ${REVIEW_API_ORIGIN}`,
-      `script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN}; connect-src 'self' ${REVIEW_API_ORIGIN}; img-src 'none'`
+      `default-src 'self'; script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}`,
+      `script-src 'self' ${REVIEW_SCRIPT_ORIGIN}; style-src 'self' ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src 'self' ${REVIEW_API_ORIGIN}; img-src 'none'`
     ],
     expectedEffectiveDirectives: [specificDirectives, specificDirectives],
     connector: { headerPolicyCount: 1, expectedAllowed: false }
@@ -152,66 +155,66 @@ export const REVIEW_CSP_CASES: readonly ReviewCspCase[] = [
   },
   {
     name: 'strict-dynamic-script-src',
-    inputPolicies: [`script-src 'nonce-review' 'strict-dynamic' ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
-    expectedOutputPolicies: [`script-src 'nonce-review' 'strict-dynamic' ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    inputPolicies: [`script-src 'nonce-review' 'strict-dynamic' ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src 'nonce-review' 'strict-dynamic' ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives],
     expectedOutputAllowed: false,
     connector: { headerPolicyCount: 1, expectedAllowed: false }
   },
   {
     name: 'bare-host-source',
-    inputPolicies: [`script-src lens.tamdoma.ai; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
-    expectedOutputPolicies: [`script-src lens.tamdoma.ai ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    inputPolicies: [`script-src lens.tamdoma.ai; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src lens.tamdoma.ai ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives],
     connector: { headerPolicyCount: 1, expectedAllowed: true }
   },
   {
     name: 'wildcard-host-source',
-    inputPolicies: [`script-src *.tamdoma.ai; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
-    expectedOutputPolicies: [`script-src *.tamdoma.ai ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    inputPolicies: [`script-src *.tamdoma.ai; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src *.tamdoma.ai ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives],
     connector: { headerPolicyCount: 1, expectedAllowed: true }
   },
   {
     name: 'scheme-wildcard-source',
-    inputPolicies: [`script-src https://*; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
-    expectedOutputPolicies: [`script-src https://* ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    inputPolicies: [`script-src https://*; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src https://* ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives],
     connector: { headerPolicyCount: 1, expectedAllowed: true }
   },
   {
     name: 'wildcard-port-source',
-    inputPolicies: [`script-src https://lens.tamdoma.ai:*; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
-    expectedOutputPolicies: [`script-src https://lens.tamdoma.ai:* ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    inputPolicies: [`script-src https://lens.tamdoma.ai:*; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src https://lens.tamdoma.ai:* ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives],
     connector: { headerPolicyCount: 1, expectedAllowed: true }
   },
   {
     name: 'hyphen-edge-host-before-exact-origin',
-    inputPolicies: [`script-src https://-cdn.example ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
-    expectedOutputPolicies: [`script-src https://-cdn.example ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    inputPolicies: [`script-src https://-cdn.example ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src https://-cdn.example ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives],
     connector: { headerPolicyCount: 1, expectedAllowed: true }
   },
   {
     name: 'hyphen-edge-host-after-exact-origin',
-    inputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN} https://cdn-.example; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
-    expectedOutputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN} https://cdn-.example; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    inputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN} https://cdn-.example; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN} https://cdn-.example; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives],
     connector: { headerPolicyCount: 1, expectedAllowed: true }
   },
   {
     name: 'malformed-host-before-exact-origin',
-    inputPolicies: [`script-src https://bad..example ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
-    expectedOutputPolicies: [`script-src https://bad..example ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    inputPolicies: [`script-src https://bad..example ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src https://bad..example ${REVIEW_SCRIPT_ORIGIN}; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives],
     expectedEvaluationSyntaxError: true,
     connector: { headerPolicyCount: 1, expectedSyntaxError: true }
   },
   {
     name: 'malformed-host-after-exact-origin',
-    inputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN} https://bad..example; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
-    expectedOutputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN} https://bad..example; style-src ${REVIEW_STYLESHEET_ORIGIN}; connect-src ${REVIEW_API_ORIGIN}`],
+    inputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN} https://bad..example; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
+    expectedOutputPolicies: [`script-src ${REVIEW_SCRIPT_ORIGIN} https://bad..example; style-src ${REVIEW_STYLESHEET_ORIGIN} 'unsafe-inline'; connect-src ${REVIEW_API_ORIGIN}`],
     expectedEffectiveDirectives: [specificDirectives],
     expectedEvaluationSyntaxError: true,
     connector: { headerPolicyCount: 1, expectedSyntaxError: true }

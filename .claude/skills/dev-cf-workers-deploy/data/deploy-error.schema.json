@@ -54,6 +54,7 @@
     "phase": { "type": "string" },
     "_deploy_run_id": { "type": "string" },
     "iso_timestamp": { "type": "string" },
+    "build_uuid": { "type": "string" },
     "context": {
       "type": "object",
       "additionalProperties": {

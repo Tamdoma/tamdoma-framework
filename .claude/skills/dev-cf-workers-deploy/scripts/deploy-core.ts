@@ -118,6 +118,7 @@ const deployRunId = (action: string): string => `${action}-${Date.now()}-${proce
 const defaultBuildPollBudgetSeconds = 20 * 60;
 const buildPollIntervalSeconds = 15;
 const reviewWrapperName = "lens-review-worker.mjs";
+const reviewContractName = "review-csp-contract.ts";
 
 const parseHandoff = async (handoffPath: string): Promise<Handoff> => {
   const handoff = await readJsonFile<Handoff>(handoffPath);
@@ -175,6 +176,7 @@ const writeFailure = async (
     phase: error.phase,
     _deploy_run_id: runId,
     iso_timestamp: new Date().toISOString(),
+    ...(typeof error.context.build_uuid === "string" ? { build_uuid: error.context.build_uuid } : {}),
     ...(Object.keys(error.context).length === 0 ? {} : { context: error.context }),
     ...(readiness === undefined ? {} : { custom_domain_readiness: readiness }),
     ...(recovery === undefined ? {} : { recovery }),
@@ -320,14 +322,28 @@ const reviewWrapperPath = (projectRoot: string, config: ProjectDeployConfig): st
 const reviewWrapperRelativePath = (projectRoot: string, config: ProjectDeployConfig): string =>
   path.relative(projectRoot, reviewWrapperPath(projectRoot, config)).replace(/\\/g, "/");
 
+const reviewContractPath = (wrapperPath: string): string => path.join(path.dirname(wrapperPath), reviewContractName);
+
+const reviewContractRelativePath = (projectRoot: string, config: ProjectDeployConfig): string =>
+  path.relative(projectRoot, reviewContractPath(reviewWrapperPath(projectRoot, config))).replace(/\\/g, "/");
+
+const reviewInstalledFiles = (projectRoot: string, config: ProjectDeployConfig): string[] => [
+  reviewWrapperRelativePath(projectRoot, config),
+  reviewContractRelativePath(projectRoot, config),
+];
+
 export const assertReviewWrapperMatchesKit = async (wrapperPath: string): Promise<void> => {
-  const [kitBytes, projectBytes] = await Promise.all([
+  const contractPath = reviewContractPath(wrapperPath);
+  const [kitBytes, projectBytes, contractSourceBytes, contractProjectBytes] = await Promise.all([
     readFile(new URL(`../kit/${reviewWrapperName}`, import.meta.url)),
     readFile(wrapperPath),
+    readFile(new URL(`../../../../integrations/lens/${reviewContractName}`, import.meta.url)),
+    readFile(contractPath),
   ]);
-  if (!kitBytes.equals(projectBytes)) {
-    halt("REVIEW_WRAPPER_MISMATCH", "consumer review wrapper differs from the kit-owned source", "validation/review-wrapper", {
+  if (!kitBytes.equals(projectBytes) || !contractSourceBytes.equals(contractProjectBytes)) {
+    halt("REVIEW_WRAPPER_MISMATCH", "consumer review wrapper or CSP contract differs from its owned source", "validation/review-wrapper", {
       wrapper_path: wrapperPath,
+      contract_path: contractPath,
     });
   }
 };
@@ -335,7 +351,10 @@ export const assertReviewWrapperMatchesKit = async (wrapperPath: string): Promis
 const installReviewWrapper = async (projectRoot: string, config: ProjectDeployConfig): Promise<string> => {
   const wrapperPath = reviewWrapperPath(projectRoot, config);
   await mkdir(path.dirname(wrapperPath), { recursive: true });
-  await copyFile(new URL(`../kit/${reviewWrapperName}`, import.meta.url), wrapperPath);
+  await Promise.all([
+    copyFile(new URL(`../kit/${reviewWrapperName}`, import.meta.url), wrapperPath),
+    copyFile(new URL(`../../../../integrations/lens/${reviewContractName}`, import.meta.url), reviewContractPath(wrapperPath)),
+  ]);
   await assertReviewWrapperMatchesKit(wrapperPath);
   return wrapperPath;
 };
@@ -1237,7 +1256,11 @@ const expectedReviewCommit = async ({
   if (githubToken === null) {
     halt("MISSING_ENV", "review_deploy requires the account github_token_env", "validation/preflight");
   }
-  const exactFiles = [WRANGLER_CONFIG_NAME, ...handoff.inputs.affected_files];
+  const exactFiles = [
+    WRANGLER_CONFIG_NAME,
+    ...reviewInstalledFiles(handoff.inputs.project_root, config),
+    ...handoff.inputs.affected_files,
+  ];
   const commitSha = await (dependencies.commitExactFiles ?? commitExactFiles)({
     project_root: handoff.inputs.project_root,
     files: exactFiles,
@@ -1304,6 +1327,10 @@ export const runReviewDeploy = async (
         status: buildStatus,
       });
     }
+    const affectedFiles = [
+      ...reviewInstalledFiles(handoff.inputs.project_root, config),
+      ...handoff.inputs.affected_files,
+    ];
     const evidenceFields = {
       _schema_version: "3.0.0",
       _deploy_run_id: runId,
@@ -1311,7 +1338,7 @@ export const runReviewDeploy = async (
       worker_name: config.worker.name,
       wrangler_config_path: wranglerConfigPath,
       wrapper_path: wrapperPath,
-      affected_files: handoff.inputs.affected_files,
+      affected_files: affectedFiles,
       commit_sha: commitSha,
       remote_commit_verified: remoteCommitVerified,
       build_uuid: buildUuid,

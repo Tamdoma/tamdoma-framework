@@ -224,39 +224,52 @@
       "oneOf": [
         {
           "type": "object",
-          "required": ["source", "index", "request_kind", "governing_directive", "required_origin", "allowed"],
+          "required": ["source", "index", "request_kind", "governing_directive", "required_source", "allowed"],
           "properties": {
             "source": { "enum": ["header", "meta"] },
             "index": { "type": "integer", "minimum": 0 },
             "request_kind": { "const": "script-element" },
             "governing_directive": { "enum": [null, "script-src-elem", "script-src", "default-src"] },
-            "required_origin": { "const": "https://lens.tamdoma.ai" },
+            "required_source": { "const": "https://lens.tamdoma.ai" },
             "allowed": { "type": "boolean" }
           },
           "additionalProperties": false
         },
         {
           "type": "object",
-          "required": ["source", "index", "request_kind", "governing_directive", "required_origin", "allowed"],
+          "required": ["source", "index", "request_kind", "governing_directive", "required_source", "allowed"],
           "properties": {
             "source": { "enum": ["header", "meta"] },
             "index": { "type": "integer", "minimum": 0 },
             "request_kind": { "const": "stylesheet-element" },
             "governing_directive": { "enum": [null, "style-src-elem", "style-src", "default-src"] },
-            "required_origin": { "const": "https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev" },
+            "required_source": { "const": "https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev" },
             "allowed": { "type": "boolean" }
           },
           "additionalProperties": false
         },
         {
           "type": "object",
-          "required": ["source", "index", "request_kind", "governing_directive", "required_origin", "allowed"],
+          "required": ["source", "index", "request_kind", "governing_directive", "required_source", "allowed"],
           "properties": {
             "source": { "enum": ["header", "meta"] },
             "index": { "type": "integer", "minimum": 0 },
             "request_kind": { "const": "api-connection" },
             "governing_directive": { "enum": [null, "connect-src", "default-src"] },
-            "required_origin": { "const": "https://tamdoma-lens-api-production.withered-silence-050f.workers.dev" },
+            "required_source": { "const": "https://tamdoma-lens-api-production.withered-silence-050f.workers.dev" },
+            "allowed": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["source", "index", "request_kind", "governing_directive", "required_source", "allowed"],
+          "properties": {
+            "source": { "enum": ["header", "meta"] },
+            "index": { "type": "integer", "minimum": 0 },
+            "request_kind": { "const": "inline-style" },
+            "governing_directive": { "enum": [null, "style-src", "default-src"] },
+            "required_source": { "const": "'unsafe-inline'" },
             "allowed": { "type": "boolean" }
           },
           "additionalProperties": false

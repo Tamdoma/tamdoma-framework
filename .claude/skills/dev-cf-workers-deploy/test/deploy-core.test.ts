@@ -1029,18 +1029,74 @@ test("prep installs the byte-equal kit review wrapper", async () => {
   await runPrep(fixture.prepHandoffPath);
   const wrapperPath = path.join(fixture.projectRoot, "lens-review-worker.mjs");
   expect(existsSync(wrapperPath)).toBe(true);
+  const contractPath = path.join(fixture.projectRoot, "review-csp-contract.ts");
+  expect(existsSync(contractPath)).toBe(true);
   await expect(assertReviewWrapperMatchesKit(wrapperPath)).resolves.toBeUndefined();
-  await writeFile(wrapperPath, "export default {};\n");
+  await writeFile(contractPath, "export {};\n");
   await expect(assertReviewWrapperMatchesKit(wrapperPath)).rejects.toThrow("REVIEW_WRAPPER_MISMATCH");
 });
+
+test("pinned Wrangler bundles the copied review wrapper and CSP contract", async () => {
+  const fixture = await createFixture("review-wrapper-bundle");
+  await runPrep(fixture.prepHandoffPath);
+  const version = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
+  const configPath = path.join(fixture.projectRoot, "wrangler-bundle.jsonc");
+  await writeFile(configPath, JSON.stringify({
+    name: "lens-review-bundle-proof",
+    main: "lens-review-worker.mjs",
+    compatibility_date: "2025-01-01",
+  }));
+  const bundle = Bun.spawnSync([
+    process.execPath,
+    "x",
+    `wrangler@${version}`,
+    "deploy",
+    "--dry-run",
+    "--outdir",
+    "dist",
+    "--config",
+    "wrangler-bundle.jsonc",
+  ], { cwd: fixture.projectRoot, stdout: "pipe", stderr: "pipe" });
+  expect(bundle.exitCode, bundle.stderr.toString()).toBe(0);
+  const output = await readFile(path.join(fixture.projectRoot, "dist", "lens-review-worker.js"), "utf8");
+  expect(output).toContain(REVIEW_API_ORIGIN);
+  expect(output).toContain("'unsafe-inline'");
+
+  await rm(path.join(fixture.projectRoot, "review-csp-contract.ts"));
+  const unresolved = Bun.spawnSync([
+    process.execPath,
+    "x",
+    `wrangler@${version}`,
+    "deploy",
+    "--dry-run",
+    "--outdir",
+    "missing-dist",
+    "--config",
+    "wrangler-bundle.jsonc",
+  ], { cwd: fixture.projectRoot, stdout: "pipe", stderr: "pipe" });
+  expect(unresolved.exitCode).not.toBe(0);
+});
+
+type InstalledReviewWorkerModule = {
+  RUNTIME_URL: string;
+  WIDGET_URL: string;
+  reconcilePolicy: (policyText: string) => string;
+  default: { fetch: (request: Request, env: { ASSETS: { fetch: (request: Request) => Promise<Response> } }) => Promise<Response> };
+};
+
+const importInstalledReviewWorker = async (name: string): Promise<InstalledReviewWorkerModule> => {
+  const fixture = await createFixture(name);
+  await runPrep(fixture.prepHandoffPath);
+  const wrapperUrl = pathToFileURL(path.resolve(fixture.projectRoot, "lens-review-worker.mjs")).href;
+  return await import(`${wrapperUrl}?fixture=${Date.now()}`) as InstalledReviewWorkerModule;
+};
 
 test("review wrapper bypasses non-HTML and injects both widget scripts exactly once", async () => {
   const globalWithRewriter = globalThis as typeof globalThis & { HTMLRewriter: typeof FixtureHtmlRewriter };
   const priorRewriter = globalWithRewriter.HTMLRewriter;
   globalWithRewriter.HTMLRewriter = FixtureHtmlRewriter;
   try {
-    const wrapperUrl = pathToFileURL(path.resolve(".claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs")).href;
-    const workerModule = await import(wrapperUrl) as {
+    const workerModule = await importInstalledReviewWorker("wrapper-injection") as {
       default: { fetch: (request: Request, env: { ASSETS: { fetch: (request: Request) => Promise<Response> } }) => Promise<Response> };
     };
     const request = new Request("https://fixture.example/");
@@ -1070,27 +1126,17 @@ test("review wrapper bypasses non-HTML and injects both widget scripts exactly o
 });
 
 test("review wrapper CSP literals and reconciliation stay in parity with the canonical contract", async () => {
-  const wrapperUrl = pathToFileURL(path.resolve(".claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs")).href;
-  const workerModule = await import(wrapperUrl) as {
-    API_ORIGIN: string;
+  const workerModule = await importInstalledReviewWorker("wrapper-parity") as {
     RUNTIME_URL: string;
-    SCRIPT_ORIGIN: string;
-    STYLESHEET_ORIGIN: string;
     WIDGET_URL: string;
     reconcilePolicy: (policyText: string) => string;
   };
   expect({
     runtime: workerModule.RUNTIME_URL,
     widget: workerModule.WIDGET_URL,
-    script: workerModule.SCRIPT_ORIGIN,
-    stylesheet: workerModule.STYLESHEET_ORIGIN,
-    api: workerModule.API_ORIGIN,
   }).toEqual({
     runtime: REVIEW_RUNTIME_URL,
     widget: REVIEW_WIDGET_URL,
-    script: REVIEW_SCRIPT_ORIGIN,
-    stylesheet: REVIEW_STYLESHEET_ORIGIN,
-    api: REVIEW_API_ORIGIN,
   });
 
   for (const fixture of REVIEW_CSP_CASES) {
@@ -1130,8 +1176,7 @@ test("review wrapper reconciles every enforced header and meta policy without to
   const priorRewriter = globalWithRewriter.HTMLRewriter;
   globalWithRewriter.HTMLRewriter = FixtureHtmlRewriter;
   try {
-    const wrapperUrl = pathToFileURL(path.resolve(".claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs")).href;
-    const workerModule = await import(wrapperUrl) as {
+    const workerModule = await importInstalledReviewWorker("wrapper-policy") as {
       default: { fetch: (request: Request, env: { ASSETS: { fetch: (request: Request) => Promise<Response> } }) => Promise<Response> };
     };
     const multiPolicy = REVIEW_CSP_CASES.find((fixture) => fixture.name === "multiple-enforced-policies")!;
@@ -1309,7 +1354,7 @@ test("review widget probe prioritizes observed CSP refusal over placement failur
     expect(error).toBeInstanceOf(DeployHalt);
     expect((error as DeployHalt).code).toBe("REVIEW_CSP_REFUSED");
     expect((error as DeployHalt).context.policies).toBeString();
-    expect((error as DeployHalt).context.failing_request_kinds).toBe('["script-element","stylesheet-element","api-connection"]');
+    expect((error as DeployHalt).context.failing_request_kinds).toBe('["script-element","stylesheet-element","api-connection","inline-style"]');
     return;
   }
   throw new Error("combined placement and CSP failure should prioritize CSP refusal");
@@ -1502,8 +1547,14 @@ test("review_deploy config-only first enable commits the wrapper config and pers
   const events: string[] = [];
   const evidence = await runReviewDeploy(fixture.reviewDeployHandoffPath, successfulReviewDependencies(events));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
-  expect(events).toEqual(["commit:wrangler.jsonc", "push", "verify-remote", "trigger-build", "probe"]);
-  expect(evidence.affected_files).toEqual([]);
+  expect(events).toEqual([
+    "commit:wrangler.jsonc,lens-review-worker.mjs,review-csp-contract.ts",
+    "push",
+    "verify-remote",
+    "trigger-build",
+    "probe",
+  ]);
+  expect(evidence.affected_files).toEqual(["lens-review-worker.mjs", "review-csp-contract.ts"]);
   expect(evidence.remote_commit_verified).toBe(true);
   expect(config.review?.mode).toBe("on");
   expect(config.review?.build_evidence_path).toBe(path.join(fixture.logsDir, "workers-review-deploy.json"));
@@ -1511,7 +1562,7 @@ test("review_deploy config-only first enable commits the wrapper config and pers
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
   const persisted = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-review-deploy.json"), "utf8"));
   expect(persisted.widget_probe.csp_proof.policies).toHaveLength(1);
-  expect(persisted.widget_probe.csp_proof.verdicts).toHaveLength(3);
+  expect(persisted.widget_probe.csp_proof.verdicts).toHaveLength(4);
   expect(validateWithSchema(deployLogSchema, persisted)).toBe(true);
 });
 
@@ -1610,7 +1661,7 @@ test("review CSP verdict schema binds request kinds to canonical origins and dir
   const [scriptVerdict, ...remainingVerdicts] = evidence.widget_probe.csp_proof.verdicts;
   if (scriptVerdict === undefined) throw new Error("fixture did not produce a script verdict");
   const invalidVerdicts = [
-    { ...scriptVerdict, required_origin: REVIEW_API_ORIGIN },
+    { ...scriptVerdict, required_source: REVIEW_API_ORIGIN },
     { ...scriptVerdict, governing_directive: "img-src" },
     { ...scriptVerdict, governing_directive: "connect-src" },
   ];
