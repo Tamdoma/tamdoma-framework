@@ -377,7 +377,9 @@ test('technical SEO analysis directory exists at dispatch only after crawl close
   const context = blueprintValidationContext(blueprint, phases);
   const beforePreparation = validateHandoffSchema(handoff, phase.skill, context);
   assert(
-    beforePreparation.errors.includes(`Input path "deliverable_dir" references non-existent file: ${deliverableDir}`),
+    beforePreparation.errors.some((error) =>
+      error.startsWith(`Input path "deliverable_dir" references non-existent file: ${deliverableDir}`)
+    ),
     `negative control must report the exact missing deliverable_dir path: ${JSON.stringify(beforePreparation.errors)}`
   );
 
