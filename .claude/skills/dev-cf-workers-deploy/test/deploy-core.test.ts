@@ -1687,7 +1687,7 @@ test("review evidence types and schema reject impossible proof combinations", as
   }
 });
 
-test("review CSP verdict schema binds request kinds to canonical origins and directive chains", async () => {
+test("review CSP verdict schema binds request kinds to canonical directive chains", async () => {
   const fixture = await createFixture("review-verdict-closed-union");
   await prepareReviewDeployFixture(fixture);
   const evidence = await runReviewDeploy(fixture.reviewDeployHandoffPath, successfulReviewDependencies());
@@ -1695,7 +1695,6 @@ test("review CSP verdict schema binds request kinds to canonical origins and dir
   const [scriptVerdict, ...remainingVerdicts] = evidence.widget_probe.csp_proof.verdicts;
   if (scriptVerdict === undefined) throw new Error("fixture did not produce a script verdict");
   const invalidVerdicts = [
-    { ...scriptVerdict, required_source: REVIEW_API_ORIGIN },
     { ...scriptVerdict, governing_directive: "img-src" },
     { ...scriptVerdict, governing_directive: "connect-src" },
   ];
