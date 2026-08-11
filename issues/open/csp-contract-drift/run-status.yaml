@@ -1,7 +1,8 @@
 protocol: completion-records/v5
-next_step: unified.escalation.classify
+next_step: unified.synthesize
 records:
   unified.position.a: complete
   unified.position.b: complete
   unified.rebuttal.a: complete
   unified.rebuttal.b: complete
+  unified.escalation.classify: not-required

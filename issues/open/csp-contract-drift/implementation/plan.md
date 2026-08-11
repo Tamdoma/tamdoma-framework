@@ -1,6 +1,6 @@
 # Implementation Brief: csp-contract-drift
 
-Pending. The unified-lane synthesis rewrites this file into the combined decision-and-execution brief once both slots' positions and their owed rebuttal round are complete.
+Combined unified-lane brief: the decision record and the execution contract in one document. There is no second synthesized plan for this issue; execution and checking both run against this file.
 
 ## Inherited Intent Snapshot
 
@@ -10,7 +10,195 @@ Pending. The unified-lane synthesis rewrites this file into the combined decisio
 - **Constraints and exclusions:** Excluded — the local remediation already applied in the consuming project, and widening any consumer's production policy. Policy extension stays additive and review-scoped; directives with no fallback are unmodified; the origin set is product infrastructure, never sourced from consumer configuration.
 - **Complexity posture:** Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
 - **Execution trigger:** Execution begins once the combined plan carries the decided origin-set source, the wrapper's permitted response mutations, and the gate's new assertion.
+- **Decision trigger:** The grill settled all four load-bearing choices (origin-set source, contract ownership, gate depth, absent-header behavior). Planning was decided when the two positions agreed on how those locks are built.
+
+## Scope
+
+One canonical CSP contract module in this repository, imported by the deploy gate and by the copied consumer wrapper; additive policy reconciliation in the wrapper across both policy carriers; a policy assertion in the review-on deploy probe with durable diagnostics; and a republished `integrations/lens/README.md` CSP section generated from the module and drift-tested against it.
+
+Most of the code this issue needs already exists at commit `0161cd84` from the discarded 2026-08-07 cycle, which the operator authorized as planning input (`planning/plan.md` `## Addendum Log`). Read live this pass, those artifacts are the post-review state: the strict-dynamic refusal, the content-less-meta skip, and placement-independent refusal classification are all already encoded there. This issue therefore restores and reshapes evidenced work rather than deriving CSP semantics from scratch. What `0161cd84` does **not** solve is the source-of-truth split — its kit worker hardcodes its own three origins and its own `reconcilePolicy`, which is the exact drift mechanism this issue exists to remove. That split is the substantive new work.
+
+## Non-Goals
+
+- No browser-based render probe; the gate's assertion is a served-policy parse plus a set comparison.
+- No audit of the Lens widget runtime; this repository does not contain it.
+- No `font-src` requirement. No origin is evidenced and neither position will guess one.
+- No change to any consumer's production policy, no per-project deploy config for origins, no runtime fetch of the origin set.
+- No change to the review-off (`"absent"`) go-live probe semantics.
+
+## Inputs Reviewed
+
+`planning/plan.md` (shared brief, grill locks, scope lock); `planning/a.md` claims a-C1 through a-C12 plus its round-1 rebuttal; `planning/b.md` claims b-C1 through b-C5 plus its round-1 rebuttal; the live host surfaces named in `## Grounding Anchors`; and the authorized recovered artifacts at `0161cd84`.
+
+Both rebuttals were written concurrently against the peer's independent position, so each retained forks the other had already conceded. Reconciled across both, no decision-level disagreement survives: slot B retained three forks (a-C1/a-C2 delivery, a-C3's three-kind model, a-C12's stylesheet hold) and slot A conceded all three in the same round; slot A retained three additions (a-C7 schema versioning, a-C10 content-less meta, a-C11 refusal classification) and slot B conceded all three in the same round. The escalation gate classified `not-required` on that basis.
+
+## Decisions
+
+**D1 — One canonical, import-free contract module at `integrations/lens/review-csp-contract.ts`.**
+Restore and reshape the module recovered at `0161cd84`. It stays dependency-free so it remains copyable into a consumer project, and it lives beside the integration whose README it publishes rather than in repo-root `shared/`, which is for code both trees import. Evidence: a-C2, b-C1; both positions named the same path independently.
+Consequence: the origins, request kinds, directive chains, parser, evaluator, and the reconciliation transform all have exactly one definition in this repository.
+
+**D2 — Delivery is a copied local import, not a generated mirror.**
+`deploy-core.ts` imports the module directly. Prep copies the module beside `lens-review-worker.mjs` into the consumer project and the wrapper imports the copy; both files are byte-checked against their kit-owned sources. Evidence: b-C1, and a-C1's explicit withdrawal in `planning/a.md` `## Rebuttal Addendum` after confirming that `wranglerReviewConfigFromProject` sets `main` to the copied wrapper and `deploy-core.ts:1186` runs `wrangler deploy --config` with no `no_bundle`, so a sibling import bundles.
+Consequence: no origin literal is duplicated anywhere, which is the brief's acceptance criterion met literally rather than by a parity gate. Three conditions ride with it, all carried as checklist items: the two-file install and its integrity assertion are atomic; a packaging fixture proves the bundle rather than assuming it; and the copied file's placement and extension inside the consumer's own source tree is decided explicitly.
+Reopen trigger: if the packaging fixture cannot be made to pass through the pinned Wrangler path, this decision reopens against a-C1's generated mirror. That is a trigger, not a fallback to build now.
+
+**D3 — Four request kinds, including inline style.**
+`script-element`, `stylesheet-element`, `api-connection`, and `inline-style`. Evidence: b-C1, a-C3 as amended in slot A's rebuttal. The recovered module declares three; a three-kind model cannot express `style-src 'unsafe-inline'` as a requirement at all, only as an origin, so it would silently drop the one requirement the README already publishes.
+Consequence: README, wrapper, and gate all remain derived from the same requirement records with no hand-written exception.
+
+**D4 — The shipped requirement set is script origin, stylesheet origin, API origin, and `'unsafe-inline'`; no font requirement.**
+`https://lens.tamdoma.ai`, `https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev`, `https://tamdoma-lens-api-production.withered-silence-050f.workers.dev`, and `'unsafe-inline'` for inline style. Evidence: b-C1, the brief's scope lock authorizing the recovered stylesheet origin, `integrations/lens/config.yaml:auth.base_urls.prod` for the API origin, and a-C12's withdrawal of its "candidate pending confirmation" hold.
+Consequence: `'unsafe-inline'` governs inline `<style>` and style attributes only and cannot admit an external stylesheet, so the stylesheet origin must ship as a host source in its own right. Shipping only the inline-style allowance would reproduce the original incident exactly.
+
+**D5 — A page's policy is every occurrence, and every occurrence must admit every requirement.**
+Collect each comma-separated policy in each `Content-Security-Policy` header field plus each `<meta http-equiv="Content-Security-Policy">` policy, keyed by source and index. Evidence: a-C4, b-C2, b-C3.
+Consequence: multiple policies compose restrictively, so a permissive header plus a restrictive meta is a refusal, and diagnostics name which occurrence refused.
+
+**D6 — Preserve the recovered evaluator semantics exactly; they are the reviewed edge cases.**
+Directive-chain resolution taking the first present directive as governing, with `-elem` variants ahead of their base; host, scheme, port, and wildcard matching; `'strict-dynamic'` refusal scoped to the script request kind only; header-only `sandbox` handling; content-less CSP `<meta>` skipped rather than thrown on; typed `ReviewCspSyntaxError` for malformed policies. Evidence: a-C3, a-C9, a-C10, b-C3, and slot A's rebuttal narrowing a-C9 to script elements.
+Consequence: `'strict-dynamic'` in a governing script directive is refused, never certified — reconciliation cannot repair it, since the origin is already present and the policy returns byte-identical. A content-less meta is skipped in all three surfaces, because a throw inside an `HTMLRewriter` element handler errors the streamed review response over markup browsers ignore.
+
+**D7 — The wrapper reconciles additively across both carriers and adds nothing when there is no policy.**
+Extend the governing directive in place for every occurrence; drop `'none'` from the widened source list; materialize the base directive from `default-src` when `default-src` governs; leave a requirement whose chain is entirely absent untouched; add no header when the response carries no policy. Evidence: a-C5, b-C2.
+Consequence: every consumer source expression and every unrelated directive survives the transform, so the review still exercises the site's real posture for everything that is not review tooling. The relaxation is bounded to the review origins and is deliberate.
+
+**D8 — The gate asserts policy admission on the review-on path only, with a distinct halt.**
+Extend `probeReviewWidget` to collect occurrences and evaluate them when `expected === "present"`, halting `REVIEW_CSP_REFUSED` with the failing request kinds, refusing occurrences, governing directives, and required sources. Classify a refusal independently of placement validity. Evidence: a-C6, a-C11, b-C4.
+Consequence: `REVIEW_WIDGET_PROBE_FAILED` keeps its meaning (placement and transport); a page that fails placement *and* serves `default-src 'none'` still reports the policy refusal instead of discarding the observed policies.
+
+**D9 — Probe evidence is a schema change, and the failure path must carry the diagnostic.**
+Extend `$defs.reviewWidgetProbe`, bump the pinned `_schema_version`, and persist `error.context` through `writeFailure`. Evidence: a-C7, conceded by b-C4's rebuttal.
+Consequence: every envelope in `deploy-log.schema.json` pins `"_schema_version": { "const": "2.0.0" }` beside `"additionalProperties": false`, so added evidence fields without the bump are a schema-refused write. And `writeFailure` currently builds `DeployError` from `error.context.build_uuid` alone, discarding the rest — confirmed live — so without this the entire `REVIEW_CSP_REFUSED` payload is lost before it reaches `deploy-error.json`, on exactly the path that needs it.
+
+**D10 — The published contract is generated from the module and drift-tested.**
+Rewrite `integrations/lens/README.md` `## CSP Requirements` from the four requirement records and assert the published block against the module in a test. Evidence: a-C8, b-C5.
+Consequence: the README's current singular `<widget-origin>` placeholder and its `style-src 'unsafe-inline'`-only requirement are replaced. The existing strict-CSP limitation is not deleted but restated honestly: a policy carrying `'strict-dynamic'` in a governing script directive, a blocking header `sandbox`, or malformed CSP is refused by the gate rather than weakened by the wrapper.
+
+**D11 — The connector probe stays out of scope as a named deferral.**
+`.claude/skills/dev-lens-connector/subroutines/connectors/open-site-round.md` step 3 is the same presence-only assertion at the round-opening layer. Evidence: a-C3's scope fence, `planning/plan.md` `## Doc/Code Tensions`.
+Consequence: named in `## Constraints` as deferred, not silently skipped.
+
+## Ground First
+
+- [ ] `integrations/lens/review-csp-contract.ts` at commit `0161cd84` — the module being restored. Read it whole; it is the source of the request kinds, directive chains, parser, host-source matcher, `evaluate`, `evaluatePolicyOccurrences`, `headerSandboxAllowsScripts`, and `ReviewCspSyntaxError`.
+- [ ] `.claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs` at commit `0161cd84` — the source of `reconcilePolicy`, `widenedSources`, `replaceDirectiveSources`, `appendDirective`, `parsePolicyList`, and `reconcileMetaPolicy`. This logic moves into the canonical module under D1/D2 instead of being copied again.
+- [ ] `.claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs` (live, 34 lines) — the current zero-import wrapper being replaced. Note `new Response(html, response)` and the exactly-once injection handlers that must survive.
+- [ ] `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` — `installReviewWrapper`, `assertReviewWrapperMatchesKit`, `reviewWrapperPath`, `reviewWrapperRelativePath`, `wranglerReviewConfigFromProject`, `assertReviewConfig`, `inspectReviewScripts`, `reviewProbeValid`, `probeReviewWidget`, `writeFailure`. These are the edited symbols.
+- [ ] `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` at `0161cd84` — the reference implementation of the probe extension, `collectReviewCspOccurrences`, the `csp_proof` evidence shape, and the `REVIEW_CSP_REFUSED` halts.
+- [ ] `.claude/skills/dev-cf-workers-deploy/scripts/libraries/contracts.ts` — `ReviewDeployEvidence`, and its `0161cd84` counterpart plus `test/review-evidence-types.ts`.
+- [ ] `.claude/skills/dev-cf-workers-deploy/data/deploy-log.schema.json` — `$defs.reviewWidgetProbe` and every `_schema_version` const; `data/deploy-error.schema.json` for D9's context persistence.
+- [ ] `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts` — where `REVIEW_CSP_REFUSED` is registered.
+- [ ] `.claude/skills/dev-cf-workers-deploy/test/review-csp-cases.ts` at `0161cd84` — the shared case matrix to restore and extend.
+- [ ] `integrations/lens/README.md` `## CSP Requirements` and the strict-CSP limitation paragraph below it.
+- [ ] `.claude/docs/reference-index.md` Integration Docs section — the registration convention for a new `integrations/lens/` module.
+
+Line numbers cited anywhere in this brief are snapshot-relative to 2026-08-11. Live reality wins; report any difference rather than reconciling it silently.
+
+## Execution Checklist
+
+1. **Canonical contract module**
+   - [ ] Restore `integrations/lens/review-csp-contract.ts` from `0161cd84` with zero imports. Basis: D1. Verify: `bun run test:migrate-deploy-workers:typecheck` exits 0.
+   - [ ] Add the fourth request kind `inline-style` to `REVIEW_REQUEST_KINDS` and `REVIEW_CSP_REQUIREMENTS`, with required source `'unsafe-inline'` and chain `['style-src', 'default-src']`. The requirement record type must express a required *source expression*, not only a host origin, since `'unsafe-inline'` is a keyword source. Basis: D3, D4. Verify: `evaluate` on `style-src 'unsafe-inline'` returns `allowed: true` for `inline-style` and `allowed: false` for `stylesheet-element`.
+   - [ ] Move `reconcilePolicy` and its helpers (`widenedSources`, `replaceDirectiveSources`, `appendDirective`, `parseDirectives`) out of the `0161cd84` kit worker and into this module as exported pure functions, extended to the four requirement records. Basis: D1, D2, D7. Verify: a repository search finds no reconciliation logic and no origin literal outside this module, its generated README block, and test fixtures.
+   - [ ] Confirm the recovered semantics survive the reshape unchanged: `-elem` precedence, host/scheme/port/wildcard matching, `'strict-dynamic'` refusal on `script-element` only, header-only `sandbox`, `ReviewCspSyntaxError` on control characters, malformed directive names, malformed host sources, out-of-range ports, and empty policies in a list. Basis: D6. Verify: the restored case matrix passes with no case weakened.
+   - [ ] Register the module in `.claude/docs/reference-index.md` following the existing Integration Docs row convention. Basis: D1. Verify: `bun run docs:audit-drift` exits 0.
+2. **Two-file delivery and integrity**
+   - [ ] Decide and record the copied contract's filename and extension at the consumer, then implement it. The copy lands under `config.worker.root_directory` beside the wrapper — inside the consumer's Astro source graph — so the choice determines whether the consumer's own typecheck, lint, and `astro build` pick it up. Basis: D2. Verify: the fixture project builds with the copied file present and its own build output is unchanged.
+   - [ ] Extend `installReviewWrapper` to copy both kit-owned files, and `assertReviewWrapperMatchesKit` (or a sibling assertion) to byte-check both, so a wrapper verified without its contract is impossible. Basis: D2. Verify: a test tampering with only the copied contract halts `REVIEW_WRAPPER_MISMATCH`.
+   - [ ] Extend `assertReviewConfig` / `assertRenderedReviewConfig` coverage if `main` resolution or the affected-files evidence needs the second path. Basis: D2. Verify: `review_deploy` evidence lists both installed files.
+   - [ ] Add a packaging fixture that builds the copied two-file worker through the pinned Wrangler path in `data/wrangler-version.txt` and asserts the contract's symbols are present in the bundle. Basis: D2. Verify: the fixture fails if the import is removed or unresolvable; a failure that cannot be made to pass reopens D2 against a-C1's generated mirror.
+3. **Wrapper reconciliation**
+   - [ ] Rewrite `kit/lens-review-worker.mjs` to import the copied contract and reconcile every header policy and every CSP `<meta>` policy, preserving the current non-HTML pass-through, the exactly-once removal-then-append injection, and `new Response(html, response)`. Basis: D2, D7. Verify: `bun run test:cf-workers-deploy`.
+   - [ ] Reconciliation rules, each independently checkable: widen the governing directive in place; drop `'none'` from the widened list; append a base directive materialized from `default-src` when `default-src` governs; leave a requirement whose whole chain is absent untouched; skip a `<meta http-equiv>` with no `content`; add no header when none was served. Basis: D6, D7. Verify: one fixture per rule.
+   - [ ] Fixtures for value preservation: an unrelated consumer directive survives byte-identical, duplicate sources are not multiplied, an unknown directive is untouched, and a second pass over an already-reconciled policy is a no-op. Basis: D7. Verify: `bun run test:cf-workers-deploy`.
+4. **Deploy gate and evidence**
+   - [ ] Import the canonical module in `deploy-core.ts` and collect occurrences from the served header field plus the document's CSP metas. Basis: D1, D5. Verify: a mixed header-and-meta fixture yields occurrences keyed by source and index.
+   - [ ] Assert admission when `expected === "present"` only; leave the `"absent"` go-live path and review-off behavior untouched. Basis: D8. Verify: the existing `"absent"` probe tests pass unchanged.
+   - [ ] Halt `REVIEW_CSP_REFUSED` with the failing request kinds, the refusing occurrences, their governing directives, and the required sources — registered in `halt-codes.ts` and distinct from `REVIEW_WIDGET_PROBE_FAILED`. Basis: D8. Verify: an injection-correct page missing the stylesheet origin fails and its message names that origin and directive.
+   - [ ] Classify a policy refusal independently of placement validity. Basis: D8. Verify: a fixture with missing scripts *and* `default-src 'none'` reports the refusal with its policies retained, not `REVIEW_WIDGET_PROBE_FAILED`.
+   - [ ] Extend `ReviewDeployEvidence.widget_probe` and `$defs.reviewWidgetProbe` with the observed policies and per-occurrence verdicts, and bump every affected `_schema_version` const. Basis: D9. Verify: `bun run test:cf-workers-deploy` schema assertions pass; reverting only the bump fails them.
+   - [ ] Persist `error.context` through `writeFailure` into `deploy-error.json`, extending `deploy-error.schema.json` to admit it. Basis: D9. Verify: a `REVIEW_CSP_REFUSED` run's error artifact contains the failing verdicts and observed policies.
+5. **Published contract**
+   - [ ] Rewrite `integrations/lens/README.md` `## CSP Requirements` from the four requirement records: script element, stylesheet element, API connection, and inline style, each naming its directive and required source. Basis: D3, D4, D10. Verify: the rendered block matches the module's output exactly.
+   - [ ] Restate the strict-CSP limitation as gate-refusal semantics: `'strict-dynamic'` in a governing script directive, a blocking header `sandbox`, and malformed CSP are refused by the gate, not weakened by the wrapper. Do not claim browser rendering or any font requirement is proven. Basis: D6, D10. Verify: the section states the refusal cases and names no `font-src`.
+   - [ ] Wire the README-versus-module drift assertion into the test suite reached by `framework:verify`. Basis: D10. Verify: editing the module without re-rendering the README fails.
+   - [ ] Update `.claude/skills/dev-cf-workers-deploy/subroutines/phases/review-deploy.md` and the `.claude/docs/reference-index.md` wrapper row to describe policy reconciliation and policy-aware probing. Basis: D8, D10. Verify: `bun run docs:audit-drift` exits 0.
+6. **Regression and scope closure**
+   - [ ] Preservation: non-HTML pass-through, exactly-once injection, `"absent"` go-live semantics, kit byte-equality enforcement, and every currently passing `deploy-core.test.ts` case behave as before. Basis: D2, D7, D8. Verify: `bun run test:cf-workers-deploy` with no existing case modified to accommodate the change.
+   - [ ] Confirm the diff introduces no guessed `font-src`, no consumer policy edit, no browser dependency, no runtime origin fetch, no per-project origin config, and no destructive edit that removes `'strict-dynamic'` or `sandbox` from a consumer policy. Basis: `## Non-Goals`, D7. Verify: inspect the final diff and search for each excluded construct.
+   - [ ] Record the `open-site-round.md` step 3 connector probe as a deferral in this brief's constraints; do not modify it. Basis: D11. Verify: the file is unchanged in the diff.
+
+## Constraints
+
+- The canonical module stays import-free. Any dependency added to it breaks the copy-and-import delivery in D2.
+- Reconciliation is additive only. Never remove or replace a consumer source expression, never touch a requirement whose entire directive chain is absent, and never add a policy header where none was served.
+- The relaxation the wrapper performs is bounded to the review origins and is deliberately given up ground: for those origins the review no longer exercises the consumer's real posture. Say so in the README rather than leaving it implicit.
+- Do not modify the review-off (`"absent"`) probe, non-HTML pass-through, or exactly-once injection semantics.
+- Deferred, with no owning issue opened here: the connector probe at `.claude/skills/dev-lens-connector/subroutines/connectors/open-site-round.md` step 3, which repeats the presence-only assertion at the round-opening layer (D11).
+- Deferred by the brief: a browser-based render probe, and any direct audit of the Lens widget runtime.
+- Quality constraints applicable to the changed TypeScript surfaces (`advisory-quality-standards.md` Tier 1): cyclomatic complexity at most 10 per changed function, function bodies at most 50 physical lines, at most 3 declared parameters, duplicate-line density under 3% on changed lines with zero re-inlined single-source constants, and zero new unused exports. The evaluator and reconciler are the functions most at risk of breaching these — encode the directive chains and requirement records as data rather than branching.
+- Quality constraints applicable to the changed Markdown surfaces (Tier 2, Agent Markdown): one H1, no skipped heading levels, no bold used as a heading, and byte-for-byte preservation of machine-parsed text, identifiers, paths, and test assertions unless this brief changes them explicitly.
+
+## Verification
+
+- `bun run test:cf-workers-deploy` — the targeted suite; must exit 0.
+- `bun run test:migrate-deploy-workers:typecheck` — typechecks `deploy-core.ts` and its imports; must exit 0.
+- `bun run docs:audit-drift` — reference-index drift; must exit 0.
+- `bun run framework:verify` — the full quality gate; must exit 0.
+- Walk-through: build the fixture consumer project with review mode on and a served policy of `default-src 'self'; script-src 'self' https://lens.tamdoma.ai; style-src 'self' 'unsafe-inline'`. Expected observable result: the wrapper's response carries `style-src` extended with the stylesheet origin and `connect-src` materialized from `default-src` with the API origin, every original source expression intact, and the probe records all four request kinds allowed across every occurrence.
+- Walk-through: the same page served with `script-src 'strict-dynamic' 'nonce-abc' https://lens.tamdoma.ai`. Expected observable result: the policy comes back byte-identical, the probe halts `REVIEW_CSP_REFUSED` naming `script-element` and `script-src`, and `deploy-error.json` contains the failing verdicts and the observed policies.
+
+## Acceptance Criteria
+
+- A consumer page with a restrictive policy naming none of the review tooling's origins runs the review widget, with no change to the consumer's own shipped policy.
+- The consumer's original policy values survive the transformation intact; a requirement whose directive chain is entirely absent leaves the policy unmodified.
+- A page serving no CSP header at all is passed through with no policy header added.
+- The published README contract enumerates all four requirements and their directives, is generated from the module, and is drift-tested against it.
+- The review-mode gate fails when the injected tooling is present but the served policy does not admit every requirement, naming the specific missing source and directive, and that diagnostic survives into `deploy-error.json`.
+- The wrapper and the deploy gate read the same module. No origin literal and no reconciliation logic exists in more than one place.
+
+## Done Means
+
+All four verification commands exit 0; both walk-throughs produce their stated observable results; the packaging fixture proves the copied two-file worker bundles through the pinned Wrangler path; and a search of the final diff finds every locked literal only in the canonical module, its generated README block, `integrations/lens/config.yaml`, and test fixtures.
+
+## Risks And Open Questions
+
+- **The bundle assumption is the load-bearing one.** Nothing in `kit/` imports anything today, so "Wrangler bundles a sibling import from the copied wrapper" has no precedent in this repository. The packaging fixture in checklist item 2.4 exists to convert that assumption into evidence before the rest of the delivery rests on it. Build it early.
+- **The copied contract lands in the consumer's source tree.** `reviewWrapperPath` joins `config.worker.root_directory`, so the file sits where the consumer's own tooling can see it. Neither position resolved the extension and placement question; checklist item 2.1 decides it during execution.
+- **Regenerating the kit files changes bytes here, so every already-deployed consumer's installed wrapper stops matching.** `installReviewWrapper` copies unconditionally before asserting, so the halt should not fire on a normal deploy — but that is an inference from control flow and item 2.2 should cover it with its own fixture rather than trust it.
+- **The prior cycle reached `C-ready` and still had defects found at review, all in evaluator edge semantics rather than structure.** The risk concentrates in the same place here. The recovered code already encodes those fixes; the failure mode is losing them during the reshape, which is what checklist item 1.4 guards.
+- **`0161cd84` is eight months old and its `.workers.dev` hostnames are recovered rather than re-observed.** The operator's scope lock authorizes them as planning input. If the Lens deployment has since moved, the gate will report the refusal against a real deployed page — which is this issue's verification loop working as designed, not a silent failure.
+
+## Grounding Anchors
+
+- `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` - install, integrity, Wrangler config, probe, and failure-artifact behavior the change edits
+- `.claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs` - the shipped wrapper and its current zero-import, header-passthrough shape
+- `.claude/skills/dev-cf-workers-deploy/data/deploy-log.schema.json` - pinned evidence schema versions and `$defs.reviewWidgetProbe`
+- `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` - the targeted suite every verification item runs
+- `integrations/lens/README.md` - the published embed CSP contract being republished
+- `integrations/lens/config.yaml` - `auth.base_urls.prod`, the live evidence for the API origin
+- `integrations/lens/CSP-REMEDIATION.md` - the upstream delivery change that invalidated the published contract
+- `.claude/docs/reference-index.md` - registration convention for a new `integrations/lens/` module
+- `package.json` - the four verification commands
+- `0161cd84:integrations/lens/review-csp-contract.ts` - the authorized recovered contract module
+- `0161cd84:.claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs` - the authorized recovered reconciliation transform
+
+## Doc/Code Tensions
+
+- **Published embed contract vs shipped runtime (diverged).** `integrations/lens/README.md` `## CSP Requirements` publishes a singular `<widget-origin>` in `script-src` plus `style-src 'unsafe-inline'`, and names no other directive. The runtime exercises three origins, and `'unsafe-inline'` cannot admit the external stylesheet the runtime fetches. D3, D4, and D10 close this.
+- **Wrapper's indexed responsibility vs its implied obligation (diverged).** The reference index describes the wrapper as non-HTML pass-through plus exactly-once injection and is silent on response policy headers; the live wrapper contains no header read or write of any kind. D7 and checklist item 5.4 close this.
+- **Gate semantics (diverged).** `deploy-core.ts:inspectReviewScripts` and `:probeReviewWidget` assert counts and placement only, and `deploy-core.ts` contains no occurrence of `csp` or `content-security` in any form. D8 closes this.
+- **`writeFailure` vs its structured-context contract (confirmed diverged, this pass).** `deploy-core.ts:writeFailure` builds `DeployError` from `error.context.build_uuid` alone and discards the rest of `error.context`, so a halt's diagnostic payload never reaches `deploy-error.json`. D9 closes this.
+- **Recovered artifacts vs their prior review findings (resolved).** Read live at `0161cd84`, the strict-dynamic refusal scoped to `script-element`, the content-less-meta skip, and placement-independent refusal classification are all already present. The prior cycle's three review findings were fixed before that commit; this issue preserves those fixes rather than re-deriving them.
+- **Recovered artifacts vs the single-source requirement (diverged).** At `0161cd84` the kit worker hardcodes its own three origins and its own `reconcilePolicy` alongside the canonical module, which is the drift mechanism this issue exists to remove. D1 and D2 close this and it is the substantive new work in this cycle.
+
+## Review Addendum
+
+No review cycle has run against this brief yet.
 
 ## Addendum Log
 
 - 2026-08-11 — Seeded during portable seed import.
+- 2026-08-11 — Unified escalation gate classified `not-required`: each slot's retained forks were conceded by the peer in the same concurrent rebuttal round, leaving no decision-level disagreement. Fork F1 (delivery: copied import vs generated mirror) resolved to b-C1 by a-C1's withdrawal; F2 (three vs four request kinds) resolved to b-C1 by a-C3's amendment; F3 (stylesheet origin shipped vs held) resolved to b-C1 by a-C12's withdrawal; F4/F5/F6 (schema versioning, content-less meta, refusal classification) resolved to a-C7/a-C10/a-C11 by b-C4's and b-C2's concessions.
+- 2026-08-11 — Unified combined synthesis written as D1-D11. Recovered artifacts at `0161cd84` read live during the synthesis: they already carry the prior cycle's three review fixes, which downgraded a-C9/a-C10/a-C11 from defects to preserve-on-reshape constraints, and they do not solve the source-of-truth split, which D1/D2 identify as this cycle's substantive new work.
