@@ -188,8 +188,27 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 - Measurement coverage: the analyzer-backed dimensions (DRY, dependency shape, dead code) have no attached report because `duplication`, `architecture`, and `dead-code` reference absent root configs (`jscpd.json`, `dependency-cruiser.config.cjs`, `knip.json`) and target `issues/.scripts herdr skills/*` rather than `.claude/**`. Hand sweep over the changed surface found zero new unused exports, files, or dependencies, no clone family, and the two changed Agent Markdown files each keep one H1 with no skipped heading levels.
 - Residual risk, not a finding: `parseSiteSlug` refuses empty, whitespace-only, and separator-bearing slugs as D2 requires, but a literal `..` slug passes the guard and normalizes to the parent deliverables directory. The slug is the normalized `site.slug` from `integrations/seo-spider/commands/pull.ts`, and the outcome is a no-op on an existing directory, so no hardening is required by the contract.
 
+### Review - B
+
+- Checked by slot: B
+- Last review date: 2026-08-11
+- Merge readiness: merge-ready, awaiting peer verdict
+- Summary: Full-change review of `2e8d13b9..37c24a36` against D1-D11 found no required fixes. Reproduced V-15's `bun run framework:verify` and the targeted V-01 commands (exit 0), plus `hooks:typecheck` and an isolated rerun of `hooks:verify` (exit 0); relied on no stale entry. The initially concurrent `hooks:verify` run was invalidated by cross-command `.temp` interference and was not used.
+
+#### Fix Checklist
+
+None.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-SIZE-01 — low — Function size — the honest-flow test callback in `.claude/hooks/tests/test-blueprint-output-declarations.ts` is 98 physical lines against the 50-line advisory threshold. The smallest remedy is extracting fixture staging and handoff construction, but that would add single-use helpers to a linear proof, so no promotion is recommended.
+- Measurement coverage: `duplication`, `architecture`, and `dead-code` could not measure the changed `.claude/**` surface because their root configuration files are absent; `quality` also targets repository paths absent from this checkout. A hand sweep found no new unused export, dependency, or duplicated implementation path, and the changed Agent Markdown retains valid heading structure.
+
 ## Addendum Log
 
+- 2026-08-11: Review - B, full-change mode, merge-ready awaiting verdict write: 0 required fixes; 2 advisory lines, highest severity low; reproduced V-15's full gate, V-01's targeted commands, `hooks:typecheck`, and an isolated `hooks:verify` (all exit 0), relied on no stale entry; analyzer-backed advisory dimensions were unavailable because their configured roots/config files are absent.
 - 2026-08-11: Review - A, broad re-review (trigger: no recorded verdict for the cycle), merge-ready awaiting peer verdict: 0 required fixes, both cycle-1 items verified repaired; 3 advisory lines, highest severity low; analyzer-backed advisory dimensions unmeasurable in this repository; reproduced V-15's `bun run framework:verify` (exit 0) and V-01's targeted commands, relied on no stale entry. Cycle 1 and the older log lines moved to `implementation/history.md`. Phase written `C-fix -> C-ready`; verdict recorded through `status-verdict`.
 - 2026-08-11: Repair pass moved the technical SEO crawl fixture index row into `## Hooks` and resolved the final execution checkbox with direct consumer evidence for the exported resolver.
 - 2026-08-11: Review - A, full-change mode, not yet merge-ready: 2 required fixes (reference-index row placement, one unresolved checklist box); 2 advisory items, highest severity low; analyzer-backed advisory dimensions unmeasurable in this repository; reused V-11 and reproduced V-01's targeted commands plus `framework:verify`. Phase written `C-ready -> C-fix`, run status `repair.execute`; the slot-A `not-yet-merge-ready` verdict could not be recorded because `status-verdict` requires `next_step: check.review` while the skill's own output order writes `status-write` first, and no legal path returns the token without fabricating a repair record.
