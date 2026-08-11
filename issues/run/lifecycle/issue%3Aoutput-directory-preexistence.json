@@ -37,5 +37,9 @@
       "pane_id": "wJ:p1F",
       "agent_id": "output-dir-pre-b"
     }
-  ]
+  ],
+  "terminal_proof": {
+    "kind": "merged-commit",
+    "commit": "a642aa8e84fd28318014cc01bf1800af00cbcde5"
+  }
 }
