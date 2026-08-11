@@ -55,43 +55,43 @@ D12 — The executable gate is `test:cf-workers-deploy`, `test:migrate-deploy-wo
 
 ## Ground First
 
-- [ ] `.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts` — the whole module. `RepoProvisionPolicy` is the union idiom to copy; `resolveGithubToken`, `defaultGit`, `requireGit`, `authenticatedRemote`, `firstRemoteTip`, `commitExactFiles`, `verifyRemoteProductionCommit`, `pushProductionBranch`, and `provisionRepository` are all touched or read.
-- [ ] `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` — `runReviewDeploy`, `expectedReviewCommit`, `turnReviewModeOff`, `persistReviewOffSource`, and the two dependency-injection blocks that type `commitExactFiles`/`pushProductionBranch`/`verifyRemoteProductionCommit`. Line references in this brief are snapshot-relative; live reality wins and the difference is reported.
-- [ ] `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts` — the closed `HALT_CODES` list, to confirm `GITHUB_PUSH_FAILED` is used rather than a new member added.
-- [ ] `.claude/skills/_shared/libraries/secret-env/index.ts` — `readSecret`, `registerSecret`, `redact` semantics, specifically that `readSecret` returns not-ok for an empty value.
-- [ ] `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` — the existing fake `GitCommandRunner` wiring and the test being replaced, so new cases match local convention.
-- [ ] `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts` — read only, to confirm nothing in this change reaches it.
-- [ ] `.claude/skills/dev-cf-workers-deploy/SKILL.md` and `kit/quickref.md` — the sentences that state the token's scope.
+- [x] `.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts` — the whole module. `RepoProvisionPolicy` is the union idiom to copy; `resolveGithubToken`, `defaultGit`, `requireGit`, `authenticatedRemote`, `firstRemoteTip`, `commitExactFiles`, `verifyRemoteProductionCommit`, `pushProductionBranch`, and `provisionRepository` are all touched or read.
+- [x] `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts` — `runReviewDeploy`, `expectedReviewCommit`, `turnReviewModeOff`, `persistReviewOffSource`, and the two dependency-injection blocks that type `commitExactFiles`/`pushProductionBranch`/`verifyRemoteProductionCommit`. Line references in this brief are snapshot-relative; live reality wins and the difference is reported.
+- [x] `.claude/skills/dev-cf-workers-deploy/scripts/libraries/halt-codes.ts` — the closed `HALT_CODES` list, to confirm `GITHUB_PUSH_FAILED` is used rather than a new member added.
+- [x] `.claude/skills/_shared/libraries/secret-env/index.ts` — `readSecret`, `registerSecret`, `redact` semantics, specifically that `readSecret` returns not-ok for an empty value.
+- [x] `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts` — the existing fake `GitCommandRunner` wiring and the test being replaced, so new cases match local convention.
+- [x] `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts` — read only, to confirm nothing in this change reaches it.
+- [x] `.claude/skills/dev-cf-workers-deploy/SKILL.md` and `kit/quickref.md` — the sentences that state the token's scope.
 
 ## Execution Checklist
 
 1. Transport authority type and resolver
-   - [ ] Add `export type TransportRemote = { mode: "configured"; name: string } | { mode: "token"; url: string }` to `repo-provision.ts`, beside `RepoProvisionPolicy`. Basis: D2. Verify: `bun run test:migrate-deploy-workers:typecheck`.
-   - [ ] Add `export const resolveTransportRemote` taking one object parameter `{ account, owner, name, project_root, git }` and returning `Promise<TransportRemote>`. Basis: D2, D3. Verify: same typecheck plus the branch tests below.
-   - [ ] Identity step: run `git remote get-url origin` through the injected runner without halting on non-zero exit; parse host, owner, and repository name tolerating a trailing `.git`; treat a non-zero exit, empty output, or any component mismatch against `owner`/`name` as "not configured". Basis: D3. Verify: a test whose fake origin names a different repository does not return `mode: "configured"`.
-   - [ ] Liveness step: only when identity matches, run `git ls-remote --heads origin <production_branch>`; a zero exit returns `{ mode: "configured", name: "origin" }`. Basis: D3. Verify: a test whose fake `ls-remote` exits zero reaches the configured branch and never reads the token.
-   - [ ] Token step: when identity or liveness fails, read `account.github_token_env` through `readSecret` directly and return `{ mode: "token", url: authenticatedRemote(owner, name, token) }` when it is ok. Never call `resolveGithubToken`. Basis: D3, D5. Verify: a test with `github_token_env` declared and the variable unset raises no `MISSING_ENV`.
-   - [ ] Halt step: when neither route resolves, `halt("GITHUB_PUSH_FAILED", …, provisionPhase, …)` with a message naming push and remote-read access to `<owner>/<name>` and both supply routes (the environment credential helper or interactive login, and `github_token_env`), and context carrying the attempted mode plus `redact`-sanitized stderr. Basis: D4. Verify: a both-routes-fail test asserts the halt code and all three substrings, and asserts no raw token appears in the message or context.
-   - [ ] Leave `resolveGithubToken` byte-identical. Basis: D1. Verify: `git --no-pager diff` shows no change inside that function body.
+   - [x] Add `export type TransportRemote = { mode: "configured"; name: string } | { mode: "token"; url: string }` to `repo-provision.ts`, beside `RepoProvisionPolicy`. Basis: D2. Verify: `bun run test:migrate-deploy-workers:typecheck`.
+   - [x] Add `export const resolveTransportRemote` taking one object parameter `{ account, owner, name, project_root, git }` and returning `Promise<TransportRemote>`. Basis: D2, D3. Verify: same typecheck plus the branch tests below.
+   - [x] Identity step: run `git remote get-url origin` through the injected runner without halting on non-zero exit; parse host, owner, and repository name tolerating a trailing `.git`; treat a non-zero exit, empty output, or any component mismatch against `owner`/`name` as "not configured". Basis: D3. Verify: a test whose fake origin names a different repository does not return `mode: "configured"`.
+   - [x] Liveness step: only when identity matches, run `git ls-remote --heads origin <production_branch>`; a zero exit returns `{ mode: "configured", name: "origin" }`. Basis: D3. Verify: a test whose fake `ls-remote` exits zero reaches the configured branch and never reads the token.
+   - [x] Token step: when identity or liveness fails, read `account.github_token_env` through `readSecret` directly and return `{ mode: "token", url: authenticatedRemote(owner, name, token) }` when it is ok. Never call `resolveGithubToken`. Basis: D3, D5. Verify: a test with `github_token_env` declared and the variable unset raises no `MISSING_ENV`.
+   - [x] Halt step: when neither route resolves, `halt("GITHUB_PUSH_FAILED", …, provisionPhase, …)` with a message naming push and remote-read access to `<owner>/<name>` and both supply routes (the environment credential helper or interactive login, and `github_token_env`), and context carrying the attempted mode plus `redact`-sanitized stderr. Basis: D4. Verify: a both-routes-fail test asserts the halt code and all three substrings, and asserts no raw token appears in the message or context.
+   - [x] Leave `resolveGithubToken` byte-identical. Basis: D1. Verify: `git --no-pager diff` shows no change inside that function body.
 
 2. Thread the type through transport
-   - [ ] Change `PushProductionBranchInput.github_token: string` to `remote: TransportRemote`, and make the same substitution on `verifyRemoteProductionCommit`'s input type. Basis: D6. Verify: `bun run test:migrate-deploy-workers:typecheck`.
-   - [ ] In both helpers, derive the git remote argument from `remote`: the remote name for `mode: "configured"`, the URL for `mode: "token"`. Basis: D6. Verify: a configured-mode test asserts no git argument contains `x-access-token`.
-   - [ ] Move `registerSecret` into the token branch of both helpers so it runs when and only when a real token is in hand. Basis: D6. Verify: a token-mode test asserts `redact` still masks the token in captured stderr; a configured-mode test asserts no secret is registered.
-   - [ ] Preserve `firstRemoteTip` comparison semantics unchanged in both helpers, now evaluated against the selected remote. Basis: D6. Verify: the regression sub-checklist below.
-   - [ ] In `provisionRepository`, call `resolveTransportRemote` for each of its `pushProductionBranch` calls instead of wrapping its API token unconditionally; leave its exported signature and its `createGithubRestClient` token requirement alone. Basis: D7, D10. Verify: a provisioning test with a matching, authenticating fake `origin` asserts the push used `origin` despite an API token being present.
+   - [x] Change `PushProductionBranchInput.github_token: string` to `remote: TransportRemote`, and make the same substitution on `verifyRemoteProductionCommit`'s input type. Basis: D6. Verify: `bun run test:migrate-deploy-workers:typecheck`.
+   - [x] In both helpers, derive the git remote argument from `remote`: the remote name for `mode: "configured"`, the URL for `mode: "token"`. Basis: D6. Verify: a configured-mode test asserts no git argument contains `x-access-token`.
+   - [x] Move `registerSecret` into the token branch of both helpers so it runs when and only when a real token is in hand. Basis: D6. Verify: a token-mode test asserts `redact` still masks the token in captured stderr; a configured-mode test asserts no secret is registered.
+   - [x] Preserve `firstRemoteTip` comparison semantics unchanged in both helpers, now evaluated against the selected remote. Basis: D6. Verify: the regression sub-checklist below.
+   - [x] In `provisionRepository`, call `resolveTransportRemote` for each of its `pushProductionBranch` calls instead of wrapping its API token unconditionally; leave its exported signature and its `createGithubRestClient` token requirement alone. Basis: D7, D10. Verify: a provisioning test with a matching, authenticating fake `origin` asserts the push used `origin` despite an API token being present.
 
 3. Remove the transport-only demands
-   - [ ] In `runReviewDeploy`, call `resolveTransportRemote` directly after `resolveAccount` and above `writeYamlAtomic`, `writeFile`, and any commit; pass the result into `expectedReviewCommit`. Basis: D9. Verify: a halting-resolver test asserts the project config, the wrangler config, and the Git index and worktree are unchanged.
-   - [ ] In `expectedReviewCommit`, accept the resolved `TransportRemote` from the caller, delete the `resolveGithubToken` call and its `MISSING_ENV` halt, and pass the remote into `commitExactFiles`' successors `pushProductionBranch` and `verifyRemoteProductionCommit`. Basis: D8. Verify: a `review_deploy` test on a tokenless account reaches its build step.
-   - [ ] In `turnReviewModeOff`, replace `resolveGithubToken` with transport resolution and delete only the credential-absence `REVIEW_MODE_ACTIVE` halt; every other `REVIEW_MODE_ACTIVE` halt stays. Basis: D8. Verify: a go-live review-off test on a tokenless account reaches its proof step, and the existing review-mode-active refusals still fire.
-   - [ ] Change `persistReviewOffSource`'s `githubToken: string` field to carry `TransportRemote`, and resolve above its own commit and push sequence. Basis: D8, D9. Verify: typecheck plus the tokenless go-live test.
+   - [x] In `runReviewDeploy`, call `resolveTransportRemote` directly after `resolveAccount` and above `writeYamlAtomic`, `writeFile`, and any commit; pass the result into `expectedReviewCommit`. Basis: D9. Verify: a halting-resolver test asserts the project config, the wrangler config, and the Git index and worktree are unchanged.
+   - [x] In `expectedReviewCommit`, accept the resolved `TransportRemote` from the caller, delete the `resolveGithubToken` call and its `MISSING_ENV` halt, and pass the remote into `commitExactFiles`' successors `pushProductionBranch` and `verifyRemoteProductionCommit`. Basis: D8. Verify: a `review_deploy` test on a tokenless account reaches its build step.
+   - [x] In `turnReviewModeOff`, replace `resolveGithubToken` with transport resolution and delete only the credential-absence `REVIEW_MODE_ACTIVE` halt; every other `REVIEW_MODE_ACTIVE` halt stays. Basis: D8. Verify: a go-live review-off test on a tokenless account reaches its proof step, and the existing review-mode-active refusals still fire.
+   - [x] Change `persistReviewOffSource`'s `githubToken: string` field to carry `TransportRemote`, and resolve above its own commit and push sequence. Basis: D8, D9. Verify: typecheck plus the tokenless go-live test.
 
 4. Documentation and preservation
-   - [ ] Amend `SKILL.md` and `kit/quickref.md`: the account token authorizes GitHub REST and repository provisioning only; Git transport prefers the configured `origin` and uses the token solely as an override after ambient transport is unavailable; `review_deploy` and `go_live` never require it. Basis: D11. Verify: read both files; no remaining sentence implies a remote-touching action requires the token, and the field name in prose matches the schema.
-   - [ ] Replace the test `review_deploy rejects missing GitHub credentials before committing` with the five cases in `## Verification`. Basis: D11. Verify: `bun run test:cf-workers-deploy`.
-   - [ ] Preserve `github_token_env` in `data/deploy-accounts.schema.json`, `contracts.ts:DeployAccount`, and `data/deploy-accounts.example.yaml`. Basis: D1. Verify: `bun run validators:verify-secret-env-index`.
-   - [ ] Preserve the API refusal: `provisionRepository` still requires a real token for `createGithubRestClient`, and `dev-cf-workers-setup` is not edited. Basis: D10. Verify: `git diff --name-only` lists only paths under `.claude/skills/dev-cf-workers-deploy/`.
+   - [x] Amend `SKILL.md` and `kit/quickref.md`: the account token authorizes GitHub REST and repository provisioning only; Git transport prefers the configured `origin` and uses the token solely as an override after ambient transport is unavailable; `review_deploy` and `go_live` never require it. Basis: D11. Verify: read both files; no remaining sentence implies a remote-touching action requires the token, and the field name in prose matches the schema.
+   - [x] Replace the test `review_deploy rejects missing GitHub credentials before committing` with the five cases in `## Verification`. Basis: D11. Verify: `bun run test:cf-workers-deploy`.
+   - [x] Preserve `github_token_env` in `data/deploy-accounts.schema.json`, `contracts.ts:DeployAccount`, and `data/deploy-accounts.example.yaml`. Basis: D1. Verify: `bun run validators:verify-secret-env-index`.
+   - [x] Preserve the API refusal: `provisionRepository` still requires a real token for `createGithubRestClient`, and `dev-cf-workers-setup` is not edited. Basis: D10. Verify: `git diff --name-only` lists only paths under `.claude/skills/dev-cf-workers-deploy/`.
 
 ## Constraints
 
@@ -106,19 +106,19 @@ D12 — The executable gate is `test:cf-workers-deploy`, `test:migrate-deploy-wo
 
 Targeted suite, `bun run test:cf-workers-deploy`, covering five cases through the injected `GitCommandRunner`:
 
-- [ ] Matching `origin`, `ls-remote` succeeds, no token configured → configured mode; no git argument contains `x-access-token`; no secret registered. Basis: D3, D6.
-- [ ] Matching `origin`, `ls-remote` fails, token configured → token mode; the token is registered and redacted in captured stderr. Basis: D3, D4, D6.
-- [ ] Wrong or absent `origin`, token configured → token mode; the push targets the configured repository, not `origin`. Basis: D3.
-- [ ] Neither route available → `GITHUB_PUSH_FAILED` naming the authority and both supply routes; project config, wrangler config, Git index, and worktree byte-identical to their pre-run state. Basis: D4, D9.
-- [ ] Provisioning with an API token present and a matching authenticating `origin` → the push uses `origin`; the REST client still receives the token. Basis: D7, D10.
+- [x] Matching `origin`, `ls-remote` succeeds, no token configured → configured mode; no git argument contains `x-access-token`; no secret registered. Basis: D3, D6.
+- [x] Matching `origin`, `ls-remote` fails, token configured → token mode; the token is registered and redacted in captured stderr. Basis: D3, D4, D6.
+- [x] Wrong or absent `origin`, token configured → token mode; the push targets the configured repository, not `origin`. Basis: D3.
+- [x] Neither route available → `GITHUB_PUSH_FAILED` naming the authority and both supply routes; project config, wrangler config, Git index, and worktree byte-identical to their pre-run state. Basis: D4, D9.
+- [x] Provisioning with an API token present and a matching authenticating `origin` → the push uses `origin`; the REST client still receives the token. Basis: D7, D10.
 
 Regression sub-checklist:
 
-- [ ] Non-fast-forward refusal still fires under configured mode. Verify: fake git returns a diverged remote tip; assert `GITHUB_PUSH_FAILED` with the divergence message.
-- [ ] `REMOTE_COMMIT_MISMATCH` still fires under configured mode. Verify: fake `ls-remote` returns a tip other than the expected commit.
-- [ ] Dry-run short-circuits unchanged in both helpers. Verify: dry-run tests assert no git invocation.
-- [ ] Existing `REVIEW_MODE_ACTIVE` refusals unrelated to credentials still fire. Verify: the existing go-live review-mode tests remain green unmodified.
-- [ ] Repository resolve and create behavior unchanged. Verify: existing provisioning tests pass without assertion changes beyond remote selection.
+- [x] Non-fast-forward refusal still fires under configured mode. Verify: fake git returns a diverged remote tip; assert `GITHUB_PUSH_FAILED` with the divergence message.
+- [x] `REMOTE_COMMIT_MISMATCH` still fires under configured mode. Verify: fake `ls-remote` returns a tip other than the expected commit.
+- [x] Dry-run short-circuits unchanged in both helpers. Verify: dry-run tests assert no git invocation.
+- [x] Existing `REVIEW_MODE_ACTIVE` refusals unrelated to credentials still fire. Verify: the existing go-live review-mode tests remain green unmodified.
+- [x] Repository resolve and create behavior unchanged. Verify: existing provisioning tests pass without assertion changes beyond remote selection.
 
 Full gate: `bun run test:cf-workers-deploy && bun run test:migrate-deploy-workers:typecheck && bun run validators:verify-secret-env-index`. Basis: D12.
 
@@ -169,6 +169,13 @@ The full gate in `## Verification` passes, `git diff --name-only` lists only pat
 - `tsconfig.hooks.json` includes only `.claude/hooks/**/*.ts` and `.claude/workflow/**/*.ts`, and `package.json:hooks:verify:core` does not invoke `test:cf-workers-deploy`, so the `hooks:*` scripts type-check and test none of this skill despite being a common default verification reflex (diverged; D12 records the covering gate instead).
 - `.claude/docs/reference-index.md`'s row for `repo-provision.ts` matches live reality; no index drift (confirmed).
 - `.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:7` imports the deploy skill's schema and the shared registry sets `additionalProperties: false`, so the registry contract is cross-skill even though the file lives under one skill (confirmed).
+- `resolveTransportRemote` cannot perform the required branch-specific `ls-remote` probe from the originally enumerated `{ account, owner, name, project_root, git }` fields because `production_branch` is project configuration, not an account field; the live implementation therefore adds `production_branch` to the same object parameter. `provisionRepository` likewise has a resolved API token but no account registry entry, so the resolver's account view accepts that direct token solely for provisioning fallback while still preferring `origin` (reconciled; preserves D3, D7, D10 and the exported provisioning signature).
+
+### Quality Self-Check
+
+Assessed inventory: `.claude/skills/dev-cf-workers-deploy/scripts/libraries/repo-provision.ts`, `scripts/deploy-core.ts`, `test/deploy-core.test.ts`, `SKILL.md`, and `kit/quickref.md`. The change creates one shared resolver dependency from deploy review/go-live and repository provisioning, plus one shared remote-argument helper used by both push and verification; it creates no new file or dependency.
+
+Measurement: `bun run test:migrate-deploy-workers:typecheck` covered strict typing and all new exports have live consumers. A hand count over the changed production functions measured cyclomatic complexity at 6 or less (counting `if`, control-flow conditional expressions, and short-circuit conditions), maximum control-flow nesting at 2, function bodies at 31 physical lines or fewer, and one declared object parameter for `resolveTransportRemote`; all are within the Tier-1 thresholds of 10, 4, 50, and 3. The modified Agent Markdown remains below its applicable size bands. No measured advisory threshold was exceeded.
 
 ## Review Addendum
 
@@ -178,3 +185,4 @@ None yet.
 
 - 2026-08-11 - Scaffolded during portable seed import.
 - 2026-08-11 - Unified escalation gate classified `not-required`; combined synthesis written from `planning/a.md` and `planning/b.md` with twelve decisions and no surviving fork.
+- 2026-08-11 - Implementation reconciled the resolver's required production-branch/direct-provisioning inputs and recorded the measured quality self-check; no advisory findings were raised.

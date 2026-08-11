@@ -1,8 +1,10 @@
 protocol: completion-records/v5
-next_step: unified.synthesize
+next_step: check.review
 records:
   unified.position.a: complete
   unified.position.b: complete
   unified.rebuttal.a: complete
   unified.rebuttal.b: complete
   unified.escalation.classify: not-required
+  unified.synthesize: complete
+  implementation.execute: complete
