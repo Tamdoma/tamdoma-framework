@@ -479,15 +479,21 @@ const materializeArtifactAuthorityProject = async (projectRoot: string): Promise
 const materializeConsumerBuild = async (projectRoot: string): Promise<void> => {
   const astroBin = path.join(projectRoot, "node_modules", ".bin", "astro");
   await mkdir(path.dirname(astroBin), { recursive: true });
-  await mkdir(path.join(projectRoot, "src", "pages"), { recursive: true });
-  await writeFile(path.join(projectRoot, "src", "pages", "index.astro"), "<h1>Fixture site</h1>\n");
+  await mkdir(path.join(projectRoot, "src"), { recursive: true });
+  await writeFile(path.join(projectRoot, "src", "index.ts"), "export const fixtureSite = 'fixture';\n");
   await writeFile(astroBin, `#!/usr/bin/env bun
-import { mkdir, readFile, writeFile } from "fs/promises";
-await mkdir("dist", { recursive: true });
-await writeFile("dist/index.html", await readFile("src/pages/index.astro"));
+const result = await Bun.build({ entrypoints: ["src/index.ts"], outdir: "dist" });
+if (!result.success) process.exit(1);
 `);
   await chmod(astroBin, 0o755);
   await writeFile(`${astroBin}.cmd`, "@bun \"%~dp0\\astro\" %*\r\n");
+  await writeFile(path.join(projectRoot, "tsconfig.json"), JSON.stringify({
+    compilerOptions: { noEmit: true, strict: true },
+    include: ["*.ts", "src/**/*.ts"],
+  }));
+  await writeFile(path.join(projectRoot, "package.json"), JSON.stringify({
+    scripts: { build: "tsc && astro build" },
+  }));
 };
 
 const writeFixtureRegistry = async (registryPath: string): Promise<void> => {
@@ -1063,7 +1069,7 @@ test("prep review files leave the consumer build output unchanged", async () => 
 
   const before = build();
   expect(before.exitCode, before.stderr.toString()).toBe(0);
-  const outputBefore = await readFile(path.join(fixture.projectRoot, "dist", "index.html"));
+  const outputBefore = await readFile(path.join(fixture.projectRoot, "dist", "index.js"));
   await rm(path.join(fixture.projectRoot, "dist"), { recursive: true });
 
   await runPrep(fixture.prepHandoffPath);
@@ -1071,8 +1077,11 @@ test("prep review files leave the consumer build output unchanged", async () => 
   expect(existsSync(path.join(fixture.projectRoot, "review-csp-contract.ts"))).toBe(true);
   const after = build();
   expect(after.exitCode, after.stderr.toString()).toBe(0);
-  expect(await readFile(path.join(fixture.projectRoot, "dist", "index.html"))).toEqual(outputBefore);
-});
+  expect(await readFile(path.join(fixture.projectRoot, "dist", "index.js"))).toEqual(outputBefore);
+
+  await writeFile(path.join(fixture.projectRoot, "review-csp-contract.ts"), "const incompatible: string = 1;\n");
+  expect(build().exitCode).not.toBe(0);
+}, 15_000);
 
 test("pinned Wrangler bundles the copied review wrapper and CSP contract", async () => {
   const fixture = await createFixture("review-wrapper-bundle");
