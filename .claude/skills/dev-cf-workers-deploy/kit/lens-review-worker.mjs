@@ -1,11 +1,26 @@
-const RUNTIME_URL = 'https://lens.tamdoma.ai/widget-runtime.js';
-const WIDGET_URL = 'https://lens.tamdoma.ai/widget.js';
+import {
+  REVIEW_RUNTIME_URL as RUNTIME_URL,
+  REVIEW_WIDGET_URL as WIDGET_URL,
+  reconcilePolicy,
+  reconcilePolicyList
+} from './review-csp-contract.ts';
+
+export { RUNTIME_URL, WIDGET_URL, reconcilePolicy };
 
 const scriptTag = (src) => `<script src="${src}"></script>`;
 
 const removeScript = {
   element(element) {
     element.remove();
+  }
+};
+
+const reconcileMetaPolicy = {
+  element(element) {
+    if (element.getAttribute('http-equiv')?.toLowerCase() !== 'content-security-policy') return;
+    const content = element.getAttribute('content');
+    if (content === null) return;
+    element.setAttribute('content', reconcilePolicy(content));
   }
 };
 
@@ -16,9 +31,15 @@ export default {
     if (!contentType.toLowerCase().includes('text/html')) return response;
 
     const html = await response.text();
+    const reviewResponse = new Response(html, response);
+    const enforcedPolicyList = reviewResponse.headers.get('content-security-policy');
+    if (enforcedPolicyList !== null) {
+      reviewResponse.headers.set('content-security-policy', reconcilePolicyList(enforcedPolicyList));
+    }
     return new HTMLRewriter()
       .on(`script[src="${RUNTIME_URL}"]`, removeScript)
       .on(`script[src="${WIDGET_URL}"]`, removeScript)
+      .on('meta[http-equiv]', reconcileMetaPolicy)
       .on('head', {
         element(element) {
           element.append(scriptTag(RUNTIME_URL), { html: true });
@@ -29,6 +50,6 @@ export default {
           element.append(scriptTag(WIDGET_URL), { html: true });
         }
       })
-      .transform(new Response(html, response));
+      .transform(reviewResponse);
   }
 };

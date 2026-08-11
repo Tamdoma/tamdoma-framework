@@ -6,7 +6,7 @@
       "type": "object",
       "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "worker_name", "wrangler_config_path", "commit_sha", "remote_commit_verified", "build_uuid", "build_status", "static_config_proof", "workers_dev_url", "widget_probe", "iso_timestamp"],
       "properties": {
-        "_schema_version": { "const": "2.0.0" },
+        "_schema_version": { "const": "3.0.0" },
         "_deploy_run_id": { "type": "string" },
         "deploy_action": { "const": "review_off" },
         "dry_run": { "const": false },
@@ -26,7 +26,7 @@
           "additionalProperties": false
         },
         "workers_dev_url": { "type": "string" },
-        "widget_probe": { "$ref": "#/$defs/reviewWidgetProbe" },
+        "widget_probe": { "$ref": "#/$defs/reviewAbsentProbe" },
         "iso_timestamp": { "type": "string" }
       },
       "additionalProperties": false
@@ -35,7 +35,7 @@
       "type": "object",
       "required": ["_schema_version", "_deploy_run_id", "deploy_action", "dry_run", "worker_name", "wrangler_config_path", "wrapper_path", "affected_files", "commit_sha", "remote_commit_verified", "build_uuid", "build_status", "workers_dev_url", "widget_probe", "iso_timestamp"],
       "properties": {
-        "_schema_version": { "const": "2.0.0" },
+        "_schema_version": { "const": "3.0.0" },
         "_deploy_run_id": { "type": "string" },
         "deploy_action": { "const": "review_deploy" },
         "dry_run": { "type": "boolean" },
@@ -48,9 +48,16 @@
         "build_uuid": { "type": "string" },
         "build_status": { "type": "string" },
         "workers_dev_url": { "type": "string" },
-        "widget_probe": { "$ref": "#/$defs/reviewWidgetProbe" },
+        "widget_probe": {},
         "iso_timestamp": { "type": "string" }
       },
+      "allOf": [
+        {
+          "if": { "properties": { "dry_run": { "const": true } }, "required": ["dry_run"] },
+          "then": { "properties": { "widget_probe": { "$ref": "#/$defs/dryRunReviewProbe" } } },
+          "else": { "properties": { "widget_probe": { "$ref": "#/$defs/verifiedReviewProbe" } } }
+        }
+      ],
       "additionalProperties": false
     },
     {
@@ -133,18 +140,149 @@
     }
   ],
   "$defs": {
-    "reviewWidgetProbe": {
+    "verifiedReviewProbe": {
       "type": "object",
-      "required": ["status_code", "content_type", "runtime_count", "widget_count", "runtime_in_head", "widget_in_body"],
+      "required": ["status_code", "content_type", "runtime_count", "widget_count", "runtime_in_head", "widget_in_body", "csp_proof"],
       "properties": {
         "status_code": { "type": "integer" },
         "content_type": { "type": "string" },
         "runtime_count": { "type": "integer" },
         "widget_count": { "type": "integer" },
         "runtime_in_head": { "type": "boolean" },
-        "widget_in_body": { "type": "boolean" }
+        "widget_in_body": { "type": "boolean" },
+        "csp_proof": { "$ref": "#/$defs/verifiedReviewProof" }
       },
       "additionalProperties": false
+    },
+    "dryRunReviewProbe": {
+      "type": "object",
+      "required": ["status_code", "content_type", "runtime_count", "widget_count", "runtime_in_head", "widget_in_body", "csp_proof"],
+      "properties": {
+        "status_code": { "const": 0 },
+        "content_type": { "const": "dry_run" },
+        "runtime_count": { "const": 0 },
+        "widget_count": { "const": 0 },
+        "runtime_in_head": { "const": false },
+        "widget_in_body": { "const": false },
+        "csp_proof": { "$ref": "#/$defs/dryRunReviewProof" }
+      },
+      "additionalProperties": false
+    },
+    "reviewAbsentProbe": {
+      "type": "object",
+      "required": ["status_code", "content_type", "runtime_count", "widget_count", "runtime_in_head", "widget_in_body", "csp_proof"],
+      "properties": {
+        "status_code": { "type": "integer" },
+        "content_type": { "type": "string" },
+        "runtime_count": { "const": 0 },
+        "widget_count": { "const": 0 },
+        "runtime_in_head": { "const": false },
+        "widget_in_body": { "const": false },
+        "csp_proof": { "$ref": "#/$defs/reviewAbsentProof" }
+      },
+      "additionalProperties": false
+    },
+    "verifiedReviewProof": {
+      "type": "object",
+      "required": ["status", "policies", "verdicts"],
+      "properties": {
+        "status": { "const": "verified" },
+        "policies": { "type": "array", "items": { "$ref": "#/$defs/reviewCspPolicy" } },
+        "verdicts": { "type": "array", "items": { "$ref": "#/$defs/reviewCspVerdict" } }
+      },
+      "additionalProperties": false
+    },
+    "dryRunReviewProof": {
+      "type": "object",
+      "required": ["status", "reason"],
+      "properties": {
+        "status": { "const": "not-required" },
+        "reason": { "const": "dry_run" }
+      },
+      "additionalProperties": false
+    },
+    "reviewAbsentProof": {
+      "type": "object",
+      "required": ["status", "reason"],
+      "properties": {
+        "status": { "const": "not-required" },
+        "reason": { "const": "review_absent" }
+      },
+      "additionalProperties": false
+    },
+    "reviewCspPolicy": {
+      "type": "object",
+      "required": ["source", "index", "policy"],
+      "properties": {
+        "source": { "enum": ["header", "meta"] },
+        "index": { "type": "integer", "minimum": 0 },
+        "policy": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "reviewCspVerdict": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["source", "index", "request_kind", "governing_directives", "required_source", "allowed"],
+          "properties": {
+            "source": { "enum": ["header", "meta"] },
+            "index": { "type": "integer", "minimum": 0 },
+            "request_kind": { "const": "script-element" },
+            "governing_directives": { "type": "array", "minItems": 1, "prefixItems": [{ "enum": [null, "script-src-elem", "script-src", "default-src"] }], "items": false },
+            "required_source": { "type": "string" },
+            "allowed": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["source", "index", "request_kind", "governing_directives", "required_source", "allowed"],
+          "properties": {
+            "source": { "enum": ["header", "meta"] },
+            "index": { "type": "integer", "minimum": 0 },
+            "request_kind": { "const": "stylesheet-element" },
+            "governing_directives": { "type": "array", "minItems": 1, "prefixItems": [{ "enum": [null, "style-src-elem", "style-src", "default-src"] }], "items": false },
+            "required_source": { "type": "string" },
+            "allowed": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["source", "index", "request_kind", "governing_directives", "required_source", "allowed"],
+          "properties": {
+            "source": { "enum": ["header", "meta"] },
+            "index": { "type": "integer", "minimum": 0 },
+            "request_kind": { "const": "api-connection" },
+            "governing_directives": { "type": "array", "minItems": 1, "prefixItems": [{ "enum": [null, "connect-src", "default-src"] }], "items": false },
+            "required_source": { "type": "string" },
+            "allowed": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["source", "index", "request_kind", "governing_directives", "required_source", "allowed"],
+          "properties": {
+            "source": { "enum": ["header", "meta"] },
+            "index": { "type": "integer", "minimum": 0 },
+            "request_kind": { "const": "inline-style" },
+            "governing_directives": {
+              "type": "array",
+              "minItems": 2,
+              "prefixItems": [
+                { "enum": [null, "style-src-elem", "style-src", "default-src"] },
+                { "enum": [null, "style-src-attr", "style-src", "default-src"] }
+              ],
+              "items": false
+            },
+            "required_source": { "type": "string" },
+            "allowed": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        }
+      ]
     },
     "liveness": {
       "oneOf": [

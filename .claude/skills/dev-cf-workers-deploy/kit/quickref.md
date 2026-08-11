@@ -4,7 +4,7 @@
 
 - `prep`: write `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`.
 - `bring_up`: bootstrap `wrangler deploy`, Workers Builds connection, triggered source build poll, `workers.dev` liveness, and strict served-sitemap verification.
-- `review_deploy`: commit and push only the rendered config plus declared Astro changes, trigger the source build, and prove exactly-once Lens widget injection.
+- `review_deploy`: commit and push only the rendered config plus declared Astro changes, trigger the source build, and prove exactly-once Lens widget placement plus final effective CSP permission on eligible HTML at the requested staging origin.
 - `go_live`: occupied DNS preview, confirmed durability-model cutover, canonical redirect, layered custom-domain readiness.
 
 ## Required Shared Config
@@ -51,6 +51,7 @@ accounts:
 - `WORKERS_DEV_LIVENESS_FAILED`
 - `REVIEW_WRAPPER_MISMATCH`
 - `REVIEW_WIDGET_PROBE_FAILED`
+- `REVIEW_CSP_REFUSED`
 - `REVIEW_MODE_ACTIVE`
 - `SITEMAP_HOST_MISMATCH`
 - `SITEMAP_MISSING`

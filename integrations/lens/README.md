@@ -200,15 +200,17 @@ The Markdown artifact is human-readable and groups annotations by page URL. The 
 
 ## CSP Requirements
 
-Lens review mode currently requires the widget origin in `script-src` and inline styles to be allowed in `style-src`:
+Lens review mode makes these four required request kinds:
 
-```csp
-script-src <widget-origin>;
-style-src 'unsafe-inline';
-```
+| Request kind | Governing directive fallback chain | Required origin |
+|---|---|---|
+| Script element | `script-src-elem` → `script-src` → `default-src` | `https://lens.tamdoma.ai` |
+| Stylesheet element | `style-src-elem` → `style-src` → `default-src` | `https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev` |
+| API connection | `connect-src` → `default-src` | `https://tamdoma-lens-api-production.withered-silence-050f.workers.dev` |
+| Inline style | `style-src-elem` → `style-src` → `default-src` and `style-src-attr` → `style-src` → `default-src` | `'unsafe-inline'` |
 
-This requirement applies specifically to Lens review mode.
+An element-specific directive overrides its base directive. When neither is present, `default-src` governs that request kind; when the entire chain is absent, that request kind is unrestricted by CSP.
 
-Strict-CSP compatibility for Lens review mode is not supported yet. Consumer pages that disallow `'unsafe-inline'` in `style-src` cannot currently run the review widget without CSP violations.
+Consumers using the deploy-owned review wrapper do not change their shipped production CSP. The wrapper widens only the served review response, preserving `default-src`, report-only policy, and unrelated directives. Existing consumers must rerun deploy `prep` to reinstall the current wrapper before their next review deployment. `REVIEW_WRAPPER_MISMATCH` enforces byte parity; rerunning `prep` is the remedy.
 
-Framework remediation is now underway in shared patterns, and the remaining runtime changes needed for strict-CSP compatibility are documented in [CSP-REMEDIATION.md](./CSP-REMEDIATION.md).
+The wrapper deliberately relaxes the served review response only for these sources; review mode therefore does not exercise the consumer's original restrictions for them. A governing script directive containing `'strict-dynamic'`, a blocking header `sandbox`, or malformed CSP is refused by the review gate rather than weakened.
