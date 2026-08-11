@@ -36,3 +36,17 @@ rows:
     context_tokens: 88559
     dispatched_at: '2026-08-11T09:44:57.178Z'
     verified_at: '2026-08-11T09:47:08.151Z'
+  - step: implementation-execute
+    slot: b
+    runtime: pi
+    model: gpt-5.6-sol
+    context_tokens: 74482
+    dispatched_at: '2026-08-11T11:06:10.596Z'
+    verified_at: '2026-08-11T11:09:21.807Z'
+  - step: implementation-execute
+    slot: b
+    runtime: pi
+    model: gpt-5.6-sol
+    context_tokens: 0
+    dispatched_at: '2026-08-11T12:11:02.179Z'
+    verified_at: '2026-08-11T12:32:52.692Z'

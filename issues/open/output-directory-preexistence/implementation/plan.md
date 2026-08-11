@@ -48,56 +48,56 @@ No framework-wide rule that auto-creates declared `path` inputs, no `path_class`
 
 ## Ground First
 
-- [ ] `.claude/hooks/infrastructure/paths.ts` — `rootSpecPath`, `ensureDirExists`, `resolveInRepo`. Why: the helpers D2 must reuse instead of raw `fs.mkdirSync`; `ensureDirExists` is already existence-guarded and recursive.
-- [ ] `.claude/skills/test-audit-technical-seo/scripts/build-redirect-inventory.ts` — CLI argument handling, repo path resolution, exit codes, and its import of `integrations/seo-spider/shared`. Why: D2 must match these conventions rather than invent new ones.
-- [ ] `.claude/skills/test-audit-technical-seo/subroutines/phases/whole-skill-crawl.md` — `## Crawl Process`, the `### C<n>.` heading form, and the `outputs:` frontmatter. Why: D1's new step must follow C2 and match the numbering; D4 forbids touching `outputs:`.
-- [ ] `.claude/workspaces/seo/blueprints/technical-seo-audit.md` — `### seo-spider-crawl`, `### Crawl -> Analysis`, and the `### Blocking` table header. Why: D3 edits all three; the new row must carry all ten columns in order.
-- [ ] `.claude/workflow/scripts/contracts-verify.ts` — `ENFORCED_BY_VALUES`, `BLOCKS_AT_KIND_VALUES`, `CROSS_CHECK_MATRIX`. Why: D3's row is legal only under the `skill-gate-script` entry's `blocksAtKinds` and `evidencePredicate`.
-- [ ] `.claude/hooks/tests/test-blueprint-output-declarations.ts` — `fixturePath`, `populateInputs`, `dispatchHandoff`, `blueprintValidationContext`, `validatePhaseOutputPolicy`, `SIBLING_BLOCKED_PHASES`, and the `test`/`finish` harness usage. Why: D6 reuses `blueprintValidationContext` and must bypass `populateInputs`; D7 deletes one map entry.
-- [ ] `.claude/hooks/validation/validate-handoff-schema.ts` — `validatePathInput`, `resolveEffectiveInputManifest`, `createHandoffValidationContext`, `validateHandoffSchema`. Why: D9's asserted error string and the `findings_path` narrowing both come from here.
-- [ ] `.claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-ingest.md` and `spider-findings-triage.md` — the required input lists. Why: D6's handoff must carry `manifest_path`, `site_slug`, `deliverable_dir`, and `findings_path` exactly as declared; D9 asserts on `deliverable_dir` only.
-- [ ] `package.json` — `hooks:selftest`, `hooks:verify:core`, `framework:verify:core`. Why: D6 depends on the target file already being wired; confirm before assuming no new script is needed.
+- [x] `.claude/hooks/infrastructure/paths.ts` — `rootSpecPath`, `ensureDirExists`, `resolveInRepo`. Why: the helpers D2 must reuse instead of raw `fs.mkdirSync`; `ensureDirExists` is already existence-guarded and recursive.
+- [x] `.claude/skills/test-audit-technical-seo/scripts/build-redirect-inventory.ts` — CLI argument handling, repo path resolution, exit codes, and its import of `integrations/seo-spider/shared`. Why: D2 must match these conventions rather than invent new ones.
+- [x] `.claude/skills/test-audit-technical-seo/subroutines/phases/whole-skill-crawl.md` — `## Crawl Process`, the `### C<n>.` heading form, and the `outputs:` frontmatter. Why: D1's new step must follow C2 and match the numbering; D4 forbids touching `outputs:`.
+- [x] `.claude/workspaces/seo/blueprints/technical-seo-audit.md` — `### seo-spider-crawl`, `### Crawl -> Analysis`, and the `### Blocking` table header. Why: D3 edits all three; the new row must carry all ten columns in order.
+- [x] `.claude/workflow/scripts/contracts-verify.ts` — `ENFORCED_BY_VALUES`, `BLOCKS_AT_KIND_VALUES`, `CROSS_CHECK_MATRIX`. Why: D3's row is legal only under the `skill-gate-script` entry's `blocksAtKinds` and `evidencePredicate`.
+- [x] `.claude/hooks/tests/test-blueprint-output-declarations.ts` — `fixturePath`, `populateInputs`, `dispatchHandoff`, `blueprintValidationContext`, `validatePhaseOutputPolicy`, `SIBLING_BLOCKED_PHASES`, and the `test`/`finish` harness usage. Why: D6 reuses `blueprintValidationContext` and must bypass `populateInputs`; D7 deletes one map entry.
+- [x] `.claude/hooks/validation/validate-handoff-schema.ts` — `validatePathInput`, `resolveEffectiveInputManifest`, `createHandoffValidationContext`, `validateHandoffSchema`. Why: D9's asserted error string and the `findings_path` narrowing both come from here.
+- [x] `.claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-ingest.md` and `spider-findings-triage.md` — the required input lists. Why: D6's handoff must carry `manifest_path`, `site_slug`, `deliverable_dir`, and `findings_path` exactly as declared; D9 asserts on `deliverable_dir` only.
+- [x] `package.json` — `hooks:selftest`, `hooks:verify:core`, `framework:verify:core`. Why: D6 depends on the target file already being wired; confirm before assuming no new script is needed.
 
 ## Execution Checklist
 
 1. **Create the owning script.**
-   - [ ] Write `.claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts` exporting a pure resolver that maps a site slug to `.spec/workspaces/seo/deliverables/seo/technical-seo-audit/<site-slug>/` via `rootSpecPath('workspaces', 'seo', 'deliverables', 'seo', 'technical-seo-audit', siteSlug)`. Basis: D2. Verify: the resolved path equals the blueprint's `### seo-analysis` path with `<site-slug>` substituted.
-   - [ ] Give it a single-purpose CLI accepting the crawl-returned slug, creating the directory through `ensureDirExists`, matching `build-redirect-inventory.ts` argument handling and exit codes. Basis: D2. Verify: `bun .claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts --site-slug <slug>` exits 0 twice in a row and leaves one directory.
-   - [ ] Refuse an empty, whitespace-only, or path-separator-bearing slug with a specific error naming the received value. Basis: D2, D11. Verify: three negative invocations each exit non-zero with the offending value in the message.
-   - [ ] Write nothing inside the created directory — no marker, no placeholder, no `findings.json`. Basis: D9, `planning/plan.md` `## Constraints And Exclusions`. Verify: the directory is empty after a successful run.
+   - [x] Write `.claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts` exporting a pure resolver that maps a site slug to `.spec/workspaces/seo/deliverables/seo/technical-seo-audit/<site-slug>/` via `rootSpecPath('workspaces', 'seo', 'deliverables', 'seo', 'technical-seo-audit', siteSlug)`. Basis: D2. Verify: the resolved path equals the blueprint's `### seo-analysis` path with `<site-slug>` substituted.
+   - [x] Give it a single-purpose CLI accepting the crawl-returned slug, creating the directory through `ensureDirExists`, matching `build-redirect-inventory.ts` argument handling and exit codes. Basis: D2. Verify: `bun .claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts --site-slug <slug>` exits 0 twice in a row and leaves one directory.
+   - [x] Refuse an empty, whitespace-only, or path-separator-bearing slug with a specific error naming the received value. Basis: D2, D11. Verify: three negative invocations each exit non-zero with the offending value in the message.
+   - [x] Write nothing inside the created directory — no marker, no placeholder, no `findings.json`. Basis: D9, `planning/plan.md` `## Constraints And Exclusions`. Verify: the directory is empty after a successful run.
    - [ ] Keep every function inside the D11 bands and add no export the D6 test does not consume. Basis: D11. Verify: `bun run hooks:typecheck` passes and `bun run dead-code` reports no new unused export.
 
 2. **Wire the crawl-phase closeout.**
-   - [ ] Add `### C3. Establish the Analysis Deliverable Directory` to `whole-skill-crawl.md`, after C2, invoking the D2 script with the slug returned by the C1 pull result. Basis: D1, D2. Verify: the step follows C2, names the exact command, and matches the file's existing `### C<n>.` heading form.
-   - [ ] Leave `whole-skill-crawl.md` `outputs:` frontmatter unchanged. Basis: D4. Verify: `outputs:` still lists exactly `crawl_dir` and `log_path`.
-   - [ ] Make no edit to `ensure-spec-exists.ts` or anything under `integrations/seo-spider/`. Basis: D5. Verify: `git --no-pager diff --name-only` lists neither path.
+   - [x] Add `### C3. Establish the Analysis Deliverable Directory` to `whole-skill-crawl.md`, after C2, invoking the D2 script with the slug returned by the C1 pull result. Basis: D1, D2. Verify: the step follows C2, names the exact command, and matches the file's existing `### C<n>.` heading form.
+   - [x] Leave `whole-skill-crawl.md` `outputs:` frontmatter unchanged. Basis: D4. Verify: `outputs:` still lists exactly `crawl_dir` and `log_path`.
+   - [x] Make no edit to `ensure-spec-exists.ts` or anything under `integrations/seo-spider/`. Basis: D5. Verify: `git --no-pager diff --name-only` lists neither path.
 
 3. **Record and enforce ownership in the blueprint.**
-   - [ ] Add one precondition bullet to `### Crawl -> Analysis` naming the audit-run deliverable directory as existing before analysis dispatch. Basis: D3. Verify: the bullet sits alongside the existing `manifest.json` and raw-exports preconditions.
-   - [ ] Add one line to `### seo-spider-crawl` phase intent stating that the crawl closeout establishes the site-scoped analysis deliverable directory after crawl verification. Basis: D3. Verify: the phase-intent list reads as one current contract with no duplicate ownership claim under `### seo-analysis`.
-   - [ ] Add one `### Blocking` row: `enforced_by` `skill-gate-script`, `blocks_at_kind` `skill-gate-script`, `blocks_at_target` and `evidence` both `.claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts`, `produced_by` `seo-spider-crawl`, `consumed_by` `seo-analysis`, with a new `PCC-SEOA-` failure code that does not collide with 001-003. Basis: D3. Verify: `bun run contracts:verify` reports no coverage finding, and `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-contracts-verify.ts` passes.
-   - [ ] Leave the existing `technical-seo-audit-crawl-analysis-handoff` row byte-identical. Basis: D3. Verify: `git --no-pager diff` shows no change on that line.
-   - [ ] Leave both analysis subroutines' input declarations byte-identical. Basis: D3, `## Constraints`. Verify: `git --no-pager diff` shows no change under `subroutines/validation/`.
+   - [x] Add one precondition bullet to `### Crawl -> Analysis` naming the audit-run deliverable directory as existing before analysis dispatch. Basis: D3. Verify: the bullet sits alongside the existing `manifest.json` and raw-exports preconditions.
+   - [x] Add one line to `### seo-spider-crawl` phase intent stating that the crawl closeout establishes the site-scoped analysis deliverable directory after crawl verification. Basis: D3. Verify: the phase-intent list reads as one current contract with no duplicate ownership claim under `### seo-analysis`.
+   - [x] Add one `### Blocking` row: `enforced_by` `skill-gate-script`, `blocks_at_kind` `skill-gate-script`, `blocks_at_target` and `evidence` both `.claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts`, `produced_by` `seo-spider-crawl`, `consumed_by` `seo-analysis`, with a new `PCC-SEOA-` failure code that does not collide with 001-003. Basis: D3. Verify: `bun run contracts:verify` reports no coverage finding, and `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-contracts-verify.ts` passes.
+   - [x] Leave the existing `technical-seo-audit-crawl-analysis-handoff` row byte-identical. Basis: D3. Verify: `git --no-pager diff` shows no change on that line.
+   - [x] Leave both analysis subroutines' input declarations byte-identical. Basis: D3, `## Constraints`. Verify: `git --no-pager diff` shows no change under `subroutines/validation/`.
 
 4. **Commit the real crawl fixture.**
-   - [ ] Capture and commit one sanitized SEO Spider crawl output tree — `latest.json`, `manifest.json` with `status: complete`, and every raw export the manifest declares — under the repository's existing test-fixture placement for this file's harness. Basis: D8. Verify: the tree satisfies the crawl phase's own C2 checks, and every file the manifest inventories resolves.
-   - [ ] Record capture provenance (source crawl, date, sanitization performed) beside the fixture without inventing manifest rows. Basis: D8. Verify: the provenance note names the real crawl and lists what was redacted.
+   - [x] Capture and commit one sanitized SEO Spider crawl output tree — `latest.json`, `manifest.json` with `status: complete`, and every raw export the manifest declares — under the repository's existing test-fixture placement for this file's harness. Basis: D8. Verify: the tree satisfies the crawl phase's own C2 checks, and every file the manifest inventories resolves.
+   - [x] Record capture provenance (source crawl, date, sanitization performed) beside the fixture without inventing manifest rows. Basis: D8. Verify: the provenance note names the real crawl and lists what was redacted.
 
 5. **Prove at-dispatch existence.**
-   - [ ] Add one `test(...)` case to `.claude/hooks/tests/test-blueprint-output-declarations.ts` that stages the D8 tree, asserts the audit-run directory is absent, invokes the real D2 script, and asserts it is present and empty. Basis: D6, D9. Verify: the case fails if the script invocation is removed from it.
-   - [ ] In the same case, assemble the `seo-analysis` handoff literally — `mode: 'blueprint'`, both declared subroutines, `manifest_path` from the fixture, the real `site_slug`, and the resolved `deliverable_dir` — without calling `dispatchHandoff` or `populateInputs`, and validate it with `validateHandoffSchema` under `blueprintValidationContext`. Basis: D6. Verify: the case's source contains no call to `dispatchHandoff` or `populateInputs`.
-   - [ ] Assert `findings.json` is absent inside the directory before validation, and assert no returned error names `deliverable_dir`. Basis: D9. Verify: the assertion message quotes the exact key so a future rename fails loudly.
-   - [ ] Add the negative control: skip the script invocation and assert the returned errors include `Input path "deliverable_dir" references non-existent file: ` followed by the resolved path. Basis: D9. Verify: the asserted prefix matches `validatePathInput` in `.claude/hooks/validation/validate-handoff-schema.ts` exactly.
-   - [ ] Clean up anything the case created under the fixture root, matching the file's existing end-of-run `fs.rmSync(FIXTURE_ROOT, ...)` posture. Basis: D6, D11. Verify: a second consecutive run passes without manual cleanup.
+   - [x] Add one `test(...)` case to `.claude/hooks/tests/test-blueprint-output-declarations.ts` that stages the D8 tree, asserts the audit-run directory is absent, invokes the real D2 script, and asserts it is present and empty. Basis: D6, D9. Verify: the case fails if the script invocation is removed from it.
+   - [x] In the same case, assemble the `seo-analysis` handoff literally — `mode: 'blueprint'`, both declared subroutines, `manifest_path` from the fixture, the real `site_slug`, and the resolved `deliverable_dir` — without calling `dispatchHandoff` or `populateInputs`, and validate it with `validateHandoffSchema` under `blueprintValidationContext`. Basis: D6. Verify: the case's source contains no call to `dispatchHandoff` or `populateInputs`.
+   - [x] Assert `findings.json` is absent inside the directory before validation, and assert no returned error names `deliverable_dir`. Basis: D9. Verify: the assertion message quotes the exact key so a future rename fails loudly.
+   - [x] Add the negative control: skip the script invocation and assert the returned errors include `Input path "deliverable_dir" references non-existent file: ` followed by the resolved path. Basis: D9. Verify: the asserted prefix matches `validatePathInput` in `.claude/hooks/validation/validate-handoff-schema.ts` exactly.
+   - [x] Clean up anything the case created under the fixture root, matching the file's existing end-of-run `fs.rmSync(FIXTURE_ROOT, ...)` posture. Basis: D6, D11. Verify: a second consecutive run passes without manual cleanup.
 
 6. **Restore generic admission.**
-   - [ ] Delete the `seo/technical-seo-audit:seo-analysis` entry from `SIBLING_BLOCKED_PHASES`, leaving the map and its `unexplainedSkip` allowlist otherwise unchanged. Basis: D7. Verify: `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-blueprint-output-declarations.ts` passes with no skip for the phase.
-   - [ ] If that generic case fails for a reason other than `deliverable_dir`, stop and report rather than widening this issue. Basis: D7, D9, `## Constraints`. Verify: the failure text is quoted in the execution log with its owning issue named.
+   - [x] Delete the `seo/technical-seo-audit:seo-analysis` entry from `SIBLING_BLOCKED_PHASES`, leaving the map and its `unexplainedSkip` allowlist otherwise unchanged. Basis: D7. Verify: `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-blueprint-output-declarations.ts` passes with no skip for the phase.
+   - [x] If that generic case fails for a reason other than `deliverable_dir`, stop and report rather than widening this issue. Basis: D7, D9, `## Constraints`. Verify: the failure text is quoted in the execution log with its owning issue named.
 
 7. **Record the residue.**
-   - [ ] Add the input-versus-output vocabulary tension to this brief's `## Doc/Code Tensions`, naming `.claude/docs/llm-context.md`, `validateOutputPaths`, and both analysis subroutines. Basis: D10. Verify: the entry exists and no subroutine input declaration changed.
-   - [ ] Write one portable follow-up seed report for the general output-directory-ownership pattern, referencing this issue as the observed instance and proposing no code. Basis: D10. Verify: the seed exists under the repository's seed location and this issue's diff contains no framework-wide path-validation change.
-   - [ ] Add `.claude/docs/reference-index.md` rows for the new script and the new fixture tree. Basis: D2, D8. Verify: `bun run docs:audit-drift` reports no unclassified drift.
+   - [x] Add the input-versus-output vocabulary tension to this brief's `## Doc/Code Tensions`, naming `.claude/docs/llm-context.md`, `validateOutputPaths`, and both analysis subroutines. Basis: D10. Verify: the entry exists and no subroutine input declaration changed.
+   - [x] Write one portable follow-up seed report for the general output-directory-ownership pattern, referencing this issue as the observed instance and proposing no code. Basis: D10. Verify: the seed exists under the repository's seed location and this issue's diff contains no framework-wide path-validation change.
+   - [x] Add `.claude/docs/reference-index.md` rows for the new script and the new fixture tree. Basis: D2, D8. Verify: `bun run docs:audit-drift` reports no unclassified drift.
 
 ## Constraints
 
@@ -159,11 +159,21 @@ No framework-wide rule that auto-creates declared `path` inputs, no `path_class`
 - `.claude/hooks/tests/test-blueprint-output-declarations.ts` `fixturePath` creates every required `type: path` input before validating, so the generic shipped-phase sweep cannot detect a missing-owner defect by construction. Recorded as the reason D6 bypasses it; the general fix belongs to the D10 follow-up.
 - `.claude/docs/reference-index.md` carries no row assigning any surface responsibility for creating a phase's declared deliverable directory; D3's contract row is the first such assignment and is registered per checklist item 7.
 
+### Quality Self-Check
+
+Assessed inventory: the new directory-preparation TypeScript script, the modified blueprint-output test, the two modified Agent Markdown contracts, the reference-index rows, the sanitized crawl fixture tree and provenance note, and the portable issue seed. The script is imported by the test, and the contract surfaces point to its CLI; no parallel directory-creation helper was added.
+
+V-06 attempted the repository analyzers (`duplication`, `architecture`, `dead-code`) but they analyzed nothing because the package references absent root configuration files (`jscpd.json`, `dependency-cruiser.config.cjs`, and `knip.json`); those dimensions therefore have no claimed result. Hand measurement found `parseSiteSlug` cyclomatic complexity 3 (base 1, one `if`, one `||`), maximum nesting 1, 8 physical body lines, and one parameter; the resolver has complexity 1 and one parameter. The changed Agent Markdown files retain one H1 and no skipped heading levels.
+
+- AQ-SIZE-01 - low - Function size - the new honest-flow test body is 98 physical lines against the 50-line advisory threshold; the smallest remedy is extracting fixture staging and handoff construction, but that would add single-use abstractions and is not promoted by the implementation contract.
+
 ## Review Addendum
 
 None yet.
 
 ## Addendum Log
 
+- 2026-08-11: Implementation quality self-check recorded; repository analyzers were attempted but blocked by absent root config files, and AQ-SIZE-01 records the long honest-flow test body.
 - 2026-08-11: Placeholder file created during portable seed import.
 - 2026-08-11: Unified escalation gate classified the remaining disagreement `not-required`; combined synthesis written. Fork F1 (proof location and construction) merged from b-C4's location and a-C5's construction constraint; a-C5's new package script withdrawn; b-C3's contract-row amendment replaced with a new `skill-gate-script` row; D9 narrows both positions' "zero validation errors" to `deliverable_dir` on live composition evidence.
+- 2026-08-11: Implementation pass captured the authorized real crawl fixture, added the crawl-closeout owner and honest dispatch proof, and refreshed the quality self-check.
