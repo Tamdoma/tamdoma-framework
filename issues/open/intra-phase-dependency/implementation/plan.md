@@ -188,18 +188,18 @@ Inherited from `planning/plan.md` and extended by the debate's live reads.
 
 - Checked by slot: A
 - Last review date: 2026-08-11
-- Merge readiness: not yet merge-ready
-- Summary: The production change satisfies D1-D7 and D10 as written and every focused suite, `hooks:typecheck`, `hooks:selftest`, and the full `hooks:verify` gate reproduce green in the worktree; merge is held by a stale verification ledger and by checklist 5.2's tension-row correction never reaching the control-root artifact. Reproduced V-01, V-02, V-03, V-04, V-05, V-06, V-10, V-17, V-20, V-21, V-22 (all pass) and V-14, V-15, V-16 (still fail: analyzer configs absent repo-wide).
+- Merge readiness: merge-ready, awaiting peer verdict
+- Summary: Delta-scoped recheck at `C-fix`; no broad-re-review trigger fired, and the repair touched only the control-root planning tensions and the verification ledger. Both prior required fixes verify: the three `planning/plan.md` tension rows now state the shipped behavior, and `mergeGate.kind: satisfied` on fresh V-17 against fingerprint `sha256:8e5de857…`. Reproduced V-01, V-02, V-03, V-05, V-06, V-17, V-20, V-21, V-22 (all pass) and V-14, V-15, V-16 (still fail: analyzer configs absent repo-wide).
 
 #### Fix Checklist
-- [ ] Record a fresh full-tier verification entry against the current revision. `verification.mergeGate` is `blocked` with reason `stale-full-entry`, and `recordedFingerprint` `sha256:a3ab1d71…` predates diff fingerprint `sha256:8e5de857…`; ten entries including V-17 `bun run hooks:verify` are stale. Reproduction passes, but a reviewer's reproduction records nothing, so the gate stays blocked and `merge-issue` would re-derive the same block.
-  - [ ] Rerun and record `bun run hooks:typecheck`, `bun run hooks:selftest`, and `bun run hooks:verify` through `issues/.scripts/verification.ts` against this revision.
-  - [ ] Confirm `pass-context` then reports `mergeGate.kind: satisfied`.
-- [ ] Deliver Execution Checklist 5.2 to the authoritative artifact. The control-root `issues/open/intra-phase-dependency/planning/plan.md:129-131` still marks three tensions `(diverged)` that this change closed; the only edit exists uncommitted in the worktree issue-folder snapshot and revises line 131 alone. `issues/.scripts/auto-commit-if-dirty.ts:29,85` skips every `issues/open/**` path at finalize, so that worktree edit can never merge.
-  - [ ] Update the control-root `planning/plan.md` row 129 (validator holds intra-phase and cross-phase path inputs to one existence precondition — closed by D1/D2).
-  - [ ] Update row 130 (`resolveEffectiveInputManifest` flat-concatenation leaves no downstream rule able to tell provenance apart — closed by D2's separate resolver).
-  - [ ] Update row 131 (`handoff-schema.md` forward-reference warning — closed by D11), matching the wording already drafted in the worktree snapshot.
-  - [ ] Verify the checklist's own condition: no tension row in the control-root `planning/plan.md` still describes a divergence the merged code has closed.
+- [x] Record a fresh full-tier verification entry against the current revision. `verification.mergeGate` is `blocked` with reason `stale-full-entry`, and `recordedFingerprint` `sha256:a3ab1d71…` predates diff fingerprint `sha256:8e5de857…`; ten entries including V-17 `bun run hooks:verify` are stale. Reproduction passes, but a reviewer's reproduction records nothing, so the gate stays blocked and `merge-issue` would re-derive the same block.
+  - [x] Rerun and record `bun run hooks:typecheck`, `bun run hooks:selftest`, and `bun run hooks:verify` through `issues/.scripts/verification.ts` against this revision.
+  - [x] Confirm `pass-context` then reports `mergeGate.kind: satisfied`.
+- [x] Deliver Execution Checklist 5.2 to the authoritative artifact. The control-root `issues/open/intra-phase-dependency/planning/plan.md:129-131` still marks three tensions `(diverged)` that this change closed; the only edit exists uncommitted in the worktree issue-folder snapshot and revises line 131 alone. `issues/.scripts/auto-commit-if-dirty.ts:29,85` skips every `issues/open/**` path at finalize, so that worktree edit can never merge.
+  - [x] Update the control-root `planning/plan.md` row 129 (validator holds intra-phase and cross-phase path inputs to one existence precondition — closed by D1/D2).
+  - [x] Update row 130 (`resolveEffectiveInputManifest` flat-concatenation leaves no downstream rule able to tell provenance apart — closed by D2's separate resolver).
+  - [x] Update row 131 (`handoff-schema.md` forward-reference warning — closed by D11), matching the wording already drafted in the worktree snapshot.
+  - [x] Verify the checklist's own condition: no tension row in the control-root `planning/plan.md` still describes a divergence the merged code has closed.
 
 #### Advisory (non-blocking)
 
@@ -212,10 +212,28 @@ Assessed inventory: `.claude/hooks/validation/validate-handoff-schema.ts`, the t
 
 No measured threshold was exceeded. `resolveInPhaseInputProvenance` is 29 physical lines with cyclomatic complexity 6 (one `if`, one `||`, two inner `if` branches, one `&&`, and one `catch`), maximum nesting 3, and two parameters; `resolvedFileOutputs` is 17 physical lines with cyclomatic complexity 7 (three `if` branches and two `||` operators), maximum nesting 2, and three parameters. The other changed production validators remain below the same complexity, 50-line, nesting, and three-parameter bands. The new `resolveInPhaseInputKeys` export has four direct test consumers in `test-handoff-schema-subroutine-contracts.ts`. The Agent Markdown edits preserve the existing table shapes, heading hierarchy, identifiers, paths, and unchanged error strings.
 
+### Review - B
+
+- Checked by slot: B
+- Last review date: 2026-08-11
+- Merge readiness: merge-ready, awaiting peer verdict
+- Summary: Broad full-contract review because slot B had no prior verdict for this cycle. No required fixes remain: D1-D11 and the regression checklist match the five-file implementation diff, and fresh full-tier V-17 satisfies the merge gate. Reproduced V-01, V-02, V-03, V-05, V-06, V-20, V-21, and V-22 successfully; V-14, V-15, and V-16 still fail because the repository-level analyzer configuration files are absent.
+
+#### Fix Checklist
+
+- None.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-EVIDENCE-01 — medium — Measurement gap — `cd issues/.scripts && bun run duplication`, `architecture`, and `dead-code` fail before analysis because the worktree lacks the referenced root `jscpd.json`, `dependency-cruiser.config.cjs`, and `knip.json`; duplication, dependency-shape, and dead-export measurements remain unavailable. Restore those repository-level analyzer configs outside this issue's locked footprint.
+- AQ-FIXTURE-01 — low — Verification fidelity — `.claude/hooks/tests/test-blueprint-output-declarations.ts:81-94` maps an earlier output to an input through the `basename + _path` naming heuristic and silently falls back to materializing `fixturePath`; the current shipped `findings_path` case is correctly wired and absent on disk, but a future naming mismatch could recreate a false pass. Make an unwired earlier-producer candidate loud in a separately scoped change.
+
 ## Addendum Log
 
+- 2026-08-11: Review - B, broad full-contract mode (no prior B verdict for this cycle); 0 required fixes, 2 advisory items (highest medium); measurement gaps: duplication, architecture, and dead-code analyzers unrunnable repo-wide.
+- 2026-08-11: Review - A recheck, delta mode (no broad trigger); 0 new required fixes, both prior fixes verified, 2 advisory items carried (highest medium); measurement gaps: duplication, architecture, and dead-code analyzers still unrunnable repo-wide.
+- 2026-08-11: Repair pass resolved both Review - A requirements: the authoritative planning tensions now describe the shipped state, and fresh V-04, V-10, and V-17 entries pass with `mergeGate.kind: satisfied`; delta verification remained parent-owned because no risk trigger fired.
 - 2026-08-11: Review - A, delta mode not applicable (first review of this cycle, entered at `C-ready`); 2 required fixes, 2 advisory items (highest medium); measurement gaps: duplication, architecture, and dead-code analyzers unrunnable repo-wide.
 - 2026-08-11: Status: Blocked. Blocked by: the synchronized baseline restored `hooks:typecheck`, `hooks:selftest`, and `hooks:verify`, but the required duplication, architecture, and dead-code analyzers still cannot load their referenced root configuration files. Unblocks when: the repository analyzer configuration is restored and all three analyzer commands pass against this worktree.
-- 2026-08-11: Implementation pass completed the provenance resolver, enforcement wiring, focused regressions, waiver removal, property-builder correction, documentation alignment, and quality evidence refresh.
-- 2026-08-11: Scaffolded during portable seed import.
-- 2026-08-11: Unified escalation gate classified `not-required` — no decision-level fork survived round 1.
