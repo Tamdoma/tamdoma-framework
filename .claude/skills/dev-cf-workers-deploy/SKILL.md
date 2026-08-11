@@ -208,7 +208,8 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 
 ## Invariants
 
-- The skill resolves, creates, and pushes the GitHub repository only through the deploy-owned provisioning primitive when `github_token_env` is configured; otherwise it preserves the manual repo creation, first push, and numeric `repo_id` path.
+- The skill resolves and creates the GitHub repository through the deploy-owned provisioning primitive when `github_token_env` is configured; otherwise it preserves the manual repo creation and numeric `repo_id` path.
+- Git transport prefers the configured `origin` when it identifies the target repository and has push and remote-read access. The token is used only as an override after ambient transport is unavailable; `review_deploy` and `go_live` never require it.
 - `prep` is the only project-config producer and stamps `worker.artifact_authority` only after the configured build root passes the byte-exact finalizer-pair check and the selected package script invokes `astro build`.
 - `prep` reruns preserve manifest-owned downstream regions and halt before mutation when required state is absent or any present owned region is malformed.
 - `prep` deliberately copies the kit-owned review wrapper byte-equal into every configured consumer project path; wrapper drift is blocking. The copied wrapper remains inert outside `dist/` and is not referenced by static `wrangler.jsonc` until `review_deploy` enables review mode.
@@ -225,7 +226,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - `api_preserved` and `config_declared` share the same occupied-zone delete and framework-owned rollback path.
 - Non-dry-run `go_live` records custom-domain readiness evidence across authoritative DNS, resolver convergence, TLS SNI/SAN, and route HTTP; cert-pack introspection runs only after DNS convergence and failed SNI coverage.
 - Workers Builds API calls use a user-scoped API token; build-token UUID resolution is separate.
-- GitHub REST calls use the env var named by `github_token_env`; token values are never written to registry, handoffs, evidence, or logs.
+- GitHub REST calls and repository provisioning use the env var named by `github_token_env`; token values are never written to registry, handoffs, evidence, or logs.
 - Token values registered during env resolution are redacted from captured stdout, stderr, and REST error bodies.
 
 ## Validation Checklist

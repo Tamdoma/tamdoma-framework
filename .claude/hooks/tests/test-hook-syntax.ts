@@ -181,15 +181,15 @@ function testConfiguredHookScripts(): TestResult {
   try {
     const settingsPath = path.join(PROJECT_ROOT, '.claude', 'settings.json');
     const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8')) as {
-      hooks: Record<string, Array<{ hooks: Array<{ type: string; command?: string }> }>>;
+      hooks: Record<string, Array<{ hooks: Array<{ type: string; command?: string; args?: string[] }> }>>;
     };
     const commands = Object.values(settings.hooks)
       .flatMap((entries) => entries)
       .flatMap((entry) => entry.hooks)
       .filter((hook) => hook.type === 'command' && hook.command)
-      .map((hook) => hook.command!);
+      .map((hook) => [hook.command!, ...(hook.args ?? [])].join(' '));
     const missing = commands.flatMap((command) => {
-      const match = command.match(/\$CLAUDE_PROJECT_DIR[\\/]([^"']+\.ts)/);
+      const match = command.match(/\$\{?CLAUDE_PROJECT_DIR\}?[\\/]([^"']+\.ts)/);
       if (!match) return [`Unresolvable configured command: ${command}`];
       const resolved = path.join(PROJECT_ROOT, match[1].replace(/[\\/]/g, path.sep));
       return fs.existsSync(resolved) ? [] : [`Configured hook script missing: ${resolved}`];

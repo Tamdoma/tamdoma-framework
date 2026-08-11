@@ -68,7 +68,7 @@ import { assertWranglerVersion, createWranglerRunner } from "./libraries/wrangle
 import registrySchema from "../data/deploy-accounts.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
 import { renderWorkersStaticAssetsConfig, WorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
-import { commitExactFiles, pushProductionBranch, resolveGithubToken, verifyRemoteProductionCommit } from "./libraries/repo-provision";
+import { commitExactFiles, pushProductionBranch, resolveTransportRemote, type TransportRemote, verifyRemoteProductionCommit } from "./libraries/repo-provision";
 
 type WranglerStaticAssetsConfig = Omit<WorkersStaticAssetsConfig, "routes" | "workers_dev">;
 type WranglerGoLiveConfig = WorkersStaticAssetsConfig;
@@ -945,6 +945,7 @@ type GoLiveDependencies = {
   createCfRestClient: (account: ResolvedCloudflareAccount, dryRun: boolean) => CfRestClient;
   commitExactFiles?: typeof commitExactFiles;
   pushProductionBranch?: typeof pushProductionBranch;
+  resolveTransportRemote?: typeof resolveTransportRemote;
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
   probeReviewWidget?: (url: string, expected: "absent") => Promise<ReviewAbsentProbe>;
 };
@@ -962,6 +963,7 @@ export type ReviewDeployDependencies = {
   assertReviewConfig?: typeof assertReviewConfig;
   commitExactFiles?: typeof commitExactFiles;
   pushProductionBranch?: typeof pushProductionBranch;
+  resolveTransportRemote?: typeof resolveTransportRemote;
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
   probeReviewWidget?: (url: string, expected: "present") => Promise<VerifiedReviewProbe>;
 };
@@ -1240,7 +1242,7 @@ export async function probeReviewWidget(
 type ReviewCommitContext = {
   handoff: ReviewDeployHandoff;
   config: ProjectDeployConfig;
-  account: ResolvedCloudflareAccount;
+  remote: TransportRemote;
   dryRun: boolean;
   dependencies: ReviewDeployDependencies;
 };
@@ -1248,14 +1250,10 @@ type ReviewCommitContext = {
 const expectedReviewCommit = async ({
   handoff,
   config,
-  account,
+  remote,
   dryRun,
   dependencies,
 }: ReviewCommitContext): Promise<{ commitSha: string; remoteCommitVerified: boolean }> => {
-  const githubToken = resolveGithubToken(account);
-  if (githubToken === null) {
-    halt("MISSING_ENV", "review_deploy requires the account github_token_env", "validation/preflight");
-  }
   const exactFiles = [
     WRANGLER_CONFIG_NAME,
     ...reviewInstalledFiles(handoff.inputs.project_root, config),
@@ -1268,19 +1266,15 @@ const expectedReviewCommit = async ({
     dry_run: dryRun,
   });
   await (dependencies.pushProductionBranch ?? pushProductionBranch)({
-    owner: config.repo.owner,
-    name: config.repo.name,
     project_root: handoff.inputs.project_root,
     production_branch: config.worker.production_branch,
-    github_token: githubToken,
+    remote,
     dry_run: dryRun,
   });
   const remoteCommitVerified = await (dependencies.verifyRemoteProductionCommit ?? verifyRemoteProductionCommit)({
-    owner: config.repo.owner,
-    name: config.repo.name,
     project_root: handoff.inputs.project_root,
     production_branch: config.worker.production_branch,
-    github_token: githubToken,
+    remote,
     expected_commit: commitSha,
     dry_run: dryRun,
   });
@@ -1297,6 +1291,13 @@ export const runReviewDeploy = async (
     let config = await readProjectConfig(handoff.inputs.project_config_path);
     const registry = await readRegistry(handoff.inputs.registry_path);
     const account = resolveAccount(registry, config);
+    const remote = await (dependencies.resolveTransportRemote ?? resolveTransportRemote)({
+      account,
+      owner: config.repo.owner,
+      name: config.repo.name,
+      project_root: handoff.inputs.project_root,
+      production_branch: config.worker.production_branch,
+    });
     const dryRun = handoff.inputs.dry_run === true;
     const wrapperPath = reviewWrapperPath(handoff.inputs.project_root, config);
     await assertReviewWrapperMatchesKit(wrapperPath);
@@ -1315,7 +1316,7 @@ export const runReviewDeploy = async (
     config = reviewOnConfig;
     const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
     await writeFile(wranglerConfigPath, `${JSON.stringify(wranglerConfig, null, 2)}\n`);
-    const { commitSha, remoteCommitVerified } = await expectedReviewCommit({ handoff, config, account, dryRun, dependencies });
+    const { commitSha, remoteCommitVerified } = await expectedReviewCommit({ handoff, config, remote, dryRun, dependencies });
     const productionTriggerUuid = config.builds.production_trigger_uuid
       ?? halt("BUILDS_TRIGGER_FAILED", "review_deploy requires the established production build trigger", "validation/preflight");
     const client = (dependencies.createCfRestClient ?? createCfRestClient)(account, dryRun);
@@ -1502,7 +1503,7 @@ type ReviewOffContext = {
 type ReviewOffSourceContext = {
   context: ReviewOffContext;
   staticConfig: WranglerStaticAssetsConfig;
-  githubToken: string;
+  remote: TransportRemote;
 };
 
 type ReviewOffSourceEvidence = {
@@ -1540,7 +1541,7 @@ const staticReviewOffConfig = (config: ProjectDeployConfig): WranglerStaticAsset
 const persistReviewOffSource = async ({
   context,
   staticConfig,
-  githubToken,
+  remote,
 }: ReviewOffSourceContext): Promise<ReviewOffSourceEvidence> => {
   const { handoff, config, dependencies } = context;
   const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
@@ -1552,19 +1553,15 @@ const persistReviewOffSource = async ({
     dry_run: false,
   });
   await (dependencies.pushProductionBranch ?? pushProductionBranch)({
-    owner: config.repo.owner,
-    name: config.repo.name,
     project_root: handoff.inputs.project_root,
     production_branch: config.worker.production_branch,
-    github_token: githubToken,
+    remote,
     dry_run: false,
   });
   const remoteCommitVerified = await (dependencies.verifyRemoteProductionCommit ?? verifyRemoteProductionCommit)({
-    owner: config.repo.owner,
-    name: config.repo.name,
     project_root: handoff.inputs.project_root,
     production_branch: config.worker.production_branch,
-    github_token: githubToken,
+    remote,
     expected_commit: commitSha,
     dry_run: false,
   });
@@ -1627,14 +1624,15 @@ const proveReviewOffDeployment = async (
 const turnReviewModeOff = async (context: ReviewOffContext): Promise<ProjectDeployConfig> => {
   const { handoff, config, account, evidenceDir } = context;
   if (config.review?.mode !== "on") return config;
-  const githubToken = resolveGithubToken(account);
-  if (githubToken === null) {
-    halt("REVIEW_MODE_ACTIVE", "go_live cannot prove review-off without the account github_token_env", "validation/review-off", {
-      review_mode_active: true,
-    });
-  }
+  const remote = await (context.dependencies.resolveTransportRemote ?? resolveTransportRemote)({
+    account,
+    owner: config.repo.owner,
+    name: config.repo.name,
+    project_root: handoff.inputs.project_root,
+    production_branch: config.worker.production_branch,
+  });
   const staticConfig = staticReviewOffConfig(config);
-  const sourceEvidence = await persistReviewOffSource({ context, staticConfig, githubToken });
+  const sourceEvidence = await persistReviewOffSource({ context, staticConfig, remote });
   const evidence = await proveReviewOffDeployment(context, sourceEvidence);
   const proofPath = path.join(evidenceDir, REVIEW_OFF_EVIDENCE_NAME);
   await writeJsonAtomic(proofPath, evidence, deployLogSchema);
