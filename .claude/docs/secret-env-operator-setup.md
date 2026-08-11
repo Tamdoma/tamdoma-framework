@@ -67,8 +67,12 @@ The one-time account setup is operator-owned:
 - Optionally create or choose a GitHub token and expose it through the
   env var named by `github_token_env`. Read access is enough for
   resolve-only repo id lookup. Repository creation needs repo creation
-  permission for the target owner, and the initial production-branch push
-  needs write access to the target repository.
+  permission for the target owner. Git transport prefers the checkout's
+  configured `origin` when it identifies the target repository and
+  authenticates, so `review_deploy` and `go_live` never require this
+  token; it is the transport override used when `origin` is absent,
+  points elsewhere, or cannot authenticate, and then it needs write
+  access to the target repository.
 - Record the GitHub owner id as `github_provider_account_id`. The
   Cloudflare GitHub App grant remains a one-time dashboard action even
   when `github_token_env` automates repository provisioning.
