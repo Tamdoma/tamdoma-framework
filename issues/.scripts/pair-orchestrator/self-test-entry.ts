@@ -11,6 +11,7 @@ import {
   runBootstrapReleasedConversionSelfTest,
   runHistoricalBootstrapConversionSelfTest
 } from './bootstrap-self-test';
+import { runBlockCapReleaseIterationSelfTest, runBlockCapReleaseRequestSelfTests } from './block-cap-release-self-test';
 import type { RefusalClass } from './command-boundaries';
 import { REFUSAL_CLASSES } from './command-boundaries';
 import {
@@ -224,6 +225,8 @@ async function runBehaviorSelfTests(root: string, covered: Set<RefusalClass>, ow
   runImplementationFootprintSelfTests(path.join(root, 'implementation-footprint'));
   runSettlePolicySelfTests();
   await runWipQueueIterationSelfTest(path.join(root, 'wip-queue'), pair);
+  await runBlockCapReleaseIterationSelfTest(pair);
+  await runBlockCapReleaseRequestSelfTests(path.join(root, 'block-cap-release'));
   await runActionTelemetrySelfTests(path.join(root, 'action-telemetry'));
 }
 
@@ -286,6 +289,7 @@ function assertCoverageAndCli(covered: Set<RefusalClass>): void {
       renderHelp().includes('plan-amendment') &&
       renderHelp().includes('operator-decision') &&
       renderHelp().includes('child-registry record') &&
+      renderHelp().includes('block-cap release') &&
       !renderHelp().includes(['drain', 'focused'].join('-')),
     'expected help from code tables without retired focused-drain usage'
   );

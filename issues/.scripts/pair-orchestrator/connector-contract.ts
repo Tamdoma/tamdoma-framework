@@ -246,6 +246,7 @@ export interface OperationalState {
   outcomeCounters: Map<string, OutcomeCounter>;
   cFix: Map<string, CFixCounter>;
   blockCounters: Map<string, BlockCounterState>;
+  blockCapReleases: Set<string>;
   benched: Map<string, BenchRecord>;
   pairFileWrites: Map<string, Promise<void>>;
   autoReleaseLaunchKey: string | null;

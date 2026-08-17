@@ -44,6 +44,7 @@ import {
   acquireSessionLockOrRequestWake,
   consumePendingWakeToken,
   ordinaryWakeRequested,
+  recordBlockCapReleases,
   readTargetStatus,
   refuseMalformedStatus,
   releaseSessionLock,
@@ -126,7 +127,7 @@ async function readWakeSnapshot(
   }
 }
 
-function wakeRootRuntime(
+export function wakeRootRuntime(
   root: string,
   runtimes: Map<string, WakeRootRuntime>,
   wakeOperational: OperationalState
@@ -134,7 +135,7 @@ function wakeRootRuntime(
   const existing = runtimes.get(root);
   if (existing !== undefined) return existing;
   const runtime = {
-    operational: createOperationalState(undefined, wakeOperational.narration),
+    operational: createOperationalState(undefined, wakeOperational.narration, wakeOperational.blockCapReleases),
     scheduler: createPairReconciliationScheduler()
   };
   runtimes.set(root, runtime);
@@ -201,7 +202,7 @@ export async function runWakePass(request: WakePassRequest): Promise<WatchHostOu
   const drainAll = (outcome: WatchHostOutcome): Promise<WatchHostOutcome> =>
     drainWakeSchedulers(runtimes, connector, effects, outcome);
   for (;;) {
-    await consumePendingWakeToken(lock.directory, effects);
+    recordBlockCapReleases(wakeOperational, await consumePendingWakeToken(lock.directory, effects));
     if (await readPauseFlag(options.pauseFilePath, effects)) return await drainAll('completed');
     if (!sameWatchSourceSnapshot(sourceAtLaunch, await readWatchSourceSnapshot(effects))) {
       emitOperationalNarration(wakeOperational, effects, 'watch', {
@@ -218,9 +219,22 @@ export async function runWakePass(request: WakePassRequest): Promise<WatchHostOu
     for (const entry of await eligibleControlRoots(snapshot, options.execRoot, options.workspaceId, effects)) {
       await reconcileEligibleRoot(entry, request, snapshot, connector, runtimes);
     }
-    if (ordinaryWakeRequested(await consumePendingWakeToken(lock.directory, effects))) continue;
+    if (
+      ordinaryWakeRequested(
+        recordBlockCapReleases(wakeOperational, await consumePendingWakeToken(lock.directory, effects))
+      )
+    )
+      continue;
     const schedulers = [...runtimes.values()].map((runtime) => runtime.scheduler);
-    if ((await waitForReconciliationsOrWake(lock.directory, schedulers, effects)) === 'wake') continue;
+    if (
+      (await waitForReconciliationsOrWake({
+        lockDirectory: lock.directory,
+        schedulers,
+        effects,
+        operational: wakeOperational
+      })) === 'wake'
+    )
+      continue;
     return await drainAll('completed');
   }
 }
@@ -247,7 +261,12 @@ export async function runWakeHost(options: ReconciliationOptions, effects: HostE
       await releaseSessionLock(acquired.handle, effects);
     }
     if (outcome === 'reload' || outcome === 'reload-diagnostics-unavailable') break;
-    if (!ordinaryWakeRequested(await consumePendingWakeToken(identity.directory, effects))) break;
+    if (
+      !ordinaryWakeRequested(
+        recordBlockCapReleases(operational, await consumePendingWakeToken(identity.directory, effects))
+      )
+    )
+      break;
   }
   flushAllFailureNarrationTails(operational, effects);
 }

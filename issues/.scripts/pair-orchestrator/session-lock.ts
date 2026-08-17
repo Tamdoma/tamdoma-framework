@@ -16,7 +16,7 @@ import {
   refuse,
   required
 } from './command-boundaries';
-import type { HostEffects } from './connector-contract';
+import type { HostEffects, OperationalState } from './connector-contract';
 import { classifyLifecycleFailure } from './diagnostics-boundaries';
 import { normalizeFilesystemPath } from './pair-discovery';
 import type { CommandResult } from './diagnostics-rendering';
@@ -34,7 +34,7 @@ import type { TranscriptUsage } from './prompt-templates';
 import type { TranscriptSource } from './transcript-policy';
 import { parseClaudeTranscript, parsePiTranscript } from './transcript-policy';
 import { createPendingWakeToken, pendingWakeDirectory } from './session-lock-requests';
-import type { SessionLockAttemptResult, SessionLockHandle } from './session-lock-contract';
+import type { PairPendingConsumption, SessionLockAttemptResult, SessionLockHandle } from './session-lock-contract';
 
 export {
   acknowledgePairHandoverRequest,
@@ -43,12 +43,27 @@ export {
   createPendingWakeToken,
   ordinaryWakeRequested,
   pendingWakeDirectory,
+  publishBlockCapReleaseRequest,
   publishPairHandoverRequest,
   readPendingPairRequests,
   validateHandoverContender
 } from './session-lock-requests';
 export { SessionLockProtocolError } from './session-lock-contract';
 export type { SessionLockAttemptResult, SessionLockHandle } from './session-lock-contract';
+
+export function recordBlockCapReleases(
+  operational: OperationalState,
+  consumption: PairPendingConsumption
+): PairPendingConsumption {
+  consumption.blockCapReleases.forEach((request) =>
+    operational.blockCapReleases.add(blockCapReleaseKey(request.controlRoot, request.targetKey))
+  );
+  return consumption;
+}
+
+export function blockCapReleaseKey(controlRoot: string, targetKey: string): string {
+  return JSON.stringify([normalizeFilesystemPath(controlRoot), targetKey]);
+}
 
 export type SessionLockAcquireResult = { kind: 'acquired'; handle: SessionLockHandle } | { kind: 'contended' };
 
@@ -151,6 +166,14 @@ export function currentSessionLockDirectory(
   effects: Pick<HostEffects, 'socketPath' | 'temporaryDirectory' | 'workspaceId'>
 ): string {
   return sessionLockIdentity(effects.socketPath, effects.temporaryDirectory, effects.workspaceId).directory;
+}
+
+export async function liveSessionLockDirectory(effects: HostEffects): Promise<string | null> {
+  const directory = currentSessionLockDirectory(effects);
+  const ownerPath = path.join(directory, 'owner.json');
+  if (!(await effects.fileExists(ownerPath))) return null;
+  const owner = parseLockOwner(await effects.readText(ownerPath), ownerPath);
+  return (await ownerIsLive(owner, effects)) ? directory : null;
 }
 
 export async function acquireSessionLockOrRequestWake(effects: HostEffects): Promise<SessionLockAcquireResult> {

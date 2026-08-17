@@ -170,6 +170,7 @@ export interface BenchRecord {
   benchedAt: number;
   retries: number;
   owner?: DriveAction;
+  blockCap?: true;
   // The target whose active implementation footprint this pass is queued behind. Its release, not a
   // state change of this pair, is the resume condition — the same shape as `owner`, one issue up.
   wipOwner?: string;

@@ -24,6 +24,7 @@ import {
   acquireSessionLockOrRequestWake,
   consumePendingWakeToken,
   createPendingWakeToken,
+  liveSessionLockDirectory,
   ordinaryWakeRequested,
   releaseSessionLock
 } from './session-lock';
@@ -53,10 +54,12 @@ async function runOwnerReclaimSelfTest(root: string): Promise<void> {
   };
   const firstEffects = memoryLockEffects(root, 101, store);
   const first = await acquireOperatorLock(firstEffects);
+  assert((await liveSessionLockDirectory(firstEffects)) === first.directory, 'expected a live lock directory');
   await assertRejects(async () => {
     await acquireOperatorLock(memoryLockEffects(root, 202, store));
   }, 'already owns Herdr session');
   store.processStartedAt.delete(101);
+  assert((await liveSessionLockDirectory(firstEffects)) === null, 'expected a dead owner not to count as a live run');
   store.processStartedAt.set(202, '2026-07-28T00:00:0202Z');
   const reclaimed = await acquireOperatorLock(memoryLockEffects(root, 202, store));
   assert(reclaimed.owner.pid === 202, 'expected dead-owner lock reclaim');

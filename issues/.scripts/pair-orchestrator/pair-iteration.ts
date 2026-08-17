@@ -16,6 +16,7 @@ import { dispatchIterationActions } from './pair-iteration-dispatch';
 import { evaluateWipGuard } from './pair-iteration-footprint';
 import {
   applyIterationCaps,
+  applyPendingBlockCapRelease,
   isMergeReconciliationBench,
   prepareIterationCapture,
   resolveIterationDecision
@@ -83,6 +84,7 @@ async function executePairIteration(runtime: PairIterationRuntime): Promise<Pair
   const capture = prepared.capture;
   const target = targetKey(capture.target);
   const controller = createBenchController(runtime, capture, benchStateKey(capture));
+  await applyPendingBlockCapRelease(runtime, target);
   if (prepared.preBench !== undefined) {
     return benchWithKey(controller, prepared.preBench);
   }

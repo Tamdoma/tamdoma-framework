@@ -51,11 +51,12 @@ type BenchRequest = {
   readonly retryable: boolean;
   readonly owner?: DriveAction;
   readonly wipOwner?: string;
+  readonly blockCap?: true;
   readonly resume?: BenchResumeFingerprint;
 };
 
 export async function benchWithKey(controller: BenchController, request: BenchRequest): Promise<'stop'> {
-  const { reason, exitClass, key, retryable, owner, wipOwner, resume = controller.stateResume } = request;
+  const { reason, exitClass, key, retryable, owner, wipOwner, blockCap, resume = controller.stateResume } = request;
   const { runtime } = controller;
   const headAtBench = (await readControlHead(runtime.options.execRoot, runtime.effects)).head;
   const prior = runtime.operational.benched.get(runtime.adopted.pair.tabId);
@@ -68,7 +69,8 @@ export async function benchWithKey(controller: BenchController, request: BenchRe
     benchedAt: controller.nowMs,
     retries: prior !== undefined && prior.key === key ? prior.retries : 0,
     owner,
-    wipOwner
+    wipOwner,
+    blockCap
   };
   runtime.operational.benched.set(runtime.adopted.pair.tabId, nextRecord);
   emitBenchNarration(runtime, { reason, owner, wipOwner, retryable });

@@ -55,7 +55,11 @@ function fixtureEffects(state: DeliveryFixtureState, config: IssuesOrchestrator)
   };
 }
 
-function fixtureConnector(pair: DiscoveredPair, submits: string[]): HerdrConnector {
+export function createDispatchingIterationConnector(
+  pair: DiscoveredPair,
+  submits: string[],
+  notifications: string[] = []
+): HerdrConnector {
   return createTestConnector({
     snapshot: (): Promise<SessionSnapshot> => Promise.resolve().then(() => pairSnapshotFixture(pair)),
     waitForSettled: (): Promise<AgentStatus> => Promise.resolve().then(() => 'idle'),
@@ -68,7 +72,7 @@ function fixtureConnector(pair: DiscoveredPair, submits: string[]): HerdrConnect
       Promise.resolve().then(() => ({ kind: 'started', started: startedDeliveryFixture(pending) })),
     observeEnd: (started: StartedDelivery): Promise<EndObservation> =>
       Promise.resolve().then(() => ({ kind: 'ended', ended: observedEndFixture(started) })),
-    notify: (): Promise<void> => Promise.resolve().then(() => undefined)
+    notify: (title: string): Promise<void> => Promise.resolve().then(() => void notifications.push(title))
   });
 }
 
@@ -117,7 +121,7 @@ export async function runWipQueueIterationSelfTest(root: string, pair: Discovere
       config,
       validateTemplates(config),
       options,
-      fixtureConnector(pair, submits),
+      createDispatchingIterationConnector(pair, submits),
       { ...effects, log: (message: string): void => void logs.push(message) },
       operational
     );

@@ -388,6 +388,10 @@ export interface BlockCounterState {
 export type BlockCounterDecision =
   { kind: 'continue'; state: BlockCounterState } | { kind: 'stop'; state: BlockCounterState; reason: 'block-cap' };
 
+export function releaseBlockCounter(state: BlockCounterState): BlockCounterState {
+  return { seenIds: state.seenIds, count: 0, cap: state.cap };
+}
+
 export function reduceBlockCounter(state: BlockCounterState, blockIds: readonly string[]): BlockCounterDecision {
   const unseenIds = blockIds.filter((blockId) => !state.seenIds.has(blockId));
   if (unseenIds.length === 0) {

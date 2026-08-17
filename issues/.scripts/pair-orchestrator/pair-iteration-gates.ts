@@ -1,13 +1,18 @@
 import { RUN_STATUS_BLOCK_NOTIFICATION_MAX_CODE_POINTS as BLOCK_NOTIFICATION_MAX_CODEPOINTS } from '../lifecycle';
 import { notifyOnce } from './adoption-evidence';
-import { gateNotificationKey, reduceBlockCounter, reduceCFixCounter } from './adoption-lock-policy';
+import {
+  gateNotificationKey,
+  reduceBlockCounter,
+  reduceCFixCounter,
+  releaseBlockCounter
+} from './adoption-lock-policy';
 import { DEFAULT_C_FIX_LOOP_CAP } from './driver-model';
 import { emitSuppressedOutcome, type PairIterationResult } from './iteration-context';
 import { targetKey, truncateCodePoints } from './lifecycle-boundary-codec';
 import { emitOperationalNarration } from './narration';
 import { benchStateKey, type BenchRecord, type FreshCapture } from './postcondition-policy';
 import type { ReducerDecision, StandardDriveAction } from './reducer-model';
-import { reconcileMergeTarget } from './session-lock';
+import { blockCapReleaseKey, reconcileMergeTarget } from './session-lock';
 import { operatorStallEndsContext, operatorStallKey, unresolvedBlockIds } from './transcript-policy';
 import { bench, benchWithKey, type BenchController } from './pair-iteration-bench';
 import type { WipGuardEvaluation } from './pair-iteration-footprint';
@@ -106,6 +111,34 @@ export async function applyIterationCaps(
   return cFixResult ?? applyBlockCap(runtime, capture, target, controller);
 }
 
+export async function applyPendingBlockCapRelease(runtime: PairIterationRuntime, target: string): Promise<void> {
+  if (!runtime.operational.blockCapReleases.delete(blockCapReleaseKey(runtime.options.execRoot, target))) return;
+  const current = runtime.operational.blockCounters.get(target) ?? {
+    seenIds: new Set<string>(),
+    count: 0,
+    cap: runtime.config.c_fix_loop_cap ?? DEFAULT_C_FIX_LOOP_CAP
+  };
+  const released = releaseBlockCounter(current);
+  runtime.operational.blockCounters.set(target, released);
+  const benchRecord = runtime.operational.benched.get(runtime.adopted.pair.tabId);
+  if (benchRecord?.blockCap === true) runtime.operational.benched.delete(runtime.adopted.pair.tabId);
+  const title = `Block cap released: ${runtime.adopted.pair.label}`;
+  runtime.operational.gateKeys.delete(title);
+  runtime.operational.gateKeys.delete(`Block cap reached: ${runtime.adopted.pair.label}`);
+  await notifyOnce(runtime.operational, runtime.connector, runtime.effects, {
+    key: `${target}|block-cap-release`,
+    title,
+    body: `Reset to ${released.count}/${released.cap} observed unresolved blocks`,
+    pair: runtime.adopted.pair.label,
+    event: {
+      channel: 'log',
+      kind: 'gate',
+      target: runtime.adopted.pair.label,
+      reason: `Block cap released for ${target}; reset to ${released.count}/${released.cap} observed unresolved blocks`
+    }
+  });
+}
+
 async function applyCFixCap(
   runtime: PairIterationRuntime,
   capture: FreshCapture,
@@ -161,7 +194,13 @@ async function applyBlockCap(
       reason: `Block cap reached at ${counter.state.count}/${counter.state.cap} observed unresolved blocks`
     }
   });
-  return bench(controller, 'block-cap', 'block-cap');
+  return benchWithKey(controller, {
+    reason: 'block-cap',
+    exitClass: 'block-cap',
+    key: controller.stateKey,
+    retryable: false,
+    blockCap: true
+  });
 }
 
 type DecisionResolution =

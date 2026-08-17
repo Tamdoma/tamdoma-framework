@@ -30,6 +30,7 @@ import {
   currentSessionLockDirectory,
   publishPairHandoverRequest,
   readPendingPairRequests,
+  recordBlockCapReleases,
   releaseSessionLock,
   runStatusMigrateAll,
   validateHandoverContender
@@ -216,7 +217,10 @@ async function stopForSourceAdvance(runtime: WatchHostRuntime): Promise<boolean>
 }
 
 async function acceptPendingPairHandover(runtime: WatchHostRuntime): Promise<boolean> {
-  const pending = await consumePendingWakeToken(runtime.lock.directory, runtime.effects);
+  const pending = recordBlockCapReleases(
+    runtime.operational,
+    await consumePendingWakeToken(runtime.lock.directory, runtime.effects)
+  );
   const handovers = pending.kind === 'handover' || pending.kind === 'wake-and-handover' ? pending.requests : [];
   if (handovers.length === 0) return false;
   const first = handovers[0];

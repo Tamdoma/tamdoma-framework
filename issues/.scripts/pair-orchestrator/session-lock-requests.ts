@@ -10,6 +10,7 @@ import {
 } from './command-boundaries';
 import {
   SessionLockProtocolError,
+  type BlockCapReleaseRequest,
   type CurrentLockOwner,
   type HandoverContender,
   type PairHandoverRequest,
@@ -30,22 +31,32 @@ function parsePairPendingRequest(raw: string, source: string): PairPendingReques
   const record = asObject(parseJson(raw, source), source);
   const kind = assertOneOf(
     asString(required(record, 'kind', source), `${source}.kind`),
-    ['wake', 'session-handover'] as const,
+    ['wake', 'block-cap-release', 'session-handover'] as const,
     `${source}.kind`
   );
   assertExactKeys(
     record,
-    kind === 'wake' ? ['kind'] : ['kind', 'contender', 'incumbentOwnerRaw', 'publishedAt'],
+    kind === 'wake'
+      ? ['kind']
+      : kind === 'block-cap-release'
+        ? ['kind', 'controlRoot', 'targetKey']
+        : ['kind', 'contender', 'incumbentOwnerRaw', 'publishedAt'],
     source
   );
   return kind === 'wake'
     ? { kind }
-    : {
-        kind,
-        contender: parseHandoverContender(required(record, 'contender', source), `${source}.contender`),
-        incumbentOwnerRaw: asString(required(record, 'incumbentOwnerRaw', source), `${source}.incumbentOwnerRaw`),
-        publishedAt: asString(required(record, 'publishedAt', source), `${source}.publishedAt`)
-      };
+    : kind === 'block-cap-release'
+      ? {
+          kind,
+          controlRoot: asString(required(record, 'controlRoot', source), `${source}.controlRoot`),
+          targetKey: asString(required(record, 'targetKey', source), `${source}.targetKey`)
+        }
+      : {
+          kind,
+          contender: parseHandoverContender(required(record, 'contender', source), `${source}.contender`),
+          incumbentOwnerRaw: asString(required(record, 'incumbentOwnerRaw', source), `${source}.incumbentOwnerRaw`),
+          publishedAt: asString(required(record, 'publishedAt', source), `${source}.publishedAt`)
+        };
 }
 
 export async function readPendingPairRequests(
@@ -76,10 +87,19 @@ export async function consumePendingWakeToken(
 ): Promise<PairPendingConsumption> {
   const entries = await readPendingPairRequests(lockDirectory, effects);
   const wake = entries.filter((entry) => entry.request.kind === 'wake');
+  const releases = entries.filter((entry) => entry.request.kind === 'block-cap-release');
   const handovers = entries.filter(isStoredHandoverRequest);
-  await Promise.all(wake.map((entry) => effects.removeFile(entry.filePath)));
-  if (wake.length === 0) return handovers.length === 0 ? { kind: 'none' } : { kind: 'handover', requests: handovers };
-  return handovers.length === 0 ? { kind: 'wake' } : { kind: 'wake-and-handover', requests: handovers };
+  await Promise.all([...wake, ...releases].map((entry) => effects.removeFile(entry.filePath)));
+  const blockCapReleases = entries.flatMap((entry) =>
+    entry.request.kind === 'block-cap-release' ? [entry.request] : []
+  );
+  if (wake.length === 0)
+    return handovers.length === 0
+      ? { kind: 'none', blockCapReleases }
+      : { kind: 'handover', requests: handovers, blockCapReleases };
+  return handovers.length === 0
+    ? { kind: 'wake', blockCapReleases }
+    : { kind: 'wake-and-handover', requests: handovers, blockCapReleases };
 }
 
 export function ordinaryWakeRequested(consumption: PairPendingConsumption): boolean {
@@ -98,6 +118,18 @@ export async function createPendingWakeToken(
   effects: Pick<SessionLockRequestEffects, 'createTextExclusive'>
 ): Promise<void> {
   await effects.createTextExclusive(path.join(pendingWakeDirectory(lockDirectory), 'wake.json'), '{"kind":"wake"}\n');
+}
+
+export async function publishBlockCapReleaseRequest(
+  lockDirectory: string,
+  request: Omit<BlockCapReleaseRequest, 'kind'>,
+  effects: Pick<SessionLockRequestEffects, 'createTextExclusive'>
+): Promise<boolean> {
+  const filePath = path.join(
+    pendingWakeDirectory(lockDirectory),
+    `block-cap-release-${stableHash(JSON.stringify(request))}.json`
+  );
+  return effects.createTextExclusive(filePath, `${JSON.stringify({ kind: 'block-cap-release', ...request })}\n`);
 }
 
 function handoverContenderFromOwner(owner: CurrentLockOwner): HandoverContender {

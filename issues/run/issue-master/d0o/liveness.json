@@ -1,18 +1,19 @@
 {
   "protocol": "issue-master-liveness/v4",
-  "observedAt": "2026-08-11T19:12:34.046Z",
+  "observedAt": "2026-08-12T06:52:18.716Z",
   "targetFingerprints": {},
   "boardFingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "changedSlugs": [],
   "authorizedActions": [],
   "authorizedActionFingerprint": null,
   "driver": {
-    "kind": "live",
+    "kind": "absent",
     "coverage": [],
     "outcomes": [],
-    "cursor": "d1",
-    "pid": 83888,
-    "runId": "20260811T175247506Z-0000113656"
+    "cursor": null,
+    "pid": null,
+    "reason": "watch-process-missing",
+    "runId": null
   },
   "health": {
     "kind": "ok",
@@ -23,24 +24,24 @@
       "issueMaster": {
         "selection": "matched",
         "paneId": "wJ:p17",
-        "revision": 179,
+        "revision": 5,
         "rootRefusal": null,
-        "sessionId": "f7121cbe-db3a-4e92-9caf-ba8439421d55",
-        "stateChangeSeq": 3601,
-        "status": "done",
+        "sessionId": "084321e6-29dc-42d3-89e7-cbcb6ffafdc2",
+        "stateChangeSeq": 37,
+        "status": "idle",
         "tabId": "wJ:tS"
       },
       "identity": {
         "kind": "selected",
         "declaration": {
           "protocol": "session-registry/v1",
-          "sessionId": "f7121cbe-db3a-4e92-9caf-ba8439421d55",
+          "sessionId": "084321e6-29dc-42d3-89e7-cbcb6ffafdc2",
           "workspaceId": "wJ",
           "paneId": "wJ:p17",
           "cwd": "D:\\Code\\Tamdoma\\tamdoma-framework",
-          "declaredAt": "2026-08-11T17:51:17.580Z",
-          "claimantPid": 39116,
-          "claimantStartedAt": "2026-08-11T08:34:14.7122130Z",
+          "declaredAt": "2026-08-12T05:25:12.460Z",
+          "claimantPid": 40132,
+          "claimantStartedAt": "2026-08-12T05:25:09.8983400Z",
           "claimantExecutable": "claude.exe"
         }
       },
@@ -49,13 +50,11 @@
         "kind": "ok",
         "reasons": []
       },
-      "activityFingerprint": "549f902f3d6498eb6d40be96012e49c59bc98be1dead7e16226f46186d24031f",
-      "lastActivityAt": "2026-08-11T18:40:52.175Z",
+      "activityFingerprint": "53e1047bf6cfe66db392c8814a1896ccfa702ea5e72ed3aeb74fb639661c98e0",
+      "lastActivityAt": "2026-08-12T05:40:04.384Z",
       "lastSuccessfullyDeliveredActionFingerprint": "16b0a177ea4225594abf8f1c1e89004dfbc7b1db044ce2fbaa5dcfab0b550c1b",
       "transport": {
-        "kind": "latched-deadman",
-        "dueAt": "2026-08-11T19:11:32.686Z",
-        "sessionId": "f7121cbe-db3a-4e92-9caf-ba8439421d55"
+        "kind": "idle"
       },
       "lastWake": {
         "actionFingerprint": "16b0a177ea4225594abf8f1c1e89004dfbc7b1db044ce2fbaa5dcfab0b550c1b",
@@ -81,10 +80,10 @@
         {
           "binding_key": "lane|wJ",
           "cause": "acknowledged-clear",
-          "epoch": 57,
+          "epoch": 217,
           "pane_id": "wJ:p17",
           "session_id": "f7121cbe-db3a-4e92-9caf-ba8439421d55",
-          "updated_at": "2026-08-11T17:51:16.361Z"
+          "updated_at": "2026-08-12T06:52:18.716Z"
         }
       ],
       "watchers": []

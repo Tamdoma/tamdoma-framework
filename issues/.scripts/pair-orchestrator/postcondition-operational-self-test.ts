@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import type { BlockCounterState, CFixCounter } from './adoption-lock-policy';
-import { reduceBlockCounter, reduceCFixCounter, shouldNotifyGate } from './adoption-lock-policy';
+import { reduceBlockCounter, reduceCFixCounter, releaseBlockCounter, shouldNotifyGate } from './adoption-lock-policy';
 import {
   type CommandRequest,
   CommandExecutionError,
@@ -50,6 +50,20 @@ export function runOperationalCounterSelfTests(covered: Set<RefusalClass>): void
   assert(
     reduceBlockCounter(blockCounterSecond.state, ['block-1']).kind === 'stop',
     'expected polling a seen block at cap to remain stopped until driver restart'
+  );
+  const blockCounterReleased = releaseBlockCounter(blockCounterSecond.state);
+  assert(
+    blockCounterReleased.count === 0 && blockCounterReleased.seenIds === blockCounterSecond.state.seenIds,
+    'expected release to reset the count while preserving seen block ids'
+  );
+  assert(
+    reduceBlockCounter(blockCounterReleased, ['block-1', 'block-2']).state.count === 0,
+    'expected unresolved ids observed before release not to recount'
+  );
+  const blockCounterAfterRelease = reduceBlockCounter(blockCounterReleased, ['block-1', 'block-2', 'block-3']);
+  assert(
+    blockCounterAfterRelease.kind === 'continue' && blockCounterAfterRelease.state.count === 1,
+    'expected one new block id to count from zero after release'
   );
   covered.add('c-fix-cap');
 }

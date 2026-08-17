@@ -34,7 +34,7 @@ import {
   renderOperatorReleaseNotice,
   runIteration
 } from './reconciliation-contract';
-import { consumePendingWakeToken, ordinaryWakeRequested } from './session-lock';
+import { consumePendingWakeToken, ordinaryWakeRequested, recordBlockCapReleases } from './session-lock';
 
 async function notifyWakeFailure(root: string, error: Error, connector: HerdrConnector): Promise<void> {
   if (!(
@@ -275,17 +275,26 @@ export async function drainPairReconciliations(scheduler: PairReconciliationSche
   return results.includes('progress') ? 'progress' : results.includes('stop') ? 'stop' : 'idle';
 }
 
-export async function waitForReconciliationsOrWake(
-  lockDirectory: string,
-  schedulers: Iterable<PairReconciliationScheduler>,
-  effects: HostEffects
-): Promise<'wake' | 'drained'> {
+export async function waitForReconciliationsOrWake(request: {
+  lockDirectory: string;
+  schedulers: Iterable<PairReconciliationScheduler>;
+  effects: HostEffects;
+  operational: OperationalState;
+}): Promise<'wake' | 'drained'> {
+  const { lockDirectory, schedulers, effects, operational } = request;
   for (;;) {
     const active = [...schedulers].flatMap((scheduler) => [...scheduler.registry.values()]);
     if (active.length === 0)
-      return ordinaryWakeRequested(await consumePendingWakeToken(lockDirectory, effects)) ? 'wake' : 'drained';
+      return ordinaryWakeRequested(
+        recordBlockCapReleases(operational, await consumePendingWakeToken(lockDirectory, effects))
+      )
+        ? 'wake'
+        : 'drained';
     await Promise.race([...active, effects.sleep(WATCH_POLL_MS)]);
-    if (ordinaryWakeRequested(await consumePendingWakeToken(lockDirectory, effects))) return 'wake';
+    if (
+      ordinaryWakeRequested(recordBlockCapReleases(operational, await consumePendingWakeToken(lockDirectory, effects)))
+    )
+      return 'wake';
   }
 }
 
@@ -346,7 +355,8 @@ export function flushAllFailureNarrationTails(
 
 export function createOperationalState(
   diagnostics: DiagnosticsState = { kind: 'unavailable', run: null },
-  narration: DriverNarrationState = createDriverNarrationState(diagnostics)
+  narration: DriverNarrationState = createDriverNarrationState(diagnostics),
+  blockCapReleases: Set<string> = new Set()
 ): OperationalState {
   return {
     paused: false,
@@ -355,6 +365,7 @@ export function createOperationalState(
     outcomeCounters: new Map(),
     cFix: new Map(),
     blockCounters: new Map(),
+    blockCapReleases,
     benched: new Map(),
     pairFileWrites: new Map(),
     sessionCandidates: new Map(),

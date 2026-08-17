@@ -17,7 +17,7 @@ import type { HostEffects, OperationalState } from './connector-contract';
 import type { CommandResult } from './diagnostics-rendering';
 import type { DiagnosticsRun, RuntimeKind } from './driver-model';
 import { pairBindConnectorStub, piTranscriptFixture } from './historical-bootstrap-fixtures';
-import type { VersionedParsedRunStatus } from './lifecycle-boundary-model';
+import type { BlockEvent, VersionedParsedRunStatus } from './lifecycle-boundary-model';
 import { runPairBindWithConnector } from './pair-binding';
 import {
   boundLayoutFixture,
@@ -302,13 +302,16 @@ export interface HistoricalBootstrapTestState {
 export function statusReadBoundaryFixture(status: VersionedParsedRunStatus): {
   protocol: string;
   next_step: RunStatusToken;
-  records: RunStatusRecords;
+  records: RunStatusRecords | (RunStatusRecords & { blocked: { events: readonly BlockEvent[] } });
   merge_verdicts?: VersionedParsedRunStatus['merge_verdicts'];
 } {
   return {
     protocol: status.protocol,
     next_step: status.next_step,
-    records: status.records,
+    records:
+      status.kind === 'versioned-v3'
+        ? { ...status.records, blocked: { events: status.blocked.events } }
+        : status.records,
     ...(status.merge_verdicts === undefined ? {} : { merge_verdicts: status.merge_verdicts })
   };
 }

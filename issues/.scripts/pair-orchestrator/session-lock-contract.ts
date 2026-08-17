@@ -52,7 +52,13 @@ export interface PairHandoverRequest {
   publishedAt: string;
 }
 
-export type PairPendingRequest = { kind: 'wake' } | PairHandoverRequest;
+export interface BlockCapReleaseRequest {
+  kind: 'block-cap-release';
+  controlRoot: string;
+  targetKey: string;
+}
+
+export type PairPendingRequest = { kind: 'wake' } | BlockCapReleaseRequest | PairHandoverRequest;
 
 export interface StoredPairPendingRequest<Request extends PairPendingRequest = PairPendingRequest> {
   filePath: string;
@@ -63,10 +69,18 @@ export interface StoredPairPendingRequest<Request extends PairPendingRequest = P
 export type StoredPairHandoverRequest = StoredPairPendingRequest<PairHandoverRequest>;
 
 export type PairPendingConsumption =
-  | { kind: 'none' }
-  | { kind: 'wake' }
-  | { kind: 'handover'; requests: readonly StoredPairHandoverRequest[] }
-  | { kind: 'wake-and-handover'; requests: readonly StoredPairHandoverRequest[] };
+  | { kind: 'none'; blockCapReleases: readonly BlockCapReleaseRequest[] }
+  | { kind: 'wake'; blockCapReleases: readonly BlockCapReleaseRequest[] }
+  | {
+      kind: 'handover';
+      requests: readonly StoredPairHandoverRequest[];
+      blockCapReleases: readonly BlockCapReleaseRequest[];
+    }
+  | {
+      kind: 'wake-and-handover';
+      requests: readonly StoredPairHandoverRequest[];
+      blockCapReleases: readonly BlockCapReleaseRequest[];
+    };
 
 export interface SessionLockRequestEffects {
   createTextExclusive(filePath: string, content: string): Promise<boolean>;

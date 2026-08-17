@@ -44,6 +44,7 @@ import { stepSemanticKey } from './reducer-model';
 import { runAdoptReleaseAction, runWakeHost } from './wake-actions';
 import { renderWipBoard } from './wip-board';
 import { runWatchSupervisor } from './watch-supervisor';
+import { createPendingWakeToken, liveSessionLockDirectory, publishBlockCapReleaseRequest } from './session-lock';
 
 export function parsePauseFileArg(argv: readonly string[]): string {
   const index = argv.indexOf('--pause-file');
@@ -363,6 +364,31 @@ function runChildRegistryCli(argv: readonly string[], execRoot: string): Promise
 export const FOOTPRINT_USAGE =
   'Usage: pair-orchestrator.ts footprint <refresh|release|clear|show> <issue <slug>|series <series> <leaf>> | footprint board (refresh observes the current working tree; board takes no target)';
 
+export const BLOCK_CAP_USAGE = 'Usage: pair-orchestrator.ts block-cap release <issue <slug>|series <series> <leaf>>';
+
+async function runBlockCapCli(argv: readonly string[], execRoot: string): Promise<number> {
+  const [verb, ...args] = argv;
+  if (verb !== 'release') throw new Error(BLOCK_CAP_USAGE);
+  const { targetKey, rest } = parseTaskRecoveryTarget(args);
+  if (rest.length !== 0) throw new Error(`release takes a target only\n${BLOCK_CAP_USAGE}`);
+  const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
+  const effects = createNodeHostEffects(
+    requireSocketPath('block-cap release'),
+    execRoot,
+    requireWorkspaceId(),
+    requirePaneId()
+  );
+  const lockDirectory = await liveSessionLockDirectory(effects);
+  if (lockDirectory === null) {
+    console.log(JSON.stringify({ outcome: 'absent', targetKey }));
+    return 0;
+  }
+  await publishBlockCapReleaseRequest(lockDirectory, { controlRoot, targetKey }, effects);
+  await createPendingWakeToken(lockDirectory, effects);
+  console.log(JSON.stringify({ outcome: 'released', targetKey }));
+  return 0;
+}
+
 // The observed footprint, taken from the same changed-file inventory the child registry and the
 // recovery packets already define. Run by the pass that owns the worktree, so the driver never reads
 // a diff of its own. It refuses a target the driver has not predicted yet: the prediction carries
@@ -450,6 +476,7 @@ const CLI_HANDLERS: Readonly<Record<string, CliHandler>> = {
   'park-unpark': runParkUnparkCli,
   'usage-report': runUsageReportCli,
   'child-registry': runChildRegistryCli,
+  'block-cap': runBlockCapCli,
   footprint: runFootprintCli
 };
 
@@ -466,6 +493,6 @@ export async function runCli(argv = process.argv.slice(2), execRoot = process.cw
   const handler = CLI_HANDLERS[argv[0]];
   if (handler !== undefined) return handler(argv.slice(1), path.resolve(execRoot));
   throw new Error(
-    'Usage: pair-orchestrator.ts watch [--once] --pause-file <path> | wake --pause-file <path> | adopt-release --pane <id> | pair-bind --pane <id> [target] | park-unpark --pane <id> | usage-report [--since <date>] [--group-by <fields>] | child-registry <decide|record|clear> <target> [semantic-step] [flags] | footprint <refresh|release|clear|show> <target> | footprint board | --self-test | --help'
+    'Usage: pair-orchestrator.ts watch [--once] --pause-file <path> | wake --pause-file <path> | adopt-release --pane <id> | pair-bind --pane <id> [target] | park-unpark --pane <id> | usage-report [--since <date>] [--group-by <fields>] | child-registry <decide|record|clear> <target> [semantic-step] [flags] | block-cap release <target> | footprint <refresh|release|clear|show> <target> | footprint board | --self-test | --help'
   );
 }
