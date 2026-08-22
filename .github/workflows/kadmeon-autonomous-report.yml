@@ -1,0 +1,37 @@
+name: Kadmeon Autonomous Report
+
+on:
+  workflow_run:
+    workflows:
+      - Kadmeon Autonomous Rebuild
+    types:
+      - completed
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
+jobs:
+  report:
+    if: github.event.workflow_run.head_branch == 'gpt/kadmeon-factory-rebuild-2026-08-22'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report bounded rebuild outcome
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          cat > /tmp/report.md <<EOF
+          ## Kadmeon bounded rebuild run
+
+          - Conclusion: **${CONCLUSION}**
+          - Workflow run: ${RUN_URL}
+          - Input commit: \`${HEAD_SHA}\`
+
+          A successful run means the lifecycle, hook typecheck/self-tests, integration verification/tests, unchanged browser-core tests, and full framework verification all passed before the implementation commit was pushed. A failed run made no implementation commit; inspect the linked step log for the first bounded pass or verification gate that failed.
+          EOF
+          gh pr comment 2 --repo Tamdoma/tamdoma-framework --body-file /tmp/report.md
