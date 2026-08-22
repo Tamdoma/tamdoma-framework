@@ -1,0 +1,27 @@
+name: Kadmeon Transaction Report
+
+on:
+  workflow_run:
+    workflows:
+      - Kadmeon Transactional Rebuild
+    types:
+      - completed
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  report:
+    if: github.event.workflow_run.head_branch == 'gpt/kadmeon-factory-rebuild-2026-08-22' && github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report failed transaction
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          gh pr comment 2 --repo Tamdoma/tamdoma-framework --body "Kadmeon staging transaction ended with **${CONCLUSION}** from input \`${SHA}\`. No transaction was promoted to the PR branch. The run preserves a seven-day \`kadmeon-transaction-failure\` artifact with pass and verification logs: ${RUN_URL}"
