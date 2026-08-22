@@ -26,11 +26,21 @@ jobs:
         with:
           bun-version: 1.3.14
 
+      - name: Install locked root dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Install locked issue-lifecycle dependencies
+        working-directory: issues/.scripts
+        run: bun install --frozen-lockfile --ignore-scripts
+
       - name: Create tracked-source snapshot
         run: git archive --format=zip --output=tamdoma-framework-snapshot.zip HEAD
 
       - name: Copy Bun binary
         run: cp "$(command -v bun)" bun-linux-x64
+
+      - name: Package dependencies
+        run: tar -czf kadmeon-node-modules.tar.gz node_modules issues/.scripts/node_modules
 
       - name: Upload snapshot
         uses: actions/upload-artifact@v4
@@ -45,5 +55,13 @@ jobs:
         with:
           name: bun-linux-x64
           path: bun-linux-x64
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload locked dependencies
+        uses: actions/upload-artifact@v4
+        with:
+          name: kadmeon-node-modules
+          path: kadmeon-node-modules.tar.gz
           if-no-files-found: error
           retention-days: 1
