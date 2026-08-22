@@ -1,0 +1,249 @@
+name: Kadmeon Transactional Rebuild
+
+on:
+  push:
+    branches:
+      - gpt/kadmeon-factory-rebuild-2026-08-22
+    paths:
+      - .github/workflows/kadmeon-transactional-rebuild.yml
+  workflow_dispatch:
+
+concurrency:
+  group: kadmeon-transactional-rebuild
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+  models: read
+
+env:
+  PR_BRANCH: gpt/kadmeon-factory-rebuild-2026-08-22
+  STAGING_BRANCH: gpt/kadmeon-rebuild-staging-2026-08-22
+  OPENAI_API_BASE: https://models.github.ai/inference
+  OPENAI_BASE_URL: https://models.github.ai/inference
+  OPENAI_API_KEY: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.PR_BRANCH }}
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Create isolated staging transaction
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "GPT-5.6 Pro"
+          git config user.email "gpt@openai.com"
+          git checkout -B "$STAGING_BRANCH"
+          git push --force-with-lease origin "HEAD:$STAGING_BRANCH"
+
+      - name: Install dependencies and coding agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          bun install --frozen-lockfile --ignore-scripts
+          if [ -f issues/.scripts/bun.lock ]; then
+            (cd issues/.scripts && bun install --frozen-lockfile --ignore-scripts)
+          fi
+          npm --prefix .claude/browser-core ci --ignore-scripts
+          python -m pip install --disable-pip-version-check 'aider-chat>=0.86,<1'
+          mkdir -p .kadmeon-agent
+
+      - name: Author implementation in independently reviewable passes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > .kadmeon-agent/mission.md <<'EOF'
+          Complete the Kadmeon/Claude Code factory rebuild in this repository. This is an implementation assignment, not an essay.
+
+          Read all repository instructions, architecture docs, issue lifecycle code, the locked Kadmeon issue series and its generated Slot A/Slot B/synthesis/plan artifacts, package scripts, tests, hooks, skills, integrations, and browser boundary before editing. If a master rebuild prompt is present, obey it as the primary project specification.
+
+          Non-negotiable engineering constraints:
+          - Preserve and use the repository issue lifecycle. Machine-owned state must be written through repository writers/commands, not fabricated by hand.
+          - Make narrow, reversible changes with explicit migrations and rollback notes. Preserve external CLI/config contracts unless a compatibility layer and tests justify change.
+          - Keep browser-core canonical and unchanged unless its own tests prove a defect.
+          - Never weaken or delete a test to obtain green status. Add regression tests for each defect.
+          - Keep cohesive source files generally below 500 lines.
+          - Do not commit secrets, dependencies, audit downloads, or .kadmeon-agent.
+          - Current Claude Code fact: plugin-loaded skills have honored context: fork and agent since v2.1.101. Remove old workarounds only when repository tests prove native behavior satisfies the exact semantics; otherwise retain the smallest documented adapter.
+
+          Independently established defects and targets:
+          1. Lifecycle bootstrap compatibility: strict per-leaf inspector_2 and merge_hold posture, independent safe writers, one stable series creation timestamp, idempotent materialization, backward-compatible decoding, and concurrency tests.
+          2. hooks:selftest currently pays for about 95 serial Bun process launches. Replace the orchestration with a cross-platform bounded-concurrency runner that preserves test isolation, deterministic ordering, complete failure collection, timeouts, filtering/reproduction, and exit semantics. Benchmark orchestration overhead before/after.
+          3. Integrations duplicate command policy across YAML and TypeScript, exchange sessions per invocation, and return weakly typed result maps. Establish one validated policy source, derived representations, discriminated command/result schemas, typed/redacted errors, and safe reusable session lifecycle without breaking CLI/config behavior.
+          4. CI evidence wrappers can be green while inner commands are red. Gate on inner exit status.
+          5. Browser-core supplied externally is semantically identical to the repository implementation. Preserve it.
+
+          Definition of done: lifecycle self-tests; hook typecheck and full hook self-tests; integration verification and tests; unchanged browser-core tests; and full framework verification all pass. Architecture/audit docs state retained/replaced/deferred decisions, evidence, measured effects, and rollback.
+          EOF
+
+          run_aider() {
+            local name="$1" scope="$2"
+            printf '%s\n\n%s\n' "$(cat .kadmeon-agent/mission.md)" "$scope" > ".kadmeon-agent/${name}.md"
+            timeout 5400 aider \
+              --model openai/openai/gpt-4.1 \
+              --yes-always \
+              --no-auto-commits \
+              --no-dirty-commits \
+              --no-check-update \
+              --no-stream \
+              --map-tokens 8192 \
+              --message-file ".kadmeon-agent/${name}.md" \
+              > ".kadmeon-agent/${name}.log" 2>&1
+            git add -A ':!.kadmeon-agent'
+            if ! git diff --cached --quiet; then
+              git commit -m "Kadmeon: ${name}"
+              git push origin "HEAD:$STAGING_BRANCH"
+            fi
+          }
+
+          run_aider lifecycle 'PASS 1. Repair and verify the issue lifecycle bootstrap and fully materialize the locked issue series through all required pre-implementation artifacts. Limit this pass to lifecycle/state/issue tooling and its tests.'
+          run_aider runtime 'PASS 2. Implement the bounded hook self-test runner and integration boundary consolidation described in the mission. Add focused tests and benchmark evidence. Preserve public contracts.'
+          run_aider orchestration 'PASS 3. Resolve obsolete-versus-required Claude orchestration machinery, complete architecture/operator/rollback documentation and lifecycle artifacts, and perform a hostile completeness review of all changes. Keep browser-core stable.'
+
+      - name: First verification matrix
+        id: first_verify
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          mkdir -p .kadmeon-agent/verify-1
+          check() {
+            local name="$1" seconds="$2"; shift 2
+            timeout "$seconds" "$@" > ".kadmeon-agent/verify-1/${name}.log" 2>&1
+            echo "$?" > ".kadmeon-agent/verify-1/${name}.status"
+          }
+          check lifecycle 1800 bun issues/.scripts/lifecycle.ts --self-test
+          check hook-typecheck 1800 bun run hooks:typecheck
+          check hook-selftest 3600 bun run hooks:selftest
+          check integration-verify 1800 bun run integrations:verify
+          check integration-test 1800 bun run test:integrations
+          check browser 1800 npm --prefix .claude/browser-core test
+          check framework 5400 bun run framework:verify
+          failed=0
+          for f in .kadmeon-agent/verify-1/*.status; do
+            [ "$(cat "$f")" = 0 ] || failed=1
+          done
+          exit "$failed"
+
+      - name: Repair any failing gate
+        if: steps.first_verify.outcome == 'failure'
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            cat .kadmeon-agent/mission.md
+            echo
+            echo 'REPAIR PASS. Read every nonzero status and corresponding log below. Fix root causes without weakening contracts. Run focused tests while editing.'
+            for f in .kadmeon-agent/verify-1/*.status; do
+              [ "$(cat "$f")" = 0 ] && continue
+              log="${f%.status}.log"
+              echo "--- $log ---"
+              tail -350 "$log" || true
+            done
+          } > .kadmeon-agent/repair.md
+          timeout 7200 aider \
+            --model openai/openai/gpt-4.1 \
+            --yes-always \
+            --no-auto-commits \
+            --no-dirty-commits \
+            --no-check-update \
+            --no-stream \
+            --map-tokens 8192 \
+            --message-file .kadmeon-agent/repair.md \
+            > .kadmeon-agent/repair.log 2>&1
+          git add -A ':!.kadmeon-agent'
+          if ! git diff --cached --quiet; then
+            git commit -m "Kadmeon: repair verification failures"
+            git push origin "HEAD:$STAGING_BRANCH"
+          fi
+
+      - name: Enforce complete verification on staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 1800 bun issues/.scripts/lifecycle.ts --self-test
+          timeout 1800 bun run hooks:typecheck
+          timeout 3600 bun run hooks:selftest
+          timeout 1800 bun run integrations:verify
+          timeout 1800 bun run test:integrations
+          timeout 1800 npm --prefix .claude/browser-core test
+          timeout 5400 bun run framework:verify
+
+      - name: Rebase transaction onto latest PR head
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf .kadmeon-agent
+          git status --porcelain | grep -q . && { echo 'Uncommitted files remain before promotion'; git status --short; exit 1; } || true
+          git fetch origin "$PR_BRANCH"
+          git rebase "origin/$PR_BRANCH"
+
+      - name: Reverify rebased transaction
+        shell: bash
+        run: |
+          set -euo pipefail
+          bun install --frozen-lockfile --ignore-scripts
+          if [ -f issues/.scripts/bun.lock ]; then (cd issues/.scripts && bun install --frozen-lockfile --ignore-scripts); fi
+          npm --prefix .claude/browser-core ci --ignore-scripts
+          timeout 1800 bun issues/.scripts/lifecycle.ts --self-test
+          timeout 1800 bun run hooks:typecheck
+          timeout 3600 bun run hooks:selftest
+          timeout 1800 bun run integrations:verify
+          timeout 1800 bun run test:integrations
+          timeout 1800 npm --prefix .claude/browser-core test
+          timeout 5400 bun run framework:verify
+
+      - name: Promote verified transaction
+        shell: bash
+        run: |
+          set -euo pipefail
+          git push origin "HEAD:$PR_BRANCH"
+
+      - name: Clean temporary automation and mark ready
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git checkout -B "$PR_BRANCH" "origin/$PR_BRANCH"
+          rm -f .github/workflows/kadmeon-audit-snapshot.yml
+          rm -f .github/workflows/kadmeon-audit-baseline.yml
+          rm -f .github/workflows/kadmeon-claude-runtime-probe.yml
+          rm -f .github/workflows/kadmeon-autonomous-rebuild.yml
+          rm -f .github/workflows/kadmeon-autonomous-report.yml
+          rm -f .github/workflows/kadmeon-autonomous-finalize.yml
+          rm -f .github/workflows/kadmeon-transactional-rebuild.yml
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Remove temporary Kadmeon audit automation"
+            git push origin "HEAD:$PR_BRANCH"
+          fi
+          gh pr ready 2 --repo Tamdoma/tamdoma-framework
+          sha=$(git rev-parse HEAD)
+          gh pr comment 2 --repo Tamdoma/tamdoma-framework --body "Kadmeon rebuild promoted at \`${sha}\` after the complete lifecycle, hook, integration, browser-core, and framework matrix passed on staging and again after rebasing onto the latest PR head."
+
+      - name: Preserve failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kadmeon-transaction-failure
+          path: .kadmeon-agent
+          if-no-files-found: warn
+          retention-days: 7
