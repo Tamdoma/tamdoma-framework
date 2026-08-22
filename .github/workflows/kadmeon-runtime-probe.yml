@@ -1,0 +1,35 @@
+name: Kadmeon Claude Runtime Probe
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install current Claude Code
+        run: npm install --no-save @anthropic-ai/claude-code@2.1.239
+      - name: Capture non-authenticated runtime surface
+        shell: bash
+        run: |
+          mkdir -p runtime-probe
+          npx claude --version > runtime-probe/version.txt 2>&1
+          npx claude --help > runtime-probe/help.txt 2>&1
+          npx claude agents --help > runtime-probe/agents-help.txt 2>&1 || true
+          npx claude plugins --help > runtime-probe/plugins-help.txt 2>&1 || true
+          npm view @anthropic-ai/claude-code version dist-tags time.modified --json > runtime-probe/npm-current.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kadmeon-claude-runtime-probe
+          path: runtime-probe
+          retention-days: 2
