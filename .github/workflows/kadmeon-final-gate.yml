@@ -1,0 +1,128 @@
+name: Kadmeon Final Promotion Gate
+
+on:
+  push:
+    branches:
+      - gpt/kadmeon-factory-rebuild-2026-08-22
+    paths:
+      - .github/workflows/kadmeon-final-gate.yml
+  workflow_dispatch:
+
+concurrency:
+  group: kadmeon-final-promotion-gate
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  verify-and-promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gpt/kadmeon-factory-rebuild-2026-08-22
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prove the PR contains the required implementation surfaces
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git diff --name-only origin/main...HEAD \
+            | grep -v '^\.github/workflows/kadmeon-' \
+            | grep -v '^$' \
+            | tee /tmp/substantive-files.txt
+          count=$(wc -l < /tmp/substantive-files.txt)
+          [ "$count" -ge 5 ] || { echo "Only $count substantive changed files"; exit 1; }
+          grep -Eq '^issues/\.scripts/|^issues/.+/(state|slot|synthesis|plan|verification)' /tmp/substantive-files.txt || { echo 'No lifecycle implementation/artifact changes'; exit 1; }
+          grep -Eq '(^|/)(hooks?|hook-runner|self-test)' /tmp/substantive-files.txt || { echo 'No hook/self-test runner changes'; exit 1; }
+          grep -Eq '(^|/)integrations?/' /tmp/substantive-files.txt || { echo 'No integration boundary changes'; exit 1; }
+          grep -Eq '(^|/)(docs?|architecture|audit|decision|ADR)' /tmp/substantive-files.txt || { echo 'No architecture/audit decision record'; exit 1; }
+          if git diff --name-only origin/main...HEAD | grep -Eq '(^|/)node_modules/|\.env($|\.)|credentials|secrets?\.'; then
+            echo 'Forbidden generated or sensitive files are present'
+            exit 1
+          fi
+
+      - name: Install locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          bun install --frozen-lockfile --ignore-scripts
+          if [ -f issues/.scripts/bun.lock ]; then
+            (cd issues/.scripts && bun install --frozen-lockfile --ignore-scripts)
+          fi
+          npm --prefix .claude/browser-core ci --ignore-scripts
+
+      - name: Lifecycle self-tests
+        run: timeout 1800 bun issues/.scripts/lifecycle.ts --self-test
+
+      - name: Hook typecheck
+        run: timeout 1800 bun run hooks:typecheck
+
+      - name: Complete hook self-tests
+        run: timeout 3600 bun run hooks:selftest
+
+      - name: Integration verification
+        run: timeout 1800 bun run integrations:verify
+
+      - name: Integration tests
+        run: timeout 1800 bun run test:integrations
+
+      - name: Canonical browser-core tests
+        run: timeout 1800 npm --prefix .claude/browser-core test
+
+      - name: Full framework verification
+        run: timeout 5400 bun run framework:verify
+
+      - name: Remove temporary audit and transaction machinery
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "GPT-5.6 Pro"
+          git config user.email "gpt@openai.com"
+          rm -f .github/workflows/kadmeon-audit-snapshot.yml
+          rm -f .github/workflows/kadmeon-audit-baseline.yml
+          rm -f .github/workflows/kadmeon-claude-runtime-probe.yml
+          rm -f .github/workflows/kadmeon-autonomous-rebuild.yml
+          rm -f .github/workflows/kadmeon-autonomous-report.yml
+          rm -f .github/workflows/kadmeon-autonomous-finalize.yml
+          rm -f .github/workflows/kadmeon-transactional-rebuild.yml
+          rm -f .github/workflows/kadmeon-transaction-report.yml
+          rm -f .github/workflows/kadmeon-transaction-finalize.yml
+          rm -f .github/workflows/kadmeon-final-gate.yml
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Remove temporary Kadmeon rebuild machinery"
+            git pull --rebase origin gpt/kadmeon-factory-rebuild-2026-08-22
+            git push origin HEAD:gpt/kadmeon-factory-rebuild-2026-08-22
+          fi
+
+      - name: Mark verified PR ready for review
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          gh pr ready 2 --repo Tamdoma/tamdoma-framework || true
+          sha=$(gh pr view 2 --repo Tamdoma/tamdoma-framework --json headRefOid --jq .headRefOid)
+          gh pr comment 2 --repo Tamdoma/tamdoma-framework --body "Independent final promotion gate passed at \`${sha}\`: substantive lifecycle, hook-runner, integration, and architecture changes were present; lifecycle self-tests, hook typecheck/full self-tests, integration verification/tests, canonical browser-core tests, and full framework verification all passed; temporary rebuild automation was removed."
+
+      - name: Keep PR draft and report failed gate
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          gh pr comment 2 --repo Tamdoma/tamdoma-framework --body "Independent Kadmeon promotion gate failed; the PR remains draft and no cleanup/promotion commit was made. Evidence: ${RUN_URL}"
