@@ -1,0 +1,143 @@
+name: Kadmeon Audit Baseline
+
+on:
+  push:
+    branches:
+      - gpt/kadmeon-factory-rebuild-2026-08-22
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Capture repository and Claude Code metadata
+        run: |
+          mkdir -p audit-results
+          git rev-parse HEAD > audit-results/head.txt
+          git count-objects -vH > audit-results/git-objects.txt
+          find . -path './.git' -prune -o -path './node_modules' -prune -o -type f -print | wc -l > audit-results/tracked-tree-file-count.txt
+          npm install --no-save --ignore-scripts @anthropic-ai/claude-code@2.1.226
+          npx claude --version > audit-results/claude-version.txt 2>&1 || true
+          npx claude --help > audit-results/claude-help.txt 2>&1 || true
+          npx claude doctor > audit-results/claude-doctor.txt 2>&1 || true
+          npm view @anthropic-ai/claude-code version time --json > audit-results/claude-npm-metadata.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kadmeon-audit-metadata
+          path: audit-results
+          retention-days: 2
+
+  hooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Run hook and lifecycle baseline
+        shell: bash
+        run: |
+          mkdir -p audit-results
+          run_check() {
+            local name="$1"; shift
+            set +e
+            /usr/bin/time -v -o "audit-results/${name}.time" timeout 1800 "$@" > "audit-results/${name}.log" 2>&1
+            local status=$?
+            set -e
+            echo "$status" > "audit-results/${name}.status"
+          }
+          run_check lifecycle-selftest bun issues/.scripts/lifecycle.ts --self-test
+          run_check hooks-typecheck bun run hooks:typecheck
+          run_check hooks-selftest bun run hooks:selftest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kadmeon-audit-hooks
+          path: audit-results
+          retention-days: 2
+
+  integrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Run integration baseline
+        shell: bash
+        run: |
+          mkdir -p audit-results
+          run_check() {
+            local name="$1"; shift
+            set +e
+            /usr/bin/time -v -o "audit-results/${name}.time" timeout 900 "$@" > "audit-results/${name}.log" 2>&1
+            local status=$?
+            set -e
+            echo "$status" > "audit-results/${name}.status"
+          }
+          run_check integrations-verify bun run integrations:verify
+          run_check integrations-test bun run test:integrations
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kadmeon-audit-integrations
+          path: audit-results
+          retention-days: 2
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser-core dependencies
+        working-directory: .claude/browser-core
+        run: npm ci --ignore-scripts
+      - name: Run browser-core baseline
+        shell: bash
+        run: |
+          mkdir -p audit-results
+          google-chrome --version > audit-results/chrome-version.txt 2>&1 || chromium --version > audit-results/chrome-version.txt 2>&1 || true
+          set +e
+          /usr/bin/time -v -o audit-results/browser-core-test.time timeout 900 npm --prefix .claude/browser-core test > audit-results/browser-core-test.log 2>&1
+          status=$?
+          set -e
+          echo "$status" > audit-results/browser-core-test.status
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kadmeon-audit-browser
+          path: audit-results
+          retention-days: 2
+
+  framework:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Run full framework verification baseline
+        shell: bash
+        run: |
+          mkdir -p audit-results
+          set +e
+          /usr/bin/time -v -o audit-results/framework-verify.time timeout 2700 bun run framework:verify > audit-results/framework-verify.log 2>&1
+          status=$?
+          set -e
+          echo "$status" > audit-results/framework-verify.status
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kadmeon-audit-framework
+          path: audit-results
+          retention-days: 2
