@@ -1,0 +1,53 @@
+name: Kadmeon Transaction Finalize
+
+on:
+  workflow_run:
+    workflows:
+      - Kadmeon Transactional Rebuild
+    types:
+      - completed
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  finalize:
+    if: github.event.workflow_run.head_branch == 'gpt/kadmeon-factory-rebuild-2026-08-22' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gpt/kadmeon-factory-rebuild-2026-08-22
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Remove remaining temporary transaction automation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "GPT-5.6 Pro"
+          git config user.email "gpt@openai.com"
+          rm -f .github/workflows/kadmeon-audit-snapshot.yml
+          rm -f .github/workflows/kadmeon-audit-baseline.yml
+          rm -f .github/workflows/kadmeon-claude-runtime-probe.yml
+          rm -f .github/workflows/kadmeon-autonomous-rebuild.yml
+          rm -f .github/workflows/kadmeon-autonomous-report.yml
+          rm -f .github/workflows/kadmeon-autonomous-finalize.yml
+          rm -f .github/workflows/kadmeon-transactional-rebuild.yml
+          rm -f .github/workflows/kadmeon-transaction-report.yml
+          rm -f .github/workflows/kadmeon-transaction-finalize.yml
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Remove remaining Kadmeon transaction automation"
+            git pull --rebase origin gpt/kadmeon-factory-rebuild-2026-08-22
+            git push origin HEAD:gpt/kadmeon-factory-rebuild-2026-08-22
+          fi
+      - name: Confirm review-ready state
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        shell: bash
+        run: |
+          gh pr ready 2 --repo Tamdoma/tamdoma-framework || true
+          sha=$(gh pr view 2 --repo Tamdoma/tamdoma-framework --json headRefOid --jq .headRefOid)
+          gh pr comment 2 --repo Tamdoma/tamdoma-framework --body "Final cleanup complete at \`${sha}\`; no temporary Kadmeon audit or transaction workflows remain. Verified transaction evidence: ${RUN_URL}"
