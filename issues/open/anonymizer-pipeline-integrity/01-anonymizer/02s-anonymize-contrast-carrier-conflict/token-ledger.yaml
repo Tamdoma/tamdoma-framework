@@ -1,0 +1,63 @@
+protocol: token-ledger/v5
+rows:
+  - step: unified-position-a
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 126718
+    input_tokens: 2
+    cache_read_tokens: 125890
+    cache_creation_tokens: 826
+    output_tokens: 1411
+    dispatched_at: '2026-08-23T12:32:51.086Z'
+    verified_at: '2026-08-23T12:38:57.098Z'
+  - step: unified-position-b
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 0
+    dispatched_at: '2026-08-23T12:32:51.315Z'
+    verified_at: '2026-08-23T12:45:04.157Z'
+  - step: unified-position
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.635823
+    task_bytes: 8091
+    spawned_at: '2026-08-23T12:37:05.710Z'
+    settled_at: '2026-08-23T12:40:53.130Z'
+  - step: unified-align
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 152438
+    input_tokens: 2
+    cache_read_tokens: 152018
+    cache_creation_tokens: 418
+    output_tokens: 808
+    dispatched_at: '2026-08-23T12:45:16.578Z'
+    verified_at: '2026-08-23T12:47:05.183Z'
+  - step: unified-rebuttal-a
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 108273
+    input_tokens: 2
+    cache_read_tokens: 107241
+    cache_creation_tokens: 1030
+    output_tokens: 925
+    dispatched_at: '2026-08-23T12:47:20.306Z'
+    verified_at: '2026-08-23T12:51:04.807Z'
+  - step: unified-rebuttal
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: escalated
+    reason: 'infrastructure: the scoped alignment changed concurrently before application; the returned judgment covered rows already answered by the peer, so the regenerated B pass used the host fallback.'
+    cost_usd: 0.047325
+    task_bytes: 6194
+    spawned_at: '2026-08-23T12:49:34.210Z'
+    settled_at: '2026-08-23T12:49:55.057Z'

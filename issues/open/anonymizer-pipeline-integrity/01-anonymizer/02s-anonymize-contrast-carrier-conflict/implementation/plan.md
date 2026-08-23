@@ -1,6 +1,7 @@
 # Implementation Brief: anonymize-contrast-carrier-conflict
 
-Pending. The unified-lane synthesis rewrites this file into the combined decision-and-execution brief once both slots' positions and their owed rebuttal rounds are complete.
+Series: `issues/open/anonymizer-pipeline-integrity/SERIES.md` — parent intent, series-wide acceptance and constraints, sibling leaves.
+Planning brief: `../planning/plan.md` — the shared brief this debate answered.
 
 ## Inherited Intent Snapshot
 
@@ -9,8 +10,293 @@ Pending. The unified-lane synthesis rewrites this file into the combined decisio
 - **Why this implementation matters now:** Every network run following the documented phase order halts at the audit phase because phase 12 destroys the vocabulary phase 13 requires.
 - **Constraints and exclusions:** No weakening of class hashing for non-carrier classes; no removal or weakening of the audit's carrier requirement; no pre-anonymization auditing; no one-off literal reservations.
 - **Complexity posture:** Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
-- **Execution trigger:** Execution begins once the combined plan carries the contract's location and shape, the mapping-level reservation, and the verifier exemption. Implementation additionally waits for sibling leaf `anonymizer-document-assumption` to merge (serial dependency).
+- **Decision trigger:** Planning had to settle where the shared carrier contract lives, how the anonymizer's reservation consumes it, and how the verifier's residual-primitive check distinguishes reserved carriers from unhashed primitives.
+- **Execution trigger:** Execution begins once this brief carries the contract's location and shape, the reservation site, and the verifier exemption. Implementation additionally waits for sibling leaf `anonymizer-document-assumption` to merge (serial dependency).
+
+## Scope
+
+`.claude/skills/_shared/schemas/semantic-carrier-contract.ts` (new), `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts`, `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`, `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts`, `.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts`, and one new `.claude/skills/dev-anonymize-dom/test/carrier-reservation.test.ts`.
+
+## Non-Goals
+
+Parser selection, SVG root preservation (leaf 01), the `stylesheets_resolvable` check (leaf 03), the audit's colour math and WCAG thresholds, `dev-build-astro` kit templates, network identity wiring, and the prose carrier declarations in `dev-build-astro/libraries/tailwind-integration.md`, `design-create-components/kit/contracts.md`, `design-create-compositions/kit/contracts.md`, and `design-create-design-system/libraries/tailwind-colors.md`.
+
+## Inputs Reviewed
+
+`planning/a.md` (claims a-C1..a-C8, round-1 rebuttal), `planning/b.md` (claims b-C1..b-C5, round-1 rebuttal), `planning/alignment.yaml` (rows A1..A8), and the live surfaces named under `## Ground First`.
+
+## Decisions
+
+### D1 — Match semantics for reservation and verifier exemption
+
+| Source | Decision | Choice | Why | Risk |
+| --- | --- | --- | --- | --- |
+| a-F3 | Match semantics for reservation and verifier exemption | Prefix match, one shared predicate on both sides | A prefix reservation with a closed-set exemption lets a near-miss carrier survive hashing and then fail `primitive_classes_absent` | If the two sides use different predicates, `bg-surface-x` trades `CONTRAST_BACKGROUND_UNRESOLVED` for a verifier halt |
+| b-F3 | Invalid prefix-matching carrier | Preserve through anonymization and reject in audit | Keeps reservation prefix-based and closed vocabulary fail-closed | Verifier-only rejection would duplicate audit suffix policy |
+
+### D2 — Whether `contrast-core.ts` changes
+
+| Source | Decision | Choice | Why | Risk |
+| --- | --- | --- | --- | --- |
+| a-F4 | Whether `contrast-core.ts` changes | Imports the two enumerations from the shared module; validation logic untouched | Satisfies "declared once" without touching audit behavior | If the enumerations stay inlined, the vocabulary lives in two executable places and drifts on the next value addition |
+| b-F1 | Shared contract contents | Export reserved prefixes and closed suffix tuples | Both consumers need one vocabulary, but anonymization must remain prefix-based | Exporting only prefixes leaves audit suffixes duplicated |
+
+### D3 — Where the carrier contract is declared
+
+The contract is one TypeScript module at `.claude/skills/_shared/schemas/semantic-carrier-contract.ts`, exporting the two reserved prefixes, the two closed role tuples, the two anchored value patterns derived from those tuples, and one `isSemanticCarrierToken` prefix predicate. Evidence: a-C1, b-C1 — `_shared/schemas/section-shape-contract.ts` is the host's existing home for a closed vocabulary consumed cross-skill, and `_shared/libraries/` holds behavioral modules. Consequence: both consumers import it by relative path, the established cross-skill pattern (`dev-cf-pages-deploy/scripts/deploy-core.ts` imports `../../_shared/libraries/cf-workers-deploy`). No `.md` sibling is added; the carrier prose already exists in four documents and a fifth copy is the defect, not the fix. Uncontested (alignment A4, response `adopt`).
+
+### D4 — Where the reservation applies inside `hashCssClasses`
+
+`ordered` stays the full discovery order. One filtered list, `mappableOrdered`, is derived from it once by removing `isSemanticCarrierToken` tokens, and `mapping`, `classTokenSnapshot`, and `counts.class_tokens_mapped` all derive from `mappableOrdered`. No rewrite site changes. Evidence: a-C2, a-C3, b-C2 and b's round-1 amendment — `ordered` has exactly three consumers in `hashCssClasses` and every rewrite path resolves through `mapping[token] ?? token`, so a token absent from `mapping` passes through unchanged everywhere. Losing option: b-F2 as originally tabled, "filter only mapping construction", which leaves carriers in the emitted snapshot and inflates `class_tokens_mapped`; slot B withdrew it in round 1. Ruling on alignment row A1.
+
+### D5 — Regression strategy and where the end-to-end case runs
+
+One new `carrier-reservation.test.ts` in `dev-anonymize-dom/test/`, fed by a new `buildCarrierDistFixture` export added to the existing `_fixtures/build-dist-fixture.ts`. The end-to-end case runs in that same file by calling `validateStaticSemanticCarrier` on the anonymized HTML. Evidence: a-C8, b-C5 — the existing `buildDistFixture` body is consumed by every suite in `dev-anonymize-dom/test/`, so adding carriers to it edits twenty suites' input to serve one; extending the module rather than the body satisfies b-C5's "no parallel fixture framework" without that mutation. Losing option: the audit-harness placement slot A's round-1 rebuttal argued for, on the stated ground that reaching a contrast verdict needs a headless browser. That ground is wrong: `audit-core.ts:assertStaticContrastCarrier` raises `CONTRAST_BACKGROUND_UNRESOLVED` from `validateStaticSemanticCarrier` over page HTML read off disk, with no browser in the path, so the boundary is exercisable from one `bun test` file. Ruling on alignment row A6 as adopted-with-correction.
+
+### D6 — Cross-site fingerprint instrumentation
+
+None in this leaf. Reserved carriers are network-wide identical strings; no existing network check scores class tokens (`audit-core.ts` scores `design_system_uniqueness` on `design_system_slug` equality), and cross-site comparison is out of the anonymizer hot path by contract. Evidence: a-C7. Consequence: the exposure is recorded as a constraint on future reservation requests, and `per-site-determinism.test.ts` remains the preservation check. Uncontested (alignment A5, response `adopt`).
+
+## Ground First
+
+- [ ] `.claude/skills/_shared/schemas/section-shape-contract.ts` — the `as const` vocabulary plus derived-type module shape D3 requires the new contract to follow.
+- [ ] `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts:hashCssClasses` — the `counts` → `ordered` → `mapping` / `classTokenSnapshot` / `counts.class_tokens_mapped` chain D4 edits. Confirm live that `ordered` has no fourth consumer before filtering.
+- [ ] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts` — `primitiveClassPattern` and `htmlResiduals`, the residual-primitive test D1 exempts.
+- [ ] `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts` — `SurfaceRole`, `TextRole`, `surfaceRoles`, `textRoles`, and `validateStaticSemanticCarrier`. The carrier vocabulary appears there as types, as arrays, as bare prefix literals inside the validator, and as two anchored regexes; D2 replaces all of those, not only the two regexes.
+- [ ] `.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts:buildDistFixture` and `:defaultConfig` — the builder D5 extends and the shared HTML body D5 forbids mutating.
+- [ ] `.claude/skills/dev-anonymize-dom/test/post-anonymization-validation.test.ts` — the `runPipeline` + `verifyPostAnonymization` test idiom the new suite reuses.
+
+## Execution Packets
+
+### Packet P1 — Declare the carrier contract, reserve it in the anonymizer, and lock it with a regression suite
+
+grade: contract
+Basis: D1, D3, D4, D5, D6
+acceptance: llm-reviewed
+
+#### Context
+
+`hashCssClasses` hashes every discovered class token, so `bg-surface-*` and `text-role-*` are destroyed at build phase 12 and the audit at phase 13 halts on `CONTRAST_BACKGROUND_UNRESOLVED`. This packet declares the vocabulary once, reserves it at the single derivation that feeds the mapping and the ledger, exempts it in the verifier so preserving it does not trade one halt for another, and adds the suite that fails if a future change hashes a carrier.
+
+#### Ground first
+
+- [ ] `.claude/skills/_shared/schemas/section-shape-contract.ts` — module shape to imitate: `as const` data, derived `type` aliases, derived lookup built with `Object.fromEntries`.
+- [ ] `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts:hashCssClasses` — the `ordered` derivation and its three consumers.
+- [ ] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:htmlResiduals` and `:primitiveClassPattern`.
+- [ ] `.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts:buildDistFixture` and `:defaultConfig`.
+- [ ] `.claude/skills/dev-anonymize-dom/test/post-anonymization-validation.test.ts` — the fixture-plus-pipeline test idiom.
+
+#### Checklist
+
+- [ ] Create `.claude/skills/_shared/schemas/semantic-carrier-contract.ts`. Export, in this order: `SEMANTIC_CARRIER_PREFIXES` (`['bg-surface-', 'text-role-'] as const`), `SEMANTIC_SURFACE_ROLES` (`['base', 'card', 'elevated'] as const`), `SEMANTIC_TEXT_ROLES` (`['body', 'heading', 'muted', 'link', 'inverse'] as const`), the derived types `SurfaceRole` and `TextRole`, the two anchored patterns `SEMANTIC_SURFACE_CLASS_PATTERN` and `SEMANTIC_TEXT_CLASS_PATTERN` built from those tuples rather than written as literals, and `isSemanticCarrierToken = (token: string): boolean => SEMANTIC_CARRIER_PREFIXES.some((prefix) => token.startsWith(prefix))`. No `.md` sibling.
+- [ ] In `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts`, import `isSemanticCarrierToken` from `../../_shared/schemas/semantic-carrier-contract`.
+- [ ] In `:hashCssClasses`, leave the `ordered` sort untouched and insert one derivation after it. Before shape: `const mapping = Object.fromEntries(ordered.map(([token], index) => [token, ...]))`. After shape: `const mappableOrdered = ordered.filter(([token]) => !isSemanticCarrierToken(token));` then `mapping` maps over `mappableOrdered`. Repoint the two returned fields the same way: `classTokenSnapshot: mappableOrdered.map(([token]) => token)` and `counts: { class_tokens_mapped: mappableOrdered.length }`.
+- [ ] Change no rewrite function in that file — `rewriteClassValue`, `rewriteCssClasses`, `rewriteSelectorClasses`, `rewriteDocumentClasses`, `rewriteSvgClasses`, `rewriteJsClasses` all stay byte-identical; a token absent from `mapping` already passes through via `mapping[token] ?? token`.
+- [ ] In `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`, import `isSemanticCarrierToken` from `../../_shared/schemas/semantic-carrier-contract` and change the residual token test inside `:htmlResiduals` only. Before shape: `.some((token) => primitiveClassPattern.test(token))`. After shape: `.some((token) => primitiveClassPattern.test(token) && !isSemanticCarrierToken(token))`. Leave `primitiveClassPattern` itself unchanged.
+- [ ] In `.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts`, add an exported `buildCarrierDistFixture(name: string, siteSeed?: string): Promise<FixturePaths>` beside `buildDistFixture`, reusing `defaultConfig` and the same `.temp/dev-anonymize-dom-tests/<name>` root layout. It writes two pages: `index.html` with `class="bg-surface-unknown text-role-body"` on `<body>` plus `bg-red flex`, `bg-surface-card card`, `text-role-heading`, and an `<svg class="icon bg-surface-elevated">`; and `audit-page.html` with a fully valid carrier set (`bg-surface-base text-role-body` on `<body>`, `bg-surface-card card`, `text-role-heading`). Its stylesheet declares `.bg-red`, `.flex`, `.card`, `.icon` and every carrier class used. Do not modify `buildDistFixture`'s HTML body, its stylesheet, or `structuralFixtureHtml`.
+- [ ] Create `.claude/skills/dev-anonymize-dom/test/carrier-reservation.test.ts` with the verbatim source in `#### Acceptance`.
+
+#### Constraints
+
+- Reserve by contract-declared prefix only. Do not add per-incident literals, and do not widen the exemption in `htmlResiduals` past `isSemanticCarrierToken`.
+- Do not change `primitiveClassPattern`, any rewrite function, or the `ordered` sort comparator.
+- Do not edit `buildDistFixture`'s emitted HTML or CSS; twenty suites consume it (D5).
+- Advisory quality constraint — DRY: after this packet no carrier prefix literal remains in `hash-css-classes.ts` or `verify-post-anonymization.ts`; the contract module is the single source. Zero re-inlined single-source constants.
+- Advisory quality constraint — dead code: every export of the new module has a consumer by the end of P2. `SEMANTIC_SURFACE_CLASS_PATTERN` and `SEMANTIC_TEXT_CLASS_PATTERN` are consumed by P2, not here; do not delete them as unused mid-cycle.
+- Advisory quality constraint — complexity: the changed functions stay at or under cyclomatic complexity 10; the edits above add one predicate call each and must not add a branch.
+
+#### Acceptance
+
+Authored test path: `.claude/skills/dev-anonymize-dom/test/carrier-reservation.test.ts`
+
+Synthesis probe (already run in this pass, against the same bodies at `.temp/carrier-probe/`): `bun test ./.temp/carrier-probe/carrier-reservation.probe.test.ts` — all four bodies loaded and executed; all four failed red on the reserved-carrier assertions, reproducing the leaf's defect, including `validateStaticSemanticCarrier` reporting `expected exactly one semantic surface class, found 0` on the anonymized page. The probe tree is removed; the verbatim source below is what lands.
+
+Gate: `bun test ./.claude/skills/dev-anonymize-dom/test/carrier-reservation.test.ts`
+
+Reader-judged clause (why this packet is `llm-reviewed`, not `machine-covered`): the export names and module shape in D3 are a naming and API-shape contract P2 depends on; the tests exercise `isSemanticCarrierToken` but cannot decide that the module follows the `section-shape-contract.ts` shape or that the two pattern exports are derived from the tuples rather than written as literals.
+
+Verbatim source:
+
+```ts
+import { expect, test } from "bun:test";
+import { readFile, writeFile } from "fs/promises";
+import { isSemanticCarrierToken } from "../../_shared/schemas/semantic-carrier-contract";
+import { validateStaticSemanticCarrier } from "../../test-audit-satellite-network/scripts/contrast-core";
+import { hashCssClasses } from "../scripts/hash-css-classes";
+import { runPipeline } from "../scripts/run-pipeline";
+import { verifyPostAnonymization } from "../scripts/verify-post-anonymization";
+import { buildCarrierDistFixture } from "./_fixtures/build-dist-fixture";
+
+test("carrier tokens are reserved from the rename mapping and the class ledger", async () => {
+  const fixture = await buildCarrierDistFixture("carrier-reservation", "seed-carrier");
+  const config = JSON.parse(await readFile(fixture.configPath, "utf8"));
+  const result = await hashCssClasses(fixture.distPath, "seed-carrier", config, false, "carrier-reservation");
+
+  expect(Object.keys(result.mapping).filter(isSemanticCarrierToken)).toEqual([]);
+  expect(result.classTokenSnapshot.filter(isSemanticCarrierToken)).toEqual([]);
+  expect(result.counts.class_tokens_mapped).toBe(result.classTokenSnapshot.length);
+  expect(result.mapping["bg-red"]).toBeDefined();
+  expect(result.mapping["card"]).toBeDefined();
+  expect(new Set(Object.values(result.mapping)).size).toBe(Object.keys(result.mapping).length);
+});
+
+test("carriers survive anonymization in html, css and svg while non-carriers are hashed", async () => {
+  const fixture = await buildCarrierDistFixture("carrier-survival", "seed-carrier-survival");
+  const config = JSON.parse(await readFile(fixture.configPath, "utf8"));
+  await hashCssClasses(fixture.distPath, "seed-carrier-survival", config, false, "carrier-survival");
+
+  const html = await readFile(`${fixture.distPath}/index.html`, "utf8");
+  const css = await readFile(`${fixture.distPath}/_astro/style.abc123.css`, "utf8");
+
+  expect(html).toContain("bg-surface-base");
+  expect(html).toContain("text-role-heading");
+  expect(html).toContain("bg-surface-unknown");
+  expect(html).not.toContain("bg-red");
+  expect(css).toContain(".bg-surface-base");
+  expect(css).not.toContain(".bg-red{");
+});
+
+test("the verifier exempts reserved carriers and still rejects unhashed primitives", async () => {
+  const fixture = await buildCarrierDistFixture("carrier-verify", "seed-carrier-verify");
+  await runPipeline(fixture.handoffPath);
+  await verifyPostAnonymization(fixture.distPath, {
+    artifactRoot: `${fixture.root}/07-build`,
+    ledgerPath: fixture.ledgerPath,
+  });
+
+  const html = await readFile(`${fixture.distPath}/index.html`, "utf8");
+  expect(html).toContain("bg-surface-card");
+
+  await writeFile(`${fixture.distPath}/index.html`, html.replace("<main ", "<main class=\"bg-red\" "));
+  await expect(
+    verifyPostAnonymization(fixture.distPath, { artifactRoot: `${fixture.root}/07-build`, ledgerPath: fixture.ledgerPath })
+  ).rejects.toThrow("VERIFY_FAILED");
+});
+
+test("the anonymized carrier-bearing dist reaches a measured static carrier verdict", async () => {
+  const fixture = await buildCarrierDistFixture("carrier-audit", "seed-carrier-audit");
+  const config = JSON.parse(await readFile(fixture.configPath, "utf8"));
+  await hashCssClasses(fixture.distPath, "seed-carrier-audit", config, false, "carrier-audit");
+
+  const anonymized = await readFile(`${fixture.distPath}/audit-page.html`, "utf8");
+  expect(validateStaticSemanticCarrier(anonymized)).toEqual([]);
+
+  const unknown = await readFile(`${fixture.distPath}/index.html`, "utf8");
+  expect(validateStaticSemanticCarrier(unknown).length).toBeGreaterThan(0);
+});
+```
+
+Note the `./` path prefix: `bun test .claude/...` matches no files in this repo, and `bun test ./.claude/...` is required.
+
+#### Done
+
+`bun test ./.claude/skills/dev-anonymize-dom/test/` is green — the four new cases plus every pre-existing suite, `css-class-rewrite-correctness`, `idempotency`, `output-determinism`, `per-site-determinism`, and `post-anonymization-validation` included.
+
+### Packet P2 — Make the audit consume the shared vocabulary
+
+grade: contract
+Basis: D1, D2, D3
+after: P1
+acceptance: llm-reviewed
+
+#### Context
+
+`contrast-core.ts` declares the carrier vocabulary a second time — as `SurfaceRole` / `TextRole` type aliases, as `surfaceRoles` / `textRoles` arrays, as bare `'bg-surface-'` / `'text-role-'` prefix literals inside `validateStaticSemanticCarrier` and its text-utility guard, and as two anchored value regexes. Until it imports P1's module the vocabulary lives in two executable places and drifts on the next role addition, and the leaf's "declared once" acceptance criterion is unmet.
+
+#### Ground first
+
+- [ ] `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts` — every site listed in `## Ground First` for this file. Enumerate the live occurrences before editing; the brief's line references are snapshot-relative and live reality wins.
+- [ ] `.claude/skills/_shared/schemas/semantic-carrier-contract.ts` as landed by P1 — the exact export names to import.
+- [ ] `.claude/skills/test-audit-satellite-network/test/run-fixtures.ts:evaluatorCarrierPasses` — the existing carrier expectations that must not change: valid nested carriers produce no finding, a carrier crossing produces one, `bg-surface-brand text-role-custom` produces two, a raw `text-red-500` produces one, arbitrary `text-[...]` sizes produce none and arbitrary `text-[color:...]` values produce one.
+
+#### Checklist
+
+- [ ] In `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts`, import `SEMANTIC_CARRIER_PREFIXES`, `SEMANTIC_SURFACE_ROLES`, `SEMANTIC_TEXT_ROLES`, `SEMANTIC_SURFACE_CLASS_PATTERN`, and `SEMANTIC_TEXT_CLASS_PATTERN` from `../../_shared/schemas/semantic-carrier-contract`.
+- [ ] Replace the local `SurfaceRole` and `TextRole` type aliases with re-exports of the shared derived types, so `ContrastTokenModel` and every `Record<SurfaceRole, ...>` in the file keep resolving unchanged.
+- [ ] Replace the `surfaceRoles` and `textRoles` array literals with the shared tuples, spread into mutable arrays only where the existing code requires a mutable array type.
+- [ ] Replace the two inline anchored regexes inside `validateStaticSemanticCarrier` with `SEMANTIC_SURFACE_CLASS_PATTERN` and `SEMANTIC_TEXT_CLASS_PATTERN`.
+- [ ] Replace the bare `'bg-surface-'` and `'text-role-'` prefix literals in `validateStaticSemanticCarrier`'s ancestry search and class filters, and in the text-utility guard that exempts `text-role-` from raw-colour detection, with the shared prefix constants.
+- [ ] Change no branch, no finding shape, no `unresolvedReason` string, no colour parsing, and no threshold.
+
+#### Constraints
+
+- Audit policy stays in the audit. Do not move `validateStaticSemanticCarrier`, its finding construction, or any threshold into the shared module (D2).
+- Do not change `run-fixtures.ts` expectations. If a fixture outcome moves, the edit changed behaviour and is wrong.
+- Advisory quality constraint — DRY: after this packet, `grep -rn "bg-surface-\|text-role-" --include=*.ts .claude/skills/` returns matches only in `semantic-carrier-contract.ts`, in test fixture HTML, and in the anonymizer suite's assertions. Zero re-inlined single-source constants.
+- Advisory quality constraint — dead code: every export of `semantic-carrier-contract.ts` now has at least one consumer.
+
+#### Acceptance
+
+Synthesis probe: `bun run test:audit-satellite-network` — the harness runs today and is the baseline this packet must not move.
+
+Gate: `bun run test:audit-satellite-network` passes with the same case list and no new failures, and `bun test ./.claude/skills/dev-anonymize-dom/test/carrier-reservation.test.ts` stays green (it imports `validateStaticSemanticCarrier` from this file).
+
+Reader-judged clause (why `llm-reviewed`): "the vocabulary is declared once" is a cross-file coherence claim no test asserts, and the type re-export shape is an API decision a reader must check.
+
+#### Done
+
+`bun run test:audit-satellite-network` green, `bun test ./.claude/skills/dev-anonymize-dom/test/` green, and no carrier prefix or role list declared outside `semantic-carrier-contract.ts` in executable code.
+
+## Constraints
+
+- The leaf touches one repository. Install trees and deployed skill copies are post-merge deploy targets, not edit targets in this worktree.
+- Sibling boundaries hold: no parser-selection or SVG root-preservation work (leaf 01), no change to `stylesheets_resolvable` (leaf 03), no `dev-build-astro` template edits, no audit colour math or WCAG threshold changes.
+- The four prose documents that also declare the carrier vocabulary are deliberately untouched; repointing them is documentation deduplication outside this leaf.
+- Execution waits on sibling leaf `anonymizer-document-assumption` merging first.
+- No cross-site fingerprint instrumentation (D6). Reserved carriers are network-wide identical strings and this leaf accepts that exposure; a future widening of the reserved set past the carrier vocabulary needs its own measure.
+
+## Verification
+
+- Mid-cycle, after each packet: `bun run quality:maintainer:diff`.
+- P1: `bun test ./.claude/skills/dev-anonymize-dom/test/`.
+- P2: `bun run test:audit-satellite-network`, plus a P1 re-run.
+- Type resolution across the new cross-skill imports: `bun run hooks:typecheck`.
+- Full quality gate at first `C-ready` and again at merge.
+- Walk-through: build the carrier fixture, run `hashCssClasses` over it, read `audit-page.html` back, and call `validateStaticSemanticCarrier` on it. Expected observable result today, reproduced by this pass's synthesis probe: two findings, `expected exactly one semantic surface class, found 0` and `expected exactly one semantic foreground role class, found 0`. Expected after P1: an empty finding array, which is the measured verdict the leaf exists to reach.
+
+## Acceptance Criteria
+
+- The reserved vocabulary is declared once, in `.claude/skills/_shared/schemas/semantic-carrier-contract.ts`, and consumed by both `dev-anonymize-dom` and `test-audit-satellite-network`.
+- Carrier tokens are absent from `mapping` and `classTokenSnapshot` and are not counted in `class_tokens_mapped`, while every non-carrier token keeps a distinct deterministic hash.
+- Carriers survive anonymization in class attributes, stylesheets, selectors, SVG, and inline scripts, with no rewrite-site change.
+- `verify-post-anonymization` passes reserved carriers and still fails a genuine unhashed primitive.
+- A carrier-bearing anonymized page reaches a measured static carrier verdict instead of `CONTRAST_BACKGROUND_UNRESOLVED`; a page carrying `bg-surface-unknown` still reaches the audit and is rejected there, not by the verifier.
+- A future change that hashes a carrier class fails `carrier-reservation.test.ts`.
+
+## Done Means
+
+Both packets complete, both gates green, `bun run hooks:typecheck` clean, and the walk-through above produces an empty finding array on the anonymized valid-carrier page.
+
+## Risks And Open Questions
+
+- `contrast-core.ts` declares the vocabulary in more shapes than D2's merged wording implies — types, arrays, bare prefix literals, and two regexes. P2's checklist enumerates all of them; a partial replacement leaves the "declared once" criterion unmet while every test still passes.
+- Reserving carriers shifts every non-carrier token's hash index, because `mapping` indexes by position in the filtered list. That is intended and invisible per-site, but any snapshot fixture pinning a specific `_prefix_n` value would move. No such fixture exists in the current suite; confirm live during P1.
+- No open questions requiring an operator choice.
+
+## Grounding Anchors
+
+- `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts` - `hashCssClasses`; `ordered` has exactly three consumers, and every rewrite path resolves through `mapping[token] ?? token`.
+- `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts` - `primitiveClassPattern` and `htmlResiduals` drive `primitive_classes_absent`.
+- `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts` - `SurfaceRole`, `TextRole`, `surfaceRoles`, `textRoles`, `validateStaticSemanticCarrier`.
+- `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts` - `assertStaticContrastCarrier` raises `CONTRAST_BACKGROUND_UNRESOLVED` from page HTML read off disk, with no browser in the path.
+- `.claude/skills/test-audit-satellite-network/test/run-fixtures.ts` - `evaluatorCarrierPasses`, the carrier expectations P2 must not move.
+- `.claude/skills/_shared/schemas/section-shape-contract.ts` - the host's existing cross-skill closed-vocabulary module shape.
+- `.claude/skills/dev-cf-pages-deploy/scripts/deploy-core.ts` - relative `../../_shared/...` imports are the established cross-skill consumption pattern.
+- `.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts` - `buildDistFixture` and `defaultConfig`, the shared builder D5 extends.
+- `.claude/skills/dev-anonymize-dom/test/post-anonymization-validation.test.ts` - the fixture-plus-pipeline test idiom the new suite reuses.
+
+## Doc/Code Tensions
+
+- The seed quotes `const reservedClasses = new Set(["motion-visible"])` in `hash-css-classes.ts`; the live file has no reservation set. The defect claim holds, the mechanism claim is stale, and the reservation lands as new structure.
+- The anonymizer and the audit shipped in the same upstream revision with no shared carrier declaration: `dev-build-astro` emits the vocabulary, `contrast-core.ts` requires it by literal prefix, and no contract either skill reads states that it must survive anonymization.
+- `verify-post-anonymization.ts` independently rejects surviving carriers as residual primitives, so preserving them without touching the verifier trades one halt for another. D1 is the resolution.
+- The carrier vocabulary is also stated in prose in `dev-build-astro/libraries/tailwind-integration.md`, `design-create-components/kit/contracts.md`, `design-create-compositions/kit/contracts.md`, and `design-create-design-system/libraries/tailwind-colors.md`. After this leaf the executable declaration is single-sourced but those four remain independent copies, and repointing them is out of scope.
+
+## Review Addendum
+
+None yet.
 
 ## Addendum Log
 
 - 2026-08-23 — Seeded during series materialization (anonymizer-pipeline-integrity).
+- 2026-08-23 — Unified synthesis. D1 and D2 rendered by `decisions-merge` from agreed alignment rows A2 and A3; D3, D5, D6 carry adopted unmatched rows A4, A6, A5; D4 rules conflict row A1. Fork A1: slot B withdrew "filter only mapping construction" in round 1 and the merged form derives `mapping`, `classTokenSnapshot`, and `class_tokens_mapped` from one filtered `mappableOrdered`. Fork A6: adopted with a correction against slot A's own round-1 rebuttal, whose audit-harness placement rested on a headless-browser claim the live `assertStaticContrastCarrier` falsifies. No agreed row was vetoed. Both packets' acceptance bodies were probed live before acceptance and executed red for the right reason; the probe tree was removed.
