@@ -31,6 +31,7 @@ orchestrator:
     implementation_synth: auto
     merge: operator-release
   prompts:
+    seed_import: '{skill} {target_path} slot {slot}'
     unified_position: '{skill} {target_path} slot {slot}'
     unified_rebuttal: '{skill} {target_path} slot {slot}'
     unified_escalation_classify: '{skill} {target_path} slot {slot}'
@@ -57,15 +58,42 @@ orchestrator:
     claude:
       invocation: '/{skill}'
       clear_command: '/clear'
+      model_command: '/model {model}'
+      effort_command: '/effort {effort}'
+      model_flag: '--model'
+      effort_flag: '--effort'
     pi:
       invocation: '/{skill}'
       clear_command: '/clear'
+      model_command: '/model {model}'
+      effort_command: '/effort {effort}'
+      model_flag: '--model'
+      effort_flag: '--thinking'
   slots:
     a:
       runtime: claude
-      model: 'claude-opus-5[1m]'
     b:
       runtime: pi
+  model_roles:
+    claude:
+      judge:
+        model: claude-opus-5
+        effort: high
+      consultant:
+        model: claude-opus-5
+        effort: medium
+      implementer:
+        model: claude-opus-5
+        effort: medium
+    pi:
+      judge:
+        model: gpt-5.6-sol
+        effort: high
+      consultant:
+        model: gpt-5.6-sol
+        effort: high
+      implementer:
+        model: gpt-5.6-luna
   issue_master_context_threshold: 150000
   checkpoint_context_threshold:
     claude: 150000
