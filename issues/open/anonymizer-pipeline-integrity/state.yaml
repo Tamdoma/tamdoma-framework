@@ -8,7 +8,7 @@ leaves:
     merge_hold: 'no'
     merge_candidate:
       status: recorded
-      commit: a98b486cd8364a8b1d7a158f64823c6dfda06816
+      commit: 9504618ba8c6e58f1524af2caccb8b1d0ce44070
     packet_contract: execution-packets/v2
     review_rounds: 1
   anonymize-contrast-carrier-conflict:

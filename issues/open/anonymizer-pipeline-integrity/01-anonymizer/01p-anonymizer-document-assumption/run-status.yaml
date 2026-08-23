@@ -9,6 +9,7 @@ records:
   unified.synthesize: complete
   implementation.synthesize: complete
   repair.execute: complete
+  merge.landed: detected
   blocked:
     events:
       - event: opened
