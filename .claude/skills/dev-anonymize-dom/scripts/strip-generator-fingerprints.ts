@@ -48,6 +48,7 @@ export const stripGeneratorFingerprints = async (distPath: string): Promise<Pass
       passName: "strip-generator-fingerprints",
       pagePath: path.relative(distPath, filePath).split(path.sep).join("/"),
       policy: { kind: "strip-fingerprints", mayRemove: isGeneratorMeta },
+      parseSource: parseHtml,
     });
     if (rewritten !== source) await writeFile(filePath, rewritten);
   }

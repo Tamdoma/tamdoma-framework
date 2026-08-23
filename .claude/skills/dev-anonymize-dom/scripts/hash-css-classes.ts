@@ -5,7 +5,7 @@ import selectorParser from "postcss-selector-parser";
 import * as babelParser from "@babel/parser";
 import traverseModule from "@babel/traverse";
 import { ClassRewriteResult, NetworkConfig } from "../libraries/contracts";
-import { getAttr, HtmlNode, parseHtml, serializeHtml, serializeHtmlChecked, setAttr, walkHtml } from "../libraries/dom-utils";
+import { getAttr, HtmlNode, parseHtml, parseHtmlFragment, serializeHtmlChecked, setAttr, walkHtml } from "../libraries/dom-utils";
 import { haltAmbiguousJS } from "../libraries/halt";
 import { replaceClassLiterals, SourceReplacement } from "../libraries/js-source-replace";
 import { derivePRNG, sha8 } from "../libraries/site-prng";
@@ -96,7 +96,7 @@ const rewriteDocumentClasses = (document: HtmlNode, mapping: Record<string, stri
 };
 
 const rewriteSvgClasses = (source: string, mapping: Record<string, string>, svgPath: string): string => {
-  const document = parseHtml(source);
+  const document = parseHtmlFragment(source);
   rewriteDocumentClasses(document, mapping);
   let ordinal = 0;
   walkHtml(document, (node) => {
@@ -108,7 +108,12 @@ const rewriteSvgClasses = (source: string, mapping: Record<string, string>, svgP
       haltAmbiguousJS(`${svgPath}#inline-script-${ordinal}`, "standalone-svg");
     }
   });
-  return serializeHtml(document);
+  return serializeHtmlChecked(source, document, {
+    passName: "hash-css-classes",
+    pagePath: svgPath,
+    policy: { kind: "tree-identical" },
+    parseSource: parseHtmlFragment,
+  });
 };
 
 const rewriteHtmlClassesChecked = (source: string, mapping: Record<string, string>, pagePath: string): string => {
@@ -119,6 +124,7 @@ const rewriteHtmlClassesChecked = (source: string, mapping: Record<string, strin
     passName: "hash-css-classes",
     pagePath,
     policy: { kind: "tree-identical" },
+    parseSource: parseHtml,
   });
 };
 

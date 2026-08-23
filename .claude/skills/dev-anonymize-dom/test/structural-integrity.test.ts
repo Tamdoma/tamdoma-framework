@@ -3,6 +3,7 @@ import { readFile, stat, writeFile } from "fs/promises";
 import { collectStructuralSignature, parseHtml, serializeHtmlChecked, walkHtml } from "../libraries/dom-utils";
 import { AnonymizerHaltError } from "../libraries/halt";
 import { runPipeline, stylesheetCounts, verifyStylesheetCounts } from "../scripts/run-pipeline";
+import { verifyPostAnonymization } from "../scripts/verify-post-anonymization";
 import { buildDistFixture, structuralFixtureHtml } from "./_fixtures/build-dist-fixture";
 
 const exists = async (filePath: string): Promise<boolean> => stat(filePath).then(() => true).catch(() => false);
@@ -47,6 +48,7 @@ test("checked serializer rejects element deletion and reparenting with pass attr
       passName: "test-pass",
       pagePath: "index.html",
       policy: { kind: "tree-identical" },
+      parseSource: parseHtml,
     });
   } catch (error) {
     if (error instanceof AnonymizerHaltError) deletionError = error;
@@ -70,6 +72,7 @@ test("checked serializer rejects element deletion and reparenting with pass attr
     passName: "test-pass",
     pagePath: "index.html",
     policy: { kind: "tree-identical" },
+    parseSource: parseHtml,
   })).toThrow("STRUCTURAL_INTEGRITY_VIOLATION");
 });
 
@@ -133,8 +136,8 @@ test("stylesheet count baseline rejects partial loss and page-key drift in both 
   expect(missingExpectedPage.errorContext.actual_stylesheet_count).toBe("2");
 });
 
-test("standalone svg keeps the existing unchecked serialization behavior", async () => {
-  const fixture = await buildDistFixture("standalone-svg-behavior", "seed-svg");
+test("standalone svg keeps its authored svg root through the full pipeline", async () => {
+  const fixture = await buildDistFixture("standalone-svg-root-preserved", "seed-svg");
   const svgPath = `${fixture.distPath}/icon.svg`;
   await writeFile(svgPath, "<svg class=\"icon\"><style>.icon{display:block}</style></svg>");
   await runPipeline(fixture.handoffPath);
@@ -143,7 +146,7 @@ test("standalone svg keeps the existing unchecked serialization behavior", async
     class_token_snapshot: string[];
   };
   const mappedClass = `_${report.class_hash_prefix}_${report.class_token_snapshot.indexOf("icon").toString(36)}`;
-  expect(await readFile(svgPath, "utf8")).toBe(`<html><head></head><body><svg class="${mappedClass}"><style>.${mappedClass}{display:block}</style></svg></body></html>`);
+  expect(await readFile(svgPath, "utf8")).toBe(`<svg class="${mappedClass}"><style>.${mappedClass}{display:block}</style></svg>`);
 });
 
 test("standalone svg executable inline scripts halt with path attribution", async () => {
@@ -159,4 +162,25 @@ test("standalone svg executable inline scripts halt with path attribution", asyn
   }
   expect(halt?.errorCode).toBe("JS_AMBIGUOUS_CLASS_CONSTRUCTION");
   expect(halt?.errorContext.path).toBe("icon.svg#inline-script-1");
+});
+
+test("post-anonymization verification rejects a promoted svg root", async () => {
+  const fixture = await buildDistFixture("promoted-svg-root", "seed-svg-promoted");
+  await writeFile(`${fixture.distPath}/icon.svg`, "<svg class=\"icon\"></svg>");
+  await runPipeline(fixture.handoffPath);
+  await writeFile(`${fixture.distPath}/icon.svg`, "<html><head></head><body><svg></svg></body></html>");
+  let halt: AnonymizerHaltError | undefined;
+  try {
+    await verifyPostAnonymization(fixture.distPath, {
+      artifactRoot: `${fixture.root}/07-build`,
+      ledgerPath: fixture.ledgerPath,
+    });
+  } catch (error) {
+    if (error instanceof AnonymizerHaltError) halt = error;
+    else throw error;
+  }
+  expect(halt?.errorCode).toBe("VERIFY_FAILED");
+  expect(halt?.errorContext.reason).toBe("svg_root_preserved");
+  expect(halt?.errorContext.path).toBe("icon.svg");
+  expect(halt?.errorContext.actual_root).toBe("html");
 });

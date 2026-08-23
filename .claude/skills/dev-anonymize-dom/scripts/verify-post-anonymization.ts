@@ -4,7 +4,7 @@ import patterns from "../data/generator-fingerprint-patterns.json";
 import reportSchema from "../schemas/anonymizer-report.schema.json";
 import summarySchema from "../schemas/anonymizer-summary.schema.json";
 import failureSchema from "../schemas/anonymizer-failure.schema.json";
-import { collectStructuralSignature, getAttr, HtmlNode, parseHtml, StructuralSignature, walkHtml } from "../libraries/dom-utils";
+import { collectStructuralSignature, getAttr, HtmlNode, parseHtml, parseHtmlFragment, StructuralSignature, walkHtml } from "../libraries/dom-utils";
 import { ErrorContext, haltPipelineFailed } from "../libraries/halt";
 import { validateWithSchema } from "../libraries/json-schema";
 import { listFiles } from "../libraries/tree-hash";
@@ -169,6 +169,27 @@ const stylesheetsResolvable = async (distPath: string, pages: HtmlPage[]): Promi
   return { passed: true, context: {} };
 };
 
+const svgRootPreserved = async (distPath: string): Promise<CheckResult> => {
+  for (const filePath of (await listFiles(distPath, [])).filter((value) => value.endsWith(".svg"))) {
+    const source = await readFile(filePath, "utf8");
+    const signature = collectStructuralSignature(source);
+    const root = parseHtmlFragment(source).childNodes?.find((child) => child.tagName);
+    const authoredRoot = source.match(/^(?:\s|<!--[\s\S]*?-->|<![^>]*>|<\?[^>]*>)*<([a-z][a-z0-9:-]*)\b/i)?.[1]?.toLowerCase();
+    const wrapper = (["html", "head", "body"] as const).find((tagName) => signature.open[tagName] !== 0 && authoredRoot === tagName);
+    if (signature.open.html !== 0 || signature.open.head !== 0 || signature.open.body !== 0 || root?.tagName !== "svg") {
+      return {
+        passed: false,
+        context: {
+          path: path.relative(distPath, filePath).split(path.sep).join("/"),
+          expected_root: "svg",
+          actual_root: wrapper ?? root?.tagName ?? "none",
+        },
+      };
+    }
+  }
+  return { passed: true, context: {} };
+};
+
 const readOptionalArtifact = async (filePath: string): Promise<string | null> =>
   readFile(filePath, "utf8").catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return null;
@@ -199,6 +220,7 @@ export const verifyPostAnonymization = async (distPath: string, options: Verific
   const residuals = await htmlResiduals(distPath, pages);
   const structureCheck = htmlStructureIntact(pages);
   const stylesheetCheck = await stylesheetsResolvable(distPath, pages);
+  const svgRootCheck = await svgRootPreserved(distPath);
   const artifactRoot = options.artifactRoot ?? path.dirname(distPath);
   const requireSuccessArtifacts = options.requireSuccessArtifacts ?? true;
   const checks = {
@@ -207,6 +229,7 @@ export const verifyPostAnonymization = async (distPath: string, options: Verific
     primitive_classes_absent: !residuals.primitive,
     html_structure_intact: structureCheck.passed,
     stylesheets_resolvable: stylesheetCheck.passed,
+    svg_root_preserved: svgRootCheck.passed,
     summary_schema_valid: requireSuccessArtifacts ? await validateRequiredArtifact(path.join(artifactRoot, "anonymizer-summary.json"), summarySchema) : true,
     report_schema_valid: requireSuccessArtifacts ? await validateRequiredArtifact(path.join(artifactRoot, "anonymizer-report.json"), reportSchema) : true,
     failure_schema_valid_when_present: await validateOptionalArtifact(path.join(artifactRoot, "anonymizer-failure.json"), failureSchema),
@@ -219,6 +242,7 @@ export const verifyPostAnonymization = async (distPath: string, options: Verific
     const contexts: Record<string, ErrorContext> = {
       html_structure_intact: structureCheck.context,
       stylesheets_resolvable: stylesheetCheck.context,
+      svg_root_preserved: svgRootCheck.context,
     };
     haltPipelineFailed(failed[0], contexts[failed[0]] ?? {});
   }

@@ -215,9 +215,9 @@ const structuralDelta = (expected: StructuralSignature, actual: StructuralSignat
 export const serializeHtmlChecked = (
   source: string,
   document: HtmlNode,
-  options: { passName: string; pagePath: string; policy: HtmlMutationPolicy },
+  options: { passName: string; pagePath: string; policy: HtmlMutationPolicy; parseSource: (source: string) => HtmlNode },
 ): string => {
-  const expectedTree = canonicalElements(parseHtml(source), options.policy, true);
+  const expectedTree = canonicalElements(options.parseSource(source), options.policy, true);
   const actualTree = canonicalElements(document, options.policy, false);
   const treeDelta = firstTreeDelta(expectedTree, actualTree);
   if (treeDelta) haltStructuralIntegrity(options.passName, options.pagePath, { tree_delta: treeDelta });

@@ -4,7 +4,7 @@ import postcss from "postcss";
 import * as babelParser from "@babel/parser";
 import traverseModule from "@babel/traverse";
 import { InnerHashResult } from "../libraries/contracts";
-import { getAttr, parseHtml, serializeHtml, serializeHtmlChecked, setAttr, walkHtml } from "../libraries/dom-utils";
+import { getAttr, parseHtml, parseHtmlFragment, serializeHtmlChecked, setAttr, walkHtml } from "../libraries/dom-utils";
 import { haltAssetReferenceCycle, haltResidualAstroReference, haltResidualInnerFilenameReference } from "../libraries/halt";
 import { replaceClassLiterals, SourceReplacement } from "../libraries/js-source-replace";
 import { sha8 } from "../libraries/site-prng";
@@ -39,10 +39,15 @@ const rewriteDocumentRefs = (document: ReturnType<typeof parseHtml>, mapping: Re
   });
 };
 
-const rewriteSvgRefs = (source: string, mapping: Record<string, string>): string => {
-  const document = parseHtml(source);
+const rewriteSvgRefs = (source: string, mapping: Record<string, string>, pagePath: string): string => {
+  const document = parseHtmlFragment(source);
   rewriteDocumentRefs(document, mapping);
-  return serializeHtml(document);
+  return serializeHtmlChecked(source, document, {
+    passName: "re-salt-inner-content-hashes",
+    pagePath,
+    policy: { kind: "tree-identical" },
+    parseSource: parseHtmlFragment,
+  });
 };
 
 const rewriteHtmlRefsChecked = (source: string, mapping: Record<string, string>, pagePath: string): string => {
@@ -52,6 +57,7 @@ const rewriteHtmlRefsChecked = (source: string, mapping: Record<string, string>,
     passName: "re-salt-inner-content-hashes",
     pagePath,
     policy: { kind: "tree-identical" },
+    parseSource: parseHtml,
   });
 };
 
@@ -88,7 +94,9 @@ const rewriteTextRefs = (distPath: string, filePath: string, source: string, map
       ? rewriteJsRefs(source, mapping)
       : filePath.endsWith(".html")
         ? rewriteHtmlRefsChecked(source, mapping, path.relative(distPath, filePath).split(path.sep).join("/"))
-        : rewriteSvgRefs(source, mapping);
+        : filePath.endsWith(".svg")
+          ? rewriteSvgRefs(source, mapping, path.relative(distPath, filePath).split(path.sep).join("/"))
+          : (() => { throw new Error(`unsupported text asset extension: ${filePath}`); })();
 
 type FinalizedAsset = {
   originalName: string;

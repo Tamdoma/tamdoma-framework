@@ -58,6 +58,7 @@ export const permuteNonSemanticDom = async (distPath: string, siteSeed: string, 
       passName: "permute-non-semantic-dom",
       pagePath: path.relative(distPath, filePath).split(path.sep).join("/"),
       policy: { kind: "permute", isTarget: isPermutationTarget },
+      parseSource: parseHtml,
     }));
   }
 
