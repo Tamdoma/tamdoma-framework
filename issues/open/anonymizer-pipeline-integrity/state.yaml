@@ -2,10 +2,11 @@ series: anonymizer-pipeline-integrity
 created: '2026-08-23'
 leaves:
   anonymizer-document-assumption:
-    phase: I-synth
+    phase: I-ready
     created: '2026-08-23'
     inspector_2: judge
     merge_hold: 'no'
+    packet_contract: execution-packets/v2
   anonymize-contrast-carrier-conflict:
     phase: I-ready
     created: '2026-08-23'
