@@ -4,3 +4,7 @@ debt:
     description: The F8 watchdog fix at issues/.scripts/issue-master/watchdog/event-source-observation.ts is a hand patch to the stamped consumer copy, committed as e2b5ff63. The next payload-sync overwrites it. If the canonical fix has not landed in tamdoma-issue-lifecycle by then, the watchdog returns to wedging itself on its own liveness.json across restarts.
     owner: issue-master
     recorded: '2026-08-24'
+  - slug: stylesheet-invariant-implemented-on-stale-base
+    description: anonymize-stylesheet-invariant was implemented on a base 23 commits stale that did not contain its own merged sibling 9504618b, which had changed verify-post-anonymization.ts (+24/-1). I merged main into the lane at 23:32Z; it merged clean and the 56-test suite passes. The check phase must still verify slot B did not reason against the pre-merge shape of that file.
+    owner: anonymize-stylesheet-invariant
+    recorded: '2026-08-24'
