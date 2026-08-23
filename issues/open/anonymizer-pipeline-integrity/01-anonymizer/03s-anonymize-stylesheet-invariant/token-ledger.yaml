@@ -1,0 +1,82 @@
+protocol: token-ledger/v5
+rows:
+  - step: unified-position-a
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 150201
+    input_tokens: 2
+    cache_read_tokens: 149768
+    cache_creation_tokens: 431
+    output_tokens: 1379
+    dispatched_at: '2026-08-23T12:32:50.939Z'
+    verified_at: '2026-08-23T12:39:04.132Z'
+  - step: unified-position
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0
+    task_bytes: 8224
+    spawned_at: '2026-08-23T12:36:42.184Z'
+    settled_at: '2026-08-23T12:40:32.000Z'
+  - step: unified-position-b
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 193690
+    dispatched_at: '2026-08-23T12:32:51.271Z'
+    verified_at: '2026-08-23T12:42:15.684Z'
+  - step: unified-align
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 83061
+    input_tokens: 2
+    cache_read_tokens: 82544
+    cache_creation_tokens: 515
+    output_tokens: 863
+    dispatched_at: '2026-08-23T12:42:30.780Z'
+    verified_at: '2026-08-23T12:45:37.270Z'
+  - step: unified-rebuttal-a
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 117011
+    input_tokens: 2
+    cache_read_tokens: 116402
+    cache_creation_tokens: 607
+    output_tokens: 1071
+    dispatched_at: '2026-08-23T12:45:52.355Z'
+    verified_at: '2026-08-23T12:50:01.017Z'
+  - step: unified-rebuttal
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.086842
+    task_bytes: 9271
+    spawned_at: '2026-08-23T12:52:54.040Z'
+    settled_at: '2026-08-23T12:55:16.131Z'
+  - step: unified-rebuttal-b
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 122820
+    cost_usd: 0.0877916800000001
+    dispatched_at: '2026-08-23T12:50:15.151Z'
+    verified_at: '2026-08-23T12:56:57.241Z'
+  - step: unified-synthesize
+    slot: a
+    runtime: claude
+    model: <synthetic>
+    context_tokens: 0
+    input_tokens: 0
+    cache_read_tokens: 0
+    cache_creation_tokens: 0
+    output_tokens: 0
+    outcome: settled-without-progress
+    dispatched_at: '2026-08-23T12:57:09.684Z'
+    verified_at: '2026-08-23T13:00:14.128Z'
