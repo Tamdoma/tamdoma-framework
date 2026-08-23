@@ -192,3 +192,11 @@ rows:
     floor: 0.5
     verdict: insufficient
     recorded_at: '2026-08-23T21:05:00Z'
+  - step: check-review-b
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 150790
+    cost_usd: 0.1630950000000002
+    dispatched_at: '2026-08-23T20:55:30.472Z'
+    verified_at: '2026-08-23T21:07:56.361Z'

@@ -1,5 +1,5 @@
 protocol: completion-records/v7
-next_step: merge.park
+next_step: merge.execute
 records:
   unified.position.a: complete
   unified.position.b: complete
