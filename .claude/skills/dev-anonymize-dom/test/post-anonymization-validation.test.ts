@@ -30,20 +30,12 @@ test("standalone post-anonymization validation rejects malformed failure artifac
   await expect(verifyPostAnonymization(fixture.distPath, { artifactRoot: `${fixture.root}/07-build`, ledgerPath: fixture.ledgerPath })).rejects.toThrow("VERIFY_FAILED");
 });
 
-test("standalone validation rejects missing and unresolvable active stylesheets with page context", async () => {
+test("standalone validation passes inline-only pages and rejects unresolvable active stylesheets", async () => {
   const missing = await buildDistFixture("post-validation-missing-stylesheet", "seed-missing-stylesheet");
   await runPipeline(missing.handoffPath);
   const missingHtml = await readFile(`${missing.distPath}/index.html`, "utf8");
   await writeFile(`${missing.distPath}/index.html`, missingHtml.replace(/<link\b[^>]*rel="stylesheet"[^>]*>/g, ""));
-  let missingError: AnonymizerHaltError | undefined;
-  try {
-    await verifyPostAnonymization(missing.distPath, { artifactRoot: `${missing.root}/07-build`, ledgerPath: missing.ledgerPath });
-  } catch (error) {
-    if (error instanceof AnonymizerHaltError) missingError = error;
-  }
-  expect(missingError?.errorCode).toBe("VERIFY_FAILED");
-  expect(missingError?.errorContext.reason).toBe("stylesheets_resolvable");
-  expect(missingError?.errorContext.page).toBe("index.html");
+  await verifyPostAnonymization(missing.distPath, { artifactRoot: `${missing.root}/07-build`, ledgerPath: missing.ledgerPath });
 
   const unresolved = await buildDistFixture("post-validation-unresolved-stylesheet", "seed-unresolved-stylesheet");
   await runPipeline(unresolved.handoffPath);

@@ -130,15 +130,19 @@ const htmlStructureIntact = (pages: HtmlPage[]): CheckResult => {
   return { passed: true, context: {} };
 };
 
-const localStylesheetPath = (distPath: string, page: HtmlPage, href: string): string | null => {
-  if (href.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(href)) return null;
+type StylesheetRef = { kind: "remote" } | { kind: "escapes-dist" } | { kind: "local"; resolved: string };
+
+const localStylesheetPath = (distPath: string, page: HtmlPage, href: string): StylesheetRef => {
+  if (href.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(href)) return { kind: "remote" };
   const cleanHref = href.split(/[?#]/, 1)[0];
-  if (!cleanHref) return null;
+  if (!cleanHref) return { kind: "remote" };
   const resolved = cleanHref.startsWith("/")
     ? path.resolve(distPath, cleanHref.slice(1))
     : path.resolve(path.dirname(page.filePath), cleanHref);
   const relative = path.relative(distPath, resolved);
-  return relative === "" || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) ? null : resolved;
+  return relative === "" || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)
+    ? { kind: "escapes-dist" }
+    : { kind: "local", resolved };
 };
 
 const isFile = async (filePath: string): Promise<boolean> =>
@@ -150,18 +154,35 @@ const isFile = async (filePath: string): Promise<boolean> =>
 const stylesheetsResolvable = async (distPath: string, pages: HtmlPage[]): Promise<CheckResult> => {
   for (const page of pages) {
     const hrefs: string[] = [];
+    let hasInlineStyle = false;
     walkHtml(page.document, (node) => {
       const rel = getAttr(node, "rel")?.value.toLowerCase().split(/\s+/).filter(Boolean) ?? [];
       const href = getAttr(node, "href")?.value;
       if (node.tagName === "link" && rel.includes("stylesheet") && href) hrefs.push(href);
+      if (node.tagName === "style" && (node.childNodes ?? []).map((child) => child.value ?? child.data ?? "").join("").trim()) hasInlineStyle = true;
     });
-    const candidates = hrefs.map((href) => localStylesheetPath(distPath, page, href)).filter((value): value is string => value !== null);
-    if (!(await Promise.all(candidates.map(isFile))).some(Boolean)) {
+    const candidates = hrefs.map((href) => ({ href, ref: localStylesheetPath(distPath, page, href) }));
+    const unresolvable: typeof candidates = [];
+    for (const candidate of candidates) {
+      if (candidate.ref.kind === "escapes-dist" || (candidate.ref.kind === "local" && !(await isFile(candidate.ref.resolved)))) {
+        unresolvable.push(candidate);
+      }
+    }
+    if (unresolvable.length > 0) {
       return {
         passed: false,
         context: {
           page: page.pagePath,
-          detail: hrefs.length === 0 ? "no active stylesheet link" : "no active local stylesheet resolves beneath dist",
+          detail: `unresolvable stylesheet hrefs: ${unresolvable.map(({ href }) => href).join(", ")}`,
+        },
+      };
+    }
+    if (!hasInlineStyle && hrefs.length === 0) {
+      return {
+        passed: false,
+        context: {
+          page: page.pagePath,
+          detail: "no applied inline style or stylesheet link",
         },
       };
     }
