@@ -1,3 +1,4 @@
+Archived: imported into anonymizer-pipeline-integrity/anonymize-stylesheet-invariant on 2026-08-23
 # Seeded Issue
 
 ## User Intent Snapshot

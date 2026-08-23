@@ -1,3 +1,4 @@
+Archived: imported into anonymizer-pipeline-integrity/anonymizer-document-assumption on 2026-08-23
 # Seeded Issue
 
 ## User Intent Snapshot

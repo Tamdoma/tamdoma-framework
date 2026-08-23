@@ -1,3 +1,4 @@
+Archived: imported into anonymizer-pipeline-integrity/anonymize-contrast-carrier-conflict on 2026-08-23
 # Seeded Issue
 
 ## User Intent Snapshot
