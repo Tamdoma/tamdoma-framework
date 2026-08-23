@@ -8,7 +8,7 @@ import {
   OrchestratorRefusalError,
   type RefusalClass
 } from './command-boundaries';
-import { decideTransportRetry } from './connector-contract';
+import { TRANSPORT_READ_RETRY_LIMIT, decideTransportRetry } from './connector-contract';
 import { BENCH_RETRY_COOLDOWN_MS } from './driver-model';
 import { benchOnError, errorBenchHolds } from './failure-recovery';
 import type { BenchRecord } from './postcondition-policy';
@@ -51,7 +51,7 @@ export function runOperationalCounterSelfTests(covered: Set<RefusalClass>): void
     reduceBlockCounter(blockCounterSecond.state, ['block-1']).kind === 'stop',
     'expected polling a seen block at cap to remain stopped until driver restart'
   );
-  const blockCounterReleased = releaseBlockCounter(blockCounterSecond.state);
+  const blockCounterReleased = releaseBlockCounter(blockCounterSecond.state, 'standing');
   assert(
     blockCounterReleased.count === 0 && blockCounterReleased.seenIds === blockCounterSecond.state.seenIds,
     'expected release to reset the count while preserving seen block ids'
@@ -71,9 +71,31 @@ export function runOperationalCounterSelfTests(covered: Set<RefusalClass>): void
 export function runTransportRetrySelfTests(): void {
   const request: CommandRequest = { command: 'herdr', args: ['agent', 'wait'], cwd: '.', timeoutMs: 1 };
   const error = new CommandExecutionError(request, 'nonzero-exit', 1, '', 'transport failure', 'failed');
+  const attempts = Array.from({ length: TRANSPORT_READ_RETRY_LIMIT }, (_, attempt) =>
+    decideTransportRetry(attempt, error)
+  );
   assert(
-    decideTransportRetry(0, error).kind === 'retry' && decideTransportRetry(1, error).kind === 'raise',
-    'expected a read-only transport retry once then raise'
+    attempts.every((decision) => decision.kind === 'retry'),
+    'expected a read-only transport failure to retry through the bounded limit'
+  );
+  const delays = attempts.map((decision, attempt) => {
+    assert(decision.kind === 'retry' && decision.nextAttempt === attempt + 1, 'expected each retry to be numbered');
+    return decision.kind === 'retry' ? decision.delayMs : 0;
+  });
+  assert(
+    delays.every((delayMs, index) => delayMs > (delays[index - 1] ?? 0)),
+    `expected the wait between retries to widen with the attempt, observed ${JSON.stringify(delays)}`
+  );
+  assert(
+    decideTransportRetry(TRANSPORT_READ_RETRY_LIMIT, error).kind === 'raise',
+    'expected the bounded retry budget to raise once spent'
+  );
+  const paneRead: CommandRequest = { command: 'herdr', args: ['pane', 'read'], cwd: '.', timeoutMs: 1 };
+  const streamingPane = new CommandExecutionError(paneRead, 'timeout', null, '', 'timed out', 'failed');
+  assert(
+    decideTransportRetry(0, streamingPane).kind === 'retry' &&
+      decideTransportRetry(TRANSPORT_READ_RETRY_LIMIT - 1, streamingPane).kind === 'retry',
+    'expected a pane read that timed out against a streaming pane to retry rather than bench the lane'
   );
   const promptRequest: CommandRequest = { command: 'herdr', args: ['agent', 'prompt'], cwd: '.', timeoutMs: 1 };
   const promptError = new CommandExecutionError(promptRequest, 'nonzero-exit', 1, '', 'agent_prompt_stalled', 'failed');
@@ -97,6 +119,7 @@ export function runTransportRetrySelfTests(): void {
 function errorBenchFixture(headAtBench: string, retryable: boolean): BenchRecord {
   return {
     key: 'error|no-binding|resolve failed',
+    recordReason: 'resolve failed',
     resume: { kind: 'pair-context', value: 'error|no-binding' },
     kind: 'error',
     headAtBench,
@@ -161,7 +184,9 @@ export async function runErrorBenchHoldSelfTests(): Promise<void> {
         stdout: request.args[0] === 'worktree' ? 'worktree D:/control-root\n' : `${currentHead}\n`,
         stderr: ''
       }),
-    now: (): string => new Date(0).toISOString()
+    fileExists: (): Promise<boolean> => Promise.resolve(false),
+    now: (): string => new Date(0).toISOString(),
+    writeTextAtomic: (): Promise<void> => Promise.resolve()
   };
   const errorBench = errorBenchFixture(headA, false);
   const operational = createOperationalState();
@@ -201,7 +226,9 @@ export async function runRetryableErrorBenchHoldSelfTests(): Promise<void> {
         stdout: request.args[0] === 'worktree' ? 'worktree D:/control-root\n' : `${head}\n`,
         stderr: ''
       }),
-    now: (): string => new Date(nowMs).toISOString()
+    fileExists: (): Promise<boolean> => Promise.resolve(false),
+    now: (): string => new Date(nowMs).toISOString(),
+    writeTextAtomic: (): Promise<void> => Promise.resolve()
   };
   const operational = createOperationalState();
   operational.benched.set('wX:t4', errorBenchFixture(head, true));

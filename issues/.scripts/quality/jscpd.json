@@ -1,0 +1,23 @@
+{
+  "absolute": true,
+  "format": ["typescript"],
+  "gitignore": true,
+  "minLines": 10,
+  "minTokens": 100,
+  "output": "issues/run/quality/jscpd",
+  "path": [],
+  "reporters": ["console", "json"],
+  "threshold": 0.2,
+  "ignore": [
+    "**/node_modules/**",
+    "issues/.scripts/.build-check/**",
+    "issues/.scripts/.jscpd-report/**",
+    "skills/init-issues/payload/**",
+    "**/*self-test*.ts",
+    "**/self-tests/**",
+    "**/*test-harness*.ts",
+    "**/fixtures/**",
+    "**/*fixtures*.ts",
+    "issues/.scripts/tests/**"
+  ]
+}

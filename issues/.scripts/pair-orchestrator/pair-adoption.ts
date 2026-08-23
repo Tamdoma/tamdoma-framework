@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
 import * as path from 'path';
+import { MODEL_ROLE_DEFAULT_EFFORT } from '../lifecycle';
 import type { ActivePairTarget, IssuesOrchestrator } from '../lifecycle';
 import type { BoundPairObservation } from './adoption-evidence';
 import {
@@ -28,7 +29,7 @@ import { isNonCurrentStatusRead, targetKey } from './lifecycle-boundary-codec';
 import { emitOperationalNarration } from './narration';
 import type { DiscoveredPair, PairPane } from './pair-discovery';
 import { mergeDriverPairFileUpdate, pairFileReleased } from './pair-file-codec';
-import type { AdoptedPair, BoundPairRecord, PairFile } from './postcondition-policy';
+import type { AdoptedPair, BoundPairRecord, PairFile, PairRecord } from './postcondition-policy';
 import { pairRecordLocation, pairRecordSessionId } from './postcondition-policy';
 import type { TranscriptUsage } from './prompt-templates';
 import { slotGrammarOffenders } from './prompt-templates';
@@ -121,6 +122,9 @@ export function refreshRecordSession(
   if (usage !== undefined) {
     return {
       runtime: record.runtime,
+      ...(record.launch_model === undefined || record.launch_effort === undefined
+        ? {}
+        : { launch_model: record.launch_model, launch_effort: record.launch_effort }),
       tab_id: record.tab_id,
       workspace_id: record.workspace_id,
       pane_id: record.pane_id,
@@ -134,6 +138,26 @@ export function refreshRecordSession(
   return sessionId === record.session_id
     ? record
     : { ...record, session_id: sessionId, context_skip_consumed: undefined };
+}
+
+// Operator ruling 2026-08-21: hosts always carry the implementer seat, so recorded launch staffing
+// names the implementer binding — any recovery that replays it must land the host on the seat the
+// host is pinned to, never on a judge model that belongs only to subagent spawns.
+function recordLaunchStaffing(record: PairRecord, config: IssuesOrchestrator): PairRecord {
+  const binding = config.model_roles?.[record.runtime]?.implementer;
+  if (binding === undefined) throw new Error(`Expected orchestrator.model_roles.${record.runtime}.implementer`);
+  return {
+    ...record,
+    launch_model: binding.model,
+    launch_effort: binding.effort ?? MODEL_ROLE_DEFAULT_EFFORT.implementer
+  };
+}
+
+function pairLaunchStaffing(pair: Required<PairFile>, config: IssuesOrchestrator): Required<PairFile> {
+  return {
+    a: recordLaunchStaffing(pair.a, config),
+    b: recordLaunchStaffing(pair.b, config)
+  };
 }
 
 export interface MergePairSessionRequest {
@@ -223,14 +247,14 @@ export async function refreshPairRecordEvidence(
   );
 }
 
-interface AdoptionRequirements {
+export interface AdoptionRequirements {
   grammarRuntimes: Set<string>;
   installedSkills: Awaited<ReturnType<typeof readInstalledSkills>>;
   slotMarkers: Awaited<ReturnType<typeof readSlotMarkers>>;
   offenders: ReturnType<typeof slotGrammarOffenders>;
 }
 
-async function readAdoptionRequirements(
+export async function readAdoptionRequirements(
   pair: DiscoveredPair,
   config: IssuesOrchestrator,
   effects: HostEffects
@@ -301,17 +325,20 @@ export async function adoptPair(
   const existingPair = await readPairFile(pairPath, effects);
   const reconciled = await reconcileDeclaredPiSessions(pair, existingPair, effects);
   const usage = await readTranscriptUsage(reconciled, existingPair, effects);
-  const proposed = evaluateAdoption({
-    pair: reconciled,
-    grammarRuntimes,
-    installedSkills,
-    slotMarkers,
-    slotGrammarOffenders: offenders,
-    statusState: 'present',
-    transcriptUsage: usage,
-    existingPair,
-    releasedMode
-  });
+  const proposed = pairLaunchStaffing(
+    evaluateAdoption({
+      pair: reconciled,
+      grammarRuntimes,
+      installedSkills,
+      slotMarkers,
+      slotGrammarOffenders: offenders,
+      statusState: 'present',
+      transcriptUsage: usage,
+      existingPair,
+      releasedMode
+    }),
+    config
+  );
   const written = await writePairFileQueued(pairPath, effects, operational, (current) =>
     mergeDriverPairFileUpdate(current, existingPair, proposed)
   );

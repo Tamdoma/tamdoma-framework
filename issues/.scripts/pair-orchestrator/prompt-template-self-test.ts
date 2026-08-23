@@ -3,29 +3,35 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type { IssuesOrchestrator } from '../lifecycle';
-import { listActivePairTargets, readActivePairTargetRunStatus, resolveSlug } from '../lifecycle';
+import { listActivePairTargets, readActivePairTargetRunStatus, readConfig, resolveSlug } from '../lifecycle';
 import { createFixtureRepo, writeFixtureFile } from '../lifecycle/self-test-support';
-import type { RefusalClass } from './command-boundaries';
 import { targetRootRepoPath } from './diagnostics-rendering';
 import {
   IMPLEMENTATION_SYNTHESIS_AUTHORIZATION,
-  MERGE_RELEASE_AUTHORIZATION,
+  RETIRED_MERGE_RELEASE_AUTHORIZATION,
   PARK_RELEASE_FORM,
   PLANNING_SYNTHESIS_AUTHORIZATION
 } from './driver-model';
-import { renderExecutionPolicyBlock, resolveExecutionPolicy } from '../lifecycle/execution-policy';
 import {
+  renderExecutionPolicyBlock,
+  renderExecutionPolicyScopeNote,
+  resolveExecutionPolicy
+} from '../lifecycle/execution-policy';
+import {
+  attachChildSeats,
   normalizedPromptHead,
   renderActionPrompt,
+  renderBootstrapPrompt,
   renderDispatchPrompt,
   renderTemplate,
+  STANDARD_PROMPT_DEFAULTS,
   slotAwareSemanticKeys,
   slotAwareStandardKeys,
   slotGrammarOffenders,
   validateTemplates
 } from './prompt-templates';
 import { standardAction } from './reducer-model';
-import { requiredSemanticKeys } from './reducer-policy';
+import { configuredPromptPlaceholders, requiredSemanticKeys, templateTokens } from './reducer-policy';
 import { targetRootFixture, templateConfig } from './self-test-fixtures';
 import { assert, assertThrows } from './test-harness';
 
@@ -98,8 +104,10 @@ export function runSlotGrammarSelfTests(config: IssuesOrchestrator): void {
   );
 }
 
-// The rendered budgets per dispatched key: one bounded QA on implementation, the risk-gated
-// delta-verifier ceiling on repair, nothing anywhere else.
+// The rendered budgets per dispatched key: one bounded child on implementation, staffed as a QA
+// reviewer for round 1 and a delta verifier for the rounds after a repair; the risk-gated
+// delta-verifier ceiling on repair; the three-child lens panel on the review; nothing on the
+// zero-budget keys.
 function runChildBudgetSelfTests(config: IssuesOrchestrator, targetRoot: string): void {
   const repairPrompt = renderDispatchPrompt(
     standardAction('repair-execute', 'a', 'repair_execute'),
@@ -111,24 +119,103 @@ function runChildBudgetSelfTests(config: IssuesOrchestrator, targetRoot: string)
     repairPrompt.includes('"maxChildren":1') && repairPrompt.includes('"allowedChildRoles":["bounded-delta-verifier"]'),
     'expected the repair execute dispatch to carry the risk-gated delta-verifier ceiling'
   );
-  (['fidelity_audit', 'check_review'] as const).forEach((key) => {
-    const rendered = renderDispatchPrompt(
-      standardAction(key === 'check_review' ? 'check-review-a' : 'fidelity-audit', 'a', key),
-      'claude',
-      config,
-      targetRoot
+  assert(
+    !repairPrompt.includes('execution-policy-scope '),
+    'expected the repair execute dispatch to carry no packet-lane scope authorization'
+  );
+  const reviewPrompt = renderDispatchPrompt(
+    standardAction('check-review-a', 'a', 'check_review'),
+    'claude',
+    config,
+    targetRoot
+  );
+  assert(
+    reviewPrompt.includes('"maxChildren":3') &&
+      reviewPrompt.includes('"allowedChildRoles":["bounded-judgment","bounded-delta-verifier"]'),
+    'expected the rendered check review dispatch to carry the lens-panel child budget'
+  );
+  const auditPrompt = renderDispatchPrompt(
+    standardAction('fidelity-audit', 'a', 'fidelity_audit'),
+    'claude',
+    config,
+    targetRoot
+  );
+  assert(
+    auditPrompt.includes('"maxChildren":0') && auditPrompt.includes('"allowedChildRoles":[]'),
+    'expected the rendered fidelity_audit dispatch to carry a zero child budget'
+  );
+}
+
+// A repository that leaves orchestrator prompts unconfigured renders the code-owned defaults, so it
+// carries no checked-in prompt text that could drift from them.
+function runCheckedInPromptDriftSelfTests(config: IssuesOrchestrator, targetRoot: string): void {
+  const checkedInPrompts = readConfig(process.cwd()).orchestrator?.prompts;
+  if (checkedInPrompts === undefined) return;
+  const configuredPrompts = { ...config, prompts: checkedInPrompts };
+  requiredSemanticKeys().forEach((key) => {
+    const action = standardAction('planning-position-a', 'a', key);
+    const defaultHead = normalizedPromptHead(
+      renderDispatchPrompt(action, 'claude', { ...config, prompts: {} }, targetRoot)
     );
     assert(
-      rendered.includes('"maxChildren":0') && rendered.includes('"allowedChildRoles":[]'),
-      `expected the rendered ${key} dispatch to carry a zero child budget`
+      normalizedPromptHead(renderDispatchPrompt(action, 'claude', configuredPrompts, targetRoot)) === defaultHead,
+      `expected configured and code-owned prompt heads to match for ${key}`
     );
   });
 }
 
-function runTemplateConfigSelfTests(covered: Set<RefusalClass>): void {
+function runStandardDefaultsSelfTests(config: IssuesOrchestrator, targetRoot: string): void {
+  const newerKeys = new Set([
+    'unified_position',
+    'unified_rebuttal',
+    'unified_escalation_classify',
+    'unified_synthesize',
+    'implementation_rebuttal_round1_classify'
+  ]);
+  const staleConfig: IssuesOrchestrator = {
+    ...config,
+    prompts: Object.fromEntries(Object.entries(config.prompts ?? {}).filter(([key]) => !newerKeys.has(key)))
+  };
+  validateTemplates(staleConfig);
+  requiredSemanticKeys().forEach((key) => {
+    const tokens = templateTokens(STANDARD_PROMPT_DEFAULTS[key]);
+    assert(
+      tokens.every((token) => configuredPromptPlaceholders(key).includes(token)),
+      `expected default placeholders to be configured for ${key}`
+    );
+    assert(
+      normalizedPromptHead(
+        renderDispatchPrompt(standardAction('planning-position-a', 'a', key), 'claude', staleConfig, targetRoot)
+      ).length > 0,
+      `expected the stale config to render ${key}`
+    );
+  });
+  const overridden = renderDispatchPrompt(
+    standardAction('planning-position-a', 'a', 'planning_position'),
+    'claude',
+    { ...config, prompts: { ...config.prompts, planning_position: '{skill} override {target_path} slot {slot}' } },
+    targetRoot
+  );
+  assert(
+    normalizedPromptHead(overridden).includes(' override '),
+    'expected a configured prompt to override its default'
+  );
+}
+
+function runTemplateConfigSelfTests(): void {
   const config = templateConfig();
-  assert(validateTemplates(config).missingRequired.length === 0, 'expected complete template config');
+  validateTemplates(config);
   runSlotGrammarSelfTests(config);
+  const bootstrap = renderBootstrapPrompt(
+    'claude',
+    { ...config, prompts: { ...config.prompts, seed_import: '{skill} {target_path} slot {slot}' } },
+    'issues/open/portable-seed.md'
+  );
+  assert(
+    bootstrap.includes('issues/open/portable-seed.md slot a') &&
+      bootstrap.includes(renderExecutionPolicyBlock(resolveExecutionPolicy('seed_import'))),
+    'expected seed import to render only for slot A at the exact seed report path with policy attached'
+  );
   const targetRoot = 'issues/open/fixture-issue';
   const consultPrompt = renderDispatchPrompt(
     standardAction('planning-position-a', 'a', 'planning_position'),
@@ -139,7 +226,7 @@ function runTemplateConfigSelfTests(covered: Set<RefusalClass>): void {
   assert(consultPrompt.includes('slot a'), 'expected a rendered consult dispatch to carry its assigned slot');
   assert(
     consultPrompt.endsWith(renderExecutionPolicyBlock(resolveExecutionPolicy('planning_position'))),
-    'expected every configured dispatch to close with its execution policy block'
+    'expected a solo dispatch to close with its execution policy block'
   );
   assert(
     normalizedPromptHead(consultPrompt).startsWith('/consult-issue'),
@@ -153,32 +240,28 @@ function runTemplateConfigSelfTests(covered: Set<RefusalClass>): void {
   );
   assert(!executePrompt.includes('slot '), 'expected a rendered implement-issue dispatch to carry no slot token');
   assert(
-    executePrompt.includes('"maxChildren":1') && executePrompt.includes('"allowedChildRoles":["bounded-qa"]'),
-    'expected the implementation execute dispatch to carry exactly one bounded-qa child budget'
+    executePrompt.includes('"maxChildren":1') &&
+      executePrompt.includes('"allowedChildRoles":["bounded-qa","bounded-delta-verifier"]'),
+    'expected the implementation execute dispatch to carry one child staffed from the QA and delta-verifier roles'
+  );
+  assert(
+    executePrompt.endsWith(
+      `${renderExecutionPolicyBlock(resolveExecutionPolicy('implementation_execute'))}\n${renderExecutionPolicyScopeNote('implementation_execute')}`
+    ),
+    'expected the implementation execute dispatch to close with the policy block and its bounded-child scope note'
   );
   runChildBudgetSelfTests(config, targetRoot);
-  const missing = validateTemplates({
+  validateTemplates({ ...config, prompts: { ...config.prompts, planning_position: '{skill}' } });
+  validateTemplates({
     ...config,
-    prompts: { planning_position: '{skill} {phase_folder} {slot} {target_path}' }
+    prompts: {
+      ...config.prompts,
+      'merge.execute': '/merge-issue {target}',
+      'merge.shared-logic-hold': 'Target held; continuing drain for {target}: {reason}'
+    }
   });
-  assert(missing.missingRequired.includes('planning_synthesize'), 'expected permanent missing-template gates');
-  assert(
-    validateTemplates({ ...config, prompts: { ...config.prompts, planning_position: '{skill}' } }).missingRequired
-      .length === 0,
-    'expected templates to use any supported placeholder subset'
-  );
-  assert(
-    validateTemplates({
-      ...config,
-      prompts: {
-        ...config.prompts,
-        'merge.execute': '/merge-issue {target}',
-        'merge.shared-logic-hold': 'Target held; continuing drain for {target}: {reason}'
-      }
-    }).missingRequired.length === 0,
-    'expected merge-lane templates to share the configured prompt namespace'
-  );
-  covered.add('template-missing');
+  runStandardDefaultsSelfTests(config, targetRoot);
+  runCheckedInPromptDriftSelfTests(config, targetRoot);
 }
 
 function runTemplateRefusalSelfTests(): void {
@@ -201,7 +284,10 @@ function runTemplateRefusalSelfTests(): void {
   );
   assertThrows(
     () =>
-      validateTemplates({ ...config, prompts: { ...config.prompts, planning_position: MERGE_RELEASE_AUTHORIZATION } }),
+      validateTemplates({
+        ...config,
+        prompts: { ...config.prompts, planning_position: RETIRED_MERGE_RELEASE_AUTHORIZATION }
+      }),
     'forbidden operator-owned text'
   );
   assertThrows(
@@ -228,13 +314,10 @@ function runTemplateRefusalSelfTests(): void {
 
 function runRecoveryTemplateRefusalSelfTests(): void {
   const config = templateConfig();
-  assert(
-    validateTemplates({
-      ...config,
-      prompts: { ...config.prompts, block_recovery_consult_round_planning: '{skill} block {block_id}' }
-    }).missingRequired.length === 0,
-    'expected recovery prompt override to remain optional'
-  );
+  validateTemplates({
+    ...config,
+    prompts: { ...config.prompts, block_recovery_consult_round_planning: '{skill} block {block_id}' }
+  });
   assertThrows(
     () =>
       validateTemplates({
@@ -394,8 +477,55 @@ function runDispatchTargetRootSelfTests(): void {
   fs.rmSync(root, { recursive: true, force: true });
 }
 
-export function runTemplateSelfTests(covered: Set<RefusalClass>): void {
-  runTemplateConfigSelfTests(covered);
+// The cheap child seats ride only where children can exist: a routed dispatch of a step with a
+// child budget, on a runtime whose configuration binds at least one seat. Everything else renders
+// without the line, which is the pre-seat behavior.
+function runChildSeatPromptSelfTests(): void {
+  const config = templateConfig();
+  const claudeRoles = config.model_roles?.claude;
+  if (claudeRoles === undefined) throw new Error('expected the template fixture to bind claude roles');
+  const seated: IssuesOrchestrator = {
+    ...config,
+    model_roles: {
+      ...config.model_roles,
+      claude: {
+        ...claudeRoles,
+        docs_lens: { model: 'cheap-docs', effort: 'low' },
+        delta_verifier: { model: 'cheap-delta' }
+      }
+    }
+  };
+  const review = standardAction('check-review-a', 'a', 'check_review');
+  const attached = attachChildSeats('base prompt', review, { runtime: 'claude', config: seated, routed: true });
+  assert(
+    attached.startsWith('base prompt\nsubagent-cheap-seats ') &&
+      attached.includes('"docs_lens":{"model":"cheap-docs","effort":"low"}') &&
+      attached.includes('"delta_verifier":{"model":"cheap-delta"}') &&
+      !attached.includes('"utility"') &&
+      attached.includes("every other child keeps the step's seat"),
+    `expected a routed child-budget dispatch to carry exactly the configured seats, got ${attached}`
+  );
+  assert(
+    attachChildSeats('base prompt', review, { runtime: 'claude', config, routed: true }) === 'base prompt',
+    'expected a runtime with no bound child seats to render without the seat line'
+  );
+  assert(
+    attachChildSeats('base prompt', review, { runtime: 'claude', config: seated, routed: false }) === 'base prompt',
+    'expected an unrouted dispatch to render without the seat line'
+  );
+  assert(
+    attachChildSeats('base prompt', standardAction('fidelity-audit', 'a', 'fidelity_audit'), {
+      runtime: 'claude',
+      config: seated,
+      routed: true
+    }) === 'base prompt',
+    'expected a zero-child-budget step to render without the seat line'
+  );
+}
+
+export function runTemplateSelfTests(): void {
+  runTemplateConfigSelfTests();
+  runChildSeatPromptSelfTests();
   runTemplateRefusalSelfTests();
   runRecoveryTemplateRefusalSelfTests();
   runTemplateRenderingSelfTests();

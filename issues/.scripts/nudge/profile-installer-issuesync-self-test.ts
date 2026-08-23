@@ -1,6 +1,7 @@
 import {
   ISSUESYNC_BEGIN_MARKER,
   ISSUESYNC_END_MARKER,
+  renderFixerManagedBlock,
   renderIssueMasterManagedBlock,
   renderIssuesyncBashBlock,
   renderIssuesyncPowerShellBlock,
@@ -161,8 +162,8 @@ function runIssuesyncCompositionSelfTest(): void {
   );
   assert(
     renderAllManagedBlocks('\n', 'powershell') ===
-      `${renderNudgeManagedBlock('\n')}${renderIssueMasterManagedBlock('\n')}${lfPowerShell}`,
-    'expected PowerShell targets to receive all three blocks in registry order'
+      `${renderNudgeManagedBlock('\n')}${renderIssueMasterManagedBlock('\n')}${lfPowerShell}${renderFixerManagedBlock('\n')}`,
+    'expected PowerShell targets to receive all four blocks in registry order'
   );
 }
 

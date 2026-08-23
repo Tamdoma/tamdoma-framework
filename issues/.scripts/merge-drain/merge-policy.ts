@@ -3,6 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { type IssuePhase, type ManagedWorktree } from '../lifecycle.ts';
+import type { IssueMergeHold } from '../lifecycle/lifecycle-model';
 import type {
   BranchPostcondition,
   HoldPlanEvidence,
@@ -101,6 +102,7 @@ export function classifyPostcondition(
 
 export interface FreshEligibility {
   phase: IssuePhase | null;
+  mergeHold: IssueMergeHold;
   runStatus: MergeEligibilityRunStatus;
   worktree: ManagedWorktree | null;
 }

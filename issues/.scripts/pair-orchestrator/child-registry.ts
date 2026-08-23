@@ -14,7 +14,7 @@ import type { DriverRunStatusToken, JsonValue } from './driver-model';
 import { DRIVER_RUN_STATUS_TOKENS } from './driver-model';
 import type { ChildRole, SemanticExecutionPolicy } from '../lifecycle/execution-policy';
 import { resolveExecutionPolicy } from '../lifecycle/execution-policy';
-import { semanticStepToken } from './reducer-model';
+import { semanticStepToken } from './step-tokens';
 
 export const CHILD_REGISTRY_PROTOCOL = 'child-registry/v1' as const;
 
@@ -67,7 +67,7 @@ const RECORD_KEYS: readonly string[] = [
   'updatedAt'
 ];
 
-export const CHILD_ROLES: readonly ChildRole[] = ['bounded-qa', 'bounded-delta-verifier'];
+export const CHILD_ROLES: readonly ChildRole[] = ['bounded-qa', 'bounded-delta-verifier', 'bounded-judgment'];
 
 export function parseChildRegistryRecord(raw: string, source: string): ChildRegistryRecord {
   const record = asObject(parseJson(raw, source), source);
@@ -147,8 +147,8 @@ export interface ChildSpawnRequest {
   spawnCapability: 'available' | 'absent';
 }
 
-// Pure. It reads no file, starts nothing, and writes nothing: the caller applies the answer, and
-// the external subagent tool wrapper enforces it (`docs/execution-policy-contract.md`).
+// Pure. It reads no file, starts nothing, and writes nothing: a CLI or integrator caller must apply
+// the answer through the lifecycle bounded-child path (`docs/execution-policy-contract.md`).
 export function decideChildSpawn(request: ChildSpawnRequest): ChildSpawnDecision {
   const { existing, identity, policy } = request;
   // An identity that already exists is answered before capability and budget: reusing a finished
@@ -173,7 +173,7 @@ export interface ChildActivityWindow {
 export interface ChildActivitySummary {
   spawnCount: number;
   failureCount: number;
-  // An identity that already existed when the window opened and was touched inside it: the wrapper
+  // An identity that already existed when the window opened and was touched inside it: an explicit caller
   // reused or queried a child instead of starting one, which is the whole point of the registry.
   reusedCount: number;
   // Failed identities standing at the end of the window. A non-zero count means the next spawn for

@@ -2,11 +2,12 @@
 
 import * as path from 'path';
 import { MERGER_AGENT_RUNTIME, MERGER_TAB_LABEL } from '../herdr-boundaries';
-import { HerdrTransportError, resolveDedicatedMerger, retryHerdr } from '../merger-selection';
+import { HerdrTransportError, provisionDedicatedMerger, resolveDedicatedMerger, retryHerdr } from '../merger-selection';
 import type { SpawnResult } from '../repository-effects';
 import { assert, assertRejects, createSpawnHerdrConnector } from '../repository-effects';
 import { FakeConnector } from '../pure-self-tests';
 import { fakeDrainEffects, resolveFakeMerger } from '../merge-drain-fixtures';
+import { runGlobalMergerDiscoverySelfTest } from './fixture';
 
 async function runInjectedConnectorSelfTest(root: string): Promise<void> {
   const spawnedCommands: string[] = [];
@@ -41,13 +42,16 @@ async function runInjectedConnectorSelfTest(root: string): Promise<void> {
 
   await injectedConnector.createTab(root, MERGER_TAB_LABEL);
 
-  await injectedConnector.startAgent('m', 1_000);
+  await injectedConnector.closeTab('tab-close');
+
+  await injectedConnector.startAgent('m', 1_000, ['--model', 'claude-opus-5[1m]', '--effort', 'medium']);
 
   assert(
     spawnedCommands[0].startsWith('C:\\Tools\\herdr-preview.exe api snapshot') &&
       spawnedCommands[1].includes('tab create --workspace workspace-merge') &&
-      spawnedCommands[2].includes('launch-agent.ts m claude -- --model claude-opus-5[1m] --effort medium') &&
-      spawnedCommands.length === 3,
+      spawnedCommands[2].endsWith('tab close tab-close') &&
+      spawnedCommands[3].includes('launch-agent.ts m claude -- --model claude-opus-5[1m] --effort medium') &&
+      spawnedCommands.length === 4,
     `expected connector factory to use one launcher subprocess without a busy retry, got ${spawnedCommands.join('|')}`
   );
 
@@ -64,7 +68,7 @@ async function runInjectedConnectorSelfTest(root: string): Promise<void> {
   const retryFixture = fakeDrainEffects(root, []);
   const retryEffects = { ...retryFixture.effects, connector: failedConnector };
   await assertRejects(async () => {
-    await retryHerdr(() => failedConnector.startAgent('m', 1_000), retryEffects);
+    await retryHerdr(() => failedConnector.startAgent('m', 1_000, ['--model', 'claude-opus-5[1m]']), retryEffects);
   }, 'launcher-error');
   assert(
     failedLauncherAttempts === 2 &&
@@ -75,10 +79,24 @@ async function runInjectedConnectorSelfTest(root: string): Promise<void> {
       retryFixture.warnings[0].stderr === 'launcher-error',
     'expected launcher transport failure to warn with full context, retry once, and raise the final failure'
   );
+
+  const closeFailure = createSpawnHerdrConnector(
+    'herdr',
+    (): Promise<SpawnResult> => Promise.resolve({ status: 2, stdout: 'close-out', stderr: 'close-error' }),
+    'workspace-merge'
+  );
+  await assertRejects(() => closeFailure.closeTab('tab-failed'), '"command":["herdr","tab","close","tab-failed"]');
+  await assertRejects(() => closeFailure.closeTab('tab-failed'), '"stdout":"close-out","stderr":"close-error"');
 }
 
 async function runExistingMergerSelfTests(root: string): Promise<void> {
   const dedicated = new FakeConnector(root);
+
+  const healthy = await provisionDedicatedMerger(root, fakeDrainEffects(root, []).effects, 1_000);
+
+  assert(healthy.kind === 'already-healthy' && healthy.merger.paneId === 'm', 'expected healthy provision result');
+
+  await runAmbiguousMergerSelfTest(root);
 
   const reusedMerger = await resolveFakeMerger(root, dedicated);
 
@@ -168,6 +186,29 @@ async function runExistingMergerSelfTests(root: string): Promise<void> {
   );
 }
 
+async function runAmbiguousMergerSelfTest(root: string): Promise<void> {
+  const ambiguous = new FakeConnector(root);
+  ambiguous.snapshotState = {
+    ...ambiguous.snapshotState,
+    tabs: [
+      ...ambiguous.snapshotState.tabs,
+      { tabId: 'tab-merge-2', workspaceId: ambiguous.workspaceId, label: MERGER_TAB_LABEL }
+    ],
+    panes: [
+      ...ambiguous.snapshotState.panes,
+      { paneId: 'm2', tabId: 'tab-merge-2', workspaceId: ambiguous.workspaceId, cwd: root }
+    ]
+  };
+  const ambiguousEffects = { ...fakeDrainEffects(root, []).effects, connector: ambiguous };
+  await assertRejects(async () => {
+    await provisionDedicatedMerger(root, ambiguousEffects, 1_000);
+  }, 'tab-count');
+  assert(
+    !ambiguous.events.some((event) => event.startsWith('create-tab:') || event.startsWith('start-agent:')),
+    'expected ambiguous merger tabs to fail without mutation'
+  );
+}
+
 async function runMergerCreationSelfTests(root: string): Promise<void> {
   const foreignOnly = new FakeConnector(root);
 
@@ -199,10 +240,13 @@ async function runMergerCreationSelfTests(root: string): Promise<void> {
 
   missingDedicated.snapshotState = { ...missingDedicated.snapshotState, tabs: [], layouts: [], panes: [], agents: [] };
 
-  const createdMerger = await resolveFakeMerger(root, missingDedicated);
+  const missingEffects = { ...fakeDrainEffects(root, []).effects, connector: missingDedicated };
+  const created = await provisionDedicatedMerger(root, missingEffects, 1_000);
+  const createdMerger = created.merger;
 
   assert(
-    createdMerger.runtime === 'claude' &&
+    created.kind === 'repaired' &&
+      createdMerger.runtime === 'claude' &&
       missingDedicated.events.includes(`create-tab:${MERGER_TAB_LABEL}:${root}`) &&
       missingDedicated.events.includes('start-agent:m'),
     'expected absent dedicated merger to be created and started'
@@ -227,10 +271,13 @@ async function runMergerRetrySelfTests(root: string): Promise<void> {
 
   closedDedicated.snapshotState = { ...closedDedicated.snapshotState, agents: [] };
 
-  const rebuiltMerger = await resolveFakeMerger(root, closedDedicated);
+  const closedEffects = { ...fakeDrainEffects(root, []).effects, connector: closedDedicated };
+  const restarted = await provisionDedicatedMerger(root, closedEffects, 1_000);
+  const rebuiltMerger = restarted.merger;
 
   assert(
-    rebuiltMerger.paneId === 'm' &&
+    restarted.kind === 'repaired' &&
+      rebuiltMerger.paneId === 'm' &&
       closedDedicated.events.includes('start-agent:m') &&
       !closedDedicated.events.some((event) => event.startsWith('create-tab:')),
     'expected closed dedicated merger to restart in its existing pane'
@@ -251,6 +298,10 @@ async function runMergerRetrySelfTests(root: string): Promise<void> {
     'expected semantic start failure not to retry'
   );
 
+  await runStartTransportFailureSelfTest(root);
+}
+
+async function runStartTransportFailureSelfTest(root: string): Promise<void> {
   const startTransportFailure = fakeDrainEffects(root, []);
 
   startTransportFailure.connector.snapshotState = { ...startTransportFailure.connector.snapshotState, agents: [] };
@@ -263,15 +314,35 @@ async function runMergerRetrySelfTests(root: string): Promise<void> {
     stderr: 'start-error'
   });
 
-  await assertRejects(async () => {
-    await resolveDedicatedMerger(root, startTransportFailure.effects, 1_000);
-  }, 'start-error');
+  let nowMs = 0;
+  const failureEffects = {
+    ...startTransportFailure.effects,
+    now: (): number => {
+      nowMs += 5;
+      return nowMs;
+    }
+  };
+  let launchError: Error | null = null;
+  try {
+    await resolveDedicatedMerger(root, failureEffects, 1_000);
+  } catch (error) {
+    launchError = error as Error;
+  }
 
   assert(
-    startTransportFailure.connector.events.filter((event) => event === 'start-agent:m').length === 2 &&
-      startTransportFailure.warnings.length === 1,
-    'expected start transport failure to retry once with one structured warning and final command context'
+    startTransportFailure.connector.events.filter((event) => event === 'start-agent:m').length === 2,
+    'expected two start attempts'
   );
+  assert(startTransportFailure.warnings.length === 1, 'expected one structured retry warning');
+  assert(launchError?.message.includes('"kind":"agent-launch-failure"') === true, 'expected launch evidence kind');
+  assert(launchError.message.includes('"attempts":2'), 'expected launch attempt evidence');
+  assert(launchError.message.includes('"elapsedMs":5'), 'expected launch elapsed-time evidence');
+  assert(launchError.message.includes('"command":["herdr","agent","start"]'), 'expected launch command evidence');
+  assert(launchError.message.includes('"target":"m"'), 'expected launch target evidence');
+  assert(launchError.message.includes('"status":2'), 'expected launch status evidence');
+  assert(launchError.message.includes('"stdout":"start-out"'), 'expected launch stdout evidence');
+  assert(launchError.message.includes('"stderr":"start-error"'), 'expected launch stderr evidence');
+  assert(launchError.cause === startTransportFailure.connector.startFailure, 'expected launch failure cause');
 }
 
 async function runRegistrationSelfTests(root: string): Promise<void> {
@@ -489,6 +560,7 @@ async function runSessionValidationSelfTests(root: string): Promise<void> {
 
 export async function runConnectorSelfTests(root: string): Promise<void> {
   await runInjectedConnectorSelfTest(root);
+  runGlobalMergerDiscoverySelfTest(root);
   await runExistingMergerSelfTests(root);
   await runMergerCreationSelfTests(root);
   await runMergerRetrySelfTests(root);

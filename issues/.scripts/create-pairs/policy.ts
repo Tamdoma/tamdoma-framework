@@ -1,4 +1,14 @@
-import type { PairSlots, PairSnapshot, Slot, SnapshotAgent, TargetLocator } from './model';
+import type { IssuesOrchestrator, ModelRole } from '../lifecycle';
+import { MODEL_ROLE_DEFAULT_EFFORT } from '../lifecycle';
+import type {
+  PairSlotConfig,
+  PairSlotLaunch,
+  PairSlots,
+  PairSnapshot,
+  Slot,
+  SnapshotAgent,
+  TargetLocator
+} from './model';
 
 export class PairPostconditionError extends Error {}
 
@@ -13,9 +23,39 @@ export function assertControlRoot(execRoot: string, controlRoot: string): void {
   if (execRoot !== controlRoot) throw new Error(`create-pairs must run from the lifecycle control root ${controlRoot}`);
 }
 
-export function requiredSlots(slots: PairSlots | undefined): PairSlots {
-  if (slots === undefined) throw new Error('Expected orchestrator.slots.a and orchestrator.slots.b');
-  return slots;
+// The role a pane launches on. Operator ruling 2026-08-21: the pane host is ALWAYS the implementer
+// seat — judge and consultant models bind only at subagent spawn, never on the host. Launching on
+// the judge binding was observed re-poisoning pi panes to the judge model on every recovery that
+// replayed the recorded launch staffing (four live instances on one lane in one day).
+const LAUNCH_MODEL_ROLE: ModelRole = 'implementer';
+
+// `assertLaunchableRuntimes` pairs a declared binding with both launch flags at config parse.
+// `create-pairs` also requires the binding itself, because launching on an undeclared runtime default
+// is the creation leak this boundary exists to prevent.
+function launchStaffing(runtime: PairSlotConfig['runtime'], orchestrator: IssuesOrchestrator): PairSlotLaunch {
+  const binding = orchestrator.model_roles?.[runtime]?.[LAUNCH_MODEL_ROLE];
+  const grammar = orchestrator.grammar?.[runtime];
+  if (binding === undefined) throw new Error(`Expected orchestrator.model_roles.${runtime}.${LAUNCH_MODEL_ROLE}`);
+  if (grammar?.model_flag === undefined) throw new Error(`Expected orchestrator.grammar.${runtime}.model_flag`);
+  if (grammar.effort_flag === undefined) throw new Error(`Expected orchestrator.grammar.${runtime}.effort_flag`);
+  return {
+    model: binding.model,
+    effort: binding.effort ?? MODEL_ROLE_DEFAULT_EFFORT[LAUNCH_MODEL_ROLE],
+    modelFlag: grammar.model_flag,
+    effortFlag: grammar.effort_flag
+  };
+}
+
+function slotConfig(runtime: PairSlotConfig['runtime'], orchestrator: IssuesOrchestrator): PairSlotConfig {
+  return { runtime, launch: launchStaffing(runtime, orchestrator) };
+}
+
+export function requiredSlots(orchestrator: IssuesOrchestrator | undefined): PairSlots {
+  if (orchestrator?.slots === undefined) throw new Error('Expected orchestrator.slots.a and orchestrator.slots.b');
+  return {
+    a: slotConfig(orchestrator.slots.a.runtime, orchestrator),
+    b: slotConfig(orchestrator.slots.b.runtime, orchestrator)
+  };
 }
 
 function comparablePath(value: string): string {

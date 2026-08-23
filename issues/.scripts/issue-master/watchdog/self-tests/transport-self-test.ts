@@ -1,13 +1,22 @@
 #!/usr/bin/env bun
 
-import { parseLivenessState, renderLivenessState } from '../../../issue-master-liveness';
 import {
+  parseLivenessState,
+  renderLivenessState,
+  withCommittedTransport,
+  type BoardObservation,
+  type LivenessState
+} from '../../../issue-master-liveness';
+import { nextState } from '../../liveness-policy';
+import {
+  classifyMonitorWatcher,
   laneBindingKey,
   laneWakeWatcherKey,
   monitorBinding,
   parseIssueMasterMonitorEpochState
 } from '../../monitor-epochs';
 import { CommandExecutionError, assert, herdrRequest } from '../watchdog-contract';
+import { bindLaneWakeMonitor, isWakeStarved, retireStaleLaneMonitors } from '../monitor-epoch-policy';
 import { pollWatchdogOnce } from '../poll-cycle-api';
 import { runCheckpointConsumerSelfTests } from './checkpoint/checkpoint-consumer-self-test';
 import type { WatchdogDeliverySelfTestContext } from './delivery-self-test';
@@ -75,6 +84,39 @@ async function assertCommittedBoundary(context: WatchdogSelfTestContext): Promis
       JSON.stringify(fixture.warnings[0]).includes('"staged":{"kind":"empty-input"}') &&
       JSON.stringify(fixture.warnings[0]).includes('"working"'),
     'expected stalled agent prompt to preserve and report the committed boundary'
+  );
+}
+
+function assertCommittedWakeStarvationBoundary(context: WatchdogSelfTestContext): void {
+  const current = nextState(null, {
+    ...context.wakeObservation(),
+    observedAt: '2026-08-01T00:30:00.000Z'
+  });
+  const actionFingerprint = current.authorizedActionFingerprint;
+  if (actionFingerprint === null) throw new Error('expected an authorized fixture action');
+  const matching = withCommittedTransport(current, {
+    actionFingerprint,
+    committedAt: '2026-08-01T00:00:00.000Z',
+    prompt: 'matching wake',
+    reason: 'run-status',
+    workspaceId: 'ws'
+  });
+  const belowThreshold = withCommittedTransport(
+    { ...current, observedAt: '2026-08-01T00:29:59.999Z' },
+    {
+      actionFingerprint: 'predecessor-action',
+      committedAt: '2026-08-01T00:00:00.000Z',
+      prompt: 'predecessor wake',
+      reason: 'run-status',
+      workspaceId: 'ws'
+    }
+  );
+  assert(
+    !isWakeStarved(matching, matching.lanes.ws) &&
+      retireStaleLaneMonitors(matching).lanes.ws.transport.kind === 'committed' &&
+      !isWakeStarved(belowThreshold, belowThreshold.lanes.ws) &&
+      retireStaleLaneMonitors(belowThreshold).lanes.ws.transport.kind === 'committed',
+    'expected matching or below-threshold committed wakes to remain live'
   );
 }
 
@@ -261,10 +303,115 @@ async function assertRotatedLaneRetiresCommittedWake(context: WatchdogSelfTestCo
   );
 }
 
+function successorWakeObservation(context: WatchdogSelfTestContext): BoardObservation {
+  const observation = context.wakeObservation();
+  const identity = observation.lanes.ws.identity;
+  if (identity.kind !== 'selected') throw new Error('expected selected successor wake identity');
+  return {
+    ...observation,
+    observedAt: '2026-08-01T00:02:00.000Z',
+    lanes: {
+      ws: {
+        ...observation.lanes.ws,
+        identity: { kind: 'selected', declaration: { ...identity.declaration, sessionId: 'session-successor' } },
+        issueMaster: { ...observation.lanes.ws.issueMaster, sessionId: 'session-successor' }
+      }
+    },
+    targets: observation.targets.map((target) => ({ ...target, targetFingerprint: 'successor-target' }))
+  };
+}
+
+async function assertSuccessorWakeAfterPredecessorAdoption(
+  context: WatchdogSelfTestContext,
+  adopted: LivenessState
+): Promise<void> {
+  const paneTargets: string[] = [];
+  const fixture = context.createPollFixture({
+    observe: (): BoardObservation => successorWakeObservation(context),
+    previous: adopted,
+    readContextSidecar: () => null,
+    runHerdr: (args: readonly string[]): string => {
+      if (args[0] === 'agent' && args[1] === 'prompt') {
+        paneTargets.push(args[2]);
+        return context.agentResultRaw('working');
+      }
+      throw new Error(`unexpected predecessor-adopted wake command ${args.join(' ')}`);
+    }
+  });
+  const woken = await pollWatchdogOnce(context.scope, fixture.dependencies);
+  assert(
+    woken.lanes.ws.transport.kind === 'delivered' &&
+      paneTargets.join('|') === 'pane-im' &&
+      fixture.agentPromptCount() === 1,
+    'expected the predecessor-observed adoption to wake the successor once on the existing pane'
+  );
+}
+
+async function assertPredecessorObservedSuccessorAdoptionCase(context: WatchdogSelfTestContext): Promise<void> {
+  const observation = context.wakeObservation();
+  const initial = nextState(null, observation);
+  const previous = bindLaneWakeMonitor(
+    {
+      ...initial,
+      lanes: {
+        ws: {
+          ...initial.lanes.ws,
+          rotation: {
+            addingCommit: 'adding-commit',
+            baselineHead: 'base',
+            deadlineAt: '2026-08-01T00:20:00.000Z',
+            heldEvaluations: 0,
+            expectedPath: 'HANDOFF-2026-08-01-session1.md',
+            kind: 'handoff-verified',
+            observedHead: 'head',
+            predecessorPath: null,
+            requestedAt: '2026-08-01T00:00:00.000Z',
+            sourcePaneId: 'pane-im',
+            sourceSessionId: 'session-im',
+            verifiedAt: '2026-08-01T00:00:40.000Z'
+          }
+        }
+      }
+    },
+    {
+      at: '2026-08-01T00:00:00.000Z',
+      expectedAction: 'predecessor-action',
+      paneId: 'pane-im',
+      sessionId: 'session-im',
+      workspaceId: 'ws'
+    }
+  );
+  const fixture = context.createPollFixture({
+    observe: () => ({ ...observation, observedAt: '2026-08-01T00:01:00.000Z' }),
+    previous,
+    runHerdr: (args: readonly string[]): string => {
+      if (args.join(' ') === 'api snapshot')
+        return context.snapshotRaw({ cwd: context.root, sessionId: 'session-successor', status: 'idle' });
+      if (args[0] === 'agent' && args[1] === 'prompt')
+        return context.agentResultRaw(args[3] === '/fixture-clear' ? 'done' : 'working');
+      throw new Error(`unexpected predecessor-observed adoption command ${args.join(' ')}`);
+    }
+  });
+  const adopted = await pollWatchdogOnce(context.scope, fixture.dependencies);
+  const epochs = parseIssueMasterMonitorEpochState(adopted.extensions);
+  const binding = monitorBinding(epochs, laneBindingKey('ws'));
+  assert(
+    adopted.lanes.ws.rotation.kind === 'monitoring' &&
+      adopted.lanes.ws.rotation.sessionId === 'session-successor' &&
+      binding?.epoch === 2 &&
+      binding.session_id === 'session-successor' &&
+      classifyMonitorWatcher(epochs, laneWakeWatcherKey('ws')).kind === 'retired',
+    'expected adoption to advance the successor epoch while observation remains on the predecessor'
+  );
+  await assertSuccessorWakeAfterPredecessorAdoption(context, adopted);
+}
+
 export async function runWatchdogTransportSelfTests(
   context: WatchdogSelfTestContext,
   delivery: WatchdogDeliverySelfTestContext
 ): Promise<void> {
+  await assertPredecessorObservedSuccessorAdoptionCase(context);
+  assertCommittedWakeStarvationBoundary(context);
   await assertSurfaceRefusals(context);
   await assertCommittedBoundary(context);
   await assertAgentPromptStart(context);

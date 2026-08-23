@@ -111,12 +111,24 @@ export function parseSnapshot(raw: string): PairSnapshot {
 }
 
 export function parseResolvedTarget(raw: string, slug: string): TargetLocator {
-  const value = json(raw, 'lifecycle resolve');
-  const target = string(value.target, 'target');
-  const phase = string(value.phase, 'phase');
+  const value = json(raw, 'lifecycle resolve-bootstrap');
+  const kind = string(value.kind, 'kind');
+  if (kind === 'seed-only') {
+    const seedSlug = string(value.slug, 'slug');
+    const seedPath = string(value.seedPath, 'seedPath');
+    if (Object.keys(value).sort().join(',') !== 'kind,seedPath,slug')
+      throw new Error(`Expected exact seed-only bootstrap keys: ${raw}`);
+    return { kind, slug: seedSlug, seedPath, args: ['issue', seedSlug] };
+  }
+  if (kind !== 'lifecycle') throw new Error(`Unsupported bootstrap identity: ${raw}`);
+  if (Object.keys(value).sort().join(',') !== 'kind,ref')
+    throw new Error(`Expected exact lifecycle bootstrap keys: ${raw}`);
+  const ref = object(value.ref, 'ref');
+  const target = string(ref.target, 'ref.target');
+  const phase = string(ref.phase, 'ref.phase');
   if (phase === 'D-merge') throw new Error(`Target ${slug} is not active: phase ${phase}`);
-  if (target === 'issue') return { slug, args: ['issue', string(value.slug, 'slug')] };
+  if (target === 'issue') return { kind, slug, args: ['issue', string(ref.slug, 'ref.slug')] };
   if (target === 'series')
-    return { slug, args: ['series', string(value.series, 'series'), string(value.leaf, 'leaf')] };
+    return { kind, slug, args: ['series', string(ref.series, 'ref.series'), string(ref.leaf, 'ref.leaf')] };
   throw new Error(`Unsupported lifecycle target: ${raw}`);
 }

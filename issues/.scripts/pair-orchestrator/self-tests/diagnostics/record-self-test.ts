@@ -5,9 +5,11 @@ import { parseDiagnosticsRecord } from '../../diagnostics-rendering';
 import {
   BENCH_COVERAGE_DIAGNOSTICS_KEYS,
   COMMAND_DIAGNOSTICS_KEYS,
+  PASS_BOUNDARY_DIAGNOSTICS_KEYS,
   PAIR_INVARIANT_DIAGNOSTICS_KEYS,
   assertDiagnosticsRecordRejected,
   pairInvariantErrorFixture,
+  passBoundaryRecordFixture,
   parseBenchCoverageRecord,
   parsePairInvariantRecord
 } from '../../diagnostics-self-test-fixtures';
@@ -44,11 +46,46 @@ export async function runRecordDiagnosticsSelfTests(shared: DiagnosticsSelfTestC
   const parsedRecord = assertCommandDiagnostics(shared.root, shared.diagnosticsPath);
   const invariant = assertInvariantDiagnostics(shared.diagnosticsPath);
   const coverage = assertCoverageDiagnostics(shared.diagnosticsPath);
+  assertPassBoundaryDiagnostics(shared.diagnosticsPath);
   assertRejectedDiagnostics(parsedRecord, invariant.invariantRecord, coverage.benchCoverageRecord);
   assertBenchCoveragePolicies(coverage.diagnosticsPair, coverage.benchKey);
   await assertBenchCoverageNarration(shared.run, coverage.diagnosticsPair, coverage.benchKey);
   await assertDecisionOutcomeDiagnostics(shared.run, coverage.diagnosticsPair, shared.diagnosticsPath);
   return { ...coverage, ...invariant, parsedRecord };
+}
+
+function assertPassBoundaryDiagnostics(diagnosticsPath: string): void {
+  const blocker = {
+    pid: 42,
+    startedAt: '2026-07-30T00:00:01.000Z',
+    sessionName: 'pair-session',
+    workspaceId: 'workspace-1',
+    execRoot: 'D:\\repo',
+    paneId: 'pane-a'
+  };
+  const wake = passBoundaryRecordFixture('wake', blocker);
+  const watch = passBoundaryRecordFixture('watch');
+  const parsedWake = parseDiagnosticsRecord(JSON.stringify(wake), diagnosticsPath);
+  const parsedWatch = parseDiagnosticsRecord(JSON.stringify(watch), diagnosticsPath);
+
+  assert(
+    JSON.stringify(parsedWake) === JSON.stringify(wake),
+    `expected wake pass-boundary diagnostics round-trip, got ${JSON.stringify(parsedWake)}`
+  );
+  assert(
+    JSON.stringify(parsedWatch) === JSON.stringify(watch),
+    `expected watch pass-boundary diagnostics round-trip, got ${JSON.stringify(parsedWatch)}`
+  );
+
+  const wakeKeys = Object.keys(wake);
+  assert(
+    wakeKeys.join('|') === PASS_BOUNDARY_DIAGNOSTICS_KEYS.join('|'),
+    `expected pass-boundary diagnostics exact keys, got ${wakeKeys.join('|')}`
+  );
+
+  const missingCounts = Object.fromEntries(Object.entries(wake).filter(([key]) => key !== 'counts'));
+  assertDiagnosticsRecordRejected(JSON.stringify(missingCounts), 'missing counts');
+  assertDiagnosticsRecordRejected(JSON.stringify({ ...wake, unknown: true }), 'unexpected key(s): unknown');
 }
 
 async function assertDecisionOutcomeDiagnostics(
@@ -68,16 +105,20 @@ async function assertDecisionOutcomeDiagnostics(
     warn: (): void => undefined,
     now: (): string => '2026-07-30T00:00:07.000Z'
   };
+  const returnedCounts: number[] = [];
   for (let count = 1; count <= 65; count += 1) {
-    await emitSuppressedOutcome(state, effects, {
-      adopted,
-      phase: 'I-ready',
-      nextStep: 'implementation.execute',
-      exitClass: 'owned-pending',
-      reason: 'owned-pending',
-      classification: 'idle'
-    });
+    returnedCounts.push(
+      await emitSuppressedOutcome(state, effects, {
+        adopted,
+        phase: 'I-ready',
+        nextStep: 'implementation.execute',
+        exitClass: 'owned-pending',
+        reason: 'owned-pending',
+        classification: 'idle'
+      })
+    );
   }
+  assert(returnedCounts.slice(0, 4).join('|') === '1|2|3|4', 'expected returned outcome counts to remain uncompressed');
   const suppressionCounts = appends.map((raw) => {
     const record = parseDiagnosticsRecord(raw, diagnosticsPath);
     assert('kind' in record && record.kind === 'decision-outcome', 'expected decision outcome parsing');
@@ -87,6 +128,8 @@ async function assertDecisionOutcomeDiagnostics(
     suppressionCounts.join('|') === '1|2|4|8|16|32|64',
     `expected bounded outcome cadence, got ${suppressionCounts.join('|')}`
   );
+  assert(state.passCounters.suppressions === 65, 'expected suppression totals to ignore repeat compression');
+  assert(suppressionCounts.length < 65, 'expected repeat compression to suppress some records');
   assert(MAX_OUTCOME_REPEAT_GAP * 9 < 512, 'expected nine-pair repeat gap to fit the diagnostics window');
   assert(shouldEmitOutcomeCount(64, 32) && !shouldEmitOutcomeCount(63, 32), 'expected fixed repeat gap cadence');
 
@@ -273,7 +316,7 @@ function assertRejectedDiagnostics(
 
   assertDiagnosticsRecordRejected(
     JSON.stringify({ ...benchCoverageRecord, resumePolicy: 'driver-owned' }),
-    'expected one of cooldown-retry, pending-owner, state-change-only'
+    'expected one of cooldown-retry, pending-owner, postcondition-surface, state-change-only'
   );
 
   assertDiagnosticsRecordRejected(
@@ -302,6 +345,7 @@ function assertBenchCoveragePolicies(
 ): void {
   const cooldownBench: BenchRecord = {
     key: benchKey,
+    recordReason: 'cooldown bench',
     resume: { kind: 'adopted-state', value: benchKey },
     kind: 'state',
     headAtBench: 'a'.repeat(40),

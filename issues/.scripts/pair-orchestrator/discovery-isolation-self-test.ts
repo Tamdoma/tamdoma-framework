@@ -22,7 +22,6 @@ import {
 import type { DiscoveredPair } from './pair-discovery';
 import { parsePaneLayoutEnvelope, parsePaneListEnvelope, parseSnapshotEnvelope } from './pair-discovery';
 import type { FreshCapture } from './postcondition-policy';
-import { validateTemplates } from './prompt-templates';
 import { parseArtifactState } from './reducer-model';
 import {
   completeArtifactSources,
@@ -148,7 +147,6 @@ async function runLayoutIsolationRepairSelfTest(failure: 'command' | 'malformed'
   const connector = layoutIsolationConnector(context);
   const result = await reconcileRepositoryFixtureOnce({
     config,
-    validation: validateTemplates(config),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector,
     effects,
@@ -231,7 +229,6 @@ async function runPaneListIsolationRepairSelfTest(failure: 'command' | 'malforme
   });
   const result = await reconcileRepositoryFixtureOnce({
     config: harness.config,
-    validation: validateTemplates(harness.config),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector,
     effects,
@@ -308,7 +305,6 @@ export async function runAutomaticHoldRepairSelfTest(): Promise<void> {
   });
   const request = {
     config,
-    validation: validateTemplates(config),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector,
     effects,

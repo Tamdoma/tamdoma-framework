@@ -1,11 +1,12 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { BoundaryParseError } from '../lifecycle/boundary-error';
+import { collapsePayloadMirrors } from '../lifecycle/payload-mirror-inventory';
 import type { TaskRecoveryEvidence } from './recovery-model';
+import { readRecoveryGitText, runRecoveryGitOutput } from './recovery-effects';
 
 // One definition of "which worktree state is this evidence about". Chunks 06, 13, and 17 consume
 // this exact function through the `task-recovery.ts` facade rather than restating the hash, so a
@@ -19,6 +20,11 @@ const NUL = String.fromCharCode(0);
 export interface ChangedFileDigest {
   path: string;
   contentHash: string;
+}
+
+export interface BaseChangedFilesObservation {
+  baseCommit: string;
+  digests: readonly ChangedFileDigest[];
 }
 
 export function contentDigest(bytes: Buffer): string {
@@ -79,22 +85,62 @@ export function observeRecoveryEvidence(request: {
   const planBytes = request.effects.readFileBytes(path.join(request.worktreePath, request.planPath));
   if (planBytes === undefined)
     throw new BoundaryParseError('task-recovery', request.planPath, 'implementation plan is absent in the worktree');
+  const digestByPath = new Map(digests.map((digest) => [digest.path, digest.contentHash]));
+  const changedFiles = collapsePayloadMirrors({
+    changedFiles: digests.map((digest) => digest.path),
+    contentDigest: (repoPath) => {
+      const observed = digestByPath.get(repoPath);
+      if (observed !== undefined) return observed === ABSENT_CONTENT_DIGEST ? undefined : observed;
+      const bytes = request.effects.readFileBytes(path.join(request.worktreePath, repoPath));
+      return bytes === undefined ? undefined : contentDigest(bytes);
+    }
+  }).changedFiles;
   return {
     planHash: contentDigest(planBytes),
     diffFingerprint: diffFingerprint(digests),
     observedHead: request.effects.headCommit(request.worktreePath),
-    changedFiles: digests.map((digest) => digest.path),
+    changedFiles,
     updatedAt: request.effects.now()
   };
 }
 
 function gitText(worktreePath: string, args: readonly string[]): string {
-  return execFileSync('git', ['-C', worktreePath, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return readRecoveryGitText(worktreePath, args);
 }
 
 // `-z` output is NUL-terminated, so the trailing empty element is dropped rather than parsed.
 function nulSeparated(raw: string): readonly string[] {
   return raw.split(NUL).filter((entry) => entry.length > 0);
+}
+
+function gitOutput(cwd: string, args: readonly string[]): string {
+  const command = ['-C', cwd, ...args];
+  const result = runRecoveryGitOutput(cwd, args);
+  if (result.status !== 0) {
+    throw new Error(
+      `Git command failed: git ${command.join(' ')}; status ${String(result.status)}; stderr ${JSON.stringify(result.stderr)}`
+    );
+  }
+  return result.stdout;
+}
+
+export function observeBaseChangedFiles(request: {
+  controlRoot: string;
+  worktreePath: string;
+  headCommit: string;
+}): BaseChangedFilesObservation {
+  const baseCommit = gitOutput(request.controlRoot, ['merge-base', 'HEAD', request.headCommit]).trim();
+  const changedPaths = [
+    ...nulSeparated(gitOutput(request.worktreePath, ['diff', '--name-only', '-z', baseCommit, '--'])),
+    ...nulSeparated(gitOutput(request.worktreePath, ['ls-files', '-z', '--others', '--exclude-standard']))
+  ];
+  return {
+    baseCommit,
+    digests: observeChangedFiles({
+      worktreePath: request.worktreePath,
+      effects: { ...nodeRecoveryEvidenceEffects, listChangedPaths: () => changedPaths }
+    })
+  };
 }
 
 export const nodeRecoveryEvidenceEffects: RecoveryEvidenceEffects = {

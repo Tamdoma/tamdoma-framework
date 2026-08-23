@@ -9,6 +9,7 @@ import type { DeliveredPendingStart, EndObservation, StartObservation } from './
 import { renderHelp } from './cli-help';
 import type { AgentStatus, PaneLayoutObservation, PaneListEntry, SessionSnapshot } from './command-boundaries';
 import type { HerdrConnector } from './connector-contract';
+import type { StagedDeliveryCompletion } from './delivery-contract';
 import type { DiagnosticsRun } from './driver-model';
 import {
   MERGE_RELEASE_SCRIPT_PATH,
@@ -22,7 +23,8 @@ import { spawnReleaseProcess } from './node-runtime';
 import type { WatchWorkerSpawnRequest, WatchWorkerSpawnResult } from './reconciliation-contract';
 import { WatchWorkerLaunchError, buildReleaseSpawnRequest } from './reconciliation-contract';
 import { assert, assertRejects } from './test-harness';
-import { runWatchSupervisor } from './watch-supervisor';
+import type { HostDeathRecord } from './host-death-log';
+import { runWatchSupervisor, watchWorkerStderrPath } from './watch-supervisor';
 
 function diagnosticsRunFixture(root: string): DiagnosticsRun {
   return {
@@ -53,6 +55,7 @@ function runReloadSupervisor(
   const requestLog: WatchWorkerSpawnRequest[] = [];
   let activeWorkers = 0;
   let maximumWorkers = 0;
+  const deathLog: HostDeathRecord[] = [];
   const exitCode = runWatchSupervisor(watchOptions(root, false), {
     initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
     spawnWatchWorker: (request): WatchWorkerSpawnResult => {
@@ -61,8 +64,12 @@ function runReloadSupervisor(
       maximumWorkers = Math.max(maximumWorkers, activeWorkers);
       activeWorkers -= 1;
       return requestLog.length < 3 ? { kind: 'status', status: WATCH_RELOAD_EXIT_CODE } : { kind: 'status', status: 0 };
+    },
+    recordWorkerDeath: (_execRoot, record): void => {
+      deathLog.push(record);
     }
   });
+  assert(deathLog.length === 0, 'expected reload and clean exits to record no worker death');
   return { exitCode, maximumWorkers, requestLog };
 }
 
@@ -149,6 +156,9 @@ function runOnceSupervisorSelfTest(root: string): void {
     spawnWatchWorker: (request): WatchWorkerSpawnResult => {
       onceRequest.push(request);
       return { kind: 'status', status: 0 };
+    },
+    recordWorkerDeath: (): void => {
+      throw new Error('unexpected worker-death record for a clean once pass');
     }
   });
   assert(
@@ -185,6 +195,9 @@ function runDegradedSupervisorSelfTest(root: string): void {
       return degradedRequests.length === 1
         ? { kind: 'status', status: WATCH_RELOAD_DIAGNOSTICS_UNAVAILABLE_EXIT_CODE }
         : { kind: 'status', status: 0 };
+    },
+    recordWorkerDeath: (): void => {
+      throw new Error('unexpected worker-death record for a degraded reload handoff');
     }
   });
   assert(
@@ -211,27 +224,57 @@ function runDegradedSupervisorSelfTest(root: string): void {
 
 function runSupervisorFailureSelfTests(root: string): void {
   const diagnosticsRun = diagnosticsRunFixture(root);
+  const deaths: HostDeathRecord[] = [];
+  const recordWorkerDeath = (execRoot: string, record: HostDeathRecord): void => {
+    assert(execRoot === root, `expected worker-death records against the exec root, got ${execRoot}`);
+    deaths.push(record);
+  };
   assert(
     runWatchSupervisor(watchOptions(root, false), {
       initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
-      spawnWatchWorker: (): WatchWorkerSpawnResult => ({ kind: 'status', status: 9 })
+      spawnWatchWorker: (): WatchWorkerSpawnResult => ({ kind: 'status', status: 9 }),
+      recordWorkerDeath
     }) === 9,
     'expected non-reload status propagation'
   );
   assert(
     runWatchSupervisor(watchOptions(root, false), {
       initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
-      spawnWatchWorker: (): WatchWorkerSpawnResult => ({ kind: 'signal', status: null, signal: 'SIGTERM' })
+      spawnWatchWorker: (): WatchWorkerSpawnResult => ({ kind: 'signal', status: null, signal: 'SIGTERM' }),
+      recordWorkerDeath
     }) === 1,
     'expected signal exits to take the existing non-reload failure result'
   );
   assert(
     runWatchSupervisor(watchOptions(root, false), {
       initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
-      spawnWatchWorker: (): WatchWorkerSpawnResult => ({ kind: 'null-status', status: null, signal: null })
+      spawnWatchWorker: (): WatchWorkerSpawnResult => ({ kind: 'null-status', status: null, signal: null }),
+      recordWorkerDeath
     }) === 1,
     'expected null-status exits to take the existing non-reload failure result'
   );
+  assert(
+    deaths.map((record) => `${record.kind}:${record.status}:${record.signal}`).join('|') ===
+      'worker-exit:9:null|worker-exit:null:SIGTERM|worker-exit:null:null',
+    `expected one durable death record per fatal worker exit, got ${JSON.stringify(deaths)}`
+  );
+  assert(
+    deaths.every(
+      (record) =>
+        record.role === 'watch-supervisor' &&
+        record.runId === diagnosticsRun.runId &&
+        record.stderrPath === watchWorkerStderrPath(diagnosticsRun.filePath)
+    ),
+    'expected death records to carry the run id and the worker stderr path'
+  );
+  runSupervisorLaunchErrorSelfTest(root, diagnosticsRun, recordWorkerDeath);
+}
+
+function runSupervisorLaunchErrorSelfTest(
+  root: string,
+  diagnosticsRun: DiagnosticsRun,
+  recordWorkerDeath: (execRoot: string, record: HostDeathRecord) => void
+): void {
   try {
     runWatchSupervisor(watchOptions(root, false), {
       initializeDiagnosticsRun: (): DiagnosticsRun => diagnosticsRun,
@@ -240,7 +283,8 @@ function runSupervisorFailureSelfTests(root: string): void {
         status: null,
         signal: null,
         cause: new Error('spawn failed')
-      })
+      }),
+      recordWorkerDeath
     });
     throw new Error('Expected launch failure');
   } catch (error) {
@@ -283,7 +327,7 @@ export function runWatchSupervisorSelfTests(root: string): void {
 }
 
 export function mergeQueueSummaryFixture(signature: string, ...eligibleIdentities: string[]): MergeQueueSummary {
-  return { eligibleIdentities, eligibleCount: eligibleIdentities.length, signature };
+  return { eligibleIdentities, eligibleCount: eligibleIdentities.length, signature, heldExclusions: [] };
 }
 
 export class FakeReleaseChild extends EventEmitter implements ReleaseChild {
@@ -308,7 +352,7 @@ export async function runWindowsReleaseLaunchFixture(): Promise<void> {
   fs.mkdirSync(path.dirname(scriptPath), { recursive: true });
   fs.writeFileSync(
     scriptPath,
-    `await Bun.sleep(150); console.log('release-launch-marker'); await Bun.write(${JSON.stringify(markerPath)}, 'complete');
+    `import { rename } from 'node:fs/promises'; await Bun.sleep(150); console.log('release-launch-marker'); const temporaryMarker = ${JSON.stringify(`${markerPath}.tmp`)}; await Bun.write(temporaryMarker, 'complete'); await rename(temporaryMarker, ${JSON.stringify(markerPath)});
 `,
     'utf8'
   );
@@ -322,7 +366,19 @@ export async function runWindowsReleaseLaunchFixture(): Promise<void> {
     `expected release launch to resolve before child completion, got ${launchElapsedMs}ms`
   );
   assert(fs.readFileSync(markerPath, 'utf8') === 'complete', 'expected delayed detached release marker');
-  fs.rmSync(fixtureRoot, { recursive: true, force: true });
+  // The detached child holds the fixture directory until its process exits, which is unbounded
+  // under load and surfaces as EBUSY on Windows; retry the removal until the child releases it.
+  const removalDeadline = Date.now() + 30_000;
+  for (;;) {
+    try {
+      fs.rmSync(fixtureRoot, { recursive: true, force: true });
+      break;
+    } catch (error) {
+      const busy = error instanceof Error && (error as NodeJS.ErrnoException).code === 'EBUSY';
+      if (!busy || Date.now() >= removalDeadline) throw error;
+      await Bun.sleep(200);
+    }
+  }
 }
 
 export async function runReleaseLaunchSelfTests(): Promise<void> {
@@ -393,6 +449,7 @@ export function mergeReleaseConnectorFixture(
       Promise.resolve().then(() => {
         throw new Error('unexpected release fixture prompt');
       }),
+    completeStagedDelivery: (): Promise<StagedDeliveryCompletion> => Promise.resolve({ kind: 'no-claim' }),
     observeStart: (): Promise<StartObservation> =>
       Promise.resolve().then(() => {
         throw new Error('unexpected release fixture start observation');

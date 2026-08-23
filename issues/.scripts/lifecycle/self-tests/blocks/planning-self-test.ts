@@ -61,35 +61,17 @@ export function runPlanningBlockSelfTests(createFixture: FixtureRepoFactory): vo
       locator: { target: 'issue', slug: 'block-planning-recovery' },
       recordKey: 'implementation.synthesize',
       recordValue: 'complete',
-      nextStep: 'fidelity.audit'
-    })
-  );
-
-  const afterSynthesizeBlocked = runStatusBlockedLedger(afterSynthesize.status);
-
-  assertVersionedStatus(
-    afterSynthesize.status,
-    'fidelity.audit',
-    { 'implementation.synthesize': 'complete' },
-    undefined,
-    afterSynthesizeBlocked
-  );
-
-  const afterFaithfulRecovery = asPresentRunStatusRead(
-    writeRunStatusRecord({
-      execRoot: fixture.root,
-      locator: { target: 'issue', slug: 'block-planning-recovery' },
-      recordKey: 'fidelity.audit',
-      recordValue: 'faithful',
       nextStep: 'implementation.execute'
     })
   );
 
+  // The amendment's synthesis carries the recovery return the retired fidelity audit used to carry:
+  // the resolved block resumes at the step it was opened from, not at the gate's default.
   assertVersionedStatus(
-    afterFaithfulRecovery.status,
+    afterSynthesize.status,
     'implementation.execute',
-    { 'implementation.synthesize': 'complete', 'fidelity.audit': 'faithful' },
+    { 'implementation.synthesize': 'complete' },
     undefined,
-    afterSynthesizeBlocked
+    runStatusBlockedLedger(afterSynthesize.status)
   );
 }

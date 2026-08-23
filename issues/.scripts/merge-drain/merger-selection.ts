@@ -1,3 +1,4 @@
+import type { MergerOwnershipVerdict } from '../issue-master-liveness';
 import type { MergeSnapshot, MergeTarget, PostconditionClassification } from './merge-drain-model';
 import type { DrainTemplates, FreshEligibility, MergeLockHandle, MergeLockOwner } from './merge-policy';
 import { createMergeLockOwner, decideFreshness, decidePostDispatch, validateDrainTemplateValues } from './merge-policy';
@@ -23,8 +24,14 @@ import {
   validateMerger
 } from './herdr-boundaries';
 import { laneCanContinue } from './lane-restoration-policy';
+import { startMergerAgent } from './merger-agent-launch';
+import type { HerdrRetryWarning } from './herdr-retry';
+import { retryHerdr } from './herdr-retry';
+import { resolveInitialOwnershipLoss, resolveOwnershipLoss } from './ownership-lease';
+import { reapMergedTarget, type TargetReapDrainEffects } from './target-reap';
+export { HerdrTransportError, retryHerdr } from './herdr-retry';
+export type { HerdrFailureContext, HerdrRetryWarning } from './herdr-retry';
 export { laneCanContinue } from './lane-restoration-policy';
-
 export async function waitForRegisteredMerger(
   controlRoot: string,
   wait: RegistrationWait,
@@ -71,21 +78,33 @@ export async function waitForRegisteredMerger(
   }
 }
 
-export async function resolveDedicatedMerger(
+type DedicatedMergerResolution = { kind: 'already-healthy' | 'repaired'; merger: HerdrAgent };
+
+async function resolveDedicatedMergerState(
   controlRoot: string,
   effects: MergeDrainEffects,
   timeoutMs: number
-): Promise<HerdrAgent> {
+): Promise<DedicatedMergerResolution> {
   const connector = effects.connector;
   const initial = await retryHerdr(() => connector.snapshot(), effects);
   const existingTab = mergerTab(initial, connector.workspaceId, controlRoot);
   if (existingTab !== null) {
     const pane = mergerPane(initial, existingTab);
     if (initial.agents.filter((agent) => agent.tabId === existingTab.tabId).length === 0) {
-      await retryHerdr(() => connector.startAgent(pane.paneId, timeoutMs), effects);
-      return waitForRegisteredMerger(controlRoot, { paneId: pane.paneId, stage: 'restart', timeoutMs }, effects);
+      await startMergerAgent({ paneId: pane.paneId, stage: 'restart', timeoutMs, effects });
+      return {
+        kind: 'repaired',
+        merger: await waitForRegisteredMerger(
+          controlRoot,
+          { paneId: pane.paneId, stage: 'restart', timeoutMs },
+          effects
+        )
+      };
     }
-    return validateMerger(initial, pane.paneId, controlRoot, connector.workspaceId);
+    return {
+      kind: 'already-healthy',
+      merger: validateMerger(initial, pane.paneId, controlRoot, connector.workspaceId)
+    };
   }
   await retryHerdr(() => connector.createTab(controlRoot, MERGER_TAB_LABEL), effects);
   const createdSnapshot = await retryHerdr(() => connector.snapshot(), effects);
@@ -100,33 +119,36 @@ export async function resolveDedicatedMerger(
     });
   }
   const pane = mergerPane(createdSnapshot, createdTab);
-  await retryHerdr(() => connector.startAgent(pane.paneId, timeoutMs), effects);
-  return waitForRegisteredMerger(controlRoot, { paneId: pane.paneId, stage: 'start', timeoutMs }, effects);
+  await startMergerAgent({ paneId: pane.paneId, stage: 'start', timeoutMs, effects });
+  return {
+    kind: 'repaired',
+    merger: await waitForRegisteredMerger(controlRoot, { paneId: pane.paneId, stage: 'start', timeoutMs }, effects)
+  };
 }
 
-export interface HerdrFailureContext {
-  command: readonly string[];
-  target: string | null;
-  status: number | 'spawn-error' | 'signal';
-  stdout: string;
-  stderr: string;
+export async function resolveDedicatedMerger(
+  controlRoot: string,
+  effects: MergeDrainEffects,
+  timeoutMs: number
+): Promise<HerdrAgent> {
+  return (await resolveDedicatedMergerState(controlRoot, effects, timeoutMs)).merger;
 }
 
-export class HerdrTransportError extends Error {
-  constructor(public readonly context: HerdrFailureContext) {
-    super(`Herdr transport failed ${JSON.stringify(context)}`);
-  }
+export type MergerProvisionResult = DedicatedMergerResolution;
+
+export async function provisionDedicatedMerger(
+  controlRoot: string,
+  effects: MergeDrainEffects,
+  timeoutMs: number
+): Promise<MergerProvisionResult> {
+  return resolveDedicatedMergerState(controlRoot, effects, timeoutMs);
 }
 
-export interface HerdrRetryWarning extends HerdrFailureContext {
-  event: 'herdr.retry';
-  attempt: 1;
-}
-
-export interface MergeDrainEffects {
+export interface MergeDrainEffects extends TargetReapDrainEffects {
   controlRoot: string;
   templates: DrainTemplates;
   connector: HerdrConnector;
+  mergerLaunchArgs(): readonly string[];
   now(): number;
   sleep(timeoutMs: number): Promise<void>;
   mergeHeadPresent(): boolean;
@@ -144,6 +166,7 @@ export interface MergeDrainEffects {
   readFresh(target: MergeTarget): FreshEligibility;
   releasePark(target: MergeTarget): void;
   classify(target: MergeTarget): PostconditionClassification;
+  mergerOwnership(): Promise<MergerOwnershipVerdict>;
   clearCommand(runtime: string): string;
   narrate(event: MergeDrainNarrationEvent): void;
   warn(warning: HerdrRetryWarning): void;
@@ -172,16 +195,6 @@ export class DrainStoppedError extends Error {
   constructor(public readonly stop: DrainLaneStop) {
     super(`Merge lane stopped ${JSON.stringify(stop)}`);
   }
-}
-
-export async function retryHerdr<T>(operation: () => Promise<T>, effects: MergeDrainEffects): Promise<T> {
-  try {
-    return await operation();
-  } catch (error) {
-    if (!(error instanceof HerdrTransportError)) throw error;
-    effects.warn({ event: 'herdr.retry', attempt: 1, ...error.context });
-  }
-  return operation();
 }
 
 export function notificationReason(target: MergeTarget, classification: PostconditionClassification): string {
@@ -342,6 +355,7 @@ async function handleFreshness(context: TargetDrainContext, merger: HerdrAgent):
       { outcome: 'absorbed', target: target.identity, reason: freshness.classification.shape },
       effects
     );
+    reapMergedTarget(target, merger, effects);
     await clearAfterTarget(context, merger);
     return true;
   }
@@ -361,6 +375,7 @@ async function handleMergedTarget(
     { outcome: 'merged', target: context.target.identity, reason: classification.shape },
     context.effects
   );
+  reapMergedTarget(context.target, merger, context.effects);
   await clearAfterTarget(context, merger);
 }
 
@@ -463,17 +478,19 @@ export async function drainMergeLaneWithHeldLock(
       target: entry.target,
       index
     };
+    const ownershipLoss = await resolveOwnershipLoss(effects);
+    if (ownershipLoss !== null)
+      stopLane(request.releaseId, outcomes, unattemptedIdentities(snapshot, index), ownershipLoss, effects);
     const merger = await waitForMergerReady(request, effects);
     if (await handleFreshness(context, merger)) continue;
     await dispatchTarget(context);
   }
+  const ownershipLoss = await resolveOwnershipLoss(effects);
+  if (ownershipLoss !== null) stopLane(request.releaseId, outcomes, [], ownershipLoss, effects);
   return finishDrain(request.releaseId, snapshot.entries.length, outcomes, effects);
 }
 
-export interface ResolvedDrainResult {
-  merger: HerdrAgent;
-  result: DrainResult;
-}
+export type ResolvedDrainResult = { merger: HerdrAgent; result: DrainResult };
 
 export async function executeDrainRequest(
   request: DrainRequest,
@@ -495,6 +512,9 @@ export async function executeDrainRequest(
       throw new Error(
         `Refusing merge drain while MERGE_HEAD exists ${JSON.stringify({ controlRoot: effects.controlRoot })}`
       );
+    const ownershipLoss = await resolveInitialOwnershipLoss(request, effects);
+    if (ownershipLoss !== null)
+      stopLane(request.releaseId, [], ownershipLoss.unattempted, ownershipLoss.reason, effects);
     const merger =
       request.selector.kind === 'auto'
         ? await resolveDedicatedMerger(effects.controlRoot, effects, request.timeoutMs)

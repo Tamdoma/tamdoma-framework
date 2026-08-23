@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 
 import * as path from 'path';
-import { type IssuesConfig } from '../lifecycle.ts';
+import type { IssuesConfig } from '../lifecycle.ts';
+import type { TargetReapResult } from '../reap-contract.ts';
 import type { MergeEligibilityDecision, PostconditionClassification } from './merge-drain-model';
 import type { DrainTemplates, FreshEligibility, JsonValue, MergeLockOwner, TemplateRenderValues } from './merge-policy';
 import {
@@ -202,35 +203,79 @@ export type MergerResolutionEvidence =
       timeoutMs: number;
       attempts: number;
     }
+  | {
+      kind: 'agent-launch-failure';
+      stage: 'start' | 'restart';
+      paneId: string;
+      attempts: number;
+      elapsedMs: number;
+      context: {
+        command: readonly string[];
+        target: string | null;
+        status: number | 'spawn-error' | 'signal';
+        stdout: string;
+        stderr: string;
+      };
+    }
   | { kind: 'blocked-after-wait'; paneId: string; status: 'blocked' }
-  | { kind: 'not-ready-after-wait'; paneId: string; status: HerdrAgent['status'] };
+  | { kind: 'not-ready-after-wait'; paneId: string; status: HerdrAgent['status'] }
+  | { kind: 'launch-config'; runtime: string; message: string };
 
 export class MergerResolutionError extends Error {
   constructor(
     message: string,
-    public readonly evidence: MergerResolutionEvidence
+    public readonly evidence: MergerResolutionEvidence,
+    options?: ErrorOptions
   ) {
-    super(`${message} ${JSON.stringify(evidence)}`);
+    super(`${message} ${JSON.stringify(evidence)}`, options);
   }
 }
 
-export const MERGER_TAB_LABEL = 'merger';
+export const MERGER_TAB_LABEL = 'MERGER';
 
 export const MERGER_AGENT_RUNTIME = 'claude';
 
-export const MERGER_AGENT_MODEL = 'claude-opus-5[1m]';
+// The merger runtime is pinned to claude above, so its CLI exit command is a boundary constant like
+// the runtime itself; model and effort are not — they resolve from `model_roles.claude.merger`.
+export const MERGER_EXIT_COMMAND = '/exit';
 
-export const MERGER_AGENT_EFFORT = 'medium';
+function isControlRootMergerTab(snapshot: HerdrSnapshot, tab: HerdrTab, controlRoot: string): boolean {
+  return (
+    tab.label === MERGER_TAB_LABEL &&
+    [...snapshot.panes, ...snapshot.agents].some(
+      (member) =>
+        member.tabId === tab.tabId && comparableAbsolutePath(member.cwd) === comparableAbsolutePath(controlRoot)
+    )
+  );
+}
+
+export interface ControlRootMergerTab {
+  readonly tabId: string;
+  readonly workspaceId: string;
+  readonly working: boolean;
+}
+
+export function controlRootMergerTabs(snapshot: HerdrSnapshot, controlRoot: string): readonly ControlRootMergerTab[] {
+  return snapshot.tabs
+    .filter((tab) => isControlRootMergerTab(snapshot, tab, controlRoot))
+    .map((tab) => ({
+      tabId: tab.tabId,
+      workspaceId: tab.workspaceId,
+      working: snapshot.agents.some((agent) => agent.tabId === tab.tabId && agent.status === 'working')
+    }));
+}
+
+export function idleWorkspaceMergerTabs(
+  snapshot: HerdrSnapshot,
+  controlRoot: string,
+  workspaceId: string
+): readonly ControlRootMergerTab[] {
+  return controlRootMergerTabs(snapshot, controlRoot).filter((tab) => tab.workspaceId === workspaceId && !tab.working);
+}
 
 export function mergerTab(snapshot: HerdrSnapshot, workspaceId: string, controlRoot: string): HerdrTab | null {
   const matches = snapshot.tabs.filter(
-    (tab) =>
-      tab.label === MERGER_TAB_LABEL &&
-      tab.workspaceId === workspaceId &&
-      [...snapshot.panes, ...snapshot.agents].some(
-        (member) =>
-          member.tabId === tab.tabId && comparableAbsolutePath(member.cwd) === comparableAbsolutePath(controlRoot)
-      )
+    (tab) => tab.workspaceId === workspaceId && isControlRootMergerTab(snapshot, tab, controlRoot)
   );
   if (matches.length > 1) {
     throw new MergerResolutionError('Expected at most one control-root merger tab', {
@@ -364,17 +409,21 @@ export interface HerdrConnector {
   readonly workspaceId: string;
   snapshot(): Promise<HerdrSnapshot>;
   createTab(cwd: string, label: string): Promise<void>;
-  startAgent(paneId: string, timeoutMs: number): Promise<void>;
+  closeTab(tabId: string): Promise<void>;
+  startAgent(paneId: string, timeoutMs: number, nativeArgs: readonly string[]): Promise<void>;
   waitSettled(target: string, timeoutMs: number): Promise<void>;
   prompt(target: string, text: string, timeoutMs: number): Promise<void>;
   clear(target: string, clearCommand: string, timeoutMs: number): Promise<void>;
   notify(text: string, timeoutMs: number): Promise<void>;
 }
 
+export type DrainTargetReapResult = TargetReapResult;
+
 export type MergeDrainNarrationEvent =
   | { event: 'frozen-manifest'; releaseId: string; identities: readonly string[] }
   | { event: 'merger-identity'; paneId: string; runtime: string; cwd: string }
   | { event: 'target-start'; target: string; index: number; total: number }
+  | { event: 'target-reap'; target: string; result: DrainTargetReapResult }
   | { event: 'target-outcome'; outcome: TargetOutcome }
   | { event: 'lane-stop'; stop: DrainLaneStop }
   | { event: 'lock-settled'; owner: MergeLockOwner }
@@ -419,6 +468,12 @@ export interface LaneRestoration {
 }
 
 export type LaneStopReason =
+  | {
+      kind: 'ownership-lost';
+      workspaceId: string;
+      ownerWorkspaceId: string | null;
+      reason: string;
+    }
   | {
       kind: 'pre-dispatch-non-current';
       target: string;

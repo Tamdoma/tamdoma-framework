@@ -2,13 +2,17 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { RUN_STATUS_PROTOCOL_V2 } from '../../lifecycle-model';
+import { RUN_STATUS_PROTOCOL_V2, RUN_STATUS_PROTOCOL_V7 } from '../../lifecycle-model';
 import { assert, createIssueState, writeIssuePhase } from '../../repository-discovery';
 import { runStatusBlockedLedger } from '../../run-status-boundaries';
 import { readRunStatus } from '../../run-status-store';
 import { asPresentRunStatusRead } from '../../merge-status-reconciliation';
 import { writeRunStatusNextStep, writeRunStatusRecord } from '../../run-status-transitions';
-import { openRunStatusBlock, writeRunStatusMergeVerdict } from '../../run-status-blocks';
+import {
+  invalidatedRecordsForResolvedBlock,
+  openRunStatusBlock,
+  writeRunStatusMergeVerdict
+} from '../../run-status-blocks';
 import { resolveRunStatusBlock } from '../../lifecycle-repository';
 import type { FixtureRepo, FixtureRepoFactory } from '../../self-test-support';
 import {
@@ -17,6 +21,8 @@ import {
   frozenScalarV2ReaderVerdict
 } from '../../run-status-self-test-support';
 export function runBaseBlockSelfTests(createFixture: FixtureRepoFactory): void {
+  assertResolvedBlockExecutionInvalidation();
+
   const fixture = createFixture();
 
   createIssueState(fixture.root, 'block-open', fixture.created);
@@ -74,6 +80,53 @@ export function runBaseBlockSelfTests(createFixture: FixtureRepoFactory): void {
   );
 
   resolveAndPreserveBaseBlock(fixture, openedBlocked.events[0].block_id);
+}
+
+function assertResolvedBlockExecutionInvalidation(): void {
+  const invalidated = invalidatedRecordsForResolvedBlock(
+    {
+      protocol: RUN_STATUS_PROTOCOL_V2,
+      next_step: 'implementation.execute',
+      records: { 'implementation.execute': 'complete' }
+    },
+    'resume-source',
+    'implementation.execute',
+    'implementation.execute'
+  );
+  assert(
+    invalidated.records['implementation.execute'] === undefined,
+    'expected resume-source to invalidate a complete implementation.execute record'
+  );
+
+  const preservedReviewRecord = invalidatedRecordsForResolvedBlock(
+    {
+      protocol: RUN_STATUS_PROTOCOL_V7,
+      next_step: 'check.review',
+      records: { 'implementation.execute': 'complete' }
+    },
+    'resume-source',
+    'check.review',
+    'check.review'
+  );
+  assert(
+    preservedReviewRecord.records['implementation.execute'] === 'complete',
+    'expected resume-source to preserve execution records for check.review'
+  );
+
+  const preservedOtherExecutionRecord = invalidatedRecordsForResolvedBlock(
+    {
+      protocol: RUN_STATUS_PROTOCOL_V7,
+      next_step: 'implementation.execute',
+      records: { 'implementation.execute': 'complete', 'repair.execute': 'complete' }
+    },
+    'resume-source',
+    'implementation.execute',
+    'implementation.execute'
+  );
+  assert(
+    preservedOtherExecutionRecord.records['repair.execute'] === 'complete',
+    'expected resume-source to preserve the other execution record'
+  );
 }
 
 function resolveAndPreserveBaseBlock(fixture: FixtureRepo, blockId: string): void {

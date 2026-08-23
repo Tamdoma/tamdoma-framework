@@ -1,3 +1,5 @@
+import type { IssuesOrchestrator, ModelEffort } from '../lifecycle';
+import { MODEL_ROLE_DEFAULT_EFFORT } from '../lifecycle';
 import { parseLauncherResult } from '../launch-agent-adapter';
 import { runOperationSelfTests } from './operation-self-test';
 import { assertShellProcess, parseCreatedTab, parseResolvedTarget, parseSnapshot, parseSplitPane } from './parsers';
@@ -110,7 +112,7 @@ function runBoundaryTests(): void {
   throws(() => requiredEnvironment(undefined, 'HERDR_WORKSPACE_ID'), 'refuses missing workspace environment');
   assertControlRoot('/repo', '/repo');
   throws(() => assertControlRoot('/worktree', '/repo'), 'refuses a non-control-root cwd');
-  assert(requiredSlots({ a: { runtime: 'claude' }, b: { runtime: 'pi' } }).b.runtime === 'pi', 'parses slots');
+  runLaunchStaffingTests();
   throws(() => requiredSlots(undefined), 'refuses missing slots');
   assert(technicalName('short', 'a') !== technicalName('short', 'b'), 'slot names differ');
   assert(technicalName('short', 'a') === technicalName('short', 'a'), 'technical name is deterministic');
@@ -135,12 +137,28 @@ function runBoundaryTests(): void {
   assert(snapshot.agents.length === 2, 'parses snapshot and agent list');
   samplePostconditions(snapshot);
   assert(
-    parseResolvedTarget('{"target":"issue","slug":"sample","phase":"P-draft"}', 'sample').args.join(' ') ===
-      'issue sample',
+    parseResolvedTarget(
+      '{"kind":"lifecycle","ref":{"target":"issue","slug":"sample","phase":"P-draft","stateFilePath":"issues/open/sample/state.yaml"}}',
+      'sample'
+    ).args.join(' ') === 'issue sample',
     'parses target'
   );
+  const seed = parseResolvedTarget(
+    '{"kind":"seed-only","slug":"portable-seed","seedPath":"issues/open/portable-seed.md"}',
+    'portable-seed'
+  );
+  assert(
+    seed.kind === 'seed-only' &&
+      seed.seedPath === 'issues/open/portable-seed.md' &&
+      seed.args.join(' ') === 'issue portable-seed',
+    'parses seed-only bootstrap target'
+  );
   throws(
-    () => parseResolvedTarget('{"target":"issue","slug":"sample","phase":"D-merge"}', 'sample'),
+    () =>
+      parseResolvedTarget(
+        '{"kind":"lifecycle","ref":{"target":"issue","slug":"sample","phase":"D-merge","stateFilePath":"issues/open/sample/state.yaml"}}',
+        'sample'
+      ),
     'refuses terminal targets'
   );
   assert(
@@ -158,11 +176,78 @@ function runBoundaryTests(): void {
   throws(() => parseSnapshot('{"result":{"snapshot":{"tabs":[]}}}'), 'refuses incomplete snapshot');
 }
 
+function orchestratorFixture(
+  modelRoles: IssuesOrchestrator['model_roles'],
+  grammar: IssuesOrchestrator['grammar']
+): IssuesOrchestrator {
+  return {
+    slots: { a: { runtime: 'claude' }, b: { runtime: 'pi' } },
+    ...(modelRoles === undefined ? {} : { model_roles: modelRoles }),
+    ...(grammar === undefined ? {} : { grammar }),
+    issue_master_context_threshold: 150_000,
+    checkpoint_context_threshold: { claude: 150_000 }
+  };
+}
+
+function roleBindings(
+  model: string,
+  implementerEffort?: ModelEffort
+): NonNullable<IssuesOrchestrator['model_roles']>[string] {
+  const implementer = { model, ...(implementerEffort === undefined ? {} : { effort: implementerEffort }) };
+  return { judge: { model }, consultant: { model }, implementer };
+}
+
+const LAUNCH_GRAMMAR: IssuesOrchestrator['grammar'] = {
+  claude: { invocation: '/{skill}', clear_command: '/clear', model_flag: '--model', effort_flag: '--effort' },
+  pi: { invocation: '/{skill}', clear_command: '/clear', model_flag: '--model', effort_flag: '--thinking' }
+};
+
+// The host is always the implementer seat (operator ruling 2026-08-21): panes launch on the
+// implementer binding — never on the runtime's own global default, and never on a judge model that
+// belongs only to subagent spawns.
+function runLaunchStaffingTests(): void {
+  const staffed = requiredSlots(
+    orchestratorFixture(
+      {
+        claude: roleBindings('runtime-one-implementer', 'high'),
+        pi: roleBindings('runtime-two-implementer', 'medium')
+      },
+      LAUNCH_GRAMMAR
+    )
+  );
+  assert(
+    staffed.a.launch?.model === 'runtime-one-implementer' &&
+      staffed.a.launch.effort === 'high' &&
+      staffed.a.launch.effortFlag === '--effort',
+    'staffs slot a from the claude implementer binding'
+  );
+  assert(
+    staffed.b.launch?.model === 'runtime-two-implementer' &&
+      staffed.b.launch.effort === 'medium' &&
+      staffed.b.launch.effortFlag === '--thinking',
+    'staffs slot b from the pi implementer binding in the pi launch grammar'
+  );
+  const defaulted = requiredSlots(
+    orchestratorFixture(
+      { claude: roleBindings('runtime-one-implementer'), pi: roleBindings('runtime-two-implementer') },
+      LAUNCH_GRAMMAR
+    )
+  );
+  assert(
+    defaulted.a.launch?.effort === MODEL_ROLE_DEFAULT_EFFORT.implementer,
+    'falls back to the in-code implementer effort when the binding omits one'
+  );
+  throws(
+    () => requiredSlots(orchestratorFixture({ claude: roleBindings('runtime-one-implementer') }, LAUNCH_GRAMMAR)),
+    'refuses to launch a slot runtime with no configured binding'
+  );
+}
+
 function runPolicyTests(): void {
   const snapshot = parseSnapshot(snapshotFixture());
   let refusal = '';
   try {
-    assertNoExistingTabs([{ slug: 'sample', args: ['issue', 'sample'] }], snapshot, 'w1');
+    assertNoExistingTabs([{ kind: 'lifecycle', slug: 'sample', args: ['issue', 'sample'] }], snapshot, 'w1');
   } catch (error) {
     refusal = String(error);
   }

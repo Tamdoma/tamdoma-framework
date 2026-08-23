@@ -13,6 +13,7 @@ import {
 
 export function assertKnownProtocolConversions(): void {
   const current = nextState(null, baseObservation([actionFixture()]));
+  assertPostconditionSurfaceCoverageRoundTrip(current);
   const v1 = knownV1Fixture(current);
   const converted = parseLivenessState(JSON.stringify(v1), 'known-v1');
   assert(Object.keys(converted.lanes).length === 0, 'expected v1 lane-local evidence to cold start');
@@ -22,11 +23,39 @@ export function assertKnownProtocolConversions(): void {
   );
   assertThrows(() => parseLivenessState(JSON.stringify({ ...v1, extra: true }), 'malformed-v1'), 'unexpected key');
   assertThrows(
-    () => parseLivenessState(JSON.stringify({ ...v1, protocol: 'issue-master-liveness/v5' }), 'future'),
+    () => parseLivenessState(JSON.stringify({ ...v1, protocol: 'issue-master-liveness/v7' }), 'future'),
     'unsupported protocol'
   );
   assertKnownV2Conversion(current);
   assertKnownV3Conversion(current);
+  assertKnownV4Conversion(current);
+  assertKnownV5Conversion(current);
+}
+
+function assertPostconditionSurfaceCoverageRoundTrip(current: LivenessState): void {
+  const state: LivenessState = {
+    ...current,
+    driver: {
+      coverage: [
+        {
+          benchStateKeyFingerprint: 'postcondition-surface',
+          reference: 'd1',
+          resumePolicy: 'postcondition-surface',
+          targetKey: 'issue:fixture'
+        }
+      ],
+      outcomes: [],
+      cursor: 'd1',
+      kind: 'live',
+      pid: 123,
+      runId: 'run'
+    }
+  };
+  const parsed = parseLivenessState(renderLivenessState(state), 'postcondition-surface coverage');
+  assert(
+    parsed.driver.coverage[0]?.resumePolicy === 'postcondition-surface',
+    'expected postcondition-surface driver coverage to round trip'
+  );
 }
 
 // A v2 file differs only in the wake vocabulary, so the migration is proved on the one lane field
@@ -52,7 +81,7 @@ function assertKnownV2Conversion(current: LivenessState): void {
   const converted = parseLivenessState(JSON.stringify(v2), 'known-v2');
   const lane = converted.lanes[FIXTURE_WORKSPACE_ID];
   assert(
-    converted.protocol === 'issue-master-liveness/v4' &&
+    converted.protocol === 'issue-master-liveness/v6' &&
       converted.driver.outcomes.length === 0 &&
       lane.transport.kind === 'delivered' &&
       lane.transport.reason === 'run-status' &&
@@ -72,7 +101,35 @@ function assertKnownV3Conversion(current: LivenessState): void {
     'known-v3'
   );
   assert(
-    converted.protocol === 'issue-master-liveness/v4' && converted.driver.outcomes.length === 0,
+    converted.protocol === 'issue-master-liveness/v6' && converted.driver.outcomes.length === 0,
     'expected v3 driver evidence to migrate with empty outcomes'
+  );
+}
+
+function assertKnownV4Conversion(current: LivenessState): void {
+  const rendered = JSON.parse(renderLivenessState(current)) as Record<string, unknown>;
+  const extensions = rendered.extensions as Record<string, unknown>;
+  delete extensions.issue_master_staleness;
+  const converted = parseLivenessState(
+    JSON.stringify({ ...rendered, protocol: 'issue-master-liveness/v4', extensions }),
+    'known-v4'
+  );
+  assert(
+    converted.protocol === 'issue-master-liveness/v6' && converted.extensions.issue_master_staleness !== undefined,
+    'expected v4 to migrate with an empty staleness extension'
+  );
+}
+
+// A v5 file is shape-identical to the current protocol and differs only in the wake vocabulary
+// `reconcile` joined, so the conversion is proved on the retag alone.
+function assertKnownV5Conversion(current: LivenessState): void {
+  const rendered = JSON.parse(renderLivenessState(current)) as Record<string, unknown>;
+  const converted = parseLivenessState(
+    JSON.stringify({ ...rendered, protocol: 'issue-master-liveness/v5' }),
+    'known-v5'
+  );
+  assert(
+    converted.protocol === 'issue-master-liveness/v6' && converted.extensions.issue_master_reconcile !== undefined,
+    'expected v5 to retag onto the current protocol with its reconcile extension intact'
   );
 }

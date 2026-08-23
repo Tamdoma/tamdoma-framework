@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { assertSeriesMatchesPhysical, normalizeAbsolutePath, parseIssueRootName, parseSeriesState } from './lifecycle';
-import { createFixtureRepo, type FixtureRepo } from './lifecycle/self-test-support';
+import { createFixtureRepo, execGitText, type FixtureRepo } from './lifecycle/self-test-support';
 import {
   classifyIssueRoot,
   classifyIssueRootEntry,
@@ -13,6 +13,7 @@ import {
   type IssueRootSignals
 } from './merged-issue-root-classifier';
 import { collectIssueRootSignals, resolveIssuePlanPath } from './merged-issue-root-discovery';
+import { recordMergeReplayProvenance } from './merge-replay-provenance';
 
 function assert(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -161,6 +162,34 @@ function testSharedRootResolution(fixture: FixtureRepo): void {
 
 // Discovery walked the series tree with a private copy of the marker codec that omitted the guard,
 // so the two walks disagreed about the same tree. They are one walk now; this pins that they are.
+function testDurableReplayInventory(fixture: FixtureRepo): void {
+  const base = execGitText(fixture.root, ['rev-parse', 'HEAD']);
+  fs.writeFileSync(path.join(fixture.root, 'src-retired.txt'), 'retired work\n', 'utf8');
+  execGitText(fixture.root, ['add', 'src-retired.txt']);
+  execGitText(fixture.root, ['commit', '-m', 'retired work']);
+  const head = execGitText(fixture.root, ['rev-parse', 'HEAD']);
+  const patch = execGitText(fixture.root, ['diff', '--binary', '--full-index', base, head]);
+  recordMergeReplayProvenance({
+    execRoot: fixture.root,
+    target: { target: 'issue', slug: 'retired' },
+    rootPath: 'issues/open/retired',
+    branch: execGitText(fixture.root, ['rev-parse', '--abbrev-ref', 'HEAD']),
+    sourceCommit: head,
+    baseCommit: base,
+    headCommit: head,
+    patch,
+    recordedAt: '2026-08-14T00:00:00.000Z'
+  });
+  const replay = collectIssueRootSignals(fixture.root).find((entry) => entry.slug === 'retired');
+  assert(
+    replay?.verdict === 'merged' &&
+      replay.replay?.target.target === 'issue' &&
+      replay.replay.target.slug === 'retired' &&
+      replay.signals.includes('durable-merge-provenance'),
+    'expected durable replay provenance to populate merged-root inventory after cleanup'
+  );
+}
+
 function testStrayPrefixRejection(fixture: FixtureRepo): void {
   const strayRoot = path.join(fixture.root, 'issues', 'open', 'series', '03-marker', 'P-draft-03s-stray');
   fs.mkdirSync(strayRoot, { recursive: true });
@@ -180,6 +209,7 @@ export function runMergedIssueRootSelfTest(): void {
   testParsing();
   const fixture = createFixtureRepo();
   testSharedRootResolution(fixture);
+  testDurableReplayInventory(fixture);
   testStrayPrefixRejection(fixture);
   console.log('classify-merged-issue-roots: self-test ok');
 }

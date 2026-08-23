@@ -12,26 +12,32 @@ import { appendSnapshotPair } from './delivery-repair-self-test';
 import { observedEndFixture, startedDeliveryFixture, submittedPromptFixture } from './delivery-self-test-fixtures';
 import { assertSinglePairInvariantBench, pairInvariantErrorFixture } from './diagnostics-self-test-fixtures';
 import { emptySessionSnapshotRaw } from './discovery-isolation-self-test';
+import { dispatchActions } from './dispatch';
 import type { DiagnosticsRun } from './driver-model';
 import { watchHostSessionSnapshot } from './endpoint-self-test-fixtures';
+import { adoptedPairFixture } from './historical-bootstrap-fixtures';
 import {
   assertPairInvariantBoundaryEvents,
+  runAutomaticAdmissionHoldSelfTest,
   runAutomaticAdoptionInvariantSelfTest,
+  runDeclaredAdmissionHoldSelfTest,
   runDeclaredPairInvariantSelfTest,
   runWakeSchedulerInvariantSelfTest
 } from './invariant-boundary-self-test';
 import type { PairPane } from './pair-discovery';
-import { parseSnapshotEnvelope } from './pair-discovery';
+import { discoverPairs, parseSnapshotEnvelope } from './pair-discovery';
+import { deliveryFixtureEffects } from './pair-bind-self-test';
 import type { StartedDelivery } from './postcondition-policy';
-import { validateTemplates } from './prompt-templates';
+import { benchResumeFingerprintFromAdopted } from './postcondition-policy';
 import type { RepositoryReconciliationRequest } from './reconciliation-contract';
 import { runAutomaticAdoption } from './reconciliation-contract';
 import {
   createPairReconciliationScheduler,
+  createOperationalState,
   drainPairReconciliations,
   schedulePairReconciliations
 } from './reconciliation-scheduler';
-import { fixtureSnapshotRecord, snapshotFixture, statusFixture } from './self-test-fixtures';
+import { baseArtifactSources, fixtureSnapshotRecord, snapshotFixture, statusFixture } from './self-test-fixtures';
 import { createRunIterationHarness } from './snapshot-self-test';
 import { assert, assertRejects, createTestConnector } from './test-harness';
 import { runWakeHost } from './wake-actions';
@@ -143,7 +149,6 @@ async function runNonErrorFatalitySelfTests(): Promise<void> {
   await assertRejects(async (): Promise<void> => {
     await runAutomaticAdoption({
       config: harness.config,
-      validation: validateTemplates(harness.config),
       options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
       connector: nonErrorConnector,
       effects: harness.effects,
@@ -158,7 +163,6 @@ async function runNonErrorFatalitySelfTests(): Promise<void> {
   schedulePairReconciliations(
     {
       config: schedulerHarness.config,
-      validation: validateTemplates(schedulerHarness.config),
       options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
       connector: {
         ...nonErrorConnector,
@@ -231,6 +235,7 @@ async function runWakeSetupFatalitySelfTest(root: string): Promise<void> {
       runId: '20260731T120000000Z-wake-setup',
       filePath: path.join(wakeRoot, 'diag.jsonl')
     }),
+    readUncommittedSourcePaths: (): Promise<readonly string[]> => Promise.resolve([]),
     readWatchSources: () =>
       Promise.resolve().then(() => {
         throw new Error('wake setup exploded');
@@ -250,9 +255,74 @@ export async function runPairInvariantFatalitySelfTests(root: string): Promise<v
   await runWakeSetupFatalitySelfTest(root);
 }
 
+async function runTemporalFirstRejectionSelfTest(): Promise<void> {
+  const snapshot = parseSnapshotEnvelope(JSON.stringify(snapshotFixture()));
+  const pair = discoverPairs(snapshot, 'D:\\repo', 'workspace-1')[0];
+  const config = createRunIterationHarness().config;
+  const adopted = adoptedPairFixture(pair, 'P-draft', statusFixture('planning.position.a'));
+  const firstError = new Error('higher-index action rejected first');
+  const laterError = new Error('lower-index action rejected later');
+  let releaseLater: (() => void) | undefined;
+  let markFirst: (() => void) | undefined;
+  const laterRelease = new Promise<void>((resolve) => {
+    releaseLater = resolve;
+  });
+  const firstObserved = new Promise<void>((resolve) => {
+    markFirst = resolve;
+  });
+  const connector = createTestConnector({
+    snapshot: () => Promise.resolve(snapshot),
+    waitForSettled: () => Promise.resolve('idle'),
+    submitPrompt: async (pane) => {
+      if (pane.runtime === 'pi') {
+        markFirst?.();
+        throw firstError;
+      }
+      await laterRelease;
+      throw laterError;
+    },
+    observeStart: () => Promise.reject(new Error('rejection fixture must not observe start')),
+    observeEnd: () => Promise.reject(new Error('rejection fixture must not observe end')),
+    notify: () => Promise.resolve()
+  });
+  let caught: Error | undefined;
+  try {
+    const dispatch = dispatchActions({
+      adopted,
+      actions: [
+        { kind: 'standard', id: 'planning-position-a', slot: 'a', semanticKey: 'planning_position' },
+        { kind: 'standard', id: 'planning-position-b', slot: 'b', semanticKey: 'planning_position' }
+      ],
+      context: {
+        config,
+        execRoot: 'D:\\repo',
+        connector,
+        effects: deliveryFixtureEffects(
+          { phase: 'P-draft', status: statusFixture('planning.position.a'), artifacts: baseArtifactSources() },
+          config
+        ),
+        operational: createOperationalState(),
+        invariantState: { resume: benchResumeFingerprintFromAdopted(adopted) }
+      }
+    });
+    await firstObserved;
+    releaseLater?.();
+    await dispatch;
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    caught = error;
+  } finally {
+    releaseLater?.();
+  }
+  assert(caught === firstError, `expected first-observed higher-index rejection, got ${String(caught)}`);
+}
+
 export async function runIterationUnexpectedErrorSelfTest(root: string): Promise<void> {
+  await runTemporalFirstRejectionSelfTest();
   await runDeclaredPairInvariantSelfTest();
   await runAutomaticAdoptionInvariantSelfTest();
+  await runDeclaredAdmissionHoldSelfTest();
+  await runAutomaticAdmissionHoldSelfTest();
   await runWakeSchedulerInvariantSelfTest();
   await runWatchHostInvariantSelfTest(path.join(root, 'watch-invariant'));
   await runPairInvariantFatalitySelfTests(path.join(root, 'fatality'));
@@ -307,7 +377,6 @@ export async function runWakeSchedulerIndependenceSelfTest(): Promise<void> {
   });
   const request: RepositoryReconciliationRequest & { readonly snapshot: SessionSnapshot } = {
     config: harness.config,
-    validation: validateTemplates(harness.config),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector,
     effects: harness.effects,

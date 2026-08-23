@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from '../../child-process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { findDMergeCheckpoint } from '../merge-drain-model';
@@ -15,7 +15,7 @@ import {
   releaseMergeLock
 } from '../merge-policy';
 import type { HerdrConnector, HerdrSnapshot } from '../herdr-boundaries';
-import { MERGER_TAB_LABEL } from '../herdr-boundaries';
+import { MERGER_TAB_LABEL, controlRootMergerTabs } from '../herdr-boundaries';
 import type { HerdrRetryWarning, MergeDrainEffects } from '../merger-selection';
 import { HerdrTransportError } from '../merger-selection';
 import { gitText, readFirstParentCheckpointHistory } from '../merge-lane';
@@ -77,21 +77,21 @@ export function runLockSelfTests(root: string): void {
 
 export function initHistoryFixture(root: string): void {
   fs.mkdirSync(path.join(root, 'issues', 'open', 'alpha'), { recursive: true });
-  execFileSync('git', ['init', '-b', 'main', root], { stdio: 'ignore' });
-  execFileSync('git', ['-C', root, 'config', 'user.email', 'fixture@example.com']);
-  execFileSync('git', ['-C', root, 'config', 'user.name', 'Fixture']);
+  runExecFileSync('git', ['init', '-b', 'main', root], { stdio: 'ignore' });
+  runExecFileSync('git', ['-C', root, 'config', 'user.email', 'fixture@example.com']);
+  runExecFileSync('git', ['-C', root, 'config', 'user.name', 'Fixture']);
   fs.writeFileSync(
     path.join(root, 'issues', 'open', 'alpha', 'state.yaml'),
     "slug: alpha\nphase: C-ready\ncreated: '2026-01-01T00:00:00Z'\n"
   );
-  execFileSync('git', ['-C', root, 'add', '.']);
-  execFileSync('git', ['-C', root, 'commit', '-m', 'free form before'], { stdio: 'ignore' });
+  runExecFileSync('git', ['-C', root, 'add', '.']);
+  runExecFileSync('git', ['-C', root, 'commit', '-m', 'free form before'], { stdio: 'ignore' });
   fs.writeFileSync(
     path.join(root, 'issues', 'open', 'alpha', 'state.yaml'),
     "slug: alpha\nphase: D-merge\ncreated: '2026-01-01T00:00:00Z'\n"
   );
-  execFileSync('git', ['-C', root, 'add', '.']);
-  execFileSync('git', ['-C', root, 'commit', '-m', 'operator chose arbitrary checkpoint text'], { stdio: 'ignore' });
+  runExecFileSync('git', ['-C', root, 'add', '.']);
+  runExecFileSync('git', ['-C', root, 'commit', '-m', 'operator chose arbitrary checkpoint text'], { stdio: 'ignore' });
 }
 
 export function runHistorySelfTest(root: string): void {
@@ -108,7 +108,6 @@ export function runHistorySelfTest(root: string): void {
 export class FakeConnector implements HerdrConnector {
   readonly events: string[] = [];
   readonly promptTargets: string[] = [];
-  readonly workspaceId = 'workspace-merge';
   promptFailures = 0;
   snapshotFailures = 0;
   startFailure: Error | null = null;
@@ -119,7 +118,10 @@ export class FakeConnector implements HerdrConnector {
   onSleep: () => void = () => {};
   snapshotState: HerdrSnapshot;
 
-  constructor(private readonly cwd: string) {
+  constructor(
+    private readonly cwd: string,
+    readonly workspaceId = 'workspace-merge'
+  ) {
     this.snapshotState = {
       protocol: 17,
       version: 'fixture',
@@ -129,14 +131,14 @@ export class FakeConnector implements HerdrConnector {
           sessionId: 'fixture-session',
           paneId: 'm',
           tabId: 'tab-merge',
-          workspaceId: 'workspace-merge',
+          workspaceId: this.workspaceId,
           cwd: this.cwd,
           status: 'idle'
         }
       ],
-      layouts: [{ tabId: 'tab-merge', workspaceId: 'workspace-merge', panes: [{ paneId: 'm' }] }],
-      panes: [{ paneId: 'm', tabId: 'tab-merge', workspaceId: 'workspace-merge', cwd: this.cwd }],
-      tabs: [{ tabId: 'tab-merge', workspaceId: 'workspace-merge', label: MERGER_TAB_LABEL }]
+      layouts: [{ tabId: 'tab-merge', workspaceId: this.workspaceId, panes: [{ paneId: 'm' }] }],
+      panes: [{ paneId: 'm', tabId: 'tab-merge', workspaceId: this.workspaceId, cwd: this.cwd }],
+      tabs: [{ tabId: 'tab-merge', workspaceId: this.workspaceId, label: MERGER_TAB_LABEL }]
     };
   }
 
@@ -170,8 +172,21 @@ export class FakeConnector implements HerdrConnector {
     return Promise.resolve();
   }
 
-  startAgent(paneId: string, timeoutMs: number): Promise<void> {
+  closeTab(tabId: string): Promise<void> {
+    this.events.push(`close-tab:${tabId}`);
+    this.snapshotState = {
+      ...this.snapshotState,
+      agents: this.snapshotState.agents.filter((agent) => agent.tabId !== tabId),
+      layouts: this.snapshotState.layouts.filter((layout) => layout.tabId !== tabId),
+      panes: this.snapshotState.panes.filter((pane) => pane.tabId !== tabId),
+      tabs: this.snapshotState.tabs.filter((tab) => tab.tabId !== tabId)
+    };
+    return Promise.resolve();
+  }
+
+  startAgent(paneId: string, timeoutMs: number, nativeArgs: readonly string[]): Promise<void> {
     void timeoutMs;
+    void nativeArgs;
     this.events.push(`start-agent:${paneId}`);
     if (this.startFailure !== null) return Promise.reject(this.startFailure);
     if (this.startRegistration !== null) {
@@ -247,6 +262,47 @@ export class FakeConnector implements HerdrConnector {
     this.events.push('notify');
     return Promise.resolve();
   }
+}
+
+export function runGlobalMergerDiscoverySelfTest(root: string): void {
+  const connector = new FakeConnector(root);
+  connector.snapshotState = {
+    ...connector.snapshotState,
+    agents: [
+      { ...connector.snapshotState.agents[0], status: 'working' },
+      {
+        runtime: 'claude',
+        sessionId: 'other-session',
+        paneId: 'other-pane',
+        tabId: 'other-tab',
+        workspaceId: 'workspace-other',
+        cwd: root,
+        status: 'idle'
+      }
+    ],
+    panes: [
+      ...connector.snapshotState.panes,
+      { paneId: 'other-pane', tabId: 'other-tab', workspaceId: 'workspace-other', cwd: root },
+      {
+        paneId: 'foreign-pane',
+        tabId: 'foreign-tab',
+        workspaceId: 'workspace-foreign',
+        cwd: path.join(root, 'foreign')
+      }
+    ],
+    tabs: [
+      ...connector.snapshotState.tabs,
+      { tabId: 'other-tab', workspaceId: 'workspace-other', label: MERGER_TAB_LABEL },
+      { tabId: 'foreign-tab', workspaceId: 'workspace-foreign', label: MERGER_TAB_LABEL }
+    ]
+  };
+  const mergers = controlRootMergerTabs(connector.snapshotState, root);
+  const owner = mergers.find((tab) => tab.workspaceId === 'workspace-merge');
+  const stale = mergers.find((tab) => tab.workspaceId === 'workspace-other');
+  assert(
+    mergers.length === 2 && owner?.working === true && stale?.working === false,
+    'expected global control-root discovery with working state and foreign-root exclusion'
+  );
 }
 
 export interface FakeDrainFixture {

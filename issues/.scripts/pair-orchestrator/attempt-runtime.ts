@@ -31,9 +31,14 @@ export interface AttemptRuntime {
   // Stage 2 shadow mode: set when the per-step policy would have reset this pane's context and the
   // active policy did not. Instrumentation only.
   shadowClearReason?: 'fresh-step';
-  // The capability class this action resolved to, and the model it was routed to when the active
-  // rollout tier routes that class. Absent only for the one dispatched action with no policy row.
+  // The staffing role this action resolved to, and the model it was routed to when the active
+  // rollout tier routes that role. Absent only for the one dispatched action with no policy row.
   model?: ModelDispatch;
+  // The pane's cumulative session dollars read immediately before this action's prompt. The dispatch
+  // row records the difference against the same reading after the action settles, which is the only
+  // per-pass dollar figure a lifetime-cumulative source can yield. Absent where the runtime prices
+  // nothing.
+  costBaselineUsd?: number;
 }
 
 // The window a single semantic action occupies: when its prompt was submitted, and the prompt head
@@ -100,7 +105,8 @@ export async function refreshCapture(runtime: AttemptRuntime): Promise<FreshCapt
 export async function cancelled(
   runtime: AttemptRuntime,
   reason: string,
-  capture?: Pick<FreshCapture, 'phase' | 'status'>
+  capture?: Pick<FreshCapture, 'phase' | 'status'>,
+  reducerDecisionKind?: string
 ): Promise<DispatchAttemptResult> {
   const phase = capture?.phase ?? runtime.adopted.status.phase;
   const nextStep = capture?.status.next_step ?? runtime.adopted.status.status.next_step;
@@ -110,7 +116,8 @@ export async function cancelled(
     nextStep,
     exitClass: 'cancelled',
     reason,
-    classification: 'cancelled'
+    classification: 'cancelled',
+    ...(reducerDecisionKind === undefined ? {} : { reducerDecisionKind })
   });
   return { kind: 'cancelled', reason };
 }

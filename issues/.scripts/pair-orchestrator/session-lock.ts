@@ -2,6 +2,7 @@
 
 import * as path from 'path';
 import type { ActivePairTarget } from '../lifecycle';
+import { PRE_SCOPE_AUTHORIZATION_SCOPE } from './authorization-scope';
 import type { CurrentLockOwner, LaunchOwnerBinding, LockOwner } from './adoption-lock-policy';
 import { decideSessionLock, parseLockOwner, sessionLockIdentity } from './adoption-lock-policy';
 import {
@@ -24,8 +25,9 @@ import { commandFailureDetail, targetArguments } from './diagnostics-rendering';
 import type { JsonObject, RuntimeKind } from './driver-model';
 import { LIFECYCLE_TIMEOUT_MS } from './driver-model';
 import { isNonCurrentStatusRead, parseLifecycleStatusJson, targetKey } from './lifecycle-boundary-codec';
-import type { StatusRead, TargetRef } from './lifecycle-boundary-model';
+import type { BootstrapTarget, StatusRead, TargetRef } from './lifecycle-boundary-model';
 import {
+  parseLifecycleBootstrapJson,
   parseLifecyclePairTargetsJson,
   parseLifecyclePhaseJson,
   parseLifecycleResolveJson
@@ -34,6 +36,8 @@ import type { TranscriptUsage } from './prompt-templates';
 import type { TranscriptSource } from './transcript-policy';
 import { parseClaudeTranscript, parsePiTranscript } from './transcript-policy';
 import { createPendingWakeToken, pendingWakeDirectory } from './session-lock-requests';
+import { SessionLockReclaimRaceError } from './session-lock-contract';
+import type { PairHostKind } from './session-lock-contract';
 import type { PairPendingConsumption, SessionLockAttemptResult, SessionLockHandle } from './session-lock-contract';
 
 export {
@@ -44,6 +48,7 @@ export {
   ordinaryWakeRequested,
   pendingWakeDirectory,
   publishBlockCapReleaseRequest,
+  publishBlockCapRevokeRequest,
   publishPairHandoverRequest,
   readPendingPairRequests,
   validateHandoverContender
@@ -56,7 +61,13 @@ export function recordBlockCapReleases(
   consumption: PairPendingConsumption
 ): PairPendingConsumption {
   consumption.blockCapReleases.forEach((request) =>
-    operational.blockCapReleases.add(blockCapReleaseKey(request.controlRoot, request.targetKey))
+    operational.blockCapReleases.set(blockCapReleaseKey(request.controlRoot, request.targetKey), {
+      scope: request.scope ?? PRE_SCOPE_AUTHORIZATION_SCOPE,
+      ...(request.phase === undefined ? {} : { phase: request.phase })
+    })
+  );
+  consumption.blockCapRevocations.forEach((request) =>
+    operational.blockCapRevocations.add(blockCapReleaseKey(request.controlRoot, request.targetKey))
   );
   return consumption;
 }
@@ -65,7 +76,8 @@ export function blockCapReleaseKey(controlRoot: string, targetKey: string): stri
   return JSON.stringify([normalizeFilesystemPath(controlRoot), targetKey]);
 }
 
-export type SessionLockAcquireResult = { kind: 'acquired'; handle: SessionLockHandle } | { kind: 'contended' };
+export type SessionLockAcquireResult =
+  { kind: 'acquired'; handle: SessionLockHandle } | { kind: 'contended'; owner: LockOwner };
 
 export class SessionLockRefusalError extends Error {
   readonly owner: LockOwner;
@@ -77,18 +89,31 @@ export class SessionLockRefusalError extends Error {
   }
 }
 
+// Under load the win32 CIM probe transiently answers empty for a live pid, and a single empty read
+// here reclaims a held lock out from under its owner — the 11:50Z wake steal whose rightful owner
+// then died refusing to release. Declaring an owner dead requires a confirming re-probe.
+const PROCESS_PROBE_RECHECK_MS = 500;
+
 export async function ownerIsLive(owner: LockOwner, effects: HostEffects): Promise<boolean> {
-  const startedAt = await effects.processStartedAt(owner.pid);
   // A legacy owner's startedAt predates the unified ISO format, so an exact comparison proves nothing
   // about it. Fall back to process existence: reclaiming a still-live driver would break mutual
   // exclusion, while retaining a dead legacy lock only delays reclaim until the pid is gone.
-  return owner.execRoot === null ? startedAt !== undefined : startedAt === owner.startedAt;
+  const live = (startedAt: string | undefined): boolean =>
+    owner.execRoot === null ? startedAt !== undefined : startedAt === owner.startedAt;
+  if (live(await effects.processStartedAt(owner.pid))) return true;
+  await effects.sleep(PROCESS_PROBE_RECHECK_MS);
+  return live(await effects.processStartedAt(owner.pid));
 }
 
 export async function createSessionLockOwner(
   identity: ReturnType<typeof sessionLockIdentity>,
   effects: HostEffects,
-  request: { diagnosticsRunId: string | null; launchOwner: LaunchOwnerBinding; paneId: string }
+  request: {
+    diagnosticsRunId: string | null;
+    launchOwner: LaunchOwnerBinding;
+    pairHostKind: PairHostKind;
+    paneId: string;
+  }
 ): Promise<CurrentLockOwner> {
   const startedAt = await effects.processStartedAt(effects.pid);
   if (startedAt === undefined)
@@ -103,6 +128,7 @@ export async function createSessionLockOwner(
     workspaceId: identity.workspaceId,
     execRoot: normalizeFilesystemPath(effects.execRoot),
     diagnosticsRunId: request.diagnosticsRunId,
+    pairHostKind: request.pairHostKind,
     paneId: request.paneId,
     ownership: request.launchOwner
   };
@@ -114,6 +140,7 @@ export async function acquireSessionLock(
     currentSessionId: string | null;
     diagnosticsRunId: string | null;
     launchOwner: LaunchOwnerBinding;
+    pairHostKind: PairHostKind;
     paneId: string;
   }
 ): Promise<SessionLockAttemptResult> {
@@ -148,7 +175,7 @@ export async function acquireSessionLock(
   }
   await effects.removeDirectory(identity.directory);
   if (!(await effects.makeDirectoryExclusive(identity.directory))) {
-    throw new Error(`Pair orchestrator lock was reacquired concurrently for Herdr session ${identity.sessionName}`);
+    throw new SessionLockReclaimRaceError(identity.sessionName);
   }
   await effects.writeTextAtomic(ownerPath, ownerRaw);
   return {
@@ -182,6 +209,7 @@ export async function acquireSessionLockOrRequestWake(effects: HostEffects): Pro
       currentSessionId: null,
       diagnosticsRunId: null,
       launchOwner: { kind: 'operator-shell-owned' },
+      pairHostKind: 'wake',
       paneId: effects.paneId
     });
     if (result.kind === 'handover') throw new Error('Operator-owned wake host cannot request session handover');
@@ -195,6 +223,7 @@ export async function acquireSessionLockOrRequestWake(effects: HostEffects): Pro
         currentSessionId: null,
         diagnosticsRunId: null,
         launchOwner: { kind: 'operator-shell-owned' },
+        pairHostKind: 'wake',
         paneId: effects.paneId
       });
       if (result.kind === 'handover')
@@ -202,7 +231,7 @@ export async function acquireSessionLockOrRequestWake(effects: HostEffects): Pro
       return result;
     } catch (retryError) {
       if (!(retryError instanceof SessionLockRefusalError)) throw retryError;
-      return { kind: 'contended' };
+      return { kind: 'contended', owner: retryError.owner };
     }
   }
 }
@@ -242,10 +271,33 @@ export async function bindTarget(execRoot: string, label: string, effects: Lifec
   } catch (error) {
     if (!(error instanceof CommandExecutionError)) throw error;
     const classification = classifyLifecycleFailure(error);
+    if (classification === 'series-root')
+      refuse('series-root-tab', `Tab label ${JSON.stringify(label)} names a series root consult container`, {}, error);
     if (classification === 'no-binding')
       refuse('no-binding', `No lifecycle target matches tab label ${JSON.stringify(label)}`, {}, error);
     if (classification === 'ambiguous-binding')
       refuse('ambiguous-binding', `Multiple lifecycle targets match tab label ${JSON.stringify(label)}`, {}, error);
+    throw error;
+  }
+}
+
+export async function resolveBootstrapTarget(
+  execRoot: string,
+  label: string,
+  effects: LifecycleReadEffects
+): Promise<BootstrapTarget> {
+  try {
+    const result = await runLifecycleCommand(execRoot, ['resolve-bootstrap', label], effects);
+    return parseLifecycleBootstrapJson(result.stdout);
+  } catch (error) {
+    if (!(error instanceof CommandExecutionError)) throw error;
+    const classification = classifyLifecycleFailure(error);
+    if (classification === 'series-root')
+      refuse('series-root-tab', `Tab label ${JSON.stringify(label)} names a series root consult container`, {}, error);
+    if (classification === 'no-binding')
+      refuse('no-binding', `No bootstrap identity matches tab label ${JSON.stringify(label)}`, {}, error);
+    if (classification === 'ambiguous-binding')
+      refuse('ambiguous-binding', `Multiple bootstrap identities match tab label ${JSON.stringify(label)}`, {}, error);
     throw error;
   }
 }

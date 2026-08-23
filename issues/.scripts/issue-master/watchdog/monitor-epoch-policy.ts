@@ -1,10 +1,11 @@
-import type { LivenessState, WorkspaceIssueMasterLane } from '../liveness-model';
+import { DEADMAN_MS, type LivenessState, type WorkspaceIssueMasterLane } from '../liveness-model';
 import {
   advanceMonitorEpoch,
   bindMonitorWatcher,
   classifyMonitorWatcher,
   laneBindingKey,
   laneWakeWatcherKey,
+  monitorBinding,
   parseIssueMasterMonitorEpochState,
   reconcileMonitorBinding,
   retireMonitorWatchers,
@@ -46,6 +47,14 @@ function withMonitorEpochs(state: LivenessState, epochs: MonitorEpochState): Liv
   return { ...state, extensions: writeIssueMasterMonitorEpochState(state.extensions, epochs) };
 }
 
+export function isWakeStarved(state: LivenessState, lane: WorkspaceIssueMasterLane): boolean {
+  return (
+    lane.transport.kind === 'committed' &&
+    Date.parse(state.observedAt) - Date.parse(lane.transport.committedAt) >= DEADMAN_MS &&
+    lane.transport.actionFingerprint !== state.authorizedActionFingerprint
+  );
+}
+
 // A committed wake is the lane's own predecessor monitor: it is a send whose delivery was
 // never confirmed, and today it latches forever, blocking every later wake. Once the epoch
 // its watcher was bound to has advanced — the pane was replaced or the session rotated —
@@ -56,7 +65,7 @@ export function retireStaleLaneMonitors(state: LivenessState): LivenessState {
     sortedLanes(state).map(([workspaceId, lane]) => [
       workspaceId,
       lane.transport.kind === 'committed' &&
-      classifyMonitorWatcher(epochs, laneWakeWatcherKey(workspaceId)).kind === 'retired'
+      (classifyMonitorWatcher(epochs, laneWakeWatcherKey(workspaceId)).kind === 'retired' || isWakeStarved(state, lane))
         ? { ...lane, transport: { kind: 'idle' as const } }
         : lane
     ])
@@ -97,6 +106,8 @@ export function advanceLaneEpochOnAdoption(
   request: { at: string; paneId: string; sessionId: string; workspaceId: string }
 ): LivenessState {
   const epochs = parseIssueMasterMonitorEpochState(state.extensions);
+  const binding = monitorBinding(epochs, laneBindingKey(request.workspaceId));
+  if (binding?.pane_id === request.paneId && binding.session_id === request.sessionId) return state;
   return withMonitorEpochs(
     state,
     advanceMonitorEpoch(epochs, {

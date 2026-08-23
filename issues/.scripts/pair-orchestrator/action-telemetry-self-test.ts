@@ -6,7 +6,12 @@ import type { ActionTelemetryRequest, ActionTelemetryTranscript, ActionTelemetry
 import { emitActionTelemetry, observeClaudeActionWindow } from './action-telemetry';
 import { parseActionTelemetryRecord, renderActionTelemetryRecord } from './action-telemetry-codec';
 import type { ActionTelemetryRecord } from './action-telemetry-model';
-import { ACTION_TELEMETRY_PROTOCOL, summarizeUsageReport } from './action-telemetry-model';
+import {
+  ACTION_TELEMETRY_PROTOCOL,
+  ACTION_TELEMETRY_PROTOCOL_V1,
+  DERIVED_RECORD_RUNTIME,
+  summarizeUsageReport
+} from './action-telemetry-model';
 import type { ActionTelemetryWriteEffects } from './action-telemetry-store';
 import type { ChildActivitySummary } from './child-registry';
 import {
@@ -34,6 +39,14 @@ const BASE: ActionTelemetryRecord = {
 
 function record(overrides: Partial<ActionTelemetryRecord>): ActionTelemetryRecord {
   return { ...BASE, ...overrides };
+}
+
+function writeFixtureConfig(root: string): void {
+  fs.mkdirSync(path.join(root, 'issues'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, 'issues', 'config.yaml'),
+    'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n'
+  );
 }
 
 // A filesystem-backed stand-in for the host effects the driver writes through, so the store's
@@ -69,9 +82,10 @@ function runCodecSelfTests(): void {
     childSpawnCount: 3,
     childFailureCount: 1,
     compactionCount: 1,
-    contextTokens: 205_000,
+    contextTokenCount: 205_000,
     outputTokens: 18_000,
     diffFingerprint: 'planningA:abc',
+    dispatchContextTokens: 205_000,
     anomalies: [{ kind: 'repeated-full-read', detail: 'skills/consult-issue/SKILL.md', count: 4 }]
   });
   const line = renderActionTelemetryRecord(full);
@@ -79,6 +93,70 @@ function runCodecSelfTests(): void {
   assert(
     JSON.stringify(parseActionTelemetryRecord(line, 'actions.jsonl')) === JSON.stringify(full),
     'expected a fully populated record to round-trip'
+  );
+  assert(
+    line.includes('"dispatchContextTokens":205000'),
+    'expected v2 dispatch context tokens to carry an explicit unit'
+  );
+  // Chunk 10 deliverable 4: the classify verdict rides the same row as its spend, so "did round 2
+  // earn its dispatch?" is answerable from this store rather than from re-reading every issue's
+  // artifacts. A derived record carries no pane counters at all — absent, never zero.
+  const derived = record({
+    semanticKey: 'planning_rebuttal_round2_classify',
+    runtime: DERIVED_RECORD_RUNTIME,
+    classifyVerdict: 'not-required',
+    classifySource: 'derived'
+  });
+  const derivedLine = renderActionTelemetryRecord(derived);
+  assert(
+    JSON.stringify(parseActionTelemetryRecord(derivedLine, 'actions.jsonl')) === JSON.stringify(derived),
+    'expected a derived classification record to round-trip'
+  );
+  assert(
+    derivedLine.includes('"classifyVerdict":"not-required"') &&
+      derivedLine.includes('"classifySource":"derived"') &&
+      !derivedLine.includes('contextTokenCount') &&
+      !derivedLine.includes('modelCalls'),
+    `expected a derived record to carry its verdict and no pane counters, got ${derivedLine}`
+  );
+  // Every row written before this chunk parses unchanged: the two keys are optional additions.
+  assert(
+    parseActionTelemetryRecord(renderActionTelemetryRecord(BASE), 'actions.jsonl').classifyVerdict === undefined,
+    'expected a record with no classification to stay parseable and unclassified'
+  );
+  runLegacyCodecSelfTests();
+}
+
+function runLegacyCodecSelfTests(): void {
+  const legacy = JSON.stringify({
+    ...BASE,
+    protocol: ACTION_TELEMETRY_PROTOCOL_V1,
+    contextTokens: 12_345
+  });
+  const legacyParsed = parseActionTelemetryRecord(legacy, 'legacy-actions.jsonl');
+  assert(
+    legacyParsed.protocol === ACTION_TELEMETRY_PROTOCOL_V1 && legacyParsed.contextTokenCount === 12_345,
+    'expected v1 contextTokens rows to remain readable at the v2 boundary'
+  );
+  assert(
+    !Object.prototype.hasOwnProperty.call(legacyParsed, 'dispatchContextTokens'),
+    'expected v1 rows not to invent a v2 dispatch metric'
+  );
+  assertThrows(
+    () =>
+      parseActionTelemetryRecord(
+        JSON.stringify({ ...BASE, protocol: ACTION_TELEMETRY_PROTOCOL_V1, dispatchContextTokens: 12_345 }),
+        'actions.jsonl'
+      ),
+    'unexpected key'
+  );
+  assertThrows(
+    () =>
+      parseActionTelemetryRecord(
+        JSON.stringify({ ...legacyParsed, protocol: ACTION_TELEMETRY_PROTOCOL_V1, boundModel: 'x' }),
+        'legacy-actions.jsonl'
+      ),
+    'unexpected key'
   );
   const sparse = parseActionTelemetryRecord(renderActionTelemetryRecord(BASE), 'actions.jsonl');
   assert(
@@ -101,6 +179,21 @@ function runCodecSelfTests(): void {
     () => parseActionTelemetryRecord(JSON.stringify({ ...BASE, slot: 'c' }), 'actions.jsonl'),
     'expected one of'
   );
+  // W7a renamed the capability classes to staffing roles. Rows written before it carry the old
+  // names, so the reader maps each one to the current vocabulary.
+  const legacyMappings = { mechanical: 'implementer', standard: 'consultant', critical: 'judge' } as const;
+  Object.entries(legacyMappings).forEach(([legacy, role]) => {
+    const parsed = parseActionTelemetryRecord(
+      JSON.stringify({ ...BASE, modelClass: legacy, modelClassSource: 'policy-default' }),
+      'actions.jsonl'
+    );
+    assert(parsed.modelClass === role, `expected persisted ${legacy} to map on read to ${role}`);
+  });
+  const current = parseActionTelemetryRecord(
+    JSON.stringify({ ...BASE, modelClass: 'implementer', modelClassSource: 'policy-default' }),
+    'actions.jsonl'
+  );
+  assert(current.modelClass === 'implementer', 'expected a role name to parse in the same field');
 }
 
 async function runRotationSelfTests(root: string): Promise<void> {
@@ -130,22 +223,28 @@ async function runRotationSelfTests(root: string): Promise<void> {
 
 function runReportSelfTests(): void {
   const records = [
-    record({ contextTokens: 100, modelCalls: 4, childSpawnCount: 2, childFailureCount: 1 }),
+    record({ contextTokenCount: 100, modelCalls: 4, childSpawnCount: 2, childFailureCount: 1 }),
     record({
       actionId: 'planning-position-b',
       slot: 'b',
-      contextTokens: 50,
+      contextTokenCount: 50,
       modelCalls: 6,
       outcome: 'stop',
       outcomeReason: 'blocked'
     }),
-    record({ semanticKey: 'check_review', actionId: 'check-review-a', retryCount: 1, clearCount: 1, contextTokens: 20 })
+    record({
+      semanticKey: 'check_review',
+      actionId: 'check-review-a',
+      retryCount: 1,
+      clearCount: 1,
+      contextTokenCount: 20
+    })
   ];
   const report = summarizeUsageReport(records, { groupBy: ['target', 'semantic-key'] });
   assert(report.groups.length === 2, `expected one group per target+semantic-key pair, got ${report.groups.length}`);
   const planning = report.groups.find((group) => group.key === 'issue:sample|planning_position');
   assert(
-    planning?.actions === 2 && planning.successes === 1 && planning.stops === 1 && planning.contextTokens === 150,
+    planning?.actions === 2 && planning.successes === 1 && planning.stops === 1 && planning.contextTokenCount === 150,
     'expected per-group action, outcome and token aggregation'
   );
   assert(
@@ -170,8 +269,8 @@ function runReportSelfTests(): void {
 function runAnomalySelfTests(): void {
   const growth = summarizeUsageReport(
     [
-      record({ outcomeReason: 'phase-progress', contextTokens: 100, completedAt: '2026-08-07T10:00:00.000Z' }),
-      record({ actionId: 'implementation-position-a', contextTokens: 180, completedAt: '2026-08-07T11:00:00.000Z' })
+      record({ outcomeReason: 'phase-progress', contextTokenCount: 100, completedAt: '2026-08-07T10:00:00.000Z' }),
+      record({ actionId: 'implementation-position-a', contextTokenCount: 180, completedAt: '2026-08-07T11:00:00.000Z' })
     ],
     { groupBy: ['target'] }
   );
@@ -181,8 +280,8 @@ function runAnomalySelfTests(): void {
   );
   const cleared = summarizeUsageReport(
     [
-      record({ outcomeReason: 'phase-progress', contextTokens: 100 }),
-      record({ actionId: 'implementation-position-a', contextTokens: 180, clearCount: 1 })
+      record({ outcomeReason: 'phase-progress', contextTokenCount: 100 }),
+      record({ actionId: 'implementation-position-a', contextTokenCount: 180, clearCount: 1 })
     ],
     { groupBy: ['target'] }
   );
@@ -313,7 +412,7 @@ async function runEmitSelfTests(root: string): Promise<void> {
   await emitActionTelemetry(
     emitRequest(root, {
       readTranscript: () => Promise.resolve({ sourcePath: 'claude.jsonl', raw: claude }),
-      readUsage: () => Promise.resolve({ contextTokens: 205_000, outputTokens: 900 }),
+      readUsage: () => Promise.resolve({ contextTokenCount: 205_000, outputTokens: 900 }),
       effects: { ...writeEffects(), ...sink },
       narrate: (reason: string): void => {
         narrations.push(reason);
@@ -322,7 +421,7 @@ async function runEmitSelfTests(root: string): Promise<void> {
   );
   const [written] = await readActionTelemetryRecords(root);
   assert(
-    written.modelCalls === 1 && written.toolCalls === 2 && written.contextTokens === 205_000,
+    written.modelCalls === 1 && written.toolCalls === 2 && written.contextTokenCount === 205_000,
     'expected the emitted record to carry observed call geometry and the chunk 01 token totals'
   );
   assert(
@@ -336,7 +435,26 @@ async function runEmitSelfTests(root: string): Promise<void> {
 
   await runPiEmitSelfTest(root, sink);
   await runShadowClearEmitSelfTest(root, sink);
+  await runModelClassifyEmitSelfTest(root, sink);
   await runNonFatalEmitSelfTest(root);
+}
+
+async function runModelClassifyEmitSelfTest(root: string, sink: { warn: (message: string) => void }): Promise<void> {
+  await emitActionTelemetry(
+    emitRequest(root, {
+      actionId: 'planning-rebuttal-round2-classify',
+      semanticKey: 'planning_rebuttal_round2_classify',
+      classifyVerdict: 'required',
+      classifySource: 'model',
+      effects: { ...writeEffects(), ...sink }
+    })
+  );
+  const records = await readActionTelemetryRecords(root);
+  const classified = records[records.length - 1];
+  assert(
+    classified.classifyVerdict === 'required' && classified.classifySource === 'model',
+    'expected a dispatched classification to record its verdict beside its model-turn spend'
+  );
 }
 
 // Stage 2 of the context rollout: a reset the active policy declined to take is still recorded, so
@@ -365,13 +483,13 @@ async function runPiEmitSelfTest(root: string, sink: { warn: (message: string) =
       sessionId: 'pi-session',
       readTranscript: () =>
         Promise.resolve({ sourcePath: 'pi.jsonl', raw: JSON.stringify({ type: 'session', id: 'pi-session' }) }),
-      readUsage: () => Promise.resolve({ contextTokens: 199_000 }),
+      readUsage: () => Promise.resolve({ contextTokenCount: 199_000 }),
       effects: { ...writeEffects(), ...sink }
     })
   );
   const pi = (await readActionTelemetryRecords(root))[1];
   assert(
-    pi.contextTokens === 199_000 && pi.modelCalls === undefined && pi.childSpawnCount === undefined,
+    pi.contextTokenCount === 199_000 && pi.modelCalls === undefined && pi.childSpawnCount === undefined,
     'expected a component-less adapter to record tokens with the call counters absent'
   );
 }
@@ -399,6 +517,9 @@ async function runNonFatalEmitSelfTest(root: string): Promise<void> {
 }
 
 export async function runActionTelemetrySelfTests(root: string): Promise<void> {
+  writeFixtureConfig(path.join(root, 'empty'));
+  writeFixtureConfig(path.join(root, 'rotation'));
+  writeFixtureConfig(path.join(root, 'emit'));
   runCodecSelfTests();
   runReportSelfTests();
   runAnomalySelfTests();

@@ -1,8 +1,9 @@
 import type { DeliveredPendingStart, EndObservation, StartObservation } from './adoption-lock-policy';
-import type { AgentStatus } from './command-boundaries';
-import type { PaneNarrationContext } from './connector-contract';
+import { CommandExecutionError, type AgentStatus } from './command-boundaries';
+import { isRetryableHerdrRead, type PaneNarrationContext } from './connector-contract';
+import { piRenderWorking } from './delivery-context';
 import { CommandAbortedError } from './diagnostics-boundaries';
-import { WATCH_POLL_MS } from './driver-model';
+import { RETRY_BACKOFF_MS } from './driver-model';
 import { emitOperationalNarration } from './narration';
 import {
   abortableSleep,
@@ -12,6 +13,7 @@ import {
   type HerdrRuntimeContext,
   observeTranscriptStart,
   paneStatus,
+  readPane,
   settleWait,
   snapshot
 } from './herdr-runtime-context';
@@ -52,12 +54,52 @@ export async function observeStart(
   }
 }
 
+// A pi pane can accept a submission and then occupy itself before the turn starts — the prompt
+// pushing context over the compaction threshold is the proven case: the render shows a working
+// spinner while the registered status stays settled and no transcript turn exists yet. The
+// submission is committed to the pane's queue, so expiring here would report undelivered and the
+// retry would stack a duplicate prompt. The busy render is the extension evidence; expiry is only
+// truthful once the render is quiet too.
+async function pendingPaneRenderWorking(
+  context: HerdrRuntimeContext,
+  pending: DeliveredPendingStart
+): Promise<boolean> {
+  if (pending.submission.pane.runtime !== 'pi') return false;
+  try {
+    return piRenderWorking(await readPane(context, pending.submission.pane.paneId));
+  } catch (error) {
+    if (!(error instanceof CommandExecutionError) || !isRetryableHerdrRead(error.request)) throw error;
+    return true;
+  }
+}
+
+// Whether an elapsed start window truthfully expires: a quiet render lets it stand, a busy render
+// extends it on that evidence, narrated once per observation.
+async function startExpiryStands(
+  context: HerdrRuntimeContext,
+  pending: DeliveredPendingStart,
+  request: ObservationRequest,
+  alreadyNarrated: boolean
+): Promise<boolean> {
+  if (!(await pendingPaneRenderWorking(context, pending))) return true;
+  if (!alreadyNarrated) {
+    emitOperationalNarration(context.operational, context.effects, request.narration?.pair ?? 'watch', {
+      channel: 'log',
+      kind: 'settle',
+      target: request.narration?.target ?? pending.submission.pane.paneId,
+      reason: `delivery pending on busy pane ${pending.submission.pane.paneId}: render working past the start window; extending on that evidence instead of expiring`
+    });
+  }
+  return false;
+}
+
 async function observeStartUntilExpired(
   context: HerdrRuntimeContext,
   pending: DeliveredPendingStart,
   request: ObservationRequest
 ): Promise<StartObservation> {
   let remainingMs = context.startObservationTimeoutMs;
+  let narratedBusyExtension = false;
   for (;;) {
     const current = await snapshot(context, request.signal, request.narration);
     if (paneStatus(current, pending.submission.pane.paneId) === 'working') {
@@ -77,8 +119,13 @@ async function observeStartUntilExpired(
         }
       };
     }
-    if (remainingMs === 0) return { kind: 'expired', pending };
-    const delay = Math.min(WATCH_POLL_MS, remainingMs);
+    if (remainingMs === 0) {
+      if (await startExpiryStands(context, pending, request, narratedBusyExtension))
+        return { kind: 'expired', pending };
+      narratedBusyExtension = true;
+      remainingMs = context.startObservationTimeoutMs;
+    }
+    const delay = Math.min(RETRY_BACKOFF_MS, remainingMs);
     await abortableSleep(
       context,
       delay,
@@ -241,7 +288,7 @@ async function observeTranscriptEndUntilExpired(
     const transcriptCompletion = await observeTranscriptCompletion(context, started, request, status);
     if (transcriptCompletion !== undefined) return transcriptCompletion;
     if (remainingMs === 0) return observeExpiredEnd(context, started, request, status);
-    const delay = Math.min(WATCH_POLL_MS, remainingMs);
+    const delay = Math.min(RETRY_BACKOFF_MS, remainingMs);
     await abortableSleep(
       context,
       delay,

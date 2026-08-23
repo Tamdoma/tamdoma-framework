@@ -1,5 +1,5 @@
 // Self-test suite for prune-worktree.ts, loaded through its --self-test entry.
-import { execFileSync, spawn, spawnSync } from 'child_process';
+import { runExecFileSync, runSpawn, runSpawnSync } from './child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -14,7 +14,7 @@ import { parseWorktrees } from './create-worktree';
 import { dirtOutsideBoundary, gitText, removeManagedWorktree } from './prune-worktree';
 
 function execGit(root: string, args: string[], env: NodeJS.ProcessEnv = process.env): void {
-  execFileSync('git', ['-C', root, ...args], { stdio: 'ignore', env });
+  runExecFileSync('git', ['-C', root, ...args], { stdio: 'ignore', env });
 }
 
 function writeFixtureFile(root: string, repoPath: string, content: string): void {
@@ -61,7 +61,7 @@ function createFixtureRepo(): { root: string; created: string; env: NodeJS.Proce
   );
   writeFixtureFile(root, 'issues/open/series/01-leaf/01p-leaf/implementation/plan.md', '# Leaf plan\n');
   writeFixtureFile(root, 'issues/open/series/02-sibling/02p-sibling/implementation/plan.md', '# Sibling plan\n');
-  execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  runExecFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
   execGit(root, ['config', 'user.name', 'Fixture']);
   execGit(root, ['config', 'user.email', 'fixture@example.com']);
   execGit(root, ['add', '.']);
@@ -248,7 +248,7 @@ function runPinnedDirectoryPruneSelfTest(): void {
   // A process whose cwd pins the worktree makes git deregister it yet exit nonzero on the
   // directory delete — the exact Windows failure removeManagedWorktree must converge through.
   const readyPath = path.join(fixture.root, 'pin-ready');
-  const pin = spawn(
+  const pin = runSpawn(
     process.execPath,
     ['-e', "require('fs').writeFileSync(process.argv[1], 'ready'); setTimeout(() => {}, 60000)", readyPath],
     { cwd: worktreePath, detached: true, stdio: 'ignore' }
@@ -316,7 +316,10 @@ function runFailedRemovalEntryGonePruneSelfTest(): void {
   // The real removal deregisters and deletes, but the reported status simulates the command
   // failing after its work landed — the partial-success mode retirement must converge through.
   removeManagedWorktree(fixture.root, 'sample', (execRoot, args) => {
-    const result = spawnSync('git', ['-C', execRoot, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const result = runSpawnSync('git', ['-C', execRoot, ...args], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
     return { status: 1, signal: result.signal, stdout: result.stdout, stderr: result.stderr };
   });
   assert(!fs.existsSync(worktreePath), 'expected the delegated removal to delete the worktree');

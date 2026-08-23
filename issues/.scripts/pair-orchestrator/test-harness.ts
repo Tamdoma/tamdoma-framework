@@ -1,22 +1,29 @@
 #!/usr/bin/env bun
 
+import { runExecFileSync } from '../child-process';
+import * as fs from 'fs';
+import * as path from 'path';
 import type { IssuesOrchestrator } from '../lifecycle';
 import type { DeliveredPendingStart, EndObservation, StartObservation } from './adoption-lock-policy';
-import type { AgentStatus, RefusalClass, SessionSnapshot } from './command-boundaries';
+import type { AgentStatus, CommandRequest, RefusalClass, SessionSnapshot } from './command-boundaries';
 import { OrchestratorRefusalError } from './command-boundaries';
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
+import type { StagedDeliveryCompletion } from './delivery-contract';
 import type { DispatchAttemptResult } from './delivery-context';
 import { dispatchAttempt } from './dispatch';
 import { PAIR_ORCHESTRATOR_ENTRY_PATH } from './entry-path';
 import type { PairIterationResult } from './iteration-context';
 import type { PairPane } from './pair-discovery';
+import { discoverPairs, parseSnapshotEnvelope } from './pair-discovery';
 import type { AdoptedPair, StartedDelivery, SubmittedPrompt } from './postcondition-policy';
 import { benchResumeFingerprintFromAdopted } from './postcondition-policy';
 import { normalizedPromptHead } from './prompt-templates';
-import { emptyComposerFixture } from './self-test-fixtures';
+import { emptyComposerFixture, snapshotFixture } from './self-test-fixtures';
 import type { RepositoryReconciliationRequest, WatchSourceSnapshot } from './reconciliation-contract';
 import { reconcileRepositoryOnce } from './reconciliation-scheduler';
 import type { DriveAction } from './reducer-model';
+import type { CommandResult } from './diagnostics-rendering';
+import type { TranscriptSource } from './transcript-policy';
 import { watchLifecyclePath, watchMergeDrainPath, watchSourcePaths } from './watch-sources';
 
 export function assert(condition: boolean, message: string): asserts condition {
@@ -58,6 +65,9 @@ export function createTestConnector<T extends Partial<HerdrConnector>>(overrides
     sendKeys: (): Promise<never> => unexpected('sendKeys'),
     waitForSettled: (): Promise<never> => unexpected('waitForSettled'),
     submitPrompt: (): Promise<never> => unexpected('submitPrompt'),
+    // No fixture stages residue unless it models the staged-delivery repair, so the benign default
+    // is the answer a pane with nothing staged gives.
+    completeStagedDelivery: (): Promise<StagedDeliveryCompletion> => Promise.resolve({ kind: 'no-claim' }),
     observeStart: (): Promise<never> => unexpected('observeStart'),
     observeEnd: (): Promise<never> => unexpected('observeEnd'),
     notify: (): Promise<never> => unexpected('notify')
@@ -185,6 +195,17 @@ export async function reconcileRepositoryFixtureOnce(
     connector: Pick<HerdrConnector, 'sendKeys' | 'sendText'> & Partial<HerdrConnector>;
   }
 ): Promise<PairIterationResult> {
+  const configPath = path.join(request.options.execRoot, 'issues', 'config.yaml');
+  if (!fs.existsSync(configPath)) {
+    fs.mkdirSync(path.dirname(configPath), { recursive: true });
+    fs.writeFileSync(
+      configPath,
+      'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n'
+    );
+  }
+  if (!fs.existsSync(path.join(request.options.execRoot, '.git'))) {
+    runExecFileSync('git', ['init', '-b', 'main', request.options.execRoot], { stdio: 'ignore' });
+  }
   const connector = createTestConnector({
     ...request.connector,
     ...observedDeliveryFixtureMethods(async (pane: PairPane, text: string): Promise<void> => {
@@ -306,5 +327,26 @@ export function observedDeliveryFixtureMethods(
         kind: 'ended',
         ended: { started, settledStatus: 'idle', endEvidence: { kind: 'working-settled' } }
       })
+  };
+}
+
+export function connectorTestPane(slot: 'a' | 'b'): PairPane {
+  return discoverPairs(parseSnapshotEnvelope(JSON.stringify(snapshotFixture())), 'D:\\repo', 'workspace-1')[0].slots[
+    slot
+  ];
+}
+
+export function connectorTestEffects(
+  execute: (request: CommandRequest) => Promise<CommandResult>,
+  warn: HostEffects['warn'] = (): void => undefined
+): Pick<HostEffects, 'appendText' | 'execute' | 'log' | 'warn' | 'now' | 'sleep' | 'findTranscript'> {
+  return {
+    appendText: (): Promise<void> => Promise.resolve().then(() => undefined),
+    execute,
+    log: (): void => undefined,
+    warn,
+    now: (): string => '2026-07-31T12:00:00.000Z',
+    sleep: (): Promise<void> => Promise.resolve().then(() => undefined),
+    findTranscript: (): Promise<TranscriptSource | undefined> => Promise.resolve().then(() => undefined)
   };
 }

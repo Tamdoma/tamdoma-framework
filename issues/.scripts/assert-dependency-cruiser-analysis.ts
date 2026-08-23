@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import assert from 'node:assert/strict';
-import { spawnSync } from 'child_process';
+import { runSpawnSync } from './child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -176,7 +176,7 @@ function testReportReadFailures(root: string): void {
 
 function runSubprocess(entryPath: string, args: string[], cwd: string): SubprocessResult {
   const invocation = [entryPath, ...args];
-  const result = spawnSync(process.execPath, invocation, { cwd, encoding: 'utf8' });
+  const result = runSpawnSync(process.execPath, invocation, { cwd, encoding: 'utf8' });
   return {
     operation: process.execPath,
     args: invocation,

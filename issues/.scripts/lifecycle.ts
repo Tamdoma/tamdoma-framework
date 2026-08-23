@@ -2,12 +2,18 @@
 
 import { runCliCore } from './lifecycle/cli/cli-core';
 export {
+  CHILD_MODEL_SEATS,
   ISSUE_PHASES,
-  MODEL_CLASSES,
+  MODEL_ROLES,
   MODEL_EFFORTS,
   MODEL_ROUTING_TIERS,
   ISSUE_PHASE_DEPTHS,
+  ISSUE_INSPECTOR_ROLES,
+  ISSUE_MERGE_HOLDS,
   ORCHESTRATOR_CONTEXT_POLICIES,
+  ORCHESTRATOR_HOUSE_RULE_ACTIONS,
+  RUN_STATUS_BLOCK_HOUSE_RULE_ROUTE_KINDS,
+  RUN_STATUS_BLOCK_RECOVERY_ROUTE_KINDS,
   ORCHESTRATOR_PHASE_DEPTHS,
   RUN_STATUS_BLOCK_NOTIFICATION_MAX_CODE_POINTS,
   RUN_STATUS_BLOCK_TEXT_MAX_CODE_POINTS,
@@ -21,7 +27,9 @@ export {
 } from './lifecycle/lifecycle-model';
 export type {
   ActivePairTarget,
+  ChildModelSeat,
   IssueArtifactOwnership,
+  IssueInspectorRole,
   IssuePhase,
   IssuePhaseDepth,
   IssuePhaseRead,
@@ -33,14 +41,16 @@ export type {
   IssuesGroundingPaths,
   IssuesOrchestrator,
   IssuesOrchestratorCheckpointContextThreshold,
+  IssuesOrchestratorDrill,
   IssuesOrchestratorGates,
   IssuesOrchestratorGrammar,
   IssueState,
-  IssuesOrchestratorModelClasses,
+  IssuesOrchestratorModelRoleBinding,
+  IssuesOrchestratorModelRoles,
   IssuesOrchestratorStepOverride,
   MergeCandidateEvidence,
-  ModelClass,
   ModelEffort,
+  ModelRole,
   ModelRoutingTier,
   OpenedRunStatusBlockEvent,
   OrchestratorContextPolicy,
@@ -99,11 +109,11 @@ export type {
   WorkflowRunStatusRecordKey,
   WorkflowRunStatusRecordValue
 } from './lifecycle/run-status-model';
+export { createdFor } from './lifecycle/first-add-timestamp';
 export {
   RUN_STATUS_WORKFLOW_RECORD_KEYS,
   allowedTransitions,
   branchForSlug,
-  createdFor,
   isAllowedTransition,
   legalRunStatusSuccessors,
   normalizeRepoPath,
@@ -121,6 +131,13 @@ export {
   readConfig,
   seriesDir
 } from './lifecycle/config-state-codec';
+export {
+  assertNotDrillTarget,
+  DrillTargetError,
+  isDrillTarget,
+  isDrillTargetIfPresent,
+  isMergeHeldTarget
+} from './lifecycle/drill-marker';
 export type { ManagedWorktree, PhysicalArtifact, WorktreePorcelainEntry } from './lifecycle/config-state-codec';
 export {
   artifactRootRepoPath,
@@ -131,13 +148,22 @@ export {
   createSeriesState,
   discoverSeriesStates,
   findSeriesLeavesByPhase,
+  findSeriesLeavesByPhaseResult,
   isSeriesContainerRetirementEligible,
+  reportSeriesInconsistencies,
+  refuseSeriesInconsistency,
   parseWorktreePorcelain,
   readIssuePhase,
   readSeriesLeafPhase,
+  resolveSeriesLeafArtifactResult,
   resolveControlRoot,
-  writeIssuePhase
+  writeIssueMergeHold,
+  writeIssuePhase,
+  writeIssuePosture,
+  writeSeriesLeafMergeHold,
+  writeSeriesLeafPosture
 } from './lifecycle/repository-discovery';
+export { writeIssueDependencies } from './lifecycle/issue-state-fields-store';
 export type {
   CommitContainmentRequest,
   CommitContainmentResult,
@@ -148,9 +174,18 @@ export {
   RUN_STATUS_HOOK_STAGE_ENV,
   RUN_STATUS_HOOK_TAG_ENV,
   RUN_STATUS_LOCK_RETRY_MS,
-  resolveSlug
+  resolveSlug,
+  runStatusBlockedLedger
 } from './lifecycle/run-status-boundaries';
-export { judgeRunStatus, readActivePairTargetRunStatus, readRunStatus } from './lifecycle/run-status-store';
+export { reduceRunStatusBlockLedger } from './lifecycle/run-status-verdict';
+export { resolveBootstrapIdentity } from './lifecycle/bootstrap-identity';
+export type { BootstrapIdentity } from './lifecycle/bootstrap-identity';
+export {
+  createVersionedRunStatus,
+  judgeRunStatus,
+  readActivePairTargetRunStatus,
+  readRunStatus
+} from './lifecycle/run-status-store';
 export {
   classifyCommitContainment,
   pauseForRunStatusHook,
@@ -215,9 +250,52 @@ export {
 export type { ArtifactBudgetMeasurement, ArtifactBudgetOutcome } from './lifecycle/artifact-budget';
 export { checkArtifactBudgets } from './lifecycle/artifact-budget-store';
 export type { ArtifactBudgetReport } from './lifecycle/artifact-budget-store';
-export type { TokenLedgerRow } from './lifecycle/token-ledger-model';
-export { TOKEN_LEDGER_FILE_NAME } from './lifecycle/token-ledger-model';
-export { TOKEN_LEDGER_HEADER, parseTokenLedgerDocument, renderTokenLedgerRow } from './lifecycle/token-ledger-codec';
+export {
+  ALIGNMENT_FILE_NAME,
+  AlignmentError,
+  alignmentUnansweredRowIds,
+  alignmentVerdict,
+  deriveAlignmentRoundVerdict,
+  parseAlignment,
+  parseAlignmentAgainstPositions
+} from './lifecycle/alignment-codec';
+export type { AlignmentRoundDerivation, AlignmentRoundVerdict, AlignmentVerdict } from './lifecycle/alignment-codec';
+export { parseDecisionTable } from './lifecycle/decision-table-codec';
+export type {
+  TokenLedgerChildRow,
+  TokenLedgerDispatchOutcome,
+  TokenLedgerEntry,
+  TokenLedgerJudgmentChildRow,
+  TokenLedgerPacketChildRow,
+  TokenLedgerRead,
+  TokenLedgerRow
+} from './lifecycle/token-ledger-model';
+export {
+  TOKEN_LEDGER_BUDGET_REASON_PREFIX,
+  TOKEN_LEDGER_FILE_NAME,
+  TOKEN_LEDGER_JUDGMENT_CHILD_STEPS,
+  TOKEN_LEDGER_PROTOCOLS,
+  isTokenLedgerBudgetReason,
+  isTokenLedgerChildRow,
+  isTokenLedgerJudgmentChildRow,
+  isTokenLedgerPacketChildRow,
+  tokenLedgerDispatchRows,
+  tokenLedgerProtocolFor
+} from './lifecycle/token-ledger-model';
+export { reportExecutionPackets } from './lifecycle/execution-packet-store';
+export {
+  TOKEN_LEDGER_HEADER,
+  parseTokenLedgerDocument,
+  readTokenLedgerDocument,
+  renderTokenLedgerRow,
+  tokenLedgerHeader
+} from './lifecycle/token-ledger-codec';
+export {
+  appendTokenLedgerDispatchRow,
+  readTargetLedgerArtifacts,
+  rollUpTokenLedger
+} from './lifecycle/token-ledger-store';
+export type { TargetLedgerArtifacts } from './lifecycle/token-ledger-store';
 export {
   configuredImplementationRebuttalGate,
   workflowRunStatusRecordOwner,
@@ -227,40 +305,64 @@ export {
 export type { WorkflowRunStatusRecordOwner } from './lifecycle/run-status-transitions';
 export { openRunStatusBlock, writeRunStatusMergeVerdict } from './lifecycle/run-status-blocks';
 export {
-  advanceSeriesLeafForApproval,
   isOwnedIssueArtifactPath,
   ISSUE_MASTER_SETTINGS_ENTRIES,
   IssueMasterSettingsError,
   listActivePairTargets,
+  listPairTargetsResult,
   listPairTargets,
   listManagedWorktrees,
+  preflightRunStatusBlock,
   resolveIssueArtifactOwnership,
   resolveManagedWorktree,
   resolveRunStatusBlock,
   transitionSeriesLeaf
 } from './lifecycle/lifecycle-repository';
-export type { IssueMasterSettingsStamp } from './lifecycle/lifecycle-repository';
-export {
-  CROSS_VENDOR_GUARDED_KEYS,
-  MECHANICAL_STEP_KEYS,
-  MECHANICAL_STEP_REMITS,
-  maxModelClass,
-  mechanicalStepRemit,
-  modelClassRank,
-  resolveModelClass,
-  routesModelClass
-} from './lifecycle/model-class-policy';
-export type { ModelClassSource, ResolvedModelClass } from './lifecycle/model-class-policy';
-export {
-  MODEL_CLASS_RISK_FEATURES,
-  classifyModelClassRisk,
-  modelClassRiskFeatures
-} from './lifecycle/model-risk-classifier';
+export type { IssueMasterSettingsStamp, PairTargetDiscoveryResult } from './lifecycle/lifecycle-repository';
 export type {
-  ModelClassPromotion,
-  ModelClassRiskFeature,
-  ModelClassRiskSignals
+  ResolveSeriesLeafArtifactResult,
+  SeriesInconsistency,
+  SeriesInconsistencyKind,
+  SeriesLeafDiscoveryResult,
+  SeriesPhysicalValidationResult
+} from './lifecycle/repository-discovery';
+export {
+  IMPLEMENTER_STEP_KEYS,
+  IMPLEMENTER_STEP_REMITS,
+  MODEL_ROLE_DEFAULT_EFFORT,
+  implementerStepRemit,
+  maxModelEffort,
+  maxModelRole,
+  modelEffortRank,
+  modelRoleRank,
+  resolveModelRole,
+  routesModelRole,
+  routesResolvedModelRole
+} from './lifecycle/model-role-policy';
+export type { ModelEffortSource, ModelRoleSource, ResolvedModelRole } from './lifecycle/model-role-policy';
+export {
+  MODEL_ROLE_RISK_FEATURES,
+  classifyModelRoleRisk,
+  modelRoleRiskFeatures
 } from './lifecycle/model-risk-classifier';
+export type { ModelRolePromotion, ModelRoleRiskFeature, ModelRoleRiskSignals } from './lifecycle/model-risk-classifier';
+export {
+  MODEL_RISK_RESPONSE_KINDS,
+  MODEL_ROLE_FAILURE_CAUSES,
+  classifyModelRiskResponse
+} from './lifecycle/model-risk-response';
+export type {
+  ModelRiskResponse,
+  ModelRiskResponseKind,
+  ModelRiskResponseSignals,
+  ModelRoleFailureCause
+} from './lifecycle/model-risk-response';
+export { resolveIssueInspectorRole } from './lifecycle/creation-gate-policy';
+export {
+  BroadcastTargetError,
+  assertLifecycleBroadcastTargetAllowed,
+  parseLifecycleBroadcastTarget
+} from './lifecycle/broadcast-boundary';
 export { auditLiveSeries } from './lifecycle/repository-audit';
 export { stampIssueMasterSettings } from './lifecycle/issue-master-settings';
 

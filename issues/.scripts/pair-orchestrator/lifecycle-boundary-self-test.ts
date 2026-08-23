@@ -4,19 +4,20 @@ import type { IssuePhase } from '../lifecycle';
 import { RUN_STATUS_PROTOCOL, RUN_STATUS_PROTOCOL_V3 } from '../lifecycle';
 import type { CommandRequest, RefusalClass } from './command-boundaries';
 import { CommandExecutionError, OrchestratorRefusalError } from './command-boundaries';
-import type { ArtifactAction } from './diagnostics-boundaries';
+import type { ArtifactAction, LifecycleFailureClass } from './diagnostics-boundaries';
 import { classifyLifecycleFailure } from './diagnostics-boundaries';
 import type { CommandResult } from './diagnostics-rendering';
 import { isNonCurrentStatusRead, parseLifecycleStatusJson } from './lifecycle-boundary-codec';
 import type { VersionedParsedRunStatus } from './lifecycle-boundary-model';
 import {
   parseLifecyclePairTargetsJson,
+  parseLifecycleBootstrapJson,
   parseLifecyclePhaseJson,
   parseLifecycleResolveJson
 } from './lifecycle-boundary-model';
 import type { DiscoveredPair } from './pair-discovery';
 import type { ArtifactState } from './reducer-model';
-import { openedBlockFixture, targetFixture } from './self-test-fixtures';
+import { openedBlockFixture, resolvedBlockFixture, targetFixture } from './self-test-fixtures';
 import { bindTarget } from './session-lock';
 import { assertStatusReadBoundarySelfTests } from './status-boundary-self-test';
 import { assert, assertRejects, assertThrows } from './test-harness';
@@ -25,6 +26,20 @@ function runLifecycleTargetBoundarySelfTests(): void {
   const target = targetFixture('I-ready');
   assert(parseLifecycleResolveJson(JSON.stringify(target)).target === 'series', 'expected series resolve parser');
   assert(parseLifecyclePhaseJson(JSON.stringify(target)).phase === 'I-ready', 'expected phase parser');
+  assert(
+    parseLifecycleBootstrapJson(JSON.stringify({ kind: 'lifecycle', ref: target })).kind === 'lifecycle' &&
+      parseLifecycleBootstrapJson(
+        JSON.stringify({ kind: 'seed-only', slug: 'sample', seedPath: 'issues/open/sample.md' })
+      ).kind === 'seed-only',
+    'expected exact bootstrap identity arms to parse'
+  );
+  assertThrows(
+    () =>
+      parseLifecycleBootstrapJson(
+        JSON.stringify({ kind: 'seed-only', slug: 'sample', seedPath: 'issues/open/sample.md', extra: true })
+      ),
+    'unexpected key'
+  );
   const pairTargets = parseLifecyclePairTargetsJson(
     JSON.stringify([
       {
@@ -119,7 +134,7 @@ function runLifecycleStatusReadSelfTests(): void {
   );
 }
 
-function runCurrentLifecycleStatusReadSelfTests(): void {
+function runCurrentLifecycleV2StatusReadSelfTest(): void {
   const present = parseLifecycleStatusJson(
     JSON.stringify({
       slug: 'sample',
@@ -143,6 +158,9 @@ function runCurrentLifecycleStatusReadSelfTests(): void {
       present.status.records['implementation.execute'] === 'complete',
     'expected versioned lifecycle status parsing'
   );
+}
+
+function runCurrentLifecycleV3StatusReadSelfTest(): void {
   const currentV3 = parseLifecycleStatusJson(
     JSON.stringify({
       slug: 'sample',
@@ -169,6 +187,108 @@ function runCurrentLifecycleStatusReadSelfTests(): void {
       currentV3.status.blocked.unresolved[0]?.block_id === 'block-1',
     'expected current v3 lifecycle status parsing'
   );
+}
+
+function runFutureCurrentLifecycleStatusReadSelfTest(): void {
+  // The CLI is the currency gatekeeper: a present read carrying a completion-records version newer
+  // than this consumer's constants must still parse, or every protocol bump kills the watchdog and
+  // driver until redeploy.
+  const futureCurrent = parseLifecycleStatusJson(
+    JSON.stringify({
+      slug: 'sample',
+      phase: 'P-synth',
+      runStatusFilePath: 'issues/open/sample/run-status.yaml',
+      statusState: 'present',
+      status: {
+        next_step: 'unified.rebuttal.a',
+        protocol: 'completion-records/v6',
+        records: { 'unified.position.a': 'complete', 'unified.position.b': 'complete' }
+      },
+      terminalSentence: 'Next step: Run consult-issue to write the rebuttal.'
+    })
+  );
+  assert(
+    !isNonCurrentStatusRead(futureCurrent) &&
+      futureCurrent.statusState === 'present' &&
+      futureCurrent.status.kind === 'versioned-v2' &&
+      futureCurrent.status.protocol === 'completion-records/v6' &&
+      futureCurrent.status.records['unified.position.a'] === 'complete',
+    'expected a newer completion-records version in a present read to parse as current'
+  );
+}
+
+function runHouseRuleDebtLifecycleStatusReadSelfTest(): void {
+  // The v6 blocked-ledger vocabulary (`pre-existing-quality-failure` routes resolved as
+  // `house-rule-debt`) is written by the lifecycle CLI; the boundary must accept it, or one such
+  // ledger kills the watchdog and driver until redeploy.
+  const houseRuleDebt = parseLifecycleStatusJson(
+    JSON.stringify({
+      slug: 'sample',
+      phase: 'I-ready',
+      runStatusFilePath: 'issues/open/sample/run-status.yaml',
+      statusState: 'present',
+      status: {
+        next_step: 'implementation.execute',
+        protocol: 'completion-records/v6',
+        records: {
+          blocked: {
+            events: [
+              openedBlockFixture('block-debt', { kind: 'pre-existing-quality-failure' }, 'implementation.execute', 'b'),
+              resolvedBlockFixture('block-debt', 'implementation.execute', 'house-rule-debt', 'b')
+            ]
+          }
+        }
+      },
+      terminalSentence: 'Next step: Run implement-issue to execute the implementation plan.'
+    })
+  );
+  assert(
+    !isNonCurrentStatusRead(houseRuleDebt) &&
+      houseRuleDebt.statusState === 'present' &&
+      houseRuleDebt.status.kind === 'versioned-v3' &&
+      houseRuleDebt.status.blocked.unresolved.length === 0 &&
+      houseRuleDebt.status.blocked.resolutions.get('block-debt')?.resolution_action === 'house-rule-debt',
+    'expected a house-rule-debt resolved block ledger to parse as current'
+  );
+}
+
+function runCurrentLifecycleStatusProtocolRefusalSelfTests(): void {
+  assertThrows(
+    () =>
+      parseLifecycleStatusJson(
+        JSON.stringify({
+          slug: 'sample',
+          phase: 'C-ready',
+          runStatusFilePath: 'issues/open/sample/run-status.yaml',
+          statusState: 'present',
+          status: { next_step: 'check.review', protocol: 'completion-records/v1', records: {} },
+          terminalSentence: 'Next step: Run check-issue to review the implementation.'
+        })
+      ),
+    'expected completion-records/v2 or a later completion-records version'
+  );
+  assertThrows(
+    () =>
+      parseLifecycleStatusJson(
+        JSON.stringify({
+          slug: 'sample',
+          phase: 'C-ready',
+          runStatusFilePath: 'issues/open/sample/run-status.yaml',
+          statusState: 'present',
+          status: { next_step: 'check.review', protocol: 'not-completion-records/v2', records: {} },
+          terminalSentence: 'Next step: Run check-issue to review the implementation.'
+        })
+      ),
+    'expected completion-records/v2 or a later completion-records version'
+  );
+}
+
+function runCurrentLifecycleStatusReadSelfTests(): void {
+  runCurrentLifecycleV2StatusReadSelfTest();
+  runCurrentLifecycleV3StatusReadSelfTest();
+  runFutureCurrentLifecycleStatusReadSelfTest();
+  runHouseRuleDebtLifecycleStatusReadSelfTest();
+  runCurrentLifecycleStatusProtocolRefusalSelfTests();
 }
 
 function runLifecycleV2StatusRefusalSelfTests(): void {
@@ -295,6 +415,48 @@ function runNonCurrentLifecycleStatusSelfTests(): void {
   );
 }
 
+function assertBootstrapFailureClasses(request: CommandRequest): void {
+  const bootstrapRequest = { ...request, args: ['lifecycle.ts', 'resolve-bootstrap', 'sample'] };
+  const classify = (stderr: string): LifecycleFailureClass =>
+    classifyLifecycleFailure(new CommandExecutionError(bootstrapRequest, 'nonzero-exit', 1, '', stderr, 'failed'));
+  assert(
+    classify('Expected sample at x or as a leaf in y') === 'no-binding' &&
+      classify('Expected exactly one candidate for sample, got 2') === 'ambiguous-binding' &&
+      classify('Series root sample is a consult container, not a pair target') === 'series-root',
+    'expected bootstrap resolution to preserve lifecycle binding classifications'
+  );
+}
+
+async function assertSeriesRootRefusal(resolveRequest: CommandRequest): Promise<void> {
+  const seriesRootFailure = new CommandExecutionError(
+    resolveRequest,
+    'nonzero-exit',
+    1,
+    '',
+    'Series root sample is a consult container, not a pair target',
+    'failed'
+  );
+  assert(classifyLifecycleFailure(seriesRootFailure) === 'series-root', 'expected series root classification');
+  await assertRejects(async (): Promise<void> => {
+    try {
+      await bindTarget('D:\\repo', 'sample', {
+        execute: (): Promise<CommandResult> =>
+          Promise.resolve().then(() => {
+            throw seriesRootFailure;
+          })
+      });
+    } catch (error) {
+      assert(
+        error instanceof OrchestratorRefusalError &&
+          error.reason === 'series-root-tab' &&
+          error.commandFailure === seriesRootFailure,
+        'expected series-root refusal to retain its typed command failure'
+      );
+      throw error;
+    }
+  }, 'names a series root consult container');
+}
+
 async function runLifecycleFailureSelfTests(covered: Set<RefusalClass>): Promise<void> {
   const request: CommandRequest = {
     command: 'bun',
@@ -336,6 +498,7 @@ async function runLifecycleFailureSelfTests(covered: Set<RefusalClass>): Promise
     ) === 'ambiguous-binding',
     'expected ambiguous binding classification'
   );
+  assertBootstrapFailureClasses(request);
   const noBindingFailure = new CommandExecutionError(
     resolveRequest,
     'nonzero-exit',
@@ -360,8 +523,10 @@ async function runLifecycleFailureSelfTests(covered: Set<RefusalClass>): Promise
       throw error;
     }
   }, 'No lifecycle target matches tab label');
+  await assertSeriesRootRefusal(resolveRequest);
   covered.add('no-binding');
   covered.add('ambiguous-binding');
+  covered.add('series-root-tab');
 }
 
 export async function runLifecycleBoundarySelfTests(covered: Set<RefusalClass>): Promise<void> {

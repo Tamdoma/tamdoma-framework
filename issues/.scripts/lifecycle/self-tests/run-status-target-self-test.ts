@@ -3,22 +3,23 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type { ActivePairTarget } from '../lifecycle-model';
-import { RUN_STATUS_PROTOCOL } from '../lifecycle-model';
+import { RUN_STATUS_PROTOCOL, RUN_STATUS_PROTOCOL_V6 } from '../lifecycle-model';
+import { parseSlotFindings } from '../../check-overlap/check-overlap';
 import type { PresentRunStatusRead } from '../run-status-model';
 import { RUN_STATUS_SENTENCES } from '../run-status-model';
-import { normalizeAbsolutePath, parseSeriesState, readConfig } from '../config-state-codec';
-import { assert, createIssueState, resolveControlRoot, writeIssuePhase } from '../repository-discovery';
-import { readActivePairTargetRunStatus, readRunStatusByTargetRequest } from '../run-status-store';
+import { parseIssueState, parseSeriesState } from '../config-state-codec';
+import { parseTokenLedgerDocument } from '../token-ledger-codec';
+import { isTokenLedgerQualityRow, type TokenLedgerQualityRow } from '../token-ledger-model';
+import { assert, createIssueState, readSeriesLeafPhase, writeIssuePhase } from '../repository-discovery';
+import type { RunStatusLocator } from '../repository-discovery';
+import { readActivePairTargetRunStatus, readRunStatus, readRunStatusByTargetRequest } from '../run-status-store';
 import { asPresentRunStatusRead } from '../merge-status-reconciliation';
-import { execGit } from '../run-status-blocks';
+import { commitCheckpoint, execGit, writeRunStatusMergeVerdict } from '../run-status-blocks';
+import { transitionSeriesLeaf } from '../lifecycle-repository';
+import type { FixtureRepo, FixtureRepoFactory } from '../self-test-support';
+import { assertThrows, execGitText, writeFixtureFile } from '../self-test-support';
 import {
-  advanceSeriesLeafForApprovalRoot,
-  resolveManagedWorktree,
-  transitionSeriesLeaf
-} from '../lifecycle-repository';
-import type { FixtureRepoFactory } from '../self-test-support';
-import { addUntrackedSeriesSibling, assertThrows, execGitText } from '../self-test-support';
-import {
+  assertVersionedStatus,
   createSeriesFixture,
   runCommitContainmentSelfTests,
   runRunStatusPathSelfTests,
@@ -45,6 +46,7 @@ import { runRunStatusMigrationAllSelfTests, runRunStatusMigrationSelfTests } fro
 import { runMergeReconciliationSelfTests } from './merge-reconciliation-self-test';
 import { runRunStatusRecordCliSelfTests } from './run-status-record-cli-self-test';
 import { runRunStatusVerdictSelfTests } from './run-status-verdict-self-test';
+import { writeRunStatusNextStep, writeRunStatusRecord } from '../run-status-transitions';
 
 export function runRunStatusWorktreeCliSelfTests(createFixture: FixtureRepoFactory): void {
   const fixture = createFixture();
@@ -232,6 +234,242 @@ export function runRunStatusSeriesCollisionSelfTests(createFixture: FixtureRepoF
   );
 }
 
+const DISJOINT_REVIEW_PLAN = `# Implementation Plan
+
+## Review Addendum
+
+### Review - A
+
+#### Fix Checklist
+- [x] \`src/one.ts\` mishandles the empty case
+
+### Review - B
+
+#### Fix Checklist
+- [x] \`src/two.ts\` leaks the handle
+- [x] \`src/three.ts\` skips cleanup
+- [x] \`src/four.ts\` writes stale state
+`;
+
+function writeMergeReadyVerdicts(fixture: FixtureRepo, locator: RunStatusLocator): void {
+  for (const slot of ['a', 'b'] as const)
+    writeRunStatusMergeVerdict({ execRoot: fixture.root, locator, slot, verdict: 'merge-ready' });
+}
+
+function readOverlapQualityRows(fixture: FixtureRepo, targetPath: string): TokenLedgerQualityRow[] {
+  return parseTokenLedgerDocument(
+    fs.readFileSync(path.join(fixture.root, targetPath, 'token-ledger.yaml'), 'utf8'),
+    'token-ledger.yaml'
+  ).rows.filter(isTokenLedgerQualityRow);
+}
+
+interface TargetCheckpointExpectation {
+  base: string;
+  requiredPaths: readonly string[];
+  isTargetPath: (repoPath: string) => boolean;
+  description: string;
+}
+
+function assertTargetCheckpoint(fixture: FixtureRepo, expectation: TargetCheckpointExpectation): void {
+  assert(
+    execGitText(fixture.root, ['rev-list', '--first-parent', '--count', `${expectation.base}..HEAD`]) === '1',
+    `expected exactly one ${expectation.description} checkpoint commit`
+  );
+  const changedPaths = execGitText(fixture.root, ['diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD']).split(
+    '\n'
+  );
+  assert(
+    expectation.requiredPaths.every((requiredPath) => changedPaths.includes(requiredPath)),
+    `expected ${expectation.description} checkpoint paths ${JSON.stringify(expectation.requiredPaths)}, got ${JSON.stringify(
+      changedPaths
+    )}`
+  );
+  assert(
+    changedPaths.every(expectation.isTargetPath),
+    `expected ${expectation.description} checkpoint to exclude unrelated paths, got ${JSON.stringify(changedPaths)}`
+  );
+}
+
+function completeOverlapRepair(fixture: FixtureRepo, slug: string): void {
+  writeRunStatusRecord({
+    execRoot: fixture.root,
+    locator: { target: 'shorthand', slug },
+    recordKey: 'repair.execute',
+    recordValue: 'complete',
+    nextStep: 'check.review'
+  });
+}
+
+function prepareStandaloneOverlap(fixture: FixtureRepo, slug: string): void {
+  writeFixtureFile(
+    fixture.root,
+    `issues/open/${slug}/state.yaml`,
+    `slug: ${slug}\nphase: I-ready\ncreated: '${fixture.created}'\ninspector_2: implementer\nmerge_hold: yes\n`
+  );
+  writeFixtureFile(fixture.root, `issues/open/${slug}/implementation/plan.md`, DISJOINT_REVIEW_PLAN);
+  writeRunStatusNextStep({ execRoot: fixture.root, locator: { target: 'shorthand', slug }, nextStep: 'check.review' });
+  writeIssuePhase(fixture.root, slug, 'C-ready');
+  commitCheckpoint(fixture.root, [`issues/open/${slug}`], 'prepare overlap-route fixture');
+  execGit(fixture.root, ['branch', `worktree-${slug}`, 'HEAD']);
+}
+
+function assertStandalonePosture(fixture: FixtureRepo, slug: string): void {
+  const state = parseIssueState(fs.readFileSync(path.join(fixture.root, 'issues/open', slug, 'state.yaml'), 'utf8'));
+  assert(state.inspector_2 === 'implementer', 'expected standalone overlap routing to preserve inspector posture');
+  assert(state.merge_hold === 'yes', 'expected standalone overlap routing to preserve merge hold');
+}
+
+// U2: a settled dual merge-ready cycle releases whatever the estimator measured. The two inspectors'
+// findings here are wholly disjoint — the worst reading the estimator has — and the cycle still
+// advances, recording the measurement as one advisory quality row instead of routing to repair.
+function runDisjointOverlapReleaseSelfTest(fixture: FixtureRepo): void {
+  const slug = 'overlap-release';
+  const locator = { target: 'shorthand' as const, slug };
+  prepareStandaloneOverlap(fixture, slug);
+  const releaseBase = execGitText(fixture.root, ['rev-parse', 'HEAD']);
+  writeMergeReadyVerdicts(fixture, locator);
+  const released = asPresentRunStatusRead(readRunStatus(fixture.root, slug));
+  assert(
+    released.phase === 'D-merge' && released.status.next_step === 'merge.park',
+    'expected a disjoint settled cycle to advance rather than route to repair'
+  );
+  assertVersionedStatus(released.status, 'merge.park', {}, { a: 'merge-ready', b: 'merge-ready' });
+  assertStandalonePosture(fixture, slug);
+  const quality = readOverlapQualityRows(fixture, `issues/open/${slug}`);
+  assert(
+    quality.length === 1 &&
+      quality[0].verdict === 'insufficient' &&
+      quality[0].slotFindings.a === 1 &&
+      quality[0].slotFindings.b === 3 &&
+      quality[0].matched === 0 &&
+      quality[0].found === 4 &&
+      quality[0].estimatedRemaining === null,
+    `expected exactly one advisory overlap quality row, got ${JSON.stringify(quality)}`
+  );
+  assertTargetCheckpoint(fixture, {
+    base: releaseBase,
+    requiredPaths: [
+      `issues/open/${slug}/state.yaml`,
+      `issues/open/${slug}/run-status.yaml`,
+      `issues/open/${slug}/token-ledger.yaml`
+    ],
+    isTargetPath: (repoPath) => repoPath.startsWith(`issues/open/${slug}/`),
+    description: 'disjoint-overlap release'
+  });
+}
+
+// The verify pass on pooled findings: an open finding still routes the cycle to `repair.execute`
+// carrying the union of both slots' Fix Checklists, and the repair-completion record clears both
+// merge verdicts so the targeted recheck re-opens. Nothing about the estimator's reading changes
+// either half of that.
+function runUnionRepairRecheckSelfTest(fixture: FixtureRepo): void {
+  const slug = 'overlap-union';
+  const locator = { target: 'shorthand' as const, slug };
+  prepareStandaloneOverlap(fixture, slug);
+  writeRunStatusMergeVerdict({ execRoot: fixture.root, locator, slot: 'a', verdict: 'merge-ready' });
+  writeRunStatusMergeVerdict({ execRoot: fixture.root, locator, slot: 'b', verdict: 'not-yet-merge-ready' });
+  const routed = asPresentRunStatusRead(readRunStatus(fixture.root, slug));
+  assert(
+    routed.phase === 'C-ready' && routed.status.next_step === 'repair.execute',
+    'expected an open finding to route the settled cycle to repair'
+  );
+  assertVersionedStatus(routed.status, 'repair.execute', {}, { a: 'merge-ready', b: 'not-yet-merge-ready' });
+  const plan = fs.readFileSync(path.join(fixture.root, 'issues/open', slug, 'implementation/plan.md'), 'utf8');
+  const union = [...parseSlotFindings(plan, 'a'), ...parseSlotFindings(plan, 'b')];
+  const quality = readOverlapQualityRows(fixture, `issues/open/${slug}`);
+  assert(
+    quality.length === 1 && quality[0].found === union.length && union.length === 4,
+    `expected the repair-bound cycle to carry both slots' findings, got ${JSON.stringify(quality)}`
+  );
+  completeOverlapRepair(fixture, slug);
+  const recheck = asPresentRunStatusRead(readRunStatus(fixture.root, slug));
+  assertVersionedStatus(recheck.status, 'check.review', { 'repair.execute': 'complete' });
+  assert(
+    recheck.phase === 'C-ready' && recheck.status.merge_verdicts === undefined,
+    'expected the repair-completion record to clear both merge verdicts and re-open the recheck'
+  );
+}
+
+// Files written before U2 carry `check.overlap: insufficient`. Nothing writes it any more, and the
+// codec must still read one rather than answer malformed.
+function runHistoricalOverlapRecordSelfTest(fixture: FixtureRepo): void {
+  const slug = 'overlap-historical';
+  writeFixtureFile(
+    fixture.root,
+    `issues/open/${slug}/state.yaml`,
+    `slug: ${slug}\nphase: C-fix\ncreated: '${fixture.created}'\n`
+  );
+  writeFixtureFile(
+    fixture.root,
+    `issues/open/${slug}/run-status.yaml`,
+    `protocol: ${RUN_STATUS_PROTOCOL_V6}\nnext_step: repair.execute\nrecords:\n  check.overlap: insufficient\n`
+  );
+  const historical = asPresentRunStatusRead(readRunStatus(fixture.root, slug));
+  assert(
+    historical.status.records['check.overlap'] === 'insufficient',
+    'expected a pre-U2 run status carrying the retired overlap record to keep parsing'
+  );
+}
+
+function prepareSeriesOverlap(fixture: FixtureRepo, series: string, leaf: string): void {
+  createSeriesFixture({ root: fixture.root, series, leaf, created: fixture.created });
+  writeFixtureFile(
+    fixture.root,
+    `issues/open/${series}/state.yaml`,
+    `series: ${series}\ncreated: '${fixture.created}'\nleaves:\n  ${leaf}: { phase: P-draft, created: '${fixture.created}', inspector_2: judge, merge_hold: no }\n`
+  );
+  writeFixtureFile(
+    fixture.root,
+    `issues/open/${series}/01-${leaf}/01p-${leaf}/implementation/plan.md`,
+    DISJOINT_REVIEW_PLAN
+  );
+  execGit(fixture.root, ['add', '.']);
+  execGit(fixture.root, ['commit', '-m', 'add overlap series fixture'], {
+    ...process.env,
+    GIT_AUTHOR_DATE: fixture.created,
+    GIT_COMMITTER_DATE: fixture.created
+  });
+  advanceSeriesLeafToReady({ root: fixture.root, config: fixture.config, series, leaf });
+  runCliCore(['status-write', 'series', series, leaf, 'check.review'], fixture.root, () => undefined);
+  transitionSeriesLeaf(fixture.root, fixture.config, series, leaf, 'C-ready');
+  execGit(fixture.root, ['branch', `worktree-${leaf}`, 'HEAD']);
+}
+
+function runSeriesOverlapSelfTest(fixture: FixtureRepo): void {
+  const series = 'overlap-series';
+  const leaf = 'route';
+  prepareSeriesOverlap(fixture, series, leaf);
+  const releaseBase = execGitText(fixture.root, ['rev-parse', 'HEAD']);
+  writeMergeReadyVerdicts(fixture, { target: 'series', series, leaf });
+  assert(
+    readSeriesLeafPhase(fixture.root, series, leaf).phase === 'D-merge',
+    'expected a disjoint series cycle to advance rather than route to repair'
+  );
+  const status = asPresentRunStatusRead(
+    readRunStatusByTargetRequest({ execRoot: fixture.root, locator: { target: 'series', series, leaf } }, false)
+  );
+  assertVersionedStatus(status.status, 'merge.park', {}, { a: 'merge-ready', b: 'merge-ready' });
+  const state = parseSeriesState(fs.readFileSync(path.join(fixture.root, 'issues/open', series, 'state.yaml'), 'utf8'));
+  assert(state.leaves[leaf].inspector_2 === 'judge', 'expected series overlap release to preserve inspector posture');
+  assert(state.leaves[leaf].merge_hold === 'no', 'expected series overlap release to preserve merge hold');
+  assert(
+    readOverlapQualityRows(fixture, `issues/open/${series}/01-${leaf}/01p-${leaf}`).length === 1,
+    'expected the series overlap cycle to append one quality row'
+  );
+  assertTargetCheckpoint(fixture, {
+    base: releaseBase,
+    requiredPaths: [
+      `issues/open/${series}/state.yaml`,
+      `issues/open/${series}/01-${leaf}/01p-${leaf}/run-status.yaml`,
+      `issues/open/${series}/01-${leaf}/01p-${leaf}/token-ledger.yaml`
+    ],
+    isTargetPath: (repoPath) =>
+      repoPath === `issues/open/${series}/state.yaml` ||
+      repoPath.startsWith(`issues/open/${series}/01-${leaf}/01p-${leaf}/`),
+    description: 'series disjoint-overlap release'
+  });
+}
+
 export function runRunStatusSelfTests(createFixture: FixtureRepoFactory): void {
   const recordFixture = createFixture();
   runRunStatusSentenceSelfTests();
@@ -244,6 +482,10 @@ export function runRunStatusSelfTests(createFixture: FixtureRepoFactory): void {
   runRunStatusRecordCliSelfTests(recordFixture);
   runRunStatusRefreshRetrySelfTests(recordFixture);
   runRunStatusInvalidationSelfTests(recordFixture);
+  runDisjointOverlapReleaseSelfTest(recordFixture);
+  runUnionRepairRecheckSelfTest(recordFixture);
+  runHistoricalOverlapRecordSelfTest(recordFixture);
+  runSeriesOverlapSelfTest(createFixture());
   runRunStatusVerdictSelfTests(recordFixture);
   runRunStatusWorktreeCliSelfTests(createFixture);
   runRunStatusQualifiedTargetSelfTests(createFixture);
@@ -271,104 +513,14 @@ export function runRunStatusSelfTests(createFixture: FixtureRepoFactory): void {
 }
 
 export function runApprovalSelfTests(createFixture: FixtureRepoFactory): void {
-  runRootApprovalSelfTests(createFixture);
-  runManagedWorktreeApprovalSelfTests(createFixture);
-}
-
-function runRootApprovalSelfTests(createFixture: FixtureRepoFactory): void {
-  const rootApprovalFixture = createFixture();
-  transitionSeriesLeaf(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'sample', 'C-ready');
-  addUntrackedSeriesSibling(rootApprovalFixture.root, rootApprovalFixture.created);
-  advanceSeriesLeafForApprovalRoot(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'sample', 'D-merge');
-  advanceSeriesLeafForApprovalRoot(rootApprovalFixture.root, rootApprovalFixture.config, 'series', 'sample', 'D-merge');
-  const rootApprovalStatePath = path.join(rootApprovalFixture.root, 'issues', 'open', 'series', 'state.yaml');
-  const approvalWritten = parseSeriesState(
-    fs.readFileSync(rootApprovalStatePath, 'utf8'),
-    'issues/open/series/state.yaml'
-  );
-  assert(approvalWritten.leaves.sample.phase === 'D-merge', 'expected approved advance to write D-merge');
+  const fixture = createFixture();
+  const before = readSeriesLeafPhase(fixture.root, 'series', 'sample').phase;
   assertThrows(
-    () =>
-      advanceSeriesLeafForApprovalRoot(
-        rootApprovalFixture.root,
-        rootApprovalFixture.config,
-        'series',
-        'folder',
-        'D-merge'
-      ),
-    'Illegal series transition'
-  );
-  assertThrows(
-    () =>
-      advanceSeriesLeafForApprovalRoot(
-        rootApprovalFixture.root,
-        rootApprovalFixture.config,
-        'series',
-        'sample',
-        'C-ready'
-      ),
-    'Illegal series transition'
-  );
-}
-
-function runManagedWorktreeApprovalSelfTests(createFixture: FixtureRepoFactory): void {
-  const publicApprovalFixture = createFixture();
-  execGit(publicApprovalFixture.root, ['worktree', 'add', '-b', 'worktree-sample', 'issues/worktrees/sample', 'HEAD']);
-  assert(
-    normalizeAbsolutePath(resolveControlRoot(publicApprovalFixture.root, publicApprovalFixture.config)) ===
-      normalizeAbsolutePath(publicApprovalFixture.root),
-    'expected control root to resolve from primary checkout'
-  );
-  const publicApprovalWorktree = resolveManagedWorktree(
-    publicApprovalFixture.root,
-    publicApprovalFixture.config,
-    'sample'
-  );
-  if (publicApprovalWorktree === undefined) throw new Error('expected managed worktree resolution');
-  assert(publicApprovalWorktree.branch === 'worktree-sample', 'expected managed worktree branch');
-  const publicApprovalWorktreeRoot = path.join(publicApprovalFixture.root, publicApprovalWorktree.path);
-  assert(
-    normalizeAbsolutePath(resolveControlRoot(publicApprovalWorktreeRoot, readConfig(publicApprovalWorktreeRoot))) ===
-      normalizeAbsolutePath(publicApprovalFixture.root),
-    'expected control root to resolve from managed worktree'
-  );
-  transitionSeriesLeaf(publicApprovalFixture.root, publicApprovalFixture.config, 'series', 'sample', 'C-ready');
-  transitionSeriesLeaf(
-    publicApprovalWorktreeRoot,
-    readConfig(publicApprovalWorktreeRoot),
-    'series',
-    'sample',
-    'C-ready'
-  );
-  addUntrackedSeriesSibling(publicApprovalFixture.root, publicApprovalFixture.created);
-  addUntrackedSeriesSibling(publicApprovalWorktreeRoot, publicApprovalFixture.created);
-  const publicApprovalInitialCommit = execGitText(publicApprovalFixture.root, ['rev-parse', 'HEAD']);
-  runCliCore(['advance', 'series', 'sample', 'D-merge'], publicApprovalFixture.root, () => undefined);
-  runCliCore(['advance', 'series', 'sample', 'D-merge'], publicApprovalFixture.root, () => undefined);
-  assert(
-    execGitText(publicApprovalFixture.root, ['rev-list', '--count', `${publicApprovalInitialCommit}..HEAD`]) === '0',
-    'expected advance to remain write-only'
-  );
-  const publicMainState = parseSeriesState(
-    fs.readFileSync(path.join(publicApprovalFixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'),
-    'issues/open/series/state.yaml'
-  );
-  const publicWorktreeState = parseSeriesState(
-    fs.readFileSync(path.join(publicApprovalWorktreeRoot, 'issues', 'open', 'series', 'state.yaml'), 'utf8'),
-    'issues/open/series/state.yaml'
-  );
-  assert(publicMainState.leaves.sample.phase === 'D-merge', 'expected public approved advance to write main root');
-  assert(
-    publicWorktreeState.leaves.sample.phase === 'C-ready',
-    'expected single-ledger advance to leave the worktree copy untouched'
-  );
-  assertThrows(
-    () => runCliCore(['advance', 'series', 'folder', 'D-merge'], publicApprovalFixture.root),
-    'Illegal series transition'
+    () => runCliCore(['advance', 'series', 'sample', 'D-merge'], fixture.root),
+    'release requires both merge-ready status verdicts'
   );
   assert(
-    execGitText(publicApprovalFixture.root, ['status', '--short', '--', 'issues/open/series/02-folder/02p-folder'])
-      .length === 0,
-    'expected illegal approval target not to write folder artifact'
+    readSeriesLeafPhase(fixture.root, 'series', 'sample').phase === before,
+    'expected the retired approval command to leave lifecycle state unchanged'
   );
 }

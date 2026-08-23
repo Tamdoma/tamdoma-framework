@@ -18,11 +18,14 @@ import {
 } from '../../../issue-master-liveness';
 import { type ContextMetric } from '../../../issue-master-session-rotation';
 import { writeSessionDeclaration } from '../../session-registry-persistence';
+import { nextState } from '../../liveness-policy';
+import { assertAbsentDriverRespawn } from './supervision-self-healing-self-test';
 import { assert } from '../watchdog-contract';
 import { observeTarget } from '../../liveness-observation';
 import { pollWatchdogOnce } from '../poll-cycle-api';
 import type { WatchdogSelfTestContext } from './self-test-context';
 import {
+  assertDMergeTargetReachesReconciler,
   configureObservationFixture,
   containmentObservationEffects,
   createPrimaryIncident,
@@ -70,6 +73,44 @@ async function assertWakeDelivery(context: WatchdogSelfTestContext): Promise<voi
   assert(
     fixture.warnings.length === 0,
     'expected working-observed wake to deliver without a post-command snapshot loop'
+  );
+}
+
+// The wake-deadlock regression: a session whose own supervision background tasks hold the pane at
+// `working` never reads idle again, so a latched deadman must deliver through the working pane.
+async function assertLatchedDeadmanDeliversWhileWorking(context: WatchdogSelfTestContext): Promise<void> {
+  const base = context.quietObservation();
+  const lane = base.lanes.ws;
+  const working: BoardObservation = {
+    ...base,
+    lanes: { ws: { ...lane, issueMaster: { ...lane.issueMaster, status: 'working', stateChangeSeq: 2 } } }
+  };
+  const previousState = nextState(null, working);
+  const previous = parseLivenessState(
+    renderLivenessState({
+      ...previousState,
+      lanes: {
+        ws: {
+          ...previousState.lanes.ws,
+          transport: { kind: 'latched-deadman', dueAt: '2026-08-01T00:31:00.000Z', sessionId: 'session-im' }
+        }
+      }
+    }),
+    'latched working state'
+  );
+  const fixture = context.createPollFixture({
+    previous,
+    observe: (): BoardObservation => ({ ...working, observedAt: '2026-08-01T00:32:00.000Z' }),
+    runHerdr: (args: readonly string[]): string => {
+      if (args.join(' ') === 'api snapshot') return context.snapshotRaw({ cwd: context.root, status: 'working' });
+      if (args[0] === 'agent' && args[1] === 'prompt') return context.agentResultRaw('working');
+      throw new Error(`unexpected latched delivery command ${args.join(' ')}`);
+    }
+  });
+  const result = await pollWatchdogOnce(context.scope, fixture.dependencies);
+  assert(
+    result.lanes.ws.transport.kind === 'delivered' && fixture.agentPromptCount() === 1,
+    'expected a latched deadman to deliver while the pane reads working'
   );
 }
 
@@ -199,6 +240,8 @@ async function assertReducerFailureEscapesPoll(
         })
       },
       pairByLabel: new Map(),
+      pendingQuestions: { markers: [], failures: [] },
+      readDetectionSurface: (): string => '',
       readSurface: () => ({ kind: 'empty-input' }),
       target: {
         target: 'issue',
@@ -331,6 +374,7 @@ async function assertContainedSiblingDelivery(context: WatchdogSelfTestContext):
   const contained = observeBoard(root, 'ws', null, effects);
   assertContainedBoard(contained, readPaths);
   assertObservedContainmentKinds(root, effects);
+  assertDMergeTargetReachesReconciler(root, effects);
   assertUnreadablePairRemainsFatal(root, effects);
   await assertReducerFailureEscapesPoll(context, root, effects);
   const delivery = context.createPollFixture({
@@ -386,7 +430,10 @@ async function assertSidecarRotation(
       ...deliveredPrevious,
       lanes: {
         ...deliveredPrevious.lanes,
-        ws: { ...deliveredPrevious.lanes.ws, rotation: { kind: 'monitoring', sessionId: 'session-im' } }
+        ws: {
+          ...deliveredPrevious.lanes.ws,
+          rotation: { kind: 'monitoring', sessionId: 'session-im', heldEvaluations: 0 }
+        }
       }
     }),
     'sidecar threshold state'
@@ -463,6 +510,8 @@ async function assertClearRegistrationDrivesSuccessorRotation(context: WatchdogS
 export async function runWatchdogDeliverySelfTests(context: WatchdogSelfTestContext): Promise<ReturnTypeValue> {
   const states = createTransportStates(context);
   await assertWakeDelivery(context);
+  await assertLatchedDeadmanDeliversWhileWorking(context);
+  await assertAbsentDriverRespawn(context);
   await assertWorkspaceKeyedWakeDelivery(context);
   await assertContainedSiblingDelivery(context);
   await assertThresholdRotation(context, states);

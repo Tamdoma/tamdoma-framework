@@ -1,22 +1,25 @@
 #!/usr/bin/env bun
 
+import * as fs from 'fs';
 import * as path from 'path';
+import { runExecFileSync } from '../child-process';
 import type { IssuesOrchestrator } from '../lifecycle';
 import { sessionLockIdentity } from './adoption-lock-policy';
 import type { MemoryLockStore } from './adoption-self-test';
 import { memoryLockEffects } from './adoption-self-test';
 import type { CommandRequest } from './command-boundaries';
-import { BoundaryParseError, CommandExecutionError, asArray, asObject, required } from './command-boundaries';
+import { BoundaryParseError, CommandExecutionError } from './command-boundaries';
 import type { HostEffects } from './connector-contract';
-import type { CommandResult } from './diagnostics-rendering';
-import { diagnosticsRunDirectory } from './diagnostics-rendering';
-import type { Slot } from './driver-model';
+import { diagnosticsRunDirectory, parseDiagnosticsRecord, type CommandResult } from './diagnostics-rendering';
+import type { PassBoundaryDiagnosticsRecord, Slot } from './driver-model';
 import { PAIR_ORCHESTRATOR_ENTRY_PATH } from './entry-path';
+import { footprintFixture } from './implementation-footprint-wip-self-test';
+import { readImplementationFootprint, writeImplementationFootprint } from './implementation-footprint-store';
 import type { PairPane } from './pair-discovery';
 import { discoverPairs, parseSnapshotEnvelope } from './pair-discovery';
-import { pauseWithFlag, readPauseFlag, resumeWithFlag } from './reconciliation-scheduler';
-import { cloneFixture, fixtureSnapshotRecord, snapshotFixture, templateConfig } from './self-test-fixtures';
-import { pendingWakeDirectory } from './session-lock';
+import { createOperationalState, pauseWithFlag, readPauseFlag, resumeWithFlag } from './reconciliation-scheduler';
+import { requestMatches, snapshotFixture, templateConfig } from './self-test-fixtures';
+import { acquireSessionLock, pendingWakeDirectory, releaseSessionLock } from './session-lock';
 import {
   runStaleWakeHostSelfTest,
   runWakeMigrationFailureSelfTest,
@@ -24,11 +27,8 @@ import {
 } from './session-lock-self-test';
 import { assert } from './test-harness';
 import type { TranscriptSource } from './transcript-policy';
-import { runWakeHost, watchLifecyclePath, watchMergeDrainPath } from './wake-actions';
-
-function requestMatches(request: CommandRequest, command: string, args: readonly string[]): boolean {
-  return request.command === command && args.every((arg) => request.args.includes(arg));
-}
+import { runWakeHost, wakeRootRuntime, watchLifecyclePath, watchMergeDrainPath } from './wake-actions';
+import { runWakeCommandFailureSelfTest } from './wake-command-failure-self-test';
 
 function seedWakeRequest(store: MemoryLockStore, lockDirectory: string): void {
   const directory = pendingWakeDirectory(lockDirectory);
@@ -37,14 +37,80 @@ function seedWakeRequest(store: MemoryLockStore, lockDirectory: string): void {
 }
 
 export async function runRepeatedWakePassSelfTest(root: string, pausePath: string): Promise<void> {
+  assertWakeRootCountersShare();
   await runRepeatedWakePasses(root, pausePath);
   await runWakeCommandFailureSelfTest(root, pausePath);
   await runWakeTailFlushSelfTest(root, pausePath);
 }
 
+function assertWakeRootCountersShare(): void {
+  const wakeOperational = createOperationalState();
+  const runtimes: Map<string, ReturnType<typeof wakeRootRuntime>> = new Map();
+  const first = wakeRootRuntime('first-root', runtimes, wakeOperational);
+  const second = wakeRootRuntime('second-root', runtimes, wakeOperational);
+  Object.assign(first.operational.passCounters, { targetsEvaluated: 1, actionsAuthorized: 2 });
+  Object.assign(second.operational.passCounters, { dispatchesMade: 3, suppressions: 4 });
+  assert(
+    [first, second].every((runtime) => runtime.operational.passCounters === wakeOperational.passCounters),
+    'expected both roots to share wake counters'
+  );
+  assert(
+    JSON.stringify(wakeOperational.passCounters) ===
+      JSON.stringify({ targetsEvaluated: 1, actionsAuthorized: 2, dispatchesMade: 3, suppressions: 4 }),
+    `expected wake counters to include both roots, got ${JSON.stringify(wakeOperational.passCounters)}`
+  );
+}
+
+function wakeBoundaryRecords(store: MemoryLockStore, root: string): PassBoundaryDiagnosticsRecord[] {
+  const directory = diagnosticsRunDirectory(root, 'workspace-1');
+  return [...store.files.entries()]
+    .filter(([filePath]) => filePath.startsWith(`${directory}${path.sep}`))
+    .flatMap(([filePath, raw]) =>
+      raw
+        .trim()
+        .split('\n')
+        .map((line) => parseDiagnosticsRecord(line, filePath))
+    )
+    .filter((record): record is PassBoundaryDiagnosticsRecord => 'kind' in record && record.kind === 'pass-boundary');
+}
+
+async function runContendedWakeBoundarySelfTest(root: string, pausePath: string): Promise<void> {
+  const store: MemoryLockStore = {
+    directories: new Set(),
+    files: new Map(),
+    processStartedAt: new Map<number, string>().set(807, 'start-807').set(808, 'start-808')
+  };
+  const incumbentEffects = memoryLockEffects(root, 807, store);
+  const incumbentAttempt = await acquireSessionLock(incumbentEffects, {
+    currentSessionId: null,
+    diagnosticsRunId: null,
+    launchOwner: { kind: 'operator-shell-owned' },
+    pairHostKind: 'watch',
+    paneId: incumbentEffects.paneId
+  });
+  assert(incumbentAttempt.kind === 'acquired', 'expected incumbent wake fixture lock acquisition');
+  const outcome = await runWakeHost(
+    { execRoot: root, workspaceId: 'workspace-1', once: true, pauseFilePath: pausePath },
+    memoryLockEffects(root, 808, store)
+  );
+  assert(outcome === 'contended', `expected contended wake outcome, got ${outcome}`);
+  const records = wakeBoundaryRecords(store, root);
+  const record = records[0];
+  assert(
+    records.length === 1 &&
+      record.host === 'wake' &&
+      record.outcome === 'contended' &&
+      record.blocker?.pid === incumbentAttempt.handle.owner.pid &&
+      record.blocker.sessionName === incumbentAttempt.handle.owner.sessionName,
+    `expected contended wake boundary to name incumbent, got ${JSON.stringify(record)}`
+  );
+  await releaseSessionLock(incumbentAttempt.handle, incumbentEffects);
+}
+
 async function runRepeatedWakePasses(root: string, pausePath: string): Promise<void> {
   const badRoot = path.join(root, 'a-bad-repo');
   const goodRoot = path.join(root, 'b-good-repo');
+  seedWakeFootprintFixture(goodRoot);
   const rawSnapshot = wakeHostSnapshotRaw(badRoot, goodRoot);
   const wakeStore: MemoryLockStore = {
     directories: new Set(),
@@ -115,6 +181,40 @@ async function runRepeatedWakePasses(root: string, pausePath: string): Promise<v
     migrationCalls,
     reconciliationCalls
   });
+  assertGhostFootprintRetired(goodRoot);
+}
+
+function assertGhostFootprintRetired(goodRoot: string): void {
+  assert(
+    readImplementationFootprint({ controlRoot: goodRoot, targetKey: 'issue:ghost-target' }) === undefined,
+    'expected the wake pass to retire the ghost footprint'
+  );
+  assert(
+    readImplementationFootprint({ controlRoot: goodRoot, targetKey: 'issue:live-target' }) !== undefined,
+    'expected the wake pass to retain the live footprint'
+  );
+}
+
+// Ghost retirement runs on the real filesystem, so the good root exists for real: a footprint backed
+// by `issues/open/<slug>/state.yaml` must survive the wake pass, and one whose state is gone must not.
+function seedWakeFootprintFixture(goodRoot: string): void {
+  fs.mkdirSync(path.join(goodRoot, 'issues', 'open', 'live-target'), { recursive: true });
+  fs.writeFileSync(
+    path.join(goodRoot, 'issues', 'config.yaml'),
+    'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n'
+  );
+  fs.writeFileSync(path.join(goodRoot, 'issues', 'open', 'live-target', 'state.yaml'), 'phase: I-ready\n');
+  runExecFileSync('git', ['init', '-b', 'main', goodRoot], { stdio: 'ignore' });
+  for (const targetKey of ['issue:live-target', 'issue:ghost-target'])
+    writeImplementationFootprint({
+      controlRoot: goodRoot,
+      footprint: footprintFixture({
+        targetKey,
+        phase: 'I-ready',
+        nextStep: 'implementation.execute',
+        paths: ['docs/operations.md']
+      })
+    });
 }
 
 function assertRepeatedWakeResults(result: {
@@ -129,16 +229,13 @@ function assertRepeatedWakeResults(result: {
   const { badRoot, goodRoot, configReads, notifications, wakeSnapshots, migrationCalls, reconciliationCalls } = result;
   assert(
     configReads.join('|') === [badRoot, goodRoot, badRoot, goodRoot].join('|'),
-    `expected deterministic serial config reads on both wake passes, got ${configReads.join('|')}`
+    `unexpected config reads ${configReads.join('|')}`
   );
   assert(
     wakeSnapshots === 2 && reconciliationCalls === 2,
-    `expected two wake reconciliation passes, got ${wakeSnapshots} snapshots and ${reconciliationCalls} reconciliations`
+    `unexpected wake pass counts ${wakeSnapshots}/${reconciliationCalls}`
   );
-  assert(
-    migrationCalls === 1,
-    `expected one migration for the eligible root across repeated wake passes, got ${migrationCalls}`
-  );
+  assert(migrationCalls === 1, `unexpected migration count ${migrationCalls}`);
   assert(
     notifications.some((message) => message.includes('Pair wake failed') && message.includes(badRoot)),
     'expected malformed repo failure to be named and notified'
@@ -146,108 +243,6 @@ function assertRepeatedWakeResults(result: {
   assert(
     notifications.some((message) => message.includes('Pair benched') && message.includes('good')),
     'expected reconciliation to continue after a malformed repo'
-  );
-}
-
-async function runWakeCommandFailureSelfTest(root: string, pausePath: string): Promise<void> {
-  const failureRoot = path.join(root, 'c-command-failure-repo');
-  const failureSnapshot = cloneFixture();
-  asArray(required(fixtureSnapshotRecord(failureSnapshot), 'agents', 'snapshot'), 'snapshot.agents').forEach(
-    (agent) => {
-      asObject(agent, 'snapshot.agent').cwd = failureRoot;
-    }
-  );
-  const failureStore: MemoryLockStore = {
-    directories: new Set(),
-    files: new Map(),
-    processStartedAt: new Map([[803, 'start-803']])
-  };
-  failureStore.files.set(PAIR_ORCHESTRATOR_ENTRY_PATH, 'driver-stable');
-  failureStore.files.set(watchLifecyclePath(), 'lifecycle-stable');
-  failureStore.files.set(watchMergeDrainPath(), 'merge-drain-stable');
-  const baseFailureEffects = memoryLockEffects(root, 803, failureStore);
-  const failureNotifications: string[] = [];
-  const failureNarrations: string[] = [];
-  await runWakeHost(
-    { execRoot: root, workspaceId: 'workspace-1', once: true, pauseFilePath: pausePath },
-    {
-      ...baseFailureEffects,
-      fileExists: (filePath): Promise<boolean> =>
-        Promise.resolve().then(
-          () => filePath === path.join(failureRoot, 'issues', 'config.yaml') || baseFailureEffects.fileExists(filePath)
-        ),
-      readOrchestratorConfig: (): Promise<IssuesOrchestrator> => Promise.resolve().then(() => templateConfig()),
-      execute: (request): Promise<CommandResult> =>
-        Promise.resolve().then(() => {
-          if (requestMatches(request, request.command, ['api', 'snapshot']))
-            return { exitStatus: 0, stdout: JSON.stringify(failureSnapshot), stderr: '' };
-          if (request.args.includes('status-migrate-all'))
-            return { exitStatus: 0, stdout: JSON.stringify({ results: [] }), stderr: '' };
-          if (request.args.includes('resolve')) {
-            throw new CommandExecutionError(
-              request,
-              'nonzero-exit',
-              1,
-              '{"raw":"stdout"}',
-              'Expected sample at x or as a leaf in y {"raw":"stderr"}',
-              'Command failed'
-            );
-          }
-          if (requestMatches(request, request.command, ['notification', 'show'])) {
-            failureNotifications.push(request.args.join(' '));
-            return { exitStatus: 0, stdout: '', stderr: '' };
-          }
-          if (requestMatches(request, 'git', ['worktree', 'list', '--porcelain'])) {
-            throw new CommandExecutionError(
-              request,
-              'nonzero-exit',
-              2,
-              '{"raw":"git-stdout"}',
-              '{"raw":"git-stderr"}',
-              'Command failed'
-            );
-          }
-          if (requestMatches(request, 'bun', ['pair-targets'])) return { exitStatus: 0, stdout: '[]', stderr: '' };
-          throw new Error(`unexpected failing wake command ${JSON.stringify(request)}`);
-        }),
-      log: (message): void => {
-        failureNarrations.push(message);
-      },
-      warn: (message): void => {
-        failureNarrations.push(message);
-      }
-    }
-  );
-  const failureDiagnosticsPath = path.join(
-    diagnosticsRunDirectory(root, 'workspace-1'),
-    '20260728T000000000Z-0000000803.jsonl'
-  );
-  const failureRecords = failureStore.files.get(failureDiagnosticsPath) ?? '';
-  assertWakeCommandFailureResults(failureRecords, failureNarrations, failureNotifications);
-}
-
-function assertWakeCommandFailureResults(
-  failureRecords: string,
-  failureNarrations: string[],
-  failureNotifications: string[]
-): void {
-  assert(
-    failureRecords.startsWith('{"reference":"d1"') && failureRecords.includes('\n{"reference":"d2"'),
-    `expected one-shot wake diagnostics d1 and d2, got ${failureRecords}`
-  );
-  assert(
-    failureNarrations.some((message) => message.includes('bench watch') && message.endsWith('diag=d2')),
-    `expected wake catch narration linked to d2, got ${failureNarrations.join('|')}`
-  );
-  assert(
-    failureNotifications.some((message) => message.includes('wake pass git exited with status 2; root skipped')),
-    `expected typed wake catch notification, got ${failureNotifications.join('|')}`
-  );
-  assert(
-    failureNotifications.every(
-      (message) => !message.includes('{') && !message.includes('stdout') && !message.includes('stderr')
-    ),
-    `expected blob-free wake notifications, got ${failureNotifications.join('|')}`
   );
 }
 
@@ -392,6 +387,71 @@ export async function runWakePairIndependenceSelfTest(root: string, pausePath: s
   );
 }
 
+export async function runWakeSettleBudgetSelfTest(root: string, pausePath: string): Promise<void> {
+  const idleRoot = path.join(root, 'a-idle-repo');
+  const slowRoot = path.join(root, 'b-slow-repo');
+  const store: MemoryLockStore = {
+    directories: new Set(),
+    files: new Map(),
+    processStartedAt: new Map([[806, 'start-806']])
+  };
+  const base = memoryLockEffects(root, 806, store);
+  store.files.set(PAIR_ORCHESTRATOR_ENTRY_PATH, 'driver-stable');
+  store.files.set(watchLifecyclePath(), 'lifecycle-stable');
+  store.files.set(watchMergeDrainPath(), 'merge-drain-stable');
+  const identity = sessionLockIdentity(base.socketPath, base.temporaryDirectory, base.workspaceId);
+  const configPath = path.join(slowRoot, 'issues', 'config.yaml');
+  const narrations: string[] = [];
+  let clockMs = Date.parse('2026-07-28T00:00:00.000Z');
+  const outcome = await Promise.race([
+    runWakeHost(
+      { execRoot: root, workspaceId: 'workspace-1', once: true, pauseFilePath: pausePath },
+      {
+        ...base,
+        now: (): string => {
+          clockMs += 60_000;
+          return new Date(clockMs).toISOString();
+        },
+        sleep: (): Promise<void> =>
+          new Promise((resolve) => {
+            setTimeout(resolve, 1);
+          }),
+        fileExists: (filePath): Promise<boolean> =>
+          Promise.resolve().then(() => filePath === configPath || base.fileExists(filePath)),
+        readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> =>
+          Promise.resolve().then(() => templateConfig()),
+        execute: async (request): Promise<CommandResult> => {
+          const staticResult = wakeIndependenceStaticResult(request, idleRoot, slowRoot);
+          if (staticResult !== undefined) return staticResult;
+          if (requestMatches(request, 'git', ['worktree', 'list', '--porcelain'])) {
+            return await new Promise<CommandResult>(() => undefined);
+          }
+          throw new Error(`unexpected settle-budget wake command ${JSON.stringify(request)}`);
+        },
+        log: (message): void => {
+          narrations.push(message);
+        },
+        warn: (message): void => {
+          narrations.push(message);
+        }
+      }
+    ),
+    new Promise<never>((_, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error('expected the wake settle budget to bound the lock hold; wake host still waiting')),
+        10_000
+      );
+      timer.unref?.();
+    })
+  ]);
+  assert(outcome === 'stale-settle', `expected a stale-settle wake outcome, got ${String(outcome)}`);
+  assert(!store.directories.has(identity.directory), 'wake host retained its lock after the settle budget');
+  assert(
+    narrations.some((message) => message.includes('wake settle budget exhausted')),
+    `expected a settle-budget narration, got ${narrations.join('|')}`
+  );
+}
+
 export async function runWakeHostSelfTests(root: string): Promise<void> {
   const pauseStore: MemoryLockStore = {
     directories: new Set(),
@@ -420,14 +480,21 @@ export async function runWakeHostSelfTests(root: string): Promise<void> {
     }
   );
   assert(pausedCommands === 0, 'expected a paused event wake to perform no snapshot or reconciliation work');
+  const quietBoundaries = wakeBoundaryRecords(pauseStore, root);
+  assert(
+    quietBoundaries.length === 1 && quietBoundaries[0].host === 'wake' && quietBoundaries[0].outcome === 'completed',
+    `expected quiet wake completion boundary, got ${JSON.stringify(quietBoundaries[0])}`
+  );
   assert(
     (await resumeWithFlag(pausePath, pauseEffects)) === 'resumed' && !(await readPauseFlag(pausePath, pauseEffects)),
     'expected resume to remove the shared pause flag'
   );
+  await runContendedWakeBoundarySelfTest(path.join(root, 'contended'), pausePath);
   await runStaleWakeHostSelfTest(root, pausePath);
   await runWakeMigrationFailureSelfTest(root, pausePath);
   await runRepeatedWakePassSelfTest(root, pausePath);
   await runWakePairIndependenceSelfTest(root, pausePath);
+  await runWakeSettleBudgetSelfTest(root, pausePath);
 }
 
 export function connectorTestPane(slot: Slot): PairPane {
@@ -435,7 +502,6 @@ export function connectorTestPane(slot: Slot): PairPane {
     slot
   ];
 }
-
 export function connectorTestEffects(
   execute: (request: CommandRequest) => Promise<CommandResult>,
   warn: HostEffects['warn'] = (): void => undefined

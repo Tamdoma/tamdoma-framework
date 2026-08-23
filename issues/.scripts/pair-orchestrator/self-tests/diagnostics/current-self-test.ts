@@ -36,6 +36,7 @@ function lockEvidence(
       workspaceId: 'workspace-1',
       execRoot: execRoot ?? normalizeFilesystemPath(root),
       diagnosticsRunId,
+      pairHostKind: 'watch',
       paneId: 'pane-driver',
       ownership: { kind: 'operator-shell-owned' }
     }

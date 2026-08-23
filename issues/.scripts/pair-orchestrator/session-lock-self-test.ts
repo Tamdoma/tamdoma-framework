@@ -37,6 +37,7 @@ async function acquireOperatorLock(effects: HostEffects): Promise<SessionLockHan
     currentSessionId: null,
     diagnosticsRunId: null,
     launchOwner: { kind: 'operator-shell-owned' },
+    pairHostKind: 'watch',
     paneId: effects.paneId
   });
   if (result.kind !== 'acquired') throw new Error('Expected operator-owned fixture lock acquisition');
@@ -109,8 +110,11 @@ async function runWakeTokenSelfTests(root: string): Promise<void> {
   const contendedOwner = await acquireOperatorLock(memoryLockEffects(root, 501, contendedStore));
   const contended = await acquireSessionLockOrRequestWake(memoryLockEffects(root, 502, contendedStore));
   assert(
-    contended.kind === 'contended' && contendedStore.directories.has(contendedOwner.pendingWakeDirectory),
-    'expected a contended wake to create a pending token and exit'
+    contended.kind === 'contended' &&
+      contended.owner.pid === contendedOwner.owner.pid &&
+      contended.owner.sessionName === contendedOwner.owner.sessionName &&
+      contendedStore.directories.has(contendedOwner.pendingWakeDirectory),
+    'expected a contended wake to carry the incumbent and create a pending token'
   );
   await consumePendingWakeToken(contendedOwner.directory, memoryLockEffects(root, 501, contendedStore));
   assert(
@@ -277,6 +281,7 @@ function runLockEvidenceSelfTest(root: string): void {
     workspaceId: 'workspace-1',
     execRoot: 'D:/repo',
     diagnosticsRunId: null,
+    pairHostKind: 'watch',
     paneId: 'pane-driver',
     ownership: { kind: 'operator-shell-owned' }
   };
@@ -334,6 +339,7 @@ export async function runLockSelfTests(root: string): Promise<void> {
     workspaceId: 'workspace-1',
     execRoot: 'D:/repo',
     diagnosticsRunId: null,
+    pairHostKind: 'watch',
     paneId: 'pane-driver',
     ownership: { kind: 'operator-shell-owned' }
   };
@@ -365,6 +371,7 @@ export async function runStaleWakeHostSelfTest(root: string, pausePath: string):
     { execRoot: root, workspaceId: 'workspace-1', once: true, pauseFilePath: pausePath },
     {
       ...staleBaseEffects,
+      readUncommittedSourcePaths: (): Promise<readonly string[]> => Promise.resolve([]),
       readWatchSources: () =>
         Promise.resolve().then(() => {
           staleDriverReads += 1;
@@ -451,35 +458,33 @@ export async function runWakeMigrationFailureSelfTest(root: string, pausePath: s
   store.files.set(watchLifecyclePath(), 'lifecycle-stable');
   store.files.set(watchMergeDrainPath(), 'merge-drain-stable');
   const commands: string[] = [];
-  await assertRejects(
-    async () =>
-      runWakeHost(
-        { execRoot: root, workspaceId: 'workspace-1', once: true, pauseFilePath: pausePath },
-        {
-          ...base,
-          fileExists: async (filePath): Promise<boolean> =>
-            filePath === path.join(repoRoot, 'issues', 'config.yaml') || base.fileExists(filePath),
-          readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> => Promise.resolve(templateConfig()),
-          execute: (request): Promise<CommandResult> =>
-            Promise.resolve().then(() => {
-              commands.push([request.command, ...request.args].join(' '));
-              if (request.args[0] === 'api' && request.args[1] === 'snapshot')
-                return { exitStatus: 0, stdout: wakeHostSnapshotRaw(repoRoot, repoRoot), stderr: '' };
-              if (request.args.includes('status-migrate-all'))
-                throw new CommandExecutionError(
-                  request,
-                  'nonzero-exit',
-                  1,
-                  '',
-                  'status-migrate-all failed',
-                  'Command failed'
-                );
-              throw new Error(`migration failure must stop before reconciliation ${JSON.stringify(request)}`);
-            })
-        }
-      ),
-    'status-migrate-all failed'
-  );
+  await assertRejects(async (): Promise<void> => {
+    await runWakeHost(
+      { execRoot: root, workspaceId: 'workspace-1', once: true, pauseFilePath: pausePath },
+      {
+        ...base,
+        fileExists: async (filePath): Promise<boolean> =>
+          filePath === path.join(repoRoot, 'issues', 'config.yaml') || base.fileExists(filePath),
+        readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> => Promise.resolve(templateConfig()),
+        execute: (request): Promise<CommandResult> =>
+          Promise.resolve().then(() => {
+            commands.push([request.command, ...request.args].join(' '));
+            if (request.args[0] === 'api' && request.args[1] === 'snapshot')
+              return { exitStatus: 0, stdout: wakeHostSnapshotRaw(repoRoot, repoRoot), stderr: '' };
+            if (request.args.includes('status-migrate-all'))
+              throw new CommandExecutionError(
+                request,
+                'nonzero-exit',
+                1,
+                '',
+                'status-migrate-all failed',
+                'Command failed'
+              );
+            throw new Error(`migration failure must stop before reconciliation ${JSON.stringify(request)}`);
+          })
+      }
+    );
+  }, 'status-migrate-all failed');
   assert(
     commands.length === 2 && commands[1].includes('status-migrate-all'),
     `expected snapshot then one fatal migration command, got ${commands.join('|')}`

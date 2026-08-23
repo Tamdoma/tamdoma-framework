@@ -4,7 +4,6 @@ import type { MergeQueueSummary } from '../merge-drain';
 import { parseLockOwner, sessionLockIdentity, type CurrentLockOwner } from './adoption-lock-policy';
 import type { MemoryLockStore } from './adoption-self-test';
 import { memoryLockEffects } from './adoption-self-test';
-import type { CommandRequest } from './command-boundaries';
 import type { HostEffects } from './connector-contract';
 import { parseDiagnosticsRecord, type CommandResult } from './diagnostics-rendering';
 import { type HandoverDiagnosticsRecord } from './driver-model';
@@ -15,68 +14,19 @@ import {
   releaseSessionLock,
   type SessionLockHandle
 } from './session-lock';
+import {
+  createManualTriggerSource,
+  type SupervisionTrigger,
+  type SupervisionTriggerSource
+} from './supervision-trigger-source';
 import { assert, watchSourceSnapshotFixture } from './test-harness';
+import { runWatchHostHandoverProbeSelfTests } from './watch-host-handover-probe-self-test';
+import {
+  commonWatchHostCommand,
+  incumbentPairOwner,
+  pairHandoverSnapshotRaw
+} from './watch-host-handover-test-fixtures';
 import { runWatchHost } from './watch-supervisor';
-
-function pairHandoverSnapshotRaw(root: string, sessionId = 'session-new'): string {
-  return JSON.stringify({
-    id: 'pair-handover-fixture',
-    result: {
-      type: 'session_snapshot',
-      snapshot: {
-        agents: [
-          {
-            agent: 'claude',
-            agent_session: { value: sessionId },
-            agent_status: 'idle',
-            cwd: root,
-            pane_id: 'pane-driver',
-            revision: 1,
-            state_change_seq: 1,
-            tab_id: 'tab-driver',
-            workspace_id: 'workspace-1'
-          }
-        ],
-        tabs: [],
-        layouts: [],
-        panes: [{ pane_id: 'pane-driver' }],
-        protocol: 17,
-        version: 'fixture'
-      }
-    }
-  });
-}
-
-function incumbentPairOwner(root: string): CurrentLockOwner {
-  return {
-    pid: 903,
-    startedAt: 'start-903',
-    sessionName: 'fixture',
-    socketPath: path.join(root, 'sessions', 'fixture', 'herdr.sock'),
-    workspaceId: 'workspace-1',
-    execRoot: root.replaceAll('\\', '/'),
-    diagnosticsRunId: null,
-    paneId: 'pane-driver',
-    ownership: { kind: 'session-owned', sessionId: 'session-old' }
-  };
-}
-
-function commandHas(request: CommandRequest, command: string, argument: string): boolean {
-  return request.command === command && request.args.includes(argument);
-}
-
-function commonWatchHostCommand(request: CommandRequest, root: string, onPairTargets: () => void): CommandResult {
-  if (commandHas(request, 'bun', 'status-migrate-all')) return { exitStatus: 0, stdout: '{"results":[]}', stderr: '' };
-  if (commandHas(request, 'bun', 'pair-targets')) {
-    onPairTargets();
-    return { exitStatus: 0, stdout: '[]', stderr: '' };
-  }
-  if (commandHas(request, 'git', 'worktree'))
-    return { exitStatus: 0, stdout: `worktree ${root}\nHEAD ${'a'.repeat(40)}\n`, stderr: '' };
-  if (commandHas(request, 'git', 'rev-parse')) return { exitStatus: 0, stdout: `${'a'.repeat(40)}\n`, stderr: '' };
-  if (request.args.slice(0, 2).join(' ') === 'notification show') return { exitStatus: 0, stdout: '', stderr: '' };
-  throw new Error(`unexpected pair handover command ${JSON.stringify(request)}`);
-}
 
 interface IncumbentFixtureState {
   pairTargetReads: number;
@@ -110,6 +60,7 @@ function incumbentEffects(request: {
           state.pairTargetReads += 1;
         });
       }),
+    readUncommittedSourcePaths: (): Promise<readonly string[]> => Promise.resolve([]),
     readWatchSources: (): Promise<ReturnType<typeof watchSourceSnapshotFixture>> =>
       Promise.resolve(
         watchSourceSnapshotFixture({
@@ -120,18 +71,27 @@ function incumbentEffects(request: {
       ),
     readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> => Promise.resolve(templateConfig()),
     discoverMergeQueueSummary: (): Promise<MergeQueueSummary> =>
-      Promise.resolve({ eligibleIdentities: [], eligibleCount: 0, signature: 'empty' }),
-    sleep: async (): Promise<void> => {
-      if (state.requestPublished) return;
-      const incumbentRaw = store.files.get(path.join(identity.directory, 'owner.json'));
-      if (incumbentRaw === undefined) throw new Error('Expected incumbent owner before successor publication');
-      await publishPairHandoverRequest(
-        identity.directory,
-        { contender: successor, incumbentOwnerRaw: incumbentRaw },
-        effects
-      );
-      state.requestPublished = true;
-      events.push('successor-waiting');
+      Promise.resolve({ eligibleIdentities: [], eligibleCount: 0, signature: 'empty', heldExclusions: [] }),
+    // The trigger-based host awaits the supervision trigger source between cycles instead of
+    // sleeping, so the successor's publication rides the wait the host actually performs.
+    openTriggerSource: (): SupervisionTriggerSource => {
+      const source = createManualTriggerSource();
+      return {
+        ...source,
+        next: async (deadline, signal): Promise<SupervisionTrigger> => {
+          if (state.requestPublished) return source.next(deadline, signal);
+          const incumbentRaw = store.files.get(path.join(identity.directory, 'owner.json'));
+          if (incumbentRaw === undefined) throw new Error('Expected incumbent owner before successor publication');
+          await publishPairHandoverRequest(
+            identity.directory,
+            { contender: successor, incumbentOwnerRaw: incumbentRaw },
+            effects
+          );
+          state.requestPublished = true;
+          events.push('successor-waiting');
+          return { kind: 'file-change' };
+        }
+      };
     },
     removeDirectory: async (directory): Promise<void> => {
       if (directory === identity.directory) events.push('incumbent-released');
@@ -218,6 +178,7 @@ function successorEffects(request: {
           return { exitStatus: 0, stdout: pairHandoverSnapshotRaw(root), stderr: '' };
         return commonWatchHostCommand(command, root, () => undefined);
       }),
+    readUncommittedSourcePaths: (): Promise<readonly string[]> => Promise.resolve([]),
     readWatchSources: (): Promise<ReturnType<typeof watchSourceSnapshotFixture>> => {
       events.push('source-read');
       return Promise.resolve(
@@ -230,7 +191,7 @@ function successorEffects(request: {
     },
     readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> => Promise.resolve(templateConfig()),
     discoverMergeQueueSummary: (): Promise<MergeQueueSummary> =>
-      Promise.resolve({ eligibleIdentities: [], eligibleCount: 0, signature: 'empty' }),
+      Promise.resolve({ eligibleIdentities: [], eligibleCount: 0, signature: 'empty', heldExclusions: [] }),
     makeDirectoryExclusive: async (directory): Promise<boolean> => {
       const acquired = await base.makeDirectoryExclusive(directory);
       if (acquired && state.released) events.push('successor-acquired');
@@ -332,7 +293,131 @@ async function runPairHandoverWatchHostSelfTest(root: string): Promise<void> {
   );
 }
 
+interface KilledIncumbentFixtureState {
+  killed: boolean;
+  nowMs: number;
+  successorOwnerRaw: string;
+}
+
+function killedIncumbentEffects(request: {
+  root: string;
+  base: HostEffects;
+  identity: ReturnType<typeof sessionLockIdentity>;
+  incumbentPid: number;
+  store: MemoryLockStore;
+  state: KilledIncumbentFixtureState;
+  events: string[];
+}): HostEffects {
+  const { root, base, identity, incumbentPid, store, state, events } = request;
+  return {
+    ...base,
+    execute: (command): Promise<CommandResult> =>
+      Promise.resolve().then(() => {
+        if (command.args.slice(0, 2).join(' ') === 'api snapshot')
+          return { exitStatus: 0, stdout: pairHandoverSnapshotRaw(root), stderr: '' };
+        return commonWatchHostCommand(command, root, () => undefined);
+      }),
+    readUncommittedSourcePaths: (): Promise<readonly string[]> => Promise.resolve([]),
+    readWatchSources: (): Promise<ReturnType<typeof watchSourceSnapshotFixture>> =>
+      Promise.resolve(
+        watchSourceSnapshotFixture({
+          driverText: 'driver-stable',
+          lifecycleText: 'lifecycle-stable',
+          mergeDrainText: 'merge-drain-stable'
+        })
+      ),
+    readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> => Promise.resolve(templateConfig()),
+    discoverMergeQueueSummary: (): Promise<MergeQueueSummary> =>
+      Promise.resolve({ eligibleIdentities: [], eligibleCount: 0, signature: 'empty', heldExclusions: [] }),
+    writeTextAtomic: async (filePath, content): Promise<void> => {
+      if (filePath === path.join(identity.directory, 'owner.json') && state.killed) {
+        state.successorOwnerRaw = content;
+        events.push('successor-claimed');
+      }
+      await base.writeTextAtomic(filePath, content);
+    },
+    now: (): string => new Date(state.nowMs).toISOString(),
+    sleep: async (milliseconds): Promise<void> => {
+      state.nowMs += milliseconds;
+      if (!state.killed && state.nowMs >= Date.parse('2026-08-01T00:00:10.000Z')) {
+        state.killed = true;
+        store.processStartedAt.delete(incumbentPid);
+        events.push('incumbent-killed');
+      }
+      return Promise.resolve();
+    }
+  };
+}
+
+// The mid-handshake death regression: an incumbent killed while a contender waits in cooperative
+// handover leaves a stale owner file, and the contender must claim the freed lock instead of
+// waiting forever or crashing on owner drift — exactly one live claimant, never zero.
+async function runPairIncumbentDeathClaimSelfTest(root: string): Promise<void> {
+  const store: MemoryLockStore = {
+    directories: new Set(),
+    files: new Map(),
+    processStartedAt: new Map([
+      [903, 'start-903'],
+      [904, 'start-904']
+    ])
+  };
+  const base = memoryLockEffects(root, 904, store);
+  const identity = sessionLockIdentity(base.socketPath, base.temporaryDirectory, base.workspaceId);
+  const incumbent = incumbentPairOwner(root);
+  store.directories.add(identity.directory);
+  store.files.set(path.join(identity.directory, 'owner.json'), `${JSON.stringify(incumbent)}\n`);
+  const diagnosticsPath = path.join(root, 'issues', 'run', 'pair-orchestrator', 'incumbent-death-fixture.jsonl');
+  store.files.set(diagnosticsPath, '');
+  const events: string[] = [];
+  const state: KilledIncumbentFixtureState = {
+    killed: false,
+    nowMs: Date.parse('2026-08-01T00:00:00.000Z'),
+    successorOwnerRaw: ''
+  };
+  const effects = killedIncumbentEffects({ root, base, identity, incumbentPid: incumbent.pid, store, state, events });
+  const outcome = await runWatchHost(
+    {
+      execRoot: root,
+      workspaceId: 'workspace-1',
+      paneId: 'pane-driver',
+      launchOwner: { kind: 'session-owned', sessionId: 'session-new' },
+      once: true,
+      pauseFilePath: path.join(root, 'pause.flag'),
+      diagnostics: {
+        run: { runId: 'incumbent-death-fixture', filePath: diagnosticsPath },
+        available: true,
+        firstWorker: false
+      }
+    },
+    effects
+  );
+  assert(outcome === 'completed', `expected the surviving contender to claim and complete, got ${outcome}`);
+  assert(
+    events.join('|') === 'incumbent-killed|successor-claimed',
+    `expected the claim to follow the incumbent death, got ${events.join('|')}`
+  );
+  const successorOwner = parseLockOwner(state.successorOwnerRaw, 'killed-incumbent successor owner');
+  assert(
+    successorOwner.ownership.kind === 'session-owned' &&
+      successorOwner.ownership.sessionId === 'session-new' &&
+      store.processStartedAt.get(successorOwner.pid) !== undefined,
+    `expected exactly one live claimant bound to the successor session, got ${state.successorOwnerRaw}`
+  );
+  assert(
+    [...store.files.keys()].every((filePath) => !path.basename(filePath).startsWith('handover-')),
+    'expected the stale handover request to be cleaned up after the claim'
+  );
+  assert(
+    handoverRecords(store, diagnosticsPath)
+      .map((record) => record.kind)
+      .join('|') === 'handover-waiting',
+    'expected the death claim to resolve before any stall evidence'
+  );
+}
+
 export async function runWatchHostHandoverSelfTests(root: string): Promise<void> {
   await runPairIncumbentRetirementSelfTest(root);
   await runPairHandoverWatchHostSelfTest(root);
+  await runPairIncumbentDeathClaimSelfTest(root);
+  await runWatchHostHandoverProbeSelfTests(root);
 }

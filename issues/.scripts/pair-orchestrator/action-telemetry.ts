@@ -26,6 +26,8 @@ import { appendActionTelemetryRecord } from './action-telemetry-store';
 import { optional } from './command-boundaries';
 import type { JsonObject, JsonValue, RuntimeKind, Slot } from './driver-model';
 import { normalizedPromptHead, parseJsonLines } from './prompt-templates';
+import type { RunStatusRecordKey, RunStatusRecords } from '../lifecycle';
+import type { DriveAction } from './reducer-model';
 
 export interface ActionWindowObservation {
   modelCalls: number;
@@ -139,7 +141,7 @@ export interface ActionTelemetryTranscript {
 }
 
 export interface ActionTelemetryUsage {
-  contextTokens: number;
+  contextTokenCount: number;
   outputTokens?: number;
 }
 
@@ -159,11 +161,15 @@ export interface ActionTelemetryRequest {
   retryCount: number;
   clearCount: number;
   shadowClearReason?: string;
-  // The resolved capability class and its provenance, always; the concrete model only when the
+  // The resolved staffing role and its provenance, always; the concrete model only when the
   // active rollout tier actually routed the action.
   modelClass?: string;
   modelClassSource?: string;
   resolvedModel?: string;
+  boundModel?: string;
+  effort?: string;
+  classifyVerdict?: string;
+  classifySource?: string;
   diffFingerprint: string;
   // The caller already reads the pane transcript and its usage for the context ceiling and the
   // token ledger, so both arrive as thunks rather than being parsed a second time here.
@@ -176,6 +182,24 @@ export interface ActionTelemetryRequest {
   // Narration stays the caller's concern: the driver loop owns the operational channel, and this
   // module owning it would put the whole diagnostics rendering chain behind an instrumentation write.
   narrate: (reason: string) => void;
+}
+
+const CLASSIFY_RECORD_KEYS: Readonly<Partial<Record<DriveAction['semanticKey'], RunStatusRecordKey>>> = {
+  unified_escalation_classify: 'unified.escalation.classify',
+  planning_rebuttal_round2_classify: 'planning.rebuttal.round2.classify',
+  implementation_rebuttal_round1_classify: 'implementation.rebuttal.round1.classify',
+  implementation_rebuttal_round2_classify: 'implementation.rebuttal.round2.classify'
+};
+
+export function modelClassificationFields(
+  action: DriveAction,
+  records: RunStatusRecords,
+  successful: boolean
+): Pick<ActionTelemetryRequest, 'classifyVerdict' | 'classifySource'> {
+  if (!successful) return {};
+  const recordKey = CLASSIFY_RECORD_KEYS[action.semanticKey];
+  const verdict = recordKey === undefined ? undefined : records[recordKey];
+  return verdict === undefined ? {} : { classifyVerdict: verdict, classifySource: 'model' };
 }
 
 // The registry counts what actually happened to child identities across every runtime; the
@@ -196,11 +220,13 @@ function childCounts(
 // against, so the two must never be collapsed into one field.
 function modelFields(
   request: ActionTelemetryRequest
-): Pick<ActionTelemetryRecord, 'modelClass' | 'modelClassSource' | 'resolvedModel'> {
+): Pick<ActionTelemetryRecord, 'modelClass' | 'modelClassSource' | 'resolvedModel' | 'boundModel' | 'effort'> {
   return {
     ...(request.modelClass === undefined ? {} : { modelClass: request.modelClass }),
     ...(request.modelClassSource === undefined ? {} : { modelClassSource: request.modelClassSource }),
-    ...(request.resolvedModel === undefined ? {} : { resolvedModel: request.resolvedModel })
+    ...(request.resolvedModel === undefined ? {} : { resolvedModel: request.resolvedModel }),
+    ...(request.boundModel === undefined ? {} : { boundModel: request.boundModel }),
+    ...(request.effort === undefined ? {} : { effort: request.effort })
   };
 }
 
@@ -229,6 +255,8 @@ function telemetryRecord(
     clearCount: request.clearCount,
     ...(request.shadowClearReason === undefined ? {} : { shadowClearReason: request.shadowClearReason }),
     ...modelFields(request),
+    ...(request.classifyVerdict === undefined ? {} : { classifyVerdict: request.classifyVerdict }),
+    ...(request.classifySource === undefined ? {} : { classifySource: request.classifySource }),
     parentSessionId: request.sessionId,
     ...(observation === undefined
       ? {}
@@ -238,7 +266,7 @@ function telemetryRecord(
           compactionCount: observation.compactionCount
         }),
     ...childCounts(observation, activity),
-    ...(usage === undefined ? {} : usage),
+    ...(usage === undefined ? {} : { ...usage, dispatchContextTokens: usage.contextTokenCount }),
     diffFingerprint: request.diffFingerprint,
     ...(observation === undefined || observation.anomalies.length === 0 ? {} : { anomalies: observation.anomalies })
   };

@@ -10,7 +10,7 @@ import { composerBody, stripFaintGhostText } from './connector-contract';
 import { normalizePendingPayload } from './delivery-contract';
 import { CommandAbortedError } from './diagnostics-boundaries';
 import type { Slot } from './driver-model';
-import { CLEAR_ACKNOWLEDGEMENT_TIMEOUT_MS, WATCH_POLL_MS } from './driver-model';
+import { CLEAR_ACKNOWLEDGEMENT_TIMEOUT_MS, RETRY_BACKOFF_MS } from './driver-model';
 import { SETTLE_WINDOWS } from './settle-policy';
 import type { DispatchContext, InFlightEndpoint } from './iteration-context';
 import { descriptorEndpoint, inFlightKey, renderInFlightEndpoint } from './iteration-context';
@@ -196,7 +196,7 @@ async function acknowledgeInPlaceClear(
       return { kind: 'unacknowledged' };
     }
     if (remainingMs === 0) return { kind: 'unacknowledged' };
-    const delay = Math.min(WATCH_POLL_MS, remainingMs);
+    const delay = Math.min(RETRY_BACKOFF_MS, remainingMs);
     await request.sleep?.(delay);
     remainingMs = Math.max(0, remainingMs - delay);
   }
@@ -245,7 +245,7 @@ async function acknowledgeSuccessorSession(
       onObserved();
       return observation;
     }
-    const delay = Math.min(WATCH_POLL_MS, remainingMs);
+    const delay = Math.min(RETRY_BACKOFF_MS, remainingMs);
     await request.sleep?.(delay);
     remainingMs = Math.max(0, remainingMs - delay);
   }

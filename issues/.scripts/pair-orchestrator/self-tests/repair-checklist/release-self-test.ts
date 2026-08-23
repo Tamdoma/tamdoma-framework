@@ -15,7 +15,6 @@ import type { CommandResult } from '../../diagnostics-rendering';
 import type { RuntimeKind } from '../../driver-model';
 import { completeArtifactByPath } from '../../historical-bootstrap-fixtures';
 import { boundPairFileFixture, declaredTargetFixture, emptyComposerFixture } from '../../pair-binding-self-test';
-import { validateTemplates } from '../../prompt-templates';
 import { createOperationalState } from '../../reconciliation-scheduler';
 import { templateConfig, transcriptFixtures } from '../../self-test-fixtures';
 import { assert, reconcileRepositoryFixtureOnce } from '../../test-harness';
@@ -39,7 +38,6 @@ async function assertReleasedTargetsSkipped(context: RepairChecklistSelfTestCont
   const releasedFiles = releasedTargetFiles(releasedTarget, releasedUnboundTarget);
   const releasedResult = await reconcileRepositoryFixtureOnce({
     config: templateConfig(),
-    validation: validateTemplates(templateConfig()),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector: releasedConnector(layout, reads),
     effects: {
@@ -135,7 +133,6 @@ async function assertDuplicateClaimsIsolated(
   const state = { healthySent: false, notifications: [] as string[] };
   const duplicateResult = await reconcileRepositoryFixtureOnce({
     config: reconciliationIntegrationConfig,
-    validation: validateTemplates(reconciliationIntegrationConfig),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector: duplicateClaimsConnector(state),
     effects: duplicateClaimsEffects(implementationEffects, fixture, state),

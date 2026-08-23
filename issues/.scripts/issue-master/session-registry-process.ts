@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { runSpawnSync } from '../child-process';
 import { processTableCommand, type CommandRequest } from '../pair-orchestrator';
 import { BoundaryParseError, CommandExecutionError } from './liveness-model';
 import {
@@ -27,7 +27,7 @@ function defaultDependencies(): ProcessObservationDependencies {
       process.stderr.write(`${line}\n`);
     },
     run: (request: CommandRequest): string => {
-      const result = spawnSync(request.command, [...request.args], {
+      const result = runSpawnSync(request.command, [...request.args], {
         cwd: request.cwd,
         encoding: 'utf8',
         timeout: request.timeoutMs
@@ -70,12 +70,18 @@ function parsePosixRows(raw: string): readonly ProcessRow[] {
     });
 }
 
+// A timed-out enumeration killed mid-write can flush a truncated stream whose exit still reads
+// clean; that parse failure is the same transient class as the timeout itself, unlike a shape
+// refusal, which is deterministic and must not be retried into.
+class TornProcessTableError extends BoundaryParseError {}
+
 function parseWindowsRows(raw: string): readonly ProcessRow[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw) as unknown;
   } catch (error) {
-    if (error instanceof SyntaxError) throw new BoundaryParseError('process-table', 'PowerShell stdout', error.message);
+    if (error instanceof SyntaxError)
+      throw new TornProcessTableError('process-table', 'PowerShell stdout', error.message);
     throw error;
   }
   const records: readonly unknown[] = Array.isArray(parsed) ? parsed : [parsed];
@@ -98,14 +104,21 @@ function parseWindowsRows(raw: string): readonly ProcessRow[] {
 
 export const PROCESS_OBSERVATION_ATTEMPTS = 3;
 
-// A loaded machine can push one CIM/ps enumeration past its 5000ms bound; a lone transient
-// timeout must not kill a supervising caller, so only the exhausted last error propagates.
-function runWithRetry(dependencies: ProcessObservationDependencies, request: CommandRequest): string {
+// A loaded machine can push one CIM/ps enumeration past its 5000ms bound or tear its output; a
+// lone transient failure must not kill a supervising caller, so the whole observation attempt —
+// spawn and parse — retries together and only the exhausted last error propagates.
+export function observeProcessTable(
+  dependencies: ProcessObservationDependencies = defaultDependencies(),
+  platform: NodeJS.Platform = process.platform
+): ProcessObservation {
+  const request = processTableCommand(platform, 5_000);
   for (let attempt = 1; ; attempt += 1) {
     try {
-      return dependencies.run(request);
+      const raw = dependencies.run(request);
+      return { rows: platform === 'win32' ? parseWindowsRows(raw) : parsePosixRows(raw) };
     } catch (error) {
-      if (!(error instanceof CommandExecutionError) || attempt === PROCESS_OBSERVATION_ATTEMPTS) throw error;
+      const transient = error instanceof CommandExecutionError || error instanceof TornProcessTableError;
+      if (!transient || attempt === PROCESS_OBSERVATION_ATTEMPTS) throw error;
       dependencies.warn(
         JSON.stringify({
           boundary: 'process-table',
@@ -118,14 +131,6 @@ function runWithRetry(dependencies: ProcessObservationDependencies, request: Com
       );
     }
   }
-}
-
-export function observeProcessTable(
-  dependencies: ProcessObservationDependencies = defaultDependencies(),
-  platform: NodeJS.Platform = process.platform
-): ProcessObservation {
-  const raw = runWithRetry(dependencies, processTableCommand(platform, 5_000));
-  return { rows: platform === 'win32' ? parseWindowsRows(raw) : parsePosixRows(raw) };
 }
 
 export function selectDurableClaudeClaimant(observation: ProcessObservation, hookPid: number): ClaimantProcess | null {

@@ -6,93 +6,178 @@ import type { LockOwner } from '../../adoption-lock-policy';
 import { sessionLockIdentity } from '../../adoption-lock-policy';
 import { DiagnosticsOperationError } from '../../diagnostics-boundaries';
 import { diagnosticsRunDirectory, diagnosticsRunStartedAtMs } from '../../diagnostics-rendering';
+import { passBoundaryRecordFixture } from '../../diagnostics-self-test-fixtures';
 import { DIAGNOSTICS_RUN_FILE_LIMIT } from '../../driver-model';
 import type { DiagnosticsRunExemption } from '../../node-runtime';
 import {
   exemptFromDiagnosticsPruning,
   initializeDiagnosticsRun,
   initializeDiagnosticsRunWithFilesystem,
-  resolveDiagnosticsRunExemption
+  resolveDiagnosticsRetentionPosture
 } from '../../node-runtime';
 import { normalizeFilesystemPath } from '../../pair-discovery';
 import { assert } from '../../test-harness';
 export function runRetentionDiagnosticsSelfTests(root: string): Promise<void> {
   return Promise.resolve().then(() => {
-    const blockedRoot = path.join(root, 'blocked-root');
-
-    fs.mkdirSync(root, { recursive: true });
-
-    fs.writeFileSync(blockedRoot, 'not a directory', 'utf8');
-
+    // The production wrapper resolves its retention posture from the ambient session lock, and the
+    // fixture roots here own no lock: a real HERDR_SOCKET_PATH would defer pruning. Pin the
+    // no-session posture so the suite behaves the same inside and outside a Herdr pane.
+    const previousSocketPath = process.env.HERDR_SOCKET_PATH;
+    delete process.env.HERDR_SOCKET_PATH;
     try {
-      initializeDiagnosticsRun(path.join(blockedRoot, 'child'), 'workspace-1');
-      throw new Error('Expected diagnostics directory creation failure');
-    } catch (startupError) {
-      assert(
-        startupError instanceof DiagnosticsOperationError,
-        `expected contextual diagnostics startup error, got ${startupError instanceof Error ? startupError.name : typeof startupError}`
-      );
-      assert(
-        startupError.operation === 'create diagnostics directory' &&
-          startupError.targetPath.includes('pair-orchestrator'),
-        `expected startup operation/path context, got ${startupError.message}`
-      );
+      runRetentionSuiteBody(root);
+    } finally {
+      if (previousSocketPath !== undefined) process.env.HERDR_SOCKET_PATH = previousSocketPath;
     }
-
-    const retentionRoot = path.join(root, 'retention');
-
-    const retentionDirectory = diagnosticsRunDirectory(retentionRoot, 'workspace-1');
-
-    fs.mkdirSync(retentionDirectory, { recursive: true });
-
-    const retentionTimestamp = '20260729T000000000Z';
-
-    for (let index = 0; index < 12; index += 1) {
-      const fileName = `${retentionTimestamp}-${String(index).padStart(10, '0')}.jsonl`;
-      fs.writeFileSync(path.join(retentionDirectory, fileName), '', 'utf8');
-    }
-
-    fs.writeFileSync(path.join(retentionDirectory, 'unrelated.jsonl'), '', 'utf8');
-
-    const initialized = initializeDiagnosticsRun(retentionRoot, 'workspace-1');
-
-    const retained = fs.readdirSync(retentionDirectory).sort();
-
-    assert(
-      /^\d{8}T\d{9}Z-\d{10}$/.test(initialized.runId),
-      `expected fixed-width UTC and process run id, got ${initialized.runId}`
-    );
-
-    assert(
-      retained.length === 12,
-      `expected ten completed diagnostics files, one unrelated file, and the active run, got ${retained.join('|')}`
-    );
-
-    assert(
-      retained.includes(path.basename(initialized.filePath)),
-      `expected active diagnostics file creation, got ${retained.join('|')}`
-    );
-
-    assert(
-      retained.includes('unrelated.jsonl'),
-      `expected unrelated JSONL to survive retention, got ${retained.join('|')}`
-    );
-
-    assert(
-      !retained.includes(`${retentionTimestamp}-0000000000.jsonl`) &&
-        !retained.includes(`${retentionTimestamp}-0000000001.jsonl`),
-      `expected same-timestamp PID ties to prune lower PIDs deterministically, got ${retained.join('|')}`
-    );
-
-    assert(
-      retained.includes(`${retentionTimestamp}-0000000002.jsonl`),
-      `expected the deterministic PID cutoff survivor, got ${retained.join('|')}`
-    );
-
-    assertLiveHostExemption(root);
-    assertExemptionResolution(root, retentionTimestamp);
-    assertWorkspaceDisjointRetention(root, retentionTimestamp);
   });
+}
+
+function runRetentionSuiteBody(root: string): void {
+  const blockedRoot = path.join(root, 'blocked-root');
+
+  fs.mkdirSync(root, { recursive: true });
+
+  fs.writeFileSync(blockedRoot, 'not a directory', 'utf8');
+
+  try {
+    initializeDiagnosticsRun(path.join(blockedRoot, 'child'), 'workspace-1');
+    throw new Error('Expected diagnostics directory creation failure');
+  } catch (startupError) {
+    assert(
+      startupError instanceof DiagnosticsOperationError,
+      `expected contextual diagnostics startup error, got ${startupError instanceof Error ? startupError.name : typeof startupError}`
+    );
+    assert(
+      startupError.operation === 'create diagnostics directory' &&
+        startupError.targetPath.includes('pair-orchestrator'),
+      `expected startup operation/path context, got ${startupError.message}`
+    );
+  }
+
+  const retentionRoot = path.join(root, 'retention');
+
+  const retentionDirectory = diagnosticsRunDirectory(retentionRoot, 'workspace-1');
+
+  fs.mkdirSync(retentionDirectory, { recursive: true });
+
+  const retentionTimestamp = '20260729T000000000Z';
+
+  for (let index = 0; index < 12; index += 1) {
+    const fileName = `${retentionTimestamp}-${String(index).padStart(10, '0')}.jsonl`;
+    fs.writeFileSync(
+      path.join(retentionDirectory, fileName),
+      index === 0 ? `${JSON.stringify(passBoundaryRecordFixture('watch'))}\n` : '',
+      'utf8'
+    );
+  }
+
+  fs.writeFileSync(path.join(retentionDirectory, 'unrelated.jsonl'), '', 'utf8');
+  fs.writeFileSync(path.join(retentionDirectory, `${retentionTimestamp}-0000000000.stderr.log`), 'boom', 'utf8');
+  fs.writeFileSync(path.join(retentionDirectory, `${retentionTimestamp}-0000000005.stderr.log`), '', 'utf8');
+
+  const initialized = initializeDiagnosticsRun(retentionRoot, 'workspace-1');
+
+  const retained = fs.readdirSync(retentionDirectory).sort();
+
+  assert(
+    /^\d{8}T\d{9}Z-\d{10}$/.test(initialized.runId),
+    `expected fixed-width UTC and process run id, got ${initialized.runId}`
+  );
+
+  assert(
+    retained.length === 14,
+    `expected ten completed diagnostics files, one unrelated file, one kept stderr log, the archive, and the active run, got ${retained.join('|')}`
+  );
+
+  const archived = fs.readdirSync(path.join(retentionDirectory, 'archive')).sort();
+  assert(
+    archived.join('|') ===
+      [
+        `${retentionTimestamp}-0000000000.jsonl`,
+        `${retentionTimestamp}-0000000000.stderr.log`,
+        `${retentionTimestamp}-0000000001.jsonl`
+      ].join('|'),
+    `expected aged-out journals and their stderr logs to move into archive, got ${archived.join('|')}`
+  );
+
+  assert(
+    retained.includes(`${retentionTimestamp}-0000000005.stderr.log`),
+    `expected the stderr log of a retained run to stay beside its journal, got ${retained.join('|')}`
+  );
+
+  assert(
+    retained.includes(path.basename(initialized.filePath)),
+    `expected active diagnostics file creation, got ${retained.join('|')}`
+  );
+
+  assert(
+    retained.includes('unrelated.jsonl'),
+    `expected unrelated JSONL to survive retention, got ${retained.join('|')}`
+  );
+
+  assert(
+    !retained.includes(`${retentionTimestamp}-0000000000.jsonl`) &&
+      !retained.includes(`${retentionTimestamp}-0000000001.jsonl`),
+    `expected same-timestamp PID ties to prune the lower PIDs, including the boundary-record run, got ${retained.join('|')}`
+  );
+
+  assert(
+    retained.includes(`${retentionTimestamp}-0000000002.jsonl`),
+    `expected the deterministic PID cutoff survivor, got ${retained.join('|')}`
+  );
+
+  assertLiveHostExemption(root);
+  assertExemptionResolution(root, retentionTimestamp);
+  assertWorkspaceDisjointRetention(root, retentionTimestamp);
+  assertConcurrentArchiveTolerance(root, retentionTimestamp);
+}
+
+// Concurrent initializers compute the same aged-out tail and race the renames; the losers must
+// treat a vanished source as already archived instead of dying, while a real rename failure still
+// surfaces with its operation context.
+function assertConcurrentArchiveTolerance(root: string, retentionTimestamp: string): void {
+  const raceRoot = path.join(root, 'retention-race');
+  const raceDirectory = diagnosticsRunDirectory(raceRoot, 'workspace-1');
+  fs.mkdirSync(raceDirectory, { recursive: true });
+  for (let index = 0; index < DIAGNOSTICS_RUN_FILE_LIMIT + 2; index += 1) {
+    const fileName = `${retentionTimestamp}-${String(900000 + index).padStart(10, '0')}.jsonl`;
+    fs.writeFileSync(path.join(raceDirectory, fileName), '', 'utf8');
+  }
+  let raced = false;
+  const racedRename = (oldPath: string, newPath: string): void => {
+    fs.renameSync(oldPath, newPath);
+    if (!raced) {
+      raced = true;
+      const error = new Error('ENOENT: rename race fixture') as NodeJS.ErrnoException;
+      error.code = 'ENOENT';
+      throw error;
+    }
+  };
+  initializeDiagnosticsRunWithFilesystem(raceRoot, 'workspace-1', { ...fs, renameSync: racedRename });
+  const survivors = fs.readdirSync(raceDirectory);
+  assert(
+    !survivors.includes(`${retentionTimestamp}-0000900000.jsonl`) &&
+      !survivors.includes(`${retentionTimestamp}-0000900001.jsonl`),
+    `expected the rename-race loser to continue archiving the rest of the tail, got ${survivors.join('|')}`
+  );
+  for (let index = 0; index < 2; index += 1) {
+    const fileName = `${retentionTimestamp}-${String(910000 + index).padStart(10, '0')}.jsonl`;
+    fs.writeFileSync(path.join(raceDirectory, fileName), '', 'utf8');
+  }
+  const brokenRename = (): void => {
+    const error = new Error('EPERM: rename fixture') as NodeJS.ErrnoException;
+    error.code = 'EPERM';
+    throw error;
+  };
+  try {
+    initializeDiagnosticsRunWithFilesystem(raceRoot, 'workspace-1', { ...fs, renameSync: brokenRename });
+    throw new Error('Expected a non-ENOENT archive rename failure to surface');
+  } catch (error) {
+    assert(
+      error instanceof DiagnosticsOperationError && error.operation === 'archive diagnostics file',
+      `expected a contextual archive failure for a non-ENOENT rename error, got ${error instanceof Error ? error.message : typeof error}`
+    );
+  }
 }
 
 // Diagnostics runs are a per-workspace world: runs for workspaces A and B land in disjoint
@@ -118,9 +203,8 @@ function assertWorkspaceDisjointRetention(root: string, retentionTimestamp: stri
     fs.writeFileSync(path.join(directoryA, fileName), '', 'utf8');
   }
   initializeDiagnosticsRunWithFilesystem(disjointRoot, 'workspace-a', fs, {
-    runId: foreignRunId,
-    pid: 808080,
-    startedAtMs: diagnosticsRunStartedAtMs(foreignRunId)
+    kind: 'prune',
+    exemption: { runId: foreignRunId, pid: 808080, startedAtMs: diagnosticsRunStartedAtMs(foreignRunId) }
   });
   assert(
     fs.readdirSync(directoryB).includes(`${foreignRunId}.jsonl`),
@@ -159,7 +243,7 @@ function assertLiveHostExemption(root: string): void {
   for (let cycle = 0; cycle < 300; cycle += 1) {
     const workerName = `20260730T0000000${String(cycle % 10).padStart(2, '0')}Z-${String(500000 + cycle).padStart(10, '0')}.jsonl`;
     fs.writeFileSync(path.join(hostDirectory, workerName), '', 'utf8');
-    initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, hostExemption);
+    initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, { kind: 'prune', exemption: hostExemption });
   }
 
   const hostRetained = fs.readdirSync(hostDirectory);
@@ -168,19 +252,26 @@ function assertLiveHostExemption(root: string): void {
     `expected the live watch host diagnostics file to survive worker churn, got ${hostRetained.length} files`
   );
   assert(
-    hostRetained.filter((entry) => entry !== hostFileName).length === DIAGNOSTICS_RUN_FILE_LIMIT + 1,
+    hostRetained.filter((entry) => entry !== hostFileName && entry !== 'archive').length ===
+      DIAGNOSTICS_RUN_FILE_LIMIT + 1,
     `expected worker files to keep rotating within the retention limit, got ${hostRetained.length} files`
   );
 
   for (let cycle = 0; cycle < 30; cycle += 1) {
-    initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, splitExemption);
+    initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, { kind: 'prune', exemption: splitExemption });
   }
   assert(
     fs.readdirSync(hostDirectory).includes(hostFileName),
     'expected the supervisor-minted run file to survive churn under a worker lock owner'
   );
 
-  initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, null);
+  initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, { kind: 'defer' });
+  assert(
+    fs.readdirSync(hostDirectory).includes(hostFileName),
+    'expected a deferred retention posture to leave aged-out run files untouched'
+  );
+
+  initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, { kind: 'prune', exemption: null });
   assert(
     !fs.readdirSync(hostDirectory).includes(hostFileName),
     'expected a dead owner run file to become prunable once the exemption stops applying'
@@ -253,6 +344,7 @@ function assertExemptionResolution(root: string, retentionTimestamp: string): vo
     workspaceId: 'workspace-1',
     execRoot: normalizeFilesystemPath(probeExecRoot),
     diagnosticsRunId: `${retentionTimestamp}-0000700000`,
+    pairHostKind: 'watch',
     paneId: 'pane-driver',
     ownership: { kind: 'operator-shell-owned' }
   };
@@ -263,64 +355,104 @@ function assertExemptionResolution(root: string, retentionTimestamp: string): vo
     fs.writeFileSync(path.join(diagnosticsRunDirectory(probeExecRoot, 'workspace-1'), fileName), '', 'utf8');
   }
 
+  const ownerPath = path.join(probeIdentity.directory, 'owner.json');
   const previousSocketPath = process.env.HERDR_SOCKET_PATH;
   process.env.HERDR_SOCKET_PATH = probeSocketPath;
-  let probeCalls = 0;
   try {
-    const resolvedExemption = resolveDiagnosticsRunExemption(probeExecRoot, 'workspace-1', {
-      temporaryDirectory: probeTemporaryDirectory,
-      processStartedAt: (pid): string | undefined => {
-        probeCalls += 1;
-        return pid === probeOwner.pid ? probeOwner.startedAt : undefined;
-      }
-    });
-    assert(
-      resolvedExemption?.pid === probeOwner.pid,
-      `expected the live local lock owner to resolve an exemption, got ${JSON.stringify(resolvedExemption)}`
-    );
-    assert(
-      resolvedExemption?.runId === probeOwner.diagnosticsRunId,
-      `expected the resolved exemption to carry the owner's declared run id, got ${JSON.stringify(resolvedExemption)}`
-    );
-    assert(
-      probeCalls === 1,
-      `expected the started-at probe to run once per initialization regardless of how many run files are present, got ${probeCalls}`
-    );
-
-    // A transient started-at probe mismatch reads as a stale owner; the declared run id must stay
-    // exempt so one failed probe in a short-lived initializer cannot prune live driver coverage.
-    const staleExemption = resolveDiagnosticsRunExemption(probeExecRoot, 'workspace-1', {
-      temporaryDirectory: probeTemporaryDirectory,
-      processStartedAt: () => 'start-other'
-    });
-    assert(
-      staleExemption?.runId === probeOwner.diagnosticsRunId,
-      `expected a stale owner to keep its declared run id exempt, got ${JSON.stringify(staleExemption)}`
-    );
-
-    fs.writeFileSync(
-      path.join(probeIdentity.directory, 'owner.json'),
-      `${JSON.stringify({ ...probeOwner, diagnosticsRunId: null })}\n`,
-      'utf8'
-    );
-    assert(
-      resolveDiagnosticsRunExemption(probeExecRoot, 'workspace-1', {
-        temporaryDirectory: probeTemporaryDirectory,
-        processStartedAt: () => 'start-other'
-      }) === null,
-      'expected a stale owner without a declared run id to yield no exemption (pid fallback is live-only)'
-    );
-    fs.writeFileSync(path.join(probeIdentity.directory, 'owner.json'), `${JSON.stringify(probeOwner)}\n`, 'utf8');
+    assertOwnerPosturePruning(probeExecRoot, probeTemporaryDirectory, probeOwner, ownerPath);
+    assertIndeterminateOwnerDefer(probeExecRoot, probeTemporaryDirectory, probeOwner, ownerPath);
   } finally {
     if (previousSocketPath === undefined) delete process.env.HERDR_SOCKET_PATH;
     else process.env.HERDR_SOCKET_PATH = previousSocketPath;
   }
 
-  assert(
-    resolveDiagnosticsRunExemption(probeExecRoot, 'workspace-1', {
+  delete process.env.HERDR_SOCKET_PATH;
+  try {
+    const withoutSocket = resolveDiagnosticsRetentionPosture(probeExecRoot, 'workspace-1', {
       temporaryDirectory: probeTemporaryDirectory,
       processStartedAt: () => undefined
-    }) === null,
-    'expected a missing HERDR_SOCKET_PATH to yield no exemption instead of throwing'
+    });
+    assert(
+      withoutSocket.kind === 'prune' && withoutSocket.exemption === null,
+      'expected a missing HERDR_SOCKET_PATH to yield no exemption instead of throwing'
+    );
+  } finally {
+    if (previousSocketPath !== undefined) process.env.HERDR_SOCKET_PATH = previousSocketPath;
+  }
+}
+
+function assertOwnerPosturePruning(
+  probeExecRoot: string,
+  probeTemporaryDirectory: string,
+  probeOwner: LockOwner,
+  ownerPath: string
+): void {
+  let probeCalls = 0;
+  const resolved = resolveDiagnosticsRetentionPosture(probeExecRoot, 'workspace-1', {
+    temporaryDirectory: probeTemporaryDirectory,
+    processStartedAt: (pid): string | undefined => {
+      probeCalls += 1;
+      return pid === probeOwner.pid ? probeOwner.startedAt : undefined;
+    }
+  });
+  assert(
+    resolved.kind === 'prune' && resolved.exemption?.pid === probeOwner.pid,
+    `expected the live local lock owner to resolve an exemption, got ${JSON.stringify(resolved)}`
   );
+  assert(
+    resolved.kind === 'prune' && resolved.exemption?.runId === probeOwner.diagnosticsRunId,
+    `expected the resolved exemption to carry the owner's declared run id, got ${JSON.stringify(resolved)}`
+  );
+  assert(
+    probeCalls === 1,
+    `expected the started-at probe to run once per initialization regardless of how many run files are present, got ${probeCalls}`
+  );
+
+  // A transient started-at probe mismatch reads as a stale owner; the declared run id must stay
+  // exempt so one failed probe in a short-lived initializer cannot prune live driver coverage.
+  const stalePosture = resolveDiagnosticsRetentionPosture(probeExecRoot, 'workspace-1', {
+    temporaryDirectory: probeTemporaryDirectory,
+    processStartedAt: () => 'start-other'
+  });
+  assert(
+    stalePosture.kind === 'prune' && stalePosture.exemption?.runId === probeOwner.diagnosticsRunId,
+    `expected a stale owner to keep its declared run id exempt, got ${JSON.stringify(stalePosture)}`
+  );
+
+  fs.writeFileSync(ownerPath, `${JSON.stringify({ ...probeOwner, diagnosticsRunId: null })}\n`, 'utf8');
+  const staleWithoutRunId = resolveDiagnosticsRetentionPosture(probeExecRoot, 'workspace-1', {
+    temporaryDirectory: probeTemporaryDirectory,
+    processStartedAt: () => 'start-other'
+  });
+  assert(
+    staleWithoutRunId.kind === 'prune' && staleWithoutRunId.exemption === null,
+    'expected a stale owner without a declared run id to yield no exemption (pid fallback is live-only)'
+  );
+}
+
+// Lock reclaim removes owner.json before rewriting it, so an initializer that reads inside that
+// window (or catches a torn record) must defer pruning instead of treating the driver as dead.
+function assertIndeterminateOwnerDefer(
+  probeExecRoot: string,
+  probeTemporaryDirectory: string,
+  probeOwner: LockOwner,
+  ownerPath: string
+): void {
+  fs.rmSync(ownerPath);
+  assert(
+    resolveDiagnosticsRetentionPosture(probeExecRoot, 'workspace-1', {
+      temporaryDirectory: probeTemporaryDirectory,
+      processStartedAt: () => 'start-other'
+    }).kind === 'defer',
+    'expected an absent owner record to defer pruning rather than treat the driver as dead'
+  );
+  fs.writeFileSync(ownerPath, '{not-json', 'utf8');
+  assert(
+    resolveDiagnosticsRetentionPosture(probeExecRoot, 'workspace-1', {
+      temporaryDirectory: probeTemporaryDirectory,
+      processStartedAt: () => 'start-other'
+    }).kind === 'defer',
+    'expected an unreadable owner record to defer pruning rather than treat the driver as dead'
+  );
+  fs.writeFileSync(ownerPath, `${JSON.stringify(probeOwner)}\n`, 'utf8');
 }

@@ -1,25 +1,37 @@
 #!/usr/bin/env bun
 
-import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { extractSlotSections } from './context-packet-codec';
 import type {
   ContextPacket,
+  ContextPacketActionKey,
   ContextPacketArtifact,
-  ContextPacketArtifactRole,
+  ContextPacketBlockRecovery,
   ContextPacketGrounding,
   ContextPacketGroundingAnchor,
+  ContextPacketOwner,
   ContextPacketPhaseFolder,
   ContextPacketRunStatus,
-  ContextPacketSlotSection,
   ContextPacketStepKey,
   ContextPacketTarget
 } from './context-packet-model';
-import { CONTEXT_PACKET_PROTOCOL, CONTEXT_PACKET_STEP_KEYS } from './context-packet-model';
+import { CONTEXT_PACKET_PROTOCOL } from './context-packet-model';
+import type { IssuePhase, RunStatusSlot } from './lifecycle-model';
 import { artifactTargetKey } from './artifact-registry-model';
-import type { ContextPacketReadRule } from './context-packet-policy';
-import { peerSlot, resolveContextPacketReadRule, resolveContextPacketStep } from './context-packet-policy';
+import {
+  alignmentCensusArtifacts,
+  contestedRowArtifacts,
+  groundingAnchors,
+  groundingIndexArtifact,
+  mergedDecisionArtifacts,
+  phasePlanMarkdown,
+  riskClaimArtifacts,
+  readArtifact,
+  readPlanArtifact
+} from './context-packet-artifacts';
+import type { CheckReviewShape, ResolvedContextPacketReadRule } from './context-packet-policy';
+import { checkReviewMode, checkReviewSeat, peerSlot, resolveReadRule } from './context-packet-policy';
+import { CONTEXT_PACKET_STEPS, resolveContextPacketReadRule, resolveContextPacketStep } from './context-packet-steps';
 import type { ConfiguredPromptKey } from './execution-policy';
 import { EXECUTION_POLICY_VERSION, resolveExecutionPolicy } from './execution-policy';
 import { parseVerificationLedger } from '../verification/verification-codec';
@@ -31,10 +43,12 @@ import {
 import { verificationLedgerRepoPath } from '../verification/verification-model';
 import { readConfig } from './config-state-codec';
 import { groundingManifestPath, groundingManifestReopens, readGroundingManifest } from './grounding-manifest';
-import { parseGroundingAnchorRows, sliceGroundingIndex } from './grounding-scan';
 import { listManagedWorktrees } from './lifecycle-repository';
-import type { DeltaVerifierDecision } from './delta-verifier-packet';
+import { collapsePayloadMirrors } from './payload-mirror-inventory';
+import type { DeltaVerifierDecision, ReQaRepairDiff } from './delta-verifier-packet';
 import { buildDeltaVerifierPacket } from './delta-verifier-packet';
+import type { PacketSnapshot } from './packet-worktree';
+import { diffPacketWorktreeFromSnapshot } from './packet-worktree';
 import type { QaPacket } from './qa-packet';
 import { buildQaPacket } from './qa-packet';
 import type { RunStatusLocator, RunStatusTarget } from './repository-discovery';
@@ -46,10 +60,9 @@ import { recordedIssuePhaseDepth } from './run-status-transitions';
 import { parseTaskRecoveryPacket } from '../task-recovery/recovery-codec';
 import {
   ABSENT_CONTENT_DIGEST,
-  contentDigest,
   diffFingerprint,
   nodeRecoveryEvidenceEffects,
-  observeChangedFiles,
+  observeBaseChangedFiles,
   pathContentDigest
 } from '../task-recovery/recovery-fingerprint';
 import type { ChangedFileDigest } from '../task-recovery/recovery-fingerprint';
@@ -69,38 +82,21 @@ export interface ContextPacketRequest {
   execRoot: string;
   locator: RunStatusLocator;
   stepKey: ContextPacketStepKey;
+  // The reviewing slot, for the one step whose spec names no slot of its own. `check.review` is
+  // dispatched twice against one token, and the two seats read different lens contracts, so the
+  // caller states which seat it is generating for. Omitted, the packet keeps the seat-independent
+  // shape every pre-chunk-10 consumer already received.
+  slot?: RunStatusSlot;
 }
 
-export function asContextPacketStepKey(value: string, field: string): ContextPacketStepKey {
-  const match = CONTEXT_PACKET_STEP_KEYS.find((candidate) => candidate === value);
-  if (match === undefined) {
-    throw new Error(
-      `Expected ${field} to be one of ${CONTEXT_PACKET_STEP_KEYS.join(', ')}; observed ${JSON.stringify(value)}`
-    );
-  }
-  return match;
-}
+// Inspector 2 is the implementation lane's slot, and the lifecycle's own statement of that slot is
+// the step that owns the lane. Read off the table rather than written down a second time.
+const IMPLEMENTATION_LANE_SLOT: RunStatusSlot = implementationLaneSlot();
 
-// The step key a bootstrap call omits: the run status' own successor, when that successor names a
-// dispatchable pass. A successor that does not — a park hold, an open block, a merge hold — is a
-// routing question the packet has no vocabulary for, so it is refused by name rather than guessed.
-export function nextContextPacketStepKey(request: {
-  execRoot: string;
-  locator: RunStatusLocator;
-}): ContextPacketStepKey {
-  const target = resolveRunStatusTarget(request);
-  const read = readRunStatusTarget(target, false);
-  const status = 'statusState' in read ? read.status : null;
-  if (status === null)
-    throw new Error(
-      `Expected a current run status for ${target.repoPath} before deriving a ${CONTEXT_PACKET_PROTOCOL} step key; observed ${JSON.stringify(read)}`
-    );
-  const match = CONTEXT_PACKET_STEP_KEYS.find((candidate) => candidate === status.next_step);
-  if (match === undefined)
-    throw new Error(
-      `Run status successor ${JSON.stringify(status.next_step)} for ${target.repoPath} names no dispatchable pass; resolve the route with status-read before requesting a packet`
-    );
-  return match;
+function implementationLaneSlot(): RunStatusSlot {
+  const slot = CONTEXT_PACKET_STEPS['implementation.execute'].slot;
+  if (slot === null) throw new Error('Expected implementation.execute to name the implementation lane slot');
+  return slot;
 }
 
 // The QA reviewer is spawned by exactly one semantic key (`execution-policy.ts`:
@@ -120,19 +116,26 @@ export function buildQaPacketForTarget(request: { execRoot: string; locator: Run
   return buildQaPacket({ packet, ...(recovery === undefined ? {} : { recovery }) });
 }
 
-// The repair pass is the only step whose policy allows a `bounded-delta-verifier`, so the brief is
-// built from that step's packet for the same reason the QA brief is built from `implementation.execute`.
-const DELTA_VERIFIER_STEP_KEY: ContextPacketStepKey = 'repair.execute';
+// Two steps allow a `bounded-delta-verifier`, and the caller picks between them by stating a QA
+// round or not: a round belongs to the implementation pass's re-QA lane, and its absence is the
+// repair pass's risk-gated one. The brief is built from that step's packet for the same reason the
+// QA brief is built from `implementation.execute`.
+const DELTA_VERIFIER_REPAIR_STEP_KEY: ContextPacketStepKey = 'repair.execute';
 
-// Every risk signal is read off the packet the repair pass already receives: the changed files, the
+const DELTA_VERIFIER_RE_QA_STEP_KEY: ContextPacketStepKey = 'implementation.execute';
+
+// Every risk signal is read off the packet the pass already receives: the changed files, the
 // contract surfaces its grounding declares, the declared index scopes those paths span, and the
 // recorded merge verdicts. Nothing is observed a second time, so the decision cannot disagree with
 // the brief it would be attached to.
 export function buildDeltaVerifierPacketForTarget(request: {
   execRoot: string;
   locator: RunStatusLocator;
+  reQaRound?: number;
+  reQaBaseline?: PacketSnapshot;
 }): DeltaVerifierDecision {
-  const packet = buildContextPacket({ ...request, stepKey: DELTA_VERIFIER_STEP_KEY });
+  const stepKey = request.reQaRound === undefined ? DELTA_VERIFIER_REPAIR_STEP_KEY : DELTA_VERIFIER_RE_QA_STEP_KEY;
+  const packet = buildContextPacket({ execRoot: request.execRoot, locator: request.locator, stepKey });
   const recovery =
     packet.recovery === undefined
       ? undefined
@@ -140,6 +143,8 @@ export function buildDeltaVerifierPacketForTarget(request: {
           fs.readFileSync(path.join(packet.target.controlRoot, packet.recovery.packetPath), 'utf8'),
           packet.recovery.packetPath
         );
+  const reQaRepairDiff: ReQaRepairDiff | undefined =
+    request.reQaRound === undefined ? undefined : repairDiffFromBaseline(packet, request.reQaBaseline);
   return buildDeltaVerifierPacket({
     packet,
     signals: {
@@ -151,42 +156,33 @@ export function buildDeltaVerifierPacketForTarget(request: {
       spannedScopes: packet.grounding.indexScopes,
       ...(packet.runStatus.mergeVerdicts === undefined ? {} : { mergeVerdicts: packet.runStatus.mergeVerdicts })
     },
-    ...(recovery === undefined ? {} : { recovery })
+    ...(recovery === undefined ? {} : { recovery }),
+    ...(request.reQaRound === undefined ? {} : { reQaRound: request.reQaRound }),
+    ...(reQaRepairDiff === undefined ? {} : { reQaRepairDiff })
   });
 }
 
-function readArtifact(
-  controlRoot: string,
-  repoPath: string,
-  role: ContextPacketArtifactRole,
-  permitted: readonly ContextPacketSlotSection[] | 'whole-file'
-): ContextPacketArtifact | null {
-  const absolutePath = path.join(controlRoot, repoPath);
-  if (!fs.existsSync(absolutePath)) return null;
-  const bytes = fs.readFileSync(absolutePath);
-  const markdown = bytes.toString('utf8');
-  return {
-    role,
-    path: repoPath,
-    hash: contentDigest(bytes),
-    // A shared brief has no section allowlist: the whole file is the pass's legal input, and the
-    // artifact fence already names it, so it needs no synthetic heading of its own.
-    sections:
-      permitted === 'whole-file'
-        ? [{ heading: '', body: markdown.replace(/\s+$/, '') }]
-        : extractSlotSections(markdown, permitted)
-  };
+function repairDiffFromBaseline(packet: ContextPacket, baseline: PacketSnapshot | undefined): ReQaRepairDiff {
+  if (baseline === undefined) return { kind: 'unavailable', reason: 'repair-baseline-unstated' };
+  if (packet.target.worktreeRoot === undefined) return { kind: 'unavailable', reason: 'repair-baseline-head-moved' };
+  const observed = diffPacketWorktreeFromSnapshot(
+    path.join(packet.target.controlRoot, packet.target.worktreeRoot),
+    baseline
+  );
+  return observed.kind === 'head-moved'
+    ? { kind: 'unavailable', reason: 'repair-baseline-head-moved' }
+    : { kind: 'available', diff: observed.diff };
 }
 
 function phaseArtifacts(
   controlRoot: string,
   artifactRoot: string,
-  rule: ContextPacketReadRule,
+  rule: ResolvedContextPacketReadRule,
   slot: 'a' | 'b' | null
 ): readonly ContextPacketArtifact[] {
   if (rule.phasePlan === null) return [];
   const candidates: readonly (ContextPacketArtifact | null)[] = [
-    readArtifact(controlRoot, `${artifactRoot}/${rule.phasePlan}/plan.md`, 'phase-plan', 'whole-file'),
+    readPlanArtifact(controlRoot, `${artifactRoot}/${rule.phasePlan}/plan.md`, 'phase-plan', rule.phasePlanSections),
     rule.inheritedPlanningPlan
       ? readArtifact(controlRoot, `${artifactRoot}/planning/plan.md`, 'inherited-planning-plan', 'whole-file')
       : null,
@@ -202,41 +198,31 @@ function phaseArtifacts(
           rule.peerSlotSections
         )
   ];
-  return candidates.filter((artifact): artifact is ContextPacketArtifact => artifact !== null);
+  return [
+    ...candidates.filter((artifact): artifact is ContextPacketArtifact => artifact !== null),
+    ...derivedArtifacts(controlRoot, artifactRoot, rule, slot)
+  ];
 }
 
-function planMarkdown(planArtifact: ContextPacketArtifact | undefined): string {
-  return planArtifact === undefined ? '' : planArtifact.sections.map((section) => section.body).join('\n');
-}
-
-// A pass after planning may cite an inherited anchor without reopening it, so the packet restates
-// each anchor with the hash the generator observed — a changed hash is the instruction to reopen the
-// live surface.
-function groundingAnchors(controlRoot: string, markdown: string): readonly ContextPacketGroundingAnchor[] {
-  return parseGroundingAnchorRows(markdown).map((row) => ({
-    ...row,
-    hash: pathContentDigest(path.join(controlRoot, row.path))
-  }));
-}
-
-// The configured index reduced to the scopes the issue's observed paths fall under: the anchors the
-// plan already recorded, plus the changed files when the step's read rules include the diff. With no
-// observed path the slice is empty and the pass reads `grounding.indexPath` whole, which is what it
-// did before this existed.
-function groundingIndexArtifact(controlRoot: string, touchedPaths: readonly string[]): ContextPacketArtifact | null {
-  const grounding = readConfig(controlRoot).grounding;
-  if (grounding === 'none' || grounding.index === undefined) return null;
-  const absolutePath = path.join(controlRoot, grounding.index);
-  if (!fs.existsSync(absolutePath)) return null;
-  const bytes = fs.readFileSync(absolutePath);
-  const slice = sliceGroundingIndex({
-    markdown: bytes.toString('utf8'),
-    indexedScopes: grounding.indexed_scopes ?? [],
-    touchedPaths
-  });
-  return slice.sections.length === 0
-    ? null
-    : { role: 'grounding-index', path: grounding.index, hash: contentDigest(bytes), sections: slice.sections };
+// The four blocks a packet derives rather than reads: the scoped alignment rows a round owes, the
+// judge's script-merged decisions, the check phase's surviving risk claims, and the fork census a
+// binary classification answers over. Each is fail-closed on its own terms and each is off by
+// default.
+function derivedArtifacts(
+  controlRoot: string,
+  artifactRoot: string,
+  rule: ResolvedContextPacketReadRule,
+  slot: 'a' | 'b' | null
+): readonly ContextPacketArtifact[] {
+  const phaseFolder = rule.phasePlan;
+  return [
+    ...(rule.contestedRows && slot !== null && phaseFolder !== null
+      ? contestedRowArtifacts(controlRoot, artifactRoot, phaseFolder, slot)
+      : []),
+    ...(rule.mergedDecisions ? mergedDecisionArtifacts(controlRoot, artifactRoot) : []),
+    ...(rule.riskClaims ? riskClaimArtifacts(controlRoot, artifactRoot) : []),
+    ...(rule.alignmentCensus ? alignmentCensusArtifacts(controlRoot, artifactRoot) : [])
+  ];
 }
 
 function groundingOf(request: {
@@ -305,7 +291,7 @@ function targetKeyOf(target: RunStatusTarget): string {
   return artifactTargetKey(target.resolved);
 }
 
-function recoveryPacketPath(target: RunStatusTarget, stepKey: ContextPacketStepKey): string {
+function recoveryPacketPath(target: RunStatusTarget, stepKey: ContextPacketActionKey): string {
   return normalizeRepoPath(
     path.join(
       TASK_RECOVERY_DIRECTORY,
@@ -321,11 +307,6 @@ function readRecoveryPacket(target: RunStatusTarget, repoPath: string): TaskReco
   return parseTaskRecoveryPacket(fs.readFileSync(absolutePath, 'utf8'), repoPath);
 }
 
-function gitOutput(cwd: string, args: readonly string[]): string | undefined {
-  const result = spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8' });
-  return result.status === 0 ? result.stdout.trim() : undefined;
-}
-
 interface ObservedDiff {
   digests: readonly ChangedFileDigest[];
   observedHead: string;
@@ -336,15 +317,14 @@ interface ObservedDiff {
 // same changed-file inventory or a packet could report a result fresh against one revision and
 // attach a diff from another.
 function observeDiff(
-  rule: ContextPacketReadRule,
+  rule: ResolvedContextPacketReadRule,
   controlRoot: string,
   worktreeRoot: string | undefined
 ): ObservedDiff | null {
   if (!rule.worktreeDiff || worktreeRoot === undefined) return null;
   const worktreePath = path.join(controlRoot, worktreeRoot);
-  const digests = observeChangedFiles({ worktreePath, effects: nodeRecoveryEvidenceEffects });
   const headCommit = nodeRecoveryEvidenceEffects.headCommit(worktreePath);
-  const baseCommit = gitOutput(controlRoot, ['merge-base', 'HEAD', headCommit]) ?? headCommit;
+  const { baseCommit, digests } = observeBaseChangedFiles({ controlRoot, worktreePath, headCommit });
   return {
     digests,
     observedHead: headCommit,
@@ -353,10 +333,22 @@ function observeDiff(
         baseCommit,
         ...(headCommit === baseCommit ? {} : { headCommit }),
         fingerprint: diffFingerprint(digests),
-        changedFiles: digests.map((digest) => digest.path)
+        // The fingerprint and every derived judgement stay on the full inventory; only the list a
+        // consumer reads collapses the generated mirror.
+        changedFiles: collapsePayloadMirrors({
+          changedFiles: digests.map((digest) => digest.path),
+          contentDigest: (repoPath) => worktreeContentDigest(worktreePath, repoPath)
+        }).changedFiles
       }
     }
   };
+}
+
+// A mirror's parity is judged inside the worktree the diff came from, because that is where the two
+// files the sync compares actually stand for this pass.
+function worktreeContentDigest(worktreePath: string, repoPath: string): string | undefined {
+  const digest = pathContentDigest(path.join(worktreePath, repoPath));
+  return digest === ABSENT_CONTENT_DIGEST ? undefined : digest;
 }
 
 // The changed paths this issue's own grounding declares as contract-carrying: the configured live
@@ -408,13 +400,14 @@ function verificationField(request: {
     verification: {
       ledgerPath: repoPath,
       recordedFingerprint: stored.diffFingerprint,
+      recordedPlanHash: stored.planHash,
       changedSinceRecorded: changedPathsSince(stored.changedFiles, request.diff.digests),
       ...verificationEvidenceSummary({
         ledger,
         riskyPaths: riskyChangedPaths({
           controlRoot: request.controlRoot,
           anchors: request.anchors,
-          changedFiles: request.diff.field.diff?.changedFiles ?? []
+          changedFiles: request.diff.digests.map((digest) => digest.path)
         })
       }),
       ...(ledger.qualitySelfCheck === undefined ? {} : { qualitySelfCheck: ledger.qualitySelfCheck })
@@ -441,35 +434,106 @@ function packetTargetOf(request: {
     slug: target.slug,
     ...(target.resolved.target === 'series' ? { series: target.resolved.series } : {}),
     phase: target.phase,
+    ...(target.resolved.review_rounds === undefined ? {} : { reviewRounds: target.resolved.review_rounds }),
     controlRoot: target.controlRoot,
     ...(request.worktreeRoot === undefined ? {} : { worktreeRoot: request.worktreeRoot }),
     ...pairFileField(target, request.artifactRoot)
   };
 }
 
-export function buildContextPacket(request: ContextPacketRequest): ContextPacket {
-  const target = resolveRunStatusTarget({ execRoot: request.execRoot, locator: request.locator });
-  const step = resolveContextPacketStep(request.stepKey);
-  const rule = resolveContextPacketReadRule(request.stepKey);
+// The one step whose packet shape depends on facts outside its own rule: which seat is reviewing,
+// and whether the cycle is a first check or a recheck. Both are observable — the caller states the
+// slot, the control root states the phase — so neither is asked of the pass. Every other step
+// resolves with no shape at all and keeps the rule its key states.
+function checkReviewShape(
+  stepKey: ContextPacketStepKey,
+  slot: RunStatusSlot | undefined,
+  phase: IssuePhase,
+  planMarkdown: string
+): CheckReviewShape | undefined {
+  if (stepKey !== 'check.review' || slot === undefined) return undefined;
+  const heading = slot === 'a' ? '### Review - A' : '### Review - B';
+  return {
+    seat: checkReviewSeat(slot, IMPLEMENTATION_LANE_SLOT),
+    mode: checkReviewMode(
+      phase,
+      planMarkdown.split(/\r?\n/).some((line) => line.trimEnd() === heading)
+    )
+  };
+}
+
+// The delta a recheck is scoped to, taken from the verification block rather than recomputed: the
+// two must name one list or the packet would scope the diff against a revision the evidence summary
+// does not stand for. No verification block means no recorded revision to delta against — which
+// `check-issue/SKILL.md` `## Delta-Scoped Recheck` already names as a broad-re-review trigger — so
+// the full list is delivered and the pass fires that trigger on the evidence it can see.
+function scopedDiffField(
+  rule: ResolvedContextPacketReadRule,
+  diff: Pick<ContextPacket, 'diff'>,
+  verification: Pick<ContextPacket, 'verification'>
+): Pick<ContextPacket, 'diff'> {
+  if (rule.diffScope === 'full' || diff.diff === undefined || verification.verification === undefined) return diff;
+  const delta = verification.verification.changedSinceRecorded;
+  return { diff: { ...diff.diff, changedFiles: diff.diff.changedFiles.filter((file) => delta.includes(file)) } };
+}
+
+// The paths the configured index is sliced against. The observed inventory is used rather than the
+// collapsed one — a parity row names no file, and a mirror's canonical sibling is already in the
+// list — except where the diff itself is delta-scoped, in which case the slice follows it so a
+// recheck's index is the delta's scopes rather than the whole change's.
+function indexTouchedPaths(
+  rule: ResolvedContextPacketReadRule,
+  anchors: readonly ContextPacketGroundingAnchor[],
+  observed: ObservedDiff | null,
+  diff: Pick<ContextPacket, 'diff'>
+): readonly string[] {
+  const changed =
+    rule.diffScope === 'changed-since-recorded'
+      ? (diff.diff?.changedFiles ?? [])
+      : (observed?.digests.map((digest) => digest.path) ?? []);
+  return rule.diffScope === 'changed-since-recorded' ? changed : [...anchors.map((anchor) => anchor.path), ...changed];
+}
+
+// The resolved form a packet is assembled from: the action identity, the already-resolved read rule,
+// and the route-owned extras. `buildContextPacket` resolves it from the step table; the block-recovery
+// route in `context-packet-routing.ts` resolves it from the open block's ledger entry.
+export interface AssembledContextPacketStep {
+  actionKey: ContextPacketActionKey;
+  semanticKey: ConfiguredPromptKey;
+  slot: RunStatusSlot | null;
+  owner: ContextPacketOwner;
+  expectedPostconditions: readonly string[];
+  rule: ResolvedContextPacketReadRule;
+  blockRecovery?: ContextPacketBlockRecovery;
+}
+
+export function assembleContextPacket(target: RunStatusTarget, step: AssembledContextPacketStep): ContextPacket {
+  const { rule } = step;
   const artifactRoot = normalizeRepoPath(path.dirname(target.repoPath));
+  const unscopedPlan = phasePlanMarkdown(target.controlRoot, artifactRoot, rule.phasePlan);
   const phase = phaseArtifacts(target.controlRoot, artifactRoot, rule, step.slot);
   const worktreeRoot = listManagedWorktrees(target.controlRoot, readConfig(target.controlRoot)).find(
     (candidate) => candidate.name === target.slug
   )?.path;
-  const recoveryPath = recoveryPacketPath(target, request.stepKey);
+  const recoveryPath = recoveryPacketPath(target, step.actionKey);
   const recovery = readRecoveryPacket(target, recoveryPath);
   const planArtifact = phase.find((artifact) => artifact.role === 'phase-plan');
-  const anchors = groundingAnchors(target.controlRoot, planMarkdown(planArtifact));
+  const anchors = groundingAnchors(target.controlRoot, unscopedPlan);
   const observed = observeDiff(rule, target.controlRoot, worktreeRoot);
-  const diff = observed === null ? {} : observed.field;
-  const index = groundingIndexArtifact(target.controlRoot, [
-    ...anchors.map((anchor) => anchor.path),
-    ...(diff.diff?.changedFiles ?? [])
-  ]);
+  const verification = verificationField({
+    controlRoot: target.controlRoot,
+    targetKey: targetKeyOf(target),
+    semanticKey: step.semanticKey,
+    diff: observed,
+    planHash: planArtifact?.hash ?? ABSENT_CONTENT_DIGEST,
+    anchors
+  });
+  const diff = scopedDiffField(rule, observed === null ? {} : observed.field, verification);
+  const index = groundingIndexArtifact(target.controlRoot, indexTouchedPaths(rule, anchors, observed, diff));
   return {
     protocol: CONTEXT_PACKET_PROTOCOL,
     action: {
-      stepKey: request.stepKey,
+      stepKey: step.actionKey,
       semanticKey: step.semanticKey,
       slot: step.slot,
       owner: step.owner,
@@ -499,13 +563,30 @@ export function buildContextPacket(request: ContextPacketRequest): ContextPacket
             nextExactAction: recovery.nextExactAction
           }
         }),
-    ...verificationField({
-      controlRoot: target.controlRoot,
-      targetKey: targetKeyOf(target),
-      semanticKey: step.semanticKey,
-      diff: observed,
-      planHash: planArtifact?.hash ?? ABSENT_CONTENT_DIGEST,
-      anchors
-    })
+    ...(step.blockRecovery === undefined ? {} : { blockRecovery: step.blockRecovery }),
+    ...verification
   };
+}
+
+export function buildContextPacket(request: ContextPacketRequest): ContextPacket {
+  const target = resolveRunStatusTarget({ execRoot: request.execRoot, locator: request.locator });
+  const step = resolveContextPacketStep(request.stepKey);
+  const artifactRoot = normalizeRepoPath(path.dirname(target.repoPath));
+  const unscopedPlan = phasePlanMarkdown(
+    target.controlRoot,
+    artifactRoot,
+    resolveContextPacketReadRule(request.stepKey).phasePlan
+  );
+  const rule = resolveReadRule(
+    resolveContextPacketReadRule(request.stepKey),
+    checkReviewShape(request.stepKey, request.slot, target.phase, unscopedPlan)
+  );
+  return assembleContextPacket(target, {
+    actionKey: request.stepKey,
+    semanticKey: step.semanticKey,
+    slot: step.slot,
+    owner: step.owner,
+    expectedPostconditions: step.expectedPostconditions,
+    rule
+  });
 }

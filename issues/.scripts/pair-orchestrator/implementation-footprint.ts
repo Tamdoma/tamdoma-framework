@@ -2,9 +2,11 @@
 
 import type { IssuePhase } from '../lifecycle';
 import { ISSUE_PHASES } from '../lifecycle';
+import { type AuthorizationScope, asAuthorizationScope } from './authorization-scope';
 import {
   BoundaryParseError,
   asArray,
+  asBoolean,
   asObject,
   asString,
   assertExactKeys,
@@ -40,14 +42,24 @@ export interface ImplementationFootprint {
   planFingerprint: string;
   phase: IssuePhase;
   nextStep: DriverRunStatusToken;
+  // Whether the target's own reducer parked it. A parked issue is waiting on an operator, not
+  // editing files, so it holds nothing — and the run-status token alone cannot say so: a block-driven
+  // park sits at `block.resolve`, which is also the token a recovery dispatch spends.
+  parked: boolean;
   clusters: readonly string[];
   paths: readonly string[];
-  // Surfaces the plan named only to say it will not touch them. They are what a queued issue offers
-  // as proof of separation, so they are recorded even though they are not part of the footprint.
+  // Surfaces the plan named only to say it will not touch them. Recorded as the plan's own statement
+  // of its bounds, for the operator forming a parallelism verdict; the queue decision reads the paths
+  // both footprints actually name and never a declaration about them.
   separations: readonly string[];
   // Set by the operator release verb. It survives every later refresh, because an operator who
   // released a footprint has answered a question no derivation can re-open.
   released?: 'operator-override';
+  // The scope the override was granted with. A record written before the scope vocabulary carries
+  // none and reads as `standing`, which is exactly what an unscoped override already meant; a
+  // `phase` override expires when the footprint leaves `releasePhase`.
+  releaseScope?: AuthorizationScope;
+  releasePhase?: IssuePhase;
   recordedAt: string;
 }
 
@@ -58,18 +70,17 @@ const FOOTPRINT_KEYS: readonly string[] = [
   'planFingerprint',
   'phase',
   'nextStep',
+  'parked',
   'clusters',
   'paths',
   'separations',
   'released',
+  'releaseScope',
+  'releasePhase',
   'recordedAt'
 ];
 
 export const IMPLEMENTATION_FOOTPRINT_RELEASES = ['operator-override'] as const;
-
-// Generated mirrors of the shipped scripts. A change to `issues/.scripts/x` predicts a change to its
-// mirror, and both are the same contention surface, so the mirror clusters with its source.
-const PAYLOAD_PREFIX = 'skills/init-issues/payload/';
 
 // The shipped-script root, dropped from a cluster name so the vocabulary reads the way the plan
 // states it (`pair-orchestrator`, `lifecycle.run-status-blocks`) rather than repeating a prefix
@@ -79,6 +90,19 @@ const SCRIPTS_PREFIX = 'issues/.scripts/';
 // Per-issue working state, not a contention surface: two issues both holding their own lifecycle
 // state and their own managed worktree conflict over neither.
 const EXCLUDED_PREFIXES: readonly string[] = ['issues/open/', 'issues/run/', 'issues/worktrees/'];
+
+// Append-only registries: every issue that adds a surface adds a row, and two issues adding two rows
+// meet in a merge that resolves them both. They stay in the footprint, because what an issue touches
+// is observed honestly, but they never form a queue edge — serializing the board on them buys a
+// conflict resolution that the merge already does.
+export const REGISTRY_DOC_PATHS: readonly string[] = [
+  'docs/reference-index.md',
+  'skills/issue-master/scripts/README.md'
+];
+
+// v1 records written before the payload mirror was untracked can still name its generated paths.
+// New derivations never create those paths, but the codec must continue to read records already on disk.
+const LEGACY_PAYLOAD_PREFIX = 'skills/init-issues/payload/';
 
 export function normalizeFootprintPath(rawPath: string): string {
   return rawPath.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
@@ -96,10 +120,9 @@ export function footprintPathExcluded(repoPath: string): boolean {
 // cluster.
 export function capabilityCluster(repoPath: string): string {
   const normalized = normalizeFootprintPath(repoPath);
-  const source = normalized.startsWith(PAYLOAD_PREFIX) ? normalized.slice(PAYLOAD_PREFIX.length) : normalized;
-  const separator = source.lastIndexOf('/');
+  const separator = normalized.lastIndexOf('/');
   if (separator === -1) return 'repository-root';
-  const directory = source.slice(0, separator);
+  const directory = normalized.slice(0, separator);
   const trimmed = directory.startsWith(SCRIPTS_PREFIX) ? directory.slice(SCRIPTS_PREFIX.length) : directory;
   return trimmed.length === 0 ? 'repository-root' : trimmed.split('/').join('.');
 }
@@ -163,16 +186,6 @@ export interface FootprintSurfaces {
   separations: readonly string[];
 }
 
-// A shipped script's generated mirror is a real second conflict surface — two issues that both
-// re-stamp the payload collide there — and it is the one part of the footprint that is predicted
-// rather than declared, which is why the plan asks for it by name. It is offered as a candidate and
-// survives only if it exists, so a script with no mirror predicts nothing.
-function withPredictedPayload(repoPath: string): readonly string[] {
-  return repoPath.startsWith(PAYLOAD_PREFIX) || !repoPath.startsWith(SCRIPTS_PREFIX)
-    ? [repoPath]
-    : [repoPath, `${PAYLOAD_PREFIX}${repoPath}`];
-}
-
 // Everything path-shaped the plan names, before anything is confirmed to exist. Separated from the
 // existence filter so a caller with only asynchronous filesystem access resolves one candidate list
 // instead of interleaving reads with parsing.
@@ -190,7 +203,7 @@ export function planFootprintCandidates(planMarkdown: string): FootprintSurfaces
     .flatMap((section) => sectionPaths(section.body))
     .filter((candidate) => !declared.has(candidate));
   return {
-    paths: [...new Set([...declared].flatMap(withPredictedPayload))].sort(),
+    paths: [...declared].sort(),
     separations: [...new Set(separations)].sort()
   };
 }
@@ -226,9 +239,12 @@ export function implementationFootprint(request: {
   planFingerprint: string;
   phase: IssuePhase;
   nextStep: DriverRunStatusToken;
+  parked: boolean;
   paths: readonly string[];
   separations: readonly string[];
   released?: 'operator-override';
+  releaseScope?: AuthorizationScope;
+  releasePhase?: IssuePhase;
   recordedAt: string;
 }): ImplementationFootprint {
   return {
@@ -238,10 +254,13 @@ export function implementationFootprint(request: {
     planFingerprint: request.planFingerprint,
     phase: request.phase,
     nextStep: request.nextStep,
+    parked: request.parked,
     clusters: footprintClusters(request.paths),
     paths: [...request.paths].sort(),
     separations: [...request.separations].sort(),
     ...(request.released === undefined ? {} : { released: request.released }),
+    ...(request.releaseScope === undefined ? {} : { releaseScope: request.releaseScope }),
+    ...(request.releasePhase === undefined ? {} : { releasePhase: request.releasePhase }),
     recordedAt: request.recordedAt
   };
 }
@@ -249,6 +268,18 @@ export function implementationFootprint(request: {
 function textList(record: ReturnType<typeof asObject>, key: string, source: string): readonly string[] {
   const field = `${source}.${key}`;
   return asArray(required(record, key, source), field).map((entry, index) => asString(entry, `${field}[${index}]`));
+}
+
+function sameTextList(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((entry, index) => entry === right[index]);
+}
+
+function legacyFootprintClusters(paths: readonly string[]): readonly string[] {
+  return footprintClusters(
+    paths.map((repoPath) =>
+      repoPath.startsWith(LEGACY_PAYLOAD_PREFIX) ? repoPath.slice(LEGACY_PAYLOAD_PREFIX.length) : repoPath
+    )
+  );
 }
 
 export function parseImplementationFootprint(raw: string, source: string): ImplementationFootprint {
@@ -260,7 +291,8 @@ export function parseImplementationFootprint(raw: string, source: string): Imple
   const paths = textList(record, 'paths', source);
   const clusters = textList(record, 'clusters', source);
   const derived = footprintClusters(paths);
-  if (clusters.length !== derived.length || clusters.some((cluster, index) => cluster !== derived[index]))
+  const legacyDerived = legacyFootprintClusters(paths);
+  if (!sameTextList(clusters, derived) && !sameTextList(clusters, legacyDerived))
     throw new BoundaryParseError('JSON', `${source}.clusters`, 'do not match the clusters its own paths derive');
   return {
     protocol: IMPLEMENTATION_FOOTPRINT_PROTOCOL,
@@ -269,12 +301,21 @@ export function parseImplementationFootprint(raw: string, source: string): Imple
     planFingerprint: text('planFingerprint'),
     phase: assertOneOf(text('phase'), ISSUE_PHASES, `${source}.phase`),
     nextStep: assertOneOf(text('nextStep'), DRIVER_RUN_STATUS_TOKENS, `${source}.nextStep`),
+    // Records written before the park exemption carry no `parked` key. They read as unparked, which
+    // is what they meant: the field states a fact the writer did not yet observe, not a new protocol.
+    parked: record.parked === undefined ? false : asBoolean(record.parked, `${source}.parked`),
     clusters,
     paths,
     separations: textList(record, 'separations', source),
     ...(record.released === undefined
       ? {}
       : { released: assertOneOf(text('released'), IMPLEMENTATION_FOOTPRINT_RELEASES, `${source}.released`) }),
+    ...(record.releaseScope === undefined
+      ? {}
+      : { releaseScope: asAuthorizationScope(text('releaseScope'), `${source}.releaseScope`) }),
+    ...(record.releasePhase === undefined
+      ? {}
+      : { releasePhase: assertOneOf(text('releasePhase'), ISSUE_PHASES, `${source}.releasePhase`) }),
     recordedAt: text('recordedAt')
   };
 }

@@ -21,6 +21,7 @@ import {
   type HandoverContender,
   type JsonValue,
   type CurrentLockOwner,
+  type LockOwner,
   type SessionSnapshot,
   type StagedDeliveryEvidence
 } from '../../../pair-orchestrator';
@@ -50,6 +51,13 @@ import {
   readLockOwnerRaw,
   watchdogHandoverDirectory
 } from './default-host';
+
+export class WatchdogLockRefusalError extends Error {
+  constructor(owner: LockOwner) {
+    super(`Issue-master watchdog already owns ${JSON.stringify(owner)}`);
+    this.name = 'WatchdogLockRefusalError';
+  }
+}
 
 export class WatchdogHandoverProtocolError extends Error {
   constructor(message: string, context: Readonly<Record<string, string | number | null>>) {
@@ -234,8 +242,7 @@ export function acquireLock(
       contender,
       currentSessionId
     });
-    if (decision.kind === 'refuse')
-      throw new Error(`Issue-master watchdog already owns ${JSON.stringify(decision.owner)}`);
+    if (decision.kind === 'refuse') throw new WatchdogLockRefusalError(decision.owner);
     if (decision.kind === 'handover') {
       publishWatchdogHandoverRequest(scope, { contender, incumbentOwnerRaw: existingRaw }, dependencies);
       return { kind: 'handover', contender, incumbent: decision.incumbent, incumbentRaw: existingRaw };

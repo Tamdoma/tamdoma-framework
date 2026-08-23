@@ -19,7 +19,6 @@ import { discoverPairOutcomes, normalizeFilesystemPath, sideBySide } from './pai
 import type { PairFile } from './postcondition-policy';
 import type { WatchHostOutcome } from './reconciliation-contract';
 import { createOperationalState, initializeStandaloneNarration } from './reconciliation-scheduler';
-import type { TemplateValidation } from './reducer-policy';
 import { bindTarget, ownerIsLive } from './session-lock';
 import {
   parkPair,
@@ -198,6 +197,7 @@ export async function resolvePaneListPair(
 export interface PairBindRequest {
   paneId: string;
   expectedTarget?: string;
+  allowLiveDriver?: true;
 }
 
 export interface PairBindResult {
@@ -213,9 +213,10 @@ export async function runPairBindWithConnector(
   operational: OperationalState
 ): Promise<PairBindResult> {
   // D4: the liveness check reads only the local lock owner file and must precede
-  // every Herdr call so a live driver refusal issues no snapshot I/O.
+  // every Herdr call so a live driver refusal issues no snapshot I/O. The override
+  // is an operator assertion, not an automatic liveness judgment.
   const liveOwner = await readLiveDriverLockOwner(effects);
-  if (liveOwner !== undefined) {
+  if (liveOwner !== undefined && request.allowLiveDriver !== true) {
     refuse('driver-live', `Pair driver is live for Herdr session ${liveOwner.sessionName}; it will bind`, {
       pid: liveOwner.pid
     });
@@ -265,13 +266,30 @@ export interface SharedSnapshotReader {
 export interface WatchControlGeneration {
   generation: number;
   config: IssuesOrchestrator;
-  validation: TemplateValidation;
   paused: boolean;
   stopKind?: WatchHostOutcome;
 }
 
 export interface WatchControlStore {
   current: WatchControlGeneration;
+  waiters: Set<() => void>;
+}
+
+export async function waitForControlGeneration(
+  control: WatchControlStore,
+  generation: number,
+  signal: AbortSignal
+): Promise<void> {
+  if (signal.aborted || control.current.generation !== generation) return;
+  await new Promise<void>((resolve) => {
+    const finish = (): void => {
+      control.waiters.delete(finish);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    control.waiters.add(finish);
+    signal.addEventListener('abort', finish, { once: true });
+  });
 }
 
 export function createSharedSnapshotReader(connector: Pick<HerdrConnector, 'snapshot'>): SharedSnapshotReader {
@@ -287,28 +305,6 @@ export function createSharedSnapshotReader(connector: Pick<HerdrConnector, 'snap
       return inFlight;
     }
   };
-}
-
-export async function sleepUntilControlChange(
-  milliseconds: number,
-  effects: Pick<HostEffects, 'sleep'>,
-  signal: AbortSignal
-): Promise<void> {
-  if (signal.aborted) return;
-  await new Promise<void>((resolve, reject) => {
-    const finish = (): void => {
-      signal.removeEventListener('abort', finish);
-      resolve();
-    };
-    signal.addEventListener('abort', finish, { once: true });
-    effects
-      .sleep(milliseconds)
-      .then(finish)
-      .catch((error: Error) => {
-        signal.removeEventListener('abort', finish);
-        reject(error);
-      });
-  });
 }
 
 export function discoveryOutcomeForTab(

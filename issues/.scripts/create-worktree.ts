@@ -1,9 +1,10 @@
 // Usage: bun issues/.scripts/create-worktree.ts <name>
 // Create the configured managed worktree for the issue name.
 // Exit codes: 0=success, 1=error
-import { execFileSync, spawnSync } from 'child_process';
+import { runExecFileSync, runSpawnSync } from './child-process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { provisionWorktreeDependencies, worktreeInstallCommand } from './lifecycle/worktree-provision';
 import {
   activeIssuesRoot,
   branchForSlug,
@@ -100,7 +101,9 @@ export function resolveWorktreeTarget(execRoot: string, name: string): ArtifactT
 }
 
 function worktreeList(execRoot: string): WorktreeEntry[] {
-  return parseWorktrees(execFileSync('git', ['-C', execRoot, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' }));
+  return parseWorktrees(
+    runExecFileSync('git', ['-C', execRoot, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' })
+  );
 }
 
 function recordObserved(execRoot: string, target: ArtifactTarget, observed: WorktreeEntry): void {
@@ -130,7 +133,10 @@ export function createManagedWorktree(execRoot: string, name: string): CreateWor
   const exact = before.find(
     (entry) => normalizePath(path.resolve(entry.path)) === normalizedDir && branchName(entry.branch) === branch
   );
-  if (exact !== undefined) return { name, path: normalizePath(path.relative(controlRoot, exact.path)), branch };
+  if (exact !== undefined) {
+    provisionWorktreeDependencies(exact.path);
+    return { name, path: normalizePath(path.relative(controlRoot, exact.path)), branch };
+  }
   const pathConflict = before.find((entry) => normalizePath(path.resolve(entry.path)) === normalizedDir);
   if (pathConflict !== undefined)
     throw new CreateWorktreeError(
@@ -144,10 +150,10 @@ export function createManagedWorktree(execRoot: string, name: string): CreateWor
 
   fs.mkdirSync(path.dirname(dir), { recursive: true });
   const branchExists =
-    spawnSync('git', ['-C', controlRoot, 'rev-parse', '--verify', `refs/heads/${branch}`], { stdio: 'ignore' })
+    runSpawnSync('git', ['-C', controlRoot, 'rev-parse', '--verify', `refs/heads/${branch}`], { stdio: 'ignore' })
       .status === 0;
   const addArgs = branchExists ? ['worktree', 'add', dir, branch] : ['worktree', 'add', '-b', branch, dir, 'HEAD'];
-  const add = spawnSync('git', ['-C', controlRoot, ...addArgs], { stdio: 'inherit' });
+  const add = runSpawnSync('git', ['-C', controlRoot, ...addArgs], { stdio: 'inherit' });
   if (add.status !== 0)
     throw new CreateWorktreeError(
       `git ${addArgs.join(' ')} failed for worktree "${name}" at ${dir} on branch "${branch}"`
@@ -161,6 +167,7 @@ export function createManagedWorktree(execRoot: string, name: string): CreateWor
       `git worktree add succeeded but its result was not observed ${JSON.stringify({ name, path: normalizedDir, branch })}`
     );
   recordObserved(controlRoot, target, observed);
+  provisionWorktreeDependencies(observed.path);
   return { name, path: normalizePath(path.relative(controlRoot, observed.path)), branch: branchName(observed.branch) };
 }
 
@@ -262,11 +269,34 @@ function runFailForwardSelfTest(createFixtureRepo: CreateFixtureRepo): void {
   }
 }
 
+function runInstallCommandSelfTest(createFixtureRepo: CreateFixtureRepo): void {
+  const created = createFixtureRepo();
+  try {
+    assertSelfTest(
+      worktreeInstallCommand(created.root) === undefined,
+      'expected no install command without a script manifest'
+    );
+    const manifestDir = path.join(created.root, 'issues', '.scripts');
+    fs.mkdirSync(manifestDir, { recursive: true });
+    fs.writeFileSync(path.join(manifestDir, 'package.json'), '{"name":"fixture-scripts"}\n', 'utf8');
+    const command = worktreeInstallCommand(created.root);
+    assertSelfTest(
+      command !== undefined &&
+        normalizePath(command.cwd) === normalizePath(manifestDir) &&
+        command.argv.join(' ') === 'bun install --frozen-lockfile',
+      'expected the frozen-lockfile install command against the worktree manifest'
+    );
+  } finally {
+    fs.rmSync(created.root, { recursive: true, force: true });
+  }
+}
+
 async function runSelfTest(): Promise<void> {
   runParserSelfTest();
   const { createFixtureRepo } = await import('./lifecycle/self-test-support');
   runObservedCreationSelfTest(createFixtureRepo);
   runFailForwardSelfTest(createFixtureRepo);
+  runInstallCommandSelfTest(createFixtureRepo);
 }
 
 function runCli(): void {
@@ -278,7 +308,7 @@ function runCli(): void {
     process.exitCode = 1;
     return;
   }
-  const execRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  const execRoot = runExecFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
   try {
     console.log(JSON.stringify(createManagedWorktree(execRoot, name)));
   } catch (error) {

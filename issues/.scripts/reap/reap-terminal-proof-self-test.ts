@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from '../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -47,7 +47,7 @@ function unreachableRuntimeEffects(): ReapRuntimeEffects {
   };
 }
 
-function assertEffectCounts(
+export function assertEffectCounts(
   counts: { closes: number; retirements: number },
   expected: { closes: number; retirements: number },
   message: string
@@ -115,13 +115,13 @@ function runTerminalReceiptClassifierSelfTest(): void {
 }
 
 function initializeGitFixture(root: string): string {
-  execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
-  execFileSync('git', ['config', 'user.name', 'Fixture'], { cwd: root });
-  execFileSync('git', ['config', 'user.email', 'fixture@example.com'], { cwd: root });
+  runExecFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  runExecFileSync('git', ['config', 'user.name', 'Fixture'], { cwd: root });
+  runExecFileSync('git', ['config', 'user.email', 'fixture@example.com'], { cwd: root });
   fs.writeFileSync(path.join(root, 'proof.txt'), 'proof\n');
-  execFileSync('git', ['add', '.'], { cwd: root });
-  execFileSync('git', ['commit', '-m', 'proof'], { cwd: root, stdio: 'ignore' });
-  return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  runExecFileSync('git', ['add', '.'], { cwd: root });
+  runExecFileSync('git', ['commit', '-m', 'proof'], { cwd: root, stdio: 'ignore' });
+  return runExecFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 }
 
 function runTerminalReceiptContainmentSelfTest(): void {
@@ -136,8 +136,8 @@ function runTerminalReceiptContainmentSelfTest(): void {
       ),
       'expected fresh receipt containment proof'
     );
-    const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: root, encoding: 'utf8' }).trim();
-    const unrelated = execFileSync('git', ['commit-tree', tree, '-m', 'unrelated'], {
+    const tree = runExecFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: root, encoding: 'utf8' }).trim();
+    const unrelated = runExecFileSync('git', ['commit-tree', tree, '-m', 'unrelated'], {
       cwd: root,
       encoding: 'utf8'
     }).trim();
@@ -151,7 +151,7 @@ function runTerminalReceiptContainmentSelfTest(): void {
   }
 }
 
-function createFinalizeReapFixture(): { root: string; target: ArtifactTarget; live: HerdrIdentitySnapshot } {
+export function createFinalizeReapFixture(): { root: string; target: ArtifactTarget; live: HerdrIdentitySnapshot } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'reap-finalize-cycle-'));
   const target: ArtifactTarget = { target: 'issue', slug: 'sample' };
   const issueRoot = path.join(root, 'issues', 'open', 'sample');
@@ -162,7 +162,7 @@ function createFinalizeReapFixture(): { root: string; target: ArtifactTarget; li
     "slug: sample\nphase: C-ready\ncreated: '2026-08-04T00:00:00Z'\n"
   );
   initializeGitFixture(root);
-  execFileSync('git', ['worktree', 'add', '-b', 'worktree-sample', 'issues/worktrees/sample', 'HEAD'], {
+  runExecFileSync('git', ['worktree', 'add', '-b', 'worktree-sample', 'issues/worktrees/sample', 'HEAD'], {
     cwd: root,
     stdio: 'ignore'
   });
@@ -198,7 +198,7 @@ function createFinalizeReapFixture(): { root: string; target: ArtifactTarget; li
   };
 }
 
-interface FinalizeReapCounts {
+export interface FinalizeReapCounts {
   closes: number;
   retirements: number;
   worktreeReads: number;
@@ -218,7 +218,7 @@ function finalizeGitEffects(counts: FinalizeReapCounts): ReapGitEffects {
   };
 }
 
-function finalizeRuntimeEffects(
+export function finalizeRuntimeEffects(
   root: string,
   live: HerdrIdentitySnapshot,
   counts: FinalizeReapCounts
@@ -247,7 +247,7 @@ function runFinalizeReapDeletionPathSelfTest(): void {
   try {
     removeManagedWorktree(fixture.root, 'sample');
     fs.rmSync(path.join(fixture.root, 'issues', 'open', 'sample'), { recursive: true });
-    execFileSync('git', ['branch', '-d', 'worktree-sample'], { cwd: fixture.root, stdio: 'ignore' });
+    runExecFileSync('git', ['branch', '-d', 'worktree-sample'], { cwd: fixture.root, stdio: 'ignore' });
     const document = readArtifactRegistry(fixture.root, fixture.target);
     assert(
       document?.terminalProof?.kind === 'merged-commit' &&
@@ -322,7 +322,7 @@ function createPairBoundaryFixture(): string {
     );
     fs.writeFileSync(path.join(root, 'issues', 'open', slug, 'pair.yaml'), pairYaml(`${slug}-tab`));
   }
-  execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  runExecFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
   return root;
 }
 

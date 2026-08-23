@@ -57,17 +57,26 @@ function runPaneBoundarySelfTests(covered: Set<RefusalClass>): PaneBoundaryFixtu
           agent_session: { agent: 'claude', value: 'claude-session' },
           agent_status: 'idle'
         },
-        { pane_id: 'pane-b', tab_id: 'tab-1', workspace_id: 'workspace-1', cwd: 'D:\\repo', agent_status: 'unknown' }
+        { pane_id: 'pane-b', tab_id: 'tab-1', workspace_id: 'workspace-1', cwd: 'D:\\repo', agent_status: 'unknown' },
+        {
+          pane_id: 'pane-foreign',
+          tab_id: 'tab-2',
+          workspace_id: 'workspace-1',
+          cwd: 'D:\\repo',
+          agent: 'codex',
+          agent_status: 'idle'
+        }
       ]
     }
   });
   const panes = parsePaneListEnvelope(paneListRaw);
   assert(
-    panes[0].runtime === 'claude' &&
+    panes.length === 2 &&
+      panes[0].runtime === 'claude' &&
       panes[0].sessionId === 'claude-session' &&
       panes[1].runtime === undefined &&
       panes[1].status === 'unknown',
-    'expected strict pane-list parsing with optional enrichment'
+    'expected strict pane-list parsing with optional enrichment and foreign-agent panes dropped'
   );
   const layoutRaw = JSON.stringify({
     id: 'cli:pane:layout',
@@ -253,6 +262,22 @@ export function declaredTargetFixture(
     pairFilePath,
     artifactRoot: `issues/open/${slug}`,
     sharedArtifactPaths: []
+  };
+}
+
+export function seriesLeafTargetFixture(series: string, leaf: string): Extract<ActivePairTarget, { target: 'series' }> {
+  const pairRoot = `issues/open/${series}/${leaf}`;
+  return {
+    target: 'series',
+    series,
+    leaf,
+    phase: 'I-ready',
+    stateFilePath: `issues/open/${series}/state.yaml`,
+    controlRoot: 'D:\\repo',
+    pairRoot,
+    pairFilePath: `${pairRoot}/pair.yaml`,
+    artifactRoot: pairRoot,
+    sharedArtifactPaths: [`issues/open/${series}/plan.md`, `issues/open/${series}/state.yaml`]
   };
 }
 

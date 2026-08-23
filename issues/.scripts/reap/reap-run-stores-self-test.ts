@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from '../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -13,6 +13,9 @@ import {
   implementationFootprintTargetDirectory
 } from '../pair-orchestrator';
 import { taskRecoveryDirectory, taskRecoveryTargetDirectory } from '../task-recovery';
+import { drillDirectory } from '../drill/drill-store';
+import { mergeReplayDirectory, mergeReplayTargetDirectory } from '../merge-replay-provenance';
+import { mergeFinalizeReceiptDirectory } from '../merge-finalize';
 import {
   verificationDirectory,
   verificationLedger,
@@ -54,6 +57,38 @@ function writeTargetFootprint(root: string, target: ArtifactTarget): void {
   fs.writeFileSync(path.join(directory, 'footprint.json'), '{"protocol":"implementation-footprint/v1"}', 'utf8');
 }
 
+function writeTargetMergeReplay(root: string, target: ArtifactTarget): void {
+  const directory = mergeReplayTargetDirectory(root, artifactTargetKey(target));
+  fs.mkdirSync(directory, { recursive: true });
+  fs.writeFileSync(path.join(directory, 'stage.json'), '{}', 'utf8');
+}
+
+function writeTargetMergeFinalizeReceipt(root: string, target: ArtifactTarget): void {
+  const directory = path.join(mergeFinalizeReceiptDirectory(root), targetSegment(target));
+  const ownership =
+    target.target === 'issue'
+      ? {
+          kind: 'standalone' as const,
+          slug: target.slug,
+          artifactRoot: `issues/open/${target.slug}`,
+          sharedArtifactPaths: []
+        }
+      : {
+          kind: 'series-leaf' as const,
+          slug: target.leaf,
+          series: target.series,
+          seriesRoot: `issues/open/${target.series}`,
+          artifactRoot: `issues/open/${target.series}/leaves/${target.leaf}`,
+          sharedArtifactPaths: [`issues/open/${target.series}/state.yaml`, `issues/open/${target.series}/pair.yaml`]
+        };
+  fs.mkdirSync(directory, { recursive: true });
+  fs.writeFileSync(
+    path.join(directory, 'receipt.json'),
+    `${JSON.stringify({ protocol: 'merge-finalize-receipt/v1', targetKey: artifactTargetKey(target), worktreeName: target.target === 'issue' ? target.slug : target.leaf, ownership, worktree: null }, null, 2)}\n`,
+    'utf8'
+  );
+}
+
 // A ledger and one preserved log, so the sweep is measured against a target whose footprint is the
 // whole directory rather than the ledger alone.
 function writeTargetLedger(root: string, target: ArtifactTarget): void {
@@ -79,7 +114,10 @@ const STORE_DIRECTORIES: Readonly<Record<RunStore, (root: string) => string>> = 
   'child-registry': childRegistryDirectory,
   'grounding-manifest': groundingManifestDirectory,
   'implementation-footprint': implementationFootprintDirectory,
-  verification: verificationDirectory
+  verification: verificationDirectory,
+  drill: drillDirectory,
+  'merge-replay': mergeReplayDirectory,
+  'merge-finalize': mergeFinalizeReceiptDirectory
 };
 
 function storeDirectory(root: string, store: RunStore): string {
@@ -98,7 +136,7 @@ function createFixtureRoot(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'reap-run-stores-'));
   fs.mkdirSync(path.join(root, 'issues'), { recursive: true });
   fs.copyFileSync(path.join(process.cwd(), 'issues', 'config.yaml'), path.join(root, 'issues', 'config.yaml'));
-  execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  runExecFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
   fs.mkdirSync(path.join(root, 'issues', 'open', ISSUE_LIVE_FOLDER.slug), { recursive: true });
   recordArtifact({
     execRoot: root,
@@ -121,6 +159,10 @@ function createFixtureRoot(): string {
   writeTargetChildRecord(root, ISSUE_LIVE_FOLDER);
   writeTargetFootprint(root, ISSUE_ORPHAN);
   writeTargetFootprint(root, ISSUE_LIVE_FOLDER);
+  writeTargetMergeReplay(root, ISSUE_ORPHAN);
+  writeTargetMergeReplay(root, ISSUE_LIVE_FOLDER);
+  writeTargetMergeFinalizeReceipt(root, ISSUE_ORPHAN);
+  writeTargetMergeFinalizeReceipt(root, ISSUE_LIVE_FOLDER);
   writeTargetLedger(root, ISSUE_ORPHAN);
   writeTargetLedger(root, ISSUE_LIVE_FOLDER);
   return root;
@@ -154,6 +196,34 @@ function segmentCandidate(report: ReapReport, store: RunStore, segment: string):
 
 function targetCandidate(report: ReapReport, store: RunStore, target: ArtifactTarget): ReapCandidate {
   return segmentCandidate(report, store, targetSegment(target));
+}
+
+function assertMergeReplayReport(report: ReapReport): void {
+  const orphan = targetCandidate(report, 'merge-replay', ISSUE_ORPHAN);
+  assert(
+    orphan.classification === 'ORPHANED-AND-PROVEN' &&
+      orphan.artifact.kind === 'run-store' &&
+      orphan.artifact.entries.join() === 'stage',
+    'expected an abandoned merge replay stage to be a named proven orphan'
+  );
+  assert(
+    targetCandidate(report, 'merge-replay', ISSUE_LIVE_FOLDER).classification === 'LIVE-UNRECORDED',
+    'expected a live target to keep its merge replay stage'
+  );
+}
+
+function assertMergeFinalizeReport(report: ReapReport): void {
+  const orphan = targetCandidate(report, 'merge-finalize', ISSUE_ORPHAN);
+  assert(
+    orphan.classification === 'ORPHANED-AND-PROVEN' &&
+      orphan.artifact.kind === 'run-store' &&
+      orphan.artifact.entries.join() === 'receipt',
+    'expected an abandoned merge finalize receipt to be a named proven orphan'
+  );
+  assert(
+    targetCandidate(report, 'merge-finalize', ISSUE_LIVE_FOLDER).classification === 'LIVE-UNRECORDED',
+    'expected a live target to keep its merge finalize receipt'
+  );
 }
 
 function assertReportOnly(root: string): void {
@@ -219,6 +289,8 @@ function assertReportOnly(root: string): void {
     'expected a live target to keep the footprint other issues queue behind'
   );
   assertVerificationReport(report);
+  assertMergeReplayReport(report);
+  assertMergeFinalizeReport(report);
 }
 
 function assertVerificationReport(report: ReapReport): void {
@@ -279,6 +351,16 @@ function assertExecute(root: string): void {
     targetDirectoryExists(root, 'verification', ISSUE_LIVE_FOLDER) &&
       fs.existsSync(verificationOutputPath(root, artifactTargetKey(ISSUE_LIVE_FOLDER), 'V-01')),
     "expected a live target's evidence to survive the sweep intact"
+  );
+  assert(
+    !targetDirectoryExists(root, 'merge-replay', ISSUE_ORPHAN) &&
+      targetDirectoryExists(root, 'merge-replay', ISSUE_LIVE_FOLDER),
+    'expected execute mode to clear an abandoned merge replay stage and keep a live one'
+  );
+  assert(
+    !targetDirectoryExists(root, 'merge-finalize', ISSUE_ORPHAN) &&
+      targetDirectoryExists(root, 'merge-finalize', ISSUE_LIVE_FOLDER),
+    'expected execute mode to clear an abandoned merge finalize receipt and keep a live one'
   );
 }
 

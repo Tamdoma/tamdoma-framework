@@ -1,7 +1,9 @@
 #!/usr/bin/env bun
 
 import * as path from 'path';
-import type { LockDependencies } from '../watchdog-contract';
+import type { SessionDeclaration } from '../../session-registry-model';
+import type { LockDependencies, WatchdogLaunchScope } from '../watchdog-contract';
+import type { WatchdogSelfTestContext } from './self-test-context';
 
 export interface LockFixtureRequest {
   beforeConfirmReclaim?: () => void;
@@ -101,5 +103,22 @@ export function createLockFixture(request: LockFixtureRequest): LockFixtureResul
       state.currentOwnerRaw = raw;
       state.present = true;
     }
+  };
+}
+
+export function watchdogLaunchScope(context: WatchdogSelfTestContext, sessionId: string): WatchdogLaunchScope {
+  return { ...context.scope, launchOwner: { kind: 'session-owned', sessionId } };
+}
+
+export function watchdogSessionDeclaration(sessionId: string): SessionDeclaration {
+  return {
+    claimantExecutable: 'claude',
+    claimantPid: process.pid,
+    claimantStartedAt: 'self-started',
+    cwd: 'D:/repo',
+    declaredAt: '2026-08-01T00:00:00.000Z',
+    paneId: 'pane-watchdog',
+    sessionId,
+    workspaceId: 'ws'
   };
 }

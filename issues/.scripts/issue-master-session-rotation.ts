@@ -18,7 +18,8 @@ export type {
 export {
   advanceSessionRotation,
   expectedSuccessorPath,
-  highestRootHandoff
+  highestRootHandoff,
+  ROTATION_HOLD_ESCALATION_EVALUATIONS
 } from './issue-master/session-rotation-policy';
 
 if (import.meta.main && process.argv.includes('--self-test')) {

@@ -24,13 +24,16 @@ import type {
 import type { RunStatusClassificationStage, RunStatusParallelStage } from './run-status-protocol';
 import {
   EXECUTION_RECORD_KEYS,
+  RUN_STATUS_ALIGNMENT_SUCCESSORS,
   RUN_STATUS_CLASSIFICATION_STAGES,
   RUN_STATUS_PARALLEL_STAGES,
   RUN_STATUS_RECORD_INVALIDATION_RULES,
   RUN_STATUS_RECORD_KEYS,
   RUN_STATUS_WORKFLOW_RECORD_KEYS,
+  isRunStatusAlignmentRecordKey,
   legalRunStatusSuccessors,
-  requiresRunStatusV5
+  requiresRunStatusV5,
+  runStatusAlignmentSuccessor
 } from './run-status-protocol';
 import { readConfig } from './config-state-codec';
 import type {
@@ -120,6 +123,10 @@ const FIXED_WORKFLOW_RECORD_OWNERS: Partial<Record<WorkflowRunStatusRecordKey, R
   // The unified lane's classification and synthesis stay with slot A, because escalation hands the
   // debate to `planning.synthesize`, which slot A already owns: one slot synthesizes either way.
   'unified.escalation.classify': 'a',
+  // The matcher runs on the synthesizing slot's pane for each lane, so its verdict lands where the
+  // step that reads it next already sits.
+  'unified.align': 'a',
+  'planning.align': 'a',
   'unified.synthesize': 'a',
   'planning.synthesize': 'a',
   'fidelity.audit': 'a',
@@ -183,6 +190,7 @@ export function openingRunStatusToken(depth: IssuePhaseDepth): RunStatusToken {
 // split-lane work from the gate onwards even though its unified records stay on disk, so escalation
 // decides the answer wherever it is recorded.
 export function recordedIssuePhaseDepth(records: RunStatusRecords): IssuePhaseDepth {
+  if (records['unified.align'] === 'split') return 'split';
   if (records['unified.escalation.classify'] === 'required') return 'split';
   return requiresRunStatusV5(records) ? 'unified' : 'split';
 }
@@ -274,8 +282,15 @@ export function serialRunStatusRecordSuccessors(
   request: RunStatusRecordSuccessorRequest
 ): readonly RunStatusToken[] | undefined {
   if (request.recordKey === 'planning.synthesize') return planningSynthesizeSuccessors(request);
-  if (request.recordKey === 'unified.synthesize') return unifiedSynthesizeSuccessors(request);
-  if (request.recordKey === 'implementation.synthesize') return ['fidelity.audit'];
+  // The unified lane has no plan-to-plan join and, from W3, no approval standing after its judge: the
+  // combined brief is ruled on and packet-cut in one pass, and the ruling is auditable after the fact.
+  if (request.recordKey === 'unified.synthesize') return ['implementation.execute'];
+  // The fidelity audit is retired (W3): with agreed content script-merged and a judge reading both
+  // positions whole, there is no second authoring step for plan-to-plan drift to occur in, so the
+  // split lane's synthesis lands where the unified one does and inherits the block-recovery return
+  // the audit used to carry. The audit's own successors stay derivable for statuses that record it.
+  if (request.recordKey === 'implementation.synthesize')
+    return [blockRecoverySourceStep(current, records) ?? implementationSynthGateSuccessor(request)];
   if (request.recordKey === 'fidelity.audit') return fidelityAuditSuccessors(current, records, request);
   if (request.recordKey === 'fidelity.repair') return ['implementation.synthesize'];
   if (request.recordKey === 'implementation.execute') return executionSuccessor(request, 'implementation.execute');
@@ -283,21 +298,35 @@ export function serialRunStatusRecordSuccessors(
   return undefined;
 }
 
+// The planning approval gate is opt-in from W3 onward: `planning_synth` defaults to `auto`, where the
+// judge's ruling is audited after rather than approved before, so the synthesis names the first
+// implementation position outright. An explicit `operator` is the per-issue opt-back-in.
 function planningSynthesizeSuccessors(request: RunStatusRecordSuccessorRequest): readonly RunStatusToken[] {
-  return [
-    request.phase === 'P-draft' || request.phase === 'P-synth' ? 'planning.approve' : 'implementation.position.a'
-  ];
+  // `P-draft` admits no implementation token at all, so a synthesis recorded before draft exit names
+  // the gate whatever the setting: the phase, not the gate, is what forbids the successor there.
+  const gated =
+    request.phase === 'P-draft' ||
+    (request.phase === 'P-synth' && request.config.orchestrator?.gates?.planning_synth === 'operator');
+  return [gated ? 'planning.approve' : 'implementation.position.a'];
 }
 
-// The unified lane has no plan-to-plan join, so no fidelity audit stands between its synthesis and
-// execution. The implementation-synthesis approval gate is the one thing it keeps: the combined brief
-// is the brief an operator would have approved.
-function unifiedSynthesizeSuccessors(request: RunStatusRecordSuccessorRequest): readonly RunStatusToken[] {
-  return [
-    request.config.orchestrator?.gates?.implementation_synth === 'auto'
-      ? 'implementation.execute'
-      : 'implementation.approve'
-  ];
+// A resolved plan amendment returns to the step the block was opened from; the synthesis it resumed
+// through is the amendment, not a new decision. Both amendment actions now resume at the synthesis
+// (`runStatusBlockResumeStepForAction`), so this is where the return is derived.
+function blockRecoverySourceStep(
+  current: VersionedRunStatus | undefined,
+  records: RunStatusRecords
+): RunStatusToken | undefined {
+  if (current === undefined) return undefined;
+  return latestResolvedBlockRecovery(
+    createProtocolPreservingRunStatus(current, current.next_step, records, current.merge_verdicts)
+  )?.opened.source_step;
+}
+
+function implementationSynthGateSuccessor(request: RunStatusRecordSuccessorRequest): RunStatusToken {
+  return request.config.orchestrator?.gates?.implementation_synth === 'auto'
+    ? 'implementation.execute'
+    : 'implementation.approve';
 }
 
 function executionSuccessor(
@@ -313,18 +342,58 @@ function fidelityAuditSuccessors(
   request: RunStatusRecordSuccessorRequest
 ): readonly RunStatusToken[] {
   if (request.recordValue !== 'faithful') return ['fidelity.repair', 'fidelity.operator-direction'];
-  const recovery =
-    current === undefined
-      ? undefined
-      : latestResolvedBlockRecovery(
-          createProtocolPreservingRunStatus(current, current.next_step, records, current.merge_verdicts)
-        );
-  if (recovery !== undefined) return [recovery.opened.source_step];
-  return [
-    request.config.orchestrator?.gates?.implementation_synth === 'auto'
-      ? 'implementation.execute'
-      : 'implementation.approve'
-  ];
+  const recovery = blockRecoverySourceStep(current, records);
+  return [recovery ?? implementationSynthGateSuccessor(request)];
+}
+
+// The matcher's verdict names exactly one successor, so a request for any other is refused with the
+// whole legal set rather than reconciled.
+function alignmentRecordSuccessor(
+  context: RunStatusRecordSuccessorErrorContext,
+  request: RunStatusRecordSuccessorRequest
+): RunStatusToken | undefined {
+  if (!isRunStatusAlignmentRecordKey(request.recordKey)) return undefined;
+  const canonicalNextStep = runStatusAlignmentSuccessor(request.recordKey, request.recordValue);
+  if (canonicalNextStep === undefined || request.requestedNextStep !== canonicalNextStep) {
+    throwIllegalRunStatusRecordSuccessor(context, {
+      allowed_next_steps: Object.values(RUN_STATUS_ALIGNMENT_SUCCESSORS[request.recordKey])
+    });
+  }
+  return canonicalNextStep;
+}
+
+// A parallel stage holds its own token until both slots have recorded, then names the joined step.
+function parallelRecordSuccessor(
+  ...[stage, context, records, request]: [
+    RunStatusParallelStage,
+    RunStatusRecordSuccessorErrorContext,
+    RunStatusRecords,
+    RunStatusRecordSuccessorRequest
+  ]
+): RunStatusToken {
+  assertParallelStageSuccessor(stage, context, request);
+  const [firstKey, secondKey] = stage.keys;
+  const firstValue = records[firstKey];
+  const secondValue = records[secondKey];
+  if (firstValue !== undefined && secondValue !== undefined) return parallelStageJoinedSuccessor(stage, request.config);
+  return firstValue === undefined ? firstKey : secondKey;
+}
+
+function classificationRecordSuccessor(
+  ...[stage, context, request]: [
+    RunStatusClassificationStage,
+    RunStatusRecordSuccessorErrorContext,
+    RunStatusRecordSuccessorRequest
+  ]
+): RunStatusToken {
+  const canonicalNextStep =
+    request.recordValue === 'required'
+      ? classificationStageRequiredSuccessor(stage, request.config)
+      : stage.notRequiredSuccessor;
+  if (request.requestedNextStep !== canonicalNextStep) {
+    throwIllegalRunStatusRecordSuccessor(context, { canonical_next_step: canonicalNextStep });
+  }
+  return canonicalNextStep;
 }
 
 export function canonicalRunStatusRecordSuccessor(
@@ -335,30 +404,11 @@ export function canonicalRunStatusRecordSuccessor(
 ): RunStatusToken {
   const context = runStatusRecordSuccessorErrorContext(target, current, request);
   const parallelStage = findRunStatusParallelStage(request.recordKey);
-  if (parallelStage !== undefined) {
-    assertParallelStageSuccessor(parallelStage, context, request);
-    const [firstKey, secondKey] = parallelStage.keys;
-    const firstValue = records[firstKey];
-    const secondValue = records[secondKey];
-    const canonicalNextStep =
-      firstValue !== undefined && secondValue !== undefined
-        ? parallelStageJoinedSuccessor(parallelStage, request.config)
-        : firstValue === undefined
-          ? (firstKey as RunStatusToken)
-          : (secondKey as RunStatusToken);
-    return canonicalNextStep;
-  }
+  if (parallelStage !== undefined) return parallelRecordSuccessor(parallelStage, context, records, request);
+  const alignmentNextStep = alignmentRecordSuccessor(context, request);
+  if (alignmentNextStep !== undefined) return alignmentNextStep;
   const classificationStage = findRunStatusClassificationStage(request.recordKey);
-  if (classificationStage !== undefined) {
-    const canonicalNextStep =
-      request.recordValue === 'required'
-        ? classificationStageRequiredSuccessor(classificationStage, request.config)
-        : classificationStage.notRequiredSuccessor;
-    if (request.requestedNextStep !== canonicalNextStep) {
-      throwIllegalRunStatusRecordSuccessor(context, { canonical_next_step: canonicalNextStep });
-    }
-    return canonicalNextStep;
-  }
+  if (classificationStage !== undefined) return classificationRecordSuccessor(classificationStage, context, request);
   const serialSuccessors = serialRunStatusRecordSuccessors(current, records, request);
   if (serialSuccessors !== undefined && !serialSuccessors.includes(request.requestedNextStep)) {
     throwIllegalRunStatusRecordSuccessor(context, { allowed_next_steps: serialSuccessors });

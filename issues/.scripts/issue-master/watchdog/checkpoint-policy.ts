@@ -33,9 +33,10 @@ import {
 } from '../../pair-orchestrator';
 import { bindLaneWakeMonitor, retireLaneWakeMonitor } from './monitor-epoch-policy';
 import type { JsonPrimitive, SerializedStateUpdater, TransportDependencies, WatchdogScope } from './watchdog-contract';
-import { CommandExecutionError, activePairTargetRef, herdrRequest } from './watchdog-contract';
+import { CommandExecutionError, activePairTargetRef, herdrRequest, structuredWarning } from './watchdog-contract';
 import type { checkpointTrackerState } from './watchdog-infrastructure';
 import { deliverRotationCommand, deliverRotationPrompt } from './watchdog-infrastructure';
+import { decideBoardPush } from '../board-push';
 
 function completeRotationSession(workspaceId: string, lane: WorkspaceIssueMasterLane): RotationSession {
   const issueMaster = lane.issueMaster;
@@ -118,7 +119,10 @@ function selectWakeLane(state: LivenessState, workspaceId: string): WakeLane | n
   if (lane === undefined || lane.identity.kind !== 'selected' || lane.issueMaster.selection !== 'matched') return null;
   const issueMaster = lane.issueMaster;
   if (issueMaster.paneId === null || issueMaster.revision === null || issueMaster.stateChangeSeq === null) return null;
-  if (issueMaster.status !== 'idle' || lane.identity.kind !== 'selected') return null;
+  // A latched deadman delivers regardless of agent status: the issue-master session's own
+  // supervision background tasks hold the pane at `working` indefinitely, and typed input to a
+  // working session queues behind the current turn instead of being lost.
+  if (issueMaster.status !== 'idle' && lane.transport.kind !== 'latched-deadman') return null;
   return { paneId: issueMaster.paneId, sessionId: lane.identity.declaration.sessionId, workspaceId };
 }
 
@@ -184,6 +188,22 @@ function submitWake(dependencies: TransportDependencies, request: WakeSubmission
   }
 }
 
+// The board rides an already-authorized wake. It never creates a wake, never delays one, and a
+// failed render degrades to a plain wake rather than losing the wake entirely.
+function attachBoard(scope: WatchdogScope, workspaceId: string, prompt: string, unhealthy: boolean): string {
+  try {
+    const decision = decideBoardPush(scope.controlRoot, workspaceId, unhealthy);
+    return decision === null ? prompt : `${prompt} board=${decision}`;
+  } catch (error) {
+    structuredWarning({
+      boundary: 'board-push',
+      workspaceId,
+      message: error instanceof Error ? error.message : String(error)
+    });
+    return prompt;
+  }
+}
+
 async function deliverWake(
   scope: WatchdogScope,
   evaluation: Extract<ReturnType<typeof evaluateWatchdog>, { kind: 'wake-pane' }>,
@@ -193,12 +213,18 @@ async function deliverWake(
   const lane = selectWakeLane(evaluation.nextState, evaluation.workspaceId);
   if (lane === null || dependencies.readSurface(scope, lane.paneId).kind !== 'empty-input')
     return await updater.commitWake(evaluation.nextState);
+  const prompt = attachBoard(
+    scope,
+    lane.workspaceId,
+    evaluation.prompt,
+    evaluation.nextState.health.kind === 'ambiguous' || evaluation.nextState.health.kind === 'dead'
+  );
   const committedAt = dependencies.now();
   const committedState = bindLaneWakeMonitor(
     withCommittedTransport(evaluation.nextState, {
       actionFingerprint: evaluation.actionFingerprint,
       committedAt,
-      prompt: evaluation.prompt,
+      prompt,
       reason: evaluation.reason,
       workspaceId: lane.workspaceId
     }),
@@ -214,8 +240,8 @@ async function deliverWake(
   const started = submitWake(dependencies, {
     scope,
     paneId: lane.paneId,
-    prompt: evaluation.prompt,
-    promptArgs: workingAgentPromptArguments(lane.paneId, evaluation.prompt, WORKING_AGENT_PROMPT_TIMEOUT_MS)
+    prompt,
+    promptArgs: workingAgentPromptArguments(lane.paneId, prompt, WORKING_AGENT_PROMPT_TIMEOUT_MS)
   });
   if (!started) return committedState;
   return await updater.commitWake(
@@ -224,7 +250,7 @@ async function deliverWake(
         actionFingerprint: evaluation.actionFingerprint,
         committedAt,
         deliveredAt: dependencies.now(),
-        prompt: evaluation.prompt,
+        prompt,
         reason: evaluation.reason,
         workspaceId: lane.workspaceId
       }),
@@ -268,9 +294,11 @@ export function checkpointDecisionReason(decision: ReturnType<typeof reduceDispa
     case 'dispatch':
       return 'multi-action-or-other-slot';
     case 'operator-gate':
+    case 'park':
     case 'terminal':
     case 'stale':
     case 'refusal':
+    case 'derived-record':
       return decision.reason;
     case 'merge-release':
       return 'merge-release';

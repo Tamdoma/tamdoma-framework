@@ -20,6 +20,7 @@ export type {
   MergeEligibilityEvidence,
   MergeEligibilityRunStatus,
   MergeQueueSummary,
+  MergeQueueHeldExclusion,
   MergeSnapshot,
   MergeTarget,
   MergeTargetSource,
@@ -85,13 +86,20 @@ export type {
   TargetOutcome,
   UntrackedFingerprint
 } from './merge-drain/herdr-boundaries';
-export { DrainStoppedError, HerdrTransportError, resolveDedicatedMerger } from './merge-drain/merger-selection';
+export {
+  DrainStoppedError,
+  HerdrTransportError,
+  provisionDedicatedMerger,
+  resolveDedicatedMerger
+} from './merge-drain/merger-selection';
+export { teardownIdleMergerHost } from './merge-drain/merger-teardown';
 export type {
   DrainRequest,
   DrainResult,
   HerdrFailureContext,
   HerdrRetryWarning,
   MergeDrainEffects,
+  MergerProvisionResult,
   MergerSelector
 } from './merge-drain/merger-selection';
 export {

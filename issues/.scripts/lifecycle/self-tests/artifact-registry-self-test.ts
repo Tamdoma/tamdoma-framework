@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from '../../child-process';
 import { parseArtifactRecord, parseArtifactRegistryDocument, parseArtifactTarget } from '../artifact-registry-codec';
 import {
   artifactRegistryFileName,
@@ -43,7 +43,7 @@ function createFixtureRoot(): string {
     'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n',
     'utf8'
   );
-  execFileSync('git', ['init', '-q', root]);
+  runExecFileSync('git', ['init', '-q', root]);
   return root;
 }
 

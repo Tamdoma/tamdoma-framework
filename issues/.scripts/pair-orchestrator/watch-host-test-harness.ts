@@ -1,5 +1,8 @@
 #!/usr/bin/env bun
 
+/* eslint-disable max-lines -- the shared harness keeps one scheduler cycle's command/state fixture seam together. */
+
+import * as fs from 'fs';
 import * as path from 'path';
 import type { IssuePhase, IssuesOrchestrator } from '../lifecycle';
 import { type MergeQueueSummary } from '../merge-drain';
@@ -19,10 +22,32 @@ import type { StartedDelivery } from './postcondition-policy';
 import type { WatchWorkerOptions } from './reconciliation-contract';
 import { createOperationalState } from './reconciliation-scheduler';
 import { baseArtifactSources, templateConfig, transcriptFixtures } from './self-test-fixtures';
+import type { PendingQuestionMarker } from './pending-question-codec';
+import {
+  closePendingQuestionMarker,
+  openPendingQuestionMarker,
+  readPendingQuestionMarkers
+} from './pending-question-store';
+import {
+  createManualTriggerSource,
+  type SupervisionTrigger,
+  type SupervisionTriggerSource
+} from './supervision-trigger-source';
 import { watchSourceSnapshotFixture } from './test-harness';
 import type { TranscriptSource } from './transcript-policy';
 import { watchLifecyclePath, watchMergeDrainPath } from './wake-actions';
 import { runWatchHost } from './watch-supervisor';
+
+interface PendingQuestionWatchFixtureOptions {
+  pendingQuestionInitial?: readonly PendingQuestionMarker[];
+  pendingQuestionWakes?: readonly (readonly PendingQuestionMarker[])[];
+  snapshotFailure?: Error;
+  onCommand?(command: string): void;
+  onLog?(message: string): void;
+  onWarning?(message: string): void;
+}
+
+type WatchHostFixtureRunOptions = WatchHostFixtureOptions & PendingQuestionWatchFixtureOptions;
 
 interface WatchFixtureState {
   sourceReads: string[];
@@ -33,17 +58,25 @@ interface WatchFixtureState {
   sleepCalls: number;
 }
 
-function nextFixtureSnapshot(snapshots: readonly string[], index: number): string {
-  return snapshots[Math.min(index, snapshots.length - 1)];
+const nextSnapshot = (snapshots: readonly string[], index: number): string =>
+  snapshots[Math.min(index, snapshots.length - 1)];
+
+function supervisionReconcileFixtureResult(request: Parameters<HostEffects['execute']>[0]): CommandResult | undefined {
+  const expected =
+    path.join(request.cwd, 'issues', '.scripts', 'issue-master-liveness.ts') + '\0reconcile-lanes\0--continuous';
+  if (request.command !== process.execPath || request.args.join('\0') !== expected) return undefined;
+  return {
+    exitStatus: 0,
+    stdout: 'Supervision lanes: launched none\nSupervision lanes: next-deadline-at none\n',
+    stderr: ''
+  };
 }
 
-function executeWatchFixture(
+function watchFixtureCommandResult(
   request: Parameters<HostEffects['execute']>[0],
-  options: WatchHostFixtureOptions,
-  state: WatchFixtureState
+  options: WatchHostFixtureRunOptions
 ): Promise<CommandResult> {
   return Promise.resolve().then(() => {
-    state.commands.push([request.command, ...request.args].join(' '));
     if (request.command === 'bun' && request.args.includes('pair-targets')) {
       return { exitStatus: 0, stdout: '[]', stderr: '' };
     }
@@ -52,6 +85,7 @@ function executeWatchFixture(
     }
     if (request.args.slice(0, 2).join(' ') === 'api snapshot') {
       options.onSnapshot?.();
+      if (options.snapshotFailure !== undefined) throw options.snapshotFailure;
       return { exitStatus: 0, stdout: emptySessionSnapshotRaw(), stderr: '' };
     }
     if (!request.args.includes('status-migrate-all')) {
@@ -64,9 +98,22 @@ function executeWatchFixture(
   });
 }
 
+function executeWatchFixture(
+  request: Parameters<HostEffects['execute']>[0],
+  options: WatchHostFixtureRunOptions,
+  state: WatchFixtureState
+): Promise<CommandResult> {
+  const command = [request.command, ...request.args].join(' ');
+  state.commands.push(command);
+  options.onCommand?.(command);
+  const supervisionResult = supervisionReconcileFixtureResult(request);
+  if (supervisionResult !== undefined) return Promise.resolve(supervisionResult);
+  return watchFixtureCommandResult(request, options);
+}
+
 function readWatchFixtureText(
   filePath: string,
-  options: WatchHostFixtureOptions,
+  options: WatchHostFixtureRunOptions,
   state: WatchFixtureState,
   base: HostEffects
 ): Promise<string> {
@@ -77,30 +124,90 @@ function readWatchFixtureText(
   ].find((candidate) => candidate.path === filePath);
   if (source === undefined) return base.readText(filePath);
   state.sourceReads.push(filePath);
-  const snapshot = nextFixtureSnapshot(source.snapshots, state[source.index]);
   state[source.index] += 1;
-  return Promise.resolve(snapshot);
+  return Promise.resolve(nextSnapshot(source.snapshots, state[source.index] - 1));
 }
 
 function readWatchFixtureSources(
-  options: WatchHostFixtureOptions,
+  options: WatchHostFixtureRunOptions,
   state: WatchFixtureState
 ): Promise<ReturnType<typeof watchSourceSnapshotFixture>> {
   state.sourceReads.push(PAIR_ORCHESTRATOR_ENTRY_PATH, watchLifecyclePath(), watchMergeDrainPath());
-  const result = watchSourceSnapshotFixture({
-    driverText: nextFixtureSnapshot(options.driverSnapshots, state.driverIndex),
-    lifecycleText: nextFixtureSnapshot(options.lifecycleSnapshots, state.lifecycleIndex),
-    mergeDrainText: nextFixtureSnapshot(options.mergeDrainSnapshots, state.mergeDrainIndex)
-  });
   state.driverIndex += 1;
   state.lifecycleIndex += 1;
   state.mergeDrainIndex += 1;
-  return Promise.resolve(result);
+  return Promise.resolve(
+    watchSourceSnapshotFixture({
+      driverText: nextSnapshot(options.driverSnapshots, state.driverIndex - 1),
+      lifecycleText: nextSnapshot(options.lifecycleSnapshots, state.lifecycleIndex - 1),
+      mergeDrainText: nextSnapshot(options.mergeDrainSnapshots, state.mergeDrainIndex - 1)
+    })
+  );
+}
+
+function replacePendingQuestionFixture(root: string, markers: readonly PendingQuestionMarker[]): void {
+  const current = readPendingQuestionMarkers(root);
+  current.markers.forEach((marker) => closePendingQuestionMarker({ controlRoot: root, paneId: marker.pane_id }));
+  current.failures.forEach((failure) => fs.unlinkSync(failure.filePath));
+  markers.forEach((marker) => openPendingQuestionMarker({ controlRoot: root, marker }));
+}
+
+function createWatchHostFixtureEffects(
+  root: string,
+  options: WatchHostFixtureRunOptions,
+  base: HostEffects,
+  state: WatchFixtureState
+): HostEffects {
+  let configIndex = 0;
+  const configs = options.configs ?? [templateConfig(), templateConfig()];
+  return {
+    ...base,
+    execute: (request): Promise<CommandResult> => executeWatchFixture(request, options, state),
+    spawnRelease: (): Promise<ReleaseLaunch> => Promise.resolve().then(() => ({ pid: 1001 })),
+    readText: (filePath): Promise<string> => readWatchFixtureText(filePath, options, state, base),
+    readWatchSources: () => readWatchFixtureSources(options, state),
+    readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> =>
+      Promise.resolve().then(() => {
+        const config = configs[Math.min(configIndex, configs.length - 1)];
+        configIndex += 1;
+        return config;
+      }),
+    discoverMergeQueueSummary: (): Promise<MergeQueueSummary> =>
+      Promise.resolve({ eligibleIdentities: [], eligibleCount: 0, signature: 'empty', heldExclusions: [] }),
+    processStartedAt: (): Promise<string | undefined> => Promise.resolve().then(() => 'start-901'),
+    log: (message): void => options.onLog?.(message),
+    warn: (message): void => options.onWarning?.(message),
+    openTriggerSource: (): SupervisionTriggerSource => {
+      const source = createManualTriggerSource();
+      let wakeIndex = 0;
+      return {
+        ...source,
+        next: async (deadline, signal): Promise<SupervisionTrigger> => {
+          const markers = options.pendingQuestionWakes?.[wakeIndex];
+          if (markers !== undefined) {
+            replacePendingQuestionFixture(root, markers);
+            options.onCommand?.('trigger:file-change');
+            wakeIndex += 1;
+            return { kind: 'file-change' };
+          }
+          return source.next(deadline, signal);
+        }
+      };
+    },
+    sleep: (): Promise<void> =>
+      Promise.resolve().then(() => {
+        state.sleepCalls += 1;
+      }),
+    subscribeControls: (controls): (() => void) => {
+      options.onSubscribe?.(controls);
+      return (): void => undefined;
+    }
+  };
 }
 
 export async function runWatchHostFixture(
   root: string,
-  options: WatchHostFixtureOptions
+  options: WatchHostFixtureRunOptions
 ): Promise<WatchHostFixtureResult> {
   const store: MemoryLockStore = {
     directories: new Set(),
@@ -118,36 +225,8 @@ export async function runWatchHostFixture(
     mergeDrainIndex: 0,
     sleepCalls: 0
   };
-  let configIndex = 0;
-  const configs = options.configs ?? [templateConfig(), templateConfig()];
-  const effects: HostEffects = {
-    ...base,
-    execute: (request): Promise<CommandResult> => executeWatchFixture(request, options, state),
-    spawnRelease: (): Promise<ReleaseLaunch> => Promise.resolve().then(() => ({ pid: 1001 })),
-    readText: (filePath): Promise<string> => readWatchFixtureText(filePath, options, state, base),
-    readWatchSources: () => readWatchFixtureSources(options, state),
-    readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> =>
-      Promise.resolve().then(() => {
-        const config = configs[Math.min(configIndex, configs.length - 1)];
-        configIndex += 1;
-        return config;
-      }),
-    discoverMergeQueueSummary: (): Promise<MergeQueueSummary> =>
-      Promise.resolve().then(() => ({
-        eligibleIdentities: [],
-        eligibleCount: 0,
-        signature: 'empty'
-      })),
-    processStartedAt: (): Promise<string | undefined> => Promise.resolve().then(() => 'start-901'),
-    sleep: (): Promise<void> =>
-      Promise.resolve().then(() => {
-        state.sleepCalls += 1;
-      }),
-    subscribeControls: (controls): (() => void) => {
-      options.onSubscribe?.(controls);
-      return (): void => undefined;
-    }
-  };
+  const effects = createWatchHostFixtureEffects(root, options, base, state);
+  if (options.pendingQuestionInitial !== undefined) replacePendingQuestionFixture(root, options.pendingQuestionInitial);
   return {
     outcome: await runWatchHost(
       {
@@ -244,6 +323,8 @@ function executeSchedulerFixture(
   lifecycleStateFor: (label: string) => WatchHostLifecycleState
 ): Promise<CommandResult> {
   return Promise.resolve().then(() => {
+    const supervisionResult = supervisionReconcileFixtureResult(request);
+    if (supervisionResult !== undefined) return supervisionResult;
     if (request.args.includes('status-migrate-all')) {
       return { exitStatus: 0, stdout: JSON.stringify({ results: [] }), stderr: '' };
     }
@@ -334,6 +415,22 @@ function schedulerLifecycleState(
   return states[Math.min(completions.get(label) ?? 0, states.length - 1)];
 }
 
+// The host waits on the supervision trigger source between cycles, where production wakes
+// arrive as herdr pane events. The fixtures scripted their progress on the former poll sleep,
+// so the wrapper replays that pacing per wait and synthesizes the pane wake; a queued stop
+// trigger still wins on priority.
+function scriptedTriggerSource(sleep: (() => Promise<void>) | undefined): SupervisionTriggerSource {
+  const source = createManualTriggerSource();
+  return {
+    ...source,
+    next: async (deadline, signal): Promise<SupervisionTrigger> => {
+      await (sleep?.() ?? Promise.resolve());
+      source.push({ kind: 'pane-status' });
+      return source.next(deadline, signal);
+    }
+  };
+}
+
 export function createWatchHostSchedulerHarness(options: WatchHostSchedulerHarnessOptions): WatchHostSchedulerHarness {
   const store: MemoryLockStore = {
     directories: new Set(),
@@ -387,6 +484,7 @@ export function createWatchHostSchedulerHarness(options: WatchHostSchedulerHarne
     processStartedAt: (pid): Promise<string | undefined> =>
       Promise.resolve().then(() => (pid === 903 ? 'start-903' : undefined)),
     sleep: options.sleep ?? ((): Promise<void> => Promise.resolve().then(() => undefined)),
+    openTriggerSource: (): SupervisionTriggerSource => scriptedTriggerSource(options.sleep),
     now: (): string => '2026-07-28T12:00:00.000Z',
     subscribeControls: (controls): (() => void) => {
       subscribedControls = controls;

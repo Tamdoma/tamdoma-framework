@@ -22,7 +22,8 @@ import {
 } from '../../../issue-master-liveness';
 import type { ObservationEffects } from '../../liveness-model';
 import type { CommandRequest, WarningRecord } from '../watchdog-contract';
-import { parseContextSidecarMetric } from '../infrastructure/default-host';
+import { pauseFlagPath } from '../../../lifecycle/repository-discovery';
+import { defaultDriverHostArguments, parseContextSidecarMetric } from '../infrastructure/default-host';
 import {
   CommandExecutionError,
   assert,
@@ -229,7 +230,7 @@ function assertRetryFailure(): void {
   assert(attempts === 2 && warnings.length === 1, 'expected retry then final process failure');
   assert(
     finalError !== null &&
-      finalError.message.includes('"timeoutMs":10000') &&
+      finalError.message.includes('"timeoutMs":15000') &&
       finalError.message.includes('"status":7') &&
       finalError.message.includes('stdout-fixture') &&
       finalError.message.includes('stderr-fixture'),
@@ -264,6 +265,22 @@ function assertContextSidecarBoundary(): void {
     }
     assert(contextual, `expected contextual refusal for ${source}`);
   }
+}
+
+function assertDefaultDriverPauseKeys(): void {
+  const pauseDirectory = path.join('plugin', 'config');
+  const rootA = path.join('control', 'repo-a');
+  const rootB = path.join('control', 'repo-b');
+  const pauseArgument = (controlRoot: string): string => {
+    const args = defaultDriverHostArguments(controlRoot, pauseDirectory);
+    const pauseIndex = args.indexOf('--pause-file');
+    return args[pauseIndex + 1];
+  };
+  assert(
+    pauseArgument(rootA) === pauseFlagPath(pauseDirectory, rootA),
+    'expected the default driver and plugin/CLI to share the control-root pause key'
+  );
+  assert(pauseArgument(rootA) !== pauseArgument(rootB), 'expected default drivers to use distinct pause keys');
 }
 
 function stopSnapshotRaw(root: string): string {
@@ -420,7 +437,7 @@ export async function runWatchdogStateSelfTests(context: WatchdogSelfTestContext
   const state = context.makeState();
   replacePersistedLivenessState(context.root, 'ws', state);
   assert(
-    readPersistedLivenessState(context.root, 'ws')?.protocol === 'issue-master-liveness/v4',
+    readPersistedLivenessState(context.root, 'ws')?.protocol === 'issue-master-liveness/v6',
     'expected state roundtrip'
   );
   await assertPollAdoptsFreshObservation(context);
@@ -432,5 +449,6 @@ export async function runWatchdogStateSelfTests(context: WatchdogSelfTestContext
   assertRetrySuccess(context.root);
   assertRetryFailure();
   assertContextSidecarBoundary();
+  assertDefaultDriverPauseKeys();
   assertStopWorkspaceIsolation();
 }

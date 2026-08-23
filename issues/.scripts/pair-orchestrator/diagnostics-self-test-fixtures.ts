@@ -13,10 +13,11 @@ import { parseDiagnosticsRecord } from './diagnostics-rendering';
 import type {
   BenchCoverageDiagnosticsRecord,
   PairInvariantBoundary,
-  PairInvariantDiagnosticsRecord
+  PairInvariantDiagnosticsRecord,
+  PassBoundaryBlocker,
+  PassBoundaryDiagnosticsRecord
 } from './driver-model';
 import type { BenchRecord, PairFile } from './postcondition-policy';
-import { validateTemplates } from './prompt-templates';
 import { createOperationalState } from './reconciliation-scheduler';
 import { emptyComposerFixture, templateConfig, transcriptFixtures } from './self-test-fixtures';
 import { assert, createTestConnector, reconcileRepositoryFixtureOnce } from './test-harness';
@@ -189,7 +190,6 @@ export async function runDeclaredRawTransportSelfTest(): Promise<void> {
   const operational = createOperationalState();
   const result = await reconcileRepositoryFixtureOnce({
     config: templateConfig(),
-    validation: validateTemplates(templateConfig()),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector,
     effects,
@@ -216,7 +216,6 @@ export async function runDeclaredRawTransportSelfTest(): Promise<void> {
   );
   await reconcileRepositoryFixtureOnce({
     config: templateConfig(),
-    validation: validateTemplates(templateConfig()),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector,
     effects,
@@ -268,6 +267,36 @@ export const BENCH_COVERAGE_DIAGNOSTICS_KEYS: readonly string[] = [
   'benchStateKeyFingerprint',
   'resumePolicy'
 ];
+
+export const PASS_BOUNDARY_DIAGNOSTICS_KEYS: readonly string[] = [
+  'reference',
+  'kind',
+  'timestamp',
+  'host',
+  'outcome',
+  'counts',
+  'blocker'
+];
+
+export function passBoundaryRecordFixture(
+  host: PassBoundaryDiagnosticsRecord['host'],
+  blocker?: PassBoundaryBlocker
+): PassBoundaryDiagnosticsRecord {
+  return {
+    reference: host === 'wake' ? 'd10' : 'd11',
+    kind: 'pass-boundary',
+    timestamp: host === 'wake' ? '2026-07-30T00:00:08.000Z' : '2026-07-30T00:00:09.000Z',
+    host,
+    outcome: host === 'wake' ? 'contended' : 'quiet',
+    counts: {
+      targetsEvaluated: host === 'wake' ? 3 : 2,
+      actionsAuthorized: host === 'wake' ? 1 : 4,
+      dispatchesMade: host === 'wake' ? 0 : 2,
+      suppressions: host === 'wake' ? 1 : 2
+    },
+    ...(blocker === undefined ? {} : { blocker })
+  };
+}
 
 export function pairInvariantErrorFixture(message: string): Error {
   const error = new TypeError(message);

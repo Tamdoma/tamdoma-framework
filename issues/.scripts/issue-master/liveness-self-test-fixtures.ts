@@ -9,7 +9,7 @@ import type {
   LivenessState,
   TargetObservation
 } from './liveness-model';
-import { LIVENESS_PROTOCOL_V1 } from './liveness-model';
+import { emptyTargetReconcileFacts, LIVENESS_PROTOCOL_V1 } from './liveness-model';
 import { emptyIssueMasterContainmentState, writeIssueMasterContainmentState } from './liveness-containment';
 import { actionSummaryFingerprint, deriveHealth, targetFingerprint } from './liveness-policy';
 
@@ -48,8 +48,10 @@ export function baseObservation(
     authorizedActions: actions,
     benchStateKeyFingerprint: null,
     containment: null,
+    inputWaitKeys: [],
     phase: 'I-ready',
     quietReason: null,
+    reconcile: emptyTargetReconcileFacts(),
     targetKey: actions[0]?.targetKey ?? 'issue:fixture',
     targetPath: actions[0]?.targetPath ?? 'fixture',
     targetFingerprint: ''
@@ -91,7 +93,7 @@ export function baseObservation(
     targets: [completeTarget],
     lanes,
     driver: lastDriver,
-    health: deriveHealth(lanes, lastDriver, [completeTarget])
+    health: deriveHealth({ driver: lastDriver, lanes, targets: [completeTarget] })
   };
 }
 
@@ -108,6 +110,36 @@ export function actionFixture(overrides: Partial<AuthorizedActionSummary> = {}):
   };
   const merged = { ...base, ...overrides };
   return { ...merged, fingerprint: actionSummaryFingerprint(merged) };
+}
+
+export function inputWaitObservation(
+  waitingPaths: readonly string[],
+  allPaths: readonly string[] = waitingPaths
+): BoardObservation {
+  const base = baseObservation([]);
+  const targets = allPaths.map((targetPath): TargetObservation => {
+    const action = actionFixture({ targetKey: `issue:${targetPath}`, targetPath });
+    const target: TargetObservation = {
+      ...base.targets[0],
+      actionObservations: [
+        {
+          actionId: action.actionId,
+          fingerprint: action.fingerprint,
+          outcome: 'target-unsettled',
+          prompt: action.prompt,
+          semanticKey: action.semanticKey,
+          slot: action.slot
+        }
+      ],
+      authorizedActions: [],
+      inputWaitKeys: waitingPaths.includes(targetPath) ? [`${action.slot}|${action.semanticKey}`] : [],
+      targetKey: action.targetKey,
+      targetPath,
+      targetFingerprint: ''
+    };
+    return { ...target, targetFingerprint: targetFingerprint(target) };
+  });
+  return { ...base, targets };
 }
 
 // Legacy protocol fixtures carry the driver record without the v4 outcome collection.

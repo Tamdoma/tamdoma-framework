@@ -98,7 +98,7 @@ function runParallelSuccessorErrorSelfTest(fixture: FixtureRepo): void {
       record_value: 'complete',
       requested_next_step: 'planning.synthesize',
       slot: 'a',
-      allowed_next_steps: ['planning.position.a', 'planning.position.b', 'planning.rebuttal.round1.a']
+      allowed_next_steps: ['planning.position.a', 'planning.position.b', 'planning.align']
     }
   );
 }
@@ -198,12 +198,12 @@ function runPlanningRefreshRetrySelfTests(planningFixture: FixtureRepo): void {
       locator: { target: 'issue', slug: 'planning-refresh' },
       recordKey: 'planning.position.a',
       recordValue: 'complete',
-      nextStep: 'planning.rebuttal.round1.a'
+      nextStep: 'planning.align'
     })
   );
   assertVersionedStatus(
     planningRefresh.status,
-    'planning.rebuttal.round1.a',
+    'planning.align',
     {
       'planning.position.a': 'complete',
       'planning.position.b': 'complete'
@@ -228,7 +228,7 @@ function runPlanningRefreshRetrySelfTests(planningFixture: FixtureRepo): void {
   writeRunStatusFixture(
     planningFixture.root,
     'issues/open/planning-refresh/run-status.yaml',
-    createVersionedRunStatus('planning.rebuttal.round1.a', { 'planning.position.a': 'complete' }, undefined)
+    createVersionedRunStatus('planning.align', { 'planning.position.a': 'complete' }, undefined)
   );
   assertThrows(
     () =>
@@ -237,7 +237,7 @@ function runPlanningRefreshRetrySelfTests(planningFixture: FixtureRepo): void {
         locator: { target: 'issue', slug: 'planning-refresh' },
         recordKey: 'planning.position.b',
         recordValue: 'complete',
-        nextStep: 'planning.rebuttal.round1.a'
+        nextStep: 'planning.align'
       }),
     'Illegal run-status record write'
   );

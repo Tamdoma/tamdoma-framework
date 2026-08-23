@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { spawnSync } from 'child_process';
+import { runSpawnSync } from '../child-process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { parseWorktrees } from '../create-worktree';
@@ -179,7 +179,7 @@ export function parseReapHerdrSnapshot(raw: string): ReapHerdrSnapshot {
 }
 
 export function executeCommand(command: string, args: string[], cwd: string): CommandResult {
-  const result = spawnSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const result = runSpawnSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   return { command, args, status: result.status, signal: result.signal, stdout: result.stdout, stderr: result.stderr };
 }
 

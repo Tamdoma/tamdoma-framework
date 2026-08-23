@@ -2,7 +2,7 @@
 
 import * as path from 'path';
 import type { IssuesOrchestrator } from '../lifecycle';
-import { type MergeQueueSummary } from '../merge-drain';
+import type { HerdrAgent, MergeQueueSummary, MergerResolutionEvidence } from '../merge-drain';
 import type {
   BlockCounterState,
   CFixCounter,
@@ -21,8 +21,10 @@ import type {
   PaneListEntry,
   SessionSnapshot
 } from './command-boundaries';
+import type { AuthorizationGrantState } from './authorization-scope';
 import { CommandExecutionError } from './command-boundaries';
-import type { ConfiguredPromptKey, DriveActionId } from './diagnostics-boundaries';
+import type { StagedDeliveryCompletion } from './delivery-contract';
+import type { BootstrapActionId, ConfiguredPromptKey, DriveActionId } from './diagnostics-boundaries';
 import { DiagnosticsOperationError, RawDeliveryAttemptError, UnsafePromptSurfaceError } from './diagnostics-boundaries';
 import type { CommandResult } from './diagnostics-rendering';
 import { emitNarration, renderFailureNarrationReason, summarizeCommandFailure } from './diagnostics-rendering';
@@ -34,15 +36,17 @@ import type {
   DiagnosticsRun,
   DecisionOutcomeDiagnosticsRecord,
   DriverNarrationState,
+  PassBoundaryCounts,
   RuntimeKind,
   Slot
 } from './driver-model';
-import { FAILURE_COALESCE_WINDOW_MS } from './driver-model';
+import { FAILURE_COALESCE_WINDOW_MS, RETRY_BACKOFF_MS } from './driver-model';
 import type { PairPane } from './pair-discovery';
 import type { BenchRecord, StartedDelivery } from './postcondition-policy';
 import type { WatchSourceSnapshot } from './watch-source-model';
 import type { DriveAction } from './reducer-model';
 import type { PostconditionCapture, TranscriptSource } from './transcript-policy';
+import type { HerdrEventWarning, SupervisionTriggerSource } from './supervision-trigger-source';
 
 export interface HostEffects {
   execute(request: CommandRequest): Promise<CommandResult>;
@@ -50,6 +54,7 @@ export interface HostEffects {
   readText(filePath: string): Promise<string>;
   listDirectory(directory: string): Promise<readonly string[]>;
   readWatchSources(): Promise<WatchSourceSnapshot>;
+  readUncommittedSourcePaths(): Promise<readonly string[]>;
   appendText(filePath: string, content: string): Promise<void>;
   fileExists(filePath: string): Promise<boolean>;
   createTextExclusive(filePath: string, content: string): Promise<boolean>;
@@ -59,6 +64,11 @@ export interface HostEffects {
   resolveContextWindow(runtime: RuntimeKind, model: string, sessionId: string): Promise<number>;
   readOrchestratorConfig(execRoot: string): Promise<IssuesOrchestrator | undefined>;
   discoverMergeQueueSummary(controlRoot: string): Promise<MergeQueueSummary>;
+  reconcileDedicatedMergerOwnership(
+    controlRoot: string,
+    timeoutMs: number,
+    provision: boolean
+  ): Promise<DedicatedMergerOwnershipResult>;
   initializeDiagnosticsRun(execRoot: string): DiagnosticsRun;
   makeDirectoryExclusive(directory: string): Promise<boolean>;
   removeDirectory(directory: string): Promise<void>;
@@ -74,9 +84,23 @@ export interface HostEffects {
   paneId: string;
   execRoot: string;
   subscribeControls(controls: WatchControls): () => void;
+  openTriggerSource(
+    filePaths: readonly string[],
+    sourcePaths: readonly string[],
+    refresh: () => Promise<void>,
+    warn: (record: HerdrEventWarning) => void
+  ): SupervisionTriggerSource;
   log(message: string): void;
   warn(message: string): void;
 }
+
+export type DedicatedMergerOwnershipResult =
+  | { readonly kind: 'healthy'; readonly merger: HerdrAgent }
+  | { readonly kind: 'repaired'; readonly merger: HerdrAgent }
+  | { readonly kind: 'retired' }
+  | { readonly kind: 'deferred' }
+  | { readonly kind: 'not-owner' }
+  | { readonly kind: 'idle' };
 
 // 'start' expects the runtime to begin a working turn; 'clear' expects no turn at all (claude
 // rotates its session, pi resets context in place), so delivery must not wait for working.
@@ -108,6 +132,7 @@ export interface HerdrConnector {
   sendKeys(paneId: string, keys: string): Promise<void>;
   waitForSettled(paneId: string, signal?: AbortSignal, narration?: PaneNarrationContext): Promise<AgentStatus>;
   submitPrompt(pane: PairPane, text: string, options?: SubmitPromptOptions): Promise<DeliveredPendingStart>;
+  completeStagedDelivery(pane: PairPane): Promise<StagedDeliveryCompletion>;
   observeStart(
     pending: DeliveredPendingStart,
     signal?: AbortSignal,
@@ -137,27 +162,30 @@ export async function retryReadOnlyHerdrCommand(
   ]: [
     HostEffects['execute'],
     CommandRequest,
-    Pick<HostEffects, 'appendText' | 'log' | 'warn' | 'now'>,
+    Pick<HostEffects, 'appendText' | 'log' | 'warn' | 'now' | 'sleep'>,
     OperationalState,
     PaneNarrationContext?
   ]
 ): Promise<CommandResult> {
-  try {
-    return await execute(request);
-  } catch (error) {
-    if (!(error instanceof CommandExecutionError)) throw error;
-    if (decideTransportRetry(0, error).kind === 'raise') throw error;
-    await emitCommandFailureNarration(operational, effects, error, {
-      channel: 'warn',
-      kind: 'retry',
-      target: narration.target,
-      pair: narration.pair,
-      slot: narration.slot,
-      action: narration.action,
-      subject: narration.action,
-      disposition: 'retrying once'
-    });
-    return execute(request);
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await execute(request);
+    } catch (error) {
+      if (!(error instanceof CommandExecutionError)) throw error;
+      const decision = decideTransportRetry(attempt, error);
+      if (decision.kind === 'raise') throw error;
+      await emitCommandFailureNarration(operational, effects, error, {
+        channel: 'warn',
+        kind: 'retry',
+        target: narration.target,
+        pair: narration.pair,
+        slot: narration.slot,
+        action: narration.action,
+        subject: narration.action,
+        disposition: `retrying ${decision.nextAttempt}/${TRANSPORT_READ_RETRY_LIMIT} after ${decision.delayMs} ms`
+      });
+      await effects.sleep(decision.delayMs);
+    }
   }
 }
 
@@ -211,11 +239,16 @@ export function stripFaintGhostText(raw: string): string {
   return plain;
 }
 
+// A composer divider is a run of at least ten divider characters, optionally carrying one
+// space-delimited inline label (Claude Code embeds the tab label in the top divider).
+export function isComposerDivider(line: string): boolean {
+  const trimmed = line.trim();
+  return (trimmed.match(/[─━═-]/g) ?? []).length >= 10 && /^[─━═-]+(?: [^─━═]+ [─━═-]+)?$/.test(trimmed);
+}
+
 export function composerBody(raw: string): string | undefined {
   const lines = raw.replace(/\r\n/g, '\n').split('\n');
-  const dividers = lines
-    .map((line, index) => (/^\s*[─━═-]{10,}\s*$/.test(line) ? index : -1))
-    .filter((index) => index >= 0);
+  const dividers = lines.map((line, index) => (isComposerDivider(line) ? index : -1)).filter((index) => index >= 0);
   if (dividers.length < 2) return undefined;
   return lines
     .slice(dividers[dividers.length - 2] + 1, dividers[dividers.length - 1])
@@ -239,6 +272,10 @@ export function classifyPromptSurface(
   return body.length === 0 ? { kind: 'empty-input' } : { kind: 'occupied-input', body };
 }
 
+export interface BlockCapReleaseGrantState extends AuthorizationGrantState {
+  permitsNextAction?: true;
+}
+
 export interface OperationalState {
   paused: boolean;
   inFlight: Map<string, InFlightDescriptor>;
@@ -246,11 +283,23 @@ export interface OperationalState {
   outcomeCounters: Map<string, OutcomeCounter>;
   cFix: Map<string, CFixCounter>;
   blockCounters: Map<string, BlockCounterState>;
-  blockCapReleases: Set<string>;
+  // The live operator grants, keyed by control root and target. A grant stays until its scope ends
+  // it, so the map records what was granted rather than only that something was.
+  blockCapReleases: Map<string, BlockCapReleaseGrantState>;
+  blockCapRevocations: Set<string>;
+  passCounters: PassBoundaryCounts;
   benched: Map<string, BenchRecord>;
+  // Target key -> how many times the driver has dispatched a step at one unmet postcondition
+  // surface. One entry per target: a surface the step moves retires the count with it.
+  noProgressDispatches: Map<string, { surfaceKey: string; count: number }>;
   pairFileWrites: Map<string, Promise<void>>;
   autoReleaseLaunchKey: string | null;
+  mergerHealth: MergerHealth;
   sessionCandidates: Map<string, { sessionId: string; observations: number }>;
+  // Pane-recovery corroboration and budget memory, keyed `${pairFilePath}|${paneId}`. A pi pane is
+  // relaunched only on the second consecutive pass observing it agent-dead, and `relaunches` caps
+  // the attempts per host run so a pane that dies on arrival cannot be relaunched forever.
+  paneRecoveries: Map<string, { observations: number; relaunches: number }>;
   pendingClears: Map<string, string>;
   // Pane id -> the normalized reset-context command the driver submitted and has not yet seen
   // acknowledged. A composer still holding exactly that text is the driver's own unacknowledged
@@ -271,6 +320,11 @@ export interface OperationalState {
   pendingDeliveries: Map<string, PendingDelivery>;
   narration: DriverNarrationState;
 }
+
+export type MergerHealth =
+  | { kind: 'unchecked' }
+  | { kind: DedicatedMergerOwnershipResult['kind']; checkedAtMs: number }
+  | { kind: 'failed'; checkedAtMs: number; reason: MergerResolutionEvidence };
 
 export interface OutcomeCounter {
   identity: string;
@@ -294,7 +348,7 @@ export interface InFlightDescriptor {
   slot: Slot;
   paneId: string;
   sessionId: string;
-  actionId: DriveActionId;
+  actionId: DriveActionId | BootstrapActionId;
   blockId?: string;
   promptHead: string;
   submittedAt: string;
@@ -390,6 +444,14 @@ export async function persistRequiredOutcome(
   effects: Pick<HostEffects, 'appendText' | 'log' | 'warn'>,
   record: DecisionOutcomeDiagnosticsRecord
 ): Promise<void> {
+  return persistRequiredDiagnosticsRecord(state, effects, record);
+}
+
+export async function persistRequiredDiagnosticsRecord(
+  state: OperationalState,
+  effects: Pick<HostEffects, 'appendText' | 'log' | 'warn'>,
+  record: DiagnosticsRecord
+): Promise<void> {
   const result = await appendDiagnosticsRecord(state, effects, record);
   if (result.kind !== 'failed') return;
   throw new DiagnosticsOperationError('append required outcome', result.path, result.cause);
@@ -474,7 +536,12 @@ export function emitCommandFailureNarration(
   });
 }
 
-export type TransportRetryDecision = { kind: 'retry'; nextAttempt: 1 } | { kind: 'raise' };
+// A pane streaming gate output keeps failing the 10 s read window for as long as it streams, so one
+// immediate retry lands inside the same burst and benches a healthy lane. The retry is bounded and
+// paced instead: the same read verbs, several attempts, a widening wait between them.
+export const TRANSPORT_READ_RETRY_LIMIT = 3;
+
+export type TransportRetryDecision = { kind: 'retry'; nextAttempt: number; delayMs: number } | { kind: 'raise' };
 
 export function isHerdrTransportCommand(command: string): boolean {
   const configured = resolveHerdrBinaryPath(process.env);
@@ -492,11 +559,11 @@ export function isRetryableHerdrRead(request: CommandRequest): boolean {
   );
 }
 
-export function decideTransportRetry(attempt: 0 | 1, error: CommandExecutionError): TransportRetryDecision {
+export function decideTransportRetry(attempt: number, error: CommandExecutionError): TransportRetryDecision {
   if (error instanceof RawDeliveryAttemptError || error instanceof UnsafePromptSurfaceError) return { kind: 'raise' };
   const herdrTransport =
     isHerdrTransportCommand(error.request.command) && (error.exitStatus === null || error.exitStatus !== 0);
-  return attempt === 0 && herdrTransport && isRetryableHerdrRead(error.request)
-    ? { kind: 'retry', nextAttempt: 1 }
+  return attempt < TRANSPORT_READ_RETRY_LIMIT && herdrTransport && isRetryableHerdrRead(error.request)
+    ? { kind: 'retry', nextAttempt: attempt + 1, delayMs: RETRY_BACKOFF_MS * (attempt + 1) }
     : { kind: 'raise' };
 }

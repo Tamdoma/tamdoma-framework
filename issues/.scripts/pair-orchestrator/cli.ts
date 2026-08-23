@@ -8,8 +8,7 @@ import {
   parseTaskRecoverySemanticStep,
   parseTaskRecoveryTarget
 } from '../task-recovery';
-import type { UsageGroupField } from './action-telemetry-model';
-import { DEFAULT_USAGE_GROUP_FIELDS, USAGE_GROUP_FIELDS } from './action-telemetry-model';
+import { DEFAULT_USAGE_GROUP_FIELDS, type UsageGroupField, USAGE_GROUP_FIELDS } from './action-telemetry-model';
 import { reportActionTelemetry } from './action-telemetry-store';
 import { parseLaunchOwnerBinding, type LaunchOwnerBinding } from './adoption-lock-policy';
 import type { ChildRegistryIdentity } from './child-registry';
@@ -20,37 +19,53 @@ import {
   readChildRegistryStepRecords,
   writeChildRegistryRecord
 } from './child-registry-store';
+import { runCostReconcileCli } from './cost-reconciliation-cli';
 import { renderHelp } from './cli-help';
 import { assertOneOf, OrchestratorRefusalError, parseJson, selectSnapshotSession } from './command-boundaries';
 import { SETTLE_DEBOUNCE_MS, WATCH_WORKER_VERB } from './driver-model';
 import { createHerdrConnector } from './herdr-connector';
+import { installFatalEvidenceHooksForVerb } from './host-death-log';
 import { deriveDiffFootprint, implementationFootprint } from './implementation-footprint';
+import { authorizationLedgerPath } from './authorization-scope';
+import {
+  BLOCK_CAP_USAGE,
+  FOOTPRINT_USAGE,
+  parseGrantScope,
+  phaseForTarget,
+  renderGrantedEvent,
+  runFootprintRelease,
+  runFootprintRevoke,
+  runMergeCollisionsCli
+} from './cli-grants';
 import {
   clearImplementationFootprint,
   listImplementationFootprints,
   readImplementationFootprint,
-  releaseImplementationFootprint,
   writeImplementationFootprint
 } from './implementation-footprint-store';
 import { resolveExecutionPolicy } from '../lifecycle/execution-policy';
 import type { WatchHostOptions } from './iteration-context';
 import { createNodeHostEffects, createNodeWatchSupervisorEffects } from './node-effects';
 import { runWatchWorker } from './node-runtime';
-import type { PairBindRequest } from './pair-binding';
-import { runPairBindAction, runParkUnparkAction } from './pair-binding';
+import { type PairBindRequest, runPairBindAction, runParkUnparkAction } from './pair-binding';
 import type { WatchWorkerOptions } from './reconciliation-contract';
 import { createOperationalState } from './reconciliation-scheduler';
-import { stepSemanticKey } from './reducer-model';
+import { stepSemanticKey } from './step-tokens';
 import { runAdoptReleaseAction, runWakeHost } from './wake-actions';
 import { renderWipBoard } from './wip-board';
 import { runWatchSupervisor } from './watch-supervisor';
-import { createPendingWakeToken, liveSessionLockDirectory, publishBlockCapReleaseRequest } from './session-lock';
+import {
+  createPendingWakeToken,
+  liveSessionLockDirectory,
+  publishBlockCapReleaseRequest,
+  publishBlockCapRevokeRequest
+} from './session-lock';
+import { runQuestionCli } from './question-cli';
 
 export function parsePauseFileArg(argv: readonly string[]): string {
-  const index = argv.indexOf('--pause-file');
-  if (index < 0 || argv[index + 1] === undefined || argv.length !== index + 2)
-    throw new Error('Expected --pause-file <path>');
-  return path.resolve(argv[index + 1]);
+  const i = argv.indexOf('--pause-file');
+  if (i < 0 || argv[i + 1] === undefined || argv.length !== i + 2) throw new Error('Expected --pause-file <path>');
+  return path.resolve(argv[i + 1]);
 }
 
 export function parsePaneArg(argv: readonly string[]): string {
@@ -59,10 +74,12 @@ export function parsePaneArg(argv: readonly string[]): string {
 }
 
 export function parsePairBindArgs(argv: readonly string[]): PairBindRequest {
-  if ((argv.length !== 2 && argv.length !== 3) || argv[0] !== '--pane' || argv[1].length === 0 || argv[2] === '') {
-    throw new Error('Expected --pane <id> [target]');
-  }
-  return { paneId: argv[1], ...(argv[2] === undefined ? {} : { expectedTarget: argv[2] }) };
+  const usage = 'Expected --pane <id> [target] [--allow-live-driver]';
+  const flags = argv.filter((argument) => argument === '--allow-live-driver').length;
+  const args = argv.filter((argument) => argument !== '--allow-live-driver');
+  if (flags > 1 || args.length < 2 || args.length > 3) throw new Error(usage);
+  if (args[0] !== '--pane' || args[1].length === 0 || args[2] === '') throw new Error(usage);
+  return { paneId: args[1], expectedTarget: args[2], allowLiveDriver: flags === 1 ? true : undefined };
 }
 
 export type LaunchOwnershipMode = 'operator-shell-owned' | 'session-owned';
@@ -227,7 +244,7 @@ function runWatchWorkerCli(argv: readonly string[], execRoot: string): Promise<n
 async function runWakeCli(argv: readonly string[], execRoot: string): Promise<number> {
   const workspaceId = requireWorkspaceId();
   const paneId = requirePaneId();
-  await runWakeHost(
+  const outcome = await runWakeHost(
     {
       execRoot,
       workspaceId,
@@ -236,6 +253,9 @@ async function runWakeCli(argv: readonly string[], execRoot: string): Promise<nu
     },
     createNodeHostEffects(requireSocketPath('wake'), execRoot, workspaceId, paneId)
   );
+  // Abandoned settle waits keep the event loop alive after the lock is released; a lingering wake
+  // process is exactly the stale owner this outcome exists to prevent, so exit hard.
+  if (outcome === 'stale-settle') process.exit(0);
   return 0;
 }
 
@@ -290,9 +310,9 @@ export function parseChildRegistryIdentity(argv: readonly string[]): ChildRegist
   };
 }
 
-// The pre-spawn answer, for the external wrapper that decides whether to launch. It reads the
-// registry and writes nothing: `decideChildSpawn` is pure, and the policy comes from the step rather
-// than the caller so a wrapper cannot name a step and a budget that disagree.
+// The pre-spawn answer for the bounded-child driver. It reads the registry and writes nothing:
+// `decideChildSpawn` is pure, and the policy comes from the step rather than the caller so a driver
+// cannot name a step and a budget that disagree.
 function runChildRegistryDecide(argv: readonly string[], controlRoot: string): void {
   const identity = parseChildRegistryIdentity(argv);
   const semanticKey = stepSemanticKey(identity.semanticStep);
@@ -361,19 +381,14 @@ function runChildRegistryCli(argv: readonly string[], execRoot: string): Promise
   });
 }
 
-export const FOOTPRINT_USAGE =
-  'Usage: pair-orchestrator.ts footprint <refresh|release|clear|show> <issue <slug>|series <series> <leaf>> | footprint board (refresh observes the current working tree; board takes no target)';
-
-export const BLOCK_CAP_USAGE = 'Usage: pair-orchestrator.ts block-cap release <issue <slug>|series <series> <leaf>>';
-
 async function runBlockCapCli(argv: readonly string[], execRoot: string): Promise<number> {
   const [verb, ...args] = argv;
-  if (verb !== 'release') throw new Error(BLOCK_CAP_USAGE);
+  if (verb !== 'release' && verb !== 'revoke') throw new Error(BLOCK_CAP_USAGE);
   const { targetKey, rest } = parseTaskRecoveryTarget(args);
-  if (rest.length !== 0) throw new Error(`release takes a target only\n${BLOCK_CAP_USAGE}`);
+  if (verb === 'revoke' && rest.length !== 0) throw new Error(BLOCK_CAP_USAGE);
   const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
   const effects = createNodeHostEffects(
-    requireSocketPath('block-cap release'),
+    requireSocketPath(`block-cap ${verb}`),
     execRoot,
     requireWorkspaceId(),
     requirePaneId()
@@ -383,10 +398,47 @@ async function runBlockCapCli(argv: readonly string[], execRoot: string): Promis
     console.log(JSON.stringify({ outcome: 'absent', targetKey }));
     return 0;
   }
-  await publishBlockCapReleaseRequest(lockDirectory, { controlRoot, targetKey }, effects);
-  await createPendingWakeToken(lockDirectory, effects);
-  console.log(JSON.stringify({ outcome: 'released', targetKey }));
+  const context = { lockDirectory, controlRoot, targetKey, effects };
+  if (verb === 'revoke') await requestBlockCapRevocation(context);
+  else await requestBlockCapRelease(context, rest);
   return 0;
+}
+
+type BlockCapRequestContext = {
+  readonly lockDirectory: string;
+  readonly controlRoot: string;
+  readonly targetKey: string;
+  readonly effects: ReturnType<typeof createNodeHostEffects>;
+};
+
+async function requestBlockCapRevocation(context: BlockCapRequestContext): Promise<void> {
+  const { lockDirectory, controlRoot, targetKey, effects } = context;
+  await publishBlockCapRevokeRequest(lockDirectory, { controlRoot, targetKey }, effects);
+  await createPendingWakeToken(lockDirectory, effects);
+  console.log(JSON.stringify({ outcome: 'revocation-requested', targetKey }));
+}
+
+async function requestBlockCapRelease(context: BlockCapRequestContext, rest: readonly string[]): Promise<void> {
+  const { lockDirectory, controlRoot, targetKey, effects } = context;
+  const scope = parseGrantScope(rest, BLOCK_CAP_USAGE);
+  const phase = scope === 'phase' ? phaseForTarget(controlRoot, targetKey) : undefined;
+  await publishBlockCapReleaseRequest(
+    lockDirectory,
+    { controlRoot, targetKey, scope, ...(phase === undefined ? {} : { phase }) },
+    effects
+  );
+  await createPendingWakeToken(lockDirectory, effects);
+  await effects.appendText(
+    authorizationLedgerPath(controlRoot),
+    renderGrantedEvent({
+      primitive: 'block-cap-release',
+      targetKey,
+      scope,
+      ...(phase === undefined ? {} : { phase }),
+      recordedAt: effects.now()
+    })
+  );
+  console.log(JSON.stringify({ outcome: 'released', targetKey, scope, ...(phase === undefined ? {} : { phase }) }));
 }
 
 // The observed footprint, taken from the same changed-file inventory the child registry and the
@@ -415,14 +467,6 @@ function runFootprintRefresh(argv: readonly string[], controlRoot: string, workt
         })
       })
     )
-  );
-}
-
-function runFootprintRelease(argv: readonly string[], controlRoot: string): void {
-  const { targetKey, rest } = parseTaskRecoveryTarget(argv);
-  if (rest.length !== 0) throw new Error(`release takes a target only\n${FOOTPRINT_USAGE}`);
-  console.log(
-    JSON.stringify(releaseImplementationFootprint({ controlRoot, targetKey, now: new Date().toISOString() }))
   );
 }
 
@@ -455,6 +499,7 @@ function runFootprintCli(argv: readonly string[], execRoot: string): Promise<num
     if (verb === 'board') runFootprintBoard(args, controlRoot);
     else if (verb === 'refresh') runFootprintRefresh(args, controlRoot, execRoot);
     else if (verb === 'release') runFootprintRelease(args, controlRoot);
+    else if (verb === 'revoke') runFootprintRevoke(args, controlRoot);
     else if (verb === 'clear') runFootprintClear(args, controlRoot);
     else if (verb === 'show') runFootprintShow(args, controlRoot);
     else throw new Error(FOOTPRINT_USAGE);
@@ -477,7 +522,10 @@ const CLI_HANDLERS: Readonly<Record<string, CliHandler>> = {
   'usage-report': runUsageReportCli,
   'child-registry': runChildRegistryCli,
   'block-cap': runBlockCapCli,
-  footprint: runFootprintCli
+  footprint: runFootprintCli,
+  'merge-collisions': runMergeCollisionsCli,
+  'cost-reconcile': runCostReconcileCli,
+  question: runQuestionCli
 };
 
 export async function runCli(argv = process.argv.slice(2), execRoot = process.cwd()): Promise<number> {
@@ -487,12 +535,23 @@ export async function runCli(argv = process.argv.slice(2), execRoot = process.cw
   }
   if (argv.length === 1 && argv[0] === '--self-test') {
     const { runSelfTest } = await import('./self-test-entry');
+    // A test that awaits a promise resolved only by unref'd or absent handles drains the event
+    // loop and exits 0 mid-suite; the exit guard turns that silent truncation into a failure.
+    let selfTestCompleted = false;
+    process.on('exit', (code) => {
+      if (!selfTestCompleted && code === 0) {
+        console.error('pair-orchestrator --self-test: event loop drained before the suite completed');
+        process.exitCode = 1;
+      }
+    });
     await runSelfTest();
+    selfTestCompleted = true;
     return 0;
   }
   const handler = CLI_HANDLERS[argv[0]];
+  installFatalEvidenceHooksForVerb(argv[0], path.resolve(execRoot));
   if (handler !== undefined) return handler(argv.slice(1), path.resolve(execRoot));
   throw new Error(
-    'Usage: pair-orchestrator.ts watch [--once] --pause-file <path> | wake --pause-file <path> | adopt-release --pane <id> | pair-bind --pane <id> [target] | park-unpark --pane <id> | usage-report [--since <date>] [--group-by <fields>] | child-registry <decide|record|clear> <target> [semantic-step] [flags] | block-cap release <target> | footprint <refresh|release|clear|show> <target> | footprint board | --self-test | --help'
+    'Usage: pair-orchestrator.ts watch [--once] --pause-file <path> | wake --pause-file <path> | adopt-release --pane <id> | pair-bind --pane <id> [target] [--allow-live-driver] | park-unpark --pane <id> | usage-report [--since <date>] [--group-by <fields>] | child-registry <decide|record|clear> <target> [semantic-step] [flags] | block-cap <release|revoke> <target> [--scope once|phase|standing] | footprint <refresh|release|revoke|clear|show> <target> | footprint board | merge-collisions <target> | cost-reconcile <target> | question open --pane <id> --question <id> | question close --pane <id> | --self-test | --help'
   );
 }

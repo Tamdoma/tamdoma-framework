@@ -11,7 +11,9 @@ export type { CliContext, CliOutcome, TransitionCliContext } from './cli/cli-int
 export {
   ARTIFACT_USAGE,
   BUDGET_CHECK_USAGE,
+  DECISIONS_MERGE_USAGE,
   PASS_CONTEXT_USAGE,
+  PAUSE_FLAG_PATH_USAGE,
   TOKEN_REPORT_USAGE,
   TOKEN_ROLLUP_USAGE
 } from './cli/cli-interface';
@@ -24,19 +26,22 @@ export {
   handledCliOutcome,
   parseMessage,
   parseRunStatusLocatorWithTail,
-  runAdvanceCli,
   runArtifactCli,
   runBudgetCheckCli,
+  runDecisionsMergeCli,
+  runDependencySetCli,
   runIssueTransitionCli,
   runOpenBlockCli,
+  runPauseFlagPathCli,
   runPairTargetsCli,
   runGroundingManifestCli,
+  runLedgerChildAddCli,
+  runPacketsCli,
   runPassContextCli,
   runPhaseCli,
-  runDeltaVerifierPacketCli,
-  runQaPacketCli,
   runReconcileMergeCli,
   runResolveBlockCli,
+  runResolveBootstrapCli,
   runResolveCli,
   runSeriesTransitionCli,
   runStatusCli,
@@ -49,3 +54,6 @@ export {
   runTokenReportCli,
   runTokenRollUpCli
 } from './cli/cli-handlers';
+export { runDeltaVerifierPacketCli, runQaPacketCli } from './cli/brief-cli';
+export { runPacketParallelPlanCli, runPacketScratchCli } from './cli/packet-parallel-cli';
+export { runLedgerDispatchAddCli } from './cli/cli-ledger-handlers';

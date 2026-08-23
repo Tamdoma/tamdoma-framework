@@ -5,11 +5,15 @@ import {
   emitSuppressedOutcome,
   pendingAction
 } from './iteration-context';
+import { notifyOnce } from './adoption-evidence';
+import { TRANSPORT_REPROBE_LIMIT } from './driver-model';
+import { targetKey } from './lifecycle-boundary-codec';
 import { emitOperationalNarration } from './narration';
 import type { BenchRecord, BenchResumeFingerprint, FreshCapture } from './postcondition-policy';
 import {
   benchResumeFingerprintForRecord,
   benchResumeFingerprintFromCapture,
+  benchRetryBudget,
   classifyHeadAdvance,
   sameBenchResumeFingerprint,
   shouldResumeBench,
@@ -46,6 +50,7 @@ export function createBenchController(
 
 type BenchRequest = {
   readonly reason: string;
+  readonly recordReason?: string;
   readonly exitClass: string;
   readonly key: string;
   readonly retryable: boolean;
@@ -53,15 +58,51 @@ type BenchRequest = {
   readonly wipOwner?: string;
   readonly blockCap?: true;
   readonly resume?: BenchResumeFingerprint;
+  readonly postconditionActions?: readonly DriveAction[];
+  readonly reprobe?: true;
+  readonly stageJoin?: true;
+  readonly retryTerminal?: BenchRecord['retryTerminal'];
 };
 
+type BenchNarrationRequest = Pick<
+  BenchRequest,
+  'reason' | 'owner' | 'wipOwner' | 'retryable' | 'postconditionActions' | 'reprobe' | 'stageJoin'
+>;
+
 export async function benchWithKey(controller: BenchController, request: BenchRequest): Promise<'stop'> {
-  const { reason, exitClass, key, retryable, owner, wipOwner, blockCap, resume = controller.stateResume } = request;
+  return recordBench(controller, request, emitBenchNarration);
+}
+
+export function benchWithKeyWithoutNarration(controller: BenchController, request: BenchRequest): Promise<'stop'> {
+  return recordBench(controller, request, (): void => undefined);
+}
+
+async function recordBench(
+  controller: BenchController,
+  request: BenchRequest,
+  narrate: (runtime: PairIterationRuntime, request: BenchNarrationRequest) => void
+): Promise<'stop'> {
+  const {
+    reason,
+    recordReason = reason,
+    exitClass,
+    key,
+    retryable,
+    owner,
+    wipOwner,
+    blockCap,
+    resume = controller.stateResume,
+    postconditionActions,
+    reprobe,
+    stageJoin,
+    retryTerminal
+  } = request;
   const { runtime } = controller;
   const headAtBench = (await readControlHead(runtime.options.execRoot, runtime.effects)).head;
   const prior = runtime.operational.benched.get(runtime.adopted.pair.tabId);
   const nextRecord: BenchRecord = {
     key,
+    recordReason,
     resume,
     kind: 'state',
     headAtBench,
@@ -70,10 +111,14 @@ export async function benchWithKey(controller: BenchController, request: BenchRe
     retries: prior !== undefined && prior.key === key ? prior.retries : 0,
     owner,
     wipOwner,
-    blockCap
+    blockCap,
+    postconditionActions,
+    reprobe,
+    stageJoin,
+    retryTerminal
   };
   runtime.operational.benched.set(runtime.adopted.pair.tabId, nextRecord);
-  emitBenchNarration(runtime, { reason, owner, wipOwner, retryable });
+  narrate(runtime, request);
   if (benchCoverageChanged(controller.coverageBaseline, nextRecord)) {
     await emitBenchCoverageDiagnostics(
       runtime.operational,
@@ -90,29 +135,30 @@ export async function benchWithKey(controller: BenchController, request: BenchRe
     phase: controller.capture.phase,
     nextStep: controller.capture.status.next_step,
     exitClass,
-    reason,
+    reason: recordReason,
     classification: 'stop'
   });
   return 'stop';
 }
 
-function benchNarrationReason(request: {
-  reason: string;
-  owner: DriveAction | undefined;
-  wipOwner: string | undefined;
-  retryable: boolean;
-}): string {
+function benchNarrationReason(request: BenchNarrationRequest): string {
+  if (request.postconditionActions !== undefined)
+    return `benched (${request.reason}); resumes when ${request.postconditionActions
+      .map((action) => action.id)
+      .sort()
+      .join(', ')} postcondition surface changes`;
+  if (request.reprobe === true)
+    return `benched (${request.reason}); re-probes on cooldown up to ${TRANSPORT_REPROBE_LIMIT} times`;
   if (request.wipOwner !== undefined)
     return `benched (${request.reason}); resumes when ${request.wipOwner} releases its footprint`;
   if (request.owner !== undefined)
     return `benched (${request.reason}); resumes when ${request.owner.id} is no longer pending`;
+  if (request.stageJoin === true)
+    return `benched (${request.reason}); resumes when the stage join completes or its state changes`;
   return `benched (${request.reason}); resumes when its state changes${request.retryable ? ', after one settled-pane retry,' : ''} or control-root code advances`;
 }
 
-function emitBenchNarration(
-  runtime: PairIterationRuntime,
-  request: { reason: string; owner: DriveAction | undefined; wipOwner: string | undefined; retryable: boolean }
-): void {
+function emitBenchNarration(runtime: PairIterationRuntime, request: BenchNarrationRequest): void {
   emitOperationalNarration(runtime.operational, runtime.effects, runtime.adopted.pair.label, {
     channel: 'log',
     kind: 'bench',
@@ -141,6 +187,10 @@ export async function resumeFromBench(
   if (previous?.owner !== undefined) {
     return resumeOwnedBench(controller, { ...previous, owner: previous.owner }, decision);
   }
+  if (stageJoinResumeReady(previous, decision)) {
+    await resumeCompletedStageJoinBench(controller, previous);
+    return { kind: 'continue' };
+  }
   if (previous !== undefined && !shouldResumeBench(previous, benchResumeFingerprintForRecord(previous, capture))) {
     return resumeUnchangedBench(controller, capture, previous);
   }
@@ -154,11 +204,10 @@ export async function resumeFromBench(
 async function resumeExternallyOwnedBench(
   controller: BenchController,
   previous: BenchRecord,
-  stillHeld: boolean,
-  resumeReason: string
+  request: { stillHeld: boolean; heldOutcome: string; resumeReason: string }
 ): Promise<ResumeOutcome> {
   const { runtime } = controller;
-  if (stillHeld) {
+  if (request.stillHeld) {
     if (previous.key !== controller.stateKey || !sameBenchResumeFingerprint(previous.resume, controller.stateResume)) {
       runtime.operational.benched.set(runtime.adopted.pair.tabId, {
         ...previous,
@@ -170,14 +219,14 @@ async function resumeExternallyOwnedBench(
       adopted: runtime.adopted,
       phase: controller.capture.phase,
       nextStep: controller.capture.status.next_step,
-      exitClass: 'owned-pending',
-      reason: 'owned-pending',
+      exitClass: request.heldOutcome,
+      reason: request.heldOutcome,
       classification: 'idle'
     });
     return { kind: 'result', result: 'idle' };
   }
   runtime.operational.benched.delete(runtime.adopted.pair.tabId);
-  emitResumeNarration(runtime, resumeReason);
+  emitResumeNarration(runtime, request.resumeReason);
   await emitResumeCoverage(runtime, previous);
   controller.coverageBaseline = undefined;
   return { kind: 'continue' };
@@ -191,12 +240,11 @@ function resumeQueuedBench(
   previous: BenchRecord & { wipOwner: string },
   wip: WipDecision
 ): Promise<ResumeOutcome> {
-  return resumeExternallyOwnedBench(
-    controller,
-    previous,
-    wip.kind === 'queue' && wip.owner === previous.wipOwner,
-    `${previous.wipOwner} released its footprint; resuming`
-  );
+  return resumeExternallyOwnedBench(controller, previous, {
+    stillHeld: wip.kind === 'queue' && wip.owner === previous.wipOwner,
+    heldOutcome: wip.kind === 'queue' && wip.wait.kind === 'cycle' ? 'cycle-pending' : 'owned-pending',
+    resumeReason: `${previous.wipOwner} released its footprint; resuming`
+  });
 }
 
 function resumeOwnedBench(
@@ -204,12 +252,11 @@ function resumeOwnedBench(
   previous: BenchRecord & { owner: DriveAction },
   decision: ReducerDecision
 ): Promise<ResumeOutcome> {
-  return resumeExternallyOwnedBench(
-    controller,
-    previous,
-    pendingAction(decision, previous.owner),
-    'benched action retired; resuming'
-  );
+  return resumeExternallyOwnedBench(controller, previous, {
+    stillHeld: pendingAction(decision, previous.owner),
+    heldOutcome: 'owned-pending',
+    resumeReason: 'benched action retired; resuming'
+  });
 }
 
 async function resumeUnchangedBench(
@@ -250,24 +297,157 @@ async function retrySettledBench(
   previous: BenchRecord
 ): Promise<ResumeOutcome> {
   const { runtime } = controller;
-  const panesSettled = (['a', 'b'] as const).every((slot) => {
-    const status = capture.pair.slots[slot].status;
-    return status === 'idle' || status === 'done';
-  });
-  if (!shouldRetryBench(previous, benchResumeFingerprintForRecord(previous, capture), controller.nowMs, panesSettled)) {
+  // A block-cap hold waits on an operator release, never on retries or its own state. It journals
+  // its suppression on every pass so the repeat count climbs past the liveness suppression limit
+  // and the freeze classifies 'failing' instead of reading as an idle board forever.
+  if (previous.blockCap === true) {
     await emitSuppressedOutcome(runtime.operational, runtime.effects, {
       adopted: runtime.adopted,
       phase: controller.capture.phase,
       nextStep: controller.capture.status.next_step,
-      exitClass: 'retry-declined',
-      reason: 'retry-declined',
+      exitClass: 'block-cap',
+      reason: 'block-cap-hold',
       classification: 'idle'
     });
     return { kind: 'result', result: 'idle' };
   }
-  runtime.operational.benched.set(runtime.adopted.pair.tabId, { ...previous, retries: 1 });
-  emitResumeNarration(runtime, 'retrying benched dispatch once (no state change after cooldown; panes settled)');
-  return { kind: 'continue' };
+  if (previous.retryTerminal !== undefined) return { kind: 'result', result: 'idle' };
+  const panesSettled = (['a', 'b'] as const).every((slot) => {
+    const status = capture.pair.slots[slot].status;
+    return status === 'idle' || status === 'done';
+  });
+  const decision = shouldRetryBench(
+    previous,
+    benchResumeFingerprintForRecord(previous, capture),
+    controller.nowMs,
+    panesSettled
+  );
+  if (decision === 'retry') {
+    const retries = previous.retries + 1;
+    // The cooldown restarts from this probe, so a re-probing transport bench spends one attempt per
+    // cooldown at whatever sweep or wake the reconciler next runs — never a timer of its own.
+    runtime.operational.benched.set(runtime.adopted.pair.tabId, {
+      ...previous,
+      retries,
+      benchedAt: controller.nowMs
+    });
+    emitResumeNarration(
+      runtime,
+      previous.reprobe === true
+        ? `re-probing benched transport ${retries}/${benchRetryBudget(previous)} (cooldown elapsed; panes settled)`
+        : 'retrying benched dispatch once (no state change after cooldown; panes settled)'
+    );
+    return { kind: 'continue' };
+  }
+  if (decision === 'budget-spent') {
+    const completed = await completeStagedDelivery(controller, capture);
+    if (completed !== undefined) return completed;
+    return exhaustBenchRetry(controller, previous);
+  }
+  if (decision === 'never-retryable') return terminalizeUnavailableRetry(controller, previous);
+  return { kind: 'result', result: 'idle' };
+}
+
+async function exhaustBenchRetry(controller: BenchController, previous: BenchRecord): Promise<ResumeOutcome> {
+  const { runtime } = controller;
+  runtime.operational.benched.set(runtime.adopted.pair.tabId, { ...previous, retryTerminal: 'retry-exhausted' });
+  await emitRetryTerminalOutcome(controller, 'retry-exhausted');
+  await notifyOnce(runtime.operational, runtime.connector, runtime.effects, {
+    key: `${targetKey(runtime.adopted.target)}|retry-exhausted|${previous.key}`,
+    title: `Pair retry exhausted: ${runtime.adopted.pair.label}`,
+    body: `${previous.recordReason}; retry count ${previous.retries}; resumes when the state fingerprint changes or control-root code advances`,
+    pair: runtime.adopted.pair.label,
+    event: {
+      channel: 'log',
+      kind: 'bench',
+      target: runtime.adopted.pair.label,
+      reason: `retry exhausted for ${previous.recordReason}`
+    }
+  });
+  return { kind: 'result', result: 'idle' };
+}
+
+async function terminalizeUnavailableRetry(controller: BenchController, previous: BenchRecord): Promise<ResumeOutcome> {
+  const { runtime } = controller;
+  runtime.operational.benched.set(runtime.adopted.pair.tabId, {
+    ...previous,
+    retryTerminal: 'retry-unavailable'
+  });
+  await emitRetryTerminalOutcome(controller, 'retry-unavailable');
+  await notifyOnce(runtime.operational, runtime.connector, runtime.effects, {
+    key: `${targetKey(runtime.adopted.target)}|retry-unavailable|${previous.key}`,
+    title: `Pair retry unavailable: ${runtime.adopted.pair.label}`,
+    body: `${previous.recordReason}; no auto-recovery applies; resumes when the state fingerprint changes or control-root code advances`,
+    pair: runtime.adopted.pair.label,
+    event: {
+      channel: 'log',
+      kind: 'bench',
+      target: runtime.adopted.pair.label,
+      reason: `retry unavailable for ${previous.recordReason}`
+    }
+  });
+  return { kind: 'result', result: 'idle' };
+}
+
+async function emitRetryTerminalOutcome(
+  controller: BenchController,
+  terminal: NonNullable<BenchRecord['retryTerminal']>
+): Promise<void> {
+  const { runtime } = controller;
+  await emitSuppressedOutcome(runtime.operational, runtime.effects, {
+    adopted: runtime.adopted,
+    phase: controller.capture.phase,
+    nextStep: controller.capture.status.next_step,
+    exitClass: terminal,
+    reason: terminal,
+    classification: 'idle'
+  });
+}
+
+// A delivery whose transport failed after the composer accepted the text leaves the driver's own
+// prompt staged and unsubmitted. That pane never starts a turn, so the pair's state never changes,
+// the one settled-pane retry is spent, and every later pass declines the retry — the pair holds
+// until an operator submits the staged text by hand. Submitting the driver's own staged text is
+// the only exit that needs no operator, and it runs only on the connector's own claim evidence.
+async function completeStagedDelivery(
+  controller: BenchController,
+  capture: FreshCapture
+): Promise<ResumeOutcome | undefined> {
+  const { runtime } = controller;
+  for (const slot of ['a', 'b'] as const) {
+    const completion = await runtime.connector.completeStagedDelivery(capture.pair.slots[slot]);
+    if (completion.kind !== 'submitted') continue;
+    runtime.operational.benched.delete(runtime.adopted.pair.tabId);
+    emitResumeNarration(
+      runtime,
+      `submitted staged ${completion.action} text on slot ${slot} (${completion.promptHead}); delivery completed after transport failure`
+    );
+    await emitSuppressedOutcome(runtime.operational, runtime.effects, {
+      adopted: runtime.adopted,
+      phase: controller.capture.phase,
+      nextStep: controller.capture.status.next_step,
+      exitClass: 'staged-delivery-completed',
+      reason: 'staged-delivery-completed',
+      classification: 'idle'
+    });
+    return { kind: 'result', result: 'idle' };
+  }
+  return undefined;
+}
+
+// A stage-join bench waits on records other passes write, which may never touch the bench
+// fingerprint. The fresh reducer decision is already in hand at resume, so the join is re-checked
+// directly: any decision that is no longer a stage-join refusal resumes the pair.
+function stageJoinResumeReady(previous: BenchRecord | undefined, decision: ReducerDecision): previous is BenchRecord {
+  return previous?.stageJoin === true && !(decision.kind === 'refusal' && decision.reason === 'stage-join');
+}
+
+async function resumeCompletedStageJoinBench(controller: BenchController, previous: BenchRecord): Promise<void> {
+  const { runtime } = controller;
+  runtime.operational.benched.delete(runtime.adopted.pair.tabId);
+  await emitResumeCoverage(runtime, previous);
+  controller.coverageBaseline = undefined;
+  emitResumeNarration(runtime, 'stage join no longer refuses; resuming from bench');
 }
 
 async function resumeAdvancedBench(controller: BenchController, previous: BenchRecord): Promise<void> {

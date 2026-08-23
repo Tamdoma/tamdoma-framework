@@ -98,6 +98,28 @@ function assertReconciliationIdempotence(): void {
   );
 }
 
+function assertSuccessorAdoptionExactOnce(): void {
+  const adopted = advanceMonitorEpoch(boundLane(), {
+    at: '2026-08-01T00:01:00.000Z',
+    bindingKey: LANE,
+    cause: 'acknowledged-clear',
+    paneId: 'pane-im',
+    sessionId: 'session-2'
+  });
+  const steady = reconcileMonitorBinding(adopted, {
+    at: '2026-08-01T00:02:00.000Z',
+    bindingKey: LANE,
+    paneId: 'pane-im',
+    sessionId: 'session-2'
+  });
+  assert(
+    steady === adopted &&
+      monitorBinding(steady, LANE)?.epoch === 2 &&
+      classifyMonitorWatcher(steady, WAKE).kind === 'retired',
+    'expected successor adoption to advance exactly once and keep the predecessor wake retired'
+  );
+}
+
 function assertRetirementIsIdempotentAndSafe(): void {
   const empty = emptyIssueMasterMonitorEpochState();
   assert(
@@ -206,6 +228,7 @@ function assertStrictBoundary(): void {
 export function runMonitorEpochSelfTests(): void {
   assertPredecessorRetirement();
   assertReconciliationIdempotence();
+  assertSuccessorAdoptionExactOnce();
   assertRetirementIsIdempotentAndSafe();
   assertSlotPruning();
   assertCodecRoundTrip();

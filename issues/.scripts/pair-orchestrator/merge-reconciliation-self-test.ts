@@ -6,9 +6,14 @@ import { BENCH_RETRY_COOLDOWN_MS } from './driver-model';
 import { runPairIteration } from './pair-iteration';
 import { benchResumeFingerprintFromCapture, benchStateKey } from './postcondition-policy';
 import { createDMergeIterationHarness } from './prompt-surface-self-test';
-import { validateTemplates } from './prompt-templates';
 import { assert } from './test-harness';
-import { readWatchSourceSnapshot, sameWatchSourceSnapshot, watchSourcePaths } from './wake-actions';
+import {
+  changedWatchSourcePaths,
+  readWatchSourceSnapshot,
+  reloadableSourceChange,
+  sameWatchSourceSnapshot,
+  watchSourcePaths
+} from './wake-actions';
 
 function requiredPath(paths: readonly string[], suffix: string): string {
   const filePath = paths.find((candidate) => candidate.endsWith(suffix));
@@ -20,7 +25,6 @@ function runMergeHarness(harness: ReturnType<typeof createDMergeIterationHarness
   return runPairIteration(
     harness.adopted,
     harness.config,
-    validateTemplates(harness.config),
     { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     harness.connector,
     harness.effects,
@@ -32,6 +36,7 @@ async function runRecordedMergeReconciliationSelfTest(): Promise<void> {
   const recordedHarness = createDMergeIterationHarness([{ outcome: 'recorded', raw: { outcome: 'recorded' } }]);
   recordedHarness.operational.benched.set(recordedHarness.adopted.pair.tabId, {
     key: benchStateKey(dMergeCapture(recordedHarness.adopted.pair, recordedHarness.adopted.target, false)),
+    recordReason: 'merge reconciliation pending',
     resume: benchResumeFingerprintFromCapture(
       dMergeCapture(recordedHarness.adopted.pair, recordedHarness.adopted.target, false)
     ),
@@ -75,7 +80,6 @@ async function runRecordedMergeReconciliationSelfTest(): Promise<void> {
     (await runPairIteration(
       alreadyHarness.adopted,
       alreadyHarness.config,
-      validateTemplates(alreadyHarness.config),
       { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
       alreadyHarness.connector,
       alreadyHarness.effects,
@@ -95,6 +99,7 @@ async function runUnrelatedSpentRetryableBenchSelfTest(): Promise<void> {
   const capture = dMergeCapture(harness.adopted.pair, harness.adopted.target, false);
   harness.operational.benched.set(harness.adopted.pair.tabId, {
     key: benchStateKey(capture),
+    recordReason: 'unrelated retryable bench',
     resume: benchResumeFingerprintFromCapture(capture),
     kind: 'state',
     headAtBench: 'a'.repeat(40),
@@ -123,7 +128,6 @@ async function runDeferredMergeReconciliationSelfTests(): Promise<void> {
     (await runPairIteration(
       notContainedHarness.adopted,
       notContainedHarness.config,
-      validateTemplates(notContainedHarness.config),
       { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
       notContainedHarness.connector,
       notContainedHarness.effects,
@@ -143,7 +147,6 @@ async function runDeferredMergeReconciliationSelfTests(): Promise<void> {
     (await runPairIteration(
       unverifiableHarness.adopted,
       unverifiableHarness.config,
-      validateTemplates(unverifiableHarness.config),
       { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
       unverifiableHarness.connector,
       unverifiableHarness.effects,
@@ -208,7 +211,6 @@ async function runContainmentCommandErrorSelfTest(): Promise<void> {
     (await runPairIteration(
       commandErrorHarness.adopted,
       commandErrorHarness.config,
-      validateTemplates(commandErrorHarness.config),
       { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
       commandErrorHarness.connector,
       commandErrorHarness.effects,
@@ -248,7 +250,6 @@ async function runCandidateCommandErrorSelfTest(): Promise<void> {
     (await runPairIteration(
       candidateErrorHarness.adopted,
       candidateErrorHarness.config,
-      validateTemplates(candidateErrorHarness.config),
       { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
       candidateErrorHarness.connector,
       candidateErrorHarness.effects,
@@ -314,5 +315,33 @@ export async function runWatchSourceSnapshotSelfTests(): Promise<void> {
       )
     }),
     'expected internal runtime dependency changes to force reload'
+  );
+  const advanced = {
+    files: snapshot.files.map((file) =>
+      file.filePath === changedInternalPath ? { ...file, sourceText: `${file.sourceText}:changed` } : file
+    )
+  };
+  assert(
+    changedWatchSourcePaths(snapshot, advanced).join(',') === changedInternalPath,
+    'expected the changed source path to be named exactly'
+  );
+  assert(
+    reloadableSourceChange({ launch: snapshot, current: advanced, uncommittedPaths: [] }),
+    'expected a committed source change to reload'
+  );
+  assert(
+    !reloadableSourceChange({ launch: snapshot, current: advanced, uncommittedPaths: [changedInternalPath] }),
+    'expected an uncommitted-only source change to hold the running code instead of killing the pass'
+  );
+  const alsoCommitted = {
+    files: advanced.files.map((file, index) => (index === 0 ? { ...file, sourceText: 'committed:change' } : file))
+  };
+  assert(
+    reloadableSourceChange({ launch: snapshot, current: alsoCommitted, uncommittedPaths: [changedInternalPath] }),
+    'expected a committed change beside an uncommitted edit to still reload'
+  );
+  assert(
+    !reloadableSourceChange({ launch: snapshot, current: snapshot, uncommittedPaths: [] }),
+    'expected an unchanged snapshot never to reload'
   );
 }

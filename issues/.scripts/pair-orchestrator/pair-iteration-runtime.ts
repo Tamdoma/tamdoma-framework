@@ -4,12 +4,10 @@ import type { PairIterationInvariantState, ReconciliationOptions } from './itera
 import { freshCapture } from './iteration-context';
 import type { AdoptedPair, FreshCapture } from './postcondition-policy';
 import { benchResumeFingerprintFromCapture } from './postcondition-policy';
-import type { TemplateValidation } from './reducer-policy';
 
 export type PairIterationRuntime = {
   readonly adopted: AdoptedPair;
   readonly config: IssuesOrchestrator;
-  readonly validation: TemplateValidation;
   readonly options: ReconciliationOptions;
   readonly connector: HerdrConnector;
   readonly effects: HostEffects;

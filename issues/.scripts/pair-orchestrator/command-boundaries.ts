@@ -11,9 +11,9 @@ export const CONSUMED_CONFIG_KEYS = [
   { key: 'gates.merge', purpose: 'merge release notice or auto-drain policy' },
   { key: 'prompts', purpose: 'semantic prompt templates' },
   { key: 'grammar', purpose: 'runtime invocation, clear, and model/effort switch commands' },
-  { key: 'steps', purpose: 'per-step, per-slot model class and effort overrides' },
-  { key: 'model_classes', purpose: 'per-runtime capability-class to concrete-model adapter' },
-  { key: 'model_routing', purpose: 'shadow | mechanical | standard | all rollout tier' },
+  { key: 'steps', purpose: 'per-step, per-slot model role and effort overrides' },
+  { key: 'model_roles', purpose: 'per-runtime role to model-and-effort binding' },
+  { key: 'model_routing', purpose: 'shadow | implementer | consultant | all rollout tier' },
   { key: 'context_ceiling', purpose: 'per-runtime context ceilings' },
   { key: 'context_policy', purpose: 'per-step | per-phase | ceiling-only context reset cadence' },
   { key: 'c_fix_loop_cap', purpose: 'per-driver-run repair cap' }
@@ -21,7 +21,7 @@ export const CONSUMED_CONFIG_KEYS = [
 
 export const TEMPLATE_PLACEHOLDERS = ['skill', 'phase_folder', 'slot', 'target_path'] as const;
 
-// The switch grammars carry exactly one value each: the concrete model the class resolved to, and
+// The switch grammars carry exactly one value each: the concrete model the role resolved to, and
 // the reasoning effort the step asked for. They are not prompt templates and share no placeholders
 // with them, so a `{skill}` in a switch command is a config error rather than a silent no-op.
 export const GRAMMAR_SWITCH_PLACEHOLDERS = {
@@ -46,8 +46,10 @@ export const REFUSAL_CLASSES = [
   'invalid-tab-label',
   'no-binding',
   'ambiguous-binding',
+  'series-root-tab',
   'grammar-missing',
-  'model-class-missing',
+  'model-role-missing',
+  'model-escalation-missing',
   'skill-missing',
   'slot-marker-missing',
   'slot-grammar-slotless',
@@ -58,7 +60,6 @@ export const REFUSAL_CLASSES = [
   'pair-record-incompatible',
   'pair-identity-changed',
   'focused-pane',
-  'template-missing',
   'stage-join',
   'stale-action',
   'context-boundary',
@@ -92,6 +93,10 @@ export class OrchestratorRefusalError extends Error {
     this.details = details;
     this.commandFailure = commandFailure;
   }
+}
+
+export function requireOrchestratorRefusal(error: unknown): void {
+  if (!(error instanceof OrchestratorRefusalError)) throw error;
 }
 
 export class BoundaryParseError extends Error {

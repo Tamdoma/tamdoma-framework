@@ -27,6 +27,13 @@ export type StagedDeliveryEvidence =
   | { readonly body: string; readonly kind: 'raw-own-staging' }
   | { readonly body: string; readonly kind: 'unconfirmed-raw-staging' };
 
+// The result of completing a delivery whose transport failed after the composer already accepted
+// the driver's own prompt text. Only 'submitted' means the pane now owns the turn.
+export type StagedDeliveryCompletion =
+  | { readonly kind: 'no-claim' }
+  | { readonly kind: 'surface-mismatch'; readonly reason: string }
+  | { readonly action: string; readonly kind: 'submitted'; readonly promptHead: string };
+
 export type DeliveryOutcome =
   | { readonly kind: 'delivered' }
   | {

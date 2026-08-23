@@ -10,25 +10,25 @@ import { reducerForCapture } from './iteration-context';
 import { targetKey } from './lifecycle-boundary-codec';
 import type { AdoptedPair } from './postcondition-policy';
 import { benchResumeFingerprintFromAdopted, benchStateKey } from './postcondition-policy';
-import type { TemplateValidation } from './reducer-policy';
 import { benchWithKey, createBenchController, resumeFromBench } from './pair-iteration-bench';
 import { dispatchIterationActions } from './pair-iteration-dispatch';
+import { evaluateDependencyHold } from './dependency-hold';
 import { evaluateWipGuard } from './pair-iteration-footprint';
+import { applyPendingBlockCapRelease } from './pair-iteration-block-cap';
 import {
   applyIterationCaps,
-  applyPendingBlockCapRelease,
   isMergeReconciliationBench,
   prepareIterationCapture,
   resolveIterationDecision
 } from './pair-iteration-gates';
 import type { PairIterationRuntime } from './pair-iteration-runtime';
 import { refreshIterationCapture } from './pair-iteration-runtime';
+import { stampPaneRunStatus } from './pane-status-stamp';
 
 export async function runPairIteration(
-  ...[adopted, config, validation, options, connector, effects, operational, signal]: [
+  ...[adopted, config, options, connector, effects, operational, signal]: [
     AdoptedPair,
     IssuesOrchestrator,
-    TemplateValidation,
     ReconciliationOptions,
     HerdrConnector,
     HostEffects,
@@ -36,11 +36,11 @@ export async function runPairIteration(
     AbortSignal?
   ]
 ): Promise<PairIterationResult> {
+  operational.passCounters.targetsEvaluated += 1;
   const invariantState: PairIterationInvariantState = { resume: benchResumeFingerprintFromAdopted(adopted) };
   const runtime: PairIterationRuntime = {
     adopted,
     config,
-    validation,
     options,
     connector,
     effects,
@@ -82,9 +82,10 @@ async function executePairIteration(runtime: PairIterationRuntime): Promise<Pair
   }
   const prepared = await prepareIterationCapture(runtime);
   const capture = prepared.capture;
+  await stampPaneRunStatus(runtime, capture);
   const target = targetKey(capture.target);
   const controller = createBenchController(runtime, capture, benchStateKey(capture));
-  await applyPendingBlockCapRelease(runtime, target);
+  await applyPendingBlockCapRelease(runtime, target, capture.phase);
   if (prepared.preBench !== undefined) {
     return benchWithKey(controller, prepared.preBench);
   }
@@ -96,7 +97,16 @@ async function executePairIteration(runtime: PairIterationRuntime): Promise<Pair
   }
   const capResult = await applyIterationCaps(runtime, capture, target, controller);
   if (capResult !== undefined) return capResult;
-  const resolution = await resolveIterationDecision({ runtime, capture, decision, target, controller, wip });
+  const dependency = evaluateDependencyHold({ execRoot: runtime.options.execRoot, capture, decision });
+  const resolution = await resolveIterationDecision({
+    runtime,
+    capture,
+    decision,
+    target,
+    controller,
+    wip,
+    dependency
+  });
   return resolution.kind === 'result'
     ? resolution.result
     : dispatchIterationActions(runtime, resolution.decision, target, controller);

@@ -33,13 +33,15 @@ function planRepoPath(capture: FreshCapture): string {
 
 // Cheap fields the driver refreshes on every state change so the guard reads a footprint whose
 // release condition is current without any consumer having to look the owner's phase up again.
-function currentFields(capture: FreshCapture): Pick<ImplementationFootprint, 'phase' | 'nextStep'> {
-  return { phase: capture.phase, nextStep: capture.status.next_step };
+function currentFields(
+  capture: FreshCapture,
+  decision: ReducerDecision
+): Pick<ImplementationFootprint, 'phase' | 'nextStep' | 'parked'> {
+  return { phase: capture.phase, nextStep: capture.status.next_step, parked: decision.kind === 'park' };
 }
 
-function unchanged(existing: ImplementationFootprint, capture: FreshCapture): boolean {
-  const fields = currentFields(capture);
-  return existing.phase === fields.phase && existing.nextStep === fields.nextStep;
+function unchanged(existing: ImplementationFootprint, fields: ReturnType<typeof currentFields>): boolean {
+  return existing.phase === fields.phase && existing.nextStep === fields.nextStep && existing.parked === fields.parked;
 }
 
 async function resolvePlanSurfaces(
@@ -81,19 +83,21 @@ export function footprintDerivable(artifacts: ArtifactState): boolean {
 
 export async function maintainImplementationFootprint(
   runtime: PairIterationRuntime,
-  capture: FreshCapture
+  capture: FreshCapture,
+  decision: ReducerDecision
 ): Promise<ImplementationFootprint | undefined> {
   const controlRoot = runtime.options.execRoot;
   const target = targetKey(capture.target);
   const existing = readImplementationFootprint({ controlRoot, targetKey: target });
   if (existing === undefined && !footprintDerivable(capture.artifacts)) return undefined;
   const planFingerprint = capture.artifacts.fingerprints.implementationPlan;
+  const fields = currentFields(capture, decision);
   // An observed footprint outranks a prediction: only its cheap lifecycle fields are refreshed here.
   if (existing !== undefined && (existing.origin === 'worktree-diff' || existing.planFingerprint === planFingerprint)) {
-    if (unchanged(existing, capture)) return existing;
+    if (unchanged(existing, fields)) return existing;
     return writeImplementationFootprint({
       controlRoot,
-      footprint: { ...existing, ...currentFields(capture), recordedAt: runtime.effects.now() }
+      footprint: { ...existing, ...fields, recordedAt: runtime.effects.now() }
     }).footprint;
   }
   const surfaces = await resolvePlanSurfaces(runtime, capture);
@@ -103,7 +107,7 @@ export async function maintainImplementationFootprint(
       targetKey: target,
       origin: 'plan',
       planFingerprint,
-      ...currentFields(capture),
+      ...fields,
       paths: surfaces.paths,
       separations: surfaces.separations,
       recordedAt: runtime.effects.now()
@@ -133,7 +137,7 @@ export async function evaluateWipGuard(request: {
   capture: FreshCapture;
   decision: ReducerDecision;
 }): Promise<WipGuardEvaluation> {
-  const self = await maintainImplementationFootprint(request.runtime, request.capture);
+  const self = await maintainImplementationFootprint(request.runtime, request.capture, request.decision);
   const semanticKey = guardedDispatchKey(request.decision);
   if (self === undefined || semanticKey === undefined) return PROCEED;
   const others = listImplementationFootprints(request.runtime.options.execRoot);

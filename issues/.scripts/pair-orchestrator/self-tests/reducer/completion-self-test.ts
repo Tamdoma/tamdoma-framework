@@ -71,24 +71,23 @@ function runCompletionDecisionSelfTests(): void {
 
   assert(
     auto.kind === 'dispatch' && auto.actions[0].id === 'implementation-approve',
-    'expected fresh faithful auto approval'
+    'expected the auto gate to take the approval itself'
   );
 
-  const driftArtifacts = {
-    ...complete,
-    fidelity: { verdict: 'drift' as const, fresh: true, entryIndex: 1, repaired: false }
-  };
-
+  // The fidelity evidence this gate once required is retired with the audit (W3): what is left is the
+  // gate, so an `operator` setting is the only thing that holds the approval for a human.
+  const operator = reduceDispatch({
+    phase: 'I-synth',
+    status: statusFixture('implementation.approve', undefined, completeRecords()),
+    artifacts: complete,
+    implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
+    rebuttalRounds: 'auto'
+  });
   assert(
-    reduceDispatch({
-      phase: 'I-synth',
-      status: statusFixture('implementation.approve', undefined, completeRecords()),
-      artifacts: driftArtifacts,
-      implementationSynthGate: 'auto',
-      implementationRebuttalGate: 'always',
-      rebuttalRounds: 'auto'
-    }).kind === 'operator-gate',
-    'expected drift auto-approval refusal'
+    operator.kind === 'operator-gate' &&
+      operator.reason === 'implementation approval is held by the configured implementation-synthesis gate',
+    'expected the operator gate to hold the approval'
   );
 }
 

@@ -10,14 +10,21 @@ import {
 } from './session-rotation-codec';
 import { evaluateGitEvidence, expectedSuccessorPath, highestRootHandoff } from './session-rotation-git-policy';
 import {
+  adoptSelfResumedReplacement,
   failInitialRotation,
   failRotation,
   handoffPrompt,
+  handoffStageEscalated,
+  holdHandoffStage,
+  holdThresholdTrigger,
   observeGit,
   renderSurfaceHold,
   resumeFailure,
   resumePrompt,
+  ROTATION_HOLD_ESCALATION_EVALUATIONS,
   sessionSettled,
+  stageDeliveryHold,
+  surfaceEscalation,
   warnRotationHold,
   type ClearRequestedState,
   type HandoffRequestedState,
@@ -25,7 +32,7 @@ import {
   type ResumeRequestedState
 } from './session-rotation-policy-support';
 
-export { evaluateGitEvidence, expectedSuccessorPath, highestRootHandoff };
+export { evaluateGitEvidence, expectedSuccessorPath, highestRootHandoff, ROTATION_HOLD_ESCALATION_EVALUATIONS };
 
 export function metricTriggersRotation(request: {
   metric: ContextMetric | null;
@@ -49,11 +56,8 @@ async function requestHandoff(
 ): Promise<AdvanceRotationResult> {
   const surface = effects.readSurface(session.paneId);
   if (surface.kind !== 'empty-input') {
-    warnRotationHold(
-      { session, rotationState: 'monitoring', reason: `threshold trigger held: surface ${renderSurfaceHold(surface)}` },
-      effects
-    );
-    return { bridge: request.bridge, blocksLivenessWake: false };
+    const held = surfaceEscalation(request, session, surface, effects);
+    if (held !== null) return held;
   }
   const head = effects.head();
   if (head.kind === 'failed')
@@ -80,6 +84,7 @@ async function requestHandoff(
   const requestedAt = effects.now();
   const requestedRotation: HandoffRequestedState = {
     kind: 'handoff-requested',
+    heldEvaluations: 0,
     sourceSessionId: session.sessionId,
     // Durable pane anchor: the post-clear replacement is unregistered, so ownership
     // classification cannot supply the pane the reconciliation step must join on.
@@ -180,25 +185,39 @@ function verifyHandoffReadiness(
         effects
       )
     };
-  if (!sessionSettled(request.session)) {
-    warnRotationHold(
-      { session: request.session, rotationState: state.kind, reason: 'handoff verification held: session unsettled' },
-      effects
-    );
-    return { kind: 'halted', result: { bridge: request.bridge, blocksLivenessWake: true } };
-  }
+  // Settled-session and empty-surface are politeness gates here — the git evidence that
+  // follows is the real verification, and the clear delivery re-gates its own surface. Past
+  // the escalation limit both are skipped so a continuously busy session cannot hold a
+  // committed handoff into the deadline fail/recover livelock (T10's starvation, one stage
+  // later). Every decline advances the durable held counter on the rotation state.
+  if (handoffStageEscalated(state)) return { kind: 'ready', session: request.session };
+  if (!sessionSettled(request.session))
+    return {
+      kind: 'halted',
+      result: holdHandoffStage(
+        {
+          bridge: request.bridge,
+          session: request.session,
+          state,
+          reason: 'handoff verification held: session unsettled'
+        },
+        effects
+      )
+    };
   const verifySurface = effects.readSurface(request.session.paneId);
-  if (verifySurface.kind !== 'empty-input') {
-    warnRotationHold(
-      {
-        session: request.session,
-        rotationState: state.kind,
-        reason: `handoff verification held: surface ${renderSurfaceHold(verifySurface)}`
-      },
-      effects
-    );
-    return { kind: 'halted', result: { bridge: request.bridge, blocksLivenessWake: true } };
-  }
+  if (verifySurface.kind !== 'empty-input')
+    return {
+      kind: 'halted',
+      result: holdHandoffStage(
+        {
+          bridge: request.bridge,
+          session: request.session,
+          state,
+          reason: `handoff verification held: surface ${renderSurfaceHold(verifySurface)}`
+        },
+        effects
+      )
+    };
   return { kind: 'ready', session: request.session };
 }
 
@@ -229,21 +248,16 @@ async function requestClear(
       },
       effects
     );
-  const clearSurface = sessionSettled(request.session) ? effects.readSurface(request.session.paneId) : null;
-  if (clearSurface === null || clearSurface.kind !== 'empty-input') {
-    warnRotationHold(
-      {
-        session: request.session,
-        rotationState: state.kind,
-        reason:
-          clearSurface === null
-            ? 'clear delivery held: session unsettled'
-            : `clear delivery held: surface ${renderSurfaceHold(clearSurface)}`
-      },
+  if (!sessionSettled(request.session) && !handoffStageEscalated(state))
+    return holdHandoffStage(
+      { bridge: request.bridge, session: request.session, state, reason: 'clear delivery held: session unsettled' },
       effects
     );
-    return { bridge: request.bridge, blocksLivenessWake: true };
-  }
+  const clearHold = stageDeliveryHold(
+    { bridge: request.bridge, session: request.session, stage: 'clear delivery', state },
+    effects
+  );
+  if (clearHold !== null) return clearHold;
   const clearRequestedRotation: ClearRequestedState = {
     ...state,
     kind: 'clear-requested',
@@ -329,33 +343,10 @@ async function deliverResume(
     );
   const monitoring: HandoffBridgeState = {
     ...request.bridge,
-    rotation: { kind: 'monitoring', sessionId: request.replacementSessionId }
+    rotation: { kind: 'monitoring', sessionId: request.replacementSessionId, heldEvaluations: 0 }
   };
   effects.writeBridge(monitoring);
   return { bridge: monitoring, blocksLivenessWake: true };
-}
-
-// A fresh post-clear session only runs a turn if something already prompted it
-// (an operator manual resume). Delivering the resume prompt would inject a
-// redundant command into live work, and holding would fail an already
-// successful rotation at the deadline — complete it instead.
-function adoptSelfResumedReplacement(
-  request: AdvanceRotationRequest,
-  state: ClearRequestedState,
-  effects: RotationEffects
-): AdvanceRotationResult | null {
-  const session = request.session;
-  if (session === null || session.sessionId === state.sourceSessionId || session.status !== 'working') return null;
-  warnRotationHold(
-    { session, rotationState: state.kind, reason: 'replacement session self-resumed before resume delivery' },
-    effects
-  );
-  const monitoring: HandoffBridgeState = {
-    ...request.bridge,
-    rotation: { kind: 'monitoring', sessionId: session.sessionId }
-  };
-  effects.writeBridge(monitoring);
-  return { bridge: monitoring, blocksLivenessWake: false };
 }
 
 async function requestResume(
@@ -377,29 +368,26 @@ async function requestResume(
       },
       effects
     );
+  // A not-yet-observed or unsettled replacement never escalates: a blocked replacement is a
+  // permission prompt typed input must not reach, and adoption already handles a working one.
+  // Only the surface gate escalates, covering the snapshot-race misread of an idle pane.
   if (session === null || session.sessionId === state.sourceSessionId || !sessionSettled(session)) {
-    if (session !== null)
-      warnRotationHold(
-        {
-          session,
-          rotationState: state.kind,
-          reason:
-            session.sessionId === state.sourceSessionId
-              ? 'resume held: replacement session not observed'
-              : `resume held: replacement session unsettled (${session.status})`
-        },
-        effects
-      );
-    return { bridge: request.bridge, blocksLivenessWake: true };
-  }
-  const resumeSurface = effects.readSurface(session.paneId);
-  if (resumeSurface.kind !== 'empty-input') {
-    warnRotationHold(
-      { session, rotationState: state.kind, reason: `resume held: surface ${renderSurfaceHold(resumeSurface)}` },
+    if (session === null) return { bridge: request.bridge, blocksLivenessWake: true };
+    return holdHandoffStage(
+      {
+        bridge: request.bridge,
+        session,
+        state,
+        reason:
+          session.sessionId === state.sourceSessionId
+            ? 'resume held: replacement session not observed'
+            : `resume held: replacement session unsettled (${session.status})`
+      },
       effects
     );
-    return { bridge: request.bridge, blocksLivenessWake: true };
   }
+  const resumeHold = stageDeliveryHold({ bridge: request.bridge, session, stage: 'resume', state }, effects);
+  if (resumeHold !== null) return resumeHold;
   return deliverResume(
     { bridge: request.bridge, replacementSessionId: session.sessionId, rotation: state, session },
     effects
@@ -429,7 +417,7 @@ async function resumeReplacementSession(
 ): Promise<AdvanceRotationResult> {
   const monitoring: HandoffBridgeState = {
     ...request.bridge,
-    rotation: { kind: 'monitoring', sessionId: session.sessionId }
+    rotation: { kind: 'monitoring', sessionId: session.sessionId, heldEvaluations: 0 }
   };
   const latestHandoff = highestRootHandoff(effects.listRootFiles());
   if (!sessionSettled(session) || latestHandoff === null) {
@@ -476,6 +464,7 @@ async function recoverCommittedHandoff(
   const now = effects.now();
   const verifiedRotation: HandoffVerifiedState = {
     kind: 'handoff-verified',
+    heldEvaluations: 0,
     sourceSessionId: state.sourceSessionId,
     sourcePaneId: session.paneId,
     baselineHead: state.baselineHead,
@@ -529,12 +518,40 @@ export async function advanceSessionRotation(
   if (state.kind === 'handoff-requested') return verifyHandoff(request, state, effects);
   if (state.kind === 'handoff-verified') return requestClear(request, state, effects);
   if (state.kind === 'clear-requested') return requestResume(request, state, effects);
+  return monitorThreshold(request, state, effects);
+}
+
+async function monitorThreshold(
+  request: AdvanceRotationRequest,
+  state: Extract<RotationState, { kind: 'monitoring' }>,
+  effects: RotationEffects
+): Promise<AdvanceRotationResult> {
   const session = request.session;
-  if (session === null || !sessionSettled(session)) return { bridge: request.bridge, blocksLivenessWake: false };
+  if (session === null) return { bridge: request.bridge, blocksLivenessWake: false };
   const triggers = metricTriggersRotation({
     metric: request.metric ?? null,
     sessionId: session.sessionId,
     threshold: request.threshold
   });
-  return triggers ? requestHandoff(request, session, effects) : { bridge: request.bridge, blocksLivenessWake: false };
+  // The hold counter is a consecutive over-threshold streak, so a trigger that stops firing
+  // (a metric reset on session change) clears it.
+  if (!triggers)
+    return {
+      bridge:
+        state.heldEvaluations === 0
+          ? request.bridge
+          : { ...request.bridge, rotation: { ...state, heldEvaluations: 0 } },
+      blocksLivenessWake: false
+    };
+  // Once over threshold, rotation must win the race against new work: wake delivery is held (queued,
+  // not dropped) so the current turn is the last one and the surface drains to idle — under exactly
+  // the load that makes rotation urgent, an idle observation window never opens on its own. A session
+  // that still never settles escalates past this gate at the hold limit: the handoff prompt queues
+  // behind the running turn and lands at the next turn boundary.
+  if (sessionSettled(session) || state.heldEvaluations >= ROTATION_HOLD_ESCALATION_EVALUATIONS)
+    return requestHandoff(request, session, effects);
+  return holdThresholdTrigger(
+    { request, session, reason: `threshold trigger held: session unsettled (${session.status})` },
+    effects
+  );
 }

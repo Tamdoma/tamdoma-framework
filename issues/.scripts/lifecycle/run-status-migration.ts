@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
 import type { IssuePhase, RunStatusToken } from './lifecycle-model';
-import type { VersionedRunStatus } from './run-status-model';
+import type { RunStatusMergeVerdicts, VersionedRunStatus } from './run-status-model';
 import type { YamlMap } from './run-status-protocol';
 import type { RunStatusLocator, RunStatusMigrateResult, RunStatusTarget } from './repository-discovery';
 import type { StatusMigrateAllEntry, StatusMigrateAllResult } from './run-status-boundaries';
@@ -23,6 +23,7 @@ import {
   withRunStatusLock,
   writeRunStatusAtomic
 } from './merge-status-reconciliation';
+import { isDualMergeReady } from './run-status-transitions';
 
 export function migrateAllRunStatuses(execRoot: string): StatusMigrateAllResult {
   return {
@@ -126,7 +127,8 @@ export function repairMalformedRunStatus(target: RunStatusTarget, raw: string): 
   return (
     repairStrandedApprovalRunStatus(target, raw) ??
     repairMergeHoldRouteBackRunStatus(target, raw) ??
-    repairStrandedUnifiedSynthesizeRunStatus(target, raw)
+    repairStrandedUnifiedSynthesizeRunStatus(target, raw) ??
+    repairStrandedCheckReviewRunStatus(target, raw)
   );
 }
 
@@ -156,12 +158,40 @@ export function repairStrandedUnifiedSynthesizeRunStatus(
   return candidateVerdict.verdict === 'current' ? candidateVerdict.status : undefined;
 }
 
+// Reaching D-merge with both durable merge-ready verdicts proves check.review should
+// already have rotated to merge.park, so the stranded token can be repaired directly.
+export function repairStrandedCheckReviewRunStatus(
+  target: RunStatusTarget,
+  raw: string
+): VersionedRunStatus | undefined {
+  if (target.phase !== 'D-merge') return undefined;
+  const record = loadRunStatusMapForRepair(target, raw);
+  if (record?.next_step !== 'check.review') return undefined;
+  const mergeVerdicts = strandedCheckReviewMergeVerdicts(record);
+  if (mergeVerdicts === undefined || !isDualMergeReady(mergeVerdicts)) return undefined;
+  const candidateRaw = yaml.dump({ ...record, next_step: 'merge.park' });
+  const candidateVerdict = judgeRunStatus(candidateRaw, target.repoPath, runStatusJudgeContext(target));
+  return candidateVerdict.verdict === 'current' ? candidateVerdict.status : undefined;
+}
+
 function unifiedStrandedSynthesisRecords(record: YamlMap): YamlMap | undefined {
   const records = record.records;
   if (typeof records !== 'object' || records === null || Array.isArray(records)) return undefined;
-  return records['unified.escalation.classify'] === 'not-required' && records['unified.synthesize'] === undefined
-    ? records
-    : undefined;
+  // Either gate proves the same thing: the debate was let through to the combined synthesis. The
+  // matcher's `split` is the one verdict that was not.
+  const gated =
+    records['unified.escalation.classify'] === 'not-required' ||
+    (records['unified.align'] !== undefined && records['unified.align'] !== 'split');
+  return gated && records['unified.synthesize'] === undefined ? records : undefined;
+}
+
+function strandedCheckReviewMergeVerdicts(record: YamlMap): RunStatusMergeVerdicts | undefined {
+  const verdicts = record.merge_verdicts;
+  if (typeof verdicts !== 'object' || verdicts === null || Array.isArray(verdicts)) return undefined;
+  return {
+    a: verdicts.a === 'merge-ready' || verdicts.a === 'not-yet-merge-ready' ? verdicts.a : undefined,
+    b: verdicts.b === 'merge-ready' || verdicts.b === 'not-yet-merge-ready' ? verdicts.b : undefined
+  };
 }
 
 // Preflight for phase transitions: judge the run status as it would read at the target phase and

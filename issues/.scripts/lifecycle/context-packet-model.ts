@@ -1,7 +1,15 @@
 #!/usr/bin/env bun
 
 import type { ConfiguredPromptKey, SemanticExecutionPolicy } from './execution-policy';
-import type { IssuePhase, IssuePhaseDepth, RunStatusSlot, RunStatusToken } from './lifecycle-model';
+import type {
+  IssuePhase,
+  IssuePhaseDepth,
+  RunStatusBlockRecoveryRouteKind,
+  RunStatusBlockRouteTarget,
+  RunStatusBlockSourceStep,
+  RunStatusSlot,
+  RunStatusToken
+} from './lifecycle-model';
 import type { RunStatusMergeVerdicts } from './run-status-model';
 import type { VerificationEvidenceSummary } from '../verification/verification-freshness';
 import type { VerificationQualitySelfCheck } from '../verification/verification-model';
@@ -41,6 +49,8 @@ export const CONTEXT_PACKET_SLOT_SECTIONS = [
   '# Risks',
   '# Simpler Alternative',
   '# Checklist',
+  '## Decision Table',
+  '## Outside Frame',
   '## Rebuttal Addendum',
   '## Fidelity Audit',
   '## Addendum Log'
@@ -55,17 +65,19 @@ export type ContextPacketSlotSection = (typeof CONTEXT_PACKET_SLOT_SECTIONS)[num
 // `block.resolve` is deliberately absent. One token stands for all four `block_recovery_*` semantic
 // keys, and only the open block's route (`consult-round` / `plan-amendment` x `planning` /
 // `implementation`) distinguishes them — so a block-recovery packet is a route-qualified request,
-// not a token-qualified one. Its read rules are already in `context-packet-policy.ts`; the routing
-// belongs with the lane integration that will ask for it.
+// not a token-qualified one. That routing lives in `context-packet-routing.ts`, which resolves the
+// oldest unresolved opening to its semantic key and assembles the packet with the block report.
 export const CONTEXT_PACKET_STEP_KEYS = [
   'unified.position.a',
   'unified.position.b',
   'unified.rebuttal.a',
   'unified.rebuttal.b',
   'unified.escalation.classify',
+  'unified.align',
   'unified.synthesize',
   'planning.position.a',
   'planning.position.b',
+  'planning.align',
   'planning.rebuttal.round1.a',
   'planning.rebuttal.round1.b',
   'planning.rebuttal.round2.classify',
@@ -92,6 +104,11 @@ export const CONTEXT_PACKET_STEP_KEYS = [
 
 export type ContextPacketStepKey = (typeof CONTEXT_PACKET_STEP_KEYS)[number];
 
+// What a packet's action can be keyed by: a dispatchable step, or the route-qualified block-recovery
+// request that `block.resolve` stands for. Every member is a run-status token, so the recovery-packet
+// path and the child-spawn identity keep one vocabulary either way.
+export type ContextPacketActionKey = ContextPacketStepKey | 'block.resolve';
+
 export type ContextPacketPhaseFolder = 'planning' | 'implementation';
 
 export type ContextPacketOwner = RunStatusSlot | 'both' | 'review-sequence' | 'merger';
@@ -102,6 +119,9 @@ export interface ContextPacketTarget {
   slug: string;
   series?: string;
   phase: IssuePhase;
+  // Completed broad-review rounds that bounced to `C-fix`, from `state.yaml`. Absent means zero.
+  // At 2 or more, `check-issue/SKILL.md` `## Bounce Cap` governs which findings may still bounce.
+  reviewRounds?: number;
   controlRoot: string;
   worktreeRoot?: string;
   // The lifecycle-owned pair record's locator, absent until the pair is bound. The packet never
@@ -111,7 +131,7 @@ export interface ContextPacketTarget {
 }
 
 export interface ContextPacketAction {
-  stepKey: ContextPacketStepKey;
+  stepKey: ContextPacketActionKey;
   semanticKey: ConfiguredPromptKey;
   slot: RunStatusSlot | null;
   owner: ContextPacketOwner;
@@ -124,7 +144,22 @@ export interface ContextPacketExecutionPolicy extends SemanticExecutionPolicy {
 }
 
 export type ContextPacketArtifactRole =
-  'grounding-index' | 'phase-plan' | 'inherited-planning-plan' | 'own-slot' | 'peer-slot';
+  | 'grounding-index'
+  | 'phase-plan'
+  | 'inherited-planning-plan'
+  | 'own-slot'
+  | 'peer-slot'
+  // The alignment artifact a scoped round answers, and — from the peer's position — only the claim
+  // bodies its contested rows cite. Together they are what makes "answer the contested rows against
+  // their backing evidence" performable from the packet instead of from the peer's full prose.
+  | 'alignment'
+  | 'peer-claims'
+  // The `## Decisions` section `decisions-merge` renders from the agreed alignment rows. The judge
+  // reads it as settled input rather than re-deriving it: agreed content costs zero model output.
+  | 'merged-decisions'
+  // The `## Risk Claims` section `risk-claims` renders from the surviving alignment rows. The check
+  // review reads it as the debate's own record of what could go wrong, and verifies or refutes it.
+  | 'risk-claims';
 
 export interface ContextPacketSection {
   heading: string;
@@ -174,16 +209,18 @@ export interface ContextPacketDiff {
   baseCommit: string;
   headCommit?: string;
   fingerprint: string;
+  // Canonical files itemized; the generated payload mirror collapses to one parity row, because a
+  // mirror is not a second change to read and a payload sync doubles the inventory otherwise.
   changedFiles: readonly string[];
 }
 
-// Pointers into the verification ledger, never verification content: entry ids, the reproduction
-// obligation, the merge gate, and where the evidence lives. The freshness split is computed against
-// the revision the generator observed, not copied from the stored ledger, so a packet can only ever
-// be more stale than the file — evidence recorded before an edit never reaches a consumer marked
-// fresh. It is attached exactly when the step's `verificationMode` is not `none` and a worktree diff
-// was observable; without that diff there is no revision to judge freshness against, so no block is
-// emitted rather than one whose freshness is unverified.
+// Pointers into the verification ledger, never verification content: the satisfied requirement ids,
+// the obligations still open, the merge gate, and where the evidence lives. The obligation set is
+// computed against the revision the generator observed, not copied from the stored ledger, so a
+// packet can only ever be more stale than the file — evidence recorded before an edit never reaches
+// a consumer marked satisfied. It is attached exactly when the step's `verificationMode` is not
+// `none` and a worktree diff was observable; without that diff there is no revision to judge
+// freshness against, so no block is emitted rather than one whose freshness is unverified.
 export interface ContextPacketVerification extends VerificationEvidenceSummary {
   ledgerPath: string;
   // The revision the stored evidence was recorded against, and the paths whose content differs
@@ -192,6 +229,9 @@ export interface ContextPacketVerification extends VerificationEvidenceSummary {
   // last stood on. Equal fingerprints mean nothing has changed since, and an empty list under
   // differing fingerprints means the change was confined to files the ledger never inventoried.
   recordedFingerprint: string;
+  // The plan identity the stored evidence was recorded against. A recheck compares this with the
+  // phase-plan artifact's whole-file hash before deciding whether the plan changed materially.
+  recordedPlanHash: string;
   changedSinceRecorded: readonly string[];
   // Present only while the recorded advisory evidence set still measures this diff revision; the
   // ledger drops it on any other, so its presence is the whole of "generated once per revision".
@@ -204,6 +244,23 @@ export interface ContextPacketRecovery {
   nextExactAction?: string;
 }
 
+// The block report, carried inline because it is what the recovery pass exists to answer: the opened
+// event's own clause, evidence, and validated route. It is the whole of the ledger the pass needs —
+// the plan, the slot files, and the repo surfaces the evidence names stay by reference, exactly as
+// the bounded-QA brief delivers them.
+export interface ContextPacketBlockRecovery {
+  blockId: string;
+  sourceStep: RunStatusBlockSourceStep;
+  slot: RunStatusSlot;
+  openedAt: string;
+  blockingClause: string;
+  evidence: string;
+  route: {
+    kind: RunStatusBlockRecoveryRouteKind;
+    routeTarget: RunStatusBlockRouteTarget;
+  };
+}
+
 export interface ContextPacket {
   protocol: typeof CONTEXT_PACKET_PROTOCOL;
   action: ContextPacketAction;
@@ -214,6 +271,7 @@ export interface ContextPacket {
   artifacts: readonly ContextPacketArtifact[];
   diff?: ContextPacketDiff;
   recovery?: ContextPacketRecovery;
+  blockRecovery?: ContextPacketBlockRecovery;
   verification?: ContextPacketVerification;
 }
 
@@ -249,13 +307,13 @@ export interface ContextPacketSizeReport {
 // consumer opens exactly these paths live and keeps using the packet's other blocks. It is never an
 // invitation to read something the list does not name.
 export class ContextPacketSizeError extends Error {
-  readonly stepKey: ContextPacketStepKey;
+  readonly stepKey: ContextPacketActionKey;
   readonly renderedBytes: number;
   readonly maxBytes: number;
   readonly artifacts: readonly ContextPacketArtifactSize[];
 
   constructor(request: {
-    stepKey: ContextPacketStepKey;
+    stepKey: ContextPacketActionKey;
     renderedBytes: number;
     maxBytes: number;
     artifacts: readonly ContextPacketArtifactSize[];

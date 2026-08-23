@@ -197,6 +197,15 @@ function runWarmChainSelfTests(): void {
     chainAfter: 'planning_position'
   });
   assert(interview.kind === 'keep' && interview.reason === 'warm-chain', 'expected a resumed interview to chain');
+  const unmarkedRetry = contextDecisionFixture({
+    semanticKey: 'planning_position',
+    previousSemanticKey: 'planning_position',
+    chainAfter: undefined
+  });
+  assert(
+    unmarkedRetry.kind === 'clear-before-next-prompt' && unmarkedRetry.reason === 'fresh-step',
+    'expected an unmarked same-step retry to clear under per-phase instead of shadowing'
+  );
   const boundary = contextDecisionFixture({
     semanticKey: 'check_review',
     previousSemanticKey: 'check_review',

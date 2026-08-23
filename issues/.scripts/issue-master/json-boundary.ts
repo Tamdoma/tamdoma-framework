@@ -15,6 +15,11 @@ export function asArray(value: JsonValue, field: string): JsonValue[] {
   return value;
 }
 
+export function asBoolean(value: JsonValue, field: string): boolean {
+  if (typeof value !== 'boolean') throw new BoundaryParseError('json', field, 'expected a boolean');
+  return value;
+}
+
 export function asNullableString(value: JsonValue, field: string): string | null {
   return value === null ? null : asString(value, field);
 }

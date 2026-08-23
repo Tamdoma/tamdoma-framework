@@ -29,6 +29,7 @@ import type { DriveAction } from './reducer-model';
 import { statusFixture, targetFixture, templateConfig } from './self-test-fixtures';
 import type { RunIterationHarness } from './snapshot-self-test';
 import { assert, assertRejects, createTestConnector, dispatchFixtureAttempt } from './test-harness';
+import { runStagedDeliveryCompletionSelfTest } from './staged-delivery-completion-self-test';
 import { connectorTestEffects, connectorTestPane } from './wake-host-self-test';
 
 export function appendSnapshotPair(fixture: SnapshotPairFixture): void {
@@ -499,6 +500,7 @@ export async function runWorkingObservedDeliverySelfTests(root: string): Promise
   runDeliveryContractSelfTest();
   await runPromptResultValidationSelfTest(root);
   await runPromptClaimRefusalSelfTest(root);
+  await runStagedDeliveryCompletionSelfTest(root);
 }
 
 export function sampleSeriesPairTarget(): ActivePairTarget {

@@ -41,6 +41,15 @@ async function requestHandoff(bridge: SelfTestBridge, harness: WorkflowHarness):
       harness.prompts[0].includes('delete the superseded HANDOFF-2026-08-01-session20.md in that same commit'),
     'expected the handoff prompt to name the successor and direct predecessor deletion in the same commit'
   );
+  assert(
+    [
+      'Write a delta-only handoff',
+      'Do not restate the board, supervision state, git state, operator delegations, or open debt',
+      'issues/continuity/delegations.yaml',
+      'issues/continuity/debt.yaml'
+    ].every((instruction) => harness.prompts[0].includes(instruction)),
+    'expected the handoff prompt to demand a delta-only note and route delegations and debt to the continuity stores'
+  );
   return requested;
 }
 

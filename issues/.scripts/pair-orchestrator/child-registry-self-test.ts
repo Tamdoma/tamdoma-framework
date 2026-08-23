@@ -26,6 +26,7 @@ import { assert, assertThrows } from './test-harness';
 
 const IMPLEMENT_POLICY = resolveExecutionPolicy('implementation_execute');
 const CHECK_POLICY = resolveExecutionPolicy('check_review');
+const REPAIR_POLICY = resolveExecutionPolicy('repair_execute');
 
 const FINGERPRINT = 'sha256:1111111111111111111111111111111111111111111111111111111111111111';
 const NEXT_FINGERPRINT = 'sha256:2222222222222222222222222222222222222222222222222222222222222222';
@@ -61,11 +62,12 @@ function runIdentitySelfTests(): void {
     'expected a changed worktree revision to produce a different identity'
   );
   assert(
-    childRegistryStep('implementation_execute') === 'implementation.execute',
-    'expected the child-bearing step to resolve to its run-status token'
+    childRegistryStep('implementation_execute') === 'implementation.execute' &&
+      childRegistryStep('check_review') === 'check.review',
+    'expected the child-bearing steps to resolve to their run-status tokens'
   );
   assert(
-    childRegistryStep('check_review') === undefined && childRegistryStep('planning_position') === undefined,
+    childRegistryStep('fidelity_audit') === undefined && childRegistryStep('planning_position') === undefined,
     'expected zero-child-budget keys to own no registry step'
   );
 }
@@ -154,6 +156,20 @@ function runDecisionSelfTests(): void {
 
 function runRefusalSelfTests(): void {
   const zeroBudget = decideChildSpawn({
+    policy: resolveExecutionPolicy('fidelity_audit'),
+    identity: identity({ semanticStep: 'fidelity.audit' }),
+    existing: undefined,
+    stepRecords: [],
+    spawnCapability: 'available'
+  });
+  assert(
+    zeroBudget.kind === 'refuse' && zeroBudget.reason === 'zero-child-budget',
+    'expected a zero-budget step to refuse every spawn'
+  );
+
+  // The check review's one child is the bounded judgment child and nothing else: a QA identity
+  // there is the role its policy does not allow.
+  const reviewQa = decideChildSpawn({
     policy: CHECK_POLICY,
     identity: identity({ semanticStep: 'check.review' }),
     existing: undefined,
@@ -161,13 +177,27 @@ function runRefusalSelfTests(): void {
     spawnCapability: 'available'
   });
   assert(
-    zeroBudget.kind === 'refuse' && zeroBudget.reason === 'zero-child-budget',
-    'expected a check review to refuse every spawn'
+    reviewQa.kind === 'refuse' && reviewQa.reason === 'role-not-allowed',
+    'expected a check review to refuse a non-judgment child role'
+  );
+  const reviewJudgment = decideChildSpawn({
+    policy: CHECK_POLICY,
+    identity: identity({ semanticStep: 'check.review', childRole: 'bounded-judgment' }),
+    existing: undefined,
+    stepRecords: [],
+    spawnCapability: 'available'
+  });
+  assert(
+    reviewJudgment.kind === 'spawn',
+    'expected a check review to spawn its one bounded judgment child under an unused budget'
   );
 
+  // The repair pass staffs a delta verifier only, so a QA reviewer identity is the role its policy
+  // does not allow. The implementation pass allows both roles — round 1 full scope, later rounds
+  // delta-scoped — so it cannot prove this refusal.
   const wrongRole = decideChildSpawn({
-    policy: IMPLEMENT_POLICY,
-    identity: identity({ childRole: 'bounded-delta-verifier' }),
+    policy: REPAIR_POLICY,
+    identity: identity({ semanticStep: 'repair.execute', childRole: 'bounded-qa' }),
     existing: undefined,
     stepRecords: [],
     spawnCapability: 'available'
@@ -341,7 +371,7 @@ function runFailureRouteSelfTests(): void {
     packet: packetFixture({
       findings: [{ id: 'F1', severity: 'blocking', surface: 'a.ts', summary: 'unverified branch' }]
     }),
-    policy: CHECK_POLICY,
+    policy: resolveExecutionPolicy('fidelity_audit'),
     occupiedChildBudget: 0
   });
   assert(

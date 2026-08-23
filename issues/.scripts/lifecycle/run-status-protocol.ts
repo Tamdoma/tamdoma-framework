@@ -1,9 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
-import * as fs from 'fs';
 import * as yaml from 'js-yaml';
-import * as path from 'path';
 import type {
   IssuePhase,
   IssueRootName,
@@ -17,13 +14,16 @@ import type {
   JsonYamlMap,
   JsonYamlValue,
   RunStatusRecordKey,
+  RunStatusRecordValue,
   RunStatusRecords,
   WorkflowRunStatusRecordKey
 } from './run-status-model';
 import {
+  RUN_STATUS_ALIGNMENT_RECORD_KEYS,
   RUN_STATUS_RECORD_VALUE_OPTIONS,
   RUN_STATUS_V4_ONLY_RECORD_KEYS,
   RUN_STATUS_V5_ONLY_RECORD_KEYS,
+  RUN_STATUS_V6_ONLY_RECORD_KEYS,
   RUN_STATUS_WORKFLOW_RECORD_VALUE_OPTIONS
 } from './run-status-model';
 
@@ -37,9 +37,11 @@ export const legalRunStatusSuccessors: Record<IssuePhase, readonly RunStatusToke
     'unified.rebuttal.a',
     'unified.rebuttal.b',
     'unified.escalation.classify',
+    'unified.align',
     'unified.synthesize',
     'planning.position.a',
     'planning.position.b',
+    'planning.align',
     'planning.rebuttal.round1.a',
     'planning.rebuttal.round1.b',
     'planning.rebuttal.round2.classify',
@@ -50,10 +52,14 @@ export const legalRunStatusSuccessors: Record<IssuePhase, readonly RunStatusToke
   ],
   'P-synth': [
     'operator.answers.wait',
+    'unified.align',
     'unified.rebuttal.a',
     'unified.rebuttal.b',
     'unified.escalation.classify',
     'unified.synthesize',
+    'planning.align',
+    'planning.rebuttal.round1.a',
+    'planning.rebuttal.round1.b',
     'planning.rebuttal.round2.classify',
     'planning.rebuttal.round2.a',
     'planning.rebuttal.round2.b',
@@ -146,14 +152,19 @@ export const RUN_STATUS_WORKFLOW_RECORD_KEYS = Object.keys(
   RUN_STATUS_WORKFLOW_RECORD_VALUE_OPTIONS
 ) as WorkflowRunStatusRecordKey[];
 
-// The record vocabulary a v4 file may carry: everything except the unified-lane keys. The protocol
-// field is the single place a reader learns which vocabulary applies, so a v5-only key inside a v4
+// The record vocabulary a v5 file may carry: everything except the alignment keys. The protocol
+// field is the single place a reader learns which vocabulary applies, so a v6-only key inside a v5
 // file is malformed rather than tolerated.
-export const RUN_STATUS_PRE_V5_RECORD_KEYS = RUN_STATUS_RECORD_KEYS.filter(
+export const RUN_STATUS_PRE_V6_RECORD_KEYS = RUN_STATUS_RECORD_KEYS.filter(
+  (key): boolean => !(RUN_STATUS_V6_ONLY_RECORD_KEYS as readonly string[]).includes(key)
+);
+
+// The same rule one version down: a v4 file may carry neither the v5 nor the v6 vocabulary.
+export const RUN_STATUS_PRE_V5_RECORD_KEYS = RUN_STATUS_PRE_V6_RECORD_KEYS.filter(
   (key): boolean => !(RUN_STATUS_V5_ONLY_RECORD_KEYS as readonly string[]).includes(key)
 );
 
-// The same rule one version down: a v2 or v3 file may carry neither the v4 nor the v5 vocabulary.
+// The same rule one version down: a v2 or v3 file may carry none of the v4, v5, or v6 vocabulary.
 export const RUN_STATUS_PRE_V4_RECORD_KEYS = RUN_STATUS_PRE_V5_RECORD_KEYS.filter(
   (key): boolean => !(RUN_STATUS_V4_ONLY_RECORD_KEYS as readonly string[]).includes(key)
 );
@@ -164,6 +175,46 @@ export function requiresRunStatusV4(records: RunStatusRecords): boolean {
 
 export function requiresRunStatusV5(records: RunStatusRecords): boolean {
   return RUN_STATUS_V5_ONLY_RECORD_KEYS.some((key) => records[key] !== undefined);
+}
+
+export function requiresRunStatusV6(records: RunStatusRecords): boolean {
+  return RUN_STATUS_V6_ONLY_RECORD_KEYS.some((key) => records[key] !== undefined);
+}
+
+export type RunStatusAlignmentRecordKey = (typeof RUN_STATUS_ALIGNMENT_RECORD_KEYS)[number];
+
+// The alignment matcher's verdict is a three-way (unified) or two-way (planning) route rather than
+// the classification stages' `required` / `not-required`, so it carries its own successor table.
+// Every legal verdict names exactly one successor: there is no path from an alignment record to a
+// step the matcher did not license.
+export const RUN_STATUS_ALIGNMENT_SUCCESSORS: {
+  readonly [Key in RunStatusAlignmentRecordKey]: Readonly<Record<RunStatusRecordValue<Key>, RunStatusToken>>;
+} = {
+  'unified.align': {
+    agree: 'unified.synthesize',
+    contested: 'unified.rebuttal.a',
+    // An escalated debate rejoins the split lane at the round its positions have not yet run: the
+    // unified positions are the planning positions, and no rebuttal has been written.
+    split: 'planning.rebuttal.round1.a'
+  },
+  'planning.align': {
+    agree: 'planning.synthesize',
+    contested: 'planning.rebuttal.round1.a'
+  }
+};
+
+export function isRunStatusAlignmentRecordKey(
+  recordKey: WorkflowRunStatusRecordKey
+): recordKey is RunStatusAlignmentRecordKey {
+  return (RUN_STATUS_ALIGNMENT_RECORD_KEYS as readonly string[]).includes(recordKey);
+}
+
+export function runStatusAlignmentSuccessor(
+  recordKey: RunStatusAlignmentRecordKey,
+  recordValue: RunStatusRecordValue<WorkflowRunStatusRecordKey>
+): RunStatusToken | undefined {
+  const successors: Readonly<Record<string, RunStatusToken>> = RUN_STATUS_ALIGNMENT_SUCCESSORS[recordKey];
+  return successors[recordValue];
 }
 
 export type RunStatusParallelStageKey =
@@ -186,17 +237,17 @@ export const RUN_STATUS_PARALLEL_STAGES: readonly RunStatusParallelStage[] = [
   {
     key: 'unified.position',
     keys: ['unified.position.a', 'unified.position.b'],
-    joinedSuccessor: 'unified.rebuttal.a'
+    joinedSuccessor: 'unified.align'
   },
   {
     key: 'unified.rebuttal',
     keys: ['unified.rebuttal.a', 'unified.rebuttal.b'],
-    joinedSuccessor: 'unified.escalation.classify'
+    joinedSuccessor: 'unified.synthesize'
   },
   {
     key: 'planning.position',
     keys: ['planning.position.a', 'planning.position.b'],
-    joinedSuccessor: 'planning.rebuttal.round1.a'
+    joinedSuccessor: 'planning.align'
   },
   {
     key: 'planning.rebuttal.round1',
@@ -232,11 +283,12 @@ export interface RunStatusClassificationStage {
 }
 
 export const RUN_STATUS_CLASSIFICATION_STAGES: readonly RunStatusClassificationStage[] = [
-  // The W8 escalation gate. `required` hands the debate to the split lane: the unified positions and
-  // their one rebuttal round are the planning debate, so the split lane resumes at the planning
-  // synthesis (or at its round-2 classification when a second round is configured — see
-  // `classificationStageRequiredSuccessor`) and runs on unchanged from there, operator planning gate
-  // and fidelity audit included. `not-required` continues into the one combined synthesis.
+  // The W8 escalation gate, retired from dispatch by W2's alignment matcher and kept parseable for
+  // the statuses that already carry it. `required` hands the debate to the split lane: the unified
+  // positions and their one rebuttal round are the planning debate, so the split lane resumes at the
+  // planning synthesis (or at its round-2 classification when a second round is configured — see
+  // `classificationStageRequiredSuccessor`) and runs on under the current configured synthesis gates.
+  // The fidelity audit is retired on that path too. `not-required` continues into the one combined synthesis.
   {
     key: 'unified.escalation.classify',
     requiredSuccessor: 'planning.synthesize',
@@ -300,6 +352,7 @@ export const IMPLEMENTATION_AFTER_CLASSIFICATION_KEYS = IMPLEMENTATION_RECORD_KE
 export const IMPLEMENTATION_AFTER_ROUND_TWO_KEYS = IMPLEMENTATION_RECORD_KEYS.slice(8);
 
 export const PLANNING_AFTER_POSITION_KEYS = [
+  'planning.align',
   'planning.rebuttal.round1.a',
   'planning.rebuttal.round1.b',
   'planning.rebuttal.round2.classify',
@@ -315,6 +368,7 @@ export const PLANNING_AFTER_POSITION_KEYS = [
 export const UNIFIED_RECORD_KEYS = [
   'unified.position.a',
   'unified.position.b',
+  'unified.align',
   'unified.rebuttal.a',
   'unified.rebuttal.b',
   'unified.escalation.classify',
@@ -325,15 +379,19 @@ export const UNIFIED_RECORD_KEYS = [
 // Cut points into the list above, in its own order, pinned by `run-status-self-test.ts`.
 export const UNIFIED_AFTER_POSITION_KEYS = UNIFIED_RECORD_KEYS.slice(2);
 
-export const UNIFIED_AFTER_REBUTTAL_KEYS = UNIFIED_RECORD_KEYS.slice(4);
+export const UNIFIED_AFTER_ALIGNMENT_KEYS = UNIFIED_RECORD_KEYS.slice(3);
 
-export const UNIFIED_AFTER_CLASSIFICATION_KEYS = UNIFIED_RECORD_KEYS.slice(5);
+export const UNIFIED_AFTER_REBUTTAL_KEYS = UNIFIED_RECORD_KEYS.slice(5);
 
-export const PLANNING_AFTER_ROUND_ONE_KEYS = PLANNING_AFTER_POSITION_KEYS.slice(2);
+export const UNIFIED_AFTER_CLASSIFICATION_KEYS = UNIFIED_RECORD_KEYS.slice(6);
 
-export const PLANNING_AFTER_CLASSIFICATION_KEYS = PLANNING_AFTER_POSITION_KEYS.slice(3);
+export const PLANNING_AFTER_ALIGNMENT_KEYS = PLANNING_AFTER_POSITION_KEYS.slice(1);
 
-export const PLANNING_AFTER_ROUND_TWO_KEYS = PLANNING_AFTER_POSITION_KEYS.slice(5);
+export const PLANNING_AFTER_ROUND_ONE_KEYS = PLANNING_AFTER_POSITION_KEYS.slice(3);
+
+export const PLANNING_AFTER_CLASSIFICATION_KEYS = PLANNING_AFTER_POSITION_KEYS.slice(4);
+
+export const PLANNING_AFTER_ROUND_TWO_KEYS = PLANNING_AFTER_POSITION_KEYS.slice(6);
 
 export function invalidationRule(
   clearedKeys: readonly WorkflowRunStatusRecordKey[],
@@ -345,6 +403,7 @@ export function invalidationRule(
 export const RUN_STATUS_RECORD_INVALIDATION_RULES: Record<WorkflowRunStatusRecordKey, RunStatusInvalidationRule> = {
   'unified.position.a': invalidationRule(UNIFIED_AFTER_POSITION_KEYS, true),
   'unified.position.b': invalidationRule(UNIFIED_AFTER_POSITION_KEYS, true),
+  'unified.align': invalidationRule(UNIFIED_AFTER_ALIGNMENT_KEYS, true),
   'unified.rebuttal.a': invalidationRule(UNIFIED_AFTER_REBUTTAL_KEYS, true),
   'unified.rebuttal.b': invalidationRule(UNIFIED_AFTER_REBUTTAL_KEYS, true),
   'unified.escalation.classify': invalidationRule(UNIFIED_AFTER_CLASSIFICATION_KEYS, true),
@@ -353,6 +412,7 @@ export const RUN_STATUS_RECORD_INVALIDATION_RULES: Record<WorkflowRunStatusRecor
   'unified.synthesize': invalidationRule(FIDELITY_AND_EXECUTION_RECORD_KEYS, true),
   'planning.position.a': invalidationRule(PLANNING_AFTER_POSITION_KEYS),
   'planning.position.b': invalidationRule(PLANNING_AFTER_POSITION_KEYS),
+  'planning.align': invalidationRule(PLANNING_AFTER_ALIGNMENT_KEYS),
   'planning.rebuttal.round1.a': invalidationRule(PLANNING_AFTER_ROUND_ONE_KEYS),
   'planning.rebuttal.round1.b': invalidationRule(PLANNING_AFTER_ROUND_ONE_KEYS),
   'planning.rebuttal.round2.classify': invalidationRule(PLANNING_AFTER_CLASSIFICATION_KEYS),
@@ -425,21 +485,42 @@ export function branchForSlug(slug: string, config: Pick<IssuesConfig, 'branch_p
   return `${config.branch_prefix}${slug}`;
 }
 
-export function createdFor(repoPath: string, root: string): string {
-  const normalizedPath = normalizeRepoPath(repoPath);
-  const logArgs = fs.statSync(path.join(root, normalizedPath)).isDirectory()
-    ? ['log', '--diff-filter=A', '--format=%aI', '--', `${normalizedPath}/`]
-    : ['log', '--diff-filter=A', '--follow', '--format=%aI', '--', normalizedPath];
-  const output = execFileSync('git', ['-C', root, ...logArgs], { encoding: 'utf8' }).trim();
-  const entries = output.split(/\r?\n/).filter((line) => line.length > 0);
-  if (entries.length === 0) {
-    throw new Error(`Unable to derive created timestamp for ${repoPath}`);
+// A YAML syntax fault reaches its reader as a bare parser exception whose message names neither the
+// file nor a remedy, so a corrupted control file blocks whichever gate happens to parse it next with
+// no way back to the write that caused it. Every YAML read in the repo funnels through here, so
+// naming the file, the line, and the writer verb once covers all of them.
+export class YamlSyntaxError extends Error {
+  readonly filePath: string;
+  readonly line: number;
+  readonly column: number;
+
+  constructor(request: { filePath: string; line: number; column: number; reason: string }) {
+    super(
+      `YAML syntax error in ${request.filePath} at line ${request.line} column ${request.column}: ${request.reason}. Rewrite the row through its writer verb; hand-edited control YAML is what produces this.`
+    );
+    this.name = 'YamlSyntaxError';
+    this.filePath = request.filePath;
+    this.line = request.line;
+    this.column = request.column;
   }
-  return entries[entries.length - 1];
 }
 
 export function loadYamlMap(raw: string, filePath: string): YamlMap {
-  return asMap(yaml.load(raw) as YamlNode, filePath);
+  return asMap(loadYamlNode(raw, filePath), filePath);
+}
+
+function loadYamlNode(raw: string, filePath: string): YamlNode {
+  try {
+    return yaml.load(raw) as YamlNode;
+  } catch (error) {
+    if (!(error instanceof yaml.YAMLException)) throw error;
+    throw new YamlSyntaxError({
+      filePath,
+      line: (error.mark?.line ?? 0) + 1,
+      column: (error.mark?.column ?? 0) + 1,
+      reason: error.reason ?? error.message
+    });
+  }
 }
 
 export function asMap(value: YamlNode, field: string): YamlMap {

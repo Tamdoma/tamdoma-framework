@@ -9,7 +9,7 @@ import {
   ContextPacketSizeError
 } from '../context-packet-model';
 import { buildContextPacket } from '../context-packet-repository';
-import { createFixtureRepo, writeFixtureFile } from './fixture-repository';
+import { clonedFixtureRepo, writeFixtureFile } from './fixture-repository';
 
 // Every other packet suite runs on small fixtures, which is why chunk 14's ceiling breach stayed
 // invisible until a real issue was tried: on this repository's live issues each plan and slot file
@@ -231,7 +231,7 @@ function runSizeIsTheDiscriminatorSelfTest(root: string): void {
 }
 
 export function runContextPacketScaleSelfTests(): void {
-  const { root } = createFixtureRepo();
+  const { root } = clonedFixtureRepo();
   try {
     seedRealisticIssue(root);
     runRealisticDeliverySelfTest(root);

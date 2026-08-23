@@ -1,11 +1,19 @@
 #!/usr/bin/env bun
 
 import type {
+  IssuesConfig,
   OpenedRunStatusBlockEvent,
+  RunStatusBlockEvent,
+  RunStatusBlockHouseRuleRouteKind,
   RunStatusBlockResolutionAction,
-  RunStatusBlockRoute
+  RunStatusBlockResumeStep,
+  RunStatusBlockRoute,
+  RunStatusBlockSourceStep,
+  RunStatusToken
 } from '../lifecycle-model';
 import {
+  RUN_STATUS_BLOCK_PREFLIGHT_ROUTE_KINDS,
+  RUN_STATUS_BLOCK_RECOVERY_ROUTE_KINDS,
   RUN_STATUS_BLOCK_RECOVERY_STEPS,
   RUN_STATUS_BLOCK_RESOLUTION_ACTIONS,
   RUN_STATUS_BLOCK_ROUTE_KINDS,
@@ -19,13 +27,21 @@ import type {
   RunStatusRecords,
   VersionedRunStatus
 } from '../run-status-model';
-import { RUN_STATUS_SLOTS, YamlContentError, assertExactKeys, legalRunStatusSuccessors } from '../run-status-protocol';
+import {
+  EXECUTION_RECORD_KEYS,
+  RUN_STATUS_SLOTS,
+  YamlContentError,
+  assertExactKeys,
+  legalRunStatusSuccessors
+} from '../run-status-protocol';
 import type { RunStatusTarget } from '../repository-discovery';
 import { copyRunStatusBlockRoute, runStatusBlockedLedger } from '../run-status-boundaries';
 import { assertLegalRunStatusSuccessorForStatus } from '../run-status-verdict';
 import { copyRunStatusRecords, createVersionedRunStatus, resolveRunStatusTarget } from '../run-status-store';
 import { mutateRunStatus } from '../merge-status-reconciliation';
-import { invalidateRunStatusRecord } from '../run-status-transitions';
+import { invalidateRunStatusRecord, withoutRunStatusRecordKeys } from '../run-status-transitions';
+import { houseRuleForBlockRoute } from '../creation-gate-policy';
+import { readConfig } from '../config-state-codec';
 import type {
   OpenRunStatusBlockInput,
   OpenRunStatusBlockRequest,
@@ -135,6 +151,24 @@ function parseOpenRunStatusBlockRoute(
         params,
         routeRecord.necessity,
         'open-block.params.route.necessity'
+      )
+    };
+  }
+  if (routeKind === 'pre-existing-quality-failure') {
+    assertOpenBlockRouteKeys(target, params, routeRecord, ['kind']);
+    return { kind: 'pre-existing-quality-failure' };
+  }
+  if (routeKind === 'environmental') {
+    assertOpenBlockRouteKeys(target, params, routeRecord, ['kind', 'wall', 'failing_check']);
+    return {
+      kind: 'environmental',
+      wall: blockCommandText('open-block', target, params, routeRecord.wall, 'open-block.params.route.wall'),
+      failing_check: blockCommandText(
+        'open-block',
+        target,
+        params,
+        routeRecord.failing_check,
+        'open-block.params.route.failing_check'
       )
     };
   }
@@ -249,9 +283,48 @@ export function nextRunStatusBlockTimestamp(): string {
   return new Date().toISOString();
 }
 
+// The house-rule application (W4). A route with an automatic recovery is untouched — the driver
+// drives it. A route without one is decided by the closed table at the moment the block opens, which
+// is what makes "record debt and proceed" cost no operator wait and no extra pass: the block is
+// opened and closed in the same write, and the pass that called `open-block` reads its own source
+// step back as the next step and continues. Everything else parks, and parking is the same opened
+// block the driver has always seen.
+function houseRuleClosure(
+  route: RunStatusBlockRoute,
+  config: IssuesConfig,
+  opened: OpenedRunStatusBlockEvent
+): { events: readonly RunStatusBlockEvent[]; nextStep: RunStatusToken } {
+  const recoverable = (RUN_STATUS_BLOCK_RECOVERY_ROUTE_KINDS as readonly string[]).includes(route.kind);
+  // A preflight kind is not in the house-rule table at all: it always parks, and only the scripted
+  // preflight verb un-parks it.
+  const preflight = (RUN_STATUS_BLOCK_PREFLIGHT_ROUTE_KINDS as readonly string[]).includes(route.kind);
+  if (
+    recoverable ||
+    preflight ||
+    houseRuleForBlockRoute(config, route.kind as RunStatusBlockHouseRuleRouteKind) === 'park'
+  ) {
+    return { events: [opened], nextStep: 'block.resolve' };
+  }
+  return {
+    events: [
+      opened,
+      {
+        event: 'resolved',
+        block_id: opened.block_id,
+        slot: opened.slot,
+        recorded_at: opened.recorded_at,
+        resolution_action: 'house-rule-debt',
+        resume_step: opened.source_step
+      }
+    ],
+    nextStep: opened.source_step
+  };
+}
+
 export function openRunStatusBlock(request: OpenRunStatusBlockRequest): PresentRunStatusRead {
   const target = resolveRunStatusTarget(request);
   const input = parseOpenRunStatusBlockInput(target, request.params);
+  const config = readConfig(target.controlRoot);
   return mutateRunStatus({
     target,
     requireExisting: false,
@@ -268,11 +341,12 @@ export function openRunStatusBlock(request: OpenRunStatusBlockRequest): PresentR
         evidence: input.evidence,
         route: copyRunStatusBlockRoute(input.route)
       };
+      const closure = houseRuleClosure(input.route, config, openedEvent);
       const nextStatus = createVersionedRunStatus(
-        'block.resolve',
+        closure.nextStep,
         copyRunStatusRecords(current?.records),
         current?.merge_verdicts,
-        { events: [...blocked.events, openedEvent] }
+        { events: [...blocked.events, ...closure.events] }
       );
       assertLegalRunStatusSuccessorForStatus(lockedTarget.phase, nextStatus, `${lockedTarget.repoPath}.next_step`);
       return nextStatus;
@@ -282,13 +356,42 @@ export function openRunStatusBlock(request: OpenRunStatusBlockRequest): PresentR
 
 export function invalidatedRecordsForResolvedBlock(
   current: VersionedRunStatus,
-  resolutionAction: RunStatusBlockResolutionAction
+  resolutionAction: RunStatusBlockResolutionAction,
+  resumeStep: RunStatusBlockResumeStep,
+  sourceStep: RunStatusBlockSourceStep
 ): { records: RunStatusRecords; clearMergeVerdicts: boolean } {
+  // The amended synthesize record itself must clear too: the invalidation rule is written for the
+  // re-recording path, where the key is overwritten anyway. Here nothing overwrites it, and a stale
+  // `complete` makes `pendingResolvedBlockRecovery` read the new recovery as already consumed, which
+  // refuses the resume step for every amendment after the first on the same target.
   if (resolutionAction === 'implementation-plan-amended') {
-    return invalidateRunStatusRecord(copyRunStatusRecords(current.records), 'implementation.synthesize');
+    const invalidated = invalidateRunStatusRecord(copyRunStatusRecords(current.records), 'implementation.synthesize');
+    return { ...invalidated, records: withoutRunStatusRecordKeys(invalidated.records, ['implementation.synthesize']) };
+  }
+  // The mechanical amendment keeps `implementation.synthesize` on purpose: the plan edit needs no
+  // re-synthesis, so the kept `complete` is what lets `pendingResolvedBlockRecovery` read the
+  // recovery as consumed and the driver derive the completion without a model turn. The record that
+  // clears is the opening's source step — the step the derived completion returns the target to —
+  // exactly as a resumed source clears its own.
+  if (resolutionAction === 'implementation-plan-amended-mechanical') {
+    const sourceExecutionKey = EXECUTION_RECORD_KEYS.find((key) => key === sourceStep);
+    const records = copyRunStatusRecords(current.records);
+    return {
+      records: sourceExecutionKey === undefined ? records : withoutRunStatusRecordKeys(records, [sourceExecutionKey]),
+      clearMergeVerdicts: false
+    };
   }
   if (resolutionAction === 'planning-plan-amended') {
-    return invalidateRunStatusRecord(copyRunStatusRecords(current.records), 'planning.synthesize');
+    const invalidated = invalidateRunStatusRecord(copyRunStatusRecords(current.records), 'planning.synthesize');
+    return { ...invalidated, records: withoutRunStatusRecordKeys(invalidated.records, ['planning.synthesize']) };
+  }
+  if (resolutionAction === 'resume-source' || resolutionAction === 'environmental-preflight-cleared') {
+    const resumedExecutionKey = EXECUTION_RECORD_KEYS.find((key) => key === resumeStep);
+    const records = copyRunStatusRecords(current.records);
+    return {
+      records: resumedExecutionKey === undefined ? records : withoutRunStatusRecordKeys(records, [resumedExecutionKey]),
+      clearMergeVerdicts: false
+    };
   }
   return { records: copyRunStatusRecords(current.records), clearMergeVerdicts: false };
 }

@@ -28,13 +28,30 @@ export function oldestUnresolvedBlock(status: VersionedParsedRunStatus): BlockOp
   return status.kind === 'versioned-v3' ? (status.blocked.unresolved[0] ?? null) : null;
 }
 
+// A block whose route has no automatic recovery never reaches here unless the house-rule table
+// parked it: `open-block` closes a `record-debt-and-proceed` route in the same write it opens it.
+// So the only thing left to do with one is park the target and say so once.
 export function recoveryActionForBlock(
   opened: BlockOpenedEvent
-): DriveAction | Extract<ReducerDecision, { kind: 'operator-gate' }> {
+): DriveAction | Extract<ReducerDecision, { kind: 'park' }> {
   if (opened.route.kind === 'operator-decision') {
     return {
-      kind: 'operator-gate',
+      kind: 'park',
       reason: truncateCodePoints(opened.route.necessity, BLOCK_NOTIFICATION_MAX_CODEPOINTS),
+      blockId: opened.block_id
+    };
+  }
+  if (opened.route.kind === 'pre-existing-quality-failure') {
+    return {
+      kind: 'park',
+      reason: truncateCodePoints(opened.blocking_clause, BLOCK_NOTIFICATION_MAX_CODEPOINTS),
+      blockId: opened.block_id
+    };
+  }
+  if (opened.route.kind === 'environmental') {
+    return {
+      kind: 'park',
+      reason: truncateCodePoints(opened.route.wall, BLOCK_NOTIFICATION_MAX_CODEPOINTS),
       blockId: opened.block_id
     };
   }
@@ -50,15 +67,11 @@ export function recoveryActionForBlock(
   };
 }
 
-export function canAutoApproveImplementation(
-  input: Pick<ReducerInput, 'status' | 'artifacts' | 'implementationSynthGate'>
-): boolean {
-  return (
-    input.status.next_step === 'implementation.approve' &&
-    input.implementationSynthGate === 'auto' &&
-    input.artifacts.fidelity.verdict === 'faithful' &&
-    input.artifacts.fidelity.fresh
-  );
+// The fidelity evidence this once required is retired with the audit (W3). What is left is the gate
+// itself: a target parked at the approval token under `auto` advances, and one under `operator` waits
+// for the operator, which is the whole content of that setting.
+export function canAutoApproveImplementation(input: Pick<ReducerInput, 'status' | 'implementationSynthGate'>): boolean {
+  return input.status.next_step === 'implementation.approve' && input.implementationSynthGate === 'auto';
 }
 
 function reduceMergeStage(input: ReducerInput): ReducerDecision | undefined {
@@ -75,18 +88,15 @@ function reduceMergeStage(input: ReducerInput): ReducerDecision | undefined {
     : undefined;
 }
 
+// A joined round leaves the run status naming its last slot, so the stage the joined successor names
+// is reduced here rather than re-dispatching the round. Both lanes now join into the synthesis: the
+// alignment matcher ran before the round, not after it.
 function reduceJoinedUnifiedRebuttal(input: ReducerInput): ReducerDecision | undefined {
   const nextStep = input.status.next_step;
-  if (
-    (nextStep === 'unified.rebuttal.a' || nextStep === 'unified.rebuttal.b') &&
+  return (nextStep === 'unified.rebuttal.a' || nextStep === 'unified.rebuttal.b') &&
     positionsComplete(input.artifacts.unified.rebuttal)
-  ) {
-    return singleAction(
-      standardAction('unified-escalation-classify', 'a', 'unified_escalation_classify'),
-      input.artifacts.unified.escalationRecorded
-    );
-  }
-  return undefined;
+    ? reduceDriveableStage(input, 'unified_synthesize')
+    : undefined;
 }
 
 function reduceJoinedPlanningRoundOne(input: ReducerInput): ReducerDecision | undefined {
@@ -140,7 +150,7 @@ function reduceClassifiedAction(input: ReducerInput): ReducerDecision {
       };
     }
     const recovery = recoveryActionForBlock(opened);
-    return recovery.kind === 'operator-gate' ? recovery : { kind: 'dispatch', actions: [recovery] };
+    return recovery.kind === 'park' ? recovery : { kind: 'dispatch', actions: [recovery] };
   }
   if (classification.kind === 'operator-gate' || classification.kind === 'terminal') return classification;
   if (classification.kind === 'invalid-for-orchestrator') {
@@ -157,10 +167,6 @@ export function reduceDispatch(input: ReducerInput): ReducerDecision {
     reduceJoinedImplementationRoundOne(input) ??
     reduceClassifiedAction(input)
   );
-}
-
-export interface TemplateValidation {
-  missingRequired: readonly SemanticPromptKey[];
 }
 
 export function requiredSemanticKeys(): readonly Exclude<SemanticPromptKey, 'implementation_approve'>[] {

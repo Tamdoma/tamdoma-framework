@@ -104,6 +104,7 @@ function runBenchStateKeySelfTests(pair: DiscoveredPair): void {
 function runBenchRetrySelfTests(): void {
   const noProgressBench: BenchRecord = {
     key: 'state-key',
+    recordReason: 'dispatch stopped without progress',
     resume: { kind: 'adopted-state', value: 'state-key' },
     kind: 'state',
     headAtBench: 'a'.repeat(40),
@@ -123,40 +124,43 @@ function runBenchRetrySelfTests(): void {
     !shouldResumeBench(noProgressBench, { kind: 'pair-context', value: 'state-key' }),
     'expected mismatched fingerprint variants not to resume directly'
   );
+  const matching = { kind: 'adopted-state', value: 'state-key' } as const;
   assert(
-    shouldRetryBench(noProgressBench, { kind: 'adopted-state', value: 'state-key' }, BENCH_RETRY_COOLDOWN_MS, true),
+    shouldRetryBench(noProgressBench, matching, BENCH_RETRY_COOLDOWN_MS, true) === 'retry',
     'expected one settled no-progress retry after the cooldown'
   );
   assert(
-    !shouldRetryBench(
-      { ...noProgressBench, retries: 1 },
-      { kind: 'adopted-state', value: 'state-key' },
-      BENCH_RETRY_COOLDOWN_MS * 2,
-      true
-    ),
-    'expected no second no-progress retry without state change'
+    shouldRetryBench(noProgressBench, { ...matching, value: 'other-key' }, BENCH_RETRY_COOLDOWN_MS, true) ===
+      'fingerprint-mismatch',
+    'expected fingerprint mismatch to classify first'
   );
   assert(
-    !shouldRetryBench(
-      noProgressBench,
-      { kind: 'adopted-state', value: 'state-key' },
-      BENCH_RETRY_COOLDOWN_MS - 1,
-      true
-    ),
-    'expected cooldown enforcement'
+    shouldRetryBench(noProgressBench, { kind: 'pair-context', value: 'state-key' }, BENCH_RETRY_COOLDOWN_MS, true) ===
+      'fingerprint-mismatch',
+    'expected mismatched fingerprint variants to classify as fingerprint mismatch'
   );
   assert(
-    !shouldRetryBench(noProgressBench, { kind: 'adopted-state', value: 'state-key' }, BENCH_RETRY_COOLDOWN_MS, false),
-    'expected unsettled panes to block the retry'
+    shouldRetryBench({ ...noProgressBench, retryable: false }, matching, BENCH_RETRY_COOLDOWN_MS, true) ===
+      'never-retryable',
+    'expected a non-retryable state bench to be unavailable'
   );
   assert(
-    !shouldRetryBench(
-      { ...noProgressBench, kind: 'error' },
-      { kind: 'adopted-state', value: 'state-key' },
-      BENCH_RETRY_COOLDOWN_MS,
-      true
-    ),
-    'expected error benches to remain state-change-only'
+    shouldRetryBench({ ...noProgressBench, kind: 'error' }, matching, BENCH_RETRY_COOLDOWN_MS, true) ===
+      'never-retryable',
+    'expected an error bench to be unavailable'
+  );
+  assert(
+    shouldRetryBench({ ...noProgressBench, retries: 1 }, matching, BENCH_RETRY_COOLDOWN_MS, false) ===
+      'panes-unsettled',
+    'expected unsettled panes to outrank a spent budget'
+  );
+  assert(
+    shouldRetryBench({ ...noProgressBench, retries: 1 }, matching, BENCH_RETRY_COOLDOWN_MS - 1, true) === 'cooldown',
+    'expected cooldown to outrank a spent budget'
+  );
+  assert(
+    shouldRetryBench({ ...noProgressBench, retries: 1 }, matching, BENCH_RETRY_COOLDOWN_MS, true) === 'budget-spent',
+    'expected a settled spent retry to classify as budget spent'
   );
 }
 
@@ -171,6 +175,7 @@ function runAdoptedBenchFingerprintSelfTests(pair: DiscoveredPair): void {
   const adoptedFingerprint = benchResumeFingerprintFromCapture({ ...before, pair, target: adoptedTarget });
   const adoptedInvariantBench: BenchRecord = {
     key: 'adopted-invariant-key',
+    recordReason: 'adopted invariant',
     resume: adoptedFingerprint,
     kind: 'error',
     headAtBench: 'a'.repeat(40),
@@ -218,6 +223,7 @@ function runPairContextBenchSelfTests(pair: DiscoveredPair): void {
   const pairContext = benchResumeFingerprintFromPairContext('I-ready', pairContextStatus, pair, pairContextTarget);
   const pairContextBench: BenchRecord = {
     key: 'invariant-key',
+    recordReason: 'pair context invariant',
     resume: pairContext,
     kind: 'error',
     headAtBench: 'a'.repeat(40),

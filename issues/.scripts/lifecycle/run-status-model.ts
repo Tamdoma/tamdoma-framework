@@ -7,6 +7,9 @@ import type {
   RUN_STATUS_PROTOCOL_V3,
   RUN_STATUS_PROTOCOL_V4,
   RUN_STATUS_PROTOCOL_V5,
+  RUN_STATUS_PROTOCOL_V6,
+  RUN_STATUS_PROTOCOL_V7,
+  RUN_STATUS_PROTOCOL_V8,
   RUN_STATUS_STATUS_ONLY_TOKENS,
   RunStatusBlockedLedger,
   RunStatusMergeVerdict,
@@ -21,9 +24,16 @@ export const RUN_STATUS_WORKFLOW_RECORD_VALUE_OPTIONS = {
   // `required` means escalation is required: the debate found a decision-level fork, so the issue
   // leaves the unified lane for the split one. `not-required` continues into the unified synthesis.
   'unified.escalation.classify': ['required', 'not-required'],
+  // The alignment matcher's verdict over the two decision tables. `agree` means every row pair
+  // matched on both choice and rationale, so the rebuttal round buys nothing and the debate chains
+  // into synthesis; `contested` means at least one conflicting or unmatched row, which always gets
+  // its scoped round; `split` is the escalation the retired classification gate used to record.
+  'unified.align': ['agree', 'contested', 'split'],
   'unified.synthesize': ['complete'],
   'planning.position.a': ['complete'],
   'planning.position.b': ['complete'],
+  // The split lane is already split, so its matcher has no escalation to record.
+  'planning.align': ['agree', 'contested'],
   'planning.rebuttal.round1.a': ['complete'],
   'planning.rebuttal.round1.b': ['complete'],
   'planning.rebuttal.round2.classify': ['required', 'not-required'],
@@ -47,7 +57,14 @@ export const RUN_STATUS_WORKFLOW_RECORD_VALUE_OPTIONS = {
 
 export const RUN_STATUS_RECORD_VALUE_OPTIONS = {
   ...RUN_STATUS_WORKFLOW_RECORD_VALUE_OPTIONS,
-  'merge.landed': ['detected']
+  'merge.landed': ['detected'],
+  // The two-inspector overlap estimate for a settled check cycle (W5). Historical since U2: nothing
+  // writes this record any more — the estimate lives in the ledger quality row instead — and a
+  // settled cycle drops a stale one. The key stays in the vocabulary so files written before U2 keep
+  // parsing rather than reading as malformed. Out of band with `merge.landed` rather than in the
+  // workflow vocabulary: no pass is dispatched for it, it names no successor of its own, and nothing
+  // may point `next_step` at it.
+  'check.overlap': ['sufficient', 'insufficient']
 } as const satisfies Record<string, readonly string[]>;
 
 // The record keys a v2/v3 reader has no parse for. Their presence is what makes a status v4, and
@@ -64,6 +81,17 @@ export const RUN_STATUS_V5_ONLY_RECORD_KEYS = [
   'unified.escalation.classify',
   'unified.synthesize'
 ] as const;
+
+// The alignment vocabulary (W2). Its own list because the matcher's verdicts are the only records
+// that name a successor of their own; `check.overlap` is v6 too but routes through the merge-verdict
+// write, so it has no successor table and must not be mistaken for an alignment key.
+export const RUN_STATUS_ALIGNMENT_RECORD_KEYS = ['unified.align', 'planning.align'] as const;
+
+// The v6 vocabulary in full. Their presence is what makes a status v6; their absence from every
+// earlier version's allowed-key list is what stops one riding a v2/v3/v4/v5 file. A reader frozen
+// at v5 answers `unsupported-future` for any of them. v7 adds no record keys — its vocabulary is
+// blocked-ledger-only — so this list is also the record vocabulary of v7.
+export const RUN_STATUS_V6_ONLY_RECORD_KEYS = [...RUN_STATUS_ALIGNMENT_RECORD_KEYS, 'check.overlap'] as const;
 
 export type RunStatusStatusOnlyToken = (typeof RUN_STATUS_STATUS_ONLY_TOKENS)[number];
 
@@ -85,6 +113,16 @@ export type RunStatusV3Records = RunStatusRecords & { blocked: RunStatusBlockedL
 export type RunStatusV4Records = RunStatusRecords & { blocked?: RunStatusBlockedLedger };
 
 export type RunStatusV5Records = RunStatusRecords & { blocked?: RunStatusBlockedLedger };
+
+export type RunStatusV6Records = RunStatusRecords & { blocked?: RunStatusBlockedLedger };
+
+// v7 adds no record keys — its vocabulary lives entirely in the blocked ledger (environmental route
+// kind and preflight resolution action), so its records shape is v6's.
+export type RunStatusV7Records = RunStatusRecords & { blocked?: RunStatusBlockedLedger };
+
+// v8 adds no record keys either — its vocabulary is the mechanical-amendment resolution action in
+// the blocked ledger, so its records shape is v7's.
+export type RunStatusV8Records = RunStatusRecords & { blocked?: RunStatusBlockedLedger };
 
 export interface RunStatusMergeVerdicts {
   a?: RunStatusMergeVerdict;
@@ -131,10 +169,43 @@ export interface VersionedRunStatusV5 {
   merge_verdicts?: RunStatusMergeVerdicts;
 }
 
-export type VersionedRunStatus =
-  VersionedRunStatusV2 | VersionedRunStatusV3 | VersionedRunStatusV4 | VersionedRunStatusV5;
+export interface VersionedRunStatusV6 {
+  protocol: typeof RUN_STATUS_PROTOCOL_V6;
+  next_step: RunStatusToken;
+  records: RunStatusV6Records;
+  merge_verdicts?: RunStatusMergeVerdicts;
+}
 
-export type BlockedCarryingRunStatus = VersionedRunStatusV3 | VersionedRunStatusV4 | VersionedRunStatusV5;
+export interface VersionedRunStatusV7 {
+  protocol: typeof RUN_STATUS_PROTOCOL_V7;
+  next_step: RunStatusToken;
+  records: RunStatusV7Records;
+  merge_verdicts?: RunStatusMergeVerdicts;
+}
+
+export interface VersionedRunStatusV8 {
+  protocol: typeof RUN_STATUS_PROTOCOL_V8;
+  next_step: RunStatusToken;
+  records: RunStatusV8Records;
+  merge_verdicts?: RunStatusMergeVerdicts;
+}
+
+export type VersionedRunStatus =
+  | VersionedRunStatusV2
+  | VersionedRunStatusV3
+  | VersionedRunStatusV4
+  | VersionedRunStatusV5
+  | VersionedRunStatusV6
+  | VersionedRunStatusV7
+  | VersionedRunStatusV8;
+
+export type BlockedCarryingRunStatus =
+  | VersionedRunStatusV3
+  | VersionedRunStatusV4
+  | VersionedRunStatusV5
+  | VersionedRunStatusV6
+  | VersionedRunStatusV7
+  | VersionedRunStatusV8;
 
 export interface UnsupportedRunStatus {
   protocol: string;
@@ -282,6 +353,8 @@ export const RUN_STATUS_ALLOWED_SENTENCES = [
   'Next step: Run consult-issue in slot A to write its unified rebuttal.',
   'Next step: Run consult-issue in slot B to write its unified rebuttal.',
   'Next step: Run consult-issue to classify the unified debate for escalation.',
+  'Next step: Run consult-issue to align the unified decision tables.',
+  'Next step: Run consult-issue to align the planning decision tables.',
   'Next step: Run consult-issue to synthesize the unified plan.',
   'Next step: Run consult-issue in slot A to write its independent planning position.',
   'Next step: Run consult-issue in slot B to write its independent planning position.',
@@ -294,15 +367,15 @@ export const RUN_STATUS_ALLOWED_SENTENCES = [
   'Next step: Run consult-issue in slot A to write its implementation rebuttal.',
   'Next step: Run consult-issue in slot B to write its implementation rebuttal.',
   'Next step: Run consult-issue to synthesize the implementation phase.',
-  'Next step: Run consult-issue to audit implementation-plan fidelity.',
+  'Next step: Ask the operator to re-point this retired fidelity step.',
   'Next step: Approve the implementation synthesis to make the issue execution-ready.',
   'Next step: Run implement-issue to execute the implementation plan.',
   'Next step: Run check-issue to review the implementation.',
-  'Next step: Run consult-issue to resolve the active block.',
+  'Next step: Follow the recorded block recovery route, or release the parked block.',
   'Next step: Run merge-issue to merge and clean up the issue.',
   'Next step: Merge landed — finalization pending; run merge-issue.',
   'Next step: Parked for merge. Release through merge-drain to the merger.',
-  'Next step: Approve D-merge to finish the issue, or rerun implement-issue first to fix the advisory quality items.',
+  "Next step: Await the peer's merge-readiness verdict before running merge-issue.",
   'Next step: None.'
 ] as const;
 
@@ -315,6 +388,8 @@ export const RUN_STATUS_SENTENCES: Record<RunStatusToken, string> = {
   'unified.rebuttal.a': 'Next step: Run consult-issue in slot A to write its unified rebuttal.',
   'unified.rebuttal.b': 'Next step: Run consult-issue in slot B to write its unified rebuttal.',
   'unified.escalation.classify': 'Next step: Run consult-issue to classify the unified debate for escalation.',
+  'unified.align': 'Next step: Run consult-issue to align the unified decision tables.',
+  'planning.align': 'Next step: Run consult-issue to align the planning decision tables.',
   'unified.synthesize': 'Next step: Run consult-issue to synthesize the unified plan.',
   'planning.position.a': 'Next step: Run consult-issue in slot A to write its independent planning position.',
   'planning.position.b': 'Next step: Run consult-issue in slot B to write its independent planning position.',
@@ -337,13 +412,13 @@ export const RUN_STATUS_SENTENCES: Record<RunStatusToken, string> = {
   'implementation.rebuttal.round2.b': 'Next step: Run consult-issue in slot B to write its implementation rebuttal.',
   'implementation.synthesize': 'Next step: Run consult-issue to synthesize the implementation phase.',
   'implementation.approve': 'Next step: Approve the implementation synthesis to make the issue execution-ready.',
-  'fidelity.audit': 'Next step: Run consult-issue to audit implementation-plan fidelity.',
-  'fidelity.repair': 'Next step: Run consult-issue to synthesize the implementation phase.',
+  'fidelity.audit': 'Next step: Ask the operator to re-point this retired fidelity step.',
+  'fidelity.repair': 'Next step: Ask the operator to re-point this retired fidelity step.',
   'fidelity.operator-direction': 'Next step: None.',
   'implementation.execute': 'Next step: Run implement-issue to execute the implementation plan.',
   'check.review': 'Next step: Run check-issue to review the implementation.',
   'repair.execute': 'Next step: Run implement-issue to execute the implementation plan.',
-  'block.resolve': 'Next step: Run consult-issue to resolve the active block.',
+  'block.resolve': 'Next step: Follow the recorded block recovery route, or release the parked block.',
   'merge.approve': 'Next step: None.',
   'merge.park': 'Next step: Parked for merge. Release through merge-drain to the merger.',
   'merge.execute': 'Next step: Run merge-issue to merge and clean up the issue.',

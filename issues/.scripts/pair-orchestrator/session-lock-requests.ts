@@ -1,16 +1,19 @@
 import * as path from 'path';
+import { ISSUE_PHASES } from '../lifecycle';
 import {
   asObject,
   asString,
   assertExactKeys,
   assertOneOf,
   parseHandoverContender,
+  optional,
   parseJson,
   required
 } from './command-boundaries';
 import {
   SessionLockProtocolError,
   type BlockCapReleaseRequest,
+  type BlockCapRevokeRequest,
   type CurrentLockOwner,
   type HandoverContender,
   type PairHandoverRequest,
@@ -21,42 +24,73 @@ import {
   type StoredPairHandoverRequest,
   type StoredPairPendingRequest
 } from './session-lock-contract';
+import { authorizationScopeOrLegacy } from './authorization-scope';
 import { stableHash } from './stable-hash';
 
 export function pendingWakeDirectory(lockDirectory: string): string {
   return `${lockDirectory}.pending-wake`;
 }
 
+function parseBlockCapReleaseRequest(record: ReturnType<typeof asObject>, source: string): BlockCapReleaseRequest {
+  assertExactKeys(record, ['kind', 'controlRoot', 'targetKey', 'scope', 'phase'], source);
+  const scope = authorizationScopeOrLegacy(
+    optional(record, 'scope') === undefined ? undefined : asString(record.scope, `${source}.scope`),
+    `${source}.scope`
+  );
+  const phaseRaw = optional(record, 'phase');
+  const phase =
+    phaseRaw === undefined
+      ? undefined
+      : assertOneOf(asString(phaseRaw, `${source}.phase`), ISSUE_PHASES, `${source}.phase`);
+  if (scope === 'phase' && phase === undefined)
+    throw new SessionLockProtocolError('Phase-scoped block-cap release requires its grant phase', { source });
+  if (scope !== 'phase' && phase !== undefined)
+    throw new SessionLockProtocolError('Only a phase-scoped block-cap release may carry a phase', { source });
+  return {
+    kind: 'block-cap-release',
+    controlRoot: asString(required(record, 'controlRoot', source), `${source}.controlRoot`),
+    targetKey: asString(required(record, 'targetKey', source), `${source}.targetKey`),
+    scope,
+    ...(phase === undefined ? {} : { phase })
+  };
+}
+
+function parseBlockCapRevokeRequest(record: ReturnType<typeof asObject>, source: string): BlockCapRevokeRequest {
+  assertExactKeys(record, ['kind', 'controlRoot', 'targetKey'], source);
+  return {
+    kind: 'block-cap-revoke',
+    controlRoot: asString(required(record, 'controlRoot', source), `${source}.controlRoot`),
+    targetKey: asString(required(record, 'targetKey', source), `${source}.targetKey`)
+  };
+}
+
 function parsePairPendingRequest(raw: string, source: string): PairPendingRequest {
   const record = asObject(parseJson(raw, source), source);
   const kind = assertOneOf(
     asString(required(record, 'kind', source), `${source}.kind`),
-    ['wake', 'block-cap-release', 'session-handover'] as const,
+    ['wake', 'block-cap-release', 'block-cap-revoke', 'session-handover'] as const,
     `${source}.kind`
   );
-  assertExactKeys(
-    record,
-    kind === 'wake'
-      ? ['kind']
-      : kind === 'block-cap-release'
-        ? ['kind', 'controlRoot', 'targetKey']
-        : ['kind', 'contender', 'incumbentOwnerRaw', 'publishedAt'],
-    source
-  );
-  return kind === 'wake'
-    ? { kind }
-    : kind === 'block-cap-release'
-      ? {
-          kind,
-          controlRoot: asString(required(record, 'controlRoot', source), `${source}.controlRoot`),
-          targetKey: asString(required(record, 'targetKey', source), `${source}.targetKey`)
-        }
-      : {
-          kind,
-          contender: parseHandoverContender(required(record, 'contender', source), `${source}.contender`),
-          incumbentOwnerRaw: asString(required(record, 'incumbentOwnerRaw', source), `${source}.incumbentOwnerRaw`),
-          publishedAt: asString(required(record, 'publishedAt', source), `${source}.publishedAt`)
-        };
+  if (kind === 'block-cap-release') return parseBlockCapReleaseRequest(record, source);
+  if (kind === 'block-cap-revoke') return parseBlockCapRevokeRequest(record, source);
+  if (kind === 'wake') {
+    assertExactKeys(record, ['kind'], source);
+    return { kind };
+  }
+  assertExactKeys(record, ['kind', 'contender', 'incumbentOwnerRaw', 'publishedAt'], source);
+  return {
+    kind,
+    contender: parseHandoverContender(required(record, 'contender', source), `${source}.contender`),
+    incumbentOwnerRaw: asString(required(record, 'incumbentOwnerRaw', source), `${source}.incumbentOwnerRaw`),
+    publishedAt: asString(required(record, 'publishedAt', source), `${source}.publishedAt`)
+  };
+}
+
+// A concurrent owner consumes pending entries between the directory listing and the per-entry read
+// or removal; the resulting ENOENT is that consumption, not corruption — the entry is simply no
+// longer pending. Anything else still raises.
+function isVanishedEntryError(error: unknown): boolean {
+  return error instanceof Error && (error as NodeJS.ErrnoException).code === 'ENOENT';
 }
 
 export async function readPendingPairRequests(
@@ -66,13 +100,20 @@ export async function readPendingPairRequests(
   const directory = pendingWakeDirectory(lockDirectory);
   if (!(await effects.fileExists(directory))) return [];
   const entries = await effects.listDirectory(directory);
-  return Promise.all(
-    [...entries].sort().map(async (entry): Promise<StoredPairPendingRequest> => {
+  const stored = await Promise.all(
+    [...entries].sort().map(async (entry): Promise<StoredPairPendingRequest | null> => {
       const filePath = path.join(directory, entry);
-      const raw = await effects.readText(filePath);
+      let raw: string;
+      try {
+        raw = await effects.readText(filePath);
+      } catch (error) {
+        if (isVanishedEntryError(error)) return null;
+        throw error;
+      }
       return { filePath, raw, request: parsePairPendingRequest(raw, filePath) };
     })
   );
+  return stored.filter((entry): entry is StoredPairPendingRequest => entry !== null);
 }
 
 // The one narrowing point for stored pending entries: everything downstream of a
@@ -88,18 +129,30 @@ export async function consumePendingWakeToken(
   const entries = await readPendingPairRequests(lockDirectory, effects);
   const wake = entries.filter((entry) => entry.request.kind === 'wake');
   const releases = entries.filter((entry) => entry.request.kind === 'block-cap-release');
+  const revocations = entries.filter((entry) => entry.request.kind === 'block-cap-revoke');
   const handovers = entries.filter(isStoredHandoverRequest);
-  await Promise.all([...wake, ...releases].map((entry) => effects.removeFile(entry.filePath)));
+  await Promise.all(
+    [...wake, ...releases, ...revocations].map(async (entry) => {
+      try {
+        await effects.removeFile(entry.filePath);
+      } catch (error) {
+        if (!isVanishedEntryError(error)) throw error;
+      }
+    })
+  );
   const blockCapReleases = entries.flatMap((entry) =>
     entry.request.kind === 'block-cap-release' ? [entry.request] : []
   );
+  const blockCapRevocations = entries.flatMap((entry) =>
+    entry.request.kind === 'block-cap-revoke' ? [entry.request] : []
+  );
   if (wake.length === 0)
     return handovers.length === 0
-      ? { kind: 'none', blockCapReleases }
-      : { kind: 'handover', requests: handovers, blockCapReleases };
+      ? { kind: 'none', blockCapReleases, blockCapRevocations }
+      : { kind: 'handover', requests: handovers, blockCapReleases, blockCapRevocations };
   return handovers.length === 0
-    ? { kind: 'wake', blockCapReleases }
-    : { kind: 'wake-and-handover', requests: handovers, blockCapReleases };
+    ? { kind: 'wake', blockCapReleases, blockCapRevocations }
+    : { kind: 'wake-and-handover', requests: handovers, blockCapReleases, blockCapRevocations };
 }
 
 export function ordinaryWakeRequested(consumption: PairPendingConsumption): boolean {
@@ -130,6 +183,18 @@ export async function publishBlockCapReleaseRequest(
     `block-cap-release-${stableHash(JSON.stringify(request))}.json`
   );
   return effects.createTextExclusive(filePath, `${JSON.stringify({ kind: 'block-cap-release', ...request })}\n`);
+}
+
+export async function publishBlockCapRevokeRequest(
+  lockDirectory: string,
+  request: Omit<BlockCapRevokeRequest, 'kind'>,
+  effects: Pick<SessionLockRequestEffects, 'createTextExclusive'>
+): Promise<boolean> {
+  const filePath = path.join(
+    pendingWakeDirectory(lockDirectory),
+    `block-cap-revoke-${stableHash(JSON.stringify(request))}.json`
+  );
+  return effects.createTextExclusive(filePath, `${JSON.stringify({ kind: 'block-cap-revoke', ...request })}\n`);
 }
 
 function handoverContenderFromOwner(owner: CurrentLockOwner): HandoverContender {

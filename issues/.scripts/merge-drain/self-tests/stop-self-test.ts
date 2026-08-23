@@ -35,6 +35,7 @@ async function runPreDispatchHoldSelfTest(root: string): Promise<void> {
 
   preDispatchHold.effects.readFresh = (target) => ({
     phase: 'D-merge',
+    mergeHold: 'no',
     runStatus: {
       kind: 'current',
       nextStep: 'merge.shared-logic-hold',
@@ -74,6 +75,10 @@ async function runPreDispatchHoldSelfTest(root: string): Promise<void> {
     !preDispatchHold.connector.events.includes('notify') && preDispatchHold.released(),
     'expected pre-dispatch hold without hold notification'
   );
+  assert(
+    preDispatchHold.fakeEvents.every((event) => !event.startsWith('reap:')),
+    'expected pre-dispatch hold failures to invoke no target reap'
+  );
 }
 
 async function runPreDispatchNonCurrentSelfTest(root: string): Promise<void> {
@@ -93,11 +98,13 @@ async function runPreDispatchNonCurrentSelfTest(root: string): Promise<void> {
     target.identity === second.target.identity
       ? {
           phase: 'D-merge',
+          mergeHold: 'no',
           runStatus: { kind: 'non-current', verdict },
           worktree: { name: target.worktreeName, path: target.worktreePath, branch: target.branch }
         }
       : {
           phase: 'D-merge',
+          mergeHold: 'no',
           runStatus: {
             kind: 'current',
             nextStep: 'merge.execute',
@@ -127,6 +134,10 @@ async function runPreDispatchNonCurrentSelfTest(root: string): Promise<void> {
     preDispatchStop.outcomes.map((outcome) => `${outcome.outcome}:${outcome.target}`).join('|') ===
       'merged:issue:first' && preDispatchStop.unattempted.join('|') === 'issue:second|issue:third',
     'expected predispatch lane stop to carry prior outcomes and retain the current target in the unattempted remainder'
+  );
+  assert(
+    preDispatchNonCurrent.fakeEvents.filter((event) => event.startsWith('reap:')).join('|') === 'reap:issue:first',
+    'expected predispatch lane stop to reap only the prior successful target'
   );
 }
 
@@ -180,6 +191,10 @@ async function runPostDispatchNonCurrentSelfTest(root: string): Promise<void> {
       'merged:issue:first' && postDispatchStop.unattempted.join('|') === 'issue:third',
     'expected postdispatch lane stop to carry prior outcomes and exclude the attempted current target from the unattempted remainder'
   );
+  assert(
+    postDispatchNonCurrent.fakeEvents.filter((event) => event.startsWith('reap:')).join('|') === 'reap:issue:first',
+    'expected postdispatch lane stop to reap only the prior successful target'
+  );
 }
 
 async function runUnprovenRestorationSelfTests(root: string): Promise<void> {
@@ -200,6 +215,10 @@ async function runUnprovenRestorationSelfTests(root: string): Promise<void> {
   assert(
     unproven.connector.events.filter((event) => event.startsWith('prompt:')).length === 1,
     'expected a completed prompt with failed postcondition never to be resent'
+  );
+  assert(
+    unproven.fakeEvents.every((event) => !event.startsWith('reap:')),
+    'expected unproven postcondition failure to invoke no target reap'
   );
 
   const unprovenMismatch = fakeDrainEffects(root, [first, second, third]);
@@ -242,6 +261,112 @@ async function runUnprovenRestorationSelfTests(root: string): Promise<void> {
       'merged:issue:first' && restorationStop.unattempted.join('|') === 'issue:third',
     'expected restoration lane stop to carry prior outcomes and the frozen unattempted remainder'
   );
+  assert(
+    unprovenMismatch.fakeEvents.filter((event) => event.startsWith('reap:')).join('|') === 'reap:issue:first',
+    'expected restoration lane stop to reap only the prior successful target'
+  );
+}
+
+function absentOwnership() {
+  return {
+    kind: 'no-owner' as const,
+    reason: { kind: 'topology' as const, selections: ['absent' as const] }
+  };
+}
+
+async function runOwnershipLossBeforeDispatchSelfTest(root: string): Promise<void> {
+  const fixture = fakeDrainEffects(root, [fixtureStandalone('first', 1_000)]);
+  const narration: MergeDrainNarrationEvent[] = [];
+  fixture.effects.mergerOwnership = () => Promise.resolve(absentOwnership());
+  fixture.effects.narrate = (event) => narration.push(event);
+  await assertRejects(async () => {
+    await drainMergeLane(fixtureDrainRequest('ownership-before'), fixture.effects);
+  }, 'ownership-lost');
+  const stop = narratedLaneStop(narration);
+  assert(
+    stop.outcomes.length === 0 &&
+      stop.unattempted.join('|') === 'issue:first' &&
+      fixture.connector.events.includes('close-tab:tab-merge') &&
+      !fixture.connector.events.some((event) => event.startsWith('prompt:')),
+    'expected ownership loss before target one to retire the merger without dispatch'
+  );
+}
+
+async function runOwnershipLossBetweenTargetsSelfTest(root: string): Promise<void> {
+  const fixture = fakeDrainEffects(root, [fixtureStandalone('first', 1_000), fixtureStandalone('second', 2_000)]);
+  const narration: MergeDrainNarrationEvent[] = [];
+  let owns = true;
+  fixture.effects.mergerOwnership = () =>
+    Promise.resolve(owns ? { kind: 'owner', workspaceId: fixture.connector.workspaceId } : absentOwnership());
+  fixture.connector.onClear = () => {
+    owns = false;
+  };
+  fixture.effects.narrate = (event) => narration.push(event);
+  await assertRejects(async () => {
+    await drainMergeLane(fixtureDrainRequest('ownership-between'), fixture.effects);
+  }, 'ownership-lost');
+  const stop = narratedLaneStop(narration);
+  assert(
+    stop.outcomes.map((outcome) => `${outcome.outcome}:${outcome.target}`).join('|') === 'merged:issue:first' &&
+      stop.unattempted.join('|') === 'issue:second' &&
+      fixture.connector.events.filter((event) => event.startsWith('prompt:')).length === 1 &&
+      fixture.connector.events.includes('close-tab:tab-merge'),
+    'expected target one to settle before ownership loss stops target two and retires the merger'
+  );
+}
+
+async function runOwnershipLossAfterFinalTargetSelfTest(root: string): Promise<void> {
+  const target = fixtureStandalone('first', 1_000);
+  const fixture = fakeDrainEffects(root, [target]);
+  const narration: MergeDrainNarrationEvent[] = [];
+  let owns = true;
+  fixture.effects.mergerOwnership = () =>
+    Promise.resolve(owns ? { kind: 'owner', workspaceId: fixture.connector.workspaceId } : absentOwnership());
+  const prompt = fixture.connector.onPrompt;
+  fixture.connector.onPrompt = (text) => {
+    prompt(text);
+    owns = false;
+  };
+  fixture.effects.narrate = (event) => narration.push(event);
+  await assertRejects(async () => {
+    await drainMergeLane(fixtureDrainRequest('ownership-after-final'), fixture.effects);
+  }, 'ownership-lost');
+  const stop = narratedLaneStop(narration);
+  const completed = fixture.connector.events.indexOf(`complete:${target.target.identity}`);
+  const retired = fixture.connector.events.indexOf('close-tab:tab-merge');
+  assert(
+    stop.outcomes.map((outcome) => `${outcome.outcome}:${outcome.target}`).join('|') === 'merged:issue:first' &&
+      stop.unattempted.length === 0 &&
+      fixture.connector.events.filter((event) => event.startsWith('prompt:')).length === 1 &&
+      completed !== -1 &&
+      retired > completed,
+    'expected final target completion before ownership loss stops the lane and retires the merger'
+  );
+}
+
+async function runOwnershipTransferAndRotationSelfTest(root: string): Promise<void> {
+  const transferred = fakeDrainEffects(root, [fixtureStandalone('first', 1_000)]);
+  const transferNarration: MergeDrainNarrationEvent[] = [];
+  transferred.effects.mergerOwnership = () => Promise.resolve({ kind: 'owner', workspaceId: 'workspace-other' });
+  transferred.effects.narrate = (event) => transferNarration.push(event);
+  await assertRejects(async () => {
+    await drainMergeLane(fixtureDrainRequest('ownership-transfer'), transferred.effects);
+  }, 'ownership-lost');
+  const transferStop = narratedLaneStop(transferNarration);
+  assert(
+    transferStop.reason.kind === 'ownership-lost' && transferStop.reason.ownerWorkspaceId === 'workspace-other',
+    'expected transfer to report the new owner workspace'
+  );
+
+  const rotated = fakeDrainEffects(root, [fixtureStandalone('first', 1_000), fixtureStandalone('second', 2_000)]);
+  rotated.effects.mergerOwnership = () =>
+    Promise.resolve({ kind: 'owner', workspaceId: rotated.connector.workspaceId });
+  const result = await drainMergeLane(fixtureDrainRequest('ownership-rotation'), rotated.effects);
+  assert(
+    result.outcomes.map((outcome) => outcome.outcome).join('|') === 'merged|merged' &&
+      rotated.connector.events.filter((event) => event.startsWith('prompt:')).length === 2,
+    'expected same-workspace session rotation to retain the lease across the batch'
+  );
 }
 
 export async function runStopSelfTests(root: string): Promise<void> {
@@ -249,4 +374,8 @@ export async function runStopSelfTests(root: string): Promise<void> {
   await runPreDispatchNonCurrentSelfTest(root);
   await runPostDispatchNonCurrentSelfTest(root);
   await runUnprovenRestorationSelfTests(root);
+  await runOwnershipLossBeforeDispatchSelfTest(root);
+  await runOwnershipLossBetweenTargetsSelfTest(root);
+  await runOwnershipLossAfterFinalTargetSelfTest(root);
+  await runOwnershipTransferAndRotationSelfTest(root);
 }

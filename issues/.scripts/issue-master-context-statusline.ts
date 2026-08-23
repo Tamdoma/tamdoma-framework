@@ -2,7 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { spawnSync } from 'child_process';
+import { runSpawnSync } from './child-process';
 import type { JsonObject, JsonValue } from './issue-master-liveness';
 
 interface RendererResult {
@@ -64,7 +64,7 @@ function defaultDependencies(): StatuslineDependencies {
         'utf8'
       ),
     render: (command: string, stdin: Buffer): RendererResult => {
-      const result = spawnSync(command, [], { shell: true, input: stdin, encoding: 'buffer' });
+      const result = runSpawnSync(command, [], { shell: true, windowsHide: true, input: stdin, encoding: 'buffer' });
       if (result.error !== undefined)
         throw new Error(
           `statusline renderer process error: ${JSON.stringify({ command, status: result.status, stderr: result.stderr?.toString() ?? '', message: result.error.message })}`

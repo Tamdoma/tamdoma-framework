@@ -79,8 +79,12 @@ function assertIsoDate(value: string, source: string): string {
 }
 
 function parseHandoffBase(record: JsonObject, source: string): HandoffBase {
+  const held = record['held_evaluations'];
   return {
     baselineHead: asString(required(record, 'baseline_head', source), `${source}.baseline_head`),
+    // held_evaluations tolerated absent: handoff states persisted before the delivery-stage
+    // hold-escalation counter existed carry no count, and zero is exactly their meaning.
+    heldEvaluations: held === undefined ? 0 : asNumber(held, `${source}.held_evaluations`),
     deadlineAt: assertIsoDate(
       asString(required(record, 'deadline_at', source), `${source}.deadline_at`),
       `${source}.deadline_at`
@@ -139,12 +143,24 @@ export function parseRotation(value: JsonValue, source: string): RotationState {
     'predecessor_path',
     'expected_path',
     'requested_at',
-    'deadline_at'
+    'deadline_at',
+    ...(record['held_evaluations'] === undefined ? [] : ['held_evaluations'])
   ];
   const verifiedKeys = [...baseKeys, 'adding_commit', 'observed_head', 'verified_at'];
   if (kind === 'monitoring') {
-    assertExactKeys(record, ['kind', 'session_id'], source);
-    return { kind, sessionId: asNullableString(required(record, 'session_id', source), `${source}.session_id`) };
+    // held_evaluations tolerated absent: monitoring states persisted before the hold-escalation
+    // counter existed carry no count, and a fresh count of zero is exactly their meaning.
+    const held = record['held_evaluations'];
+    assertExactKeys(
+      record,
+      held === undefined ? ['kind', 'session_id'] : ['kind', 'session_id', 'held_evaluations'],
+      source
+    );
+    return {
+      kind,
+      sessionId: asNullableString(required(record, 'session_id', source), `${source}.session_id`),
+      heldEvaluations: held === undefined ? 0 : asNumber(held, `${source}.held_evaluations`)
+    };
   }
   if (kind === 'handoff-requested') {
     assertExactKeys(record, baseKeys, source);
@@ -195,7 +211,7 @@ export function parseRotation(value: JsonValue, source: string): RotationState {
 }
 
 export function parseHandoffBridge(value: JsonValue | undefined, source: string): HandoffBridgeState {
-  if (value === undefined) return { rotation: { kind: 'monitoring', sessionId: null } };
+  if (value === undefined) return { rotation: { kind: 'monitoring', sessionId: null, heldEvaluations: 0 } };
   const record = asObject(value, source);
   assertExactKeys(record, ['rotation'], source);
   return {
@@ -211,7 +227,8 @@ function renderHandoffBase(state: HandoffBase): JsonObject {
     predecessor_path: state.predecessorPath,
     expected_path: state.expectedPath,
     requested_at: state.requestedAt,
-    deadline_at: state.deadlineAt
+    deadline_at: state.deadlineAt,
+    held_evaluations: state.heldEvaluations
   };
 }
 
@@ -225,7 +242,8 @@ function renderVerifiedHandoff(state: VerifiedHandoff): JsonObject {
 }
 
 export function renderRotation(state: RotationState): JsonObject {
-  if (state.kind === 'monitoring') return { kind: state.kind, session_id: state.sessionId };
+  if (state.kind === 'monitoring')
+    return { kind: state.kind, session_id: state.sessionId, held_evaluations: state.heldEvaluations };
   if (state.kind === 'handoff-requested') return { kind: state.kind, ...renderHandoffBase(state) };
   if (state.kind === 'handoff-verified') return { kind: state.kind, ...renderVerifiedHandoff(state) };
   if (state.kind === 'clear-requested') {

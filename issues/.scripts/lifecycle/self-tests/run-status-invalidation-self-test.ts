@@ -56,9 +56,24 @@ const RUN_STATUS_INVALIDATION_CASES: RunStatusInvalidationCase[] = [
       kind: 'record',
       recordKey: 'planning.position.a',
       recordValue: 'complete',
-      nextStep: 'planning.rebuttal.round1.a'
+      nextStep: 'planning.align'
     },
     clearedKeys: RUN_STATUS_RECORD_INVALIDATION_RULES['planning.position.a'].clearedKeys,
+    clearMergeVerdicts: false,
+    expectedNextStep: 'planning.align'
+  },
+  // The matcher's own record clears the rounds and the synthesis it gates.
+  {
+    slug: 'planning-align',
+    phase: 'P-draft',
+    currentNextStep: 'planning.align',
+    action: {
+      kind: 'record',
+      recordKey: 'planning.align',
+      recordValue: 'contested',
+      nextStep: 'planning.rebuttal.round1.a'
+    },
+    clearedKeys: RUN_STATUS_RECORD_INVALIDATION_RULES['planning.align'].clearedKeys,
     clearMergeVerdicts: false,
     expectedNextStep: 'planning.rebuttal.round1.a'
   },
@@ -154,11 +169,11 @@ const RUN_STATUS_INVALIDATION_CASES: RunStatusInvalidationCase[] = [
       kind: 'record',
       recordKey: 'planning.synthesize',
       recordValue: 'complete',
-      nextStep: 'planning.approve'
+      nextStep: 'implementation.position.a'
     },
     clearedKeys: RUN_STATUS_RECORD_INVALIDATION_RULES['planning.synthesize'].clearedKeys,
     clearMergeVerdicts: true,
-    expectedNextStep: 'planning.approve'
+    expectedNextStep: 'implementation.position.a'
   },
   {
     slug: 'implementation-position',
@@ -224,11 +239,11 @@ const RUN_STATUS_INVALIDATION_CASES: RunStatusInvalidationCase[] = [
       kind: 'record',
       recordKey: 'implementation.synthesize',
       recordValue: 'complete',
-      nextStep: 'fidelity.audit'
+      nextStep: 'implementation.execute'
     },
     clearedKeys: RUN_STATUS_RECORD_INVALIDATION_RULES['implementation.synthesize'].clearedKeys,
     clearMergeVerdicts: true,
-    expectedNextStep: 'fidelity.audit'
+    expectedNextStep: 'implementation.execute'
   },
   {
     slug: 'fidelity-audit-drift',

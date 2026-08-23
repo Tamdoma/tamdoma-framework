@@ -51,19 +51,36 @@ export const ARTIFACT_BUDGET_DECLARATION_PREFIX = 'Budget exceeded:';
 // The `plan.md` sections that are the implementation contract rather than narrative: over-compressing
 // them causes execution drift, so they are exempt from the phase-plan cap. Matched case-insensitively
 // against the heading text.
-export const PHASE_PLAN_EXEMPT_HEADING_PATTERN = /checklist|regression|verification/i;
+// `packet` joins the list with W3: `## Execution Packets` and each `### Packet P<n>` under it are the
+// execution contract in its new shape, and a packet's whole body — context, ground first, checklist,
+// constraints, acceptance, done — is what the implementer executes from.
+export const PHASE_PLAN_EXEMPT_HEADING_PATTERN = /checklist|regression|verification|packet/i;
+
+// The position's own contract section. `## Decision Table` rows are the machine-read conclusions
+// (`authoring-reference.md` `## Decision Table`), so compressing them deletes what downstream reads
+// rather than restatement — the same argument that exempts a plan's checklist. `## Outside Frame` is
+// deliberately absent: it is free text and pays the narrative cap like every other position section.
+export const POSITION_EXEMPT_HEADING_PATTERN = /^decision table$/i;
 
 // Every checkbox line is contract wherever it sits, so it is exempt even outside an exempt section.
 const CHECKBOX_LINE_PATTERN = /^\s*[-*] \[[ xX]\]/;
 
-// The independent position: the five canonical `a.md` / `b.md` headings a position pass owns. The
-// rebuttal addendum, the fidelity audit, and the addendum log carry their own budgets or none.
+// The independent position: the canonical `a.md` / `b.md` headings a position pass owns. `# Risks` is
+// retired from the seeded scaffold (W1) and stays here so a pre-table position still measures the
+// span it was written in. The rebuttal addendum, the fidelity audit, and the addendum log carry their
+// own budgets or none.
+// `## Decision Table` and `## Outside Frame` are listed because section extraction now knows them as
+// headings in their own right (W2 attaches them to packets), so they no longer ride inside
+// `# Checklist`'s span. The exemption rule is unchanged: the table is contract, the outside frame is
+// narrative and pays the cap.
 const POSITION_SECTIONS = [
   '# Position',
   '# Recommended Direction',
   '# Risks',
   '# Simpler Alternative',
-  '# Checklist'
+  '# Checklist',
+  '## Decision Table',
+  '## Outside Frame'
 ] as const;
 
 export type ArtifactBudgetOutcome = 'within-budget' | 'declared-overflow' | 'undeclared-overflow';
@@ -161,9 +178,18 @@ export function measureSlotFile(repoPath: string, markdown: string): readonly Ar
   const position = POSITION_SECTIONS.flatMap((heading) => sectionLines(findSection(sections, heading)));
   const audit = findSection(sections, '## Fidelity Audit');
   const rebuttal = findSection(sections, '## Rebuttal Addendum');
+  const counted = positionNarrative(position);
   return [
     ...(hasContent(position)
-      ? [measurement({ path: repoPath, kind: 'position', section: '# Position', lines: position })]
+      ? [
+          measurement({
+            path: repoPath,
+            kind: 'position',
+            section: '# Position',
+            lines: counted.narrative,
+            exemptLines: counted.exemptLines
+          })
+        ]
       : []),
     ...(rebuttal === undefined
       ? []
@@ -188,27 +214,47 @@ function headingText(line: string): string | null {
   return match === null ? null : match[2];
 }
 
-export interface PhasePlanNarrative {
+export interface ArtifactNarrative {
   narrative: readonly string[];
   exemptLines: number;
 }
 
-// Narrative is what the cap governs. A line is exempt when it is a checkbox item or when it sits
-// under a heading naming the execution checklist, a regression sub-checklist, or verification steps.
-export function phasePlanNarrative(markdown: string): PhasePlanNarrative {
+// The one exemption walk both caps use: a line is exempt when it sits under a heading the kind's
+// pattern names as contract, or when the kind exempts that line wherever it sits. Contract sections
+// end where the next heading begins, whatever its level.
+function partitionNarrative(
+  lines: readonly string[],
+  exemptHeading: RegExp,
+  exemptLine: (line: string) => boolean
+): ArtifactNarrative {
   const narrative: string[] = [];
   let exemptLines = 0;
   let exemptSection = false;
-  for (const line of markdown.split(/\r?\n/)) {
+  for (const line of lines) {
     const heading = headingText(line);
-    if (heading !== null) exemptSection = PHASE_PLAN_EXEMPT_HEADING_PATTERN.test(heading);
-    if (exemptSection || CHECKBOX_LINE_PATTERN.test(line)) {
+    if (heading !== null) exemptSection = exemptHeading.test(heading);
+    if (exemptSection || exemptLine(line)) {
       exemptLines += 1;
       continue;
     }
     narrative.push(line);
   }
   return { narrative, exemptLines };
+}
+
+// Narrative is what the cap governs. A `plan.md` line is exempt when it is a checkbox item or when it
+// sits under a heading naming the execution checklist, a regression sub-checklist, or verification
+// steps.
+export function phasePlanNarrative(markdown: string): ArtifactNarrative {
+  return partitionNarrative(markdown.split(/\r?\n/), PHASE_PLAN_EXEMPT_HEADING_PATTERN, (line) =>
+    CHECKBOX_LINE_PATTERN.test(line)
+  );
+}
+
+// A position exempts its decision table and nothing else. Its `# Checklist` is sketch-grade after W1,
+// so a checkbox line there is restatement the cap should see — the opposite of a plan's contract.
+function positionNarrative(lines: readonly string[]): ArtifactNarrative {
+  return partitionNarrative(lines, POSITION_EXEMPT_HEADING_PATTERN, () => false);
 }
 
 export function measurePhasePlan(repoPath: string, markdown: string): ArtifactBudgetMeasurement {

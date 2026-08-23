@@ -1,6 +1,10 @@
+import * as path from 'node:path';
 import type { ActivePairTarget } from '../lifecycle';
 import type { DiscoveredPair, NonCurrentRunStatusRead } from '../pair-orchestrator';
-import type { CommandRequest } from './liveness-model';
+import type { CommandRequest, ObservationEffects } from './liveness-model';
+import { parseRunStatusRead } from './liveness-boundaries';
+import { observeTarget } from './liveness-observation';
+import { assert } from './liveness-policy';
 
 export const STATUS_REQUEST: CommandRequest = {
   command: 'bun',
@@ -75,4 +79,191 @@ export function discoveredPair(tabId: string): DiscoveredPair {
     version: '1',
     slots: { a: pane('a'), b: pane('b') }
   };
+}
+
+const SERIES_LEAF_TARGET: ActivePairTarget = {
+  target: 'series',
+  series: 'demo',
+  leaf: 'sample',
+  phase: 'I-ready',
+  stateFilePath: 'issues/open/demo/state.yaml',
+  controlRoot: 'D:/repo',
+  pairRoot: 'issues/open/demo/sample',
+  pairFilePath: 'issues/open/demo/sample/pair.yaml',
+  artifactRoot: 'issues/open/demo/sample',
+  sharedArtifactPaths: ['issues/open/demo/plan.md', 'issues/open/demo/state.yaml']
+};
+
+function markerObservationRequest(readText: (filePath: string) => string): Parameters<typeof observeTarget>[0] {
+  const pair = discoveredPair('tab-1');
+  return {
+    ...targetObservationRequest(readText),
+    pairByLabel: new Map([['sample', [pair]]]),
+    pendingQuestions: {
+      failures: [],
+      markers: [
+        {
+          protocol: 'pending-question/v1' as const,
+          pane_id: pair.slots.b.paneId,
+          question_id: 'question-1',
+          opened_at: '2026-08-18T10:00:00.000Z'
+        }
+      ]
+    }
+  };
+}
+
+export function targetObservationRequest(readText: (filePath: string) => string): Parameters<typeof observeTarget>[0] {
+  const effects: ObservationEffects = {
+    now: (): string => '2026-08-04T00:00:00.000Z',
+    observeClaimantProcesses: () => [],
+    readSessionDeclarations: () => [],
+    readText,
+    readTargetStatus: () => parseRunStatusRead(currentStatusRaw('present'), 'current target fixture'),
+    resolveGitRoot: (): null => null,
+    resolveProcessCwd: (): null => null,
+    runHerdr: (): string => ''
+  };
+  return {
+    config: {
+      checkpoint_context_threshold: { claude: 120000 },
+      grammar: {
+        claude: { clear_command: '/clear', invocation: '/{skill}' },
+        pi: { clear_command: '/clear', invocation: '/{skill}' }
+      },
+      issue_master_context_threshold: 150000,
+      prompts: { implementation_execute: '{skill} {target_path}' }
+    },
+    controlRoot: 'D:/repo',
+    driver: {
+      coverage: [],
+      outcomes: [],
+      cursor: null,
+      kind: 'absent',
+      pid: null,
+      reason: 'watch-process-missing',
+      runId: null
+    },
+    effects,
+    pairByLabel: new Map(),
+    pendingQuestions: { failures: [], markers: [] },
+    readDetectionSurface: (): string => '',
+    readSurface: (): never => {
+      throw new Error('unexpected surface read');
+    },
+    target: ARTIFACT_TARGET
+  };
+}
+
+function assertMarkerObservation(result: ReturnType<typeof observeTarget>, branch: string): void {
+  assert(
+    result.inputWaitKeys.length === 1 &&
+      result.inputWaitKeys[0] === 'pending-question:["pane-b","question-1","2026-08-18T10:00:00.000Z"]',
+    `expected a pending question to survive ${branch}, got ${JSON.stringify(result.inputWaitKeys)}`
+  );
+}
+
+function assertPendingQuestionEarlyReturns(): void {
+  const absent = markerObservationRequest((): string => '# fixture');
+  assertMarkerObservation(
+    observeTarget({ ...absent, effects: { ...absent.effects, readTargetStatus: (): null => null } }),
+    'the absent-status return'
+  );
+  const nonCurrent = markerObservationRequest((): never => {
+    throw new Error('unexpected artifact read after a non-current status');
+  });
+  assertMarkerObservation(
+    observeTarget({
+      ...nonCurrent,
+      effects: {
+        ...nonCurrent.effects,
+        readTargetStatus: () => parseRunStatusRead(nonCurrentStatusRaw('malformed'), 'marker non-current fixture')
+      }
+    }),
+    'the non-current-status return'
+  );
+  const artifact = markerObservationRequest((filePath): string => {
+    if (filePath.endsWith(path.join('implementation', 'b.md')))
+      throw Object.assign(new Error('artifact denied'), { code: 'EACCES' });
+    return '# fixture';
+  });
+  assertMarkerObservation(observeTarget(artifact), 'the artifact-containment return');
+  const pairFailure = markerObservationRequest((filePath): string =>
+    filePath.endsWith('pair.yaml') ? 'a: [malformed\n' : '# fixture'
+  );
+  assertMarkerObservation(observeTarget(pairFailure), 'the pair-containment return');
+  const duplicate = markerObservationRequest((filePath): string =>
+    filePath.endsWith('pair.yaml') ? '{}\n' : '# fixture'
+  );
+  assertMarkerObservation(
+    observeTarget({
+      ...duplicate,
+      pairByLabel: new Map([['sample', [discoveredPair('tab-1'), discoveredPair('tab-2')]]])
+    }),
+    'the duplicate-pair return'
+  );
+}
+
+function pendingQuestionIdentityObservation(
+  markers: Parameters<typeof observeTarget>[0]['pendingQuestions']['markers']
+): ReturnType<typeof observeTarget> {
+  const pair = discoveredPair('tab-1');
+  const collidingPair = {
+    ...pair,
+    slots: {
+      a: { ...pair.slots.a, paneId: 'a' },
+      b: { ...pair.slots.b, paneId: 'a|b' }
+    }
+  };
+  const collision = markerObservationRequest((): string => '# fixture');
+  return observeTarget({
+    ...collision,
+    effects: { ...collision.effects, readTargetStatus: (): null => null },
+    pairByLabel: new Map([['sample', [collidingPair]]]),
+    pendingQuestions: { failures: [], markers }
+  });
+}
+
+function assertPendingQuestionIdentity(): void {
+  const marker = {
+    protocol: 'pending-question/v1' as const,
+    pane_id: 'a',
+    question_id: 'b|c',
+    opened_at: '2026-08-18T10:00:00.000Z'
+  };
+  const collisionResult = pendingQuestionIdentityObservation([marker, { ...marker, pane_id: 'a|b', question_id: 'c' }]);
+  assert(
+    collisionResult.inputWaitKeys.length === 2 && new Set(collisionResult.inputWaitKeys).size === 2,
+    `expected delimiter-bearing marker identities to remain distinct, got ${JSON.stringify(collisionResult.inputWaitKeys)}`
+  );
+  const replacement = pendingQuestionIdentityObservation([{ ...marker, question_id: 'replacement' }]);
+  assert(
+    replacement.inputWaitKeys.length === 1 && replacement.inputWaitKeys[0].includes('replacement'),
+    'expected a replacement marker to replace the prior liveness identity'
+  );
+  assert(
+    pendingQuestionIdentityObservation([]).inputWaitKeys.length === 0,
+    'expected marker removal to restore ordinary liveness keys'
+  );
+}
+
+// Discovered pairs are keyed by tab label, and a series leaf's tab carries the bare leaf slug.
+// The observation join must look the pair up under that bare key; joining on the qualified
+// series/leaf display label read every leaf as pane-less and dropped its pending questions.
+function assertSeriesLeafPairJoin(): void {
+  const request = markerObservationRequest((): string => '# fixture');
+  assertMarkerObservation(
+    observeTarget({
+      ...request,
+      effects: { ...request.effects, readTargetStatus: (): null => null },
+      target: SERIES_LEAF_TARGET
+    }),
+    'the series-leaf bare-label pair join'
+  );
+}
+
+export function assertPendingQuestionObservation(): void {
+  assertPendingQuestionEarlyReturns();
+  assertPendingQuestionIdentity();
+  assertSeriesLeafPairJoin();
 }

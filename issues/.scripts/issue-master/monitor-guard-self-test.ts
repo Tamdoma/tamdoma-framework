@@ -30,7 +30,10 @@ function assert(condition: boolean, message: string): void {
 
 export function runMonitorGuardSelfTests(): void {
   const selectedSame = classifyMonitorGuardLane(
-    lane({ kind: 'selected', declaration: declaration(ARMED) }, { kind: 'monitoring', sessionId: 'session-other' }),
+    lane(
+      { kind: 'selected', declaration: declaration(ARMED) },
+      { kind: 'monitoring', sessionId: 'session-other', heldEvaluations: 0 }
+    ),
     ARMED
   );
   assert(
@@ -38,7 +41,10 @@ export function runMonitorGuardSelfTests(): void {
     'expected a selected declaration matching the armed session to be live even against a diverging rotation surface'
   );
   const selectedOther = classifyMonitorGuardLane(
-    lane({ kind: 'selected', declaration: declaration('session-successor') }, { kind: 'monitoring', sessionId: ARMED }),
+    lane(
+      { kind: 'selected', declaration: declaration('session-successor') },
+      { kind: 'monitoring', sessionId: ARMED, heldEvaluations: 0 }
+    ),
     ARMED
   );
   assert(
@@ -46,7 +52,7 @@ export function runMonitorGuardSelfTests(): void {
     'expected a selected successor declaration to retire the armed session'
   );
   const monitoringFallback = classifyMonitorGuardLane(
-    lane({ kind: 'absent' }, { kind: 'monitoring', sessionId: ARMED }),
+    lane({ kind: 'absent' }, { kind: 'monitoring', sessionId: ARMED, heldEvaluations: 0 }),
     ARMED
   );
   assert(
@@ -54,7 +60,7 @@ export function runMonitorGuardSelfTests(): void {
     'expected the monitoring rotation surface to prove liveness while no declaration is selected'
   );
   const monitoringNull = classifyMonitorGuardLane(
-    lane({ kind: 'absent' }, { kind: 'monitoring', sessionId: null }),
+    lane({ kind: 'absent' }, { kind: 'monitoring', sessionId: null, heldEvaluations: 0 }),
     ARMED
   );
   assert(

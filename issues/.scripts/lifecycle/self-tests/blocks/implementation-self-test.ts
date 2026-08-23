@@ -2,7 +2,6 @@
 
 import { createIssueState, writeIssuePhase } from '../../repository-discovery';
 import { runStatusBlockedLedger } from '../../run-status-boundaries';
-import { assertLegalRunStatusSuccessorForStatus } from '../../run-status-verdict';
 import { asPresentRunStatusRead } from '../../merge-status-reconciliation';
 import { writeRunStatusNextStep, writeRunStatusRecord } from '../../run-status-transitions';
 import { openRunStatusBlock } from '../../run-status-blocks';
@@ -11,11 +10,15 @@ import type { RunStatusBlockedLedger } from '../../lifecycle-model';
 import type { FixtureRepo, FixtureRepoFactory } from '../../self-test-support';
 import { assertThrowsContaining } from '../../self-test-support';
 import { advanceIssueToReady, assertVersionedStatus } from '../../run-status-self-test-support';
+
+// The amendment recovery after the fidelity audit's retirement (W3): the resolved block resumes at
+// the implementation synthesis, that synthesis is the only legal step until it records, and recording
+// it returns the target to the step the block was opened from.
 export function runImplementationBlockSelfTests(createFixture: FixtureRepoFactory): void {
   const fixture = createFixture();
   const blocked = openAndResolveImplementationBlock(fixture);
-  runImplementationDriftDirectionSelfTests(fixture, blocked);
-  runImplementationRepairRecoverySelfTests(fixture, blocked);
+  runImplementationRecoveryFenceSelfTests(fixture);
+  runImplementationRecoveryDischargeSelfTests(fixture, blocked);
 }
 
 function openAndResolveImplementationBlock(fixture: FixtureRepo): RunStatusBlockedLedger | undefined {
@@ -54,49 +57,26 @@ function openAndResolveImplementationBlock(fixture: FixtureRepo): RunStatusBlock
         block_id: implementationOpened.block_id,
         slot: 'b',
         resolution_action: 'implementation-plan-amended',
-        resume_step: 'fidelity.audit'
+        resume_step: 'implementation.synthesize'
       })
     })
   );
 
   const implementationBlocked = runStatusBlockedLedger(implementationResolved.status);
 
-  assertVersionedStatus(implementationResolved.status, 'fidelity.audit', {}, undefined, implementationBlocked);
-  return implementationBlocked;
-}
-
-function runImplementationDriftDirectionSelfTests(
-  fixture: FixtureRepo,
-  implementationBlocked: RunStatusBlockedLedger | undefined
-): void {
-  const implementationDrift = asPresentRunStatusRead(
-    writeRunStatusRecord({
-      execRoot: fixture.root,
-      locator: { target: 'issue', slug: 'block-implementation-recovery' },
-      recordKey: 'fidelity.audit',
-      recordValue: 'drift',
-      nextStep: 'fidelity.operator-direction'
-    })
-  );
-
   assertVersionedStatus(
-    implementationDrift.status,
-    'fidelity.operator-direction',
-    { 'fidelity.audit': 'drift' },
+    implementationResolved.status,
+    'implementation.synthesize',
+    {},
     undefined,
     implementationBlocked
   );
+  return implementationBlocked;
+}
 
-  assertThrowsContaining(
-    () =>
-      assertLegalRunStatusSuccessorForStatus(
-        'I-ready',
-        { ...implementationDrift.status, next_step: 'implementation.execute' },
-        'next_step'
-      ),
-    ['Illegal run-status successor', 'implementation.execute']
-  );
-
+// An open recovery fences every other successor, including the source step it will return to and the
+// retired audit token: the amendment is not discharged until the synthesis records.
+function runImplementationRecoveryFenceSelfTests(fixture: FixtureRepo): void {
   assertThrowsContaining(
     () =>
       writeRunStatusNextStep({
@@ -112,82 +92,40 @@ function runImplementationDriftDirectionSelfTests(
       writeRunStatusNextStep({
         execRoot: fixture.root,
         locator: { target: 'issue', slug: 'block-implementation-recovery' },
+        nextStep: 'fidelity.audit'
+      }),
+    ['Illegal run-status successor', 'fidelity.audit']
+  );
+
+  assertThrowsContaining(
+    () =>
+      writeRunStatusNextStep({
+        execRoot: fixture.root,
+        locator: { target: 'issue', slug: 'block-implementation-recovery' },
         nextStep: 'check.review'
       }),
     ['Illegal run-status successor', 'check.review']
   );
-
-  const implementationRepairDirected = asPresentRunStatusRead(
-    writeRunStatusNextStep({
-      execRoot: fixture.root,
-      locator: { target: 'issue', slug: 'block-implementation-recovery' },
-      nextStep: 'fidelity.repair'
-    })
-  );
-
-  assertVersionedStatus(
-    implementationRepairDirected.status,
-    'fidelity.repair',
-    { 'fidelity.audit': 'drift' },
-    undefined,
-    implementationBlocked
-  );
 }
 
-function runImplementationRepairRecoverySelfTests(
+function runImplementationRecoveryDischargeSelfTests(
   fixture: FixtureRepo,
   implementationBlocked: RunStatusBlockedLedger | undefined
 ): void {
-  const implementationRepair = asPresentRunStatusRead(
-    writeRunStatusRecord({
-      execRoot: fixture.root,
-      locator: { target: 'issue', slug: 'block-implementation-recovery' },
-      recordKey: 'fidelity.repair',
-      recordValue: 'complete',
-      nextStep: 'implementation.synthesize'
-    })
-  );
-
-  assertVersionedStatus(
-    implementationRepair.status,
-    'implementation.synthesize',
-    { 'fidelity.repair': 'complete' },
-    undefined,
-    implementationBlocked
-  );
-
-  const implementationResynthesized = asPresentRunStatusRead(
+  const resynthesized = asPresentRunStatusRead(
     writeRunStatusRecord({
       execRoot: fixture.root,
       locator: { target: 'issue', slug: 'block-implementation-recovery' },
       recordKey: 'implementation.synthesize',
       recordValue: 'complete',
-      nextStep: 'fidelity.audit'
-    })
-  );
-
-  assertVersionedStatus(
-    implementationResynthesized.status,
-    'fidelity.audit',
-    { 'implementation.synthesize': 'complete' },
-    undefined,
-    implementationBlocked
-  );
-
-  const implementationFaithful = asPresentRunStatusRead(
-    writeRunStatusRecord({
-      execRoot: fixture.root,
-      locator: { target: 'issue', slug: 'block-implementation-recovery' },
-      recordKey: 'fidelity.audit',
-      recordValue: 'faithful',
       nextStep: 'repair.execute'
     })
   );
 
   assertVersionedStatus(
-    implementationFaithful.status,
+    resynthesized.status,
     'repair.execute',
-    { 'implementation.synthesize': 'complete', 'fidelity.audit': 'faithful' },
+    { 'implementation.synthesize': 'complete' },
     undefined,
     implementationBlocked
   );

@@ -5,7 +5,9 @@ import type { IssuesOrchestrator } from '../lifecycle';
 import type { DeliveredPendingStart, EndObservation, StartObservation } from './adoption-lock-policy';
 import type { AgentStatus, SessionSnapshot } from './command-boundaries';
 import type { HerdrConnector, HostEffects } from './connector-contract';
+import { parseDiagnosticsRecord } from './diagnostics-rendering';
 import { observedEndFixture, startedDeliveryFixture, submittedPromptFixture } from './delivery-self-test-fixtures';
+import type { DiagnosticsRun } from './driver-model';
 import { adoptedPairFixture } from './historical-bootstrap-fixtures';
 import type { WatchHostOptions } from './iteration-context';
 import { implementationFootprint } from './implementation-footprint';
@@ -16,7 +18,6 @@ import type { DiscoveredPair, PairPane } from './pair-discovery';
 import { pairSnapshotFixture } from './endpoint-self-test-fixtures';
 import { runPairIteration } from './pair-iteration';
 import type { StartedDelivery } from './postcondition-policy';
-import { validateTemplates } from './prompt-templates';
 import { createOperationalState } from './reconciliation-scheduler';
 import { completeArtifactSources, statusFixture, templateConfig } from './self-test-fixtures';
 import { assert, createTestConnector } from './test-harness';
@@ -81,20 +82,60 @@ function submitCount(submits: readonly string[]): number {
 }
 
 export async function runWipQueueIterationSelfTest(root: string, pair: DiscoveredPair): Promise<void> {
-  fs.mkdirSync(root, { recursive: true });
-  writeImplementationFootprint({
+  const cycle = createWipIterationFixture({ root, pair, ownerNextStep: 'repair.execute', runId: 'wip-cycle' });
+  await assertCycleQueue(cycle, pair);
+  releaseImplementationFootprint({
     controlRoot: root,
-    footprint: implementationFootprint({
-      targetKey: OWNER_TARGET,
-      origin: 'worktree-diff',
-      planFingerprint: 'owner-plan',
-      phase: 'C-fix',
-      nextStep: 'repair.execute',
-      paths: [CONTESTED_PATH],
-      separations: [],
-      recordedAt: '2026-08-10T00:00:00.000Z'
-    })
+    targetKey: OWNER_TARGET,
+    scope: 'standing',
+    now: '2026-08-10T01:00:00.000Z'
   });
+  await assertReleasedQueue(cycle, pair);
+  await assertOrdinaryQueueHold(`${root}-ordinary`, pair);
+  await assertParkedOwnerPassesThrough(`${root}-parked`, pair);
+}
+
+// The parked-owner deadlock: an issue parked pending an operator decision kept holding its
+// footprint, so every waiter queued behind work that was by definition not running and the board
+// reduced to one lane. A park releases the claim, so the waiter dispatches on its own pass.
+async function assertParkedOwnerPassesThrough(root: string, pair: DiscoveredPair): Promise<void> {
+  const fixture = createWipIterationFixture({
+    root,
+    pair,
+    ownerNextStep: 'repair.execute',
+    runId: 'wip-parked-owner',
+    ownerParked: true
+  });
+  const dispatched = await fixture.run();
+  assert(submitCount(fixture.submits) > 0, 'expected a waiter behind a parked owner to reach its pane');
+  assert(
+    fixture.operational.benched.get(pair.tabId)?.wipOwner === undefined,
+    `expected no footprint queue behind a parked owner, got ${dispatched}`
+  );
+  assert(
+    fixture.logs.every((message) => !message.includes('cycle-pending') && !message.includes('queued: shared')),
+    `expected no queue narration behind a parked owner, got ${fixture.logs.join('|')}`
+  );
+}
+
+type WipIterationFixture = {
+  diagnostics: DiagnosticsRun;
+  logs: string[];
+  operational: ReturnType<typeof createOperationalState>;
+  records: string[];
+  run: () => Promise<string>;
+  submits: string[];
+};
+
+function createWipIterationFixture(request: {
+  root: string;
+  pair: DiscoveredPair;
+  ownerNextStep: 'repair.execute' | 'fidelity.audit';
+  runId: string;
+  ownerParked?: boolean;
+}): WipIterationFixture {
+  const { root, pair, ownerNextStep, runId } = request;
+  writeOwnerFootprint(root, ownerNextStep, request.ownerParked ?? false);
   const config: IssuesOrchestrator = { ...templateConfig(), context_ceiling: { claude: 1_000_000, pi: 1_000_000 } };
   const status = statusFixture('implementation.execute', undefined, EXECUTE_RECORDS);
   const state: DeliveryFixtureState = {
@@ -104,8 +145,16 @@ export async function runWipQueueIterationSelfTest(root: string, pair: Discovere
   };
   const submits: string[] = [];
   const logs: string[] = [];
-  const effects = fixtureEffects(state, config);
-  const operational = createOperationalState();
+  const records: string[] = [];
+  const diagnostics: DiagnosticsRun = { runId, filePath: `${runId}.jsonl` };
+  const effects = {
+    ...fixtureEffects(state, config),
+    appendText: (filePath: string, content: string): Promise<void> => {
+      if (filePath === diagnostics.filePath) records.push(content.trim());
+      return Promise.resolve();
+    }
+  };
+  const operational = createOperationalState({ kind: 'available', run: diagnostics, nextReferenceNumber: 1 });
   const options: WatchHostOptions = {
     execRoot: root,
     workspaceId: 'workspace-1',
@@ -119,44 +168,92 @@ export async function runWipQueueIterationSelfTest(root: string, pair: Discovere
     runPairIteration(
       adopted,
       config,
-      validateTemplates(config),
       options,
       createDispatchingIterationConnector(pair, submits),
       { ...effects, log: (message: string): void => void logs.push(message) },
       operational
     );
+  return { diagnostics, logs, operational, records, run, submits };
+}
 
-  const queued = await run();
+function writeOwnerFootprint(root: string, nextStep: 'repair.execute' | 'fidelity.audit', parked: boolean): void {
+  fs.mkdirSync(root, { recursive: true });
+  writeImplementationFootprint({
+    controlRoot: root,
+    footprint: implementationFootprint({
+      targetKey: OWNER_TARGET,
+      origin: 'worktree-diff',
+      planFingerprint: 'owner-plan',
+      phase: 'C-fix',
+      nextStep,
+      parked,
+      paths: [CONTESTED_PATH],
+      separations: [],
+      recordedAt: '2026-08-10T00:00:00.000Z'
+    })
+  });
+}
+
+async function assertCycleQueue(fixture: WipIterationFixture, pair: DiscoveredPair): Promise<void> {
+  const queued = await fixture.run();
   assert(queued === 'stop', `expected the overlapping execute to queue, got ${queued}`);
-  assert(submitCount(submits) === 0, 'expected a queued pass to touch no pane');
-  const bench = operational.benched.get(pair.tabId);
+  assert(submitCount(fixture.submits) === 0, 'expected a queued pass to touch no pane');
+  const bench = fixture.operational.benched.get(pair.tabId);
   assert(bench?.wipOwner === OWNER_TARGET, `expected the bench to name the owner, got ${JSON.stringify(bench)}`);
   assert(
-    logs.some((message) =>
-      message.includes(`implementation queued: shared pair-orchestrator footprint is active in ${OWNER_TARGET}`)
+    fixture.logs.some((message) =>
+      message.includes(
+        `implementation cycle-pending: shared pair-orchestrator footprint is active in ${OWNER_TARGET}; cycle members:`
+      )
     ),
-    `expected the plan's narration, got ${logs.join('|')}`
+    `expected cycle narration naming the owner and members, got ${fixture.logs.join('|')}`
   );
   assert(
-    logs.some((message) => message.includes(`resumes when ${OWNER_TARGET} releases its footprint`)),
+    fixture.logs.some((message) => message.includes(`resumes when ${OWNER_TARGET} releases its footprint`)),
     'expected the bench to state a resume condition tied to the owner release'
   );
-
-  const held = await run();
+  const held = await fixture.run();
+  const heldAgain = await fixture.run();
   assert(
-    held === 'idle' && submitCount(submits) === 0,
-    `expected the queue to hold while the owner works, got ${held}`
+    held === 'idle' && heldAgain === 'idle' && submitCount(fixture.submits) === 0,
+    `expected the cycle queue to hold across repeat polls, got ${held}/${heldAgain}`
   );
-
-  releaseImplementationFootprint({ controlRoot: root, targetKey: OWNER_TARGET, now: '2026-08-10T01:00:00.000Z' });
-  await run();
+  const cycleOutcomes = fixture.records
+    .map((raw) => parseDiagnosticsRecord(raw, fixture.diagnostics.filePath))
+    .filter((record) => 'kind' in record && record.kind === 'decision-outcome' && record.outcome === 'suppressed');
   assert(
-    logs.some((message) => message.includes(`${OWNER_TARGET} released its footprint; resuming`)),
+    cycleOutcomes.length === 3 &&
+      cycleOutcomes.every((record) => record.exitClass === 'cycle-pending' && record.reason === 'cycle-pending'),
+    `expected every cycle poll to emit cycle-pending, got ${fixture.records.join('|')}`
+  );
+}
+
+async function assertReleasedQueue(fixture: WipIterationFixture, pair: DiscoveredPair): Promise<void> {
+  await fixture.run();
+  assert(
+    fixture.logs.some((message) => message.includes(`${OWNER_TARGET} released its footprint; resuming`)),
     'expected the release to narrate a resume'
   );
-  assert(submitCount(submits) > 0, 'expected the released queue to reach the pane it was holding off');
+  assert(submitCount(fixture.submits) > 0, 'expected the released queue to reach the pane it was holding off');
   assert(
-    operational.benched.get(pair.tabId)?.wipOwner === undefined,
+    fixture.operational.benched.get(pair.tabId)?.wipOwner === undefined,
     'expected the queued bench record to be retired on release'
+  );
+}
+
+async function assertOrdinaryQueueHold(root: string, pair: DiscoveredPair): Promise<void> {
+  const fixture = createWipIterationFixture({ root, pair, ownerNextStep: 'fidelity.audit', runId: 'wip-ordinary' });
+  await fixture.run();
+  await fixture.run();
+  const outcomes = fixture.records
+    .map((raw) => parseDiagnosticsRecord(raw, fixture.diagnostics.filePath))
+    .filter((record) => 'kind' in record && record.kind === 'decision-outcome' && record.outcome === 'suppressed');
+  assert(
+    outcomes.length === 2 &&
+      outcomes[0]?.exitClass === 'wip-queued' &&
+      outcomes[0].reason.includes('shared pair-orchestrator footprint is active') &&
+      outcomes[1]?.exitClass === 'owned-pending' &&
+      outcomes[1].reason === 'owned-pending',
+    `expected an ordinary WIP queue to retain owned-pending on its repeat poll, got ${fixture.records.join('|')}`
   );
 }

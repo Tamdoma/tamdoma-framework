@@ -51,29 +51,18 @@ function runVerdictCycleSelfTests(fixture: FixtureRepo): void {
     slot: 'a',
     verdict: 'merge-ready'
   });
-  runCliCore(['status-verdict', 'verdict', 'b', 'not-yet-merge-ready'], fixture.root, () => undefined);
+  const partialCycle = asPresentRunStatusRead(readRunStatus(fixture.root, 'verdict'));
+  assertVersionedStatus(partialCycle.status, 'check.review', {}, { a: 'merge-ready' });
   let verdictOutput = '';
-  runCliCore(['status-verdict', 'verdict', 'a', 'not-yet-merge-ready'], fixture.root, (message) => {
+  runCliCore(['status-verdict', 'verdict', 'b', 'not-yet-merge-ready'], fixture.root, (message) => {
     verdictOutput = message;
   });
   const verdictStatus = asPresentRunStatusRead(readRunStatus(fixture.root, 'verdict'));
-  assertVersionedStatus(
-    verdictStatus.status,
-    'check.review',
-    {},
-    { a: 'not-yet-merge-ready', b: 'not-yet-merge-ready' }
-  );
+  assertVersionedStatus(verdictStatus.status, 'repair.execute', {}, { a: 'merge-ready', b: 'not-yet-merge-ready' });
   assert(
     verdictOutput === JSON.stringify(verdictStatus),
     'expected status-verdict CLI to emit structured JSON with the mapped sentence'
   );
-  writeRunStatusNextStep({
-    execRoot: fixture.root,
-    locator: { target: 'shorthand', slug: 'verdict' },
-    nextStep: 'repair.execute'
-  });
-  const midCycle = asPresentRunStatusRead(readRunStatus(fixture.root, 'verdict'));
-  assertVersionedStatus(midCycle.status, 'repair.execute', {}, { a: 'not-yet-merge-ready', b: 'not-yet-merge-ready' });
   assertThrows(
     () =>
       writeRunStatusMergeVerdict({
@@ -84,6 +73,21 @@ function runVerdictCycleSelfTests(fixture: FixtureRepo): void {
       }),
     '"current_token":"repair.execute"'
   );
+  // A settled split cycle must not be re-opened by a raw next-step write:
+  // discarding the routed repair and its settled verdicts would let the driver
+  // dispatch a redo review against the unrepaired tree. Review re-opens only
+  // through the repair completion record below.
+  assertThrows(
+    () =>
+      writeRunStatusNextStep({
+        execRoot: fixture.root,
+        locator: { target: 'shorthand', slug: 'verdict' },
+        nextStep: 'check.review'
+      }),
+    'Run-status stage requires status-record'
+  );
+  const guardedCycle = asPresentRunStatusRead(readRunStatus(fixture.root, 'verdict'));
+  assertVersionedStatus(guardedCycle.status, 'repair.execute', {}, { a: 'merge-ready', b: 'not-yet-merge-ready' });
   writeRunStatusRecord({
     execRoot: fixture.root,
     locator: { target: 'shorthand', slug: 'verdict' },
@@ -93,6 +97,15 @@ function runVerdictCycleSelfTests(fixture: FixtureRepo): void {
   });
   const freshCycle = asPresentRunStatusRead(readRunStatus(fixture.root, 'verdict'));
   assertVersionedStatus(freshCycle.status, 'check.review', { 'repair.execute': 'complete' });
+  writeRunStatusMergeVerdict({
+    execRoot: fixture.root,
+    locator: { target: 'shorthand', slug: 'verdict' },
+    slot: 'a',
+    verdict: 'merge-ready'
+  });
+  runCliCore(['status-verdict', 'verdict', 'b', 'not-yet-merge-ready'], fixture.root, () => undefined);
+  const secondSplit = asPresentRunStatusRead(readRunStatus(fixture.root, 'verdict'));
+  assertVersionedStatus(secondSplit.status, 'repair.execute', {}, { a: 'merge-ready', b: 'not-yet-merge-ready' });
 }
 
 function runStatusOnlyVerdictSelfTest(fixture: FixtureRepo): void {

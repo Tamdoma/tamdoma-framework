@@ -2,7 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { createFixtureRepo, writeFixtureFile } from '../self-test-support';
+import { clonedFixtureRepo, writeFixtureFile } from '../self-test-support';
 import {
   GROUNDING_MANIFEST_PROTOCOL,
   clearGroundingManifests,
@@ -59,6 +59,7 @@ const INDEX_FIXTURE = [
   '| Path                          | Responsibility | Consult when |',
   '| ----------------------------- | -------------- | ------------ |',
   '| `issues/.scripts/lifecycle.ts` | Lifecycle CLI. | Transitions. |',
+  '| `issues/.scripts/reap.ts`      | Run-store sweep. | Sweeping.  |',
   '',
   '## issues/.scripts/lifecycle/',
   '',
@@ -150,6 +151,28 @@ function runSliceSelfTests(): void {
     !rendered.includes('grounding-scan.ts'),
     'expected a root file to select its own scope rather than a nested sub-scope'
   );
+  // Row-level matching inside a selected scope: only the rows the observed paths name are carried.
+  assert(
+    !rendered.includes('`issues/.scripts/reap.ts`'),
+    `expected an unmatched row inside a selected scope to be excluded, observed ${rendered}`
+  );
+  assert(
+    rendered.includes('| Path | Responsibility | Consult when |'),
+    'expected the table header to survive row filtering'
+  );
+
+  // A scope whose rows say nothing about the observed path carries no unrelated authority row.
+  const unlisted = sliceGroundingIndex({
+    markdown: INDEX_FIXTURE,
+    indexedScopes: INDEXED_SCOPES,
+    touchedPaths: ['issues/.scripts/brand-new-module.ts']
+  });
+  const renderedUnlisted = unlisted.sections.map((section) => section.body).join('\n');
+  assert(
+    !renderedUnlisted.includes('`issues/.scripts/lifecycle.ts`') &&
+      !renderedUnlisted.includes('`issues/.scripts/reap.ts`'),
+    `expected a scope with no matching row to carry no unrelated rows, observed ${renderedUnlisted}`
+  );
 
   runNestedScopeSelfTests();
 }
@@ -210,6 +233,24 @@ function manifestRequest(root: string): Parameters<typeof recordGroundingManifes
 }
 
 function runRecordSelfTests(root: string): void {
+  const configPath = path.join(root, 'issues', 'config.yaml');
+  const configured = fs
+    .readFileSync(configPath, 'utf8')
+    .replace(
+      '    - .claude/docs/project-overview.md',
+      ['    - .claude/docs/project-overview.md', '    - issues/precedents.md'].join(String.fromCharCode(10))
+    );
+  writeFixtureFile(root, 'issues/config.yaml', configured);
+  writeFixtureFile(
+    root,
+    'issues/precedents.md',
+    ['# Precedent Book', '', '## Entries', ''].join(String.fromCharCode(10))
+  );
+  fs.rmSync(path.join(root, 'issues', 'precedents.md'));
+  assert(
+    !fs.existsSync(path.join(root, 'issues', 'precedents.md')),
+    'expected the configured precedent fixture to be absent'
+  );
   writeFixtureFile(root, 'issues/open/sample/planning/plan.md', PLAN_FIXTURE);
   writeFixtureFile(root, 'docs/architecture.md', 'vocabulary\n');
   const recorded = recordGroundingManifest(manifestRequest(root));
@@ -225,6 +266,8 @@ function runRecordSelfTests(root: string): void {
     'expected an anchor whose surface is missing from the fixture to be recorded absent'
   );
   assert(recorded.manifest.tensions.length === 1, 'expected the plan tension row to be carried');
+  const absentPrecedent = recorded.manifest.groundingDocs.find((source) => source.path === 'issues/precedents.md');
+  assert(absentPrecedent?.hash === 'absent', 'expected an omitted configured precedent to be represented as absent');
 
   const rerun = recordGroundingManifest({ ...manifestRequest(root), now: () => '2027-01-01T00:00:00.000Z' });
   assert(rerun.outcome === 'unchanged', 'expected an unchanged source to keep the stored record');
@@ -295,7 +338,7 @@ function runClearSelfTests(root: string): void {
 export function runGroundingManifestSelfTests(): void {
   runScanSelfTests();
   runSliceSelfTests();
-  const { root } = createFixtureRepo();
+  const { root } = clonedFixtureRepo();
   try {
     runRecordSelfTests(root);
     runReadAndDriftSelfTests(root);

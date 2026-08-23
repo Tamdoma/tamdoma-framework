@@ -1,11 +1,8 @@
 #!/usr/bin/env bun
 
-import * as fs from 'fs';
 import * as yaml from 'js-yaml';
-import * as path from 'path';
 import type {
   IssuePhaseRead,
-  MergeCandidateEvidence,
   OpenedRunStatusBlockEvent,
   ResolvedRunStatusBlockEvent,
   RunStatusBlockEvent,
@@ -28,12 +25,14 @@ import {
   RUN_STATUS_PROTOCOL_V3,
   RUN_STATUS_PROTOCOL_V4,
   RUN_STATUS_PROTOCOL_V5,
+  RUN_STATUS_PROTOCOL_V6,
+  RUN_STATUS_PROTOCOL_V7,
+  RUN_STATUS_PROTOCOL_V8,
   RUN_STATUS_STATUS_ONLY_TOKENS,
   RUN_STATUS_TOKENS
 } from './lifecycle-model';
 import type {
   JsonYamlValue,
-  PresentRunStatusRead,
   RunStatus,
   RunStatusDiagnosticBase,
   RunStatusJudgeContext,
@@ -55,124 +54,40 @@ import {
   asClosedString,
   asMap,
   asString,
-  assertExactKeys,
-  normalizeRepoPath
+  assertExactKeys
 } from './run-status-protocol';
-import { activeIssuesRoot, isMarkerSlug, issueDir, markerSlugToLeaf, readConfig } from './config-state-codec';
-import type {
-  CommitContainmentResult,
-  RunStatusLocator,
-  RunStatusMigrateResult,
-  SlugCandidate
-} from './repository-discovery';
-import { discoverSeriesStates, readIssuePhase, readSeriesLeafPhase, resolveControlRoot } from './repository-discovery';
+import { readConfig } from './config-state-codec';
+import {
+  discoverSlugIdentityCandidates,
+  renderSlugIdentityRefusal,
+  resolveLifecycleCandidate
+} from './bootstrap-identity';
+import type { RunStatusLocator } from './repository-discovery';
+import { readIssuePhase, readSeriesLeafPhase, resolveControlRoot } from './repository-discovery';
 
-export type MergeReconciliationResult =
-  | {
-      outcome: 'recorded';
-      target: string;
-      candidate: MergeCandidateEvidence;
-      containment: Extract<CommitContainmentResult, { outcome: 'contained' }>;
-      status: PresentRunStatusRead;
-    }
-  | { outcome: 'already-recorded'; target: string; status: PresentRunStatusRead }
-  | {
-      outcome: 'not-contained';
-      target: string;
-      candidate: MergeCandidateEvidence;
-      containment: Extract<CommitContainmentResult, { outcome: 'not-contained' }>;
-    }
-  | { outcome: 'unverifiable'; target: string; candidate: MergeCandidateEvidence }
-  | ({ outcome: 'command-error'; stage: 'candidate-capture' } & MergeCandidateCaptureDiagnostic)
-  | {
-      outcome: 'command-error';
-      stage: 'containment';
-      target: string;
-      candidate: MergeCandidateEvidence;
-      containment: Extract<CommitContainmentResult, { outcome: 'command-error' }>;
-    };
-
-export interface BranchCommitResult {
-  outcome: 'recorded' | 'branch-ref-missing' | 'command-error';
-  branch: string;
-  command: readonly string[];
-  status: number | null;
-  signal: NodeJS.Signals | null;
-  stdout: string;
-  stderr: string;
-  commit?: string;
-}
-
-export interface MergeCandidateCaptureDiagnostic {
-  target: string;
-  branch: string;
-  controlRoot: string;
-  command: readonly string[];
-  status: number | null;
-  signal: NodeJS.Signals | null;
-  stdout: string;
-  stderr: string;
-  blockedReason: string;
-  remedy: string;
-}
-
-export type MergeCandidateEstablishmentResult =
-  | { outcome: 'evidence'; evidence: MergeCandidateEvidence }
-  | { outcome: 'command-error'; diagnostic: MergeCandidateCaptureDiagnostic };
-
-export interface StatusMigrateAllEntry {
-  target: IssuePhaseRead | SeriesLeafPhaseRead;
-  result: RunStatusMigrateResult;
-}
-
-export interface StatusMigrateAllResult {
-  results: StatusMigrateAllEntry[];
-}
-
-export const RUN_STATUS_LOCK_TIMEOUT_MS = 5_000;
-
-export const RUN_STATUS_LOCK_RETRY_MS = 25;
-
-export const RUN_STATUS_HOOK_DIR_ENV = 'LIFECYCLE_RUN_STATUS_HOOK_DIR';
-
-export const RUN_STATUS_HOOK_TAG_ENV = 'LIFECYCLE_RUN_STATUS_HOOK_TAG';
-
-export const RUN_STATUS_HOOK_STAGE_ENV = 'LIFECYCLE_RUN_STATUS_HOOK_STAGE';
+export type {
+  BranchCommitResult,
+  MergeCandidateCaptureDiagnostic,
+  MergeCandidateEstablishmentResult,
+  MergeReconciliationResult,
+  StatusMigrateAllEntry,
+  StatusMigrateAllResult
+} from './run-status-repository-contract';
+export {
+  RUN_STATUS_HOOK_DIR_ENV,
+  RUN_STATUS_HOOK_STAGE_ENV,
+  RUN_STATUS_HOOK_TAG_ENV,
+  RUN_STATUS_LOCK_RETRY_MS,
+  RUN_STATUS_LOCK_TIMEOUT_MS
+} from './run-status-repository-contract';
 
 export function resolveSlug(execRoot: string, slug: string): IssuePhaseRead | SeriesLeafPhaseRead {
-  const inputSlug = slug;
-  const lookupSlug = isMarkerSlug(inputSlug) ? markerSlugToLeaf(inputSlug) : inputSlug;
   const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
   const controlConfig = readConfig(controlRoot);
-  const standaloneStatePath = path.join(controlRoot, issueDir(controlConfig, lookupSlug), 'state.yaml');
-  const candidates: SlugCandidate[] = [
-    ...(fs.existsSync(standaloneStatePath) ? [{ target: 'issue', slug: lookupSlug } as const] : []),
-    ...discoverSeriesStates(controlRoot, controlConfig)
-      .filter((seriesState) => seriesState.leaves[lookupSlug] !== undefined)
-      .map((seriesState) => ({ target: 'series', series: seriesState.series, leaf: lookupSlug }) as const)
-  ];
-  const inputNote = inputSlug === lookupSlug ? '' : ` (input ${inputSlug})`;
-  if (candidates.length === 0) {
-    throw new Error(
-      `Expected ${lookupSlug}${inputNote} at ${normalizeRepoPath(path.relative(controlRoot, standaloneStatePath))} or as a leaf in a series state under ${normalizeRepoPath(activeIssuesRoot(controlConfig))}`
-    );
-  }
-  if (candidates.length > 1) {
-    const retryCommands = candidates
-      .map((candidate) =>
-        candidate.target === 'issue'
-          ? `phase issue ${candidate.slug}`
-          : `phase series ${candidate.series} ${candidate.leaf}`
-      )
-      .join(', ');
-    throw new Error(
-      `Expected exactly one candidate for ${lookupSlug}${inputNote}, got ${candidates.length}; retry with ${retryCommands}`
-    );
-  }
-  const candidate = candidates[0];
-  return candidate.target === 'issue'
-    ? readIssuePhase(execRoot, candidate.slug)
-    : readSeriesLeafPhase(execRoot, candidate.series, candidate.leaf);
+  const candidates = discoverSlugIdentityCandidates(controlRoot, controlConfig, slug);
+  if (candidates.lifecycle.length !== 1)
+    throw new Error(renderSlugIdentityRefusal(controlRoot, controlConfig, candidates, candidates.lifecycle.length));
+  return resolveLifecycleCandidate(execRoot, candidates);
 }
 
 export function resolveRunStatusPhase(
@@ -203,7 +118,10 @@ export function isVersionedRunStatus(status: RunStatus | UnsupportedRunStatus): 
     (status.protocol === RUN_STATUS_PROTOCOL_V2 ||
       status.protocol === RUN_STATUS_PROTOCOL_V3 ||
       status.protocol === RUN_STATUS_PROTOCOL_V4 ||
-      status.protocol === RUN_STATUS_PROTOCOL_V5)
+      status.protocol === RUN_STATUS_PROTOCOL_V5 ||
+      status.protocol === RUN_STATUS_PROTOCOL_V6 ||
+      status.protocol === RUN_STATUS_PROTOCOL_V7 ||
+      status.protocol === RUN_STATUS_PROTOCOL_V8)
   );
 }
 
@@ -454,9 +372,12 @@ export function carriesRunStatusBlockedLedger(status: VersionedRunStatus): statu
 }
 
 export function copyRunStatusBlockRoute(route: RunStatusBlockRoute): RunStatusBlockRoute {
-  return route.kind === 'operator-decision'
-    ? { kind: route.kind, necessity: route.necessity }
-    : { kind: route.kind, route_target: route.route_target };
+  if (route.kind === 'operator-decision') return { kind: route.kind, necessity: route.necessity };
+  if (route.kind === 'pre-existing-quality-failure') return { kind: route.kind };
+  if (route.kind === 'environmental') {
+    return { kind: route.kind, wall: route.wall, failing_check: route.failing_check };
+  }
+  return { kind: route.kind, route_target: route.route_target };
 }
 
 export function copyRunStatusBlockEvent(event: RunStatusBlockEvent): RunStatusBlockEvent {
@@ -507,21 +428,44 @@ export interface RunStatusBlockLedgerReduction {
   };
 }
 
-export function runStatusBlockResumeStepForAction(
+// 'record' validates a resolution being written now; 'replay' re-validates events already in a
+// ledger, where retired vocabulary recorded under an earlier matrix must keep parsing.
+export type RunStatusBlockResolutionValidationMode = 'record' | 'replay';
+
+export function runStatusBlockResumeStepsForAction(
   opened: OpenedRunStatusBlockEvent,
-  resolutionAction: RunStatusBlockResolutionAction
-): RunStatusBlockResumeStep {
-  if (resolutionAction === 'resume-source') return opened.source_step;
-  return resolutionAction === 'implementation-plan-amended' ? 'fidelity.audit' : 'implementation.synthesize';
+  resolutionAction: RunStatusBlockResolutionAction,
+  mode: RunStatusBlockResolutionValidationMode
+): readonly RunStatusBlockResumeStep[] {
+  // The amendments resume at the implementation synthesis. The substantive ones also invalidate its
+  // record (`invalidatedRecordsForResolvedBlock`); the mechanical one keeps it, so the driver derives
+  // the completion without a model turn. The amended-implementation-plan case used to
+  // resume at `fidelity.audit`; that audit is retired (W3), and its token stays in the recovery-step
+  // vocabulary so ledgers that already record it keep parsing — accepted on replay, refused on record.
+  // A house rule that records debt proceeds: the block closes where it opened, exactly as if the
+  // source step had never stopped (W4). A cleared environmental preflight likewise resumes at the
+  // source step — the wall is gone, so the pass re-runs as if it had never hit it.
+  if (
+    resolutionAction === 'resume-source' ||
+    resolutionAction === 'house-rule-debt' ||
+    resolutionAction === 'environmental-preflight-cleared'
+  ) {
+    return [opened.source_step];
+  }
+  if (resolutionAction === 'implementation-plan-amended' && mode === 'replay') {
+    return ['implementation.synthesize', 'fidelity.audit'];
+  }
+  return ['implementation.synthesize'];
 }
 
 export function assertRunStatusBlockResolution(
-  ...[opened, resolved, field, runStatusFilePath, context]: [
+  ...[opened, resolved, field, runStatusFilePath, context, mode]: [
     OpenedRunStatusBlockEvent,
     ResolvedRunStatusBlockEvent,
     string,
     string,
-    RunStatusJudgeContext
+    RunStatusJudgeContext,
+    RunStatusBlockResolutionValidationMode
   ]
 ): void {
   if (resolved.slot !== opened.slot) {
@@ -534,15 +478,46 @@ export function assertRunStatusBlockResolution(
       [opened.slot]
     );
   }
-  const expectedResumeStep = runStatusBlockResumeStepForAction(opened, resolved.resolution_action);
-  if (resolved.resume_step !== expectedResumeStep) {
+  // The preflight action and the environmental kind are paired both ways: an environmental block
+  // only ever closes through the scripted preflight, and nothing else may claim its action. Enforced
+  // on record only — replay keeps parsing whatever an earlier matrix accepted.
+  if (
+    mode === 'record' &&
+    opened.route.kind === 'environmental' &&
+    resolved.resolution_action !== 'environmental-preflight-cleared'
+  ) {
+    throwRunStatusContentError(
+      runStatusFilePath,
+      context,
+      `${field}.resolution_action`,
+      `Expected ${field}.resolution_action to close an environmental block through the preflight verb`,
+      resolved.resolution_action,
+      ['environmental-preflight-cleared']
+    );
+  }
+  if (
+    mode === 'record' &&
+    opened.route.kind !== 'environmental' &&
+    resolved.resolution_action === 'environmental-preflight-cleared'
+  ) {
+    throwRunStatusContentError(
+      runStatusFilePath,
+      context,
+      `${field}.resolution_action`,
+      `Expected ${field}.resolution_action to reserve environmental-preflight-cleared for environmental blocks`,
+      resolved.resolution_action,
+      RUN_STATUS_BLOCK_RESOLUTION_ACTIONS.filter((action) => action !== 'environmental-preflight-cleared')
+    );
+  }
+  const expectedResumeSteps = runStatusBlockResumeStepsForAction(opened, resolved.resolution_action, mode);
+  if (!expectedResumeSteps.includes(resolved.resume_step)) {
     throwRunStatusContentError(
       runStatusFilePath,
       context,
       `${field}.resume_step`,
       `Expected ${field}.resume_step to match the recovery successor matrix`,
       resolved.resume_step,
-      [expectedResumeStep]
+      expectedResumeSteps
     );
   }
 }

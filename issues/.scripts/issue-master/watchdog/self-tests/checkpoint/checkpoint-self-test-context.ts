@@ -207,6 +207,15 @@ function createTransportDependencies(input: {
       throw new Error('unexpected issue-master surface read');
     },
     runHerdr: createHerdrRunner(environment, request, runtime, counts),
+    respawnAgentPane: (): void => {
+      throw new Error('unexpected agent respawn');
+    },
+    spawnDriverHost: (): void => {
+      throw new Error('unexpected driver-host spawn');
+    },
+    watchdogSourceSnapshot: () => {
+      throw new Error('unexpected watchdog source snapshot read');
+    },
     sleep: (): Promise<void> => Promise.resolve(),
     warn: (): void => undefined,
     writeState: (_scope, nextState: LivenessState): void => {
@@ -247,7 +256,8 @@ function createHost(
       implementationPlan: '',
       planningA: '',
       planningB: '',
-      planningPlan: ''
+      planningPlan: '',
+      planningAlignment: ''
     }),
     readConfig: (): IssuesConfig => {
       counts.config += 1;
@@ -317,8 +327,12 @@ export function createCheckpointConsumerSelfTestContext(root: string) {
   const target = checkpointTestTarget(root);
   const environment: CaseEnvironment = { basePairFile: basePairFile(), config: fixtureConfig(), root, target };
   const noReadRecords: PresentRunStatusRead['status']['records'] = { 'planning.position.a': 'complete' };
+  // One slot-A owned record, so the checkpoint sees exactly one delta, and it is the record that
+  // unlocks a single-action slot-A successor: a recorded escalation gate satisfies the unified
+  // synthesis' precondition (`lanes/unified.md`), and the fidelity audit this fixture used before is
+  // retired from dispatch (W3).
   const successorRecords: PresentRunStatusRead['status']['records'] = {
-    'planning.rebuttal.round2.classify': 'not-required'
+    'unified.escalation.classify': 'not-required'
   };
   const liveCoverageArtifacts = parseArtifactState(
     {
@@ -327,7 +341,8 @@ export function createCheckpointConsumerSelfTestContext(root: string) {
       implementationPlan: '',
       planningA: '',
       planningB: '',
-      planningPlan: ''
+      planningPlan: '',
+      planningAlignment: ''
     },
     parsedFixtureStatus(noReadRecords)
   );

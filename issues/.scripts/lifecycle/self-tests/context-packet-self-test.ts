@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { runCliCore } from '../cli/cli-core';
-import { createFixtureRepo, fixtureConfigYaml, writeFixtureFile } from '../self-test-support';
+import { clonedFixtureRepo, fixtureConfigYaml, writeFixtureFile } from '../self-test-support';
 import { extractSlotSections, renderBoundedContextPacket, renderContextPacket } from '../context-packet-codec';
 import type { ContextPacketStepKey } from '../context-packet-model';
 import {
@@ -12,11 +12,21 @@ import {
   CONTEXT_PACKET_STEP_KEYS,
   ContextPacketSizeError
 } from '../context-packet-model';
-import { CONTEXT_PACKET_READ_RULES, CONTEXT_PACKET_STEPS } from '../context-packet-policy';
-import { asContextPacketStepKey, buildContextPacket, buildQaPacketForTarget } from '../context-packet-repository';
+import { CONTEXT_PACKET_READ_RULES } from '../context-packet-policy';
+import { CONTEXT_PACKET_STEPS } from '../context-packet-steps';
+import { buildContextPacket, buildQaPacketForTarget } from '../context-packet-repository';
+import { asContextPacketStepKey } from '../context-packet-routing';
+import { runBlockRecoveryPacketSelfTests } from './block-recovery-packet-self-test';
 import { clearGroundingManifests, recordGroundingManifest } from '../grounding-manifest';
 import { QA_PACKET_PROTOCOL, renderQaPacket } from '../qa-packet';
-import { EXECUTION_POLICIES } from '../execution-policy';
+import { EXECUTION_POLICIES, renderExecutionPolicyScopeNote } from '../execution-policy';
+import {
+  ALIGNMENT_FIXTURE,
+  runContestedRowSelfTests,
+  runRiskClaimsPacketSelfTests,
+  runSynthesisPacketSelfTests
+} from './aligned-packet-self-test';
+import { runCheckReviewShapeSelfTests, runClassifyTrimSelfTests } from './check-packet-shape-self-test';
 
 function assert(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -35,6 +45,12 @@ const SLOT_FILE = [
   '# Position',
   'position body',
   '',
+  '### C1 — the claim the table cites',
+  'CLAIM-EVIDENCE',
+  '',
+  '### C2 — a claim no contested row cites',
+  'UNCITED-CLAIM',
+  '',
   '# Recommended Direction',
   'direction body',
   '',
@@ -46,6 +62,16 @@ const SLOT_FILE = [
   '',
   '# Checklist',
   '- one',
+  '',
+  '## Decision Table',
+  '',
+  '| Fork | Decision | Choice | Why | Risk | Claims |',
+  '| --- | --- | --- | --- | --- | --- |',
+  '| F1 | Which | This | Because | X breaks | C1 |',
+  '| F2 | Which other | That | Therefore | Y breaks | C2 |',
+  '',
+  '## Outside Frame',
+  'unframed body',
   '',
   '## Rebuttal Addendum',
   'REBUTTAL-SECRET',
@@ -111,6 +137,7 @@ const INDEX_FIXTURE = [
 
 function seedIssueFixture(root: string): void {
   writeFixtureFile(root, `${ARTIFACT_ROOT}/planning/plan.md`, PLANNING_PLAN);
+  writeFixtureFile(root, `${ARTIFACT_ROOT}/planning/alignment.yaml`, ALIGNMENT_FIXTURE);
   writeFixtureFile(root, `${ARTIFACT_ROOT}/planning/a.md`, SLOT_FILE);
   writeFixtureFile(root, `${ARTIFACT_ROOT}/planning/b.md`, SLOT_FILE);
   writeFixtureFile(root, `${ARTIFACT_ROOT}/implementation/plan.md`, '# Sample implementation brief\n');
@@ -145,11 +172,30 @@ function runPolicyCoverageSelfTests(): void {
     );
     assert(step.expectedPostconditions.length > 0, `expected ${stepKey} to state its postconditions`);
   }
+  for (const stepKey of ['unified.synthesize', 'planning.synthesize', 'implementation.synthesize'] as const) {
+    assert(
+      CONTEXT_PACKET_STEPS[stepKey].expectedPostconditions.some((postcondition) =>
+        postcondition.includes('`## Execution Packets`')
+      ),
+      `expected ${stepKey} to require the packet execution contract`
+    );
+  }
   assert(
     CONTEXT_PACKET_READ_RULES.planning_position.peerSlotSections.length === 0 &&
       CONTEXT_PACKET_READ_RULES.implementation_position.peerSlotSections.length === 0,
     'expected an independent position to be denied every peer section'
   );
+  for (const key of ['unified_synthesize', 'planning_synthesize', 'implementation_synthesize'] as const) {
+    const rule = CONTEXT_PACKET_READ_RULES[key];
+    assert(
+      rule.mergedDecisions &&
+        rule.ownSlotSections.includes('# Position') &&
+        rule.ownSlotSections.includes('## Addendum Log') &&
+        rule.peerSlotSections.includes('# Position') &&
+        rule.peerSlotSections.includes('## Addendum Log'),
+      `expected ${key} to read both whole positions and the merged decisions`
+    );
+  }
   for (const key of ['planning_rebuttal_round1', 'implementation_rebuttal_round1'] as const) {
     assert(
       !(CONTEXT_PACKET_READ_RULES[key].peerSlotSections as readonly string[]).includes('## Rebuttal Addendum'),
@@ -168,7 +214,18 @@ function runSectionExtractionSelfTests(): void {
   assert(
     JSON.stringify(sections) ===
       JSON.stringify([
-        { heading: '# Position', body: 'position body' },
+        {
+          heading: '# Position',
+          body: [
+            'position body',
+            '',
+            '### C1 — the claim the table cites',
+            'CLAIM-EVIDENCE',
+            '',
+            '### C2 — a claim no contested row cites',
+            'UNCITED-CLAIM'
+          ].join('\n')
+        },
         { heading: '# Checklist', body: '- one' }
       ]),
     `unexpected extracted sections ${JSON.stringify(sections)}`
@@ -197,14 +254,26 @@ function runReadRestrictionSelfTests(root: string): void {
   const rebuttal = packetFor(root, 'planning.rebuttal.round1.a');
   assert(rebuttal.includes('planning/b.md'), "expected round 1 to carry the peer's independent position");
   const peerBlock = rebuttal.slice(rebuttal.indexOf('--- artifact peer-slot'));
+  // W2 scopes the round to the peer's table: neither the peer's prose nor its addendum is input.
   assert(
-    peerBlock.includes('# Position') && !peerBlock.includes('REBUTTAL-SECRET'),
-    'expected round 1 to exclude the peer rebuttal addendum'
+    peerBlock.includes('## Decision Table') &&
+      !peerBlock.includes('position body') &&
+      !peerBlock.includes('REBUTTAL-SECRET'),
+    'expected round 1 to carry the peer decision table alone'
   );
   assert(
     rebuttal.slice(rebuttal.indexOf('--- artifact own-slot')).includes('REBUTTAL-SECRET'),
     "expected round 1 to carry the active slot's own rebuttal addendum"
   );
+  const alignedPacketRequest = {
+    root,
+    artifactRoot: ARTIFACT_ROOT,
+    slotFile: SLOT_FILE,
+    packetFor: (stepKey: ContextPacketStepKey) => packetFor(root, stepKey)
+  };
+  runContestedRowSelfTests(alignedPacketRequest);
+  runSynthesisPacketSelfTests(alignedPacketRequest);
+  runRiskClaimsPacketSelfTests(alignedPacketRequest);
 }
 
 function runIntegritySelfTests(root: string): void {
@@ -235,6 +304,22 @@ function runIntegritySelfTests(root: string): void {
     before.includes(`"executionPolicy"`) === false &&
       before.includes('execution-policy {"version":"execution-policy/v1"'),
     'expected the resolved execution policy to be attached as its own block'
+  );
+}
+
+function runExecutionPolicyScopeSelfTests(root: string): void {
+  const implementation = packetFor(root, 'implementation.execute');
+  const repair = packetFor(root, 'repair.execute');
+  const implementationLines = implementation.split('\n');
+  const executionPolicyIndex = implementationLines.findIndex((line) => line.startsWith('execution-policy '));
+  assert(
+    executionPolicyIndex >= 0 &&
+      implementationLines[executionPolicyIndex + 1] === renderExecutionPolicyScopeNote('implementation_execute'),
+    'expected implementation pass-context to place the packet-lane scope note immediately after execution-policy'
+  );
+  assert(
+    !repair.split('\n').some((line) => line.startsWith('execution-policy-scope ')),
+    'expected repair pass-context to carry no packet-lane scope authorization'
   );
 }
 
@@ -319,8 +404,9 @@ function runIndexSliceSelfTests(root: string): void {
   );
   assert(!sliced.includes('SCRIPT-ROW'), 'expected an untouched scope to stay out of the packet');
   assert(
-    sliced.includes('| `docs/architecture.md` | Vocabulary. | Naming. |'),
-    'expected the sliced rows to be emitted without column padding'
+    sliced.includes('| `issues/config.yaml` | Config. | Resolving. |') &&
+      !sliced.includes('| `docs/architecture.md` |'),
+    'expected matching rows to be emitted without column padding and unrelated rows to be absent'
   );
   assert(
     sliced.indexOf('--- artifact grounding-index') < sliced.indexOf('--- artifact phase-plan'),
@@ -381,6 +467,7 @@ function runQaPacketSelfTests(root: string): void {
     rendered.includes('"childRole":"bounded-qa"') && rendered.includes('"maySpawnChildren":false'),
     'expected the QA brief to carry the authority the execution policy decides'
   );
+  assert(rendered.includes('No remedy-free finding'), 'expected the QA brief to carry the executable-remedy contract');
   assert(
     rendered.includes(`"path":"${ARTIFACT_ROOT}/implementation/plan.md","hash":"sha256:`),
     `expected the QA brief to name the plan the packet vouched for ${rendered}`
@@ -422,20 +509,24 @@ function runPhaseDepthSelfTests(root: string): void {
 export function runContextPacketSelfTests(): void {
   runPolicyCoverageSelfTests();
   runSectionExtractionSelfTests();
-  const { root } = createFixtureRepo();
+  const { root } = clonedFixtureRepo();
   try {
     seedIssueFixture(root);
     runDeterminismSelfTests(root);
     runReadRestrictionSelfTests(root);
     runIntegritySelfTests(root);
+    runExecutionPolicyScopeSelfTests(root);
     runSizeCeilingSelfTests(root);
     runBootstrapSelfTests(root);
     runIndexSliceSelfTests(root);
     runManifestSelfTests(root);
     runPhaseDepthSelfTests(root);
+    runCheckReviewShapeSelfTests(root);
+    runClassifyTrimSelfTests(root);
     runQaPacketSelfTests(root);
     runCliSelfTests(root);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+  runBlockRecoveryPacketSelfTests();
 }

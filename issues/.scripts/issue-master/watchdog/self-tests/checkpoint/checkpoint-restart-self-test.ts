@@ -117,8 +117,8 @@ async function assertObservationRestart(
 ): Promise<void> {
   const result = await context.runCase({
     checkpointState: states.observed,
-    freshNextStep: 'fidelity.audit',
-    initialNextStep: 'fidelity.audit',
+    freshNextStep: 'unified.synthesize',
+    initialNextStep: 'unified.synthesize',
     records: context.successorRecords,
     snapshot: checkpointSnapshotRaw(context.root, {}),
     transcript: usageTranscript(1)
@@ -132,7 +132,7 @@ async function assertObservationRestart(
 async function assertClearRestart(context: CheckpointConsumerSelfTestContext, states: RestartStates): Promise<void> {
   const result = await context.runCase({
     checkpointState: states.clearRequested,
-    initialNextStep: 'fidelity.audit',
+    initialNextStep: 'unified.synthesize',
     records: context.successorRecords,
     snapshot: checkpointSnapshotRaw(context.root, {}),
     transcript: usageTranscript(150)
@@ -149,8 +149,8 @@ async function assertReplacementRestart(
 ): Promise<void> {
   const result = await context.runCase({
     checkpointState: states.clearRequested,
-    freshNextStep: 'fidelity.audit',
-    initialNextStep: 'fidelity.audit',
+    freshNextStep: 'unified.synthesize',
+    initialNextStep: 'unified.synthesize',
     records: context.successorRecords,
     snapshot: checkpointSnapshotRaw(context.root, { sessionId: 'session-a2' }),
     transcript: usageTranscript(150)
@@ -169,8 +169,8 @@ async function assertTerminalRestarts(
 ): Promise<void> {
   const adoption = await context.runCase({
     checkpointState: states.cleared,
-    freshNextStep: 'fidelity.audit',
-    initialNextStep: 'fidelity.audit',
+    freshNextStep: 'unified.synthesize',
+    initialNextStep: 'unified.synthesize',
     records: context.successorRecords,
     snapshot: checkpointSnapshotRaw(context.root, { sessionId: 'session-a2' }),
     transcript: usageTranscript(150)
@@ -185,7 +185,7 @@ async function assertTerminalRestarts(
   ] as const) {
     const result = await context.runCase({
       checkpointState,
-      initialNextStep: 'fidelity.audit',
+      initialNextStep: 'unified.synthesize',
       records: context.successorRecords,
       snapshot: checkpointSnapshotRaw(context.root, { sessionId: 'session-a2' }),
       transcript: usageTranscript(150)

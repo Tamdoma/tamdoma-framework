@@ -3,12 +3,14 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import {
+  activeIssuesRoot,
   agentLocationIdentity,
   artifactIdentity,
   classifyCommitContainment,
-  listPairTargets,
+  listPairTargetsResult,
   parseSeriesState,
-  parseSeriesRows,
+  reportSeriesInconsistencies,
+  resolveSeriesLeafArtifactResult,
   type ArtifactRecord,
   type ArtifactRegistryDocument,
   type ArtifactTarget,
@@ -48,7 +50,7 @@ export function mergedSeriesLeaves(
   const states = new Map<string, ReturnType<typeof parseSeriesState>>();
   const merged = new Set<string>();
   for (const [targetKey, target] of targets) {
-    const statePath = path.join(controlRoot, config.issues_root, 'open', target.series, 'state.yaml');
+    const statePath = path.join(controlRoot, activeIssuesRoot(config), target.series, 'state.yaml');
     if (!fs.existsSync(statePath)) continue;
     const state = states.get(target.series) ?? readSeriesProofState(statePath);
     states.set(target.series, state);
@@ -111,6 +113,17 @@ export function unreadableHerdr(): HerdrIdentitySnapshot {
   };
 }
 
+export function unreadableCandidates(documents: ArtifactRegistryDocument[]): ReapCandidate[] {
+  return documents.flatMap((document) =>
+    document.artifacts.map((artifact): ReapCandidate => ({
+      classification: 'UNKNOWN-UNREADABLE',
+      target: document.target,
+      artifact,
+      reason: 'target observation failed; recorded identity was retained'
+    }))
+  );
+}
+
 export function worktreeIdentities(entries: ReturnType<typeof parseWorktrees>): Set<string> {
   return new Set(entries.map((entry) => `${path.resolve(entry.path)}\0${entry.branch.replace('refs/heads/', '')}`));
 }
@@ -150,8 +163,8 @@ export function recordedCandidateReason(request: RecordedCandidateReasonRequest)
 
 function targetRoot(request: TargetArtifactEvidenceRequest): string {
   return request.target.target === 'issue'
-    ? path.join(request.controlRoot, request.config.issues_root, 'open', request.target.slug)
-    : path.join(request.controlRoot, request.config.issues_root, 'open', request.target.series);
+    ? path.join(request.controlRoot, activeIssuesRoot(request.config), request.target.slug)
+    : path.join(request.controlRoot, activeIssuesRoot(request.config), request.target.series);
 }
 
 function pathEvidence(filePath: string, statPath: StatPath): TargetArtifactEvidence {
@@ -172,24 +185,18 @@ export function targetArtifactEvidence(request: TargetArtifactEvidenceRequest): 
   const root = targetRoot(request);
   const rootEvidence = pathEvidence(root, statPath);
   if (request.target.target === 'issue' || rootEvidence.state !== 'present') return rootEvidence;
-  const seriesPath = path.join(root, 'SERIES.md');
-  const seriesEvidence = pathEvidence(seriesPath, statPath);
-  if (seriesEvidence.state === 'absent') return { state: 'unknown', reason: 'series index is missing' };
-  if (seriesEvidence.state === 'unknown') return seriesEvidence;
-  try {
-    const target = request.target;
-    const row = parseSeriesRows(
-      fs.readFileSync(seriesPath, 'utf8'),
-      path.relative(request.controlRoot, seriesPath)
-    ).find((candidate) => candidate.leaf === target.leaf);
-    if (row === undefined) return { state: 'unknown', reason: 'series leaf is missing from the series index' };
-    return pathEvidence(path.join(root, row.artifact), statPath);
-  } catch (error) {
+  const artifactResult = resolveSeriesLeafArtifactResult(
+    request.controlRoot,
+    request.config,
+    request.target.series,
+    request.target.leaf
+  );
+  if (artifactResult.outcome === 'inconsistent')
     return {
       state: 'unknown',
-      reason: `series index is unreadable: ${error instanceof Error ? error.message : String(error)}`
+      reason: `${artifactResult.reason} ${artifactResult.seriesRoot}: ${artifactResult.message}`
     };
-  }
+  return pathEvidence(path.join(request.controlRoot, artifactResult.artifact.repoPath), statPath);
 }
 
 export function artifactLive(artifact: ArtifactRecord, worktrees: Set<string>, herdr: HerdrIdentitySnapshot): boolean {
@@ -214,7 +221,9 @@ export function unrecordedHerdr(
   herdr: HerdrIdentitySnapshot
 ): ReapCandidate[] {
   const recorded = new Set(documents.flatMap((document) => document.artifacts.map(artifactIdentity)));
-  return listPairTargets(controlRoot).flatMap((active): ReapCandidate[] => {
+  const discovery = listPairTargetsResult(controlRoot);
+  reportSeriesInconsistencies('reap-discovery', discovery.inconsistencies);
+  return discovery.targets.flatMap((active): ReapCandidate[] => {
     const target: ArtifactTarget =
       active.target === 'issue'
         ? { target: 'issue', slug: active.slug }

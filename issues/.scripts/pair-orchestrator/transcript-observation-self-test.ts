@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import type { CommandRequest } from './command-boundaries';
+import { asArray, asObject, required, type CommandRequest } from './command-boundaries';
 import { connectorTestEffectDefaults } from './connector-overlap-self-test';
 import { startedDeliveryFixture, submittedPromptFixture } from './delivery-self-test-fixtures';
 import { CommandAbortedError } from './diagnostics-boundaries';
@@ -10,7 +10,7 @@ import type { StartedDelivery } from './postcondition-policy';
 import { transcriptStartFixture } from './prompt-surface-self-test';
 import { normalizedPromptHead } from './prompt-templates';
 import { createOperationalState } from './reconciliation-scheduler';
-import { snapshotFixture } from './self-test-fixtures';
+import { fixtureSnapshotRecord, snapshotFixture } from './self-test-fixtures';
 import { assert, assertThrows } from './test-harness';
 import type { TranscriptSource } from './transcript-policy';
 import { captureTranscriptBaseline, matchTranscriptUserTurn } from './transcript-policy';
@@ -211,10 +211,110 @@ async function runTranscriptStartExpirySelfTest(root: string): Promise<void> {
   );
 }
 
+// Regression (P20): a pi pane can accept a submission and then occupy itself before the turn
+// starts — the prompt pushing context over the compaction threshold is the proven case. The busy
+// render must extend the start observation instead of expiring: expiry fed an undelivered verdict
+// whose retry stacked a duplicate prompt in the pane's queue.
+async function runBusyPiRenderStartExtensionSelfTest(root: string): Promise<void> {
+  const workingPane = snapshotFixture();
+  asObject(
+    asArray(required(fixtureSnapshotRecord(workingPane), 'agents', 'snapshot'), 'agents')[1],
+    'agent'
+  ).agent_status = 'working';
+  let snapshots = 0;
+  let promptSubmitted = false;
+  let busyReads = 0;
+  const connector = createHerdrConnector(
+    root,
+    {
+      ...connectorTestEffectDefaults(),
+      execute: (request: CommandRequest): Promise<CommandResult> =>
+        Promise.resolve().then(() => {
+          if (request.args[1] === 'prompt') {
+            promptSubmitted = true;
+            return workingPromptResult();
+          }
+          if (request.args[1] === 'snapshot')
+            return {
+              exitStatus: 0,
+              stdout: JSON.stringify(snapshots++ < 4 ? snapshotFixture() : workingPane),
+              stderr: ''
+            };
+          if (request.args[1] === 'read') {
+            if (!promptSubmitted) return { exitStatus: 0, stdout: '──────────\n❯\n──────────', stderr: '' };
+            busyReads += 1;
+            return { exitStatus: 0, stdout: '⠋ Working...\n──────────\n❯\n──────────', stderr: '' };
+          }
+          throw new Error(`Unexpected busy-render command ${request.args.join(' ')}`);
+        }),
+      warn: (): void => undefined,
+      sleep: (): Promise<void> => Promise.resolve().then(() => undefined)
+    },
+    createOperationalState(),
+    1,
+    'herdr',
+    0
+  );
+  const pending = await connector.submitPrompt(connectorTestPane('b'), 'text');
+  const started = await connector.observeStart(pending);
+  assert(
+    started.kind === 'started' && started.started.startEvidence.kind === 'pane-working',
+    `expected busy pi render to extend the start window until the turn starts, got ${started.kind}`
+  );
+  assert(busyReads > 0, 'expected the extension decision to consult the pane render');
+}
+
+// The extension releases as soon as the render quiets without a turn: a quiet render over a
+// settled status is the truthful expiry the undelivered verdict needs.
+async function runBusyPiRenderStartExpiryReleaseSelfTest(root: string): Promise<void> {
+  let promptSubmitted = false;
+  let postSubmitReads = 0;
+  const connector = createHerdrConnector(
+    root,
+    {
+      ...connectorTestEffectDefaults(),
+      execute: (request: CommandRequest): Promise<CommandResult> =>
+        Promise.resolve().then(() => {
+          if (request.args[1] === 'prompt') {
+            promptSubmitted = true;
+            return workingPromptResult();
+          }
+          if (request.args[1] === 'snapshot')
+            return { exitStatus: 0, stdout: JSON.stringify(snapshotFixture()), stderr: '' };
+          if (request.args[1] === 'read') {
+            if (!promptSubmitted) return { exitStatus: 0, stdout: '──────────\n❯\n──────────', stderr: '' };
+            postSubmitReads += 1;
+            // Read 1 lands inside submission's own delivery classification; read 2 is the first
+            // expiry check (busy -> extend); read 3 is the quiet re-read that releases as expiry.
+            return postSubmitReads <= 2
+              ? { exitStatus: 0, stdout: '⠋ Working...\n──────────\n❯\n──────────', stderr: '' }
+              : { exitStatus: 0, stdout: '──────────\n❯\n──────────', stderr: '' };
+          }
+          throw new Error(`Unexpected expiry-release command ${request.args.join(' ')}`);
+        }),
+      warn: (): void => undefined,
+      sleep: (): Promise<void> => Promise.resolve().then(() => undefined)
+    },
+    createOperationalState(),
+    1,
+    'herdr',
+    0
+  );
+  const pending = await connector.submitPrompt(connectorTestPane('b'), 'text');
+  const expired = await connector.observeStart(pending);
+  assert(
+    expired.kind === 'expired',
+    `expected a quieted render without a turn to release the extension as expiry, got ${expired.kind}`
+  );
+  assert(postSubmitReads >= 3, 'expected expiry only after a busy render extension and a quiet re-read');
+}
+
 export async function runTranscriptObservationSelfTests(root: string): Promise<void> {
   await runTranscriptStartConnectorSelfTests(root);
   runTranscriptMatchingSelfTests();
   await runTranscriptStartExpirySelfTest(root);
+  await runBusyPiRenderStartExtensionSelfTest(root);
+  await runBusyPiRenderStartExpiryReleaseSelfTest(root);
 }
 
 function transcriptStartedTurn(): StartedDelivery {

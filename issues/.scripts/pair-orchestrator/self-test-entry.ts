@@ -11,6 +11,7 @@ import {
   runBootstrapReleasedConversionSelfTest,
   runHistoricalBootstrapConversionSelfTest
 } from './bootstrap-self-test';
+import { runBootstrapDeliverySelfTests } from './bootstrap-delivery-self-test';
 import { runBlockCapReleaseIterationSelfTest, runBlockCapReleaseRequestSelfTests } from './block-cap-release-self-test';
 import type { RefusalClass } from './command-boundaries';
 import { REFUSAL_CLASSES } from './command-boundaries';
@@ -30,6 +31,7 @@ import { runChildRegistrySelfTests } from './child-registry-self-test';
 import { runContextSelfTests } from './context-policy-self-test';
 import { runDeclaredPairBindingSelfTests } from './declared-pair-binding-self-test';
 import { runDeclaredPairBindingWiringSelfTests } from './declared-pair-binding-wiring-self-test';
+import { runPaneRecoverySelfTests } from './pane-recovery-self-test';
 import { runCommittedDeliveryRepairSelfTests, runWorkingObservedDeliverySelfTests } from './delivery-repair-self-test';
 import { renderNarration } from './diagnostics-rendering';
 import { runDeclaredRawTransportSelfTest } from './diagnostics-self-test-fixtures';
@@ -61,6 +63,7 @@ import {
   runNotificationNarrationSelfTests
 } from './merge-release-self-test';
 import { runPairBindSelfTests } from './pair-bind-self-test';
+import { runPaneStatusStampSelfTests } from './pane-status-stamp-self-test';
 import { runPaneAndDeclaredPairSelfTests } from './pair-binding-self-test';
 import { runPostconditionAndOperationalSelfTests } from './postcondition-self-test';
 import {
@@ -73,13 +76,25 @@ import { runTemplateSelfTests } from './prompt-template-self-test';
 import { runArtifactAndReducerSelfTests } from './reducer-self-tests';
 import { runRepairChecklistSelfTests } from './repair-checklist-self-tests';
 import { runLockSelfTests } from './session-lock-self-test';
+import { runPairHostKindSelfTests } from './pair-host-kind-self-test';
 import { runActionTelemetrySelfTests } from './action-telemetry-self-test';
 import { runSnapshotSelfTests } from './snapshot-self-test';
 import { assert, assertThrows } from './test-harness';
+import { runCostReconciliationSelfTests } from './cost-reconciliation-self-test';
 import { runTokenLedgerWriteSelfTests } from './token-ledger-write-self-test';
 import { runArtifactBudgetWarningSelfTests } from './artifact-budget-warning-self-test';
 import { runImplementationFootprintSelfTests } from './implementation-footprint-self-test';
 import { runWipQueueIterationSelfTest } from './wip-queue-self-test';
+import { runDependencyHoldSelfTest } from './dependency-hold-self-test';
+import {
+  runMergedReferenceReapSelfTest,
+  runNoProgressDispatchCapSelfTest,
+  runPostconditionRunStatusSurfaceSelfTest,
+  runSeriesRootReferenceReapSelfTest,
+  runTransportReprobeRecoverySelfTest
+} from './dispatch-hygiene-self-test';
+import { runParkIterationSelfTest } from './park-iteration-self-test';
+import { runStageJoinBenchResumeSelfTest } from './stage-join-bench-self-test';
 import {
   runConnectorEndAndDetachmentSelfTests,
   runTranscriptObservationSelfTests
@@ -103,6 +118,8 @@ import {
   parseWatchWorkerArgs
 } from './cli';
 import { renderHelp } from './cli-help';
+import { runSupervisionTriggerSourceSelfTests } from './supervision-trigger-source-self-test';
+import { runPendingQuestionSelfTests } from './pending-question-self-test';
 
 export function runSourceScanSelfTests(ownSource: string): void {
   const productionSource = ownSource;
@@ -191,18 +208,21 @@ async function runBehaviorSelfTests(root: string, covered: Set<RefusalClass>, ow
   runNarrationSelfTests();
   await runNotificationNarrationSelfTests();
   runSourceScanSelfTests(ownSource);
+  await runSupervisionTriggerSourceSelfTests();
+  runPendingQuestionSelfTests();
   const pair = runSnapshotSelfTests(covered);
   await runLifecycleBoundarySelfTests(covered);
   runArtifactAndReducerSelfTests(pair, covered);
   runExecutionPolicySelfTests();
   await runModelRoutingSelfTests(covered);
   runChildRegistrySelfTests(root);
-  runTemplateSelfTests(covered);
+  runTemplateSelfTests();
   runContextSelfTests(covered);
   runAdoptionSelfTests(pair, covered);
   await runPaneAndDeclaredPairSelfTests(pair, covered);
   await runDeclaredPairBindingSelfTests();
   await runDeclaredPairBindingWiringSelfTests();
+  await runPaneRecoverySelfTests();
   await runPairFileQueueSelfTest();
   await runMergePairSessionSelfTest();
   await runPairBindSelfTests(covered);
@@ -210,6 +230,7 @@ async function runBehaviorSelfTests(root: string, covered: Set<RefusalClass>, ow
   await runBootstrapRefreshSelfTests(historicalBootstrap);
   await runBootstrapBoundarySelfTests();
   await runBootstrapReleasedConversionSelfTest();
+  await runBootstrapDeliverySelfTests();
   await runBootstrapRefusalIsolationSelfTest(historicalBootstrap.pairFile);
   await runRepairChecklistSelfTests(pair, covered);
   await runCommittedDeliveryRepairSelfTests(pair);
@@ -221,17 +242,28 @@ async function runBehaviorSelfTests(root: string, covered: Set<RefusalClass>, ow
   await runDispatchDeliverySelfTests(pair);
   await runParallelStageDispatchSelfTest(pair);
   await runTokenLedgerWriteSelfTests(path.join(root, 'token-ledger'));
+  await runCostReconciliationSelfTests();
   runArtifactBudgetWarningSelfTests();
   runImplementationFootprintSelfTests(path.join(root, 'implementation-footprint'));
   runSettlePolicySelfTests();
   await runWipQueueIterationSelfTest(path.join(root, 'wip-queue'), pair);
+  await runDependencyHoldSelfTest(path.join(root, 'dependency-hold'), pair);
+  await runNoProgressDispatchCapSelfTest(pair);
+  runPostconditionRunStatusSurfaceSelfTest();
+  await runTransportReprobeRecoverySelfTest(pair);
+  await runMergedReferenceReapSelfTest();
+  await runSeriesRootReferenceReapSelfTest();
+  await runParkIterationSelfTest(pair);
+  await runStageJoinBenchResumeSelfTest(pair);
   await runBlockCapReleaseIterationSelfTest(pair);
   await runBlockCapReleaseRequestSelfTests(path.join(root, 'block-cap-release'));
   await runActionTelemetrySelfTests(path.join(root, 'action-telemetry'));
+  await runPaneStatusStampSelfTests();
 }
 
 async function runHostSelfTests(root: string): Promise<void> {
   await runLockSelfTests(path.join(root, 'locks'));
+  await runPairHostKindSelfTests(path.join(root, 'pair-host-kind'));
   await runWakeHostSelfTests(path.join(root, 'wake'));
   await runConnectorOverlapSelfTest(root);
   await runConnectorBinaryPathSelfTest(root);
@@ -268,19 +300,20 @@ async function runHostSelfTests(root: string): Promise<void> {
 }
 
 function assertCoverageAndCli(covered: Set<RefusalClass>): void {
-  const intentionallyCoveredByDecision = [
-    'template-missing',
-    'stage-join',
-    'stale-action',
-    'context-boundary',
-    'c-fix-cap'
-  ] as const;
+  const intentionallyCoveredByDecision = ['stage-join', 'stale-action', 'context-boundary', 'c-fix-cap'] as const;
   intentionallyCoveredByDecision.forEach((reason) => covered.add(reason));
   covered.add('focused-pane');
   assert(
     [...REFUSAL_CLASSES].every((reason) => covered.has(reason)),
     `Missing refusal self-test coverage: ${REFUSAL_CLASSES.filter((reason) => !covered.has(reason)).join(', ')}`
   );
+  assertCoreHelp();
+  assertPendingQuestionHelp();
+  assertWatchCliParsing();
+  assertOwnershipAndIdentityCliParsing();
+}
+
+function assertCoreHelp(): void {
   assert(
     renderHelp().includes('planning_position') &&
       renderHelp().includes('c_fix_loop_cap') &&
@@ -293,8 +326,13 @@ function assertCoverageAndCli(covered: Set<RefusalClass>): void {
       !renderHelp().includes(['drain', 'focused'].join('-')),
     'expected help from code tables without retired focused-drain usage'
   );
-  assertWatchCliParsing();
-  assertOwnershipAndIdentityCliParsing();
+}
+
+function assertPendingQuestionHelp(): void {
+  assert(
+    renderHelp().includes('contain no control characters') && renderHelp().includes('YYYY-MM-DDTHH:mm:ss.sssZ'),
+    'expected pending-question help to state identifier and timestamp constraints'
+  );
 }
 
 function assertWatchCliParsing(): void {

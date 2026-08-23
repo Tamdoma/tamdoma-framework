@@ -19,7 +19,7 @@ import type {
   ActionTelemetryOptionalCount,
   ActionTelemetryRecord
 } from './action-telemetry-model';
-import { ACTION_TELEMETRY_OPTIONAL_COUNTS, ACTION_TELEMETRY_PROTOCOL } from './action-telemetry-model';
+import { ACTION_TELEMETRY_PROTOCOL, ACTION_TELEMETRY_PROTOCOL_V1 } from './action-telemetry-model';
 
 const ANOMALY_KINDS: readonly ActionAnomalyKind[] = [
   'repeated-full-read',
@@ -27,7 +27,13 @@ const ANOMALY_KINDS: readonly ActionAnomalyKind[] = [
   'unexplained-context-growth'
 ];
 
-const RECORD_KEYS: readonly string[] = [
+const LEGACY_MODEL_ROLES: Readonly<Record<string, string>> = {
+  mechanical: 'implementer',
+  standard: 'consultant',
+  critical: 'judge'
+};
+
+const COMMON_RECORD_KEYS: readonly string[] = [
   'protocol',
   'targetKey',
   'actionId',
@@ -43,11 +49,28 @@ const RECORD_KEYS: readonly string[] = [
   'shadowClearReason',
   'parentSessionId',
   'diffFingerprint',
+  'modelCalls',
+  'toolCalls',
+  'childSpawnCount',
+  'childFailureCount',
+  'compactionCount',
   'modelClass',
   'modelClassSource',
   'resolvedModel',
-  'anomalies',
-  ...ACTION_TELEMETRY_OPTIONAL_COUNTS
+  'anomalies'
+];
+
+const V1_RECORD_KEYS: readonly string[] = [...COMMON_RECORD_KEYS, 'contextTokens', 'outputTokens'];
+const V2_RECORD_KEYS: readonly string[] = [
+  ...COMMON_RECORD_KEYS,
+  'contextTokenCount',
+  'outputTokens',
+  'boundModel',
+  'effort',
+  'dispatchContextTokens',
+  'classifyVerdict',
+  'classifySource',
+  'anomalies'
 ];
 
 function asCount(value: JsonValue, field: string): number {
@@ -66,9 +89,28 @@ function optionalString(record: JsonObject, key: string, field: string): string 
   return value === undefined ? undefined : asString(value, `${field}.${key}`);
 }
 
-function optionalCounts(record: JsonObject, field: string): { [Key in ActionTelemetryOptionalCount]?: number } {
-  return ACTION_TELEMETRY_OPTIONAL_COUNTS.reduce<{ [Key in ActionTelemetryOptionalCount]?: number }>((counts, key) => {
-    const value = optionalCount(record, key, field);
+function canonicalModelRole(value: string | undefined): string | undefined {
+  return value === undefined ? undefined : (LEGACY_MODEL_ROLES[value] ?? value);
+}
+
+function optionalCounts(
+  record: JsonObject,
+  field: string,
+  protocol: typeof ACTION_TELEMETRY_PROTOCOL | typeof ACTION_TELEMETRY_PROTOCOL_V1
+): { [Key in ActionTelemetryOptionalCount]?: number } {
+  const keys: readonly [string, ActionTelemetryOptionalCount][] = [
+    ['modelCalls', 'modelCalls'],
+    ['toolCalls', 'toolCalls'],
+    ['childSpawnCount', 'childSpawnCount'],
+    ['childFailureCount', 'childFailureCount'],
+    ['compactionCount', 'compactionCount'],
+    protocol === ACTION_TELEMETRY_PROTOCOL_V1
+      ? ['contextTokens', 'contextTokenCount']
+      : ['contextTokenCount', 'contextTokenCount'],
+    ['outputTokens', 'outputTokens']
+  ];
+  return keys.reduce<{ [Key in ActionTelemetryOptionalCount]?: number }>((counts, [wireKey, key]) => {
+    const value = optionalCount(record, wireKey, field);
     return value === undefined ? counts : { ...counts, [key]: value };
   }, {});
 }
@@ -83,21 +125,90 @@ function parseActionAnomaly(value: JsonValue, field: string): ActionAnomaly {
   };
 }
 
-export function parseActionTelemetryRecord(raw: string, source: string): ActionTelemetryRecord {
-  const record = asObject(parseJson(raw, source), source);
-  assertExactKeys(record, RECORD_KEYS, source);
-  const protocol = asString(required(record, 'protocol', source), `${source}.protocol`);
-  if (protocol !== ACTION_TELEMETRY_PROTOCOL)
-    throw new BoundaryParseError('JSON', `${source}.protocol`, `expected ${ACTION_TELEMETRY_PROTOCOL}`);
-  const anomalies = optional(record, 'anomalies');
+function optionalAnomalies(record: JsonObject, source: string): Partial<Pick<ActionTelemetryRecord, 'anomalies'>> {
+  const value = optional(record, 'anomalies');
+  return value === undefined
+    ? {}
+    : {
+        anomalies: asArray(value, `${source}.anomalies`).map((entry, index) =>
+          parseActionAnomaly(entry, `${source}.anomalies[${index}]`)
+        )
+      };
+}
+
+// The classify verdict and its provenance travel together: a verdict with no source cannot be told
+// apart from a dispatched one, which is the whole distinction the pair exists to record.
+function optionalClassification(
+  record: JsonObject,
+  source: string
+): Partial<Pick<ActionTelemetryRecord, 'classifyVerdict' | 'classifySource'>> {
+  const classifyVerdict = optionalString(record, 'classifyVerdict', source);
+  const classifySource = optionalString(record, 'classifySource', source);
+  return {
+    ...(classifyVerdict === undefined ? {} : { classifyVerdict }),
+    ...(classifySource === undefined ? {} : { classifySource })
+  };
+}
+
+function optionalTelemetryFields(
+  record: JsonObject,
+  source: string,
+  protocol: typeof ACTION_TELEMETRY_PROTOCOL | typeof ACTION_TELEMETRY_PROTOCOL_V1
+): Partial<
+  Pick<
+    ActionTelemetryRecord,
+    | 'shadowClearReason'
+    | 'parentSessionId'
+    | 'diffFingerprint'
+    | 'modelClass'
+    | 'modelClassSource'
+    | 'resolvedModel'
+    | 'boundModel'
+    | 'effort'
+    | 'dispatchContextTokens'
+    | 'classifyVerdict'
+    | 'classifySource'
+    | 'anomalies'
+  >
+> {
   const shadowClearReason = optionalString(record, 'shadowClearReason', source);
   const parentSessionId = optionalString(record, 'parentSessionId', source);
   const diffFingerprint = optionalString(record, 'diffFingerprint', source);
-  const modelClass = optionalString(record, 'modelClass', source);
+  const modelClass = canonicalModelRole(optionalString(record, 'modelClass', source));
   const modelClassSource = optionalString(record, 'modelClassSource', source);
   const resolvedModel = optionalString(record, 'resolvedModel', source);
+  const boundModel = optionalString(record, 'boundModel', source);
+  const effort = optionalString(record, 'effort', source);
+  const dispatchContextTokens = optionalCount(record, 'dispatchContextTokens', source);
   return {
-    protocol: ACTION_TELEMETRY_PROTOCOL,
+    ...optionalClassification(record, source),
+    ...(shadowClearReason === undefined ? {} : { shadowClearReason }),
+    ...(parentSessionId === undefined ? {} : { parentSessionId }),
+    ...optionalCounts(record, source, protocol),
+    ...(diffFingerprint === undefined ? {} : { diffFingerprint }),
+    ...(modelClass === undefined ? {} : { modelClass }),
+    ...(modelClassSource === undefined ? {} : { modelClassSource }),
+    ...(resolvedModel === undefined ? {} : { resolvedModel }),
+    ...(boundModel === undefined ? {} : { boundModel }),
+    ...(effort === undefined ? {} : { effort }),
+    ...(dispatchContextTokens === undefined ? {} : { dispatchContextTokens }),
+    ...optionalAnomalies(record, source)
+  };
+}
+
+export function parseActionTelemetryRecord(raw: string, source: string): ActionTelemetryRecord {
+  const record = asObject(parseJson(raw, source), source);
+  const protocol = asString(required(record, 'protocol', source), `${source}.protocol`);
+  if (protocol !== ACTION_TELEMETRY_PROTOCOL && protocol !== ACTION_TELEMETRY_PROTOCOL_V1)
+    throw new BoundaryParseError(
+      'JSON',
+      `${source}.protocol`,
+      `expected ${ACTION_TELEMETRY_PROTOCOL_V1} or ${ACTION_TELEMETRY_PROTOCOL}`
+    );
+  assertExactKeys(record, protocol === ACTION_TELEMETRY_PROTOCOL_V1 ? V1_RECORD_KEYS : V2_RECORD_KEYS, source);
+  const optionalFields = optionalTelemetryFields(record, source, protocol);
+  return {
+    protocol,
     targetKey: asString(required(record, 'targetKey', source), `${source}.targetKey`),
     actionId: asString(required(record, 'actionId', source), `${source}.actionId`),
     semanticKey: asString(required(record, 'semanticKey', source), `${source}.semanticKey`),
@@ -117,27 +228,14 @@ export function parseActionTelemetryRecord(raw: string, source: string): ActionT
     outcomeReason: asString(required(record, 'outcomeReason', source), `${source}.outcomeReason`),
     retryCount: asCount(required(record, 'retryCount', source), `${source}.retryCount`),
     clearCount: asCount(required(record, 'clearCount', source), `${source}.clearCount`),
-    ...(shadowClearReason === undefined ? {} : { shadowClearReason }),
-    ...(parentSessionId === undefined ? {} : { parentSessionId }),
-    ...optionalCounts(record, source),
-    ...(diffFingerprint === undefined ? {} : { diffFingerprint }),
-    ...(modelClass === undefined ? {} : { modelClass }),
-    ...(modelClassSource === undefined ? {} : { modelClassSource }),
-    ...(resolvedModel === undefined ? {} : { resolvedModel }),
-    ...(anomalies === undefined
-      ? {}
-      : {
-          anomalies: asArray(anomalies, `${source}.anomalies`).map((entry, index) =>
-            parseActionAnomaly(entry, `${source}.anomalies[${index}]`)
-          )
-        })
+    ...optionalFields
   };
 }
 
-// One record per line, keys emitted in a fixed order so a re-render of a parsed record is
-// byte-identical to the line it came from.
+// One record per line, keys emitted in a fixed order. Legacy class values are rendered in their
+// canonical role spelling after the reader maps them.
 export function renderActionTelemetryRecord(record: ActionTelemetryRecord): string {
-  const ordered = RECORD_KEYS.flatMap((key): readonly (readonly [string, JsonValue])[] => {
+  const ordered = V2_RECORD_KEYS.flatMap((key): readonly (readonly [string, JsonValue])[] => {
     const value = record[key as keyof ActionTelemetryRecord];
     if (value === undefined) return [];
     return key === 'anomalies'

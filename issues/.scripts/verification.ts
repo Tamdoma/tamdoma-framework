@@ -1,19 +1,37 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from './child-process';
 import * as path from 'path';
 import { artifactTargetKey, normalizeRepoPath, readConfig, resolveControlRoot } from './lifecycle';
-import { contentDigest, nodeRecoveryEvidenceEffects, observeChangedFiles, diffFingerprint } from './task-recovery';
-import { reviseVerificationLedger, verificationEvidenceSummary } from './verification/verification-freshness';
-import type { FullSuiteRerunReason, VerificationRevision, VerificationTier } from './verification/verification-model';
+import { contentDigest, diffFingerprint, nodeRecoveryEvidenceEffects, observeBaseChangedFiles } from './task-recovery';
+import {
+  reviseVerificationLedger,
+  verificationEvidenceSummary,
+  verificationMergeGate
+} from './verification/verification-freshness';
+import type { VerificationMergeGate } from './verification/verification-freshness';
+import type {
+  FullSuiteRerunReason,
+  VerificationLedger,
+  VerificationRevision,
+  VerificationTier
+} from './verification/verification-model';
 import { FULL_SUITE_RERUN_REASONS, VERIFICATION_TIERS, verificationLedger } from './verification/verification-model';
-import { nodeVerificationRunnerEffects, runVerification } from './verification/verification-runner';
+import {
+  nodeVerificationRunnerEffects,
+  runVerification,
+  verificationReceiptLines
+} from './verification/verification-runner';
 import {
   clearVerificationLedger,
   readVerificationLedger,
   recordVerificationQualitySelfCheck,
+  registerStoredVerificationRequirement,
+  resetVerificationLedger,
+  retireStoredVerificationRequirement,
   verificationLedgerPath
 } from './verification/verification-store';
+import { directoryScaleCoveredPaths, verificationRequirements } from './verification/verification-requirements';
 
 // Stable capability contract. Chunk 18 wires the skills and the merge flow to this entry module
 // rather than deep-importing the domain.
@@ -27,6 +45,7 @@ export {
   VERIFICATION_LEDGER_PROTOCOL,
   VERIFICATION_OUTPUT_EXTENSION,
   VERIFICATION_STALE_REASONS,
+  VERIFICATION_REQUIREMENT_SOURCES,
   VERIFICATION_TIERS,
   assertVerificationCoverage,
   nextVerificationEntryId,
@@ -44,36 +63,66 @@ export type {
   VerificationFreshness,
   VerificationLedger,
   VerificationQualitySelfCheck,
+  VerificationRequirement,
+  VerificationRequirementSource,
   VerificationRevision,
   VerificationStaleReason,
   VerificationTier
 } from './verification/verification-model';
 export {
+  VERIFICATION_BOOKKEEPING_PATHS,
+  VERIFICATION_MEMO_RUN_REASONS,
   VERIFICATION_REPRODUCTION_REASONS,
-  assessFullSuiteRun,
   changedPathsSince,
+  fullSuiteRepeatGuard,
+  isVerificationBookkeepingPath,
   reviseVerificationLedger,
+  verificationCoverageHash,
   verificationCovers,
   verificationEvidenceSummary,
+  verificationMemoVerdict,
   verificationMergeGate,
-  verificationReproductionReason,
   verificationStaleReason
 } from './verification/verification-freshness';
 export type {
   FullSuiteGuardVerdict,
   VerificationEvidenceSummary,
+  VerificationMemoRunReason,
+  VerificationMemoVerdict,
   VerificationMergeGate,
-  VerificationReproductionMark,
+  VerificationObligation,
   VerificationReproductionReason,
   VerificationRevisionResult,
   VerificationStaleMark
 } from './verification/verification-freshness';
+export {
+  FULL_GATE_COMMAND,
+  FULL_GATE_CONTAINING_COMMANDS,
+  FULL_GATE_REQUIREMENT,
+  FULL_GATE_REQUIREMENT_ID,
+  VERIFICATION_RESET_VERB,
+  certificateFor,
+  containsFullGate,
+  directoryScaleCoveredPaths,
+  matchVerificationRequirement,
+  verificationRequirements
+} from './verification/verification-requirements';
+export type {
+  VerificationRequirementDraft,
+  VerificationRequirementMatch
+} from './verification/verification-requirements';
+export { VERIFICATION_AUDIT_PROTOCOL, appendVerificationAudit } from './verification/verification-audit';
+export type { VerificationAuditEvent, VerificationAuditLine } from './verification/verification-audit';
 export { parseVerificationLedger, renderVerificationLedger } from './verification/verification-codec';
 export {
   clearVerificationLedger,
   readVerificationLedger,
   recordVerificationEntry,
   recordVerificationQualitySelfCheck,
+  recordVerificationSkip,
+  registerStoredVerificationRequirement,
+  resetVerificationLedger,
+  retireStoredVerificationRequirement,
   reviseStoredVerificationLedger,
   verificationDirectory,
   verificationLedgerEntries,
@@ -86,18 +135,26 @@ export {
 export type {
   VerificationClearResult,
   VerificationEntryWrite,
-  VerificationLedgerWrite
+  VerificationLedgerWrite,
+  VerificationRequirementWrite,
+  VerificationResetResult
 } from './verification/verification-store';
-export { nodeVerificationRunnerEffects, runVerification } from './verification/verification-runner';
+export {
+  nodeVerificationRunnerEffects,
+  runVerification,
+  verificationReceiptLines
+} from './verification/verification-runner';
 export type {
   VerificationCommandOutcome,
+  VerificationRanResult,
   VerificationRunRequest,
   VerificationRunResult,
-  VerificationRunnerEffects
+  VerificationRunnerEffects,
+  VerificationSkippedResult
 } from './verification/verification-runner';
 
 const USAGE =
-  'Usage: verification.ts <status|entries|record|self-check|clear> <issue <slug>|series <series> <leaf>> [flags]';
+  'Usage: verification.ts <status|entries|require|record|reset|self-check|clear> <issue <slug>|series <series> <leaf>> [flags]';
 
 const FLAGS: readonly string[] = [
   '--worktree',
@@ -108,6 +165,8 @@ const FLAGS: readonly string[] = [
   '--covers',
   '--checklist',
   '--reason',
+  '--requirement',
+  '--retire',
   '--command-digest',
   '--payload-hash',
   '--plan-requirements-changed',
@@ -117,16 +176,28 @@ const FLAGS: readonly string[] = [
   '--finding'
 ];
 
+// `--fresh` is where the accept and merge gates decline memoization. The policy is theirs, not the
+// verb's: the verb can tell that a re-run would read identical bytes, and only a gate knows whether
+// it wants the command executed regardless.
+const VALUELESS_FLAGS: readonly string[] = ['--risk-critical', '--fresh'];
+
 type FlagValues = ReadonlyMap<string, readonly string[]>;
 
+// A valueless flag is its own presence, so the parser walks the tokens rather than assuming every
+// odd position is a value.
 export function parseVerificationFlags(args: readonly string[]): FlagValues {
-  return args.reduce<Map<string, readonly string[]>>((values, token, index) => {
-    if (index % 2 === 1) return values;
-    if (!FLAGS.includes(token)) throw new Error(`Unknown flag ${JSON.stringify(token)}\n${USAGE}`);
-    const value = args[index + 1];
+  const values = new Map<string, readonly string[]>();
+  let index = 0;
+  while (index < args.length) {
+    const token = args[index];
+    const valueless = VALUELESS_FLAGS.includes(token);
+    if (!valueless && !FLAGS.includes(token)) throw new Error(`Unknown flag ${JSON.stringify(token)}\n${USAGE}`);
+    const value = valueless ? 'true' : args[index + 1];
     if (value === undefined) throw new Error(`Flag ${token} requires a value`);
-    return values.set(token, [...(values.get(token) ?? []), value]);
-  }, new Map<string, readonly string[]>());
+    values.set(token, [...(values.get(token) ?? []), value]);
+    index += valueless ? 1 : 2;
+  }
+  return values;
 }
 
 function many(values: FlagValues, flag: string): readonly string[] {
@@ -161,7 +232,7 @@ export function parseVerificationTarget(args: readonly string[]): { targetKey: s
 }
 
 function controlRootFromCwd(): string {
-  const execRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  const execRoot = runExecFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
   return resolveControlRoot(execRoot, readConfig(execRoot));
 }
 
@@ -171,27 +242,100 @@ function readWorktreeBytes(worktreePath: string, relativePath: string): Buffer {
   return bytes;
 }
 
-// One git pass produces the whole revision: the changed-file inventory with per-file content hashes,
+// One revision observation produces the changed-file inventory with per-file content hashes,
 // the fingerprint over it, the plan hash, and the observed head. The four facts no worktree can
 // report — a changed verification requirement, a regenerated payload, a challenged entry, and the
 // current command definition — are stated by the caller.
-function observeRevision(values: FlagValues): VerificationRevision {
+interface RevisionObservationRequest {
+  controlRoot: string;
+  targetKey: string;
+  worktreePath: string;
+  planPath: string;
+  planRequirementsChanged: boolean;
+  environmentFingerprint: string;
+  payloadHash?: string;
+  commandDigests?: Readonly<Record<string, string>>;
+  coverageChallengedEntryIds?: readonly string[];
+}
+
+function observeRevision(request: RevisionObservationRequest): VerificationRevision {
+  const observedHead = nodeRecoveryEvidenceEffects.headCommit(request.worktreePath);
+  const changedFiles = observeBaseChangedFiles({
+    controlRoot: request.controlRoot,
+    worktreePath: request.worktreePath,
+    headCommit: observedHead
+  }).digests;
+  return {
+    observedHead,
+    diffFingerprint: diffFingerprint(changedFiles),
+    planHash: contentDigest(readWorktreeBytes(request.worktreePath, request.planPath)),
+    ...(request.payloadHash === undefined ? {} : { payloadHash: request.payloadHash }),
+    changedFiles,
+    planRequirementsChanged: request.planRequirementsChanged,
+    environmentFingerprint: request.environmentFingerprint,
+    ...(request.commandDigests === undefined ? {} : { commandDigests: request.commandDigests }),
+    ...(request.coverageChallengedEntryIds === undefined
+      ? {}
+      : { coverageChallengedEntryIds: request.coverageChallengedEntryIds })
+  };
+}
+
+function revisionObservationRequestFromFlags(
+  values: FlagValues,
+  controlRoot: string,
+  targetKey: string
+): RevisionObservationRequest {
   const worktreePath = required(values, '--worktree');
-  const changedFiles = observeChangedFiles({ worktreePath, effects: nodeRecoveryEvidenceEffects });
-  const payloadHash = once(values, '--payload-hash');
+  const planPath = required(values, '--plan');
   const command = once(values, '--command');
   const commandDigest = once(values, '--command-digest');
+  const payloadHash = once(values, '--payload-hash');
   return {
-    observedHead: nodeRecoveryEvidenceEffects.headCommit(worktreePath),
-    diffFingerprint: diffFingerprint(changedFiles),
-    planHash: contentDigest(readWorktreeBytes(worktreePath, required(values, '--plan'))),
-    ...(payloadHash === undefined ? {} : { payloadHash }),
-    changedFiles,
+    controlRoot,
+    targetKey,
+    worktreePath,
+    planPath,
     planRequirementsChanged: once(values, '--plan-requirements-changed') === 'true',
     environmentFingerprint: nodeVerificationRunnerEffects.environmentFingerprint(),
+    ...(payloadHash === undefined ? {} : { payloadHash }),
     ...(command === undefined || commandDigest === undefined ? {} : { commandDigests: { [command]: commandDigest } }),
     coverageChallengedEntryIds: many(values, '--challenge')
   };
+}
+
+function observeRevisionFromFlags(values: FlagValues, controlRoot: string, targetKey: string): VerificationRevision {
+  return observeRevision(revisionObservationRequestFromFlags(values, controlRoot, targetKey));
+}
+
+interface RevisionAwareVerificationEvidence {
+  revision: VerificationRevision;
+  ledger: VerificationLedger;
+  recorded: boolean;
+}
+
+function readRevisionAwareEvidence(request: RevisionObservationRequest): RevisionAwareVerificationEvidence {
+  const revision = observeRevision(request);
+  const stored = readVerificationLedger({ controlRoot: request.controlRoot, targetKey: request.targetKey });
+  const ledger =
+    stored === undefined
+      ? verificationLedger({ targetKey: request.targetKey, revision })
+      : reviseVerificationLedger({ ledger: stored, revision }).ledger;
+  return { revision, ledger, recorded: stored !== undefined };
+}
+
+export function readRevisionAwareMergeGate(request: {
+  controlRoot: string;
+  targetKey: string;
+  worktreePath: string;
+  planPath: string;
+}): VerificationMergeGate {
+  return verificationMergeGate(
+    readRevisionAwareEvidence({
+      ...request,
+      planRequirementsChanged: false,
+      environmentFingerprint: nodeVerificationRunnerEffects.environmentFingerprint()
+    }).ledger
+  );
 }
 
 function emit(payload: unknown): void {
@@ -214,20 +358,20 @@ function runStatus(args: readonly string[]): void {
   const { targetKey, rest } = parseVerificationTarget(args);
   const values = parseVerificationFlags(rest);
   const controlRoot = controlRootFromCwd();
-  const revision = observeRevision(values);
-  const stored = readVerificationLedger({ controlRoot, targetKey });
-  const ledger =
-    stored === undefined
-      ? verificationLedger({ targetKey, revision })
-      : reviseVerificationLedger({ ledger: stored, revision }).ledger;
+  const evidence = readRevisionAwareEvidence(revisionObservationRequestFromFlags(values, controlRoot, targetKey));
   emit({
     targetKey,
     ledgerPath: normalizeRepoPath(path.relative(controlRoot, verificationLedgerPath(controlRoot, targetKey))),
-    recorded: stored !== undefined,
-    observedFingerprint: revision.diffFingerprint,
-    ...verificationEvidenceSummary({ ledger, riskyPaths: riskyChangedPaths(controlRoot, revision) }),
-    entries: ledger.entries.map((entry) => ({
+    recorded: evidence.recorded,
+    observedFingerprint: evidence.revision.diffFingerprint,
+    requirements: verificationRequirements(evidence.ledger.requirements),
+    ...verificationEvidenceSummary({
+      ledger: evidence.ledger,
+      riskyPaths: riskyChangedPaths(controlRoot, evidence.revision)
+    }),
+    certificates: evidence.ledger.certificates.map((entry) => ({
       id: entry.id,
+      ...(entry.requirementId === undefined ? {} : { requirementId: entry.requirementId }),
       command: entry.command,
       tier: entry.tier,
       exitCode: entry.exitCode,
@@ -253,15 +397,66 @@ function reasonFrom(values: FlagValues): { rerunReason?: FullSuiteRerunReason } 
   return reason === undefined ? {} : { rerunReason: oneOf(reason, FULL_SUITE_RERUN_REASONS, '--reason') };
 }
 
+// One requirement registration. Idempotent on the command it names, so a plan pass that re-runs this
+// never opens a second obligation for the same run; `--retire <id>` is the only way one leaves the
+// set, and the retirement lands in the audit sidecar.
+function runRequire(args: readonly string[]): void {
+  const { targetKey, rest } = parseVerificationTarget(args);
+  const values = parseVerificationFlags(rest);
+  const controlRoot = controlRootFromCwd();
+  const revision = observeRevisionFromFlags(values, controlRoot, targetKey);
+  const retire = once(values, '--retire');
+  if (retire !== undefined) {
+    const retired = retireStoredVerificationRequirement({ controlRoot, targetKey, revision, requirementId: retire });
+    return emit({ outcome: 'retired', targetKey, requirement: retired.requirement });
+  }
+  const riskCritical = once(values, '--risk-critical') === 'true';
+  const coveredPaths = many(values, '--covers');
+  const registered = registerStoredVerificationRequirement({
+    controlRoot,
+    targetKey,
+    revision,
+    draft: {
+      command: required(values, '--command'),
+      cwd: required(values, '--worktree'),
+      // A registered requirement is what the plan asks for before the QA pass; the repository-wide
+      // gate is the implicit requirement and is never registered.
+      tier: 'affected',
+      source: riskCritical ? 'risk' : 'plan',
+      coveredPaths,
+      ...(riskCritical ? { riskCritical } : {})
+    }
+  });
+  // Flagged, not refused: a directory-scale coverage claim stales on any edit anywhere beneath it, so
+  // registering one turns `affected` back into `full` for this requirement. The plan author is the
+  // only one who can narrow it, so the flag rides the registration receipt they are already reading.
+  const directoryScale = directoryScaleCoveredPaths(coveredPaths);
+  emit({
+    outcome: 'registered',
+    targetKey,
+    requirement: registered.requirement,
+    ...(directoryScale.length === 0 ? {} : { directoryScaleCoveredPaths: directoryScale })
+  });
+}
+
+// The receipt, not the record. Success states what the run bought in one screen — the full output
+// already sits in the entry's `.log` artifact, cited by path — and failure states the tail a reader
+// has to see plus where the rest is. Nothing else is echoed: a suite's stdout riding into a model
+// turn is the cost this verb exists to stop paying.
+function receipt(lines: readonly string[]): void {
+  process.stdout.write(`${lines.join('\n')}\n`);
+}
+
 function runRecord(args: readonly string[]): void {
   const { targetKey, rest } = parseVerificationTarget(args);
   const values = parseVerificationFlags(rest);
   const commandDigest = once(values, '--command-digest');
+  const requirementId = once(values, '--requirement');
   const controlRoot = controlRootFromCwd();
   const result = runVerification({
     controlRoot,
     targetKey,
-    revision: observeRevision(values),
+    revision: observeRevisionFromFlags(values, controlRoot, targetKey),
     command: required(values, '--command'),
     cwd: required(values, '--worktree'),
     tier: tierFrom(values),
@@ -269,17 +464,31 @@ function runRecord(args: readonly string[]): void {
     checklistIds: many(values, '--checklist'),
     coveredPaths: many(values, '--covers'),
     ...(commandDigest === undefined ? {} : { commandDigest }),
+    ...(requirementId === undefined ? {} : { requirementId }),
     ...reasonFrom(values),
+    memoize: once(values, '--fresh') !== 'true',
     effects: nodeVerificationRunnerEffects
   });
-  emit({
-    outcome: 'recorded',
-    targetKey,
-    filePath: normalizeRepoPath(path.relative(controlRoot, result.filePath)),
-    guard: result.guard,
-    staled: result.staled,
-    entry: result.entry
-  });
+  receipt(verificationReceiptLines(result));
+  if (result.kind === 'ran' && result.outcome.exitCode !== 0) process.exitCode = 1;
+}
+
+// Archive and restart. It is the only verb an older-protocol store accepts, and it neither migrates
+// nor interprets what it archives.
+function runReset(args: readonly string[]): void {
+  const { targetKey, rest } = parseVerificationTarget(args);
+  if (rest.length !== 0) throw new Error(`reset takes a target only\n${USAGE}`);
+  const controlRoot = controlRootFromCwd();
+  const result = resetVerificationLedger({ controlRoot, targetKey });
+  emit(
+    result.outcome === 'absent'
+      ? result
+      : {
+          ...result,
+          filePath: normalizeRepoPath(path.relative(controlRoot, result.filePath)),
+          auditPath: normalizeRepoPath(path.relative(controlRoot, result.auditPath))
+        }
+  );
 }
 
 function runSelfCheck(args: readonly string[]): void {
@@ -287,10 +496,11 @@ function runSelfCheck(args: readonly string[]): void {
   const values = parseVerificationFlags(rest);
   const worktreePath = required(values, '--worktree');
   const standardPath = required(values, '--standard');
+  const controlRoot = controlRootFromCwd();
   const write = recordVerificationQualitySelfCheck({
-    controlRoot: controlRootFromCwd(),
+    controlRoot,
     targetKey,
-    revision: observeRevision(values),
+    revision: observeRevisionFromFlags(values, controlRoot, targetKey),
     qualitySelfCheck: {
       standardHash: contentDigest(readWorktreeBytes(worktreePath, standardPath)),
       measuredAt: new Date().toISOString(),
@@ -311,7 +521,9 @@ export function runVerificationCli(argv: readonly string[]): void {
   const [verb, ...args] = argv;
   if (verb === 'status') return runStatus(args);
   if (verb === 'entries') return runEntries(args);
+  if (verb === 'require') return runRequire(args);
   if (verb === 'record') return runRecord(args);
+  if (verb === 'reset') return runReset(args);
   if (verb === 'self-check') return runSelfCheck(args);
   if (verb === 'clear') return runClear(args);
   throw new Error(USAGE);

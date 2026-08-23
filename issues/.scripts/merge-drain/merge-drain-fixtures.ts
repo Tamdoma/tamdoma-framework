@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from '../child-process';
 import * as fs from 'fs';
 import * as path from 'path';
 import type { QueuedMergeTarget } from './merge-drain-model';
@@ -36,9 +36,10 @@ const FAKE_DRAIN_TEMPLATES = {
 function fakeReadFresh(state: FakeDrainState): MergeDrainEffects['readFresh'] {
   return (target) =>
     state.mergedTargets.has(target.identity)
-      ? { phase: null, runStatus: { kind: 'absent' }, worktree: null }
+      ? { phase: null, mergeHold: 'no', runStatus: { kind: 'absent' }, worktree: null }
       : {
           phase: 'D-merge',
+          mergeHold: 'no',
           runStatus: {
             kind: 'current',
             nextStep: 'merge.execute',
@@ -46,6 +47,17 @@ function fakeReadFresh(state: FakeDrainState): MergeDrainEffects['readFresh'] {
           },
           worktree: { name: target.worktreeName, path: target.worktreePath, branch: target.branch }
         };
+}
+
+function fakeTimeEffects(state: FakeDrainState, connector: FakeConnector): Pick<MergeDrainEffects, 'now' | 'sleep'> {
+  return {
+    now: () => state.nowMs,
+    sleep: (timeoutMs) => {
+      state.nowMs += timeoutMs;
+      connector.onSleep();
+      return Promise.resolve();
+    }
+  };
 }
 
 function createFakeDrainEffects(
@@ -59,12 +71,8 @@ function createFakeDrainEffects(
     controlRoot: root,
     templates: FAKE_DRAIN_TEMPLATES,
     connector,
-    now: () => state.nowMs,
-    sleep: (timeoutMs) => {
-      state.nowMs += timeoutMs;
-      connector.onSleep();
-      return Promise.resolve();
-    },
+    mergerLaunchArgs: () => ['--model', 'claude-opus-5[1m]', '--effort', 'medium'],
+    ...fakeTimeEffects(state, connector),
     mergeHeadPresent: () => false,
     captureBaseline: (target) => {
       state.fakeEvents.push(`baseline:${target.identity}`);
@@ -113,6 +121,17 @@ function createFakeDrainEffects(
             evidence: baseEvidence({ worktreePresent: false, branch: 'merged', issueRootPresent: false })
           }
         : { outcome: 'unproven', shape: 'partial', evidence: baseEvidence() },
+    mergerOwnership: () => Promise.resolve({ kind: 'owner', workspaceId: connector.workspaceId }),
+    reapTarget: (target) => {
+      state.fakeEvents.push(`reap:${target.identity}`);
+      return {
+        outcome: 'closed',
+        target:
+          target.kind === 'standalone'
+            ? { target: 'issue', slug: target.slug }
+            : { target: 'series', series: target.series, leaf: target.leaf }
+      };
+    },
     clearCommand: () => '/clear',
     narrate: () => undefined,
     warn: (warning) => state.warnings.push(warning)
@@ -185,11 +204,11 @@ export function runConsumedSeedRestorationSelfTest(root: string): void {
   const issueDirectory = path.join(repositoryRoot, 'issues', 'open', 'seeded');
   fs.mkdirSync(issueDirectory, { recursive: true });
   fs.writeFileSync(path.join(issueDirectory, 'state.yaml'), 'slug: seeded\nphase: D-merge\n');
-  execFileSync('git', ['init', '-b', 'main', repositoryRoot], { stdio: 'ignore' });
-  execFileSync('git', ['-C', repositoryRoot, 'config', 'user.email', 'fixture@example.com']);
-  execFileSync('git', ['-C', repositoryRoot, 'config', 'user.name', 'Fixture']);
-  execFileSync('git', ['-C', repositoryRoot, 'add', '.']);
-  execFileSync('git', ['-C', repositoryRoot, 'commit', '-m', 'seeded baseline'], { stdio: 'ignore' });
+  runExecFileSync('git', ['init', '-b', 'main', repositoryRoot], { stdio: 'ignore' });
+  runExecFileSync('git', ['-C', repositoryRoot, 'config', 'user.email', 'fixture@example.com']);
+  runExecFileSync('git', ['-C', repositoryRoot, 'config', 'user.name', 'Fixture']);
+  runExecFileSync('git', ['-C', repositoryRoot, 'add', '.']);
+  runExecFileSync('git', ['-C', repositoryRoot, 'commit', '-m', 'seeded baseline'], { stdio: 'ignore' });
   const seedPath = 'issues/open/seeded.md';
   fs.writeFileSync(path.join(repositoryRoot, seedPath), '# seeded\n');
   const entry = fixtureStandalone('seeded', 1_000);
@@ -197,8 +216,8 @@ export function runConsumedSeedRestorationSelfTest(root: string): void {
   const baseline = captureLaneBaseline(repositoryRoot, target);
   fs.rmSync(path.join(repositoryRoot, seedPath));
   fs.rmSync(issueDirectory, { recursive: true });
-  execFileSync('git', ['-C', repositoryRoot, 'add', '-A']);
-  execFileSync('git', ['-C', repositoryRoot, 'commit', '-m', 'merge consumed the target'], { stdio: 'ignore' });
+  runExecFileSync('git', ['-C', repositoryRoot, 'add', '-A']);
+  runExecFileSync('git', ['-C', repositoryRoot, 'commit', '-m', 'merge consumed the target'], { stdio: 'ignore' });
   const restoration = compareLaneRestoration(baseline, captureLaneBaseline(repositoryRoot, target));
   const successfulMerge = classifyPostcondition(
     target,
@@ -218,19 +237,19 @@ export function runVolatileRunStateRestorationSelfTest(root: string): void {
   fs.mkdirSync(runDirectory, { recursive: true });
   fs.writeFileSync(path.join(issueDirectory, 'state.yaml'), 'slug: volatile\nphase: D-merge\n');
   fs.writeFileSync(path.join(runDirectory, 'liveness.json'), '{"observedAt":"before"}\n');
-  execFileSync('git', ['init', '-b', 'main', repositoryRoot], { stdio: 'ignore' });
-  execFileSync('git', ['-C', repositoryRoot, 'config', 'user.email', 'fixture@example.com']);
-  execFileSync('git', ['-C', repositoryRoot, 'config', 'user.name', 'Fixture']);
-  execFileSync('git', ['-C', repositoryRoot, 'add', '.']);
-  execFileSync('git', ['-C', repositoryRoot, 'commit', '-m', 'volatile baseline'], { stdio: 'ignore' });
+  runExecFileSync('git', ['init', '-b', 'main', repositoryRoot], { stdio: 'ignore' });
+  runExecFileSync('git', ['-C', repositoryRoot, 'config', 'user.email', 'fixture@example.com']);
+  runExecFileSync('git', ['-C', repositoryRoot, 'config', 'user.name', 'Fixture']);
+  runExecFileSync('git', ['-C', repositoryRoot, 'add', '.']);
+  runExecFileSync('git', ['-C', repositoryRoot, 'commit', '-m', 'volatile baseline'], { stdio: 'ignore' });
   const entry = fixtureStandalone('volatile', 1_000);
   const baseline = captureLaneBaseline(repositoryRoot, entry.target);
   fs.writeFileSync(path.join(runDirectory, 'liveness.json'), '{"observedAt":"after"}\n');
   fs.mkdirSync(path.join(repositoryRoot, 'issues', 'run', 'session'), { recursive: true });
   fs.writeFileSync(path.join(repositoryRoot, 'issues', 'run', 'session', 'log.jsonl'), '{"event":"churn"}\n');
   fs.rmSync(issueDirectory, { recursive: true });
-  execFileSync('git', ['-C', repositoryRoot, 'add', '--', 'issues/open']);
-  execFileSync('git', ['-C', repositoryRoot, 'commit', '-m', 'merge consumed the target'], { stdio: 'ignore' });
+  runExecFileSync('git', ['-C', repositoryRoot, 'add', '--', 'issues/open']);
+  runExecFileSync('git', ['-C', repositoryRoot, 'commit', '-m', 'merge consumed the target'], { stdio: 'ignore' });
   const restoration = compareLaneRestoration(baseline, captureLaneBaseline(repositoryRoot, entry.target));
   const successfulMerge = classifyPostcondition(
     entry.target,
@@ -255,11 +274,11 @@ export async function runMarkerSeriesHoldSelfTest(root: string): Promise<void> {
   fs.writeFileSync(path.join(markerDirectory, '03p-marker.md'), '# Marker\n');
   fs.writeFileSync(path.join(markerDirectory, 'implementation', 'plan.md'), 'Status: Ready\n');
   fs.writeFileSync(path.join(markerDirectory, 'run-status.yaml'), 'next_step: merge.execute\n');
-  execFileSync('git', ['init', '-b', 'main', repositoryRoot], { stdio: 'ignore' });
-  execFileSync('git', ['-C', repositoryRoot, 'config', 'user.email', 'fixture@example.com']);
-  execFileSync('git', ['-C', repositoryRoot, 'config', 'user.name', 'Fixture']);
-  execFileSync('git', ['-C', repositoryRoot, 'add', '.']);
-  execFileSync('git', ['-C', repositoryRoot, 'commit', '-m', 'marker baseline'], { stdio: 'ignore' });
+  runExecFileSync('git', ['init', '-b', 'main', repositoryRoot], { stdio: 'ignore' });
+  runExecFileSync('git', ['-C', repositoryRoot, 'config', 'user.email', 'fixture@example.com']);
+  runExecFileSync('git', ['-C', repositoryRoot, 'config', 'user.name', 'Fixture']);
+  runExecFileSync('git', ['-C', repositoryRoot, 'add', '.']);
+  runExecFileSync('git', ['-C', repositoryRoot, 'commit', '-m', 'marker baseline'], { stdio: 'ignore' });
 
   const markerFixture = fixtureSeries('suite', 'marker', 0, 1_000);
   const marker = {

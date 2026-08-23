@@ -47,6 +47,7 @@ import {
   truncateCodePoints
 } from './lifecycle-boundary-codec';
 import type { NonCurrentRunStatusRead, TargetRef } from './lifecycle-boundary-model';
+import { parsePassBoundaryDiagnosticsRecord } from './pass-boundary-diagnostics';
 
 export function refuseNonCurrentStatus(statusRead: NonCurrentRunStatusRead, target: TargetRef): never {
   if (statusRead.verdict === 'malformed') {
@@ -80,6 +81,14 @@ export function targetArguments(target: TargetRef): readonly string[] {
 // be opened wants `targetRootRepoPath` instead.
 export function targetLabel(target: TargetRef): string {
   return target.target === 'issue' ? target.slug : `${target.series}/${target.leaf}`;
+}
+
+// The tab-label form of a target: create-pairs labels every tab with the bare slug (its slug
+// grammar rejects slashes), and `lifecycle.ts resolve` accepts exactly that bare form while
+// refusing the qualified one. Any lookup that joins a target against live tab labels compares
+// this, never targetLabel's qualified display form.
+export function pairTabLabel(target: TargetRef): string {
+  return target.target === 'issue' ? target.slug : target.leaf;
 }
 
 // The target's issue root: the directory holding its phase folders, `pair.yaml`, and its run status.
@@ -374,7 +383,7 @@ export function parseDecisionOutcomeDiagnosticsRecord(
     value,
     outcome === 'dispatch-started'
       ? [...commonKeys, 'actionId', 'slot', 'semanticKey', 'startEvidence']
-      : [...commonKeys, 'reason', 'classification'],
+      : [...commonKeys, 'reason', 'classification', 'reducerDecisionKind'],
     source
   );
   const common = {
@@ -414,7 +423,15 @@ export function parseDecisionOutcomeDiagnosticsRecord(
         ...common,
         outcome,
         reason: asString(required(value, 'reason', source), `${source}.reason`),
-        classification: asString(required(value, 'classification', source), `${source}.classification`)
+        classification: asString(required(value, 'classification', source), `${source}.classification`),
+        ...(optional(value, 'reducerDecisionKind') === undefined
+          ? {}
+          : {
+              reducerDecisionKind: asString(
+                required(value, 'reducerDecisionKind', source),
+                `${source}.reducerDecisionKind`
+              )
+            })
       };
 }
 
@@ -431,12 +448,14 @@ export function parseDiagnosticsRecord(raw: string, source: string): Diagnostics
       'handover-waiting',
       'handover-acknowledged',
       'handover-stalled',
-      'decision-outcome'
+      'decision-outcome',
+      'pass-boundary'
     ] as const,
     `${source}.kind`
   );
   if (parsedKind === 'pair-invariant') return parsePairInvariantDiagnosticsRecord(value, source);
   if (parsedKind === 'decision-outcome') return parseDecisionOutcomeDiagnosticsRecord(value, source);
+  if (parsedKind === 'pass-boundary') return parsePassBoundaryDiagnosticsRecord(value, source);
   return parsedKind === 'bench' || parsedKind === 'resume'
     ? parseBenchCoverageDiagnosticsRecord(value, source, parsedKind)
     : parseHandoverDiagnosticsRecord(value, source);

@@ -1,13 +1,27 @@
 import type { ActionObservation, TargetObservation } from './liveness-model';
+import { emptyTargetReconcileFacts } from './liveness-model';
 import { assert } from './liveness-policy';
 import {
   classifyWakeReason,
+  emptyInputWaitState,
+  dueStalenessEntries,
+  emptyStalenessState,
   emptyWakeObservableState,
+  ISSUE_MASTER_INPUT_WAITS_EXTENSION_KEY,
+  ISSUE_MASTER_INPUT_WAITS_PROTOCOL,
   ISSUE_MASTER_WAKE_OBSERVABLES_EXTENSION_KEY,
+  observeInputWaits,
   observeWakeObservables,
+  nextStalenessState,
+  parseInputWaitState,
+  parseStalenessState,
   parseWakeObservableState,
   wakeActionKey,
+  writeInputWaitState,
+  writeStalenessState,
+  withDeliveredStaleness,
   writeWakeObservableState,
+  type InputWaitState,
   type WakeObservableState
 } from './wake-observables';
 
@@ -35,8 +49,10 @@ function target(request: {
     authorizedActions: [],
     benchStateKeyFingerprint: null,
     containment: null,
+    inputWaitKeys: [],
     phase: request.phase ?? 'I-ready',
     quietReason: null,
+    reconcile: emptyTargetReconcileFacts(),
     targetFingerprint: 'tf',
     targetKey: request.targetKey ?? 'issue:alpha',
     targetPath: 'alpha'
@@ -97,6 +113,89 @@ function runCodecSelfTests(): void {
         [ISSUE_MASTER_WAKE_OBSERVABLES_EXTENSION_KEY]: {
           protocol: 'issue-master-wake-observables/v1',
           targets: [{ ...JSON.parse(JSON.stringify(observed.targets[0])), extra: true }]
+        }
+      }),
+    'unexpected key'
+  );
+}
+
+function runInputWaitCodecSelfTests(): void {
+  const waits: InputWaitState = {
+    protocol: ISSUE_MASTER_INPUT_WAITS_PROTOCOL,
+    current: ['b|repair_execute', 'a|check_review'],
+    delivered: ['b|implementation_execute']
+  };
+  const parsed = parseInputWaitState(writeInputWaitState({ other: { kept: true } }, waits));
+  assert(
+    parsed.current.join(',') === 'a|check_review,b|repair_execute' &&
+      parsed.delivered.join(',') === 'b|implementation_execute',
+    'expected stable sorted input-wait state'
+  );
+  assert(
+    JSON.stringify(parseInputWaitState({})) === JSON.stringify(emptyInputWaitState()),
+    'expected an absent input-wait namespace to parse as empty'
+  );
+  assert(
+    observeInputWaits([
+      { ...target({ targetKey: 'issue:beta' }), inputWaitKeys: ['b|implementation_execute'] },
+      { ...target({ targetKey: 'issue:alpha' }), inputWaitKeys: ['a|check_review', 'b|implementation_execute'] }
+    ]).join(',') ===
+      'issue:alpha|a|check_review,issue:alpha|b|implementation_execute,issue:beta|b|implementation_execute',
+    'expected a sorted target-qualified union of waits'
+  );
+  assertThrows(
+    () =>
+      parseInputWaitState({
+        [ISSUE_MASTER_INPUT_WAITS_EXTENSION_KEY]: {
+          protocol: ISSUE_MASTER_INPUT_WAITS_PROTOCOL,
+          current: [],
+          delivered: [],
+          extra: true
+        }
+      }),
+    'unexpected key'
+  );
+  assertThrows(
+    () =>
+      parseInputWaitState({
+        [ISSUE_MASTER_INPUT_WAITS_EXTENSION_KEY]: {
+          protocol: 'issue-master-input-waits/v2',
+          current: [],
+          delivered: []
+        }
+      }),
+    ISSUE_MASTER_INPUT_WAITS_PROTOCOL
+  );
+}
+
+function runStalenessSelfTests(): void {
+  const blocked = state([target({ actions: [action('implementation_execute', 'target-unsettled')] })]);
+  const first = nextStalenessState(emptyStalenessState(), blocked, '2026-08-01T00:00:00.000Z');
+  const carried = nextStalenessState(first, blocked, '2026-08-01T00:01:00.000Z');
+  assert(
+    carried.entries[0].first_observed_at === '2026-08-01T00:00:00.000Z' &&
+      dueStalenessEntries(carried, Date.parse('2026-08-01T00:02:00.000Z')).length === 1,
+    'expected a blocked key to retain its first observation and become due at 120 seconds'
+  );
+  const delivered = withDeliveredStaleness(carried, '2026-08-01T00:02:00.000Z');
+  assert(
+    dueStalenessEntries(delivered, Date.parse('2026-08-01T00:03:00.000Z')).length === 0,
+    'expected one delivery for an unchanged expiry'
+  );
+  const cleared = nextStalenessState(delivered, state([]), '2026-08-01T00:03:00.000Z');
+  const rearmed = nextStalenessState(cleared, blocked, '2026-08-01T00:04:00.000Z');
+  assert(
+    rearmed.entries[0].first_observed_at === '2026-08-01T00:04:00.000Z' && rearmed.entries[0].delivered_at === null,
+    'expected a cleared and re-blocked key to re-arm'
+  );
+  const parsed = parseStalenessState(writeStalenessState({}, rearmed));
+  assert(JSON.stringify(parsed) === JSON.stringify(rearmed), 'expected staleness codec round trip');
+  assertThrows(
+    () =>
+      parseStalenessState({
+        issue_master_staleness: {
+          protocol: 'issue-master-staleness/v1',
+          entries: [{ ...rearmed.entries[0], extra: true }]
         }
       }),
     'unexpected key'
@@ -166,6 +265,8 @@ function runPrioritySelfTest(): void {
 export function runWakeObservableSelfTests(): void {
   runDerivationSelfTests();
   runCodecSelfTests();
+  runInputWaitCodecSelfTests();
+  runStalenessSelfTests();
   runClassificationSelfTests();
   runPrioritySelfTest();
 }

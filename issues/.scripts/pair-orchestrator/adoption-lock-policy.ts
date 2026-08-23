@@ -4,6 +4,7 @@ import * as path from 'path';
 import { encodeSessionRegistrySegment } from '../lifecycle/path-segment-codec';
 import type { IssuePhase } from '../lifecycle';
 import { type MergeQueueSummary } from '../merge-drain';
+import type { AuthorizationScope } from './authorization-scope';
 import type { AgentStatus } from './command-boundaries';
 import {
   BoundaryParseError,
@@ -55,6 +56,12 @@ export function renderPairFile(pair: PairFile): string {
       : [
           `${slot}:`,
           `  runtime: ${yamlString(record.runtime)}`,
+          ...(record.launch_model === undefined || record.launch_effort === undefined
+            ? []
+            : [
+                `  launch_model: ${yamlString(record.launch_model)}`,
+                `  launch_effort: ${yamlString(record.launch_effort)}`
+              ]),
           ...('model' in record
             ? [
                 `  tab_id: ${yamlString(record.tab_id)}`,
@@ -275,6 +282,12 @@ export function sessionLockIdentity(
   };
 }
 
+function parsePairHostKind(value: JsonValue | undefined, source: string): LockOwner['pairHostKind'] {
+  return value === undefined || value === null
+    ? null
+    : assertOneOf(asString(value, `${source}.pairHostKind`), ['watch', 'wake'] as const, `${source}.pairHostKind`);
+}
+
 export function parseLockOwner(raw: string, source: string): LockOwner {
   const record = asObject(parseJson(raw, source), source);
   assertExactKeys(
@@ -287,6 +300,7 @@ export function parseLockOwner(raw: string, source: string): LockOwner {
       'workspaceId',
       'execRoot',
       'diagnosticsRunId',
+      'pairHostKind',
       'paneId',
       'ownership'
     ],
@@ -297,6 +311,7 @@ export function parseLockOwner(raw: string, source: string): LockOwner {
   const workspaceId = optional(record, 'workspaceId');
   const execRoot = optional(record, 'execRoot');
   const diagnosticsRunId = optional(record, 'diagnosticsRunId');
+  const pairHostKind = optional(record, 'pairHostKind');
   const paneId = optional(record, 'paneId');
   const ownership = optional(record, 'ownership');
   return {
@@ -310,6 +325,7 @@ export function parseLockOwner(raw: string, source: string): LockOwner {
       diagnosticsRunId === undefined || diagnosticsRunId === null
         ? null
         : asString(diagnosticsRunId, `${source}.diagnosticsRunId`),
+    pairHostKind: parsePairHostKind(pairHostKind, source),
     paneId: paneId === undefined ? null : asString(paneId, `${source}.paneId`),
     ownership: ownership === undefined ? { kind: 'legacy' } : parseLaunchOwnerBinding(ownership, `${source}.ownership`)
   };
@@ -388,8 +404,11 @@ export interface BlockCounterState {
 export type BlockCounterDecision =
   { kind: 'continue'; state: BlockCounterState } | { kind: 'stop'; state: BlockCounterState; reason: 'block-cap' };
 
-export function releaseBlockCounter(state: BlockCounterState): BlockCounterState {
-  return { seenIds: state.seenIds, count: 0, cap: state.cap };
+// A `once` release authorizes exactly the one action the granter ruled on, so the counter comes
+// back one short of its cap and the next unresolved block re-latches it. A wider scope resets to
+// zero, which is what "released until it expires or is revoked" means.
+export function releaseBlockCounter(state: BlockCounterState, scope: AuthorizationScope): BlockCounterState {
+  return { seenIds: state.seenIds, count: scope === 'once' ? Math.max(0, state.cap - 1) : 0, cap: state.cap };
 }
 
 export function reduceBlockCounter(state: BlockCounterState, blockIds: readonly string[]): BlockCounterDecision {
@@ -421,7 +440,7 @@ export function shouldNotifyGate(previous: string | undefined, next: string): bo
 export type PromptSurface =
   | { kind: 'empty-input' }
   | { kind: 'occupied-input'; body: string }
-  | { kind: 'non-input'; reason: 'unsettled-pane' | 'unrecognized-surface' };
+  | { kind: 'non-input'; reason: 'surface-read-failed' | 'unsettled-pane' | 'unrecognized-surface' };
 
 export type DeliveredPendingStart = Extract<DeliveryState, { kind: 'delivered-pending-start' }>;
 

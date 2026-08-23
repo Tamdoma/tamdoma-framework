@@ -1,19 +1,30 @@
 #!/usr/bin/env bun
+/* eslint-disable max-lines -- this aggregate self-test owns the scheduler packet coverage. */
 
 import * as path from 'path';
 import type { IssuesOrchestrator } from '../lifecycle';
 import type { DeliveredPendingStart, EndObservation, StartObservation } from './adoption-lock-policy';
-import type { AgentStatus, SessionSnapshot } from './command-boundaries';
-import type { HerdrConnector, OperationalState } from './connector-contract';
+import type { AgentStatus, CommandRequest, SessionSnapshot } from './command-boundaries';
+import { OrchestratorRefusalError } from './command-boundaries';
+import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
 import { observedEndFixture, startedDeliveryFixture, submittedPromptFixture } from './delivery-self-test-fixtures';
-import { BENCH_RETRY_COOLDOWN_MS } from './driver-model';
+import type { CommandResult } from './diagnostics-rendering';
+import {
+  BENCH_RETRY_COOLDOWN_MS,
+  RETRY_BACKOFF_MS,
+  SUPERVISION_DEADMAN_MS,
+  TRANSPORT_REPROBE_LIMIT
+} from './driver-model';
 import { watchHostSessionSnapshot } from './endpoint-self-test-fixtures';
-import { benchOnError } from './failure-recovery';
+import { benchOnError, errorBenchHolds } from './failure-recovery';
 import type { PairPane } from './pair-discovery';
-import type { StartedDelivery } from './postcondition-policy';
+import type { BenchRecord, StartedDelivery } from './postcondition-policy';
 import { retryableTransportError } from './prompt-surface-self-test';
 import { normalizedPromptHead } from './prompt-templates';
+import { createOperationalState } from './reconciliation-scheduler';
 import { statusFixture, templateConfig } from './self-test-fixtures';
+import { runSourceDrainCriticalWindowSelfTest, runWatchHostNoEventSelfTest } from './source-drain-self-test';
+import type { SupervisionTriggerSource } from './supervision-trigger-source';
 import { assert, createTestConnector } from './test-harness';
 import { createWatchHostSchedulerHarness, detachedOnAbort, watchWorkerFixtureOptions } from './watch-host-test-harness';
 import { runWatchHostWithConnector } from './watch-supervisor';
@@ -32,6 +43,19 @@ interface SchedulerExecutionResult {
   events: string[];
   fastSecondWhileSlowPending: boolean;
   slowDetached: boolean;
+}
+
+function isSupervisionReconcileRequest(request: CommandRequest): boolean {
+  const expectedArgs = [
+    path.join(request.cwd, 'issues', '.scripts', 'issue-master-liveness.ts'),
+    'reconcile-lanes',
+    '--continuous'
+  ];
+  return (
+    request.command === process.execPath &&
+    request.args.length === expectedArgs.length &&
+    request.args.every((argument, index) => argument === expectedArgs[index])
+  );
 }
 
 export async function runWatchHostSchedulerSelfTest(root: string): Promise<void> {
@@ -55,7 +79,218 @@ export async function runWatchHostSchedulerSelfTest(root: string): Promise<void>
   });
   const execution = await runSchedulerExecution(root, pauseFilePath, currentSnapshot, harness);
   assertSchedulerExecution(execution);
+  await runPairCountErrorBenchSelfTest(root, harness);
+  await runNonReprobeErrorBenchSelfTest(root, harness);
+  await runSupervisionProbeInvocationSelfTest(path.join(root, 'supervision-probe'));
+  await runSupervisionProbeDeadlineSelfTest(path.join(root, 'supervision-deadline'));
+  await runErrorBenchRetryDeadlineSelfTest(path.join(root, 'retry-deadline'));
+  const emptyRetryRoot = path.join(root, 'empty-retry');
+  await runUndiscoverableErrorBenchRetrySelfTest(
+    emptyRetryRoot,
+    'empty snapshot',
+    watchHostSessionSnapshot(emptyRetryRoot, [])
+  );
+  const agentlessRetryRoot = path.join(root, 'agentless-retry');
+  await runUndiscoverableErrorBenchRetrySelfTest(agentlessRetryRoot, 'agent-less snapshot', {
+    ...watchHostSessionSnapshot(agentlessRetryRoot, [
+      { tabId: 'undiscovered', label: 'undiscovered', leftPaneId: 'agentless-a', rightPaneId: 'agentless-b' }
+    ]),
+    agents: []
+  });
+  await runReleasedPairCountBenchDeadlineSelfTest(path.join(root, 'released-pair-count'));
+  await runWatchHostNoEventSelfTest(path.join(root, 'no-event'));
   await runLiveLoopRetryBudgetOwnershipSelfTest(path.join(root, 'retry-budget'));
+  await runSourceDrainCriticalWindowSelfTest();
+}
+
+interface SupervisionProbeInvocationCase {
+  root: string;
+  label: string;
+  paused: boolean;
+}
+
+async function runSupervisionProbeInvocationCase(request: SupervisionProbeInvocationCase): Promise<void> {
+  const pauseFilePath = path.join(request.root, 'pause.flag');
+  const harness = createWatchHostSchedulerHarness({
+    root: request.root,
+    pauseFilePath,
+    lifecycleStates: {}
+  });
+  if (request.paused) await harness.effects.createTextExclusive(pauseFilePath, '');
+  const probeRequests: CommandRequest[] = [];
+  const effects: HostEffects = {
+    ...harness.effects,
+    execute: (command: CommandRequest): Promise<CommandResult> => {
+      if (isSupervisionReconcileRequest(command)) probeRequests.push(command);
+      return harness.effects.execute(command);
+    }
+  };
+  const connector = createTestConnector({
+    snapshot: (): Promise<SessionSnapshot> => Promise.resolve(watchHostSessionSnapshot(request.root, [])),
+    notify: (): Promise<void> => Promise.resolve()
+  });
+  const outcome = await runWatchHostWithConnector(
+    watchWorkerFixtureOptions(request.root, pauseFilePath, true),
+    effects,
+    connector,
+    harness.operational
+  );
+  const expectedCalls = request.paused ? 0 : 1;
+  assert(outcome === 'completed', `expected ${request.label} invocation fixture to complete, got ${outcome}`);
+  assert(
+    probeRequests.length === expectedCalls,
+    `expected ${request.label} to invoke reconcile-lanes ${expectedCalls} time(s), got ${probeRequests.length}`
+  );
+}
+
+async function runSupervisionProbeInvocationSelfTest(root: string): Promise<void> {
+  await runSupervisionProbeInvocationCase({
+    root: path.join(root, 'unpaused'),
+    label: 'unpaused watch cycle',
+    paused: false
+  });
+  await runSupervisionProbeInvocationCase({
+    root: path.join(root, 'paused'),
+    label: 'paused watch cycle',
+    paused: true
+  });
+}
+
+interface SupervisionProbeDeadlineCase {
+  root: string;
+  label: string;
+  nowMs: number;
+  probeResult: CommandResult;
+  expectedDeadline: number;
+  advanceDuringProbeMs?: number;
+}
+
+async function runSupervisionProbeDeadlineCase(request: SupervisionProbeDeadlineCase): Promise<void> {
+  const pauseFilePath = path.join(request.root, 'pause.flag');
+  const harness = createWatchHostSchedulerHarness({
+    root: request.root,
+    pauseFilePath,
+    lifecycleStates: {}
+  });
+  let currentNowMs = request.nowMs;
+  let observedDeadline: number | undefined;
+  const source: SupervisionTriggerSource = {
+    close: (): void => undefined,
+    next: (deadline): Promise<{ kind: 'stop' }> => {
+      observedDeadline = deadline?.atMs;
+      harness.controls().quit();
+      return Promise.resolve({ kind: 'stop' });
+    },
+    push: (): void => undefined
+  };
+  const probeRequests: CommandRequest[] = [];
+  const effects: HostEffects = {
+    ...harness.effects,
+    openTriggerSource: (): SupervisionTriggerSource => source,
+    now: (): string => new Date(currentNowMs).toISOString(),
+    execute: (command: CommandRequest): Promise<CommandResult> => {
+      if (isSupervisionReconcileRequest(command)) {
+        probeRequests.push(command);
+        currentNowMs += request.advanceDuringProbeMs ?? 0;
+        return Promise.resolve(request.probeResult);
+      }
+      return harness.effects.execute(command);
+    }
+  };
+  const outcome = await runWatchHostWithConnector(
+    watchWorkerFixtureOptions(request.root, pauseFilePath, false),
+    effects,
+    createTestConnector({
+      snapshot: (): Promise<SessionSnapshot> => Promise.resolve(watchHostSessionSnapshot(request.root, [])),
+      notify: (): Promise<void> => Promise.resolve()
+    }),
+    harness.operational
+  );
+  assert(outcome === 'completed', `expected ${request.label} deadline fixture to complete, got ${outcome}`);
+  assert(probeRequests.length === 1, `expected ${request.label} to invoke reconcile-lanes once`);
+  assert(
+    observedDeadline === request.expectedDeadline,
+    `expected ${request.label} deadline ${request.expectedDeadline}, got ${String(observedDeadline)}`
+  );
+}
+
+async function runSupervisionProbeDeadlineSelfTest(root: string): Promise<void> {
+  const nowMs = Date.parse('2026-07-28T12:00:00.000Z');
+  await runSupervisionProbeDeadlineCase({
+    root: path.join(root, 'earlier'),
+    label: 'earlier lane deadline',
+    nowMs,
+    probeResult: {
+      exitStatus: 0,
+      stdout: `Supervision lanes: next-deadline-at ${new Date(nowMs + 60_000).toISOString()}\n`,
+      stderr: ''
+    },
+    expectedDeadline: nowMs + 60_000
+  });
+  await runSupervisionProbeDeadlineCase({
+    root: path.join(root, 'future-after-elapsed-sibling'),
+    label: 'future lane deadline after elapsed sibling',
+    nowMs,
+    probeResult: {
+      exitStatus: 0,
+      stdout: `Supervision lanes: next-deadline-at ${new Date(nowMs + 90_000).toISOString()}\n`,
+      stderr: ''
+    },
+    expectedDeadline: nowMs + 90_000
+  });
+  await runSupervisionProbeDeadlineCase({
+    root: path.join(root, 'expires-during-probe'),
+    label: 'lane deadline expiring during probe',
+    nowMs,
+    probeResult: {
+      exitStatus: 0,
+      stdout: `Supervision lanes: next-deadline-at ${new Date(nowMs + 60_000).toISOString()}\n`,
+      stderr: ''
+    },
+    advanceDuringProbeMs: 120_000,
+    expectedDeadline: nowMs + 120_000 + RETRY_BACKOFF_MS
+  });
+  const deadmanDeadline = nowMs + SUPERVISION_DEADMAN_MS;
+  await runSupervisionProbeDeadlineCase({
+    root: path.join(root, 'elapsed'),
+    label: 'elapsed lane deadline',
+    nowMs,
+    probeResult: {
+      exitStatus: 0,
+      stdout: `Supervision lanes: next-deadline-at ${new Date(nowMs - 60_000).toISOString()}\n`,
+      stderr: ''
+    },
+    expectedDeadline: deadmanDeadline
+  });
+  await runSupervisionProbeDeadlineCase({
+    root: path.join(root, 'none'),
+    label: 'none lane deadline',
+    nowMs,
+    probeResult: {
+      exitStatus: 0,
+      stdout: 'Supervision lanes: next-deadline-at none\n',
+      stderr: ''
+    },
+    expectedDeadline: deadmanDeadline
+  });
+  await runSupervisionProbeDeadlineCase({
+    root: path.join(root, 'nonzero'),
+    label: 'non-zero lane probe',
+    nowMs,
+    probeResult: { exitStatus: 1, stdout: '', stderr: 'probe failed' },
+    expectedDeadline: deadmanDeadline
+  });
+  await runSupervisionProbeDeadlineCase({
+    root: path.join(root, 'unparseable'),
+    label: 'unparseable lane deadline',
+    nowMs,
+    probeResult: {
+      exitStatus: 0,
+      stdout: 'Supervision lanes: next-deadline-at not-a-date\n',
+      stderr: ''
+    },
+    expectedDeadline: deadmanDeadline
+  });
 }
 
 async function runSchedulerExecution(
@@ -151,44 +386,34 @@ function assertSchedulerExecution(execution: SchedulerExecutionResult): void {
 
 interface RetryBudgetCoordination {
   currentTime: number;
-  hostSleepRelease: (() => void) | undefined;
-  retrySleepRelease: (() => void) | undefined;
-  failInitialAttempt: (() => void) | undefined;
+  directBenchChecked: boolean;
   attempts: number;
 }
 
+// The trigger-based host invokes this once per trigger wait (and on any settle-path wait), so
+// the script is sequential: pass through until the live loop's bench lands, verify the unspent
+// retry once, then advance past the cooldown so the next cycle authorizes the retry.
 function createRetryBudgetSleep(
   state: RetryBudgetCoordination,
   operational: () => OperationalState,
   benchOuterError: () => Promise<'stop'>
 ): () => Promise<void> {
-  return (): Promise<void> =>
-    new Promise((resolve, reject) => {
-      const record = operational().benched.get('tab-1');
-      if (record === undefined) {
-        state.hostSleepRelease = resolve;
-        state.failInitialAttempt?.();
-        return;
-      }
-      if (state.retrySleepRelease === undefined) {
-        void benchOuterError().then(() => {
-          const directBench = operational().benched.get('tab-1');
-          assert(
-            directBench?.kind === 'error' && directBench.retryable && directBench.retries === 0,
-            'expected benchOnError to construct a direct unspent retryable error bench'
-          );
-          state.currentTime += BENCH_RETRY_COOLDOWN_MS;
-          state.retrySleepRelease = resolve;
-          state.hostSleepRelease?.();
-        }, reject);
-        return;
-      }
-      assert(
-        record.kind === 'error' && record.retries === 0,
-        'expected host discovery to leave the live pair loop error retry unspent'
-      );
-      state.retrySleepRelease();
-    });
+  return async (): Promise<void> => {
+    const record = operational().benched.get('tab-1');
+    if (record === undefined || state.directBenchChecked) return;
+    state.directBenchChecked = true;
+    assert(
+      record.retryable && record.retries === 0,
+      'expected host discovery to leave the live pair loop retry unspent'
+    );
+    await benchOuterError();
+    const directBench = operational().benched.get('tab-1');
+    assert(
+      directBench?.kind === 'error' && directBench.retryable && directBench.retries === 0,
+      'expected benchOnError to construct a direct unspent retryable error bench'
+    );
+    state.currentTime += BENCH_RETRY_COOLDOWN_MS;
+  };
 }
 
 function createRetryBudgetConnector(request: {
@@ -204,14 +429,7 @@ function createRetryBudgetConnector(request: {
       const head = normalizedPromptHead(text);
       if (head === '/clear' || head === '/new') return Promise.resolve(submittedPromptFixture(pane, text));
       state.attempts += 1;
-      if (state.attempts === 1) {
-        return new Promise((_resolve, reject) => {
-          state.failInitialAttempt = (): void => {
-            reject(retryableTransportError(pane.paneId, 1));
-          };
-          if (state.hostSleepRelease !== undefined) state.failInitialAttempt();
-        });
-      }
+      if (state.attempts === 1) return Promise.reject(retryableTransportError(pane.paneId, 1));
       // The loop spends the retry inside errorBenchHolds and the iteration's resume then consumes
       // the released record before redispatching. The head is pinned, so a second attempt can only
       // be reached through that spend — a host-side spend instead trips the sleep-branch assertion.
@@ -239,9 +457,7 @@ async function runLiveLoopRetryBudgetOwnershipSelfTest(root: string): Promise<vo
   ]);
   const state: RetryBudgetCoordination = {
     currentTime: Date.parse('2026-07-28T12:00:00.000Z'),
-    hostSleepRelease: undefined,
-    retrySleepRelease: undefined,
-    failInitialAttempt: undefined,
+    directBenchChecked: false,
     attempts: 0
   };
   const harness = createWatchHostSchedulerHarness({
@@ -272,6 +488,355 @@ async function runLiveLoopRetryBudgetOwnershipSelfTest(root: string): Promise<vo
   );
   assert(outcome === 'completed', `expected retry ownership fixture to stop via quit, got ${outcome}`);
   assert(state.attempts === 2, `expected one initial failure and one authorized retry attempt, got ${state.attempts}`);
+}
+
+async function runPairCountErrorBenchSelfTest(
+  root: string,
+  harness: ReturnType<typeof createWatchHostSchedulerHarness>
+): Promise<void> {
+  let nowMs = 0;
+  const effects = { ...harness.effects, now: (): string => new Date(nowMs).toISOString() };
+  const operational = createOperationalState();
+  const connector = createTestConnector({ notify: (): Promise<void> => Promise.resolve() });
+  const bench = (agentCount: number): Promise<'stop'> =>
+    benchOnError(
+      'tab-pair-count',
+      'pair-count',
+      new OrchestratorRefusalError(
+        'pair-count',
+        `Expected exactly two agents in tab tab-pair-count, got ${agentCount}`
+      ),
+      root,
+      connector,
+      effects,
+      operational
+    );
+
+  await bench(1);
+  assert(
+    operational.benched.get('tab-pair-count')?.retryable === true &&
+      operational.benched.get('tab-pair-count')?.reprobe === true,
+    'expected a pair-count bench to be retryable and re-probing'
+  );
+  nowMs = BENCH_RETRY_COOLDOWN_MS - 1;
+  assert(
+    await errorBenchHolds('tab-pair-count', root, effects, operational),
+    'expected a pair-count bench to hold before cooldown'
+  );
+  for (let retry = 1; retry <= TRANSPORT_REPROBE_LIMIT; retry += 1) {
+    nowMs = retry * BENCH_RETRY_COOLDOWN_MS;
+    assert(
+      !(await errorBenchHolds('tab-pair-count', root, effects, operational)) &&
+        operational.benched.get('tab-pair-count')?.retries === retry,
+      `expected pair-count re-probe ${retry}/${TRANSPORT_REPROBE_LIMIT} to release once per cooldown`
+    );
+    await bench(retry % 2);
+    assert(
+      await errorBenchHolds('tab-pair-count', root, effects, operational),
+      'expected a re-benched alternating pair-count refusal to hold'
+    );
+    assert(
+      operational.benched.get('tab-pair-count')?.retries === retry,
+      'expected alternating pair-count messages to preserve the retry budget'
+    );
+  }
+  assert(
+    operational.benched.get('tab-pair-count')?.retryTerminal === 'retry-exhausted',
+    'expected the sixth pair-count evaluation to hold with retry exhaustion recorded'
+  );
+}
+
+async function runNonReprobeErrorBenchSelfTest(
+  root: string,
+  harness: ReturnType<typeof createWatchHostSchedulerHarness>
+): Promise<void> {
+  let nowMs = 0;
+  const effects = { ...harness.effects, now: (): string => new Date(nowMs).toISOString() };
+  const operational = createOperationalState();
+  const connector = createTestConnector({ notify: (): Promise<void> => Promise.resolve() });
+  const refusal = new OrchestratorRefusalError(
+    'pair-evidence-absent',
+    'Expected exactly one registry-visible claude pane for declared slot a, got 0'
+  );
+  await benchOnError('tab-evidence', 'pair-evidence', refusal, root, connector, effects, operational);
+  assert(
+    operational.benched.get('tab-evidence')?.retryable === true &&
+      operational.benched.get('tab-evidence')?.reprobe === undefined,
+    'expected pair-evidence-absent to keep the non-reprobe retry budget'
+  );
+  nowMs = BENCH_RETRY_COOLDOWN_MS - 1;
+  assert(
+    await errorBenchHolds('tab-evidence', root, effects, operational),
+    'expected a non-reprobe retryable error bench to hold before cooldown'
+  );
+  nowMs = BENCH_RETRY_COOLDOWN_MS;
+  assert(
+    !(await errorBenchHolds('tab-evidence', root, effects, operational)) &&
+      operational.benched.get('tab-evidence')?.retries === 1,
+    'expected a non-reprobe retryable error bench to release once'
+  );
+  assert(
+    (await errorBenchHolds('tab-evidence', root, effects, operational)) &&
+      operational.benched.get('tab-evidence')?.retries === 1 &&
+      operational.benched.get('tab-evidence')?.retryTerminal === undefined,
+    'expected a non-reprobe retryable error bench to hold after its single retry'
+  );
+}
+
+function singleAgentWatchHostSnapshot(root: string, tabId: string): SessionSnapshot {
+  const snapshot = watchHostSessionSnapshot(root, [
+    { tabId, label: tabId, leftPaneId: `${tabId}-a`, rightPaneId: `${tabId}-b` }
+  ]);
+  return { ...snapshot, agents: snapshot.agents.slice(0, 1) };
+}
+
+interface ErrorBenchRetryDeadlineCase {
+  root: string;
+  label: string;
+  nowMs: number;
+  benched: ReadonlyMap<string, BenchRecord>;
+  snapshot: SessionSnapshot;
+  expectedDeadline: number;
+  paused?: boolean;
+}
+
+async function runErrorBenchRetryDeadlineCase(request: ErrorBenchRetryDeadlineCase): Promise<void> {
+  const pauseFilePath = path.join(request.root, 'pause.flag');
+  const harness = createWatchHostSchedulerHarness({ root: request.root, pauseFilePath, lifecycleStates: {} });
+  harness.operational.benched = new Map(request.benched);
+  let observedDeadline: number | undefined;
+  const source: SupervisionTriggerSource = {
+    close: (): void => undefined,
+    next: (deadline): Promise<{ kind: 'stop' }> => {
+      observedDeadline = deadline?.atMs;
+      harness.controls().quit();
+      return Promise.resolve({ kind: 'stop' });
+    },
+    push: (): void => undefined
+  };
+  const effects = {
+    ...harness.effects,
+    now: (): string => new Date(request.nowMs).toISOString(),
+    openTriggerSource: (): SupervisionTriggerSource => source,
+    ...(request.paused
+      ? {
+          fileExists: async (filePath: string): Promise<boolean> =>
+            filePath === pauseFilePath || (await harness.effects.fileExists(filePath))
+        }
+      : {})
+  };
+  const connector = createTestConnector({
+    notify: (): Promise<void> => Promise.resolve(),
+    snapshot: (): Promise<SessionSnapshot> => Promise.resolve(request.snapshot)
+  });
+  const outcome = await runWatchHostWithConnector(
+    watchWorkerFixtureOptions(request.root, pauseFilePath, false),
+    effects,
+    connector,
+    harness.operational
+  );
+  assert(outcome === 'completed', `expected ${request.label} deadline fixture to complete, got ${outcome}`);
+  assert(
+    observedDeadline === request.expectedDeadline,
+    `expected ${request.label} deadline ${request.expectedDeadline}, got ${String(observedDeadline)}`
+  );
+}
+
+async function runErrorBenchRetryDeadlineSelfTest(root: string): Promise<void> {
+  const nowMs = Date.parse('2026-08-12T00:00:00.000Z');
+  const unspentBenchedAt = nowMs - 60_000;
+  const baseRecord: BenchRecord = {
+    key: 'error|transport',
+    recordReason: 'command-transport',
+    resume: { kind: 'pair-context', value: 'error|transport' },
+    kind: 'error',
+    headAtBench: 'a'.repeat(40),
+    retryable: true,
+    benchedAt: unspentBenchedAt,
+    retries: 0
+  };
+  await runErrorBenchRetryDeadlineCase({
+    root,
+    label: 'unspent retryable error bench',
+    nowMs,
+    benched: new Map([['unspent', baseRecord]]),
+    snapshot: singleAgentWatchHostSnapshot(root, 'unspent'),
+    expectedDeadline: unspentBenchedAt + BENCH_RETRY_COOLDOWN_MS
+  });
+  await runErrorBenchRetryDeadlineCase({
+    root: path.join(root, 'none'),
+    label: 'no error benches',
+    nowMs,
+    benched: new Map(),
+    snapshot: watchHostSessionSnapshot(root, []),
+    expectedDeadline: nowMs + SUPERVISION_DEADMAN_MS
+  });
+  await runErrorBenchRetryDeadlineCase({
+    root: path.join(root, 'empty-snapshot'),
+    label: 'error bench retained through an empty snapshot',
+    nowMs,
+    benched: new Map([['absent', baseRecord]]),
+    snapshot: watchHostSessionSnapshot(root, []),
+    expectedDeadline: unspentBenchedAt + BENCH_RETRY_COOLDOWN_MS
+  });
+  await runErrorBenchRetryDeadlineCase({
+    root: path.join(root, 'spent-or-terminal'),
+    label: 'spent or terminalized error benches',
+    nowMs,
+    benched: new Map([
+      ['spent', { ...baseRecord, retries: 1 }],
+      ['terminalized', { ...baseRecord, retryTerminal: 'retry-exhausted' }]
+    ]),
+    snapshot: watchHostSessionSnapshot(root, []),
+    expectedDeadline: nowMs + SUPERVISION_DEADMAN_MS
+  });
+  await runErrorBenchRetryDeadlineCase({
+    root: path.join(root, 'disappeared'),
+    label: 'disappeared error bench',
+    nowMs,
+    benched: new Map([['disappeared', baseRecord]]),
+    snapshot: {
+      ...watchHostSessionSnapshot(root, [
+        { tabId: 'gone', label: 'gone', leftPaneId: 'gone-a', rightPaneId: 'gone-b' }
+      ]),
+      agents: []
+    },
+    expectedDeadline: nowMs + SUPERVISION_DEADMAN_MS
+  });
+  await runErrorBenchRetryDeadlineCase({
+    root: path.join(root, 'paused'),
+    label: 'paused retryable error bench',
+    nowMs,
+    benched: new Map([['paused', baseRecord]]),
+    snapshot: singleAgentWatchHostSnapshot(root, 'paused'),
+    expectedDeadline: nowMs + SUPERVISION_DEADMAN_MS,
+    paused: true
+  });
+}
+
+async function runUndiscoverableErrorBenchRetrySelfTest(
+  root: string,
+  label: string,
+  snapshot: SessionSnapshot
+): Promise<void> {
+  const startMs = Date.parse('2026-08-12T00:00:00.000Z');
+  let nowMs = startMs;
+  const pauseFilePath = path.join(root, 'pause.flag');
+  const harness = createWatchHostSchedulerHarness({ root, pauseFilePath, lifecycleStates: {} });
+  harness.operational.benched.set('undiscovered', {
+    key: 'error|pair-count',
+    recordReason: 'pair-count',
+    resume: { kind: 'pair-context', value: 'error|pair-count' },
+    kind: 'error',
+    headAtBench: 'a'.repeat(40),
+    retryable: true,
+    reprobe: true,
+    benchedAt: startMs - BENCH_RETRY_COOLDOWN_MS,
+    retries: 0
+  });
+  const deadlines: number[] = [];
+  const source: SupervisionTriggerSource = {
+    close: (): void => undefined,
+    next: (deadline): Promise<{ kind: 'pane-status' } | { kind: 'stop' }> => {
+      deadlines.push(deadline?.atMs ?? Number.NaN);
+      if (deadlines.length === TRANSPORT_REPROBE_LIMIT + 1) {
+        harness.controls().quit();
+        return Promise.resolve({ kind: 'stop' });
+      }
+      nowMs = deadline?.atMs ?? nowMs;
+      return Promise.resolve({ kind: 'pane-status' });
+    },
+    push: (): void => undefined
+  };
+  const outcome = await runWatchHostWithConnector(
+    watchWorkerFixtureOptions(root, pauseFilePath, false),
+    {
+      ...harness.effects,
+      now: (): string => new Date(nowMs).toISOString(),
+      openTriggerSource: (): SupervisionTriggerSource => source
+    },
+    createTestConnector({
+      notify: (): Promise<void> => Promise.resolve(),
+      snapshot: (): Promise<SessionSnapshot> => Promise.resolve(snapshot)
+    }),
+    harness.operational
+  );
+  const cooldownDeadlines = deadlines.slice(0, TRANSPORT_REPROBE_LIMIT - 1);
+  const firstDeadman = startMs + (TRANSPORT_REPROBE_LIMIT - 1) * BENCH_RETRY_COOLDOWN_MS + SUPERVISION_DEADMAN_MS;
+  assert(outcome === 'completed', `expected ${label} retry fixture to complete, got ${outcome}`);
+  assert(
+    cooldownDeadlines.every((deadline, index) => deadline === startMs + (index + 1) * BENCH_RETRY_COOLDOWN_MS) &&
+      deadlines[TRANSPORT_REPROBE_LIMIT - 1] === firstDeadman &&
+      deadlines[TRANSPORT_REPROBE_LIMIT] === firstDeadman + SUPERVISION_DEADMAN_MS,
+    `expected ${label} retries to advance from cooldowns to deadman waits, got ${deadlines.join('|')}`
+  );
+  const record = harness.operational.benched.get('undiscovered');
+  assert(
+    record?.retries === TRANSPORT_REPROBE_LIMIT && record.retryTerminal === 'retry-exhausted',
+    `expected ${label} retry budget to terminalize after ${TRANSPORT_REPROBE_LIMIT} probes`
+  );
+}
+
+async function runReleasedPairCountBenchDeadlineSelfTest(root: string): Promise<void> {
+  const pauseFilePath = path.join(root, 'pause.flag');
+  const nowMs = Date.parse('2026-08-12T00:00:00.000Z');
+  const snapshot = watchHostSessionSnapshot(root, [
+    { tabId: 'tab-1', label: 'sample', leftPaneId: 'pane-a', rightPaneId: 'pane-b' }
+  ]);
+  const harness = createWatchHostSchedulerHarness({
+    root,
+    pauseFilePath,
+    lifecycleStates: { sample: [{ phase: 'I-ready', status: statusFixture('implementation.execute') }] }
+  });
+  harness.operational.benched.set('tab-1', {
+    key: 'error|pair-count',
+    recordReason: 'pair-count',
+    resume: { kind: 'pair-context', value: 'error|pair-count' },
+    kind: 'error',
+    headAtBench: 'a'.repeat(40),
+    retryable: true,
+    reprobe: true,
+    benchedAt: nowMs - BENCH_RETRY_COOLDOWN_MS,
+    retries: 0
+  });
+  const deadlines: number[] = [];
+  const source: SupervisionTriggerSource = {
+    close: (): void => undefined,
+    next: (deadline): Promise<{ kind: 'pane-status' } | { kind: 'stop' }> => {
+      deadlines.push(deadline?.atMs ?? Number.NaN);
+      if (deadlines.length === 1) return Promise.resolve({ kind: 'pane-status' });
+      harness.controls().quit();
+      return Promise.resolve({ kind: 'stop' });
+    },
+    push: (): void => undefined
+  };
+  const connector = createTestConnector({
+    snapshot: (): Promise<SessionSnapshot> => Promise.resolve(snapshot),
+    waitForSettled: (): Promise<AgentStatus> => Promise.resolve('idle'),
+    submitPrompt: (pane: PairPane, text: string): Promise<DeliveredPendingStart> =>
+      Promise.resolve(submittedPromptFixture(pane, text)),
+    observeStart: (pending: DeliveredPendingStart): Promise<StartObservation> =>
+      Promise.resolve({ kind: 'started', started: startedDeliveryFixture(pending) }),
+    observeEnd: (started: StartedDelivery, signal?: AbortSignal): Promise<EndObservation> =>
+      detachedOnAbort(started, signal),
+    notify: (): Promise<void> => Promise.resolve()
+  });
+  const outcome = await runWatchHostWithConnector(
+    watchWorkerFixtureOptions(root, pauseFilePath, false),
+    {
+      ...harness.effects,
+      now: (): string => new Date(nowMs).toISOString(),
+      openTriggerSource: (): SupervisionTriggerSource => source
+    },
+    connector,
+    harness.operational
+  );
+  assert(outcome === 'completed', `expected released pair-count deadline fixture to complete, got ${outcome}`);
+  assert(
+    deadlines.length === 2 && deadlines.every((deadline) => deadline === nowMs + SUPERVISION_DEADMAN_MS),
+    `expected a released pair-count bench with a live loop to restore deadman deadlines, got ${deadlines.join('|')}`
+  );
+  assert(harness.operational.benched.get('tab-1') === undefined, 'expected the resolved error bench to be cleared');
 }
 
 export async function runWatchHostRemovalRetirementSelfTest(root: string): Promise<void> {

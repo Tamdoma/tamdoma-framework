@@ -26,7 +26,7 @@ async function resolveTargets(
     slugs.map(async (slug) => {
       const result = await effects.execute({
         command: process.execPath,
-        args: [lifecyclePath, 'resolve', slug],
+        args: [lifecyclePath, 'resolve-bootstrap', slug],
         cwd: controlRoot,
         timeoutMs: TIMEOUT_MS
       });
@@ -47,7 +47,7 @@ async function requestFor(slugs: readonly string[], effects: HostEffects): Promi
     launcherPath: path.join(controlRoot, config.scripts_dir, 'launch-agent.ts'),
     lifecyclePath,
     bunPath: process.execPath,
-    slots: requiredSlots(config.orchestrator?.slots),
+    slots: requiredSlots(config.orchestrator),
     targets: await resolveTargets(effects, controlRoot, lifecyclePath, slugs)
   };
 }

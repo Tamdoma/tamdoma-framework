@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from '../../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -13,7 +13,7 @@ import type { RunStatusCurrentToken } from '../run-status-transitions';
 import { execGit } from '../run-status-blocks';
 
 export function execGitText(root: string, args: string[], env: NodeJS.ProcessEnv = process.env): string {
-  return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', env }).trim();
+  return runExecFileSync('git', ['-C', root, ...args], { encoding: 'utf8', env }).trim();
 }
 
 export function writeFixtureFile(root: string, repoPath: string, content: string): void {
@@ -63,27 +63,60 @@ export const fixtureConfigYaml = [
   '    - issues/config.yaml',
   'orchestrator:',
   '  enabled: true',
+  '  drill:',
+  '    enabled: false',
+  '    window: 20',
+  '    floor: 0.8',
+  '  house_rules:',
+  '    pre-existing-quality-failure: record-debt-and-proceed',
   '  rebuttal_rounds: auto',
   '  gates:',
   '    park_after_scaffold: operator',
-  '    planning_synth: operator',
+  '    planning_synth: auto',
   '    implementation_synth: auto',
   '    merge: operator-release',
   '  prompts:',
+  '    seed_import: "{skill} {target_path} slot {slot}"',
   '    planning_position: "{skill} {phase_folder}"',
   '  grammar:',
   '    claude:',
   '      invocation: "/{skill}"',
   '      clear_command: "/clear"',
+  '      model_command: "/model {model}"',
+  '      effort_command: "/effort {effort}"',
+  '      model_flag: "--model"',
+  '      effort_flag: "--effort"',
   '    pi:',
   '      invocation: "skill:{skill}"',
   '      clear_command: "/clear"',
+  '      model_command: "/model {model}"',
+  '      effort_command: "/effort {effort}"',
+  '      model_flag: "--model"',
+  '      effort_flag: "--thinking"',
   '  slots:',
   '    a:',
   '      runtime: claude',
-  '      model: "claude-opus-5[1m]"',
   '    b:',
   '      runtime: pi',
+  '  model_roles:',
+  '    claude:',
+  '      judge:',
+  '        model: "claude-opus-5[1m]"',
+  '      consultant:',
+  '        model: "claude-opus-5[1m]"',
+  '        effort: medium',
+  '      implementer:',
+  '        model: "claude-opus-5[1m]"',
+  '    pi:',
+  '      judge:',
+  '        model: openai-codex/gpt-5.6-sol',
+  '        effort: high',
+  '      consultant:',
+  '        model: openai-codex/gpt-5.6-sol',
+  '        effort: medium',
+  '      implementer:',
+  '        model: openai-codex/gpt-5.6-luna',
+  '        effort: max',
   '  issue_master_context_threshold: 150000',
   '  checkpoint_context_threshold:',
   '    claude: 120000',
@@ -92,6 +125,13 @@ export const fixtureConfigYaml = [
   '    pi: 150000',
   '  context_policy: per-phase',
   '  c_fix_loop_cap: 3',
+  '  board_push:',
+  '    threshold: 6',
+  '    age_floor_minutes: 45',
+  '    phase_weight: 3',
+  '    next_step_weight: 2',
+  '    slot_weight: 1',
+  '    queue_weight: 1',
   ''
 ].join('\n');
 
@@ -124,7 +164,7 @@ export function createFixtureRepo(): { root: string; config: IssuesConfig; creat
   writeFixtureFile(root, 'issues/open/series/02-folder/02p-folder/planning/plan.md', '# Folder\n');
   writeFixtureFile(root, 'issues/open/series/03-marker/03p-marker.md', '# Marker\n');
   writeFixtureFile(root, 'issues/open/series/03-marker/pair.yaml', 'malformed: pair record is lifecycle-opaque\n');
-  execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  runExecFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
   fs.appendFileSync(
     path.join(root, '.git', 'config'),
     '[user]\n\tname = Fixture\n\temail = fixture@example.com\n',
@@ -154,6 +194,17 @@ export function createFixtureRepoFactory(): FixtureRepoFactory {
     fs.cpSync(template.root, root, { recursive: true });
     return { root, config: template.config, created: template.created };
   };
+}
+
+// One template per process, cloned per case. Building a fixture runs three Git subprocesses and was
+// measured at 227.9 ms against 40.2 ms for a clone plus 243 ms once for the template, and lifecycle.ts
+// runs every suite that calls this in a single process. A self-test whose subject is repository
+// construction calls createFixtureRepo directly instead, so it keeps exercising the thing it claims.
+let sharedFixtureFactory: FixtureRepoFactory | undefined;
+
+export function clonedFixtureRepo(): FixtureRepo {
+  sharedFixtureFactory ??= createFixtureRepoFactory();
+  return sharedFixtureFactory();
 }
 
 export function assertThrows(callback: () => void, expectedMessage: string): void {

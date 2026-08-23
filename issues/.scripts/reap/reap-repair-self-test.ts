@@ -1,164 +1,23 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from '../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import {
-  executeCandidates,
-  mergedSeriesLeaves,
-  recordedCandidates,
-  targetArtifactEvidence,
-  type HerdrIdentitySnapshot
-} from '../reap';
-import {
-  ARTIFACT_REGISTRY_PROTOCOL,
-  agentLocationIdentity,
-  artifactIdentity,
-  artifactTargetKey,
-  readConfig,
-  type ArtifactRecord,
-  type ArtifactRegistryDocument,
-  type ArtifactTarget
-} from '../lifecycle';
+import { executeCandidates, mergedSeriesLeaves, recordedCandidates, targetArtifactEvidence } from '../reap';
+import { artifactIdentity, readConfig, type ArtifactRecord, type ArtifactTarget } from '../lifecycle';
 import { protectedShellWorktrees } from './reap-classifier';
 import { ReapBoundaryError } from './reap-effects';
+import {
+  assert,
+  assertExecuteVeto,
+  candidate,
+  herdrSnapshot,
+  registryDocument,
+  runExecutionRepairSelfTests
+} from './reap-execution-self-test';
 import type { ReapCandidate } from './reap-model';
 import { ReapObservationError, renderReapReport, throwReapObservationError } from './reap-report';
-
-function assert(condition: boolean, message: string): asserts condition {
-  if (!condition) throw new Error(message);
-}
-
-function candidate(
-  classification: ReapCandidate['classification'],
-  target: ArtifactTarget,
-  artifact: ArtifactRecord
-): ReapCandidate {
-  return { classification, target, artifact, reason: 'fixture' };
-}
-
-function herdrSnapshot(request: {
-  tabs?: Array<[string, { workspaceId: string; label: string }]>;
-  agents?: Array<[string, { workspaceId: string; tabId: string; paneId: string; status: string }]>;
-  workingTabIds?: string[];
-}): HerdrIdentitySnapshot {
-  const agents = request.agents ?? [];
-  return {
-    readable: true,
-    tabs: new Map(request.tabs ?? []),
-    panes: new Map(),
-    agents: new Map(
-      agents.map(([runtimeKind, agent]) => [
-        agentLocationIdentity(agent.workspaceId, agent.tabId, agent.paneId),
-        { ...agent, runtimeKind }
-      ])
-    ),
-    workingTabIds: new Set(request.workingTabIds ?? []),
-    inconclusiveTabIds: new Set(agents.flatMap(([, agent]) => (agent.status === 'unknown' ? [agent.tabId] : [])))
-  };
-}
-
-function registryDocument(
-  target: ArtifactTarget,
-  artifacts: ArtifactRecord[],
-  terminalProof?: ArtifactRegistryDocument['terminalProof']
-): ArtifactRegistryDocument {
-  return {
-    protocol: ARTIFACT_REGISTRY_PROTOCOL,
-    target,
-    targetKey: artifactTargetKey(target),
-    artifacts,
-    ...(terminalProof === undefined ? {} : { terminalProof })
-  };
-}
-
-function assertExecuteVeto(candidates: ReapCandidate[], label: string): void {
-  const events: string[] = [];
-  executeCandidates({
-    candidates,
-    worktrees: new Set(),
-    execute: true,
-    effects: {
-      removeWorktree: () => events.push('remove-worktree'),
-      closeTab: () => events.push('close-tab'),
-      readHerdr: () => {
-        throw new Error(`unexpected fresh Herdr read for ${label}`);
-      },
-      retire: () => events.push('retire'),
-      clearRunStore: () => events.push('clear-run-store')
-    }
-  });
-  assert(events.length === 0, `expected ${label} to perform no execute effects, got ${JSON.stringify(events)}`);
-}
-
-function runExecutionRepairSelfTests(): void {
-  const target: ArtifactTarget = { target: 'issue', slug: 'sample' };
-  const candidates = [
-    candidate('RECORDED-AND-PROVEN', target, { kind: 'worktree', path: 'observed/path', branch: 'branch' }),
-    candidate('RECORDED-AND-PROVEN', target, { kind: 'tab', workspaceId: 'workspace', tabId: 'tab-1' }),
-    candidate('RECORDED-AND-PROVEN', target, { kind: 'tab', workspaceId: 'workspace', tabId: 'tab-2' })
-  ];
-  const absentEvents: string[] = [];
-  executeCandidates({
-    candidates: candidates.slice(0, 2),
-    worktrees: new Set(),
-    execute: true,
-    effects: {
-      removeWorktree: () => absentEvents.push('remove'),
-      closeTab: () => absentEvents.push('close'),
-      readHerdr: () => herdrSnapshot({}),
-      retire: (item) => absentEvents.push(`retire:${artifactIdentity(item.artifact)}`),
-      clearRunStore: () => absentEvents.push('clear-run-store')
-    }
-  });
-  assert(
-    absentEvents.at(-2) === 'remove' && absentEvents.at(-1) === 'retire:worktree',
-    'expected absence before worktree removal'
-  );
-  const sequentialEvents: string[] = [];
-  try {
-    executeCandidates({
-      candidates,
-      worktrees: new Set(),
-      execute: true,
-      effects: {
-        removeWorktree: () => sequentialEvents.push('remove'),
-        closeTab: (item) => {
-          if (item.artifact.kind !== 'tab') throw new Error('expected tab fixture');
-          sequentialEvents.push(`close:${item.artifact.tabId}`);
-          if (item.artifact.tabId === 'tab-2') throw new Error('second close failed');
-        },
-        readHerdr: () => herdrSnapshot({ tabs: [['tab-2', { workspaceId: 'workspace', label: 'sample' }]] }),
-        retire: (item) => sequentialEvents.push(`retire:${artifactIdentity(item.artifact)}`),
-        clearRunStore: () => sequentialEvents.push('clear-run-store')
-      }
-    });
-  } catch (error) {
-    assert(error instanceof Error && error.message === 'second close failed', 'expected second close failure');
-  }
-  assert(
-    sequentialEvents.join() === 'close:tab-1,retire:tab:tab-1,close:tab-2',
-    'expected each tab close to be verified and retired before the next close'
-  );
-  const concurrentEvents: string[] = [];
-  executeCandidates({
-    candidates: candidates.slice(1),
-    worktrees: new Set(),
-    execute: true,
-    effects: {
-      removeWorktree: () => concurrentEvents.push('remove'),
-      closeTab: (item) => concurrentEvents.push(`close:${artifactIdentity(item.artifact)}`),
-      readHerdr: () => herdrSnapshot({}),
-      retire: (item) => concurrentEvents.push(`retire:${artifactIdentity(item.artifact)}`),
-      clearRunStore: () => concurrentEvents.push('clear-run-store')
-    }
-  });
-  assert(
-    concurrentEvents.join() === 'close:tab:tab-1,retire:tab:tab-1,retire:tab:tab-2',
-    'expected a later tab proven absent by the fresh read to skip its stale close action'
-  );
-}
 
 function runReportReconciliationProtectionSelfTest(): void {
   const target: ArtifactTarget = { target: 'issue', slug: 'sample' };
@@ -291,12 +150,12 @@ function runTargetProtectionSelfTests(): void {
 
 function writeMergedSeriesState(root: string, seriesRoot: string): void {
   fs.writeFileSync(path.join(root, 'proof.txt'), 'proof\n');
-  execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
-  execFileSync('git', ['config', 'user.name', 'Fixture'], { cwd: root });
-  execFileSync('git', ['config', 'user.email', 'fixture@example.com'], { cwd: root });
-  execFileSync('git', ['add', 'proof.txt'], { cwd: root });
-  execFileSync('git', ['commit', '-m', 'proof'], { cwd: root, stdio: 'ignore' });
-  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  runExecFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  runExecFileSync('git', ['config', 'user.name', 'Fixture'], { cwd: root });
+  runExecFileSync('git', ['config', 'user.email', 'fixture@example.com'], { cwd: root });
+  runExecFileSync('git', ['add', 'proof.txt'], { cwd: root });
+  runExecFileSync('git', ['commit', '-m', 'proof'], { cwd: root, stdio: 'ignore' });
+  const commit = runExecFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
   fs.writeFileSync(
     path.join(seriesRoot, 'state.yaml'),
     `series: suite\ncreated: '2026-08-04T00:00:00Z'\nleaves:\n  leaf:\n    phase: D-merge\n    created: '2026-08-04T00:00:00Z'\n    merge_candidate:\n      status: recorded\n      commit: ${commit}\n`

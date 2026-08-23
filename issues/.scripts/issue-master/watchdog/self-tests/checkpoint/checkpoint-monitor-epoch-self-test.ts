@@ -123,8 +123,8 @@ async function assertStaleSuccessorRetires(
 ): Promise<void> {
   const result = await context.runCase({
     checkpointState: fixture.checkpointState,
-    freshNextStep: 'fidelity.audit',
-    initialNextStep: 'fidelity.audit',
+    freshNextStep: 'unified.synthesize',
+    initialNextStep: 'unified.synthesize',
     monitorEpochState: fixture.epochState,
     records: context.successorRecords,
     snapshot: checkpointSnapshotRaw(context.root, { sessionId: 'session-a3' }),
@@ -150,8 +150,8 @@ async function assertLiveSuccessorStillDispatches(
 ): Promise<void> {
   const result = await context.runCase({
     checkpointState: fixture.checkpointState,
-    freshNextStep: 'fidelity.audit',
-    initialNextStep: 'fidelity.audit',
+    freshNextStep: 'unified.synthesize',
+    initialNextStep: 'unified.synthesize',
     monitorEpochState: fixture.epochState,
     records: context.successorRecords,
     snapshot: checkpointSnapshotRaw(context.root, { sessionId: 'session-a2' }),
@@ -170,7 +170,7 @@ async function assertEpochAdvancesOncePerAcknowledgedClear(
   const bindingKey = slotBindingKey(targetKey(context.targetRef), 'a');
   const submitted = await context.runCase({
     checkpointState: fixture.clearRequestedState,
-    initialNextStep: 'fidelity.audit',
+    initialNextStep: 'unified.synthesize',
     records: context.successorRecords,
     snapshot: checkpointSnapshotRaw(context.root, {}),
     transcript: usageTranscript(150)
@@ -180,8 +180,8 @@ async function assertEpochAdvancesOncePerAcknowledgedClear(
     'expected an unacknowledged clear submission to open no epoch'
   );
   const acknowledged = await context.runCase({
-    freshNextStep: 'fidelity.audit',
-    initialNextStep: 'fidelity.audit',
+    freshNextStep: 'unified.synthesize',
+    initialNextStep: 'unified.synthesize',
     records: context.successorRecords,
     snapshot: checkpointSnapshotRaw(context.root, {}),
     transcript: usageTranscript(150)

@@ -9,17 +9,17 @@ import { benchOnError, benchPairInvariant, errorBenchHolds } from './failure-rec
 import type { PairIterationResult, ReconciliationOptions } from './iteration-context';
 import { combinePairIterationResults } from './iteration-context';
 import { targetKey } from './lifecycle-boundary-codec';
-import { adoptPair, autoHoldReason, notifyAutoHold } from './pair-adoption';
+import { adoptPair, autoHoldReason, notifyAutoHold, readAdoptionRequirements } from './pair-adoption';
 import { discoverPairOutcomes } from './pair-discovery';
 import { runPairIteration } from './pair-iteration';
 import type { AdoptedPair } from './postcondition-policy';
-import type { TemplateValidation } from './reducer-policy';
+import { resolveBootstrapTarget } from './session-lock';
+import { bootstrapBenchHolds, releaseBootstrapBench, runBootstrapDelivery } from './bootstrap-delivery';
 
 type AutomaticPairOutcome = ReturnType<typeof discoverPairOutcomes>[number];
 
 export interface AutomaticAdoptionRequest {
   config: IssuesOrchestrator;
-  validation: TemplateValidation;
   options: ReconciliationOptions;
   connector: HerdrConnector;
   effects: HostEffects;
@@ -89,7 +89,6 @@ async function runAdoptedPair(adopted: AdoptedPair, request: AutomaticAdoptionRe
     return await runPairIteration(
       adopted,
       request.config,
-      request.validation,
       request.options,
       request.connector,
       request.effects,
@@ -123,6 +122,38 @@ async function reconcileAutomaticOutcome(
   }
   if (outcome.kind === 'refusal') {
     return benchAutomaticError(request, outcome.tabId, outcome.label, outcome.error);
+  }
+  try {
+    const identity = await resolveBootstrapTarget(request.options.execRoot, outcome.pair.label, request.effects);
+    if (identity.kind === 'seed-only') {
+      await readAdoptionRequirements(outcome.pair, request.config, request.effects);
+      const provisional = { kind: 'provisional' as const, pair: outcome.pair, seedPath: identity.seedPath };
+      if (
+        await bootstrapBenchHolds({
+          provisional,
+          execRoot: request.options.execRoot,
+          effects: request.effects,
+          operational: request.operational
+        })
+      )
+        return 'idle';
+      return runBootstrapDelivery({
+        provisional,
+        config: request.config,
+        execRoot: request.options.execRoot,
+        connector: request.connector,
+        effects: request.effects,
+        operational: request.operational
+      });
+    }
+    await releaseBootstrapBench({
+      pair: outcome.pair,
+      effects: request.effects,
+      operational: request.operational
+    });
+  } catch (error) {
+    if (!(error instanceof OrchestratorRefusalError || error instanceof CommandExecutionError)) throw error;
+    return benchAutomaticError(request, outcome.pair.tabId, outcome.pair.label, error);
   }
   const adopted = await adoptAutomaticPair(outcome, request);
   return typeof adopted === 'string' ? adopted : runAdoptedPair(adopted, request);

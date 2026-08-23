@@ -6,13 +6,17 @@ import type {
   ResolvedRunStatusBlockEvent,
   RunStatusBlockEvent,
   RunStatusBlockRoute,
+  RunStatusBlockVocabulary,
   RunStatusBlockedLedger,
   RunStatusToken
 } from '../lifecycle-model';
 import {
   RUN_STATUS_BLOCK_RECOVERY_STEPS,
-  RUN_STATUS_BLOCK_ROUTE_KINDS,
-  RUN_STATUS_BLOCK_SOURCE_STEPS
+  RUN_STATUS_BLOCK_SOURCE_STEPS,
+  RUN_STATUS_BLOCK_VOCABULARY_PRE_V6,
+  RUN_STATUS_BLOCK_VOCABULARY_V6,
+  RUN_STATUS_BLOCK_VOCABULARY_V7,
+  RUN_STATUS_BLOCK_VOCABULARY_V8
 } from '../lifecycle-model';
 import type {
   JsonYamlValue,
@@ -24,12 +28,16 @@ import type {
   RunStatusV3Records,
   RunStatusV4Records,
   RunStatusV5Records,
+  RunStatusV6Records,
+  RunStatusV7Records,
+  RunStatusV8Records,
   VersionedRunStatus
 } from '../run-status-model';
 import type { YamlMap, YamlNode } from '../run-status-protocol';
 import {
   RUN_STATUS_PRE_V4_RECORD_KEYS,
   RUN_STATUS_PRE_V5_RECORD_KEYS,
+  RUN_STATUS_PRE_V6_RECORD_KEYS,
   RUN_STATUS_RECORD_KEYS,
   RUN_STATUS_SLOTS,
   legalRunStatusSuccessors
@@ -41,7 +49,6 @@ import {
   runStatusAsMap,
   runStatusBlockClosedString,
   runStatusBlockId,
-  runStatusBlockResolutionAction,
   runStatusBlockRouteTarget,
   runStatusBlockSourceStep,
   runStatusBlockText,
@@ -79,7 +86,14 @@ export function reduceRunStatusBlockLedger(
       onError(field, 'Resolved block event cannot resolve the same block twice', event.block_id);
     }
     unresolvedById.delete(event.block_id);
-    if (event.resolution_action !== 'resume-source') {
+    // Only the two plan amendments open a recovery fence. `resume-source`, the W4 house-rule debt,
+    // and the cleared environmental preflight close where they opened, so none of them invalidates a
+    // record or holds a successor.
+    if (
+      event.resolution_action !== 'resume-source' &&
+      event.resolution_action !== 'house-rule-debt' &&
+      event.resolution_action !== 'environmental-preflight-cleared'
+    ) {
       latestAmendmentRecovery = { opened, resolved: event };
     }
   }
@@ -93,22 +107,37 @@ export function reduceRunStatusBlockLedger(
 }
 
 export function parseRunStatusBlockRouteForJudge(
-  value: YamlNode,
-  field: string,
-  runStatusFilePath: string,
-  context: RunStatusJudgeContext
+  ...[value, field, vocabulary, runStatusFilePath, context]: [
+    YamlNode,
+    string,
+    RunStatusBlockVocabulary,
+    string,
+    RunStatusJudgeContext
+  ]
 ): RunStatusBlockRoute {
   const record = runStatusAsMap(value, field, runStatusFilePath, context);
   const kind = runStatusBlockClosedString(
     record.kind,
     `${field}.kind`,
-    RUN_STATUS_BLOCK_ROUTE_KINDS,
+    vocabulary.routeKinds,
     runStatusFilePath,
     context
   );
   if (kind === 'operator-decision') {
     assertRunStatusExactKeys(record, ['kind', 'necessity'], field, runStatusFilePath, context);
     return { kind, necessity: runStatusBlockText(record.necessity, `${field}.necessity`, runStatusFilePath, context) };
+  }
+  if (kind === 'pre-existing-quality-failure') {
+    assertRunStatusExactKeys(record, ['kind'], field, runStatusFilePath, context);
+    return { kind };
+  }
+  if (kind === 'environmental') {
+    assertRunStatusExactKeys(record, ['kind', 'wall', 'failing_check'], field, runStatusFilePath, context);
+    return {
+      kind,
+      wall: runStatusBlockText(record.wall, `${field}.wall`, runStatusFilePath, context),
+      failing_check: runStatusBlockText(record.failing_check, `${field}.failing_check`, runStatusFilePath, context)
+    };
   }
   assertRunStatusExactKeys(record, ['kind', 'route_target'], field, runStatusFilePath, context);
   return {
@@ -118,10 +147,13 @@ export function parseRunStatusBlockRouteForJudge(
 }
 
 export function parseOpenedRunStatusBlockEventForJudge(
-  value: YamlNode,
-  field: string,
-  runStatusFilePath: string,
-  context: RunStatusJudgeContext
+  ...[value, field, vocabulary, runStatusFilePath, context]: [
+    YamlNode,
+    string,
+    RunStatusBlockVocabulary,
+    string,
+    RunStatusJudgeContext
+  ]
 ): OpenedRunStatusBlockEvent {
   const record = runStatusAsMap(value, field, runStatusFilePath, context);
   assertRunStatusExactKeys(
@@ -139,15 +171,18 @@ export function parseOpenedRunStatusBlockEventForJudge(
     recorded_at: runStatusBlockTimestamp(record.recorded_at, `${field}.recorded_at`, runStatusFilePath, context),
     blocking_clause: runStatusBlockText(record.blocking_clause, `${field}.blocking_clause`, runStatusFilePath, context),
     evidence: runStatusBlockText(record.evidence, `${field}.evidence`, runStatusFilePath, context),
-    route: parseRunStatusBlockRouteForJudge(record.route, `${field}.route`, runStatusFilePath, context)
+    route: parseRunStatusBlockRouteForJudge(record.route, `${field}.route`, vocabulary, runStatusFilePath, context)
   };
 }
 
 export function parseResolvedRunStatusBlockEventForJudge(
-  value: YamlNode,
-  field: string,
-  runStatusFilePath: string,
-  context: RunStatusJudgeContext
+  ...[value, field, vocabulary, runStatusFilePath, context]: [
+    YamlNode,
+    string,
+    RunStatusBlockVocabulary,
+    string,
+    RunStatusJudgeContext
+  ]
 ): ResolvedRunStatusBlockEvent {
   const record = runStatusAsMap(value, field, runStatusFilePath, context);
   assertRunStatusExactKeys(
@@ -162,9 +197,10 @@ export function parseResolvedRunStatusBlockEventForJudge(
     block_id: runStatusBlockId(record.block_id, `${field}.block_id`, runStatusFilePath, context),
     slot: runStatusClosedString(record.slot, `${field}.slot`, RUN_STATUS_SLOTS, runStatusFilePath, context),
     recorded_at: runStatusBlockTimestamp(record.recorded_at, `${field}.recorded_at`, runStatusFilePath, context),
-    resolution_action: runStatusBlockResolutionAction(
+    resolution_action: runStatusBlockClosedString(
       record.resolution_action,
       `${field}.resolution_action`,
+      vocabulary.resolutionActions,
       runStatusFilePath,
       context
     ),
@@ -179,10 +215,13 @@ export function parseResolvedRunStatusBlockEventForJudge(
 }
 
 export function parseRunStatusBlockedLedgerForJudge(
-  value: YamlNode,
-  field: string,
-  runStatusFilePath: string,
-  context: RunStatusJudgeContext
+  ...[value, field, vocabulary, runStatusFilePath, context]: [
+    YamlNode,
+    string,
+    RunStatusBlockVocabulary,
+    string,
+    RunStatusJudgeContext
+  ]
 ): RunStatusBlockedLedger {
   const record = runStatusAsMap(value, field, runStatusFilePath, context);
   assertRunStatusExactKeys(record, ['events'], field, runStatusFilePath, context);
@@ -206,8 +245,8 @@ export function parseRunStatusBlockedLedgerForJudge(
       context
     );
     return eventName === 'opened'
-      ? parseOpenedRunStatusBlockEventForJudge(eventRecord, eventField, runStatusFilePath, context)
-      : parseResolvedRunStatusBlockEventForJudge(eventRecord, eventField, runStatusFilePath, context);
+      ? parseOpenedRunStatusBlockEventForJudge(eventRecord, eventField, vocabulary, runStatusFilePath, context)
+      : parseResolvedRunStatusBlockEventForJudge(eventRecord, eventField, vocabulary, runStatusFilePath, context);
   });
   const reduction = reduceRunStatusBlockLedger(events, (eventIndex, message, observed, allowed) =>
     throwRunStatusContentError(runStatusFilePath, context, `${field}.events.${eventIndex}`, message, observed, allowed)
@@ -216,7 +255,14 @@ export function parseRunStatusBlockedLedgerForJudge(
     if (event.event === 'resolved') {
       const opened = reduction.openedById.get(event.block_id);
       if (opened === undefined) throw new Error(`Missing opened block event for ${event.block_id}`);
-      assertRunStatusBlockResolution(opened, event, `${field}.events.${eventIndex}`, runStatusFilePath, context);
+      assertRunStatusBlockResolution(
+        opened,
+        event,
+        `${field}.events.${eventIndex}`,
+        runStatusFilePath,
+        context,
+        'replay'
+      );
     }
   }
   return { events };
@@ -236,21 +282,17 @@ export function pendingResolvedBlockRecovery(
   status: VersionedRunStatus
 ): { opened: OpenedRunStatusBlockEvent; allowedNextSteps: readonly RunStatusToken[] } | undefined {
   const recovery = latestResolvedBlockRecovery(status);
-  if (recovery === undefined || status.records['fidelity.audit'] === 'faithful') return undefined;
+  if (recovery === undefined) return undefined;
+  // The fidelity branches are the dead-key path: the audit is retired (W3), but a status that already
+  // carries its records still walks the sequence it was written under.
+  if (status.records['fidelity.audit'] === 'faithful') return undefined;
   if (status.records['fidelity.audit'] === 'drift') {
     return { opened: recovery.opened, allowedNextSteps: ['fidelity.repair', 'fidelity.operator-direction'] };
   }
-  if (status.records['fidelity.repair'] === 'complete') {
-    return { opened: recovery.opened, allowedNextSteps: ['implementation.synthesize'] };
-  }
-  const blocked = runStatusBlockedLedger(status);
-  const planningAmendmentResolved =
-    blocked !== undefined &&
-    blocked.events.some((event) => event.event === 'resolved' && event.resolution_action === 'planning-plan-amended');
-  if (planningAmendmentResolved && status.records['implementation.synthesize'] !== 'complete') {
-    return { opened: recovery.opened, allowedNextSteps: ['implementation.synthesize'] };
-  }
-  return { opened: recovery.opened, allowedNextSteps: ['fidelity.audit'] };
+  // The live path. Both amendment actions resume at the implementation synthesis, and recording it
+  // complete is what consumes the recovery and returns the target to its source step.
+  if (status.records['implementation.synthesize'] === 'complete') return undefined;
+  return { opened: recovery.opened, allowedNextSteps: ['implementation.synthesize'] };
 }
 
 export function parseRunStatusMergeVerdictsForJudge(
@@ -309,26 +351,33 @@ export function parseRunStatusV3RecordsForJudge(
         ? records
         : { ...records, [key]: runStatusRecordValue(key, entry, `${field}.${key}`, runStatusFilePath, context) };
     }, {}),
-    blocked: parseRunStatusBlockedLedgerForJudge(record.blocked, `${field}.blocked`, runStatusFilePath, context)
+    blocked: parseRunStatusBlockedLedgerForJudge(
+      record.blocked,
+      `${field}.blocked`,
+      RUN_STATUS_BLOCK_VOCABULARY_PRE_V6,
+      runStatusFilePath,
+      context
+    )
   };
 }
 
-// v4 and v5 both carry their whole record vocabulary plus an optional blocked ledger, so they
-// supersede every predecessor rather than branching the shape again. Only the allowed key list
-// separates them: a v4 file may not carry a unified-lane key.
+// v4, v5, and v6 all carry their whole record vocabulary plus an optional blocked ledger, so they
+// supersede every predecessor rather than branching the shape again. Two allowed lists separate them:
+// the record keys — a v4 file may not carry a unified-lane key, and a v5 file may not carry an
+// alignment key — and the blocked-ledger vocabulary, which is where W4's house-rule words are v6-only.
 function parseRunStatusOptionallyBlockedRecordsForJudge(
-  ...[value, field, allowedKeys, runStatusFilePath, context]: [
+  ...[value, field, allowed, runStatusFilePath, context]: [
     YamlNode,
     string,
-    readonly RunStatusRecordKey[],
+    { keys: readonly RunStatusRecordKey[]; blockVocabulary: RunStatusBlockVocabulary },
     string,
     RunStatusJudgeContext
   ]
 ): RunStatusV4Records {
   const record = runStatusAsMap(value, field, runStatusFilePath, context);
-  assertRunStatusExactKeys(record, [...allowedKeys, 'blocked'], field, runStatusFilePath, context);
+  assertRunStatusExactKeys(record, [...allowed.keys, 'blocked'], field, runStatusFilePath, context);
   return {
-    ...allowedKeys.reduce<RunStatusRecords>((records, key) => {
+    ...allowed.keys.reduce<RunStatusRecords>((records, key) => {
       const entry = record[key];
       return entry === undefined
         ? records
@@ -337,7 +386,13 @@ function parseRunStatusOptionallyBlockedRecordsForJudge(
     ...(record.blocked === undefined
       ? {}
       : {
-          blocked: parseRunStatusBlockedLedgerForJudge(record.blocked, `${field}.blocked`, runStatusFilePath, context)
+          blocked: parseRunStatusBlockedLedgerForJudge(
+            record.blocked,
+            `${field}.blocked`,
+            allowed.blockVocabulary,
+            runStatusFilePath,
+            context
+          )
         })
   };
 }
@@ -351,7 +406,7 @@ export function parseRunStatusV4RecordsForJudge(
   return parseRunStatusOptionallyBlockedRecordsForJudge(
     value,
     field,
-    RUN_STATUS_PRE_V5_RECORD_KEYS,
+    { keys: RUN_STATUS_PRE_V5_RECORD_KEYS, blockVocabulary: RUN_STATUS_BLOCK_VOCABULARY_PRE_V6 },
     runStatusFilePath,
     context
   );
@@ -366,7 +421,55 @@ export function parseRunStatusV5RecordsForJudge(
   return parseRunStatusOptionallyBlockedRecordsForJudge(
     value,
     field,
-    RUN_STATUS_RECORD_KEYS,
+    { keys: RUN_STATUS_PRE_V6_RECORD_KEYS, blockVocabulary: RUN_STATUS_BLOCK_VOCABULARY_PRE_V6 },
+    runStatusFilePath,
+    context
+  );
+}
+
+export function parseRunStatusV6RecordsForJudge(
+  value: YamlNode,
+  field: string,
+  runStatusFilePath: string,
+  context: RunStatusJudgeContext
+): RunStatusV6Records {
+  return parseRunStatusOptionallyBlockedRecordsForJudge(
+    value,
+    field,
+    { keys: RUN_STATUS_RECORD_KEYS, blockVocabulary: RUN_STATUS_BLOCK_VOCABULARY_V6 },
+    runStatusFilePath,
+    context
+  );
+}
+
+// v7 shares v6's record vocabulary in full; only the blocked-ledger vocabulary widens.
+export function parseRunStatusV7RecordsForJudge(
+  value: YamlNode,
+  field: string,
+  runStatusFilePath: string,
+  context: RunStatusJudgeContext
+): RunStatusV7Records {
+  return parseRunStatusOptionallyBlockedRecordsForJudge(
+    value,
+    field,
+    { keys: RUN_STATUS_RECORD_KEYS, blockVocabulary: RUN_STATUS_BLOCK_VOCABULARY_V7 },
+    runStatusFilePath,
+    context
+  );
+}
+
+// v8 likewise: the record vocabulary is v6's, and only the blocked-ledger vocabulary widens with
+// the mechanical-amendment resolution action.
+export function parseRunStatusV8RecordsForJudge(
+  value: YamlNode,
+  field: string,
+  runStatusFilePath: string,
+  context: RunStatusJudgeContext
+): RunStatusV8Records {
+  return parseRunStatusOptionallyBlockedRecordsForJudge(
+    value,
+    field,
+    { keys: RUN_STATUS_RECORD_KEYS, blockVocabulary: RUN_STATUS_BLOCK_VOCABULARY_V8 },
     runStatusFilePath,
     context
   );

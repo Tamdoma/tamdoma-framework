@@ -31,7 +31,7 @@ import {
 } from '../../pair-binding-self-test';
 import type { PairPane } from '../../pair-discovery';
 import type { StartedDelivery } from '../../postcondition-policy';
-import { normalizedPromptHead, validateTemplates } from '../../prompt-templates';
+import { normalizedPromptHead } from '../../prompt-templates';
 import { createOperationalState } from '../../reconciliation-scheduler';
 import { statusFixture, targetFixture, templateConfig } from '../../self-test-fixtures';
 import {
@@ -212,6 +212,7 @@ function utilityCommandResult(
   prompted: boolean,
   request: CommandRequest
 ): CommandResult {
+  if (request.args[1] === 'report-metadata') return { exitStatus: 0, stdout: '', stderr: '' };
   if (request.args.includes('pair-targets'))
     return { exitStatus: 0, stdout: JSON.stringify([utilityTarget]), stderr: '' };
   if (request.command === 'git' && request.args.join(' ') === 'worktree list --porcelain')
@@ -317,7 +318,6 @@ async function assertUtilityIntegrationPolls(
     state.prompted = false;
     const result = await reconcileRepositoryFixtureOnce({
       config: reconciliationIntegrationConfig,
-      validation: validateTemplates(reconciliationIntegrationConfig),
       options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
       connector: utilityConnectorFixture,
       effects: utilityEffects,

@@ -8,8 +8,15 @@ import {
   type DiscoveredPair
 } from '../pair-orchestrator';
 import { latestCoverage } from './liveness-boundaries';
-import { classifyDriverCoverage } from './liveness-driver-coverage';
-import type { DriverObservation } from './liveness-model';
+import {
+  BENIGN_REPEAT_EXIT_CLASSES,
+  classifyDriverCoverage,
+  driverAcknowledgedStep,
+  driverFailureEvidence,
+  FAILURE_EXIT_CLASSES,
+  SUPPRESSION_REPEAT_LIMIT
+} from './liveness-driver-coverage';
+import type { DriverObservation, DriverOutcomeSummary } from './liveness-model';
 import { observationFromDecision } from './liveness-observation';
 import { assert } from './liveness-policy';
 import { statusFixture } from './liveness-self-test-fixtures';
@@ -95,10 +102,115 @@ function assertCoverageClassification(): void {
       targetKey: 'issue:fixture',
       benchFingerprint: 'stale',
       now: FIXTURE_NOW
-    }) === 'covered',
-    'expected stale bench key to remain driver-covered'
+    }) === 'failing',
+    'expected a state-change-only bench whose state already moved to stop extending coverage'
   );
+  assertStateChangeBenchFailure();
+  assertFailureEvidence();
   assertChangedCoverage();
+}
+
+function assertStateChangeBenchFailure(): void {
+  assert(
+    driverFailureEvidence({
+      driver: liveCoverage('state-change-only'),
+      targetKey: 'issue:fixture',
+      benchFingerprint: 'stale',
+      now: FIXTURE_NOW
+    })?.reason === 'bench-state-changed',
+    'expected a stale state-change-only bench to surface its specific reason'
+  );
+}
+
+function outcomeDriver(
+  overrides: Partial<Extract<DriverOutcomeSummary, { outcome: 'suppressed' }>>
+): DriverObservation {
+  return {
+    coverage: [],
+    outcomes: [
+      {
+        targetKey: 'issue:fixture',
+        phase: 'I-ready',
+        nextStep: 'implementation.execute',
+        exitClass: 'owned-pending',
+        outcome: 'suppressed',
+        reason: 'owned-pending',
+        reference: 'd1',
+        repeatCount: 1,
+        observedAt: '2026-08-01T00:09:30.000Z',
+        ...overrides
+      }
+    ],
+    cursor: 'd1',
+    kind: 'live',
+    pid: 3,
+    runId: 'run-1'
+  };
+}
+
+// Deliverable 1's contract: a journal row that reports failure or a storm is not progress. The
+// bench fingerprint is present in every case, so the only thing separating these from `covered` is
+// what the outcome says.
+function assertFailureEvidence(): void {
+  const request = (driver: DriverObservation): Parameters<typeof classifyDriverCoverage>[0] => ({
+    driver,
+    targetKey: 'issue:fixture',
+    benchFingerprint: 'bench',
+    now: FIXTURE_NOW,
+    step: { phase: 'I-ready', nextStep: 'implementation.execute' }
+  });
+  for (const exitClass of FAILURE_EXIT_CLASSES) {
+    assert(
+      classifyDriverCoverage(request(outcomeDriver({ exitClass, reason: exitClass }))) === 'failing',
+      `expected ${exitClass} evidence to stop extending coverage`
+    );
+    assert(
+      driverFailureEvidence(request(outcomeDriver({ exitClass, reason: exitClass })))?.exitClass === exitClass,
+      `expected ${exitClass} evidence to name its own reason`
+    );
+  }
+  assert(
+    classifyDriverCoverage(request(outcomeDriver({ repeatCount: SUPPRESSION_REPEAT_LIMIT }))) === 'suppressed',
+    'expected a suppression inside the repeat bound to stay an ordinary suppression'
+  );
+  const stormOverrides = { exitClass: 'stale', reason: 'stale', repeatCount: SUPPRESSION_REPEAT_LIMIT + 2 };
+  assert(
+    classifyDriverCoverage(request(outcomeDriver(stormOverrides))) === 'failing',
+    'expected a suppression storm past the repeat bound to escalate'
+  );
+  assert(
+    driverAcknowledgedStep(request(outcomeDriver(stormOverrides))) === false,
+    'expected a suppression storm to count as unacknowledged'
+  );
+  for (const exitClass of BENIGN_REPEAT_EXIT_CLASSES) {
+    assert(
+      classifyDriverCoverage(
+        request(outcomeDriver({ exitClass, reason: exitClass, repeatCount: SUPPRESSION_REPEAT_LIMIT + 2 }))
+      ) === 'suppressed',
+      `expected repeated ${exitClass} against a named owner to stay an ordinary suppression`
+    );
+  }
+  assert(
+    driverAcknowledgedStep(
+      request({
+        ...outcomeDriver({}),
+        outcomes: [
+          {
+            targetKey: 'issue:fixture',
+            phase: 'I-ready',
+            nextStep: 'implementation.execute',
+            exitClass: 'dispatched',
+            outcome: 'dispatch-started',
+            startEvidence: 'observed-start',
+            reference: 'd1',
+            repeatCount: 1,
+            observedAt: '2026-08-01T00:09:30.000Z'
+          }
+        ]
+      })
+    ),
+    'expected a current-step dispatch start to acknowledge the step'
+  );
 }
 
 function assertChangedCoverage(): void {
@@ -175,7 +287,8 @@ function benchObservationRequest(): Parameters<typeof observationFromDecision>[0
         implementationPlan: '',
         planningA: '',
         planningB: '',
-        planningPlan: ''
+        planningPlan: '',
+        planningAlignment: ''
       },
       status
     ),
@@ -222,6 +335,10 @@ function assertBenchObservation(): void {
     observation.authorizedActions.length === 0 || observation.authorizedActions[0]?.class === 'supervision-residue',
     'expected bench observation to be action-compatible'
   );
+  assert(
+    observation.quietReason?.includes('failing:state-change-only:bench-state-changed') === true,
+    `expected a stale state-change-only bench to name its failure, got ${observation.quietReason}`
+  );
 
   const startup = observationFromDecision({
     ...request,
@@ -261,6 +378,7 @@ function assertOutcomeEvidencePrecedence(request: Parameters<typeof observationF
     suppressed.quietReason?.includes('suppressed:owned-pending') === true,
     `expected current suppression evidence to degrade, got ${suppressed.quietReason}`
   );
+  assertCycleOutcomeEvidence(request, suppression);
 
   const started = observationFromDecision({
     ...request,
@@ -318,6 +436,27 @@ function assertOutcomeEvidencePrecedence(request: Parameters<typeof observationF
   assert(
     ageUnknownOldStep.quietReason === null,
     'expected an age-unknown old-step outcome to keep the pre-observedAt covered reading'
+  );
+}
+
+function assertCycleOutcomeEvidence(
+  request: Parameters<typeof observationFromDecision>[0],
+  suppression: Extract<Extract<DriverObservation, { kind: 'live' }>['outcomes'][number], { outcome: 'suppressed' }>
+): void {
+  const cycleSuppressed = observationFromDecision({
+    ...request,
+    driver: {
+      kind: 'live',
+      coverage: [],
+      outcomes: [{ ...suppression, exitClass: 'cycle-pending', reason: 'cycle-pending' }],
+      cursor: 'd2-cycle',
+      pid: 3,
+      runId: 'run-2'
+    }
+  });
+  assert(
+    cycleSuppressed.quietReason?.includes('suppressed:cycle-pending') === true,
+    `expected cycle suppression evidence to propagate to liveness, got ${cycleSuppressed.quietReason}`
   );
 }
 

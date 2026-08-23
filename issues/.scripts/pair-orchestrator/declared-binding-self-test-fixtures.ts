@@ -11,7 +11,7 @@ import { bindDeclaredPair } from './declared-pair-binding';
 import type { RuntimeKind, Slot } from './driver-model';
 import type { DeclaredPairEntry } from './pair-adoption';
 import { requiredPairFile } from './pair-adoption';
-import { declaredTargetFixture } from './pair-binding-self-test';
+import { declaredTargetFixture, seriesLeafTargetFixture } from './pair-binding-self-test';
 import { parsePaneListEnvelope } from './pair-discovery';
 import { parsePairFile } from './pair-file-codec';
 import type { PairFile, PairRecord } from './postcondition-policy';
@@ -36,6 +36,15 @@ export function bootstrapRecord(runtime: RuntimeKind, sessionId: string, slot: S
 
 export function bindingEntry(pairFile: PairFile, slug = 'sample'): DeclaredPairEntry {
   return { kind: 'pair', target: declaredTargetFixture(slug), pairPath: bindingPairPath(slug), pairFile };
+}
+
+export function seriesLeafBindingEntry(pairFile: PairFile, series = 'demo-series', leaf = 'sample'): DeclaredPairEntry {
+  return {
+    kind: 'pair',
+    target: seriesLeafTargetFixture(series, leaf),
+    pairPath: bindingPairPath(`${series}\\${leaf}`),
+    pairFile
+  };
 }
 
 export function bindablePairFile(): PairFile {

@@ -9,6 +9,8 @@ import {
   type Slot,
   type VersionedParsedRunStatus
 } from '../pair-orchestrator';
+import { BENCH_RESUME_POLICIES } from '../pair-orchestrator/driver-model';
+import type { DeadPaneDeclaration } from './liveness-reconcile-facts';
 import type {
   SessionDeclaration,
   SessionRegistryVerdict,
@@ -27,21 +29,27 @@ export const LIFECYCLE_TIMEOUT_MS = 15_000;
 export const CURRENT_RUN_DIAGNOSTICS_BYTE_LIMIT = 4 * 1_024 * 1_024;
 export const STATE_UPDATE_LOCK_ATTEMPTS = 100;
 export const STATE_UPDATE_LOCK_WAIT_MS = 10;
-export const POLL_MS = 60_000;
 export const DEADMAN_MS = 1_800_000;
 export const LIVENESS_PROTOCOL_V1 = 'issue-master-liveness/v1';
 export const LIVENESS_PROTOCOL_V2 = 'issue-master-liveness/v2';
 // v3 keeps v2's shape and widens one closed list: a wake reason now names the observable that
 // changed rather than the single `digest` bucket. A v2 reader hitting a v3 token would answer
-// `malformed` where it must answer `unsupported-future`, so the vocabulary change is a version.
+// `malformed` where it must answer `unsupported-future`, so the vocabulary change is normally a
+// version. pane-question-wake is an operator-locked exception: stale stamped consumers are
+// redeployed instead of receiving a migration.
 export const LIVENESS_PROTOCOL_V3 = 'issue-master-liveness/v3';
 // v4 adds the driver's per-target decision outcomes. Every earlier protocol parses with outcomes
 // empty until the next current observation supplies real evidence.
-export const LIVENESS_PROTOCOL = 'issue-master-liveness/v4';
+export const LIVENESS_PROTOCOL_V4 = 'issue-master-liveness/v4';
+// v5 keeps v6's shape and one narrower closed list: `reconcile` joined the wake vocabulary when the
+// level-triggered reconciler became a wake source, so a v5 reader hitting a v6 token would answer
+// `malformed` where it must answer `unsupported-future`.
+export const LIVENESS_PROTOCOL_V5 = 'issue-master-liveness/v5';
+export const LIVENESS_PROTOCOL = 'issue-master-liveness/v6';
 export const ISSUE_MASTER_RUN_DIRECTORY = path.join('issues', 'run', 'issue-master');
 export const BOUND_REASON_LIMIT = 240;
 
-export const RESUME_POLICIES: readonly BenchResumePolicy[] = ['cooldown-retry', 'pending-owner', 'state-change-only'];
+export const RESUME_POLICIES: readonly BenchResumePolicy[] = BENCH_RESUME_POLICIES;
 export const ACTIONABLE_SURFACES: readonly PromptSurface['kind'][] = ['empty-input', 'occupied-input', 'non-input'];
 export const AGENT_STATUSES: readonly AgentStatus[] = ['idle', 'working', 'blocked', 'done', 'unknown'];
 
@@ -65,7 +73,17 @@ export type TargetContainment =
 // issue-master is told what moved instead of being told that something did. `deadman` stays
 // timer-based on purpose: it is the fail-safe that fires when nothing was observed at all, and an
 // event cannot announce its own absence.
-export const WAKE_REASONS = ['agent-settled', 'deadman', 'file-change', 'lifecycle', 'run-status'] as const;
+export const WAKE_REASONS = [
+  'agent-settled',
+  'deadman',
+  'file-change',
+  'input-wait',
+  'lifecycle',
+  'merger-attention',
+  'reconcile',
+  'run-status',
+  'staleness'
+] as const;
 
 export type WakeReason = (typeof WAKE_REASONS)[number];
 
@@ -76,7 +94,7 @@ export const LEGACY_DIGEST_WAKE_REASON = 'digest';
 export interface AuthorizedActionSummary {
   targetKey: string;
   targetPath: string;
-  phase: IssuePhase;
+  phase: IssuePhase | 'bootstrap';
   actionId: string;
   slot: Slot;
   semanticKey: string;
@@ -240,13 +258,54 @@ export interface ActionObservation {
   slot: Slot;
 }
 
+export type DriverCoverageClass = 'covered' | 'degraded' | 'failing' | 'residue' | 'suppressed' | 'uncovered';
+
+// The reconciler's actual-state read for one target, carried on the observation instead of
+// re-derived: what disk says is owed (`nextStep`), whether the driver's journal acknowledged that
+// exact step, why the driver is failing it, and which declared panes herdr no longer lists. These
+// are observation facts only — they never enter `targetFingerprint`, which stays the board-change
+// digest it already was.
+export interface TargetReconcileFacts {
+  acknowledged: boolean;
+  coverage: DriverCoverageClass | null;
+  deadPanes: readonly DeadPaneDeclaration[];
+  failureReason: string | null;
+  nextStep: string | null;
+  paneBlocked: boolean;
+}
+
+export function emptyTargetReconcileFacts(): TargetReconcileFacts {
+  return {
+    acknowledged: false,
+    coverage: null,
+    deadPanes: [],
+    failureReason: null,
+    nextStep: null,
+    paneBlocked: false
+  };
+}
+
 export interface TargetObservation {
   actionObservations: readonly ActionObservation[];
   authorizedActions: readonly AuthorizedActionSummary[];
   benchStateKeyFingerprint: string | null;
   containment: TargetContainment | null;
+  inputWaitKeys: readonly string[];
   phase: IssuePhase;
   quietReason: string | null;
+  reconcile: TargetReconcileFacts;
+  targetFingerprint: string;
+  targetKey: string;
+  targetPath: string;
+}
+
+export interface ProvisionalPairObservation {
+  actionId: 'seed-import';
+  pairIdentity: string;
+  prompt: string;
+  quietReason: string | null;
+  semanticKey: 'seed_import';
+  slot: 'a';
   targetFingerprint: string;
   targetKey: string;
   targetPath: string;
@@ -256,6 +315,7 @@ export interface BoardObservation {
   observedAt: string;
   currentObservationExtensions: Readonly<Record<string, JsonValue>>;
   targets: readonly TargetObservation[];
+  provisionalPairs?: readonly ProvisionalPairObservation[];
   lanes: Readonly<Record<string, ObservedWorkspaceIssueMasterLane>>;
   driver: DriverObservation;
   health: HealthState;

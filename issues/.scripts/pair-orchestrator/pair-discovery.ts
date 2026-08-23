@@ -91,17 +91,27 @@ export function parseSnapshotEnvelope(raw: string, source = 'herdr api snapshot'
   }
 }
 
-export function parseRuntimeBoundary(value: JsonValue, field: string): RuntimeKind {
-  return assertOneOf(asString(value, field), ['claude', 'pi'] as const, field);
+function paneRuntime(
+  record: JsonObject,
+  sessionRecord: JsonObject | undefined,
+  field: string
+): RuntimeKind | 'foreign' | undefined {
+  const value =
+    optional(record, 'agent') ?? (sessionRecord === undefined ? undefined : optional(sessionRecord, 'agent'));
+  if (value === undefined) return undefined;
+  const agent = asString(value, `${field}.agent`);
+  return agent === 'claude' || agent === 'pi' ? agent : 'foreign';
 }
 
-export function parsePaneListEntry(value: JsonValue, index: number, source: string): PaneListEntry {
+export function parsePaneListEntry(value: JsonValue, index: number, source: string): PaneListEntry | null {
   const field = `${source}.result.panes[${index}]`;
   const record = asObject(value, field);
   const sessionValue = optional(record, 'agent_session');
   const sessionRecord = sessionValue === undefined ? undefined : asObject(sessionValue, `${field}.agent_session`);
-  const runtimeValue =
-    optional(record, 'agent') ?? (sessionRecord === undefined ? undefined : optional(sessionRecord, 'agent'));
+  const runtime = paneRuntime(record, sessionRecord, field);
+  // A foreign-agent pane (codex, ...) shares the herdr instance but can never take a dispatch;
+  // it is invisible to the orchestrator, not a boundary violation.
+  if (runtime === 'foreign') return null;
   const sessionId =
     sessionRecord === undefined
       ? undefined
@@ -111,7 +121,7 @@ export function parsePaneListEntry(value: JsonValue, index: number, source: stri
     tabId: asString(required(record, 'tab_id', field), `${field}.tab_id`),
     workspaceId: asString(required(record, 'workspace_id', field), `${field}.workspace_id`),
     cwd: asString(required(record, 'cwd', field), `${field}.cwd`),
-    ...(runtimeValue === undefined ? {} : { runtime: parseRuntimeBoundary(runtimeValue, `${field}.agent`) }),
+    ...(runtime === undefined ? {} : { runtime }),
     ...(sessionId === undefined ? {} : { sessionId }),
     status:
       optional(record, 'agent_status') === undefined
@@ -130,9 +140,10 @@ export function parsePaneListEnvelope(raw: string, source = 'herdr pane list'): 
     const result = asObject(required(envelope, 'result', source), `${source}.result`);
     const type = asString(required(result, 'type', `${source}.result`), `${source}.result.type`);
     if (type !== 'pane_list') throw new BoundaryParseError('pane', source, `expected pane_list, got ${type}`);
-    return asArray(required(result, 'panes', `${source}.result`), `${source}.result.panes`).map((entry, index) =>
-      parsePaneListEntry(entry, index, source)
-    );
+    return asArray(required(result, 'panes', `${source}.result`), `${source}.result.panes`).flatMap((entry, index) => {
+      const pane = parsePaneListEntry(entry, index, source);
+      return pane === null ? [] : [pane];
+    });
   } catch (error) {
     if (error instanceof BoundaryParseError) refuse('pane-envelope', error.message, { source });
     throw error;

@@ -8,9 +8,11 @@ import type {
   TargetObservation,
   TransportState
 } from './liveness-model';
+import { emptyTargetReconcileFacts } from './liveness-model';
 import { renderLivenessState } from './liveness-persistence';
 import { runLivenessCoverageSelfTests } from './liveness-coverage-self-test';
 import { assertKnownProtocolConversions } from './liveness-migration-self-test';
+import { assertPaneStalenessPolicy } from './liveness-staleness-self-test';
 import {
   assert,
   changedSlugs,
@@ -26,8 +28,10 @@ import {
   baseObservation,
   emptyContainmentExtensions,
   FIXTURE_WORKSPACE_ID,
+  inputWaitObservation,
   observationAt
 } from './liveness-self-test-fixtures';
+import { assertProvisionalPairProjection } from './provisional-pair-self-test';
 
 function assertRoundTripAndStop(): void {
   const parsed = parseLivenessState(
@@ -101,6 +105,134 @@ function deliveredDigestState(): LivenessState {
   return delivered;
 }
 
+function mixedInputWaitObservation(): BoardObservation {
+  const observation = baseObservation([actionFixture({ targetKey: 'issue:alpha', targetPath: 'alpha' })]);
+  const target = { ...observation.targets[0], inputWaitKeys: ['b|implementation_execute'] };
+  return { ...observation, targets: [{ ...target, targetFingerprint: targetFingerprint(target) }] };
+}
+
+type WakePaneEvaluation = Extract<ReturnType<typeof evaluateWatchdog>, { kind: 'wake-pane' }>;
+
+function deliverWake(wake: WakePaneEvaluation, committedAt: string, deliveredAt: string): LivenessState {
+  return withDeliveredTransport(
+    withCommittedTransport(wake.nextState, {
+      actionFingerprint: wake.actionFingerprint,
+      committedAt,
+      prompt: wake.prompt,
+      reason: wake.reason,
+      workspaceId: FIXTURE_WORKSPACE_ID
+    }),
+    {
+      actionFingerprint: wake.actionFingerprint,
+      committedAt,
+      deliveredAt,
+      prompt: wake.prompt,
+      reason: wake.reason,
+      workspaceId: FIXTURE_WORKSPACE_ID
+    }
+  );
+}
+
+function assertInputWaitRoundTrip(delivered: LivenessState): void {
+  const roundTrip = parseLivenessState(renderLivenessState(delivered), 'input-wait roundtrip');
+  assert(
+    roundTrip.protocol === 'issue-master-liveness/v6' &&
+      roundTrip.lanes[FIXTURE_WORKSPACE_ID].lastWake?.reason === 'input-wait' &&
+      roundTrip.lanes[FIXTURE_WORKSPACE_ID].lastWake?.changedSlugs.join(',') === 'alpha',
+    'expected a v4 input-wait transport and last-wake record to round trip with the reported target'
+  );
+}
+
+function assertInputWaitPolicy(): void {
+  const first = evaluateWatchdog(
+    null,
+    inputWaitObservation(['alpha'], ['alpha', 'beta']),
+    Date.parse('2026-08-01T00:00:00.000Z')
+  );
+  assert(
+    first.kind === 'wake-pane' &&
+      first.reason === 'input-wait' &&
+      first.prompt === '/issue-master wake changed=alpha reason=input-wait' &&
+      first.nextState.authorizedActionFingerprint === null,
+    'expected an input wait to wake independently of an authorized action without naming an ordinary sibling'
+  );
+  const pending = evaluateWatchdog(
+    first.nextState,
+    inputWaitObservation(['alpha'], ['alpha', 'beta']),
+    Date.parse('2026-08-01T00:00:01.000Z')
+  );
+  assert(
+    pending.kind === 'wake-pane' &&
+      pending.reason === 'input-wait' &&
+      pending.actionFingerprint === first.actionFingerprint,
+    'expected refused delivery to remain due with a stable input-wait fingerprint'
+  );
+  const delivered = deliverWake(first, '2026-08-01T00:00:01.000Z', '2026-08-01T00:00:02.000Z');
+  assertInputWaitRoundTrip(delivered);
+  const unchanged = evaluateWatchdog(
+    delivered,
+    inputWaitObservation(['alpha'], ['alpha', 'beta']),
+    Date.parse('2026-08-01T00:00:03.000Z')
+  );
+  assert(unchanged.kind === 'quiet', 'expected a delivered unchanged waiting set to stay quiet');
+  const expanded = evaluateWatchdog(
+    unchanged.nextState,
+    inputWaitObservation(['alpha', 'beta'], ['alpha', 'beta']),
+    Date.parse('2026-08-01T00:00:04.000Z')
+  );
+  assert(
+    expanded.kind === 'wake-pane' && expanded.prompt.includes('changed=alpha,beta'),
+    'expected one wake to name the full expanded waiting set'
+  );
+  const expandedDelivered = deliverWake(expanded, '2026-08-01T00:00:05.000Z', '2026-08-01T00:00:06.000Z');
+  const cleared = evaluateWatchdog(
+    expandedDelivered,
+    inputWaitObservation([], ['alpha', 'beta']),
+    Date.parse('2026-08-01T00:00:07.000Z')
+  );
+  assert(
+    cleared.kind === 'wake-pane' && cleared.prompt === '/issue-master wake changed=none reason=input-wait',
+    'expected clearing the delivered waiting set to wake with changed=none'
+  );
+}
+
+function assertInputWaitPreservesDigestWake(): void {
+  const observation = mixedInputWaitObservation();
+  const inputWaitWake = evaluateWatchdog(null, observation, Date.parse('2026-08-01T00:10:00.000Z'));
+  assert(
+    inputWaitWake.kind === 'wake-pane' &&
+      inputWaitWake.reason === 'input-wait' &&
+      inputWaitWake.nextState.authorizedActionFingerprint !== null &&
+      inputWaitWake.actionFingerprint !== inputWaitWake.nextState.authorizedActionFingerprint,
+    'expected input-wait precedence to retain its own fingerprint on a mixed board'
+  );
+  const delivered = deliverWake(inputWaitWake, '2026-08-01T00:10:01.000Z', '2026-08-01T00:10:02.000Z');
+  const digestWake = evaluateWatchdog(delivered, observation, Date.parse('2026-08-01T00:10:03.000Z'));
+  assert(
+    digestWake.kind === 'wake-pane' &&
+      digestWake.reason === 'file-change' &&
+      digestWake.actionFingerprint === digestWake.nextState.authorizedActionFingerprint,
+    'expected the preempted digest wake to remain due after input-wait delivery'
+  );
+}
+
+function assertInputWaitKeepsDeliveredDigestQuiet(deliveredDigest: LivenessState): void {
+  const observation = baseObservation([actionFixture()]);
+  const target = { ...observation.targets[0], inputWaitKeys: ['b|implementation_execute'] };
+  const waiting = { ...observation, targets: [{ ...target, targetFingerprint: targetFingerprint(target) }] };
+  const inputWaitWake = evaluateWatchdog(deliveredDigest, waiting, Date.parse('2026-08-01T00:10:04.000Z'));
+  assert(
+    inputWaitWake.kind === 'wake-pane' &&
+      inputWaitWake.reason === 'input-wait' &&
+      inputWaitWake.actionFingerprint === inputWaitWake.nextState.authorizedActionFingerprint,
+    'expected input-wait over an unchanged delivered digest to retain the digest fingerprint'
+  );
+  const delivered = deliverWake(inputWaitWake, '2026-08-01T00:10:05.000Z', '2026-08-01T00:10:06.000Z');
+  const roundTrip = parseLivenessState(renderLivenessState(delivered), 'delivered digest input-wait roundtrip');
+  const unchanged = evaluateWatchdog(roundTrip, waiting, Date.parse('2026-08-01T00:10:07.000Z'));
+  assert(unchanged.kind === 'quiet', 'expected input-wait over an unchanged delivered digest to stay quiet');
+}
+
 function assertDeadmanTiming(prior: LivenessState): ReturnType<typeof evaluateWatchdog> {
   const startup = evaluateWatchdog(
     null,
@@ -126,8 +258,19 @@ function assertDeadmanTiming(prior: LivenessState): ReturnType<typeof evaluateWa
     Date.parse('2026-08-01T00:30:00.000Z')
   );
   assert(
-    working.kind === 'quiet' && working.nextState.lanes[FIXTURE_WORKSPACE_ID].transport.kind === 'latched-deadman',
-    'expected due deadman to latch while working'
+    working.kind === 'wake-pane' &&
+      working.reason === 'deadman' &&
+      working.nextState.lanes[FIXTURE_WORKSPACE_ID].transport.kind === 'latched-deadman',
+    'expected a due deadman to latch and deliver in the same cycle while working'
+  );
+  const stillWorking = evaluateWatchdog(
+    working.nextState,
+    observationAt('2026-08-01T00:31:00.000Z', 'working', 9),
+    Date.parse('2026-08-01T00:31:00.000Z')
+  );
+  assert(
+    stillWorking.kind === 'wake-pane' && stillWorking.reason === 'deadman',
+    'expected an undelivered latched deadman to stay deliverable while the pane never reads idle'
   );
   const latched = evaluateWatchdog(
     working.nextState,
@@ -193,8 +336,10 @@ function assertPostDeliveryLatch(deliveredDeadman: LivenessState): void {
     Date.parse('2026-08-01T01:00:02.000Z')
   );
   assert(
-    working.kind === 'quiet' && working.nextState.lanes[FIXTURE_WORKSPACE_ID].transport.kind === 'latched-deadman',
-    'expected a later deadman to latch after an earlier delivery'
+    working.kind === 'wake-pane' &&
+      working.reason === 'deadman' &&
+      working.nextState.lanes[FIXTURE_WORKSPACE_ID].transport.kind === 'latched-deadman',
+    'expected a later deadman to latch and deliver after an earlier delivery'
   );
   const latched = evaluateWatchdog(
     working.nextState,
@@ -292,8 +437,10 @@ function benchmarkObservation(): BoardObservation {
       authorizedActions: [action],
       benchStateKeyFingerprint: null,
       containment: null,
+      inputWaitKeys: [],
       phase: 'I-ready',
       quietReason: null,
+      reconcile: emptyTargetReconcileFacts(),
       targetFingerprint: '',
       targetKey: action.targetKey,
       targetPath: action.targetPath
@@ -328,11 +475,17 @@ function runBenchmark(): number {
   return elapsed;
 }
 
-export function runLivenessPolicySelfTests(): { deliveredDeadman: LivenessState; elapsed: number } {
+export async function runLivenessPolicySelfTests(): Promise<{ deliveredDeadman: LivenessState; elapsed: number }> {
   assertRoundTripAndStop();
   assertLegacyAbsentReasonNormalization();
   assertKnownProtocolConversions();
-  const deliveredDeadman = assertDeliveredDeadman(deliveredDigestState());
+  assertInputWaitPolicy();
+  assertInputWaitPreservesDigestWake();
+  assertPaneStalenessPolicy();
+  await assertProvisionalPairProjection();
+  const deliveredDigest = deliveredDigestState();
+  assertInputWaitKeepsDeliveredDigestQuiet(deliveredDigest);
+  const deliveredDeadman = assertDeliveredDeadman(deliveredDigest);
   assertHealthPolicy();
   runLivenessCoverageSelfTests();
   const changed = changedSlugs({ 'issue:fixture': 'x', 'issue:gone': 'old' }, [

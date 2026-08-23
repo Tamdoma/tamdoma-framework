@@ -1,8 +1,8 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { parseIssuesConfig, type IssuesConfig } from '../lifecycle';
+import { runActivationCommand, runActivationFixtureGit } from './issue-master-effects';
 
 export type IssueMasterActivation =
   | { readonly kind: 'inactive' }
@@ -61,19 +61,7 @@ function command(cwd: string): ActivationCommand {
 function defaultDependencies(): ActivationDependencies {
   return {
     readText: (filePath: string): string => fs.readFileSync(filePath, 'utf8'),
-    run: (request: ActivationCommand): ActivationCommandResult => {
-      const result = spawnSync(request.command, [...request.args], {
-        cwd: request.cwd,
-        encoding: 'utf8',
-        timeout: request.timeoutMs
-      });
-      return {
-        ...(result.error === undefined ? {} : { error: result.error }),
-        status: result.status,
-        stdout: result.stdout ?? '',
-        stderr: result.stderr ?? ''
-      };
-    }
+    run: runActivationCommand
   };
 }
 
@@ -114,7 +102,7 @@ function assert(condition: boolean, message: string): asserts condition {
 }
 
 function runFixtureGit(cwd: string, args: readonly string[]): void {
-  const result = spawnSync('git', [...args], { cwd, encoding: 'utf8' });
+  const result = runActivationFixtureGit(cwd, args);
   assert(result.status === 0, `git fixture command failed ${JSON.stringify({ args, stderr: result.stderr })}`);
 }
 

@@ -4,7 +4,9 @@ import type { IssuePhase, IssuesOrchestrator, RunStatusRecords } from '../lifecy
 import { RUN_STATUS_PROTOCOL, RUN_STATUS_PROTOCOL_V3 } from '../lifecycle';
 import type { AdoptionEvidence } from './adoption-lock-policy';
 import { REQUIRED_SKILLS } from './adoption-lock-policy';
+import type { CommandRequest } from './command-boundaries';
 import { asObject, parseJson, required } from './command-boundaries';
+import type { DedicatedMergerOwnershipResult } from './connector-contract';
 import type { ConfiguredPromptKey } from './diagnostics-boundaries';
 import type {
   BlockResolutionAction,
@@ -23,10 +25,11 @@ import type {
   TargetRef,
   VersionedParsedRunStatus
 } from './lifecycle-boundary-model';
-import type { DiscoveredPair } from './pair-discovery';
+import type { DiscoveredPair, PairPane } from './pair-discovery';
+import { footprintDerivable } from './pair-iteration-footprint';
 import { SLOT_AWARE_SKILLS } from './prompt-templates';
 import type { ArtifactSources } from './reducer-model';
-import { ACTION_SPECS } from './reducer-model';
+import { ACTION_SPECS, parseArtifactState } from './reducer-model';
 import { requiredSemanticKeys } from './reducer-policy';
 import { parseClaudeTranscript, parsePiTranscript } from './transcript-policy';
 
@@ -79,6 +82,23 @@ export function snapshotFixture(): JsonObject {
   };
 }
 
+export function healthyMergerFixture(
+  kind: Extract<DedicatedMergerOwnershipResult, { merger: object }>['kind'] = 'healthy'
+): DedicatedMergerOwnershipResult {
+  return {
+    kind,
+    merger: {
+      runtime: 'claude',
+      sessionId: 'fixture-merger',
+      paneId: 'fixture-merger-pane',
+      tabId: 'fixture-merger-tab',
+      workspaceId: 'workspace-1',
+      cwd: 'D:\\repo',
+      status: 'idle'
+    }
+  };
+}
+
 export function fixtureSnapshotRecord(fixture: JsonObject): JsonObject {
   const result = asObject(required(fixture, 'result', 'fixture'), 'fixture.result');
   return asObject(required(result, 'snapshot', 'fixture.result'), 'fixture.result.snapshot');
@@ -93,6 +113,7 @@ export function baseArtifactSources(): ArtifactSources {
     planningA: 'planning a fingerprint fixture\n',
     planningB: 'planning b fingerprint fixture\n',
     planningPlan: 'planning plan fingerprint fixture\n',
+    planningAlignment: '',
     implementationA: 'implementation a fingerprint fixture\n',
     implementationB: 'implementation b fingerprint fixture\n',
     implementationPlan: 'implementation plan fingerprint fixture\n'
@@ -104,10 +125,40 @@ export function completeArtifactSources(): ArtifactSources {
     planningA: 'planning a complete fingerprint fixture\n',
     planningB: 'planning b complete fingerprint fixture\n',
     planningPlan: 'planning plan complete fingerprint fixture\n',
+    planningAlignment: '',
     implementationA: 'implementation a complete fingerprint fixture\n',
     implementationB: 'implementation b complete fingerprint fixture\n',
     implementationPlan: 'implementation plan complete fingerprint fixture\n'
   };
+}
+
+export function runFootprintDerivableSelfTests(): void {
+  const artifactsFor = (records: RunStatusRecords) =>
+    parseArtifactState(completeArtifactSources(), statusFixture('implementation.execute', undefined, records));
+  const expect = (condition: boolean, message: string): void => {
+    if (!condition) throw new Error(message);
+  };
+  expect(
+    footprintDerivable(
+      artifactsFor({
+        'unified.position.a': 'complete',
+        'unified.position.b': 'complete',
+        'unified.rebuttal.a': 'complete',
+        'unified.rebuttal.b': 'complete',
+        'unified.escalation.classify': 'not-required',
+        'unified.synthesize': 'complete'
+      })
+    ),
+    'expected a unified-lane record set to make the footprint derivable'
+  );
+  expect(
+    footprintDerivable(artifactsFor({ 'implementation.synthesize': 'complete' })),
+    'expected a split-lane implementation synthesis to keep the footprint derivable'
+  );
+  expect(
+    !footprintDerivable(artifactsFor({ 'planning.position.a': 'complete', 'planning.position.b': 'complete' })),
+    'expected an unsynthesized issue to hold no derivable footprint'
+  );
 }
 
 export function paraphraseArtifactSources(): ArtifactSources {
@@ -115,16 +166,111 @@ export function paraphraseArtifactSources(): ArtifactSources {
     planningA: '# Totally Different Heading\n\nparaphrased planning a\n',
     planningB: '## Renamed Planning Slot\n\nparaphrased planning b\n',
     planningPlan: '### Paraphrased Planning Decisions\n\nparaphrased plan\n',
+    planningAlignment: '',
     implementationA: '## Audit Renamed\n\nparaphrased implementation a\n',
     implementationB: '# Implementer Notes\n\nparaphrased implementation b\n',
     implementationPlan: '## Everything Renamed\n\nparaphrased implementation plan\n'
   };
 }
 
+// The two positions the walk-through's alignments are alignments OF. They are real slot files: the
+// decision-table codec parses them, and every fork id the alignment rows name is a row of the table
+// belonging to the slot that row names — asserted in the walk-through, so the fixtures cannot drift
+// into describing tables that do not exist.
+function positionSource(claim: string, rows: readonly string[]): string {
+  return [
+    '# Position',
+    '',
+    `### C1 — ${claim}`,
+    'Read live before writing.',
+    '',
+    '## Decision Table',
+    '',
+    '| Fork | Decision | Choice | Why | Risk | Claims |',
+    '| --- | --- | --- | --- | --- | --- |',
+    ...rows,
+    ''
+  ].join('\n');
+}
+
+export const AGREEING_POSITION_A = positionSource('the codec has one caller', [
+  '| F1 | Where the gate lives | In the reducer | The driver never sees the artifact | Reducer grows | C1 |'
+]);
+
+export const AGREEING_POSITION_B = positionSource('the reducer owns every refusal', [
+  '| F1 | Which layer refuses | In the reducer | The driver never sees the artifact | Reducer grows | C1 |'
+]);
+
+export const CONTESTED_POSITION_A = positionSource('the gate belongs to the reducer', [
+  '| F1 | Where the gate lives | In the reducer | The driver never sees the artifact | Reducer grows | C1 |'
+]);
+
+export const CONTESTED_POSITION_B = positionSource('the driver already reads the status', [
+  '| F1 | Where the gate lives | In the driver | The driver already reads the status | Two readers | C1 |',
+  '| F2 | Whether the pane clears | Always | A matcher pane holds nothing worth keeping | Cold start | C1 |'
+]);
+
+// An alignment artifact whose every row matched: the one positive record that buys the rebuttal
+// skip. The contested fixture leaves its unmatched row unanswered, which is what blocks a synthesis.
+export const AGREEING_ALIGNMENT_SOURCE = [
+  'protocol: alignment/v1',
+  'rows:',
+  '  - id: A1',
+  '    verdict: agree',
+  '    a: F1',
+  '    b: F1',
+  'escalation:',
+  '  verdict: none',
+  '  reason: "Both tables decide the same thing for the same reason."',
+  ''
+].join('\n');
+
+export const UNANSWERED_ALIGNMENT_SOURCE = [
+  'protocol: alignment/v1',
+  'rows:',
+  '  - id: A1',
+  '    verdict: conflict',
+  '    a: F1',
+  '    b: F1',
+  '  - id: A2',
+  '    verdict: unmatched',
+  '    slot: b',
+  '    fork: F2',
+  'escalation:',
+  '  verdict: none',
+  '  reason: "One conflict inside one module cluster."',
+  ''
+].join('\n');
+
+// The census a round-2 gate can answer from: one agreed row and one unmatched row the peer already
+// responded to, so nothing is left for a reader to weigh. Sources match the contested position pair.
+export const ALIGNMENT_ROUND_SETTLED_SOURCE = [
+  'protocol: alignment/v1',
+  'rows:',
+  '  - id: A1',
+  '    verdict: agree',
+  '    a: F1',
+  '    b: F1',
+  '  - id: A2',
+  '    verdict: unmatched',
+  '    slot: b',
+  '    fork: F2',
+  '    response: adopt',
+  'escalation:',
+  '  verdict: none',
+  '  reason: "One unmatched row, answered in round 1."',
+  ''
+].join('\n');
+
+export function alignedArtifactSources(alignment: string, positionA: string, positionB: string): ArtifactSources {
+  return { ...baseArtifactSources(), planningA: positionA, planningB: positionB, planningAlignment: alignment };
+}
+
 export function completeRecords(): RunStatusRecords {
   return {
     'planning.position.a': 'complete',
     'planning.position.b': 'complete',
+    'planning.align': 'contested',
     'planning.rebuttal.round1.a': 'complete',
     'planning.rebuttal.round1.b': 'complete',
     'planning.rebuttal.round2.classify': 'required',
@@ -232,6 +378,18 @@ export function templateConfig(): IssuesOrchestrator {
       claude: { invocation: '/{skill}', clear_command: '/clear' },
       pi: { invocation: '/{skill}', clear_command: '/clear' }
     },
+    model_roles: {
+      claude: {
+        judge: { model: 'claude-opus-4-1', effort: 'high' },
+        consultant: { model: 'claude-opus-4-1', effort: 'medium' },
+        implementer: { model: 'claude-opus-4-1', effort: 'low' }
+      },
+      pi: {
+        judge: { model: 'gpt-5.6-sol', effort: 'high' },
+        consultant: { model: 'gpt-5.6-sol', effort: 'medium' },
+        implementer: { model: 'gpt-5.6-sol', effort: 'low' }
+      }
+    },
     checkpoint_context_threshold: { claude: 120_000 },
     context_ceiling: { claude: 150_000, pi: 150_000 },
     c_fix_loop_cap: 3
@@ -301,4 +459,22 @@ export function adoptionEvidence(pair: DiscoveredPair): AdoptionEvidence {
 export function emptyComposerFixture(): string {
   const divider = '─'.repeat(20);
   return `${divider}\n❯\n${divider}\n`;
+}
+
+export function requestMatches(request: CommandRequest, command: string, args: readonly string[]): boolean {
+  return request.command === command && args.every((arg) => request.args.includes(arg));
+}
+
+export function testPane(runtime: 'claude' | 'pi'): PairPane {
+  return {
+    slot: runtime === 'claude' ? 'a' : 'b',
+    runtime,
+    sessionId: `${runtime}-session`,
+    status: 'idle',
+    paneId: `${runtime}-pane`,
+    tabId: 'tab',
+    workspaceId: 'workspace',
+    cwd: '/repo',
+    rect: { x: 0, y: 0, width: 100, height: 100 }
+  };
 }

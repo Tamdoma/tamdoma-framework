@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
 import * as yaml from 'js-yaml';
+import { MODEL_EFFORTS } from '../lifecycle';
 import {
   BoundaryParseError,
   asObject,
@@ -37,15 +38,37 @@ interface PairRecordParseRequest {
   role: PairRecord['role'];
   released: true | undefined;
   location: ReturnType<typeof parsePairLocation>;
+  launch: { launch_model: string; launch_effort: NonNullable<PairRecord['launch_effort']> } | undefined;
+}
+
+function parseLaunchStaffing(record: Record<string, JsonValue>, field: string): PairRecordParseRequest['launch'] {
+  const model = optional(record, 'launch_model');
+  const effort = optional(record, 'launch_effort');
+  if (model === undefined && effort === undefined) return undefined;
+  if (model === undefined || effort === undefined)
+    refuse('pair-record-incompatible', `Expected ${field}.launch_model and ${field}.launch_effort together`);
+  return {
+    launch_model: asString(model, `${field}.launch_model`),
+    launch_effort: assertOneOf(asString(effort, `${field}.launch_effort`), MODEL_EFFORTS, `${field}.launch_effort`)
+  };
+}
+
+function launchRecordKeys(launch: PairRecordParseRequest['launch']): readonly string[] {
+  return launch === undefined ? [] : ['launch_model', 'launch_effort'];
+}
+
+function launchRecordFields(launch: PairRecordParseRequest['launch']): Record<string, JsonValue> {
+  return launch === undefined ? {} : launch;
 }
 
 function parseBootstrapPairRecord(request: PairRecordParseRequest): PairRecord {
-  const { record, field, runtime, role, released, location } = request;
+  const { record, field, runtime, role, released, location, launch } = request;
   const contextSkipConsumed = optional(record, 'context_skip_consumed');
   assertExactKeys(
     record,
     [
       'runtime',
+      ...launchRecordKeys(launch),
       ...(location === undefined ? ['session_id'] : ['tab_id', 'workspace_id', 'pane_id', 'session_id']),
       'bootstrap_pending',
       ...(contextSkipConsumed === undefined ? [] : ['context_skip_consumed']),
@@ -60,6 +83,7 @@ function parseBootstrapPairRecord(request: PairRecordParseRequest): PairRecord {
     refuse('pair-record-incompatible', `Expected ${field}.context_skip_consumed to be true when present`);
   return {
     runtime,
+    ...launchRecordFields(launch),
     ...(location === undefined
       ? {}
       : { tab_id: location.tab_id, workspace_id: location.workspace_id, pane_id: location.pane_id }),
@@ -72,7 +96,7 @@ function parseBootstrapPairRecord(request: PairRecordParseRequest): PairRecord {
 }
 
 function parseCompletePairRecord(request: PairRecordParseRequest): PairRecord {
-  const { record, field, runtime, role, released, location } = request;
+  const { record, field, runtime, role, released, location, launch } = request;
   if (location === undefined)
     refuse(
       'pair-record-incompatible',
@@ -80,11 +104,22 @@ function parseCompletePairRecord(request: PairRecordParseRequest): PairRecord {
     );
   assertExactKeys(
     record,
-    ['runtime', 'tab_id', 'workspace_id', 'pane_id', 'session_id', 'model', 'role', ...(released ? ['released'] : [])],
+    [
+      'runtime',
+      ...launchRecordKeys(launch),
+      'tab_id',
+      'workspace_id',
+      'pane_id',
+      'session_id',
+      'model',
+      'role',
+      ...(released ? ['released'] : [])
+    ],
     field
   );
   return {
     runtime,
+    ...launchRecordFields(launch),
     ...location,
     model: asString(required(record, 'model', field), `${field}.model`),
     role,
@@ -104,7 +139,8 @@ export function parsePairRecord(value: JsonValue, slot: Slot, source: string): P
   const released = parseReleased(record, field);
   const bootstrap = optional(record, 'bootstrap_pending') !== undefined;
   const location = parsePairLocation(record, field, bootstrap);
-  const request = { record, field, runtime, role, released, location };
+  const launch = parseLaunchStaffing(record, field);
+  const request = { record, field, runtime, role, released, location, launch };
   return bootstrap ? parseBootstrapPairRecord(request) : parseCompletePairRecord(request);
 }
 
@@ -140,6 +176,8 @@ function pairSessionEqual(left: PairRecord, right: PairRecord): boolean {
 export function pairRecordEqual(left: PairRecord, right: PairRecord): boolean {
   return (
     left.runtime === right.runtime &&
+    left.launch_model === right.launch_model &&
+    left.launch_effort === right.launch_effort &&
     left.role === right.role &&
     left.released === right.released &&
     JSON.stringify(pairRecordLocation(left) ?? null) === JSON.stringify(pairRecordLocation(right) ?? null) &&
@@ -275,11 +313,29 @@ function releasedField(released: boolean): Record<string, JsonValue> {
   return released ? { released: true } : {};
 }
 
+function launchStaffing(record: PairRecord | undefined): Record<string, JsonValue> | undefined {
+  return record?.launch_model === undefined || record.launch_effort === undefined
+    ? undefined
+    : { launch_model: record.launch_model, launch_effort: record.launch_effort };
+}
+
+function preservedLaunchStaffing(
+  current: PairRecord | undefined,
+  base: PairRecord | undefined,
+  next: PairRecord
+): Record<string, JsonValue> | undefined {
+  const currentLaunch = launchStaffing(current);
+  if (currentLaunch !== undefined) return currentLaunch;
+  const baseLaunch = launchStaffing(base);
+  return baseLaunch === undefined ? launchStaffing(next) : baseLaunch;
+}
+
 export function mergeDriverPairRecord(request: DriverPairRecordMerge): PairRecord {
   const { base, current, next, slot } = request;
   assertDriverPairIdentity(request);
   const runtime = current?.runtime ?? next.runtime;
   const role = current?.role ?? next.role;
+  const launch = preservedLaunchStaffing(current, base, next);
   const binding = chooseFreshPairState(optionalBinding(base), optionalBinding(current), pairBindingState(next));
   const acceptedSessionId = chooseFreshPairState(
     optionalSessionId(base),
@@ -296,6 +352,7 @@ export function mergeDriverPairRecord(request: DriverPairRecordMerge): PairRecor
   return parsePairRecord(
     {
       runtime,
+      ...(launch === undefined ? {} : launch),
       ...(binding === undefined ? {} : binding),
       ...acceptedSessionIdField(acceptedSessionId, binding, session),
       ...pairSessionFields(session),

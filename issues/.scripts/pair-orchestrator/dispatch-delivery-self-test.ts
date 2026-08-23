@@ -7,21 +7,23 @@ import type { HerdrConnector, InFlightDescriptor } from './connector-contract';
 import { inFlightEndpoint, setInFlightDescriptor } from './delivery-context';
 import { submittedPromptFixture } from './delivery-self-test-fixtures';
 import type { ArtifactAction } from './diagnostics-boundaries';
+import { DiagnosticsOperationError } from './diagnostics-boundaries';
 import { dispatchAction, dispatchActions } from './dispatch';
-import type { JsonObject, Slot } from './driver-model';
+import type { JsonObject, Slot, SuppressedDiagnosticsRecord } from './driver-model';
 import {
   assertStaleEndpointReconciles,
   runClearEndpointOwnershipSelfTest,
+  runConcurrentClearSettlementSelfTest,
   runLateCleanupPreservesSuccessorSelfTest
 } from './endpoint-ownership-self-test';
+import { runCommandTransportBenchRetryCase } from './command-transport-retry-fixtures';
 import {
   inFlightDescriptorFixture,
   runClearDetachmentDescriptorCase,
-  runCommandTransportBenchRetryCase,
   runMixedSiblingOutcomeCase,
   runProgressOnlyFastCompletionCase
 } from './endpoint-self-test-fixtures';
-import { runFidelityAuditOutcomeReproduction } from './fidelity-outcome-self-test';
+import { runDispatchBlockedNotificationCase, runDispatchOutcomeReproduction } from './dispatch-outcome-self-test';
 import { adoptedPairFixture } from './historical-bootstrap-fixtures';
 import { inFlightKey, renderInFlightEndpoint } from './iteration-context';
 import type { DeliveryFixtureState } from './pair-bind-self-test';
@@ -30,6 +32,7 @@ import { logDetachedHandoffs } from './pair-binding';
 import type { DiscoveredPair, PairPane } from './pair-discovery';
 import { parseSnapshotEnvelope } from './pair-discovery';
 import { benchResumeFingerprintFromAdopted } from './postcondition-policy';
+import { sortedBlockedActionIds } from './pair-iteration-dispatch';
 import type { WatchHostOutcome } from './reconciliation-contract';
 import { createOperationalState } from './reconciliation-scheduler';
 import type { DriveAction } from './reducer-model';
@@ -199,6 +202,13 @@ async function runDetachedDispatchSelfTest(
 }
 
 function runDetachedHandoffSelfTest(): void {
+  assert(
+    sortedBlockedActionIds([
+      { kind: 'standard', id: 'planning-position-b', slot: 'b', semanticKey: 'planning_position' },
+      { kind: 'standard', id: 'planning-position-a', slot: 'a', semanticKey: 'planning_position' }
+    ]).join(',') === 'planning-position-a,planning-position-b',
+    'expected blocked action ids to sort deterministically'
+  );
   const descriptorOperational = createOperationalState();
   setInFlightDescriptor(descriptorOperational, {
     key: inFlightKey({ tabId: 'tab-1', slot: 'a', paneId: 'pane-a', sessionId: 'session-a' }),
@@ -285,9 +295,10 @@ export async function runDispatchDeliverySelfTests(pair: DiscoveredPair): Promis
   runDetachedHandoffSelfTest();
   await runProgressOnlyFastCompletionCase(pair, config, action);
   await runCommandTransportBenchRetryCase(pair, config);
+  await runDispatchBlockedNotificationCase(pair, config);
   await runMixedSiblingOutcomeCase(pair, config, 'undelivered-final');
   await runMixedSiblingOutcomeCase(pair, config, 'end-unobserved');
-  await runFidelityAuditOutcomeReproduction(pair);
+  await runDispatchOutcomeReproduction(pair);
   await runClearDetachmentDescriptorCase(pair, action);
   await runEndpointOwnershipSelfTests(pair, config, action);
 }
@@ -301,6 +312,95 @@ function refusingCollisionConnector(): HerdrConnector {
     observeEnd: () => Promise.reject(new Error('exact collision must refuse before observeEnd')),
     notify: () => Promise.resolve()
   });
+}
+
+async function dispatchCollision(request: {
+  adopted: ReturnType<typeof adoptedPairFixture>;
+  action: DriveAction;
+  config: IssuesOrchestrator;
+  operational: ReturnType<typeof createOperationalState>;
+  effects: ReturnType<typeof deliveryFixtureEffects>;
+}): Promise<void> {
+  await assertRefusalAsync(
+    async (): Promise<void> => {
+      await dispatchActions({
+        adopted: request.adopted,
+        actions: [request.action],
+        context: {
+          config: request.config,
+          execRoot: 'D:\\repo',
+          connector: refusingCollisionConnector(),
+          effects: request.effects,
+          operational: request.operational,
+          invariantState: { resume: benchResumeFingerprintFromAdopted(request.adopted) }
+        }
+      });
+    },
+    'pair-evidence-absent',
+    'already has an in-flight action'
+  );
+}
+
+async function runCollisionDiagnosticsSelfTest(
+  adopted: ReturnType<typeof adoptedPairFixture>,
+  action: DriveAction,
+  config: IssuesOrchestrator
+): Promise<void> {
+  const endpoint = inFlightEndpoint(action.slot, adopted.pair.slots[action.slot]);
+  const diagnostics = { runId: 'collision', filePath: 'D:\\repo\\issues\\run\\collision.jsonl' };
+  const appends: string[] = [];
+  const operational = createOperationalState({ kind: 'available', run: diagnostics, nextReferenceNumber: 1 });
+  setInFlightDescriptor(operational, inFlightDescriptorFixture(endpoint));
+  const effects = {
+    ...deliveryFixtureEffects(
+      { phase: 'P-draft', status: statusFixture('planning.position.a'), artifacts: baseArtifactSources() },
+      config
+    ),
+    appendText: (filePath: string, content: string): Promise<void> =>
+      Promise.resolve().then(() => {
+        if (filePath === diagnostics.filePath) appends.push(content.trim());
+      })
+  };
+  await dispatchCollision({ adopted, action, config, operational, effects });
+  await dispatchCollision({ adopted, action, config, operational, effects });
+  await dispatchCollision({ adopted, action, config, operational, effects });
+  const changedAdopted = adoptedPairFixture(adopted.pair, 'P-draft', statusFixture('planning.position.b'));
+  await dispatchCollision({ adopted: changedAdopted, action, config, operational, effects });
+  const records = appends.map((entry) => JSON.parse(entry) as SuppressedDiagnosticsRecord);
+  assert(
+    records.length === 3 && records.map((record) => record.repeatCount).join('|') === '1|2|1',
+    `expected collision repeat counts 1, 2, suppressed 3, then reset 1, got ${appends.join('|')}`
+  );
+  const first = records[0];
+  assert(
+    first.exitClass === 'auto-hold' &&
+      first.classification === 'pair-evidence-absent' &&
+      first.phase === adopted.status.phase &&
+      first.nextStep === adopted.status.status.next_step &&
+      first.reason === `Slot ${action.slot} of ${adopted.pair.label} already has an in-flight action`,
+    `expected exact collision suppression fields, got ${JSON.stringify(first)}`
+  );
+  assert(operational.inFlight.has(inFlightKey(endpoint)), 'expected diagnostics collisions to retain the descriptor');
+
+  const failedOperational = createOperationalState({ kind: 'available', run: diagnostics, nextReferenceNumber: 1 });
+  setInFlightDescriptor(failedOperational, inFlightDescriptorFixture(endpoint));
+  let failed: Error | undefined;
+  try {
+    await dispatchCollision({
+      adopted,
+      action,
+      config,
+      operational: failedOperational,
+      effects: { ...effects, appendText: () => Promise.reject(new Error('disk full')) }
+    });
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    failed = error;
+  }
+  assert(
+    failed instanceof DiagnosticsOperationError && failed.cause.message === 'disk full',
+    `expected required collision diagnostics failure, got ${String(failed)}`
+  );
 }
 
 export async function runEndpointOwnershipSelfTests(
@@ -325,27 +425,16 @@ export async function runEndpointOwnershipSelfTests(
 
   const collisionOperational = createOperationalState();
   setInFlightDescriptor(collisionOperational, inFlightDescriptorFixture(endpoint));
-  await assertRefusalAsync(
-    async (): Promise<void> => {
-      await dispatchActions({
-        adopted,
-        actions: [action],
-        context: {
-          config,
-          execRoot: 'D:\\repo',
-          connector: refusingCollisionConnector(),
-          effects: deliveryFixtureEffects(
-            { phase: 'P-draft', status: statusFixture('planning.position.a'), artifacts: baseArtifactSources() },
-            config
-          ),
-          operational: collisionOperational,
-          invariantState: { resume: benchResumeFingerprintFromAdopted(adopted) }
-        }
-      });
-    },
-    'pair-evidence-absent',
-    'already has an in-flight action'
-  );
+  await dispatchCollision({
+    adopted,
+    action,
+    config,
+    operational: collisionOperational,
+    effects: deliveryFixtureEffects(
+      { phase: 'P-draft', status: statusFixture('planning.position.a'), artifacts: baseArtifactSources() },
+      config
+    )
+  });
   assert(
     collisionOperational.inFlight.has(inFlightKey(endpoint)),
     'expected exact collision refusal to leave the current descriptor in place'
@@ -369,6 +458,8 @@ export async function runEndpointOwnershipSelfTests(
   });
   await runClearEndpointOwnershipSelfTest(pair, config, action);
   await runLateCleanupPreservesSuccessorSelfTest(pair, config, action);
+  await runConcurrentClearSettlementSelfTest(pair, config, action);
+  await runCollisionDiagnosticsSelfTest(adopted, action, config);
 }
 
 export interface WatchHostFixtureOptions {

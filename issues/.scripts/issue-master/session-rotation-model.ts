@@ -17,6 +17,11 @@ export interface HandoffBase {
   baselineHead: string;
   deadlineAt: string;
   expectedPath: string;
+  // Consecutive delivery/verification evaluations declined by a hold gate (unsettled session
+  // or non-empty surface). At the escalation limit the stage proceeds anyway — typed input
+  // queues at the next turn boundary — so a continuously busy session cannot starve the
+  // handoff pipeline the way it once starved the threshold trigger.
+  heldEvaluations: number;
   // null on a first rotation: a control root that has never rotated has no
   // predecessor handoff to supersede.
   predecessorPath: string | null;
@@ -32,7 +37,11 @@ export interface VerifiedHandoff extends HandoffBase {
 }
 
 export type RotationState =
-  | { kind: 'monitoring'; sessionId: string | null }
+  // heldEvaluations counts consecutive over-threshold evaluations declined by a hold gate
+  // (unsettled session or non-empty surface); at the escalation limit the handoff prompt is
+  // delivered anyway and queues to the next turn boundary, so a continuously busy session
+  // cannot starve rotation indefinitely.
+  | { heldEvaluations: number; kind: 'monitoring'; sessionId: string | null }
   | ({ kind: 'handoff-requested' } & HandoffBase)
   | ({ kind: 'handoff-verified' } & VerifiedHandoff)
   | ({ clearCommand: string; clearRequestedAt: string; kind: 'clear-requested' } & VerifiedHandoff)

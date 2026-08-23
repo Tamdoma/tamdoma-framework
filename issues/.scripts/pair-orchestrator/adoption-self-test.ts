@@ -12,17 +12,48 @@ import type { CommandResult } from './diagnostics-rendering';
 import { diagnosticsRunDirectory, diagnosticsRunFileName } from './diagnostics-rendering';
 import type { DiagnosticsRun } from './driver-model';
 import type { DiscoveredPair } from './pair-discovery';
-import { pairFileReleased, pairRecordEqual, parsePairFile, releasePairFile } from './pair-file-codec';
+import {
+  mergeDriverPairFileUpdate,
+  pairFileReleased,
+  pairRecordEqual,
+  parsePairFile,
+  releasePairFile
+} from './pair-file-codec';
 import { pairRecordLocation } from './postcondition-policy';
 import { adoptionEvidence, transcriptFixtures } from './self-test-fixtures';
 import { assert, assertRefusal, assertRefusalMessage } from './test-harness';
 import type { TranscriptSource } from './transcript-policy';
 import { decideBootstrapContextSkip, parseTranscriptTurnEvidence } from './transcript-policy';
 import { captureWatchSourceSnapshot } from './watch-sources';
+import { healthyMergerFixture } from './self-test-fixtures';
+import { createManualTriggerSource } from './supervision-trigger-source';
 
 interface AdoptionSelfTestContext {
   evidence: ReturnType<typeof adoptionEvidence>;
   records: ReturnType<typeof evaluateAdoption>;
+}
+
+function assertLaunchStaffingRoundTrip(records: ReturnType<typeof evaluateAdoption>): void {
+  const launchStaffed = {
+    a: { ...records.a, launch_model: 'runtime-one-judge', launch_effort: 'high' as const },
+    b: { ...records.b, launch_model: 'runtime-two-judge', launch_effort: 'high' as const }
+  };
+  const parsed = parsePairFile(renderPairFile(launchStaffed));
+  assert(
+    parsed.a?.launch_model === 'runtime-one-judge' &&
+      parsed.a.launch_effort === 'high' &&
+      parsed.b?.launch_model === 'runtime-two-judge' &&
+      parsed.b.launch_effort === 'high',
+    'expected pair.yaml to retain the configured launch model and effort beside live session staffing'
+  );
+  const preserved = mergeDriverPairFileUpdate(launchStaffed, launchStaffed, {
+    a: { ...launchStaffed.a, launch_model: 'later-binding' },
+    b: launchStaffed.b
+  });
+  assert(
+    preserved.a.launch_model === 'runtime-one-judge',
+    'expected a later binding change not to rewrite the staffing this pane launched with'
+  );
 }
 
 function assertTranscriptEvidence(): void {
@@ -91,6 +122,7 @@ function basicAdoptionContext(pair: DiscoveredPair): AdoptionSelfTestContext {
     JSON.stringify(parsePairFile(renderPairFile(records))) === JSON.stringify(records),
     'expected pair.yaml round trip'
   );
+  assertLaunchStaffingRoundTrip(records);
   const unboundBootstrapEnrollment = parsePairFile(
     'a:\n  runtime: "claude"\n  session_id: "enroll-a"\n  bootstrap_pending: true\n  role: "strategist"\n'
   );
@@ -385,6 +417,7 @@ export function memoryLockEffects(
         throw new Error('unexpected release launch');
       }),
     readWatchSources: captureWatchSourceSnapshot,
+    readUncommittedSourcePaths: (): Promise<readonly string[]> => Promise.resolve([]),
     findTranscript: (): Promise<TranscriptSource> =>
       Promise.resolve().then(() => {
         throw new Error('unexpected transcript');
@@ -395,13 +428,19 @@ export function memoryLockEffects(
       }),
     readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> => Promise.resolve().then(() => undefined),
     discoverMergeQueueSummary: (): Promise<MergeQueueSummary> =>
-      Promise.resolve().then(() => ({ eligibleIdentities: [], eligibleCount: 0, signature: 'empty' })),
+      Promise.resolve().then(() => ({
+        eligibleIdentities: [],
+        eligibleCount: 0,
+        signature: 'empty',
+        heldExclusions: []
+      })),
+    reconcileDedicatedMergerOwnership: () => Promise.resolve(healthyMergerFixture()),
     initializeDiagnosticsRun: (execRoot): DiagnosticsRun =>
       initializeMemoryDiagnosticsRun(execRoot, workspaceId, pid, store),
     processStartedAt: (ownerPid): Promise<string | undefined> =>
       Promise.resolve().then(() => store.processStartedAt.get(ownerPid)),
     sleep: (): Promise<void> => Promise.resolve().then(() => undefined),
-    now: (): string => `2026-07-28T00:00:0${pid}Z`,
+    now: (): string => new Date(Date.UTC(2026, 6, 28, 0, 0, 0, pid)).toISOString(),
     pid,
     herdrBinPath: 'herdr-fixture',
     homeDirectory: root,
@@ -411,6 +450,7 @@ export function memoryLockEffects(
     paneId: 'pane-fixture',
     execRoot: root,
     subscribeControls: (): (() => void) => () => undefined,
+    openTriggerSource: (): ReturnType<typeof createManualTriggerSource> => createManualTriggerSource(),
     log: (): void => undefined,
     warn: (): void => undefined
   };

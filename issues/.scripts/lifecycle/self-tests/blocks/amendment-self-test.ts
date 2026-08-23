@@ -3,12 +3,15 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type { OpenedRunStatusBlockEvent } from '../../lifecycle-model';
+import { RUN_STATUS_PROTOCOL_V7, RUN_STATUS_PROTOCOL_V8 } from '../../lifecycle-model';
+import { pendingResolvedBlockRecovery } from '../../run-status-verdict';
 import { assert, createIssueState } from '../../repository-discovery';
 import { runStatusBlockedLedger } from '../../run-status-boundaries';
 import { asPresentRunStatusRead } from '../../merge-status-reconciliation';
 import { writeRunStatusRecord } from '../../run-status-transitions';
-import { openRunStatusBlock } from '../../run-status-blocks';
+import { invalidatedRecordsForResolvedBlock, openRunStatusBlock } from '../../run-status-blocks';
 import { resolveRunStatusBlock } from '../../lifecycle-repository';
+import { readRunStatus } from '../../run-status-store';
 import type { FixtureRepo, FixtureRepoFactory } from '../../self-test-support';
 import { assertThrowsContaining } from '../../self-test-support';
 import { advanceIssueToReady, assertVersionedStatus } from '../../run-status-self-test-support';
@@ -17,8 +20,86 @@ export function runAmendmentBlockSelfTests(createFixture: FixtureRepoFactory): v
   runQueuedBlockOrderSelfTest(fixture);
   runFailedQueueResolutionSelfTest(fixture);
   runActualAmendmentSelfTest(fixture);
+  runLegacyAmendmentReplaySelfTest(fixture);
   runQueuedAmendmentResolutionSelfTest(fixture);
   runQueuedAmendmentRecoverySelfTest(fixture);
+  runRepeatedAmendmentSelfTest(fixture);
+  runMechanicalAmendmentSelfTest(fixture);
+}
+
+// The mechanical amendment: the plan edit needs no re-synthesis, so the resolution keeps the
+// consumed `implementation.synthesize` record. The kept record is what reads the recovery as
+// already consumed (no pending fence), the status still legally names the synthesis for the driver
+// to derive through, and the mechanical word is what lifts the ledger to v8.
+function runMechanicalAmendmentSelfTest(fixture: FixtureRepo): void {
+  writeRunStatusRecord({
+    execRoot: fixture.root,
+    locator: { target: 'issue', slug: 'block-queued-amendment' },
+    recordKey: 'implementation.synthesize',
+    recordValue: 'complete',
+    nextStep: 'implementation.execute'
+  });
+  const mechanicalOpen = asPresentRunStatusRead(
+    openRunStatusBlock({
+      execRoot: fixture.root,
+      locator: { target: 'issue', slug: 'block-queued-amendment' },
+      params: JSON.stringify({
+        source_step: 'implementation.execute',
+        slot: 'b',
+        blocking_clause: 'Mechanical plan defect',
+        evidence: 'The plan names a renamed file path.',
+        route: { kind: 'plan-amendment', route_target: 'implementation' }
+      })
+    })
+  );
+  const mechanicalOpened = runStatusBlockedLedger(mechanicalOpen.status)?.events.at(-1);
+  if (mechanicalOpened === undefined || mechanicalOpened.event !== 'opened')
+    throw new Error('expected mechanical opening');
+  const mechanicalResolved = asPresentRunStatusRead(
+    resolveRunStatusBlock({
+      execRoot: fixture.root,
+      locator: { target: 'issue', slug: 'block-queued-amendment' },
+      params: JSON.stringify({
+        block_id: mechanicalOpened.block_id,
+        slot: 'b',
+        resolution_action: 'implementation-plan-amended-mechanical',
+        resume_step: 'implementation.synthesize'
+      })
+    })
+  );
+  assert(
+    mechanicalResolved.status.next_step === 'implementation.synthesize',
+    'expected a mechanical amendment to resolve to the implementation synthesis'
+  );
+  assert(
+    mechanicalResolved.status.records['implementation.synthesize'] === 'complete',
+    'expected a mechanical amendment to keep the consumed implementation.synthesize record'
+  );
+  assert(
+    mechanicalResolved.status.records['implementation.execute'] === undefined,
+    'expected a mechanical amendment to clear the opening source-step record'
+  );
+  assert(
+    mechanicalResolved.status.protocol === RUN_STATUS_PROTOCOL_V8,
+    'expected the mechanical resolution action to lift the status to v8'
+  );
+  assert(
+    pendingResolvedBlockRecovery(mechanicalResolved.status) === undefined,
+    'expected the kept synthesize record to read the mechanical recovery as consumed'
+  );
+  const mechanicalDischarged = asPresentRunStatusRead(
+    writeRunStatusRecord({
+      execRoot: fixture.root,
+      locator: { target: 'issue', slug: 'block-queued-amendment' },
+      recordKey: 'implementation.synthesize',
+      recordValue: 'complete',
+      nextStep: 'implementation.execute'
+    })
+  );
+  assert(
+    mechanicalDischarged.status.next_step === 'implementation.execute',
+    'expected the derived mechanical completion to return the target to the opening source step'
+  );
 }
 
 function runQueuedBlockOrderSelfTest(fixture: FixtureRepo): void {
@@ -167,6 +248,24 @@ function runActualAmendmentSelfTest(fixture: FixtureRepo): void {
     ['resume_step to match the recovery successor matrix']
   );
 
+  // The retired fidelity audit stays parseable in old ledgers but is refused as a new recording.
+  assertThrowsContaining(
+    () =>
+      resolveRunStatusBlock({
+        execRoot: fixture.root,
+        locator: { target: 'issue', slug: 'block-actual-amendment' },
+        params: JSON.stringify({
+          block_id: actualAmendmentOpened.block_id,
+          slot: 'b',
+          resolution_action: 'implementation-plan-amended',
+          resume_step: 'fidelity.audit'
+        })
+      }),
+    ['resume_step to match the recovery successor matrix']
+  );
+
+  // The retired fidelity audit used to be this action's resume step; both amendments now resume at
+  // the implementation synthesis, which is also the record each one invalidates.
   const actualAmendmentResolved = asPresentRunStatusRead(
     resolveRunStatusBlock({
       execRoot: fixture.root,
@@ -175,18 +274,40 @@ function runActualAmendmentSelfTest(fixture: FixtureRepo): void {
         block_id: actualAmendmentOpened.block_id,
         slot: 'b',
         resolution_action: 'implementation-plan-amended',
-        resume_step: 'fidelity.audit'
+        resume_step: 'implementation.synthesize'
       })
     })
   );
 
   assertVersionedStatus(
     actualAmendmentResolved.status,
-    'fidelity.audit',
+    'implementation.synthesize',
     {},
     undefined,
     runStatusBlockedLedger(actualAmendmentResolved.status)
   );
+}
+
+// A ledger recorded before W3 retired `fidelity.audit` as the amended-implementation-plan resume
+// step must keep parsing on replay even though `resolve-block` refuses to record it today.
+function runLegacyAmendmentReplaySelfTest(fixture: FixtureRepo): void {
+  const statusPath = path.join(fixture.root, 'issues/open/block-actual-amendment/run-status.yaml');
+  const recordedBytes = fs.readFileSync(statusPath, 'utf8');
+  const legacyBytes = recordedBytes.replace('resume_step: implementation.synthesize', 'resume_step: fidelity.audit');
+  assert(legacyBytes !== recordedBytes, 'expected the amendment resolution resume step in the recorded ledger');
+  fs.writeFileSync(statusPath, legacyBytes);
+  try {
+    const replayed = asPresentRunStatusRead(readRunStatus(fixture.root, 'block-actual-amendment'));
+    const replayedResolved = runStatusBlockedLedger(replayed.status)?.events.find(
+      (event) => event.event === 'resolved'
+    );
+    assert(
+      replayedResolved?.event === 'resolved' && replayedResolved.resume_step === 'fidelity.audit',
+      'expected the legacy fidelity.audit resume step to replay as recorded'
+    );
+  } finally {
+    fs.writeFileSync(statusPath, recordedBytes);
+  }
 }
 
 function runQueuedAmendmentResolutionSelfTest(fixture: FixtureRepo): void {
@@ -274,30 +395,78 @@ function runQueuedAmendmentRecoverySelfTest(fixture: FixtureRepo): void {
       locator: { target: 'issue', slug: 'block-queued-amendment' },
       recordKey: 'implementation.synthesize',
       recordValue: 'complete',
-      nextStep: 'fidelity.audit'
+      nextStep: 'implementation.execute'
     })
   );
 
   assertVersionedStatus(
     queuedResynthesis.status,
-    'fidelity.audit',
+    'implementation.execute',
     { 'implementation.synthesize': 'complete' },
     undefined,
     runStatusBlockedLedger(queuedResynthesis.status)
   );
 
-  const queuedFaithful = asPresentRunStatusRead(
-    writeRunStatusRecord({
+  assert(
+    queuedResynthesis.status.next_step === 'implementation.execute',
+    'expected the discharged amendment recovery to return to the opening source step'
+  );
+}
+
+// A second plan amendment on the same target: the consumed first recovery leaves
+// `implementation.synthesize: complete` in the records, and resolving the new amendment must clear
+// that record itself so the fresh recovery fence is open rather than read as already consumed.
+function runRepeatedAmendmentSelfTest(fixture: FixtureRepo): void {
+  const repeatOpen = asPresentRunStatusRead(
+    openRunStatusBlock({
       execRoot: fixture.root,
       locator: { target: 'issue', slug: 'block-queued-amendment' },
-      recordKey: 'fidelity.audit',
-      recordValue: 'faithful',
-      nextStep: 'implementation.execute'
+      params: JSON.stringify({
+        source_step: 'implementation.execute',
+        slot: 'b',
+        blocking_clause: 'Second amendment on the same target',
+        evidence: 'The amended plan is still not executable.',
+        route: { kind: 'plan-amendment', route_target: 'implementation' }
+      })
+    })
+  );
+
+  const repeatOpened = runStatusBlockedLedger(repeatOpen.status)?.events.at(-1);
+  if (repeatOpened === undefined || repeatOpened.event !== 'opened') throw new Error('expected repeat opening');
+
+  const repeatResolved = asPresentRunStatusRead(
+    resolveRunStatusBlock({
+      execRoot: fixture.root,
+      locator: { target: 'issue', slug: 'block-queued-amendment' },
+      params: JSON.stringify({
+        block_id: repeatOpened.block_id,
+        slot: 'b',
+        resolution_action: 'implementation-plan-amended',
+        resume_step: 'implementation.synthesize'
+      })
     })
   );
 
   assert(
-    queuedFaithful.status.next_step === 'implementation.execute',
-    'expected the discharged amendment recovery to return to the opening source step'
+    repeatResolved.status.next_step === 'implementation.synthesize',
+    'expected a repeated amendment to resolve back to the implementation synthesis'
+  );
+  assert(
+    repeatResolved.status.records['implementation.synthesize'] === undefined,
+    'expected a repeated amendment to invalidate the consumed implementation.synthesize record itself'
+  );
+  const amendmentInvalidated = invalidatedRecordsForResolvedBlock(
+    {
+      protocol: RUN_STATUS_PROTOCOL_V7,
+      next_step: 'implementation.synthesize',
+      records: { 'implementation.synthesize': 'complete', 'implementation.execute': 'complete' }
+    },
+    'implementation-plan-amended',
+    'implementation.synthesize',
+    'implementation.execute'
+  );
+  assert(
+    amendmentInvalidated.records['implementation.execute'] === undefined,
+    'expected a repeated amendment to invalidate implementation.execute with the synthesis record'
   );
 }

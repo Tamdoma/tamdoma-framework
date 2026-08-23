@@ -6,12 +6,17 @@ import { issueDir, readConfig, seriesDir } from '../config-state-codec';
 import type { RunStatusLocator } from '../repository-discovery';
 import {
   artifactRootRepoPath,
+  pauseFlagPath,
   readIssuePhase,
   readSeriesLeafPhase,
-  resolveSeriesLeafArtifact,
+  requireSeriesLeafArtifact,
+  resolveControlRoot,
   writeIssuePhase
 } from '../repository-discovery';
+import { parseDependsOnJson } from '../issue-state-fields-codec';
+import { writeIssueDependencies } from '../issue-state-fields-store';
 import { asRunStatusToken, resolveSlug } from '../run-status-boundaries';
+import { resolveBootstrapIdentity } from '../bootstrap-identity';
 import {
   asRunStatusMergeVerdict,
   asRunStatusRecordKey,
@@ -30,39 +35,47 @@ import {
 import { writeRunStatusNextStep, writeRunStatusRecord } from '../run-status-transitions';
 import { commitCheckpoint, openRunStatusBlock, writeRunStatusMergeVerdict } from '../run-status-blocks';
 import {
-  advanceSeriesLeafForApproval,
   listActivePairTargets,
+  preflightRunStatusBlock,
+  resolveManagedWorktree,
   resolveRunStatusBlock,
   transitionSeriesLeaf
 } from '../lifecycle-repository';
-import { STATUS_RECORD_USAGE } from './cli-usage';
-import { renderBoundedContextPacket } from '../context-packet-codec';
-import type { ContextPacketPhaseFolder } from '../context-packet-model';
-import type { ContextPacketRequest } from '../context-packet-repository';
 import {
-  asContextPacketStepKey,
-  buildContextPacket,
-  buildDeltaVerifierPacketForTarget,
-  buildQaPacketForTarget,
-  nextContextPacketStepKey
-} from '../context-packet-repository';
-import { renderDeltaVerifierDecision } from '../delta-verifier-packet';
-import { renderQaPacket } from '../qa-packet';
+  parsePacketRestoreInput,
+  restoreAndVerifyPacketWorktree,
+  snapshotPacketWorktree,
+  type PacketRestoreInput
+} from '../packet-worktree';
+import { STATUS_RECORD_USAGE } from './cli-usage';
+import type { ContextPacketPhaseFolder } from '../context-packet-model';
 import { clearGroundingManifests, recordGroundingManifest } from '../grounding-manifest';
 import { parseArtifactRecord, parseArtifactTarget } from '../artifact-registry-codec';
 import { recordArtifact, retireArtifact } from '../artifact-registry-store';
 import type { ArtifactTarget } from '../artifact-registry-model';
 import { artifactTargetKey } from '../artifact-registry-model';
-import { reportAllTokenLedgers, reportTokenLedgerTarget, rollUpTokenLedger } from '../token-ledger-store';
+import {
+  appendTokenLedgerChildRow,
+  reportAllTokenLedgers,
+  reportTokenLedgerTarget,
+  rollUpTokenLedger
+} from '../token-ledger-store';
+import { parseTokenLedgerChildRowParams } from '../token-ledger-codec';
+import { reportExecutionPackets } from '../execution-packet-store';
 import { checkArtifactBudgets } from '../artifact-budget-store';
+import { mergeDecisionsForTarget } from '../decisions-merge-store';
 import type { CliContext, CliOutcome, TransitionCliContext } from './cli-interface';
 import {
   ARTIFACT_USAGE,
   BUDGET_CHECK_USAGE,
-  DELTA_VERIFIER_PACKET_USAGE,
+  DECISIONS_MERGE_USAGE,
+  DEPENDENCY_SET_USAGE,
   GROUNDING_MANIFEST_USAGE,
-  PASS_CONTEXT_USAGE,
-  QA_PACKET_USAGE,
+  LEDGER_CHILD_ADD_USAGE,
+  PACKET_RESTORE_AND_VERIFY_USAGE,
+  PACKET_SNAPSHOT_USAGE,
+  PACKETS_USAGE,
+  PAUSE_FLAG_PATH_USAGE,
   STATUS_MIGRATE_USAGE,
   STATUS_READ_USAGE,
   STATUS_RECONCILE_MERGE_USAGE,
@@ -72,11 +85,16 @@ import {
   TOKEN_ROLLUP_USAGE
 } from './cli-interface';
 
+export { runPassContextCli } from './pass-context-cli';
+
 export const OPEN_BLOCK_USAGE =
   'Usage: lifecycle.ts open-block <slug> <json> OR lifecycle.ts open-block issue <slug> <json> OR lifecycle.ts open-block series <series> <leaf> <json>';
 
 export const RESOLVE_BLOCK_USAGE =
   'Usage: lifecycle.ts resolve-block <slug> <json> OR lifecycle.ts resolve-block issue <slug> <json> OR lifecycle.ts resolve-block series <series> <leaf> <json>';
+
+export const PREFLIGHT_BLOCK_USAGE =
+  'Usage: lifecycle.ts preflight-block <slug> OR lifecycle.ts preflight-block issue <slug> OR lifecycle.ts preflight-block series <series> <leaf>';
 
 export const PAIR_TARGETS_USAGE = 'Usage: lifecycle.ts pair-targets';
 
@@ -101,7 +119,7 @@ export function parseRunStatusLocatorWithTail(
 
 // The arity `parseRunStatusLocatorWithTail` accepts, asked rather than attempted, so a verb with an
 // optional tail can choose the longer form without catching the parser's refusal.
-function hasRunStatusLocatorWithTail(args: string[], tailLength: number): boolean {
+export function hasRunStatusLocatorWithTail(args: string[], tailLength: number): boolean {
   if (args[0] === 'issue') return args.length === tailLength + 2;
   if (args[0] === 'series') return args.length === tailLength + 3;
   return args.length === tailLength + 1;
@@ -122,10 +140,29 @@ export function runPhaseCli(args: string[], context: CliContext): CliOutcome {
   throw new Error('Usage: lifecycle.ts phase issue <slug> OR lifecycle.ts phase series <series> <leaf>');
 }
 
+export function runPauseFlagPathCli(args: string[], context: CliContext): CliOutcome {
+  if (args[0] !== 'pause-flag-path') return UNHANDLED_CLI_OUTCOME;
+  if (args.length !== 2) throw new Error(PAUSE_FLAG_PATH_USAGE);
+  const controlRoot = resolveControlRoot(context.execRoot, readConfig(context.execRoot));
+  context.log(pauseFlagPath(path.resolve(args[1]), controlRoot));
+  return handledCliOutcome();
+}
+
 export function runResolveCli(args: string[], context: CliContext): CliOutcome {
   if (args[0] !== 'resolve') return UNHANDLED_CLI_OUTCOME;
   if (args.length !== 2) throw new Error('Usage: lifecycle.ts resolve <slug>');
   context.log(JSON.stringify(resolveSlug(context.execRoot, args[1])));
+  return handledCliOutcome();
+}
+
+export function runResolveBootstrapCli(args: string[], context: CliContext): CliOutcome {
+  if (args[0] !== 'resolve-bootstrap') return UNHANDLED_CLI_OUTCOME;
+  if (args.length !== 2) throw new Error('Usage: lifecycle.ts resolve-bootstrap <slug>');
+  const config = readConfig(context.execRoot);
+  const controlRoot = resolveControlRoot(context.execRoot, config);
+  context.log(
+    JSON.stringify(resolveBootstrapIdentity(context.execRoot, controlRoot, readConfig(controlRoot), args[1]))
+  );
   return handledCliOutcome();
 }
 
@@ -153,45 +190,6 @@ export function runArtifactCli(args: string[], context: CliContext): CliOutcome 
   const artifact = parseArtifactRecord(JSON.parse(artifactJson) as unknown, 'artifact-json');
   const operation = args[0] === 'record-artifact' ? recordArtifact : retireArtifact;
   context.log(JSON.stringify(operation({ execRoot: context.execRoot, target, artifact })));
-  return handledCliOutcome();
-}
-
-// Read-only by construction: it resolves the target, reads artifacts and run status, and renders.
-// Nothing on this path writes lifecycle state.
-export function runPassContextCli(args: string[], context: CliContext): CliOutcome {
-  if (args[0] !== 'pass-context') return UNHANDLED_CLI_OUTCOME;
-  // The step key is optional so one call is the whole bootstrap: omitted, it is the run status' own
-  // successor.
-  const request = passContextRequest(args.slice(1), context.execRoot);
-  context.log(renderBoundedContextPacket(buildContextPacket(request)));
-  return handledCliOutcome();
-}
-
-function passContextRequest(args: string[], execRoot: string): ContextPacketRequest {
-  if (hasRunStatusLocatorWithTail(args, 1)) {
-    const { locator, tail } = parseRunStatusLocatorWithTail(args, 1, PASS_CONTEXT_USAGE);
-    return { execRoot, locator, stepKey: asContextPacketStepKey(tail[0], 'step-key') };
-  }
-  const { locator } = parseRunStatusLocatorWithTail(args, 0, PASS_CONTEXT_USAGE);
-  return { execRoot, locator, stepKey: nextContextPacketStepKey({ execRoot, locator }) };
-}
-
-// The bounded-QA child's brief: the same generator the pass packet uses, reduced to what a reviewer
-// of a finished diff may act on, so `implement-issue` hands one document instead of assembling the
-// field list by hand.
-export function runQaPacketCli(args: string[], context: CliContext): CliOutcome {
-  if (args[0] !== 'qa-packet') return UNHANDLED_CLI_OUTCOME;
-  const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, QA_PACKET_USAGE);
-  context.log(renderQaPacket(buildQaPacketForTarget({ execRoot: context.execRoot, locator })));
-  return handledCliOutcome();
-}
-
-// The repair pass's risk gate. It prints a brief only when a trigger fires; every other outcome is
-// `parent-performs`, which is the ordinary C-fix and is not an error.
-export function runDeltaVerifierPacketCli(args: string[], context: CliContext): CliOutcome {
-  if (args[0] !== 'delta-verifier-packet') return UNHANDLED_CLI_OUTCOME;
-  const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, DELTA_VERIFIER_PACKET_USAGE);
-  context.log(renderDeltaVerifierDecision(buildDeltaVerifierPacketForTarget({ execRoot: context.execRoot, locator })));
   return handledCliOutcome();
 }
 
@@ -244,6 +242,15 @@ export function runBudgetCheckCli(args: string[], context: CliContext): CliOutco
   return handledCliOutcome();
 }
 
+// The script half of the synthesis: agreed decision-table rows become `## Decisions` entries with no
+// model output at all. Read-only — it renders to stdout, and the judge is what places the section.
+export function runDecisionsMergeCli(args: string[], context: CliContext): CliOutcome {
+  if (args[0] !== 'decisions-merge') return UNHANDLED_CLI_OUTCOME;
+  const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, DECISIONS_MERGE_USAGE);
+  context.log(mergeDecisionsForTarget({ execRoot: context.execRoot, locator }).markdown);
+  return handledCliOutcome();
+}
+
 export function runTokenReportCli(args: string[], context: CliContext): CliOutcome {
   if (args[0] !== 'token-report') return UNHANDLED_CLI_OUTCOME;
   if (args.length === 2 && args[1] === '--all') {
@@ -253,6 +260,87 @@ export function runTokenReportCli(args: string[], context: CliContext): CliOutco
   const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, TOKEN_REPORT_USAGE);
   context.log(JSON.stringify(reportTokenLedgerTarget({ execRoot: context.execRoot, locator })));
   return handledCliOutcome();
+}
+
+// The lane's entry read: what the plan's execution contract actually is, answered by the codec
+// rather than by the session's reading of the markdown.
+export function runPacketsCli(args: string[], context: CliContext): CliOutcome {
+  if (args[0] !== 'packets') return UNHANDLED_CLI_OUTCOME;
+  const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, PACKETS_USAGE);
+  context.log(JSON.stringify(reportExecutionPackets({ execRoot: context.execRoot, locator })));
+  return handledCliOutcome();
+}
+
+// The W7 lane's own write surface: the supervising session records one implementer child per packet
+// through this verb, so the ledger is never hand-edited YAML.
+export function runLedgerChildAddCli(args: string[], context: CliContext): CliOutcome {
+  if (args[0] !== 'ledger-child-add') return UNHANDLED_CLI_OUTCOME;
+  const {
+    locator,
+    tail: [params]
+  } = parseRunStatusLocatorWithTail(args.slice(1), 1, LEDGER_CHILD_ADD_USAGE);
+  context.log(
+    JSON.stringify(
+      appendTokenLedgerChildRow({
+        execRoot: context.execRoot,
+        locator,
+        row: parseTokenLedgerChildRowParams(params, 'ledger-child-add.params')
+      })
+    )
+  );
+  return handledCliOutcome();
+}
+
+export function runDependencySetCli(args: string[], context: CliContext): CliOutcome {
+  if (args[0] !== 'dependency-set') return UNHANDLED_CLI_OUTCOME;
+  if (args.length !== 4 || args[1] !== 'issue') throw new Error(DEPENDENCY_SET_USAGE);
+  const dependencies = parseDependsOnJson(args[3], 'dependency-set.dependencies');
+  writeIssueDependencies(context.execRoot, args[2], dependencies);
+  context.log(JSON.stringify({ slug: args[2], depends_on: dependencies }));
+  return handledCliOutcome();
+}
+
+export function resolvePacketWorktreeRoot(context: CliContext, locator: RunStatusLocator): string {
+  const target = resolveRunStatusTarget({ execRoot: context.execRoot, locator });
+  const config = readConfig(target.controlRoot);
+  const worktree = resolveManagedWorktree(target.controlRoot, config, target.slug);
+  if (worktree === undefined) throw new Error(`Expected managed worktree ${target.slug} for ${target.repoPath}`);
+  return path.join(target.controlRoot, worktree.path);
+}
+
+function parsePacketRestoreParams(params: string): PacketRestoreInput {
+  try {
+    return parsePacketRestoreInput(params, 'packet-restore-and-verify.params');
+  } catch (error) {
+    if (error instanceof SyntaxError)
+      throw new SyntaxError(`Expected packet-restore-and-verify.params to parse as JSON: ${error.message}`, {
+        cause: error
+      });
+    throw error;
+  }
+}
+
+export function runPacketSnapshotCli(args: string[], context: CliContext): CliOutcome {
+  if (args[0] !== 'packet-snapshot') return UNHANDLED_CLI_OUTCOME;
+  const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, PACKET_SNAPSHOT_USAGE);
+  context.log(JSON.stringify(snapshotPacketWorktree(resolvePacketWorktreeRoot(context, locator))));
+  return handledCliOutcome();
+}
+
+export function runPacketRestoreAndVerifyCli(args: string[], context: CliContext): CliOutcome {
+  if (args[0] !== 'packet-restore-and-verify') return UNHANDLED_CLI_OUTCOME;
+  const {
+    locator,
+    tail: [params]
+  } = parseRunStatusLocatorWithTail(args.slice(1), 1, PACKET_RESTORE_AND_VERIFY_USAGE);
+  const input = parsePacketRestoreParams(params);
+  const result = restoreAndVerifyPacketWorktree(
+    resolvePacketWorktreeRoot(context, locator),
+    input.baseline,
+    input.attempt
+  );
+  context.log(JSON.stringify(result));
+  return handledCliOutcome(result.outcome === 'mismatch' ? 1 : 0);
 }
 
 export function runTokenRollUpCli(args: string[], context: CliContext): CliOutcome {
@@ -371,6 +459,13 @@ export function runResolveBlockCli(args: string[], context: CliContext): CliOutc
   return handledCliOutcome();
 }
 
+export function runPreflightBlockCli(args: string[], context: CliContext): CliOutcome {
+  if (args[0] !== 'preflight-block') return UNHANDLED_CLI_OUTCOME;
+  const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, PREFLIGHT_BLOCK_USAGE);
+  context.log(JSON.stringify(preflightRunStatusBlock({ execRoot: context.execRoot, locator })));
+  return handledCliOutcome();
+}
+
 export function firstHandledCliOutcome(...outcomes: CliOutcome[]): CliOutcome {
   return outcomes.find((outcome) => outcome.handled) ?? UNHANDLED_CLI_OUTCOME;
 }
@@ -385,18 +480,9 @@ export function runStatusCli(args: string[], context: CliContext): CliOutcome {
     runStatusRecordCli(args, context),
     runStatusVerdictCli(args, context),
     runOpenBlockCli(args, context),
-    runResolveBlockCli(args, context)
+    runResolveBlockCli(args, context),
+    runPreflightBlockCli(args, context)
   );
-}
-
-export function runAdvanceCli(args: string[], context: CliContext): CliOutcome {
-  if (args[0] !== 'advance') return UNHANDLED_CLI_OUTCOME;
-  if (args.length !== 4 || !isIssuePhase(args[3]))
-    throw new Error('Usage: lifecycle.ts advance <series> <leaf> <to-phase>');
-  advanceSeriesLeafForApproval(context.execRoot, readConfig(context.execRoot), args[1], args[2], args[3]);
-  reconcileRunStatusAfterPhaseTransition(context.execRoot, { target: 'series', series: args[1], leaf: args[2] });
-  context.log(`issues lifecycle: approved advance ${args[1]}:${args[2]} -> ${args[3]}`);
-  return handledCliOutcome();
 }
 
 export function runIssueTransitionCli(args: string[], transition: TransitionCliContext): CliOutcome {
@@ -418,6 +504,7 @@ export function runSeriesTransitionCli(args: string[], transition: TransitionCli
   );
   if (args.length !== 7 || args[1] !== 'series' || !isIssuePhase(args[4]))
     throw new Error('Usage: lifecycle.ts transition series <series> <leaf> <to-phase> --message <message>');
+  requireSeriesLeafArtifact(transition.controlRoot, transition.controlConfig, args[2], args[3]);
   assertPhaseTransitionKeepsRunStatusDrivable(
     transition.controlRoot,
     { target: 'series', series: args[2], leaf: args[3] },
@@ -426,7 +513,7 @@ export function runSeriesTransitionCli(args: string[], transition: TransitionCli
   transitionSeriesLeaf(transition.controlRoot, transition.controlConfig, args[2], args[3], args[4]);
   reconcileRunStatusAfterPhaseTransition(transition.controlRoot, { target: 'series', series: args[2], leaf: args[3] });
   const seriesStateRepoPath = normalizeRepoPath(path.join(seriesDir(transition.controlConfig, args[2]), 'state.yaml'));
-  const leafArtifactRepoPath = resolveSeriesLeafArtifact(
+  const leafArtifactRepoPath = requireSeriesLeafArtifact(
     transition.controlRoot,
     transition.controlConfig,
     args[2],

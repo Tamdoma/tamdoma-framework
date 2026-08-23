@@ -30,8 +30,8 @@ function usageTranscript(): TranscriptEvidence {
 
 async function assertDeliveredSuccessor(context: CheckpointConsumerSelfTestContext): Promise<void> {
   const result = await context.runCase({
-    freshNextStep: 'fidelity.audit',
-    initialNextStep: 'fidelity.audit',
+    freshNextStep: 'unified.synthesize',
+    initialNextStep: 'unified.synthesize',
     records: context.successorRecords,
     snapshot: checkpointSnapshotRaw(context.root, {}),
     transcript: usageTranscript()
@@ -47,7 +47,7 @@ async function assertDeliveredSuccessor(context: CheckpointConsumerSelfTestConte
 async function assertDecisionDrift(context: CheckpointConsumerSelfTestContext): Promise<void> {
   const changedAction = await context.runCase({
     freshNextStep: 'planning.position.a',
-    initialNextStep: 'fidelity.audit',
+    initialNextStep: 'unified.synthesize',
     records: context.successorRecords,
     snapshot: checkpointSnapshotRaw(context.root, {}),
     transcript: usageTranscript()
@@ -58,9 +58,9 @@ async function assertDecisionDrift(context: CheckpointConsumerSelfTestContext): 
     'expected changed successor decision to remain clear-only'
   );
   const changedPhase = await context.runCase({
-    freshNextStep: 'fidelity.audit',
+    freshNextStep: 'unified.synthesize',
     freshPhase: 'P-synth',
-    initialNextStep: 'fidelity.audit',
+    initialNextStep: 'unified.synthesize',
     records: context.successorRecords,
     snapshot: checkpointSnapshotRaw(context.root, {}),
     transcript: usageTranscript()
@@ -76,7 +76,7 @@ async function assertDecisionDrift(context: CheckpointConsumerSelfTestContext): 
 async function assertUnavailableSuccessors(context: CheckpointConsumerSelfTestContext): Promise<void> {
   const absent = await context.runCase({
     freshStatusAbsent: true,
-    initialNextStep: 'fidelity.audit',
+    initialNextStep: 'unified.synthesize',
     records: context.successorRecords,
     snapshot: checkpointSnapshotRaw(context.root, {}),
     transcript: usageTranscript()
@@ -89,7 +89,7 @@ async function assertUnavailableSuccessors(context: CheckpointConsumerSelfTestCo
   for (const nextStep of ['operator.answers.wait', 'implementation.position.b'] as const) {
     const result = await context.runCase({
       freshNextStep: nextStep,
-      initialNextStep: 'fidelity.audit',
+      initialNextStep: 'unified.synthesize',
       records: context.successorRecords,
       snapshot: checkpointSnapshotRaw(context.root, {}),
       transcript: usageTranscript()
@@ -135,9 +135,9 @@ export async function runCheckpointSuccessorSelfTests(
   await assertDecisionDrift(context);
   await assertUnavailableSuccessors(context);
   const expectedFixture: CheckpointSuccessorExpectation = {
-    actionId: 'fidelity-audit',
+    actionId: 'unified-synthesize',
     phase: 'P-draft',
-    semanticKey: 'fidelity_audit'
+    semanticKey: 'unified_synthesize'
   };
   const attemptFixture: CheckpointSuccessorAttempt = {
     actionId: expectedFixture.actionId,

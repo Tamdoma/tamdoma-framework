@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
 
 import type {
+  IssueInspectorRole,
   IssuePhase,
   IssuesOrchestrator,
+  ModelRole,
   OrchestratorImplementationRebuttalGate,
   OrchestratorMergeGate,
   RunStatusRecordKey,
@@ -20,9 +22,13 @@ import type {
 } from './diagnostics-boundaries';
 import { RECOVERY_ACTION_SPECS } from './diagnostics-boundaries';
 import type { BlockRouteTarget, DriverRunStatusToken, Slot } from './driver-model';
-import { DRIVER_RUN_STATUS_TOKENS } from './driver-model';
 import type { BlockRoute, VersionedParsedRunStatus } from './lifecycle-boundary-model';
+import type { AlignmentState } from './reducer-alignment';
+import { parseAlignmentState } from './reducer-alignment';
 import { stableHash } from './stable-hash';
+
+export { ALIGNMENT_ARTIFACT_LABEL, parseAlignmentState } from './reducer-alignment';
+export type { AlignmentState } from './reducer-alignment';
 
 export const ACTION_SPECS: Readonly<Record<SemanticPromptKey, ActionSpec>> = {
   unified_position: {
@@ -43,6 +49,12 @@ export const ACTION_SPECS: Readonly<Record<SemanticPromptKey, ActionSpec>> = {
     phaseFolder: 'planning',
     owner: 'a'
   },
+  unified_align: {
+    semanticKey: 'unified_align',
+    skill: 'consult-issue',
+    phaseFolder: 'planning',
+    owner: 'a'
+  },
   unified_synthesize: {
     semanticKey: 'unified_synthesize',
     skill: 'consult-issue',
@@ -54,6 +66,12 @@ export const ACTION_SPECS: Readonly<Record<SemanticPromptKey, ActionSpec>> = {
     skill: 'consult-issue',
     phaseFolder: 'planning',
     owner: 'both'
+  },
+  planning_align: {
+    semanticKey: 'planning_align',
+    skill: 'consult-issue',
+    phaseFolder: 'planning',
+    owner: 'a'
   },
   planning_rebuttal_round1: {
     semanticKey: 'planning_rebuttal_round1',
@@ -159,9 +177,11 @@ export const ACTION_CLASSIFICATION: Readonly<Record<DriverRunStatusToken, Action
   'unified.rebuttal.a': { kind: 'driveable', semanticKey: 'unified_rebuttal' },
   'unified.rebuttal.b': { kind: 'driveable', semanticKey: 'unified_rebuttal' },
   'unified.escalation.classify': { kind: 'driveable', semanticKey: 'unified_escalation_classify' },
+  'unified.align': { kind: 'driveable', semanticKey: 'unified_align' },
   'unified.synthesize': { kind: 'driveable', semanticKey: 'unified_synthesize' },
   'planning.position.a': { kind: 'driveable', semanticKey: 'planning_position' },
   'planning.position.b': { kind: 'driveable', semanticKey: 'planning_position' },
+  'planning.align': { kind: 'driveable', semanticKey: 'planning_align' },
   'planning.rebuttal.round1.a': { kind: 'driveable', semanticKey: 'planning_rebuttal_round1' },
   'planning.rebuttal.round1.b': { kind: 'driveable', semanticKey: 'planning_rebuttal_round1' },
   'planning.rebuttal.round2.classify': { kind: 'driveable', semanticKey: 'planning_rebuttal_round2_classify' },
@@ -186,7 +206,7 @@ export const ACTION_CLASSIFICATION: Readonly<Record<DriverRunStatusToken, Action
   'implementation.synthesize': { kind: 'driveable', semanticKey: 'implementation_synthesize' },
   'implementation.approve': {
     kind: 'operator-gate',
-    reason: 'implementation approval requires the configured faithful-audit gate'
+    reason: 'implementation approval is held by the configured implementation-synthesis gate'
   },
   'fidelity.audit': { kind: 'driveable', semanticKey: 'fidelity_audit' },
   'fidelity.repair': { kind: 'driveable', semanticKey: 'fidelity_repair' },
@@ -215,6 +235,9 @@ export interface ArtifactSources {
   planningA: string;
   planningB: string;
   planningPlan: string;
+  // Both lanes debate in `planning/`, so one alignment artifact serves the unified and split
+  // matchers. Empty when it has not been written.
+  planningAlignment: string;
   implementationA: string;
   implementationB: string;
   implementationPlan: string;
@@ -223,6 +246,12 @@ export interface ArtifactSources {
 export interface ArtifactState {
   unified: {
     positions: Readonly<Record<Slot, boolean>>;
+    // The matcher has recorded, the two tables agree on every row, and the round is owed. `agreed`
+    // is the one positive record that buys the skip, so `contested` stands wherever the artifact and
+    // its record do not both say `agree`.
+    aligned: boolean;
+    agreed: boolean;
+    contested: boolean;
     rebuttal: Readonly<Record<Slot, boolean>>;
     escalationRecorded: boolean;
     escalated: boolean;
@@ -230,6 +259,9 @@ export interface ArtifactState {
   };
   planning: {
     positions: Readonly<Record<Slot, boolean>>;
+    aligned: boolean;
+    agreed: boolean;
+    contested: boolean;
     rebuttalRound1: Readonly<Record<Slot, boolean>>;
     classificationRecorded: boolean;
     requiresRoundTwo: boolean;
@@ -248,12 +280,14 @@ export interface ArtifactState {
     executed: boolean;
     repaired: boolean;
   };
+  alignment: AlignmentState;
   fidelity: FidelityState;
   reviews: Readonly<Record<Slot, boolean>>;
   fingerprints: {
     planningA: string;
     planningB: string;
     planningPlan: string;
+    planningAlignment: string;
     implementationA: string;
     implementationB: string;
     implementationPlan: string;
@@ -276,6 +310,20 @@ export function recordVerdict(
   return value === undefined ? undefined : value;
 }
 
+// The gate is the record AND the artifact: a recorded `agree` over an absent or refused
+// `alignment.yaml` is not evidence of agreement, and neither is an agreeing artifact the matcher
+// never recorded. Anything short of both skips nothing.
+function alignmentGate(
+  recorded: 'agree' | 'contested' | 'split' | undefined,
+  alignment: AlignmentState,
+  escalated: boolean
+): { aligned: boolean; agreed: boolean; contested: boolean } {
+  const aligned = recorded !== undefined || escalated;
+  const agreed = !escalated && recorded === 'agree' && alignment.verdict === 'agree';
+  // An escalated debate owes its round to the lane it escalated into, never to the one it left.
+  return { aligned, agreed, contested: aligned && !agreed && !escalated };
+}
+
 export function fidelityState(records: RunStatusRecords): FidelityState {
   const verdict = records['fidelity.audit'];
   const repaired = recordComplete(records, 'fidelity.repair');
@@ -284,12 +332,61 @@ export function fidelityState(records: RunStatusRecords): FidelityState {
     : { verdict, fresh: true, entryIndex: 0, repaired };
 }
 
+// A non-escalated unified debate IS the implementation debate as well: its combined synthesis
+// wrote `implementation/plan.md`, so a post-repair re-point at `implementation.synthesize` joins on
+// the unified records. An escalated debate ran the split implementation lane on real
+// `implementation.*` records, and a split issue carries no `unified.*` record, so the substitution
+// is invisible to both.
+function unifiedSubstituted(
+  records: RunStatusRecords,
+  key: RunStatusRecordKey,
+  unifiedKey: RunStatusRecordKey,
+  converged: boolean
+): boolean {
+  return recordComplete(records, key) || (converged && recordComplete(records, unifiedKey));
+}
+
+function implementationArtifacts(
+  records: RunStatusRecords,
+  unifiedEscalated: boolean
+): ArtifactState['implementation'] {
+  const roundTwo = recordVerdict(records, 'implementation.rebuttal.round2.classify');
+  const rebuttalGate = recordVerdict(records, 'implementation.rebuttal.round1.classify');
+  // A unified debate that reached its own synthesis without escalating IS the implementation debate,
+  // whether the matcher or the retired gate is what let it through.
+  const converged =
+    !unifiedEscalated &&
+    (records['unified.align'] !== undefined ||
+      recordVerdict(records, 'unified.escalation.classify') === 'not-required');
+  return {
+    positions: {
+      a: unifiedSubstituted(records, 'implementation.position.a', 'unified.position.a', converged),
+      b: unifiedSubstituted(records, 'implementation.position.b', 'unified.position.b', converged)
+    },
+    rebuttalGateRecorded: rebuttalGate !== undefined,
+    requiresRoundOne: rebuttalGate === 'required',
+    rebuttalRound1: {
+      a: unifiedSubstituted(records, 'implementation.rebuttal.round1.a', 'unified.rebuttal.a', converged),
+      b: unifiedSubstituted(records, 'implementation.rebuttal.round1.b', 'unified.rebuttal.b', converged)
+    },
+    classificationRecorded: roundTwo !== undefined,
+    requiresRoundTwo: roundTwo === 'required',
+    rebuttalRound2: {
+      a: recordComplete(records, 'implementation.rebuttal.round2.a'),
+      b: recordComplete(records, 'implementation.rebuttal.round2.b')
+    },
+    synthesized: unifiedSubstituted(records, 'implementation.synthesize', 'unified.synthesize', converged),
+    executed: recordComplete(records, 'implementation.execute'),
+    repaired: recordComplete(records, 'repair.execute')
+  };
+}
+
 export function parseArtifactState(sources: ArtifactSources, status: VersionedParsedRunStatus): ArtifactState {
   const records = status.records;
   const planningRoundTwo = recordVerdict(records, 'planning.rebuttal.round2.classify');
-  const implementationRoundTwo = recordVerdict(records, 'implementation.rebuttal.round2.classify');
-  const implementationRebuttalGate = recordVerdict(records, 'implementation.rebuttal.round1.classify');
   const unifiedEscalation = recordVerdict(records, 'unified.escalation.classify');
+  const alignment = parseAlignmentState(sources.planningAlignment, sources.planningA, sources.planningB);
+  const unifiedEscalated = unifiedEscalation === 'required' || records['unified.align'] === 'split';
   return {
     unified: {
       positions: {
@@ -300,8 +397,9 @@ export function parseArtifactState(sources: ArtifactSources, status: VersionedPa
         a: recordComplete(records, 'unified.rebuttal.a'),
         b: recordComplete(records, 'unified.rebuttal.b')
       },
+      ...alignmentGate(records['unified.align'], alignment, unifiedEscalated),
       escalationRecorded: unifiedEscalation !== undefined,
-      escalated: unifiedEscalation === 'required',
+      escalated: unifiedEscalated,
       synthesized: recordComplete(records, 'unified.synthesize')
     },
     // An escalated unified debate IS the planning debate: the unified lane writes the same
@@ -317,6 +415,9 @@ export function parseArtifactState(sources: ArtifactSources, status: VersionedPa
         a: recordComplete(records, 'planning.rebuttal.round1.a') || recordComplete(records, 'unified.rebuttal.a'),
         b: recordComplete(records, 'planning.rebuttal.round1.b') || recordComplete(records, 'unified.rebuttal.b')
       },
+      // An escalated unified debate carries its own alignment into the split lane, and escalation is
+      // always contested: the round the escalation bought is the round the split lane owes.
+      ...alignmentGate(unifiedEscalated ? 'contested' : records['planning.align'], alignment, false),
       classificationRecorded: planningRoundTwo !== undefined,
       requiresRoundTwo: planningRoundTwo === 'required',
       rebuttalRound2: {
@@ -325,27 +426,8 @@ export function parseArtifactState(sources: ArtifactSources, status: VersionedPa
       },
       synthesized: recordComplete(records, 'planning.synthesize')
     },
-    implementation: {
-      positions: {
-        a: recordComplete(records, 'implementation.position.a'),
-        b: recordComplete(records, 'implementation.position.b')
-      },
-      rebuttalGateRecorded: implementationRebuttalGate !== undefined,
-      requiresRoundOne: implementationRebuttalGate === 'required',
-      rebuttalRound1: {
-        a: recordComplete(records, 'implementation.rebuttal.round1.a'),
-        b: recordComplete(records, 'implementation.rebuttal.round1.b')
-      },
-      classificationRecorded: implementationRoundTwo !== undefined,
-      requiresRoundTwo: implementationRoundTwo === 'required',
-      rebuttalRound2: {
-        a: recordComplete(records, 'implementation.rebuttal.round2.a'),
-        b: recordComplete(records, 'implementation.rebuttal.round2.b')
-      },
-      synthesized: recordComplete(records, 'implementation.synthesize'),
-      executed: recordComplete(records, 'implementation.execute'),
-      repaired: recordComplete(records, 'repair.execute')
-    },
+    implementation: implementationArtifacts(records, unifiedEscalated),
+    alignment,
     fidelity: fidelityState(records),
     reviews: {
       a: status.merge_verdicts?.a !== undefined,
@@ -355,6 +437,7 @@ export function parseArtifactState(sources: ArtifactSources, status: VersionedPa
       planningA: stableHash(sources.planningA),
       planningB: stableHash(sources.planningB),
       planningPlan: stableHash(sources.planningPlan),
+      planningAlignment: stableHash(sources.planningAlignment),
       implementationA: stableHash(sources.implementationA),
       implementationB: stableHash(sources.implementationB),
       implementationPlan: stableHash(sources.implementationPlan)
@@ -371,6 +454,9 @@ export interface StandardDriveAction {
   // pane's previous step leaves exactly this step's inputs in context; the context policy still
   // decides, and only chains when the pane really did settle that step last.
   chainAfter?: ConfiguredPromptKey;
+  // The role the issue's own posture staffs this dispatch at, where the step has one (W5's
+  // `inspector_2`). It raises the slot's policy minimum at resolution and never lowers it.
+  postureRole?: ModelRole;
 }
 
 export interface RecoveryDriveAction {
@@ -393,9 +479,25 @@ export interface MergeReleaseReducerDecision {
 export type ReducerDecision =
   | { kind: 'dispatch'; actions: readonly DriveAction[] }
   | { kind: 'operator-gate'; reason: string; blockId?: string }
+  // W4: a block no house rule covers. The target parks — one narration, then a bench — because its
+  // resolution is a creation-time act (re-seed or release), never mid-pipeline Q&A.
+  | { kind: 'park'; reason: string; blockId: string }
   | { kind: 'terminal'; reason: string }
   | MergeReleaseReducerDecision
   | { kind: 'refusal'; reason: RefusalClass; message: string }
+  // A binary classification the alignment artifact already answers. The driver writes the record
+  // this names and iterates again; no pane is touched, so the step costs a lifecycle write instead
+  // of a dispatched turn. The derivation's own reason is carried so the write is auditable against
+  // the artifact that produced it.
+  | {
+      kind: 'derived-record';
+      recordKey: RunStatusRecordKey;
+      recordValue: string;
+      nextStep: DriverRunStatusToken;
+      semanticKey: SemanticPromptKey;
+      slot: Slot;
+      reason: string;
+    }
   | { kind: 'stale'; reason: string };
 
 export interface ReducerInput {
@@ -406,6 +508,9 @@ export interface ReducerInput {
   implementationSynthGate: 'operator' | 'auto';
   implementationRebuttalGate: OrchestratorImplementationRebuttalGate;
   rebuttalRounds: NonNullable<IssuesOrchestrator['rebuttal_rounds']>;
+  // The seed's recorded check posture. Absent — a legacy state written before the field existed — is
+  // the strict posture, exactly as `resolveIssueInspectorRole` reads it.
+  inspector2?: IssueInspectorRole;
 }
 
 export function positionsComplete(positions: Readonly<Record<Slot, boolean>>): boolean {
@@ -433,25 +538,4 @@ export function recoveryActionSpec(
   route: Extract<BlockRoute, { kind: 'consult-round' | 'plan-amendment' }>
 ): RecoveryActionSpec {
   return RECOVERY_ACTION_SPECS[`${route.kind}:${route.route_target}`];
-}
-
-// The single run-status token a dispatched semantic key runs under, where it has one. Slot-split
-// keys (both consult positions, both rebuttal rounds) are dispatched under two tokens and so name no
-// single step; every per-step operational record keyed by this returns none for them rather than
-// picking one arbitrarily.
-export function semanticStepToken(semanticKey: ConfiguredPromptKey): DriverRunStatusToken | undefined {
-  const tokens = DRIVER_RUN_STATUS_TOKENS.filter((token) => {
-    const entry = ACTION_CLASSIFICATION[token];
-    return entry.kind === 'driveable' && entry.semanticKey === semanticKey;
-  });
-  return tokens.length === 1 ? tokens[0] : undefined;
-}
-
-// The inverse, for a caller holding a step token rather than an action — a wrapper naming the step
-// its child belongs to. `implementation.approve` is the code-owned authorization: it carries no
-// configured prompt, and therefore no execution policy to answer a spawn with.
-export function stepSemanticKey(token: DriverRunStatusToken): ConfiguredPromptKey | undefined {
-  const entry = ACTION_CLASSIFICATION[token];
-  if (entry.kind !== 'driveable' || entry.semanticKey === 'implementation_approve') return undefined;
-  return entry.semanticKey;
 }

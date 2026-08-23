@@ -2,22 +2,21 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { loadYamlMap } from '../run-status-protocol';
-import { normalizeAbsolutePath, parseSeriesState } from '../config-state-codec';
+import { asMap, loadYamlMap } from '../run-status-protocol';
+import { parseIssueState, parseSeriesState, readConfig } from '../config-state-codec';
+import { resolveBootstrapIdentity } from '../bootstrap-identity';
 import {
   assert,
   createIssueState,
   createSeriesState,
   readIssuePhase,
-  readSeriesLeafPhase
+  readSeriesLeafPhase,
+  writeIssuePosture,
+  writeSeriesLeafPosture
 } from '../repository-discovery';
 import { resolveSlug } from '../run-status-boundaries';
-import { execGit } from '../run-status-blocks';
-import {
-  isOwnedIssueArtifactPath,
-  listActivePairTargets,
-  resolveIssueArtifactOwnership
-} from '../lifecycle-repository';
+import { resolveIssueInspectorRole, resolveIssueMergeHold } from '../creation-gate-policy';
+import { isOwnedIssueArtifactPath, resolveIssueArtifactOwnership } from '../lifecycle-repository';
 import type { FixtureRepo, FixtureRepoFactory } from '../self-test-support';
 import { assertThrows, createFixtureRepoFactory, writeFixtureFile } from '../self-test-support';
 import {
@@ -27,19 +26,30 @@ import {
 } from '../run-status-self-test-support';
 import { runFixtureLifecycleSelfTests } from '../cli/cli-self-test-contract';
 import { runCliCore } from '../cli/cli-core';
+import { EXECUTION_PACKET_CONTRACT_CURRENT } from '../lifecycle-model';
 import { runApprovalSelfTests, runRunStatusSelfTests } from './run-status-target-self-test';
 import { runAuditAndTransitionSelfTests, runRunStatusCheckpointSelfTests } from './audit-transition-self-test';
 import { runArtifactRegistrySelfTests } from './artifact-registry-self-test';
 import { runArtifactBudgetSelfTests } from './artifact-budget-self-test';
+import { runAlignmentSelfTests } from './alignment-self-test';
+import { runPrecedentBookSelfTests } from './precedent-book-self-test';
+import { runCreationGateSelfTests } from './creation-gate-self-test';
+import { runDecisionTableSelfTests } from './decision-table-self-test';
+import { runDecisionsMergeCliSelfTest, runDecisionsMergeSelfTests } from './decisions-merge-self-test';
+import { runRiskClaimsSelfTests } from './risk-claims-self-test';
+import { runCheckOverlapSelfTests } from '../../check-overlap/check-overlap-self-test';
+import { runExecutionPacketSelfTests } from './execution-packet-self-test';
 import { runTokenLedgerSelfTests } from './token-ledger-self-test';
 import { runContextPacketSelfTests } from './context-packet-self-test';
 import { runContextPacketScaleSelfTests } from './context-packet-scale-self-test';
 import { runVerificationIntegrationSelfTests } from './verification-integration-self-test';
 import { runGroundingManifestSelfTests } from './grounding-manifest-self-test';
-import { runModelClassSelfTests } from './model-class-self-test';
+import { runPayloadMirrorSelfTests } from './payload-mirror-self-test';
+import { runModelRoleSelfTests } from './model-role-self-test';
 import { runUnifiedLaneSelfTests } from './unified-lane-self-test';
-
-type ActivePairTarget = ReturnType<typeof listActivePairTargets>[number];
+import { runContinuitySelfTests } from './continuity-self-test';
+import { runPacketWorktreeSelfTests } from './packet-worktree-self-test';
+import { runActivePairTargetSelfTests } from './resolver-pair-target-self-test';
 
 export function runResolverSelfTests(fixture: FixtureRepo, createFixture: FixtureRepoFactory): void {
   runSeriesCreationSelfTests(fixture);
@@ -48,7 +58,93 @@ export function runResolverSelfTests(fixture: FixtureRepo, createFixture: Fixtur
   runArtifactOwnershipSelfTests(resolveFixture);
   runActivePairTargetSelfTests(resolveFixture);
   runResolverFailureSelfTests(resolveFixture, createFixture);
+  runBootstrapResolverSelfTests(resolveFixture);
   runResolveCliSelfTest(resolveFixture);
+}
+
+function runBootstrapResolverSelfTests(fixture: FixtureRepo): void {
+  const config = readConfig(fixture.root);
+  writeFixtureFile(fixture.root, 'issues/open/bootstrap-only.md', '# Seed\n');
+  assert(
+    JSON.stringify(resolveBootstrapIdentity(fixture.root, fixture.root, config, 'bootstrap-only')) ===
+      JSON.stringify({ kind: 'seed-only', slug: 'bootstrap-only', seedPath: 'issues/open/bootstrap-only.md' }),
+    'expected an unconsumed standalone seed to resolve as seed-only'
+  );
+  createIssueState(fixture.root, 'bootstrap-only', fixture.created, 'issues/open/bootstrap-only.md');
+  const standaloneStatePath = path.join(fixture.root, 'issues', 'open', 'bootstrap-only', 'state.yaml');
+  const standaloneState = parseIssueState(fs.readFileSync(standaloneStatePath, 'utf8'), 'bootstrap-only/state.yaml');
+  const standaloneYaml = loadYamlMap(fs.readFileSync(standaloneStatePath, 'utf8'), 'bootstrap-only/state.yaml');
+  assert(
+    [
+      standaloneYaml.inspector_2 === 'judge',
+      standaloneYaml.merge_hold === 'no',
+      resolveIssueInspectorRole(standaloneState.inspector_2) === 'judge',
+      resolveIssueMergeHold(standaloneState.merge_hold) === 'no'
+    ].every(Boolean),
+    'expected a seeded standalone writer to persist and resolve strict posture defaults'
+  );
+  assertThrows(
+    () => resolveBootstrapIdentity(fixture.root, fixture.root, config, 'bootstrap-only'),
+    'Expected exactly one candidate for bootstrap-only, got 2'
+  );
+  writeFixtureFile(
+    fixture.root,
+    'issues/open/bootstrap-only.md',
+    'Archived: imported into bootstrap-only on 2026-08-12\n'
+  );
+  const archived = resolveBootstrapIdentity(fixture.root, fixture.root, config, 'bootstrap-only');
+  assert(archived.kind === 'lifecycle', 'expected archived coexistence to prefer lifecycle');
+  assert(archived.ref.target === 'issue', 'expected archived coexistence to resolve an issue');
+  assertThrows(
+    () => resolveBootstrapIdentity(fixture.root, fixture.root, config, 'bootstrap-missing'),
+    'Expected bootstrap-missing at issues/open/bootstrap-missing/state.yaml or as a leaf'
+  );
+  writeFixtureFile(fixture.root, 'issues/open/series.md', 'Archived: imported into series on 2026-08-22\n');
+  assertThrows(
+    () => resolveBootstrapIdentity(fixture.root, fixture.root, config, 'series'),
+    'Series root series is a consult container, not a pair target'
+  );
+  // Regression (P22): an import pass that materialized the series but skipped the `Archived:` stamp
+  // must not resurrect the consumed seed as seed-only — the series root outranks the missing stamp.
+  writeFixtureFile(fixture.root, 'issues/open/series.md', '# Seed\n');
+  assertThrows(
+    () => resolveBootstrapIdentity(fixture.root, fixture.root, config, 'series'),
+    'Series root series is a consult container, not a pair target'
+  );
+  writeFixtureFile(fixture.root, 'issues/open/bootstrap-answered.md', '# Seed\n');
+  createIssueState(fixture.root, 'bootstrap-answered', fixture.created, 'issues/open/bootstrap-answered.md', {
+    inspector_2: 'implementer',
+    merge_hold: 'yes'
+  });
+  const answeredStatePath = path.join(fixture.root, 'issues', 'open', 'bootstrap-answered', 'state.yaml');
+  const answeredState = parseIssueState(fs.readFileSync(answeredStatePath, 'utf8'), 'bootstrap-answered/state.yaml');
+  const answeredYaml = loadYamlMap(fs.readFileSync(answeredStatePath, 'utf8'), 'bootstrap-answered/state.yaml');
+  assert(
+    [
+      answeredYaml.inspector_2 === 'implementer',
+      answeredYaml.merge_hold === 'yes',
+      resolveIssueInspectorRole(answeredState.inspector_2) === 'implementer',
+      resolveIssueMergeHold(answeredState.merge_hold) === 'yes'
+    ].every(Boolean),
+    'expected a seeded standalone writer to round-trip answered posture values'
+  );
+  const durableFields = `packet_contract: ${EXECUTION_PACKET_CONTRACT_CURRENT}\ndepends_on:\n  - prior-issue\n`;
+  fs.appendFileSync(standaloneStatePath, durableFields, 'utf8');
+  writeIssuePosture(fixture.root, 'bootstrap-only', { inspector_2: 'implementer', merge_hold: 'yes' });
+  const updatedStandalone = parseIssueState(fs.readFileSync(standaloneStatePath, 'utf8'), 'bootstrap-only/state.yaml');
+  assert(
+    [
+      updatedStandalone.slug === 'bootstrap-only',
+      updatedStandalone.phase === 'P-draft',
+      updatedStandalone.created === fixture.created,
+      updatedStandalone.seed_path === 'issues/open/bootstrap-only.md',
+      updatedStandalone.packet_contract === EXECUTION_PACKET_CONTRACT_CURRENT,
+      updatedStandalone.depends_on?.join(',') === 'prior-issue',
+      resolveIssueInspectorRole(updatedStandalone.inspector_2) === 'implementer',
+      resolveIssueMergeHold(updatedStandalone.merge_hold) === 'yes'
+    ].every(Boolean),
+    'expected an existing standalone posture writer to preserve state fields and round-trip answered values'
+  );
 }
 
 function runSeriesCreationSelfTests(fixture: FixtureRepo): void {
@@ -57,11 +153,57 @@ function runSeriesCreationSelfTests(fixture: FixtureRepo): void {
     fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'new-series', 'state.yaml'), 'utf8'),
     'issues/open/new-series/state.yaml'
   );
+  const newSeriesStatePath = path.join(fixture.root, 'issues', 'open', 'new-series', 'state.yaml');
+  const newSeriesYaml = loadYamlMap(fs.readFileSync(newSeriesStatePath, 'utf8'), 'new-series/state.yaml');
+  const newSeriesLeaves = asMap(newSeriesYaml.leaves, 'new-series.leaves');
+  const newAlpha = asMap(newSeriesLeaves.alpha, 'new-series.leaves.alpha');
+  const newBeta = asMap(newSeriesLeaves.beta, 'new-series.leaves.beta');
   assert(
-    createdSeries.leaves.alpha.phase === 'P-draft' &&
-      createdSeries.leaves.beta.created === fixture.created &&
+    [
+      createdSeries.leaves.alpha.phase === 'P-draft',
+      createdSeries.leaves.beta.created === fixture.created,
       createdSeries.seed_path === undefined,
-    'expected createSeriesState to write initial leaves'
+      newAlpha.inspector_2 === 'judge',
+      newAlpha.merge_hold === 'no',
+      newBeta.inspector_2 === 'judge',
+      newBeta.merge_hold === 'no',
+      Object.values(createdSeries.leaves).every((leafState) =>
+        [
+          resolveIssueInspectorRole(leafState.inspector_2) === 'judge',
+          resolveIssueMergeHold(leafState.merge_hold) === 'no'
+        ].every(Boolean)
+      )
+    ].every(Boolean),
+    'expected createSeriesState to persist and resolve strict posture defaults for every leaf'
+  );
+  writeSeriesLeafPosture(fixture.root, 'new-series', 'alpha', { inspector_2: 'implementer', merge_hold: 'yes' });
+  const afterAlpha = parseSeriesState(fs.readFileSync(newSeriesStatePath, 'utf8'), 'issues/open/new-series/state.yaml');
+  assert(
+    [
+      afterAlpha.leaves.alpha.inspector_2 === 'implementer',
+      afterAlpha.leaves.alpha.merge_hold === 'yes',
+      afterAlpha.leaves.beta.inspector_2 === 'judge',
+      afterAlpha.leaves.beta.merge_hold === 'no',
+      afterAlpha.leaves.alpha.created === fixture.created,
+      afterAlpha.leaves.beta.created === fixture.created
+    ].every(Boolean),
+    'expected a series leaf posture writer to preserve an untouched sibling'
+  );
+  writeSeriesLeafPosture(fixture.root, 'new-series', 'beta', { inspector_2: 'judge', merge_hold: 'no' });
+  const updatedSeries = parseSeriesState(
+    fs.readFileSync(newSeriesStatePath, 'utf8'),
+    'issues/open/new-series/state.yaml'
+  );
+  assert(
+    [
+      updatedSeries.leaves.alpha.inspector_2 === 'implementer',
+      updatedSeries.leaves.alpha.merge_hold === 'yes',
+      updatedSeries.leaves.beta.inspector_2 === 'judge',
+      updatedSeries.leaves.beta.merge_hold === 'no',
+      updatedSeries.leaves.alpha.phase === 'P-draft',
+      updatedSeries.leaves.beta.phase === 'P-draft'
+    ].every(Boolean),
+    'expected independent series leaf posture updates to round-trip without sibling drift'
   );
   assert(
     loadYamlMap(
@@ -74,14 +216,28 @@ function runSeriesCreationSelfTests(fixture: FixtureRepo): void {
     () => createSeriesState(fixture.root, 'new-series', ['alpha'], fixture.created),
     'Refusing to overwrite existing series state'
   );
+  runSeededSeriesCreationSelfTests(fixture);
+}
+
+function runSeededSeriesCreationSelfTests(fixture: FixtureRepo): void {
   createSeriesState(fixture.root, 'seeded-series', ['alpha'], fixture.created, 'issues/open/seeded-series.md');
   const createdSeededSeries = parseSeriesState(
     fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'seeded-series', 'state.yaml'), 'utf8'),
     'issues/open/seeded-series/state.yaml'
   );
+  const seededSeriesStatePath = path.join(fixture.root, 'issues', 'open', 'seeded-series', 'state.yaml');
+  const seededSeriesYaml = loadYamlMap(fs.readFileSync(seededSeriesStatePath, 'utf8'), 'seeded-series/state.yaml');
+  const seededSeriesLeaves = asMap(seededSeriesYaml.leaves, 'seeded-series.leaves');
+  const seededAlpha = asMap(seededSeriesLeaves.alpha, 'seeded-series.leaves.alpha');
   assert(
-    createdSeededSeries.seed_path === 'issues/open/seeded-series.md',
-    'expected createSeriesState to write seed_path'
+    [
+      createdSeededSeries.seed_path === 'issues/open/seeded-series.md',
+      seededAlpha.inspector_2 === 'judge',
+      seededAlpha.merge_hold === 'no',
+      createdSeededSeries.leaves.alpha.inspector_2 === 'judge',
+      createdSeededSeries.leaves.alpha.merge_hold === 'no'
+    ].every(Boolean),
+    'expected createSeriesState to keep strict defaults with a seed path'
   );
 }
 
@@ -166,111 +322,6 @@ function runArtifactOwnershipSelfTests(resolveFixture: FixtureRepo): void {
   );
 }
 
-function runActivePairTargetSelfTests(resolveFixture: FixtureRepo): void {
-  writeFixtureFile(
-    resolveFixture.root,
-    'issues/open/resolver-standalone/pair.yaml',
-    'malformed: pair record is lifecycle-opaque\n'
-  );
-  writeFixtureFile(
-    resolveFixture.root,
-    'issues/open/series/02-folder/02p-folder/pair.yaml',
-    'malformed: pair record is lifecycle-opaque\n'
-  );
-  const pairTargets = listActivePairTargets(resolveFixture.root);
-  assert(pairTargets.length === 3, `expected standalone and both series pair targets, got ${pairTargets.length}`);
-  const standaloneTarget = pairTargets.find((target) => target.target === 'issue');
-  const seriesTarget = pairTargets.find((target) => target.target === 'series' && target.leaf === 'folder');
-  const markerTarget = pairTargets.find((target) => target.target === 'series' && target.leaf === 'marker');
-  assertStandalonePairTarget(standaloneTarget, resolveFixture);
-  assertSeriesPairTarget(seriesTarget, resolveFixture);
-  assertMarkerPairTarget(markerTarget);
-  runPairTargetCliAndWorktreeSelfTests(resolveFixture, pairTargets);
-  runTerminalPairTargetSelfTest(resolveFixture);
-}
-
-function assertStandalonePairTarget(standaloneTarget: ActivePairTarget | undefined, fixture: FixtureRepo): void {
-  assert(standaloneTarget?.target === 'issue', 'expected standalone active pair target');
-  assert(
-    [
-      standaloneTarget.slug === 'resolver-standalone',
-      standaloneTarget.controlRoot === normalizeAbsolutePath(fixture.root),
-      standaloneTarget.pairRoot === 'issues/open/resolver-standalone',
-      standaloneTarget.pairFilePath === 'issues/open/resolver-standalone/pair.yaml',
-      standaloneTarget.artifactRoot === 'issues/open/resolver-standalone',
-      standaloneTarget.sharedArtifactPaths.length === 0
-    ].every(Boolean),
-    'expected standalone active pair target ownership'
-  );
-}
-
-function assertSeriesPairTarget(seriesTarget: ActivePairTarget | undefined, fixture: FixtureRepo): void {
-  assert(seriesTarget?.target === 'series', 'expected series active pair target');
-  assert(
-    [
-      seriesTarget.series === 'series',
-      seriesTarget.leaf === 'folder',
-      seriesTarget.controlRoot === normalizeAbsolutePath(fixture.root),
-      seriesTarget.stateFilePath === 'issues/open/series/state.yaml',
-      seriesTarget.pairRoot === 'issues/open/series/02-folder/02p-folder',
-      seriesTarget.pairFilePath === 'issues/open/series/02-folder/02p-folder/pair.yaml',
-      seriesTarget.artifactRoot === 'issues/open/series/02-folder/02p-folder',
-      seriesTarget.sharedArtifactPaths.join('|') === 'issues/open/series/state.yaml|issues/open/series/SERIES.md'
-    ].every(Boolean),
-    'expected series active pair target ownership'
-  );
-}
-
-function assertMarkerPairTarget(markerTarget: ActivePairTarget | undefined): void {
-  assert(
-    markerTarget?.target === 'series' &&
-      markerTarget.pairRoot === 'issues/open/series/03-marker' &&
-      markerTarget.pairFilePath === 'issues/open/series/03-marker/pair.yaml' &&
-      markerTarget.artifactRoot === 'issues/open/series/03-marker/03p-marker.md',
-    'expected marker-file pair root to be the marker parent'
-  );
-}
-
-function runPairTargetCliAndWorktreeSelfTests(resolveFixture: FixtureRepo, pairTargets: ActivePairTarget[]): void {
-  let pairTargetsOutput = '';
-  runCliCore(['pair-targets'], resolveFixture.root, (message) => {
-    pairTargetsOutput = message;
-  });
-  assert(pairTargetsOutput === JSON.stringify(pairTargets), 'expected pair-targets CLI JSON to match the read helper');
-  execGit(resolveFixture.root, [
-    'worktree',
-    'add',
-    '-b',
-    'worktree-pair-targets',
-    'issues/worktrees/pair-targets',
-    'HEAD'
-  ]);
-  const pairTargetsWorktreeRoot = path.join(resolveFixture.root, 'issues', 'worktrees', 'pair-targets');
-  assert(
-    JSON.stringify(listActivePairTargets(pairTargetsWorktreeRoot)) === JSON.stringify(pairTargets),
-    'expected pair-targets from a managed worktree to read the control root'
-  );
-}
-
-function runTerminalPairTargetSelfTest(resolveFixture: FixtureRepo): void {
-  writeFixtureFile(
-    resolveFixture.root,
-    'issues/open/terminal-pair/state.yaml',
-    `slug: terminal-pair\nphase: D-merge\ncreated: '${resolveFixture.created}'\n`
-  );
-  writeFixtureFile(
-    resolveFixture.root,
-    'issues/open/terminal-pair/pair.yaml',
-    'malformed: pair record is lifecycle-opaque\n'
-  );
-  assert(
-    listActivePairTargets(resolveFixture.root).every(
-      (target) => target.target !== 'issue' || target.slug !== 'terminal-pair'
-    ),
-    'expected terminal standalone pair targets to be skipped'
-  );
-}
-
 function runResolverFailureSelfTests(resolveFixture: FixtureRepo, createFixture: FixtureRepoFactory): void {
   assert(
     JSON.stringify(resolveSlug(resolveFixture.root, 'resolver-standalone')) ===
@@ -329,7 +380,8 @@ function runResolveCliSelfTest(resolveFixture: FixtureRepo): void {
         target: 'issue',
         slug: 'resolver-standalone',
         phase: 'P-draft',
-        stateFilePath: 'issues/open/resolver-standalone/state.yaml'
+        stateFilePath: 'issues/open/resolver-standalone/state.yaml',
+        inspector_2: 'judge'
       }),
     'expected resolve CLI to emit the issue phase read JSON'
   );
@@ -339,21 +391,33 @@ export function runSelfTest(): void {
   runArtifactRegistrySelfTests();
   runTokenLedgerSelfTests();
   runArtifactBudgetSelfTests();
+  runDecisionTableSelfTests();
+  runAlignmentSelfTests();
+  runPrecedentBookSelfTests();
+  runDecisionsMergeSelfTests();
+  runRiskClaimsSelfTests();
+  runCheckOverlapSelfTests();
+  runExecutionPacketSelfTests();
   runContextPacketSelfTests();
   runContextPacketScaleSelfTests();
   runVerificationIntegrationSelfTests();
   runGroundingManifestSelfTests();
-  runModelClassSelfTests();
+  runPayloadMirrorSelfTests();
+  runModelRoleSelfTests();
+  runContinuitySelfTests();
+  runPacketWorktreeSelfTests();
   const createFixture = createFixtureRepoFactory();
   runParsingSelfTests();
   runStateSelfTests();
   runIssueMasterSettingsSelfTests();
   runRunStatusSelfTests(createFixture);
   runUnifiedLaneSelfTests(createFixture());
+  runCreationGateSelfTests(createFixture);
   const fixture = runFixtureLifecycleSelfTests(createFixture);
   runApprovalSelfTests(createFixture);
   runAuditAndTransitionSelfTests(createFixture);
   runRunStatusCheckpointSelfTests(createFixture);
   runResolverSelfTests(fixture, createFixture);
+  runDecisionsMergeCliSelfTest(createFixture());
   console.log('issues lifecycle: self-test ok');
 }

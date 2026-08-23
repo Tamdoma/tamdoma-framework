@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import * as fs from 'fs';
 import * as path from 'path';
 import type { IssuesOrchestrator } from '../lifecycle';
 import { type MergeQueueSummary } from '../merge-drain';
@@ -12,17 +13,187 @@ import { emptySessionSnapshotRaw } from './discovery-isolation-self-test';
 import { WATCH_RELOAD_EXIT_CODE } from './driver-model';
 import { PAIR_ORCHESTRATOR_ENTRY_PATH } from './entry-path';
 import { runWatchWorker } from './node-runtime';
+import { PENDING_QUESTION_PROTOCOL, type PendingQuestionMarker } from './pending-question-codec';
+import {
+  pendingQuestionDirectory,
+  pendingQuestionMarkerPath,
+  readPendingQuestionMarkers
+} from './pending-question-store';
 import { templateConfig } from './self-test-fixtures';
 import { assert, assertRejects, watchSourceSnapshotFixture } from './test-harness';
 import { watchLifecyclePath, watchMergeDrainPath } from './wake-actions';
 import { runWatchHostHandoverSelfTests } from './watch-host-handover-self-test';
 import { runWatchHostFixture } from './watch-host-test-harness';
+import { runWatchPassBoundarySelfTests } from './watch-pass-boundary-self-test';
 
 export async function runWatchHostSelfTests(root: string): Promise<void> {
+  await runWatchPassBoundarySelfTests(root);
   await runWatchHostHandoverSelfTests(root);
+  await runPendingQuestionWatchSelfTests(root);
   await runDisabledAndUnchangedWatchHostSelfTests(root);
   await runReloadWatchHostSelfTests(root);
   await runQuitWatchHostSelfTests(root);
+}
+
+const pendingQuestionMarker = (paneId: string, questionId: string, openedAt: string): PendingQuestionMarker => ({
+  protocol: PENDING_QUESTION_PROTOCOL,
+  pane_id: paneId,
+  question_id: questionId,
+  opened_at: openedAt
+});
+
+const FIRST_PENDING_QUESTION = pendingQuestionMarker('pane-one', 'question-one', '2026-08-18T10:00:00.000Z');
+const REPLACED_PENDING_QUESTION = pendingQuestionMarker('pane-one', 'question-two', '2026-08-18T10:01:00.000Z');
+const SECOND_PENDING_QUESTION = pendingQuestionMarker('pane-two', 'question-three', '2026-08-18T10:02:00.000Z');
+
+async function runPendingQuestionWatchSelfTests(root: string): Promise<void> {
+  await runPendingQuestionWakeSelfTest(root);
+  await runMalformedPendingQuestionSelfTest(root);
+  await runPendingQuestionReconciliationFailureSelfTest(root);
+  await runPendingQuestionFilesystemFailureSelfTest(root);
+}
+
+async function runPendingQuestionWakeSelfTest(root: string): Promise<void> {
+  const events: string[] = [];
+  let controls: WatchControls | undefined;
+  let snapshots = 0;
+  const repeated = await runWatchHostFixture(root, {
+    once: false,
+    driverSnapshots: ['driver-a'],
+    lifecycleSnapshots: ['lifecycle-a'],
+    mergeDrainSnapshots: ['merge-drain-a'],
+    pendingQuestionInitial: [FIRST_PENDING_QUESTION],
+    pendingQuestionWakes: [
+      [FIRST_PENDING_QUESTION],
+      [REPLACED_PENDING_QUESTION],
+      [REPLACED_PENDING_QUESTION, SECOND_PENDING_QUESTION],
+      []
+    ],
+    onCommand: (command): void => {
+      events.push(command);
+    },
+    onLog: (message): void => {
+      events.push(`log:${message}`);
+    },
+    onSnapshot: (): void => {
+      snapshots += 1;
+      if (snapshots === 5) controls?.quit();
+    },
+    onSubscribe: (next): void => {
+      controls = next;
+    }
+  });
+  const notifications = events.filter((event) => event.includes('notification show Question pending:'));
+  assert(
+    repeated.outcome === 'completed',
+    `expected pending-question wake fixture to complete, got ${repeated.outcome}`
+  );
+  assert(
+    events.filter((event) => event === 'trigger:file-change').length === 4,
+    `expected four ordinary file-change wakes, got ${events.join('|')}`
+  );
+  assert(
+    notifications.length === 3,
+    `expected create, replacement, and second-pane notifications, got ${notifications.join('|')}`
+  );
+  assert(
+    notifications.some((event) => event.includes('Question pending: pane-one')),
+    'expected pane-one notification'
+  );
+  assert(
+    notifications.some((event) => event.includes('Question pending: pane-two')),
+    'expected pane-two notification'
+  );
+  assert(
+    events.some((event) => event.startsWith('log:') && event.includes(' driver watch - ')),
+    'expected pending-question narration to target the watch driver'
+  );
+  const firstNotification = events.indexOf(notifications[0]);
+  const firstReconciliation = events.findIndex((event) => event.includes('api snapshot'));
+  assert(
+    firstNotification >= 0 && firstNotification < firstReconciliation,
+    'expected notification before reconciliation'
+  );
+  assert(
+    readPendingQuestionMarkers(root).markers.length === 0,
+    'expected marker removal to restore an empty marker set'
+  );
+}
+
+async function runMalformedPendingQuestionSelfTest(root: string): Promise<void> {
+  const warnings: string[] = [];
+  const malformedPath = pendingQuestionMarkerPath(root, 'pane-malformed');
+  let malformedControls: WatchControls | undefined;
+  let malformedSnapshots = 0;
+  const malformed = await runWatchHostFixture(root, {
+    once: false,
+    driverSnapshots: ['driver-a'],
+    lifecycleSnapshots: ['lifecycle-a'],
+    mergeDrainSnapshots: ['merge-drain-a'],
+    pendingQuestionInitial: [FIRST_PENDING_QUESTION],
+    pendingQuestionWakes: [[FIRST_PENDING_QUESTION]],
+    onWarning: (message): void => {
+      warnings.push(message);
+    },
+    onSnapshot: (): void => {
+      malformedSnapshots += 1;
+      if (malformedSnapshots === 2) malformedControls?.quit();
+    },
+    onSubscribe: (next): void => {
+      malformedControls = next;
+      fs.mkdirSync(path.dirname(malformedPath), { recursive: true });
+      fs.writeFileSync(malformedPath, '{', 'utf8');
+    }
+  });
+  assert(malformed.outcome === 'completed', 'expected malformed marker sibling not to kill the watch loop');
+  assert(warnings.length === 1, `expected one malformed marker warning, got ${warnings.join('|')}`);
+  assert(
+    warnings[0].includes(`"path":${JSON.stringify(malformedPath)}`) && warnings[0].includes('"field":"marker"'),
+    `expected structured marker path and field warning, got ${warnings[0]}`
+  );
+  assert(
+    !malformed.commands.some((command) => command.includes('Question pending: pane-malformed')),
+    'expected malformed marker not to notify'
+  );
+}
+
+async function runPendingQuestionReconciliationFailureSelfTest(root: string): Promise<void> {
+  const reconciliationEvents: string[] = [];
+  await assertRejects(async (): Promise<void> => {
+    await runWatchHostFixture(root, {
+      once: true,
+      driverSnapshots: ['driver-a'],
+      lifecycleSnapshots: ['lifecycle-a'],
+      mergeDrainSnapshots: ['merge-drain-a'],
+      pendingQuestionInitial: [FIRST_PENDING_QUESTION],
+      snapshotFailure: new Error('reconciliation fixture failed'),
+      onCommand: (command): void => {
+        reconciliationEvents.push(command);
+      }
+    });
+  }, 'reconciliation fixture failed');
+  assert(
+    reconciliationEvents.findIndex((event) => event.includes('Question pending: pane-one')) <
+      reconciliationEvents.findIndex((event) => event.includes('api snapshot')),
+    'expected pending notification to survive reconciliation failure'
+  );
+}
+
+async function runPendingQuestionFilesystemFailureSelfTest(root: string): Promise<void> {
+  const directory = pendingQuestionDirectory(root);
+  fs.rmSync(directory, { recursive: true, force: true });
+  fs.mkdirSync(path.dirname(directory), { recursive: true });
+  fs.writeFileSync(directory, 'not a directory', 'utf8');
+  await assertRejects(async (): Promise<void> => {
+    await runWatchHostFixture(root, {
+      once: true,
+      driverSnapshots: ['driver-a'],
+      lifecycleSnapshots: ['lifecycle-a'],
+      mergeDrainSnapshots: ['merge-drain-a'],
+      onCommand: (): void => undefined
+    });
+  }, 'ENOTDIR');
+  fs.rmSync(directory, { recursive: true, force: true });
 }
 
 async function runDisabledAndUnchangedWatchHostSelfTests(root: string): Promise<void> {
@@ -204,6 +375,7 @@ export async function runWatchWorkerSelfTest(root: string): Promise<void> {
         if (filePath === mergeDrainPath) return ['merge-drain-a', 'merge-drain-a'][Math.min(mergeDrainIndex++, 1)];
         return base.readText(filePath);
       }),
+    readUncommittedSourcePaths: (): Promise<readonly string[]> => Promise.resolve([]),
     readWatchSources: () =>
       Promise.resolve().then(() =>
         watchSourceSnapshotFixture({
@@ -218,7 +390,8 @@ export async function runWatchWorkerSelfTest(root: string): Promise<void> {
       Promise.resolve().then(() => ({
         eligibleIdentities: [],
         eligibleCount: 0,
-        signature: 'empty'
+        signature: 'empty',
+        heldExclusions: []
       })),
     processStartedAt: (): Promise<string | undefined> => Promise.resolve().then(() => 'start-902'),
     removeDirectory: async (directory): Promise<void> => {

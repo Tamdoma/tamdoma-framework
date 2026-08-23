@@ -1,4 +1,4 @@
-import { spawnSync } from 'child_process';
+import { runSpawnSync } from '../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -12,7 +12,9 @@ import {
   processStartedAtCommand,
   resolveSessionLockEvidence,
   selectDriverEvidence,
-  type DiagnosticsRecord
+  type CurrentDiagnosticsRunMatch,
+  type DiagnosticsRecord,
+  type SessionLockEvidence
 } from '../pair-orchestrator';
 
 import type {
@@ -34,12 +36,13 @@ import {
   HERDR_TIMEOUT_MS,
   LIFECYCLE_TIMEOUT_MS
 } from './liveness-model';
+import { pauseFlagPath } from '../lifecycle/repository-discovery';
 import { structuredWarning } from './liveness-policy';
 import { normalizePath } from './path-normalization';
 import { encodeSessionRegistrySegment } from './session-registry-codec';
 
 export function commandResult(request: CommandRequest): string {
-  const result = spawnSync(request.command, request.args, {
+  const result = runSpawnSync(request.command, request.args, {
     cwd: request.cwd,
     encoding: 'utf8',
     timeout: request.timeoutMs
@@ -133,7 +136,7 @@ export function executeTargetStatusRead(request: CommandRequest, execute: Comman
   }
 }
 
-function readLockOwnerFile(ownerPath: string): string | null {
+export function readLockOwnerFile(ownerPath: string): string | null {
   try {
     return fs.readFileSync(ownerPath, 'utf8');
   } catch (error) {
@@ -373,7 +376,48 @@ function degradedDriver(reason: string, match: { pid: number | null; runId: stri
 
 const NO_DRIVER_MATCH = { pid: null, runId: null };
 
-export function observeDriver(controlRoot: string, workspaceId: string): DriverObservation {
+function absentDriver(): DriverObservation {
+  return {
+    kind: 'absent',
+    coverage: [],
+    outcomes: [],
+    cursor: null,
+    pid: null,
+    reason: 'watch-process-missing',
+    runId: null
+  };
+}
+
+type DriverLockVerdict =
+  | { readonly kind: 'continue'; readonly evidence: Extract<SessionLockEvidence, { kind: 'live' }> }
+  | { readonly kind: 'observed'; readonly observation: DriverObservation };
+
+function classifyDriverLock(evidence: SessionLockEvidence, controlRoot: string): DriverLockVerdict {
+  if (evidence.kind === 'absent') return { kind: 'observed', observation: absentDriver() };
+  if (evidence.kind === 'unreadable')
+    return { kind: 'observed', observation: degradedDriver('driver-lock-unreadable', NO_DRIVER_MATCH) };
+  if (evidence.kind === 'legacy')
+    return { kind: 'observed', observation: degradedDriver('driver-lock-legacy', NO_DRIVER_MATCH) };
+  if (normalizePath(evidence.owner.execRoot ?? '') !== normalizePath(controlRoot))
+    return { kind: 'observed', observation: degradedDriver('driver-lock-foreign-owner', NO_DRIVER_MATCH) };
+  if (evidence.kind === 'live' && evidence.owner.pairHostKind === 'wake')
+    return {
+      kind: 'observed',
+      observation: degradedDriver('wake-pass-owner', { pid: evidence.owner.pid, runId: null })
+    };
+  return evidence.kind === 'stale' ? { kind: 'observed', observation: absentDriver() } : { kind: 'continue', evidence };
+}
+
+function driverPauseFlagObserved(controlRoot: string): boolean {
+  const configDirectory = runHerdr(controlRoot, ['plugin', 'config-dir', 'tamdoma-issue-lifecycle']).trim();
+  return fs.existsSync(pauseFlagPath(configDirectory, controlRoot));
+}
+
+export function observeDriver(
+  controlRoot: string,
+  workspaceId: string,
+  pauseFlagObserved: (controlRoot: string) => boolean = driverPauseFlagObserved
+): DriverObservation {
   const socketPath = process.env.HERDR_SOCKET_PATH;
   if (socketPath === undefined || socketPath.length === 0)
     return degradedDriver('socket-path-missing', NO_DRIVER_MATCH);
@@ -384,36 +428,39 @@ export function observeDriver(controlRoot: string, workspaceId: string): DriverO
     readOwner: readLockOwnerFile,
     processStartedAt
   });
-  const selection = selectDriverEvidence(lockEvidence, controlRoot, currentDiagnosticsPaths(controlRoot, workspaceId));
+  const lockVerdict = classifyDriverLock(lockEvidence, controlRoot);
+  if (lockVerdict.kind === 'observed') return lockVerdict.observation;
+  // A paused watch host keeps its live lock while dispatching nothing, so the pause flag must read
+  // as its own degraded reason rather than a live driver. Flag expiry stays the driver's concern:
+  // a stale flag reads paused until the flag is removed.
+  if (pauseFlagObserved(controlRoot))
+    return degradedDriver('driver-paused', { pid: lockVerdict.evidence.owner.pid, runId: null });
+  const selection = selectDriverEvidence(
+    lockVerdict.evidence,
+    controlRoot,
+    currentDiagnosticsPaths(controlRoot, workspaceId)
+  );
   if (selection.kind === 'degraded') {
     return selection.reason === 'watch-process-missing'
-      ? {
-          kind: 'absent',
-          coverage: [],
-          outcomes: [],
-          cursor: null,
-          pid: null,
-          reason: 'watch-process-missing',
-          runId: null
-        }
+      ? absentDriver()
       : degradedDriver(selection.reason, NO_DRIVER_MATCH);
   }
-  const diagnostics = readDiagnosticsWithinBoundary(selection.match.filePath, CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT);
-  if (diagnostics.kind === 'unavailable') return degradedDriver('diagnostics-unavailable', selection.match);
-  if (diagnostics.kind === 'overflow') return degradedDriver('diagnostics-overflow', selection.match);
-  const evidence = parseCurrentDiagnosticsRunEvidence(
-    selection.match,
-    diagnostics.raw,
-    CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT
-  );
-  if (evidence.kind === 'degraded') return degradedDriver(evidence.reason, selection.match);
+  return observeMatchedDriver(selection.match);
+}
+
+function observeMatchedDriver(match: CurrentDiagnosticsRunMatch): DriverObservation {
+  const diagnostics = readDiagnosticsWithinBoundary(match.filePath, CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT);
+  if (diagnostics.kind === 'unavailable') return degradedDriver('diagnostics-unavailable', match);
+  if (diagnostics.kind === 'overflow') return degradedDriver('diagnostics-overflow', match);
+  const evidence = parseCurrentDiagnosticsRunEvidence(match, diagnostics.raw, CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT);
+  if (evidence.kind === 'degraded') return degradedDriver(evidence.reason, match);
   const summarized = latestCoverage(evidence.records);
   return {
     kind: 'live',
     coverage: summarized.coverage,
     outcomes: summarized.outcomes,
     cursor: summarized.cursor,
-    pid: selection.match.pid,
-    runId: selection.match.runId
+    pid: match.pid,
+    runId: match.runId
   };
 }

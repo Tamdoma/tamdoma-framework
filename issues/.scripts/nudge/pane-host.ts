@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { runSpawn } from '../child-process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 
@@ -64,7 +64,7 @@ export function command(args: readonly string[], cwd: string): CommandRequest {
 function executeCommand(request: CommandRequest): Promise<CommandResult> {
   return Promise.resolve().then(() => {
     return new Promise((resolve, reject) => {
-      const child = spawn(request.command, [...request.args], {
+      const child = runSpawn(request.command, [...request.args], {
         cwd: request.cwd,
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true

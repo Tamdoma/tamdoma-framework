@@ -2,10 +2,10 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { processTableCommand } from '../pair-orchestrator';
+import { pendingQuestionFileName, processTableCommand } from '../pair-orchestrator';
 import { parseLivenessState } from './liveness-codec';
 import type { BoardObservation, DriverObservation } from './liveness-model';
-import { CommandExecutionError } from './liveness-model';
+import { BoundaryParseError, CommandExecutionError } from './liveness-model';
 import { deriveHealth, nextState, targetFingerprint } from './liveness-policy';
 import { renderLivenessState } from './liveness-persistence';
 import {
@@ -16,6 +16,8 @@ import {
 import {
   assert,
   assertBoundaryFailure,
+  assertOwnershipResolver,
+  assertObservationHealthPersistence,
   declaration,
   processFixture,
   twoWorkspaceSnapshotRaw
@@ -30,6 +32,7 @@ import {
 import {
   claimantMatchesProcess,
   classifySessionDeclarations,
+  classifyWithRecognitionFallback,
   readSessionDeclarations
 } from './session-registry-persistence';
 import { SESSION_REGISTRY_PROTOCOL, type SessionDeclaration } from './session-registry-model';
@@ -96,6 +99,28 @@ function assertSelectionRules(predecessor: SessionDeclaration, successor: Sessio
   assert(tied.kind === 'ambiguous-claimant', 'expected latest timestamp tie to fail closed');
   const mismatch = classifySessionDeclarations([predecessor], (): boolean => false);
   assert(mismatch.kind === 'claimant-mismatch', 'expected claimant mismatch');
+  const recognitionSelected = classifyWithRecognitionFallback(
+    [predecessor],
+    (): boolean => false,
+    predecessor.sessionId
+  );
+  assert(
+    recognitionSelected.kind === 'selected' && recognitionSelected.declaration.sessionId === predecessor.sessionId,
+    'expected dead-claimant declaration with matching Herdr recognition to select'
+  );
+  const recognitionUnknown = classifyWithRecognitionFallback([predecessor], (): boolean => false, 'someone-else');
+  assert(recognitionUnknown.kind === 'claimant-mismatch', 'expected unknown recognized session to stay mismatched');
+  const recognitionAbsent = classifyWithRecognitionFallback([predecessor], (): boolean => false, null);
+  assert(recognitionAbsent.kind === 'claimant-mismatch', 'expected null recognition to stay mismatched');
+  const recognitionIgnored = classifyWithRecognitionFallback(
+    [predecessor, successor],
+    (): boolean => true,
+    predecessor.sessionId
+  );
+  assert(
+    recognitionIgnored.kind === 'selected' && recognitionIgnored.declaration.sessionId === 'successor',
+    'expected live-claimant classification to ignore the recognition fallback'
+  );
 }
 
 function assertProcessBoundaries(predecessor: SessionDeclaration): void {
@@ -247,16 +272,67 @@ function assertProcessTableRetries(): void {
   assert(processTableCommand('win32', 900).command === 'powershell', 'expected Windows process command fixture');
 }
 
+// Regression pin for the 2026-08-22 fixer-watchdog death: a load-killed enumeration flushed a
+// truncated JSON stream that exited clean, and the parse failure escaped the retry loop.
+function assertTornObservationRetries(): void {
+  const whole = JSON.stringify({
+    ProcessId: 30,
+    ParentProcessId: 20,
+    CreationDate: '2026-08-01T00:00:00.000Z',
+    Name: 'claude.exe'
+  });
+  let tornRuns = 0;
+  const tornWarnings: string[] = [];
+  const recovered = observeProcessTable(
+    {
+      warn: (line): void => {
+        tornWarnings.push(line);
+      },
+      run: (): string => {
+        tornRuns += 1;
+        return tornRuns === 1 ? whole.slice(0, 12) : whole;
+      }
+    },
+    'win32'
+  );
+  assert(recovered.rows[0].pid === 30, 'expected recovery after a torn observation stream');
+  assert(tornRuns === 2 && tornWarnings.length === 1, 'expected one warned retry after the torn stream');
+  let exhaustedTornRuns = 0;
+  let raised = false;
+  try {
+    observeProcessTable(
+      {
+        warn: () => {},
+        run: (): string => {
+          exhaustedTornRuns += 1;
+          return whole.slice(0, 12);
+        }
+      },
+      'win32'
+    );
+  } catch (error) {
+    raised = error instanceof BoundaryParseError;
+  }
+  assert(raised, 'expected a persistently torn stream to raise the boundary error');
+  assert(exhaustedTornRuns === PROCESS_OBSERVATION_ATTEMPTS, 'expected every attempt against a torn stream');
+}
+
 function assertSingleLaneBoardObservation(): void {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-master-lane-scope-'));
   try {
-    assert(Bun.spawnSync({ cmd: ['git', 'init'], cwd: root }).exitCode === 0, 'expected lane-scope git initialization');
+    assert(
+      Bun.spawnSync({ cmd: ['git', 'init'], cwd: root, windowsHide: true }).exitCode === 0,
+      'expected lane-scope git initialization'
+    );
     fs.mkdirSync(path.join(root, 'issues'), { recursive: true });
     fs.writeFileSync(
       path.join(root, 'issues', 'config.yaml'),
       'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n',
       'utf8'
     );
+    const markerDirectory = path.join(root, 'issues', 'open', '.pending-questions');
+    fs.mkdirSync(markerDirectory, { recursive: true });
+    fs.writeFileSync(path.join(markerDirectory, pendingQuestionFileName('pane-b')), '{', 'utf8');
     const effects: ObservationEffects = {
       now: (): string => '2026-08-01T00:00:00.000Z',
       observeClaimantProcesses: () => [],
@@ -280,6 +356,11 @@ function assertSingleLaneBoardObservation(): void {
         observation.lanes['workspace-a'].issueMaster.selection === 'matched',
       'expected board observation to build exactly the scoped workspace lane'
     );
+    assert(
+      observation.health.kind === 'degraded' &&
+        observation.health.reasons.some((reason) => reason.includes('pending-question-marker')),
+      'expected a malformed marker to degrade the board observation with marker evidence'
+    );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -295,7 +376,7 @@ async function assertConcurrentAtomicWrites(): Promise<void> {
   try {
     const children = declarations.map((entry) => {
       const source = `import { writeSessionDeclaration } from ${JSON.stringify(moduleUrl)}; writeSessionDeclaration(${JSON.stringify(root)}, ${JSON.stringify(entry)}, 2000);`;
-      return Bun.spawn({ cmd: [process.execPath, '-e', source], stdout: 'pipe', stderr: 'pipe' });
+      return Bun.spawn({ cmd: [process.execPath, '-e', source], stdout: 'pipe', stderr: 'pipe', windowsHide: true });
     });
     const statuses = await Promise.all(children.map((child) => child.exited));
     const errors = await Promise.all(children.map((child) => new Response(child.stderr).text()));
@@ -415,7 +496,13 @@ function assertDominantHealthRoundTrip(): void {
         }
       }
     };
-    const state = nextState(null, { ...base, driver, health: deriveHealth(lanes, driver, targets), lanes, targets });
+    const state = nextState(null, {
+      ...base,
+      driver,
+      health: deriveHealth({ driver, lanes, targets }),
+      lanes,
+      targets
+    });
     const expectedReasons = [`${FIXTURE_WORKSPACE_ID}:${laneReason}`, driver.reason, targetReason].sort().join('|');
     assert(
       state.health.kind === kind && state.health.reasons.join('|') === expectedReasons,
@@ -437,12 +524,15 @@ export async function runLivenessRegistrySelfTests(): Promise<void> {
   assertProcessBoundaries(predecessor);
   assertProcessTableParsing();
   assertProcessTableRetries();
+  assertTornObservationRetries();
   assertWorkspaceClassification();
   assertProcessCwdOwnership();
   assertTopologyRootNormalization();
+  assertOwnershipResolver();
   assertSingleLaneBoardObservation();
   assertV1RepositoryHealthConversion();
   assertDominantHealthRoundTrip();
+  assertObservationHealthPersistence();
   await assertConcurrentAtomicWrites();
   console.log('issue-master registry: self-test passed');
 }

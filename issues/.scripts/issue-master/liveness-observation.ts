@@ -1,80 +1,73 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import {
-  listActivePairTargets,
   readConfig,
   resolveControlRoot,
+  configuredImplementationRebuttalGate,
   type ActivePairTarget,
   type IssuePhase,
   type IssuesOrchestrator
 } from '../lifecycle';
-import { configuredImplementationRebuttalGate } from '../lifecycle';
 import {
   benchStateKey,
-  classifyPromptSurface,
-  discoverPairOutcomes,
   parseArtifactState,
+  pairTabLabel,
   parseSnapshotEnvelope,
   reduceDispatch,
   renderDispatchPrompt,
-  stripFaintGhostText,
+  requireOrchestratorRefusal,
   targetKey,
   targetLabel,
   type DiscoveredPair,
+  pendingQuestionFailureField,
+  type PendingQuestionMarkerFailure,
+  type PendingQuestionMarkerScan,
   type PairFile,
   type PromptSurface,
   type ReducerDecision,
   type TargetRef,
   type VersionedParsedRunStatus
 } from '../pair-orchestrator';
-
-import type {
-  ActionObservation,
-  AuthorizedActionSummary,
-  BoardObservation,
-  DriverObservation,
-  DriverOutcomeSummary,
-  LivenessState,
-  ObservationEffects,
-  TargetContainment,
-  TargetObservation,
-  ObservedTargetStatusRead
-} from './liveness-model';
-import { ACTIONABLE_SURFACES } from './liveness-model';
-import { classifyDriverCoverage, type DriverCoverageClass } from './liveness-driver-coverage';
 import {
-  actionId,
+  ACTIONABLE_SURFACES,
+  emptyTargetReconcileFacts,
+  type ActionObservation,
+  type AuthorizedActionSummary,
+  type BoardObservation,
+  type DriverObservation,
+  type DriverOutcomeSummary,
+  type LivenessState,
+  type ObservationEffects,
+  type TargetContainment,
+  type TargetObservation,
+  type ObservedTargetStatusRead
+} from './liveness-model';
+import type { SeriesInconsistency } from '../lifecycle';
+import {
+  classifyDriverCoverage,
+  driverAcknowledgedStep,
+  driverFailureEvidence,
+  type DriverCoverageClass,
+  type DriverFailureEvidence
+} from './liveness-driver-coverage';
+import {
+  actionObservation,
   actionSummaryFingerprint,
   activePairTargetRef,
+  emptyPromptActionObservation,
   runtimeForAction,
   sha256,
   targetFingerprint
 } from './liveness-policy';
-import { normalizePath } from './path-normalization';
-
-import { gitRootOrNull, observeDriver, processCwdOrNull, readTargetStatus, runHerdr } from './liveness-boundaries';
-import { issueMasterContainmentState, writeIssueMasterContainmentState } from './liveness-containment';
+import { declaredDeadPanes, type DeadPaneDeclaration } from './liveness-reconcile-facts';
+import { gitRootOrNull, processCwdOrNull, readTargetStatus, runHerdr } from './liveness-boundaries';
 import { artifactSources, containmentReason, parseObservedPairFile } from './liveness-target-sources';
-import { classifyIssueMasterTopology, workspaceIssueMasterLane } from './liveness-ownership';
+import { classifyIssueMasterTopology } from './liveness-ownership';
 import { readSessionDeclarations } from './session-registry-persistence';
 import { observeProcessTable } from './session-registry-process';
-
-export function reducerInput(request: {
-  target: ActivePairTarget;
-  status: VersionedParsedRunStatus;
-  artifacts: ReturnType<typeof parseArtifactState>;
-  config: IssuesOrchestrator | undefined;
-}): Parameters<typeof reduceDispatch>[0] {
-  return {
-    phase: request.target.phase,
-    status: request.status,
-    artifacts: request.artifacts,
-    mergeGate: request.config?.gates?.merge,
-    implementationSynthGate: request.config?.gates?.implementation_synth ?? 'operator',
-    implementationRebuttalGate: configuredImplementationRebuttalGate(request.config),
-    rebuttalRounds: request.config?.rebuttal_rounds ?? 1
-  };
-}
+import { observeInputWaitKeys } from './input-waits';
+import { collectBoardObservation } from './liveness-board-observation';
+import { currentBoardObservationExtensions } from './liveness-observation-extensions';
 
 interface DecisionObservationRequest {
   config: IssuesOrchestrator | undefined;
@@ -94,19 +87,57 @@ interface DecisionObservationRequest {
 
 type DispatchAction = Extract<ReducerDecision, { kind: 'dispatch' }>['actions'][number];
 
-function observedAction(
-  action: DispatchAction,
-  fingerprint: string,
-  outcome: ActionObservation['outcome'],
-  prompt: string
-): ActionObservation {
+interface BoardSnapshotRequest {
+  config: IssuesOrchestrator | undefined;
+  controlRoot: string;
+  effects: ObservationEffects;
+  snapshot: ReturnType<typeof parseSnapshotEnvelope>;
+  workspaceId: string;
+  workspaceIds: readonly string[];
+}
+
+function pendingQuestionReason(failure: PendingQuestionMarkerFailure): string {
+  return `degraded:pending-question-marker path=${failure.filePath} field=${pendingQuestionFailureField(failure)}`;
+}
+
+function observationHealth(
+  lanes: BoardObservation['lanes'],
+  driver: DriverObservation,
+  targets: readonly TargetObservation[],
+  request: {
+    pendingQuestionFailures: readonly PendingQuestionMarkerFailure[];
+    seriesInconsistencies: readonly SeriesInconsistency[];
+  }
+): BoardObservation['health'] {
+  const laneReasons = Object.entries(lanes).flatMap(([id, { health }]) => health.reasons.map((r) => `${id}:${r}`));
+  const reasons = [
+    ...laneReasons,
+    ...(driver.kind === 'degraded' ? [driver.reason] : []),
+    ...request.pendingQuestionFailures.map(pendingQuestionReason),
+    ...request.seriesInconsistencies.map(({ reason, seriesRoot, message }) => `${reason} ${seriesRoot}: ${message}`),
+    ...targets.flatMap((target) => (target.quietReason?.startsWith('degraded:') ? [target.quietReason] : []))
+  ];
+  if (Object.values(lanes).some((lane) => lane.health.kind === 'ambiguous'))
+    return { kind: 'ambiguous', reasons: laneReasons };
+  if (Object.values(lanes).some((lane) => lane.health.kind === 'dead')) return { kind: 'dead', reasons: laneReasons };
+  if (reasons.length === 0) return { kind: 'ok', reasons: [] };
+  return { kind: 'degraded', reasons: [...new Set(reasons)].sort() };
+}
+
+export function reducerInput(request: {
+  target: ActivePairTarget;
+  status: VersionedParsedRunStatus;
+  artifacts: ReturnType<typeof parseArtifactState>;
+  config: IssuesOrchestrator | undefined;
+}): Parameters<typeof reduceDispatch>[0] {
   return {
-    actionId: actionId(action),
-    fingerprint,
-    outcome,
-    prompt,
-    semanticKey: action.semanticKey,
-    slot: action.slot
+    phase: request.target.phase,
+    status: request.status,
+    artifacts: request.artifacts,
+    mergeGate: request.config?.gates?.merge,
+    implementationSynthGate: request.config?.gates?.implementation_synth ?? 'operator',
+    implementationRebuttalGate: configuredImplementationRebuttalGate(request.config),
+    rebuttalRounds: request.config?.rebuttal_rounds ?? 1
   };
 }
 
@@ -119,7 +150,7 @@ function surfaceOutcome(surface: PromptSurface): ActionObservation['outcome'] | 
 }
 
 function coverageOutcome(coverage: ReturnType<typeof classifyDriverCoverage>): ActionObservation['outcome'] | null {
-  if (coverage === 'degraded' || coverage === 'suppressed') return 'degraded-driver';
+  if (coverage === 'degraded' || coverage === 'suppressed' || coverage === 'failing') return 'degraded-driver';
   if (coverage === 'covered') return 'covered-by-driver';
   return null;
 }
@@ -138,19 +169,22 @@ function observeDispatchAction(
   action: DispatchAction,
   base: { phase: IssuePhase; targetKey: string; targetPath: string },
   driverCoverage: ReturnType<typeof classifyDriverCoverage>
-): { observation: ActionObservation; summary: AuthorizedActionSummary | null } {
+): { observation: ActionObservation; summary: AuthorizedActionSummary | null; templateRenderRefused?: true } {
   const runtime = runtimeForAction(action, request.pairFile, request.pair);
   if (runtime === null) {
-    const fingerprint = sha256({
-      actionId: action.id,
-      prompt: '',
-      semanticKey: action.semanticKey,
-      slot: action.slot,
-      targetKey: base.targetKey
-    });
-    return { observation: observedAction(action, fingerprint, 'target-unsettled', ''), summary: null };
+    return { observation: emptyPromptActionObservation(action, base.targetKey, 'target-unsettled'), summary: null };
   }
-  const prompt = renderDispatchPrompt(action, runtime, request.config ?? {}, request.target.pairRoot);
+  let prompt: string;
+  try {
+    prompt = renderDispatchPrompt(action, runtime, request.config ?? {}, request.target.pairRoot);
+  } catch (error) {
+    requireOrchestratorRefusal(error);
+    return {
+      observation: emptyPromptActionObservation(action, base.targetKey, 'degraded-driver'),
+      summary: null,
+      templateRenderRefused: true
+    };
+  }
   const fingerprint = sha256({
     actionId: action.id,
     prompt,
@@ -161,10 +195,10 @@ function observeDispatchAction(
   const slotPane = request.pair?.slots[action.slot] ?? null;
   const blockedByPane = paneOutcome(slotPane, request.readSurface);
   if (blockedByPane !== null)
-    return { observation: observedAction(action, fingerprint, blockedByPane, prompt), summary: null };
+    return { observation: actionObservation(action, fingerprint, blockedByPane, prompt), summary: null };
   const blockedByCoverage = coverageOutcome(driverCoverage);
   if (blockedByCoverage !== null)
-    return { observation: observedAction(action, fingerprint, blockedByCoverage, prompt), summary: null };
+    return { observation: actionObservation(action, fingerprint, blockedByCoverage, prompt), summary: null };
   const summaryBase: Omit<AuthorizedActionSummary, 'fingerprint'> = {
     targetKey: base.targetKey,
     targetPath: base.targetPath,
@@ -176,7 +210,7 @@ function observeDispatchAction(
     class: driverCoverage === 'residue' ? 'supervision-residue' : 'supervision-work'
   };
   return {
-    observation: observedAction(
+    observation: actionObservation(
       action,
       fingerprint,
       driverCoverage === 'residue' ? 'state-change-residue' : 'authorized',
@@ -190,15 +224,19 @@ type DispatchQuietContext = {
   request: DecisionObservationRequest;
   targetKey: string;
   driverCoverage: DriverCoverageClass;
+  failure: DriverFailureEvidence | null;
   paneBlocked: boolean;
   emptyDispatch: boolean;
 };
 
-// The evidence-precedence join for a driveable target: driver degradation first, then the
-// driver's own suppression or silence for exactly this step, then the empty-dispatch quiet state.
+// The evidence-precedence join: driver degradation, the driver's own failure evidence, then
+// suppression/silence, then empty dispatch. Failure evidence outranks the pane guard because it is
+// the driver's own report — an occupied pane cannot refute a journaled transport failure.
 function dispatchQuietReason(context: DispatchQuietContext): string | null {
   const { request, emptyDispatch } = context;
   if (request.driver.kind === 'degraded') return `degraded:${request.driver.reason}`;
+  if (context.failure !== null)
+    return `degraded:${context.targetKey} next_step=${request.status.next_step} failing:${context.failure.exitClass}:${context.failure.reason}`;
   const evidenceReason = evidenceDegradationReason(context);
   if (evidenceReason !== null) return evidenceReason;
   return emptyDispatch ? 'dispatch-empty' : null;
@@ -227,20 +265,28 @@ export function observationFromDecision(request: DecisionObservationRequest): Ta
     targetKey: targetKey(request.targetRef),
     targetPath: targetLabel(request.targetRef)
   };
-  const coveredTarget = (quietReason: string): TargetObservation => {
-    const target = {
-      ...base,
-      quietReason,
-      actionObservations: [],
-      authorizedActions: [],
-      benchStateKeyFingerprint: null,
-      containment: null,
-      targetFingerprint: ''
-    };
-    return { ...target, targetFingerprint: targetFingerprint(target) };
+  const deadPanes = declaredDeadPanes(request.pairFile, request.pair);
+  if (request.decision.kind === 'dispatch') return dispatchObservation(request, request.decision, base, deadPanes);
+  const target = {
+    ...base,
+    quietReason: request.decision.kind === 'merge-release' ? 'merge-release' : request.decision.kind,
+    actionObservations: [],
+    authorizedActions: [],
+    benchStateKeyFingerprint: null,
+    containment: null,
+    inputWaitKeys: [],
+    reconcile: { ...emptyTargetReconcileFacts(), deadPanes, nextStep: request.status.next_step },
+    targetFingerprint: ''
   };
-  if (request.decision.kind !== 'dispatch')
-    return coveredTarget(request.decision.kind === 'merge-release' ? 'merge-release' : request.decision.kind);
+  return { ...target, targetFingerprint: targetFingerprint(target) };
+}
+
+function dispatchObservation(
+  request: DecisionObservationRequest,
+  decision: Extract<ReducerDecision, { kind: 'dispatch' }>,
+  base: { phase: IssuePhase; targetKey: string; targetPath: string },
+  deadPanes: readonly DeadPaneDeclaration[]
+): TargetObservation {
   const benchFingerprint =
     request.pair === null
       ? null
@@ -252,39 +298,54 @@ export function observationFromDecision(request: DecisionObservationRequest): Ta
             pair: request.pair
           })
         );
-  const driverCoverage = classifyDriverCoverage({
+  const coverageRequest = {
     driver: request.driver,
     targetKey: base.targetKey,
     benchFingerprint,
     now: request.now,
     step: { phase: request.phase, nextStep: request.status.next_step }
-  });
-  const actionObservations: ActionObservation[] = [];
-  const authorizedActions: AuthorizedActionSummary[] = [];
-  for (const action of request.decision.actions) {
+  };
+  const driverCoverage = classifyDriverCoverage(coverageRequest);
+  const failure = driverFailureEvidence(coverageRequest);
+  const actionObservations: ActionObservation[] = [],
+    authorizedActions: AuthorizedActionSummary[] = [];
+  let templateRenderRefused = false;
+  for (const action of decision.actions) {
     const result = observeDispatchAction(request, action, base, driverCoverage);
     actionObservations.push(result.observation);
     if (result.summary !== null) authorizedActions.push(result.summary);
+    templateRenderRefused ||= result.templateRenderRefused === true;
   }
   const paneBlocked = actionObservations.some((entry) =>
     ['occupied-input', 'target-unsettled', 'unrecognized-surface'].includes(entry.outcome)
   );
-  const quietReason = dispatchQuietReason({
-    request,
-    targetKey: base.targetKey,
-    driverCoverage,
-    paneBlocked,
-    emptyDispatch: authorizedActions.length === 0 && actionObservations.length === 0
-  });
   const target = {
     ...base,
-    quietReason,
+    quietReason: templateRenderRefused
+      ? 'degraded:template-render'
+      : dispatchQuietReason({
+          request,
+          targetKey: base.targetKey,
+          driverCoverage,
+          failure,
+          paneBlocked,
+          emptyDispatch: authorizedActions.length === 0 && actionObservations.length === 0
+        }),
     actionObservations: actionObservations.sort((left, right) =>
       `${left.slot}:${left.actionId}`.localeCompare(`${right.slot}:${right.actionId}`)
     ),
     authorizedActions: authorizedActions.sort((left, right) => left.fingerprint.localeCompare(right.fingerprint)),
     benchStateKeyFingerprint: benchFingerprint,
     containment: null,
+    inputWaitKeys: [],
+    reconcile: {
+      acknowledged: driverAcknowledgedStep(coverageRequest),
+      coverage: driverCoverage,
+      deadPanes,
+      failureReason: failure === null ? null : `${failure.exitClass}:${failure.reason}`,
+      nextStep: request.status.next_step,
+      paneBlocked
+    },
     targetFingerprint: ''
   };
   return { ...target, targetFingerprint: targetFingerprint(target) };
@@ -307,7 +368,8 @@ export function defaultObservationEffects(execRoot: string, controlRoot: string)
 function minimalTarget(
   target: ActivePairTarget,
   quietReason: string,
-  containment: TargetContainment | null
+  containment: TargetContainment | null,
+  inputWaitKeys: readonly string[]
 ): TargetObservation {
   const targetRef = activePairTargetRef(target);
   const minimal = {
@@ -315,8 +377,10 @@ function minimalTarget(
     authorizedActions: [],
     benchStateKeyFingerprint: null,
     containment,
+    inputWaitKeys,
     phase: target.phase,
     quietReason,
+    reconcile: emptyTargetReconcileFacts(),
     targetFingerprint: '',
     targetKey: targetKey(targetRef),
     targetPath: targetLabel(targetRef)
@@ -330,11 +394,22 @@ export function observeTarget(request: {
   driver: DriverObservation;
   effects: ObservationEffects;
   pairByLabel: ReadonlyMap<string, readonly DiscoveredPair[]>;
+  pendingQuestions: PendingQuestionMarkerScan;
+  readDetectionSurface: (paneId: string) => string;
   readSurface: (paneId: string) => PromptSurface;
   target: ActivePairTarget;
 }): TargetObservation {
+  const targetRef = activePairTargetRef(request.target);
+  const targetPairs = request.pairByLabel.get(pairTabLabel(targetRef)) ?? [];
+  const paneIds = new Set(targetPairs.flatMap((pair) => [pair.slots.a.paneId, pair.slots.b.paneId]));
+  const markerKeys = request.pendingQuestions.markers
+    .filter((marker) => paneIds.has(marker.pane_id))
+    .map((marker) => `pending-question:${JSON.stringify([marker.pane_id, marker.question_id, marker.opened_at])}`)
+    .sort();
+  const minimal = (quietReason: string, containment: TargetContainment | null): TargetObservation =>
+    minimalTarget(request.target, quietReason, containment, markerKeys);
   const status = request.effects.readTargetStatus(request.target);
-  if (status === null) return minimalTarget(request.target, 'degraded:status-read', null);
+  if (status === null) return minimal('degraded:status-read', null);
   if (!('statusState' in status)) {
     const containment: TargetContainment = {
       kind: 'run-status',
@@ -342,31 +417,30 @@ export function observeTarget(request: {
       remedy: status.remedy,
       diagnostic: status.diagnostic
     };
-    return minimalTarget(request.target, containmentReason(containment), containment);
+    return minimal(containmentReason(containment), containment);
   }
-  const targetRef = activePairTargetRef(request.target);
   const artifactResult = artifactSources(request.controlRoot, request.target, (filePath) =>
     request.effects.readText(filePath)
   );
   if (artifactResult.kind === 'unreadable') {
-    return minimalTarget(request.target, containmentReason(artifactResult.containment), artifactResult.containment);
+    return minimal(containmentReason(artifactResult.containment), artifactResult.containment);
   }
   const pairPath = path.join(request.controlRoot, request.target.pairFilePath);
   const pairResult = parseObservedPairFile(request.effects.readText(pairPath), request.target.pairFilePath);
   if (pairResult.kind === 'contained') {
-    return minimalTarget(request.target, containmentReason(pairResult.containment), pairResult.containment);
+    return minimal(containmentReason(pairResult.containment), pairResult.containment);
   }
   const artifacts = parseArtifactState(artifactResult.sources, status.status);
-  const targetPairs = request.pairByLabel.get(targetLabel(targetRef)) ?? [];
-  if (targetPairs.length > 1) return minimalTarget(request.target, 'degraded:pair-duplicate', null);
+  if (targetPairs.length > 1) return minimal('degraded:pair-duplicate', null);
   const pair = targetPairs[0] ?? null;
   const pairFile = pairResult.pairFile;
-  return observationFromDecision({
+  const decision = reduceDispatch(
+    reducerInput({ target: request.target, status: status.status, artifacts, config: request.config })
+  );
+  const observation = observationFromDecision({
     config: request.config,
     controlRoot: request.controlRoot,
-    decision: reduceDispatch(
-      reducerInput({ target: request.target, status: status.status, artifacts, config: request.config })
-    ),
+    decision,
     driver: request.driver,
     now: request.effects.now(),
     pair,
@@ -378,80 +452,28 @@ export function observeTarget(request: {
     targetRef,
     artifacts
   });
-}
-
-interface BoardSnapshotRequest {
-  config: IssuesOrchestrator | undefined;
-  controlRoot: string;
-  effects: ObservationEffects;
-  snapshot: ReturnType<typeof parseSnapshotEnvelope>;
-  workspaceId: string;
-  workspaceIds: readonly string[];
-}
-
-function observedLanes(request: BoardSnapshotRequest): BoardObservation['lanes'] {
-  const claimantProcesses = request.workspaceIds.length === 0 ? [] : request.effects.observeClaimantProcesses();
-  return Object.fromEntries(
-    request.workspaceIds.map((workspaceId) => [
-      workspaceId,
-      workspaceIssueMasterLane({
-        controlRoot: request.controlRoot,
-        claimantProcesses,
-        readDeclarations: (tuple) => request.effects.readSessionDeclarations(tuple),
-        snapshot: request.snapshot,
-        workspaceId,
-        resolveGitRoot: (cwd) => request.effects.resolveGitRoot(cwd),
-        resolveProcessCwd: (paneId) => request.effects.resolveProcessCwd(paneId)
-      })
-    ])
-  );
+  return {
+    ...observation,
+    inputWaitKeys: [
+      ...new Set([...observeInputWaitKeys(decision, pair, request.readDetectionSurface), ...markerKeys])
+    ].sort()
+  };
 }
 
 function observeBoardFromSnapshot(request: BoardSnapshotRequest): BoardObservation {
-  const lanes = observedLanes(request);
-  const driver = observeDriver(request.controlRoot, request.workspaceId);
-  const livePairs = discoverPairOutcomes(
-    request.snapshot,
-    normalizePath(request.controlRoot),
-    request.workspaceId
-  ).flatMap((outcome) => (outcome.kind === 'pair' ? [outcome.pair] : []));
-  const pairByLabel = new Map<string, readonly DiscoveredPair[]>();
-  for (const pair of livePairs) {
-    const existing = pairByLabel.get(pair.label) ?? [];
-    pairByLabel.set(pair.label, [...existing, pair]);
-  }
-  const paneSurfaceCache = new Map<string, PromptSurface>();
-  const readSurface = (paneId: string): PromptSurface => {
-    const cached = paneSurfaceCache.get(paneId);
-    if (cached !== undefined) return cached;
-    const surface = classifyPromptSurface(
-      request.snapshot,
-      paneId,
-      stripFaintGhostText(request.effects.runHerdr(['pane', 'read', paneId, '--format', 'ansi']))
-    );
-    paneSurfaceCache.set(paneId, surface);
-    return surface;
-  };
-  const targets = listActivePairTargets(request.controlRoot)
-    .map((target): TargetObservation =>
-      observeTarget({
-        config: request.config,
-        controlRoot: request.controlRoot,
-        driver,
-        effects: request.effects,
-        pairByLabel,
-        readSurface,
-        target
-      })
-    )
-    .sort((left, right) => left.targetKey.localeCompare(right.targetKey));
+  const { driver, lanes, pendingQuestionFailures, provisionalPairs, seriesInconsistencies, targets } =
+    collectBoardObservation({
+      ...request,
+      observeTarget
+    });
   return {
     observedAt: request.effects.now(),
-    currentObservationExtensions: writeIssueMasterContainmentState({}, issueMasterContainmentState(targets)),
+    currentObservationExtensions: currentBoardObservationExtensions(targets, request),
     targets,
+    provisionalPairs,
     driver,
     lanes,
-    health: observationHealth(lanes, driver, targets)
+    health: observationHealth(lanes, driver, targets, { pendingQuestionFailures, seriesInconsistencies })
   };
 }
 
@@ -481,7 +503,6 @@ export function observeStopBoard(request: {
   workspaceId: string;
 }): BoardObservation {
   const observationEffects = request.effects ?? defaultObservationEffects(request.controlRoot, request.controlRoot);
-  const config = readConfig(request.controlRoot).orchestrator;
   const snapshot = parseSnapshotEnvelope(observationEffects.runHerdr(['api', 'snapshot']), 'herdr api snapshot');
   const topology = classifyIssueMasterTopology({
     controlRoot: request.controlRoot,
@@ -493,32 +514,11 @@ export function observeStopBoard(request: {
   const workspaceIds =
     topology.selection === 'matched' && topology.paneId === request.paneId ? [request.workspaceId] : [];
   return observeBoardFromSnapshot({
-    config,
+    config: readConfig(request.controlRoot).orchestrator,
     controlRoot: request.controlRoot,
     effects: observationEffects,
     snapshot,
     workspaceId: request.workspaceId,
     workspaceIds
   });
-}
-
-function observationHealth(
-  lanes: BoardObservation['lanes'],
-  driver: DriverObservation,
-  targets: readonly TargetObservation[]
-): BoardObservation['health'] {
-  const laneReasons = Object.entries(lanes).flatMap(([workspaceId, lane]) =>
-    lane.health.reasons.map((reason) => `${workspaceId}:${reason}`)
-  );
-  if (Object.values(lanes).some((lane) => lane.health.kind === 'ambiguous'))
-    return { kind: 'ambiguous', reasons: laneReasons };
-  if (Object.values(lanes).some((lane) => lane.health.kind === 'dead')) return { kind: 'dead', reasons: laneReasons };
-  const reasons = [
-    ...laneReasons,
-    ...(driver.kind === 'degraded' ? [driver.reason] : []),
-    ...targets.flatMap((target) => (target.quietReason?.startsWith('degraded:') ? [target.quietReason] : []))
-  ];
-  return reasons.length === 0
-    ? { kind: 'ok', reasons: [] }
-    : { kind: 'degraded', reasons: [...new Set(reasons)].sort() };
 }

@@ -1,6 +1,5 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
 import * as path from 'path';
 import type {
   MergeCandidateEvidence,
@@ -14,7 +13,12 @@ import {
   RUN_STATUS_BLOCK_NOTIFICATION_MAX_CODE_POINTS,
   RUN_STATUS_BLOCK_TEXT_MAX_CODE_POINTS
 } from '../lifecycle-model';
-import type { JsonYamlValue, PresentRunStatusRead, RunStatusMergeVerdicts } from '../run-status-model';
+import type {
+  JsonYamlValue,
+  PresentRunStatusRead,
+  RunStatusMergeVerdicts,
+  VersionedRunStatus
+} from '../run-status-model';
 import type { YamlMap, YamlNode } from '../run-status-protocol';
 import { YamlContentError, asClosedString, asMap, asString, normalizeRepoPath } from '../run-status-protocol';
 import { issueDir, readConfig, seriesDir } from '../config-state-codec';
@@ -23,77 +27,152 @@ import type {
   RunStatusTarget,
   RunStatusTargetRequest
 } from '../repository-discovery';
-import { artifactRootRepoPath, resolveSeriesLeafArtifact } from '../repository-discovery';
+import {
+  artifactRootRepoPath,
+  refuseSeriesInconsistency,
+  resolveSeriesLeafArtifactResult
+} from '../repository-discovery';
 import { isUuid } from '../run-status-boundaries';
 import { createProtocolPreservingRunStatus, resolveRunStatusTarget, runStatusTargetKey } from '../run-status-store';
 import { mutateRunStatus, pauseForRunStatusHook, writeDMergeCandidate } from '../merge-status-reconciliation';
-import { captureRecordedMergeCandidate, isDualMergeReady } from '../run-status-transitions';
+import {
+  captureRecordedMergeCandidate,
+  invalidateRunStatusNextStep,
+  isDualMergeReady,
+  withoutRunStatusRecordKeys
+} from '../run-status-transitions';
+import type { CheckOverlapEstimate } from '../../check-overlap/check-overlap';
+import { checkOverlapQualityRow, estimateTargetCheckOverlap } from '../check-overlap-gate';
+import { appendTokenLedgerQualityRow } from '../token-ledger-store';
+import { runCheckpointCommand } from '../run-status-effects';
 
 export function advanceDualMergeReadyPhase(target: RunStatusTarget, evidence: MergeCandidateEvidence): boolean {
   pauseForRunStatusHook('before-phase-advance');
   return writeDMergeCandidate(target, evidence);
 }
 
-export function commitDualMergeReadyCheckpoint(target: RunStatusTarget): void {
+function checkpointTargetPaths(target: RunStatusTarget): string[] {
   const config = readConfig(target.controlRoot);
   if (target.resolved.target === 'issue') {
-    commitCheckpoint(
-      target.controlRoot,
-      [normalizeRepoPath(issueDir(config, target.resolved.slug))],
-      `chore(${target.resolved.slug}): checkpoint dual merge-ready transition`
-    );
-    return;
+    return [normalizeRepoPath(issueDir(config, target.resolved.slug))];
   }
   const seriesStateRepoPath = normalizeRepoPath(path.join(seriesDir(config, target.resolved.series), 'state.yaml'));
-  const leafArtifactRepoPath = resolveSeriesLeafArtifact(
+  const artifactResult = resolveSeriesLeafArtifactResult(
     target.controlRoot,
     config,
     target.resolved.series,
     target.resolved.leaf
-  ).repoPath;
-  commitCheckpoint(
-    target.controlRoot,
-    [artifactRootRepoPath(target.controlRoot, leafArtifactRepoPath), seriesStateRepoPath],
-    `chore(${target.resolved.leaf}): checkpoint dual merge-ready transition`
   );
+  if (artifactResult.outcome === 'inconsistent') refuseSeriesInconsistency(artifactResult);
+  const leafArtifactRepoPath = artifactResult.artifact.repoPath;
+  return [artifactRootRepoPath(target.controlRoot, leafArtifactRepoPath), seriesStateRepoPath];
+}
+
+function commitTargetCheckpoint(target: RunStatusTarget, message: string): void {
+  commitCheckpoint(target.controlRoot, checkpointTargetPaths(target), message);
+}
+
+export function commitDualMergeReadyCheckpoint(target: RunStatusTarget): void {
+  const label = target.resolved.target === 'issue' ? target.resolved.slug : target.resolved.leaf;
+  commitTargetCheckpoint(target, `chore(${label}): checkpoint dual merge-ready transition`);
+}
+
+// Where a cycle goes once this verdict is written (U2). Two merge-ready verdicts release regardless
+// of how far the two inspectors' findings overlapped: the union of what they found already flows
+// through the checklist into `repair.execute`, and that repair→recheck cycle is the verify pass on
+// the pooled findings. Any not-yet-merge-ready verdict routes to repair — leaving `next_step` at
+// `check.review` would strand the driver on a stale stage with no dispatchable action. A settled
+// cycle also drops a historical `check.overlap` advisory: nothing writes new ones.
+function settledVerdictStatus(current: VersionedRunStatus, mergeVerdicts: RunStatusMergeVerdicts): VersionedRunStatus {
+  if (mergeVerdicts.a === undefined || mergeVerdicts.b === undefined)
+    return createProtocolPreservingRunStatus(current, current.next_step, current.records, mergeVerdicts);
+  if (isDualMergeReady(mergeVerdicts))
+    return createProtocolPreservingRunStatus(
+      current,
+      'merge.park',
+      withoutRunStatusRecordKeys(current.records, ['check.overlap']),
+      mergeVerdicts
+    );
+  return createProtocolPreservingRunStatus(
+    current,
+    'repair.execute',
+    withoutRunStatusRecordKeys(invalidateRunStatusNextStep(current, 'repair.execute').records, ['check.overlap']),
+    mergeVerdicts
+  );
+}
+
+// A verdict is writable only inside a live check cycle: the phase must be one of the two review
+// phases and the run status must still name the review step, or the write is against a cycle that
+// already settled.
+function assertVerdictWritable(
+  lockedTarget: RunStatusTarget,
+  current: VersionedRunStatus,
+  request: RunStatusMergeVerdictWriteRequest
+): void {
+  const observed = {
+    target: lockedTarget.repoPath,
+    phase: lockedTarget.phase,
+    current_token: current.next_step,
+    slot: request.slot,
+    verdict: request.verdict
+  };
+  if (lockedTarget.phase !== 'C-ready' && lockedTarget.phase !== 'C-fix')
+    throw new Error(`Illegal run-status merge verdict ${JSON.stringify(observed)}`);
+  if (current.next_step !== 'check.review')
+    throw new Error(
+      `Illegal run-status merge verdict ${JSON.stringify({ ...observed, required_current_token: 'check.review' })}`
+    );
+}
+
+function settledDrillVerdictStatus(
+  current: VersionedRunStatus,
+  mergeVerdicts: RunStatusMergeVerdicts
+): VersionedRunStatus {
+  return createProtocolPreservingRunStatus(current, 'check.review', current.records, mergeVerdicts);
+}
+
+function settleDualMergeReadyCheckpoint(
+  target: RunStatusTarget,
+  written: VersionedRunStatus,
+  capturedMergeCandidate: MergeCandidateEvidence | undefined
+): void {
+  const mergeVerdicts = written.merge_verdicts;
+  if (mergeVerdicts === undefined || !isDualMergeReady(mergeVerdicts) || written.next_step !== 'merge.park') return;
+  if (capturedMergeCandidate === undefined)
+    throw new Error(`Expected captured merge candidate for ${runStatusTargetKey(target)}`);
+  if (advanceDualMergeReadyPhase(target, capturedMergeCandidate)) commitDualMergeReadyCheckpoint(target);
 }
 
 export function writeRunStatusMergeVerdict(request: RunStatusMergeVerdictWriteRequest): PresentRunStatusRead {
   const target = resolveRunStatusTarget(request);
   let capturedMergeCandidate: MergeCandidateEvidence | undefined;
+  let recordedOverlap: CheckOverlapEstimate | undefined;
   return mutateRunStatus({
     target,
     requireExisting: true,
     mutate: (lockedTarget, current) => {
       if (current === undefined) throw new Error(`Expected run status ${lockedTarget.repoPath}`);
-      if (lockedTarget.phase !== 'C-ready' && lockedTarget.phase !== 'C-fix') {
-        throw new Error(
-          `Illegal run-status merge verdict ${JSON.stringify({ target: lockedTarget.repoPath, phase: lockedTarget.phase, current_token: current.next_step, slot: request.slot, verdict: request.verdict })}`
-        );
-      }
-      if (current.next_step !== 'check.review') {
-        throw new Error(
-          `Illegal run-status merge verdict ${JSON.stringify({ target: lockedTarget.repoPath, phase: lockedTarget.phase, current_token: current.next_step, slot: request.slot, verdict: request.verdict, required_current_token: 'check.review' })}`
-        );
-      }
+      assertVerdictWritable(lockedTarget, current, request);
       const mergeVerdicts: RunStatusMergeVerdicts = { ...current.merge_verdicts, [request.slot]: request.verdict };
+      if (lockedTarget.resolved.drill === true) return settledDrillVerdictStatus(current, mergeVerdicts);
+      const bothVerdictsPresent = mergeVerdicts.a !== undefined && mergeVerdicts.b !== undefined;
+      recordedOverlap = bothVerdictsPresent ? estimateTargetCheckOverlap(lockedTarget) : undefined;
       capturedMergeCandidate = isDualMergeReady(mergeVerdicts)
         ? captureRecordedMergeCandidate(lockedTarget)
         : undefined;
-      return createProtocolPreservingRunStatus(
-        current,
-        isDualMergeReady(mergeVerdicts) ? 'merge.park' : current.next_step,
-        current.records,
-        mergeVerdicts
-      );
+      return settledVerdictStatus(current, mergeVerdicts);
     },
     afterWrite: (lockedTarget, written) => {
-      const mergeVerdicts = written.merge_verdicts;
-      if (mergeVerdicts === undefined || !isDualMergeReady(mergeVerdicts)) return;
-      if (capturedMergeCandidate === undefined)
-        throw new Error(`Expected captured merge candidate for ${runStatusTargetKey(lockedTarget)}`);
-      if (advanceDualMergeReadyPhase(lockedTarget, capturedMergeCandidate))
-        commitDualMergeReadyCheckpoint(lockedTarget);
+      if (lockedTarget.resolved.drill === true) return;
+      // The quality row is the estimate's durable measurement, beside the dispatch context-token
+      // measurements it is read against. Exactly one row per settled cycle, never one per pass: the
+      // metric survives as a trend signal now that nothing routes on it.
+      if (recordedOverlap !== undefined)
+        appendTokenLedgerQualityRow({
+          target: lockedTarget,
+          row: checkOverlapQualityRow(recordedOverlap, new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'))
+        });
+      settleDualMergeReadyCheckpoint(lockedTarget, written, capturedMergeCandidate);
     }
   });
 }
@@ -130,7 +209,7 @@ export function clipRunStatusDiagnosticText(value: string): string {
 
 export function throwRunStatusBlockCommandError(
   ...[command, target, params, field, message, observed, allowed]: [
-    command: 'open-block' | 'resolve-block',
+    command: 'open-block' | 'resolve-block' | 'preflight-block',
     target: RunStatusTarget,
     params: string,
     field: string,
@@ -151,7 +230,7 @@ export function throwRunStatusBlockCommandError(
 }
 
 export function parseRunStatusBlockCommandMap(
-  command: 'open-block' | 'resolve-block',
+  command: 'open-block' | 'resolve-block' | 'preflight-block',
   target: RunStatusTarget,
   params: string
 ): YamlMap {
@@ -178,7 +257,7 @@ export function parseRunStatusBlockCommandMap(
 
 export function blockCommandText(
   ...[command, target, params, value, field]: [
-    'open-block' | 'resolve-block',
+    'open-block' | 'resolve-block' | 'preflight-block',
     RunStatusTarget,
     string,
     YamlNode,
@@ -216,7 +295,7 @@ export function blockCommandText(
 
 export function blockCommandString(
   ...[command, target, params, value, field]: [
-    'open-block' | 'resolve-block',
+    'open-block' | 'resolve-block' | 'preflight-block',
     RunStatusTarget,
     string,
     YamlNode,
@@ -243,7 +322,7 @@ export function blockCommandString(
 
 export function blockCommandClosedString<T extends string>(
   ...[command, target, params, value, field, allowedValues]: [
-    'open-block' | 'resolve-block',
+    'open-block' | 'resolve-block' | 'preflight-block',
     RunStatusTarget,
     string,
     YamlNode,
@@ -271,7 +350,7 @@ export function blockCommandClosedString<T extends string>(
 
 export function blockCommandBlockId(
   ...[command, target, params, value, field]: [
-    'open-block' | 'resolve-block',
+    'open-block' | 'resolve-block' | 'preflight-block',
     RunStatusTarget,
     string,
     YamlNode,
@@ -286,10 +365,11 @@ export function blockCommandBlockId(
 }
 
 export function execGit(root: string, args: string[], env: NodeJS.ProcessEnv = process.env): void {
-  execFileSync('git', ['-C', root, ...args], { stdio: 'ignore', env });
+  runCheckpointCommand(root, args, env);
 }
 
 export function commitCheckpoint(controlRoot: string, repoPaths: string[], message: string): void {
-  execGit(controlRoot, ['add', '--', ...repoPaths]);
-  execGit(controlRoot, ['commit', '-m', message, '--', ...repoPaths]);
+  const literalPaths = repoPaths.map((repoPath) => `:(literal)${repoPath}`);
+  execGit(controlRoot, ['add', '--', ...literalPaths]);
+  execGit(controlRoot, ['commit', '-m', message, '--', ...literalPaths]);
 }

@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import type { observeBoard } from '../../../issue-master-liveness';
+import { emptyTargetReconcileFacts } from '../../liveness-model';
 import {
   ESCALATION_HOLD_MS,
   ESCALATION_REPEAT_MS,
@@ -13,6 +14,7 @@ import {
   type LivenessState
 } from '../../../issue-master-liveness';
 import { nextState } from '../../liveness-policy';
+import { createManualTriggerSource } from '../../../pair-orchestrator';
 import type {
   ContextMetric,
   ObservationResult,
@@ -62,6 +64,8 @@ interface PollFixtureRequest {
 
 interface PollFixtureResult {
   dependencies: TransportDependencies;
+  agentRespawns: string[];
+  driverSpawns: string[];
   escalationWarnings: EscalationWarningRecord[];
   rotationWarnings: RotationWarning[];
   agentPromptCount(): number;
@@ -281,8 +285,10 @@ function wakeObservation(): ReturnType<typeof observeBoard> {
         ],
         benchStateKeyFingerprint: null,
         containment: null,
+        inputWaitKeys: [],
         phase: 'I-ready',
         quietReason: null,
+        reconcile: emptyTargetReconcileFacts(),
         targetFingerprint: 'target',
         targetKey: 'issue:fixture',
         targetPath: 'fixture'
@@ -375,14 +381,18 @@ function createPollDependencies(
       if (args[0] === 'pane' && args[1] === 'send-keys') state.sendKeysCount += 1;
       return request.runHerdr(args);
     },
+    respawnAgentPane: (_scope: WatchdogScope, respawnRequest: { paneId: string; runtime: string }): void => {
+      result.agentRespawns.push(`${respawnRequest.paneId}:${respawnRequest.runtime}`);
+    },
+    spawnDriverHost: (_scope: WatchdogScope, spawnRequest: { paneId: string }): void => {
+      result.driverSpawns.push(spawnRequest.paneId);
+    },
     sleep: (milliseconds: number): Promise<void> => {
       state.nowMsValue += milliseconds;
       return Promise.resolve();
     },
-    waitForLoopGap: (_scope, _ownerRaw, milliseconds): Promise<'deadline'> => {
-      state.nowMsValue += milliseconds;
-      return Promise.resolve('deadline');
-    },
+    openLoopTriggerSource: () => createManualTriggerSource([{ kind: 'deadman' }]),
+    watchdogSourceSnapshot: () => ({ files: [] }),
     warn: (record: WatchdogWarningRecord): void => {
       result.warnings.push(record);
     },
@@ -404,6 +414,8 @@ function createPollFixture(request: PollFixtureRequest): PollFixtureResult {
     sendTextCount: 0
   };
   const result = {
+    agentRespawns: [],
+    driverSpawns: [],
     escalationWarnings: [],
     rotationWarnings: [],
     warnings: [],

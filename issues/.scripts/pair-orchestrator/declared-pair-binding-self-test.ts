@@ -11,8 +11,10 @@ import {
   bindingStore,
   bindingTabs,
   bootstrapRecord,
+  expectBindingRefusal,
   roundTripPairFile,
   seededPairStore,
+  seriesLeafBindingEntry,
   storedPairFile
 } from './declared-binding-self-test-fixtures';
 import { bindDeclaredPair } from './declared-pair-binding';
@@ -259,6 +261,36 @@ async function runBindingTabIdentitySelfTest(): Promise<void> {
   );
 }
 
+// create-pairs labels a series leaf's tab with the bare leaf slug (its slug grammar rejects
+// slashes), so the tab join must compare the bare form; joining on the qualified series/leaf
+// display label left every series-leaf pair unbindable on pair-evidence-absent.
+async function runSeriesLeafBindingSelfTest(): Promise<void> {
+  const store = bindingStore();
+  const boundTabId = await bindDeclaredPair({
+    entry: seriesLeafBindingEntry(bindablePairFile()),
+    tabs: bindingTabs(),
+    panes: bindingPanes(),
+    effects: bindingEffects(store),
+    operational: createOperationalState()
+  });
+  assert(boundTabId === 'tab-1', 'expected a series-leaf declared pair to bind the tab labeled with the bare leaf');
+  const written = storedPairFile(store, 'demo-series\\sample');
+  assert(
+    pairRecordLocation(written.a)?.pane_id === 'pane-a' && pairRecordLocation(written.b)?.pane_id === 'pane-b',
+    'expected series-leaf binding to record both pane locations'
+  );
+  await expectBindingRefusal(
+    {
+      entry: seriesLeafBindingEntry(bindablePairFile()),
+      tabs: [{ tabId: 'tab-9', workspaceId: 'workspace-1', label: 'demo-series/sample' }],
+      panes: bindingPanes(),
+      effects: bindingEffects(bindingStore()),
+      operational: createOperationalState()
+    },
+    'No tab labeled "sample"'
+  );
+}
+
 // X3 and X5: an observed session replaces the declared one only with corroboration, a pi pane
 // reporting the declared session keeps bootstrap eligibility, and every write goes through the
 // driver merge so concurrent driver-owned state on disk survives.
@@ -340,12 +372,32 @@ async function runBindingSessionEvidenceSelfTests(): Promise<void> {
   );
 }
 
+// The registry can keep reporting a pre-rotation session id after the pane adopted the declared
+// one. An observed session with no transcript must fall back to the transcript-proven declared
+// identity instead of refusing, which previously benched the pair on pair-evidence-absent.
+async function runStaleObservedSessionFallbackSelfTest(): Promise<void> {
+  const staleObservedStore = bindingStore();
+  await bindDeclaredPair({
+    entry: bindingEntry(bindablePairFile()),
+    tabs: bindingTabs(),
+    panes: bindingPanes().map((pane) => (pane.paneId === 'pane-a' ? { ...pane, sessionId: 'claude-session-9' } : pane)),
+    effects: bindingEffects(staleObservedStore),
+    operational: createOperationalState()
+  });
+  assert(
+    pairRecordSessionId(storedPairFile(staleObservedStore).a) === 'claude-session',
+    'expected an uncorroborated observed session to fall back to the transcript-proven declared session'
+  );
+}
+
 export async function runDeclaredPairBindingSelfTests(): Promise<void> {
   runBindableShapeSelfTests();
   runBindablePresenceSelfTests();
   await runBindingSuccessSelfTest();
   await runBindingPaneAssignmentSelfTests();
   await runBindingTabIdentitySelfTest();
+  await runSeriesLeafBindingSelfTest();
   await runBindingSessionEvidenceSelfTests();
+  await runStaleObservedSessionFallbackSelfTest();
   await runDeclaredPairBindingRefusalSelfTests();
 }

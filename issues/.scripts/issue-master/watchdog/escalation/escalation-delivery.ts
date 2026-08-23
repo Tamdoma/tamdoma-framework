@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { spawnSync, type SpawnSyncReturns } from 'child_process';
+import { runSpawnSync, type SpawnSyncReturns } from '../../../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -39,7 +39,7 @@ export function readEscalationConfig(controlRoot: string): EscalationKnobs {
 }
 
 export function readHeldOperatorGates(controlRoot: string): readonly string[] {
-  return listActivePairTargets(controlRoot).flatMap((target): readonly string[] => {
+  return listActivePairTargets(controlRoot, 'watchdog-escalation').flatMap((target): readonly string[] => {
     const statusRead = readActivePairTargetRunStatus(controlRoot, target);
     if (!('statusState' in statusRead) || statusRead.statusState === 'absent') return [];
     const token = statusRead.status.next_step;
@@ -72,7 +72,7 @@ export function escalationSpawnRequest(
   options: { cwd: string; encoding: 'utf8'; input: string; timeout: number };
 } {
   return {
-    args: [senderPath],
+    args: [senderPath, '--non-lifecycle'],
     command: 'bun',
     options: {
       cwd: request.controlRoot,
@@ -110,7 +110,7 @@ export function deliverEscalationPayload(request: EscalationDeliveryRequest): Es
   const spawnRequest = escalationSpawnRequest(resolution.senderPath, request);
   return classifyEscalationSpawn(
     resolution.senderPath,
-    spawnSync(spawnRequest.command, spawnRequest.args, spawnRequest.options)
+    runSpawnSync(spawnRequest.command, spawnRequest.args, spawnRequest.options)
   );
 }
 

@@ -5,7 +5,7 @@ import { resolveHerdrBinaryPath } from './connector-contract';
 import { SETTLE_DEBOUNCE_MS } from './driver-model';
 import { SETTLE_WINDOWS } from './settle-policy';
 import { observeEnd, observeStart } from './herdr-observations';
-import { layout, notify, sendKeys, sendText, settledRequest } from './herdr-pane-io';
+import { completeStagedDelivery, layout, notify, sendKeys, sendText, settledRequest } from './herdr-pane-io';
 import {
   type HerdrRuntimeContext,
   listPanes,
@@ -50,6 +50,7 @@ export function createHerdrConnector(
     sendKeys: (paneId, keys) => sendKeys(context, paneId, keys),
     waitForSettled: (paneId, signal, narration) => settleWait(context, settledRequest(paneId, signal, narration)),
     submitPrompt: (pane, text, options) => submitPrompt(context, { pane, text, ...options }),
+    completeStagedDelivery: (pane) => completeStagedDelivery(context, pane),
     observeStart: (pending, signal, narration) => observeStart(context, pending, { signal, narration }),
     observeEnd: (started, signal, narration) => observeEnd(context, started, { signal, narration }),
     notify: (title, body) => notify(context, title, body)

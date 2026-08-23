@@ -7,7 +7,7 @@ import { runStatusBlockedLedger } from '../../run-status-boundaries';
 import { judgeRunStatus, readRunStatus } from '../../run-status-store';
 import { asPresentRunStatusRead } from '../../merge-status-reconciliation';
 import { writeRunStatusNextStep, writeRunStatusRecord } from '../../run-status-transitions';
-import { openRunStatusBlock } from '../../run-status-blocks';
+import { openRunStatusBlock, writeRunStatusMergeVerdict } from '../../run-status-blocks';
 import { resolveRunStatusBlock } from '../../lifecycle-repository';
 import type { FixtureRepo, FixtureRepoFactory } from '../../self-test-support';
 import { assertThrowsContaining } from '../../self-test-support';
@@ -50,7 +50,13 @@ function runReviewBlockSelfTest(fixture: FixtureRepo): void {
     locator: { target: 'issue', slug: 'block-review-slot' },
     nextStep: 'check.review'
   });
-
+  writeIssuePhase(fixture.root, 'block-review-slot', 'C-ready');
+  writeRunStatusMergeVerdict({
+    execRoot: fixture.root,
+    locator: { target: 'issue', slug: 'block-review-slot' },
+    slot: 'a',
+    verdict: 'not-yet-merge-ready'
+  });
   const reviewOpen = asPresentRunStatusRead(
     openRunStatusBlock({
       execRoot: fixture.root,
@@ -86,7 +92,7 @@ function runReviewBlockSelfTest(fixture: FixtureRepo): void {
     reviewResolved.status,
     'check.review',
     {},
-    undefined,
+    { a: 'not-yet-merge-ready' },
     runStatusBlockedLedger(reviewResolved.status)
   );
 }

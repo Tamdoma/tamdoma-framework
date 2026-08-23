@@ -3,7 +3,7 @@
 import type { MergeDrainNarrationEvent } from '../herdr-boundaries';
 import { compareLaneRestoration, drainMergeLane } from '../merge-lane';
 import { fakeDrainEffects, fixtureDrainRequest } from '../merge-drain-fixtures';
-import { assert, assertRejects, fixtureStandalone } from '../repository-effects';
+import { assert, assertRejects, baseEvidence, fixtureSeries, fixtureStandalone } from '../repository-effects';
 
 async function runSuccessfulSerialSelfTest(root: string): Promise<void> {
   const first = fixtureStandalone('first', 1_000);
@@ -25,7 +25,7 @@ async function runSuccessfulSerialSelfTest(root: string): Promise<void> {
   );
   assert(
     narration.map((event) => event.event).join('|') ===
-      'frozen-manifest|merger-identity|target-start|target-outcome|target-start|target-outcome|final-report',
+      'frozen-manifest|merger-identity|target-start|target-outcome|target-reap|target-start|target-outcome|target-reap|final-report',
     'expected typed narration order with final report'
   );
   const firstComplete = serial.connector.events.indexOf('complete:issue:first');
@@ -34,6 +34,10 @@ async function runSuccessfulSerialSelfTest(root: string): Promise<void> {
   assert(
     serial.connector.events.filter((event) => event === 'clear').length === 2,
     'expected clear after every completed target including the final one'
+  );
+  assert(
+    serial.fakeEvents.filter((event) => event.startsWith('reap:')).join('|') === 'reap:issue:first|reap:issue:second',
+    'expected each merged outcome to be recorded before target reap and clear'
   );
   assert(
     serial.connector.snapshotState.agents[0].sessionId === 'fixture-session-after-clear' &&
@@ -65,6 +69,10 @@ async function runRestorationMismatchSelfTest(root: string): Promise<void> {
       !fixture.connector.events.some((event) => event.includes('issues/open/second')),
     'expected changed foreign dirt to stop before the next prompt'
   );
+  assert(
+    fixture.fakeEvents.every((event) => !event.startsWith('reap:')),
+    'expected restoration failure to invoke no target reap'
+  );
 }
 
 async function runDriftAbsorptionSelfTest(root: string): Promise<void> {
@@ -81,6 +89,63 @@ async function runDriftAbsorptionSelfTest(root: string): Promise<void> {
   assert(
     drift.connector.events.filter((event) => event.startsWith('prompt:')).length === 1,
     'expected absorbed target never to be prompted'
+  );
+  assert(
+    drift.fakeEvents.filter((event) => event.startsWith('reap:')).join('|') === 'reap:issue:first|reap:issue:second' &&
+      !drift.fakeEvents.includes('restoration-check:issue:first'),
+    'expected absorbed success to reap without restoration and dispatched success to reap once'
+  );
+}
+
+async function runSuccessShapeRoutingSelfTests(root: string): Promise<void> {
+  const cases = [
+    { shape: 'standalone' as const, queued: fixtureStandalone('shape-standalone', 1_000) },
+    { shape: 'series-retained' as const, queued: fixtureSeries('suite', 'shape-retained', 0, 1_000) },
+    { shape: 'series-retired' as const, queued: fixtureSeries('suite', 'shape-retired', 1, 1_000) }
+  ];
+  for (const route of ['dispatched', 'absorbed'] as const) {
+    for (const item of cases) {
+      const fixture = fakeDrainEffects(root, [item.queued]);
+      fixture.effects.classify = (target) =>
+        fixture.mergedTargets.has(target.identity)
+          ? { outcome: 'success', shape: item.shape, evidence: baseEvidence() }
+          : { outcome: 'unproven', shape: 'partial', evidence: baseEvidence() };
+      if (route === 'absorbed') fixture.mergedTargets.add(item.queued.target.identity);
+      const result = await drainMergeLane(fixtureDrainRequest(`${route}-${item.shape}`), fixture.effects);
+      assert(
+        result.outcomes[0]?.outcome === (route === 'absorbed' ? 'absorbed' : 'merged') &&
+          fixture.fakeEvents.filter((event) => event === `reap:${item.queued.target.identity}`).length === 1,
+        `expected ${route} ${item.shape} success to invoke target reap exactly once`
+      );
+    }
+  }
+}
+
+async function runTargetReapOutcomeSelfTests(root: string): Promise<void> {
+  const target = fixtureStandalone('reap-veto', 1_000);
+  const veto = fakeDrainEffects(root, [target]);
+  veto.effects.reapTarget = () => ({
+    outcome: 'retained',
+    target: { target: 'issue', slug: 'reap-veto' },
+    reason: 'caller-self-reference'
+  });
+  const result = await drainMergeLane(fixtureDrainRequest('reap-veto'), veto.effects);
+  assert(result.outcomes[0]?.outcome === 'merged', 'expected a typed target reap veto to preserve merged outcome');
+
+  const failure = fakeDrainEffects(root, [fixtureStandalone('reap-failure', 1_000)]);
+  const narration: MergeDrainNarrationEvent[] = [];
+  failure.effects.narrate = (event) => narration.push(event);
+  failure.effects.reapTarget = () => {
+    throw new Error('close boundary status=7 stdout=out stderr=err');
+  };
+  await assertRejects(
+    () => drainMergeLane(fixtureDrainRequest('reap-failure'), failure.effects).then(() => undefined),
+    'close boundary status=7 stdout=out stderr=err'
+  );
+  assert(
+    narration.some((event) => event.event === 'target-outcome' && event.outcome.outcome === 'merged') &&
+      !failure.connector.events.includes('clear'),
+    'expected boundary failure to propagate after the merged outcome was recorded and before clear'
   );
 }
 
@@ -113,7 +178,12 @@ async function runRetrySelfTests(root: string): Promise<void> {
 
 async function runFreshnessMismatchSelfTest(root: string): Promise<void> {
   const mismatch = fakeDrainEffects(root, [fixtureStandalone('first', 1_000)]);
-  mismatch.effects.readFresh = () => ({ phase: 'C-fix', runStatus: { kind: 'absent' }, worktree: null });
+  mismatch.effects.readFresh = () => ({
+    phase: 'C-fix',
+    mergeHold: 'no',
+    runStatus: { kind: 'absent' },
+    worktree: null
+  });
   const result = await drainMergeLane(fixtureDrainRequest('mismatch'), mismatch.effects);
   assert(
     result.outcomes.map((outcome) => outcome.outcome).join('|') === 'failed' &&
@@ -121,12 +191,18 @@ async function runFreshnessMismatchSelfTest(root: string): Promise<void> {
       mismatch.released(),
     'expected mismatch to fail target-local without prompt'
   );
+  assert(
+    mismatch.fakeEvents.every((event) => !event.startsWith('reap:')),
+    'expected failed freshness classification to invoke no target reap'
+  );
 }
 
 export async function runSerialSelfTests(root: string): Promise<void> {
   await runSuccessfulSerialSelfTest(root);
   await runRestorationMismatchSelfTest(root);
   await runDriftAbsorptionSelfTest(root);
+  await runSuccessShapeRoutingSelfTests(root);
+  await runTargetReapOutcomeSelfTests(root);
   await runRetrySelfTests(root);
   await runFreshnessMismatchSelfTest(root);
 }

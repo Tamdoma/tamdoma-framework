@@ -9,6 +9,8 @@ import {
 } from '../lifecycle.ts';
 import {
   ActivationError,
+  FIXER_BEGIN_MARKER,
+  FIXER_END_MARKER,
   FileMutationError,
   ISSUE_MASTER_BEGIN_MARKER,
   ISSUE_MASTER_END_MARKER,
@@ -22,6 +24,7 @@ import {
   UnsupportedEncodingError,
   UnsupportedPlatformError,
   parseCliMode,
+  renderFixerManagedBlock,
   renderHelp,
   renderIssueMasterManagedBlock,
   renderIssuesyncBashBlock,
@@ -60,6 +63,12 @@ export const MANAGED_BLOCKS: readonly ManagedBlockDefinition[] = [
     beginMarker: ISSUESYNC_BEGIN_MARKER,
     endMarker: ISSUESYNC_END_MARKER,
     renderers: { powershell: renderIssuesyncPowerShellBlock, bash: renderIssuesyncBashBlock }
+  },
+  {
+    label: 'fixer',
+    beginMarker: FIXER_BEGIN_MARKER,
+    endMarker: FIXER_END_MARKER,
+    renderers: { powershell: renderFixerManagedBlock }
   }
 ];
 

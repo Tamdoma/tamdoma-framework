@@ -1,6 +1,8 @@
 #!/usr/bin/env bun
 
+import * as fs from 'fs';
 import * as path from 'path';
+import { readConfig, resolveControlRoot } from '../lifecycle';
 import type { IssuesOrchestrator, OrchestratorMergeGate } from '../lifecycle';
 import { notifyOnce } from './adoption-evidence';
 import { ReleaseLaunchError } from './adoption-lock-policy';
@@ -17,7 +19,7 @@ import type {
   DriverNarrationState,
   WatchDiagnosticsWorkerOptions
 } from './driver-model';
-import { MERGE_RELEASE_COMMAND, OPERATOR_RELEASE_NOTICE_TITLE, WATCH_POLL_MS } from './driver-model';
+import { MERGE_RELEASE_COMMAND, OPERATOR_RELEASE_NOTICE_TITLE } from './driver-model';
 import { benchOnError, benchPairInvariant, errorBenchHolds } from './failure-recovery';
 import type { PairIterationResult } from './iteration-context';
 import { targetKey } from './lifecycle-boundary-codec';
@@ -26,15 +28,18 @@ import { adoptPair } from './pair-adoption';
 import type { DiscoveredPair, DiscoveryOutcome } from './pair-discovery';
 import { discoverPairOutcomes, normalizeFilesystemPath } from './pair-discovery';
 import { runPairIteration } from './pair-iteration';
+import { reconcileImplementationFootprints } from './implementation-footprint-store';
 import type { AdoptedPair } from './postcondition-policy';
 import type { RepositoryReconciliationRequest } from './reconciliation-contract';
 import {
   buildReleaseSpawnRequest,
+  mergerAllowsRelease,
   mergeReleaseKey,
   renderOperatorReleaseNotice,
   runIteration
 } from './reconciliation-contract';
 import { consumePendingWakeToken, ordinaryWakeRequested, recordBlockCapReleases } from './session-lock';
+import * as triggerSource from './supervision-trigger-source';
 
 async function notifyWakeFailure(root: string, error: Error, connector: HerdrConnector): Promise<void> {
   if (!(
@@ -101,16 +106,17 @@ async function launchAutoRelease(
 
 export async function reconcileMergeRelease(request: RepositoryReconciliationRequest): Promise<void> {
   const summary = await request.effects.discoverMergeQueueSummary(request.options.execRoot);
+  const gate = configuredMergeGate(request.config);
   const launchKey = summary.eligibleCount === 0 ? null : mergeReleaseKey(request.options.execRoot, summary);
   if (request.operational.autoReleaseLaunchKey !== null && request.operational.autoReleaseLaunchKey !== launchKey) {
     request.operational.autoReleaseLaunchKey = null;
   }
+  if (!(await mergerAllowsRelease(gate, request, summary))) return;
   if (summary.eligibleCount === 0) {
     request.operational.gateKeys.delete(OPERATOR_RELEASE_NOTICE_TITLE);
     return;
   }
   const eligibleLaunchKey = mergeReleaseKey(request.options.execRoot, summary);
-  const gate = configuredMergeGate(request.config);
   if (gate !== 'operator-release') request.operational.gateKeys.delete(OPERATOR_RELEASE_NOTICE_TITLE);
   if (gate === 'operator-release') {
     await notifyOperatorRelease(request, summary);
@@ -120,8 +126,31 @@ export async function reconcileMergeRelease(request: RepositoryReconciliationReq
   await launchAutoRelease(request, summary, eligibleLaunchKey);
 }
 
+// A ghost footprint — a record whose lifecycle state is gone — must be retired by the live wake
+// pass, not only by this composed entry: a WIP-guarded pass queued behind one waits for a release
+// that can never happen. The registry lives on the real filesystem, so a root whose config is not
+// on it (an in-memory harness root) has nothing to reconcile.
+export function retireStaleImplementationFootprints(
+  execRoot: string,
+  operational: OperationalState,
+  effects: HostEffects
+): void {
+  if (!fs.existsSync(path.join(execRoot, 'issues', 'config.yaml'))) return;
+  const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
+  const config = readConfig(controlRoot);
+  for (const result of reconcileImplementationFootprints({ controlRoot, config })) {
+    emitOperationalNarration(operational, effects, 'watch', {
+      channel: 'log',
+      kind: 'state',
+      target: result.targetKey,
+      reason: 'retired stale implementation footprint'
+    });
+  }
+}
+
 export async function reconcileRepositoryOnce(request: RepositoryReconciliationRequest): Promise<PairIterationResult> {
   const outcome = await runIteration(request);
+  retireStaleImplementationFootprints(request.options.execRoot, request.operational, request.effects);
   await reconcileMergeRelease(request);
   return outcome;
 }
@@ -146,7 +175,6 @@ async function runScheduledAdoptedPair(
     return await runPairIteration(
       adopted,
       request.config,
-      request.validation,
       request.options,
       request.connector,
       request.effects,
@@ -280,7 +308,9 @@ export async function waitForReconciliationsOrWake(request: {
   schedulers: Iterable<PairReconciliationScheduler>;
   effects: HostEffects;
   operational: OperationalState;
-}): Promise<'wake' | 'drained'> {
+  triggers: triggerSource.SupervisionTriggerSource;
+  settleDeadlineAtMs?: number;
+}): Promise<'wake' | 'drained' | 'stale-settle'> {
   const { lockDirectory, schedulers, effects, operational } = request;
   for (;;) {
     const active = [...schedulers].flatMap((scheduler) => [...scheduler.registry.values()]);
@@ -290,11 +320,15 @@ export async function waitForReconciliationsOrWake(request: {
       )
         ? 'wake'
         : 'drained';
-    await Promise.race([...active, effects.sleep(WATCH_POLL_MS)]);
-    if (
-      ordinaryWakeRequested(recordBlockCapReleases(operational, await consumePendingWakeToken(lockDirectory, effects)))
-    )
-      return 'wake';
+    if (request.settleDeadlineAtMs !== undefined && Date.parse(effects.now()) >= request.settleDeadlineAtMs) {
+      return 'stale-settle';
+    }
+    const deadline =
+      request.settleDeadlineAtMs === undefined
+        ? undefined
+        : { atMs: request.settleDeadlineAtMs, kind: 'staleness-deadline' as const };
+    const result = await triggerSource.raceSupervisionTrigger(active, request.triggers, deadline);
+    if (result.kind === 'triggered') return triggerSource.triggeredWakeResult(result.trigger);
   }
 }
 
@@ -356,7 +390,11 @@ export function flushAllFailureNarrationTails(
 export function createOperationalState(
   diagnostics: DiagnosticsState = { kind: 'unavailable', run: null },
   narration: DriverNarrationState = createDriverNarrationState(diagnostics),
-  blockCapReleases: Set<string> = new Set()
+  shared: Pick<OperationalState, 'blockCapReleases' | 'blockCapRevocations' | 'passCounters'> = {
+    blockCapReleases: new Map(),
+    blockCapRevocations: new Set(),
+    passCounters: { targetsEvaluated: 0, actionsAuthorized: 0, dispatchesMade: 0, suppressions: 0 }
+  }
 ): OperationalState {
   return {
     paused: false,
@@ -365,10 +403,14 @@ export function createOperationalState(
     outcomeCounters: new Map(),
     cFix: new Map(),
     blockCounters: new Map(),
-    blockCapReleases,
+    blockCapReleases: shared.blockCapReleases,
+    blockCapRevocations: shared.blockCapRevocations,
+    passCounters: shared.passCounters,
     benched: new Map(),
+    noProgressDispatches: new Map(),
     pairFileWrites: new Map(),
     sessionCandidates: new Map(),
+    paneRecoveries: new Map(),
     pendingClears: new Map(),
     stagedClears: new Map(),
     settledSemanticKeys: new Map(),
@@ -376,6 +418,7 @@ export function createOperationalState(
     operatorStalls: new Set(),
     pendingDeliveries: new Map(),
     autoReleaseLaunchKey: null,
+    mergerHealth: { kind: 'unchecked' },
     narration
   };
 }

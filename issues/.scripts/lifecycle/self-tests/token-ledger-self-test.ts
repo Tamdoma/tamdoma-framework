@@ -3,82 +3,63 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { runCliCore } from '../cli/cli-core';
-import { createFixtureRepo } from '../self-test-support';
+import { clonedFixtureRepo } from '../self-test-support';
 import {
   TOKEN_LEDGER_HEADER,
-  parseTokenLedgerAggregateDocument,
   parseTokenLedgerDocument,
-  renderTokenLedgerAggregateDocument,
   renderTokenLedgerDocument,
   renderTokenLedgerRow
 } from '../token-ledger-codec';
-import type { TokenLedgerRow } from '../token-ledger-model';
+import { parseTokenLedgerAggregateDocument, renderTokenLedgerAggregateDocument } from '../token-ledger-aggregate-codec';
+import type { TokenLedgerQualityRow } from '../token-ledger-model';
 import {
   TOKEN_LEDGER_AGGREGATE_PROTOCOL,
+  TOKEN_LEDGER_PROTOCOL_V1,
+  TOKEN_LEDGER_PROTOCOL_V2,
   rollUpTokenLedgerAggregate,
   tokenLedgerAggregateEntry,
+  tokenLedgerDispatchRows,
   tokenLedgerStepTotals,
   totalTokenLedgerUsage
 } from '../token-ledger-model';
-import { readTokenLedgerAggregate, reportAllTokenLedgers, rollUpTokenLedger } from '../token-ledger-store';
+import {
+  appendTokenLedgerQualityRow,
+  readTokenLedgerAggregate,
+  reportAllTokenLedgers,
+  rollUpTokenLedger
+} from '../token-ledger-store';
+import { resolveRunStatusTarget } from '../run-status-store';
+import { runTokenLedgerChildCliSelfTests, runTokenLedgerChildCodecSelfTests } from './token-ledger-child-self-test';
+import { runTokenLedgerDispatchAddCliSelfTests, runTokenLedgerV3SelfTests } from './token-ledger-v3-self-test';
+import { runTokenLedgerV4SelfTests } from './token-ledger-v4-self-test';
+import { AGGREGATE_ROW, SPLIT_ROW, assert, seedLedger, throws } from './token-ledger-fixtures';
 
-function assert(condition: boolean, message: string): asserts condition {
-  if (!condition) throw new Error(message);
-}
-
-function throws(operation: () => void, message: string): void {
-  try {
-    operation();
-  } catch {
-    return;
-  }
-  throw new Error(message);
-}
-
-const CLAUDE_ROW: TokenLedgerRow = {
-  step: 'planning.position.a',
-  slot: 'a',
-  runtime: 'claude',
-  model: 'claude-opus',
-  contextTokens: 60,
-  inputTokens: 10,
-  cacheReadTokens: 30,
-  cacheCreationTokens: 20,
-  outputTokens: 5,
-  dispatchedAt: '2026-08-07T10:00:00.000Z',
-  verifiedAt: '2026-08-07T10:04:00.000Z'
+const QUALITY_ROW: TokenLedgerQualityRow = {
+  check: 'overlap',
+  slotFindings: { a: 2, b: 2 },
+  matched: 1,
+  found: 3,
+  estimatedRemaining: 1,
+  floor: 0.5,
+  verdict: 'insufficient',
+  recordedAt: '2026-08-07T10:07:00.000Z'
 };
-
-// pi reports one aggregate token count, so every component field must stay absent rather than zero.
-const PI_ROW: TokenLedgerRow = {
-  step: 'planning.position.b',
-  slot: 'b',
-  runtime: 'pi',
-  contextTokens: 100,
-  dispatchedAt: '2026-08-07T10:01:00.000Z',
-  verifiedAt: '2026-08-07T10:06:00.000Z'
-};
-
-function seedLedger(root: string, artifactRepoPath: string, rows: readonly TokenLedgerRow[]): void {
-  fs.writeFileSync(
-    path.join(root, artifactRepoPath, 'token-ledger.yaml'),
-    renderTokenLedgerDocument({ protocol: 'token-ledger/v1', rows }),
-    'utf8'
-  );
-}
 
 function runCodecSelfTests(): void {
-  const rendered = renderTokenLedgerDocument({ protocol: 'token-ledger/v1', rows: [CLAUDE_ROW, PI_ROW] });
-  const parsed = parseTokenLedgerDocument(rendered, 'token-ledger.yaml');
-  assert(JSON.stringify(parsed.rows) === JSON.stringify([CLAUDE_ROW, PI_ROW]), 'expected a codec round trip');
+  const rendered = renderTokenLedgerDocument({
+    protocol: 'token-ledger/v1',
+    rows: [SPLIT_ROW, AGGREGATE_ROW]
+  });
+  const parsed = tokenLedgerDispatchRows(parseTokenLedgerDocument(rendered, 'token-ledger.yaml').rows);
+  assert(JSON.stringify(parsed) === JSON.stringify([SPLIT_ROW, AGGREGATE_ROW]), 'expected a codec round trip');
   assert(!rendered.includes('input_tokens: 0'), 'expected absent components never to be rendered as zero');
   assert(
-    parsed.rows[1].inputTokens === undefined && parsed.rows[1].outputTokens === undefined,
+    parsed[1].inputTokens === undefined && parsed[1].outputTokens === undefined,
     'expected absent optional fields to stay absent through the round trip'
   );
   // The append path writes the header once, then one rendered row per dispatch.
   assert(
-    rendered === `${TOKEN_LEDGER_HEADER}${renderTokenLedgerRow(CLAUDE_ROW)}${renderTokenLedgerRow(PI_ROW)}`,
+    rendered === `${TOKEN_LEDGER_HEADER}${renderTokenLedgerRow(SPLIT_ROW)}${renderTokenLedgerRow(AGGREGATE_ROW)}`,
     'expected the document render to equal header plus appended rows'
   );
   throws(
@@ -97,17 +78,61 @@ function runCodecSelfTests(): void {
     () => parseTokenLedgerDocument(rendered.replace('slot: a', 'slot: c'), 'token-ledger.yaml'),
     'expected slot rejection'
   );
+  const qualityRendered = renderTokenLedgerDocument({ protocol: TOKEN_LEDGER_PROTOCOL_V2, rows: [QUALITY_ROW] });
+  const qualityParsed = parseTokenLedgerDocument(qualityRendered, 'token-ledger.yaml');
+  assert(JSON.stringify(qualityParsed.rows[0]) === JSON.stringify(QUALITY_ROW), 'expected a v2 quality row round trip');
+  throws(
+    () =>
+      parseTokenLedgerDocument(
+        qualityRendered.replace('  - check: overlap\n', '  - check: overlap\n    unexpected: true\n'),
+        'token-ledger.yaml'
+      ),
+    'expected exact quality-row keys to be enforced'
+  );
+  throws(
+    () =>
+      parseTokenLedgerDocument(
+        qualityRendered.replace(TOKEN_LEDGER_PROTOCOL_V2, TOKEN_LEDGER_PROTOCOL_V1),
+        'ledger.yaml'
+      ),
+    'expected a quality row in a v1 ledger to be rejected'
+  );
+}
+
+function runQualityRowStoreSelfTests(root: string): void {
+  const artifactRepoPath = path.join('issues', 'open', 'sample'),
+    locator = { target: 'issue' as const, slug: 'sample' };
+  const ledgerPath = path.join(root, artifactRepoPath, 'token-ledger.yaml');
+  seedLedger(root, artifactRepoPath, [SPLIT_ROW]);
+  const target = resolveRunStatusTarget({ execRoot: root, locator });
+  appendTokenLedgerQualityRow({ target, row: QUALITY_ROW });
+  const afterFirst = parseTokenLedgerDocument(fs.readFileSync(ledgerPath, 'utf8'), 'token-ledger.yaml');
+  assert(
+    afterFirst.protocol === TOKEN_LEDGER_PROTOCOL_V2 &&
+      afterFirst.rows.length === 2 &&
+      JSON.stringify(afterFirst.rows[1]) === JSON.stringify(QUALITY_ROW),
+    'expected a locked quality append to upgrade v1 and retain the dispatch row'
+  );
+  const secondQuality = { ...QUALITY_ROW, recordedAt: '2026-08-07T10:08:00.000Z' };
+  appendTokenLedgerQualityRow({ target, row: secondQuality });
+  const afterSecond = parseTokenLedgerDocument(fs.readFileSync(ledgerPath, 'utf8'), 'token-ledger.yaml');
+  assert(
+    afterSecond.rows.filter((row): row is TokenLedgerQualityRow => 'check' in row).length === 2 &&
+      JSON.stringify(afterSecond.rows[1]) === JSON.stringify(QUALITY_ROW) &&
+      JSON.stringify(afterSecond.rows[2]) === JSON.stringify(secondQuality),
+    'expected the second quality append to reread the first row rather than overwrite it'
+  );
 }
 
 function runTotalsSelfTests(): void {
-  const totals = totalTokenLedgerUsage([CLAUDE_ROW, PI_ROW, { ...CLAUDE_ROW, contextTokens: 5, outputTokens: 1 }]);
+  const totals = totalTokenLedgerUsage([SPLIT_ROW, AGGREGATE_ROW, { ...SPLIT_ROW, contextTokens: 5, outputTokens: 1 }]);
   assert(totals.dispatches === 3 && totals.contextTokens === 165, 'expected context totals across every row');
   assert(totals.inputTokens === 20 && totals.outputTokens === 6, 'expected component totals over supplying rows only');
   assert(
-    totalTokenLedgerUsage([PI_ROW]).inputTokens === undefined,
+    totalTokenLedgerUsage([AGGREGATE_ROW]).inputTokens === undefined,
     'expected a component total to stay absent when no row supplies it'
   );
-  const steps = tokenLedgerStepTotals([CLAUDE_ROW, PI_ROW, { ...CLAUDE_ROW, contextTokens: 5 }]);
+  const steps = tokenLedgerStepTotals([SPLIT_ROW, AGGREGATE_ROW, { ...SPLIT_ROW, contextTokens: 5 }]);
   assert(steps.length === 2, 'expected one entry per semantic step key');
   assert(
     steps[0].step === 'planning.position.a' && steps[0].dispatches === 2 && steps[0].contextTokens === 65,
@@ -118,21 +143,24 @@ function runTotalsSelfTests(): void {
 function runAggregateCodecSelfTests(): void {
   const document = rollUpTokenLedgerAggregate(
     { protocol: TOKEN_LEDGER_AGGREGATE_PROTOCOL, targets: [] },
-    tokenLedgerAggregateEntry('issue:sample', [CLAUDE_ROW, PI_ROW])
+    tokenLedgerAggregateEntry('issue:sample', [SPLIT_ROW, AGGREGATE_ROW])
   );
-  assert(document.targets[0].completedAt === PI_ROW.verifiedAt, 'expected the latest verified row to date the entry');
+  assert(
+    document.targets[0].completedAt === AGGREGATE_ROW.verifiedAt,
+    'expected the latest verified row to date the entry'
+  );
   const rendered = renderTokenLedgerAggregateDocument(document);
   assert(
     JSON.stringify(parseTokenLedgerAggregateDocument(rendered, 'token-ledger.yaml')) === JSON.stringify(document),
     'expected an aggregate codec round trip'
   );
-  const replaced = rollUpTokenLedgerAggregate(document, tokenLedgerAggregateEntry('issue:sample', [CLAUDE_ROW]));
+  const replaced = rollUpTokenLedgerAggregate(document, tokenLedgerAggregateEntry('issue:sample', [SPLIT_ROW]));
   assert(replaced.targets.length === 1, 'expected a repeated roll-up to replace rather than append its entry');
   assert(replaced.targets[0].totals.contextTokens === 60, 'expected the replacement entry to carry the fresh totals');
 }
 
 function runRollUpSelfTests(root: string): void {
-  seedLedger(root, path.join('issues', 'open', 'sample'), [CLAUDE_ROW, PI_ROW]);
+  seedLedger(root, path.join('issues', 'open', 'sample'), [SPLIT_ROW, AGGREGATE_ROW]);
   const first = rollUpTokenLedger({ execRoot: root, locator: { target: 'issue', slug: 'sample' } });
   assert(first.outcome === 'rolled-up' && first.targetKey === 'issue:sample', 'expected the issue ledger to roll up');
   const aggregatePath = path.join(root, 'issues', 'token-ledger.yaml');
@@ -158,13 +186,14 @@ function runReportSelfTests(root: string): void {
   const log = (message: string): void => {
     logs.push(message);
   };
-  seedLedger(root, path.join('issues', 'open', 'sample'), [CLAUDE_ROW, PI_ROW]);
-  seedLedger(root, path.join('issues', 'open', 'series', '01-sample'), [CLAUDE_ROW]);
+  seedLedger(root, path.join('issues', 'open', 'sample'), [SPLIT_ROW, AGGREGATE_ROW, QUALITY_ROW]);
+  seedLedger(root, path.join('issues', 'open', 'series', '01-sample'), [SPLIT_ROW]);
   assert(runCliCore(['token-report', 'issue', 'sample'], root, log) === 0, 'expected a per-issue token report');
   assert(
     logs[0].includes('"targetKey":"issue:sample"') &&
       logs[0].includes('"step":"planning.position.a"') &&
-      logs[0].includes('"contextTokens":160'),
+      logs[0].includes('"contextTokens":160') &&
+      logs[0].includes('"quality":[{"check":"overlap"'),
     `expected per-step rows and totals in ${logs[0]}`
   );
   assert(runCliCore(['token-report', '--all'], root, log) === 0, 'expected an --all report');
@@ -181,7 +210,7 @@ function runReportSelfTests(root: string): void {
 }
 
 function runEmptyRepositorySelfTests(): void {
-  const { root } = createFixtureRepo();
+  const { root } = clonedFixtureRepo();
   try {
     const logs: string[] = [];
     assert(
@@ -196,12 +225,17 @@ function runEmptyRepositorySelfTests(): void {
 
 export function runTokenLedgerSelfTests(): void {
   runCodecSelfTests();
+  runTokenLedgerV3SelfTests();
+  runTokenLedgerV4SelfTests();
+  runTokenLedgerChildCodecSelfTests();
   runTotalsSelfTests();
   runAggregateCodecSelfTests();
-  const { root } = createFixtureRepo();
+  const { root } = clonedFixtureRepo();
   try {
-    runRollUpSelfTests(root);
+    [runRollUpSelfTests, runQualityRowStoreSelfTests].forEach((test) => test(root));
     runReportSelfTests(root);
+    runTokenLedgerChildCliSelfTests(root);
+    runTokenLedgerDispatchAddCliSelfTests(root);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

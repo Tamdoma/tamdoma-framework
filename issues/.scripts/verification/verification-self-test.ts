@@ -6,20 +6,23 @@ import * as path from 'path';
 import { contentDigest } from '../task-recovery/recovery-fingerprint';
 import { parseVerificationLedger, renderVerificationLedger } from './verification-codec';
 import {
-  assessFullSuiteRun,
   changedPathsSince,
+  fullSuiteRepeatGuard,
   reviseVerificationLedger,
   verificationCovers,
   verificationEvidenceSummary,
-  verificationMergeGate,
-  verificationReproductionReason
+  verificationMergeGate
 } from './verification-freshness';
 import type { VerificationEntry, VerificationLedger, VerificationRevision } from './verification-model';
-import { nextVerificationEntryId, upsertVerificationEntry } from './verification-model';
+import { VERIFICATION_LEDGER_PROTOCOLS, nextVerificationEntryId, upsertVerificationEntry } from './verification-model';
+import type { VerificationRequirement } from './verification-model';
+import { FULL_GATE_REQUIREMENT_ID, VERIFICATION_RESET_VERB } from './verification-requirements';
 import {
   BASELINE_FILES,
+  FULL_GATE_RUN,
   HERDR_FILE,
   LIFECYCLE_FILE,
+  PLAN_REQUIREMENT,
   assert,
   assertThrows,
   entry,
@@ -27,21 +30,17 @@ import {
   seeded,
   staleLedger
 } from './verification-self-test-fixtures';
-import type { VerificationRunnerEffects } from './verification-runner';
-import { runVerification } from './verification-runner';
-import {
-  clearVerificationLedger,
-  readVerificationLedger,
-  recordVerificationQualitySelfCheck,
-  verificationOutputPath
-} from './verification-store';
+import { runVerificationEconomySelfTests } from './verification-economy-self-test';
+import { runVerificationStoreSelfTests } from './verification-store-self-test';
 import { runVerificationLayoutSelfTests } from './verification-layout-self-test';
+import { runVerificationRequirementSelfTests } from './verification-requirements-self-test';
+import { runRevisionAwareGateSelfTests } from './verification-revision-gate-self-test';
 
 function runCodecSelfTests(): void {
-  const ledger = seeded([
-    {},
-    { command: 'bun run quality', tier: 'full', coveredPaths: [], purpose: 'pre-merge gate', exitCode: 1 }
-  ]);
+  const ledger = seeded(
+    [{ requirementId: PLAN_REQUIREMENT.id }, { ...FULL_GATE_RUN, exitCode: 1 }],
+    [PLAN_REQUIREMENT]
+  );
   const withSelfCheck: VerificationLedger = {
     ...ledger,
     qualitySelfCheck: {
@@ -59,14 +58,36 @@ function runCodecSelfTests(): void {
 
   const json = JSON.parse(rendered) as Record<string, unknown>;
   assertThrows(() => parseVerificationLedger(JSON.stringify({ ...json, extra: 1 }), 'l.json'), 'unexpected fields');
+
+  // A store written under the older protocol is refused by name, and the refusal states the one
+  // verb that accepts it — reset, never migration.
   assertThrows(
-    () => parseVerificationLedger(JSON.stringify({ ...json, protocol: 'verification-ledger/v2' }), 'l.json'),
-    'expected verification-ledger/v1'
+    () => parseVerificationLedger(JSON.stringify({ ...json, protocol: 'verification-ledger/v1' }), 'l.json'),
+    `expected one of ${VERIFICATION_LEDGER_PROTOCOLS.join(', ')}`
+  );
+  assertThrows(
+    () => parseVerificationLedger(JSON.stringify({ ...json, protocol: 'verification-ledger/v1' }), 'l.json'),
+    VERIFICATION_RESET_VERB
   );
   assertThrows(
     () =>
-      parseVerificationLedger(JSON.stringify({ ...json, entries: [ledger.entries[0], ledger.entries[0]] }), 'l.json'),
-    'duplicate entry ids'
+      parseVerificationLedger(
+        JSON.stringify({ ...json, certificates: [ledger.certificates[0], ledger.certificates[0]] }),
+        'l.json'
+      ),
+    'duplicate certificate ids'
+  );
+  assertThrows(
+    () =>
+      parseVerificationLedger(
+        JSON.stringify({ ...json, requirements: [{ ...PLAN_REQUIREMENT, source: 'full-gate' }] }),
+        'l.json'
+      ),
+    'the full-gate requirement is implicit and never stored'
+  );
+  assertThrows(
+    () => parseVerificationLedger(JSON.stringify({ ...json, requirements: [] }), 'l.json'),
+    'cites unregistered requirement ids'
   );
   assertThrows(
     () =>
@@ -76,15 +97,26 @@ function runCodecSelfTests(): void {
       ),
     'expected AQ-<DIMENSION>-<NN> ids'
   );
+  assertThrows(
+    () =>
+      parseVerificationLedger(
+        JSON.stringify({
+          ...json,
+          certificates: [{ ...ledger.certificates[0], requirementId: FULL_GATE_REQUIREMENT_ID }]
+        }),
+        'l.json'
+      ),
+    'only full-tier certificates may answer it'
+  );
 }
 
 // A fresh entry carrying a stale reason, a stale entry carrying none, and a tier that disagrees with
 // its declared coverage are the three records that would let stale evidence read as fresh.
 function runInvariantSelfTests(): void {
   const ledger = seeded([{}]);
-  const rendered = JSON.parse(renderVerificationLedger(ledger)) as { entries: Record<string, unknown>[] };
+  const rendered = JSON.parse(renderVerificationLedger(ledger)) as { certificates: Record<string, unknown>[] };
   const withEntry = (patch: Record<string, unknown>): string =>
-    JSON.stringify({ ...rendered, entries: [{ ...rendered.entries[0], ...patch }] });
+    JSON.stringify({ ...rendered, certificates: [{ ...rendered.certificates[0], ...patch }] });
 
   assertThrows(
     () => parseVerificationLedger(withEntry({ staleReason: 'diff-fingerprint-changed' }), 'l.json'),
@@ -204,14 +236,14 @@ function runFreshnessSelfTests(): void {
 function runProportionalSelfTests(): void {
   const herdrEdit = [BASELINE_FILES[0], { ...BASELINE_FILES[1], contentHash: contentDigest(Buffer.from('x', 'utf8')) }];
   const result = reviseVerificationLedger({ ledger: staleLedger(), revision: revision({ changedFiles: herdrEdit }) });
-  const survivor = result.ledger.entries.find((candidate) => candidate.id === 'V-01');
+  const survivor = result.ledger.certificates.find((candidate) => candidate.id === 'V-01');
   assert(survivor?.freshness === 'fresh', 'expected an unrelated file change to leave a focused result fresh');
   assert(
-    result.ledger.entries.find((candidate) => candidate.id === 'V-02')?.staleReason === 'diff-fingerprint-changed',
+    result.ledger.certificates.find((candidate) => candidate.id === 'V-02')?.staleReason === 'diff-fingerprint-changed',
     'expected the covering focused result to go stale'
   );
   assert(
-    result.ledger.entries.find((candidate) => candidate.id === 'V-03')?.freshness === 'stale',
+    result.ledger.certificates.find((candidate) => candidate.id === 'V-03')?.freshness === 'stale',
     'expected any change to invalidate the full suite'
   );
 
@@ -221,7 +253,7 @@ function runProportionalSelfTests(): void {
     revision: revision({ planRequirementsChanged: true })
   });
   assert(
-    again.ledger.entries.find((candidate) => candidate.id === 'V-02')?.staleReason === 'diff-fingerprint-changed',
+    again.ledger.certificates.find((candidate) => candidate.id === 'V-02')?.staleReason === 'diff-fingerprint-changed',
     'expected an already-stale entry to keep its first reason'
   );
   assert(
@@ -230,29 +262,26 @@ function runProportionalSelfTests(): void {
   );
 }
 
+// The guard now refuses rather than reports, and it finds the prior pass through the full-gate
+// requirement's certificate — so a repeat spelled with a different command string is still a repeat.
 function runGuardSelfTests(): void {
-  const passing = seeded([{ command: 'bun run quality', tier: 'full', coveredPaths: [], purpose: 'pre-merge gate' }]);
+  const passing = seeded([FULL_GATE_RUN]);
   const guard = (ledger: VerificationLedger, reason?: 'flake-confirmation'): string =>
-    assessFullSuiteRun({
-      ledger,
-      command: 'bun run quality',
-      cwd: 'issues/.scripts',
-      tier: 'full',
-      ...(reason === undefined ? {} : { reason })
-    }).kind;
+    fullSuiteRepeatGuard({ ledger, tier: 'full', ...(reason === undefined ? {} : { reason }) }).kind;
 
   assert(guard(seeded([])) === 'first-full-run', 'expected an empty ledger to report a first full run');
-  assert(guard(passing) === 'unjustified-repeat', 'expected a repeat without a reason to be recorded as unjustified');
+  assert(guard(passing) === 'unjustified-repeat', 'expected a repeat without a reason to be refused');
   assert(guard(passing, 'flake-confirmation') === 'repeat-with-reason', 'expected a cited repeat to be justified');
   assert(
-    assessFullSuiteRun({ ledger: passing, command: 'bun test', cwd: 'issues/.scripts', tier: 'focused' }).kind ===
-      'not-full-tier',
+    fullSuiteRepeatGuard({ ledger: passing, tier: 'focused' }).kind === 'not-full-tier',
     'expected the guard to stand down below the full tier'
   );
+  assert(
+    guard(seeded([{ ...FULL_GATE_RUN, command: 'bun run quality:maintainer' }])) === 'unjustified-repeat',
+    'expected a differently spelled full run to count as the same satisfied gate'
+  );
 
-  const failed = seeded([
-    { command: 'bun run quality', tier: 'full', coveredPaths: [], purpose: 'pre-merge gate', exitCode: 1 }
-  ]);
+  const failed = seeded([{ ...FULL_GATE_RUN, exitCode: 1 }]);
   assert(guard(failed) === 'first-full-run', 'expected a failed prior run not to count as a pass to reuse');
   const staled = reviseVerificationLedger({ ledger: passing, revision: revision({ planRequirementsChanged: true }) });
   assert(guard(staled.ledger) === 'first-full-run', 'expected a stale prior run not to count as a pass to reuse');
@@ -264,64 +293,115 @@ function runMergeGateSelfTests(): void {
     verificationMergeGate(seeded([{}])).kind === 'blocked',
     'expected focused evidence alone to block the merge gate'
   );
-  const full = { command: 'bun run quality', tier: 'full', coveredPaths: [], purpose: 'pre-merge gate' } as const;
-  const satisfied = verificationMergeGate(seeded([full]));
+  const satisfied = verificationMergeGate(seeded([FULL_GATE_RUN]));
   assert(satisfied.kind === 'satisfied' && satisfied.command === 'bun run quality', 'expected a fresh pass to satisfy');
-  const failed = verificationMergeGate(seeded([{ ...full, exitCode: 1 }]));
+  const failed = verificationMergeGate(seeded([{ ...FULL_GATE_RUN, exitCode: 1 }]));
   assert(failed.kind === 'blocked' && failed.reason === 'failed-full-entry', 'expected a failing full run to block');
   const stale = verificationMergeGate(
-    reviseVerificationLedger({ ledger: seeded([full]), revision: revision({ planRequirementsChanged: true }) }).ledger
+    reviseVerificationLedger({ ledger: seeded([FULL_GATE_RUN]), revision: revision({ planRequirementsChanged: true }) })
+      .ledger
   );
   assert(stale.kind === 'blocked' && stale.reason === 'stale-full-entry', 'expected a stale full run to block');
 }
 
-// The reuse half of the contract: which recorded results a consumer may take as given. `full` is
-// deliberately exempt from the risk reason — it covers the repository, so every risky path is inside
-// it and marking it would make the reuse rule mean "always rerun everything".
-function runReuseSelfTests(): void {
-  const reason = (
+// Obligations are `requirements - fresh passing certificates`, so the list is bounded by the
+// requirement set no matter what the certificate history looks like. `full` is deliberately exempt
+// from the risk reason — it covers the repository, so every risky path is inside it and marking it
+// would make the reuse rule mean "always rerun everything".
+function runObligationSelfTests(): void {
+  const owed = (
     overrides: Partial<Omit<VerificationEntry, 'id'>>,
     riskyPaths: readonly string[] = []
-  ): string | undefined => verificationReproductionReason({ entry: { id: 'V-01', ...entry(overrides) }, riskyPaths });
+  ): string | undefined =>
+    verificationEvidenceSummary({
+      ledger: seeded([{ ...overrides, requirementId: PLAN_REQUIREMENT.id }, FULL_GATE_RUN], [PLAN_REQUIREMENT]),
+      riskyPaths
+    }).reproduce.find((obligation) => obligation.requirementId === PLAN_REQUIREMENT.id)?.reason;
 
-  assert(reason({}) === undefined, 'expected a fresh passing result away from risk to be reusable');
-  assert(reason({ freshness: 'stale' }) === 'stale-evidence', 'expected a stale result to be unreusable');
-  assert(reason({ exitCode: 1 }) === 'recorded-failure', 'expected a recorded failure to be reproduced');
+  assert(owed({}) === undefined, 'expected a fresh passing certificate away from risk to satisfy its requirement');
   assert(
-    reason({}, [LIFECYCLE_FILE]) === 'risk-critical-surface',
-    'expected a fresh result covering a risk-critical surface to be reproduced anyway'
+    owed({ freshness: 'stale', staleReason: 'diff-fingerprint-changed' }) === 'stale-evidence',
+    'expected an expired certificate to reopen its requirement'
+  );
+  assert(owed({ exitCode: 1 }) === 'recorded-failure', 'expected a recorded failure to be reproduced');
+  assert(
+    owed({ freshness: 'stale', staleReason: 'coverage-challenged' }) === 'coverage-challenged',
+    'expected a challenged certificate to dispute rather than merely reopen'
   );
   assert(
-    reason({}, [HERDR_FILE]) === undefined,
-    'expected a risk-critical surface outside the entry coverage to leave it reusable'
+    owed({}, [LIFECYCLE_FILE]) === 'risk-critical-surface',
+    'expected a requirement covering a risk-critical surface to be reproduced anyway'
   );
   assert(
-    reason({ tier: 'full', coveredPaths: [] }, [LIFECYCLE_FILE]) === undefined,
-    'expected the full suite to be exempt from the risk reason'
+    owed({}, [HERDR_FILE]) === undefined,
+    'expected a risk-critical surface outside the requirement coverage to leave it satisfied'
+  );
+
+  const unmatched = verificationEvidenceSummary({ ledger: seeded([{}, FULL_GATE_RUN]), riskyPaths: [] });
+  assert(
+    unmatched.satisfied.join(',') === FULL_GATE_REQUIREMENT_ID && unmatched.reproduce.length === 0,
+    'expected a certificate answering no requirement to create no obligation'
   );
   assert(
-    reason({ freshness: 'stale', exitCode: 1 }) === 'stale-evidence',
-    'expected the reasons to be reported in their declared order'
+    verificationEvidenceSummary({ ledger: seeded([]), riskyPaths: [LIFECYCLE_FILE] })
+      .reproduce.map((obligation) => `${obligation.requirementId}:${obligation.reason}`)
+      .join(',') === `${FULL_GATE_REQUIREMENT_ID}:no-certificate`,
+    'expected the implicit full gate to be the one obligation of an empty ledger'
   );
 
   const summary = verificationEvidenceSummary({ ledger: staleLedger(), riskyPaths: [] });
-  assert(
-    summary.freshEntryIds.join(',') === 'V-01,V-02,V-03' && summary.staleEntryIds.length === 0,
-    'expected a fresh ledger to split entirely to the fresh side'
-  );
   assert(summary.mergeGate.kind === 'satisfied', 'expected the summary to carry the one merge-gate expression');
+}
+
+// The property the inversion exists for: obligations do not grow with history. Eight expired
+// variants of one command and two registered requirements still owe only the three requirements
+// including the implicit gate, and the list names
+// requirement ids rather than certificate ids.
+function runObligationBoundSelfTests(): void {
+  const variants = Array.from({ length: 8 }, (_, index) => ({
+    command: `bun test ./tests/lifecycle --variant-${index}`,
+    freshness: 'stale' as const,
+    staleReason: 'diff-fingerprint-changed' as const,
+    requirementId: PLAN_REQUIREMENT.id
+  }));
+  const second: VerificationRequirement = { ...PLAN_REQUIREMENT, id: 'R-02', command: 'bun run lint' };
+  const ledger = seeded(variants, [PLAN_REQUIREMENT, second]);
+  const summary = verificationEvidenceSummary({ ledger, riskyPaths: [] });
+  assert(
+    ledger.certificates.length === variants.length,
+    `expected the fixture to carry ${variants.length} certificates, got ${ledger.certificates.length}`
+  );
+  assert(
+    summary.reproduce.length === 3,
+    `expected obligations to stay at |requirements|, got ${summary.reproduce.length}`
+  );
+  assert(
+    summary.reproduce.every((obligation) => obligation.requirementId.startsWith('R-')),
+    'expected the reproduce list to name requirement ids, never certificate ids'
+  );
+
+  const walkthrough = verificationEvidenceSummary({
+    ledger: seeded(variants, [PLAN_REQUIREMENT]),
+    riskyPaths: []
+  });
+  assert(
+    walkthrough.reproduce.length === 2,
+    `expected eight stale certificates and two total requirements to report two obligations, got ${walkthrough.reproduce.length}`
+  );
 }
 
 // The C-fix path end to end, on the pure primitives the repair pass drives: a repair invalidates
 // proportionally, the previously failed gate stays on the reproduction list, rerunning the repair's
 // own focused check supersedes it, and the merge gate stays blocked until the full suite is rerun.
 function runCfixSelfTests(): void {
-  const failedGate = { command: 'bun run quality', tier: 'full', coveredPaths: [], purpose: 'pre-merge gate' } as const;
-  const before = seeded([{}, { ...failedGate, exitCode: 1 }]);
+  const before = seeded(
+    [{ requirementId: PLAN_REQUIREMENT.id }, { ...FULL_GATE_RUN, exitCode: 1 }],
+    [PLAN_REQUIREMENT]
+  );
   assert(
     verificationEvidenceSummary({ ledger: before, riskyPaths: [] })
-      .reproduce.map((mark) => `${mark.entryId}:${mark.reason}`)
-      .join(',') === 'V-02:recorded-failure',
+      .reproduce.map((obligation) => `${obligation.requirementId}:${obligation.reason}`)
+      .join(',') === `${FULL_GATE_REQUIREMENT_ID}:recorded-failure`,
     "expected a red gate to be the repair pass's first reproduction obligation"
   );
 
@@ -336,15 +416,21 @@ function runCfixSelfTests(): void {
   );
   const staleSummary = verificationEvidenceSummary({ ledger: after.ledger, riskyPaths: [] });
   assert(
-    staleSummary.reproduce.map((mark) => mark.reason).join(',') === 'stale-evidence,stale-evidence',
-    'expected both invalidated entries to be reproduced before either is cited'
+    staleSummary.reproduce.map((obligation) => obligation.reason).join(',') === 'stale-evidence,stale-evidence',
+    'expected both invalidated requirements to be reproduced before either is cited'
   );
 
-  const rerun = upsertVerificationEntry({ ledger: after.ledger, entry: entry({ purpose: 'C-fix repair recheck' }) });
-  assert(rerun.entry.id === 'V-01' && rerun.ledger.entries.length === 2, 'expected the rerun to supersede in place');
+  const rerun = upsertVerificationEntry({
+    ledger: after.ledger,
+    entry: entry({ purpose: 'C-fix repair recheck', requirementId: PLAN_REQUIREMENT.id })
+  });
+  assert(
+    rerun.entry.id === 'V-01' && rerun.ledger.certificates.length === 2,
+    'expected the rerun to supersede in place'
+  );
   const partial = verificationEvidenceSummary({ ledger: rerun.ledger, riskyPaths: [] });
   assert(
-    partial.reproduce.map((mark) => mark.entryId).join(',') === 'V-02',
+    partial.reproduce.map((obligation) => obligation.requirementId).join(',') === FULL_GATE_REQUIREMENT_ID,
     'expected only the untouched full gate to remain outstanding after the focused rerun'
   );
   assert(
@@ -353,7 +439,7 @@ function runCfixSelfTests(): void {
   );
   const merged = upsertVerificationEntry({
     ledger: rerun.ledger,
-    entry: entry({ ...failedGate, rerunReason: 'diff-changed' })
+    entry: entry({ ...FULL_GATE_RUN, rerunReason: 'diff-changed' })
   });
   assert(
     verificationEvidenceSummary({ ledger: merged.ledger, riskyPaths: [] }).mergeGate.kind === 'satisfied',
@@ -361,144 +447,32 @@ function runCfixSelfTests(): void {
   );
 }
 
+// The audit sidecar is written beside the ledger and read by nobody who decides anything. Stated as
+// a source assertion because it is the kind of boundary a later convenience import silently erases.
+function runAuditIsolationSelfTests(): void {
+  const decisionModules = ['verification-freshness.ts', 'verification-requirements.ts'];
+  for (const moduleName of decisionModules) {
+    const source = fs.readFileSync(path.join(import.meta.dir, moduleName), 'utf8');
+    assert(
+      !source.includes('verification-audit'),
+      `expected ${moduleName} to reach no audit reader; obligations are derived from the ledger alone`
+    );
+  }
+}
+
 function runIdentitySelfTests(): void {
   assert(nextVerificationEntryId([]) === 'V-01', 'expected the first entry id');
-  const ledger = seeded([{}, { command: 'bun run quality', tier: 'full', coveredPaths: [], purpose: 'gate' }]);
-  assert(ledger.entries.map((candidate) => candidate.id).join(',') === 'V-01,V-02', 'expected sequential entry ids');
+  const ledger = seeded([{}, FULL_GATE_RUN]);
+  assert(
+    ledger.certificates.map((candidate) => candidate.id).join(',') === 'V-01,V-02',
+    'expected sequential certificate ids'
+  );
   const rerun = upsertVerificationEntry({ ledger, entry: entry({ exitCode: 1, purpose: 'edit-loop rerun' }) });
   assert(rerun.entry.id === 'V-01', 'expected a rerun of one identity to keep its id');
-  assert(rerun.ledger.entries.length === 2, 'expected a rerun to supersede rather than accumulate');
-  assert(rerun.ledger.entries[0].purpose === 'edit-loop rerun', 'expected the rerun to replace the superseded result');
-}
-
-function fakeEffects(exitCode: number, output: string): VerificationRunnerEffects {
-  return {
-    runCommand: () => ({
-      exitCode,
-      output,
-      startedAt: '2026-08-09T11:00:00.000Z',
-      completedAt: '2026-08-09T11:04:00.000Z'
-    }),
-    environmentFingerprint: () => 'env-1'
-  };
-}
-
-function runStoreSelfTests(controlRoot: string): void {
-  const targetKey = 'series:optimization:17';
-  const request = {
-    controlRoot,
-    targetKey,
-    revision: revision(),
-    command: 'bun run quality',
-    cwd: 'issues/.scripts',
-    tier: 'full' as const,
-    purpose: 'pre-merge gate',
-    checklistIds: ['C7'],
-    coveredPaths: []
-  };
+  assert(rerun.ledger.certificates.length === 2, 'expected a rerun to supersede rather than accumulate');
   assert(
-    readVerificationLedger({ controlRoot, targetKey }) === undefined,
-    'expected no ledger before the first record'
-  );
-
-  const failed = runVerification({ ...request, effects: fakeEffects(1, 'FAIL log line') });
-  assert(failed.guard.kind === 'first-full-run', 'expected the first full run to report as such');
-  assert(failed.entry.outputPath !== undefined, 'expected failed output to be preserved to a file');
-  const outputPath = verificationOutputPath(controlRoot, targetKey, failed.entry.id);
-  assert(fs.readFileSync(outputPath, 'utf8') === 'FAIL log line', 'expected the preserved output to hold the log');
-  assert(
-    failed.entry.outputDigest === contentDigest(Buffer.from('FAIL log line', 'utf8')),
-    'expected the digest to cover exactly the preserved bytes'
-  );
-
-  const passed = runVerification({ ...request, effects: fakeEffects(0, 'ok') });
-  assert(passed.guard.kind === 'first-full-run', 'expected a failed prior run not to make the rerun a duplicate');
-  assert(passed.entry.id === failed.entry.id, 'expected the rerun to supersede the failed entry');
-  assert(passed.entry.outputPath === undefined, 'expected a passing command to leave its digest only');
-  assert(!fs.existsSync(outputPath), "expected the superseded failure's log not to survive under a live entry id");
-
-  const duplicate = runVerification({ ...request, effects: fakeEffects(0, 'ok') });
-  assert(duplicate.guard.kind === 'unjustified-repeat', 'expected an uncited second full pass to be recorded');
-  const cited = runVerification({ ...request, rerunReason: 'flake-confirmation', effects: fakeEffects(0, 'ok') });
-  assert(cited.guard.kind === 'repeat-with-reason', 'expected a cited second full pass to carry its reason');
-  assert(cited.entry.rerunReason === 'flake-confirmation', 'expected the reason to be recorded on the entry');
-
-  const stored = readVerificationLedger({ controlRoot, targetKey });
-  if (stored === undefined) throw new Error('verification self-test: expected a stored ledger');
-  assert(stored.entries.length === 1, 'expected one entry per identity after four runs');
-  assert(verificationMergeGate(stored).kind === 'satisfied', 'expected a fresh passing full run to satisfy the gate');
-}
-
-function runQualitySelfCheckSelfTests(controlRoot: string): void {
-  const targetKey = 'issue:self-check';
-  const selfCheck = {
-    standardHash: contentDigest(Buffer.from('standards', 'utf8')),
-    measuredAt: '2026-08-09T12:00:00.000Z',
-    evidencePath: 'issues/open/self-check/implementation/plan.md',
-    findingIds: ['AQ-COMPLEXITY-01', 'AQ-DRY-02']
-  };
-  const first = recordVerificationQualitySelfCheck({
-    controlRoot,
-    targetKey,
-    revision: revision(),
-    qualitySelfCheck: selfCheck
-  });
-  assert(first.ledger.qualitySelfCheck?.findingIds.length === 2, 'expected the evidence set to be recorded');
-  const same = reviseVerificationLedger({ ledger: first.ledger, revision: revision() });
-  assert(same.ledger.qualitySelfCheck !== undefined, 'expected the evidence set to survive its own revision');
-
-  const edited = [
-    { ...BASELINE_FILES[0], contentHash: contentDigest(Buffer.from('edited', 'utf8')) },
-    BASELINE_FILES[1]
-  ];
-  const next = reviseVerificationLedger({ ledger: first.ledger, revision: revision({ changedFiles: edited }) });
-  assert(next.ledger.qualitySelfCheck === undefined, 'expected a new diff revision to drop the prior evidence set');
-}
-
-function runClearSelfTests(controlRoot: string): void {
-  const run = (targetKey: string): void => {
-    runVerification({
-      controlRoot,
-      targetKey,
-      revision: revision(),
-      command: 'bun run quality',
-      cwd: 'issues/.scripts',
-      tier: 'full',
-      purpose: 'pre-merge gate',
-      checklistIds: [],
-      coveredPaths: [],
-      effects: fakeEffects(1, 'FAIL')
-    });
-  };
-  run('series:optimization:17');
-  run('series:optimization:18');
-  run('issue:standalone');
-
-  assert(
-    clearVerificationLedger({ controlRoot, targetKey: 'issue:never-ran' }).outcome === 'absent',
-    'expected an unknown target to report absent'
-  );
-  const cleared = clearVerificationLedger({ controlRoot, targetKey: 'series:optimization:17' });
-  assert(cleared.outcome === 'cleared', 'expected a present target to report cleared');
-  assert(
-    cleared.removed.length === 2,
-    `expected the ledger and its output to be reported, got ${cleared.removed.length}`
-  );
-  assert(
-    readVerificationLedger({ controlRoot, targetKey: 'series:optimization:17' }) === undefined,
-    'expected the cleared ledger to be gone'
-  );
-  assert(
-    readVerificationLedger({ controlRoot, targetKey: 'series:optimization:18' }) !== undefined,
-    'expected a sibling series leaf to keep its ledger'
-  );
-  assert(
-    readVerificationLedger({ controlRoot, targetKey: 'issue:standalone' }) !== undefined,
-    'expected an unrelated standalone target to keep its ledger'
-  );
-  assert(
-    clearVerificationLedger({ controlRoot, targetKey: 'series:optimization:17' }).outcome === 'absent',
-    'expected a second consecutive clear to report absent'
+    rerun.ledger.certificates[0].purpose === 'edit-loop rerun',
+    'expected the rerun to replace the superseded result'
   );
 }
 
@@ -512,12 +486,15 @@ export function runVerificationSelfTest(): void {
     runProportionalSelfTests();
     runGuardSelfTests();
     runMergeGateSelfTests();
-    runReuseSelfTests();
+    runObligationSelfTests();
+    runObligationBoundSelfTests();
+    runVerificationEconomySelfTests();
+    runVerificationRequirementSelfTests();
+    runAuditIsolationSelfTests();
     runCfixSelfTests();
+    runRevisionAwareGateSelfTests(root);
     runIdentitySelfTests();
-    runStoreSelfTests(path.join(root, 'store'));
-    runQualitySelfCheckSelfTests(path.join(root, 'self-check'));
-    runClearSelfTests(path.join(root, 'clear'));
+    runVerificationStoreSelfTests(root);
     runVerificationLayoutSelfTests(root);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

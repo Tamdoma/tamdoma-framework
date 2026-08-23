@@ -470,6 +470,11 @@ export async function runFilesystemBoundarySelfTests(root: string): Promise<void
   await effects.writeTextAtomic(pairPath, 'a: fixture\n');
   assert(fs.readFileSync(pairPath, 'utf8') === 'a: fixture\n', 'expected atomic pair.yaml content');
   assert(fs.readdirSync(path.dirname(pairPath)).join('|') === 'pair.yaml', 'expected no pair.yaml temporary sibling');
+  await effects.removeDirectory(path.join(root, 'absent-lock-directory'));
+  const removableDirectory = path.join(root, 'removable-lock-directory');
+  fs.mkdirSync(path.join(removableDirectory, 'nested'), { recursive: true });
+  await effects.removeDirectory(removableDirectory);
+  assert(!fs.existsSync(removableDirectory), 'expected removeDirectory to delete an existing directory tree');
 }
 
 export interface SnapshotPairFixture {

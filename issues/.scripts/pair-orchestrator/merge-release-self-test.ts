@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
 
+import { runExecFileSync } from '../child-process';
+import * as fs from 'fs';
 import * as path from 'path';
 import type { IssuesOrchestrator } from '../lifecycle';
 import { RUN_STATUS_BLOCK_NOTIFICATION_MAX_CODE_POINTS as BLOCK_NOTIFICATION_MAX_CODEPOINTS } from '../lifecycle';
@@ -9,7 +11,7 @@ import type { ReleaseLaunch, ReleaseSpawnRequest } from './adoption-lock-policy'
 import { memoryLockEffects } from './adoption-self-test';
 import type { CommandRequest, PaneLayoutObservation, PaneListEntry, SessionSnapshot } from './command-boundaries';
 import { CommandExecutionError, OrchestratorRefusalError } from './command-boundaries';
-import type { HerdrConnector, HostEffects } from './connector-contract';
+import type { DedicatedMergerOwnershipResult, HerdrConnector, HostEffects } from './connector-contract';
 import { retainCommandFailure } from './diagnostics-boundaries';
 import type { CommandResult } from './diagnostics-rendering';
 import { renderNarration, summarizeCommandFailure } from './diagnostics-rendering';
@@ -24,26 +26,38 @@ import type {
 import { MERGE_RELEASE_COMMAND, NARRATION_PREFIX } from './driver-model';
 import { benchOnError } from './failure-recovery';
 import { parseSnapshotEnvelope } from './pair-discovery';
-import { validateTemplates } from './prompt-templates';
 import type { RepositoryReconciliationRequest } from './reconciliation-contract';
 import { buildReleaseSpawnRequest, renderOperatorReleaseNotice } from './reconciliation-contract';
 import { createOperationalState, reconcileRepositoryOnce } from './reconciliation-scheduler';
+import {
+  healthyMerger,
+  runDedicatedMergerOwnershipSelfTests,
+  runEmptyQueueMergerHealthSelfTest,
+  runMergerHealthFailureSelfTest,
+  runMergerHealthPropagationSelfTest,
+  runOwnershipReleaseSuppressionSelfTests
+} from './merger-health-self-test';
+import { writeImplementationFootprint } from './implementation-footprint-store';
+import { footprintFixture } from './implementation-footprint-wip-self-test';
 import { snapshotFixture, templateConfig } from './self-test-fixtures';
 import { createRunIterationHarness } from './snapshot-self-test';
 import { assert, assertRejects, createTestConnector } from './test-harness';
 import { mergeQueueSummaryFixture, mergeReleaseConnectorFixture } from './watch-supervisor-self-test';
 
+const OPERATOR_SUMMARIES = [
+  mergeQueueSummaryFixture('sig-a', 'issue:alpha', 'issue:beta'),
+  mergeQueueSummaryFixture('sig-a', 'issue:alpha', 'issue:beta'),
+  mergeQueueSummaryFixture('sig-b', 'issue:gamma'),
+  mergeQueueSummaryFixture('sig-empty'),
+  mergeQueueSummaryFixture('sig-a', 'issue:alpha', 'issue:beta')
+];
+
 async function runOperatorMergeReleaseSelfTest(root: string): Promise<void> {
   const snapshot = parseSnapshotEnvelope(emptySessionSnapshotRaw());
   const operatorNotifications: Array<{ title: string; body: string }> = [];
-  const operatorSummaries = [
-    mergeQueueSummaryFixture('sig-a', 'issue:alpha', 'issue:beta'),
-    mergeQueueSummaryFixture('sig-a', 'issue:alpha', 'issue:beta'),
-    mergeQueueSummaryFixture('sig-b', 'issue:gamma'),
-    mergeQueueSummaryFixture('sig-empty'),
-    mergeQueueSummaryFixture('sig-a', 'issue:alpha', 'issue:beta')
-  ];
   let operatorSummaryIndex = 0;
+  let operatorProvisionCalls = 0;
+  const operationalLogs: string[] = [];
   const operatorEffects: HostEffects = {
     ...memoryLockEffects(root, 903, { directories: new Set(), files: new Map(), processStartedAt: new Map() }),
     execute: (request): Promise<CommandResult> =>
@@ -59,8 +73,12 @@ async function runOperatorMergeReleaseSelfTest(root: string): Promise<void> {
     readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> =>
       Promise.resolve().then(() => templateConfig()),
     discoverMergeQueueSummary: (): Promise<MergeQueueSummary> =>
-      Promise.resolve().then(() => operatorSummaries[Math.min(operatorSummaryIndex++, operatorSummaries.length - 1)]),
-    log: (): void => undefined,
+      Promise.resolve().then(() => OPERATOR_SUMMARIES[Math.min(operatorSummaryIndex++, OPERATOR_SUMMARIES.length - 1)]),
+    reconcileDedicatedMergerOwnership: (): Promise<DedicatedMergerOwnershipResult> => {
+      operatorProvisionCalls += 1;
+      return Promise.reject(new Error('operator release must not provision the merger'));
+    },
+    log: (message): void => void operationalLogs.push(message),
     warn: (): void => undefined
   };
   const operatorConnector = mergeReleaseConnectorFixture(snapshot, (title: string, body: string): Promise<void> =>
@@ -71,9 +89,8 @@ async function runOperatorMergeReleaseSelfTest(root: string): Promise<void> {
   const operatorOperational = createOperationalState();
   const operatorRequest: RepositoryReconciliationRequest = {
     config: templateConfig(),
-    validation: validateTemplates(templateConfig()),
     options: {
-      execRoot: 'D:\\repo',
+      execRoot: root,
       workspaceId: 'workspace-1',
       once: true,
       pauseFilePath: path.join(root, 'pause.flag')
@@ -83,6 +100,15 @@ async function runOperatorMergeReleaseSelfTest(root: string): Promise<void> {
     operational: operatorOperational,
     snapshot
   };
+  writeImplementationFootprint({
+    controlRoot: root,
+    footprint: footprintFixture({
+      targetKey: 'issue:stale',
+      phase: 'I-ready',
+      nextStep: 'implementation.execute',
+      paths: ['docs/operations.md']
+    })
+  });
   await reconcileRepositoryOnce(operatorRequest);
   await reconcileRepositoryOnce(operatorRequest);
   await reconcileRepositoryOnce(operatorRequest);
@@ -97,6 +123,11 @@ async function runOperatorMergeReleaseSelfTest(root: string): Promise<void> {
       ].join('\n'),
     `unexpected operator release notices ${operatorNotifications.map((entry) => `${entry.title}|${entry.body}`).join(' / ')}`
   );
+  assert(operatorProvisionCalls === 0, 'expected operator-release to make zero merger provision calls');
+  assert(
+    operationalLogs.filter((message) => message.includes('issue:stale')).length === 1,
+    'expected one reconciliation narration for the retired stale footprint and none on later cycles'
+  );
 }
 
 async function runAutomaticMergeReleaseSelfTests(root: string): Promise<void> {
@@ -109,6 +140,7 @@ async function runAutomaticMergeReleaseSelfTests(root: string): Promise<void> {
   ];
   const autoRequests: ReleaseSpawnRequest[] = [];
   let autoSummaryIndex = 0;
+  let autoProvisionCalls = 0;
   const autoConfig: IssuesOrchestrator = {
     ...templateConfig(),
     gates: { implementation_synth: 'auto', merge: 'auto-drain' }
@@ -129,6 +161,11 @@ async function runAutomaticMergeReleaseSelfTests(root: string): Promise<void> {
     readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> => Promise.resolve().then(() => autoConfig),
     discoverMergeQueueSummary: (): Promise<MergeQueueSummary> =>
       Promise.resolve().then(() => autoSummaries[Math.min(autoSummaryIndex++, autoSummaries.length - 1)]),
+    reconcileDedicatedMergerOwnership: (): Promise<DedicatedMergerOwnershipResult> => {
+      autoProvisionCalls += 1;
+      return Promise.resolve(healthyMerger());
+    },
+    now: (): string => '2026-07-28T12:00:00.000Z',
     log: (): void => undefined,
     warn: (): void => undefined
   };
@@ -137,9 +174,8 @@ async function runAutomaticMergeReleaseSelfTests(root: string): Promise<void> {
   );
   const autoRequest = {
     config: autoConfig,
-    validation: validateTemplates(autoConfig),
     options: {
-      execRoot: 'D:\\repo',
+      execRoot: root,
       workspaceId: 'workspace-1',
       once: true,
       pauseFilePath: path.join(root, 'pause.flag')
@@ -154,15 +190,20 @@ async function runAutomaticMergeReleaseSelfTests(root: string): Promise<void> {
   await reconcileRepositoryOnce({ ...autoRequest, operational: autoOperational });
   assert(
     autoRequests.map((request) => `${request.command}|${request.args.join(' ')}|${request.cwd}`).join('\n') ===
-      [
-        'bun|issues/.scripts/merge-drain.ts release|D:\\repo',
-        'bun|issues/.scripts/merge-drain.ts release|D:\\repo'
-      ].join('\n'),
+      [`bun|issues/.scripts/merge-drain.ts release|${root}`, `bun|issues/.scripts/merge-drain.ts release|${root}`].join(
+        '\n'
+      ),
     `unexpected auto release requests ${autoRequests.map((request) => `${request.command}|${request.args.join(' ')}|${request.cwd}`).join(' / ')}`
   );
   const restartOperational = createOperationalState();
   await reconcileRepositoryOnce({ ...autoRequest, operational: restartOperational });
   assert(autoRequests.length === 3, `expected watcher restart relaunch count, got ${autoRequests.length}`);
+  assert(autoProvisionCalls === 4, `expected watcher restart provision count, got ${autoProvisionCalls}`);
+  await runEmptyQueueMergerHealthSelfTest(autoRequest);
+  await runDedicatedMergerOwnershipSelfTests(path.join(root, 'merger-ownership'));
+  await runOwnershipReleaseSuppressionSelfTests(autoRequest);
+  await runMergerHealthFailureSelfTest(autoRequest);
+  await runMergerHealthPropagationSelfTest(autoRequest);
   await runAutomaticReleaseLaunchFailureSelfTest(autoRequest);
 }
 
@@ -203,6 +244,12 @@ function runReleaseLiteralSelfTests(): void {
 }
 
 export async function runMergeReleaseSelfTests(root: string): Promise<void> {
+  fs.mkdirSync(path.join(root, 'issues'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, 'issues', 'config.yaml'),
+    'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n'
+  );
+  runExecFileSync('git', ['init', '-b', 'main', root], { stdio: 'ignore' });
   await runOperatorMergeReleaseSelfTest(root);
   await runAutomaticMergeReleaseSelfTests(root);
   runReleaseLiteralSelfTests();
@@ -432,7 +479,7 @@ async function runBoundedNotificationSelfTest(): Promise<void> {
   await benchOnError(
     'tab-2',
     'sample-long',
-    new OrchestratorRefusalError('template-missing', 'x'.repeat(BLOCK_NOTIFICATION_MAX_CODEPOINTS * 2)),
+    new OrchestratorRefusalError('grammar-missing', 'x'.repeat(BLOCK_NOTIFICATION_MAX_CODEPOINTS * 2)),
     'D:\\repo',
     {
       ...refusalConnector,

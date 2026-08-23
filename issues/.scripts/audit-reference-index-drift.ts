@@ -2,9 +2,15 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from './child-process';
 import { branchForSlug, parseIssuesConfig, readConfig, type IssuesConfig } from './lifecycle';
-import { rowForChange, type DiffEntry, type DriftRow, type IndexRow } from './reference-index-change-classifier';
+import {
+  normalizeRepoPath,
+  parseReferenceIndexRows,
+  rowForChange,
+  type DiffEntry,
+  type DriftRow
+} from './reference-index-change-classifier';
 
 export type { ChangeKind, DiffEntry, DriftRow, ScriptableVerdict } from './reference-index-change-classifier';
 
@@ -19,38 +25,9 @@ function defaultRoot(): string {
   return path.resolve(__dirname, '../..');
 }
 
-function normalizeRepoPath(value: string): string {
-  return value.trim().replace(/\\/g, '/').replace(/^\/+/, '');
-}
-
 function normalizeScope(value: string): string {
   const normalized = normalizeRepoPath(value);
   return normalized.endsWith('/') ? normalized : `${normalized}/`;
-}
-
-function splitMarkdownRow(line: string): string[] {
-  const trimmed = line.trim();
-  const withoutLeading = trimmed.startsWith('|') ? trimmed.slice(1) : trimmed;
-  const withoutTrailing = withoutLeading.endsWith('|') ? withoutLeading.slice(0, -1) : withoutLeading;
-  return withoutTrailing.split('|').map((cell) => cell.trim());
-}
-
-function stripCellMarkup(value: string): string {
-  return value.trim().replace(/^`|`$/g, '');
-}
-
-function parseReferenceIndexRows(content: string): IndexRow[] {
-  return content
-    .split(/\r?\n/)
-    .filter((line) => line.trim().startsWith('| `'))
-    .map((line) => {
-      const cells = splitMarkdownRow(line);
-      return {
-        path: normalizeRepoPath(stripCellMarkup(cells[0] || '')),
-        raw: line.trim()
-      };
-    })
-    .filter((row) => row.path !== '');
 }
 
 function isInScope(entry: DiffEntry, scopes: string[]): boolean {
@@ -141,7 +118,7 @@ export function selectWorktreeRoot(entries: WorktreeEntry[], slug: string, confi
 
 function gitDiffEntries(repoRoot: string, baseRef: string, headRef: string, scopes: string[]): DiffEntry[] {
   const args = ['-C', repoRoot, 'diff', '--name-status', '--find-renames', baseRef, headRef, '--', ...scopes];
-  const output = execFileSync('git', args, { encoding: 'utf8' });
+  const output = runExecFileSync('git', args, { encoding: 'utf8' });
   return output
     .split(/\r?\n/)
     .filter((line) => line.trim() !== '')
@@ -191,8 +168,8 @@ function resolveWorktreeAuditInputs(slug: string, execRoot: string, scopeOverrid
   const config = readConfig(execRoot);
   const auditConfig = resolveAuditConfig(config, scopeOverrides);
   const plan = buildWorktreeAuditPlan(slug, config);
-  const baseRef = execFileSync('git', ['-C', execRoot, ...plan.mergeBaseArgs], { encoding: 'utf8' }).trim();
-  const porcelain = execFileSync('git', ['-C', execRoot, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' });
+  const baseRef = runExecFileSync('git', ['-C', execRoot, ...plan.mergeBaseArgs], { encoding: 'utf8' }).trim();
+  const porcelain = runExecFileSync('git', ['-C', execRoot, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' });
   const repoRoot = selectWorktreeRoot(parseWorktreeList(porcelain, config), slug, config);
   const referenceIndexContent = fs.readFileSync(path.join(repoRoot, auditConfig.referenceIndexPath), 'utf8');
   return { baseRef, headRef: plan.headRef, repoRoot, referenceIndexContent, scopes: auditConfig.scopes };

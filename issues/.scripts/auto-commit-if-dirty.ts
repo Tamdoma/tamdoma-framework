@@ -5,7 +5,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from './child-process';
 import { normalizeRepoPath, readConfig } from './lifecycle.ts';
 
 class AutoCommitError extends Error {}
@@ -26,11 +26,20 @@ function parsePorcelainPaths(raw: string): string[] {
 }
 
 function isIssueLifecyclePath(repoPath: string): boolean {
-  return repoPath === 'issues/open' || repoPath.startsWith('issues/open/');
+  return (
+    repoPath === 'issues/open' ||
+    repoPath.startsWith('issues/open/') ||
+    repoPath === 'issues/continuity' ||
+    repoPath.startsWith('issues/continuity/')
+  );
 }
 
 function execGitText(root: string, args: string[]): string {
-  return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
+  return runExecFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
+}
+
+function literalPathspec(repoPath: string): string {
+  return `:(literal)${repoPath}`;
 }
 
 function writeFixtureFile(root: string, repoPath: string, content: string): void {
@@ -58,7 +67,10 @@ function createFixtureRepo(): { root: string; worktreePath: string } {
     'issues/open/sample/state.yaml',
     "slug: sample\nphase: I-ready\ncreated: '2026-05-31T08:17:17+02:00'\n"
   );
-  execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  writeFixtureFile(root, 'src/feature1.txt', 'base feature\n');
+  writeFixtureFile(root, 'issues/continuity/debt.yaml', 'base debt\n');
+  writeFixtureFile(root, 'issues/continuity/delegations.yaml', 'base delegations\n');
+  runExecFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
   execGitText(root, ['config', 'user.name', 'Fixture']);
   execGitText(root, ['config', 'user.email', 'fixture@example.com']);
   execGitText(root, ['add', '.']);
@@ -75,25 +87,30 @@ function runAutoCommit(execRoot: string, name: string, commitMessage: string): s
   }
 
   execGitText(worktreePath, ['rev-parse', '--git-dir']);
-  const status = execFileSync('git', ['-C', worktreePath, 'status', '--porcelain=v1', '-z'], { encoding: 'utf8' });
+  const status = runExecFileSync('git', ['-C', worktreePath, 'status', '--porcelain=v1', '-z'], { encoding: 'utf8' });
   const dirtyPaths = parsePorcelainPaths(status);
   if (dirtyPaths.length === 0) {
     return 'Worktree is clean - no uncommitted changes.';
   }
 
   const eligiblePaths = dirtyPaths.filter((repoPath) => !isIssueLifecyclePath(repoPath));
-  const skippedIssuePaths = dirtyPaths.filter(isIssueLifecyclePath);
+  const skippedLifecycleStatePaths = dirtyPaths.filter(isIssueLifecyclePath);
   const skippedReport =
-    skippedIssuePaths.length === 0
+    skippedLifecycleStatePaths.length === 0
       ? ''
-      : ` Skipped ${skippedIssuePaths.length} issue-folder path(s): ${JSON.stringify(skippedIssuePaths)}.`;
+      : ` Skipped ${skippedLifecycleStatePaths.length} lifecycle-state path(s): ${JSON.stringify(
+          skippedLifecycleStatePaths
+        )}.`;
 
   if (eligiblePaths.length === 0) {
     return `No eligible deliverable paths to auto-commit in ${worktreePath.replace(/\\/g, '/')}.${skippedReport}`;
   }
 
-  execFileSync('git', ['-C', worktreePath, 'add', '--', ...eligiblePaths], { stdio: 'inherit' });
-  execFileSync('git', ['-C', worktreePath, 'commit', '-m', commitMessage], { stdio: 'inherit' });
+  const literalPaths = eligiblePaths.map(literalPathspec);
+  runExecFileSync('git', ['-C', worktreePath, 'add', '--', ...literalPaths], { stdio: 'inherit' });
+  runExecFileSync('git', ['-C', worktreePath, 'commit', '-m', commitMessage, '--', ...literalPaths], {
+    stdio: 'inherit'
+  });
   return `Auto-committed ${eligiblePaths.length} file(s) in ${worktreePath.replace(/\\/g, '/')}.${skippedReport}`;
 }
 
@@ -101,73 +118,123 @@ function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
-function runSelfTest(): void {
-  const cleanFixture = createFixtureRepo();
-  assert(runAutoCommit(cleanFixture.root, 'sample', 'clean').includes('clean'), 'expected clean worktree report');
+function assertPathClassification(): void {
+  assert(isIssueLifecyclePath('issues/continuity'), 'expected continuity root to be a lifecycle-state path');
+  assert(isIssueLifecyclePath('issues/continuity/debt.yaml'), 'expected continuity child to be a lifecycle-state path');
+  assert(!isIssueLifecyclePath('issues/continuity-old'), 'expected continuity near-miss to be a deliverable path');
+}
 
-  const implementationFixture = createFixtureRepo();
-  writeFixtureFile(implementationFixture.worktreePath, 'src/feature.txt', 'feature\n');
+function assertCleanWorktree(): void {
+  const fixture = createFixtureRepo();
+  assert(runAutoCommit(fixture.root, 'sample', 'clean').includes('clean'), 'expected clean worktree report');
+}
+
+function assertImplementationCommit(): void {
+  const fixture = createFixtureRepo();
+  writeFixtureFile(fixture.worktreePath, 'src/feature.txt', 'feature\n');
   assert(
-    runAutoCommit(implementationFixture.root, 'sample', 'commit feature').includes('Auto-committed 1 file'),
+    runAutoCommit(fixture.root, 'sample', 'commit feature').includes('Auto-committed 1 file'),
     'expected implementation change to commit'
   );
   assert(
-    execGitText(implementationFixture.worktreePath, ['status', '--short']).length === 0,
+    execGitText(fixture.worktreePath, ['status', '--short']).length === 0,
     'expected implementation worktree to be clean after commit'
   );
+}
 
-  const ownDirtFixture = createFixtureRepo();
-  writeFixtureFile(ownDirtFixture.worktreePath, 'src/feature.txt', 'feature\n');
-  writeFixtureFile(ownDirtFixture.worktreePath, 'issues/open/sample/implementation/plan.md', 'worktree plan\n');
-  const ownDirtReport = runAutoCommit(ownDirtFixture.root, 'sample', 'commit feature');
-  assert(
-    ownDirtReport.includes('Auto-committed 1 file'),
-    'expected eligible implementation change to commit with own issue dirt present'
-  );
-  assert(ownDirtReport.includes('Skipped 1 issue-folder path'), 'expected own issue dirt to be reported as skipped');
-  assert(
-    execGitText(ownDirtFixture.worktreePath, ['show', '--name-only', '--format=', 'HEAD']).includes('src/feature.txt'),
-    'expected committed deliverable path'
-  );
-  assert(
-    execGitText(ownDirtFixture.worktreePath, ['status', '--short']).includes('issues/open/sample/implementation'),
-    'expected skipped own issue path to remain dirty'
-  );
+interface SkippedPathCase {
+  repoPath: string;
+  reportPath: string;
+  content: string;
+  statusText: string;
+  staged: boolean;
+}
 
-  const crossIssueDirtFixture = createFixtureRepo();
-  writeFixtureFile(crossIssueDirtFixture.worktreePath, 'src/feature.txt', 'feature\n');
-  writeFixtureFile(
-    crossIssueDirtFixture.worktreePath,
-    'issues/open/other/implementation/plan.md',
-    'other issue plan\n'
-  );
-  const crossIssueDirtReport = runAutoCommit(crossIssueDirtFixture.root, 'sample', 'commit feature');
+function assertDeliverableWithSkippedPath(testCase: SkippedPathCase): void {
+  const fixture = createFixtureRepo();
+  writeFixtureFile(fixture.worktreePath, 'src/feature.txt', 'feature\n');
+  writeFixtureFile(fixture.worktreePath, testCase.repoPath, testCase.content);
+  if (testCase.staged) execGitText(fixture.worktreePath, ['add', '--', testCase.repoPath]);
+  const report = runAutoCommit(fixture.root, 'sample', 'commit feature');
+  assert(report.includes('Auto-committed 1 file'), 'expected eligible implementation change to commit');
   assert(
-    crossIssueDirtReport.includes('Auto-committed 1 file'),
-    'expected eligible implementation change to commit with cross-issue dirt present'
-  );
-  assert(
-    crossIssueDirtReport.includes('Skipped 1 issue-folder path'),
-    'expected cross-issue dirt to be reported as skipped'
+    report.includes(`Skipped 1 lifecycle-state path(s): ${JSON.stringify([testCase.reportPath])}.`),
+    'expected the skipped lifecycle-state path to be reported'
   );
   assert(
-    execGitText(crossIssueDirtFixture.worktreePath, ['show', '--name-only', '--format=', 'HEAD']).includes(
-      'src/feature.txt'
-    ),
-    'expected committed deliverable path with cross-issue dirt present'
+    execGitText(fixture.worktreePath, ['show', '--name-only', '--format=', 'HEAD']) === 'src/feature.txt',
+    'expected the skipped path to stay outside the deliverable commit'
   );
+  assert(
+    execGitText(fixture.worktreePath, ['status', '--short']).includes(testCase.statusText),
+    'expected the skipped path to retain its prepared worktree state'
+  );
+}
 
-  const onlyIssueDirtFixture = createFixtureRepo();
-  const beforeOnlyIssueDirt = execGitText(onlyIssueDirtFixture.worktreePath, ['rev-parse', 'HEAD']);
-  writeFixtureFile(onlyIssueDirtFixture.worktreePath, 'issues/open/sample/implementation/plan.md', 'worktree plan\n');
-  const onlyIssueDirtReport = runAutoCommit(onlyIssueDirtFixture.root, 'sample', 'commit issue plan');
-  const afterOnlyIssueDirt = execGitText(onlyIssueDirtFixture.worktreePath, ['rev-parse', 'HEAD']);
-  assert(onlyIssueDirtReport.includes('No eligible deliverable paths'), 'expected issue-only dirt to skip commit');
+function assertOnlyIssueDirt(): void {
+  const fixture = createFixtureRepo();
+  const before = execGitText(fixture.worktreePath, ['rev-parse', 'HEAD']);
+  writeFixtureFile(fixture.worktreePath, 'issues/open/sample/implementation/plan.md', 'worktree plan\n');
+  const report = runAutoCommit(fixture.root, 'sample', 'commit issue plan');
+  assert(report.includes('No eligible deliverable paths'), 'expected issue-only dirt to skip commit');
   assert(
-    onlyIssueDirtReport.includes('Skipped 1 issue-folder path'),
+    report.includes('Skipped 1 lifecycle-state path(s): ["issues/open/sample/implementation/"].'),
     'expected issue-only dirt to be reported as skipped'
   );
-  assert(beforeOnlyIssueDirt === afterOnlyIssueDirt, 'expected issue-only dirt to leave branch tip unchanged');
+  assert(
+    before === execGitText(fixture.worktreePath, ['rev-parse', 'HEAD']),
+    'expected issue-only dirt to leave branch tip unchanged'
+  );
+}
+
+function assertLiteralAutoCommitPath(): void {
+  const fixture = createFixtureRepo();
+  writeFixtureFile(fixture.worktreePath, 'src/feature[1].txt', 'literal feature\n');
+  runAutoCommit(fixture.root, 'sample', 'commit literal feature');
+  assert(
+    execGitText(fixture.worktreePath, ['show', '--name-only', '--format=', 'HEAD']) === 'src/feature[1].txt',
+    'expected a glob-pattern deliverable to be committed literally'
+  );
+  assert(
+    execGitText(fixture.worktreePath, ['status', '--short', '--', 'src/feature1.txt']) === '',
+    'expected a clean path matching the glob to stay outside the commit'
+  );
+}
+
+function runSelfTest(): void {
+  assertPathClassification();
+  assertCleanWorktree();
+  assertImplementationCommit();
+  assertDeliverableWithSkippedPath({
+    repoPath: 'issues/open/sample/implementation/plan.md',
+    reportPath: 'issues/open/sample/implementation/',
+    content: 'worktree plan\n',
+    statusText: 'issues/open/sample/implementation',
+    staged: false
+  });
+  assertDeliverableWithSkippedPath({
+    repoPath: 'issues/open/other/implementation/plan.md',
+    reportPath: 'issues/open/other/',
+    content: 'other issue plan\n',
+    statusText: 'issues/open/other/',
+    staged: false
+  });
+  assertOnlyIssueDirt();
+  assertDeliverableWithSkippedPath({
+    repoPath: 'issues/continuity/debt.yaml',
+    reportPath: 'issues/continuity/debt.yaml',
+    content: 'continuity debt\n',
+    statusText: 'M issues/continuity/debt.yaml',
+    staged: false
+  });
+  assertDeliverableWithSkippedPath({
+    repoPath: 'issues/continuity/delegations.yaml',
+    reportPath: 'issues/continuity/delegations.yaml',
+    content: 'continuity delegation\n',
+    statusText: 'M  issues/continuity/delegations.yaml',
+    staged: true
+  });
+  assertLiteralAutoCommitPath();
 
   // Boundary-spanning renames are an unsupported finalize input; ordinary issue-folder dirt is skipped without rename reconciliation.
 
@@ -187,7 +254,7 @@ if (!name || messageFlag !== '--message' || !commitMessage || process.argv.lengt
   process.exit(1);
 }
 
-const execRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+const execRoot = runExecFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 try {
   console.log(runAutoCommit(execRoot, name, commitMessage));
 } catch (error) {

@@ -2,7 +2,10 @@
 
 import type { Slot } from './driver-model';
 
-export const ACTION_TELEMETRY_PROTOCOL = 'orchestrator-action/v1' as const;
+export const ACTION_TELEMETRY_PROTOCOL_V1 = 'orchestrator-action/v1' as const;
+export const ACTION_TELEMETRY_PROTOCOL = 'orchestrator-action/v2' as const;
+
+export type ActionTelemetryProtocol = typeof ACTION_TELEMETRY_PROTOCOL_V1 | typeof ACTION_TELEMETRY_PROTOCOL;
 
 export const ACTION_TELEMETRY_DIRECTORY = 'issues/run/orchestrator-telemetry';
 export const ACTION_TELEMETRY_FILE_NAME = 'actions.jsonl';
@@ -31,7 +34,7 @@ export interface ActionAnomaly {
 }
 
 export interface ActionTelemetryRecord {
-  protocol: typeof ACTION_TELEMETRY_PROTOCOL;
+  protocol: ActionTelemetryProtocol;
   targetKey: string;
   actionId: string;
   semanticKey: string;
@@ -52,17 +55,36 @@ export interface ActionTelemetryRecord {
   childSpawnCount?: number;
   childFailureCount?: number;
   compactionCount?: number;
-  contextTokens?: number;
+  contextTokenCount?: number;
   outputTokens?: number;
   diffFingerprint?: string;
-  // The capability class this action resolved to, and the concrete model it was routed to. Under the
-  // default `shadow` tier the class is recorded and `resolvedModel` stays absent: that pair is what
+  // The staffing role this action resolved to, and the concrete model it was routed to. Under the
+  // default `shadow` tier the role is recorded and `resolvedModel` stays absent: that pair is what
   // makes a tier flip measurable against its own shadow baseline.
+  //
+  // The two key names predate the role vocabulary and deliberately keep the old spelling: this
+  // protocol parses under exact-key validation, so renaming a key would make every already-written
+  // row unparseable. The values carry role names from W7a on, and rows written before it carry the
+  // old class names — both parse, because these are open strings rather than a closed enum.
   modelClass?: string;
   modelClassSource?: string;
   resolvedModel?: string;
+  boundModel?: string;
+  effort?: string;
+  dispatchContextTokens?: number;
+  // The binary verdict a `*-classify` action settled, and how it was settled — `model` for a
+  // dispatched turn, `derived` for one the alignment artifact answered mechanically. Recorded so the
+  // round's value stays measurable: without the verdict beside the spend, "does round 2 earn its
+  // dispatch?" can only be answered by re-reading every issue's artifacts. Open strings, like
+  // `modelClass` beside them, so a later vocabulary does not make written rows unparseable.
+  classifyVerdict?: string;
+  classifySource?: string;
   anomalies?: readonly ActionAnomaly[];
 }
+
+// The `runtime` a record carries when no pane ran it. Not a `RuntimeKind`: the field is an open
+// string precisely so a non-pane writer can name itself instead of borrowing a pane's identity.
+export const DERIVED_RECORD_RUNTIME = 'lifecycle';
 
 export const ACTION_TELEMETRY_OPTIONAL_COUNTS = [
   'modelCalls',
@@ -70,7 +92,7 @@ export const ACTION_TELEMETRY_OPTIONAL_COUNTS = [
   'childSpawnCount',
   'childFailureCount',
   'compactionCount',
-  'contextTokens',
+  'contextTokenCount',
   'outputTokens'
 ] as const;
 
@@ -150,9 +172,9 @@ export function detectUnexplainedContextGrowth(records: readonly ActionTelemetry
       if (previous?.outcomeReason !== 'phase-progress') return false;
       if (record.clearCount !== 0) return false;
       return (
-        previous.contextTokens !== undefined &&
-        record.contextTokens !== undefined &&
-        record.contextTokens > previous.contextTokens
+        previous.contextTokenCount !== undefined &&
+        record.contextTokenCount !== undefined &&
+        record.contextTokenCount > previous.contextTokenCount
       );
     });
     return growth.length === 0

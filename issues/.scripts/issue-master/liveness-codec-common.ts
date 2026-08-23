@@ -66,7 +66,11 @@ export function parseAuthorizedActionSummary(value: JsonValue, field: string): A
   return {
     targetKey: asString(required(record, 'targetKey', field), `${field}.targetKey`),
     targetPath: asString(required(record, 'targetPath', field), `${field}.targetPath`),
-    phase: assertOneOf(asString(required(record, 'phase', field), `${field}.phase`), ISSUE_PHASES, `${field}.phase`),
+    phase: assertOneOf(
+      asString(required(record, 'phase', field), `${field}.phase`),
+      [...ISSUE_PHASES, 'bootstrap'] as const,
+      `${field}.phase`
+    ),
     actionId: asString(required(record, 'actionId', field), `${field}.actionId`),
     slot: assertOneOf(asString(required(record, 'slot', field), `${field}.slot`), ['a', 'b'] as const, `${field}.slot`),
     semanticKey: asString(required(record, 'semanticKey', field), `${field}.semanticKey`),

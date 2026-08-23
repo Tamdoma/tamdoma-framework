@@ -1,12 +1,13 @@
 #!/usr/bin/env bun
 
-import { spawn, spawnSync } from 'child_process';
+import { runSpawn, runSpawnSync } from '../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import type {
   ReleaseLaunch,
   ReleaseSpawnRequest,
+  SessionLockEvidence,
   SessionLockEvidenceInputs,
   WatchControls
 } from './adoption-lock-policy';
@@ -41,12 +42,21 @@ import {
   WATCH_RELOAD_EXIT_CODE
 } from './driver-model';
 import { normalizeFilesystemPath } from './pair-discovery';
-import type { WatchWorkerOptions } from './reconciliation-contract';
+import type { WatchHostOutcome, WatchWorkerOptions } from './reconciliation-contract';
+import { SessionLockRefusalError } from './session-lock';
 import type { TranscriptSource } from './transcript-policy';
 import { runWatchHost } from './watch-supervisor';
 
 export async function runWatchWorker(options: WatchWorkerOptions, effects: HostEffects): Promise<number> {
-  const outcome = await runWatchHost(options, effects);
+  let outcome: WatchHostOutcome;
+  try {
+    outcome = await runWatchHost(options, effects);
+  } catch (error) {
+    // A refused duplicate launch is success evidence against a live owner, not a failure.
+    if (!(error instanceof SessionLockRefusalError)) throw error;
+    effects.warn(error.message);
+    return 0;
+  }
   return outcome === 'reload'
     ? WATCH_RELOAD_EXIT_CODE
     : outcome === 'reload-diagnostics-unavailable'
@@ -65,7 +75,7 @@ export function executeCommand(request: CommandRequest): Promise<CommandResult> 
         reject(new CommandAbortedError(request, '', ''));
         return;
       }
-      const child = spawn(request.command, [...request.args], {
+      const child = runSpawn(request.command, [...request.args], {
         cwd: request.cwd,
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true
@@ -149,7 +159,7 @@ export interface ReleaseSpawnOptions {
 export type ReleaseSpawner = (command: string, args: readonly string[], options: ReleaseSpawnOptions) => ReleaseChild;
 
 function spawnReleaseChild(command: string, args: readonly string[], options: ReleaseSpawnOptions): ReleaseChild {
-  return spawn(command, [...args], {
+  return runSpawn(command, [...args], {
     cwd: options.cwd,
     detached: options.detached,
     windowsHide: options.windowsHide,
@@ -338,7 +348,7 @@ export function subscribeControls(controls: WatchControls): () => void {
 
 function queryProcessStartedAtSync(pid: number): string | undefined {
   const request = processStartedAtCommand(pid);
-  const result = spawnSync(request.command, [...request.args], {
+  const result = runSpawnSync(request.command, [...request.args], {
     cwd: request.cwd,
     timeout: request.timeoutMs,
     encoding: 'utf8',
@@ -380,18 +390,24 @@ function readLockOwnerFileSync(ownerPath: string): string | null {
   }
 }
 
+// Pruning needs affirmative owner evidence: 'prune' carries the live owner's exemption (or none
+// when no live owner exists for this root), while 'defer' means the lock read proved nothing and
+// this pass must leave the directory alone.
+export type DiagnosticsRetentionPosture =
+  { kind: 'prune'; exemption: DiagnosticsRunExemption | null } | { kind: 'defer' };
+
 // Resolved once per initialization and passed into the prune loop: the liveness probe spawns a
 // subprocess, so it must never run per deletion candidate.
-export function resolveDiagnosticsRunExemption(
+export function resolveDiagnosticsRetentionPosture(
   execRoot: string,
   workspaceId: string,
   probe: Pick<SessionLockEvidenceInputs, 'temporaryDirectory' | 'processStartedAt'> = {
     temporaryDirectory: os.tmpdir(),
     processStartedAt: queryProcessStartedAtSync
   }
-): DiagnosticsRunExemption | null {
+): DiagnosticsRetentionPosture {
   const socketPath = process.env.HERDR_SOCKET_PATH;
-  if (socketPath === undefined || socketPath.length === 0) return null;
+  if (socketPath === undefined || socketPath.length === 0) return { kind: 'prune', exemption: null };
   const evidence = resolveSessionLockEvidence({
     socketPath,
     temporaryDirectory: probe.temporaryDirectory,
@@ -399,7 +415,18 @@ export function resolveDiagnosticsRunExemption(
     readOwner: readLockOwnerFileSync,
     processStartedAt: probe.processStartedAt
   });
-  if (evidence.kind !== 'live' && evidence.kind !== 'stale') return null;
+  // An absent or unparseable owner record is not proof the driver is dead: lock reclaim removes
+  // the owner file before atomically rewriting it, so an initializer reading inside that window
+  // must defer pruning rather than archive the live driver chain's journal out from under it.
+  if (evidence.kind === 'absent' || evidence.kind === 'unreadable') return { kind: 'defer' };
+  if (evidence.kind !== 'live' && evidence.kind !== 'stale') return { kind: 'prune', exemption: null };
+  return { kind: 'prune', exemption: ownerRetentionExemption(evidence, execRoot) };
+}
+
+function ownerRetentionExemption(
+  evidence: Extract<SessionLockEvidence, { kind: 'live' | 'stale' }>,
+  execRoot: string
+): DiagnosticsRunExemption | null {
   if (evidence.owner.execRoot !== normalizeFilesystemPath(execRoot)) return null;
   // Stale evidence usually means the liveness probe transiently failed, not that the driver is
   // dead; pruning its declared run then destroys live coverage. Exempt by run id, but never by
@@ -411,21 +438,15 @@ export function resolveDiagnosticsRunExemption(
     : null;
 }
 
-export function initializeDiagnosticsRunWithFilesystem(
-  execRoot: string,
-  workspaceId: string,
-  filesystem: DiagnosticsRunFilesystem,
-  liveOwner: DiagnosticsRunExemption | null = null
-): DiagnosticsRun {
-  const directory = diagnosticsRunDirectory(execRoot, workspaceId);
-  try {
-    filesystem.mkdirSync(directory, { recursive: true });
-  } catch (error) {
-    if (error instanceof Error) throw new DiagnosticsOperationError('create diagnostics directory', directory, error);
-    throw error;
-  }
-  const runId = diagnosticsRunIdFromNow(new Date(), process.pid);
-  const filePath = path.join(directory, diagnosticsRunFileName(runId));
+// Aged-out runs move to archive/ instead of being deleted: a dead run's journal and stderr log
+// are the only evidence of why its host died, and host-rotation churn must not destroy them.
+function archiveAgedOutDiagnosticsRuns(request: {
+  directory: string;
+  activeFilePath: string;
+  exemption: DiagnosticsRunExemption | null;
+  filesystem: DiagnosticsRunFilesystem;
+}): void {
+  const { directory, filesystem } = request;
   let entries: readonly DiagnosticsDirectoryEntry[];
   try {
     entries = filesystem.readdirSync(directory, { withFileTypes: true });
@@ -436,22 +457,53 @@ export function initializeDiagnosticsRunWithFilesystem(
   const completedFiles = entries
     .filter(
       (entry) =>
-        entry.isFile() && DIAGNOSTICS_RUN_FILE_PATTERN.test(entry.name) && path.join(directory, entry.name) !== filePath
+        entry.isFile() &&
+        DIAGNOSTICS_RUN_FILE_PATTERN.test(entry.name) &&
+        path.join(directory, entry.name) !== request.activeFilePath
     )
     // A long-running watch host outlives the short-lived processes that churn this directory, so its
     // own run file must not age out of the newest-N window its workers keep refilling.
-    .filter((entry) => !exemptFromDiagnosticsPruning(path.join(directory, entry.name), liveOwner))
+    .filter((entry) => !exemptFromDiagnosticsPruning(path.join(directory, entry.name), request.exemption))
     .map((entry) => entry.name)
     .sort((left, right) => (left < right ? 1 : left > right ? -1 : 0));
-  completedFiles.slice(DIAGNOSTICS_RUN_FILE_LIMIT).forEach((entry) => {
+  const fileNames = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name));
+  const archiveDirectory = path.join(directory, 'archive');
+  const archivedFiles = completedFiles.slice(DIAGNOSTICS_RUN_FILE_LIMIT).flatMap((entry) => {
+    const stderrName = entry.replace(/\.jsonl$/, '.stderr.log');
+    return fileNames.has(stderrName) ? [entry, stderrName] : [entry];
+  });
+  archivedFiles.forEach((entry) => {
     const entryPath = path.join(directory, entry);
     try {
-      filesystem.rmSync(entryPath);
+      filesystem.mkdirSync(archiveDirectory, { recursive: true });
+      filesystem.renameSync(entryPath, path.join(archiveDirectory, entry));
     } catch (error) {
-      if (error instanceof Error) throw new DiagnosticsOperationError('prune diagnostics file', entryPath, error);
+      // Concurrent initializers race to archive the same aged-out tail; the loser's source is
+      // already in archive/, so a vanished source is completion, not failure.
+      if (error instanceof Error && errnoCode(error) === 'ENOENT') return;
+      if (error instanceof Error) throw new DiagnosticsOperationError('archive diagnostics file', entryPath, error);
       throw error;
     }
   });
+}
+
+export function initializeDiagnosticsRunWithFilesystem(
+  execRoot: string,
+  workspaceId: string,
+  filesystem: DiagnosticsRunFilesystem,
+  retention: DiagnosticsRetentionPosture = { kind: 'prune', exemption: null }
+): DiagnosticsRun {
+  const directory = diagnosticsRunDirectory(execRoot, workspaceId);
+  try {
+    filesystem.mkdirSync(directory, { recursive: true });
+  } catch (error) {
+    if (error instanceof Error) throw new DiagnosticsOperationError('create diagnostics directory', directory, error);
+    throw error;
+  }
+  const runId = diagnosticsRunIdFromNow(new Date(), process.pid);
+  const filePath = path.join(directory, diagnosticsRunFileName(runId));
+  if (retention.kind === 'prune')
+    archiveAgedOutDiagnosticsRuns({ directory, activeFilePath: filePath, exemption: retention.exemption, filesystem });
   try {
     filesystem.closeSync(filesystem.openSync(filePath, 'a'));
   } catch (error) {
@@ -466,6 +518,6 @@ export function initializeDiagnosticsRun(execRoot: string, workspaceId: string):
     execRoot,
     workspaceId,
     fs,
-    resolveDiagnosticsRunExemption(execRoot, workspaceId)
+    resolveDiagnosticsRetentionPosture(execRoot, workspaceId)
   );
 }

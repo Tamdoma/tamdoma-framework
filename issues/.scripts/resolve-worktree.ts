@@ -2,11 +2,11 @@
 // Validate the named managed worktree exists.
 // Output (on success): JSON with { name, path, branch }
 // Exit codes: 0=success, 1=error
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from './child-process';
 import { listManagedWorktrees, readConfig, resolveManagedWorktree } from './lifecycle.ts';
 
 const name = process.argv[2];
-const execRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+const execRoot = runExecFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const config = readConfig(execRoot);
 
 if (!name) {

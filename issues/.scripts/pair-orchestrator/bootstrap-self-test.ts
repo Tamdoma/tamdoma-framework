@@ -32,7 +32,6 @@ import {
 } from './pair-binding-self-test';
 import { parsePairFile } from './pair-file-codec';
 import type { BoundPairRecord, PairFile } from './postcondition-policy';
-import { validateTemplates } from './prompt-templates';
 import { createOperationalState } from './reconciliation-scheduler';
 import { baseArtifactSources, statusFixture, templateConfig } from './self-test-fixtures';
 import { assert, assertRefusalAsync, dispatchFixtureAttempt, reconcileRepositoryFixtureOnce } from './test-harness';
@@ -229,6 +228,7 @@ export function executeTwoTargetIsolationCommand(
   fixture: TwoTargetIsolationFixture,
   healthySends: number
 ): Promise<CommandResult> {
+  if (request.args[1] === 'report-metadata') return Promise.resolve({ exitStatus: 0, stdout: '', stderr: '' });
   return Promise.resolve().then(() => {
     if (request.args.includes('pair-targets'))
       return { exitStatus: 0, stdout: JSON.stringify([fixture.badTarget, fixture.healthyTarget]), stderr: '' };
@@ -306,7 +306,6 @@ export async function runTwoTargetIsolationFixture(fixture: TwoTargetIsolationFi
   let healthySends = 0;
   const result = await reconcileRepositoryFixtureOnce({
     config: templateConfig(),
-    validation: validateTemplates(templateConfig()),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector: {
       // The healthy target's slot-b clear (before implementation-execute) observes adoption through

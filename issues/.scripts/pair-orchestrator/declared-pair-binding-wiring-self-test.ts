@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
 import { RUN_STATUS_PROTOCOL } from '../lifecycle';
+import type { TargetRef } from './lifecycle-boundary-model';
 import type {
   AgentStatus,
   CommandRequest,
@@ -28,7 +29,6 @@ import type { CommandResult } from './diagnostics-rendering';
 import { boundLayoutFixture, declaredTargetFixture } from './pair-binding-self-test';
 import { discoverPairs, parseSnapshotEnvelope } from './pair-discovery';
 import { pairRecordLocation } from './postcondition-policy';
-import { validateTemplates } from './prompt-templates';
 import { runIteration } from './reconciliation-contract';
 import { createOperationalState } from './reconciliation-scheduler';
 import { cloneFixture, fixtureSnapshotRecord } from './self-test-fixtures';
@@ -164,7 +164,6 @@ async function runDeclaredTargetsHandoffSelfTest(): Promise<void> {
   const outcome = await runDeclaredPairTargets({
     targets: [declaredTargetFixture('sample')],
     config: harness.config,
-    validation: validateTemplates(harness.config),
     options: WATCH_OPTIONS,
     connector: createTestConnector({
       listPanes: (): Promise<readonly PaneListEntry[]> => Promise.resolve(panes),
@@ -242,6 +241,12 @@ function wiringEffects(store: ReturnType<typeof seededPairStore>, harnessExecute
           stdout: JSON.stringify([declaredTargetFixture('sample')]),
           stderr: ''
         });
+      if (request.args.includes('resolve-bootstrap'))
+        return Promise.resolve({
+          exitStatus: 0,
+          stdout: JSON.stringify({ kind: 'lifecycle', ref: JSON.parse(targetJson) as TargetRef }),
+          stderr: ''
+        });
       if (request.args.includes('resolve') || request.args.includes('phase'))
         return Promise.resolve({ exitStatus: 0, stdout: targetJson, stderr: '' });
       if (request.args.includes('status-read'))
@@ -265,7 +270,6 @@ export async function runDeclaredPairBindingWiringSelfTests(): Promise<void> {
   const bindOperational = createOperationalState();
   const bindResult = await runIteration({
     config: harness.config,
-    validation: validateTemplates(harness.config),
     options: WATCH_OPTIONS,
     connector: wiringConnector([]),
     effects,
@@ -299,7 +303,6 @@ async function runDeclaredAdoptionFollowUpSelfTest(
   const operational = createOperationalState();
   await runIteration({
     config: harness.config,
-    validation: validateTemplates(harness.config),
     options: WATCH_OPTIONS,
     connector: wiringConnector(holds),
     effects,

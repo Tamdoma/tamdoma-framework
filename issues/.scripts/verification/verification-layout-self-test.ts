@@ -52,18 +52,18 @@ function runRelocationSelfTests(controlRoot: string): void {
   const targetKey = 'issue:legacy';
   const seededLedger: VerificationLedger = {
     ...verificationLedger({ targetKey, revision: revision() }),
-    entries: seeded([{}]).entries
+    certificates: seeded([{}]).certificates
   };
   const legacyPath = path.join(verificationDirectory(controlRoot), `${verificationTargetSegment(targetKey)}.json`);
   fs.mkdirSync(path.dirname(legacyPath), { recursive: true });
   fs.writeFileSync(legacyPath, renderVerificationLedger(seededLedger), 'utf8');
 
   assert(
-    readVerificationLedger({ controlRoot, targetKey })?.entries.length === 1,
+    readVerificationLedger({ controlRoot, targetKey })?.certificates.length === 1,
     'expected a pre-move flat ledger to stay readable'
   );
   const write = reviseStoredVerificationLedger({ controlRoot, targetKey, revision: revision() });
-  assert(write.ledger.entries.length === 1, 'expected the relocation to carry the recorded entries');
+  assert(write.ledger.certificates.length === 1, 'expected the relocation to carry the recorded certificates');
   assert(!fs.existsSync(legacyPath), 'expected the first write to remove the pre-move flat ledger');
   assert(
     fs.existsSync(verificationLedgerPath(controlRoot, targetKey)),

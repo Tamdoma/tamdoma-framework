@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { renameAtomicSync } from '../atomic-rename';
 import {
   encodeSessionRegistrySegment,
   parseSessionDeclaration,
@@ -40,7 +41,7 @@ function defaultFileSystem(): RegistryFileSystem {
     now: (): number => Date.now(),
     readDirectory: (directory: string): readonly string[] => fs.readdirSync(directory),
     readText: (filePath: string): string => fs.readFileSync(filePath, 'utf8'),
-    rename: (from: string, to: string): void => fs.renameSync(from, to),
+    rename: (from: string, to: string): void => renameAtomicSync(from, to),
     removeDirectory: (directory: string): void => {
       fs.rmdirSync(directory);
     },
@@ -208,6 +209,23 @@ export function classifySessionDeclarations(
   return candidates.length === 1 && selected !== undefined
     ? { kind: 'selected', declaration: selected }
     : { kind: 'ambiguous-claimant', candidates };
+}
+
+// A dead recorded claimant process does not disprove the session: the pid was only a proxy
+// for "this session occupies this pane", and Herdr's own agent recognition at the pane is a
+// stronger live witness. Without this fallback, a host-process restart leaves the lane
+// permanently claimant-mismatched — no wakes, no context bridge, no rotation dispatch —
+// until a fresh SessionStart happens to rewrite the declaration.
+export function classifyWithRecognitionFallback(
+  declarations: readonly SessionDeclaration[],
+  claimantMatches: (declaration: SessionDeclaration) => boolean,
+  recognizedSessionId: string | null
+): SessionRegistryVerdict {
+  const byProcess = classifySessionDeclarations(declarations, claimantMatches);
+  if (byProcess.kind !== 'claimant-mismatch' || recognizedSessionId === null) return byProcess;
+  const recognized = declarations.filter((declaration) => declaration.sessionId === recognizedSessionId);
+  const latest = latestClaim(recognized);
+  return latest === null ? byProcess : { kind: 'selected', declaration: latest };
 }
 
 export function claimantMatchesProcess(declaration: SessionDeclaration, process: ClaimantProcess | undefined): boolean {

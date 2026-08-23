@@ -1,31 +1,21 @@
 #!/usr/bin/env bun
 
-import * as path from 'path';
 import {
+  agentLocationIdentity,
   artifactTargetKey,
-  artifactIdentity,
   readAllArtifactRegistries,
+  readArtifactRegistry,
   readConfig,
-  resolveControlRoot,
-  retireArtifact,
   type ArtifactRecord,
   type ArtifactRegistryDocument,
   type IssuesConfig
 } from './lifecycle';
 import type { parseWorktrees } from './create-worktree';
-import {
-  classifyReapCandidate,
-  planReapActions,
-  protectedShellWorktrees,
-  provenAbsentHerdrCandidates,
-  recordedHerdrCandidates,
-  type TargetedReapCandidate
-} from './reap/reap-classifier';
+import { classifyReapCandidate, protectedShellWorktrees } from './reap/reap-classifier';
 import {
   defaultReapGitEffects,
   HerdrReadError,
   readHerdrSnapshot,
-  requireCommand,
   runShellAdapter,
   type ShellAdapterOptions
 } from './reap/reap-effects';
@@ -36,6 +26,7 @@ import {
   mergedSeriesLeaves,
   recordedCandidateReason,
   targetArtifactEvidence,
+  unreadableCandidates,
   unrecordedHerdr,
   unreadableHerdr,
   worktreeIdentities,
@@ -43,43 +34,56 @@ import {
 } from './reap/reap-evidence';
 import type {
   ReapCandidate,
-  ReapExecutionEffects,
-  ReapExecutionRequest,
   ReapReport,
   ReapRunRequest,
   ReapRuntimeEffects,
-  RunStore,
-  ShellReport
+  ShellReport,
+  TargetReapEffects,
+  TargetReapRequest,
+  TargetReapResult
 } from './reap/reap-model';
+import type { TargetReapRetainedReason } from './reap-contract';
 import {
   buildReapReport,
   readInitialGitObservations,
   ReapObservationError,
-  renderReapReport,
   throwPostCloseObservationError,
   throwReapObservationError,
   type ReapObservationFailureRequest
 } from './reap/reap-report';
 import { orphanRunStoreResidue } from './reap/reap-run-stores';
 import { unrecordedWorktrees } from './reap/reap-unrecorded-worktrees';
-import { clearTaskRecoveryPackets } from './task-recovery';
-import { clearChildRegistryRecords, clearImplementationFootprint } from './pair-orchestrator';
-import { clearGroundingManifests } from './lifecycle';
-import { clearVerificationLedger } from './verification';
-
+import { isDrillTargetIfPresent } from './lifecycle';
+import { clearReapedDrillTargets, isDrillReviewComplete } from './reap/reap-drill';
+import { reapExecutionEffects } from './reap/reap-execution';
+import { parseReapCliOptions } from './reap/reap-cli-options';
+import { executeCandidates, ReapCleanupError } from './reap/reap-executor';
+export { executeCandidates, ReapCleanupError, parseReapCliOptions };
+export { reapExecutionEffects } from './reap/reap-execution';
+export { TARGET_REAP_RETAINED_REASONS } from './reap-contract';
 export {
   ReapObservationError,
   throwPostCloseObservationError,
   throwReapObservationError,
   type ReapObservationFailureRequest
 };
-export { targetArtifactEvidence } from './reap/reap-evidence';
-export { unrecordedHerdr } from './reap/reap-evidence';
-export { containedTerminalProofs, mergedSeriesLeaves, ReapGitProofError } from './reap/reap-evidence';
+export {
+  targetArtifactEvidence,
+  unrecordedHerdr,
+  containedTerminalProofs,
+  mergedSeriesLeaves,
+  ReapGitProofError
+} from './reap/reap-evidence';
 export type { ReapGitEffects } from './reap/reap-effects';
 export type { HerdrIdentitySnapshot, TargetArtifactEvidenceRequest } from './reap/reap-evidence';
 export type { ReapExecutionEffects, ReapExecutionRequest, ReapRunRequest, ReapRuntimeEffects } from './reap/reap-model';
-
+export type {
+  TargetReapCallerIdentity,
+  TargetReapEffects,
+  TargetReapRequest,
+  TargetReapResult
+} from './reap/reap-model';
+export type { TargetReapRetainedReason } from './reap-contract';
 export interface RecordedCandidateRequest {
   controlRoot: string;
   workspaceId: string;
@@ -95,7 +99,6 @@ export interface RecordedCandidateRequest {
 interface ReapClassificationCycle extends RecordedCandidateRequest {
   entries: ReturnType<typeof parseWorktrees>;
 }
-
 interface TargetGitProof {
   present: boolean;
   terminal: boolean;
@@ -104,8 +107,10 @@ interface TargetGitProof {
 function targetGitProof(
   request: RecordedCandidateRequest,
   document: ArtifactRegistryDocument,
-  worktree: Extract<ArtifactRecord, { kind: 'worktree' }> | undefined
+  worktree: Extract<ArtifactRecord, { kind: 'worktree' }> | undefined,
+  drill: boolean
 ): TargetGitProof {
+  if (drill) return { present: true, terminal: isDrillReviewComplete(request.controlRoot, document.target) };
   if (worktree !== undefined) return { present: true, terminal: request.mergedBranches.has(worktree.branch) };
   return {
     present: document.terminalProof !== undefined,
@@ -133,16 +138,14 @@ function targetTerminal(request: {
   mergedSeriesLeaf: boolean;
   working: boolean;
   terminalGitProof: boolean;
+  drill: boolean;
+  drillComplete: boolean;
 }): boolean {
   return (
-    (request.targetEvidence.state === 'absent' || request.mergedSeriesLeaf) &&
+    (request.drill ? request.drillComplete : request.targetEvidence.state === 'absent' || request.mergedSeriesLeaf) &&
     !request.working &&
     request.terminalGitProof
   );
-}
-
-function candidateProofReadable(proofReadable: boolean, artifact: ArtifactRecord, herdrReadable: boolean): boolean {
-  return proofReadable && (artifact.kind === 'worktree' || herdrReadable);
 }
 
 export function recordedCandidates(request: RecordedCandidateRequest): ReapCandidate[] {
@@ -170,7 +173,8 @@ export function recordedCandidates(request: RecordedCandidateRequest): ReapCandi
       target: document.target
     });
     const mergedSeriesLeaf = request.mergedSeriesLeaves.has(artifactTargetKey(document.target));
-    const gitProof = targetGitProof(request, document, worktree);
+    const drill = isDrillTargetIfPresent(request.controlRoot, document.target, request.config);
+    const gitProof = targetGitProof(request, document, worktree, drill);
     const proofReadable = targetProofReadable({
       proofPresent: gitProof.present,
       targetEvidence,
@@ -183,11 +187,13 @@ export function recordedCandidates(request: RecordedCandidateRequest): ReapCandi
       targetEvidence,
       mergedSeriesLeaf,
       working,
-      terminalGitProof: gitProof.terminal
+      terminalGitProof: gitProof.terminal,
+      drill,
+      drillComplete: drill && isDrillReviewComplete(request.controlRoot, document.target)
     });
     return document.artifacts.map((artifact): ReapCandidate => {
       const live = artifactLive(artifact, request.worktrees, request.herdr);
-      const readable = candidateProofReadable(proofReadable, artifact, request.herdr.readable);
+      const readable = proofReadable && (artifact.kind === 'worktree' || request.herdr.readable);
       return {
         classification: classifyReapCandidate({ recorded: true, readable, live, terminal }),
         target: document.target,
@@ -213,76 +219,6 @@ function classifyRun(request: ReapClassificationCycle): ReapCandidate[] {
     ...orphanRunStoreResidue(request),
     ...(request.herdr.readable ? unrecordedHerdr(request.controlRoot, request.documents, request.herdr) : [])
   ];
-}
-
-interface CloseActionRequest {
-  action: TargetedReapCandidate;
-  candidates: ReapCandidate[];
-  worktrees: Set<string>;
-  fresh?: HerdrIdentitySnapshot;
-  effects: ReapExecutionEffects;
-  retire(candidate: TargetedReapCandidate): void;
-}
-
-function executeCloseAction(request: CloseActionRequest): HerdrIdentitySnapshot {
-  if (request.fresh !== undefined && !artifactLive(request.action.artifact, request.worktrees, request.fresh)) {
-    request.retire(request.action);
-    return request.fresh;
-  }
-  request.effects.closeTab(request.action);
-  const observed = request.effects.readHerdr();
-  for (const candidate of provenAbsentHerdrCandidates(request.candidates, (artifact) =>
-    artifactLive(artifact, request.worktrees, observed)
-  ))
-    request.retire(candidate);
-  return observed;
-}
-
-export function executeCandidates(request: ReapExecutionRequest): void {
-  const actions = planReapActions(request.candidates, request.execute);
-  const closeActions = actions.flatMap((action) => (action.operation === 'close-tab' ? [action] : []));
-  const retireActions = actions.flatMap((action) => (action.operation === 'retire-absent' ? [action] : []));
-  const retired = new Set<string>();
-  let fresh: HerdrIdentitySnapshot | undefined;
-  const retire = (candidate: TargetedReapCandidate): void => {
-    const key = `${artifactTargetKey(candidate.target)}\0${artifactIdentity(candidate.artifact)}`;
-    if (retired.has(key)) return;
-    request.effects.retire(candidate);
-    retired.add(key);
-  };
-  if (!request.execute) {
-    for (const action of retireActions) retire(action.candidate);
-    return;
-  }
-  for (const action of closeActions) {
-    fresh = executeCloseAction({
-      action: action.candidate,
-      candidates: request.candidates,
-      worktrees: request.worktrees,
-      ...(fresh === undefined ? {} : { fresh }),
-      effects: request.effects,
-      retire
-    });
-  }
-  for (const action of retireActions) retire(action.candidate);
-  for (const action of actions.flatMap((item) => (item.operation === 'clear-run-store' ? [item] : [])))
-    request.effects.clearRunStore(action.candidate);
-  for (const action of actions.flatMap((item) => (item.operation === 'remove-worktree' ? [item] : []))) {
-    const herdrCandidates = recordedHerdrCandidates(request.candidates, action.candidate);
-    const allHerdrAbsent =
-      fresh === undefined
-        ? herdrCandidates.every((candidate) => candidate.classification === 'RETIRED-RECONCILED')
-        : herdrCandidates.every(
-            (candidate) =>
-              candidate.artifact.kind !== 'agent-location' &&
-              candidate.artifact.kind !== 'pair-evidence' &&
-              candidate.artifact.kind !== 'run-store' &&
-              !artifactLive(candidate.artifact, request.worktrees, fresh)
-          );
-    if (!allHerdrAbsent) continue;
-    request.effects.removeWorktree(action.candidate);
-    retire(action.candidate);
-  }
 }
 
 interface ReapRuntimeContext extends Omit<ReapClassificationCycle, 'herdr'> {
@@ -323,13 +259,19 @@ function observeHerdr(context: ReapRuntimeContext): HerdrIdentitySnapshot {
   }
 }
 
-function executeReapCandidates(context: ReapRuntimeContext, candidates: ReapCandidate[]): void {
+function executeReapCandidates(
+  context: ReapRuntimeContext,
+  candidates: ReapCandidate[],
+  beforeRetire?: () => void
+): void {
   try {
     executeCandidates({
+      controlRoot: context.controlRoot,
       candidates,
       worktrees: context.worktrees,
       execute: context.execute,
-      effects: context.runtime.execution
+      effects: context.runtime.execution,
+      ...(beforeRetire === undefined ? {} : { beforeRetire })
     });
   } catch (error) {
     if (!(error instanceof Error)) throw error;
@@ -355,40 +297,123 @@ function readShellReport(context: ReapRuntimeContext, candidates: ReapCandidate[
   }
 }
 
-// Exhaustive over `RUN_STORES`, so registering a store without wiring its clear fails compilation
-// rather than silently sweeping it through another store's clear.
-const RUN_STORE_CLEARS: Readonly<Record<RunStore, (request: { controlRoot: string; targetKey: string }) => unknown>> = {
-  'recovery-packets': clearTaskRecoveryPackets,
-  'child-registry': clearChildRegistryRecords,
-  'grounding-manifest': clearGroundingManifests,
-  'implementation-footprint': clearImplementationFootprint,
-  verification: clearVerificationLedger
-};
-
-export function reapExecutionEffects(
-  controlRoot: string,
-  readHerdr: () => HerdrIdentitySnapshot
-): ReapExecutionEffects {
-  return {
-    removeWorktree: (candidate) => {
-      if (candidate.artifact.kind !== 'worktree') throw new Error('Expected worktree reap candidate');
-      requireCommand('git', ['-C', controlRoot, 'worktree', 'remove', candidate.artifact.path], controlRoot);
-    },
-    closeTab: (candidate) => {
-      if (candidate.artifact.kind !== 'tab') throw new Error('Expected tab reap candidate');
-      requireCommand('herdr', ['tab', 'close', candidate.artifact.tabId], controlRoot);
-    },
-    readHerdr,
-    retire: (candidate) =>
-      retireArtifact({ execRoot: controlRoot, target: candidate.target, artifact: candidate.artifact }),
-    clearRunStore: (candidate) =>
-      RUN_STORE_CLEARS[candidate.artifact.store]({ controlRoot, targetKey: artifactTargetKey(candidate.target) })
-  };
-}
-
 function runtimeEffects(controlRoot: string, workspaceId: string): ReapRuntimeEffects {
   const readHerdr = (): HerdrIdentitySnapshot => indexHerdrSnapshot(readHerdrSnapshot(controlRoot), workspaceId);
   return { readHerdr, execution: reapExecutionEffects(controlRoot, readHerdr) };
+}
+
+export function targetReapEffects(controlRoot: string, workspaceId: string): TargetReapEffects {
+  return {
+    controlRoot,
+    readRegistry: (target) => readArtifactRegistry(controlRoot, target),
+    readWorktrees: () => defaultReapGitEffects.readWorktrees(controlRoot),
+    readMergedBranches: () => defaultReapGitEffects.readMergedBranches(controlRoot),
+    runtime: runtimeEffects(controlRoot, workspaceId)
+  };
+}
+
+function callerOverlapsTarget(
+  request: TargetReapRequest,
+  document: ArtifactRegistryDocument,
+  herdr: HerdrIdentitySnapshot
+): boolean {
+  const { caller } = request;
+  const callerLocation = agentLocationIdentity(caller.workspaceId, caller.tabId, caller.paneId);
+  return document.artifacts.some((artifact) => {
+    if (artifact.kind === 'worktree') return false;
+    if (artifact.workspaceId !== caller.workspaceId) return false;
+    if (artifact.kind === 'tab') return artifact.tabId === caller.tabId;
+    if (artifact.kind === 'pane') return artifact.paneId === caller.paneId;
+    return (
+      agentLocationIdentity(artifact.workspaceId, artifact.tabId, artifact.paneId) === callerLocation &&
+      herdr.agents.has(callerLocation)
+    );
+  });
+}
+
+function retainedCandidateReason(candidates: ReapCandidate[]): TargetReapRetainedReason {
+  if (candidates.some((candidate) => candidate.reason.startsWith('working-agent evidence is unreadable')))
+    return 'unreadable-herdr-evidence';
+  if (candidates.some((candidate) => candidate.reason.startsWith('terminal target proof is unreadable')))
+    return 'unreadable-target-evidence';
+  if (candidates.some((candidate) => candidate.reason.startsWith('unknown agent status is inconclusive')))
+    return 'working-or-inconclusive-agent';
+  return 'existing-issue-artifact';
+}
+
+interface TargetReapPreparation {
+  document: ArtifactRegistryDocument;
+  herdr: HerdrIdentitySnapshot;
+  config: IssuesConfig;
+  drill: boolean;
+  entries: ReturnType<typeof parseWorktrees>;
+  terminalProofs: Set<string>;
+}
+
+type TargetReapPreparationResult = TargetReapPreparation | TargetReapResult;
+
+function prepareTargetReap(request: TargetReapRequest): TargetReapPreparationResult {
+  const { effects, target } = request;
+  const document = effects.readRegistry(target);
+  if (document === undefined) return { outcome: 'retained', target, reason: 'no-registry-record' };
+  if (
+    document.artifacts.some(
+      (artifact) => artifact.kind !== 'worktree' && artifact.workspaceId !== request.caller.workspaceId
+    )
+  )
+    return { outcome: 'retained', target, reason: 'foreign-workspace' };
+  const herdr = effects.runtime.readHerdr();
+  if (callerOverlapsTarget(request, document, herdr))
+    return { outcome: 'retained', target, reason: 'caller-self-reference' };
+  const config = readConfig(effects.controlRoot);
+  const drill = isDrillTargetIfPresent(effects.controlRoot, target, config);
+  if (!drill && document.terminalProof === undefined)
+    return { outcome: 'retained', target, reason: 'absent-terminal-proof' };
+  if (drill && !isDrillReviewComplete(effects.controlRoot, target))
+    return { outcome: 'retained', target, reason: 'drill-review-incomplete' };
+  const entries = effects.readWorktrees();
+  const terminalProofs = drill
+    ? new Set([document.targetKey])
+    : containedTerminalProofs(effects.controlRoot, [document]);
+  return { document, herdr, config, drill, entries, terminalProofs };
+}
+
+export function runTargetReap(request: TargetReapRequest): TargetReapResult {
+  const preparation = prepareTargetReap(request);
+  if ('outcome' in preparation) return preparation;
+  const { effects, target } = request;
+  const { document, herdr, config, entries, terminalProofs } = preparation;
+  const candidates = recordedCandidates({
+    controlRoot: effects.controlRoot,
+    workspaceId: request.caller.workspaceId,
+    config,
+    documents: [document],
+    worktrees: worktreeIdentities(entries),
+    herdr,
+    mergedBranches: effects.readMergedBranches(),
+    mergedSeriesLeaves: new Set(),
+    containedTerminalProofs: terminalProofs
+  });
+  if (!terminalProofs.has(document.targetKey)) return { outcome: 'retained', target, reason: 'non-contained-receipt' };
+  const tabIds = new Set(
+    document.artifacts.flatMap((artifact) => (artifact.kind === 'worktree' ? [] : [artifact.tabId]))
+  );
+  if ([...tabIds].some((tabId) => herdr.workingTabIds.has(tabId) || herdr.inconclusiveTabIds.has(tabId)))
+    return { outcome: 'retained', target, reason: 'working-or-inconclusive-agent' };
+  const retainedCandidates = candidates.filter(
+    (candidate) => !['RECORDED-AND-PROVEN', 'RETIRED-RECONCILED'].includes(candidate.classification)
+  );
+  if (retainedCandidates.length !== 0)
+    return { outcome: 'retained', target, reason: retainedCandidateReason(retainedCandidates) };
+  executeCandidates({
+    controlRoot: effects.controlRoot,
+    candidates,
+    worktrees: worktreeIdentities(entries),
+    execute: true,
+    effects: effects.runtime.execution,
+    beforeRetire: () => clearReapedDrillTargets(effects.controlRoot, candidates, true, config)
+  });
+  return { outcome: 'closed', target };
 }
 
 export function runReapWithGitEffects(request: ReapRunRequest): ReapReport {
@@ -430,11 +455,19 @@ export function runReapWithGitEffects(request: ReapRunRequest): ReapReport {
     };
   } catch (error) {
     if (!(error instanceof Error)) throw error;
-    const candidates = recordedCandidates({ ...baseContext, herdr: unreadableHerdr() });
-    throwReapObservationError(failureRequest(baseContext, candidates, error));
+    throwReapObservationError(failureRequest(baseContext, unreadableCandidates(documents), error));
   }
-  const candidates = classifyRun({ ...context, herdr: observeHerdr(context) });
-  executeReapCandidates(context, candidates);
+  let candidates: ReapCandidate[];
+  try {
+    candidates = classifyRun({ ...context, herdr: observeHerdr(context) });
+  } catch (error) {
+    if (error instanceof ReapObservationError) throw error;
+    if (!(error instanceof Error)) throw error;
+    throwReapObservationError(failureRequest(context, unreadableCandidates(documents), error));
+  }
+  executeReapCandidates(context, candidates, () =>
+    clearReapedDrillTargets(controlRoot, candidates, execute, context.config)
+  );
   const shellReport = readShellReport(context, candidates);
   return buildReapReport({
     mode: context.mode,
@@ -456,61 +489,7 @@ export function runReap(controlRoot: string, workspaceId: string, execute: boole
   });
 }
 
-export function parseReapCliOptions(args: string[]): { execute: boolean; shellScript?: string } {
-  let execute = false;
-  let shellScript: string | undefined;
-  for (let index = 0; index < args.length; index++) {
-    const argument = args[index];
-    if (argument === '--execute' && !execute) {
-      execute = true;
-      continue;
-    }
-    if (argument === '--shell-script' && shellScript === undefined) {
-      const value = args[index + 1];
-      if (value !== undefined && !value.startsWith('--')) {
-        shellScript = value;
-        index++;
-        continue;
-      }
-    }
-    throw new Error('Usage: reap.ts [--execute] [--shell-script <path>]');
-  }
-  return { execute, ...(shellScript === undefined ? {} : { shellScript }) };
-}
-
-function requireWorkspaceId(env: NodeJS.ProcessEnv): string {
-  const workspaceId = (env.HERDR_WORKSPACE_ID ?? '').trim();
-  if (workspaceId.length === 0) throw new Error('reap requires HERDR_WORKSPACE_ID; launch it from inside a Herdr pane');
-  return workspaceId;
-}
-
-function runCli(): void {
-  const { execute, shellScript } = parseReapCliOptions(process.argv.slice(2));
-  const workspaceId = requireWorkspaceId(process.env);
-  const execRoot = requireCommand('git', ['rev-parse', '--show-toplevel'], process.cwd()).stdout.trim();
-  const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
-  const defaultShellScript = path.join(controlRoot, 'issues', '.scripts', 'reap', 'reap-stale-worktree-shells.ps1');
-  try {
-    process.stdout.write(
-      renderReapReport(runReap(controlRoot, workspaceId, execute, shellScript ?? defaultShellScript))
-    );
-  } catch (error) {
-    if (!(error instanceof ReapObservationError)) throw error;
-    process.stdout.write(renderReapReport(error.report));
-    throw error.observationError;
-  }
-}
-
 if (import.meta.main) {
-  if (process.argv[2] === '--self-test' && process.argv.length === 3) {
-    import('./reap/reap-self-test')
-      .then(({ runReapSelfTest }) => {
-        runReapSelfTest();
-        console.log('reap: self-test ok');
-      })
-      .catch((error: Error) => {
-        process.stderr.write(`${error.message}\n`);
-        process.exitCode = 1;
-      });
-  } else runCli();
+  const { runReapEntrypoint } = await import('./reap/reap-entrypoint');
+  runReapEntrypoint();
 }

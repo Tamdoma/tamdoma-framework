@@ -9,7 +9,9 @@ import type { WatchdogDeliverySelfTestContext } from './delivery-self-test';
 import type { WatchdogSelfTestContext } from './self-test-context';
 import {
   assertNonStalledClearReplacement,
+  assertRotationWakeStarvationCases,
   assertWorkspaceIsolationCase,
+  assertWakeStarvationPolicyBoundaries,
   failedReplacementState,
   stalledPrompt,
   twoWorkspaceObservation,
@@ -476,11 +478,11 @@ async function assertBlockedRotationDoesNotStarveOtherWorkspace(context: Watchdo
     'expected a rotation-blocked earlier workspace not to starve another eligible wake'
   );
 }
-
 export async function runWatchdogRotationSelfTests(
   context: WatchdogSelfTestContext,
   delivery: WatchdogDeliverySelfTestContext
 ): Promise<void> {
+  assertWakeStarvationPolicyBoundaries(context);
   await assertClearDeliveryOutcomes(context);
   await assertChangedBlockedClearOutcomes(context);
   await assertMalformedClearObservation(context);
@@ -494,4 +496,5 @@ export async function runWatchdogRotationSelfTests(
   await assertReplacementRecovery(context, delivery);
   await assertTwoWorkspaceIsolation(context);
   await assertBlockedRotationDoesNotStarveOtherWorkspace(context);
+  await assertRotationWakeStarvationCases(context);
 }

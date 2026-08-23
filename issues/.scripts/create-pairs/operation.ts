@@ -65,12 +65,12 @@ async function recordArtifact(
   ]);
 }
 
+// Both values or neither: a pane launched on the bound model at the runtime's default effort is
+// still a pane nobody staffed, so the effort travels with the model rather than being left to the
+// runtime.
 function nativeArgs(request: PairRequest, slot: Slot): readonly string[] {
-  const config = request.slots[slot];
-  return [
-    ...(config.model === undefined ? [] : ['--model', config.model]),
-    ...(config.runtime === 'claude' ? ['--effort', 'medium'] : [])
-  ];
+  const launch = request.slots[slot].launch;
+  return launch === undefined ? [] : [launch.modelFlag, launch.model, launch.effortFlag, launch.effort];
 }
 
 async function sleep(): Promise<void> {

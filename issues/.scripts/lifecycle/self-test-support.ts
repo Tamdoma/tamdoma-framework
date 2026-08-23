@@ -5,6 +5,7 @@ export {
   assertRunStatusRecordSuccessorError,
   assertThrows,
   assertThrowsContaining,
+  clonedFixtureRepo,
   createFixtureRepo,
   createFixtureRepoFactory,
   execGitText,

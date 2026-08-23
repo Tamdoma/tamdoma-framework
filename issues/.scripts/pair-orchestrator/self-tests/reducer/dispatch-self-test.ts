@@ -6,6 +6,8 @@ import { pendingAction } from '../../iteration-context';
 import { malformedBlockIdentity } from '../../lifecycle-boundary-codec';
 import type { DiscoveredPair } from '../../pair-discovery';
 import { assertOmittedRebuttalRoundsCapture } from '../../rebuttal-rounds-self-test';
+import type { BlockRoute } from '../../lifecycle-boundary-model';
+import type { ReducerDecision } from '../../reducer-model';
 import { ACTION_CLASSIFICATION, parseArtifactState, standardAction } from '../../reducer-model';
 import { reduceDispatch } from '../../reducer-policy';
 import {
@@ -17,10 +19,12 @@ import {
   statusFixtureV3
 } from '../../self-test-fixtures';
 import { assert } from '../../test-harness';
+import { assertCheckPostureDispatch } from './check-staffing-self-test';
 import { assertWarmChainMarks } from './warm-chain-self-test';
 import {
   assertClassificationRecordProgress,
   assertCombinedClassifySynthesisDispatch,
+  assertDerivedRoundTwoClassification,
   assertImplementationRebuttalGateDispatch
 } from './rebuttal-gate-self-test';
 export function runDispatchReducerSelfTests(pair: DiscoveredPair, covered: Set<RefusalClass>): void {
@@ -32,12 +36,13 @@ export function runDispatchReducerSelfTests(pair: DiscoveredPair, covered: Set<R
   assertActionClassification(complete);
   assertPositionDispatch(pending, complete, covered);
   assertPlanningRebuttalDispatch(pair);
+  assertDerivedRoundTwoClassification();
   assertImplementationRebuttalDispatch(pair);
   assertCheckDispatch(complete);
   assertRecoveryDispatch(complete);
   assertRecoveryRouteDispatch(complete);
   assertRecoveryIdentity();
-  assertRecoveryOperatorGate(complete);
+  assertHouseRuleRouteParks(complete);
   assertWarmChainMarks(pending);
 }
 
@@ -203,6 +208,7 @@ function assertPlanningRebuttalDispatch(pair: DiscoveredPair): void {
     statusFixture('planning.rebuttal.round1.a', undefined, {
       'planning.position.a': 'complete',
       'planning.position.b': 'complete',
+      'planning.align': 'contested',
       'planning.rebuttal.round1.a': 'complete'
     })
   );
@@ -321,7 +327,13 @@ function assertRepairLoopSynthesizeDispatch(): void {
     rebuttalRounds: 1
   });
 
-  assert(settled.kind === 'stale', 'expected a substantive synthesize record without pending repair to stay stale');
+  assert(
+    settled.kind === 'derived-record' &&
+      settled.recordKey === 'implementation.synthesize' &&
+      settled.recordValue === 'complete' &&
+      settled.nextStep === 'implementation.approve',
+    `expected a substantive named synthesize record to derive completion toward the configured gate, got ${JSON.stringify(settled)}`
+  );
 }
 
 function assertCheckDispatch(complete: ReturnType<typeof parseArtifactState>): void {
@@ -335,11 +347,8 @@ function assertCheckDispatch(complete: ReturnType<typeof parseArtifactState>): v
   });
 
   assert(
-    checkBoth.kind === 'dispatch' &&
-      checkBoth.actions.length === 2 &&
-      checkBoth.actions[0].slot === 'a' &&
-      checkBoth.actions[1].slot === 'b',
-    'expected both-slot parallel check dispatch on a fresh cycle from verdict records only'
+    checkBoth.kind === 'dispatch' && checkBoth.actions.length === 1 && checkBoth.actions[0].slot === 'a',
+    'expected inspector 1 to dispatch alone on a fresh cycle, with inspector 2 held for its verdict (O2/D9)'
   );
 
   const checkPeer = reduceDispatch({
@@ -366,6 +375,7 @@ function assertCheckDispatch(complete: ReturnType<typeof parseArtifactState>): v
   });
 
   assert(checkSettled.kind === 'stale', 'expected two recorded verdicts to settle the check cycle');
+  assertCheckPostureDispatch(complete);
 }
 
 function assertRecoveryDispatch(complete: ReturnType<typeof parseArtifactState>): void {
@@ -508,23 +518,45 @@ function assertRecoveryIdentity(): void {
   );
 }
 
-function assertRecoveryOperatorGate(complete: ReturnType<typeof parseArtifactState>): void {
-  const recoveryOperatorGate = reduceDispatch({
-    phase: 'C-ready',
-    status: statusFixtureV3(
-      'block.resolve',
-      [openedBlockFixture('block-op', { kind: 'operator-decision', necessity: OPERATOR_DECISION_NECESSITY_STANDARD })],
-      undefined,
-      completeRecords()
-    ),
-    artifacts: complete,
-    implementationSynthGate: 'operator',
-    implementationRebuttalGate: 'always',
-    rebuttalRounds: 'auto'
-  });
+// W4: both house-rule routes park instead of asking. `record-debt-and-proceed` never reaches the
+// reducer — `open-block` closes it in the same write — so an unresolved one is by construction a
+// route the table did not cover.
+function assertHouseRuleRouteParks(complete: ReturnType<typeof parseArtifactState>): void {
+  const parkDecision = (route: BlockRoute, blockId: string): ReducerDecision =>
+    reduceDispatch({
+      phase: 'C-ready',
+      status: statusFixtureV3('block.resolve', [openedBlockFixture(blockId, route)], undefined, completeRecords()),
+      artifacts: complete,
+      implementationSynthGate: 'operator',
+      implementationRebuttalGate: 'always',
+      rebuttalRounds: 'auto'
+    });
 
+  const operatorDecision = parkDecision(
+    { kind: 'operator-decision', necessity: OPERATOR_DECISION_NECESSITY_STANDARD },
+    'block-op'
+  );
   assert(
-    recoveryOperatorGate.kind === 'operator-gate' && recoveryOperatorGate.blockId === 'block-op',
-    'expected operator-routed recovery gate'
+    operatorDecision.kind === 'park' &&
+      operatorDecision.blockId === 'block-op' &&
+      operatorDecision.reason === OPERATOR_DECISION_NECESSITY_STANDARD,
+    'expected an operator-decision route to park rather than ask'
+  );
+
+  const qualityFailure = parkDecision({ kind: 'pre-existing-quality-failure' }, 'block-quality');
+  assert(
+    qualityFailure.kind === 'park' && qualityFailure.blockId === 'block-quality',
+    'expected an uncovered pre-existing-quality-failure route to park'
+  );
+
+  const environmental = parkDecision(
+    { kind: 'environmental', wall: 'the worktree dependency-junction lint check fails', failing_check: 'exit 1' },
+    'block-env'
+  );
+  assert(
+    environmental.kind === 'park' &&
+      environmental.blockId === 'block-env' &&
+      environmental.reason === 'the worktree dependency-junction lint check fails',
+    'expected an environmental route to park with the named wall as the reason'
   );
 }

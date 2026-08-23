@@ -8,8 +8,9 @@ import { BoundaryParseError, CommandExecutionError, OrchestratorRefusalError, re
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
 import { emitCommandFailureNarration, paneNarrationContext } from './connector-contract';
 import { refuseNonCurrentStatus, targetArguments } from './diagnostics-rendering';
+import { loadPersistedReapedBenches } from './failure-recovery';
 import type { DriverRunStatusToken, Slot } from './driver-model';
-import { PARK_RELEASE_FORM, SETTLE_DEBOUNCE_MS } from './driver-model';
+import { PARK_RELEASE_FORM, SETTLE_DEBOUNCE_MS, WAKE_SETTLE_BUDGET_MS } from './driver-model';
 import { createHerdrConnector } from './herdr-connector';
 import type { ReconciliationOptions } from './iteration-context';
 import { freshCapture } from './iteration-context';
@@ -21,6 +22,7 @@ import { adoptPair, writePairFileQueued } from './pair-adoption';
 import type { DiscoveredPair } from './pair-discovery';
 import { discoverPairOutcomes } from './pair-discovery';
 import { releasePairFile } from './pair-file-codec';
+import { persistSettledWakeBoundary } from './pass-boundary-persistence';
 import type { AdoptedPair } from './postcondition-policy';
 import { validateTemplates } from './prompt-templates';
 import type { RepositoryReconciliationRequest, WatchHostOutcome, WatchSourceSnapshot } from './reconciliation-contract';
@@ -35,6 +37,7 @@ import {
   initializeStandaloneNarration,
   readPauseFlag,
   reconcileMergeRelease,
+  retireStaleImplementationFootprints,
   scheduleRepositoryReconciliation,
   waitForReconciliationsOrWake
 } from './reconciliation-scheduler';
@@ -51,8 +54,16 @@ import {
   runLifecycleCommand,
   runStatusMigrateAll
 } from './session-lock';
-import { sameWatchSourceSnapshot } from './watch-sources';
-export { sameWatchSourceSnapshot, watchLifecyclePath, watchMergeDrainPath, watchSourcePaths } from './watch-sources';
+import type { LockOwner } from './session-lock-contract';
+import { reloadableSourceChange, sameWatchSourceSnapshot, watchSourcePaths } from './watch-sources';
+export {
+  changedWatchSourcePaths,
+  reloadableSourceChange,
+  sameWatchSourceSnapshot,
+  watchLifecyclePath,
+  watchMergeDrainPath,
+  watchSourcePaths
+} from './watch-sources';
 
 export interface WakePassRequest {
   lock: SessionLockHandle;
@@ -135,7 +146,11 @@ export function wakeRootRuntime(
   const existing = runtimes.get(root);
   if (existing !== undefined) return existing;
   const runtime = {
-    operational: createOperationalState(undefined, wakeOperational.narration, wakeOperational.blockCapReleases),
+    operational: createOperationalState(undefined, wakeOperational.narration, {
+      blockCapReleases: wakeOperational.blockCapReleases,
+      blockCapRevocations: wakeOperational.blockCapRevocations,
+      passCounters: wakeOperational.passCounters
+    }),
     scheduler: createPairReconciliationScheduler()
   };
   runtimes.set(root, runtime);
@@ -155,15 +170,18 @@ async function reconcileEligibleRoot(
     await connector.notify('Pair wake failed', `${entry.root}: ${entry.error.message.slice(0, 300)}`);
     return;
   }
+  const knownRoot = runtimes.has(entry.root);
   const runtime = wakeRootRuntime(entry.root, runtimes, request.wakeOperational);
+  if (!knownRoot) await loadPersistedReapedBenches(entry.root, request.effects, runtime.operational);
   if (!request.migratedRoots.has(entry.root)) {
     await runStatusMigrateAll(entry.root, request.effects);
     request.migratedRoots.add(entry.root);
   }
   try {
+    validateTemplates(entry.config);
+    retireStaleImplementationFootprints(entry.root, runtime.operational, request.effects);
     const reconciliationRequest: RepositoryReconciliationRequest & { readonly snapshot: SessionSnapshot } = {
       config: entry.config,
-      validation: validateTemplates(entry.config),
       options: { ...request.options, execRoot: entry.root },
       connector,
       effects: request.effects,
@@ -189,8 +207,34 @@ async function reconcileEligibleRoot(
   }
 }
 
+// The wake host must stop as soon as the driver source it launched from moves, so the next launch
+// runs the merged code. Kept beside the pass rather than inside it: the pass's loop is already at
+// the readability ceiling, and this branch is a self-contained question with a nullable answer.
+async function sourceAdvancedOutcome(request: WakePassRequest): Promise<WatchHostOutcome | null> {
+  const { effects, sourceAtLaunch, wakeOperational } = request;
+  const current = await readWatchSourceSnapshot(effects);
+  if (sameWatchSourceSnapshot(sourceAtLaunch, current)) return null;
+  // One reload rule for both hosts: uncommitted source is not code anyone chose to run, so it never
+  // stops a host. The relaunch happens on the commit.
+  if (
+    !reloadableSourceChange({
+      launch: sourceAtLaunch,
+      current,
+      uncommittedPaths: await effects.readUncommittedSourcePaths()
+    })
+  )
+    return null;
+  emitOperationalNarration(wakeOperational, effects, 'watch', {
+    channel: 'log',
+    kind: 'driver',
+    target: 'watch',
+    reason: 'driver source advanced on disk; stopping wake host for relaunch with the new code'
+  });
+  return wakeOperational.narration.diagnostics.kind === 'available' ? 'reload' : 'reload-diagnostics-unavailable';
+}
+
 export async function runWakePass(request: WakePassRequest): Promise<WatchHostOutcome> {
-  const { lock, options, effects, sourceAtLaunch, wakeOperational } = request;
+  const { lock, options, effects, wakeOperational } = request;
   const connector = createHerdrConnector(
     options.execRoot,
     effects,
@@ -201,74 +245,112 @@ export async function runWakePass(request: WakePassRequest): Promise<WatchHostOu
   const runtimes = new Map<string, WakeRootRuntime>();
   const drainAll = (outcome: WatchHostOutcome): Promise<WatchHostOutcome> =>
     drainWakeSchedulers(runtimes, connector, effects, outcome);
-  for (;;) {
-    recordBlockCapReleases(wakeOperational, await consumePendingWakeToken(lock.directory, effects));
-    if (await readPauseFlag(options.pauseFilePath, effects)) return await drainAll('completed');
-    if (!sameWatchSourceSnapshot(sourceAtLaunch, await readWatchSourceSnapshot(effects))) {
-      emitOperationalNarration(wakeOperational, effects, 'watch', {
-        channel: 'log',
-        kind: 'driver',
-        target: 'watch',
-        reason: 'driver source advanced on disk; stopping wake host for relaunch with the new code'
-      });
-      return await drainAll(
-        wakeOperational.narration.diagnostics.kind === 'available' ? 'reload' : 'reload-diagnostics-unavailable'
-      );
-    }
-    const snapshot = await readWakeSnapshot(connector, effects, wakeOperational);
-    for (const entry of await eligibleControlRoots(snapshot, options.execRoot, options.workspaceId, effects)) {
-      await reconcileEligibleRoot(entry, request, snapshot, connector, runtimes);
-    }
-    if (
-      ordinaryWakeRequested(
-        recordBlockCapReleases(wakeOperational, await consumePendingWakeToken(lock.directory, effects))
+  const settleDeadlineAtMs = Date.parse(effects.now()) + WAKE_SETTLE_BUDGET_MS;
+  // The pending-wake directory is a sibling of the lock directory, so watching the lock directory
+  // alone never surfaces a contended contender's wake token before the next natural pass.
+  const triggers = effects.openTriggerSource(
+    [lock.directory, lock.pendingWakeDirectory],
+    watchSourcePaths(),
+    async (): Promise<void> => {
+      await connector.snapshot();
+    },
+    (record): void => effects.warn(JSON.stringify(record))
+  );
+  try {
+    for (;;) {
+      recordBlockCapReleases(wakeOperational, await consumePendingWakeToken(lock.directory, effects));
+      if (await readPauseFlag(options.pauseFilePath, effects)) return await drainAll('completed');
+      const advanced = await sourceAdvancedOutcome(request);
+      if (advanced !== null) return await drainAll(advanced);
+      const snapshot = await readWakeSnapshot(connector, effects, wakeOperational);
+      for (const entry of await eligibleControlRoots(snapshot, options.execRoot, options.workspaceId, effects)) {
+        await reconcileEligibleRoot(entry, request, snapshot, connector, runtimes);
+      }
+      if (
+        ordinaryWakeRequested(
+          recordBlockCapReleases(wakeOperational, await consumePendingWakeToken(lock.directory, effects))
+        )
       )
-    )
-      continue;
-    const schedulers = [...runtimes.values()].map((runtime) => runtime.scheduler);
-    if (
-      (await waitForReconciliationsOrWake({
+        continue;
+      const schedulers = [...runtimes.values()].map((runtime) => runtime.scheduler);
+      const waited = await waitForReconciliationsOrWake({
         lockDirectory: lock.directory,
         schedulers,
         effects,
-        operational: wakeOperational
-      })) === 'wake'
-    )
-      continue;
-    return await drainAll('completed');
+        operational: wakeOperational,
+        triggers,
+        settleDeadlineAtMs
+      });
+      if (waited === 'wake') continue;
+      if (waited === 'stale-settle') {
+        emitOperationalNarration(wakeOperational, effects, 'watch', {
+          channel: 'log',
+          kind: 'driver',
+          target: 'watch',
+          reason:
+            'wake settle budget exhausted with reconciliations still in flight; releasing the session lock so the next wake resumes the pending owners'
+        });
+        return 'stale-settle';
+      }
+      return await drainAll('completed');
+    }
+  } finally {
+    triggers.close();
   }
 }
 
-export async function runWakeHost(options: ReconciliationOptions, effects: HostEffects): Promise<void> {
+export async function runWakeHost(
+  options: ReconciliationOptions,
+  effects: HostEffects
+): Promise<WatchHostOutcome | 'contended'> {
   const identity = sessionLockIdentity(effects.socketPath, effects.temporaryDirectory, effects.workspaceId);
   const operational = createOperationalState(undefined, initializeStandaloneNarration(options.execRoot, effects));
   const sourceAtLaunch = await readWatchSourceSnapshot(effects);
   const migratedRoots = new Set<string>();
-  for (;;) {
-    const acquired = await acquireSessionLockOrRequestWake(effects);
-    if (acquired.kind === 'contended') break;
-    let outcome: WatchHostOutcome;
-    try {
-      outcome = await runWakePass({
-        lock: acquired.handle,
-        options,
-        effects,
-        sourceAtLaunch,
-        migratedRoots,
-        wakeOperational: operational
-      });
-    } finally {
-      await releaseSessionLock(acquired.handle, effects);
-    }
-    if (outcome === 'reload' || outcome === 'reload-diagnostics-unavailable') break;
-    if (
-      !ordinaryWakeRequested(
-        recordBlockCapReleases(operational, await consumePendingWakeToken(identity.directory, effects))
+  let finalOutcome: WatchHostOutcome | 'contended' = 'contended';
+  let blocker: LockOwner | undefined;
+  let failure: { error: unknown } | undefined;
+  try {
+    for (;;) {
+      const acquired = await acquireSessionLockOrRequestWake(effects);
+      if (acquired.kind === 'contended') {
+        blocker = acquired.owner;
+        break;
+      }
+      let outcome: WatchHostOutcome;
+      try {
+        outcome = await runWakePass({
+          lock: acquired.handle,
+          options,
+          effects,
+          sourceAtLaunch,
+          migratedRoots,
+          wakeOperational: operational
+        });
+      } finally {
+        await releaseSessionLock(acquired.handle, effects);
+      }
+      finalOutcome = outcome;
+      if (outcome === 'reload' || outcome === 'reload-diagnostics-unavailable' || outcome === 'stale-settle') break;
+      if (
+        !ordinaryWakeRequested(
+          recordBlockCapReleases(operational, await consumePendingWakeToken(identity.directory, effects))
+        )
       )
-    )
-      break;
+        break;
+    }
+  } catch (error) {
+    failure = { error };
   }
   flushAllFailureNarrationTails(operational, effects);
+  await persistSettledWakeBoundary({
+    operational,
+    effects,
+    outcome: failure === undefined ? finalOutcome : 'failed',
+    blocker,
+    failure
+  });
+  return finalOutcome;
 }
 
 export function pairContainsPane(pair: DiscoveredPair, paneId: string): boolean {

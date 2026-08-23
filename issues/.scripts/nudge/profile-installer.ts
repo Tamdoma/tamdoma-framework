@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { renameAtomic } from '../atomic-rename';
 
 export const NUDGE_BEGIN_MARKER = '# >>> nudge (managed by install-nudge-profile.ts) >>>';
 export const NUDGE_END_MARKER = '# <<< nudge (managed by install-nudge-profile.ts) <<<';
@@ -8,6 +9,8 @@ export const ISSUE_MASTER_BEGIN_MARKER = '# >>> issue-master (managed by install
 export const ISSUE_MASTER_END_MARKER = '# <<< issue-master (managed by install-nudge-profile.ts) <<<';
 export const ISSUESYNC_BEGIN_MARKER = '# >>> issuesync (managed by install-nudge-profile.ts) >>>';
 export const ISSUESYNC_END_MARKER = '# <<< issuesync (managed by install-nudge-profile.ts) <<<';
+export const FIXER_BEGIN_MARKER = '# >>> fixer (managed by install-nudge-profile.ts) >>>';
+export const FIXER_END_MARKER = '# <<< fixer (managed by install-nudge-profile.ts) <<<';
 const WARNING_LINE = '# WARNING: edits inside this block are replaced by install-nudge-profile.ts.';
 export const DEPLOYED_SYNC_SCRIPT_SEGMENTS: readonly string[] = [
   '.claude',
@@ -65,6 +68,45 @@ function imwatch {
     else { Write-Error "No issue-master-watchdog.ts found under $controlRoot\\issues\\.scripts; run imwatch from the root of a repo with an initialized issues folder." }
 }
 # <<< issue-master (managed by install-nudge-profile.ts) <<<
+`;
+
+export const EXPECTED_FIXER_BLOCK_LF = `${FIXER_BEGIN_MARKER}
+# WARNING: edits inside this block are replaced by install-nudge-profile.ts.
+function fx {
+    if ($env:HERDR_ENV -ne '1') { Write-Error 'fx: HERDR_ENV=1 is required.'; return }
+    if (-not $env:HERDR_WORKSPACE_ID -or -not $env:HERDR_TAB_ID -or -not $env:HERDR_PANE_ID) { Write-Error 'fx: HERDR_WORKSPACE_ID, HERDR_TAB_ID, and HERDR_PANE_ID are required.'; return }
+    $tabList = herdr tab list --workspace $env:HERDR_WORKSPACE_ID
+    if ($LASTEXITCODE -ne 0) { Write-Error 'fx: herdr tab list failed to resolve the caller tab.'; return }
+    $tabLabel = $tabList | bun -e '${TAB_LABEL_COMMAND}' -- $env:HERDR_TAB_ID
+    if ($LASTEXITCODE -ne 0) { Write-Error 'fx: failed to parse herdr tab list output.'; return }
+    if ($tabLabel -cne 'FIXER') { Write-Error 'fx: current Herdr tab must be labeled FIXER.'; return }
+    $currentRoot = git rev-parse --show-toplevel 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $currentRoot) { Write-Error 'fx: git rev-parse --show-toplevel failed; run fx from the root of an initialized repo.'; return }
+    $commonDir = git rev-parse --path-format=absolute --git-common-dir 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $commonDir) { Write-Error 'fx: git rev-parse --path-format=absolute --git-common-dir failed.'; return }
+    $controlRoot = (Resolve-Path (Split-Path -Parent $commonDir)).Path
+    $repoRoot = (Resolve-Path $currentRoot).Path
+    if ($repoRoot -ne $controlRoot) { Write-Error "fx: run fx from the initialized control-root checkout ($controlRoot), not a worktree."; return }
+    if (-not (Test-Path (Join-Path $controlRoot 'issues\\config.yaml'))) { Write-Error "fx: no issues\\config.yaml under $controlRoot; run fx from the root of an initialized repo."; return }
+    claude --model claude-fable-5 --effort medium 'Read issues/continuity/FIXER-HANDOFF.md before continuing FIXER supervision.' @args
+}
+
+function fxwatch {
+    $currentRoot = git rev-parse --show-toplevel 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $currentRoot) { Write-Error 'fxwatch: git rev-parse --show-toplevel failed; run fxwatch from the root of an initialized repo.'; return }
+    $commonDir = git rev-parse --path-format=absolute --git-common-dir 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $commonDir) { Write-Error 'fxwatch: git rev-parse --path-format=absolute --git-common-dir failed.'; return }
+    $controlRoot = (Resolve-Path (Split-Path -Parent $commonDir)).Path
+    $repoRoot = (Resolve-Path $currentRoot).Path
+    if ($repoRoot -ne $controlRoot) { Write-Error "fxwatch: run fxwatch from the initialized control-root checkout ($controlRoot), not a worktree."; return }
+    if (-not (Test-Path (Join-Path $controlRoot 'issues\\config.yaml'))) { Write-Error "fxwatch: no issues\\config.yaml under $controlRoot; run fxwatch from the root of an initialized repo."; return }
+    $script = @(Get-Item (Join-Path $controlRoot 'issues\\.scripts\\fixer-watchdog.ts') -ErrorAction SilentlyContinue)[0]
+    if (-not $script) { Write-Error "No fixer-watchdog.ts found under $controlRoot\\issues\\.scripts; run fxwatch from the root of a repo with an initialized issues folder."; return }
+    $fixerConfig = Join-Path $controlRoot 'issues\\run\\fixer\\self\\config.yaml'
+    if (-not (Test-Path $fixerConfig)) { Write-Error "fxwatch: no FIXER pane config at $fixerConfig; author the pane list there (see issues/.scripts/fixer/config-codec.ts) before arming the watchdog."; return }
+    bun $script.FullName --config $fixerConfig
+}
+# <<< fixer (managed by install-nudge-profile.ts) <<<
 `;
 
 export const CURRENT_PROFILE_BODY = `function orch {
@@ -239,7 +281,7 @@ export function createNodeEffects(): FileSystemEffects {
       await fs.promises.writeFile(targetPath, content);
     },
     rename: async (fromPath: string, toPath: string): Promise<void> => {
-      await fs.promises.rename(fromPath, toPath);
+      await renameAtomic(fromPath, toPath);
     },
     writeStdout: (line: string): void => {
       console.log(line);
@@ -266,13 +308,14 @@ export function renderHelp(): string {
     usageText(),
     '',
     'Install the managed shell blocks into:',
-    '  ~/Documents/PowerShell/profile.ps1        (nudge, issue-master, issuesync)',
-    '  ~/Documents/WindowsPowerShell/profile.ps1 (nudge, issue-master, issuesync)',
+    '  ~/Documents/PowerShell/profile.ps1        (nudge, issue-master, issuesync, fixer)',
+    '  ~/Documents/WindowsPowerShell/profile.ps1 (nudge, issue-master, issuesync, fixer)',
     '  ~/.bashrc                                 (issuesync)',
     '',
-    'The managed blocks resolve issues\\.scripts\\nudge-pane.ts and',
-    'issues\\.scripts\\issue-master-watchdog.ts from the repo control root,',
-    'install nudge plus issue-master im/imwatch wrappers, and install issuesync,',
+    'The managed blocks resolve issues\\.scripts\\nudge-pane.ts,',
+    'issues\\.scripts\\issue-master-watchdog.ts, and issues\\.scripts\\fixer-watchdog.ts',
+    'from the repo control root, install nudge plus the issue-master im/imwatch',
+    'and fixer fx/fxwatch wrappers, and install issuesync,',
     "which refreshes the control root's stamped issues\\.scripts from the deployed",
     '~/.claude payload. They replace only their marker-bounded blocks, preserve',
     'UTF-8/UTF-16LE BOM and LF/CRLF when a profile already exists, and never',
@@ -322,6 +365,10 @@ export function renderNudgeManagedBlock(newline: NewlineStyle): string {
 
 export function renderIssueMasterManagedBlock(newline: NewlineStyle): string {
   return EXPECTED_ISSUE_MASTER_BLOCK_LF.replace(/\n/g, newline);
+}
+
+export function renderFixerManagedBlock(newline: NewlineStyle): string {
+  return EXPECTED_FIXER_BLOCK_LF.replace(/\n/g, newline);
 }
 
 export function renderIssuesyncPowerShellBlock(newline: NewlineStyle): string {

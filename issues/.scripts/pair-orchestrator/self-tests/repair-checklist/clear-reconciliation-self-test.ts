@@ -25,7 +25,6 @@ import type { PairPane } from '../../pair-discovery';
 import { parsePairFile } from '../../pair-file-codec';
 import type { BoundPairRecord, PairFile } from '../../postcondition-policy';
 import { pairRecordLocation } from '../../postcondition-policy';
-import { validateTemplates } from '../../prompt-templates';
 import { createOperationalState } from '../../reconciliation-scheduler';
 import { templateConfig } from '../../self-test-fixtures';
 import {
@@ -261,7 +260,6 @@ async function assertClearPolls(fixture: {
     state.promptCommitted = false;
     const result = await reconcileRepositoryFixtureOnce({
       config: request.config,
-      validation: validateTemplates(request.config),
       options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
       connector: scenarioConnector,
       effects: scenarioEffects,

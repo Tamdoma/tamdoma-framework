@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 
-import { spawnSync } from 'child_process';
+import { renameAtomicSync } from '../../atomic-rename';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { ALIGNMENT_FILE_NAME } from '../../lifecycle';
 import type { observeBoard } from '../../issue-master-liveness';
 import { type LivenessState } from '../../issue-master-liveness';
 import {
@@ -26,6 +27,7 @@ import {
   findTranscriptSource,
   mergePairSession as mergePairSessionBoundary,
   parsePairFile,
+  processStartedAtCommand,
   readPaneTranscriptEvidence,
   targetKey,
   type CurrentLockOwner,
@@ -35,9 +37,12 @@ import {
   type HandoverContender,
   type LockOwner,
   type PairFile,
+  type RuntimeKind,
+  type SupervisionTriggerSource,
   type LaunchOwnerBinding,
   type TargetRef,
-  type TranscriptEvidence
+  type TranscriptEvidence,
+  type WatchSourceSnapshot
 } from '../../pair-orchestrator';
 import type {
   EscalationDeliveryRequest,
@@ -46,6 +51,8 @@ import type {
   EscalationWarningRecord
 } from './escalation/escalation-model';
 import type { SessionRegistryVerdict } from '../session-registry-model';
+import type { SupervisionLane } from '../lane-reconciliation';
+import { runWatchdogCommand } from '../issue-master-effects';
 
 export type JsonPrimitive = boolean | null | number | string;
 
@@ -98,11 +105,40 @@ export interface WatchdogHandoverRefusalWarningRecord {
   reason: string;
 }
 
+// The named operator-visible blocks supervision self-healing raises: a lane whose relaunches never
+// took, and a pane whose agent could not be respawned. Each carries what an operator needs to act —
+// which lane or target, and for a dead pane the step its dispatch died on.
+export interface SupervisionLaneWarningRecord {
+  boundary: 'supervision-lane';
+  lane: SupervisionLane;
+  reason: string;
+  workspaceId: string;
+}
+
+export interface DeadPaneWarningRecord {
+  boundary: 'dead-pane';
+  interruptedStep: string | null;
+  reason: string;
+  targetKey: string;
+  workspaceId: string;
+}
+
+export interface PollCycleWarningRecord {
+  boundary: 'poll-cycle';
+  workspaceId: string;
+  message: string;
+  stack: string | null;
+}
+
 export type WatchdogWarningRecord =
   | WarningRecord
   | Extract<DeliveryOutcome, { kind: 'failed-delivery' }>
   | WatchdogHandoverWarningRecord
-  | WatchdogHandoverRefusalWarningRecord;
+  | WatchdogHandoverRefusalWarningRecord
+  | SupervisionLaneWarningRecord
+  | DeadPaneWarningRecord
+  | PollCycleWarningRecord
+  | { boundary: 'board-push'; workspaceId: string; message: string };
 
 export interface WatchdogScope {
   controlRoot: string;
@@ -151,7 +187,16 @@ export interface LockDependencies {
   writeText(filePath: string, raw: string): void;
 }
 
-export interface TransportDependencies {
+export type WatchdogPaneSurface =
+  | { kind: 'empty-input' }
+  | { body: string; kind: 'occupied-input' }
+  | { kind: 'non-input'; reason: 'surface-read-failed' | 'unrecognized-surface' | 'unsettled-pane' };
+
+export interface WatchdogSurfaceReader {
+  readSurface(scope: WatchdogScope, paneId: string): WatchdogPaneSurface;
+}
+
+export interface TransportDependencies extends WatchdogSurfaceReader {
   addLog(scope: WatchdogScope, request: GitObservationRequest): ObservationResult;
   head(scope: WatchdogScope): ObservationResult;
   listRootFiles(scope: WatchdogScope): readonly string[];
@@ -169,17 +214,13 @@ export interface TransportDependencies {
   pathExistsAtHead(scope: WatchdogScope, request: GitObservationRequest): PathObservationResult;
   readContextSidecar(sessionId: string): ContextMetric | null;
   readState(scope: WatchdogScope): LivenessState | null;
-  readSurface(
-    scope: WatchdogScope,
-    paneId: string
-  ):
-    | { kind: 'empty-input' }
-    | { body: string; kind: 'occupied-input' }
-    | { kind: 'non-input'; reason: 'unrecognized-surface' | 'unsettled-pane' };
   rotationConfig(scope: WatchdogScope): { clearCommand: string; threshold: number };
   runHerdr(scope: WatchdogScope, args: readonly string[]): string;
+  respawnAgentPane(scope: WatchdogScope, request: { paneId: string; runtime: RuntimeKind }): void;
+  spawnDriverHost(scope: WatchdogScope, request: { paneId: string }): void;
   sleep(milliseconds: number): Promise<void>;
-  waitForLoopGap(scope: WatchdogScope, ownerRaw: string, milliseconds: number): Promise<'deadline' | 'handover'>;
+  openLoopTriggerSource(scope: WatchdogScope, ownerRaw: string): SupervisionTriggerSource;
+  watchdogSourceSnapshot(): WatchSourceSnapshot;
   warn(record: WatchdogWarningRecord): void;
   warnEscalation(record: EscalationWarningRecord): void;
   warnRotation(record: RotationWarning): void;
@@ -242,23 +283,17 @@ export function herdrRequest(controlRoot: string, args: readonly string[]): Comm
   return { command: process.env.HERDR_BIN_PATH ?? 'herdr', args, cwd: controlRoot, timeoutMs: HERDR_TIMEOUT_MS };
 }
 
+// Delegates to the pair-orchestrator platform matrix so the lock writer and every reader
+// (the watchdog itself, brief/liveness via processStartedAtCommand) render the same string:
+// the win32 branch formerly returned the bare CreationDate, which PowerShell renders in
+// locale format while readers render ISO-8601 — same instant, strings never equal, so every
+// live Windows watchdog lock classified as stale.
 export function processStartedAtRequest(pid: number): CommandRequest {
-  return process.platform === 'win32'
-    ? {
-        command: 'powershell',
-        args: ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId = ${pid}").CreationDate`],
-        cwd: process.cwd(),
-        timeoutMs: 10_000
-      }
-    : { command: 'ps', args: ['-p', String(pid), '-o', 'lstart='], cwd: process.cwd(), timeoutMs: 10_000 };
+  return processStartedAtCommand(pid);
 }
 
 export function runCommand(request: CommandRequest): string {
-  const result = spawnSync(request.command, request.args, {
-    cwd: request.cwd,
-    encoding: 'utf8',
-    timeout: request.timeoutMs
-  });
+  const result = runWatchdogCommand(request);
   if (result.error !== undefined)
     throw new CommandExecutionError(
       request,
@@ -345,6 +380,10 @@ export function activePairTargetRef(target: ActivePairTarget): TargetRef {
       };
 }
 
+function optionalArtifactSource(filePath: string): string {
+  return fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : '';
+}
+
 export function artifactSources(
   controlRoot: string,
   target: ActivePairTarget
@@ -354,6 +393,8 @@ export function artifactSources(
     planningA: fs.readFileSync(path.join(root, 'planning', 'a.md'), 'utf8'),
     planningB: fs.readFileSync(path.join(root, 'planning', 'b.md'), 'utf8'),
     planningPlan: fs.readFileSync(path.join(root, 'planning', 'plan.md'), 'utf8'),
+    // Written only once the matcher has run, so absence is a normal mid-debate state.
+    planningAlignment: optionalArtifactSource(path.join(root, 'planning', ALIGNMENT_FILE_NAME)),
     implementationA: fs.readFileSync(path.join(root, 'implementation', 'a.md'), 'utf8'),
     implementationB: fs.readFileSync(path.join(root, 'implementation', 'b.md'), 'utf8'),
     implementationPlan: fs.readFileSync(path.join(root, 'implementation', 'plan.md'), 'utf8')
@@ -377,7 +418,7 @@ export function defaultPairEffects(): Pick<HostEffects, 'fileExists' | 'readText
     writeTextAtomic: (filePath: string, content: string): Promise<void> => {
       const tempPath = `${filePath}.watchdog-${process.pid}`;
       fs.writeFileSync(tempPath, content, 'utf8');
-      fs.renameSync(tempPath, filePath);
+      renameAtomicSync(tempPath, filePath);
       return Promise.resolve();
     }
   };
@@ -400,7 +441,9 @@ export function readCheckpointTargetStatus(controlRoot: string, target: ActivePa
 
 export function defaultCheckpointHostDependencies(): CheckpointHostDependencies {
   return {
-    activeTargets: listActivePairTargets,
+    activeTargets: (controlRoot): ActivePairTarget[] => {
+      return listActivePairTargets(controlRoot, 'watchdog-checkpoint');
+    },
     mergePairSession: async (request: CheckpointMergePairSessionRequest): Promise<Required<PairFile>> =>
       await mergePairSessionBoundary({
         pairPath: path.join(request.controlRoot, request.target.pairFilePath),

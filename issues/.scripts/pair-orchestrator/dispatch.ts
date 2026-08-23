@@ -11,6 +11,7 @@ import { dispatchAttempt } from './dispatch-attempt';
 import type { NotificationRequest } from './driver-model';
 import { DEFAULT_C_FIX_LOOP_CAP } from './driver-model';
 import type { DispatchActionsRequest, DispatchActionsResult } from './iteration-context';
+import { emitSuppressedOutcome } from './iteration-context';
 import { targetKey } from './lifecycle-boundary-codec';
 import { emitOperationalNarration } from './narration';
 import type { BenchResumeFingerprint } from './postcondition-policy';
@@ -61,12 +62,21 @@ export async function notifyOnceAfterNarration(
   await deliverNotification(operational, connector, request);
 }
 
-function assertSlotsAvailable(request: DispatchActionsRequest): void {
+async function assertSlotsAvailable(request: DispatchActionsRequest): Promise<void> {
   const { adopted, actions, context } = request;
   for (const action of actions) {
     const endpoint = inFlightEndpoint(action.slot, adopted.pair.slots[action.slot]);
     if (reconcileStaleInFlightDescriptors(context.operational, context.effects, endpoint)) {
-      refuse('pair-evidence-absent', `Slot ${action.slot} of ${adopted.pair.label} already has an in-flight action`, {
+      const message = `Slot ${action.slot} of ${adopted.pair.label} already has an in-flight action`;
+      await emitSuppressedOutcome(context.operational, context.effects, {
+        adopted,
+        phase: adopted.status.phase,
+        nextStep: adopted.status.status.next_step,
+        exitClass: 'auto-hold',
+        reason: message,
+        classification: 'pair-evidence-absent'
+      });
+      refuse('pair-evidence-absent', message, {
         slot: action.slot
       });
     }
@@ -75,12 +85,30 @@ function assertSlotsAvailable(request: DispatchActionsRequest): void {
 
 async function runConcurrentActions(request: DispatchActionsRequest): Promise<readonly DispatchActionResult[]> {
   const ownedKeys = request.actions.map(() => new Set<string>());
+  let firstRejection: PromiseRejectedResult | undefined;
   try {
-    return await Promise.all(
+    const outcomes = await Promise.all(
       request.actions.map((action, index) =>
-        dispatchAction({ adopted: request.adopted, action, context: request.context, ownedKeys: ownedKeys[index] })
+        dispatchAction({
+          adopted: request.adopted,
+          action,
+          context: request.context,
+          ownedKeys: ownedKeys[index]
+        }).then(
+          (value): PromiseSettledResult<DispatchActionResult> => ({ status: 'fulfilled', value }),
+          (reason: Error): PromiseSettledResult<DispatchActionResult> => {
+            const rejection: PromiseRejectedResult = { status: 'rejected', reason };
+            firstRejection ??= rejection;
+            return rejection;
+          }
+        )
       )
     );
+    if (firstRejection !== undefined) throw firstRejection.reason;
+    return outcomes.map((outcome) => {
+      if (outcome.status === 'rejected') throw outcome.reason;
+      return outcome.value;
+    });
   } finally {
     ownedKeys.forEach((keys) => keys.forEach((key) => request.context.operational.inFlight.delete(key)));
   }
@@ -172,7 +200,7 @@ async function repairCapReached(
 }
 
 export async function dispatchActions(request: DispatchActionsRequest): Promise<DispatchActionsResult> {
-  assertSlotsAvailable(request);
+  await assertSlotsAvailable(request);
   const results = await runConcurrentActions(request);
   const collected = collectDecisions(request.actions, results);
   if (collected.kind === 'result') return collected.result;

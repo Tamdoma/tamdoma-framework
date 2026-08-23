@@ -15,6 +15,7 @@ import {
   ContextPacketSizeError
 } from './context-packet-model';
 import type { ContextPacketSlotSection } from './context-packet-model';
+import { renderExecutionPolicyScopeNote } from './execution-policy';
 
 // Pure rendering: no filesystem, no process, no clock. Two packets built from the same repository
 // state render byte-identically, which is what lets a consumer compare hashes instead of prose.
@@ -46,6 +47,27 @@ export function extractSlotSections(
     });
 }
 
+// A phase brief's sections, unlike a slot file's, are not a closed list: a plan carries whatever
+// headings its lane wrote. So the boundary is structural — every level-2 heading ends the previous
+// section — and `### ` subsections stay inside the `## ` container that owns them, which is what
+// keeps `### Review - A` and `### Review - B` attached to `## Review Addendum`.
+export function extractPlanSections(markdown: string, permitted: readonly string[]): readonly ContextPacketSection[] {
+  const lines = markdown.split(/\r?\n/);
+  const starts = lines.flatMap((line, index) => (/^##\s+\S/.test(line) ? [{ heading: line.trimEnd(), index }] : []));
+  return starts
+    .filter((start) => permitted.includes(start.heading))
+    .map((start) => {
+      const next = starts.find((candidate) => candidate.index > start.index);
+      return {
+        heading: start.heading,
+        body: lines
+          .slice(start.index + 1, next === undefined ? lines.length : next.index)
+          .join('\n')
+          .replace(/\s+$/, '')
+      };
+    });
+}
+
 function renderJsonLine(label: string, value: unknown): string {
   return `${label} ${JSON.stringify(value)}`;
 }
@@ -65,15 +87,18 @@ function renderArtifact(artifact: ContextPacketArtifact): string {
 // protocol line, then the two blocks that are pure functions of the step key, then the target, then
 // the volatile evidence.
 export function renderContextPacket(packet: ContextPacket): string {
+  const executionPolicy = renderJsonLine('execution-policy', packet.executionPolicy);
+  const scopeNote = renderExecutionPolicyScopeNote(packet.action.semanticKey);
   const blocks: string[] = [
     `=== ${CONTEXT_PACKET_PROTOCOL} ===`,
     renderJsonLine('action', packet.action),
-    renderJsonLine('execution-policy', packet.executionPolicy),
+    scopeNote === undefined ? executionPolicy : `${executionPolicy}\n${scopeNote}`,
     renderJsonLine('staleness', CONTEXT_PACKET_STALENESS_CONTRACT),
     renderJsonLine('target', packet.target),
     renderJsonLine('grounding', packet.grounding),
     renderJsonLine('run-status', packet.runStatus)
   ];
+  if (packet.blockRecovery !== undefined) blocks.push(renderJsonLine('block-recovery', packet.blockRecovery));
   if (packet.diff !== undefined) blocks.push(renderJsonLine('diff', packet.diff));
   if (packet.recovery !== undefined) blocks.push(renderJsonLine('recovery', packet.recovery));
   if (packet.verification !== undefined) blocks.push(renderJsonLine('verification', packet.verification));

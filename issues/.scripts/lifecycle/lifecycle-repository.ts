@@ -7,14 +7,14 @@ import type {
   IssueArtifactOwnership,
   IssuePhase,
   IssuesConfig,
-  OpenedRunStatusBlockEvent,
   PairTarget,
-  RunStatusBlockedLedger,
-  ResolvedRunStatusBlockEvent,
   SeriesState
 } from './lifecycle-model';
-import type { JsonYamlMap, JsonYamlValue, PresentRunStatusRead, VersionedRunStatus } from './run-status-model';
+import type { JsonYamlMap, JsonYamlValue } from './run-status-model';
 import { isAllowedTransition, loadYamlMap, normalizeRepoPath } from './run-status-protocol';
+import { issuePostureYamlFields } from './creation-gate-policy';
+import { reviewRoundsYamlField } from './issue-state-fields-codec';
+import { EXECUTION_PACKET_CONTRACT_CURRENT } from './lifecycle-model';
 import type { ManagedWorktree } from './config-state-codec';
 import {
   activeIssuesRoot,
@@ -30,162 +30,22 @@ import {
 } from './config-state-codec';
 import {
   artifactRootRepoPath,
-  assert,
   assertSeriesMatchesPhysical,
   discoverSeriesStates,
+  nextReviewRounds,
   parseWorktreePorcelain,
   resolveControlRoot,
   resolveManagedRoot,
-  resolveSeriesLeafArtifact
+  resolvePhysicalArtifact,
+  resolveSeriesLeafArtifactResult,
+  reportSeriesInconsistencies,
+  refuseSeriesInconsistency,
+  validateSeriesMatchesPhysical
 } from './repository-discovery';
-import type { RunStatusTarget } from './repository-discovery';
-import { assertRunStatusBlockResolution, resolveSlug, runStatusBlockedLedger } from './run-status-boundaries';
-import {
-  assertLegalRunStatusSuccessorForStatus,
-  pendingResolvedBlockRecovery,
-  reduceRunStatusBlockLedger
-} from './run-status-verdict';
-import { createVersionedRunStatus, resolveRunStatusTarget, runStatusJudgeContext } from './run-status-store';
-import { mutateRunStatus } from './merge-status-reconciliation';
-import type { ResolveRunStatusBlockInput, ResolveRunStatusBlockRequest } from './run-status-blocks';
-import {
-  invalidatedRecordsForResolvedBlock,
-  nextRunStatusBlockTimestamp,
-  parseResolveRunStatusBlockInput,
-  throwRunStatusBlockCommandError
-} from './run-status-blocks';
+import type { SeriesInconsistency } from './repository-discovery';
+import { resolveSlug } from './run-status-boundaries';
 
-export function resolveRunStatusBlock(request: ResolveRunStatusBlockRequest): PresentRunStatusRead {
-  const target = resolveRunStatusTarget(request);
-  const input = parseResolveRunStatusBlockInput(target, request.params);
-  return mutateRunStatus({
-    target,
-    requireExisting: true,
-    mutate: (lockedTarget, current) => resolveRunStatusBlockMutation(lockedTarget, current, input, request.params)
-  });
-}
-
-function requireOldestUnresolvedBlock(
-  target: RunStatusTarget,
-  current: VersionedRunStatus | undefined,
-  input: ResolveRunStatusBlockInput,
-  params: string
-): { current: VersionedRunStatus; blocked: RunStatusBlockedLedger; opened: OpenedRunStatusBlockEvent } {
-  if (current === undefined)
-    throwRunStatusBlockCommandError(
-      'resolve-block',
-      target,
-      params,
-      'resolve-block.params',
-      'Expected an existing run status'
-    );
-  if (current.next_step !== 'block.resolve') {
-    throwRunStatusBlockCommandError(
-      'resolve-block',
-      target,
-      params,
-      'resolve-block.params.block_id',
-      'Resolving a block requires block.resolve to be the active next_step',
-      current.next_step,
-      ['block.resolve']
-    );
-  }
-  const blocked = runStatusBlockedLedger(current);
-  if (blocked === undefined)
-    throwRunStatusBlockCommandError(
-      'resolve-block',
-      target,
-      params,
-      'resolve-block.params.block_id',
-      'Resolving a block requires a blocked event ledger'
-    );
-  const reduction = reduceRunStatusBlockLedger(blocked.events, (field, message, observed, allowed) =>
-    throwRunStatusBlockCommandError(
-      'resolve-block',
-      target,
-      params,
-      `resolve-block.params.${field}`,
-      message,
-      observed,
-      allowed
-    )
-  );
-  const opened = reduction.unresolvedOpenedEvents[0];
-  if (opened === undefined)
-    throwRunStatusBlockCommandError(
-      'resolve-block',
-      target,
-      params,
-      'resolve-block.params.block_id',
-      'Resolving a block requires an unresolved opening'
-    );
-  if (input.block_id !== opened.block_id)
-    throwRunStatusBlockCommandError(
-      'resolve-block',
-      target,
-      params,
-      'resolve-block.params.block_id',
-      'resolve-block must target the oldest unresolved block',
-      input.block_id,
-      [opened.block_id]
-    );
-  return { current, blocked, opened };
-}
-
-function resolveRunStatusBlockMutation(
-  target: RunStatusTarget,
-  currentStatus: VersionedRunStatus | undefined,
-  input: ResolveRunStatusBlockInput,
-  params: string
-): VersionedRunStatus {
-  const { current, blocked, opened } = requireOldestUnresolvedBlock(target, currentStatus, input, params);
-  const resolved: ResolvedRunStatusBlockEvent = {
-    event: 'resolved',
-    block_id: input.block_id,
-    slot: input.slot,
-    recorded_at: nextRunStatusBlockTimestamp(),
-    resolution_action: input.resolution_action,
-    resume_step: input.resume_step
-  };
-  assertRunStatusBlockResolution(
-    opened,
-    resolved,
-    'resolve-block.params',
-    target.repoPath,
-    runStatusJudgeContext(target)
-  );
-  const invalidated = invalidatedRecordsForResolvedBlock(current, input.resolution_action);
-  const nextBlocked = { events: [...blocked.events, resolved] };
-  const remaining = reduceRunStatusBlockLedger(nextBlocked.events, (field, message, observed, allowed) =>
-    throwRunStatusBlockCommandError(
-      'resolve-block',
-      target,
-      params,
-      `resolve-block.params.${field}`,
-      message,
-      observed,
-      allowed
-    )
-  ).unresolvedOpenedEvents;
-  const candidate = createVersionedRunStatus(
-    remaining.length === 0 ? input.resume_step : 'block.resolve',
-    invalidated.records,
-    invalidated.clearMergeVerdicts ? undefined : current.merge_verdicts,
-    nextBlocked
-  );
-  const recovery = remaining.length === 0 ? pendingResolvedBlockRecovery(candidate) : undefined;
-  const next =
-    recovery === undefined || recovery.allowedNextSteps.includes(candidate.next_step)
-      ? candidate
-      : createVersionedRunStatus(
-          recovery.allowedNextSteps[0],
-          invalidated.records,
-          invalidated.clearMergeVerdicts ? undefined : current.merge_verdicts,
-          nextBlocked
-        );
-  assertLegalRunStatusSuccessorForStatus(target.phase, next, `${target.repoPath}.next_step`);
-  return next;
-}
+export { preflightRunStatusBlock, resolveRunStatusBlock } from './run-status-block-repository';
 
 export function resolveIssueArtifactOwnership(execRoot: string, slug: string): IssueArtifactOwnership {
   const resolved = resolveSlug(execRoot, slug);
@@ -201,21 +61,29 @@ export function resolveIssueArtifactOwnership(execRoot: string, slug: string): I
   }
 
   const seriesRoot = normalizeRepoPath(seriesDir(config, resolved.series));
+  const artifactResult = resolveSeriesLeafArtifactResult(controlRoot, config, resolved.series, resolved.leaf);
+  if (artifactResult.outcome === 'inconsistent') refuseSeriesInconsistency(artifactResult);
   return {
     kind: 'series-leaf',
     slug: resolved.leaf,
     series: resolved.series,
     seriesRoot,
-    artifactRoot: resolveSeriesLeafArtifact(controlRoot, config, resolved.series, resolved.leaf).repoPath,
+    artifactRoot: artifactResult.artifact.repoPath,
     sharedArtifactPaths: [`${seriesRoot}/state.yaml`, `${seriesRoot}/SERIES.md`]
   };
 }
 
-export function listPairTargets(execRoot: string): PairTarget[] {
+export interface PairTargetDiscoveryResult {
+  targets: PairTarget[];
+  inconsistencies: SeriesInconsistency[];
+}
+
+export function listPairTargetsResult(execRoot: string): PairTargetDiscoveryResult {
   const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
   const config = readConfig(controlRoot);
   const normalizedControlRoot = normalizeAbsolutePath(controlRoot);
   const issuesRoot = path.join(controlRoot, activeIssuesRoot(config));
+  const inconsistencies: SeriesInconsistency[] = [];
   const standalone = !fs.existsSync(issuesRoot)
     ? []
     : fs
@@ -249,10 +117,14 @@ export function listPairTargets(execRoot: string): PairTarget[] {
         });
 
   const series = discoverSeriesStates(controlRoot, config).flatMap((seriesState): PairTarget[] => {
-    assertSeriesMatchesPhysical(controlRoot, config, seriesState);
+    const validation = validateSeriesMatchesPhysical(controlRoot, config, seriesState);
+    if (validation.outcome === 'inconsistent') {
+      inconsistencies.push(validation);
+      return [];
+    }
     const seriesRoot = normalizeRepoPath(seriesDir(config, seriesState.series));
     return Object.entries(seriesState.leaves).flatMap(([leaf, leafState]): PairTarget[] => {
-      const artifactRoot = resolveSeriesLeafArtifact(controlRoot, config, seriesState.series, leaf).repoPath;
+      const artifactRoot = resolvePhysicalArtifact(validation.artifacts, validation.seriesRoot, leaf).repoPath;
       const pairRoot = artifactRootRepoPath(controlRoot, artifactRoot);
       const pairFilePath = `${pairRoot}/pair.yaml`;
       return fs.existsSync(path.join(controlRoot, pairFilePath))
@@ -274,11 +146,23 @@ export function listPairTargets(execRoot: string): PairTarget[] {
     });
   });
 
-  return [...standalone, ...series].sort((left, right) => left.pairFilePath.localeCompare(right.pairFilePath));
+  return {
+    targets: [...standalone, ...series].sort((left, right) => left.pairFilePath.localeCompare(right.pairFilePath)),
+    inconsistencies
+  };
 }
 
-export function listActivePairTargets(execRoot: string): ActivePairTarget[] {
-  return listPairTargets(execRoot).filter((target) => target.phase !== 'D-merge');
+export function listPairTargets(execRoot: string): PairTarget[] {
+  const result = listPairTargetsResult(execRoot);
+  const inconsistencyResult = result.inconsistencies[0];
+  if (inconsistencyResult !== undefined) refuseSeriesInconsistency(inconsistencyResult);
+  return result.targets;
+}
+
+export function listActivePairTargets(execRoot: string, operation = 'lifecycle-discovery'): ActivePairTarget[] {
+  const result = listPairTargetsResult(execRoot);
+  reportSeriesInconsistencies(operation, result.inconsistencies);
+  return result.targets.filter((target) => target.phase !== 'D-merge');
 }
 
 export function isOwnedIssueArtifactPath(ownership: IssueArtifactOwnership, repoPath: string): boolean {
@@ -299,11 +183,14 @@ export function transitionSeriesLeaf(
   const seriesState = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
   const current = seriesState.leaves[leaf];
   if (current === undefined) throw new Error(`Expected ${series}:${leaf} in ${stateFileRepoPath}`);
+  if (current.drill === true && to === 'D-merge')
+    throw new Error(`Drill target ${series}:${leaf} cannot enter D-merge`);
   if (!isAllowedTransition(current.phase, to)) {
     throw new Error(
       `Illegal series transition ${JSON.stringify({ series, leaf, from: current.phase, to, stateFilePath: stateFileRepoPath })}`
     );
   }
+  const packetContract = to === 'I-ready' ? EXECUTION_PACKET_CONTRACT_CURRENT : current.packet_contract;
 
   const nextState: SeriesState = {
     series: seriesState.series,
@@ -314,8 +201,13 @@ export function transitionSeriesLeaf(
       [leaf]: {
         phase: to,
         created: current.created,
+        ...(packetContract === undefined ? {} : { packet_contract: packetContract }),
         ...(current.phases === undefined ? {} : { phases: current.phases }),
-        ...(current.merge_candidate === undefined ? {} : { merge_candidate: current.merge_candidate })
+        // The creation-time posture survives every phase move: W5 staffs the check from it, so a
+        // transition that dropped it would silently revert the issue to the strict default.
+        ...issuePostureYamlFields(current),
+        ...(current.merge_candidate === undefined ? {} : { merge_candidate: current.merge_candidate }),
+        ...reviewRoundsYamlField({ review_rounds: nextReviewRounds(current.phase, to, current.review_rounds) })
       }
     }
   };
@@ -325,49 +217,6 @@ export function transitionSeriesLeaf(
     config,
     parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath)
   );
-}
-
-export function advanceSeriesLeafForApprovalRoot(
-  ...[execRoot, config, series, leaf, to]: [string, IssuesConfig, string, string, IssuePhase]
-): void {
-  const seriesRoot = normalizeRepoPath(seriesDir(config, series));
-  const stateFilePath = path.join(execRoot, seriesRoot, 'state.yaml');
-  const stateFileRepoPath = normalizeRepoPath(path.relative(execRoot, stateFilePath));
-  const seriesState = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
-  const current = seriesState.leaves[leaf];
-  if (current === undefined) throw new Error(`Expected ${series}:${leaf} in ${stateFileRepoPath}`);
-  resolveSeriesLeafArtifact(execRoot, config, series, leaf);
-  const legalApproval = to === 'D-merge' && (current.phase === to || isAllowedTransition(current.phase, to));
-  if (!legalApproval) {
-    throw new Error(
-      `Illegal series transition ${JSON.stringify({ series, leaf, from: current.phase, to, stateFilePath: stateFileRepoPath })}`
-    );
-  }
-  if (current.phase === to) return;
-
-  const nextState: SeriesState = {
-    series: seriesState.series,
-    created: seriesState.created,
-    ...(seriesState.seed_path === undefined ? {} : { seed_path: seriesState.seed_path }),
-    leaves: {
-      ...seriesState.leaves,
-      [leaf]: {
-        phase: to,
-        created: current.created,
-        ...(current.phases === undefined ? {} : { phases: current.phases }),
-        ...(current.merge_candidate === undefined ? {} : { merge_candidate: current.merge_candidate })
-      }
-    }
-  };
-  writeYaml(stateFilePath, seriesStateToYamlMap(nextState));
-  const written = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
-  const preserved = [
-    written.seed_path === seriesState.seed_path,
-    written.leaves[leaf].phase === to,
-    written.leaves[leaf].created === current.created,
-    JSON.stringify(written.leaves[leaf].merge_candidate) === JSON.stringify(current.merge_candidate)
-  ].every(Boolean);
-  assert(preserved, `Series approval write drifted for ${series}:${leaf}`);
 }
 
 export function listManagedWorktrees(execRoot: string, config: IssuesConfig): ManagedWorktree[] {
@@ -390,13 +239,6 @@ export function resolveManagedWorktree(
   name: string
 ): ManagedWorktree | undefined {
   return listManagedWorktrees(execRoot, config).find((candidate) => candidate.name === name);
-}
-
-export function advanceSeriesLeafForApproval(
-  ...[execRoot, config, series, leaf, to]: [string, IssuesConfig, string, string, IssuePhase]
-): void {
-  const controlRoot = resolveControlRoot(execRoot, config);
-  advanceSeriesLeafForApprovalRoot(controlRoot, readConfig(controlRoot), series, leaf, to);
 }
 
 export const ISSUE_MASTER_SCRIPTS_DIR = '${CLAUDE_PROJECT_DIR}/issues/.scripts';

@@ -121,13 +121,22 @@ function request(targets: readonly TargetLocator[]): PairRequest {
     launcherPath: '/repo/issues/.scripts/launch-agent.ts',
     lifecyclePath: '/repo/issues/.scripts/lifecycle.ts',
     bunPath: 'bun',
-    slots: { a: { runtime: 'claude', model: 'opus' }, b: { runtime: 'pi' } },
+    slots: {
+      a: {
+        runtime: 'claude',
+        launch: { model: 'runtime-one-judge', effort: 'high', modelFlag: '--model', effortFlag: '--effort' }
+      },
+      b: {
+        runtime: 'pi',
+        launch: { model: 'runtime-two-judge', effort: 'high', modelFlag: '--model', effortFlag: '--thinking' }
+      }
+    },
     targets
   };
 }
 
 function target(slug: string): TargetLocator {
-  return { slug, args: ['issue', slug] };
+  return { kind: 'lifecycle', slug, args: ['issue', slug] };
 }
 
 function assert(condition: boolean, message: string): void {
@@ -147,6 +156,32 @@ export async function runOperationSelfTests(): Promise<void> {
   assert(
     state.records.every((record) => !record.includes('session')),
     'never records session identity'
+  );
+  // Both runtimes, both values: the pane's model and its effort are staffed at launch from the
+  // configured bindings, in each runtime's own launch-flag spelling. A pane that started on the
+  // runtime's global default would carry every dispatch the routing tier does not switch.
+  const launches = state.events.filter((event) => event.includes('launch-agent.ts'));
+  assert(
+    launches.length === 2 &&
+      launches[0].endsWith('claude -- --model runtime-one-judge --effort high') &&
+      launches[1].endsWith('pi -- --model runtime-two-judge --thinking high'),
+    `launches both panes on the configured staffing: ${JSON.stringify(launches)}`
+  );
+  const seedState: FixtureState = { events: [], records: [], names: new Map(), created: new Set() };
+  const [seedCreated] = await createPairs(
+    fixtureEffects(seedState),
+    request([
+      {
+        kind: 'seed-only',
+        slug: 'portable-seed',
+        seedPath: 'issues/open/portable-seed.md',
+        args: ['issue', 'portable-seed']
+      }
+    ])
+  );
+  assert(
+    seedCreated.outcome === 'created' && seedState.records.length === 5,
+    'preserves topology for seed-only construction'
   );
 
   const partial: FixtureState = {

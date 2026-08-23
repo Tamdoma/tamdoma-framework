@@ -2,11 +2,20 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import type { FileLockRequest } from '../lifecycle';
-import { normalizeRepoPath, withFileLock } from '../lifecycle';
+import { renameAtomicSync } from '../atomic-rename';
+import type { FileLockRequest, IssuesConfig } from '../lifecycle';
+import { issueDir, normalizeRepoPath, parseArtifactTargetKey, seriesDir, withFileLock } from '../lifecycle';
+import {
+  AUTHORIZATION_LEDGER_PROTOCOL,
+  PRE_SCOPE_AUTHORIZATION_SCOPE,
+  appendAuthorizationEventSync,
+  type AuthorizationEvent,
+  type AuthorizationScope
+} from './authorization-scope';
 import type { ImplementationFootprint } from './implementation-footprint';
 import {
   IMPLEMENTATION_FOOTPRINT_DIRECTORY,
+  implementationFootprint,
   parseImplementationFootprint,
   renderImplementationFootprint
 } from './implementation-footprint';
@@ -69,9 +78,8 @@ export interface ImplementationFootprintClearResult {
   removed: readonly string[];
 }
 
-// Per-target operational state, cleared where the recovery packets and grounding manifests are: the
-// merge that removes the issue folder clears the target's directory, so a reused slug never inherits
-// a predecessor's footprint and never queues behind its own ghost.
+// The merge drain clears successful targets, while repository reconciliation retires footprints
+// whose lifecycle state is already gone. Both routes keep reused target names from inheriting ghosts.
 export function clearImplementationFootprint(request: {
   controlRoot: string;
   targetKey: string;
@@ -81,6 +89,84 @@ export function clearImplementationFootprint(request: {
   const removed = implementationFootprintEntries(directory);
   fs.rmSync(directory, { recursive: true, force: true });
   return { outcome: 'cleared', targetKey: request.targetKey, removed };
+}
+
+export class ImplementationFootprintReconciliationError extends Error {
+  override readonly cause: Error;
+
+  constructor(message: string, cause: Error) {
+    super(message, { cause });
+    this.name = 'ImplementationFootprintReconciliationError';
+    this.cause = cause;
+  }
+}
+
+function footprintStatePath(controlRoot: string, config: IssuesConfig, targetKey: string): string {
+  const target = parseArtifactTargetKey(targetKey);
+  if (target === undefined)
+    throw new Error(`Malformed implementation footprint target key ${JSON.stringify(targetKey)}`);
+  return path.join(
+    controlRoot,
+    target.target === 'issue' ? issueDir(config, target.slug) : seriesDir(config, target.series),
+    'state.yaml'
+  );
+}
+
+function decodedFootprintTarget(directory: string, segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    throw new ImplementationFootprintReconciliationError(
+      `Cannot decode implementation footprint directory ${JSON.stringify({ directory, segment })}`,
+      error
+    );
+  }
+}
+
+function reconcileFootprintEntry(request: {
+  controlRoot: string;
+  config: IssuesConfig;
+  directory: string;
+  segment: string;
+}): readonly ImplementationFootprintClearResult[] {
+  const targetKey = decodedFootprintTarget(request.directory, request.segment);
+  let statePath: string;
+  try {
+    statePath = footprintStatePath(request.controlRoot, request.config, targetKey);
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    throw new ImplementationFootprintReconciliationError(
+      `Cannot reconcile implementation footprint directory ${JSON.stringify({ directory: request.directory, segment: request.segment })}`,
+      error
+    );
+  }
+  try {
+    fs.statSync(statePath);
+    return [];
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      const cleared = clearImplementationFootprint({ controlRoot: request.controlRoot, targetKey });
+      return cleared.outcome === 'cleared' ? [cleared] : [];
+    }
+    throw new ImplementationFootprintReconciliationError(
+      `Cannot stat implementation footprint lifecycle state ${JSON.stringify({ targetKey, statePath })}`,
+      error
+    );
+  }
+}
+
+export function reconcileImplementationFootprints(request: {
+  controlRoot: string;
+  config: IssuesConfig;
+}): readonly ImplementationFootprintClearResult[] {
+  const directory = implementationFootprintDirectory(request.controlRoot);
+  if (!fs.existsSync(directory)) return [];
+  return fs
+    .readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((entry) => reconcileFootprintEntry({ ...request, directory, segment: entry.name }));
 }
 
 function footprintLockRequest(controlRoot: string, filePath: string): FileLockRequest {
@@ -95,6 +181,57 @@ export interface ImplementationFootprintWrite {
   outcome: 'recorded' | 'unchanged';
   footprint: ImplementationFootprint;
   filePath: string;
+}
+
+function persistImplementationFootprint(filePath: string, footprint: ImplementationFootprint): void {
+  const temporaryPath = `${filePath}.write-${process.pid}`;
+  fs.writeFileSync(temporaryPath, renderImplementationFootprint(footprint), 'utf8');
+  renameAtomicSync(temporaryPath, filePath);
+}
+
+function footprintAuthorizationEnd(
+  existing: ImplementationFootprint | undefined,
+  next: ImplementationFootprint
+): AuthorizationEvent | undefined {
+  if (existing?.released === undefined) return undefined;
+  const scope = existing.releaseScope ?? PRE_SCOPE_AUTHORIZATION_SCOPE;
+  if (scope === 'once')
+    return {
+      protocol: AUTHORIZATION_LEDGER_PROTOCOL,
+      event: 'consumed',
+      primitive: 'footprint-override',
+      targetKey: existing.targetKey,
+      scope,
+      phase: next.phase,
+      recordedAt: next.recordedAt,
+      note: 'footprint refresh restated the authorized write set'
+    };
+  if (scope === 'phase' && existing.releasePhase !== next.phase)
+    return {
+      protocol: AUTHORIZATION_LEDGER_PROTOCOL,
+      event: 'expired',
+      primitive: 'footprint-override',
+      targetKey: existing.targetKey,
+      scope,
+      phase: next.phase,
+      recordedAt: next.recordedAt,
+      note: `phase moved to ${next.phase}`
+    };
+  return undefined;
+}
+
+function withoutFootprintAuthorization(footprint: ImplementationFootprint): ImplementationFootprint {
+  return implementationFootprint({
+    targetKey: footprint.targetKey,
+    origin: footprint.origin,
+    planFingerprint: footprint.planFingerprint,
+    phase: footprint.phase,
+    nextStep: footprint.nextStep,
+    parked: footprint.parked,
+    paths: footprint.paths,
+    separations: footprint.separations,
+    recordedAt: footprint.recordedAt
+  });
 }
 
 // Two writers share one record — the driver, which predicts from the plan, and the worktree-owning
@@ -112,19 +249,28 @@ export function writeImplementationFootprint(request: {
       controlRoot: request.controlRoot,
       targetKey: request.footprint.targetKey
     });
-    const observed = {
-      ...request.footprint,
-      ...(existing?.released === undefined ? {} : { released: existing.released })
-    };
+    const next = withoutFootprintAuthorization(request.footprint);
+    const authorizationEnd = footprintAuthorizationEnd(existing, next);
+    // A `once` override is spent by the refresh that restates the owner's write set: the override
+    // permitted the work that produced this refresh, so it does not survive into the next one.
+    // Wider scopes carry forward, and a `phase` override carries the phase it was taken against.
+    const carried =
+      existing?.released === undefined || authorizationEnd !== undefined
+        ? {}
+        : {
+            released: existing.released,
+            ...(existing.releaseScope === undefined ? {} : { releaseScope: existing.releaseScope }),
+            ...(existing.releasePhase === undefined ? {} : { releasePhase: existing.releasePhase })
+          };
+    const observed = { ...next, ...carried };
     if (
       existing !== undefined &&
       renderImplementationFootprint({ ...existing, recordedAt: observed.recordedAt }) ===
         renderImplementationFootprint(observed)
     )
       return { outcome: 'unchanged', footprint: existing, filePath };
-    const temporaryPath = `${filePath}.write-${process.pid}`;
-    fs.writeFileSync(temporaryPath, renderImplementationFootprint(observed), 'utf8');
-    fs.renameSync(temporaryPath, filePath);
+    persistImplementationFootprint(filePath, observed);
+    if (authorizationEnd !== undefined) appendAuthorizationEventSync(request.controlRoot, authorizationEnd);
     return { outcome: 'recorded', footprint: observed, filePath };
   });
 }
@@ -132,19 +278,68 @@ export function writeImplementationFootprint(request: {
 export type ImplementationFootprintReleaseResult =
   { outcome: 'released'; footprint: ImplementationFootprint } | { outcome: 'absent'; targetKey: string };
 
-// The operator override. It is recorded on the footprint rather than deleting it, so the board still
-// shows what the issue holds while nothing queues behind it, and every later refresh carries it
-// forward.
+// The operator override is recorded on the footprint rather than deleting it, so the board still
+// shows what the issue holds while nothing queues behind it. Refresh spends `once`, carries active
+// wider scopes, and records either consumption or expiry in the authorization ledger.
 export function releaseImplementationFootprint(request: {
   controlRoot: string;
   targetKey: string;
+  scope: AuthorizationScope;
   now: string;
 }): ImplementationFootprintReleaseResult {
-  const existing = readImplementationFootprint({ controlRoot: request.controlRoot, targetKey: request.targetKey });
-  if (existing === undefined) return { outcome: 'absent', targetKey: request.targetKey };
-  const written = writeImplementationFootprint({
-    controlRoot: request.controlRoot,
-    footprint: { ...existing, released: 'operator-override', recordedAt: request.now }
+  const filePath = implementationFootprintPath(request.controlRoot, request.targetKey);
+  if (!fs.existsSync(filePath)) return { outcome: 'absent', targetKey: request.targetKey };
+  return withFileLock(footprintLockRequest(request.controlRoot, filePath), () => {
+    const existing = readImplementationFootprint({ controlRoot: request.controlRoot, targetKey: request.targetKey });
+    if (existing === undefined) return { outcome: 'absent', targetKey: request.targetKey };
+    const footprint = implementationFootprint({
+      ...withoutFootprintAuthorization(existing),
+      released: 'operator-override',
+      releaseScope: request.scope,
+      ...(request.scope === 'phase' ? { releasePhase: existing.phase } : {}),
+      recordedAt: request.now
+    });
+    persistImplementationFootprint(filePath, footprint);
+    return { outcome: 'released', footprint };
   });
-  return { outcome: 'released', footprint: written.footprint };
+}
+
+export type ImplementationFootprintRevokeResult =
+  { outcome: 'revoked'; footprint: ImplementationFootprint } | { outcome: 'inactive' | 'absent'; targetKey: string };
+
+export function revokeImplementationFootprint(request: {
+  controlRoot: string;
+  targetKey: string;
+  now: string;
+}): ImplementationFootprintRevokeResult {
+  const filePath = implementationFootprintPath(request.controlRoot, request.targetKey);
+  if (!fs.existsSync(filePath)) return { outcome: 'absent', targetKey: request.targetKey };
+  return withFileLock(footprintLockRequest(request.controlRoot, filePath), () => {
+    const existing = readImplementationFootprint({ controlRoot: request.controlRoot, targetKey: request.targetKey });
+    if (existing === undefined) return { outcome: 'absent', targetKey: request.targetKey };
+    if (existing.released === undefined) return { outcome: 'inactive', targetKey: request.targetKey };
+    const next = implementationFootprint({
+      targetKey: existing.targetKey,
+      origin: existing.origin,
+      planFingerprint: existing.planFingerprint,
+      phase: existing.phase,
+      nextStep: existing.nextStep,
+      parked: existing.parked,
+      paths: existing.paths,
+      separations: existing.separations,
+      recordedAt: request.now
+    });
+    persistImplementationFootprint(filePath, next);
+    appendAuthorizationEventSync(request.controlRoot, {
+      protocol: AUTHORIZATION_LEDGER_PROTOCOL,
+      event: 'revoked',
+      primitive: 'footprint-override',
+      targetKey: existing.targetKey,
+      scope: existing.releaseScope ?? PRE_SCOPE_AUTHORIZATION_SCOPE,
+      phase: existing.phase,
+      recordedAt: request.now,
+      note: 'footprint override revoked by operator'
+    });
+    return { outcome: 'revoked', footprint: next };
+  });
 }

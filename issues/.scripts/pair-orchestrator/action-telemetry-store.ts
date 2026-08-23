@@ -2,9 +2,9 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { readConfig } from '../lifecycle';
 import type { ActionTelemetryRecord, UsageGroupField, UsageReport } from './action-telemetry-model';
 import {
-  ACTION_TELEMETRY_DIRECTORY,
   ACTION_TELEMETRY_FILE_NAME,
   ACTION_TELEMETRY_ROLLED_FILE_NAME,
   ACTION_TELEMETRY_ROTATION_BYTES,
@@ -30,7 +30,7 @@ export interface ActionTelemetryWriteEffects {
 }
 
 export function actionTelemetryPaths(execRoot: string): ActionTelemetryPaths {
-  const directory = path.join(execRoot, ACTION_TELEMETRY_DIRECTORY);
+  const directory = path.join(execRoot, readConfig(execRoot).issues_root, 'run', 'orchestrator-telemetry');
   return {
     directory,
     current: path.join(directory, ACTION_TELEMETRY_FILE_NAME),

@@ -18,11 +18,12 @@ import { parseRunStatusRead } from '../../liveness-boundaries';
 import { observeTarget } from '../../liveness-observation';
 import { pollWatchdogOnce } from '../poll-cycle-api';
 import type { WatchdogSelfTestContext } from './self-test-context';
+import { listActivePairTargets, type IssuesOrchestrator } from '../../../lifecycle';
 
 type ObservationEffects = NonNullable<Parameters<typeof observeBoard>[3]>;
 type TargetStatusRead = ReturnType<ObservationEffects['readTargetStatus']>;
 
-function writeObservationTarget(root: string, slug: string): void {
+function writeObservationTarget(root: string, slug: string, runtime = 'pi'): void {
   const targetRoot = path.join(root, 'issues', 'open', slug);
   for (const phase of ['planning', 'implementation']) {
     fs.mkdirSync(path.join(targetRoot, phase), { recursive: true });
@@ -37,7 +38,7 @@ function writeObservationTarget(root: string, slug: string): void {
   );
   fs.writeFileSync(
     path.join(targetRoot, 'pair.yaml'),
-    `b:\n  runtime: pi\n  tab_id: tab-${slug}\n  workspace_id: ws\n  pane_id: pane-${slug}\n  session_id: session-${slug}\n  model: fixture\n  role: implementer\n`,
+    `b:\n  runtime: ${runtime}\n  tab_id: tab-${slug}\n  workspace_id: ws\n  pane_id: pane-${slug}\n  session_id: session-${slug}\n  model: fixture\n  role: implementer\n`,
     'utf8'
   );
 }
@@ -62,6 +63,29 @@ function configureObservationFixture(root: string): void {
   );
   writeObservationTarget(root, 'broken');
   writeObservationTarget(root, 'healthy');
+}
+
+function configureRenderRefusalFixture(root: string, includePiGrammar: boolean): void {
+  fs.writeFileSync(
+    path.join(root, 'issues', 'config.yaml'),
+    `issues_root: issues
+scripts_dir: issues/.scripts
+worktree_root: issues/worktrees
+branch_prefix: worktree-
+grounding: none
+orchestrator:
+  enabled: false
+  issue_master_context_threshold: 150000
+  checkpoint_context_threshold:
+    claude: 120000
+  prompts: {}
+  grammar:
+    claude:
+      invocation: '/{skill}'
+      clear_command: '/clear'
+${includePiGrammar ? "    pi:\n      invocation: '/{skill}'\n      clear_command: '/clear'\n" : ''}`,
+    'utf8'
+  );
 }
 
 function currentStatus(slug: string): TargetStatusRead {
@@ -212,6 +236,8 @@ async function assertReducerFailureEscapesPoll(
         })
       },
       pairByLabel: new Map(),
+      pendingQuestions: { markers: [], failures: [] },
+      readDetectionSurface: (): string => '',
       readSurface: () => ({ kind: 'empty-input' }),
       target: {
         target: 'issue',
@@ -328,9 +354,7 @@ function assertHealedContainment(
   );
 }
 
-async function assertContainedSiblingDelivery(context: WatchdogSelfTestContext): Promise<void> {
-  const root = initializeObservationRoot();
-  configureObservationFixture(root);
+function writeObservationSession(root: string): void {
   writeSessionDeclaration(
     root,
     {
@@ -345,6 +369,12 @@ async function assertContainedSiblingDelivery(context: WatchdogSelfTestContext):
     },
     1_000
   );
+}
+
+async function assertContainedSiblingDelivery(context: WatchdogSelfTestContext): Promise<void> {
+  const root = initializeObservationRoot();
+  configureObservationFixture(root);
+  writeObservationSession(root);
   const mode = { repaired: false, observedAt: '2026-08-01T01:00:00.000Z' };
   const statusReads = new Map<string, number>();
   const readPaths: string[] = [];
@@ -383,6 +413,108 @@ async function assertContainedSiblingDelivery(context: WatchdogSelfTestContext):
   assertHealedContainment(root, state, healed);
 }
 
+function assertRenderRefusalObservation(observation: ReturnType<typeof observeBoard>): void {
+  const broken = observation.targets.find((target) => target.targetPath === 'broken');
+  const healthy = observation.targets.find((target) => target.targetPath === 'healthy');
+  assert(
+    observation.health.kind === 'degraded' &&
+      broken?.quietReason === 'degraded:template-render' &&
+      broken.authorizedActions.length === 0 &&
+      broken.actionObservations.length === 1 &&
+      broken.actionObservations[0]?.outcome === 'degraded-driver' &&
+      healthy?.authorizedActions.length === 1,
+    `expected a contained render refusal and actionable sibling: ${JSON.stringify(observation.targets)}`
+  );
+}
+
+function assertNonRefusalRenderErrorEscapes(root: string, effects: ObservationEffects): void {
+  const expected = new Error('render getter failed');
+  const grammar: IssuesOrchestrator['grammar'] = {
+    get pi(): never {
+      throw expected;
+    }
+  };
+  const target = listActivePairTargets(root).find((entry) => entry.target === 'issue' && entry.slug === 'broken');
+  if (target === undefined) throw new Error('Missing broken render-refusal target');
+  let observed: Error | null = null;
+  try {
+    observeTarget({
+      config: {
+        issue_master_context_threshold: 150_000,
+        checkpoint_context_threshold: { claude: 120_000 },
+        grammar,
+        prompts: {}
+      },
+      controlRoot: root,
+      driver: {
+        coverage: [],
+        outcomes: [],
+        cursor: null,
+        kind: 'absent',
+        pid: null,
+        reason: 'watch-process-missing',
+        runId: null
+      },
+      effects,
+      pairByLabel: new Map(),
+      pendingQuestions: { markers: [], failures: [] },
+      readDetectionSurface: (): string => '',
+      readSurface: () => ({ kind: 'empty-input' }),
+      target
+    });
+  } catch (error) {
+    if (error instanceof Error) observed = error;
+    else throw error;
+  }
+  assert(observed === expected, 'expected a non-refusal render error to escape unchanged');
+}
+
+async function assertRenderRefusalContainment(context: WatchdogSelfTestContext): Promise<void> {
+  const root = initializeObservationRoot();
+  configureRenderRefusalFixture(root, false);
+  writeObservationTarget(root, 'broken', 'pi');
+  writeObservationTarget(root, 'healthy', 'claude');
+  writeObservationSession(root);
+  const effects = containmentObservationEffects({
+    context,
+    mode: { repaired: true, observedAt: '2026-08-01T02:00:00.000Z' },
+    readPaths: [],
+    root,
+    statusReads: new Map()
+  });
+  const firstObservation = observeBoard(root, 'ws', null, effects);
+  assertRenderRefusalObservation(firstObservation);
+  assertNonRefusalRenderErrorEscapes(root, effects);
+  const firstPoll = context.createPollFixture({
+    previous: null,
+    observe: () => firstObservation,
+    runHerdr: pollHerdr(context, root)
+  });
+  const firstState = await pollWatchdogOnce({ controlRoot: root, workspaceId: 'ws' }, firstPoll.dependencies);
+  assert(firstPoll.agentPromptCount() === 1, 'expected the healthy sibling to be delivered');
+  const secondObservation = observeBoard(root, 'ws', firstState, effects);
+  const secondPoll = context.createPollFixture({
+    previous: firstState,
+    observe: () => secondObservation,
+    runHerdr: pollHerdr(context, root)
+  });
+  const secondState = await pollWatchdogOnce({ controlRoot: root, workspaceId: 'ws' }, secondPoll.dependencies);
+  configureRenderRefusalFixture(root, true);
+  const healed = observeBoard(root, 'ws', secondState, effects);
+  const repaired = healed.targets.find((target) => target.targetPath === 'broken');
+  assert(
+    repaired?.quietReason === null && repaired.authorizedActions.length === 1,
+    'expected grammar repair to restore the refused target on the next poll'
+  );
+  const healingPoll = context.createPollFixture({
+    previous: secondState,
+    observe: () => healed,
+    runHerdr: pollHerdr(context, root)
+  });
+  await pollWatchdogOnce({ controlRoot: root, workspaceId: 'ws' }, healingPoll.dependencies);
+}
+
 export async function runWatchdogContainmentSelfTests(context: WatchdogSelfTestContext): Promise<void> {
   await assertContainedSiblingDelivery(context);
+  await assertRenderRefusalContainment(context);
 }

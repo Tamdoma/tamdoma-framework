@@ -136,11 +136,15 @@ async function runBindingPaneCountRefusalSelfTests(): Promise<void> {
 // bootstrap-*eligible* rather than waived outright.
 async function runBindingEvidenceRefusalSelfTests(): Promise<void> {
   const panes = bindingPanes();
+  // An uncorroborated observed session falls back to the declared identity, so the refusal now
+  // requires both to lack transcript evidence — including a bootstrap-pending declared record,
+  // whose waiver never applies while a pane report contradicts the declaration.
   await expectBindingRefusal(
     refusalRequest({
+      pairFile: { a: bootstrapRecord('claude', 'claude-ghost', 'a'), b: bootstrapRecord('pi', 'pi-session', 'b') },
       panes: panes.map((pane) => (pane.paneId === 'pane-a' ? { ...pane, sessionId: 'claude-session-9' } : pane))
     }),
-    'without corroborating transcript evidence'
+    'lacks it too'
   );
   await expectBindingRefusal(
     refusalRequest({

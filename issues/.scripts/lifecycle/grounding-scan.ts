@@ -55,6 +55,36 @@ function sectionBody(markdown: string, heading: string): string {
   return sectionBodyLines(markdown, heading).map(collapseTableRow).join('\n').trim();
 }
 
+// An index row's first cell is a backticked repo-relative path (`audit-reference-index-drift.ts`
+// parses the same shape). A line that is not one — prose, a table header, a separator — is not a row
+// and is never filtered out.
+function indexRowPath(line: string): string | null {
+  const row = /^\|\s*`([^`]+)`\s*\|/.exec(line.trim());
+  return row === null ? null : row[1];
+}
+
+// A row is about a touched path when either names the other: the exact file, a directory row above
+// it, or a file row under a touched directory. Prefixes match on the separator, not the character,
+// so `issues/.scripts/lifecycle` never claims `issues/.scripts/lifecycle-x.ts`.
+function rowMatchesTouched(rowPath: string, touchedPaths: readonly string[]): boolean {
+  const under = (parent: string, child: string): boolean =>
+    child.startsWith(parent.endsWith('/') ? parent : `${parent}/`);
+  return touchedPaths.some((touched) => touched === rowPath || under(rowPath, touched) || under(touched, rowPath));
+}
+
+// The scope section reduced to the rows the issue's observed paths name. An unlisted path leaves the
+// table structure but carries no unrelated authority row: the index-drift gate owns missing rows,
+// while this packet owns the narrower promise that every attached row matches this pass.
+function slicedSectionBody(markdown: string, heading: string, touchedPaths: readonly string[]): string {
+  const lines = sectionBodyLines(markdown, heading).map(collapseTableRow);
+  const rows = lines.filter((line) => indexRowPath(line) !== null);
+  const kept = rows.filter((line) => rowMatchesTouched(indexRowPath(line) as string, touchedPaths));
+  return lines
+    .filter((line) => indexRowPath(line) === null || kept.includes(line))
+    .join('\n')
+    .trim();
+}
+
 // `## Grounding Anchors` rows are `<path> - <minimal reason it grounds>` (consult-issue `SKILL.md`
 // `## Anchor Capture Format`).
 export function parseGroundingAnchorRows(planMarkdown: string): readonly GroundingAnchorRow[] {
@@ -107,6 +137,9 @@ export function sliceGroundingIndex(request: {
   const scopes = [GROUNDING_INDEX_ROOT_SCOPE, ...request.indexedScopes.filter((scope) => selected.has(scope))];
   return {
     scopes,
-    sections: scopes.map((scope) => ({ heading: `## ${scope}`, body: sectionBody(request.markdown, `## ${scope}`) }))
+    sections: scopes.map((scope) => ({
+      heading: `## ${scope}`,
+      body: slicedSectionBody(request.markdown, `## ${scope}`, request.touchedPaths)
+    }))
   };
 }

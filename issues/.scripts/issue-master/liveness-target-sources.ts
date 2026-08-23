@@ -1,5 +1,6 @@
 import * as path from 'path';
 import type { ActivePairTarget } from '../lifecycle';
+import { ALIGNMENT_FILE_NAME } from '../lifecycle';
 import { OrchestratorRefusalError, parsePairFile, type PairFile } from '../pair-orchestrator';
 import type { TargetContainment } from './liveness-model';
 
@@ -17,6 +18,7 @@ export function artifactSources(
         planningA: string;
         planningB: string;
         planningPlan: string;
+        planningAlignment: string;
       };
     }
   | { kind: 'unreadable'; containment: Extract<TargetContainment, { kind: 'artifact-read' }> } {
@@ -27,6 +29,10 @@ export function artifactSources(
   if (typeof planningB !== 'string') return { kind: 'unreadable', containment: planningB };
   const planningPlan = readArtifactSource(path.join(root, 'planning', 'plan.md'), readText);
   if (typeof planningPlan !== 'string') return { kind: 'unreadable', containment: planningPlan };
+  // The alignment artifact appears mid-debate, so a missing one is read as absent rather than as a
+  // containment: only a readable-but-refused permission error contains the target.
+  const planningAlignment = readOptionalArtifactSource(path.join(root, 'planning', ALIGNMENT_FILE_NAME), readText);
+  if (typeof planningAlignment !== 'string') return { kind: 'unreadable', containment: planningAlignment };
   const implementationA = readArtifactSource(path.join(root, 'implementation', 'a.md'), readText);
   if (typeof implementationA !== 'string') return { kind: 'unreadable', containment: implementationA };
   const implementationB = readArtifactSource(path.join(root, 'implementation', 'b.md'), readText);
@@ -35,8 +41,24 @@ export function artifactSources(
   if (typeof implementationPlan !== 'string') return { kind: 'unreadable', containment: implementationPlan };
   return {
     kind: 'complete',
-    sources: { planningA, planningB, planningPlan, implementationA, implementationB, implementationPlan }
+    sources: {
+      planningA,
+      planningB,
+      planningPlan,
+      planningAlignment,
+      implementationA,
+      implementationB,
+      implementationPlan
+    }
   };
+}
+
+function readOptionalArtifactSource(
+  filePath: string,
+  readText: (filePath: string) => string
+): string | Extract<TargetContainment, { kind: 'artifact-read' }> {
+  const source = readArtifactSource(filePath, readText);
+  return typeof source === 'string' || source.code !== 'ENOENT' ? source : '';
 }
 
 function readArtifactSource(

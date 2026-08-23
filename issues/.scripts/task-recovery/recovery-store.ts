@@ -2,6 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { renameAtomicSync } from '../atomic-rename';
 import type { FileLockRequest } from '../lifecycle';
 import { normalizeRepoPath, pauseForRunStatusHook, withFileLock } from '../lifecycle';
 import { parseTaskRecoveryPacket, renderTaskRecoveryPacket } from './recovery-codec';
@@ -119,7 +120,7 @@ export function writeTaskRecoveryPacket(request: {
   const filePath = ensurePacketDirectory(taskRecoveryPacketPath(request.controlRoot, identity));
   const temporaryPath = `${filePath}.write-${process.pid}`;
   fs.writeFileSync(temporaryPath, renderTaskRecoveryPacket(request.packet), 'utf8');
-  fs.renameSync(temporaryPath, filePath);
+  renameAtomicSync(temporaryPath, filePath);
   return { packet: request.packet, filePath };
 }
 

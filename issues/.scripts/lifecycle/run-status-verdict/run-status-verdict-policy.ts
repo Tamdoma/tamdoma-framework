@@ -6,7 +6,10 @@ import {
   RUN_STATUS_PROTOCOL_V2,
   RUN_STATUS_PROTOCOL_V3,
   RUN_STATUS_PROTOCOL_V4,
-  RUN_STATUS_PROTOCOL_V5
+  RUN_STATUS_PROTOCOL_V5,
+  RUN_STATUS_PROTOCOL_V6,
+  RUN_STATUS_PROTOCOL_V7,
+  RUN_STATUS_PROTOCOL_V8
 } from '../lifecycle-model';
 import type {
   JsonYamlMap,
@@ -24,7 +27,10 @@ import type {
   VersionedRunStatusV2,
   VersionedRunStatusV3,
   VersionedRunStatusV4,
-  VersionedRunStatusV5
+  VersionedRunStatusV5,
+  VersionedRunStatusV6,
+  VersionedRunStatusV7,
+  VersionedRunStatusV8
 } from '../run-status-model';
 import type { YamlMap } from '../run-status-protocol';
 import {
@@ -47,6 +53,10 @@ import {
   parseRunStatusV3RecordsForJudge,
   parseRunStatusV4RecordsForJudge,
   parseRunStatusV5RecordsForJudge,
+  parseRunStatusV6RecordsForJudge,
+  parseRunStatusV7RecordsForJudge,
+  latestResolvedBlockRecovery,
+  parseRunStatusV8RecordsForJudge,
   pendingResolvedBlockRecovery,
   reduceRunStatusBlockLedger
 } from './run-status-ledger-codec';
@@ -76,15 +86,26 @@ export function parseVersionedRunStatusForJudge(
     protocol !== RUN_STATUS_PROTOCOL_V2 &&
     protocol !== RUN_STATUS_PROTOCOL_V3 &&
     protocol !== RUN_STATUS_PROTOCOL_V4 &&
-    protocol !== RUN_STATUS_PROTOCOL_V5
+    protocol !== RUN_STATUS_PROTOCOL_V5 &&
+    protocol !== RUN_STATUS_PROTOCOL_V6 &&
+    protocol !== RUN_STATUS_PROTOCOL_V7 &&
+    protocol !== RUN_STATUS_PROTOCOL_V8
   ) {
     throwRunStatusContentError(
       runStatusFilePath,
       context,
       `${runStatusFilePath}.protocol`,
-      `Expected ${runStatusFilePath}.protocol to be one of ${RUN_STATUS_PROTOCOL_V2}, ${RUN_STATUS_PROTOCOL_V3}, ${RUN_STATUS_PROTOCOL_V4}, ${RUN_STATUS_PROTOCOL_V5}`,
+      `Expected ${runStatusFilePath}.protocol to be one of ${RUN_STATUS_PROTOCOL_V2}, ${RUN_STATUS_PROTOCOL_V3}, ${RUN_STATUS_PROTOCOL_V4}, ${RUN_STATUS_PROTOCOL_V5}, ${RUN_STATUS_PROTOCOL_V6}, ${RUN_STATUS_PROTOCOL_V7}, ${RUN_STATUS_PROTOCOL_V8}`,
       protocol,
-      [RUN_STATUS_PROTOCOL_V2, RUN_STATUS_PROTOCOL_V3, RUN_STATUS_PROTOCOL_V4, RUN_STATUS_PROTOCOL_V5]
+      [
+        RUN_STATUS_PROTOCOL_V2,
+        RUN_STATUS_PROTOCOL_V3,
+        RUN_STATUS_PROTOCOL_V4,
+        RUN_STATUS_PROTOCOL_V5,
+        RUN_STATUS_PROTOCOL_V6,
+        RUN_STATUS_PROTOCOL_V7,
+        RUN_STATUS_PROTOCOL_V8
+      ]
     );
   }
   if (record.records === undefined) {
@@ -105,7 +126,10 @@ type SupportedRunStatusProtocol =
   | typeof RUN_STATUS_PROTOCOL_V2
   | typeof RUN_STATUS_PROTOCOL_V3
   | typeof RUN_STATUS_PROTOCOL_V4
-  | typeof RUN_STATUS_PROTOCOL_V5;
+  | typeof RUN_STATUS_PROTOCOL_V5
+  | typeof RUN_STATUS_PROTOCOL_V6
+  | typeof RUN_STATUS_PROTOCOL_V7
+  | typeof RUN_STATUS_PROTOCOL_V8;
 
 function parseJudgedMergeVerdicts(
   ...[record, runStatusFilePath, context]: [YamlMap, string, RunStatusJudgeContext]
@@ -135,6 +159,30 @@ function buildVersionedStatus(
   // Field order is part of the emitted JSON contract the driver boundary asserts on, so every branch
   // writes protocol, next_step, records, merge_verdicts in that order.
   const verdicts = parseJudgedMergeVerdicts(record, runStatusFilePath, context);
+  if (protocol === RUN_STATUS_PROTOCOL_V8) {
+    return {
+      protocol,
+      next_step: nextStep,
+      records: parseRunStatusV8RecordsForJudge(record.records, field, runStatusFilePath, context),
+      ...verdicts
+    } satisfies VersionedRunStatusV8;
+  }
+  if (protocol === RUN_STATUS_PROTOCOL_V7) {
+    return {
+      protocol,
+      next_step: nextStep,
+      records: parseRunStatusV7RecordsForJudge(record.records, field, runStatusFilePath, context),
+      ...verdicts
+    } satisfies VersionedRunStatusV7;
+  }
+  if (protocol === RUN_STATUS_PROTOCOL_V6) {
+    return {
+      protocol,
+      next_step: nextStep,
+      records: parseRunStatusV6RecordsForJudge(record.records, field, runStatusFilePath, context),
+      ...verdicts
+    } satisfies VersionedRunStatusV6;
+  }
   if (protocol === RUN_STATUS_PROTOCOL_V5) {
     return {
       protocol,
@@ -262,6 +310,7 @@ export function assertLegalRunStatusSuccessorForStatus(
   const isRecoveryPhase = RECOVERY_PHASES.has(phase);
   const pendingRecovery = isRecoveryPhase ? pendingResolvedBlockRecovery(status) : undefined;
   if (pendingRecovery?.allowedNextSteps.includes(nextStep)) return;
+  if (mechanicallyDerivableSynthesisNaming(status, nextStep, isRecoveryPhase)) return;
   if (isOrdinarySuccessor(phase, nextStep, pendingRecovery !== undefined, isRecoveryPhase)) return;
   if (runStatusFilePath === undefined || context === undefined) {
     throw new Error(`Illegal run-status successor ${JSON.stringify({ field, phase, next_step: nextStep })}`);
@@ -273,6 +322,21 @@ export function assertLegalRunStatusSuccessorForStatus(
     'Illegal run-status successor',
     nextStep,
     legalRunStatusSuccessors[phase]
+  );
+}
+
+// A mechanical amendment names the synthesis while its kept-complete record reads the recovery as
+// already consumed, so the pending-recovery allowance never covers it. The naming is legal: it is
+// exactly the state the driver derives through without a model turn.
+function mechanicallyDerivableSynthesisNaming(
+  status: VersionedRunStatus,
+  nextStep: RunStatusToken,
+  isRecoveryPhase: boolean
+): boolean {
+  return (
+    isRecoveryPhase &&
+    nextStep === 'implementation.synthesize' &&
+    latestResolvedBlockRecovery(status)?.resolved.resolution_action === 'implementation-plan-amended-mechanical'
   );
 }
 

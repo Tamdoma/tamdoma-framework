@@ -5,18 +5,30 @@ import type { ChangedFileDigest } from '../task-recovery/recovery-fingerprint';
 import type {
   VerificationEntry,
   VerificationLedger,
+  VerificationLedgerProtocol,
   VerificationQualitySelfCheck,
+  VerificationRequirement,
   VerificationTier
 } from './verification-model';
 import {
   ADVISORY_FINDING_ID_PATTERN,
   FULL_SUITE_RERUN_REASONS,
+  HIGHEST_VERIFICATION_LEDGER_VERSION,
   VERIFICATION_FRESHNESS_STATES,
   VERIFICATION_LEDGER_PROTOCOL,
+  VERIFICATION_LEDGER_PROTOCOLS,
+  VERIFICATION_MEMO_LEDGER_PROTOCOL,
+  VERIFICATION_REQUIREMENT_SOURCES,
   VERIFICATION_STALE_REASONS,
   VERIFICATION_TIERS,
-  assertVerificationCoverage
+  assertVerificationCoverage,
+  verificationLedgerProtocol
 } from './verification-model';
+import {
+  FULL_GATE_REQUIREMENT_ID,
+  VERIFICATION_RESET_VERB,
+  assertVerificationRequirementId
+} from './verification-requirements';
 
 type JsonRecord = Record<string, unknown>;
 
@@ -29,12 +41,16 @@ const LEDGER_KEYS: readonly string[] = [
   'planHash',
   'payloadHash',
   'changedFiles',
-  'entries',
+  'requirements',
+  'certificates',
   'qualitySelfCheck'
 ];
 
+const REQUIREMENT_KEYS: readonly string[] = ['id', 'command', 'cwd', 'tier', 'source', 'coveredPaths', 'riskCritical'];
+
 const ENTRY_KEYS: readonly string[] = [
   'id',
+  'requirementId',
   'command',
   'cwd',
   'tier',
@@ -49,6 +65,8 @@ const ENTRY_KEYS: readonly string[] = [
   'environmentFingerprint',
   'commandDigest',
   'rerunReason',
+  'coverageHash',
+  'revisionFingerprint',
   'freshness',
   'staleReason'
 ];
@@ -128,14 +146,44 @@ function parseFreshness(record: JsonRecord, source: string): Pick<VerificationEn
   return { freshness, staleReason: member(declared, VERIFICATION_STALE_REASONS, `${source}.staleReason`) };
 }
 
+function boolean(record: JsonRecord, key: string, source: string): boolean | undefined {
+  const value = record[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'boolean') fail(`${source}.${key}`, 'expected a boolean');
+  return value;
+}
+
+function parseRequirement(value: unknown, source: string): VerificationRequirement {
+  const record = objectAt(value, source, REQUIREMENT_KEYS);
+  const tier: VerificationTier = member(text(record, 'tier', source), VERIFICATION_TIERS, `${source}.tier`);
+  const coveredPaths = strings(record, 'coveredPaths', source);
+  assertVerificationCoverage({ tier, coveredPaths });
+  const source_ = member(text(record, 'source', source), VERIFICATION_REQUIREMENT_SOURCES, `${source}.source`);
+  // The implicit gate is code-constructed on every read, so a stored copy of it would be a second
+  // expression of the one requirement no ledger may be missing.
+  if (source_ === 'full-gate') fail(`${source}.source`, 'the full-gate requirement is implicit and never stored');
+  const riskCritical = boolean(record, 'riskCritical', source);
+  return {
+    id: assertVerificationRequirementId(text(record, 'id', source)),
+    command: text(record, 'command', source),
+    cwd: text(record, 'cwd', source),
+    tier,
+    source: source_,
+    coveredPaths,
+    ...(riskCritical === undefined ? {} : { riskCritical })
+  };
+}
+
 function parseEntry(value: unknown, source: string): VerificationEntry {
   const record = objectAt(value, source, ENTRY_KEYS);
   const tier: VerificationTier = member(text(record, 'tier', source), VERIFICATION_TIERS, `${source}.tier`);
   const coveredPaths = strings(record, 'coveredPaths', source);
   assertVerificationCoverage({ tier, coveredPaths });
   const rerunReason = optional(record, 'rerunReason', source);
+  const requirementId = optional(record, 'requirementId', source);
   return {
     id: text(record, 'id', source),
+    ...(requirementId === undefined ? {} : { requirementId: assertVerificationRequirementId(requirementId) }),
     command: text(record, 'command', source),
     cwd: text(record, 'cwd', source),
     tier,
@@ -152,6 +200,8 @@ function parseEntry(value: unknown, source: string): VerificationEntry {
     ...(rerunReason === undefined
       ? {}
       : { rerunReason: member(rerunReason, FULL_SUITE_RERUN_REASONS, `${source}.rerunReason`) }),
+    ...optionalField(record, 'coverageHash', source),
+    ...optionalField(record, 'revisionFingerprint', source),
     ...parseFreshness(record, source)
   };
 }
@@ -175,17 +225,91 @@ function parseQualitySelfCheck(value: unknown, source: string): VerificationQual
   };
 }
 
-export function parseVerificationLedger(raw: string, source: string): VerificationLedger {
-  const record = objectAt(JSON.parse(raw) as unknown, source, LEDGER_KEYS);
-  if (record.protocol !== VERIFICATION_LEDGER_PROTOCOL)
-    fail(`${source}.protocol`, `expected ${VERIFICATION_LEDGER_PROTOCOL}`);
-  const entries = array(record, 'entries', source).map((entry, index) =>
-    parseEntry(entry, `${source}.entries[${index}]`)
+const LEDGER_VERSION_PATTERN = /^verification-ledger\/v(\d+)$/;
+
+// The protocol is answered before the shape, and the two refusals it can produce are different
+// events. A file written by a payload newer than this reader is not a broken file — the reader is
+// stale, and `unsupported-future` says redeploy where `malformed` would say halt, the store is
+// corrupt. Anything else is a store this vocabulary cannot read at all, and the only verb that
+// accepts one is named in the refusal.
+function assertLedgerProtocol(declared: unknown, source: string): VerificationLedgerProtocol {
+  const known = VERIFICATION_LEDGER_PROTOCOLS.find((protocol) => protocol === declared);
+  if (known !== undefined) return known;
+  const version = typeof declared === 'string' ? LEDGER_VERSION_PATTERN.exec(declared) : null;
+  if (version !== null && Number(version[1]) > HIGHEST_VERIFICATION_LEDGER_VERSION)
+    fail(
+      `${source}.protocol`,
+      `unsupported-future ${JSON.stringify(declared)}; this reader knows up to ${VERIFICATION_MEMO_LEDGER_PROTOCOL}, so redeploy it rather than treating the store as malformed`
+    );
+  return fail(
+    `${source}.protocol`,
+    `expected one of ${VERIFICATION_LEDGER_PROTOCOLS.join(', ')}; archive and restart this store with \`${VERIFICATION_RESET_VERB} <target>\``
   );
-  const ids = entries.map((entry) => entry.id);
-  if (new Set(ids).size !== ids.length) fail(`${source}.entries`, 'contains duplicate entry ids');
+}
+
+// What a certificate list must be true of before the ledger it belongs to is one: unique ids, the
+// full-gate tier correspondence in both directions, no citation of a requirement nobody registered,
+// and no key from a vocabulary the file's own protocol does not claim. The last is malformed by
+// design — the protocol field is the single place a reader learns which vocabulary applies, so a key
+// smuggled in under an older label is exactly the case that must not be silently accepted.
+function assertCertificateInvariants(request: {
+  certificates: readonly VerificationEntry[];
+  requirementIds: readonly string[];
+  declared: VerificationLedgerProtocol;
+  source: string;
+}): void {
+  const { certificates, source } = request;
+  const ids = certificates.map((certificate) => certificate.id);
+  if (new Set(ids).size !== ids.length) fail(`${source}.certificates`, 'contains duplicate certificate ids');
+  const invalidFullGate = certificates.some(
+    (certificate) =>
+      (certificate.tier === 'full' && certificate.requirementId !== FULL_GATE_REQUIREMENT_ID) ||
+      (certificate.tier !== 'full' && certificate.requirementId === FULL_GATE_REQUIREMENT_ID)
+  );
+  if (invalidFullGate)
+    fail(
+      `${source}.certificates`,
+      `full-tier certificates must answer ${FULL_GATE_REQUIREMENT_ID}, and only full-tier certificates may answer it`
+    );
+  const dangling = certificates
+    .map((certificate) => certificate.requirementId)
+    .filter(
+      (id): id is string => id !== undefined && id !== FULL_GATE_REQUIREMENT_ID && !request.requirementIds.includes(id)
+    );
+  if (dangling.length !== 0)
+    fail(`${source}.certificates`, `cites unregistered requirement ids ${JSON.stringify([...new Set(dangling)])}`);
+  const memoKeyed = certificates.some(
+    (certificate) => certificate.coverageHash !== undefined || certificate.revisionFingerprint !== undefined
+  );
+  if (request.declared === VERIFICATION_LEDGER_PROTOCOL && memoKeyed)
+    fail(
+      `${source}.certificates`,
+      `coverageHash and revisionFingerprint are ${VERIFICATION_MEMO_LEDGER_PROTOCOL} keys and cannot appear under ${VERIFICATION_LEDGER_PROTOCOL}`
+    );
+}
+
+export function parseVerificationLedger(raw: string, source: string): VerificationLedger {
+  const parsed = JSON.parse(raw) as unknown;
+  // The protocol is answered before the shape is: a store written under another protocol carries
+  // other keys by definition, and reporting it as malformed would hide the one thing a reader can
+  // act on. It is refused rather than migrated — roughly nine in ten of a live v1 store's entries
+  // were stale by the time this boundary changed, so restarting costs one gate and migrating would
+  // carry the obligation explosion forward.
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) fail(source, 'expected an object');
+  const declared = assertLedgerProtocol((parsed as JsonRecord).protocol, source);
+  const record = objectAt(parsed, source, LEDGER_KEYS);
+  const requirements = array(record, 'requirements', source).map((requirement, index) =>
+    parseRequirement(requirement, `${source}.requirements[${index}]`)
+  );
+  const requirementIds = requirements.map((requirement) => requirement.id);
+  if (new Set(requirementIds).size !== requirementIds.length)
+    fail(`${source}.requirements`, 'contains duplicate requirement ids');
+  const certificates = array(record, 'certificates', source).map((entry, index) =>
+    parseEntry(entry, `${source}.certificates[${index}]`)
+  );
+  assertCertificateInvariants({ certificates, requirementIds, declared, source });
   return {
-    protocol: VERIFICATION_LEDGER_PROTOCOL,
+    protocol: verificationLedgerProtocol({ certificates }),
     targetKey: text(record, 'targetKey', source),
     baseCommit: text(record, 'baseCommit', source),
     ...optionalField(record, 'headCommit', source),
@@ -195,7 +319,8 @@ export function parseVerificationLedger(raw: string, source: string): Verificati
     changedFiles: array(record, 'changedFiles', source).map((file, index) =>
       parseChangedFile(file, `${source}.changedFiles[${index}]`)
     ),
-    entries,
+    requirements,
+    certificates,
     ...(record.qualitySelfCheck === undefined
       ? {}
       : { qualitySelfCheck: parseQualitySelfCheck(record.qualitySelfCheck, `${source}.qualitySelfCheck`) })
@@ -220,8 +345,10 @@ function entryJson(entry: VerificationEntry): JsonRecord {
 export function renderVerificationLedger(ledger: VerificationLedger): string {
   const json = ordered(LEDGER_KEYS, {
     ...ledger,
+    protocol: verificationLedgerProtocol(ledger),
     changedFiles: ledger.changedFiles.map((file) => ordered(CHANGED_FILE_KEYS, { ...file })),
-    entries: ledger.entries.map(entryJson),
+    requirements: ledger.requirements.map((requirement) => ordered(REQUIREMENT_KEYS, { ...requirement })),
+    certificates: ledger.certificates.map(entryJson),
     ...(ledger.qualitySelfCheck === undefined
       ? {}
       : { qualitySelfCheck: ordered(SELF_CHECK_KEYS, { ...ledger.qualitySelfCheck }) })

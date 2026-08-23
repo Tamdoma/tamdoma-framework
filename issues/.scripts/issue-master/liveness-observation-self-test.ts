@@ -20,13 +20,15 @@ import {
 import { observeTarget } from './liveness-observation';
 import {
   ARTIFACT_TARGET,
+  assertPendingQuestionObservation,
   currentStatusRaw,
   discoveredPair,
   nonCurrentStatusRaw,
-  STATUS_REQUEST
+  STATUS_REQUEST,
+  targetObservationRequest
 } from './liveness-observation-self-test-fixtures';
 import { artifactSources, parseObservedPairFile } from './liveness-target-sources';
-import type { CommandExecutor, ObservationEffects, WarningRecord } from './liveness-model';
+import type { CommandExecutor, WarningRecord } from './liveness-model';
 import { CommandExecutionError } from './liveness-model';
 import { assert } from './liveness-policy';
 import { normalizePath } from './path-normalization';
@@ -35,6 +37,9 @@ import { normalizePath } from './path-normalization';
 const GONE_PID = 999991;
 
 const DRIVER_WORKSPACE = 'workspace-1';
+
+// Keeps lock-evidence cases off the real pause probe, which shells out to herdr for the config dir.
+const NEVER_PAUSED = (): boolean => false;
 
 function assertStatusBoundaryClassification(): void {
   for (const verdict of ['malformed', 'legacy', 'unsupported-future'] as const) {
@@ -100,38 +105,6 @@ function assertFatalStatusNeighbors(): void {
   assertUnclassifiedStatusFailure(currentStatusRaw('absent'), 1);
   assertUnclassifiedStatusFailure(nonCurrentStatusRaw('malformed'), 2);
   assertUnclassifiedStatusFailure('', null);
-}
-
-function targetObservationRequest(readText: (filePath: string) => string): Parameters<typeof observeTarget>[0] {
-  const effects: ObservationEffects = {
-    now: (): string => '2026-08-04T00:00:00.000Z',
-    observeClaimantProcesses: () => [],
-    readSessionDeclarations: () => [],
-    readText,
-    readTargetStatus: () => parseRunStatusRead(currentStatusRaw('present'), 'current target fixture'),
-    resolveGitRoot: (): null => null,
-    resolveProcessCwd: (): null => null,
-    runHerdr: (): string => ''
-  };
-  return {
-    config: undefined,
-    controlRoot: 'D:/repo',
-    driver: {
-      coverage: [],
-      outcomes: [],
-      cursor: null,
-      kind: 'absent',
-      pid: null,
-      reason: 'watch-process-missing',
-      runId: null
-    },
-    effects,
-    pairByLabel: new Map(),
-    readSurface: (): never => {
-      throw new Error('unexpected surface read');
-    },
-    target: ARTIFACT_TARGET
-  };
 }
 
 function assertAbsentStatusObservation(): void {
@@ -246,7 +219,7 @@ function assertArtifactContainment(): void {
       `expected exact ${code} artifact containment`
     );
     assert(
-      new Set(reads).size === reads.length && reads.length === 5,
+      new Set(reads).size === reads.length && reads.length === 6,
       'expected one ordered read per reached artifact'
     );
   }
@@ -368,6 +341,16 @@ function assertStaleOwner(driverRoot: string): void {
       stale.kind === 'absent' && stale.reason === 'watch-process-missing',
       `expected a stale lock whose owner process is gone to report an absent driver, got ${JSON.stringify(stale)}`
     );
+    fs.writeFileSync(
+      path.join(directory, 'owner.json'),
+      `${JSON.stringify({ ...staleOwner, execRoot: normalizePath(path.join(driverRoot, 'other-repo')) })}\n`,
+      'utf8'
+    );
+    const foreignStale = observeDriver(driverRoot, DRIVER_WORKSPACE);
+    assert(
+      foreignStale.kind === 'degraded' && foreignStale.reason === 'driver-lock-foreign-owner',
+      `expected a stale foreign-root lock to withhold absence, got ${JSON.stringify(foreignStale)}`
+    );
   });
 }
 
@@ -382,10 +365,29 @@ function assertLegacyOwner(driverRoot: string): void {
     fs.writeFileSync(path.join(directory, 'owner.json'), `${JSON.stringify(legacyOwner)}\n`, 'utf8');
     const legacy = observeDriver(driverRoot, DRIVER_WORKSPACE);
     assert(
-      legacy.kind === 'absent' && legacy.reason === 'watch-process-missing',
-      `expected a pre-exec-root lock to read as absent at the observer during deploy rollover, got ${JSON.stringify(legacy)}`
+      legacy.kind === 'degraded' && legacy.reason === 'driver-lock-legacy',
+      `expected a pre-exec-root lock to withhold absence during deploy rollover, got ${JSON.stringify(legacy)}`
     );
   });
+}
+
+function assertPairHostKindObservations(
+  driverRoot: string,
+  ownerPath: string,
+  localOwner: { pid: number; startedAt: string; sessionName: string; socketPath: string; execRoot: string }
+): void {
+  const wakeOwner = { ...localOwner, pairHostKind: 'wake' as const };
+  fs.writeFileSync(ownerPath, `${JSON.stringify(wakeOwner)}\n`, 'utf8');
+  const wake = observeDriver(driverRoot, DRIVER_WORKSPACE);
+  assert(
+    wake.kind === 'degraded' && wake.reason === 'wake-pass-owner' && wake.pid === wakeOwner.pid,
+    `expected a live local wake owner to degrade with its pid, got ${JSON.stringify(wake)}`
+  );
+  const watchOwner = { ...localOwner, pairHostKind: 'watch' as const };
+  fs.writeFileSync(ownerPath, `${JSON.stringify(watchOwner)}\n`, 'utf8');
+  const watch = observeDriver(driverRoot, DRIVER_WORKSPACE, NEVER_PAUSED);
+  assert(watch.kind === 'live', `expected a watch owner to remain live, got ${JSON.stringify(watch)}`);
+  fs.writeFileSync(ownerPath, `${JSON.stringify(localOwner)}\n`, 'utf8');
 }
 
 function assertLiveOwnerObservations(driverRoot: string): void {
@@ -401,14 +403,14 @@ function assertLiveOwnerObservations(driverRoot: string): void {
     fs.writeFileSync(ownerPath, `${JSON.stringify(foreignOwner)}\n`, 'utf8');
     const foreign = observeDriver(driverRoot, DRIVER_WORKSPACE);
     assert(
-      foreign.kind === 'absent' && foreign.reason === 'watch-process-missing',
-      `expected a live driver owned by another control root to read as absent here, got ${JSON.stringify(foreign)}`
+      foreign.kind === 'degraded' && foreign.reason === 'driver-lock-foreign-owner',
+      `expected a live driver owned by another control root to withhold absence, got ${JSON.stringify(foreign)}`
     );
 
     // Same live owner, this control root: evidence quality degrades rather than claiming absence.
     const localOwner = { ...foreignOwner, execRoot: normalizePath(driverRoot) };
     fs.writeFileSync(ownerPath, `${JSON.stringify(localOwner)}\n`, 'utf8');
-    const localDegraded = observeDriver(driverRoot, DRIVER_WORKSPACE);
+    const localDegraded = observeDriver(driverRoot, DRIVER_WORKSPACE, NEVER_PAUSED);
     assert(
       localDegraded.kind === 'degraded' && localDegraded.reason === 'diagnostics-run-missing',
       `expected a live local driver with no diagnostics run file to degrade rather than read absent, got ${JSON.stringify(localDegraded)}`
@@ -428,7 +430,8 @@ function assertLiveOwnerObservations(driverRoot: string): void {
       '{"reference":"d1","kind":"bench","timestamp":"2026-08-01T00:00:00.000Z","pair":"fixture","tabId":"tab-1","target":"issue:fixture","benchStateKeyFingerprint":"bench","resumePolicy":"state-change-only"}\n',
       'utf8'
     );
-    const live = observeDriver(driverRoot, DRIVER_WORKSPACE);
+    assertPairHostKindObservations(driverRoot, ownerPath, localOwner);
+    const live = observeDriver(driverRoot, DRIVER_WORKSPACE, NEVER_PAUSED);
     assert(
       live.kind === 'live' &&
         live.pid === process.pid &&
@@ -438,7 +441,28 @@ function assertLiveOwnerObservations(driverRoot: string): void {
         live.coverage[0]?.targetKey === 'issue:fixture',
       `expected a live local driver with its own diagnostics run file to be observed live with pid, run id and coverage, got ${JSON.stringify(live)}`
     );
+
+    assertPausedDriverObservation(driverRoot);
   });
+}
+
+// The pause regression: a would-be-live driver must degrade as driver-paused while the pause flag
+// exists, carrying the owner pid so the brief names the paused process.
+function assertPausedDriverObservation(driverRoot: string): void {
+  const pausedRoots: string[] = [];
+  const paused = observeDriver(driverRoot, DRIVER_WORKSPACE, (root): boolean => {
+    pausedRoots.push(root);
+    return true;
+  });
+  assert(
+    paused.kind === 'degraded' &&
+      paused.reason === 'driver-paused' &&
+      paused.pid === process.pid &&
+      paused.runId === null &&
+      pausedRoots.length === 1 &&
+      pausedRoots[0] === driverRoot,
+    `expected a paused live driver to degrade as driver-paused with the owner pid, got ${JSON.stringify(paused)}`
+  );
 }
 
 // Driver observation is a per-workspace world: a driver that is live only for workspace B must
@@ -462,7 +486,7 @@ function assertWorkspaceScopedDriver(driverRoot: string): void {
     fs.mkdirSync(runDirectoryB, { recursive: true });
     const runIdB = diagnosticsRunIdFromNow(new Date(Date.parse(ownerB.startedAt) + 1_000), process.pid);
     fs.writeFileSync(path.join(runDirectoryB, `${runIdB}.jsonl`), '', 'utf8');
-    const liveB = observeDriver(driverRoot, 'workspace-b');
+    const liveB = observeDriver(driverRoot, 'workspace-b', NEVER_PAUSED);
     assert(
       liveB.kind === 'live' && liveB.runId === runIdB,
       `expected workspace B's driver to observe live from its own lock evidence, got ${JSON.stringify(liveB)}`
@@ -486,6 +510,7 @@ export function runLivenessObservationSelfTests(): void {
     assertStatusBoundaryClassification();
     assertFatalStatusNeighbors();
     assertAbsentStatusObservation();
+    assertPendingQuestionObservation();
     assertArtifactContainment();
     assertPairFileContainment();
     assertContainmentPrecedence();

@@ -1,47 +1,47 @@
-#!/usr/bin/env bun
-
-import { emitActionTelemetry } from './action-telemetry';
 import type { EndObservation, StartObservation } from './adoption-lock-policy';
-import { warnUndeclaredArtifactBudgetOverflows } from './artifact-budget-warning';
 import type { AttemptRuntime, DispatchWindow, PreparedAttempt } from './attempt-runtime';
-import { attemptPaneKey, cancelled, createAttemptRuntime, refreshCapture, stamp } from './attempt-runtime';
-import { refuse } from './command-boundaries';
+import { cancelled, createAttemptRuntime, refreshCapture, stamp } from './attempt-runtime';
+import { CommandExecutionError, refuse } from './command-boundaries';
+import { isRetryableHerdrRead } from './connector-contract';
 import type { DispatchAttemptRequest, DispatchAttemptResult } from './delivery-context';
 import {
   clearSlotSession,
   consumeBootstrapContextSkip,
   contextUsageForPane,
-  deliveryActionIdentity,
   inFlightEndpoint,
   piRenderWorking
 } from './delivery-context';
-import type { ChildActivitySummary, ChildActivityWindow } from './child-registry';
-import { childRegistryStep, summarizeChildActivity } from './child-registry';
-import { readChildRegistryStepRecords } from './child-registry-store';
-import type { ConfiguredPromptKey } from './diagnostics-boundaries';
-import { CommandAbortedError } from './diagnostics-boundaries';
+import { CommandAbortedError, type ConfiguredPromptKey } from './diagnostics-boundaries';
 import { targetRootRepoPath } from './diagnostics-rendering';
-import type { OrchestratorContextPolicy } from '../lifecycle';
-import { DEFAULT_CONTEXT_POLICY, WATCH_POLL_MS } from './driver-model';
+import { submitAndObserveDelivery } from './delivery-attempt-core';
+import { prepareDispatchModel } from './dispatch-model';
+import { settleDispatchOutcome } from './dispatch-outcome';
+import { DEFAULT_CONTEXT_POLICY, RETRY_BACKOFF_MS } from './driver-model';
 import { SETTLE_WINDOWS } from './settle-policy';
-import { emitDispatchStartedOutcome, inFlightKey, pendingAction, reducerForCapture } from './iteration-context';
+import {
+  emitDispatchStartedOutcome,
+  emitSuppressedOutcome,
+  inFlightKey,
+  pendingAction,
+  reducerForCapture
+} from './iteration-context';
 import { targetKey } from './lifecycle-boundary-codec';
 import { emitOperationalNarration } from './narration';
 import type { FreshCapture, StartedDelivery } from './postcondition-policy';
 import { evaluateLifecycleProgress, evaluatePostcondition } from './postcondition-policy';
 import {
-  attachMechanicalRemit,
+  attachChildSeats,
+  attachImplementerRemit,
+  attachSubagentSeat,
   configuredPromptKey,
   dispatchExecutionPolicy,
   normalizedPromptHead,
   renderDispatchPrompt
 } from './prompt-templates';
-import { switchPaneModel } from './model-routing';
+import type { ReducerDecision } from './reducer-model';
 import { actionChainAfter } from './reducer-model';
-import { appendDispatchTokenLedgerRow } from './token-ledger-write';
 import type { ContextDecision, PostconditionCapture } from './transcript-policy';
 import {
-  actionArtifactFingerprint,
   decideBootstrapContextSkip,
   decideContextPolicy,
   operatorStallKey,
@@ -61,159 +61,6 @@ function narrateDecision(
   });
 }
 
-// What the durable child registry says happened to this step's child identities inside the action
-// window, for the steps that own a registry step at all. Reused identities and identities still
-// standing failed are narrated: they are the two states the whole idempotency rule exists to
-// produce, and neither is visible in the counts alone.
-function readChildActivity(
-  runtime: AttemptRuntime,
-  after: FreshCapture,
-  window: ChildActivityWindow
-): ChildActivitySummary | undefined {
-  const promptKey = configuredPromptKey(runtime.action);
-  const step = promptKey === undefined ? undefined : childRegistryStep(promptKey);
-  if (step === undefined) return undefined;
-  const records = readChildRegistryStepRecords({
-    controlRoot: runtime.context.execRoot,
-    targetKey: targetKey(after.target),
-    semanticStep: step
-  });
-  if (records.length === 0) return undefined;
-  const activity = summarizeChildActivity(records, window);
-  if (activity.reusedCount > 0)
-    narrateChildActivity(runtime, `${runtime.action.id} spawn reused x${activity.reusedCount}`);
-  if (activity.pendingRecoveryCount > 0)
-    narrateChildActivity(
-      runtime,
-      `${runtime.action.id} spawn refused-pending-recovery x${activity.pendingRecoveryCount}`
-    );
-  return activity;
-}
-
-function narrateChildActivity(runtime: AttemptRuntime, reason: string): void {
-  emitOperationalNarration(runtime.context.operational, runtime.context.effects, runtime.adopted.pair.label, {
-    channel: 'log',
-    kind: 'telemetry',
-    target: runtime.narration.target,
-    reason
-  });
-}
-
-// The class is always attributable; the concrete model only once a tier routes it. A record with a
-// class and no model is the shadow row a later tier flip is measured against.
-function telemetryModelFields(runtime: AttemptRuntime): {
-  modelClass?: string;
-  modelClassSource?: string;
-  resolvedModel?: string;
-} {
-  const model = runtime.model;
-  if (model === undefined) return {};
-  return {
-    modelClass: model.resolved.modelClass,
-    modelClassSource: model.resolved.source,
-    ...(model.kind === 'routed' ? { resolvedModel: model.model } : {})
-  };
-}
-
-// The two records only a settled, verified dispatch earns: its row in the per-issue token ledger and
-// the artifact-budget warning for what that step wrote.
-async function recordSuccessfulDispatch(
-  runtime: AttemptRuntime,
-  after: FreshCapture,
-  window: DispatchWindow & { completedAt: string },
-  paneUsageEvidence: () => ReturnType<typeof contextUsageForPane>
-): Promise<void> {
-  const { effects } = runtime.context;
-  await appendDispatchTokenLedgerRow({
-    execRoot: runtime.context.execRoot,
-    runStatusFilePath: after.statusRead.runStatusFilePath,
-    step: deliveryActionIdentity(runtime.action),
-    slot: runtime.action.slot,
-    runtime: after.pair.slots[runtime.action.slot].runtime,
-    readUsage: async () => {
-      const evidence = await paneUsageEvidence();
-      return evidence.kind === 'usage' ? evidence.usage : undefined;
-    },
-    dispatchedAt: window.dispatchedAt,
-    verifiedAt: window.completedAt,
-    effects
-  });
-  warnUndeclaredArtifactBudgetOverflows({
-    execRoot: runtime.context.execRoot,
-    target: after.target,
-    step: deliveryActionIdentity(runtime.action),
-    effects
-  });
-}
-
-// Instrumentation only: records the verified dispatch's pane usage and wall clock in the per-issue
-// token ledger, and the action's call geometry in the operational telemetry store. Neither inspects
-// nor influences the decision it is handed.
-async function recordDispatchOutcome(
-  runtime: AttemptRuntime,
-  after: FreshCapture,
-  decision: ReturnType<typeof evaluatePostcondition>,
-  window: DispatchWindow
-): Promise<void> {
-  const { effects } = runtime.context;
-  const completedAt = effects.now();
-  const pane = after.pair.slots[runtime.action.slot];
-  const settledKey = configuredPromptKey(runtime.action);
-  // The boundary this dispatch just left, for the next dispatch on the same pane to reset over.
-  if (decision.kind === 'success' && settledKey !== undefined) {
-    runtime.context.operational.settledSemanticKeys.set(
-      inFlightKey(inFlightEndpoint(runtime.action.slot, pane)),
-      settledKey
-    );
-  }
-  // Shared lazy read: the ledger and telemetry consumers below both need the same pane usage, and
-  // each keeps its own non-fatal guard, so the evidence is resolved at most once between them.
-  let usageEvidence: ReturnType<typeof contextUsageForPane> | undefined;
-  const paneUsageEvidence = (): ReturnType<typeof contextUsageForPane> =>
-    (usageEvidence ??= contextUsageForPane(after.pair, runtime.action.slot, effects));
-  if (decision.kind === 'success')
-    await recordSuccessfulDispatch(runtime, after, { ...window, completedAt }, paneUsageEvidence);
-  await emitActionTelemetry({
-    execRoot: runtime.context.execRoot,
-    targetKey: targetKey(after.target),
-    actionId: deliveryActionIdentity(runtime.action),
-    semanticKey: runtime.action.semanticKey,
-    slot: runtime.action.slot,
-    runtime: pane.runtime,
-    sessionId: pane.sessionId,
-    promptHead: window.promptHead,
-    startedAt: window.dispatchedAt,
-    completedAt,
-    outcome: decision.kind,
-    outcomeReason: decision.reason,
-    retryCount: runtime.attempt - 1,
-    clearCount: runtime.clears,
-    ...(runtime.shadowClearReason === undefined ? {} : { shadowClearReason: runtime.shadowClearReason }),
-    ...telemetryModelFields(runtime),
-    diffFingerprint: actionArtifactFingerprint(runtime.action, after.artifacts),
-    readChildActivity: () =>
-      Promise.resolve(readChildActivity(runtime, after, { startedAt: window.dispatchedAt, completedAt })),
-    readTranscript: () => effects.findTranscript(pane.runtime, pane.sessionId),
-    readUsage: async () => {
-      const evidence = await paneUsageEvidence();
-      if (evidence.kind !== 'usage') return undefined;
-      const { tokens, breakdown } = evidence.usage;
-      return {
-        contextTokens: tokens,
-        ...(breakdown?.outputTokens === undefined ? {} : { outputTokens: breakdown.outputTokens })
-      };
-    },
-    effects,
-    narrate: (reason: string): void =>
-      emitOperationalNarration(runtime.context.operational, effects, runtime.adopted.pair.label, {
-        channel: 'warn',
-        kind: 'telemetry',
-        target: runtime.narration.target,
-        reason
-      })
-  });
-}
-
 async function resolveUnobservedEnd(
   runtime: AttemptRuntime,
   unobserved: Extract<EndObservation, { kind: 'unobserved' }>,
@@ -229,21 +76,13 @@ async function resolveUnobservedEnd(
     endEvidence: { kind: 'durable-outcome-settled', reason: progress }
   });
   narrateDecision(runtime, decision, 'verified');
-  await recordDispatchOutcome(runtime, after, decision, window);
-  return { kind: 'decision', decision };
+  return settleDispatchOutcome(runtime, after, decision, window);
 }
 
-// The semantic key the pane last settled, if this driver run watched it settle. A driver that
-// restarted mid-issue has no memory of it, which costs a boundary reset, never correctness: every
-// pass fresh-reads its inputs from disk regardless.
 function previousSemanticKey(runtime: AttemptRuntime): ConfiguredPromptKey | undefined {
   return runtime.context.operational.settledSemanticKeys.get(
     inFlightKey(inFlightEndpoint(runtime.action.slot, runtime.pane))
   );
-}
-
-function contextPolicyOf(runtime: AttemptRuntime): OrchestratorContextPolicy {
-  return runtime.context.config.context_policy ?? DEFAULT_CONTEXT_POLICY;
 }
 
 async function contextDecision(runtime: AttemptRuntime, before: FreshCapture): Promise<ContextDecision | undefined> {
@@ -271,7 +110,7 @@ async function contextDecision(runtime: AttemptRuntime, before: FreshCapture): P
       : undefined;
   }
   return decideContextPolicy({
-    policy: contextPolicyOf(runtime),
+    policy: runtime.context.config.context_policy ?? DEFAULT_CONTEXT_POLICY,
     semanticKey,
     previousSemanticKey: previousSemanticKey(runtime),
     chainAfter: actionChainAfter(runtime.action),
@@ -353,9 +192,18 @@ async function clearContext(runtime: AttemptRuntime, before: FreshCapture, reaso
     clears: runtime.clears + 1
   };
   const refreshedBefore = await refreshCapture(refreshedRuntime);
-  return pendingAction(reducerForCapture(refreshedBefore, config), runtime.action)
+  const refreshedDecision = reducerForCapture(refreshedBefore, config);
+  return pendingAction(refreshedDecision, runtime.action)
     ? { kind: 'ready', runtime: refreshedRuntime, before: refreshedBefore }
-    : { kind: 'result', result: await cancelled(refreshedRuntime, 'action-retired-after-clear', refreshedBefore) };
+    : {
+        kind: 'result',
+        result: await retireNonPendingAction(
+          refreshedRuntime,
+          refreshedDecision,
+          refreshedBefore,
+          'action-retired-after-clear'
+        )
+      };
 }
 
 async function prepareContext(runtime: AttemptRuntime, before: FreshCapture): Promise<PreparedAttempt> {
@@ -392,29 +240,6 @@ async function prepareContext(runtime: AttemptRuntime, before: FreshCapture): Pr
     : clearContext(runtime, before, decision.reason);
 }
 
-async function prepareModel(runtime: AttemptRuntime, before: FreshCapture): Promise<PreparedAttempt> {
-  const key = configuredPromptKey(runtime.action);
-  if (key === undefined) return { kind: 'ready', runtime, before };
-  const switched = await switchPaneModel({
-    key,
-    actionId: runtime.action.id,
-    slot: runtime.action.slot,
-    pane: runtime.pane,
-    paneKey: attemptPaneKey(runtime),
-    label: runtime.adopted.pair.label,
-    status: before.status,
-    config: runtime.context.config,
-    connector: runtime.context.connector,
-    effects: runtime.context.effects,
-    operational: runtime.context.operational,
-    narration: runtime.narration,
-    ...(runtime.context.signal === undefined ? {} : { signal: runtime.context.signal })
-  });
-  return switched.kind === 'blocked'
-    ? { kind: 'result', result: { kind: 'decision', decision: { kind: 'stop', reason: 'blocked' } } }
-    : { kind: 'ready', runtime: { ...runtime, model: switched.model }, before };
-}
-
 async function handleExpiredStart(
   runtime: AttemptRuntime,
   before: FreshCapture,
@@ -424,8 +249,9 @@ async function handleExpiredStart(
   const after = await refreshCapture(runtime);
   const progress = evaluateLifecycleProgress(runtime.action, before, after);
   if (progress === undefined) {
-    if (!pendingAction(reducerForCapture(after, runtime.context.config), runtime.action))
-      return cancelled(runtime, 'action-retired-during-start-window', after);
+    const afterDecision = reducerForCapture(after, runtime.context.config);
+    if (!pendingAction(afterDecision, runtime.action))
+      return retireNonPendingAction(runtime, afterDecision, after, 'action-retired-during-start-window');
     emitOperationalNarration(runtime.context.operational, runtime.context.effects, runtime.adopted.pair.label, {
       channel: 'log',
       kind: 'settle',
@@ -450,21 +276,27 @@ async function handleExpiredStart(
   if (end.kind === 'unobserved') return resolveUnobservedEnd(runtime, end, before, window);
   const decision = evaluatePostcondition(runtime.action, before, after, end.ended);
   narrateDecision(runtime, decision, 'verified');
-  await recordDispatchOutcome(runtime, after, decision, window);
-  return { kind: 'decision', decision };
+  return settleDispatchOutcome(runtime, after, decision, window);
 }
 
 async function submitAndObserve(runtime: AttemptRuntime, before: FreshCapture): Promise<DispatchAttemptResult> {
   const { config, connector, effects, operational, signal } = runtime.context;
-  const prompt = attachMechanicalRemit(
-    renderDispatchPrompt(
-      runtime.action,
-      runtime.pane.runtime,
-      config,
-      targetRootRepoPath(before.statusRead.runStatusFilePath)
+  const prompt = attachChildSeats(
+    attachSubagentSeat(
+      attachImplementerRemit(
+        renderDispatchPrompt(
+          runtime.action,
+          runtime.pane.runtime,
+          config,
+          targetRootRepoPath(before.statusRead.runStatusFilePath)
+        ),
+        runtime.action,
+        runtime.model?.kind === 'routed' ? runtime.model.resolved.modelRole : undefined
+      ),
+      runtime.model
     ),
     runtime.action,
-    runtime.model?.kind === 'routed' ? runtime.model.resolved.modelClass : undefined
+    { runtime: runtime.pane.runtime, config, routed: runtime.model?.kind === 'routed' }
   );
   const policy = dispatchExecutionPolicy(runtime.action);
   emitOperationalNarration(operational, effects, runtime.adopted.pair.label, {
@@ -479,33 +311,44 @@ async function submitAndObserve(runtime: AttemptRuntime, before: FreshCapture): 
   const submittedAt = effects.now();
   const window: DispatchWindow = { dispatchedAt: submittedAt, promptHead: normalizedPromptHead(prompt) };
   stamp(runtime, 'submitting', window.promptHead, submittedAt);
-  const pending = await connector.submitPrompt(runtime.pane, prompt, { signal, narration: runtime.narration });
-  stamp(runtime, 'pending-start', pending.submission.promptHead, submittedAt);
-  const start = await connector.observeStart(pending, signal, runtime.narration);
-  if (start.kind === 'detached') return { kind: 'detached' };
-  if (start.kind === 'expired') return handleExpiredStart(runtime, before, start, window);
-  stamp(runtime, 'started', start.started.submission.promptHead, submittedAt);
-  await emitTruthfulStart(runtime, before, 'observed-start');
-  stamp(runtime, 'settling', start.started.submission.promptHead, submittedAt);
-  const end = await connector.observeEnd(start.started, signal, runtime.narration);
-  if (end.kind === 'detached') return { kind: 'detached' };
-  if (end.kind === 'unobserved') return resolveUnobservedEnd(runtime, end, before, window);
+  const observation = await submitAndObserveDelivery({
+    connector,
+    narration: runtime.narration,
+    onPhase: (phase, promptHead): void => stamp(runtime, phase, promptHead, submittedAt),
+    onStarted: () => emitTruthfulStart(runtime, before, 'observed-start'),
+    pane: runtime.pane,
+    prompt,
+    ...(signal === undefined ? {} : { signal })
+  });
+  if (observation.kind === 'detached') return { kind: 'detached' };
+  if (observation.kind === 'expired') return handleExpiredStart(runtime, before, observation, window);
+  if (observation.kind === 'unobserved') return resolveUnobservedEnd(runtime, observation, before, window);
   const after = await refreshCapture(runtime);
-  const decision = evaluatePostcondition(runtime.action, before, after, end.ended);
+  const decision = evaluatePostcondition(runtime.action, before, after, observation.ended);
   narrateDecision(runtime, decision, 'settled');
-  await recordDispatchOutcome(runtime, after, decision, window);
-  return { kind: 'decision', decision };
+  return settleDispatchOutcome(runtime, after, decision, window);
+}
+
+// A pane that cannot be read within its bounded transport retries is a pane still producing output,
+// which is the same answer a working render gives. Reporting it as working keeps the settle window
+// in charge of the wait instead of letting the read escape as a transport failure.
+async function paneRenderWorking(runtime: AttemptRuntime): Promise<boolean> {
+  try {
+    return piRenderWorking(await runtime.context.connector.readPane(runtime.pane.paneId));
+  } catch (error) {
+    if (!(error instanceof CommandExecutionError) || !isRetryableHerdrRead(error.request)) throw error;
+    return true;
+  }
 }
 
 async function piRenderSettled(runtime: AttemptRuntime): Promise<boolean> {
   if (runtime.pane.runtime !== 'pi') return true;
-  const { connector, effects } = runtime.context;
+  const { effects } = runtime.context;
   let remainingMs: number = SETTLE_WINDOWS['agent-liveness'].timeoutMs;
   for (;;) {
-    const rendered = await connector.readPane(runtime.pane.paneId);
-    if (!piRenderWorking(rendered)) return true;
+    if (!(await paneRenderWorking(runtime))) return true;
     if (remainingMs === 0) return false;
-    const delay = Math.min(WATCH_POLL_MS, remainingMs);
+    const delay = Math.min(RETRY_BACKOFF_MS, remainingMs);
     await effects.sleep(delay);
     remainingMs = Math.max(0, remainingMs - delay);
   }
@@ -526,6 +369,28 @@ function emitTruthfulStart(
   });
 }
 
+// A fresh reducer decision that no longer lists the action proves the work is done only when the
+// target is stale. Every other kind (gate, park, refusal, ...) is a decision change the next pass
+// must re-evaluate: cancelling there livelocks the lane if lifecycle still expects the action.
+async function retireNonPendingAction(
+  runtime: AttemptRuntime,
+  decision: ReducerDecision,
+  capture: Pick<FreshCapture, 'phase' | 'status'>,
+  reason: string
+): Promise<DispatchAttemptResult> {
+  if (decision.kind === 'stale') return cancelled(runtime, reason, capture, decision.kind);
+  await emitSuppressedOutcome(runtime.context.operational, runtime.context.effects, {
+    adopted: runtime.adopted,
+    phase: capture.phase,
+    nextStep: capture.status.next_step,
+    exitClass: 'deferred',
+    reason,
+    classification: 'idle',
+    reducerDecisionKind: decision.kind
+  });
+  return { kind: 'cancelled', reason };
+}
+
 async function runDispatchAttempt(runtime: AttemptRuntime): Promise<DispatchAttemptResult> {
   const settled = await runtime.context.connector.waitForSettled(
     runtime.pane.paneId,
@@ -535,11 +400,12 @@ async function runDispatchAttempt(runtime: AttemptRuntime): Promise<DispatchAtte
   if (settled === 'blocked') return { kind: 'decision', decision: { kind: 'stop', reason: 'blocked' } };
   if (!(await piRenderSettled(runtime))) return cancelled(runtime, 'pi-render-unsettled');
   const before = await refreshCapture(runtime);
-  if (!pendingAction(reducerForCapture(before, runtime.context.config), runtime.action))
-    return cancelled(runtime, 'action-no-longer-pending', before);
+  const beforeDecision = reducerForCapture(before, runtime.context.config);
+  if (!pendingAction(beforeDecision, runtime.action))
+    return retireNonPendingAction(runtime, beforeDecision, before, 'action-no-longer-pending');
   const prepared = await prepareContext(runtime, before);
   if (prepared.kind === 'result') return prepared.result;
-  const routed = await prepareModel(prepared.runtime, prepared.before);
+  const routed = await prepareDispatchModel(prepared.runtime, prepared.before);
   return routed.kind === 'result' ? routed.result : submitAndObserve(routed.runtime, routed.before);
 }
 

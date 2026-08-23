@@ -1,10 +1,12 @@
 #!/usr/bin/env bun
 
-import { spawn } from 'child_process';
+import { runSpawn } from '../child-process';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { readConfig, resolveControlRoot, type IssuesConfig } from '../lifecycle.ts';
+import { mergerOwnershipSnapshot, resolveMergerOwnership } from '../issue-master-liveness';
+import { observeProcessTable } from '../issue-master/session-registry-process';
 import { LauncherExecutionError, launchAgent } from '../launch-agent-adapter';
 import type { PostconditionEvidence, QueuedMergeTarget } from './merge-drain-model';
 import type { MergeLockOwner } from './merge-policy';
@@ -18,13 +20,13 @@ import {
 } from './merge-policy';
 import type { DrainLaneStop, HerdrAgent, HerdrConnector, MergeDrainNarrationEvent } from './herdr-boundaries';
 import {
-  MERGER_AGENT_EFFORT,
-  MERGER_AGENT_MODEL,
   MERGER_AGENT_RUNTIME,
+  MergerResolutionError,
   comparableAbsolutePath,
   parseHerdrSnapshot,
   validateDrainTemplates
 } from './herdr-boundaries';
+import { roleNativeArguments } from '../launch-agent';
 import type {
   DrainExecutionRequest,
   DrainResult,
@@ -45,6 +47,7 @@ import {
   readPostconditionEvidence,
   releaseParkedTarget
 } from './merge-lane';
+import { runTargetReapCommand } from './target-reap';
 
 export function createRepositoryDrainEffects(
   execRoot: string,
@@ -65,6 +68,22 @@ export function createRepositoryDrainEffects(
     controlRoot,
     templates,
     connector,
+    mergerLaunchArgs: (): readonly string[] => {
+      try {
+        return roleNativeArguments({
+          orchestrator: config.orchestrator,
+          agentKind: MERGER_AGENT_RUNTIME,
+          role: 'merger'
+        });
+      } catch (error) {
+        if (!(error instanceof Error)) throw error;
+        throw new MergerResolutionError(
+          'Merger launch binding is not configured',
+          { kind: 'launch-config', runtime: MERGER_AGENT_RUNTIME, message: error.message },
+          { cause: error }
+        );
+      }
+    },
     now: Date.now,
     sleep: (timeoutMs) => new Promise((resolve) => setTimeout(resolve, timeoutMs)),
     mergeHeadPresent: () => fs.existsSync(mergeHeadPath(controlRoot)),
@@ -79,6 +98,11 @@ export function createRepositoryDrainEffects(
     readFresh: (target) => readFreshEligibility(controlRoot, config, target),
     releasePark: (target) => releaseParkedTarget(controlRoot, config, target),
     classify: (target) => classifyPostcondition(target, readPostconditionEvidence(controlRoot, config, target)),
+    mergerOwnership: async () =>
+      resolveMergerOwnership(controlRoot, mergerOwnershipSnapshot(await connector.snapshot()), {
+        claimantProcesses: observeProcessTable().rows
+      }),
+    reapTarget: (target, caller) => runTargetReapCommand(controlRoot, target, caller),
     clearCommand: (runtime) => {
       const command = config.orchestrator?.grammar?.[runtime]?.clear_command;
       if (command === undefined || command.trim().length === 0)
@@ -98,7 +122,7 @@ export interface SpawnResult {
 
 export function spawnCommand(command: string, args: readonly string[], timeoutMs: number): Promise<SpawnResult> {
   return new Promise((resolve) => {
-    const child = spawn(command, [...args], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    const child = runSpawn(command, [...args], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     let stdout = '';
     let stderr = '';
     let spawnError: NodeJS.ErrnoException | null = null;
@@ -230,14 +254,17 @@ export function createSpawnHerdrConnector(
         15_000
       );
     },
-    startAgent: async (paneId, timeoutMs) => {
+    closeTab: async (tabId) => {
+      await run(['tab', 'close', tabId], tabId, 15_000);
+    },
+    startAgent: async (paneId, timeoutMs, nativeArgs) => {
       try {
         await launchAgent({
           bunPath: process.execPath,
           launcherPath: path.resolve(import.meta.dir, '..', 'launch-agent.ts'),
           paneId,
           runtime: MERGER_AGENT_RUNTIME,
-          nativeArgs: ['--model', MERGER_AGENT_MODEL, '--effort', MERGER_AGENT_EFFORT],
+          nativeArgs,
           timeoutMs: timeoutMs + 5_000,
           spawn: spawnEffect
         });
@@ -274,7 +301,13 @@ function renderFinalReport(event: Extract<MergeDrainNarrationEvent, { event: 'fi
   return `Final report for ${event.releaseId}: ${outcomes || 'no targets'}`;
 }
 
-export function renderNarrationEvent(event: MergeDrainNarrationEvent): string {
+function renderTargetReapEvent(event: Extract<MergeDrainNarrationEvent, { event: 'target-reap' }>): string {
+  return event.result.outcome === 'closed'
+    ? `Closed merged target tab: ${event.target}`
+    : `Retained merged target tab ${event.target}: ${event.result.reason}`;
+}
+
+function renderOrdinaryNarrationEvent(event: Exclude<MergeDrainNarrationEvent, { event: 'target-reap' }>): string {
   switch (event.event) {
     case 'frozen-manifest':
       return renderFrozenManifest(event);
@@ -291,6 +324,10 @@ export function renderNarrationEvent(event: MergeDrainNarrationEvent): string {
     case 'final-report':
       return renderFinalReport(event);
   }
+}
+
+export function renderNarrationEvent(event: MergeDrainNarrationEvent): string {
+  return event.event === 'target-reap' ? renderTargetReapEvent(event) : renderOrdinaryNarrationEvent(event);
 }
 
 export function narrateToStdout(event: MergeDrainNarrationEvent): void {
@@ -468,7 +505,7 @@ export function renderHelp(): string {
     'Consumed templates:',
     ...DRAIN_TEMPLATE_SPECS.map((spec) => `  orchestrator.prompts.${spec.key}: ${spec.purpose}`),
     '',
-    'The queue is derived from exact D-merge state, dual merge-ready verdicts, no merge.shared-logic-hold, and a live managed worktree. Drain authorization is frozen at release.'
+    'The queue is derived from exact D-merge state, merge_hold: no, dual merge-ready verdicts, no merge.shared-logic-hold, and a live managed worktree. merge_hold: yes is reported as merge-hold; merge.shared-logic-hold remains the separate hold reason. Drain authorization is frozen at release.'
   ].join('\n');
 }
 

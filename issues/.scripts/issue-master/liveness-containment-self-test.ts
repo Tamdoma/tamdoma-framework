@@ -5,7 +5,7 @@ import {
   writeIssueMasterContainmentState
 } from './liveness-containment';
 import type { JsonValue, TargetObservation } from './liveness-model';
-import { BoundaryParseError } from './liveness-model';
+import { BoundaryParseError, emptyTargetReconcileFacts } from './liveness-model';
 import { assert, evaluateWatchdog, nextState, stableStringify, targetFingerprint } from './liveness-policy';
 import { actionFixture, baseObservation } from './liveness-self-test-fixtures';
 
@@ -23,8 +23,10 @@ function target(targetKey: string, containment: TargetObservation['containment']
     authorizedActions: [],
     benchStateKeyFingerprint: null,
     containment,
+    inputWaitKeys: [],
     phase: 'I-ready',
     quietReason,
+    reconcile: emptyTargetReconcileFacts(),
     targetFingerprint: '',
     targetKey,
     targetPath: targetKey.slice('issue:'.length)

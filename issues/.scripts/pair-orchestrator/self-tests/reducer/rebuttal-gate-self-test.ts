@@ -7,7 +7,14 @@ import { evaluateLifecycleProgress } from '../../postcondition-policy';
 import type { ReducerDecision } from '../../reducer-model';
 import { actionChainAfter, parseArtifactState, standardAction } from '../../reducer-model';
 import { reduceDispatch } from '../../reducer-policy';
-import { baseArtifactSources, statusFixture } from '../../self-test-fixtures';
+import {
+  ALIGNMENT_ROUND_SETTLED_SOURCE,
+  CONTESTED_POSITION_A,
+  CONTESTED_POSITION_B,
+  alignedArtifactSources,
+  baseArtifactSources,
+  statusFixture
+} from '../../self-test-fixtures';
 import { assert } from '../../test-harness';
 import type { PostconditionCapture } from '../../transcript-policy';
 
@@ -103,6 +110,81 @@ function dispatchAt(phase: IssuePhase, nextStep: DriverRunStatusToken, records: 
     implementationRebuttalGate: 'always',
     rebuttalRounds: 'auto'
   });
+}
+
+// Chunk 10 deliverable 4. The planning round-2 gate emits one token over a question the alignment
+// artifact already answers wherever every contested row is an unmatched row carrying a response. Where
+// it does, the reducer names the record instead of a dispatch, so the step costs a lifecycle write
+// rather than a pane turn; where it does not, the model turn is dispatched exactly as before.
+export function assertDerivedRoundTwoClassification(): void {
+  const settled = ALIGNMENT_ROUND_SETTLED_SOURCE;
+  const status = statusFixture('planning.rebuttal.round2.classify', undefined, PLANNING_JOINED);
+  const derived = reduceDispatch({
+    phase: 'P-draft',
+    status,
+    artifacts: parseArtifactState(alignedArtifactSources(settled, CONTESTED_POSITION_A, CONTESTED_POSITION_B), status),
+    implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
+    rebuttalRounds: 'auto'
+  });
+  assert(
+    derived.kind === 'derived-record' &&
+      derived.recordKey === 'planning.rebuttal.round2.classify' &&
+      derived.recordValue === 'not-required' &&
+      derived.nextStep === 'planning.synthesize' &&
+      derived.reason.includes('A2'),
+    `expected a settled census to derive the round-2 classification, got ${JSON.stringify(derived)}`
+  );
+
+  const contested = reduceDispatch({
+    phase: 'P-draft',
+    status,
+    artifacts: parseArtifactState(
+      alignedArtifactSources(
+        settled.replace('    response: adopt', '    response: contest'),
+        CONTESTED_POSITION_A,
+        CONTESTED_POSITION_B
+      ),
+      status
+    ),
+    implementationSynthGate: 'operator',
+    implementationRebuttalGate: 'always',
+    rebuttalRounds: 'auto'
+  });
+  assert(
+    contested.kind === 'derived-record' &&
+      contested.recordValue === 'required' &&
+      contested.nextStep === 'planning.rebuttal.round2.a',
+    `expected a recorded contest to derive a required round, got ${JSON.stringify(contested)}`
+  );
+
+  // An absent or refused artifact answers nothing, so the model turn is dispatched — the derivation
+  // is an economy on evidence, never a substitute for it.
+  assert(
+    dispatchAt('P-draft', 'planning.rebuttal.round2.classify', PLANNING_JOINED).kind === 'dispatch',
+    'expected an absent alignment artifact to leave the classification dispatched'
+  );
+
+  // Already recorded: the write is not repeated, and the stage reduces exactly as a dispatched
+  // classification's rerun does.
+  const rerunStatus = statusFixture('planning.rebuttal.round2.classify', undefined, {
+    ...PLANNING_JOINED,
+    'planning.rebuttal.round2.classify': 'not-required'
+  });
+  assert(
+    reduceDispatch({
+      phase: 'P-draft',
+      status: rerunStatus,
+      artifacts: parseArtifactState(
+        alignedArtifactSources(settled, CONTESTED_POSITION_A, CONTESTED_POSITION_B),
+        rerunStatus
+      ),
+      implementationSynthGate: 'operator',
+      implementationRebuttalGate: 'always',
+      rebuttalRounds: 'auto'
+    }).kind === 'stale',
+    'expected a recorded classification to leave the derivation unrepeated'
+  );
 }
 
 interface CombinedPassCase {

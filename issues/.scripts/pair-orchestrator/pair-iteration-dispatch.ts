@@ -1,4 +1,5 @@
 import { readTaskRecoveryPacket } from '../task-recovery';
+import { notifyOnce } from './adoption-evidence';
 import { notifyOnceAfterNarration } from './dispatch';
 import { dispatchActions } from './dispatch';
 import { readChildRegistryStepRecords } from './child-registry-store';
@@ -11,14 +12,47 @@ import { configuredPromptKey } from './prompt-templates';
 import type { PairIterationResult } from './iteration-context';
 import { targetKey } from './lifecycle-boundary-codec';
 import { emitOperationalNarration } from './narration';
-import { benchStateKey, benchResumeFingerprintFromCapture } from './postcondition-policy';
+import {
+  benchPostconditionSurfaceKey,
+  benchResumeFingerprintFromCapture,
+  benchResumeFingerprintFromPostcondition,
+  benchStateKey
+} from './postcondition-policy';
+import { NO_PROGRESS_DISPATCH_CAP } from './driver-model';
 import type { DriveAction, ReducerDecision } from './reducer-model';
-import { semanticStepToken } from './reducer-model';
+import { semanticStepToken } from './step-tokens';
 import { resolveExecutionPolicy } from '../lifecycle/execution-policy';
 import { renderModelTaskFailureRoute, routeModelTaskFailure } from './task-failure-route';
 import { bench, benchWithKey, type BenchController } from './pair-iteration-bench';
 import type { PairIterationRuntime } from './pair-iteration-runtime';
 import { refreshIterationCapture } from './pair-iteration-runtime';
+import { consumeOnceBlockCapRelease } from './pair-iteration-block-cap';
+
+// The one observable the no-progress cap is recognised by, in the suppressed-outcome record and on
+// the board.
+export const NO_PROGRESS_CAP_EXIT_CLASS = 'no-progress-cap';
+
+// The identical-re-dispatch counter, one entry per target. A surface the step has moved retires the
+// count with it, so the cap only ever bounds re-sends of a prompt that changed nothing.
+export function countNoProgressDispatch(
+  operational: PairIterationRuntime['operational'],
+  target: string,
+  surfaceKey: string
+): number {
+  const prior = operational.noProgressDispatches.get(target);
+  const count = prior !== undefined && prior.surfaceKey === surfaceKey ? prior.count + 1 : 1;
+  operational.noProgressDispatches.set(target, { surfaceKey, count });
+  return count;
+}
+
+export function noProgressDispatchCount(
+  operational: PairIterationRuntime['operational'],
+  target: string,
+  surfaceKey: string
+): number {
+  const prior = operational.noProgressDispatches.get(target);
+  return prior !== undefined && prior.surfaceKey === surfaceKey ? prior.count : 0;
+}
 
 export async function dispatchIterationActions(
   runtime: PairIterationRuntime,
@@ -26,6 +60,12 @@ export async function dispatchIterationActions(
   target: string,
   controller: BenchController
 ): Promise<PairIterationResult> {
+  runtime.operational.passCounters.actionsAuthorized += decision.actions.length;
+  const surfaceKey = benchPostconditionSurfaceKey(decision.actions, controller.capture);
+  if (noProgressDispatchCount(runtime.operational, target, surfaceKey) > NO_PROGRESS_DISPATCH_CAP) {
+    return blockNoProgressCap({ runtime, controller, target, actions: decision.actions, surfaceKey });
+  }
+  await consumeOnceBlockCapRelease(runtime, target, controller.capture.phase, controller.capture.status.next_step);
   try {
     const result = await dispatchActions({
       adopted: runtime.adopted,
@@ -40,7 +80,7 @@ export async function dispatchIterationActions(
         signal: runtime.signal
       }
     });
-    return handleDispatchResult(runtime, controller, result, decision.actions);
+    return handleDispatchResult({ runtime, controller, result, actions: decision.actions, target });
   } catch (error) {
     if (error instanceof CommandAbortedError) return 'detached';
     if (!(error instanceof CommandExecutionError)) throw error;
@@ -48,12 +88,48 @@ export async function dispatchIterationActions(
   }
 }
 
-async function handleDispatchResult(
-  runtime: PairIterationRuntime,
-  controller: BenchController,
-  result: Awaited<ReturnType<typeof dispatchActions>>,
-  actions: readonly DriveAction[]
-): Promise<PairIterationResult> {
+// The cap is an operator-visible block, not another prompt: the step has now failed the same
+// postcondition surface `NO_PROGRESS_DISPATCH_CAP` times over, and a further identical dispatch buys
+// a paid model turn that has already been proven to move nothing.
+async function blockNoProgressCap(request: {
+  readonly runtime: PairIterationRuntime;
+  readonly controller: BenchController;
+  readonly target: string;
+  readonly actions: readonly DriveAction[];
+  readonly surfaceKey: string;
+}): Promise<'stop'> {
+  const { runtime, controller, target, actions, surfaceKey } = request;
+  const actionIds = sortedBlockedActionIds(actions);
+  await notifyOnce(runtime.operational, runtime.connector, runtime.effects, {
+    key: `${target}|no-progress-cap|${surfaceKey}`,
+    title: `No-progress dispatch cap reached: ${runtime.adopted.pair.label}`,
+    body: `${actionIds.join(', ')} settled without progress ${NO_PROGRESS_DISPATCH_CAP} re-dispatches running; the step's postcondition surface has not moved. Operator decision required.`,
+    pair: runtime.adopted.pair.label,
+    event: {
+      channel: 'log',
+      kind: 'bench',
+      target: runtime.adopted.pair.label,
+      reason: `no-progress dispatch cap reached for ${actionIds.join(', ')}`
+    }
+  });
+  return benchWithKey(controller, {
+    reason: `no-progress dispatch cap reached for ${actionIds.join(', ')}`,
+    exitClass: NO_PROGRESS_CAP_EXIT_CLASS,
+    key: surfaceKey,
+    retryable: false,
+    resume: benchResumeFingerprintFromPostcondition(actions, controller.capture),
+    postconditionActions: actions
+  });
+}
+
+async function handleDispatchResult(request: {
+  readonly runtime: PairIterationRuntime;
+  readonly controller: BenchController;
+  readonly result: Awaited<ReturnType<typeof dispatchActions>>;
+  readonly actions: readonly DriveAction[];
+  readonly target: string;
+}): Promise<PairIterationResult> {
+  const { runtime, controller, result, actions, target } = request;
   if (result === 'detached') return 'detached';
   // An unacknowledged reset-context command is the one blocked action that is also the only
   // possible source of the state change a state-only bench would wait for, so it benches
@@ -65,7 +141,8 @@ async function handleDispatchResult(
       exitClass: 'clear-unacknowledged',
       key: benchStateKey(postDispatch),
       resume: benchResumeFingerprintFromCapture(postDispatch),
-      retryable: true
+      retryable: true,
+      reprobe: true
     });
   }
   if (typeof result === 'object') {
@@ -85,17 +162,53 @@ async function handleDispatchResult(
   }
   if (result === 'no-progress' || result === 'blocked') {
     actions.forEach((action) => narrateModelTaskFailureRoute(runtime, action));
-    return result === 'blocked'
-      ? bench(controller, 'dispatch blocked', 'blocked')
-      : benchWithKey(controller, {
-          reason: 'dispatch stopped without progress',
-          exitClass: 'no-progress',
-          key: controller.stateKey,
-          retryable: true
-        });
+    if (result === 'blocked') {
+      await notifyDispatchBlocked(runtime, controller, actions);
+      return bench(controller, 'dispatch blocked', 'blocked');
+    }
+    // Keyed on the surface the step failed to produce, never on the pair's whole state: an owned-
+    // pending storm, a neighbour's footprint acquisition, or a pane status blip changes the state
+    // fingerprint without changing anything this prompt could act on, and re-sending on that churn
+    // is what burned 14 identical dispatches on one step. Not retryable either — the cooldown retry
+    // is the same identical re-send one pass later.
+    const postDispatch = await refreshIterationCapture(runtime);
+    const surfaceKey = benchPostconditionSurfaceKey(actions, postDispatch);
+    countNoProgressDispatch(runtime.operational, target, surfaceKey);
+    return benchWithKey(controller, {
+      reason: 'dispatch stopped without progress',
+      exitClass: 'no-progress',
+      key: surfaceKey,
+      retryable: false,
+      resume: benchResumeFingerprintFromPostcondition(actions, postDispatch),
+      postconditionActions: actions
+    });
   }
   if (result === 'stop') return bench(controller, 'c-fix-cap', 'delivery-stop');
   return result;
+}
+
+async function notifyDispatchBlocked(
+  runtime: PairIterationRuntime,
+  controller: BenchController,
+  actions: readonly DriveAction[]
+): Promise<void> {
+  const actionIds = sortedBlockedActionIds(actions);
+  await notifyOnce(runtime.operational, runtime.connector, runtime.effects, {
+    key: `${targetKey(runtime.adopted.target)}|dispatch-blocked|${controller.stateKey}|${actionIds.join(',')}`,
+    title: `Pair dispatch blocked: ${runtime.adopted.pair.label}`,
+    body: `Blocked actions: ${actionIds.join(', ')}. Resumes when the pair state changes.`,
+    pair: runtime.adopted.pair.label,
+    event: {
+      channel: 'log',
+      kind: 'bench',
+      target: runtime.adopted.pair.label,
+      reason: `dispatch blocked for ${actionIds.join(', ')}`
+    }
+  });
+}
+
+export function sortedBlockedActionIds(actions: readonly DriveAction[]): readonly string[] {
+  return actions.map((action) => action.id).sort();
 }
 
 // A model task that stopped without progress used to leave the operator with a bench reason and
@@ -142,11 +255,15 @@ async function handleCommandFailure(request: {
     title: `Pair benched: ${runtime.adopted.pair.label}`,
     body: summarizeCommandFailure(error, failureContext)
   });
+  // A transport failure clears in the connector, not in the pair, so this bench re-probes on its own
+  // bounded cooldown. Keying it on a state change parked ready lanes indefinitely after a settled-
+  // pane read blipped twice while the pane was streaming.
   return benchWithKey(controller, {
     reason: 'command transport failure',
     exitClass: 'command-transport',
     key: controller.stateKey,
-    retryable: true
+    retryable: true,
+    reprobe: true
   });
 }
 

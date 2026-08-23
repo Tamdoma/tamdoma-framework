@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from '../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -184,7 +184,7 @@ function runFingerprintSelfTests(): void {
 }
 
 function git(root: string, args: readonly string[]): string {
-  return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+  return runExecFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
 }
 
 function runGitFingerprintSelfTests(root: string): void {
@@ -303,6 +303,31 @@ function runStoreSelfTests(controlRoot: string): void {
         effects: fakeEffects(worktree)
       }),
     'implementation plan is absent'
+  );
+}
+
+function runPayloadMirrorRecoverySelfTest(controlRoot: string): void {
+  const worktree = fakeWorktree();
+  const canonical = 'issues/.scripts/example.ts';
+  const mirror = `skills/init-issues/payload/${canonical}`;
+  worktree.changed = [canonical, mirror, 'src/a.ts'];
+  worktree.contents.set(canonical, 'same');
+  worktree.contents.set(mirror, 'same');
+  const identity = { targetKey: 'issue:payload-mirror', semanticStep: 'implementation.execute' } as const;
+  const written = refreshTaskRecoveryPacket({
+    controlRoot,
+    worktreePath: worktree.worktreePath,
+    identity,
+    narrative: NARRATIVE,
+    effects: fakeEffects(worktree)
+  });
+  assert(
+    written.packet.changedFiles.join(',') === `${canonical},src/a.ts,payload-mirrors: 1 files, parity passed`,
+    `expected recovery rendering to collapse payload mirrors, observed ${JSON.stringify(written.packet.changedFiles)}`
+  );
+  assert(
+    written.packet.diffFingerprint === fingerprintOf(worktree),
+    'expected recovery fingerprinting to retain the full uncollapsed inventory'
   );
 }
 
@@ -441,6 +466,7 @@ export function runTaskRecoverySelfTest(): void {
     runGitFingerprintSelfTests(path.join(root, 'git'));
     runPolicySelfTests();
     runStoreSelfTests(path.join(root, 'control'));
+    runPayloadMirrorRecoverySelfTest(path.join(root, 'payload-mirror-control'));
     runClearSelfTests(path.join(root, 'clear-control'));
     runMarkSelfTests(path.join(root, 'mark-control'));
     runTaskRecoveryConcurrencySelfTests(path.join(root, 'concurrency'));

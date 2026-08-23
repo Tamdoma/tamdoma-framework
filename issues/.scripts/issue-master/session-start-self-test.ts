@@ -18,6 +18,7 @@ import type { SessionSnapshot } from '../pair-orchestrator';
 export function fixtureRotation(): RotationState {
   return {
     kind: 'clear-requested',
+    heldEvaluations: 0,
     sourceSessionId: 'old',
     sourcePaneId: 'pane-a',
     baselineHead: 'base',
@@ -246,12 +247,24 @@ function assertWorkspaceScopedTupleConfirmation(): void {
   );
 }
 
+// Deliverable 2's hook half: an issue-master session start confirms its own pane and verifies the
+// lane set on every source, not only on a clear, because the non-wrapper start this covers is
+// exactly the one no other process observes.
+function assertActivationReconcilesLanes(topologyReads: number, laneReconciliations: readonly string[]): void {
+  assert(topologyReads === 3, 'expected every issue-master session start to confirm its own pane');
+  assert(
+    laneReconciliations.join('|') === 'D:/repo|D:/repo|D:/repo',
+    'expected every issue-master session start to verify its supervision lane set'
+  );
+}
+
 export function runSessionStartSelfTest(): void {
   runIssueMasterActivationSelfTest();
   assertWorkspaceScopedTupleConfirmation();
   const writes: Parameters<SessionStartDependencies['writeDeclaration']>[1][] = [];
   const warnings: Readonly<Record<string, string | number>>[] = [];
   let topologyReads = 0;
+  const laneReconciliations: string[] = [];
   const writeCount = (): number => writes.length;
   const dependencies: SessionStartDependencies = {
     activate: (): IssueMasterActivation => ({
@@ -266,6 +279,9 @@ export function runSessionStartSelfTest(): void {
       }
     }),
     captureClaimant: (): ClaimantProcess => ({ pid: 9, startedAt: '2026-08-01T00:00:00.000Z', executable: 'claude' }),
+    reconcileLanes: (controlRoot: string): void => {
+      laneReconciliations.push(controlRoot);
+    },
     isIssueMasterTuple: (): boolean => {
       topologyReads += 1;
       return true;
@@ -290,7 +306,7 @@ export function runSessionStartSelfTest(): void {
     assert(source !== 'clear' || output.includes('Verified successor handoff'), `expected ${source} output contract`);
   }
   assert(writeCount() === 3, 'expected all SessionStart sources to register');
-  assert(topologyReads === 1, 'expected topology lookup only for clear handoff output');
+  assertActivationReconcilesLanes(topologyReads, laneReconciliations);
   assert(
     writes.every((entry) => entry.workspaceId === 'workspace-a' && entry.paneId === 'pane-a'),
     'expected tuple registration'
@@ -298,7 +314,10 @@ export function runSessionStartSelfTest(): void {
   const unverified = runSessionStart(
     fixtureInput('clear'),
     { HERDR_WORKSPACE_ID: 'workspace-a', HERDR_PANE_ID: 'pane-a' },
-    { ...dependencies, readRotation: (): RotationState => ({ kind: 'monitoring', sessionId: 'successor' }) }
+    {
+      ...dependencies,
+      readRotation: (): RotationState => ({ kind: 'monitoring', sessionId: 'successor', heldEvaluations: 0 })
+    }
   );
   assert(unverified.includes('Unverified newest root handoff'), 'expected unverified handoff output');
   const noPointer = runSessionStart(
@@ -307,7 +326,7 @@ export function runSessionStartSelfTest(): void {
     {
       ...dependencies,
       listRootFiles: (): readonly string[] => [],
-      readRotation: (): RotationState => ({ kind: 'monitoring', sessionId: 'successor' })
+      readRotation: (): RotationState => ({ kind: 'monitoring', sessionId: 'successor', heldEvaluations: 0 })
     }
   );
   assert(noPointer.includes('No handoff pointer'), 'expected no-pointer handoff output');

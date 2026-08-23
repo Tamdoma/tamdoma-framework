@@ -2,7 +2,7 @@
 
 import * as fs from 'fs';
 import { runCliCore } from '../cli/cli-core';
-import { createFixtureRepo, writeFixtureFile } from '../self-test-support';
+import { clonedFixtureRepo, writeFixtureFile } from '../self-test-support';
 import {
   ARTIFACT_BUDGET_BYTES,
   ARTIFACT_BUDGET_DECLARATION_PREFIX,
@@ -37,11 +37,29 @@ function wideClaims(count: number, bytesPerLine: number, first = 1): readonly st
   return claims(count, first).map((claim) => `${claim} ${'restated evidence. '.repeat(Math.ceil(bytesPerLine / 19))}`);
 }
 
+function decisionTable(rows: number): readonly string[] {
+  return [
+    '# Checklist',
+    '',
+    '## Decision Table',
+    '',
+    '| Fork | Decision | Choice | Why | Risk | Claims |',
+    '| --- | --- | --- | --- | --- | --- |',
+    ...Array.from({ length: rows }, (_, index) => `| F${index + 1} | Which | This | Because | X breaks | C1 |`),
+    '',
+    '## Outside Frame',
+    '',
+    'One line of unframed narrative.',
+    ''
+  ];
+}
+
 function slotFile(request: {
   positionClaims: number;
   declared?: boolean;
   rebuttal?: readonly string[];
   claimBytes?: number;
+  tableRows?: number;
 }): string {
   return [
     '# Position',
@@ -55,6 +73,7 @@ function slotFile(request: {
     '',
     'Take C1.',
     '',
+    ...(request.tableRows === undefined ? [] : decisionTable(request.tableRows)),
     ...(request.rebuttal === undefined ? [] : ['## Rebuttal Addendum', '', ...request.rebuttal, '']),
     '## Addendum Log',
     '',
@@ -78,6 +97,35 @@ function runPositionSelfTests(): void {
   assert(
     declared[0].lines === over[0].lines,
     'expected the declaration line itself to be excluded from the counted lines'
+  );
+}
+
+// `## Decision Table` rows are contract, exempt on the same terms as a plan's checklist lines; the
+// free-text `## Outside Frame` that follows is narrative and pays the cap.
+function runDecisionTableExemptionSelfTests(): void {
+  const base = measureSlotFile('planning/a.md', slotFile({ positionClaims: 10 }));
+  const framed = measureSlotFile('planning/a.md', slotFile({ positionClaims: 10, tableRows: 0 }));
+  assert(
+    // Heading, blank, header, divider: the section's own trailing blank belongs to no section since
+    // the table became a heading section in its own right (W2).
+    framed[0].exemptLines === 4,
+    `expected the table heading and header rows exempt, got ${framed[0].exemptLines}`
+  );
+  const wide = measureSlotFile('planning/a.md', slotFile({ positionClaims: 10, tableRows: 400 }));
+  assert(
+    wide[0].lines === framed[0].lines && wide[0].bytes === framed[0].bytes,
+    `expected 400 table rows to cost the position nothing, got ${wide[0].lines} lines / ${wide[0].bytes} bytes`
+  );
+  assert(wide[0].outcome === 'within-budget', 'expected the exemption to keep a long table inside the position cap');
+  assert(
+    wide[0].exemptLines === framed[0].exemptLines + 400,
+    `expected every table row counted as exempt, got ${wide[0].exemptLines}`
+  );
+  // The sections around the table still pay: `# Checklist`, `## Outside Frame` and its prose are the
+  // difference between the plain fixture and the framed one.
+  assert(
+    framed[0].lines === base[0].lines + 5,
+    `expected the unexempt table surroundings to be counted, got ${framed[0].lines} against ${base[0].lines}`
   );
 }
 
@@ -256,11 +304,12 @@ function runCliSelfTests(root: string): void {
 
 export function runArtifactBudgetSelfTests(): void {
   runPositionSelfTests();
+  runDecisionTableExemptionSelfTests();
   runByteBudgetSelfTests();
   runRebuttalSelfTests();
   runFidelityAuditSelfTests();
   runPhasePlanSelfTests();
-  const { root } = createFixtureRepo();
+  const { root } = clonedFixtureRepo();
   try {
     runCliSelfTests(root);
   } finally {

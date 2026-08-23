@@ -2,6 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { renameAtomicSync } from '../atomic-rename';
 import { BoundaryParseError } from './boundary-error';
 import { readConfig } from './config-state-codec';
 import type { ContextPacketGroundingAnchor, ContextPacketPhaseFolder } from './context-packet-model';
@@ -247,7 +248,7 @@ export function recordGroundingManifest(request: GroundingManifestRecordRequest)
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const temporaryPath = `${filePath}.write-${process.pid}`;
   fs.writeFileSync(temporaryPath, renderGroundingManifest(observed), 'utf8');
-  fs.renameSync(temporaryPath, filePath);
+  renameAtomicSync(temporaryPath, filePath);
   return { outcome: 'recorded', manifest: observed, filePath };
 }
 

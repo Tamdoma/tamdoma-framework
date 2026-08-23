@@ -3,13 +3,16 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { parseUserRenderer } from '../../issue-master-context-statusline';
-import { POLL_MS } from '../../issue-master-liveness';
+import { DEADMAN_MS, nextWatchdogDeadline } from '../../issue-master-liveness';
 import {
   BoundaryParseError,
   handoverStallDue,
   parseLockOwner,
+  sameWatchSourceSnapshot,
   type HandoverContender,
-  type LockOwner
+  type LockOwner,
+  type SupervisionTriggerSource,
+  type WatchSourceSnapshot
 } from '../../pair-orchestrator';
 import type {
   LockDependencies,
@@ -32,7 +35,7 @@ import {
   readWatchdogHandoverRequests,
   releaseLock
 } from './watchdog-infrastructure';
-import { pollWatchdogOnce } from './poll-cycle-runtime';
+import { pollWatchdogCycle } from './poll-cycle-runtime';
 
 const HANDOVER_WAIT_POLL_MS = 500;
 
@@ -236,45 +239,105 @@ function acceptHandoverAtBoundary(
   }
 }
 
-// The gap between polls: a handover wake is accepted at this boundary, while a refused request —
-// which stays on disk until its contender removes it — must not re-arm the wake, or the poll gap
-// would collapse into a busy loop. The rest of the gap is spent as a plain sleep and the next
-// boundary re-reads the directory.
+export type WatchdogLoopOutcome = 'completed' | 'reload';
+
+export const WATCHDOG_CYCLE_FAILURE_CAP = 10;
+
+// Any failure inside one observation cycle is a degraded observation of the board, not a host
+// death: the cause is warned with its stack, and the loop keeps its deadman pacing with nothing
+// blocked. A cycle that fails persistently is a broken process, so the cap rethrows the last
+// error and hands recovery to the death log and the supervisor respawn.
+async function pollCycleTotal(
+  scope: WatchdogLaunchScope,
+  transport: TransportDependencies,
+  consecutiveFailures: number
+): Promise<{ blockedWorkspaceIds: ReadonlySet<string>; consecutiveFailures: number }> {
+  try {
+    const cycle = await pollWatchdogCycle(scope, transport);
+    return { blockedWorkspaceIds: cycle.blockedWorkspaceIds, consecutiveFailures: 0 };
+  } catch (error) {
+    const failures = consecutiveFailures + 1;
+    if (failures >= WATCHDOG_CYCLE_FAILURE_CAP) throw error;
+    transport.warn({
+      boundary: 'poll-cycle',
+      workspaceId: scope.workspaceId,
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? (error.stack ?? null) : null
+    });
+    return { blockedWorkspaceIds: new Set(), consecutiveFailures: failures };
+  }
+}
+
+// A handover wake is accepted at this boundary, while a refused request that stays on disk must
+// not re-arm the trigger or collapse the event-driven loop into a busy loop.
 async function spendLoopGap(
   scope: WatchdogLaunchScope,
   lock: WatchdogLockHandle,
-  dependencies: WatchdogLoopDependencies
-): Promise<'continue' | 'retire'> {
-  const startedMs = dependencies.transport.nowMs();
-  const wait = await dependencies.transport.waitForLoopGap(scope, lock.ownerRaw, POLL_MS);
-  if (wait !== 'handover') return 'continue';
-  if (acceptHandoverAtBoundary(scope, lock, dependencies)) return 'retire';
-  const remainingMs = POLL_MS - (dependencies.transport.nowMs() - startedMs);
-  if (remainingMs > 0) await dependencies.transport.sleep(remainingMs);
-  return 'continue';
+  dependencies: WatchdogLoopDependencies,
+  wait: {
+    readonly triggers: SupervisionTriggerSource;
+    readonly blockedWorkspaceIds: ReadonlySet<string>;
+    readonly sourceAtLaunch: WatchSourceSnapshot;
+  }
+): Promise<'continue' | 'retire' | 'reload'> {
+  for (;;) {
+    const state = dependencies.transport.readState(scope);
+    const deadline =
+      state === null
+        ? { atMs: dependencies.transport.nowMs() + DEADMAN_MS, kind: 'deadman' as const }
+        : nextWatchdogDeadline(state, dependencies.transport.nowMs(), wait.blockedWorkspaceIds);
+    const trigger = await wait.triggers.next(deadline);
+    if (trigger.kind === 'source-change') {
+      if (!sameWatchSourceSnapshot(wait.sourceAtLaunch, dependencies.transport.watchdogSourceSnapshot()))
+        return 'reload';
+      continue;
+    }
+    if (trigger.kind !== 'handover') return 'continue';
+    if (acceptHandoverAtBoundary(scope, lock, dependencies)) return 'retire';
+  }
 }
 
 export async function runWatchdogLoop(
   scope: WatchdogLaunchScope,
   once: boolean,
   dependencies: WatchdogLoopDependencies
-): Promise<void> {
+): Promise<WatchdogLoopOutcome> {
   const lock = await acquireWatchdogLoopLock(scope, dependencies);
-  let running = true;
+  let outcome: WatchdogLoopOutcome = 'completed';
   try {
-    while (running) {
-      if (acceptHandoverAtBoundary(scope, lock, dependencies)) break;
-      await pollWatchdogOnce(scope, dependencies.transport);
-      if (acceptHandoverAtBoundary(scope, lock, dependencies)) break;
-      running = !once;
-      if (running && (await spendLoopGap(scope, lock, dependencies)) === 'retire') break;
+    const sourceAtLaunch = dependencies.transport.watchdogSourceSnapshot();
+    const triggers = dependencies.transport.openLoopTriggerSource(scope, lock.ownerRaw);
+    try {
+      let running = true;
+      let cycleFailures = 0;
+      while (running) {
+        if (acceptHandoverAtBoundary(scope, lock, dependencies)) break;
+        const cycle = await pollCycleTotal(scope, dependencies.transport, cycleFailures);
+        cycleFailures = cycle.consecutiveFailures;
+        if (acceptHandoverAtBoundary(scope, lock, dependencies)) break;
+        running = !once;
+        if (!running) continue;
+        const gap = await spendLoopGap(scope, lock, dependencies, {
+          triggers,
+          blockedWorkspaceIds: cycle.blockedWorkspaceIds,
+          sourceAtLaunch
+        });
+        if (gap === 'retire') break;
+        if (gap === 'reload') {
+          outcome = 'reload';
+          break;
+        }
+      }
+    } finally {
+      triggers.close();
     }
   } finally {
     releaseLock(lock, dependencies.lock);
   }
+  return outcome;
 }
 
-export async function runLoop(scope: WatchdogLaunchScope, once: boolean): Promise<void> {
+export async function runLoop(scope: WatchdogLaunchScope, once: boolean): Promise<WatchdogLoopOutcome> {
   const home = process.env.HOME ?? process.env.USERPROFILE;
   if (home === undefined || home.trim().length === 0)
     throw new Error('Issue-master watchdog requires HOME or USERPROFILE to validate the user statusline renderer');

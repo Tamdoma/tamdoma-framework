@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from './child-process';
 import * as fs from 'fs';
 import { RUN_STATUS_TOKENS, artifactTargetKey, normalizeRepoPath, readConfig, resolveControlRoot } from './lifecycle';
 import type { RunStatusToken } from './lifecycle';
@@ -28,10 +28,15 @@ export {
   contentDigest,
   diffFingerprint,
   nodeRecoveryEvidenceEffects,
+  observeBaseChangedFiles,
   observeChangedFiles,
   observeRecoveryEvidence
 } from './task-recovery/recovery-fingerprint';
-export type { ChangedFileDigest, RecoveryEvidenceEffects } from './task-recovery/recovery-fingerprint';
+export type {
+  BaseChangedFilesObservation,
+  ChangedFileDigest,
+  RecoveryEvidenceEffects
+} from './task-recovery/recovery-fingerprint';
 export {
   TASK_RECOVERY_DIRECTORY,
   TASK_RECOVERY_FINDING_SEVERITIES,
@@ -171,7 +176,7 @@ function narrativeFrom(flags: Flags): TaskRecoveryNarrative {
 }
 
 function controlRootFromCwd(): string {
-  const execRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  const execRoot = runExecFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
   return resolveControlRoot(execRoot, readConfig(execRoot));
 }
 

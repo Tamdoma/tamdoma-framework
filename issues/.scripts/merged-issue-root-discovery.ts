@@ -1,4 +1,3 @@
-import { execFileSync, spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
@@ -26,6 +25,16 @@ import {
   type DeliverableProof,
   type RootClassification
 } from './merged-issue-root-classifier';
+import {
+  compareMergeReplayProvenance,
+  readMergeReplayProvenance,
+  type MergeReplayProvenance
+} from './merge-replay-provenance';
+import {
+  readRootDiscoveryText,
+  readRootDiscoveryWorktreeList,
+  runRootDiscoveryContainment
+} from './merged-issue-root-effects';
 
 interface GatheringContext {
   execRoot: string;
@@ -39,11 +48,11 @@ function normalizeRepoPath(value: string): string {
 }
 
 function gitExitOk(execRoot: string, args: string[]): boolean {
-  return spawnSync('git', ['-C', execRoot, ...args], { stdio: 'pipe' }).status === 0;
+  return runRootDiscoveryContainment(execRoot, args).status === 0;
 }
 
 function gitText(execRoot: string, args: string[]): string {
-  return execFileSync('git', ['-C', execRoot, ...args], { encoding: 'utf8' }).trim();
+  return readRootDiscoveryText(execRoot, args).trim();
 }
 
 function branchContainmentInHead(execRoot: string, branch: string): BranchContainmentSignal {
@@ -62,7 +71,7 @@ function fileExistsInHead(execRoot: string, repoPath: string): boolean {
 }
 
 function worktreeSlugs(execRoot: string, config: IssuesConfig): Set<string> {
-  const output = execFileSync('git', ['-C', execRoot, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' });
+  const output = readRootDiscoveryWorktreeList(execRoot);
   const slugs = new Set<string>();
   for (const line of output.split(/\r?\n/)) {
     if (!line.startsWith('branch ')) continue;
@@ -174,10 +183,17 @@ function gatherSeriesContainer(context: GatheringContext, seriesState: SeriesSta
   });
 }
 
-export function collectIssueRootSignals(execRoot: string): RootClassification[] {
-  const config = readConfig(execRoot);
-  const issuesDir = path.join(execRoot, activeIssuesRoot(config));
-  if (!fs.existsSync(issuesDir)) return [];
+function replayClassification(record: MergeReplayProvenance): RootClassification {
+  return {
+    path: record.rootPath,
+    slug: record.target.target === 'issue' ? record.target.slug : record.target.leaf,
+    verdict: 'merged',
+    signals: ['durable-merge-provenance', `merge-replay-head:${record.head}`],
+    replay: record
+  };
+}
+
+function liveRootClassifications(execRoot: string, config: IssuesConfig, issuesDir: string): RootClassification[] {
   const seriesStates = discoverSeriesStates(execRoot, config);
   const context = { execRoot, config, liveSlugs: worktreeSlugs(execRoot, config) };
   const seriesByName = new Map(seriesStates.map((state) => [state.series, state]));
@@ -199,5 +215,28 @@ export function collectIssueRootSignals(execRoot: string): RootClassification[] 
       results.push(gatherIssueRoot(context, leaf.repoPath, leaf.leaf));
     }
   }
-  return results.sort((left, right) => left.path.localeCompare(right.path));
+  return results;
+}
+
+function compareResidueClassifications(left: RootClassification, right: RootClassification): number {
+  return (
+    (left.replay?.recordedAt ?? '').localeCompare(right.replay?.recordedAt ?? '') ||
+    (left.replay?.recordId ?? left.path).localeCompare(right.replay?.recordId ?? right.path)
+  );
+}
+
+function compareClassifications(left: RootClassification, right: RootClassification): number {
+  if (left.replay === undefined || right.replay === undefined) return compareResidueClassifications(left, right);
+  return compareMergeReplayProvenance(left.replay, right.replay);
+}
+
+export function collectIssueRootSignals(execRoot: string): RootClassification[] {
+  const config = readConfig(execRoot);
+  const issuesDir = path.join(execRoot, activeIssuesRoot(config));
+  const results = fs.existsSync(issuesDir) ? liveRootClassifications(execRoot, config, issuesDir) : [];
+  const replay = readMergeReplayProvenance(execRoot);
+  const replayPaths = new Set(replay.map((record) => record.rootPath));
+  return [...results.filter((result) => !replayPaths.has(result.path)), ...replay.map(replayClassification)].sort(
+    compareClassifications
+  );
 }

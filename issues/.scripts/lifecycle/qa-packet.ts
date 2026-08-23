@@ -26,8 +26,10 @@ const QA_PROHIBITIONS: readonly string[] = [
   'No lifecycle command of any kind, including `status-record`, `status-write`, `status-verdict`, and `transition`.',
   'No `task-recovery.ts` invocation; findings return to the parent, which folds them into its own packet.',
   'No commit, no branch operation, and no worktree finalize.',
+  'No write whose target path resolves outside the worktree root, absolute main-checkout paths included.',
   'No implementation work beyond the checklist bookkeeping above.',
-  'No child agents.'
+  'No child agents.',
+  'No remedy-free finding: every returned finding carries `smallestRemedy` as an executable recipe — the exact file and line or anchor, the change as concrete steps or pseudocode, and one acceptance check the repair can run.'
 ];
 
 export interface QaPacketTarget {

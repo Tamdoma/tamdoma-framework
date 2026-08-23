@@ -246,6 +246,21 @@ function runPromptSurfaceClassificationSelfTests(): void {
     'expected unrecognized settled text to fail closed as non-input'
   );
 
+  // Captured from a live Claude Code pane (wC:p6D): the top composer divider carries the tab
+  // label inline, and the label itself may contain ASCII hyphens.
+  const labeledComposer =
+    '──────────────────────────────────── windows-console-flash ──\n❯ \n─────────────────────────────────────────────────────────────\n';
+  const labeled = classifyPromptSurface(idleSnapshot, 'pane-b', labeledComposer);
+  assert(
+    labeled.kind === 'empty-input',
+    `expected labeled-divider composer to classify as empty input, got ${labeled.kind}`
+  );
+  const labeledOccupied = classifyPromptSurface(idleSnapshot, 'pane-b', labeledComposer.replace('❯ ', '❯ staged text'));
+  assert(
+    labeledOccupied.kind === 'occupied-input' && labeledOccupied.body === 'staged text',
+    'expected labeled-divider composer with staged text to classify as occupied input'
+  );
+
   const ESCAPE = '\u001b';
   const ghostComposer = ghostComposerFixture();
   const ghost = classifyPromptSurface(idleSnapshot, 'pane-b', stripFaintGhostText(ghostComposer));

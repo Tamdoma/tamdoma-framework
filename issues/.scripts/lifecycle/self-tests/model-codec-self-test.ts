@@ -15,6 +15,7 @@ import { RUN_STATUS_ALLOWED_SENTENCES, RUN_STATUS_SENTENCES } from '../run-statu
 import { RUN_STATUS_WORKFLOW_RECORD_KEYS, legalRunStatusSuccessors } from '../run-status-protocol';
 import {
   artifactMarkerSlug,
+  seriesStateToYamlMap,
   formatYaml,
   isMarkerSlug,
   parseIssueState,
@@ -28,7 +29,7 @@ import {
   assertSeriesLeafRetirementAllowed,
   isSeriesContainerRetirementEligible
 } from '../repository-discovery';
-import { runStatusTerminalSentence } from '../run-status-store';
+import { issueStateToYamlMap, runStatusTerminalSentence } from '../run-status-store';
 import { runStatusToYamlMap } from '../merge-status-reconciliation';
 import { workflowRunStatusRecordOwner } from '../run-status-transitions';
 import {
@@ -38,6 +39,8 @@ import {
   runIssueParsingCoreSelfTests,
   writeFixtureFile
 } from '../self-test-support';
+import { EXECUTION_PACKET_CONTRACT_CURRENT } from '../lifecycle-model';
+import { runQualityConfigSelfTests } from './quality-config-self-test';
 
 export function runWorkflowRecordOwnerSelfTests(): void {
   const expectedOwners: Record<WorkflowRunStatusRecordKey, RunStatusSlot> = {
@@ -46,9 +49,11 @@ export function runWorkflowRecordOwnerSelfTests(): void {
     'unified.rebuttal.a': 'a',
     'unified.rebuttal.b': 'b',
     'unified.escalation.classify': 'a',
+    'unified.align': 'a',
     'unified.synthesize': 'a',
     'planning.position.a': 'a',
     'planning.position.b': 'b',
+    'planning.align': 'a',
     'planning.rebuttal.round1.a': 'a',
     'planning.rebuttal.round1.b': 'b',
     'planning.rebuttal.round2.classify': 'a',
@@ -217,6 +222,7 @@ function runBroadcastParsingSelfTests(): void {
 export function runParsingSelfTests(): void {
   runIssueParsingCoreSelfTests();
   runConfigRoundTripSelfTests();
+  runQualityConfigSelfTests();
   runConfigValidationSelfTests();
   runWorkflowRecordOwnerSelfTests();
   runGroundingAndBroadcastParsingSelfTests();
@@ -224,7 +230,9 @@ export function runParsingSelfTests(): void {
 
 export function runStateSelfTests(): void {
   runIssueStateParsingSelfTests();
+  runIssueMergeCandidateStateSelfTests();
   runSeriesStateParsingSelfTests();
+  runPacketContractStateSelfTests();
   runSeriesRowValidationSelfTests();
 }
 
@@ -234,14 +242,33 @@ function runIssueStateParsingSelfTests(): void {
     'fixture-state.yaml'
   );
   assert(
-    issueState.slug === 'sample' && issueState.phase === 'I-ready' && issueState.seed_path === undefined,
+    issueState.slug === 'sample' &&
+      issueState.phase === 'I-ready' &&
+      issueState.seed_path === undefined &&
+      issueState.packet_contract === undefined,
     'expected issue state round-trip'
+  );
+  const drillIssueState = parseIssueState(
+    'slug: sample\nphase: C-ready\ncreated: "2026-05-31T08:17:17+02:00"\ndrill: true\n',
+    'drill-fixture-state.yaml'
+  );
+  assert(drillIssueState.drill === true, 'expected typed drill marker to round-trip');
+  assertThrows(
+    () =>
+      parseIssueState(
+        'slug: sample\nphase: C-ready\ncreated: "2026-05-31T08:17:17+02:00"\ndrill: false\n',
+        'false-drill-fixture-state.yaml'
+      ),
+    'Expected false-drill-fixture-state.yaml.drill to be true'
   );
   const seededIssueState = parseIssueState(
     'slug: sample\nphase: I-ready\ncreated: "2026-05-31T08:17:17+02:00"\nseed_path: issues/open/sample.md\n',
     'seeded-fixture-state.yaml'
   );
   assert(seededIssueState.seed_path === 'issues/open/sample.md', 'expected issue seed path round-trip');
+}
+
+function runIssueMergeCandidateStateSelfTests(): void {
   const recordedIssueState = parseIssueState(
     `slug: sample\nphase: D-merge\ncreated: "2026-05-31T08:17:17+02:00"\nmerge_candidate:\n  status: recorded\n  commit: ${'A'.repeat(40)}\n`,
     'recorded-fixture-state.yaml'
@@ -289,6 +316,11 @@ function runSeriesStateParsingSelfTests(): void {
       seriesState.seed_path === undefined,
     'expected series state round-trip'
   );
+  const drillSeriesState = parseSeriesState(
+    'series: sample-series\ncreated: "2026-05-31T08:17:17+02:00"\nleaves:\n  sample: { phase: C-ready, created: "2026-05-31T08:17:17+02:00", drill: true }\n',
+    'drill-fixture-series.yaml'
+  );
+  assert(drillSeriesState.leaves.sample.drill === true, 'expected series drill marker to round-trip');
   const seededSeriesState = parseSeriesState(
     'series: sample-series\ncreated: "2026-05-31T08:17:17+02:00"\nseed_path: issues/open/sample-series.md\nleaves:\n  sample: { phase: P-draft, created: "2026-05-31T08:17:17+02:00" }\n',
     'seeded-fixture-series.yaml'
@@ -314,6 +346,49 @@ function runSeriesStateParsingSelfTests(): void {
   assert(!isSeriesContainerRetirementEligible(seriesState), 'expected mixed series to be retirement ineligible');
   assertSeriesLeafRetirementAllowed(terminalSeriesState, 'sample');
   assertThrows(() => assertSeriesLeafRetirementAllowed(seriesState, 'sample'), 'Series leaf retirement blocked');
+}
+
+function runPacketContractStateSelfTests(): void {
+  const stampedIssueState = parseIssueState(
+    `slug: sample\nphase: I-ready\ncreated: "2026-05-31T08:17:17+02:00"\npacket_contract: ${EXECUTION_PACKET_CONTRACT_CURRENT}\n`,
+    'stamped-fixture-state.yaml'
+  );
+  const stampedIssueRoundTrip = parseIssueState(
+    formatYaml(
+      issueStateToYamlMap({
+        ...stampedIssueState,
+        depends_on: ['prior-issue'],
+        merge_candidate: { status: 'recorded', commit: 'a'.repeat(40) }
+      })
+    ),
+    'stamped-round-trip-state.yaml'
+  );
+  assert(
+    stampedIssueRoundTrip.packet_contract === EXECUTION_PACKET_CONTRACT_CURRENT &&
+      stampedIssueRoundTrip.depends_on?.join(',') === 'prior-issue' &&
+      stampedIssueRoundTrip.merge_candidate?.status === 'recorded',
+    'expected the merge-candidate state writer to preserve every issue-state tail field'
+  );
+  const stampedSeriesState = parseSeriesState(
+    `series: sample-series\ncreated: "2026-05-31T08:17:17+02:00"\nleaves:\n  sample: { phase: I-ready, created: "2026-05-31T08:17:17+02:00", packet_contract: ${EXECUTION_PACKET_CONTRACT_CURRENT} }\n`,
+    'stamped-series.yaml'
+  );
+  const stampedSeriesRoundTrip = parseSeriesState(
+    formatYaml(seriesStateToYamlMap(stampedSeriesState)),
+    'stamped-series-round-trip.yaml'
+  );
+  assert(
+    stampedSeriesRoundTrip.leaves.sample.packet_contract === EXECUTION_PACKET_CONTRACT_CURRENT,
+    'expected stamped series leaf state to round-trip'
+  );
+  assertThrows(
+    () =>
+      parseIssueState(
+        'slug: sample\nphase: I-ready\ncreated: "2026-05-31T08:17:17+02:00"\npacket_contract: execution-packets/v99\n',
+        'unknown-generation-state.yaml'
+      ),
+    'unknown-generation-state.yaml.packet_contract'
+  );
 }
 
 function runSeriesRowValidationSelfTests(): void {
@@ -380,6 +455,11 @@ export function runRunStatusSentenceSelfTests(): void {
   assert(
     Object.values(RUN_STATUS_SENTENCES).every((sentence) => sentence.startsWith('Next step: ')),
     'expected every run-status sentence to use terminal Next step syntax'
+  );
+  assert(
+    RUN_STATUS_SENTENCES['fidelity.audit'] === 'Next step: Ask the operator to re-point this retired fidelity step.' &&
+      RUN_STATUS_SENTENCES['fidelity.repair'] === 'Next step: Ask the operator to re-point this retired fidelity step.',
+    'expected retired fidelity steps to request an operator re-point rather than a dispatch'
   );
   assert(
     new Set(Object.values(legalRunStatusSuccessors).flat()).size === RUN_STATUS_TOKENS.length,

@@ -45,6 +45,10 @@ async function runContinuedHoldSelfTest(root: string): Promise<void> {
       'merged:issue:first|held:issue:second|merged:issue:third',
     'expected explicit merge-hold-merge continuation across the frozen queue'
   );
+  assert(
+    hold.fakeEvents.filter((event) => event.startsWith('reap:')).join('|') === 'reap:issue:first|reap:issue:third',
+    'expected held target to invoke no target reap'
+  );
 
   assert(
     hold.fakeEvents

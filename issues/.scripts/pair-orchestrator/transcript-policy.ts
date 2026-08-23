@@ -30,6 +30,7 @@ export function parsePiTranscriptTimeline(raw: string, sessionId: string, source
     throw new BoundaryParseError('transcript', sourcePath, `pi transcript does not identify session ${sessionId}`);
   const sessionSet = new Set(sessionRecords);
   let latestUsage: TranscriptTimeline['latestUsage'];
+  let cumulativeCostUsd: number | undefined;
   const records: ParsedTranscriptRecord[] = [];
   allRecords.forEach((record, index) => {
     if (!sessionSet.has(record)) return;
@@ -49,8 +50,27 @@ export function parsePiTranscriptTimeline(raw: string, sessionId: string, source
       model: asString(required(message, 'model', `${field}.message`), `${field}.message.model`),
       tokens: finiteUsageNumber(usage, 'totalTokens', `${field}.message.usage`)
     };
+    // The turn's own price, summed as the session goes. A turn that reports no cost block leaves the
+    // running total where it was rather than contributing a zero nobody measured.
+    const cost = optional(usage, 'cost');
+    if (cost !== undefined) {
+      const total = finiteUsageNumber(
+        asObject(cost, `${field}.message.usage.cost`),
+        'total',
+        `${field}.message.usage.cost`
+      );
+      cumulativeCostUsd = (cumulativeCostUsd ?? 0) + total;
+    }
   });
-  return { runtime: 'pi', sessionId, sourcePath, recordCount: allRecords.length, latestUsage, records };
+  return {
+    runtime: 'pi',
+    sessionId,
+    sourcePath,
+    recordCount: allRecords.length,
+    latestUsage,
+    ...(cumulativeCostUsd === undefined ? {} : { cumulativeCostUsd }),
+    records
+  };
 }
 
 export function parseTranscriptTimeline(
@@ -78,7 +98,8 @@ export function requireTranscriptUsageTimeline(timeline: TranscriptTimeline): Tr
     sourcePath: timeline.sourcePath,
     model: timeline.latestUsage.model,
     tokens: timeline.latestUsage.tokens,
-    ...(timeline.latestUsage.breakdown === undefined ? {} : { breakdown: timeline.latestUsage.breakdown })
+    ...(timeline.latestUsage.breakdown === undefined ? {} : { breakdown: timeline.latestUsage.breakdown }),
+    ...(timeline.cumulativeCostUsd === undefined ? {} : { cumulativeCostUsd: timeline.cumulativeCostUsd })
   };
 }
 
@@ -266,6 +287,13 @@ export function decideContextPolicy(input: ContextPolicyInput): ContextDecision 
   if (chainedAfter !== undefined) return { kind: 'keep', reason: 'warm-chain', chainedAfter };
   if (input.policy === 'per-step') return { kind: 'clear-before-next-prompt', reason: 'fresh-step' };
   if (crossesDurableBoundary(input)) return { kind: 'clear-before-next-prompt', reason: 'phase-boundary' };
+  // An unmarked hop onto the step the pane just settled is a retry, not a resume: the settled turn
+  // already failed to move this step's surface in this context, and a consult step re-entered over
+  // its own residue is no longer independent of what that context exposed. The reducer marks the
+  // one legitimate same-step hop — the resumed interview — as a chain, which keeps above.
+  if (input.semanticKey !== undefined && input.semanticKey === input.previousSemanticKey) {
+    return { kind: 'clear-before-next-prompt', reason: 'fresh-step' };
+  }
   // Stage 2 shadow mode: under `per-phase` the per-step decision is computed and recorded so the
   // ledger can price Stage 3, but it is never executed.
   return { kind: 'keep', reason: 'within-ceiling', shadowClearReason: 'fresh-step' };
@@ -404,6 +432,8 @@ const ACTION_FINGERPRINT_SOURCE: Readonly<Record<DirectFingerprintActionId, keyo
   'unified-position-b': 'planningB',
   'unified-rebuttal-b': 'planningB',
   'unified-escalation-classify': 'planningPlan',
+  'unified-align': 'planningAlignment',
+  'planning-align': 'planningAlignment',
   'unified-synthesize': 'implementationPlan',
   'planning-position-a': 'planningA',
   'planning-rebuttal-round1-a': 'planningA',

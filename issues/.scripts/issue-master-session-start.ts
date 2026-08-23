@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
 import * as fs from 'node:fs';
+import { runSpawn } from './child-process';
 import { parseSnapshotEnvelope, type SessionSnapshot } from './pair-orchestrator';
 import { activateIssueMaster, type IssueMasterActivation } from './issue-master/issue-master-activation';
 import { selectDurableClaudeClaimant, observeProcessTable } from './issue-master/session-registry-process';
@@ -21,6 +22,7 @@ interface SessionStartInput {
 
 export interface SessionStartDependencies {
   readonly activate: (cwd: string) => IssueMasterActivation;
+  readonly reconcileLanes: (controlRoot: string) => void;
   readonly captureClaimant: (hookPid: number) => ClaimantProcess | null;
   readonly isIssueMasterTuple: (controlRoot: string, tuple: SessionTuple) => boolean;
   readonly listRootFiles: (controlRoot: string) => readonly string[];
@@ -93,13 +95,33 @@ export function tupleIsIssueMasterPane(snapshot: SessionSnapshot, tuple: Session
   );
 }
 
+// Activation's half of the supervision invariant. The pass is spawned detached rather than run
+// inline because it reads two lock files and probes their pids, which the hook's registration budget
+// has no room for; the pass itself is bounded by the shared lane ledger.
+function startLaneReconciliation(controlRoot: string): void {
+  const child = runSpawn(
+    process.execPath,
+    [`${controlRoot}/issues/.scripts/issue-master-liveness.ts`, 'reconcile-lanes'],
+    { cwd: controlRoot, detached: true, stdio: 'ignore', windowsHide: true }
+  );
+  child.once('error', (error: Error) => {
+    console.warn(JSON.stringify({ boundary: 'supervision-lane', message: error.message }));
+  });
+  child.unref();
+}
+
 function defaultDependencies(): SessionStartDependencies {
   return {
     activate: activateIssueMaster,
+    reconcileLanes: startLaneReconciliation,
     captureClaimant: (hookPid: number): ClaimantProcess | null =>
       selectDurableClaudeClaimant(observeProcessTable(), hookPid),
     isIssueMasterTuple: (controlRoot: string, tuple: SessionTuple): boolean => {
-      const raw = Bun.spawnSync({ cmd: [process.env.HERDR_BIN_PATH ?? 'herdr', 'api', 'snapshot'], cwd: controlRoot });
+      const raw = Bun.spawnSync({
+        cmd: [process.env.HERDR_BIN_PATH ?? 'herdr', 'api', 'snapshot'],
+        cwd: controlRoot,
+        windowsHide: true
+      });
       if (raw.exitCode !== 0)
         throw new Error(`Unable to read Herdr topology for SessionStart ${new TextDecoder().decode(raw.stderr)}`);
       return tupleIsIssueMasterPane(
@@ -113,7 +135,8 @@ function defaultDependencies(): SessionStartDependencies {
     readRotation: (controlRoot: string, tuple: SessionTuple): RotationState =>
       readPersistedLivenessState(controlRoot, tuple.workspaceId)?.lanes?.[tuple.workspaceId]?.rotation ?? {
         kind: 'monitoring',
-        sessionId: null
+        sessionId: null,
+        heldEvaluations: 0
       },
     warn: (record: Readonly<Record<string, string | number>>): void => console.warn(JSON.stringify(record)),
     writeDeclaration: writeSessionDeclaration
@@ -216,7 +239,11 @@ export function runSessionStart(
   const tuple = tupleFromEnvironment(env);
   if (tuple === null) return '';
   register(input, activation.controlRoot, tuple, dependencies);
-  if (input.source !== 'clear' || !dependencies.isIssueMasterTuple(activation.controlRoot, tuple)) return '';
+  // Every issue-master session start verifies its lane set, not only a clear: the non-wrapper start
+  // this covers is exactly the one nobody else observes.
+  if (!dependencies.isIssueMasterTuple(activation.controlRoot, tuple)) return '';
+  dependencies.reconcileLanes(activation.controlRoot);
+  if (input.source !== 'clear') return '';
   const context = clearContext(
     dependencies.readRotation(activation.controlRoot, tuple),
     dependencies.listRootFiles(activation.controlRoot),

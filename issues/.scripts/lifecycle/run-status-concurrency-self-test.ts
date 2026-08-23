@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from '../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -14,9 +14,9 @@ import { advanceIssueToReady, assertVersionedStatus } from './run-status-self-te
 import type { ConcurrentRunStatusCliCommand } from './run-status-transition-self-tests';
 
 export const RUN_STATUS_CONCURRENCY_DRIVER = [
-  "const { spawn } = require('child_process');",
   "const fs = require('fs');",
   "const path = require('path');",
+  "const { runSpawn } = await import(path.join(path.dirname(process.env.LIFECYCLE_CONCURRENCY_SCRIPT_PATH), 'child-process.ts'));",
   'const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));',
   'const waitForFile = async (filePath, label, child, getStderr) => {',
   '  const started = Date.now();',
@@ -31,10 +31,11 @@ export const RUN_STATUS_CONCURRENCY_DRIVER = [
   "  child.stderr.on('data', (chunk) => { stderr += chunk.toString(); });",
   "  child.on('exit', (code) => { code === expectedExitCode ? resolve() : reject(new Error(`${label} exited ${code}, expected ${expectedExitCode}: ${stderr}`)); });",
   '});',
-  'const spawnCli = (tag, command) => spawn(process.execPath, [process.env.LIFECYCLE_CONCURRENCY_SCRIPT_PATH, ...command.args], {',
+  'const spawnCli = (tag, command) => runSpawn(process.execPath, [process.env.LIFECYCLE_CONCURRENCY_SCRIPT_PATH, ...command.args], {',
   '  cwd: path.dirname(process.env.LIFECYCLE_CONCURRENCY_SCRIPT_PATH),',
   '  env: { ...process.env, LIFECYCLE_EXEC_ROOT: process.env.LIFECYCLE_CONCURRENCY_ROOT, LIFECYCLE_RUN_STATUS_HOOK_DIR: process.env.LIFECYCLE_CONCURRENCY_HOOK_DIR, LIFECYCLE_RUN_STATUS_HOOK_TAG: tag, LIFECYCLE_RUN_STATUS_HOOK_STAGE: command.stage },',
-  "  stdio: ['ignore', 'ignore', 'pipe']",
+  "  stdio: ['ignore', 'ignore', 'pipe'],",
+  '  windowsHide: true',
   '});',
   'const readyPath = (tag) => path.join(process.env.LIFECYCLE_CONCURRENCY_HOOK_DIR, `${tag}.ready`);',
   "const release = (tag) => fs.writeFileSync(path.join(process.env.LIFECYCLE_CONCURRENCY_HOOK_DIR, `${tag}.release`), 'release', 'utf8');",
@@ -66,7 +67,7 @@ export function runConcurrentRunStatusCliCommands(
 ): void {
   const hookDir = fs.mkdtempSync(path.join(os.tmpdir(), 'issues-run-status-lock-'));
   try {
-    execFileSync('bun', ['-e', RUN_STATUS_CONCURRENCY_DRIVER], {
+    runExecFileSync('bun', ['-e', RUN_STATUS_CONCURRENCY_DRIVER], {
       cwd: root,
       stdio: 'inherit',
       env: {
@@ -86,6 +87,11 @@ export function runConcurrentRunStatusCliCommands(
 }
 
 export function runRunStatusConcurrencySelfTests(recordVerdictFixture: FixtureRepo): void {
+  assert(
+    !RUN_STATUS_CONCURRENCY_DRIVER.includes("require('child_process')") &&
+      !RUN_STATUS_CONCURRENCY_DRIVER.includes("require('node:child_process')"),
+    'concurrency driver must not use bare child_process'
+  );
   createIssueState(recordVerdictFixture.root, 'locked-record-verdict', recordVerdictFixture.created);
   advanceIssueToReady(recordVerdictFixture.root, 'locked-record-verdict');
   writeIssuePhase(recordVerdictFixture.root, 'locked-record-verdict', 'C-ready');
@@ -145,7 +151,7 @@ export function runRunStatusConcurrencySelfTests(recordVerdictFixture: FixtureRe
     }
   );
   const staleCandidateStatus = asPresentRunStatusRead(readRunStatus(staleCandidateFixture.root, 'locked-stale-record'));
-  assertVersionedStatus(staleCandidateStatus.status, 'planning.rebuttal.round1.a', {
+  assertVersionedStatus(staleCandidateStatus.status, 'planning.align', {
     'planning.position.a': 'complete',
     'planning.position.b': 'complete'
   });

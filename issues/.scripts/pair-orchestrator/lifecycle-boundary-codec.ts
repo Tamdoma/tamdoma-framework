@@ -5,8 +5,6 @@ import {
   RUN_STATUS_BLOCK_NOTIFICATION_MAX_CODE_POINTS as BLOCK_NOTIFICATION_MAX_CODEPOINTS,
   RUN_STATUS_PROTOCOL,
   RUN_STATUS_PROTOCOL_V3,
-  RUN_STATUS_PROTOCOL_V4,
-  RUN_STATUS_PROTOCOL_V5,
   RUN_STATUS_RECORD_VALUE_OPTIONS
 } from '../lifecycle';
 import {
@@ -21,7 +19,7 @@ import {
   parseJson,
   required
 } from './command-boundaries';
-import type { JsonObject, JsonValue } from './driver-model';
+import type { DriverRunStatusProtocol, JsonObject, JsonValue } from './driver-model';
 import {
   BLOCK_RESOLUTION_ACTIONS,
   BLOCK_RESUME_STEPS,
@@ -77,6 +75,18 @@ export function parseBlockOpenedRoute(value: JsonValue, field: string): BlockRou
   if (kind === 'operator-decision') {
     assertExactKeys(record, ['kind', 'necessity'], field);
     return { kind, necessity: asString(required(record, 'necessity', field), `${field}.necessity`) };
+  }
+  if (kind === 'pre-existing-quality-failure') {
+    assertExactKeys(record, ['kind'], field);
+    return { kind };
+  }
+  if (kind === 'environmental') {
+    assertExactKeys(record, ['kind', 'wall', 'failing_check'], field);
+    return {
+      kind,
+      wall: asString(required(record, 'wall', field), `${field}.wall`),
+      failing_check: asString(required(record, 'failing_check', field), `${field}.failing_check`)
+    };
   }
   throw new BoundaryParseError('lifecycle', field, `unknown block route ${JSON.stringify(kind)}`);
 }
@@ -248,11 +258,20 @@ function parseVersionedStatusRecord(
     string
   ]
 ): ParsedRunStatus {
-  const observedProtocol = assertOneOf(
-    asString(protocol, `${source}.protocol`),
-    [RUN_STATUS_PROTOCOL, RUN_STATUS_PROTOCOL_V3, RUN_STATUS_PROTOCOL_V4, RUN_STATUS_PROTOCOL_V5] as const,
-    `${source}.protocol`
-  );
+  // The lifecycle CLI is the currency gatekeeper: a status it prints as present is supported, so
+  // this consumer accepts any completion-records version rather than re-pinning a copy of the CLI's
+  // list that goes stale on every protocol bump. Genuinely future protocols never reach here — the
+  // CLI reports them as non-current `unsupported-future` reads.
+  const protocolString = asString(protocol, `${source}.protocol`);
+  const versionMatch = /^completion-records\/v(\d+)$/.exec(protocolString);
+  if (versionMatch === null || Number(versionMatch[1]) < 2) {
+    throw new BoundaryParseError(
+      'lifecycle',
+      `${source}.protocol`,
+      `expected ${RUN_STATUS_PROTOCOL} or a later completion-records version, got ${JSON.stringify(protocolString)}`
+    );
+  }
+  const observedProtocol = protocolString as DriverRunStatusProtocol;
   if (observedProtocol === RUN_STATUS_PROTOCOL) {
     return {
       kind: 'versioned-v2',

@@ -1,16 +1,11 @@
 #!/usr/bin/env bun
 
-import type {
-  OrchestratorContextPolicy,
-  RUN_STATUS_PROTOCOL,
-  RUN_STATUS_PROTOCOL_V3,
-  RUN_STATUS_PROTOCOL_V4,
-  RUN_STATUS_PROTOCOL_V5
-} from '../lifecycle';
+import type { OrchestratorContextPolicy } from '../lifecycle';
 import {
   RUN_STATUS_BLOCK_NOTIFICATION_MAX_CODE_POINTS as BLOCK_NOTIFICATION_MAX_CODEPOINTS,
   RUN_STATUS_TOKENS
 } from '../lifecycle';
+import type { LockOwner } from './session-lock-contract';
 
 export type Slot = 'a' | 'b';
 
@@ -31,7 +26,10 @@ export const BLOCK_SOURCE_STEPS = ['implementation.execute', 'repair.execute', '
 export const BLOCK_RESOLUTION_ACTIONS = [
   'resume-source',
   'implementation-plan-amended',
-  'planning-plan-amended'
+  'implementation-plan-amended-mechanical',
+  'planning-plan-amended',
+  'house-rule-debt',
+  'environmental-preflight-cleared'
 ] as const;
 
 export const BLOCK_RESUME_STEPS = [
@@ -47,6 +45,12 @@ export const RECOVERY_TEMPLATE_PLACEHOLDER = 'block_id' as const;
 export const OPERATOR_DECISION_NECESSITY_STANDARD =
   'legal only when no validated automatic recovery action can settle the block and the surviving choice changes operator intent, scope, acceptance criteria, security/risk posture, or an operator-owned gate';
 
+// W4: the two routes with no automatic recovery are decided by `orchestrator.house_rules` at
+// `open-block` time. An unlisted kind parks, which is why `operator-decision` no longer asks
+// mid-flight: with no rule covering it, the target benches and the board shows it parked.
+export const HOUSE_RULE_ROUTE_STANDARD =
+  'no automatic recovery; decided by orchestrator.house_rules at open-block time — record-debt-and-proceed closes the block in the same write, and an unlisted kind parks the target';
+
 export const MALFORMED_NOTIFICATION_VALUE_MAX_CODEPOINTS = Math.floor(
   (BLOCK_NOTIFICATION_MAX_CODEPOINTS - Array.from('target=; block_id=; diagnostic=').length) / 3
 );
@@ -54,17 +58,15 @@ export const MALFORMED_NOTIFICATION_VALUE_MAX_CODEPOINTS = Math.floor(
 export type DriverRunStatusToken = (typeof DRIVER_RUN_STATUS_TOKENS)[number];
 
 // Every protocol the lifecycle may hand the driver. The driver reads a validated `status-read`, so
-// what it needs from the version is one thing only: whether the records carry a blocked ledger. v2
-// never does, v3 always does, v4 and v5 may.
-export type DriverRunStatusProtocol =
-  | typeof RUN_STATUS_PROTOCOL
-  | typeof RUN_STATUS_PROTOCOL_V3
-  | typeof RUN_STATUS_PROTOCOL_V4
-  | typeof RUN_STATUS_PROTOCOL_V5;
+// what it needs from the version is one thing only: whether the records carry a blocked ledger. The
+// lifecycle CLI is the currency gatekeeper — any completion-records version it prints as present is
+// accepted here, so a protocol bump never strands this consumer behind a pinned list. The v2-never /
+// v3-always ledger invariants are enforced at parse rather than in the type.
+export type DriverRunStatusProtocol = `completion-records/v${number}`;
 
-export type DriverBlockedRunStatusProtocol = Exclude<DriverRunStatusProtocol, typeof RUN_STATUS_PROTOCOL>;
+export type DriverBlockedRunStatusProtocol = DriverRunStatusProtocol;
 
-export type DriverUnblockedRunStatusProtocol = Exclude<DriverRunStatusProtocol, typeof RUN_STATUS_PROTOCOL_V3>;
+export type DriverUnblockedRunStatusProtocol = DriverRunStatusProtocol;
 
 export type BlockRouteTarget = (typeof BLOCK_ROUTE_TARGETS)[number];
 
@@ -78,7 +80,7 @@ export const IMPLEMENTATION_SYNTHESIS_AUTHORIZATION = 'Authorize faithful implem
 
 export const PLANNING_SYNTHESIS_AUTHORIZATION = 'approved, move the issue';
 
-export const MERGE_RELEASE_AUTHORIZATION = 'Authorize reviewed issue release into the merge workflow.';
+export const RETIRED_MERGE_RELEASE_AUTHORIZATION = 'Authorize reviewed issue release into the merge workflow.';
 
 export const PARK_RELEASE_FORM = 'release park and continue';
 
@@ -88,20 +90,39 @@ export const DEFAULT_C_FIX_LOOP_CAP = 3;
 // unchanged. `per-step` becomes the default only on an operator flip backed by ledger evidence.
 export const DEFAULT_CONTEXT_POLICY: OrchestratorContextPolicy = 'per-phase';
 
-export const WATCH_POLL_MS = 1_000;
-
 export const SNAPSHOT_TIMEOUT_MS = 10_000;
 
 export const LIFECYCLE_TIMEOUT_MS = 15_000;
+
+export const RETRY_BACKOFF_MS = 1_000;
 
 // The settle windows themselves live in `settle-policy.ts`, one named class per question the driver
 // is actually asking. The debounce is not one of them: it is the re-sample interval every class
 // shares, not a ceiling on any wait.
 export const SETTLE_DEBOUNCE_MS = 10_000;
 
+// A wake host holds the per-workspace session lock at most this long once its only remaining work
+// is waiting for in-flight reconciliations to settle. Delivered/WIP state is durable before any
+// settle wait, so the next event wake resumes the pending owner; holding the lock through an
+// open-ended settle starves every other wake (no adoption, no dispatch) for the whole pass.
+export const WAKE_SETTLE_BUDGET_MS = 300_000;
+
 export const CLEAR_ACKNOWLEDGEMENT_TIMEOUT_MS = 30_000;
 
 export const BENCH_RETRY_COOLDOWN_MS = 120_000;
+
+// How many times a transport-class bench re-probes, one probe per cooldown, before it terminalizes.
+// Bounded rather than endless, and evaluated only where the reconciler already runs: no timer.
+export const TRANSPORT_REPROBE_LIMIT = 5;
+
+// Identical re-dispatches of one step at one unmet postcondition surface. The step's original
+// dispatch plus this many re-sends is the whole budget; past it the driver opens a named block
+// instead of paying another model turn for a prompt that has already failed to move the surface.
+export const NO_PROGRESS_DISPATCH_CAP = 2;
+
+// The stale-suppression counter is process-local, so a driver restart resets it. Keep its cap
+// separate from the no-progress dispatch cap.
+export const STALE_SUPPRESSION_CAP = 3;
 
 export const WATCH_RELOAD_EXIT_CODE = 75;
 
@@ -126,6 +147,13 @@ export const DIAGNOSTICS_RUN_FILE_PATTERN = /^\d{8}T\d{9}Z-\d{10}\.jsonl$/;
 export const AUTO_CONTEXT_FRACTIONS: Readonly<Record<RuntimeKind, number>> = { claude: 0.85, pi: 0.75 };
 
 export const PROMPT_TIMEOUT_MS = 1_800_000;
+
+// The delivery-acknowledgement window is 15 seconds. A source drain allows one further window for
+// the attempt to record its bounded start outcome before aborting settlement work or, at expiry,
+// detaching an unresolved delivery with handoff and timeout evidence.
+export const SOURCE_DRAIN_BOUND_MS = 30_000;
+
+export const SUPERVISION_DEADMAN_MS = 1_800_000;
 
 export type NarrationSink = Pick<Console, 'log' | 'warn'>;
 
@@ -183,7 +211,12 @@ export interface PairInvariantDiagnosticsRecord {
 
 export const CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT = 512;
 
-export const BENCH_RESUME_POLICIES = ['cooldown-retry', 'pending-owner', 'state-change-only'] as const;
+export const BENCH_RESUME_POLICIES = [
+  'cooldown-retry',
+  'pending-owner',
+  'postcondition-surface',
+  'state-change-only'
+] as const;
 
 export type BenchResumePolicy = (typeof BENCH_RESUME_POLICIES)[number];
 
@@ -225,6 +258,43 @@ export interface HandoverDiagnosticsRecord {
   latestValidation: 'live-current' | 'request-consumed';
 }
 
+export interface PassBoundaryCounts {
+  targetsEvaluated: number;
+  actionsAuthorized: number;
+  dispatchesMade: number;
+  suppressions: number;
+}
+
+export interface PassBoundaryBlocker {
+  pid: number;
+  startedAt: string;
+  sessionName: string;
+  workspaceId: string | null;
+  execRoot: string | null;
+  paneId: string | null;
+}
+
+export function passBoundaryBlockerFromLockOwner(owner: LockOwner): PassBoundaryBlocker {
+  return {
+    pid: owner.pid,
+    startedAt: owner.startedAt,
+    sessionName: owner.sessionName,
+    workspaceId: owner.workspaceId,
+    execRoot: owner.execRoot,
+    paneId: owner.paneId
+  };
+}
+
+export interface PassBoundaryDiagnosticsRecord {
+  reference: string;
+  kind: 'pass-boundary';
+  timestamp: string;
+  host: 'wake' | 'watch';
+  outcome: string;
+  counts: PassBoundaryCounts;
+  blocker?: PassBoundaryBlocker;
+}
+
 export interface DecisionOutcomeDiagnosticsRecordBase {
   reference: string;
   kind: 'decision-outcome';
@@ -250,6 +320,7 @@ export interface SuppressedDiagnosticsRecord extends DecisionOutcomeDiagnosticsR
   outcome: 'suppressed';
   reason: string;
   classification: string;
+  reducerDecisionKind?: string;
 }
 
 export type DecisionOutcomeDiagnosticsRecord = DispatchStartedDiagnosticsRecord | SuppressedDiagnosticsRecord;
@@ -259,7 +330,8 @@ export type DiagnosticsRecord =
   | PairInvariantDiagnosticsRecord
   | BenchCoverageDiagnosticsRecord
   | HandoverDiagnosticsRecord
-  | DecisionOutcomeDiagnosticsRecord;
+  | DecisionOutcomeDiagnosticsRecord
+  | PassBoundaryDiagnosticsRecord;
 
 export interface CurrentDiagnosticsRunMatch {
   pid: number;
@@ -361,7 +433,7 @@ export interface DiagnosticsDirectoryEntry {
 export interface DiagnosticsRunFilesystem {
   mkdirSync(targetPath: string, options: { recursive: true }): void;
   readdirSync(targetPath: string, options: { withFileTypes: true }): readonly DiagnosticsDirectoryEntry[];
-  rmSync(targetPath: string): void;
+  renameSync(oldPath: string, newPath: string): void;
   openSync(targetPath: string, flags: string): number;
   closeSync(fd: number): void;
 }

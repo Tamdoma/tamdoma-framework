@@ -19,32 +19,36 @@ import {
   mergeOwnedExtensions,
   observeBoard,
   readPersistedLivenessState,
-  replacePersistedLivenessState,
   type LivenessState
 } from '../../../issue-master-liveness';
 import {
-  type ContextMetric,
   type GitObservationRequest,
   type ObservationResult,
   type PathObservationResult,
   type RotationWarning
 } from '../../../issue-master-session-rotation';
-import { type ActivePairTarget } from '../../../lifecycle';
+import { listPairTargetsResult, reportSeriesInconsistencies, type ActivePairTarget } from '../../../lifecycle';
+import { agentRespawnRequest, driverHostArguments, launchLane } from '../../lane-launch';
+import { pauseFlagPath } from '../../../lifecycle/repository-discovery';
 import { observeSessionRegistryVerdict } from '../../session-registry-process';
 import type { SessionRegistryVerdict } from '../../session-registry-model';
+import { persistWatchdogLivenessState, withEventSourceState } from '../event-source-observation';
+import { captureWatchdogSourceSnapshot, watchdogSourcePaths } from '../watchdog-sources';
 import {
   CommandExecutionError as PairCommandExecutionError,
   classifyPromptSurface,
+  createSelfWriteFileChangeFilter,
+  createSupervisionTriggerSource,
   findTranscriptSource,
-  parseSnapshotEnvelope,
   stripFaintGhostText,
   type HostEffects,
+  type HerdrEventConnectionState,
   type CommandRequest as PairCommandRequest,
   type CommandResult as PairCommandResult,
+  type RuntimeKind,
   type SessionSnapshot
 } from '../../../pair-orchestrator';
 import type {
-  CommandRequest,
   LockDependencies,
   SerializedStateUpdater,
   TransportDependencies,
@@ -52,6 +56,11 @@ import type {
   WatchdogLaunchScope,
   WatchdogScope
 } from '../watchdog-contract';
+import { readDefaultContextSidecar } from './context-sidecar';
+import { paneReadRequest, readDefaultSurface } from './surface-read';
+
+export { parseContextSidecarMetric } from './context-sidecar';
+export { paneReadRequest } from './surface-read';
 import {
   deliverEscalationPayload,
   readEscalationConfig,
@@ -62,7 +71,6 @@ import {
   CommandExecutionError,
   activePairTargetRef,
   defaultCheckpointHostDependencies,
-  herdrRequest,
   observeGitCommand,
   observePathAtRevision,
   processStartedAtRequest,
@@ -75,83 +83,6 @@ import {
 function currentLocalDate(): string {
   const now = new Date();
   return `${now.getFullYear().toString().padStart(4, '0')}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`;
-}
-
-class ContextSidecarParseError extends Error {
-  constructor(source: string, message: string) {
-    super(`context sidecar boundary error at ${source}: ${message}`);
-    this.name = 'ContextSidecarParseError';
-  }
-}
-
-type SidecarFields =
-  | { kind: 'null-usage' }
-  | { kind: 'invalid' }
-  | { kind: 'valid'; tokens: number; updated: string; used: number; window: number };
-
-function sidecarFields(record: object): SidecarFields {
-  const values = record as Record<string, unknown>;
-  const used = values.used_percentage;
-  const tokens = values.total_input_tokens;
-  const window = values.context_window_size;
-  const updated = values.updated;
-  if (used === null || tokens === null) return { kind: 'null-usage' };
-  // Rotation compares absolute tokens; a sidecar without total_input_tokens (pre-retype
-  // statusline tee) carries no usable signal and must not fabricate a zero count.
-  if (typeof used !== 'number') return { kind: 'invalid' };
-  if (typeof tokens !== 'number') return { kind: 'invalid' };
-  if (typeof window !== 'number') return { kind: 'invalid' };
-  if (window <= 0) return { kind: 'invalid' };
-  if (typeof updated !== 'string') return { kind: 'invalid' };
-  return { kind: 'valid', tokens, updated, used, window };
-}
-
-function parseContextSidecarRecord(raw: string, source: string): object {
-  let record: unknown;
-  try {
-    record = JSON.parse(raw);
-  } catch (error) {
-    if (error instanceof SyntaxError) throw new ContextSidecarParseError(source, error.message);
-    throw error;
-  }
-  if (typeof record !== 'object' || record === null || Array.isArray(record)) {
-    throw new ContextSidecarParseError(source, 'expected an object');
-  }
-  return record;
-}
-
-export function parseContextSidecarMetric(raw: string, source: string, sessionId: string): ContextMetric | null {
-  const record = parseContextSidecarRecord(raw, source);
-  const fields = sidecarFields(record);
-  if (fields.kind === 'null-usage') return null;
-  if (fields.kind === 'invalid') {
-    throw new ContextSidecarParseError(source, `invalid fields in ${raw.slice(0, 200)}`);
-  }
-  return {
-    sessionId,
-    contextWindow: {
-      totalInputTokens: fields.tokens,
-      totalOutputTokens: 0,
-      usedPercentage: fields.used,
-      contextWindowSize: fields.window
-    },
-    updatedAt: fields.updated
-  };
-}
-
-function readDefaultContextSidecar(sessionId: string): ContextMetric | null {
-  const sidecarPath = path.join(os.homedir(), '.claude', 'context-window', `${sessionId}.json`);
-  if (!fs.existsSync(sidecarPath)) return null;
-  return parseContextSidecarMetric(fs.readFileSync(sidecarPath, 'utf8'), sidecarPath, sessionId);
-}
-
-function readDefaultSurface(controlRoot: string, paneId: string): ReturnType<typeof classifyPromptSurface> {
-  const snapshot = parseSnapshotEnvelope(
-    runCommandWithRetry(herdrRequest(controlRoot, ['api', 'snapshot']), 'herdr', structuredWarning),
-    'herdr api snapshot'
-  );
-  const paneText = runCommandWithRetry(paneReadRequest(controlRoot, paneId), 'herdr', structuredWarning);
-  return classifyPromptSurface(snapshot, paneId, stripFaintGhostText(paneText));
 }
 
 function escalationDependencies(): Pick<
@@ -174,30 +105,90 @@ function currentSessionRegistryVerdict(scope: WatchdogLaunchScope): SessionRegis
   return observeSessionRegistryVerdict(scope.controlRoot, { workspaceId: scope.workspaceId, paneId: scope.paneId });
 }
 
-async function waitForWatchdogLoopGap(
+function openWatchdogTriggerSource(
   scope: WatchdogScope,
-  _ownerRaw: string,
-  milliseconds: number
-): Promise<'deadline' | 'handover'> {
-  const deadline = Date.now() + milliseconds;
-  while (Date.now() < deadline) {
-    const directory = watchdogHandoverDirectory(scope);
-    if (fs.existsSync(directory) && fs.readdirSync(directory).length > 0) return 'handover';
-    await Bun.sleep(Math.min(500, deadline - Date.now()));
-  }
-  return 'deadline';
-}
-
-async function sleepTransport(milliseconds: number): Promise<void> {
-  await Bun.sleep(milliseconds);
+  acceptFileChange: (filePath: string) => boolean,
+  connectionState: (state: HerdrEventConnectionState) => void
+): ReturnType<typeof createSupervisionTriggerSource> {
+  const socketPath = process.env.HERDR_SOCKET_PATH;
+  if (socketPath === undefined || socketPath.length === 0)
+    throw new Error('HERDR_SOCKET_PATH is required for the issue-master watchdog event subscription');
+  const workspaceDirectory = issueMasterWorkspaceDirectory(scope.controlRoot, scope.workspaceId);
+  fs.mkdirSync(workspaceDirectory, { recursive: true });
+  const discovery = listPairTargetsResult(scope.controlRoot);
+  reportSeriesInconsistencies('watchdog-infrastructure', discovery.inconsistencies);
+  const lifecycleFiles = discovery.targets.flatMap((target) => [
+    path.join(scope.controlRoot, target.stateFilePath),
+    path.join(scope.controlRoot, target.pairRoot, 'run-status.yaml')
+  ]);
+  return createSupervisionTriggerSource({
+    socketPath,
+    filePaths: [...lifecycleFiles, path.join(workspaceDirectory, 'liveness.json'), watchdogHandoverDirectory(scope)],
+    sourcePaths: watchdogSourcePaths(),
+    acceptFileChange,
+    refresh: (): Promise<void> =>
+      Promise.resolve().then(() => {
+        runHerdr(scope.controlRoot, ['api', 'snapshot']);
+      }),
+    warn: (record): void => console.warn(JSON.stringify(record)),
+    connectionState
+  });
 }
 
 function warnRotation(record: RotationWarning): void {
   console.warn(JSON.stringify(record));
 }
 
-function writeLivenessState(scope: WatchdogScope, state: LivenessState): void {
-  replacePersistedLivenessState(scope.controlRoot, scope.workspaceId, state);
+// The ownerless-lane respawn effect: a detached pair watch host bound to the issue-master pane,
+// mirroring the session-owned internal launch (`watch --session-owner`). The spawned CLI resolves
+// the current session from the Herdr snapshot itself, and the session lock guarantees a duplicate
+// spawn refuses cleanly while a live owner exists.
+export function defaultDriverHostArguments(controlRoot: string, pauseDirectory: string): readonly string[] {
+  return driverHostArguments(controlRoot, pauseFlagPath(pauseDirectory, controlRoot));
+}
+
+function spawnDefaultDriverHost(scope: WatchdogScope, request: { paneId: string }): void {
+  const pauseDirectory = runHerdr(scope.controlRoot, ['plugin', 'config-dir', 'tamdoma-issue-lifecycle']).trim();
+  launchLane(
+    {
+      args: defaultDriverHostArguments(scope.controlRoot, pauseDirectory),
+      command: process.execPath,
+      cwd: scope.controlRoot,
+      lane: 'driver'
+    },
+    { paneId: request.paneId, workspaceId: scope.workspaceId },
+    (record): void => {
+      structuredWarning({
+        boundary: 'process',
+        command: process.execPath,
+        args: ['pair-orchestrator.ts', 'watch', '--session-owner'],
+        cwd: scope.controlRoot,
+        status: null,
+        stdout: '',
+        stderr: record.message,
+        timeoutMs: 0
+      });
+    }
+  );
+}
+
+function respawnDefaultAgentPane(scope: WatchdogScope, request: { paneId: string; runtime: RuntimeKind }): void {
+  launchLane(
+    agentRespawnRequest({ controlRoot: scope.controlRoot, paneId: request.paneId, runtime: request.runtime }),
+    { paneId: request.paneId, workspaceId: scope.workspaceId },
+    (record): void => {
+      structuredWarning({
+        boundary: 'process',
+        command: process.execPath,
+        args: ['launch-agent.ts', request.paneId, request.runtime],
+        cwd: scope.controlRoot,
+        status: null,
+        stdout: '',
+        stderr: record.message,
+        timeoutMs: 0
+      });
+    }
+  );
 }
 
 function gitObservationDependencies(): Pick<
@@ -262,6 +253,10 @@ function gitObservationDependencies(): Pick<
 
 export function defaultDependencies(): TransportDependencies {
   const warn = structuredWarning;
+  const livenessWrites = createSelfWriteFileChangeFilter((filePath): string | null =>
+    fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : null
+  );
+  let eventSourceState: HerdrEventConnectionState = 'reconnecting';
   return {
     ...gitObservationDependencies(),
     checkpointHost: defaultCheckpointHostDependencies(),
@@ -271,7 +266,7 @@ export function defaultDependencies(): TransportDependencies {
     now: (): string => new Date().toISOString(),
     nowMs: (): number => Date.now(),
     observe: (scope: WatchdogScope, previous: LivenessState | null) =>
-      observeBoard(scope.controlRoot, scope.workspaceId, previous),
+      withEventSourceState(observeBoard(scope.controlRoot, scope.workspaceId, previous), eventSourceState),
     pathExists: (scope: WatchdogScope, relativePath: string): boolean =>
       fs.existsSync(path.join(scope.controlRoot, relativePath)),
     // The runtime's own context accounting, teed per session into
@@ -285,12 +280,27 @@ export function defaultDependencies(): TransportDependencies {
     rotationConfig: (scope: WatchdogScope): ReturnType<typeof readRotationConfig> =>
       readRotationConfig(scope.controlRoot),
     runHerdr: (scope: WatchdogScope, args: readonly string[]): string => runHerdr(scope.controlRoot, args),
+    respawnAgentPane: respawnDefaultAgentPane,
+    spawnDriverHost: spawnDefaultDriverHost,
     sessionRegistryVerdict: currentSessionRegistryVerdict,
-    sleep: sleepTransport,
-    waitForLoopGap: waitForWatchdogLoopGap,
+    sleep: (milliseconds): Promise<void> => Bun.sleep(milliseconds),
+    openLoopTriggerSource: (scope) =>
+      openWatchdogTriggerSource(
+        scope,
+        (filePath): boolean => livenessWrites.accept(filePath),
+        (state): void => {
+          eventSourceState = state;
+        }
+      ),
+    watchdogSourceSnapshot: captureWatchdogSourceSnapshot,
     warn,
     warnRotation,
-    writeState: writeLivenessState
+    writeState: (scope, state): void =>
+      persistWatchdogLivenessState({
+        scope,
+        state,
+        record: (filePath, content): void => livenessWrites.record(filePath, content)
+      })
   };
 }
 
@@ -328,12 +338,6 @@ export function createSerializedStateUpdater(
     mutate,
     readLatest: async (): Promise<LivenessState> => await queue
   };
-}
-
-// ANSI format lets classifiers drop faint autosuggest ghost text (stripFaintGhostText)
-// that a plain-text read would misreport as staged composer input.
-export function paneReadRequest(controlRoot: string, paneId: string): CommandRequest {
-  return herdrRequest(controlRoot, ['pane', 'read', paneId, '--format', 'ansi']);
 }
 
 export function classifyPaneSurface(

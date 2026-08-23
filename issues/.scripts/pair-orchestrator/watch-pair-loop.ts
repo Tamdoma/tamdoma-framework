@@ -2,13 +2,12 @@ import { CommandExecutionError, OrchestratorRefusalError } from './command-bound
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
 import { CommandAbortedError, DiagnosticsOperationError } from './diagnostics-boundaries';
 import { PairIterationInvariantError } from './dispatch';
-import { WATCH_POLL_MS } from './driver-model';
 import { benchOnError, benchPairInvariant, errorBenchHolds } from './failure-recovery';
 import type { ReconciliationOptions } from './iteration-context';
 import { targetKey } from './lifecycle-boundary-codec';
 import { adoptPair } from './pair-adoption';
 import type { SharedSnapshotReader, WatchControlGeneration, WatchControlStore } from './pair-binding';
-import { discoveryOutcomeForTab, sleepUntilControlChange } from './pair-binding';
+import { discoveryOutcomeForTab, waitForControlGeneration } from './pair-binding';
 import type { DiscoveredPair } from './pair-discovery';
 import { runPairIteration } from './pair-iteration';
 import type { AdoptedPair } from './postcondition-policy';
@@ -56,7 +55,6 @@ async function runAdoptedPairStep(
       : await runPairIteration(
           adopted,
           generation.config,
-          generation.validation,
           runtime.options,
           runtime.connector,
           runtime.effects,
@@ -111,9 +109,15 @@ async function runActivePairStep(
   }
 }
 
-async function waitAfterPairStep(result: PairStepResult, runtime: WatchPairLoopRuntime): Promise<boolean> {
+async function waitAfterPairStep(
+  result: PairStepResult,
+  generation: WatchControlGeneration,
+  runtime: WatchPairLoopRuntime
+): Promise<boolean> {
   if (result === 'detached' || runtime.options.once || runtime.control.current.stopKind !== undefined) return false;
-  if (result !== 'progress') await sleepUntilControlChange(WATCH_POLL_MS, runtime.effects, runtime.stopSignal);
+  // Wait on the generation observed before the step: a bump during the step means the state the
+  // step read may already be stale, so re-run instead of sleeping until a bump that may never come.
+  if (result !== 'progress') await waitForControlGeneration(runtime.control, generation.generation, runtime.stopSignal);
   return true;
 }
 
@@ -150,10 +154,11 @@ async function holdOrStepPair(
     (await errorBenchHolds(pair.tabId, runtime.options.execRoot, runtime.effects, runtime.operational))
   ) {
     if (runtime.options.once) return 'stop';
-    await sleepUntilControlChange(WATCH_POLL_MS, runtime.effects, runtime.stopSignal);
+    await waitForControlGeneration(runtime.control, generation.generation, runtime.stopSignal);
     return 'continue';
   }
-  return (await waitAfterPairStep(await runActivePairStep(pair, generation, runtime), runtime)) ? 'continue' : 'stop';
+  const result = await runActivePairStep(pair, generation, runtime);
+  return (await waitAfterPairStep(result, generation, runtime)) ? 'continue' : 'stop';
 }
 
 async function runPairLoop(initialPair: DiscoveredPair, runtime: WatchPairLoopRuntime): Promise<void> {

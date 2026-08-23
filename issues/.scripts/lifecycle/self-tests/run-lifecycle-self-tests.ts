@@ -20,4 +20,5 @@ export {
 export { runAuditAndTransitionSelfTests, runRunStatusCheckpointSelfTests } from './audit-transition-self-test';
 export { runTokenLedgerSelfTests } from './token-ledger-self-test';
 export { runArtifactBudgetSelfTests } from './artifact-budget-self-test';
+export { runPacketWorktreeSelfTests } from './packet-worktree-self-test';
 export { runResolverSelfTests, runSelfTest } from './resolver-self-test';

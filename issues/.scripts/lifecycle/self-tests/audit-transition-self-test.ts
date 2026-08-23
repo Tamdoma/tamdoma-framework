@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { parseIssueState, parseSeriesState, readConfig, seriesStateToYamlMap, writeYaml } from '../config-state-codec';
 import { assert, createIssueState, readIssuePhase, writeIssuePhase } from '../repository-discovery';
+import { transitionSeriesLeaf } from '../lifecycle-repository';
 import { writeRunStatusNextStep } from '../run-status-transitions';
 import { execGit } from '../run-status-blocks';
 import type { FixtureRepo, FixtureRepoFactory } from '../self-test-support';
@@ -11,11 +12,75 @@ import { assertThrows, auditLiveSeries, execGitText, writeFixtureFile } from '..
 import { advanceIssueToReady } from '../run-status-self-test-support';
 import { advanceSeriesLeafToReady } from '../run-status-transition-self-tests';
 import { runCliCore } from '../cli/cli-core';
+import { EXECUTION_PACKET_CONTRACT_CURRENT } from '../lifecycle-model';
 
 export function runAuditAndTransitionSelfTests(createFixture: FixtureRepoFactory): void {
   runWorktreeAuditSelfTest(createFixture);
+  runPacketContractIssueTransitionSelfTest(createFixture);
+  runPacketContractSeriesTransitionSelfTest(createFixture);
   runIssueTransitionSelfTest(createFixture);
   runSeriesTransitionSelfTest(createFixture);
+}
+
+function runPacketContractIssueTransitionSelfTest(createFixture: FixtureRepoFactory): void {
+  const issueFixture = createFixture();
+  createIssueState(issueFixture.root, 'packet-contract-issue', issueFixture.created);
+  writeIssuePhase(issueFixture.root, 'packet-contract-issue', 'P-synth');
+  const preAcceptanceState = parseIssueState(
+    fs.readFileSync(path.join(issueFixture.root, 'issues', 'open', 'packet-contract-issue', 'state.yaml'), 'utf8'),
+    'issues/open/packet-contract-issue/state.yaml'
+  );
+  assert(
+    preAcceptanceState.packet_contract === undefined,
+    'expected non-acceptance transition to omit packet contract'
+  );
+  writeIssuePhase(issueFixture.root, 'packet-contract-issue', 'I-draft');
+  writeIssuePhase(issueFixture.root, 'packet-contract-issue', 'I-synth');
+  writeIssuePhase(issueFixture.root, 'packet-contract-issue', 'I-ready');
+  const acceptedIssueState = parseIssueState(
+    fs.readFileSync(path.join(issueFixture.root, 'issues', 'open', 'packet-contract-issue', 'state.yaml'), 'utf8'),
+    'issues/open/packet-contract-issue/state.yaml'
+  );
+  assert(
+    acceptedIssueState.packet_contract === EXECUTION_PACKET_CONTRACT_CURRENT,
+    'expected standalone acceptance to stamp the current packet contract'
+  );
+  writeIssuePhase(issueFixture.root, 'packet-contract-issue', 'C-ready');
+  const laterIssueState = parseIssueState(
+    fs.readFileSync(path.join(issueFixture.root, 'issues', 'open', 'packet-contract-issue', 'state.yaml'), 'utf8'),
+    'issues/open/packet-contract-issue/state.yaml'
+  );
+  assert(
+    laterIssueState.packet_contract === EXECUTION_PACKET_CONTRACT_CURRENT,
+    'expected later standalone transition to preserve the packet contract'
+  );
+}
+
+function runPacketContractSeriesTransitionSelfTest(createFixture: FixtureRepoFactory): void {
+  const seriesFixture = createFixture();
+  advanceSeriesLeafToReady({
+    root: seriesFixture.root,
+    config: seriesFixture.config,
+    series: 'series',
+    leaf: 'folder'
+  });
+  const acceptedSeriesState = parseSeriesState(
+    fs.readFileSync(path.join(seriesFixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'),
+    'issues/open/series/state.yaml'
+  );
+  assert(
+    acceptedSeriesState.leaves.folder.packet_contract === EXECUTION_PACKET_CONTRACT_CURRENT,
+    'expected series acceptance to stamp the current packet contract'
+  );
+  transitionSeriesLeaf(seriesFixture.root, seriesFixture.config, 'series', 'folder', 'C-ready');
+  const laterSeriesState = parseSeriesState(
+    fs.readFileSync(path.join(seriesFixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'),
+    'issues/open/series/state.yaml'
+  );
+  assert(
+    laterSeriesState.leaves.folder.packet_contract === EXECUTION_PACKET_CONTRACT_CURRENT,
+    'expected later series transition to preserve the packet contract'
+  );
 }
 
 function runWorktreeAuditSelfTest(createFixture: FixtureRepoFactory): void {

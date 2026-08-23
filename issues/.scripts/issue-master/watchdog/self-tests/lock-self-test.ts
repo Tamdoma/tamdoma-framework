@@ -1,5 +1,6 @@
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
-import { POLL_MS } from '../../../issue-master-liveness';
 import {
   acknowledgeWatchdogHandoverRequest,
   acquireLock,
@@ -9,17 +10,24 @@ import {
   watchdogHandoverDirectory
 } from '../watchdog-infrastructure';
 import { assert } from '../watchdog-contract';
-import type { SessionDeclaration, SessionRegistryVerdict } from '../../session-registry-model';
-import { parseLockOwner, type LockOwner } from '../../../pair-orchestrator';
+import type { SessionRegistryVerdict } from '../../session-registry-model';
+import {
+  createFilteredFilesystemTriggerSource,
+  createManualTriggerSource,
+  createSelfWriteFileChangeFilter,
+  parseLockOwner,
+  type LockOwner
+} from '../../../pair-orchestrator';
+import type { SupervisionTrigger, SupervisionTriggerSource } from '../../../pair-orchestrator';
 import { runWatchdogLoop } from '../watchdog-loop-api';
 import { parseWatchdogOwnershipMode } from '../cli';
-import type {
-  TransportDependencies,
-  WatchdogHandoverWarningRecord,
-  WatchdogLaunchScope,
-  WatchdogWarningRecord
-} from '../watchdog-contract';
+import { nextState } from '../../liveness-policy';
+import { issueMasterWorkspaceDirectory } from '../../../issue-master-liveness';
+import { persistWatchdogLivenessState } from '../event-source-observation';
+import type { TransportDependencies, WatchdogHandoverWarningRecord, WatchdogWarningRecord } from '../watchdog-contract';
 import type { WatchdogSelfTestContext } from './self-test-context';
+import { watchdogLaunchScope as launchScope, watchdogSessionDeclaration as declaration } from './lock-fixture';
+import { runWatchdogSourceReloadSelfTests } from './source-reload-self-test';
 
 function ownerRaw(owner: LockOwner): string {
   return `${JSON.stringify(owner)}\n`;
@@ -34,25 +42,9 @@ function sessionOwner(sessionId: string, pid: number, startedAt: string): LockOw
     workspaceId: 'ws',
     execRoot: 'D:/repo',
     diagnosticsRunId: null,
+    pairHostKind: null,
     paneId: 'pane-watchdog',
     ownership: { kind: 'session-owned', sessionId }
-  };
-}
-
-function launchScope(context: WatchdogSelfTestContext, sessionId: string): WatchdogLaunchScope {
-  return { ...context.scope, launchOwner: { kind: 'session-owned', sessionId } };
-}
-
-function declaration(sessionId: string): SessionDeclaration {
-  return {
-    claimantExecutable: 'claude',
-    claimantPid: process.pid,
-    claimantStartedAt: 'self-started',
-    cwd: 'D:/repo',
-    declaredAt: '2026-08-01T00:00:00.000Z',
-    paneId: 'pane-watchdog',
-    sessionId,
-    workspaceId: 'ws'
   };
 }
 
@@ -170,12 +162,16 @@ async function runWatchdogBoundaryHandoverSelfTest(context: WatchdogSelfTestCont
       return poll.dependencies.observe(scope, previous);
     },
     sessionRegistryVerdict: () => ({ kind: 'selected' as const, declaration: declaration(currentSessionId) }),
-    waitForLoopGap: (): Promise<'handover'> => {
-      events.push('loop-gap');
-      currentSessionId = 'session-new';
-      const attempt = acquireLock(launchScope(context, currentSessionId), currentSessionId, fixture.dependencies);
-      assert(attempt.kind === 'handover', 'expected loop-gap contender publication');
-      return Promise.resolve('handover');
+    openLoopTriggerSource: () => {
+      const source = createManualTriggerSource();
+      source.next = (): Promise<{ kind: 'handover' }> => {
+        events.push('loop-gap');
+        currentSessionId = 'session-new';
+        const attempt = acquireLock(launchScope(context, currentSessionId), currentSessionId, fixture.dependencies);
+        assert(attempt.kind === 'handover', 'expected loop-gap contender publication');
+        return Promise.resolve({ kind: 'handover' });
+      };
+      return source;
     },
     warn: (record: WatchdogWarningRecord): void => {
       if (isHandoverWarning(record) && record.kind === 'handover-acknowledged') events.push('handover-acknowledged');
@@ -275,7 +271,6 @@ async function runWatchdogRefusedWakeGapSelfTest(context: WatchdogSelfTestContex
   });
   const poll = context.createPollFixture({ previous: null, runHerdr: () => context.agentResultRaw('idle') });
   const scope = launchScope(context, 'session-old');
-  const gapSleeps: number[] = [];
   let refusals = 0;
   let observations = 0;
   let gapWakes = 0;
@@ -286,30 +281,30 @@ async function runWatchdogRefusedWakeGapSelfTest(context: WatchdogSelfTestContex
       return poll.dependencies.observe(observedScope, previous);
     },
     sessionRegistryVerdict: () => ({ kind: 'selected' as const, declaration: declaration('session-old') }),
-    sleep: (milliseconds: number): Promise<void> => {
-      gapSleeps.push(milliseconds);
-      return Promise.resolve();
-    },
-    waitForLoopGap: (): Promise<'handover'> => {
-      gapWakes += 1;
-      if (gapWakes > 1) throw new Error('watchdog-gap-stop');
-      const deadContenderRequest = {
-        kind: 'session-handover',
-        contender: {
-          sessionId: 'session-dead',
-          pid: 424242,
-          startedAt: 'gone',
-          workspaceId: 'ws',
-          paneId: 'pane-watchdog'
-        },
-        incumbentOwnerRaw: fixture.dependencies.readText('owner.json'),
-        publishedAt: '2026-08-01T00:00:00.000Z'
+    openLoopTriggerSource: () => {
+      const source = createManualTriggerSource();
+      source.next = (): Promise<{ kind: 'file-change' }> => {
+        gapWakes += 1;
+        if (gapWakes > 1) throw new Error('watchdog-gap-stop');
+        const deadContenderRequest = {
+          kind: 'session-handover',
+          contender: {
+            sessionId: 'session-dead',
+            pid: 424242,
+            startedAt: 'gone',
+            workspaceId: 'ws',
+            paneId: 'pane-watchdog'
+          },
+          incumbentOwnerRaw: fixture.dependencies.readText('owner.json'),
+          publishedAt: '2026-08-01T00:00:00.000Z'
+        };
+        fixture.dependencies.createExclusive(
+          path.join(watchdogHandoverDirectory(scope), 'handover-dead.json'),
+          `${JSON.stringify(deadContenderRequest)}\n`
+        );
+        return Promise.resolve({ kind: 'file-change' });
       };
-      fixture.dependencies.createExclusive(
-        path.join(watchdogHandoverDirectory(scope), 'handover-dead.json'),
-        `${JSON.stringify(deadContenderRequest)}\n`
-      );
-      return Promise.resolve('handover');
+      return source;
     },
     warn: (record: WatchdogWarningRecord): void => {
       if ('kind' in record && record.kind === 'handover-refused') refusals += 1;
@@ -324,12 +319,155 @@ async function runWatchdogRefusedWakeGapSelfTest(context: WatchdogSelfTestContex
   }
   assert(stopped, 'expected the refused-wake fixture to end at the second loop gap');
   assert(refusals > 0, 'expected the dead-contender request to be refused at the boundary');
-  assert(
-    gapSleeps.length === 1 && gapSleeps[0] === POLL_MS,
-    `expected one remaining-gap sleep of ${POLL_MS} ms after the refused wake, got ${JSON.stringify(gapSleeps)}`
-  );
+  assert(gapWakes === 2, `expected the refused request not to re-arm the source, got ${gapWakes} source reads`);
   assert(observations === 2, `expected no immediate re-poll after the refused wake, got ${observations}`);
   assert(fixture.removed() === 1, `expected exactly one lock release, got ${fixture.removed()}`);
+}
+
+async function runWatchdogTriggerOpenFailureSelfTest(context: WatchdogSelfTestContext): Promise<void> {
+  const fixture = context.createLockFixture({
+    existingOwnerRaw: null,
+    processStartedAtByPid: new Map([[process.pid, 'self-started']])
+  });
+  const poll = context.createPollFixture({ previous: null, runHerdr: () => context.agentResultRaw('idle') });
+  let rejected = false;
+  try {
+    await runWatchdogLoop(launchScope(context, 'session-old'), true, {
+      lock: fixture.dependencies,
+      transport: {
+        ...poll.dependencies,
+        sessionRegistryVerdict: () => ({ kind: 'selected', declaration: declaration('session-old') }),
+        openLoopTriggerSource: (): never => {
+          throw new Error('trigger-open-failed');
+        }
+      }
+    });
+  } catch (error) {
+    rejected = error instanceof Error && error.message === 'trigger-open-failed';
+  }
+  assert(rejected, 'expected trigger-source open failure to propagate');
+  assert(fixture.removed() === 1, `expected trigger-source open failure to release the lock, got ${fixture.removed()}`);
+}
+
+async function runWatchdogNoEventNoEvaluationSelfTest(context: WatchdogSelfTestContext): Promise<void> {
+  const fixture = context.createLockFixture({
+    existingOwnerRaw: null,
+    processStartedAtByPid: new Map([[process.pid, 'self-started']])
+  });
+  const poll = context.createPollFixture({ previous: null, runHerdr: () => context.agentResultRaw('idle') });
+  let observations = 0;
+  let stopWait: ((error: Error) => void) | undefined;
+  const source: SupervisionTriggerSource = {
+    close: (): void => undefined,
+    next: (): Promise<SupervisionTrigger> =>
+      new Promise((_resolve, reject) => {
+        stopWait = reject;
+      }),
+    push: (): void => undefined
+  };
+  const running = runWatchdogLoop(launchScope(context, 'session-old'), false, {
+    lock: fixture.dependencies,
+    transport: {
+      ...poll.dependencies,
+      observe: (scope, previous) => {
+        observations += 1;
+        return poll.dependencies.observe(scope, previous);
+      },
+      sessionRegistryVerdict: () => ({ kind: 'selected', declaration: declaration('session-old') }),
+      openLoopTriggerSource: (): SupervisionTriggerSource => source
+    }
+  });
+  for (let attempt = 0; attempt < 20 && stopWait === undefined; attempt += 1) await Promise.resolve();
+  await poll.dependencies.sleep(60_000);
+  await Promise.resolve();
+  assert(observations === 1, 'expected runWatchdogLoop not to evaluate while fake time advances without an event');
+  stopWait?.(new Error('watchdog-no-event-stop'));
+  let stopped = false;
+  try {
+    await running;
+  } catch (error) {
+    stopped = error instanceof Error && error.message === 'watchdog-no-event-stop';
+  }
+  assert(stopped, 'expected the no-event watchdog fixture to stop at its explicit test boundary');
+}
+
+async function runWatchdogExternalLivenessChangeSelfTest(context: WatchdogSelfTestContext): Promise<void> {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'watchdog-liveness-trigger-'));
+  const livenessPath = path.join(root, 'liveness.json');
+  fs.writeFileSync(livenessPath, 'initial\n');
+  const filter = createSelfWriteFileChangeFilter((filePath): string => fs.readFileSync(filePath, 'utf8'));
+  const filesystemSource = createFilteredFilesystemTriggerSource([livenessPath], [], (filePath): boolean =>
+    filter.accept(filePath)
+  );
+  let observations = 0;
+  const observationCount = (): number => observations;
+  // The loop degrades a failed cycle instead of dying on it, so the fixture stops at the gap
+  // read after the second evaluation rather than by throwing from observe.
+  const source: SupervisionTriggerSource = {
+    ...filesystemSource,
+    next: (_deadline, signal): Promise<SupervisionTrigger> => {
+      if (observationCount() === 2) throw new Error('external-liveness-stop');
+      return filesystemSource.next(undefined, signal);
+    }
+  };
+  const fixture = context.createLockFixture({
+    existingOwnerRaw: null,
+    processStartedAtByPid: new Map([[process.pid, 'self-started']])
+  });
+  const poll = context.createPollFixture({ previous: null, runHerdr: () => context.agentResultRaw('idle') });
+  const running = runWatchdogLoop(launchScope(context, 'session-old'), false, {
+    lock: fixture.dependencies,
+    transport: {
+      ...poll.dependencies,
+      observe: (scope, previous) => {
+        observations += 1;
+        if (observations === 2) throw new Error('external-liveness-evaluated');
+        return poll.dependencies.observe(scope, previous);
+      },
+      sessionRegistryVerdict: () => ({ kind: 'selected', declaration: declaration('session-old') }),
+      openLoopTriggerSource: (): SupervisionTriggerSource => source,
+      writeState: (_scope, state): void => {
+        const content = JSON.stringify(state);
+        filter.record(livenessPath, content);
+        fs.writeFileSync(`${livenessPath}.tmp`, content);
+        fs.renameSync(`${livenessPath}.tmp`, livenessPath);
+      }
+    }
+  });
+  const observed = running.then(
+    () => false,
+    (error): boolean => error instanceof Error && error.message === 'external-liveness-stop'
+  );
+  await Bun.sleep(50);
+  assert(
+    observationCount() === 1,
+    `expected the watchdog's own liveness write to stay silent, got ${observationCount()} polls`
+  );
+  fs.writeFileSync(`${livenessPath}.tmp`, 'external-change\n');
+  fs.renameSync(`${livenessPath}.tmp`, livenessPath);
+  try {
+    assert(await observed, 'expected an external liveness write to trigger one fresh watchdog evaluation');
+  } finally {
+    fs.rmSync(root, { recursive: true });
+  }
+  assert(
+    observationCount() === 2,
+    `expected exactly one evaluation after the external liveness write, got ${observationCount()}`
+  );
+}
+
+function runWatchdogPersistedSelfWriteSelfTest(context: WatchdogSelfTestContext): void {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'watchdog-persisted-self-write-'));
+  const scope = { controlRoot: root, workspaceId: context.scope.workspaceId };
+  const livenessPath = path.join(issueMasterWorkspaceDirectory(root, scope.workspaceId), 'liveness.json');
+  const filter = createSelfWriteFileChangeFilter((filePath): string | null =>
+    fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : null
+  );
+  const poll = context.createPollFixture({ previous: null, runHerdr: () => context.agentResultRaw('idle') });
+  const state = nextState(null, poll.dependencies.observe(context.scope, null));
+  persistWatchdogLivenessState({ scope, state, record: (filePath, content): void => filter.record(filePath, content) });
+  assert(!filter.accept(livenessPath), 'expected the real persisted liveness bytes to match the self-write marker');
+  fs.rmSync(root, { recursive: true });
 }
 
 export async function runWatchdogLockSelfTests(context: WatchdogSelfTestContext): Promise<void> {
@@ -337,5 +475,10 @@ export async function runWatchdogLockSelfTests(context: WatchdogSelfTestContext)
   await runWatchdogSessionResolutionRefusalSelfTest(context);
   await runWatchdogBoundaryHandoverSelfTest(context);
   await runWatchdogRefusedWakeGapSelfTest(context);
+  await runWatchdogNoEventNoEvaluationSelfTest(context);
+  runWatchdogPersistedSelfWriteSelfTest(context);
+  await runWatchdogExternalLivenessChangeSelfTest(context);
+  await runWatchdogTriggerOpenFailureSelfTest(context);
   await runWatchdogStallSelfTest(context);
+  await runWatchdogSourceReloadSelfTests(context);
 }

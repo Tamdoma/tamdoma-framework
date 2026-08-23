@@ -286,7 +286,7 @@ async function registryInvisibleAgentStatus(
   return (await listPanes(context)).find((pane) => pane.paneId === paneId)?.status;
 }
 
-async function promptSurface(
+export async function promptSurface(
   context: HerdrRuntimeContext,
   request: PromptSubmissionRequest
 ): Promise<{ readonly paneText: string; readonly surface: ReturnType<typeof classifyPromptSurface> }> {

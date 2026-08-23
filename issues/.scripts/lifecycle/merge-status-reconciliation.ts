@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { spawnSync } from 'child_process';
+import { renameAtomicSync } from '../atomic-rename';
 import * as fs from 'fs';
 import * as path from 'path';
 import type {
@@ -70,6 +70,7 @@ import {
   runStatusTargetKey,
   runStatusVerdictRead
 } from './run-status-store';
+import { runCommitContainmentCommand } from './merge-status-effects';
 
 export function establishMergeCandidateEvidence(target: RunStatusTarget): MergeCandidateEstablishmentResult {
   const current = readMergeCandidateEvidence(target);
@@ -182,9 +183,12 @@ export function runStatusRecordsToYamlMap(records: RunStatusRecords): YamlMap {
 }
 
 export function runStatusBlockRouteToYamlMap(route: RunStatusBlockRoute): YamlMap {
-  return route.kind === 'operator-decision'
-    ? { kind: route.kind, necessity: route.necessity }
-    : { kind: route.kind, route_target: route.route_target };
+  if (route.kind === 'operator-decision') return { kind: route.kind, necessity: route.necessity };
+  if (route.kind === 'pre-existing-quality-failure') return { kind: route.kind };
+  if (route.kind === 'environmental') {
+    return { kind: route.kind, wall: route.wall, failing_check: route.failing_check };
+  }
+  return { kind: route.kind, route_target: route.route_target };
 }
 
 export function runStatusBlockEventToYamlMap(event: RunStatusBlockEvent): YamlMap {
@@ -256,7 +260,7 @@ export function writeRunStatusAtomic(filePath: string, status: RunStatus): void 
 export function writeFileAtomic(filePath: string, contents: string): void {
   const temporaryPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
   fs.writeFileSync(temporaryPath, contents, 'utf8');
-  fs.renameSync(temporaryPath, filePath);
+  renameAtomicSync(temporaryPath, filePath);
 }
 
 export function sleepMs(milliseconds: number): void {
@@ -285,9 +289,15 @@ export interface FileLockRequest {
     | 'run-status'
     | 'artifact-registry'
     | 'token-ledger-aggregate'
+    | 'token-ledger-child'
+    | 'token-ledger-quality'
+    | 'token-ledger-dispatch'
     | 'task-recovery'
     | 'verification'
-    | 'implementation-footprint';
+    | 'implementation-footprint'
+    | 'reference-index-rows'
+    | 'merge-finalize'
+    | 'continuity';
 }
 
 export function withFileLock<T>(request: FileLockRequest, callback: () => T): T {
@@ -407,6 +417,8 @@ export function mergeCandidateCaptureDiagnostic(
 
 export function writeIssueDMergeCandidate(target: RunStatusTarget, evidence: MergeCandidateEvidence): boolean {
   if (target.resolved.target !== 'issue') throw new Error(`Expected issue target ${runStatusTargetKey(target)}`);
+  if (target.resolved.drill === true)
+    throw new Error(`Drill target ${runStatusTargetKey(target)} cannot enter D-merge`);
   const stateFilePath = path.join(target.controlRoot, target.resolved.stateFilePath);
   const current = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), target.resolved.stateFilePath);
   if (current.phase === 'D-merge' && JSON.stringify(current.merge_candidate) === JSON.stringify(evidence)) return false;
@@ -426,6 +438,8 @@ export function writeIssueDMergeCandidate(target: RunStatusTarget, evidence: Mer
 
 export function writeSeriesLeafDMergeCandidate(target: RunStatusTarget, evidence: MergeCandidateEvidence): boolean {
   if (target.resolved.target !== 'series') throw new Error(`Expected series target ${runStatusTargetKey(target)}`);
+  if (target.resolved.drill === true)
+    throw new Error(`Drill target ${runStatusTargetKey(target)} cannot enter D-merge`);
   const stateFilePath = path.join(target.controlRoot, target.resolved.stateFilePath);
   const seriesState = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), target.resolved.stateFilePath);
   const current = seriesState.leaves[target.resolved.leaf];
@@ -472,7 +486,7 @@ export function classifyCommitContainment(request: CommitContainmentRequest): Co
     request.candidate,
     request.descendant
   ] as const;
-  const result = spawnSync(command[0], command.slice(1), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const result = runCommitContainmentCommand(command);
   const base = {
     command,
     candidate: request.candidate,

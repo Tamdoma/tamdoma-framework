@@ -2,7 +2,7 @@
 
 import * as path from 'path';
 import type { ActivePairTarget, IssuesOrchestrator } from '../lifecycle';
-import { configuredImplementationRebuttalGate } from '../lifecycle';
+import { ALIGNMENT_FILE_NAME, configuredImplementationRebuttalGate } from '../lifecycle';
 import { activePairTargetRef, buildBoundPairObservation, requireBoundPairRecord } from './adoption-evidence';
 import type { PaneLayoutObservation, PaneListEntry } from './command-boundaries';
 import { CommandExecutionError, OrchestratorRefusalError, refuse } from './command-boundaries';
@@ -26,7 +26,7 @@ import { refreshPairRecordEvidence } from './pair-adoption';
 import type { LaunchOwnerBinding } from './adoption-lock-policy';
 import { pairFileReleased } from './pair-file-codec';
 import type { AdoptedPair, BenchRecord, BenchResumeFingerprint, FreshCapture, PairFile } from './postcondition-policy';
-import { fingerprintBenchStateKey, pairRecordLocation } from './postcondition-policy';
+import { benchRetryBudget, fingerprintBenchStateKey, pairRecordLocation } from './postcondition-policy';
 import type { ArtifactState, DriveAction, ReducerDecision } from './reducer-model';
 import { isRecoveryDriveAction, parseArtifactState } from './reducer-model';
 import { reduceDispatch } from './reducer-policy';
@@ -178,16 +178,18 @@ export async function readArtifacts(
     const filePath = path.join(artifactRoot, relativePath);
     return (await effects.fileExists(filePath)) ? effects.readText(filePath) : '';
   };
-  const [planningA, planningB, planningPlan, implementationA, implementationB, implementationPlan] = await Promise.all([
-    read(path.join('planning', 'a.md')),
-    read(path.join('planning', 'b.md')),
-    read(path.join('planning', 'plan.md')),
-    read(path.join('implementation', 'a.md')),
-    read(path.join('implementation', 'b.md')),
-    read(path.join('implementation', 'plan.md'))
-  ]);
+  const [planningA, planningB, planningPlan, planningAlignment, implementationA, implementationB, implementationPlan] =
+    await Promise.all([
+      read(path.join('planning', 'a.md')),
+      read(path.join('planning', 'b.md')),
+      read(path.join('planning', 'plan.md')),
+      read(path.join('planning', ALIGNMENT_FILE_NAME)),
+      read(path.join('implementation', 'a.md')),
+      read(path.join('implementation', 'b.md')),
+      read(path.join('implementation', 'plan.md'))
+    ]);
   return parseArtifactState(
-    { planningA, planningB, planningPlan, implementationA, implementationB, implementationPlan },
+    { planningA, planningB, planningPlan, planningAlignment, implementationA, implementationB, implementationPlan },
     status.status
   );
 }
@@ -264,7 +266,7 @@ function countedDecisionOutcome(
   operational: OperationalState,
   outcome: PendingDecisionOutcome,
   timestamp: string
-): DecisionOutcomeDiagnosticsRecord | null {
+): { record: DecisionOutcomeDiagnosticsRecord | null; count: number } {
   const counterKey = JSON.stringify([outcome.target, outcome.outcome]);
   const identity = decisionOutcomeIdentity(outcome);
   const previous = operational.outcomeCounters.get(counterKey);
@@ -276,19 +278,22 @@ function countedDecisionOutcome(
     count,
     lastEmittedCount: emit ? count : lastEmittedCount
   });
-  if (!emit) return null;
-  return outcome.outcome === 'suppressed'
-    ? { ...outcome, reference: 'pending', timestamp, repeatCount: count }
-    : { ...outcome, reference: 'pending', timestamp, repeatCount: count };
+  if (!emit) return { record: null, count };
+  const record =
+    outcome.outcome === 'suppressed'
+      ? { ...outcome, reference: 'pending', timestamp, repeatCount: count }
+      : { ...outcome, reference: 'pending', timestamp, repeatCount: count };
+  return { record, count };
 }
 
 async function emitDecisionOutcome(
   operational: OperationalState,
   effects: Pick<HostEffects, 'appendText' | 'log' | 'warn' | 'now'>,
   outcome: PendingDecisionOutcome
-): Promise<void> {
-  const record = countedDecisionOutcome(operational, outcome, effects.now());
-  if (record !== null) await persistRequiredOutcome(operational, effects, record);
+): Promise<number> {
+  const counted = countedDecisionOutcome(operational, outcome, effects.now());
+  if (counted.record !== null) await persistRequiredOutcome(operational, effects, counted.record);
+  return counted.count;
 }
 
 type OutcomeContext = {
@@ -301,8 +306,8 @@ type OutcomeContext = {
 export function emitSuppressedOutcome(
   operational: OperationalState,
   effects: Pick<HostEffects, 'appendText' | 'log' | 'warn' | 'now'>,
-  context: OutcomeContext & { reason: string; classification: string }
-): Promise<void> {
+  context: OutcomeContext & { reason: string; classification: string; reducerDecisionKind?: string }
+): Promise<number> {
   const record: Omit<SuppressedDiagnosticsRecord, 'reference' | 'timestamp' | 'repeatCount'> = {
     kind: 'decision-outcome',
     pair: context.adopted.pair.label,
@@ -313,12 +318,14 @@ export function emitSuppressedOutcome(
     exitClass: context.exitClass,
     outcome: 'suppressed',
     reason: context.reason,
-    classification: context.classification
+    classification: context.classification,
+    ...(context.reducerDecisionKind === undefined ? {} : { reducerDecisionKind: context.reducerDecisionKind })
   };
+  operational.passCounters.suppressions += 1;
   return emitDecisionOutcome(operational, effects, record);
 }
 
-export function emitDispatchStartedOutcome(
+export async function emitDispatchStartedOutcome(
   operational: OperationalState,
   effects: Pick<HostEffects, 'appendText' | 'log' | 'warn' | 'now'>,
   context: OutcomeContext & {
@@ -340,7 +347,8 @@ export function emitDispatchStartedOutcome(
     semanticKey: context.action.semanticKey,
     startEvidence: context.startEvidence
   };
-  return emitDecisionOutcome(operational, effects, record);
+  operational.passCounters.dispatchesMade += 1;
+  await emitDecisionOutcome(operational, effects, record);
 }
 
 export type DispatchActionsResult =
@@ -391,7 +399,8 @@ export function reducerForCapture(capture: FreshCapture, config: IssuesOrchestra
     mergeGate: config.gates?.merge,
     implementationSynthGate: config.gates?.implementation_synth ?? 'operator',
     implementationRebuttalGate: configuredImplementationRebuttalGate(config),
-    rebuttalRounds: config.rebuttal_rounds ?? 1
+    rebuttalRounds: config.rebuttal_rounds ?? 1,
+    ...(capture.target.inspector_2 === undefined ? {} : { inspector2: capture.target.inspector_2 })
   });
 }
 
@@ -409,7 +418,8 @@ export function pendingAction(decision: ReducerDecision, action: DriveAction): b
 
 export function benchResumePolicy(record: BenchRecord): BenchResumePolicy {
   if (record.owner !== undefined || record.wipOwner !== undefined) return 'pending-owner';
-  return record.retryable && record.retries === 0 ? 'cooldown-retry' : 'state-change-only';
+  if (record.resume.kind === 'postcondition-surface') return 'postcondition-surface';
+  return record.retryable && record.retries < benchRetryBudget(record) ? 'cooldown-retry' : 'state-change-only';
 }
 
 export function benchCoverageChanged(previous: BenchRecord | undefined, next: BenchRecord): boolean {

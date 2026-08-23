@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 
-import type { ArtifactRecord, ArtifactTarget } from '../lifecycle';
+import type { ArtifactRecord, ArtifactRegistryDocument, ArtifactTarget } from '../lifecycle';
 import type { parseWorktrees } from '../create-worktree';
+export type { TargetReapResult } from '../reap-contract';
 
 export interface ObservedAgentLocation {
   kind: 'agent-location';
@@ -21,7 +22,10 @@ export const RUN_STORES = [
   'child-registry',
   'grounding-manifest',
   'implementation-footprint',
-  'verification'
+  'verification',
+  'drill',
+  'merge-replay',
+  'merge-finalize'
 ] as const;
 
 export type RunStore = (typeof RUN_STORES)[number];
@@ -112,6 +116,7 @@ export interface ReapReport {
 
 export interface ReapExecutionEffects {
   removeWorktree(candidate: TargetedReapCandidate): void;
+  deleteBranch?(candidate: TargetedReapCandidate): void;
   closeTab(candidate: TargetedReapCandidate): void;
   readHerdr(): HerdrIdentitySnapshot;
   retire(candidate: TargetedReapCandidate): void;
@@ -119,15 +124,37 @@ export interface ReapExecutionEffects {
 }
 
 export interface ReapExecutionRequest {
+  controlRoot?: string;
   candidates: ReapCandidate[];
   worktrees: Set<string>;
   execute: boolean;
   effects: ReapExecutionEffects;
+  beforeRetire?(): void;
 }
 
 export interface ReapRuntimeEffects {
   readHerdr(): HerdrIdentitySnapshot;
   execution: ReapExecutionEffects;
+}
+
+export interface TargetReapCallerIdentity {
+  workspaceId: string;
+  tabId: string;
+  paneId: string;
+}
+
+export interface TargetReapEffects {
+  controlRoot: string;
+  readRegistry(target: ArtifactTarget): ArtifactRegistryDocument | undefined;
+  readWorktrees(): ReturnType<typeof parseWorktrees>;
+  readMergedBranches(): Set<string>;
+  runtime: ReapRuntimeEffects;
+}
+
+export interface TargetReapRequest {
+  target: ArtifactTarget;
+  caller: TargetReapCallerIdentity;
+  effects: TargetReapEffects;
 }
 
 export interface ReapGitEffects {

@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { renameAtomicSync } from '../atomic-rename';
 import { parseLivenessState } from './liveness-codec';
 import { ISSUE_MASTER_CONTAINMENT_EXTENSION_KEY, parseIssueMasterContainmentState } from './liveness-containment';
 import {
@@ -12,7 +13,11 @@ import {
   type LivenessState,
   type WorkspaceIssueMasterLane
 } from './liveness-model';
+import { DEAD_PANE_RECOVERY_EXTENSION_KEY } from './dead-pane-remediation';
+import { LANE_RECONCILE_EXTENSION_KEY, LEGACY_DRIVER_RESPAWN_EXTENSION_KEY } from './lane-reconciliation';
 import { ISSUE_MASTER_MONITOR_EPOCH_EXTENSION_KEY, parseIssueMasterMonitorEpochState } from './monitor-epochs';
+import { ISSUE_MASTER_STALENESS_EXTENSION_KEY, ISSUE_MASTER_STALL_ALARM_EXTENSION_KEY } from './wake-observables';
+import { ISSUE_MASTER_MERGER_ATTENTION_EXTENSION_KEY } from './merger-attention';
 import { encodeSessionRegistrySegment, renderSessionDeclaration } from './session-registry-codec';
 import type { SessionDeclaration } from './session-registry-model';
 import { renderRotation } from './session-rotation-state-codec';
@@ -179,7 +184,22 @@ export function writePersistedLivenessState(controlRoot: string, workspaceId: st
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const temporary = `${filePath}.tmp-${process.pid}-${Date.now()}`;
   fs.writeFileSync(temporary, renderLivenessState(state), 'utf8');
-  fs.renameSync(temporary, filePath);
+  renameAtomicSync(temporary, filePath);
+}
+
+export function updatePersistedLivenessStateWithResult<T>(
+  controlRoot: string,
+  workspaceId: string,
+  update: (current: LivenessState | null) => { state: LivenessState; result: T }
+): { state: LivenessState; result: T } {
+  const lockPath = acquireStateUpdateLock(controlRoot, workspaceId);
+  try {
+    const updated = update(readPersistedLivenessState(controlRoot, workspaceId));
+    writePersistedLivenessState(controlRoot, workspaceId, updated.state);
+    return updated;
+  } finally {
+    fs.rmdirSync(lockPath);
+  }
 }
 
 export function updatePersistedLivenessState(
@@ -187,14 +207,10 @@ export function updatePersistedLivenessState(
   workspaceId: string,
   update: (current: LivenessState | null) => LivenessState
 ): LivenessState {
-  const lockPath = acquireStateUpdateLock(controlRoot, workspaceId);
-  try {
-    const next = update(readPersistedLivenessState(controlRoot, workspaceId));
-    writePersistedLivenessState(controlRoot, workspaceId, next);
-    return next;
-  } finally {
-    fs.rmdirSync(lockPath);
-  }
+  return updatePersistedLivenessStateWithResult(controlRoot, workspaceId, (current) => ({
+    result: undefined,
+    state: update(current)
+  })).state;
 }
 
 export function replacePersistedLivenessState(
@@ -208,9 +224,17 @@ export function replacePersistedLivenessState(
   }));
 }
 
+// The legacy driver-respawn key is owned so that a liveness file written before lane
+// reconciliation drops it on the first write instead of lingering beside its successor.
 const OBSERVATION_OWNED_EXTENSION_KEYS = [
+  DEAD_PANE_RECOVERY_EXTENSION_KEY,
+  LANE_RECONCILE_EXTENSION_KEY,
+  LEGACY_DRIVER_RESPAWN_EXTENSION_KEY,
   ISSUE_MASTER_CONTAINMENT_EXTENSION_KEY,
-  ISSUE_MASTER_MONITOR_EPOCH_EXTENSION_KEY
+  ISSUE_MASTER_MERGER_ATTENTION_EXTENSION_KEY,
+  ISSUE_MASTER_MONITOR_EPOCH_EXTENSION_KEY,
+  ISSUE_MASTER_STALENESS_EXTENSION_KEY,
+  ISSUE_MASTER_STALL_ALARM_EXTENSION_KEY
 ] as const;
 
 export function mergeOwnedExtensions(

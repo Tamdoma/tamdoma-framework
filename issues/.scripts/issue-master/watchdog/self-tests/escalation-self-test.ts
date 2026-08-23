@@ -6,7 +6,7 @@ import type { observeBoard } from '../../../issue-master-liveness';
 import {
   ESCALATION_HOLD_MS,
   ESCALATION_REPEAT_MS,
-  POLL_MS,
+  DEADMAN_MS,
   parseIssueMasterEscalationState,
   type EscalationState,
   type LivenessState
@@ -408,7 +408,7 @@ function assertSpawnContract(root: string, senderPath: string): void {
   });
   const spawnRequest = escalationSpawnRequest(senderPath, { action: 'escalate', controlRoot: root, payload });
   assert(
-    spawnRequest.command === 'bun' && spawnRequest.args.join(' ') === senderPath,
+    spawnRequest.command === 'bun' && spawnRequest.args.join(' ') === `${senderPath} --non-lifecycle`,
     'expected the sender to be spawned as an argument to bun rather than through its shebang'
   );
   assert(
@@ -420,8 +420,8 @@ function assertSpawnContract(root: string, senderPath: string): void {
     'expected the payload to be delivered on stdin'
   );
   assert(
-    spawnRequest.options.timeout === ESCALATION_DELIVERY_TIMEOUT_MS && spawnRequest.options.timeout < POLL_MS,
-    'expected a bounded delivery timeout below the poll interval'
+    spawnRequest.options.timeout === ESCALATION_DELIVERY_TIMEOUT_MS && spawnRequest.options.timeout < DEADMAN_MS,
+    'expected a bounded delivery timeout below the deadman interval'
   );
   assert(
     classifyEscalationSpawn(senderPath, {

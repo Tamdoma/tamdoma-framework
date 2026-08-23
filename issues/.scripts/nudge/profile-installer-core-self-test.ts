@@ -3,12 +3,14 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import {
   CURRENT_PROFILE_BODY,
+  EXPECTED_FIXER_BLOCK_LF,
   EXPECTED_ISSUE_MASTER_BLOCK_LF,
   EXPECTED_NUDGE_BLOCK_LF,
   ISSUE_MASTER_BEGIN_MARKER,
   ISSUE_MASTER_END_MARKER,
   NUDGE_BEGIN_MARKER,
   NUDGE_END_MARKER,
+  renderFixerManagedBlock,
   renderHelp,
   renderIssueMasterManagedBlock,
   renderIssuesyncBashBlock,
@@ -81,6 +83,33 @@ export function runManagedBlockSelfTest(): Promise<void> {
       renderIssueMasterManagedBlock('\n'),
       'bun $script.FullName --operator-shell-owner',
       'expected imwatch to declare operator-shell ownership'
+    );
+    assert(renderFixerManagedBlock('\n') === EXPECTED_FIXER_BLOCK_LF, 'expected exact LF fixer block');
+    assert(
+      renderFixerManagedBlock('\r\n') === EXPECTED_FIXER_BLOCK_LF.replace(/\n/g, '\r\n'),
+      'expected exact CRLF fixer block'
+    );
+    assertIncludes(renderFixerManagedBlock('\n'), 'function fx {', 'expected fx wrapper');
+    assertIncludes(renderFixerManagedBlock('\n'), 'function fxwatch {', 'expected fxwatch wrapper');
+    assertIncludes(
+      renderFixerManagedBlock('\n'),
+      "if ($tabLabel -cne 'FIXER')",
+      'expected fx to require the FIXER tab label'
+    );
+    assertIncludes(
+      renderFixerManagedBlock('\n'),
+      "claude --model claude-fable-5 --effort medium 'Read issues/continuity/FIXER-HANDOFF.md before continuing FIXER supervision.' @args",
+      'expected fx to launch the pinned model keyed to the permanent handoff'
+    );
+    assertIncludes(
+      renderFixerManagedBlock('\n'),
+      'fixer-watchdog.ts',
+      'expected fxwatch to invoke the stamped fixer watchdog'
+    );
+    assertIncludes(
+      renderFixerManagedBlock('\n'),
+      'bun $script.FullName --config $fixerConfig',
+      'expected fxwatch to arm the watchdog with the operator pane config'
     );
   });
 }
@@ -213,11 +242,11 @@ async function runReplacementEncodingSelfTest(): Promise<void> {
   context.files.set(targets[1].path, encodeProfileText(winPsText, 'utf16le'));
   const results = await installProfiles(context.effects);
   const expectedPs7 = encodeProfileText(
-    `${normalizeNewlines(CURRENT_PROFILE_BODY, '\r\n')}${renderNudgeManagedBlock('\r\n')}${renderIssueMasterManagedBlock('\r\n')}# preserved tail\r\n${renderIssuesyncPowerShellBlock('\r\n')}`,
+    `${normalizeNewlines(CURRENT_PROFILE_BODY, '\r\n')}${renderNudgeManagedBlock('\r\n')}${renderIssueMasterManagedBlock('\r\n')}# preserved tail\r\n${renderIssuesyncPowerShellBlock('\r\n')}${renderFixerManagedBlock('\r\n')}`,
     'utf8-bom'
   );
   const expectedWinPs = encodeProfileText(
-    `${normalizeNewlines(CURRENT_PROFILE_BODY, '\n')}${renderNudgeManagedBlock('\n')}${renderIssueMasterManagedBlock('\n')}# preserved tail\n${renderIssuesyncPowerShellBlock('\n')}`,
+    `${normalizeNewlines(CURRENT_PROFILE_BODY, '\n')}${renderNudgeManagedBlock('\n')}${renderIssueMasterManagedBlock('\n')}# preserved tail\n${renderIssuesyncPowerShellBlock('\n')}${renderFixerManagedBlock('\n')}`,
     'utf16le'
   );
   assert(
@@ -236,7 +265,7 @@ async function runIndependentBlockSelfTest(): Promise<void> {
   const [result] = await installProfiles(context.effects);
   assert(result.status === 'updated', 'expected update when both managed blocks are stale');
   const expected = encodeProfileText(
-    `${renderIssueMasterManagedBlock('\n')}# preserved between\n${renderNudgeManagedBlock('\n')}${renderIssuesyncPowerShellBlock('\n')}`,
+    `${renderIssueMasterManagedBlock('\n')}# preserved between\n${renderNudgeManagedBlock('\n')}${renderIssuesyncPowerShellBlock('\n')}${renderFixerManagedBlock('\n')}`,
     'utf8'
   );
   assertBytesEqual(

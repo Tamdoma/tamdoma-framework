@@ -4,8 +4,11 @@ import { runCli } from './pair-orchestrator/cli';
 export {
   BENCH_RETRY_COOLDOWN_MS,
   CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT,
-  IMPLEMENTATION_SYNTHESIS_AUTHORIZATION
+  IMPLEMENTATION_SYNTHESIS_AUTHORIZATION,
+  WATCH_RELOAD_EXIT_CODE
 } from './pair-orchestrator/driver-model';
+export { runtimeSourcePaths, sameWatchSourceSnapshot } from './pair-orchestrator/watch-sources';
+export type { WatchSourceSnapshot } from './pair-orchestrator/reconciliation-contract';
 export type {
   BenchCoverageBenchDiagnosticsRecord,
   BenchCoverageDiagnosticsRecord,
@@ -27,6 +30,7 @@ export {
   CONSUMED_CONFIG_KEYS,
   OrchestratorRefusalError,
   REFUSAL_CLASSES,
+  requireOrchestratorRefusal,
   TEMPLATE_PLACEHOLDERS
 } from './pair-orchestrator/command-boundaries';
 export type {
@@ -79,6 +83,7 @@ export {
 } from './pair-orchestrator/lifecycle-boundary-codec';
 export {
   diagnosticsRunIdFromNow,
+  pairTabLabel,
   parseDiagnosticsRecord,
   targetArguments,
   targetLabel
@@ -117,9 +122,9 @@ export type {
   StandardDriveAction
 } from './pair-orchestrator/reducer-model';
 export { canAutoApproveImplementation, reduceDispatch, requiredSemanticKeys } from './pair-orchestrator/reducer-policy';
-export type { TemplateValidation } from './pair-orchestrator/reducer-policy';
 export {
   renderActionPrompt,
+  renderBootstrapPrompt,
   renderDispatchPrompt,
   renderTemplate,
   validateTemplates
@@ -265,6 +270,7 @@ export type {
   AgentPromptErrorCode,
   CommandFailureEvidence,
   DeliveryOutcome,
+  StagedDeliveryCompletion,
   StagedDeliveryEvidence
 } from './pair-orchestrator/delivery-contract';
 export { dispatchResultForStop } from './pair-orchestrator/dispatch';
@@ -280,6 +286,19 @@ export { runAdoptReleaseAction, runWakeHost } from './pair-orchestrator/wake-act
 export { runPairBindAction, runParkUnparkAction } from './pair-orchestrator/pair-binding';
 export type { PairBindRequest, PairBindResult } from './pair-orchestrator/pair-binding';
 export { runWatchHost } from './pair-orchestrator/watch-supervisor';
+export {
+  createFilteredFilesystemTriggerSource,
+  createManualTriggerSource,
+  createSelfWriteFileChangeFilter,
+  createSupervisionTriggerSource
+} from './pair-orchestrator/supervision-trigger-source';
+export type {
+  HerdrEventWarning,
+  HerdrEventConnectionState,
+  SupervisionTrigger,
+  SupervisionTriggerSource,
+  TriggerDeadline
+} from './pair-orchestrator/supervision-trigger-source';
 export {
   findTranscriptSource,
   processTableCommand,
@@ -333,9 +352,35 @@ export {
   implementationFootprintTargetDirectory,
   listImplementationFootprints,
   readImplementationFootprint,
+  reconcileImplementationFootprints,
   writeImplementationFootprint
 } from './pair-orchestrator/implementation-footprint-store';
 export type { ImplementationFootprintClearResult } from './pair-orchestrator/implementation-footprint-store';
+export {
+  PENDING_QUESTION_DIRECTORY,
+  PENDING_QUESTION_FILE_EXTENSION,
+  PENDING_QUESTION_PROTOCOL,
+  parsePendingQuestionMarker,
+  pendingQuestionFileName,
+  pendingQuestionPaneId,
+  renderPendingQuestionMarker
+} from './pair-orchestrator/pending-question-codec';
+export type { PendingQuestionMarker } from './pair-orchestrator/pending-question-codec';
+export {
+  closePendingQuestionMarker,
+  openPendingQuestionMarker,
+  pendingQuestionFailureField,
+  pendingQuestionDirectory,
+  pendingQuestionMarkerPath,
+  readPendingQuestionMarkers
+} from './pair-orchestrator/pending-question-store';
+export type {
+  PendingQuestionCloseResult,
+  PendingQuestionMarkerFailure,
+  PendingQuestionMarkerScan
+} from './pair-orchestrator/pending-question-store';
+export { renderWipBoard } from './pair-orchestrator/wip-board';
+export type { WipBoardQueueRow, WipBoardRow } from './pair-orchestrator/wip-board';
 export {
   WIP_GUARDED_KEYS,
   decideWipQueue,

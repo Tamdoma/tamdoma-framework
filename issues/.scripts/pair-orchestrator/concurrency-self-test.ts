@@ -19,7 +19,6 @@ import { parseSnapshotEnvelope } from './pair-discovery';
 import type { StartedDelivery } from './postcondition-policy';
 import { benchResumeFingerprintFromAdopted } from './postcondition-policy';
 import { retryableTransportError } from './prompt-surface-self-test';
-import { validateTemplates } from './prompt-templates';
 import {
   createOperationalState,
   createPairReconciliationScheduler,
@@ -182,7 +181,6 @@ export async function runIterationConcurrencySelfTest(): Promise<void> {
   schedulePairReconciliations(
     {
       config: harness.config,
-      validation: validateTemplates(harness.config),
       options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
       connector,
       effects: harness.effects,
@@ -402,7 +400,6 @@ export async function runIterationTransportIsolationSelfTest(): Promise<void> {
   schedulePairReconciliations(
     {
       config,
-      validation: validateTemplates(config),
       options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
       connector,
       effects,

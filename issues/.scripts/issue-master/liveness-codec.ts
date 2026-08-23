@@ -15,8 +15,11 @@ import {
   LIVENESS_PROTOCOL,
   LIVENESS_PROTOCOL_V1,
   LIVENESS_PROTOCOL_V2,
-  LIVENESS_PROTOCOL_V3
+  LIVENESS_PROTOCOL_V3,
+  LIVENESS_PROTOCOL_V4,
+  LIVENESS_PROTOCOL_V5
 } from './liveness-model';
+import { emptyStalenessState, writeStalenessState } from './wake-observables';
 import {
   asArray,
   asNullableString,
@@ -42,6 +45,9 @@ import {
   ROOT_V1_KEYS,
   ROOT_V2_KEYS
 } from './liveness-codec-common';
+import { laneGiveUpReason, SUPERVISION_LANES } from './lane-reconciliation';
+
+const SUPERVISION_DEAD_REASONS = SUPERVISION_LANES.map(laneGiveUpReason);
 
 function parseIdentity(value: JsonValue, field: string): SessionRegistryVerdict {
   const record = asObject(value, field);
@@ -297,12 +303,21 @@ function assertDriverHealthInvariant(state: LivenessState, source: string): void
     );
 }
 
+function expectedAggregateHealthKind(state: LivenessState, hasSupervisionDeadReason: boolean): HealthState['kind'] {
+  const laneValues = Object.values(state.lanes);
+  if (laneValues.some((lane) => lane.health.kind === 'ambiguous')) return 'ambiguous';
+  if (laneValues.some((lane) => lane.health.kind === 'dead')) return 'dead';
+  if (state.health.reasons.length === 0) return 'ok';
+  return hasSupervisionDeadReason ? 'dead' : 'degraded';
+}
+
 function assertAggregateHealthInvariants(state: LivenessState, source: string): void {
   const qualifiedLaneReasons = Object.entries(state.lanes).flatMap(([workspaceId, lane]) =>
     lane.degradedReasons.map((reason) => `${workspaceId}:${reason}`)
   );
   const expectedLaneReasons = new Set(qualifiedLaneReasons);
   const aggregateReasons: readonly string[] = state.health.reasons;
+  const hasSupervisionDeadReason = aggregateReasons.some((reason) => SUPERVISION_DEAD_REASONS.includes(reason));
   for (const reason of expectedLaneReasons) {
     if (!aggregateReasons.includes(reason))
       throw new BoundaryParseError(
@@ -321,14 +336,7 @@ function assertAggregateHealthInvariants(state: LivenessState, source: string): 
       );
   }
   assertDriverHealthInvariant(state, source);
-  const laneValues = Object.values(state.lanes);
-  const expectedKind = laneValues.some((lane) => lane.health.kind === 'ambiguous')
-    ? 'ambiguous'
-    : laneValues.some((lane) => lane.health.kind === 'dead')
-      ? 'dead'
-      : state.health.reasons.length > 0
-        ? 'degraded'
-        : 'ok';
+  const expectedKind = expectedAggregateHealthKind(state, hasSupervisionDeadReason);
   if (state.health.kind !== expectedKind)
     throw new BoundaryParseError(
       'liveness-state',
@@ -487,12 +495,29 @@ function parseV2(record: JsonObject, source: string): LivenessState {
   );
 }
 
+function parseV4(record: JsonObject, source: string): LivenessState {
+  const extensions = asObject(required(record, 'extensions', source), `${source}.extensions`);
+  return parseCurrent(
+    {
+      ...record,
+      protocol: LIVENESS_PROTOCOL,
+      extensions: writeStalenessState(extensions, emptyStalenessState())
+    },
+    source,
+    false
+  );
+}
+
 export function parseLivenessState(raw: string, source: string): LivenessState {
   const record = asObject(parseJson(raw, source), source);
   const protocol = asString(required(record, 'protocol', source), `${source}.protocol`);
   if (protocol === LIVENESS_PROTOCOL_V1) return parseV1(record, source);
   if (protocol === LIVENESS_PROTOCOL_V2) return parseV2(record, source);
   if (protocol === LIVENESS_PROTOCOL_V3) return parseCurrent(record, source, true);
+  if (protocol === LIVENESS_PROTOCOL_V4) return parseV4(record, source);
+  // v5 differs from the current protocol only in the wake vocabulary, which no persisted v5 record
+  // can carry a v6 token for, so retagging is the whole migration.
+  if (protocol === LIVENESS_PROTOCOL_V5) return parseCurrent({ ...record, protocol: LIVENESS_PROTOCOL }, source, false);
   if (protocol === LIVENESS_PROTOCOL) return parseCurrent(record, source, false);
   throw new BoundaryParseError('liveness-state', source, `unsupported protocol ${JSON.stringify(protocol)}`);
 }

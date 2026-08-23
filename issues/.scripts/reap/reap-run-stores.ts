@@ -19,6 +19,9 @@ import {
 } from '../pair-orchestrator';
 import { taskRecoveryDirectory, taskRecoveryPacketSteps } from '../task-recovery';
 import { verificationDirectory, verificationLedgerEntries } from '../verification';
+import { drillDirectory, drillEntries } from '../drill/drill-store';
+import { mergeReplayDirectory, mergeReplayEntries } from '../merge-replay-provenance';
+import { mergeFinalizeReceiptDirectory, mergeFinalizeReceiptEntries } from '../merge-finalize';
 import { targetArtifactEvidence } from './reap-evidence';
 import type { ReapCandidate, RunStore, RunStoreResidue } from './reap-model';
 
@@ -67,6 +70,24 @@ const RUN_STORE_CONTRACTS: readonly RunStoreContract[] = [
     label: 'verification ledger',
     directory: verificationDirectory,
     entries: verificationLedgerEntries
+  },
+  {
+    store: 'drill',
+    label: 'drill results',
+    directory: drillDirectory,
+    entries: drillEntries
+  },
+  {
+    store: 'merge-replay',
+    label: 'merge replay',
+    directory: mergeReplayDirectory,
+    entries: mergeReplayEntries
+  },
+  {
+    store: 'merge-finalize',
+    label: 'merge finalize receipt',
+    directory: mergeFinalizeReceiptDirectory,
+    entries: mergeFinalizeReceiptEntries
   }
 ];
 

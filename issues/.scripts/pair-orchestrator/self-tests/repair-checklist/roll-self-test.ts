@@ -30,7 +30,6 @@ import {
 import type { DiscoveredPair } from '../../pair-discovery';
 import { parsePairFile } from '../../pair-file-codec';
 import type { AdoptedPair, PairFile } from '../../postcondition-policy';
-import { validateTemplates } from '../../prompt-templates';
 import { pendingDeliveryKey } from '../../reconciliation-contract';
 import { createOperationalState } from '../../reconciliation-scheduler';
 import type { DriveAction } from '../../reducer-model';
@@ -168,7 +167,6 @@ async function assertPendingRollPreserved(): Promise<void> {
 
   const pendingRollResult = await reconcileRepositoryFixtureOnce({
     config: templateConfig(),
-    validation: validateTemplates(templateConfig()),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector: {
       snapshot: (): Promise<SessionSnapshot> =>

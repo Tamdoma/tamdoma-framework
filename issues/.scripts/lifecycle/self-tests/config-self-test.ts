@@ -2,9 +2,13 @@
 
 import { parseIssuesConfig } from '../config-state-codec';
 import { ORCHESTRATOR_CONTEXT_POLICIES } from '../lifecycle-model';
-import { assert, parseWorktreePorcelain } from '../repository-discovery';
+import { assert } from '../repository-discovery';
 import { assertThrows, assertThrowsContaining, fixtureConfigYaml } from './fixture-repository';
-import { runImplementationRebuttalGateConfigSelfTests } from './config-gate-self-test';
+import { runCheckpointThresholdConfigSelfTests } from './config-checkpoint-self-test';
+import {
+  runImplementationRebuttalGateConfigSelfTests,
+  runPlanningSynthGateConfigSelfTests
+} from './config-gate-self-test';
 
 function requiredOrchestrator(
   config: ReturnType<typeof parseIssuesConfig>
@@ -17,7 +21,58 @@ export function runConfigRoundTripSelfTests(): void {
   runFullConfigRoundTripSelfTest();
   runAlternateConfigRoundTripSelfTests();
   runEscalationConfigSelfTests();
+  runRetiredCheckConfigSelfTests();
+  runRetiredSlotModelConfigSelfTests();
+  runBoardPushConfigSelfTests();
   runContextPolicyConfigSelfTests();
+  runDrillConfigSelfTests();
+}
+
+function runDrillConfigSelfTests(): void {
+  const fixture = requiredOrchestrator(parseIssuesConfig(fixtureConfigYaml, 'fixture-config.yaml')).drill;
+  assert(fixture?.enabled === false && fixture.window === 20 && fixture.floor === 0.8, 'drill config round-trip');
+  const configured = requiredOrchestrator(
+    parseIssuesConfig(
+      `${ESCALATION_CONFIG_PREFIX}  drill:\n    enabled: true\n    window: 30\n    floor: 0.9\n`,
+      'drill-config.yaml'
+    )
+  ).drill;
+  assert(
+    configured?.enabled === true && configured.window === 30 && configured.floor === 0.9,
+    'configured drill values round-trip'
+  );
+  assert(
+    requiredOrchestrator(parseIssuesConfig(ESCALATION_CONFIG_PREFIX, 'absent-drill.yaml')).drill === undefined,
+    'absent drill config'
+  );
+  assertThrowsContaining(
+    () => parseIssuesConfig(`${ESCALATION_CONFIG_PREFIX}  drill:\n    window: 0\n`, 'zero-drill-window.yaml'),
+    ['orchestrator.drill.window']
+  );
+  assertThrowsContaining(
+    () => parseIssuesConfig(`${ESCALATION_CONFIG_PREFIX}  drill:\n    floor: 2\n`, 'high-drill-floor.yaml'),
+    ['orchestrator.drill.floor']
+  );
+  assertThrowsContaining(
+    () =>
+      parseIssuesConfig(
+        `${ESCALATION_CONFIG_PREFIX}  drill:\n    enabled: false\n    unexpected: 1\n`,
+        'unexpected-drill-key.yaml'
+      ),
+    ['orchestrator.drill.unexpected']
+  );
+}
+
+function runBoardPushConfigSelfTests(): void {
+  const fixture = requiredOrchestrator(parseIssuesConfig(fixtureConfigYaml, 'fixture-config.yaml'));
+  assert(fixture.board_push?.threshold === 6 && fixture.board_push.queue_weight === 1, 'board push round-trip');
+  const absent = requiredOrchestrator(parseIssuesConfig(ESCALATION_CONFIG_PREFIX, 'absent-board-push.yaml'));
+  assert(absent.board_push === undefined, 'board push absence');
+  const invalid = `${ESCALATION_CONFIG_PREFIX}  board_push:\n    threshold: 0\n`;
+  assertThrowsContaining(
+    () => parseIssuesConfig(invalid, 'zero-board-push-threshold.yaml'),
+    ['orchestrator.board_push.threshold']
+  );
 }
 
 function runContextPolicyConfigSelfTests(): void {
@@ -83,11 +138,45 @@ function runEscalationConfigSelfTests(): void {
   );
 }
 
+// U2 retired the overlap gate, so `orchestrator.check` is no longer a configuration surface at all.
+// Fail-closed exact-key validation means the retired block must be rejected rather than tolerated: a
+// repository still carrying it gets a parse error naming the key, not a silently ignored setting.
+function runRetiredCheckConfigSelfTests(): void {
+  assertThrowsContaining(
+    () => parseIssuesConfig(`${ESCALATION_CONFIG_PREFIX}  check:\n    overlap_floor: 0.25\n`, 'retired-check.yaml'),
+    ['orchestrator.check']
+  );
+  assertThrowsContaining(
+    () => parseIssuesConfig(`${ESCALATION_CONFIG_PREFIX}  check: {}\n`, 'empty-check.yaml'),
+    ['orchestrator.check']
+  );
+}
+
+// A slot's model moved to `model_roles`, which is the one table that names a model. A repository
+// still declaring `slots.<slot>.model` is describing staffing nothing reads, so the key is rejected
+// by name rather than ignored — the whole point of the move is that there is one source.
+function runRetiredSlotModelConfigSelfTests(): void {
+  assertThrowsContaining(
+    () =>
+      parseIssuesConfig(
+        `${ESCALATION_CONFIG_PREFIX}  slots:\n    a:\n      runtime: claude\n      model: "some-model"\n    b:\n      runtime: pi\n`,
+        'retired-slot-model.yaml'
+      ),
+    ['orchestrator.slots.a.model']
+  );
+}
+
 function runFullConfigRoundTripSelfTest(): void {
   const config = parseIssuesConfig(fixtureConfigYaml, 'fixture-config.yaml');
+  const orchestrator = requiredOrchestrator(config);
+  assertFullConfigBasics(config);
+  assertFullOrchestrator(orchestrator);
+  assert(config.branch_prefix === 'worktree-', 'expected config round-trip');
+}
+
+function assertFullConfigBasics(config: ReturnType<typeof parseIssuesConfig>): void {
   if (config.grounding === 'none') throw new Error('Expected grounding fixture config');
   if (config.broadcast === undefined) throw new Error('Expected broadcast fixture config');
-  const orchestrator = requiredOrchestrator(config);
   assert(config.grounding.index === '.claude/docs/reference-index.md', 'expected grounding config round-trip');
   assert(
     config.grounding.surfaces?.join('|') === 'issues/.scripts/lifecycle.ts|issues/config.yaml',
@@ -97,9 +186,36 @@ function runFullConfigRoundTripSelfTest(): void {
     config.broadcast.discord.webhook_env.join('|') === 'DISCORD_WEBHOOK_URL',
     'expected broadcast webhook env round-trip'
   );
+}
+
+// Each runtime carries its in-session switch syntax and its launch-flag spelling, and the two do not
+// follow from each other: one runtime spells reasoning effort `--effort` on the command line, another
+// `--thinking`.
+function assertRuntimeGrammar(
+  grammar: NonNullable<ReturnType<typeof parseIssuesConfig>['orchestrator']>['grammar']
+): void {
+  assert(
+    [grammar?.claude.invocation === '/{skill}', grammar?.pi.clear_command === '/clear'].every(Boolean),
+    'expected runtime grammar to parse'
+  );
+  assert(
+    [
+      grammar?.claude.model_flag === '--model',
+      grammar?.claude.effort_flag === '--effort',
+      grammar?.pi.effort_flag === '--thinking'
+    ].every(Boolean),
+    'expected per-runtime launch flags to parse'
+  );
+}
+
+function assertFullOrchestrator(orchestrator: NonNullable<ReturnType<typeof parseIssuesConfig>['orchestrator']>): void {
   assert(
     [orchestrator.enabled === true, orchestrator.rebuttal_rounds === 'auto'].every(Boolean),
     'expected orchestrator scalar config round-trip'
+  );
+  assert(
+    orchestrator.drill?.enabled === false && orchestrator.drill.window === 20 && orchestrator.drill.floor === 0.8,
+    'expected orchestrator drill config to parse'
   );
   assert(
     [orchestrator.gates?.park_after_scaffold === 'operator', orchestrator.gates?.merge === 'operator-release'].every(
@@ -111,12 +227,7 @@ function runFullConfigRoundTripSelfTest(): void {
     orchestrator.prompts?.planning_position === '{skill} {phase_folder}',
     'expected orchestrator prompts to parse'
   );
-  assert(
-    [orchestrator.grammar?.claude.invocation === '/{skill}', orchestrator.grammar?.pi.clear_command === '/clear'].every(
-      Boolean
-    ),
-    'expected runtime grammar to parse'
-  );
+  assertRuntimeGrammar(orchestrator.grammar);
   assertSlotComposition(orchestrator.slots);
   assert(orchestrator.issue_master_context_threshold === 150000, 'expected issue-master context threshold to parse');
   assert(orchestrator.checkpoint_context_threshold.claude === 120000, 'expected checkpoint context threshold to parse');
@@ -128,7 +239,6 @@ function runFullConfigRoundTripSelfTest(): void {
     ].every(Boolean),
     'expected orchestrator limits to parse'
   );
-  assert(config.branch_prefix === 'worktree-', 'expected config round-trip');
 }
 
 function assertSlotComposition(
@@ -136,12 +246,7 @@ function assertSlotComposition(
 ): void {
   if (slots === undefined) throw new Error('Expected orchestrator slots fixture config');
   assert(
-    [
-      slots.a.runtime === 'claude',
-      slots.a.model === 'claude-opus-5[1m]',
-      slots.b.runtime === 'pi',
-      slots.b.model === undefined
-    ].every(Boolean),
+    [slots.a.runtime === 'claude', slots.b.runtime === 'pi'].every(Boolean),
     'expected orchestrator slot composition to parse'
   );
 }
@@ -173,10 +278,9 @@ function runAlternateConfigRoundTripSelfTests(): void {
     ].every(Boolean),
     'expected partial orchestrator config to parse'
   );
-  const alternateOrchestratorConfig = parseIssuesConfig(
-    'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  enabled: true\n  rebuttal_rounds: 2\n  gates:\n    implementation_synth: operator\n    merge: auto-drain\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: 120000\n',
-    'alternate-orchestrator-config.yaml'
-  );
+  const alternateOrchestratorRaw =
+    'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  enabled: true\n  rebuttal_rounds: 2\n  gates:\n    implementation_synth: operator\n    merge: auto-drain\n  prompts:\n    seed_import: "{skill} {target_path} slot {slot}"\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: 120000\n';
+  const alternateOrchestratorConfig = parseIssuesConfig(alternateOrchestratorRaw, 'alternate-orchestrator-config.yaml');
   const alternateOrchestrator = requiredOrchestrator(alternateOrchestratorConfig);
   assert(
     [
@@ -200,13 +304,12 @@ function runAlternateConfigRoundTripSelfTests(): void {
 
 export function runConfigValidationSelfTests(): void {
   runImplementationRebuttalGateConfigSelfTests();
+  runPlanningSynthGateConfigSelfTests();
   runConfigKeyValidationSelfTests();
   runContextThresholdTypeSelfTests();
   runContextThresholdRangeSelfTests();
   runEnabledCheckpointGateSelfTests();
-  runCheckpointThresholdShapeSelfTests();
-  runCheckpointThresholdRangeSelfTests();
-  runCheckpointThresholdScalarSelfTests();
+  runCheckpointThresholdConfigSelfTests();
 }
 
 function runConfigKeyValidationSelfTests(): void {
@@ -396,122 +499,5 @@ function runEnabledCheckpointGateSelfTests(): void {
         'missing-merge-key-checkpoint-config.yaml'
       ),
     ['missing-merge-key-checkpoint-config.yaml.orchestrator.gates.merge', 'add merge: operator-release']
-  );
-}
-
-function runCheckpointThresholdShapeSelfTests(): void {
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  enabled: true\n  gates:\n    merge: immediate\n  checkpoint_context_threshold:\n    claude: 120000\n',
-        'bad-gate-enum-checkpoint-config.yaml'
-      ),
-    'bad-gate-enum-checkpoint-config.yaml.orchestrator.gates.merge'
-  );
-}
-
-function runCheckpointThresholdRangeSelfTests(): void {
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  rebuttal_rounds: 3\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: 120000\n',
-        'bad-rebuttal-enum-checkpoint-config.yaml'
-      ),
-    'bad-rebuttal-enum-checkpoint-config.yaml.orchestrator.rebuttal_rounds'
-  );
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  enabled: false\n  issue_master_context_threshold: 150000\n',
-        'missing-checkpoint-threshold-config.yaml'
-      ),
-    'missing-checkpoint-threshold-config.yaml.orchestrator.checkpoint_context_threshold'
-  );
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold: {}\n',
-        'empty-threshold-config.yaml'
-      ),
-    'empty-threshold-config.yaml.orchestrator.checkpoint_context_threshold.claude'
-  );
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    pi: 0.15\n',
-        'missing-claude-threshold-config.yaml'
-      ),
-    'missing-claude-threshold-config.yaml.orchestrator.checkpoint_context_threshold.pi'
-  );
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    pi: 0.15\n',
-        'bad-threshold-runtime-config.yaml'
-      ),
-    'bad-threshold-runtime-config.yaml.orchestrator.checkpoint_context_threshold.pi'
-  );
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: 120000\n    pi: 0.15\n',
-        'extra-threshold-runtime-config.yaml'
-      ),
-    'extra-threshold-runtime-config.yaml.orchestrator.checkpoint_context_threshold.pi'
-  );
-}
-
-function runCheckpointThresholdScalarSelfTests(): void {
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: -0.1\n',
-        'negative-checkpoint-threshold-config.yaml'
-      ),
-    'negative-checkpoint-threshold-config.yaml.orchestrator.checkpoint_context_threshold.claude'
-  );
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: 0\n',
-        'zero-checkpoint-threshold-config.yaml'
-      ),
-    'zero-checkpoint-threshold-config.yaml.orchestrator.checkpoint_context_threshold.claude'
-  );
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: 0.15\n',
-        'fraction-checkpoint-threshold-config.yaml'
-      ),
-    'fraction-checkpoint-threshold-config.yaml.orchestrator.checkpoint_context_threshold.claude'
-  );
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: .nan\n',
-        'nan-checkpoint-threshold-config.yaml'
-      ),
-    'nan-checkpoint-threshold-config.yaml.orchestrator.checkpoint_context_threshold.claude'
-  );
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: .inf\n',
-        'infinite-checkpoint-threshold-config.yaml'
-      ),
-    'infinite-checkpoint-threshold-config.yaml.orchestrator.checkpoint_context_threshold.claude'
-  );
-  assertThrows(
-    () =>
-      parseIssuesConfig(
-        'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\norchestrator:\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold: 0.15\n',
-        'scalar-threshold-config.yaml'
-      ),
-    'scalar-threshold-config.yaml.orchestrator.checkpoint_context_threshold'
-  );
-  assert(
-    parseWorktreePorcelain(process.cwd()).length >= 1,
-    'expected porcelain parser to return at least one worktree for current checkout'
   );
 }

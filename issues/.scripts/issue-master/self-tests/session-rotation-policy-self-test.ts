@@ -13,6 +13,7 @@ import {
   highestRootHandoff,
   metricTriggersRotation
 } from '../session-rotation-policy';
+import { handoffPrompt } from '../session-rotation-policy-support';
 
 export type SelfTestBridge = HandoffBridgeState & { metric: ContextMetric };
 
@@ -28,7 +29,7 @@ function selfTestBridge(): SelfTestBridge {
       sessionId: 'session-1',
       updatedAt: '2026-08-01T00:00:00.000Z'
     },
-    rotation: { kind: 'monitoring', sessionId: 'session-1' }
+    rotation: { kind: 'monitoring', sessionId: 'session-1', heldEvaluations: 0 }
   };
 }
 
@@ -39,7 +40,7 @@ function assertBridgeCodec(bridge: SelfTestBridge): void {
   );
   assert(
     JSON.stringify(renderHandoffBridge(bridge)) ===
-      JSON.stringify({ rotation: { kind: 'monitoring', session_id: 'session-1' } }),
+      JSON.stringify({ rotation: { kind: 'monitoring', session_id: 'session-1', held_evaluations: 0 } }),
     'expected persisted rotation to omit runtime context metrics'
   );
   assertBoundaryError(
@@ -113,6 +114,31 @@ function assertHandoffPaths(): void {
   );
 }
 
+function assertHandoffPrompt(): void {
+  const prompt = handoffPrompt('HANDOFF-2026-08-01-session21.md', 'HANDOFF-2026-07-31-session20.md');
+  assert(
+    prompt.includes("bun issues/.scripts/lifecycle.ts continuity-commit '<claim-json>'"),
+    'expected protected continuity commit verb in handoff prompt'
+  );
+  assert(
+    prompt.includes('exactly one') && prompt.includes('one commit'),
+    'expected one-invocation continuity commit instruction'
+  );
+  assert(
+    prompt.includes('"message"') &&
+      prompt.includes('"debt"') &&
+      prompt.includes('"delegations"') &&
+      prompt.includes('"companions"') &&
+      prompt.includes('"state":"add"') &&
+      prompt.includes('"state":"delete"'),
+    'expected continuity commit claim shape in handoff prompt'
+  );
+  assert(
+    prompt.includes('optional') && prompt.includes('no new continuity rows'),
+    'expected rows-free rotation guidance'
+  );
+}
+
 function evidence(addLog: string, pathExists: boolean, mergeBase = 'base') {
   return evaluateGitEvidence({
     addLog,
@@ -127,6 +153,16 @@ function evidence(addLog: string, pathExists: boolean, mergeBase = 'base') {
 function assertGitEvidence(): void {
   const verified = evidence('commit:add\nA\tHANDOFF-2026-08-01-session21.md\n', true);
   assert(verified.kind === 'verified' && verified.addingCommit === 'add', 'expected exact add verification');
+  // The handoff commit also carries the continuity-store edits the outgoing session records instead
+  // of restating them in the handoff; modified paths beside the added handoff must not disturb the gate.
+  const withContinuity = evidence(
+    'commit:add\nA\tHANDOFF-2026-08-01-session21.md\nM\tissues/continuity/delegations.yaml\nM\tissues/continuity/debt.yaml\n',
+    true
+  );
+  assert(
+    withContinuity.kind === 'verified' && withContinuity.addingCommit === 'add',
+    'expected continuity-store edits riding the handoff commit to verify'
+  );
   assert(evidence('', false, 'other').kind === 'failed', 'expected ancestry failure');
   assert(evidence('', false).kind === 'pending', 'expected missing add to remain pending');
   const fixtures = [
@@ -156,6 +192,7 @@ export function runSessionRotationPolicySelfTests(): SelfTestBridge {
   assertBridgeCodec(bridge);
   assertMetricPolicy(bridge);
   assertHandoffPaths();
+  assertHandoffPrompt();
   assertGitEvidence();
   return bridge;
 }

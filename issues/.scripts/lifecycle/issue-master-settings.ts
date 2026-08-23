@@ -2,6 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { renameAtomicSync } from '../atomic-rename';
 import type { JsonYamlMap, JsonYamlValue } from './run-status-model';
 import { normalizeAbsolutePath } from './config-state-codec';
 import type { IssueMasterHookEvent, IssueMasterSettingsPlan, IssueMasterSettingsStamp } from './lifecycle-repository';
@@ -20,7 +21,7 @@ export function writeIssueMasterSettings(settingsPath: string, settings: JsonYam
   fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
   const temporaryPath = `${settingsPath}.tmp-${process.pid}-${Date.now()}`;
   fs.writeFileSync(temporaryPath, `${JSON.stringify(settings, null, 2)}\n`, 'utf8');
-  fs.renameSync(temporaryPath, settingsPath);
+  renameAtomicSync(temporaryPath, settingsPath);
 }
 
 export function planIssueMasterStatusLine(settings: JsonYamlMap, settingsPath: string): IssueMasterSettingsPlan {

@@ -186,13 +186,25 @@ export class UnsafePromptSurfaceError extends CommandExecutionError {
   }
 }
 
-export type LifecycleFailureClass = 'no-binding' | 'ambiguous-binding' | 'propagate';
+export type LifecycleFailureClass = 'no-binding' | 'ambiguous-binding' | 'series-root' | 'propagate';
 
 export function classifyLifecycleFailure(error: CommandExecutionError): LifecycleFailureClass {
   const output = `${error.stdout}\n${error.stderr}`;
-  if (error.request.args.includes('resolve') && /Expected exactly one candidate/.test(output))
+  if (
+    (error.request.args.includes('resolve') || error.request.args.includes('resolve-bootstrap')) &&
+    /Series root .+ is a consult container, not a pair target/.test(output)
+  )
+    return 'series-root';
+  if (
+    (error.request.args.includes('resolve') || error.request.args.includes('resolve-bootstrap')) &&
+    /Expected exactly one candidate/.test(output)
+  )
     return 'ambiguous-binding';
-  if (error.request.args.includes('resolve') && /Expected .+ at .+ or as a leaf/.test(output)) return 'no-binding';
+  if (
+    (error.request.args.includes('resolve') || error.request.args.includes('resolve-bootstrap')) &&
+    /Expected .+ at .+ or as a leaf/.test(output)
+  )
+    return 'no-binding';
   return 'propagate';
 }
 
@@ -225,14 +237,19 @@ export type RecoveryActionId =
   | 'block-recovery-plan-amendment-planning'
   | 'block-recovery-plan-amendment-implementation';
 
-export type RecoveryActionKey = `${Exclude<BlockRoute['kind'], 'operator-decision'>}:${BlockRouteTarget}`;
+// Only the routes that dispatch their own recovery pass have a spec. The house-rule routes
+// (`operator-decision`, `pre-existing-quality-failure`) name no phase folder and no successor: they
+// park (W4).
+export type RecoveryRouteKind = Extract<BlockRoute, { route_target: BlockRouteTarget }>['kind'];
+
+export type RecoveryActionKey = `${RecoveryRouteKind}:${BlockRouteTarget}`;
 
 export interface RecoveryActionSpec {
   id: RecoveryActionId;
   semanticKey: RecoverySemanticPromptKey;
   skill: 'consult-issue';
   phaseFolder: BlockRouteTarget;
-  action: Exclude<BlockRoute['kind'], 'operator-decision'>;
+  action: RecoveryRouteKind;
   fingerprint: 'planning-slot' | 'planning-plan' | 'implementation-slot' | 'implementation-plan';
 }
 
@@ -284,9 +301,11 @@ export type ArtifactAction =
   | 'unified-rebuttal-a'
   | 'unified-rebuttal-b'
   | 'unified-escalation-classify'
+  | 'unified-align'
   | 'unified-synthesize'
   | 'planning-position-a'
   | 'planning-position-b'
+  | 'planning-align'
   | 'planning-rebuttal-round1-a'
   | 'planning-rebuttal-round1-b'
   | 'planning-rebuttal-round2-classify'
@@ -311,6 +330,15 @@ export type ArtifactAction =
   | 'repair-execute';
 
 export type DriveActionId = ArtifactAction | RecoveryActionId;
+export type BootstrapActionId = 'seed-import';
+
+export const BOOTSTRAP_ACTION_SPEC = {
+  id: 'seed-import',
+  semanticKey: 'seed_import',
+  skill: 'consult-issue',
+  owner: 'a',
+  placeholders: ['skill', 'slot', 'target_path']
+} as const;
 
 export interface ActionSpec {
   semanticKey: SemanticPromptKey;

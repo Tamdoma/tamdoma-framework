@@ -18,7 +18,6 @@ import {
   paneListFixture
 } from './pair-binding-self-test';
 import { parseSnapshotEnvelope } from './pair-discovery';
-import { validateTemplates } from './prompt-templates';
 import type { RepositoryReconciliationRequest } from './reconciliation-contract';
 import { cloneFixture, fixtureSnapshotRecord, snapshotFixture, templateConfig } from './self-test-fixtures';
 import { createRunIterationHarness } from './snapshot-self-test';
@@ -31,6 +30,13 @@ interface CommittedDeliveryState {
   sendTexts: number;
   settledTurn: boolean;
   unrelatedArtifactRevision: boolean;
+  implementationArtifactRevision: boolean;
+}
+
+const IMPLEMENTATION_ARTIFACT_LEAVES: readonly string[] = ['a.md', 'b.md', 'plan.md'];
+
+function revisesStepSurface(filePath: string): boolean {
+  return IMPLEMENTATION_ARTIFACT_LEAVES.some((leaf) => filePath.endsWith(path.join('implementation', leaf)));
 }
 
 interface CommittedDeliveryFixture {
@@ -62,8 +68,10 @@ function committedDeliveryEffects(fixture: CommittedDeliveryFixture, state: Comm
     readText: async (filePath) => {
       if (filePath === pairPath) return renderPairFile(pairFile);
       const content = await baseReadText(filePath);
-      return state.unrelatedArtifactRevision && filePath.endsWith(path.join('planning', 'a.md'))
-        ? `${content}\nUnrelated planning note.\n`
+      if (state.unrelatedArtifactRevision && filePath.endsWith(path.join('planning', 'a.md')))
+        return `${content}\nUnrelated planning note.\n`;
+      return state.implementationArtifactRevision && revisesStepSurface(filePath)
+        ? `${content}\nRevised implementation surface.\n`
         : content;
     },
     fileExists: (filePath) => Promise.resolve().then(() => filePath === pairPath || baseFileExists(filePath)),
@@ -121,13 +129,13 @@ export async function runCommittedDeliveryProcessLoopRepairSelfTest(): Promise<v
     failSendText: true,
     sendTexts: 0,
     settledTurn: false,
-    unrelatedArtifactRevision: false
+    unrelatedArtifactRevision: false,
+    implementationArtifactRevision: false
   };
   const effects = committedDeliveryEffects({ harness, pairFile, pairPath, target }, state);
   const connector = committedDeliveryConnector(pairFile, state);
   const request: RepositoryReconciliationRequest = {
     config: harness.config,
-    validation: validateTemplates(harness.config),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector,
     effects,
@@ -150,11 +158,20 @@ export async function runCommittedDeliveryProcessLoopRepairSelfTest(): Promise<v
     Number(state.sendTexts) === 3,
     `expected a later process poll after a code-bearing HEAD advance to re-verify delivery once, got ${state.sendTexts}`
   );
+  // The re-verified delivery settled without progress, so the pass is benched on the surface its own
+  // step failed to produce. An unrelated planning artifact moving is exactly the churn that used to
+  // re-send the identical prompt: it is not this step's postcondition and no longer releases it.
   state.unrelatedArtifactRevision = true;
   await reconcileRepositoryFixtureOnce(request);
   assert(
+    Number(state.sendTexts) === 3,
+    `expected an unrelated artifact revision to hold the no-progress bench, got ${state.sendTexts}`
+  );
+  state.implementationArtifactRevision = true;
+  await reconcileRepositoryFixtureOnce(request);
+  assert(
     Number(state.sendTexts) === 5,
-    `expected a later artifact-state change to release the bench for one observed delivery, got ${state.sendTexts}`
+    `expected the step's own postcondition surface changing to release the bench, got ${state.sendTexts}`
   );
 }
 
@@ -236,7 +253,6 @@ export async function runMixedAdoptionRepairSelfTest(): Promise<void> {
   });
   const result = await reconcileRepositoryFixtureOnce({
     config,
-    validation: validateTemplates(config),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector,
     effects,
@@ -367,7 +383,6 @@ async function runNonRunnableDiscoveryRepairSelfTest(
   const connector = nonRunnableConnector(scenario, snapshot, samplePair, state);
   const result = await reconcileRepositoryFixtureOnce({
     config,
-    validation: validateTemplates(config),
     options: { execRoot: 'D:\\repo', workspaceId: 'workspace-1', once: true, pauseFilePath: 'pause.flag' },
     connector,
     effects,

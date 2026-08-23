@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { runSpawnSync } from '../child-process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -31,7 +31,7 @@ export function issuesyncShellBinary(shell: ProfileShell): string {
 export function assertIssuesyncShellAvailable(shell: ProfileShell): void {
   const binary = issuesyncShellBinary(shell);
   const probeArgs = shell === 'bash' ? ['-c', 'exit 0'] : ['-NoProfile', '-Command', 'exit 0'];
-  const probe = spawnSync(binary, probeArgs, { encoding: 'utf8' });
+  const probe = runSpawnSync(binary, probeArgs, { encoding: 'utf8' });
   if (probe.error !== undefined || probe.status !== 0) {
     throw new Error(
       `${binary} unavailable; ${shell} issuesync scenario tests require ${binary} on PATH ${JSON.stringify({ status: probe.status, error: probe.error?.message ?? null })}`
@@ -166,7 +166,7 @@ export function runIssuesyncScenario(scenario: IssuesyncScenario): IssuesyncScen
   writeTextFile(scriptPath, adapter.buildScript(profilePath));
 
   const invocationRoot = scenario.mode === 'worktree' ? worktreeRoot : controlRoot;
-  const result = spawnSync(issuesyncShellBinary(scenario.shell), [...adapter.spawnArgs(scriptPath)], {
+  const result = runSpawnSync(issuesyncShellBinary(scenario.shell), [...adapter.spawnArgs(scriptPath)], {
     cwd: invocationRoot,
     encoding: 'utf8',
     env: {

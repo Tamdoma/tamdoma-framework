@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 
-import { spawnSync } from 'child_process';
+import { runSpawnSync } from '../../child-process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { asMap, createdFor, loadYamlMap } from '../run-status-protocol';
+import { createdFor } from '../first-add-timestamp';
+import { asMap, loadYamlMap } from '../run-status-protocol';
 import {
   parseIssueState,
   parseSeriesLeaf,
@@ -27,6 +28,7 @@ import { transitionSeriesLeaf } from '../lifecycle-repository';
 import type { FixtureRepo, FixtureRepoFactory } from '../self-test-support';
 import { assertThrows, writeFixtureFile } from '../self-test-support';
 import { writeRunStatusFixture } from '../run-status-self-test-support';
+import { runSeedDeferredCli } from './cli-seed-deferred';
 
 export interface LifecycleCliSubprocessResult {
   status: number | null;
@@ -36,7 +38,7 @@ export interface LifecycleCliSubprocessResult {
 
 export function runLifecycleCliSubprocess(root: string, args: string[]): LifecycleCliSubprocessResult {
   const entryPath = path.join(import.meta.dir, '..', '..', 'lifecycle.ts');
-  const result = spawnSync(process.execPath, [entryPath, ...args], {
+  const result = runSpawnSync(process.execPath, [entryPath, ...args], {
     cwd: path.dirname(entryPath),
     env: { ...process.env, LIFECYCLE_EXEC_ROOT: root },
     encoding: 'utf8'
@@ -288,7 +290,10 @@ function runIssueStateSelfTests(fixture: FixtureRepo): void {
         target: 'issue',
         slug: 'new-issue',
         phase: 'P-draft',
-        stateFilePath: 'issues/open/new-issue/state.yaml'
+        stateFilePath: 'issues/open/new-issue/state.yaml',
+        // The creation writer records the strict posture, and the phase read carries it: the driver
+        // has no other fresh view of `state.yaml` when it staffs the check.
+        inspector_2: 'judge'
       }),
     'expected issue phase read shape'
   );
@@ -368,11 +373,72 @@ function runSeriesStateSelfTests(fixture: FixtureRepo): void {
   );
 }
 
+// The O1 bounce-cap contract: `C-ready -> C-fix` is the one increment site, every other writer
+// carries the count, the phase read surfaces it, and the `seed-deferred` verb refuses below the cap
+// and files the attributed portable seed at it.
+function runReviewRoundsSelfTests(fixture: FixtureRepo): void {
+  const stateFilePath = path.join(fixture.root, 'issues', 'open', 'sample', 'state.yaml');
+  const readSample = (): ReturnType<typeof parseIssueState> =>
+    parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), 'issues/open/sample/state.yaml');
+  const logs: string[] = [];
+  const context = { execRoot: fixture.root, log: (message: string): void => void logs.push(message) };
+  const seedParams = {
+    seed_slug: 'deferred-finding',
+    observed: 'A helper duplicates an existing formatter.',
+    expected: 'The change reuses the existing formatter.',
+    justification: 'cleanup with no behavior change'
+  };
+  const fileSeed = (overrides: Partial<typeof seedParams>, target = 'sample'): void =>
+    void runSeedDeferredCli(
+      ['seed-deferred', 'issue', target, JSON.stringify({ ...seedParams, ...overrides })],
+      context
+    );
+  writeIssuePhase(fixture.root, 'sample', 'C-ready');
+  writeIssuePhase(fixture.root, 'sample', 'C-fix');
+  assert(readSample().review_rounds === 1, 'expected the C-ready -> C-fix bounce to count a review round');
+  assertThrows(() => fileSeed({}), 'requires the bounce cap');
+  writeIssuePhase(fixture.root, 'sample', 'C-ready');
+  assert(readSample().review_rounds === 1, 'expected C-fix -> C-ready to carry the review round count');
+  writeIssuePhase(fixture.root, 'sample', 'C-fix');
+  assert(readSample().review_rounds === 2, 'expected the second bounce to reach the cap');
+  assert(readIssuePhase(fixture.root, 'sample').review_rounds === 2, 'expected the phase read to carry the count');
+  createIssueState(fixture.root, 'uncapped', fixture.created);
+  assertThrows(() => fileSeed({}, 'uncapped'), 'requires a check-phase source');
+  assertThrows(() => fileSeed({ seed_slug: 'Bad_Slug' }), 'kebab-case issue slug');
+  assertThrows(() => fileSeed({ seed_slug: 'sample' }), 'must differ from the source issue');
+  fileSeed({});
+  const seed = fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'deferred-finding.md'), 'utf8');
+  assert(
+    seed.startsWith('# Seeded Issue\n') &&
+      seed.includes('Deferred non-blocking finding from issue:sample at broad-review round 2 (bounce cap).') &&
+      seed.includes('Non-blocking per the reviewing slot: cleanup with no behavior change'),
+    'expected the deferred seed to carry the report shape, the attribution, and the justification'
+  );
+  assert(
+    logs.some((line) => line.includes('issues/open/deferred-finding.md')),
+    'expected seed-deferred to log the filed seed path'
+  );
+  assertThrows(() => fileSeed({}), 'Refusing to overwrite existing open-issue entry');
+  assertThrows(() => fileSeed({ seed_slug: 'uncapped' }), 'Refusing to overwrite existing open-issue entry');
+  transitionSeriesLeaf(fixture.root, fixture.config, 'series', 'sample', 'C-ready');
+  transitionSeriesLeaf(fixture.root, fixture.config, 'series', 'sample', 'C-fix');
+  const seriesState = parseSeriesState(
+    fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'series', 'state.yaml'), 'utf8'),
+    'issues/open/series/state.yaml'
+  );
+  assert(seriesState.leaves.sample.review_rounds === 1, 'expected the series bounce to count a review round');
+  assert(
+    readSeriesLeafPhase(fixture.root, 'series', 'sample').review_rounds === 1,
+    'expected the series phase read to carry the count'
+  );
+}
+
 export function runFixtureLifecycleSelfTests(createFixture: FixtureRepoFactory): FixtureRepo {
   const fixture = createFixture();
   runPhysicalArtifactSelfTests(fixture);
   runIssueStateSelfTests(fixture);
   runSeriesStateSelfTests(fixture);
+  runReviewRoundsSelfTests(createFixture());
   return fixture;
 }
 

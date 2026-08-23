@@ -1,7 +1,6 @@
 // Usage: bun issues/.scripts/prune-worktree.ts <name>
 // Remove the configured managed worktree for the issue name.
 // Exit codes: 0=success, 1=error
-import { execFileSync, spawnSync } from 'child_process';
 import * as path from 'path';
 import {
   isOwnedIssueArtifactPath,
@@ -18,6 +17,12 @@ import {
   type MergedCommitTerminalProof
 } from './lifecycle.ts';
 import { parseWorktrees } from './create-worktree';
+import {
+  readWorktreeBranchTip,
+  readWorktreeCliRoot,
+  readWorktreeText,
+  runWorktreeRemoveCommand
+} from './worktree-effects';
 
 interface PruneResult {
   name: string;
@@ -27,12 +32,12 @@ interface PruneResult {
 }
 
 export function gitText(root: string, args: string[]): string {
-  return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+  return readWorktreeText(root, args);
 }
 
 function branchTip(root: string, target: ArtifactTarget, branch: string): string {
   const args = ['-C', root, 'rev-parse', '--verify', `refs/heads/${branch}^{commit}`];
-  const result = spawnSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const result = readWorktreeBranchTip(root, branch);
   if (result.status !== 0)
     throw new Error(
       `Worktree branch-tip proof failed ${JSON.stringify({ operation: 'git', args, cwd: root, status: result.status, signal: result.signal, stdout: result.stdout, stderr: result.stderr, target: artifactTargetKey(target) })}`
@@ -84,7 +89,7 @@ interface RemoveCommandResult {
 }
 
 function runGitRemoveCommand(execRoot: string, args: string[]): RemoveCommandResult {
-  return spawnSync('git', ['-C', execRoot, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  return runWorktreeRemoveCommand(execRoot, args);
 }
 
 type WorktreeEntry = ReturnType<typeof parseWorktrees>[number];
@@ -200,7 +205,7 @@ async function runCli(): Promise<void> {
     process.exit(1);
   }
 
-  const execRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  const execRoot = readWorktreeCliRoot().trim();
   console.log(JSON.stringify(removeManagedWorktree(execRoot, name)));
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync, spawn } from 'child_process';
+import { runExecFileSync, runSpawn } from '../child-process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
@@ -89,7 +89,7 @@ interface ConcurrencyFixture {
 }
 
 function git(root: string, args: readonly string[]): string {
-  return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
+  return runExecFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 }
 
 function createFixture(root: string): ConcurrencyFixture {
@@ -121,7 +121,7 @@ function startRefresh(
   lastCompletedAction: string
 ): ChildRefresh {
   const donePath = path.join(fixture.hookDir, `${tag}.done`);
-  spawn('bun', [fixture.scriptPath], {
+  runSpawn('bun', [fixture.scriptPath], {
     cwd: fixture.worktreePath,
     stdio: 'ignore',
     env: {

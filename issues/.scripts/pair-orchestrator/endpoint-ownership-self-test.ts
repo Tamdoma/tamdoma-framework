@@ -3,7 +3,7 @@
 import type { IssuesOrchestrator } from '../lifecycle';
 import type { DeliveredPendingStart, EndObservation, StartObservation } from './adoption-lock-policy';
 import type { AgentStatus, SessionSnapshot } from './command-boundaries';
-import type { HerdrConnector, HostEffects } from './connector-contract';
+import type { HerdrConnector, HostEffects, InFlightDescriptor } from './connector-contract';
 import { inFlightEndpoint, setInFlightDescriptor } from './delivery-context';
 import { observedEndFixture, startedDeliveryFixture, submittedPromptFixture } from './delivery-self-test-fixtures';
 import { dispatchActions } from './dispatch';
@@ -23,7 +23,12 @@ import type { DiscoveredPair, PairPane } from './pair-discovery';
 import { benchResumeFingerprintFromAdopted } from './postcondition-policy';
 import { createOperationalState } from './reconciliation-scheduler';
 import type { DriveAction } from './reducer-model';
-import { baseArtifactSources, completeArtifactSources, statusFixture } from './self-test-fixtures';
+import {
+  baseArtifactSources,
+  completeArtifactSources,
+  emptyComposerFixture,
+  statusFixture
+} from './self-test-fixtures';
 import { assert, createTestConnector } from './test-harness';
 import type { TranscriptSource } from './transcript-policy';
 
@@ -386,4 +391,125 @@ export async function runLateCleanupPreservesSuccessorSelfTest(
     successorResult === 'progress' && operational.inFlight.size === 0,
     `expected successor cleanup to retire its own descriptor, got result=${JSON.stringify(successorResult)} inFlight=${JSON.stringify([...operational.inFlight.keys()])}`
   );
+}
+
+function siblingAction(): DriveAction {
+  return { kind: 'standard', id: 'planning-position-b', slot: 'b', semanticKey: 'planning_position' };
+}
+
+interface ConcurrentClearConnectorRequest {
+  clearRelease: Promise<void>;
+  markClearRead: () => void;
+  markSiblingRejected: () => void;
+  pair: DiscoveredPair;
+  siblingError: Error;
+}
+
+function concurrentClearConnector(request: ConcurrentClearConnectorRequest): HerdrConnector {
+  return createTestConnector({
+    snapshot: () => Promise.resolve(pairSnapshotFixture(request.pair)),
+    waitForSettled: () => Promise.resolve('idle'),
+    submitPrompt: (pane, text) =>
+      Promise.resolve().then(() => {
+        if (pane.runtime === 'claude') {
+          request.markSiblingRejected();
+          throw request.siblingError;
+        }
+        return submittedPromptFixture(pane, text);
+      }),
+    readPane: async () => {
+      request.markClearRead();
+      await request.clearRelease;
+      return emptyComposerFixture();
+    },
+    observeStart: (pending) => Promise.resolve({ kind: 'detached', pending }),
+    observeEnd: () => Promise.reject(new Error('detached delivery must not observe end')),
+    notify: () => Promise.resolve()
+  });
+}
+
+function observeClearStamp(operational: ReturnType<typeof createOperationalState>, onStamp: () => void): void {
+  const setInFlight = operational.inFlight.set.bind(operational.inFlight);
+  operational.inFlight.set = (key: string, descriptor: InFlightDescriptor): Map<string, InFlightDescriptor> => {
+    const inFlight = setInFlight(key, descriptor);
+    if (descriptor.slot === 'b' && descriptor.phase === 'settling') onStamp();
+    return inFlight;
+  };
+}
+
+export async function runConcurrentClearSettlementSelfTest(
+  pair: DiscoveredPair,
+  config: IssuesOrchestrator,
+  action: DriveAction
+): Promise<void> {
+  const clearConfig: IssuesOrchestrator = { ...config, context_ceiling: { claude: 1_000_000, pi: 1 } };
+  const operational = createOperationalState();
+  const adopted = adoptedPairFixture(pair, 'P-draft', statusFixture('planning.position.a'));
+  const state: DeliveryFixtureState = {
+    phase: 'P-draft',
+    status: statusFixture('planning.position.a'),
+    artifacts: baseArtifactSources()
+  };
+  let releaseClear: (() => void) | undefined;
+  let markClearRead: (() => void) | undefined;
+  let markClearStamped: (() => void) | undefined;
+  let markSiblingRejected: (() => void) | undefined;
+  const clearRelease = new Promise<void>((resolve) => {
+    releaseClear = resolve;
+  });
+  const clearRead = new Promise<void>((resolve) => {
+    markClearRead = resolve;
+  });
+  const clearStamped = new Promise<void>((resolve) => {
+    markClearStamped = resolve;
+  });
+  const siblingRejected = new Promise<void>((resolve) => {
+    markSiblingRejected = resolve;
+  });
+  observeClearStamp(operational, () => markClearStamped?.());
+  const siblingError = new Error('sibling dispatch failed while pi clear was pending');
+  const connector = concurrentClearConnector({
+    clearRelease,
+    markClearRead: () => markClearRead?.(),
+    markSiblingRejected: () => markSiblingRejected?.(),
+    pair,
+    siblingError
+  });
+  let caught: Error | undefined,
+    settled = false;
+  const dispatch = dispatchActions({
+    adopted,
+    actions: [action, siblingAction()],
+    context: {
+      config: clearConfig,
+      execRoot: 'D:\\repo',
+      connector,
+      effects: deliveryFixtureEffects(state, clearConfig),
+      operational,
+      invariantState: { resume: benchResumeFingerprintFromAdopted(adopted) }
+    }
+  })
+    .catch((error: Error): void => {
+      caught = error;
+    })
+    .finally(() => {
+      settled = true;
+    });
+  try {
+    await clearRead;
+    await siblingRejected;
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const settledBeforeClear = settled;
+    releaseClear?.();
+    await dispatch;
+    await clearStamped;
+    assert(
+      operational.inFlight.size === 0,
+      `expected post-clear onStarted stamp to be retired after all actions settle, got inFlight=${operational.inFlight.size}`
+    );
+    assert(!settledBeforeClear, 'expected sibling rejection to wait for the pending pi clear action');
+  } finally {
+    releaseClear?.();
+  }
+  assert(caught === siblingError, `expected the sibling error after all actions settled, got ${String(caught)}`);
 }

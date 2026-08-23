@@ -137,6 +137,7 @@ function rotationState(baselineHead: string): HandoffBridgeState {
       baselineHead,
       deadlineAt: '2026-08-01T00:20:00.000Z',
       expectedPath: 'HANDOFF-2026-08-01-session2.md',
+      heldEvaluations: 0,
       kind: 'handoff-requested',
       predecessorPath: 'HANDOFF-2026-08-01-session1.md',
       requestedAt: '2026-08-01T00:00:00.000Z',

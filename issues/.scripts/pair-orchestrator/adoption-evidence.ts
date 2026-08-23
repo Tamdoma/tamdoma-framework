@@ -354,8 +354,9 @@ export async function notifyOnce(
   connector: HerdrConnector,
   effects: Pick<HostEffects, 'log' | 'warn'>,
   request: NarratedNotificationRequest
-): Promise<void> {
-  if (!notificationDue(operational, request)) return;
+): Promise<boolean> {
+  if (!notificationDue(operational, request)) return false;
   emitOperationalNarration(operational, effects, request.pair, request.event);
   await deliverNotification(operational, connector, request);
+  return true;
 }

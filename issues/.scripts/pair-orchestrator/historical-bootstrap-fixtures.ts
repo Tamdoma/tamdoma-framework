@@ -7,6 +7,7 @@ import type { DeliveredPendingStart, EndObservation, StartObservation } from './
 import { renderPairFile } from './adoption-lock-policy';
 import type { AgentStatus, PaneLayoutObservation, PaneListEntry, SessionSnapshot } from './command-boundaries';
 import type { HerdrConnector } from './connector-contract';
+import type { StagedDeliveryCompletion } from './delivery-contract';
 import type { Slot } from './driver-model';
 import type { PresentVersionedStatusRead } from './lifecycle-boundary-codec';
 import type { VersionedParsedRunStatus } from './lifecycle-boundary-model';
@@ -239,6 +240,7 @@ export function pairBindConnectorStub(overrides: Partial<HerdrConnector>): Herdr
       Promise.resolve().then(() => {
         throw new Error('unexpected submit');
       }),
+    completeStagedDelivery: (): Promise<StagedDeliveryCompletion> => Promise.resolve({ kind: 'no-claim' }),
     observeStart: (): Promise<StartObservation> =>
       Promise.resolve().then(() => {
         throw new Error('unexpected observe start');

@@ -19,6 +19,7 @@ import type { DiagnosticsRun, RuntimeKind } from './driver-model';
 import { pairBindConnectorStub, piTranscriptFixture } from './historical-bootstrap-fixtures';
 import type { BlockEvent, VersionedParsedRunStatus } from './lifecycle-boundary-model';
 import { runPairBindWithConnector } from './pair-binding';
+import { createManualTriggerSource } from './supervision-trigger-source';
 import {
   boundLayoutFixture,
   boundPairFileFixture,
@@ -31,8 +32,8 @@ import type { AdoptedPair, BoundPairRecord } from './postcondition-policy';
 import { pairRecordLocation } from './postcondition-policy';
 import { createOperationalState } from './reconciliation-scheduler';
 import type { ArtifactSources } from './reducer-model';
-import { templateConfig, transcriptFixtures } from './self-test-fixtures';
-import { assert, assertRefusalAsync } from './test-harness';
+import { healthyMergerFixture, templateConfig, transcriptFixtures } from './self-test-fixtures';
+import { assert, assertRefusalAsync, assertThrows } from './test-harness';
 import type { TranscriptSource } from './transcript-policy';
 import { captureWatchSourceSnapshot } from './watch-sources';
 
@@ -65,6 +66,79 @@ async function runPairBindLockSelfTest(covered: Set<RefusalClass>): Promise<void
     'it will bind'
   );
   covered.add('driver-live');
+
+  let snapshotReads = 0;
+  await assertRefusalAsync(
+    async (): Promise<void> => {
+      await runPairBindWithConnector(
+        { paneId: 'bind-a', allowLiveDriver: true },
+        pairBindConnectorStub({
+          snapshot: (): Promise<SessionSnapshot> => {
+            snapshotReads += 1;
+            return Promise.resolve({
+              id: 'allow-live-driver-snapshot',
+              agents: [],
+              layouts: [],
+              tabs: [],
+              paneIds: [],
+              protocol: 17,
+              version: 'fixture-version'
+            });
+          },
+          listPanes: (): Promise<readonly PaneListEntry[]> =>
+            Promise.resolve([
+              {
+                paneId: 'bind-a',
+                tabId: 'bind-tab',
+                workspaceId: 'workspace-1',
+                cwd: 'D:\\repo',
+                runtime: 'claude',
+                status: 'idle'
+              },
+              {
+                paneId: 'bind-b',
+                tabId: 'bind-tab',
+                workspaceId: 'workspace-1',
+                cwd: 'D:\\repo',
+                runtime: 'pi',
+                sessionId: 'bind-session-b',
+                status: 'idle'
+              }
+            ])
+        }),
+        liveEffects,
+        createOperationalState()
+      );
+    },
+    'bind-evidence-missing',
+    'bind-a.agent_session.value'
+  );
+  assert(snapshotReads === 1, 'expected --allow-live-driver to proceed to snapshot evidence validation');
+}
+
+async function runPairBindCliSelfTests(): Promise<void> {
+  const { parsePairBindArgs } = await import('./cli');
+  const withFlag = parsePairBindArgs(['--pane', 'bind-a', '--allow-live-driver']);
+  assert(
+    withFlag.paneId === 'bind-a' && withFlag.allowLiveDriver === true && withFlag.expectedTarget === undefined,
+    'expected pair-bind CLI parsing with the live-driver override'
+  );
+  const withoutFlag = parsePairBindArgs(['--pane', 'bind-a']);
+  assert(
+    withoutFlag.paneId === 'bind-a' && withoutFlag.allowLiveDriver === undefined,
+    'expected pair-bind CLI parsing without the live-driver override'
+  );
+  const withTarget = parsePairBindArgs(['--pane', 'bind-a', 'bind-sample', '--allow-live-driver']);
+  assert(
+    withTarget.paneId === 'bind-a' &&
+      withTarget.expectedTarget === 'bind-sample' &&
+      withTarget.allowLiveDriver === true,
+    'expected pair-bind CLI parsing with a target and the live-driver override'
+  );
+  assertThrows(
+    () => parsePairBindArgs(['--pane', 'bind-a', '--allow-live-driver', '--allow-live-driver']),
+    '--allow-live-driver'
+  );
 }
 
 interface PairBindSelfTestFixture {
@@ -285,6 +359,7 @@ async function runPairBindMixedDiscoverySelfTest(fixture: PairBindSelfTestFixtur
 }
 
 export async function runPairBindSelfTests(covered: Set<RefusalClass>): Promise<void> {
+  await runPairBindCliSelfTests();
   await runPairBindLockSelfTest(covered);
   const fixture = createPairBindSelfTestFixture();
   await runPairBindEvidenceRefusalSelfTests(covered, fixture);
@@ -332,50 +407,54 @@ export interface DeliveryFixtureState {
   artifacts: ArtifactSources;
 }
 
+function deliveryFixtureCommand(request: CommandRequest, state: DeliveryFixtureState): CommandResult {
+  if (request.command === 'git') {
+    return request.args.includes('worktree')
+      ? { exitStatus: 0, stdout: 'worktree D:\\repo\n', stderr: '' }
+      : { exitStatus: 0, stdout: `${'ab'.repeat(20)}\n`, stderr: '' };
+  }
+  const verb = request.args[1];
+  if (request.command === 'bun' && verb === 'phase') {
+    return {
+      exitStatus: 0,
+      stdout: JSON.stringify({
+        target: 'series',
+        series: 'series',
+        leaf: 'sample',
+        phase: state.phase,
+        stateFilePath: 'issues/open/series/state.yaml'
+      }),
+      stderr: ''
+    };
+  }
+  if (request.command === 'bun' && verb === 'status-read') {
+    return {
+      exitStatus: 0,
+      stdout: JSON.stringify({
+        slug: 'sample',
+        phase: state.phase,
+        runStatusFilePath: 'issues/open/series/run-status.yaml',
+        statusState: 'present',
+        status: statusReadBoundaryFixture(state.status),
+        terminalSentence: 'fixture'
+      }),
+      stderr: ''
+    };
+  }
+  if (request.args[1] === 'report-metadata') return { exitStatus: 0, stdout: '', stderr: '' };
+  throw new Error(`Unexpected delivery fixture command ${request.command} ${request.args.join(' ')}`);
+}
+
 export function deliveryFixtureEffects(state: DeliveryFixtureState, config: IssuesOrchestrator): HostEffects {
   return {
     spawnRelease: (): Promise<{ pid: number }> => Promise.resolve().then(() => ({ pid: 1 })),
     execute: (request: CommandRequest): Promise<CommandResult> =>
-      Promise.resolve().then(() => {
-        if (request.command === 'git') {
-          return request.args.includes('worktree')
-            ? { exitStatus: 0, stdout: 'worktree D:\\repo\n', stderr: '' }
-            : { exitStatus: 0, stdout: `${'ab'.repeat(20)}\n`, stderr: '' };
-        }
-        const verb = request.args[1];
-        if (request.command === 'bun' && verb === 'phase') {
-          return {
-            exitStatus: 0,
-            stdout: JSON.stringify({
-              target: 'series',
-              series: 'series',
-              leaf: 'sample',
-              phase: state.phase,
-              stateFilePath: 'issues/open/series/state.yaml'
-            }),
-            stderr: ''
-          };
-        }
-        if (request.command === 'bun' && verb === 'status-read') {
-          return {
-            exitStatus: 0,
-            stdout: JSON.stringify({
-              slug: 'sample',
-              phase: state.phase,
-              runStatusFilePath: 'issues/open/series/run-status.yaml',
-              statusState: 'present',
-              status: statusReadBoundaryFixture(state.status),
-              terminalSentence: 'fixture'
-            }),
-            stderr: ''
-          };
-        }
-        throw new Error(`Unexpected delivery fixture command ${request.command} ${request.args.join(' ')}`);
-      }),
+      Promise.resolve().then(() => deliveryFixtureCommand(request, state)),
     readText: (filePath: string): Promise<string> =>
       Promise.resolve().then(() => artifactSourceText(filePath, state.artifacts)),
     listDirectory: (): Promise<readonly string[]> => Promise.resolve([]),
     readWatchSources: captureWatchSourceSnapshot,
+    readUncommittedSourcePaths: (): Promise<readonly string[]> => Promise.resolve([]),
     appendText: (): Promise<void> => Promise.resolve().then(() => undefined),
     fileExists: (filePath: string): Promise<boolean> => Promise.resolve().then(() => filePath.endsWith('.md')),
     createTextExclusive: (): Promise<boolean> => Promise.resolve().then(() => true),
@@ -390,7 +469,13 @@ export function deliveryFixtureEffects(state: DeliveryFixtureState, config: Issu
     resolveContextWindow: (): Promise<number> => Promise.resolve().then(() => 1_000_000),
     readOrchestratorConfig: (): Promise<IssuesOrchestrator | undefined> => Promise.resolve().then(() => config),
     discoverMergeQueueSummary: () =>
-      Promise.resolve().then(() => ({ eligibleIdentities: [], eligibleCount: 0, signature: 'fixture' })),
+      Promise.resolve().then(() => ({
+        eligibleIdentities: [],
+        eligibleCount: 0,
+        signature: 'fixture',
+        heldExclusions: []
+      })),
+    reconcileDedicatedMergerOwnership: () => Promise.resolve(healthyMergerFixture()),
     initializeDiagnosticsRun: (): DiagnosticsRun => ({ runId: 'fixture', filePath: 'fixture.jsonl' }),
     makeDirectoryExclusive: (): Promise<boolean> => Promise.resolve().then(() => true),
     removeDirectory: (): Promise<void> => Promise.resolve().then(() => undefined),
@@ -406,6 +491,7 @@ export function deliveryFixtureEffects(state: DeliveryFixtureState, config: Issu
     paneId: 'pane-driver',
     execRoot: 'D:\\repo',
     subscribeControls: (): (() => void) => (): void => undefined,
+    openTriggerSource: (): ReturnType<typeof createManualTriggerSource> => createManualTriggerSource(),
     log: (): void => undefined,
     warn: (): void => undefined
   };

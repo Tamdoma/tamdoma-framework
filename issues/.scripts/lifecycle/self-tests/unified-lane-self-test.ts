@@ -2,7 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { RUN_STATUS_PROTOCOL_V2, RUN_STATUS_PROTOCOL_V5 } from '../lifecycle-model';
+import { RUN_STATUS_PROTOCOL_V2, RUN_STATUS_PROTOCOL_V5, RUN_STATUS_PROTOCOL_V6 } from '../lifecycle-model';
 import type { RunStatusRecordValue, RunStatusRecords, VersionedRunStatus } from '../run-status-model';
 import type { WorkflowRunStatusRecordKey } from '../run-status-model';
 import type { RunStatusToken } from '../lifecycle-model';
@@ -47,8 +47,8 @@ function recordSuccessor(
   ).status;
 }
 
-// W8: the unified lane's durable sequence. Two positions join into one rebuttal round, the rebuttals
-// join into the escalation gate, and the gate's verdict decides which lane synthesizes.
+// W8, as W2 rewrote it: two positions join into the alignment matcher, the matcher's verdict decides
+// whether the rebuttal round runs at all, and the rebuttals join straight into the synthesis.
 function runUnifiedSequenceSelfTests(fixture: FixtureRepo): void {
   createIssueState(fixture.root, 'unified-happy', fixture.created);
   writeRunStatusFixture(
@@ -72,40 +72,37 @@ function runUnifiedSequenceSelfTests(fixture: FixtureRepo): void {
     'unified-happy',
     'unified.position.b',
     'complete',
-    'unified.rebuttal.a'
+    'unified.align'
   );
-  assert(joinedPositions.next_step === 'unified.rebuttal.a', 'expected joined unified positions to open the rebuttal');
+  assert(joinedPositions.next_step === 'unified.align', 'expected joined unified positions to open the matcher');
+  assertThrows(
+    () =>
+      writeRunStatusRecord({
+        execRoot: fixture.root,
+        locator: { target: 'issue', slug: 'unified-happy' },
+        recordKey: 'unified.align',
+        recordValue: 'contested',
+        nextStep: 'unified.synthesize'
+      }),
+    'Illegal run-status record successor'
+  );
+  const contested = recordSuccessor(fixture.root, 'unified-happy', 'unified.align', 'contested', 'unified.rebuttal.a');
+  assert(
+    contested.next_step === 'unified.rebuttal.a' && contested.protocol === RUN_STATUS_PROTOCOL_V6,
+    'expected a contested alignment to open the scoped round and raise the status to v6'
+  );
   recordSuccessor(fixture.root, 'unified-happy', 'unified.rebuttal.a', 'complete', 'unified.rebuttal.b');
   const joinedRebuttals = recordSuccessor(
     fixture.root,
     'unified-happy',
     'unified.rebuttal.b',
     'complete',
-    'unified.escalation.classify'
-  );
-  assert(
-    joinedRebuttals.next_step === 'unified.escalation.classify',
-    'expected joined unified rebuttals to open the escalation gate'
-  );
-  assertThrows(
-    () =>
-      writeRunStatusRecord({
-        execRoot: fixture.root,
-        locator: { target: 'issue', slug: 'unified-happy' },
-        recordKey: 'unified.escalation.classify',
-        recordValue: 'not-required',
-        nextStep: 'implementation.execute'
-      }),
-    'Illegal run-status record successor'
-  );
-  const converged = recordSuccessor(
-    fixture.root,
-    'unified-happy',
-    'unified.escalation.classify',
-    'not-required',
     'unified.synthesize'
   );
-  assert(converged.next_step === 'unified.synthesize', 'expected a no-fork gate to open the combined synthesis');
+  assert(
+    joinedRebuttals.next_step === 'unified.synthesize',
+    'expected joined unified rebuttals to open the combined synthesis'
+  );
 
   // The synthesis pass carries the issue to the phase a split issue reaches after its own
   // implementation synthesis, then records. `implementation_synth: auto` in the fixture config
@@ -125,10 +122,46 @@ function runUnifiedSequenceSelfTests(fixture: FixtureRepo): void {
   );
 }
 
-// W8: escalation hands the debate to the split lane at the point it has already reached. The fixture
-// config runs `rebuttal_rounds: auto`, so the escalated issue resumes at the planning round-2
-// classification exactly as a split issue whose round one has joined would.
+// W2: an agreeing alignment skips both rebuttal passes outright — the one positive record that buys
+// the skip, and the whole of this workstream's saving.
+function runUnifiedAgreementSelfTests(fixture: FixtureRepo): void {
+  createIssueState(fixture.root, 'unified-agreed', fixture.created);
+  writeRunStatusFixture(
+    fixture.root,
+    'issues/open/unified-agreed/run-status.yaml',
+    createVersionedRunStatus(
+      'unified.align',
+      { 'unified.position.a': 'complete', 'unified.position.b': 'complete' },
+      undefined
+    )
+  );
+  const agreed = recordSuccessor(fixture.root, 'unified-agreed', 'unified.align', 'agree', 'unified.synthesize');
+  assert(
+    agreed.next_step === 'unified.synthesize' && agreed.records['unified.rebuttal.a'] === undefined,
+    'expected an agreeing alignment to reach synthesis with no rebuttal record'
+  );
+}
+
+// W2/W8: escalation is the matcher's `split` verdict, and it hands the debate to the split lane at
+// the point it has actually reached — positions written, no rebuttal round run. The retired
+// classification gate keeps its own successors for statuses that already recorded it.
 function runUnifiedEscalationSelfTests(fixture: FixtureRepo): void {
+  createIssueState(fixture.root, 'unified-split', fixture.created);
+  writeRunStatusFixture(
+    fixture.root,
+    'issues/open/unified-split/run-status.yaml',
+    createVersionedRunStatus(
+      'unified.align',
+      { 'unified.position.a': 'complete', 'unified.position.b': 'complete' },
+      undefined
+    )
+  );
+  const split = recordSuccessor(fixture.root, 'unified-split', 'unified.align', 'split', 'planning.rebuttal.round1.a');
+  assert(
+    split.next_step === 'planning.rebuttal.round1.a' && recordedIssuePhaseDepth(split.records) === 'split',
+    'expected a split verdict to resume the planning lane at its unrun round and read as split-lane work'
+  );
+
   createIssueState(fixture.root, 'unified-forked', fixture.created);
   writeRunStatusFixture(
     fixture.root,
@@ -186,10 +219,10 @@ function runInFlightSplitIssueSelfTests(fixture: FixtureRepo): void {
     'unified-in-flight',
     'planning.position.b',
     'complete',
-    'planning.rebuttal.round1.a'
+    'planning.align'
   );
   assert(
-    joined.next_step === 'planning.rebuttal.round1.a' && joined.protocol === RUN_STATUS_PROTOCOL_V2,
+    joined.next_step === 'planning.align' && joined.protocol === RUN_STATUS_PROTOCOL_V2,
     'expected an in-flight split issue to keep its own successors and its own protocol version'
   );
 }
@@ -272,6 +305,7 @@ function runRecordedPhaseDepthSelfTests(): void {
 
 export function runUnifiedLaneSelfTests(fixture: FixtureRepo): void {
   runUnifiedSequenceSelfTests(fixture);
+  runUnifiedAgreementSelfTests(fixture);
   runUnifiedEscalationSelfTests(fixture);
   runInFlightSplitIssueSelfTests(fixture);
   runPhaseDepthConfigSelfTests(fixture);

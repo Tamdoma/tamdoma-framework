@@ -8,10 +8,12 @@ import type { HostEffects, OperationalState } from './connector-contract';
 import type { CommandResult } from './diagnostics-rendering';
 import { diagnosticsRunDirectory } from './diagnostics-rendering';
 import type { DiagnosticsRun, RuntimeKind } from './driver-model';
+import type { TargetRef } from './lifecycle-boundary-model';
 import { createOperationalState } from './reconciliation-scheduler';
-import { templateConfig, transcriptFixtures } from './self-test-fixtures';
+import { healthyMergerFixture, templateConfig, transcriptFixtures } from './self-test-fixtures';
 import type { TranscriptSource } from './transcript-policy';
 import { captureWatchSourceSnapshot } from './watch-sources';
+import { createManualTriggerSource } from './supervision-trigger-source';
 
 export interface RunIterationHarness {
   config: IssuesOrchestrator;
@@ -69,7 +71,7 @@ function iterationStatusResult(second: boolean, completed: boolean): CommandResu
 export function createRunIterationHarness(
   log: (message: string) => void = (): void => undefined,
   secondCompleted: () => boolean = (): boolean => false
-): RunIterationHarness {
+): RunIterationHarness & { written: ReadonlyMap<string, string> } {
   const transcripts = transcriptFixtures();
   const written = new Map<string, string>();
   const implementationPlan =
@@ -87,9 +89,16 @@ export function createRunIterationHarness(
           ? { exitStatus: 0, stdout: 'worktree D:\\repo\n', stderr: '' }
           : { exitStatus: 0, stdout: `${'ab'.repeat(20)}\n`, stderr: '' };
       }
-      const verb = request.args.find((arg) => arg === 'resolve' || arg === 'status-read' || arg === 'phase');
+      const verb = request.args.find((arg) => ['resolve', 'resolve-bootstrap', 'status-read', 'phase'].includes(arg));
       if (request.args.includes('pair-targets')) return { exitStatus: 0, stdout: '[]', stderr: '' };
       const second = request.args.includes('second');
+      if (verb === 'resolve-bootstrap') {
+        const result = iterationPhaseResult(second, secondCompleted());
+        return {
+          ...result,
+          stdout: JSON.stringify({ kind: 'lifecycle', ref: JSON.parse(result.stdout) as TargetRef })
+        };
+      }
       if (verb === 'resolve' || verb === 'phase') return iterationPhaseResult(second, secondCompleted());
       if (verb === 'status-read') return iterationStatusResult(second, secondCompleted());
       throw new Error(`Unexpected command in concurrency fixture: ${request.command} ${request.args.join(' ')}`);
@@ -105,41 +114,57 @@ interface RunIterationHarnessFixture {
   execute: (request: CommandRequest) => Promise<CommandResult>;
 }
 
-function createRunIterationHarnessResult(fixture: RunIterationHarnessFixture): RunIterationHarness {
+function fixtureFileEffects(
+  written: Map<string, string>,
+  artifactFor: (filePath: string) => string
+): Pick<
+  RunIterationHarness['effects'],
+  'appendText' | 'readText' | 'fileExists' | 'createTextExclusive' | 'writeTextAtomic' | 'removeFile'
+> {
+  return {
+    appendText: (filePath: string, content: string): Promise<void> =>
+      Promise.resolve().then(() => {
+        written.set(filePath, `${written.get(filePath) ?? ''}${content}`);
+      }),
+    readText: (filePath: string): Promise<string> =>
+      Promise.resolve().then(() => {
+        if (filePath.endsWith('slot-default')) return filePath.includes('.claude') ? 'a' : 'b';
+        const stored = written.get(filePath);
+        if (stored !== undefined) return stored;
+        if (filePath.endsWith('.md')) return artifactFor(filePath);
+        throw new Error(`Unexpected readText in concurrency fixture: ${filePath}`);
+      }),
+    fileExists: (filePath: string): Promise<boolean> =>
+      Promise.resolve().then(
+        () =>
+          filePath.endsWith('SKILL.md') ||
+          filePath.endsWith('slot-default') ||
+          filePath.endsWith('.md') ||
+          written.has(filePath)
+      ),
+    createTextExclusive: (): Promise<boolean> => Promise.resolve().then(() => true),
+    writeTextAtomic: (filePath: string, content: string): Promise<void> =>
+      Promise.resolve().then(() => {
+        written.set(filePath, content);
+      }),
+    removeFile: (): Promise<void> => Promise.resolve().then(() => undefined)
+  };
+}
+
+function createRunIterationHarnessResult(
+  fixture: RunIterationHarnessFixture
+): RunIterationHarness & { written: ReadonlyMap<string, string> } {
   const { log, transcripts, written, artifactFor, execute } = fixture;
   return {
     config: templateConfig(),
+    written,
     effects: {
       execute,
       spawnRelease: (): Promise<ReleaseLaunch> => Promise.resolve().then(() => ({ pid: 99 })),
-      appendText: (filePath: string, content: string): Promise<void> =>
-        Promise.resolve().then(() => {
-          written.set(filePath, `${written.get(filePath) ?? ''}${content}`);
-        }),
       listDirectory: (): Promise<readonly string[]> => Promise.resolve([]),
-      readText: (filePath: string): Promise<string> =>
-        Promise.resolve().then(() => {
-          if (filePath.endsWith('slot-default')) return filePath.includes('.claude') ? 'a' : 'b';
-          const stored = written.get(filePath);
-          if (stored !== undefined) return stored;
-          if (filePath.endsWith('.md')) return artifactFor(filePath);
-          throw new Error(`Unexpected readText in concurrency fixture: ${filePath}`);
-        }),
       readWatchSources: captureWatchSourceSnapshot,
-      fileExists: (filePath: string): Promise<boolean> =>
-        Promise.resolve().then(
-          () =>
-            filePath.endsWith('SKILL.md') ||
-            filePath.endsWith('slot-default') ||
-            filePath.endsWith('.md') ||
-            written.has(filePath)
-        ),
-      createTextExclusive: (): Promise<boolean> => Promise.resolve().then(() => true),
-      writeTextAtomic: (filePath: string, content: string): Promise<void> =>
-        Promise.resolve().then(() => {
-          written.set(filePath, content);
-        }),
-      removeFile: (): Promise<void> => Promise.resolve().then(() => undefined),
+      readUncommittedSourcePaths: (): Promise<readonly string[]> => Promise.resolve([]),
+      ...fixtureFileEffects(written, artifactFor),
       findTranscript: (runtime: RuntimeKind): Promise<TranscriptSource | undefined> =>
         Promise.resolve().then(() =>
           runtime === 'claude'
@@ -153,8 +178,10 @@ function createRunIterationHarnessResult(fixture: RunIterationHarnessFixture): R
         Promise.resolve().then(() => ({
           eligibleIdentities: [],
           eligibleCount: 0,
-          signature: 'empty'
+          signature: 'empty',
+          heldExclusions: []
         })),
+      reconcileDedicatedMergerOwnership: () => Promise.resolve(healthyMergerFixture()),
       initializeDiagnosticsRun: (execRoot): DiagnosticsRun => ({
         runId: '20260728T120000000Z-0000000001',
         filePath: path.join(diagnosticsRunDirectory(execRoot, 'workspace-1'), '20260728T120000000Z-0000000001.jsonl')
@@ -173,6 +200,7 @@ function createRunIterationHarnessResult(fixture: RunIterationHarnessFixture): R
       execRoot: 'D:\\repo',
       herdrBinPath: 'herdr-fixture',
       subscribeControls: (): (() => void) => (): void => undefined,
+      openTriggerSource: (): ReturnType<typeof createManualTriggerSource> => createManualTriggerSource(),
       log,
       warn: (): void => undefined
     },

@@ -82,7 +82,7 @@ export function runMixedBlockSelfTests(createFixture: FixtureRepoFactory): void 
     'block-mixed-planning-first',
     planningFirstIds[1],
     'implementation-plan-amended',
-    'fidelity.audit'
+    'implementation.synthesize'
   );
 
   assert(
@@ -111,7 +111,7 @@ export function runMixedBlockSelfTests(createFixture: FixtureRepoFactory): void 
     'block-mixed-implementation-first',
     implementationFirstIds[0],
     'implementation-plan-amended',
-    'fidelity.audit'
+    'implementation.synthesize'
   );
 
   const implementationFirstFinal = resolveQueuedAmendment(

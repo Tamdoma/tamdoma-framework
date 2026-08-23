@@ -1,11 +1,13 @@
 #!/usr/bin/env bun
 
-import type { ActivePairTarget, IssuePhase, RunStatusRecords } from '../lifecycle';
+import type { ActivePairTarget, IssueInspectorRole, IssuePhase, RunStatusRecords } from '../lifecycle';
+import { ISSUE_INSPECTOR_ROLES } from '../lifecycle';
 import type { DriverBlockedRunStatusProtocol, DriverUnblockedRunStatusProtocol } from './driver-model';
 import type { SessionSnapshot } from './command-boundaries';
 import {
   BoundaryParseError,
   asArray,
+  asNumber,
   asObject,
   asString,
   assertExactKeys,
@@ -106,9 +108,29 @@ export function acceptClearedSlotSession(pair: DiscoveredPair, slot: Slot, snaps
   return { ...pair, slots: { ...pair.slots, [slot]: { ...pair.slots[slot], sessionId: agent.sessionId } } };
 }
 
+// `inspector_2` is the issue's own check-staffing posture, carried on the fresh phase read the driver
+// already takes before every dispatch. Absent is a legacy state, resolved to the strict posture by
+// the reducer rather than defaulted here.
 export type TargetRef =
-  | { target: 'issue'; slug: string; phase: IssuePhase; stateFilePath: string }
-  | { target: 'series'; series: string; leaf: string; phase: IssuePhase; stateFilePath: string };
+  | {
+      target: 'issue';
+      slug: string;
+      phase: IssuePhase;
+      stateFilePath: string;
+      inspector_2?: IssueInspectorRole;
+      drill?: true;
+      review_rounds?: number;
+    }
+  | {
+      target: 'series';
+      series: string;
+      leaf: string;
+      phase: IssuePhase;
+      stateFilePath: string;
+      inspector_2?: IssueInspectorRole;
+      drill?: true;
+      review_rounds?: number;
+    };
 
 export const ISSUE_PHASES: readonly IssuePhase[] = [
   'P-draft',
@@ -121,6 +143,13 @@ export const ISSUE_PHASES: readonly IssuePhase[] = [
   'D-merge'
 ];
 
+function asReviewRounds(value: JsonValue, field: string): number {
+  const rounds = asNumber(value, field);
+  if (!Number.isInteger(rounds) || rounds < 1)
+    throw new BoundaryParseError('lifecycle', field, 'expected a positive integer when present');
+  return rounds;
+}
+
 export function parseTargetRecord(record: JsonObject, source: string): TargetRef {
   const target = asString(required(record, 'target', source), `${source}.target`);
   const phase = assertOneOf(
@@ -129,18 +158,59 @@ export function parseTargetRecord(record: JsonObject, source: string): TargetRef
     `${source}.phase`
   );
   const stateFilePath = asString(required(record, 'stateFilePath', source), `${source}.stateFilePath`);
+  const inspector =
+    record.inspector_2 === undefined
+      ? {}
+      : {
+          inspector_2: assertOneOf(
+            asString(record.inspector_2, `${source}.inspector_2`),
+            ISSUE_INSPECTOR_ROLES,
+            `${source}.inspector_2`
+          )
+        };
+  const drill =
+    record.drill === undefined
+      ? {}
+      : record.drill === true
+        ? { drill: true as const }
+        : (() => {
+            throw new BoundaryParseError('lifecycle', `${source}.drill`, 'expected true when present');
+          })();
+  const reviewRounds =
+    record.review_rounds === undefined
+      ? {}
+      : { review_rounds: asReviewRounds(record.review_rounds, `${source}.review_rounds`) };
   if (target === 'issue') {
-    assertExactKeys(record, ['target', 'slug', 'phase', 'stateFilePath'], source);
-    return { target, slug: asString(required(record, 'slug', source), `${source}.slug`), phase, stateFilePath };
+    assertExactKeys(
+      record,
+      ['target', 'slug', 'phase', 'stateFilePath', 'inspector_2', 'drill', 'review_rounds'],
+      source
+    );
+    return {
+      target,
+      slug: asString(required(record, 'slug', source), `${source}.slug`),
+      phase,
+      stateFilePath,
+      ...inspector,
+      ...drill,
+      ...reviewRounds
+    };
   }
   if (target === 'series') {
-    assertExactKeys(record, ['target', 'series', 'leaf', 'phase', 'stateFilePath'], source);
+    assertExactKeys(
+      record,
+      ['target', 'series', 'leaf', 'phase', 'stateFilePath', 'inspector_2', 'drill', 'review_rounds'],
+      source
+    );
     return {
       target,
       series: asString(required(record, 'series', source), `${source}.series`),
       leaf: asString(required(record, 'leaf', source), `${source}.leaf`),
       phase,
-      stateFilePath
+      stateFilePath,
+      ...inspector,
+      ...drill,
+      ...reviewRounds
     };
   }
   throw new BoundaryParseError('lifecycle', source, `unknown target ${JSON.stringify(target)}`);
@@ -152,6 +222,30 @@ export function parseLifecyclePhaseJson(raw: string, source = 'lifecycle phase')
 
 export function parseLifecycleResolveJson(raw: string, source = 'lifecycle resolve'): TargetRef {
   return parseTargetRecord(asObject(parseJson(raw, source), source), source);
+}
+
+export type BootstrapTarget =
+  { kind: 'lifecycle'; ref: TargetRef } | { kind: 'seed-only'; slug: string; seedPath: string };
+
+export function parseLifecycleBootstrapJson(raw: string, source = 'lifecycle resolve-bootstrap'): BootstrapTarget {
+  const record = asObject(parseJson(raw, source), source);
+  const kind = asString(required(record, 'kind', source), `${source}.kind`);
+  if (kind === 'lifecycle') {
+    assertExactKeys(record, ['kind', 'ref'], source);
+    return {
+      kind,
+      ref: parseTargetRecord(asObject(required(record, 'ref', source), `${source}.ref`), `${source}.ref`)
+    };
+  }
+  if (kind === 'seed-only') {
+    assertExactKeys(record, ['kind', 'slug', 'seedPath'], source);
+    return {
+      kind,
+      slug: asString(required(record, 'slug', source), `${source}.slug`),
+      seedPath: asString(required(record, 'seedPath', source), `${source}.seedPath`)
+    };
+  }
+  throw new BoundaryParseError('lifecycle', source, `unknown bootstrap kind ${JSON.stringify(kind)}`);
 }
 
 export function parseSharedArtifactPaths(value: JsonValue, field: string): readonly string[] {
@@ -253,7 +347,15 @@ export interface BlockRouteBase {
   route_target: BlockRouteTarget;
 }
 
-export type BlockRoute = BlockRouteBase | { kind: 'operator-decision'; necessity: string };
+// The two house-rule routes have no automatic recovery. `pre-existing-quality-failure` reaches the
+// driver only when the house-rule table parked it (W4); the other action closes the block at
+// `open-block` time and never produces an unresolved opening. `environmental` always parks: only the
+// scripted preflight verb (re-running `failing_check`) can close it, never a recovery pass.
+export type BlockRoute =
+  | BlockRouteBase
+  | { kind: 'operator-decision'; necessity: string }
+  | { kind: 'pre-existing-quality-failure' }
+  | { kind: 'environmental'; wall: string; failing_check: string };
 
 export interface BlockOpenedEvent {
   event: 'opened';

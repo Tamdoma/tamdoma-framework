@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { runSpawnSync } from '../child-process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -190,7 +190,7 @@ function assertSettingsCommandFixtureQuiet(
   settingsTimeoutMs: number
 ): void {
   const resolvedArgs = settings.args.map((arg) => arg.replace('${CLAUDE_PROJECT_DIR}', repoRoot.replace(/\\/g, '/')));
-  const commandResult = spawnSync(settings.command, resolvedArgs, {
+  const commandResult = runSpawnSync(settings.command, resolvedArgs, {
     cwd: repoRoot,
     encoding: 'utf8',
     input: '',
@@ -279,7 +279,7 @@ function assertInstalledStatuslineWiring(root: string, repoRoot: string, command
   const beforePaths = fs.readdirSync(repoRoot, { recursive: true }).map(String).sort().join('\n');
   const beforeConfig = fs.readFileSync(path.join(repoRoot, 'issues', 'config.yaml'));
   const beforeSettings = fs.readFileSync(activationSettingsPath(repoRoot));
-  const result = spawnSync(resolvedCommand, [], {
+  const result = runSpawnSync(resolvedCommand, [], {
     cwd: repoRoot,
     encoding: 'buffer',
     env: { ...process.env, HOME: home, USERPROFILE: home },

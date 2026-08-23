@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { runSpawnSync } from '../child-process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -47,6 +47,8 @@ export const ACTIVATION_CONFIG_ORCHESTRATOR: readonly string[] = [
   '  enabled: true',
   '  gates:',
   '    merge: operator-release',
+  '  prompts:',
+  '    seed_import: "{skill} {target_path} slot {slot}"',
   '  issue_master_context_threshold: 150000',
   '  checkpoint_context_threshold:',
   '    claude: 120000'
@@ -365,7 +367,7 @@ export function runManagedWrapperScenario(scenario: ManagedWrapperScenario): Man
   writeTextFile(profilePath, renderIssueMasterManagedBlock('\r\n'));
   const scenarioScriptPath = path.join(scriptDirectory, 'scenario.ps1');
   writeTextFile(scenarioScriptPath, managedWrapperScenarioScript(profilePath, resultPath, scenario));
-  const result = spawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scenarioScriptPath], {
+  const result = runSpawnSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scenarioScriptPath], {
     cwd: scenarioWorkingDirectory(scenario.controlRootMode, controlRoot, worktreeRoot),
     encoding: 'utf8',
     env: {

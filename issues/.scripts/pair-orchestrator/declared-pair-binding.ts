@@ -9,7 +9,7 @@ import { activePairTargetRef, transcriptEvidence } from './adoption-evidence';
 import type { PaneListEntry, SnapshotTab } from './command-boundaries';
 import { BoundaryParseError, CommandExecutionError, OrchestratorRefusalError, refuse } from './command-boundaries';
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
-import { targetLabel } from './diagnostics-rendering';
+import { pairTabLabel, targetLabel } from './diagnostics-rendering';
 import type { Slot } from './driver-model';
 import { benchOnError } from './failure-recovery';
 import type { PairIterationResult } from './iteration-context';
@@ -115,14 +115,18 @@ async function resolveBoundSlotSession(request: {
     // evidence, mirroring refreshPairRecordEvidence; a declared identity is never silently
     // overwritten.
     const usage = await sessionVerifiedUsage(request.record.runtime, observed, request.effects);
-    if (usage === undefined) {
-      refuse(
-        'pair-evidence-absent',
-        `Pane ${request.pane.paneId} reported session ${observed} without corroborating transcript evidence`,
-        { slot: request.slot }
-      );
-    }
-    return observed;
+    if (usage !== undefined) return observed;
+    // The registry can keep reporting a pre-rotation session id after the pane adopted the
+    // declared one. An uncorroborated observed session therefore falls back to the declared
+    // identity, but only against live transcript proof — the bootstrap-pending waiver never
+    // applies while a pane report contradicts the declaration.
+    const declaredUsage = await sessionVerifiedUsage(request.record.runtime, declared, request.effects);
+    if (declaredUsage !== undefined) return declared;
+    refuse(
+      'pair-evidence-absent',
+      `Pane ${request.pane.paneId} reported session ${observed} without corroborating transcript evidence, and declared session ${declared} lacks it too`,
+      { slot: request.slot }
+    );
   }
   const source = await request.effects.findTranscript(request.record.runtime, declared);
   try {
@@ -160,8 +164,11 @@ export interface DeclaredPairBindRequest {
 
 export async function bindDeclaredPair(request: DeclaredPairBindRequest): Promise<string> {
   const pairFile = requiredPairFile(request.entry.pairFile, request.entry.target.pairFilePath);
-  const label = targetLabel(activePairTargetRef(request.entry.target));
-  const tab = resolveBindingTab(request.tabs, label);
+  const targetRef = activePairTargetRef(request.entry.target);
+  const label = targetLabel(targetRef);
+  // Tabs carry the bare slug (a series leaf's tab is labeled with the leaf alone), so the tab
+  // lookup uses the tab-label form; the qualified label stays for narration.
+  const tab = resolveBindingTab(request.tabs, pairTabLabel(targetRef));
   const tabPanes = resolveBindingPanes(request.panes, tab, request.entry.target.controlRoot);
   const assigned = assignBindingPanes(pairFile, tabPanes);
   const sessions = Object.fromEntries(

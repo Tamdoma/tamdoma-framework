@@ -19,6 +19,35 @@ export interface IndexRow {
   raw: string;
 }
 
+export function normalizeRepoPath(value: string): string {
+  return value.trim().replace(/\\/g, '/').replace(/^\/+/, '');
+}
+
+function splitMarkdownRow(line: string): string[] {
+  const trimmed = line.trim();
+  const withoutLeading = trimmed.startsWith('|') ? trimmed.slice(1) : trimmed;
+  const withoutTrailing = withoutLeading.endsWith('|') ? withoutLeading.slice(0, -1) : withoutLeading;
+  return withoutTrailing.split('|').map((cell) => cell.trim());
+}
+
+function stripCellMarkup(value: string): string {
+  return value.trim().replace(/^`|`$/g, '');
+}
+
+export function parseReferenceIndexRows(content: string): IndexRow[] {
+  return content
+    .split(/\r?\n/)
+    .filter((line) => line.trim().startsWith('| `'))
+    .map((line) => {
+      const cells = splitMarkdownRow(line);
+      return {
+        path: normalizeRepoPath(stripCellMarkup(cells[0] || '')),
+        raw: line.trim()
+      };
+    })
+    .filter((row) => row.path !== '');
+}
+
 function parentPath(value: string): string {
   const normalized = value.replace(/\/$/, '');
   const lastSlash = normalized.lastIndexOf('/');

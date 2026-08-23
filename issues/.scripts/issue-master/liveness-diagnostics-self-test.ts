@@ -6,8 +6,10 @@ import {
   parseCurrentDiagnosticsRunEvidence,
   parseDiagnosticsRecord
 } from '../pair-orchestrator';
+import type { LockOwner, SessionLockEvidence } from '../pair-orchestrator';
 
 import { commandResultWithRetry, parseRunStatusRead, readDiagnosticsWithinBoundary } from './liveness-boundaries';
+import { reconcileLanesForHost } from './lane-activation';
 import { parseLivenessState } from './liveness-codec';
 import type { CommandRequest, JsonValue, LivenessState, WarningRecord } from './liveness-model';
 import {
@@ -24,10 +26,21 @@ import {
   renderLivenessState,
   replacePersistedLivenessState,
   updateLivenessExtension,
-  updatePersistedLivenessState
+  updatePersistedLivenessState,
+  updatePersistedLivenessStateWithResult
 } from './liveness-persistence';
+import {
+  emptyLaneReconcileState,
+  LANE_ABSENCE_GRACE_MS,
+  LANE_LAUNCH_RETRY_MS,
+  parseLaneReconcileState,
+  writeLaneReconcileState,
+  type LaneReconcileState
+} from './lane-reconciliation';
 import { assert, nextState, parseJson } from './liveness-policy';
 import { assertThrows, baseObservation, FIXTURE_WORKSPACE_ID } from './liveness-self-test-fixtures';
+
+const SUPERVISION_START = '2026-08-01T00:00:00.000Z';
 
 function assertDiagnosticsParsing(): void {
   const parsed = parseDiagnosticsRecord(
@@ -185,6 +198,167 @@ function assertLivenessStateInvariants(deliveredDeadman: LivenessState): void {
   );
 }
 
+function assertSupervisionHealthRoundTrip(): void {
+  const healthy = nextState(null, {
+    ...baseObservation([]),
+    health: { kind: 'ok', reasons: [] },
+    lanes: {},
+    targets: []
+  });
+  const parsed = parseLivenessState(
+    renderLivenessState({
+      ...healthy,
+      health: { kind: 'dead', reasons: ['dead:supervision-watchdog-unrecoverable'] }
+    }),
+    'supervision health round trip'
+  );
+  assert(
+    Object.keys(parsed.lanes).length === 0 &&
+      parsed.health.kind === 'dead' &&
+      parsed.health.reasons.join('|') === 'dead:supervision-watchdog-unrecoverable',
+    'expected supervision dead health to round trip without a workspace lane'
+  );
+}
+
+function serializedPersist(events: string[]): typeof updatePersistedLivenessStateWithResult {
+  return <T>(
+    controlRoot: string,
+    workspaceId: string,
+    apply: (current: LivenessState | null) => { state: LivenessState; result: T }
+  ): { state: LivenessState; result: T } => {
+    const result = updatePersistedLivenessStateWithResult(controlRoot, workspaceId, (current) => {
+      events.push('ledger-read');
+      const updated = apply(current);
+      events.push('decision');
+      return updated;
+    });
+    events.push('write');
+    return result;
+  };
+}
+
+async function runSerializedLaneHost(request: {
+  events: string[];
+  launches: string[];
+  liveOwner: LockOwner;
+  now: string;
+  persist: typeof updatePersistedLivenessStateWithResult;
+  root: string;
+  stateLockPath: string;
+  workspaceId: string;
+}): Promise<Awaited<ReturnType<typeof reconcileLanesForHost>>> {
+  return reconcileLanesForHost(
+    {
+      controlRoot: request.root,
+      graceMs: LANE_ABSENCE_GRACE_MS,
+      paneId: 'pane-serialized',
+      socketPath: null,
+      workspaceId: request.workspaceId
+    },
+    {
+      lockEvidence: (lane): SessionLockEvidence => {
+        assert(!fs.existsSync(request.stateLockPath), 'expected lane evidence before the state lock');
+        request.events.push(`evidence:${lane}`);
+        return lane === 'driver' ? { kind: 'absent' } : { kind: 'live', owner: request.liveOwner };
+      },
+      launch: (lane): void => {
+        request.events.push(`launch:${lane}`);
+        request.launches.push(lane);
+        const committed = readPersistedLivenessState(request.root, request.workspaceId);
+        assert(
+          committed !== null &&
+            parseLaneReconcileState(committed.extensions).lanes.driver.last_launch_at === request.now,
+          'expected the launch callback to observe the committed ledger'
+        );
+      },
+      now: (): string => request.now,
+      persist: request.persist,
+      warn: (): void => {}
+    }
+  );
+}
+
+export async function assertSerializedLaneReconcile(): Promise<void> {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lane-reconcile-serialized-'));
+  const workspaceId = 'workspace-serialized';
+  const launchAtMs = Date.parse(SUPERVISION_START) + LANE_ABSENCE_GRACE_MS + LANE_LAUNCH_RETRY_MS;
+  const launchAt = new Date(launchAtMs).toISOString();
+  const events: string[] = [];
+  const launches: string[] = [];
+  const stateLockPath = path.join(issueMasterWorkspaceDirectory(root, workspaceId), 'state-update.lock');
+  try {
+    const previous = nextState(null, baseObservation([]));
+    const empty = emptyLaneReconcileState();
+    const initialLedger: LaneReconcileState = {
+      ...empty,
+      lanes: {
+        ...empty.lanes,
+        driver: {
+          ...empty.lanes.driver,
+          absent_since: SUPERVISION_START,
+          consecutive_failures: 1,
+          last_launch_at: SUPERVISION_START
+        }
+      }
+    };
+    updatePersistedLivenessState(root, workspaceId, (): LivenessState => ({
+      ...previous,
+      extensions: writeLaneReconcileState(previous.extensions, initialLedger)
+    }));
+    const liveOwner: LockOwner = {
+      diagnosticsRunId: null,
+      execRoot: root,
+      ownership: { kind: 'session-owned', sessionId: 'session-serialized' },
+      pairHostKind: 'watch',
+      paneId: 'pane-serialized',
+      pid: 4242,
+      sessionName: 'pair-watch',
+      socketPath: 'socket-serialized',
+      startedAt: SUPERVISION_START,
+      workspaceId
+    };
+    const persist = serializedPersist(events);
+    const host = (): Promise<Awaited<ReturnType<typeof reconcileLanesForHost>>> =>
+      runSerializedLaneHost({
+        events,
+        launches,
+        liveOwner,
+        now: launchAt,
+        persist,
+        root,
+        stateLockPath,
+        workspaceId
+      });
+    const first = await host();
+    const second = await host();
+    const firstPersisted = readPersistedLivenessState(root, workspaceId);
+    const secondPersisted = readPersistedLivenessState(root, workspaceId);
+    if (firstPersisted === null || secondPersisted === null) throw new Error('expected serialized liveness state');
+    const firstLedger = parseLaneReconcileState(firstPersisted.extensions);
+    const secondLedger = parseLaneReconcileState(secondPersisted.extensions);
+    assert(
+      first.decision.launches.join('|') === 'driver' &&
+        launches.join('|') === 'driver' &&
+        firstLedger.lanes.driver.last_launch_at === launchAt &&
+        firstLedger.lanes.driver.consecutive_failures === 2,
+      'expected one serialized launch to commit its retry state'
+    );
+    assert(
+      second.decision.launches.length === 0 &&
+        secondLedger.lanes.driver.last_launch_at === launchAt &&
+        secondLedger.lanes.driver.consecutive_failures === 2,
+      'expected the next serialized decision to retain the committed retry state'
+    );
+    assert(
+      events.join('|') ===
+        'evidence:driver|evidence:watchdog|ledger-read|decision|write|launch:driver|evidence:driver|evidence:watchdog|ledger-read|decision|write',
+      `expected serialized host ordering, got ${events.join('|')}`
+    );
+  } finally {
+    fs.rmSync(root, { force: true, recursive: true });
+  }
+}
+
 function assertDiagnosticsLimits(): void {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-master-liveness-'));
   const filePath = path.join(directory, 'diagnostics.jsonl');
@@ -266,7 +440,7 @@ async function runConcurrentUpdates(entryPath: string, root: string, stalePrimar
         'fixture',
         JSON.stringify({ metric: 1 })
       ],
-      { stderr: 'pipe', stdout: 'pipe' }
+      { stderr: 'pipe', stdout: 'pipe', windowsHide: true }
     ),
     Bun.spawn(
       [
@@ -278,11 +452,12 @@ async function runConcurrentUpdates(entryPath: string, root: string, stalePrimar
         'other',
         JSON.stringify({ preserved: true })
       ],
-      { stderr: 'pipe', stdout: 'pipe' }
+      { stderr: 'pipe', stdout: 'pipe', windowsHide: true }
     ),
     Bun.spawn([process.execPath, entryPath, '--state-update-primary', root, FIXTURE_WORKSPACE_ID, stalePrimaryPath], {
       stderr: 'pipe',
-      stdout: 'pipe'
+      stdout: 'pipe',
+      windowsHide: true
     })
   ];
   const statuses = await Promise.all(children.map((child) => child.exited));
@@ -372,6 +547,8 @@ export async function runLivenessDiagnosticsSelfTests(
   assertCommandRetryBoundaries();
   assertRunStatusBoundaries();
   assertLivenessStateInvariants(deliveredDeadman);
+  assertSupervisionHealthRoundTrip();
+  await assertSerializedLaneReconcile();
   assertDiagnosticsLimits();
   await assertSerializedStateUpdates(entryPath);
   assertWorkspaceScopedPersistence();

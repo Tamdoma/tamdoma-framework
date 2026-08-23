@@ -217,6 +217,19 @@ function assertWorkspaceLaneIdentity(): void {
     mismatchLane.identity.kind === 'claimant-mismatch' && mismatchLane.health.kind === 'degraded',
     'expected claimant mismatch to fail closed without reporting dead topology'
   );
+  const recognizedLane = workspaceIssueMasterLane({
+    claimantProcesses: [],
+    controlRoot: 'D:/repo',
+    readDeclarations: (): readonly SessionDeclaration[] => [declaration('recognized-a', '2026-08-01T00:00:03.000Z')],
+    resolveGitRoot: (): string => 'D:/repo',
+    resolveProcessCwd: (): string => 'D:/repo',
+    snapshot,
+    workspaceId: 'workspace-a'
+  });
+  assert(
+    recognizedLane.identity.kind === 'selected' && recognizedLane.health.kind === 'ok',
+    'expected dead-claimant lane with matching Herdr recognition to select and read ok'
+  );
 }
 
 export function assertWorkspaceClassification(): void {

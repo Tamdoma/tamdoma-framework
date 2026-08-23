@@ -5,7 +5,6 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import {
   evaluateWatchdog,
-  type observeBoard,
   parseLivenessState,
   renderLivenessState,
   withCommittedTransport,
@@ -19,6 +18,9 @@ import { readSessionDeclarations, writeSessionDeclaration } from '../../session-
 import type { ClaimantProcess } from '../../session-registry-model';
 import { assert, runCommand } from '../watchdog-contract';
 import { parseRunStatusRead } from '../../liveness-boundaries';
+import { observeBoard } from '../../liveness-observation';
+import { nextState } from '../../liveness-policy';
+import { parseReconcileState } from '../../reconcile';
 import type { WatchdogSelfTestContext } from './self-test-context';
 
 export type ObservationEffects = NonNullable<Parameters<typeof observeBoard>[3]>;
@@ -39,6 +41,7 @@ interface PrimaryIncidentFixture {
 
 function primaryIncidentSessionStartDependencies(root: string, claimant: ClaimantProcess): SessionStartDependencies {
   return {
+    reconcileLanes: (): void => {},
     activate: () => ({
       kind: 'active',
       controlRoot: root,
@@ -59,6 +62,7 @@ function primaryIncidentSessionStartDependencies(root: string, claimant: Claiman
       addingCommit: 'adding-commit',
       baselineHead: 'base',
       clearCommand: '/clear',
+      heldEvaluations: 0,
       clearRequestedAt: '2026-08-01T00:00:50.000Z',
       deadlineAt: '2026-08-01T00:20:00.000Z',
       expectedPath: 'HANDOFF-2026-08-01-session1.md',
@@ -98,7 +102,10 @@ function primaryIncidentEffects(
 
 export function createPrimaryIncident(context: WatchdogSelfTestContext): PrimaryIncidentFixture {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-master-primary-incident-'));
-  assert(Bun.spawnSync({ cmd: ['git', 'init'], cwd: root }).exitCode === 0, 'expected incident git initialization');
+  assert(
+    Bun.spawnSync({ cmd: ['git', 'init'], cwd: root, windowsHide: true }).exitCode === 0,
+    'expected incident git initialization'
+  );
   fs.mkdirSync(path.join(root, 'issues'));
   fs.writeFileSync(
     path.join(root, 'issues', 'config.yaml'),
@@ -241,11 +248,50 @@ export function initializeObservationRoot(): string {
 export function configureObservationFixture(root: string): void {
   fs.appendFileSync(
     path.join(root, 'issues', 'config.yaml'),
-    `orchestrator:\n  enabled: false\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: 120000\n  prompts:\n    implementation_execute: '{skill} {target_path}'\n  grammar:\n    pi:\n      invocation: '/{skill}'\n      clear_command: '/clear'\n`,
+    `orchestrator:\n  enabled: false\n  issue_master_context_threshold: 150000\n  checkpoint_context_threshold:\n    claude: 120000\n  gates:\n    merge: auto-drain\n  prompts:\n    implementation_execute: '{skill} {target_path}'\n  grammar:\n    pi:\n      invocation: '/{skill}'\n      clear_command: '/clear'\n`,
     'utf8'
   );
   writeObservationTarget(root, 'broken');
   writeObservationTarget(root, 'healthy');
+}
+
+export function assertDMergeTargetReachesReconciler(root: string, effects: ObservationEffects): void {
+  const statePath = path.join(root, 'issues', 'open', 'healthy', 'state.yaml');
+  fs.writeFileSync(statePath, "slug: healthy\nphase: D-merge\ncreated: '2026-08-01T00:00:00.000Z'\n", 'utf8');
+  try {
+    const observation = observeBoard(root, 'ws', null, {
+      ...effects,
+      readTargetStatus: (target): TargetStatusRead => {
+        const slug = target.target === 'issue' ? target.slug : target.leaf;
+        return slug === 'healthy'
+          ? {
+              slug,
+              phase: 'D-merge',
+              runStatusFilePath: 'issues/open/healthy/run-status.yaml',
+              statusState: 'present',
+              status: {
+                kind: 'versioned-v2',
+                protocol: 'completion-records/v2',
+                next_step: 'merge.execute',
+                records: {},
+                merge_verdicts: { a: 'merge-ready', b: 'merge-ready' }
+              },
+              terminalSentence: 'merge.execute complete'
+            }
+          : currentStatus(slug);
+      }
+    });
+    const target = observation.targets.find((entry) => entry.targetPath === 'healthy');
+    assert(target?.phase === 'D-merge', 'expected the production board collector to retain D-merge targets');
+    assert(
+      parseReconcileState(nextState(null, observation).extensions).differences.some(
+        (entry) => entry.kind === 'merge-ready' && entry.target_path === 'healthy'
+      ),
+      'expected a collected D-merge target to reach the reconcile merge-ready path'
+    );
+  } finally {
+    fs.writeFileSync(statePath, "slug: healthy\nphase: I-ready\ncreated: '2026-08-01T00:00:00.000Z'\n", 'utf8');
+  }
 }
 
 export function currentStatus(slug: string): TargetStatusRead {

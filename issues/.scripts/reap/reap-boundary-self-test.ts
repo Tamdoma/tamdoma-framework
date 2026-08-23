@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from '../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -289,7 +289,7 @@ function runRecoveryReportSelfTests(): void {
   );
   const artifact: ArtifactRecord = { kind: 'worktree', path: "observed/o'brien", branch: "feature/o'brien" };
   const command = renderRecoveryCommand({ target: 'issue', slug: "o'brien" }, artifact);
-  const roundTrip = execFileSync('bash', ['-c', `set -- ${command}; printf '%s\\n%s' "$5" "$6"`], {
+  const roundTrip = runExecFileSync('bash', ['-c', `set -- ${command}; printf '%s\\n%s' "$5" "$6"`], {
     encoding: 'utf8'
   }).split('\n');
   assert(
@@ -400,7 +400,7 @@ function createTerminalRecoveryFixture(): string {
   const issueRoot = path.join(issuesRoot, 'open', 'done-issue');
   const seriesRoot = path.join(issuesRoot, 'open', 'done-series');
   const leafRoot = path.join(seriesRoot, '01-leaf', '01p-leaf');
-  execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+  runExecFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
   fs.mkdirSync(issueRoot, { recursive: true });
   fs.mkdirSync(leafRoot, { recursive: true });
   fs.copyFileSync(path.join(process.cwd(), 'issues', 'config.yaml'), path.join(issuesRoot, 'config.yaml'));
@@ -418,10 +418,10 @@ function createTerminalRecoveryFixture(): string {
     '# done-series - Series Index\n\n| Order | Mode | Leaf | File |\n| --- | --- | --- | --- |\n| 01 | p | leaf | `01-leaf/01p-leaf/` |\n'
   );
   fs.writeFileSync(path.join(leafRoot, 'pair.yaml'), pairYaml('series-tab', 'series-pane-a', 'series-pane-b'));
-  execFileSync('git', ['config', 'user.name', 'Fixture'], { cwd: root });
-  execFileSync('git', ['config', 'user.email', 'fixture@example.com'], { cwd: root });
-  execFileSync('git', ['add', '.'], { cwd: root });
-  execFileSync('git', ['commit', '-m', 'fixture'], { cwd: root, stdio: 'ignore' });
+  runExecFileSync('git', ['config', 'user.name', 'Fixture'], { cwd: root });
+  runExecFileSync('git', ['config', 'user.email', 'fixture@example.com'], { cwd: root });
+  runExecFileSync('git', ['add', '.'], { cwd: root });
+  runExecFileSync('git', ['commit', '-m', 'fixture'], { cwd: root, stdio: 'ignore' });
   return root;
 }
 

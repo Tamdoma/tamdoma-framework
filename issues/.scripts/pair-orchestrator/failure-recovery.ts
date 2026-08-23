@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import * as path from 'path';
 import type { ActivePairTarget, IssuesOrchestrator } from '../lifecycle';
 import { RUN_STATUS_BLOCK_NOTIFICATION_MAX_CODE_POINTS as BLOCK_NOTIFICATION_MAX_CODEPOINTS } from '../lifecycle';
 import { activePairTargetRef, notifyOnce, notifyUtilityPaneComposition } from './adoption-evidence';
@@ -27,9 +28,8 @@ import { emitOperationalNarration } from './narration';
 import { autoHoldReason, notifyAutoHold, requiredPairFile } from './pair-adoption';
 import { pairFileReleased } from './pair-file-codec';
 import { runPairIteration } from './pair-iteration';
-import type { AdoptedPair, BenchResumeFingerprint, PairFile } from './postcondition-policy';
-import { pairRecordLocation } from './postcondition-policy';
-import type { TemplateValidation } from './reducer-policy';
+import type { AdoptedPair, BenchRecord, BenchResumeFingerprint, PairFile } from './postcondition-policy';
+import { benchRetryBudget, pairRecordLocation } from './postcondition-policy';
 import { readControlHead } from './session-lock';
 
 interface DeclaredPairIterationRequest {
@@ -39,7 +39,6 @@ interface DeclaredPairIterationRequest {
   panes: readonly PaneListEntry[];
   layouts: ReadonlyMap<string, PaneLayoutObservation>;
   config: IssuesOrchestrator;
-  validation: TemplateValidation;
   options: ReconciliationOptions;
   connector: HerdrConnector;
   effects: HostEffects;
@@ -55,7 +54,6 @@ async function runAdoptedDeclaredPairIteration(
     return await runPairIteration(
       adopted,
       request.config,
-      request.validation,
       { ...request.options, execRoot: request.target.controlRoot },
       request.connector,
       request.effects,
@@ -126,6 +124,7 @@ export function benchErrorKey(tabId: string, error: OrchestratorRefusalError | C
   const malformedBlockId = error instanceof OrchestratorRefusalError ? error.details.block_id : undefined;
   const malformedTarget = error instanceof OrchestratorRefusalError ? error.details.target : undefined;
   const malformedDiagnostic = truncateCodePoints(error.message, BLOCK_NOTIFICATION_MAX_CODEPOINTS);
+  if (reason === 'pair-count') return `error|${reason}`;
   return reason === 'run-status-malformed' && typeof malformedField === 'string'
     ? `${typeof malformedTarget === 'string' ? malformedTarget : tabId}|error|${reason}|${malformedField}|${malformedDiagnostic}|${typeof malformedBlockId === 'string' ? malformedBlockId : 'malformed-block'}`
     : `error|${reason}|${error.message}`;
@@ -205,6 +204,138 @@ async function notifyRefusalBench(request: BenchNotificationRequest, error: Orch
   });
 }
 
+// A reference whose lifecycle target does not resolve is re-tried once the control head moves, which
+// is right for a target being seeded and wrong for a merged one: the folder is gone for good, and
+// every later head advance pays another `lifecycle.ts resolve` for the same refusal. The second
+// identical refusal reaps it, next to the stale footprint the same merge leaves behind.
+export function reapsDeadReference(reason: string, key: string, prior: BenchRecord | undefined): boolean {
+  // A series root tab is a consult container that can never become a pair lane, and its bench
+  // carries no reference paths that could materialize — so it reaps terminally on first sight
+  // rather than paying the head-advance retry a seedable no-binding earns.
+  if (reason === 'series-root-tab') return true;
+  return reason === 'no-binding' && prior?.key === key && prior.retries >= 1;
+}
+
+function missingReferencePaths(error: OrchestratorRefusalError | CommandExecutionError): readonly string[] {
+  if (!(error instanceof OrchestratorRefusalError) || error.reason !== 'no-binding') return [];
+  const failure = error.commandFailure;
+  if (failure === null) return [];
+  const match = /Expected .+ at (.+?) or as a leaf/.exec(`${failure.stdout}\n${failure.stderr}`);
+  if (match === null) return [];
+  const statePath = match[1].trim();
+  const normalized = statePath.replace(/\\/g, '/');
+  const seedPath = normalized.endsWith('/state.yaml') ? `${normalized.slice(0, -'/state.yaml'.length)}.md` : undefined;
+  return seedPath === undefined ? [statePath] : [statePath, seedPath];
+}
+
+async function reapedReferenceMaterialized(
+  record: BenchRecord,
+  controlRoot: string,
+  effects: Pick<HostEffects, 'fileExists'>
+): Promise<boolean> {
+  const candidates = record.referencePaths ?? [];
+  const results = await Promise.all(
+    candidates.map((candidate) =>
+      effects.fileExists(path.isAbsolute(candidate) ? candidate : path.join(controlRoot, candidate))
+    )
+  );
+  return results.some(Boolean);
+}
+
+function isRetryableBenchError(error: OrchestratorRefusalError | CommandExecutionError, reason: string): boolean {
+  return error instanceof CommandExecutionError || reason === 'pair-evidence-absent' || reason === 'pair-count';
+}
+
+// Reaped dead references live in `operational.benched`, which every worker reload and host restart
+// resets — so a tab whose label names no lifecycle target (a merged issue, an operator utility tab)
+// re-paid its full resolve-and-bench dance on every host instance. Persisting exactly the reaped
+// records lets a fresh host inherit the terminal verdicts; the materialization re-check in
+// `errorBenchHolds` still releases a record the moment its reference paths appear.
+interface PersistedReapedReference {
+  tabId: string;
+  key: string;
+  recordReason: string;
+  referencePaths: readonly string[];
+}
+
+function reapedReferencesStorePath(execRoot: string): string {
+  return path.join(execRoot, 'issues', 'run', 'pair-orchestrator', 'reaped-references.json');
+}
+
+function parsePersistedReapedReferences(raw: string, storePath: string): readonly PersistedReapedReference[] {
+  const parsed = JSON.parse(raw) as { version?: unknown; records?: unknown };
+  if (parsed.version !== 1 || !Array.isArray(parsed.records))
+    throw new Error(`Malformed reaped-reference store at ${storePath}: expected version 1 with a records array`);
+  return parsed.records.map((record, index): PersistedReapedReference => {
+    const entry = record as Partial<PersistedReapedReference>;
+    if (
+      typeof entry.tabId !== 'string' ||
+      typeof entry.key !== 'string' ||
+      typeof entry.recordReason !== 'string' ||
+      !Array.isArray(entry.referencePaths) ||
+      entry.referencePaths.some((candidate) => typeof candidate !== 'string')
+    )
+      throw new Error(`Malformed reaped-reference store at ${storePath}: records[${index}]`);
+    return {
+      tabId: entry.tabId,
+      key: entry.key,
+      recordReason: entry.recordReason,
+      referencePaths: entry.referencePaths
+    };
+  });
+}
+
+export async function loadPersistedReapedBenches(
+  execRoot: string,
+  effects: Pick<HostEffects, 'fileExists' | 'readText' | 'warn'>,
+  operational: OperationalState
+): Promise<void> {
+  const storePath = reapedReferencesStorePath(execRoot);
+  if (!(await effects.fileExists(storePath))) return;
+  let records: readonly PersistedReapedReference[];
+  try {
+    records = parsePersistedReapedReferences(await effects.readText(storePath), storePath);
+  } catch (error) {
+    const parseFailure = error instanceof Error ? error.message : String(error);
+    effects.warn(JSON.stringify({ event: 'reaped-reference-store-discarded', storePath, reason: parseFailure }));
+    return;
+  }
+  for (const record of records) {
+    if (operational.benched.has(record.tabId)) continue;
+    operational.benched.set(record.tabId, {
+      key: record.key,
+      recordReason: record.recordReason,
+      resume: { kind: 'pair-context', value: `error|${record.key}` },
+      kind: 'error',
+      headAtBench: 'persisted-reap',
+      reaped: true,
+      referencePaths: record.referencePaths,
+      retryable: false,
+      benchedAt: 0,
+      retries: 2
+    });
+  }
+}
+
+async function persistReapedBenches(
+  execRoot: string,
+  effects: Pick<HostEffects, 'writeTextAtomic'>,
+  operational: OperationalState
+): Promise<void> {
+  const records = [...operational.benched.entries()]
+    .filter(([, record]) => record.reaped === true)
+    .map(([tabId, record]): PersistedReapedReference => ({
+      tabId,
+      key: record.key,
+      recordReason: record.recordReason,
+      referencePaths: record.referencePaths ?? []
+    }));
+  await effects.writeTextAtomic(
+    reapedReferencesStorePath(execRoot),
+    `${JSON.stringify({ version: 1, records }, null, 2)}\n`
+  );
+}
+
 export async function benchOnError(
   ...[tabId, label, error, execRoot, connector, effects, operational]: [
     string,
@@ -228,36 +359,83 @@ export async function benchOnError(
   }
   const headAtBench = (await readControlHead(execRoot, effects)).head;
   const prior = operational.benched.get(tabId);
+  const reaped = reapsDeadReference(reason, key, prior);
   operational.benched.set(tabId, {
     key,
+    recordReason: reason,
     resume: { kind: 'pair-context', value: `error|${key}` },
     kind: 'error',
     headAtBench,
-    // pair-evidence-absent reads live registry state that can blip for seconds (e.g. a claude
-    // pane mid-clear has no registered agent_session); without the cooldown retry such a bench
-    // holds until the control-root head moves, which on a quiet main is indefinite.
-    retryable: error instanceof CommandExecutionError || reason === 'pair-evidence-absent',
+    ...(reaped ? { reaped: true as const } : {}),
+    ...(reason === 'no-binding' ? { referencePaths: missingReferencePaths(error) } : {}),
+    // pair-evidence-absent and pair-count read live registry state that can blip for seconds (e.g. a
+    // claude pane mid-clear has no registered agent_session, or registration lags); without the
+    // cooldown retry such a bench holds until the control-root head moves, which on a quiet main is
+    // indefinite.
+    retryable: isRetryableBenchError(error, reason),
+    ...(reason === 'pair-count' ? { reprobe: true as const } : {}),
     benchedAt: Date.parse(effects.now()),
     retries: prior !== undefined && prior.key === key ? prior.retries : 0
   });
+  if (reaped) await persistReapedBenches(execRoot, effects, operational);
   return 'stop';
+}
+
+function markSpentErrorBenchRetryBudget(tabId: string, record: BenchRecord, operational: OperationalState): boolean {
+  if (record.retries < benchRetryBudget(record)) return false;
+  if (record.reprobe === true && record.retryTerminal === undefined)
+    operational.benched.set(tabId, { ...record, retryTerminal: 'retry-exhausted' });
+  return true;
+}
+
+export function nextErrorBenchRetryDeadline(
+  benched: ReadonlyMap<string, BenchRecord>,
+  nowMs: number
+): number | undefined {
+  let earliest: number | undefined;
+  for (const record of benched.values()) {
+    if (
+      record.kind !== 'error' ||
+      !record.retryable ||
+      record.retries >= benchRetryBudget(record) ||
+      record.retryTerminal !== undefined
+    )
+      continue;
+    const deadline = Math.max(nowMs, record.benchedAt + BENCH_RETRY_COOLDOWN_MS);
+    if (earliest === undefined || deadline < earliest) earliest = deadline;
+  }
+  return earliest;
 }
 
 export async function errorBenchHolds(
   tabId: string,
   execRoot: string,
-  effects: Pick<HostEffects, 'execute' | 'now'>,
+  effects: Pick<HostEffects, 'execute' | 'fileExists' | 'now' | 'writeTextAtomic'>,
   operational: OperationalState
 ): Promise<boolean> {
   const record = operational.benched.get(tabId);
   if (record === undefined || record.kind !== 'error') return false;
-  if ((await readControlHead(execRoot, effects)).head !== record.headAtBench) {
+  const controlHead = await readControlHead(execRoot, effects);
+  if (record.reaped === true) {
+    if (!(await reapedReferenceMaterialized(record, controlHead.root, effects))) return true;
     operational.benched.delete(tabId);
+    await persistReapedBenches(execRoot, effects, operational);
     return false;
   }
-  if (!record.retryable || record.retries >= 1) return true;
-  if (Date.parse(effects.now()) - record.benchedAt < BENCH_RETRY_COOLDOWN_MS) return true;
-  operational.benched.set(tabId, { ...record, retries: 1 });
+  const head = controlHead.head;
+  if (head !== record.headAtBench) {
+    // A dead lifecycle reference is re-resolved once, in case the head advance is the very commit
+    // that seeded the issue. The attempt is remembered rather than forgotten with the record, so a
+    // second identical refusal can reap it instead of re-resolving forever.
+    if (record.recordReason === 'no-binding')
+      operational.benched.set(tabId, { ...record, headAtBench: head, retries: record.retries + 1 });
+    else operational.benched.delete(tabId);
+    return false;
+  }
+  if (!record.retryable || markSpentErrorBenchRetryBudget(tabId, record, operational)) return true;
+  const nowMs = Date.parse(effects.now());
+  if (nowMs - record.benchedAt < BENCH_RETRY_COOLDOWN_MS) return true;
+  operational.benched.set(tabId, { ...record, retries: record.retries + 1, benchedAt: nowMs });
   return false;
 }
 
@@ -285,6 +463,7 @@ export async function benchPairInvariant(request: PairInvariantBenchRequest): Pr
   const headAtBench = (await readControlHead(execRoot, effects)).head;
   operational.benched.set(context.tabId, {
     key: pairInvariantBenchKey(context, error),
+    recordReason: error.message,
     resume: context.resume,
     kind: 'error',
     headAtBench,

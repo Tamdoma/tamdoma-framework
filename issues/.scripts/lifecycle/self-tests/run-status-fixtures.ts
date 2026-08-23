@@ -8,7 +8,10 @@ import {
   RUN_STATUS_PREDECESSOR_PROTOCOL,
   RUN_STATUS_PROTOCOL,
   RUN_STATUS_PROTOCOL_V2,
-  RUN_STATUS_PROTOCOL_V3
+  RUN_STATUS_PROTOCOL_V3,
+  RUN_STATUS_PROTOCOL_V4,
+  RUN_STATUS_PROTOCOL_V5,
+  RUN_STATUS_PROTOCOL_V6
 } from '../lifecycle-model';
 import type { JsonYamlMap, RunStatusMergeVerdicts, RunStatusRecords, VersionedRunStatus } from '../run-status-model';
 import { RUN_STATUS_SENTENCES } from '../run-status-model';
@@ -54,8 +57,10 @@ export function assertVersionedStatus(
   ]
 ): void {
   assert(isVersionedRunStatus(status), 'expected a versioned run status');
+  // The written version is a property of the records, so the expectation is derived from them rather
+  // than restated: a case that records a newer vocabulary asserts that version without editing here.
   assert(
-    status.protocol === (blocked === undefined ? RUN_STATUS_PROTOCOL_V2 : RUN_STATUS_PROTOCOL_V3),
+    status.protocol === createVersionedRunStatus(nextStep, records, mergeVerdicts, blocked).protocol,
     'expected the versioned protocol marker'
   );
   assert(status.next_step === nextStep, `expected next step ${nextStep}`);
@@ -86,6 +91,36 @@ export function frozenPredecessorReaderVerdict(
 
 export function frozenScalarV2ReaderVerdict(raw: string, runStatusFilePath: string): 'current' | 'unsupported-future' {
   return loadYamlMap(raw, runStatusFilePath).protocol === RUN_STATUS_PROTOCOL_V2 ? 'current' : 'unsupported-future';
+}
+
+const FROZEN_V5_PROTOCOLS: readonly string[] = [
+  RUN_STATUS_PREDECESSOR_PROTOCOL,
+  RUN_STATUS_PROTOCOL_V2,
+  RUN_STATUS_PROTOCOL_V3,
+  RUN_STATUS_PROTOCOL_V4,
+  RUN_STATUS_PROTOCOL_V5
+];
+
+export function frozenV5ReaderVerdict(
+  raw: string,
+  runStatusFilePath: string
+): 'current-or-legacy' | 'unsupported-future' {
+  const protocol = loadYamlMap(raw, runStatusFilePath).protocol;
+  return typeof protocol === 'string' && !FROZEN_V5_PROTOCOLS.includes(protocol)
+    ? 'unsupported-future'
+    : 'current-or-legacy';
+}
+
+const FROZEN_V6_PROTOCOLS: readonly string[] = [...FROZEN_V5_PROTOCOLS, RUN_STATUS_PROTOCOL_V6];
+
+export function frozenV6ReaderVerdict(
+  raw: string,
+  runStatusFilePath: string
+): 'current-or-legacy' | 'unsupported-future' {
+  const protocol = loadYamlMap(raw, runStatusFilePath).protocol;
+  return typeof protocol === 'string' && !FROZEN_V6_PROTOCOLS.includes(protocol)
+    ? 'unsupported-future'
+    : 'current-or-legacy';
 }
 
 export const RUN_STATUS_FULL_RECORDS_FIXTURE: RunStatusRecords = {

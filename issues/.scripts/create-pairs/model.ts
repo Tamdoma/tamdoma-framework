@@ -1,8 +1,20 @@
+import type { ModelEffort } from '../lifecycle';
+
 export type Slot = 'a' | 'b';
+
+// The staffing a pane launches on, already resolved from `orchestrator.model_roles` and the
+// runtime's launch-flag grammar. It is absent only where the runtime has no bindings at all, which
+// is the one configuration that leaves the runtime's own default standing.
+export interface PairSlotLaunch {
+  model: string;
+  effort: ModelEffort;
+  modelFlag: string;
+  effortFlag: string;
+}
 
 export interface PairSlotConfig {
   runtime: 'claude' | 'pi';
-  model?: string;
+  launch?: PairSlotLaunch;
 }
 
 export interface PairSlots {
@@ -10,10 +22,9 @@ export interface PairSlots {
   b: PairSlotConfig;
 }
 
-export interface TargetLocator {
-  args: readonly string[];
-  slug: string;
-}
+export type TargetLocator =
+  | { kind: 'lifecycle'; args: readonly string[]; slug: string }
+  | { kind: 'seed-only'; args: readonly ['issue', string]; slug: string; seedPath: string };
 
 export interface PairRequest {
   controlRoot: string;

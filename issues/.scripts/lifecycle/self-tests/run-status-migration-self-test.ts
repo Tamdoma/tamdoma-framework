@@ -20,6 +20,7 @@ import {
   writeRunStatusFixture
 } from '../run-status-self-test-support';
 import { runCliCore } from '../cli/cli-core';
+import { runStrandedCheckReviewSelfTests } from './run-status-check-review-migration-self-test';
 
 export function runRunStatusMigrationSelfTests(fixture: FixtureRepo): void {
   runShorthandMigrationSelfTests(fixture);
@@ -27,6 +28,7 @@ export function runRunStatusMigrationSelfTests(fixture: FixtureRepo): void {
   runMigrationRefusalSelfTests(fixture);
   runStrandedApprovalRepairSelfTests(fixture);
   runStrandedUnifiedSynthesizeSelfTests(fixture);
+  runStrandedCheckReviewSelfTests(fixture);
 }
 
 const STRANDED_UNIFIED_RUN_STATUS =

@@ -13,6 +13,7 @@ import {
   type RunStatusToken,
   type RunStatusVerdict
 } from '../lifecycle.ts';
+import type { IssueMergeHold } from '../lifecycle/lifecycle-model';
 
 export type MergeTarget = StandaloneMergeTarget | SeriesMergeTarget;
 
@@ -104,8 +105,19 @@ export type MergeEligibilityRunStatus =
 
 export interface MergeEligibilityEvidence {
   phase: IssuePhase | null;
+  mergeHold: IssueMergeHold;
   runStatus: MergeEligibilityRunStatus;
   worktree: ManagedWorktree | null;
+}
+
+export interface MergeCurrentTargetState {
+  phase: IssuePhase | null;
+  mergeHold: IssueMergeHold;
+}
+
+export interface MergeCandidateDecision {
+  target: MergeTarget;
+  decision: MergeEligibilityDecision;
 }
 
 export type MergeEligibilityDecision =
@@ -119,15 +131,23 @@ export type MergeEligibilityDecision =
     }
   | {
       eligible: false;
-      reason: 'phase' | 'hold' | 'merge-verdicts' | 'next-step' | 'worktree';
+      reason: 'phase' | 'merge-hold' | 'hold' | 'merge-verdicts' | 'next-step' | 'worktree';
       evidence: MergeEligibilityEvidence;
     };
+
+export interface MergeQueueHeldExclusion {
+  identity: string;
+  reason: 'merge-hold';
+}
 
 export interface MergeQueueSummary {
   eligibleIdentities: readonly string[];
   eligibleCount: number;
   signature: string;
+  heldExclusions: readonly MergeQueueHeldExclusion[];
 }
+
+export const MERGE_QUEUE_HELD_EXCLUSION_LIMIT = 20;
 
 export function mergeQueueSignature(eligibleIdentities: readonly string[]): string {
   return createHash('sha256').update(JSON.stringify(eligibleIdentities), 'utf8').digest('hex');
@@ -135,6 +155,7 @@ export function mergeQueueSignature(eligibleIdentities: readonly string[]): stri
 
 export function decideMergeEligibility(evidence: MergeEligibilityEvidence): MergeEligibilityDecision {
   if (evidence.phase !== 'D-merge') return { eligible: false, reason: 'phase', evidence };
+  if (evidence.mergeHold === 'yes') return { eligible: false, reason: 'merge-hold', evidence };
   if (evidence.runStatus.kind !== 'current') return { eligible: false, reason: 'merge-verdicts', evidence };
   if (evidence.runStatus.nextStep === 'merge.shared-logic-hold') return { eligible: false, reason: 'hold', evidence };
   if (evidence.runStatus.nextStep !== 'merge.park' && evidence.runStatus.nextStep !== 'merge.execute') {
@@ -148,6 +169,7 @@ export function decideMergeEligibility(evidence: MergeEligibilityEvidence): Merg
     eligible: true,
     evidence: {
       phase: 'D-merge',
+      mergeHold: evidence.mergeHold,
       runStatus: evidence.runStatus,
       worktree: evidence.worktree
     }

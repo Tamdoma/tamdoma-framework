@@ -28,6 +28,7 @@ function sessionOwner(
     workspaceId: overrides.workspaceId ?? 'workspace-1',
     execRoot: 'D:/repo',
     diagnosticsRunId: null,
+    pairHostKind: 'watch',
     paneId: overrides.paneId ?? 'pane-fixture',
     ownership: { kind: 'session-owned', sessionId }
   };
@@ -41,6 +42,7 @@ async function acquireSessionOwnedLock(
     currentSessionId: sessionId,
     diagnosticsRunId: null,
     launchOwner: { kind: 'session-owned', sessionId },
+    pairHostKind: 'watch',
     paneId: effects.paneId
   });
 }

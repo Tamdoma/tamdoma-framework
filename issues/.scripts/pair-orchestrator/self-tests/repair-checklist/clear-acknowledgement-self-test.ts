@@ -200,6 +200,7 @@ async function assertUnacknowledgedClearHoldsTheNextAction(context: RepairCheckl
 function assertUnacknowledgedClearBenchIsRetryable(): void {
   const record = (retryable: boolean): BenchRecord => ({
     key: 'state-key',
+    recordReason: 'clear unacknowledged',
     resume: { kind: 'adopted-state', value: 'state-key' },
     kind: 'state',
     headAtBench: 'head',

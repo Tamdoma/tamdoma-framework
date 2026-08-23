@@ -14,6 +14,7 @@ import {
   readLayoutsForBoundPairs,
   successfulLayouts
 } from './iteration-context';
+import { recoverDeadPiPanes } from './pane-recovery';
 import type { DeclaredPairEntry } from './pair-adoption';
 import {
   bindableDeclaredPairs,
@@ -23,12 +24,10 @@ import {
   notifyAutoHold,
   readDeclaredPairFiles
 } from './pair-adoption';
-import type { TemplateValidation } from './reducer-policy';
 
 export interface DeclaredPairTargetsRequest {
   targets: readonly ActivePairTarget[];
   config: IssuesOrchestrator;
-  validation: TemplateValidation;
   options: ReconciliationOptions;
   connector: HerdrConnector;
   effects: HostEffects;
@@ -165,9 +164,17 @@ export async function runDeclaredPairTargets(request: DeclaredPairTargetsRequest
   const layoutFailures = failedLayoutTargets(healthyCompleteBound, outcomes);
   const layoutFailureResults = await benchLayoutFailures(healthyPairFiles, layoutFailures, request);
   const runnable = healthyPairFiles.filter((entry) => !layoutFailures.has(entry.target.pairFilePath));
+  const recovery = await recoverDeadPiPanes({
+    entries: runnable,
+    panes: paneLoad.panes,
+    config: request.config,
+    connector: request.connector,
+    effects: request.effects,
+    operational: request.operational
+  });
   const layouts = successfulLayouts(outcomes);
   const results = await Promise.all(
-    runnable.map((entry) =>
+    recovery.entries.map((entry) =>
       runDeclaredPairIteration({
         target: entry.target,
         pairPath: entry.pairPath,
@@ -175,7 +182,6 @@ export async function runDeclaredPairTargets(request: DeclaredPairTargetsRequest
         panes: paneLoad.panes,
         layouts,
         config: request.config,
-        validation: request.validation,
         options: request.options,
         connector: request.connector,
         effects: request.effects,
@@ -184,7 +190,13 @@ export async function runDeclaredPairTargets(request: DeclaredPairTargetsRequest
     )
   );
   return {
-    result: combinePairIterationResults([...results, ...readFailures, ...duplicateResults, ...layoutFailureResults]),
+    result: combinePairIterationResults([
+      ...results,
+      ...recovery.results,
+      ...readFailures,
+      ...duplicateResults,
+      ...layoutFailureResults
+    ]),
     boundTabIds,
     automaticDiscoveryRequired:
       declaredHasUnbound(pairFiles) || paneLoad.panes.some((pane) => !boundTabIds.has(pane.tabId)),

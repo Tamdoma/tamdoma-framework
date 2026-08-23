@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { execFileSync } from 'child_process';
+import { runExecFileSync } from '../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -41,10 +41,12 @@ import {
   reapRuntime,
   twoWorkspaceRawSnapshot
 } from './reap-self-test-fixtures';
+import { runSeedWindowRetentionSelfTest } from './reap-seed-window-self-test';
 import { runReapBoundarySelfTests } from './reap-boundary-self-test';
 import { runReapRunStoreSelfTests } from './reap-run-stores-self-test';
 import { runReapRepairSelfTests } from './reap-repair-self-test';
 import { runReapTerminalProofSelfTests } from './reap-terminal-proof-self-test';
+import { runTargetScopedReapSelfTests } from './reap-target-self-test';
 
 function runClassifierSelfTests(): void {
   assert(
@@ -133,6 +135,26 @@ function runDefaultReportSelfTests(): void {
       JSON.stringify({ execute: true, shellScript: 'shell.ps1' }),
     'expected strict reap CLI options'
   );
+  assert(
+    JSON.stringify(parseReapCliOptions(['--target', 'issue', 'sample', '--execute'])) ===
+      JSON.stringify({ execute: true, target: { target: 'issue', slug: 'sample' } }) &&
+      JSON.stringify(parseReapCliOptions(['--execute', '--target', 'series', 'suite', 'leaf'])) ===
+        JSON.stringify({ execute: true, target: { target: 'series', series: 'suite', leaf: 'leaf' } }),
+    'expected qualified target reap CLI options'
+  );
+  for (const invalid of [
+    ['--target', 'issue'],
+    ['--target', 'series', 'suite'],
+    ['--target', 'issue', 'sample', '--target', 'issue', 'other', '--execute'],
+    ['--target', 'issue', 'sample', '--execute', '--shell-script', 'shell.ps1']
+  ]) {
+    try {
+      parseReapCliOptions(invalid);
+      throw new Error('expected invalid target reap options failure');
+    } catch (error) {
+      assert(error instanceof Error && error.message.startsWith('Usage: reap.ts'), 'expected target reap usage error');
+    }
+  }
   try {
     parseReapCliOptions(['garbage']);
     throw new Error('expected unknown reap argument failure');
@@ -170,7 +192,10 @@ function runFailedFreshReadSelfTest(tab: ReapCandidate, absentPane: ReapCandidat
     });
     throw new Error('expected failed fresh read');
   } catch (error) {
-    assert(error instanceof Error && error.message === 'fresh read failed', 'expected fresh read failure propagation');
+    assert(
+      error instanceof Error && error.message.includes('fresh read failed'),
+      'expected fresh read failure in cleanup aggregate'
+    );
   }
   assert(events.join() === 'close,read-herdr', 'expected failed fresh read to retire nothing');
 }
@@ -198,7 +223,10 @@ function runFailedCloseSelfTest(candidates: ReapCandidate[]): void {
     });
     throw new Error('expected failed close');
   } catch (error) {
-    assert(error instanceof Error && error.message === 'close failed', 'expected close failure propagation');
+    assert(
+      error instanceof Error && error.message.includes('close failed'),
+      'expected close failure in cleanup aggregate'
+    );
   }
   assert(events.join() === 'close', 'expected failed close to leave the worktree and every record untouched');
 }
@@ -219,16 +247,23 @@ function runExecutionSelfTests(): void {
     retire: (item) => events.push(`retire:${artifactIdentity(item.artifact)}`),
     clearRunStore: () => events.push('clear-run-store')
   };
-  executeCandidates({
-    candidates: fixture.candidates,
-    worktrees: new Set(),
-    execute: true,
-    effects
-  });
+  try {
+    executeCandidates({
+      candidates: fixture.candidates,
+      worktrees: new Set(),
+      execute: true,
+      effects
+    });
+    throw new Error('expected surviving Herdr location to block cleanup');
+  } catch (error) {
+    assert(
+      error instanceof Error && error.message.includes('recorded Herdr artifact remains live'),
+      'expected surviving Herdr location in cleanup aggregate'
+    );
+  }
   assert(
-    events.join('\n') ===
-      ['close:tab:tab', 'read-herdr', 'retire:tab:tab', 'retire:pane:pane-absent', 'retire:pane:old-pane'].join('\n'),
-    `expected a surviving Herdr location to retain the worktree, got ${JSON.stringify(events)}`
+    events.join('\n') === ['close:tab:tab', 'read-herdr'].join('\n'),
+    `expected a surviving Herdr location to retain every authority record, got ${JSON.stringify(events)}`
   );
   const reportEvents: string[] = [];
   executeCandidates({
@@ -374,7 +409,7 @@ function runEmptyObservationFailureSelfTests(): void {
   try {
     fs.mkdirSync(path.join(root, 'issues'), { recursive: true });
     fs.copyFileSync(path.join(process.cwd(), 'issues', 'config.yaml'), path.join(root, 'issues', 'config.yaml'));
-    execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+    runExecFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
     const gitError = initialGitFailure('git', ['worktree', 'list', '--porcelain']);
     const herdrError = new HerdrReadError({
       operation: 'herdr',
@@ -426,7 +461,7 @@ function runInitialGitFailureSelfTests(): void {
   try {
     fs.mkdirSync(path.join(root, 'issues'), { recursive: true });
     fs.copyFileSync(path.join(process.cwd(), 'issues', 'config.yaml'), path.join(root, 'issues', 'config.yaml'));
-    execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
+    runExecFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
     recordArtifact({
       execRoot: root,
       target: { target: 'issue', slug: 'sample' },
@@ -461,6 +496,7 @@ function runInitialGitFailureSelfTests(): void {
 
 export function runReapSelfTest(): void {
   runClassifierSelfTests();
+  runSeedWindowRetentionSelfTest();
   runDefaultReportSelfTests();
   runExecutionSelfTests();
   runWorkspaceConfinementSelfTests();
@@ -472,4 +508,5 @@ export function runReapSelfTest(): void {
   runReapRunStoreSelfTests();
   runReapBoundarySelfTests();
   runReapTerminalProofSelfTests();
+  runTargetScopedReapSelfTests();
 }

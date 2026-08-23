@@ -8,7 +8,7 @@
 // Usage: echo '/exit' | bun issues/.scripts/pane-send.ts <pane-id> [--enter] [--timeout-ms N]
 
 import { CommandExecutionError, command, createNodeEffects, type HostEffects } from './nudge/pane-host';
-import { stripFaintGhostText } from './pair-orchestrator';
+import { stripFaintGhostText } from './pair-orchestrator/connector-contract';
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 const POLL_MS = 1_000;
@@ -65,8 +65,42 @@ export function pasteGuardLeak(visible: string, text: string): boolean {
   return ['[200~', '[201~'].some((artifact) => visible.includes(artifact) && !text.includes(artifact));
 }
 
-export function stagedCleanly(visible: string, text: string): boolean {
-  return composerShowsText(visible, text) && !pasteGuardLeak(visible, text);
+// A composer viewport renders a slice of a long payload, so demanding the whole payload be
+// visible false-negatives on exactly the relays worth protecting. A bounded window is the most
+// evidence a viewport can offer: the tail proves the payload was typed through to its end.
+export const VERIFY_WINDOW_CHARS = 96;
+
+function boundedWindow(text: string, edge: 'head' | 'tail'): string | undefined {
+  const needle = normalizeForComposerMatch(text);
+  if (needle.length <= VERIFY_WINDOW_CHARS) return undefined;
+  return edge === 'tail' ? needle.slice(-VERIFY_WINDOW_CHARS) : needle.slice(0, VERIFY_WINDOW_CHARS);
+}
+
+export function composerShowsWindow(visible: string, text: string, edge: 'head' | 'tail'): boolean {
+  const window = boundedWindow(text, edge);
+  return window !== undefined && normalizeForComposerMatch(visible).includes(window);
+}
+
+// An MSYS path rewrite embeds the needle inside a path token, so the raw normalized needle is
+// present while the token-boundary match refuses it. That difference is positive proof of
+// corruption, unlike a merely absent needle.
+export function msysPathRewrite(visible: string, text: string): boolean {
+  const needle = normalizeForComposerMatch(text);
+  if (!needle.startsWith('/')) return false;
+  return normalizeForComposerMatch(visible).includes(needle) && !composerShowsText(visible, text);
+}
+
+// `corrupted` and `absent` are disproofs — the staged line is known bad or known missing, so
+// clearing it destroys nothing. `partial` is the truncated-viewport case: some of the payload is
+// on screen and the rest is out of view, which neither confirms nor disproves the staging, so the
+// line is left alone.
+export type StagingObservation = 'clean' | 'corrupted' | 'partial' | 'absent';
+
+export function classifyStaging(visible: string, text: string): StagingObservation {
+  if (normalizeForComposerMatch(text).length === 0) return 'absent';
+  if (pasteGuardLeak(visible, text) || msysPathRewrite(visible, text)) return 'corrupted';
+  if (composerShowsText(visible, text) || composerShowsWindow(visible, text, 'tail')) return 'clean';
+  return composerShowsWindow(visible, text, 'head') ? 'partial' : 'absent';
 }
 
 export type SubmissionEvidence = 'pane-working' | 'render-changed' | 'unconfirmed';
@@ -80,36 +114,94 @@ export function classifySubmission(preEnterVisible: string, visible: string, wor
 // shows a ghost exactly like staged text, so a silently failed send-text of a previously
 // submitted command would false-verify against its own ghost. The ANSI read lets the
 // faint spans be dropped before any composer match.
-async function readVisible(effects: HostEffects, execRoot: string, paneId: string): Promise<string> {
+async function readVisible(effects: Pick<HostEffects, 'execute'>, execRoot: string, paneId: string): Promise<string> {
   const result = await effects.execute(command(['pane', 'read', paneId, '--format', 'ansi'], execRoot));
   return stripFaintGhostText(result.stdout);
 }
 
 export const STAGE_ATTEMPTS = 3;
 
-// Stages text and accepts it only when it appears uncorrupted (no paste-guard leak, no
-// MSYS path rewrite); a corrupted or absent staging is cleared with ctrl+u and retyped.
-// Resolves the successful attempt number, or null when every attempt failed.
+export const PANE_DELIVERY_FAILURE_PROTOCOL = 'pane-delivery-failure/v1';
+
+export type PaneDeliveryFailureReason =
+  'staging-corrupted' | 'staging-absent' | 'staging-unverifiable' | 'submission-unconfirmed';
+
+// A lost relay is only recoverable if the failure carries what was being delivered, so the
+// terminal report is a named record holding the payload rather than prose an operator has to
+// reconstruct the send from.
+export interface PaneDeliveryFailure {
+  protocol: typeof PANE_DELIVERY_FAILURE_PROTOCOL;
+  reason: PaneDeliveryFailureReason;
+  paneId: string;
+  attempts: number;
+  payload: string;
+  observed: string;
+}
+
+export const STAGING_FAILURE_REASON: Readonly<Record<'corrupted' | 'partial' | 'absent', PaneDeliveryFailureReason>> = {
+  corrupted: 'staging-corrupted',
+  partial: 'staging-unverifiable',
+  absent: 'staging-absent'
+};
+
+export function paneDeliveryFailure(
+  reason: PaneDeliveryFailureReason,
+  detail: { paneId: string; attempts: number; payload: string; observed: string }
+): PaneDeliveryFailure {
+  return { protocol: PANE_DELIVERY_FAILURE_PROTOCOL, reason, ...detail };
+}
+
+export function formatPaneDeliveryFailure(failure: PaneDeliveryFailure, label: string): string {
+  return `${label}: delivery failed ${JSON.stringify(failure)}`;
+}
+
+export type StagingResult =
+  | { outcome: 'staged'; attempt: number }
+  | { outcome: 'corrupted' | 'partial' | 'absent'; attempts: number; observed: string };
+
+async function observeStaging(
+  request: { paneId: string; text: string; timeoutMs: number },
+  effects: Pick<HostEffects, 'execute' | 'writeStderr'>,
+  execRoot: string
+): Promise<{ observation: StagingObservation; visible: string }> {
+  let remainingMs = request.timeoutMs;
+  for (;;) {
+    const visible = await readVisible(effects, execRoot, request.paneId);
+    const observation = classifyStaging(visible, request.text);
+    // `partial` and `absent` can still settle into `clean` as the composer finishes rendering;
+    // `corrupted` never improves, so waiting on it only burns the window.
+    if (observation === 'clean' || observation === 'corrupted' || remainingMs <= 0) return { observation, visible };
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    remainingMs -= POLL_MS;
+  }
+}
+
+// Stages text and accepts it when the composer shows it uncorrupted, whole or through a bounded
+// tail window. A disproven staging (corrupted or absent) is cleared with ctrl+u and retyped; a
+// staging that truncation leaves unverifiable is reported, never cleared.
 export async function stageTextVerified(
   request: { paneId: string; text: string; label: string; timeoutMs: number },
-  effects: HostEffects,
+  effects: Pick<HostEffects, 'execute' | 'writeStderr'>,
   execRoot: string
-): Promise<number | null> {
+): Promise<StagingResult> {
+  let disproven: { observation: 'corrupted' | 'absent'; visible: string } = { observation: 'absent', visible: '' };
   for (let attempt = 1; attempt <= STAGE_ATTEMPTS; attempt += 1) {
     await effects.execute(command(['pane', 'send-text', request.paneId, request.text], execRoot));
-    let remainingMs = request.timeoutMs;
-    for (;;) {
-      if (stagedCleanly(await readVisible(effects, execRoot, request.paneId), request.text)) return attempt;
-      if (remainingMs <= 0) break;
-      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-      remainingMs -= POLL_MS;
+    const observed = await observeStaging(request, effects, execRoot);
+    if (observed.observation === 'clean') return { outcome: 'staged', attempt };
+    if (observed.observation === 'partial') {
+      effects.writeStderr(
+        `${request.label}: pane ${request.paneId} composer shows only part of the payload; keeping the staged line unverified`
+      );
+      return { outcome: 'partial', attempts: attempt, observed: observed.visible };
     }
+    disproven = { observation: observed.observation, visible: observed.visible };
     effects.writeStderr(
-      `${request.label}: staged text missing or corrupted in pane ${request.paneId} (attempt ${attempt}/${STAGE_ATTEMPTS}); clearing line and retyping`
+      `${request.label}: staged text ${observed.observation} in pane ${request.paneId} (attempt ${attempt}/${STAGE_ATTEMPTS}); clearing line and retyping`
     );
     await effects.execute(command(['pane', 'send-keys', request.paneId, 'ctrl+u'], execRoot));
   }
-  return null;
+  return { outcome: disproven.observation, attempts: STAGE_ATTEMPTS, observed: disproven.visible };
 }
 
 async function paneWorking(effects: HostEffects, execRoot: string, paneId: string): Promise<boolean> {
@@ -129,9 +221,17 @@ async function runVerifiedSend(mode: PaneSendCliRun, text: string, effects: Host
     effects,
     execRoot
   );
-  if (staged === null) {
+  if (staged.outcome !== 'staged') {
     console.error(
-      `pane-send: staged text did not appear uncorrupted in pane ${mode.paneId} after ${STAGE_ATTEMPTS} attempts`
+      formatPaneDeliveryFailure(
+        paneDeliveryFailure(STAGING_FAILURE_REASON[staged.outcome], {
+          paneId: mode.paneId,
+          attempts: staged.attempts,
+          payload: text,
+          observed: staged.observed
+        }),
+        'pane-send'
+      )
     );
     return 1;
   }
@@ -143,7 +243,17 @@ async function runVerifiedSend(mode: PaneSendCliRun, text: string, effects: Host
   await effects.execute(command(['pane', 'send-keys', mode.paneId, 'enter'], execRoot));
   const evidence = await pollForSubmissionEvidence(mode, preEnterVisible, effects, execRoot);
   if (evidence === 'unconfirmed') {
-    console.error(`pane-send: Enter sent to ${mode.paneId} but no submission evidence within ${mode.timeoutMs}ms`);
+    console.error(
+      formatPaneDeliveryFailure(
+        paneDeliveryFailure('submission-unconfirmed', {
+          paneId: mode.paneId,
+          attempts: staged.attempt,
+          payload: text,
+          observed: preEnterVisible
+        }),
+        'pane-send'
+      )
+    );
     return 2;
   }
   console.log(`pane-send: submitted to ${mode.paneId} (${evidence})`);
@@ -169,7 +279,51 @@ async function pollForSubmissionEvidence(
   }
 }
 
-function runSelfTest(): number {
+// In-process staging characterization: a pane whose read always renders `visible`, counting the
+// ctrl+u clears the staging loop issues so a destructive retry cannot pass unnoticed.
+function recordingEffects(visible: string): { effects: HostEffects; calls: (readonly string[])[] } {
+  const calls: (readonly string[])[] = [];
+  const effects: HostEffects = {
+    execute: (request) => {
+      calls.push(request.args);
+      const reading = request.args[0] === 'pane' && request.args[1] === 'read';
+      return Promise.resolve({ exitStatus: 0, stdout: reading ? visible : '', stderr: '' });
+    },
+    pathExists: () => Promise.resolve(false),
+    listDirectory: () => Promise.resolve([]),
+    homeDirectory: '/home/self-test',
+    now: () => '2026-08-19T00:00:00Z',
+    writeStdout: () => undefined,
+    writeStderr: () => undefined
+  };
+  return { effects, calls };
+}
+
+async function stageAgainst(visible: string, text: string): Promise<{ result: StagingResult; clears: number }> {
+  const { effects, calls } = recordingEffects(visible);
+  const result = await stageTextVerified({ paneId: 'wC:p27', text, label: 'pane-send', timeoutMs: 0 }, effects, '.');
+  return { result, clears: calls.filter((args) => args.includes('ctrl+u')).length };
+}
+
+async function checkStagingEffects(check: (condition: boolean, message: string) => void, long: string): Promise<void> {
+  const tail = await stageAgainst(`❯ ${long.slice(-140)}`, long);
+  check(tail.result.outcome === 'staged', 'long payload stages against a tail-truncated viewport');
+  check(tail.clears === 0, 'verified staging is never cleared');
+  const head = await stageAgainst(`❯ ${long.slice(0, 140)}`, long);
+  check(
+    head.result.outcome === 'partial' && head.result.attempts === 1,
+    'unverifiable staging reports after one attempt'
+  );
+  check(head.clears === 0, 'staging it cannot disprove is never cleared');
+  const absent = await stageAgainst('❯ ready for input', long);
+  check(
+    absent.result.outcome === 'absent' && absent.result.attempts === STAGE_ATTEMPTS,
+    'absent staging exhausts its attempts'
+  );
+  check(absent.clears === STAGE_ATTEMPTS, 'disproven staging is cleared and retyped every attempt');
+}
+
+async function runSelfTest(): Promise<number> {
   const failures: string[] = [];
   const check = (condition: boolean, message: string): void => {
     if (!condition) failures.push(message);
@@ -193,8 +347,35 @@ function runSelfTest(): number {
   check(composerShowsText('❯ /exit', '/exit'), 'accepts cleanly staged slash command');
   check(pasteGuardLeak('❯ [200~echo ready-probe~', 'echo ready-probe'), 'detects leaked paste guard');
   check(!pasteGuardLeak('❯ echo ready-probe', 'echo ready-probe'), 'clean staging carries no paste guard');
-  check(!stagedCleanly('❯ [200~echo ready-probe~', 'echo ready-probe'), 'garbled staging is not clean');
-  check(stagedCleanly('❯ /consult-issue slug slot a', '/consult-issue slug slot a'), 'clean staging passes');
+  check(classifyStaging('❯ [200~echo ready-probe~', 'echo ready-probe') === 'corrupted', 'garbled staging is corrupt');
+  check(
+    classifyStaging('❯ /consult-issue slug slot a', '/consult-issue slug slot a') === 'clean',
+    'clean staging passes'
+  );
+  check(classifyStaging('❯ C:/Program Files/Git/exit', '/exit') === 'corrupted', 'MSYS rewrite is disproof');
+  check(classifyStaging('❯ ready for input', 'send this line') === 'absent', 'no trace of the payload is absent');
+  const longPayload = `${'lead-context '.repeat(20)}TAIL-MARKER-END`;
+  check(
+    classifyStaging(`❯ ${longPayload.slice(-140)}`, longPayload) === 'clean',
+    'truncated viewport showing the payload tail verifies'
+  );
+  check(
+    classifyStaging(`❯ ${longPayload.slice(0, 140)}`, longPayload) === 'partial',
+    'viewport showing only the payload head stays unverifiable'
+  );
+  check(
+    formatPaneDeliveryFailure(
+      paneDeliveryFailure('staging-unverifiable', {
+        paneId: 'wC:p27',
+        attempts: 1,
+        payload: longPayload,
+        observed: 'slice'
+      }),
+      'pane-send'
+    ).includes('TAIL-MARKER-END'),
+    'delivery failure carries the payload'
+  );
+  await checkStagingEffects(check, longPayload);
   check(
     !composerShowsText(stripFaintGhostText('❯ [2m/exit[0m'), '/exit'),
     'faint ghost suggestion never verifies as staged text'

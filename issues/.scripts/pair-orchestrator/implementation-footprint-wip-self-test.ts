@@ -1,5 +1,5 @@
 import type { ImplementationFootprint } from './implementation-footprint';
-import { implementationFootprint } from './implementation-footprint';
+import { REGISTRY_DOC_PATHS, implementationFootprint } from './implementation-footprint';
 import { assert } from './test-harness';
 import { decideWipQueue, footprintOwnsClusters, renderWipQueueNarration } from './wip-policy';
 import { renderWipBoard } from './wip-board';
@@ -11,6 +11,7 @@ export function footprintFixture(request: {
   paths: readonly string[];
   separations?: readonly string[];
   origin?: ImplementationFootprint['origin'];
+  parked?: boolean;
 }): ImplementationFootprint {
   return implementationFootprint({
     targetKey: request.targetKey,
@@ -18,6 +19,7 @@ export function footprintFixture(request: {
     planFingerprint: 'abcd1234',
     phase: request.phase,
     nextStep: request.nextStep,
+    parked: request.parked ?? false,
     paths: request.paths,
     separations: request.separations ?? [],
     recordedAt: '2026-08-10T00:00:00.000Z'
@@ -32,14 +34,16 @@ const OWNER = footprintFixture({
 });
 
 function runWipPolicySelfTests(): void {
+  const progressingOwner = { ...OWNER, nextStep: 'fidelity.audit' as const };
   const overlapping = footprintFixture({
     targetKey: 'issue:beta',
     phase: 'I-ready',
     nextStep: 'implementation.execute',
     paths: ['issues/.scripts/pair-orchestrator/dispatch.ts']
   });
-  const queued = decideWipQueue({ semanticKey: 'implementation_execute', self: overlapping, others: [OWNER] });
-  assert(queued.kind === 'queue' && queued.owner === 'issue:alpha', 'expected an overlapping execute to queue');
+  const decide = (semanticKey: Parameters<typeof decideWipQueue>[0]['semanticKey']) =>
+    decideWipQueue({ semanticKey, self: overlapping, others: [progressingOwner] });
+  const queued = decide('implementation_execute');
   assert(
     queued.kind === 'queue' &&
       renderWipQueueNarration('implementation_execute', queued) ===
@@ -47,14 +51,13 @@ function runWipPolicySelfTests(): void {
     'expected the narration the plan states'
   );
   assert(
-    decideWipQueue({ semanticKey: 'repair_execute', self: overlapping, others: [OWNER] }).kind === 'queue' &&
-      decideWipQueue({ semanticKey: 'check_review', self: overlapping, others: [OWNER] }).kind === 'queue',
+    decide('repair_execute').kind === 'queue' && decide('check_review').kind === 'queue',
     'expected repair and final review to queue on the same overlap'
   );
   (['planning_position', 'implementation_position', 'implementation_synthesize', 'fidelity_audit'] as const).forEach(
     (semanticKey) =>
       assert(
-        decideWipQueue({ semanticKey, self: overlapping, others: [OWNER] }).kind === 'proceed',
+        decide(semanticKey).kind === 'proceed',
         `expected ${semanticKey} to stay parallel through an overlapping footprint`
       )
   );
@@ -65,12 +68,9 @@ function runWipPolicySelfTests(): void {
     paths: ['issues/.scripts/merge-drain/merge-policy.ts']
   });
   assert(
-    decideWipQueue({ semanticKey: 'implementation_execute', self: disjoint, others: [OWNER] }).kind === 'proceed',
-    'expected a disjoint cluster to proceed'
-  );
-  assert(
-    decideWipQueue({ semanticKey: 'implementation_execute', self: OWNER, others: [OWNER] }).kind === 'proceed',
-    'expected a footprint never to queue behind itself'
+    decideWipQueue({ semanticKey: 'implementation_execute', self: disjoint, others: [OWNER] }).kind === 'proceed' &&
+      decideWipQueue({ semanticKey: 'implementation_execute', self: OWNER, others: [OWNER] }).kind === 'proceed',
+    'expected disjoint and self-owned footprints to proceed'
   );
   const observedOwner = footprintFixture({
     targetKey: 'issue:alpha',
@@ -96,8 +96,8 @@ function runWipPolicySelfTests(): void {
       semanticKey: 'repair_execute',
       self: { ...observedDisjoint, origin: 'plan' },
       others: [observedOwner]
-    }).kind === 'queue',
-    'expected a predicted footprint to keep queueing on the shared cluster'
+    }).kind === 'proceed',
+    'expected a predicted footprint sharing only a cluster to proceed like an observed one'
   );
   assert(
     decideWipQueue({
@@ -126,50 +126,82 @@ function runWipDeadlockSelfTests(): void {
     decideWipQueue({ semanticKey: 'repair_execute', self: OWNER, others: [reviewing] }).kind === 'proceed',
     'expected the lowest target key in a mutual block to proceed'
   );
+  const mutualLoser = decideWipQueue({ semanticKey: 'check_review', self: reviewing, others: [OWNER] });
   assert(
-    decideWipQueue({ semanticKey: 'check_review', self: reviewing, others: [OWNER] }).kind === 'queue',
-    'expected the higher target key in a mutual block to keep waiting behind the winner'
+    cycleMembers(mutualLoser).join(',') === 'issue:beta,issue:alpha',
+    'expected the higher target key in a mutual block to carry both cycle members'
   );
   const progressing = { ...OWNER, nextStep: 'fidelity.audit' as const };
+  const ordinary = decideWipQueue({ semanticKey: 'check_review', self: reviewing, others: [progressing] });
   assert(
-    decideWipQueue({ semanticKey: 'check_review', self: reviewing, others: [progressing] }).kind === 'queue',
-    'expected an owner with an unguarded next step to hold a real queue'
+    ordinary.kind === 'queue' && ordinary.wait.kind === 'ordinary',
+    'expected an owner with an unguarded next step to hold an ordinary queue'
   );
-  const ring = (targetKey: string, ownPath: string, waitPath: string): ImplementationFootprint =>
-    footprintFixture({ targetKey, phase: 'C-fix', nextStep: 'repair.execute', paths: [ownPath, waitPath] });
-  const one = ring('issue:one', 'issues/.scripts/lifecycle/a.ts', 'issues/.scripts/merge-drain/b.ts');
-  const two = ring('issue:two', 'issues/.scripts/merge-drain/b.ts', 'issues/.scripts/nudge/c.ts');
-  const three = ring('issue:three', 'issues/.scripts/nudge/c.ts', 'issues/.scripts/lifecycle/a.ts');
+  // Three targets holding one file between them: every one of them waits behind the lowest key, which
+  // is the only member whose own wait comes back to itself, so it proceeds and the other two queue.
+  // The one it names back sits in a cycle with it; the third waits ordinarily, because the chain out
+  // of it reaches the same pair without returning.
+  const shared = 'issues/.scripts/lifecycle/run-status-store.ts';
+  const ring = (name: string): ImplementationFootprint =>
+    footprintFixture({ targetKey: `issue:${name}`, phase: 'C-fix', nextStep: 'repair.execute', paths: [shared] });
+  const one = ring('one');
+  const two = ring('two');
+  const three = ring('three');
+  const ringWinner = decideWipQueue({ semanticKey: 'repair_execute', self: one, others: [two, three] });
+  const ringTwo = decideWipQueue({ semanticKey: 'repair_execute', self: two, others: [one, three] });
+  const ringThree = decideWipQueue({ semanticKey: 'repair_execute', self: three, others: [one, two] });
   assert(
-    decideWipQueue({ semanticKey: 'repair_execute', self: one, others: [two, three] }).kind === 'proceed' &&
-      decideWipQueue({ semanticKey: 'repair_execute', self: two, others: [one, three] }).kind === 'queue' &&
-      decideWipQueue({ semanticKey: 'repair_execute', self: three, others: [one, two] }).kind === 'queue',
-    'expected a three-issue ring to release exactly its lowest target key'
+    ringWinner.kind === 'proceed' &&
+      ringTwo.kind === 'queue' &&
+      ringTwo.wait.kind === 'ordinary' &&
+      ringTwo.owner === 'issue:one' &&
+      cycleMembers(ringThree).join(',') === 'issue:three,issue:one',
+    'expected three holders of one file to release exactly the lowest target key and queue both losers behind it'
+  );
+  const reported = (suffix: string): ImplementationFootprint =>
+    footprintFixture({
+      targetKey: `issue:reported-${suffix}`,
+      origin: 'worktree-diff',
+      phase: 'I-ready',
+      nextStep: 'implementation.execute',
+      paths: ['issues/.scripts/pair-orchestrator/shared.ts']
+    });
+  const reportedOne = reported('a');
+  const reportedTwo = reported('b');
+  assert(
+    decideWipQueue({ semanticKey: 'implementation_execute', self: reportedOne, others: [reportedTwo] }).kind ===
+      'proceed' &&
+      cycleMembers(
+        decideWipQueue({ semanticKey: 'implementation_execute', self: reportedTwo, others: [reportedOne] })
+      ).join(',') === 'issue:reported-b,issue:reported-a',
+    'expected reported implementation footprints sharing one path to classify exactly one cycle loser'
   );
 }
 
-function runSeparationAndReleaseSelfTests(): void {
+function cycleMembers(decision: ReturnType<typeof decideWipQueue>): readonly string[] {
+  return decision.kind === 'queue' && decision.wait.kind === 'cycle' ? decision.wait.members : [];
+}
+
+function runContentionAndReleaseSelfTests(): void {
   const sameCluster = footprintFixture({
     targetKey: 'issue:delta',
     phase: 'I-ready',
     nextStep: 'implementation.execute',
-    paths: ['issues/.scripts/pair-orchestrator/narration.ts'],
-    separations: OWNER.paths
+    paths: ['issues/.scripts/pair-orchestrator/narration.ts']
   });
   assert(
-    decideWipQueue({ semanticKey: 'implementation_execute', self: sameCluster, others: [OWNER] }).kind === 'proceed',
-    'expected a plan that names every held surface as out of scope to prove separation'
+    footprintOwnsClusters(sameCluster) &&
+      footprintOwnsClusters(OWNER) &&
+      decideWipQueue({ semanticKey: 'implementation_execute', self: sameCluster, others: [OWNER] }).kind === 'proceed',
+    'expected two active owners sharing only a cluster to form no edge, whatever either plan declared'
   );
-  const partial = footprintFixture({
-    targetKey: 'issue:epsilon',
-    phase: 'I-ready',
-    nextStep: 'implementation.execute',
-    paths: ['issues/.scripts/pair-orchestrator/narration.ts'],
-    separations: [OWNER.paths[0]]
-  });
   assert(
-    decideWipQueue({ semanticKey: 'implementation_execute', self: partial, others: [OWNER] }).kind === 'queue',
-    'expected a partial separation claim to queue'
+    decideWipQueue({
+      semanticKey: 'implementation_execute',
+      self: { ...sameCluster, separations: [OWNER.paths[0]] },
+      others: [OWNER]
+    }).kind === 'proceed',
+    'expected a partial separation claim to be irrelevant once no file is shared'
   );
   const contested = footprintFixture({
     targetKey: 'issue:zeta',
@@ -193,6 +225,9 @@ function runSeparationAndReleaseSelfTests(): void {
       { ...OWNER, phase: 'D-merge' as const },
       { ...OWNER, phase: 'P-draft' as const },
       { ...OWNER, nextStep: 'park.hold' as const },
+      // A block-driven park keeps the `block.resolve` token a recovery dispatch also spends, so only
+      // the reducer's own verdict distinguishes them. It holds nothing either way.
+      { ...OWNER, nextStep: 'block.resolve' as const, parked: true },
       { ...OWNER, released: 'operator-override' as const }
     ] as const
   ).forEach((owner) => {
@@ -280,10 +315,76 @@ function runWipBoardSelfTests(): void {
   assert(renderWipBoard([]).length === 0, 'expected an empty store to render no rows');
 }
 
+// The append-only registries stay in both footprints — the observation is honest — and still form no
+// edge. A registry named beside a real code surface queues on the code surface alone.
+function runRegistryDocSelfTests(): void {
+  const registryOnly = (suffix: string): ImplementationFootprint =>
+    footprintFixture({
+      targetKey: `issue:registry-${suffix}`,
+      phase: 'I-ready',
+      nextStep: 'implementation.execute',
+      paths: REGISTRY_DOC_PATHS
+    });
+  const first = registryOnly('a');
+  const second = registryOnly('b');
+  assert(
+    first.paths.length === REGISTRY_DOC_PATHS.length &&
+      decideWipQueue({ semanticKey: 'implementation_execute', self: second, others: [first] }).kind === 'proceed' &&
+      decideWipQueue({ semanticKey: 'check_review', self: second, others: [first] }).kind === 'proceed',
+    'expected two targets whose only shared surfaces are append-only registries to proceed'
+  );
+  const code = 'issues/.scripts/nudge/event-source-observation.ts';
+  const withCode = decideWipQueue({
+    semanticKey: 'implementation_execute',
+    self: { ...second, paths: [...REGISTRY_DOC_PATHS, code].sort() },
+    others: [{ ...first, paths: [...REGISTRY_DOC_PATHS, code].sort() }]
+  });
+  assert(
+    withCode.kind === 'queue' && withCode.paths.join(',') === code && withCode.clusters.join(',') === 'nudge',
+    'expected a registry named beside a contested code surface to queue on the code surface alone'
+  );
+}
+
+// The 2026-08-16 live board, whose five queue edges were four false ones: two registry-only overlaps,
+// one shared-README overlap, one cluster-only overlap with no shared file, and one genuine code
+// conflict. Only the genuine one survives.
+function runBaselineBoardSelfTest(): void {
+  const live = (name: string, paths: readonly string[]): ImplementationFootprint =>
+    footprintFixture({ targetKey: `issue:${name}`, phase: 'I-ready', nextStep: 'implementation.execute', paths });
+  const rows = renderWipBoard([
+    live('active-owner', [
+      'issues/.scripts/nudge/event-source-observation.ts',
+      'issues/.scripts/pair-orchestrator/dispatch.ts',
+      'docs/reference-index.md',
+      'skills/issue-master/scripts/README.md'
+    ]),
+    live('refusal-bench-livelock', ['issues/.scripts/pair-orchestrator/refusal-classes.ts']),
+    live('supervision-self-healing', ['docs/reference-index.md']),
+    live('merger-workspace-ownership', ['docs/reference-index.md']),
+    live('machinery-repo-scoping', ['skills/issue-master/scripts/README.md']),
+    live('watchdog-event-socket', ['issues/.scripts/nudge/event-source-observation.ts'])
+  ]);
+  const queued = rows.filter((row) => row.queued.length > 0);
+  assert(
+    rows.every((row) => row.owns) && queued.length === 1 && queued[0].targetKey === 'issue:watchdog-event-socket',
+    'expected the live board to leave exactly one queued target'
+  );
+  assert(
+    queued[0].queued.every(
+      (row) =>
+        row.owner === 'issue:active-owner' &&
+        row.paths.join(',') === 'issues/.scripts/nudge/event-source-observation.ts'
+    ),
+    'expected the surviving edge to be the genuine shared code surface'
+  );
+}
+
 export function runImplementationFootprintWipSelfTests(): void {
   runWipPolicySelfTests();
   runWipDeadlockSelfTests();
   runWipBoardSelfTests();
-  runSeparationAndReleaseSelfTests();
+  runContentionAndReleaseSelfTests();
   runNoRepositoryLockSelfTest();
+  runRegistryDocSelfTests();
+  runBaselineBoardSelfTest();
 }

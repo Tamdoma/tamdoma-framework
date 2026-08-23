@@ -1,5 +1,6 @@
 import * as path from 'path';
 import { parseIssueRootName } from './lifecycle';
+import type { MergeReplayProvenance } from './merge-replay-provenance';
 
 export type RootVerdict = 'merged' | 'pending' | 'unknown';
 
@@ -8,6 +9,7 @@ export interface RootClassification {
   slug: string;
   verdict: RootVerdict;
   signals: string[];
+  replay?: MergeReplayProvenance;
 }
 
 export type DeliverableProof =

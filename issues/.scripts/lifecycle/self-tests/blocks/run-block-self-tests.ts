@@ -4,6 +4,7 @@ import type { FixtureRepoFactory } from '../../self-test-support';
 import { runAmendmentBlockSelfTests } from './amendment-self-test';
 import { runBaseBlockSelfTests } from './base-self-test';
 import { runBoundsBlockSelfTests } from './bounds-self-test';
+import { runEnvironmentalBlockSelfTests } from './environmental-self-test';
 import { runImplementationBlockSelfTests } from './implementation-self-test';
 import { runMixedBlockSelfTests } from './mixed-self-test';
 import { runPlanningBlockSelfTests } from './planning-self-test';
@@ -17,5 +18,6 @@ export function runRunStatusBlockSelfTests(createFixture: FixtureRepoFactory): v
   runBoundsBlockSelfTests(createFixture);
   runSeriesBlockSelfTests(createFixture);
   runAmendmentBlockSelfTests(createFixture);
+  runEnvironmentalBlockSelfTests(createFixture);
   runMixedBlockSelfTests(createFixture);
 }

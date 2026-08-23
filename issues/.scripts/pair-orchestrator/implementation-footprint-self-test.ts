@@ -18,16 +18,23 @@ import {
   implementationFootprintTargetDirectory,
   listImplementationFootprints,
   readImplementationFootprint,
+  reconcileImplementationFootprints,
   releaseImplementationFootprint,
+  revokeImplementationFootprint,
   writeImplementationFootprint
 } from './implementation-footprint-store';
+import { authorizationLedgerPath } from './authorization-scope';
 import type { RunStatusRecords } from '../lifecycle';
+import { parseIssuesConfig } from '../lifecycle';
+import { detectMergeWriteCollisions } from './merge-collision';
 import { footprintDerivable } from './pair-iteration-footprint';
 import type { ArtifactState } from './reducer-model';
 import { parseArtifactState } from './reducer-model';
 import { completeArtifactSources, statusFixture } from './self-test-fixtures';
 import { assert, assertThrows } from './test-harness';
 import { footprintFixture, runImplementationFootprintWipSelfTests } from './implementation-footprint-wip-self-test';
+import { renderWipBoard } from './wip-board';
+import { footprintOverrideActive, footprintOwnsClusters } from './wip-policy';
 
 // The three live implementation plans carry their target surfaces under three different headings in
 // three different row grammars, so the derivation is exercised against all three shapes rather than
@@ -80,8 +87,7 @@ const REPOSITORY: ReadonlySet<string> = new Set([
   'issues/.scripts/pair-orchestrator/node-effects.ts',
   'issues/.scripts/pair-orchestrator/dispatch.ts',
   'issues/.scripts/lifecycle/run-status-store.ts',
-  'issues/.scripts/merge-drain/merge-policy.ts',
-  'skills/init-issues/payload/issues/.scripts/pair-orchestrator/session-lock.ts'
+  'issues/.scripts/merge-drain/merge-policy.ts'
 ]);
 
 function derive(planMarkdown: string): ReturnType<typeof derivePlanFootprint> {
@@ -99,9 +105,8 @@ function runDerivationSelfTests(): void {
     'expected both table-cell surfaces, including the row that names a surface beside prose'
   );
   assert(
-    table.paths.includes('skills/init-issues/payload/issues/.scripts/pair-orchestrator/session-lock.ts') &&
-      !table.paths.includes('skills/init-issues/payload/issues/.scripts/pair-orchestrator/node-effects.ts'),
-    'expected the predicted payload mirror only where the mirror actually exists'
+    table.paths.every((repoPath) => REPOSITORY.has(repoPath)),
+    'expected the footprint to name declared surfaces only, with nothing predicted beside them'
   );
   assert(
     table.separations.includes('issues/.scripts/merge-drain/merge-policy.ts'),
@@ -140,11 +145,6 @@ function runClusterSelfTests(): void {
     capabilityCluster('issues/.scripts/lifecycle/run-status-blocks/codec.ts') === 'lifecycle.run-status-blocks',
     'expected a nested declared directory to be its own finer cluster'
   );
-  assert(
-    capabilityCluster('skills/init-issues/payload/issues/.scripts/pair-orchestrator/dispatch.ts') ===
-      'pair-orchestrator',
-    'expected a generated payload mirror to cluster with the source it mirrors'
-  );
   assert(capabilityCluster('README.md') === 'repository-root', 'expected a root file to cluster at the root');
   assert(
     footprintClusters(['docs/operations.md', 'docs/architecture.md']).length === 1,
@@ -176,6 +176,19 @@ function runCodecSelfTests(): void {
     () => parseImplementationFootprint(rendered.replace('implementation-footprint/v1', 'x/v9'), 'footprint.json'),
     'expected implementation-footprint/v1'
   );
+  const legacyPayload = renderImplementationFootprint({
+    ...footprint,
+    paths: [
+      'issues/.scripts/pair-orchestrator/dispatch.ts',
+      'skills/init-issues/payload/issues/.scripts/pair-orchestrator/dispatch.ts'
+    ],
+    clusters: ['pair-orchestrator']
+  });
+  const parsedLegacy = parseImplementationFootprint(legacyPayload, 'legacy-footprint.json');
+  assert(
+    renderImplementationFootprint(parsedLegacy) === legacyPayload,
+    'expected a v1 footprint written with payload-mirror clustering to parse and re-render byte-identically'
+  );
 }
 
 function runStoreSelfTests(root: string): void {
@@ -205,6 +218,7 @@ function runStoreSelfTests(root: string): void {
   const released = releaseImplementationFootprint({
     controlRoot,
     targetKey: footprint.targetKey,
+    scope: 'standing',
     now: '2026-08-12T00:00:00.000Z'
   });
   assert(released.outcome === 'released', 'expected the operator release to be recorded');
@@ -224,6 +238,77 @@ function runStoreSelfTests(root: string): void {
   assert(
     clearImplementationFootprint({ controlRoot, targetKey: footprint.targetKey }).outcome === 'absent',
     'expected a second clear to report absent'
+  );
+}
+
+function runReconciliationSelfTests(root: string): void {
+  const controlRoot = path.join(root, 'reconciliation');
+  const config = parseIssuesConfig(
+    'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n',
+    'fixture-config.yaml'
+  );
+  const issue = footprintFixture({
+    targetKey: 'issue:live',
+    phase: 'I-ready',
+    nextStep: 'implementation.execute',
+    paths: ['docs/operations.md']
+  });
+  const series = footprintFixture({
+    targetKey: 'series:options:leaf',
+    phase: 'I-ready',
+    nextStep: 'implementation.execute',
+    paths: ['docs/architecture.md']
+  });
+  fs.mkdirSync(path.join(controlRoot, 'issues', 'open', 'live'), { recursive: true });
+  fs.mkdirSync(path.join(controlRoot, 'issues', 'open', 'options'), { recursive: true });
+  fs.writeFileSync(path.join(controlRoot, 'issues', 'open', 'live', 'state.yaml'), 'phase: I-ready\n');
+  fs.writeFileSync(path.join(controlRoot, 'issues', 'open', 'options', 'state.yaml'), 'phase: I-ready\n');
+  writeImplementationFootprint({ controlRoot, footprint: issue });
+  writeImplementationFootprint({ controlRoot, footprint: series });
+  assert(reconcileImplementationFootprints({ controlRoot, config }).length === 0, 'expected live states to retain');
+
+  fs.rmSync(path.join(controlRoot, 'issues', 'open', 'options', 'state.yaml'));
+  const seriesSweep = reconcileImplementationFootprints({ controlRoot, config });
+  assert(
+    seriesSweep.length === 1 && seriesSweep[0].targetKey === series.targetKey,
+    'expected shared series state absence to retire its leaf footprint'
+  );
+  fs.rmSync(path.join(controlRoot, 'issues', 'open', 'live', 'state.yaml'));
+  const issueSweep = reconcileImplementationFootprints({ controlRoot, config });
+  assert(
+    issueSweep.length === 1 && issueSweep[0].targetKey === issue.targetKey,
+    'expected standalone state absence to retire its footprint'
+  );
+  assert(
+    reconcileImplementationFootprints({ controlRoot, config }).length === 0 &&
+      renderWipBoard(listImplementationFootprints(controlRoot)).length === 0,
+    'expected a second sweep to be a no-op and the retired rows to leave the board'
+  );
+
+  const directory = path.dirname(implementationFootprintTargetDirectory(controlRoot, issue.targetKey));
+  fs.mkdirSync(path.join(directory, '%E0%A4%A'), { recursive: true });
+  assertThrows(
+    () => reconcileImplementationFootprints({ controlRoot, config }),
+    'Cannot decode implementation footprint directory'
+  );
+  fs.rmSync(path.join(directory, '%E0%A4%A'), { recursive: true });
+  fs.mkdirSync(path.join(directory, 'malformed'), { recursive: true });
+  assertThrows(
+    () => reconcileImplementationFootprints({ controlRoot, config }),
+    'Cannot reconcile implementation footprint directory'
+  );
+  fs.rmSync(path.join(directory, 'malformed'), { recursive: true });
+
+  const blocked = footprintFixture({
+    targetKey: 'issue:blocked\u0000',
+    phase: 'I-ready',
+    nextStep: 'implementation.execute',
+    paths: ['docs/operations.md']
+  });
+  writeImplementationFootprint({ controlRoot, footprint: blocked });
+  assertThrows(
+    () => reconcileImplementationFootprints({ controlRoot, config }),
+    'Cannot stat implementation footprint lifecycle state'
   );
 }
 
@@ -256,11 +341,192 @@ function runFootprintDerivableSelfTests(): void {
   );
 }
 
+// Incident 3's shape: a foreign lane leaves registry rows uncommitted in the shared checkout, and
+// the merge candidate's write set names the same file. The intersection answers before the merger
+// runs, and names who left it.
+function runMergeCollisionSelfTests(): void {
+  const candidate = footprintFixture({
+    targetKey: 'issue:packet-lane-turn-overhead',
+    phase: 'D-merge',
+    nextStep: 'merge.execute',
+    paths: ['docs/reference-index.md', 'issues/.scripts/pair-orchestrator/dispatch.ts']
+  });
+  const foreign = footprintFixture({
+    targetKey: 'issue:question-blocked-pane-visibility',
+    phase: 'C-ready',
+    nextStep: 'check.review',
+    paths: ['docs/reference-index.md']
+  });
+  const overlap = detectMergeWriteCollisions({
+    candidateTargetKey: candidate.targetKey,
+    candidatePaths: candidate.paths,
+    uncommittedPaths: ['docs\\reference-index.md', 'issues/precedents.md'],
+    footprints: [candidate, foreign]
+  });
+  assert(
+    overlap.outcome === 'overlap' && overlap.collisions.length === 1,
+    `expected one overlap against the candidate write set, got ${JSON.stringify(overlap)}`
+  );
+  assert(
+    overlap.collisions[0].path === 'docs/reference-index.md' &&
+      overlap.collisions[0].owningTarget === foreign.targetKey,
+    'expected the overlapping path to be named and attributed to the owning issue'
+  );
+  const unattributed = detectMergeWriteCollisions({
+    candidateTargetKey: candidate.targetKey,
+    candidatePaths: candidate.paths,
+    uncommittedPaths: ['docs/reference-index.md'],
+    footprints: [candidate]
+  });
+  assert(
+    unattributed.outcome === 'overlap' && unattributed.collisions[0].owningTarget === undefined,
+    'expected an unattributable overlap to still stop the merge'
+  );
+  const clear = detectMergeWriteCollisions({
+    candidateTargetKey: candidate.targetKey,
+    candidatePaths: candidate.paths,
+    uncommittedPaths: ['issues/precedents.md'],
+    footprints: [candidate, foreign]
+  });
+  assert(clear.outcome === 'clear' && clear.collisions.length === 0, 'expected disjoint dirt to be left alone');
+  const ownDirt = detectMergeWriteCollisions({
+    candidateTargetKey: candidate.targetKey,
+    candidatePaths: candidate.paths,
+    uncommittedPaths: ['issues/.scripts/pair-orchestrator/dispatch.ts'],
+    footprints: [candidate]
+  });
+  assert(
+    ownDirt.outcome === 'overlap' && ownDirt.collisions[0].owningTarget === undefined,
+    'expected the candidate not to be attributed as the owner of its own overlap'
+  );
+}
+
+function overrideScopeFixture(
+  root: string,
+  name: string
+): { controlRoot: string; footprint: ReturnType<typeof footprintFixture> } {
+  const controlRoot = path.join(root, name);
+  fs.mkdirSync(controlRoot, { recursive: true });
+  const footprint = footprintFixture({
+    targetKey: `issue:${name}`,
+    phase: 'C-fix',
+    nextStep: 'repair.execute',
+    paths: ['issues/.scripts/lifecycle/run-status-store.ts']
+  });
+  writeImplementationFootprint({ controlRoot, footprint });
+  return { controlRoot, footprint };
+}
+
+function authorizationLedger(controlRoot: string): string {
+  return fs.readFileSync(authorizationLedgerPath(controlRoot), 'utf8');
+}
+
+function runOnceOverrideScopeSelfTest(root: string): void {
+  const { controlRoot, footprint } = overrideScopeFixture(root, 'once-override');
+  const once = releaseImplementationFootprint({
+    controlRoot,
+    targetKey: footprint.targetKey,
+    scope: 'once',
+    now: '2026-08-19T00:00:00.000Z'
+  });
+  assert(
+    once.outcome === 'released' && once.footprint.releaseScope === 'once',
+    'expected the granted scope to be recorded on the footprint'
+  );
+  assert(
+    once.outcome === 'released' && !footprintOwnsClusters(once.footprint),
+    'expected an unspent once override to hold nothing'
+  );
+  const refreshed = writeImplementationFootprint({
+    controlRoot,
+    footprint: { ...footprint, recordedAt: '2026-08-19T01:00:00.000Z' }
+  });
+  assert(
+    refreshed.footprint.released === undefined && footprintOwnsClusters(refreshed.footprint),
+    'expected a once override to be spent by the refresh that restates the write set'
+  );
+  assert(
+    authorizationLedger(controlRoot).includes('"event":"consumed"'),
+    'expected the footprint refresh to record which once grant it consumed'
+  );
+}
+
+function runPhaseOverrideScopeSelfTest(root: string): void {
+  const { controlRoot, footprint } = overrideScopeFixture(root, 'phase-override');
+  const phased = releaseImplementationFootprint({
+    controlRoot,
+    targetKey: footprint.targetKey,
+    scope: 'phase',
+    now: '2026-08-19T02:00:00.000Z'
+  });
+  assert(
+    phased.outcome === 'released' &&
+      phased.footprint.releasePhase === 'C-fix' &&
+      !footprintOwnsClusters(phased.footprint),
+    'expected a phase override to record its phase and hold inside it'
+  );
+  assert(
+    phased.outcome === 'released' &&
+      footprintOwnsClusters({ ...phased.footprint, phase: 'C-ready' }) &&
+      !footprintOverrideActive({ ...phased.footprint, phase: 'C-ready' }),
+    'expected a phase override to expire when the footprint leaves the phase it was granted against'
+  );
+  const afterPhase = writeImplementationFootprint({
+    controlRoot,
+    footprint: { ...footprint, phase: 'C-ready', recordedAt: '2026-08-19T03:00:00.000Z' }
+  });
+  assert(
+    afterPhase.footprint.released === undefined && footprintOwnsClusters(afterPhase.footprint),
+    'expected the expired phase override to be removed from the stored footprint'
+  );
+  assert(authorizationLedger(controlRoot).includes('"event":"expired"'), 'expected a recorded phase expiry');
+}
+
+function runStandingOverrideScopeSelfTest(root: string): void {
+  const { controlRoot, footprint } = overrideScopeFixture(root, 'standing-override');
+  const standing = releaseImplementationFootprint({
+    controlRoot,
+    targetKey: footprint.targetKey,
+    scope: 'standing',
+    now: '2026-08-19T04:00:00.000Z'
+  });
+  assert(standing.outcome === 'released', 'expected a standing override to be granted');
+  const revoked = revokeImplementationFootprint({
+    controlRoot,
+    targetKey: footprint.targetKey,
+    now: '2026-08-19T05:00:00.000Z'
+  });
+  assert(
+    revoked.outcome === 'revoked' && footprintOwnsClusters(revoked.footprint),
+    'expected a standing override to hold until the revoke verb removes it'
+  );
+  assert(
+    authorizationLedger(controlRoot).includes('"event":"revoked"'),
+    'expected the revoke verb to record the standing override revocation'
+  );
+}
+
+// The override's three scopes at the two points that read them: whether a refresh carries the
+// override forward, and whether the WIP guard still honours it.
+function runOverrideScopeSelfTests(root: string): void {
+  runOnceOverrideScopeSelfTest(root);
+  runPhaseOverrideScopeSelfTest(root);
+  runStandingOverrideScopeSelfTest(root);
+  const { footprint } = overrideScopeFixture(root, 'legacy-override');
+  assert(
+    !footprintOwnsClusters({ ...footprint, released: 'operator-override' }),
+    'expected an override recorded before the scope vocabulary to keep holding as a standing grant'
+  );
+}
+
 export function runImplementationFootprintSelfTests(root: string): void {
+  runMergeCollisionSelfTests();
+  runOverrideScopeSelfTests(root);
   runFootprintDerivableSelfTests();
   runDerivationSelfTests();
   runClusterSelfTests();
   runCodecSelfTests();
   runStoreSelfTests(root);
+  runReconciliationSelfTests(root);
   runImplementationFootprintWipSelfTests();
 }
