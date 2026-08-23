@@ -2,10 +2,13 @@ series: anonymizer-pipeline-integrity
 created: '2026-08-23'
 leaves:
   anonymizer-document-assumption:
-    phase: C-ready
+    phase: D-merge
     created: '2026-08-23'
     inspector_2: judge
     merge_hold: 'no'
+    merge_candidate:
+      status: recorded
+      commit: a98b486cd8364a8b1d7a158f64823c6dfda06816
     packet_contract: execution-packets/v2
     review_rounds: 1
   anonymize-contrast-carrier-conflict:
