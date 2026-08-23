@@ -1,2 +1,6 @@
 protocol: continuity-debt/v1
-debt: []
+debt:
+  - slug: watchdog-event-source-consumer-patch-drift
+    description: The F8 watchdog fix at issues/.scripts/issue-master/watchdog/event-source-observation.ts is a hand patch to the stamped consumer copy, committed as e2b5ff63. The next payload-sync overwrites it. If the canonical fix has not landed in tamdoma-issue-lifecycle by then, the watchdog returns to wedging itself on its own liveness.json across restarts.
+    owner: issue-master
+    recorded: '2026-08-24'
