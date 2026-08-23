@@ -87,13 +87,13 @@ orchestrator:
         effort: medium
     pi:
       judge:
-        model: gpt-5.6-sol
+        model: openai-codex/gpt-5.6-sol
         effort: high
       consultant:
-        model: gpt-5.6-sol
+        model: openai-codex/gpt-5.6-sol
         effort: high
       implementer:
-        model: gpt-5.6-luna
+        model: openai-codex/gpt-5.6-luna
   issue_master_context_threshold: 150000
   checkpoint_context_threshold:
     claude: 150000
