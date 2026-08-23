@@ -174,8 +174,7 @@ const svgRootPreserved = async (distPath: string): Promise<CheckResult> => {
     const source = await readFile(filePath, "utf8");
     const signature = collectStructuralSignature(source);
     const root = parseHtmlFragment(source).childNodes?.find((child) => child.tagName);
-    const authoredRoot = source.match(/^(?:\s|<!--[\s\S]*?-->|<![^>]*>|<\?[^>]*>)*<([a-z][a-z0-9:-]*)\b/i)?.[1]?.toLowerCase();
-    const wrapper = (["html", "head", "body"] as const).find((tagName) => signature.open[tagName] !== 0 && authoredRoot === tagName);
+    const wrapper = (["html", "head", "body"] as const).find((tagName) => signature.open[tagName] !== 0);
     if (signature.open.html !== 0 || signature.open.head !== 0 || signature.open.body !== 0 || root?.tagName !== "svg") {
       return {
         passed: false,

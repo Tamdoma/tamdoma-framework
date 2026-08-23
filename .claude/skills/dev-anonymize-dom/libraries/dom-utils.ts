@@ -19,7 +19,7 @@ export const parseHtml = (source: string): HtmlNode => parse5.parse(source, { so
 
 export const parseHtmlFragment = (source: string): HtmlNode => parse5.parseFragment(source, { sourceCodeLocationInfo: true }) as HtmlNode;
 
-export const serializeHtml = (node: HtmlNode): string => parse5.serialize(node);
+const serializeHtml = (node: HtmlNode): string => parse5.serialize(node);
 
 export const walkHtml = (node: HtmlNode, visit: (node: HtmlNode) => void): void => {
   visit(node);

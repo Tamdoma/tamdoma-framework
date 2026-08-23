@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFile, stat, writeFile } from "fs/promises";
-import { collectStructuralSignature, parseHtml, serializeHtmlChecked, walkHtml } from "../libraries/dom-utils";
+import { collectStructuralSignature, parseHtml, parseHtmlFragment, serializeHtmlChecked, walkHtml } from "../libraries/dom-utils";
 import { AnonymizerHaltError } from "../libraries/halt";
 import { runPipeline, stylesheetCounts, verifyStylesheetCounts } from "../scripts/run-pipeline";
 import { verifyPostAnonymization } from "../scripts/verify-post-anonymization";
@@ -74,6 +74,29 @@ test("checked serializer rejects element deletion and reparenting with pass attr
     policy: { kind: "tree-identical" },
     parseSource: parseHtml,
   })).toThrow("STRUCTURAL_INTEGRITY_VIOLATION");
+});
+
+test("checked fragment serializer rejects element deletion with pass attribution", () => {
+  const source = "<svg><g></g></svg>";
+  const document = parseHtmlFragment(source);
+  walkHtml(document, (node) => {
+    node.childNodes = node.childNodes?.filter((child) => child.tagName !== "g");
+  });
+  let error: AnonymizerHaltError | undefined;
+  try {
+    serializeHtmlChecked(source, document, {
+      passName: "hash-css-classes",
+      pagePath: "icon.svg",
+      policy: { kind: "tree-identical" },
+      parseSource: parseHtmlFragment,
+    });
+  } catch (caught) {
+    if (caught instanceof AnonymizerHaltError) error = caught;
+    else throw caught;
+  }
+  expect(error?.errorCode).toBe("STRUCTURAL_INTEGRITY_VIOLATION");
+  expect(error?.failedPass).toBe("hash-css-classes");
+  expect(error?.errorContext.page).toBe("icon.svg");
 });
 
 test("observed structural corruption quarantines the dist with producing-pass context", async () => {
