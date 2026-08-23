@@ -7,7 +7,7 @@ leaves:
     inspector_2: judge
     merge_hold: 'no'
   anonymize-contrast-carrier-conflict:
-    phase: P-synth
+    phase: I-synth
     created: '2026-08-23'
     inspector_2: judge
     merge_hold: 'no'
