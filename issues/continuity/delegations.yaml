@@ -1,0 +1,11 @@
+protocol: continuity-delegations/v1
+delegations:
+  - quote: set up the config file so that the slot a consultant is claude-opus-5 with medium effort, and slot b consultant is gpt 5.6 sol high effort (and judge) and luna 5.6 is the implementer. ... turn on the watchdog and the monitor and when you are done start working on one batch of issues and then the next etc.
+    recorded: '2026-08-23'
+    scope: Work the 2026-08-23 consolidation proposal batch by batch (series S1..S13) through the consult lifecycle without further per-batch approval; merge releases remain operator-release and are NOT delegated.
+  - quote: I give you the permissions to move the issues all the way to merge and answer all blockages, ok?
+    recorded: '2026-08-23'
+    scope: 'Session switches granted: run merge releases automatically and answer pane questions/blockages automatically for the anonymizer-pipeline-integrity batch and subsequent consolidation batches this session. Park release, planning approval, scope choices, and genuinely competing merge decisions remain operator-owned.'
+  - quote: send it all to the fixer to fix only surgically systemic issues that have come out of this
+    recorded: '2026-08-23'
+    scope: Fixer relay delivery is RELEASED. Fixer work is scoped to surgical fixes of the systemic findings F1, F2/F5, F3, F6, F7 in relay-to-fixer-20260823-framework-im-consumer-gate-wake-starvation.md; F4 stays report-only and A1-A3 remain unauthorized.
