@@ -1,0 +1,71 @@
+protocol: token-ledger/v5
+rows:
+  - step: unified-position-a
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 157295
+    input_tokens: 2
+    cache_read_tokens: 156600
+    cache_creation_tokens: 693
+    output_tokens: 1165
+    dispatched_at: '2026-08-23T12:32:50.733Z'
+    verified_at: '2026-08-23T12:38:44.829Z'
+  - step: unified-position
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.24054
+    task_bytes: 9406
+    spawned_at: '2026-08-23T12:36:46.476Z'
+    settled_at: '2026-08-23T12:40:04.100Z'
+  - step: unified-position-b
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 141355
+    dispatched_at: '2026-08-23T12:32:51.227Z'
+    verified_at: '2026-08-23T12:44:28.898Z'
+  - step: unified-align
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 72337
+    input_tokens: 2
+    cache_read_tokens: 71829
+    cache_creation_tokens: 506
+    output_tokens: 908
+    dispatched_at: '2026-08-23T12:44:44.005Z'
+    verified_at: '2026-08-23T12:47:34.277Z'
+  - step: unified-rebuttal
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.05435
+    task_bytes: 6693
+    spawned_at: '2026-08-23T12:49:58.910Z'
+    settled_at: '2026-08-23T12:50:20.590Z'
+  - step: unified-rebuttal-a
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 125487
+    input_tokens: 2
+    cache_read_tokens: 124387
+    cache_creation_tokens: 1098
+    output_tokens: 1632
+    dispatched_at: '2026-08-23T12:47:49.141Z'
+    verified_at: '2026-08-23T12:52:57.261Z'
+  - step: unified-rebuttal-b
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 42680
+    cost_usd: 0.027311239999999848
+    outcome: settled-without-progress
+    dispatched_at: '2026-08-23T12:53:41.809Z'
+    verified_at: '2026-08-23T12:55:52.492Z'

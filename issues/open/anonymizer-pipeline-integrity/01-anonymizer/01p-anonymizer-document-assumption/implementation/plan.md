@@ -1,16 +1,275 @@
-# Implementation Brief: anonymizer-document-assumption
+# Combined Plan
 
-Pending. The unified-lane synthesis rewrites this file into the combined decision-and-execution brief once both slots' positions and their owed rebuttal rounds are complete.
+Series: `issues/open/anonymizer-pipeline-integrity/SERIES.md` - parent intent, observed gap, series-wide acceptance, series-wide constraints, split rationale, and every sibling leaf. Read there; this brief never restates it.
+Phase: `01-anonymizer`
+Issue root: `issues/open/anonymizer-pipeline-integrity/01-anonymizer/01p-anonymizer-document-assumption/`
 
 ## Inherited Intent Snapshot
 
-- **Requested change:** Anonymizer parses standalone SVG assets with a full-document HTML parser, reparenting them under a fabricated html shell; classify markup inputs and parse non-document markup with a root-preserving fragment parse in both rewrite passes, plus a root-preservation assertion in post-anonymization verification.
-- **Execution outcome sought:** A standalone `.svg` asset processed by the anonymizer serializes back out SVG-rooted with no injected `<html>/<head>/<body>` wrapper, carrying only the contracted token renames, and the verifier fails any processed markup asset whose root element differs from its input's root.
-- **Why this implementation matters now:** Per-site `favicon.svg`/`logo.svg` refuse to render after anonymization on every built network, and both rewrite passes plus the verifier share the promoting parse.
-- **Constraints and exclusions:** No change to hashing semantics for HTML documents; fix at the parser-selection layer, not a favicon special-case; the in-place local network repair is superseded, not canonized.
-- **Complexity posture:** Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
-- **Execution trigger:** Execution begins once the combined plan carries the decided classification predicate, the parser routing for both rewrite passes and the verifier's reads, and the root-preservation assertion's home.
+- Requested change: Anonymizer parses standalone SVG assets with a full-document HTML parser, reparenting them under a fabricated html shell.
+- Execution outcome sought: A standalone `.svg` asset processed by the anonymizer serializes back out SVG-rooted, carrying only the contracted token renames, so favicons and logos render in browsers after a full build+anonymize run.
+- Why this implementation matters now: see `SERIES.md` `## Series Context`.
+- Constraints and exclusions: see `## Constraints` below.
+- Complexity posture: Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
+- Decision trigger: Planning had to settle how markup inputs are classified, which parser each class gets in each pass, and where the root-preservation assertion lives. D2 through D7 settle all three.
+- Execution trigger: The two SVG write paths in `dev-anonymize-dom` still call the promoting parser and the unchecked serializer, and no verifier check fails on a promoted root.
+
+## Scope
+
+`dev-anonymize-dom` parse selection, producing-pass structural gate, post-anonymization verification, and the regression coverage that currently locks the defect in:
+
+- `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` — `serializeHtmlChecked` re-parse parameterization.
+- `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts` — `rewriteSvgClasses`.
+- `.claude/skills/dev-anonymize-dom/scripts/re-salt-inner-content-hashes.ts` — `rewriteSvgRefs` and the `rewriteTextRefs` dispatch tail.
+- `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts` — the new `svg_root_preserved` check.
+- `.claude/skills/dev-anonymize-dom/test/structural-integrity.test.ts` and the `.claude/docs/reference-index.md` row describing it.
+
+## Non-Goals
+
+- No change to `contrast-core.ts`, the `stylesheets_resolvable` check (leaf 03), carrier reservation (leaf 02), SVG synthesis, or `brand-identity-wiring`.
+- No change to hashing semantics for HTML documents.
+- No favicon special-case and no content sniffing: the fix is at parser selection, not at the asset.
+- No XML serializer and no new parsing dependency.
+
+## Inputs Reviewed
+
+`planning/plan.md`, `planning/a.md` (claims a-C1 through a-C7 plus its round-1 addendum), `planning/b.md` (claims b-C1 through b-C4 plus its round-1 addendum), `planning/alignment.yaml` (rows A1 through A9, all answered), and the live surfaces named in `## Grounding Anchors`.
+
+## Decisions
+
+### D1 — Which parser the non-document path uses
+
+| Source | Decision | Choice | Why | Risk |
+| --- | --- | --- | --- | --- |
+| a-F2 | Which parser the non-document path uses | The already-exported `parseHtmlFragment` | It exists, is unused, and round-trips SVG namespaces, camelCase attributes, and entities idempotently | If a new parser or an XML library is introduced, the skill gains a dependency for behavior `parse5.parseFragment` already provides |
+| b-F2 | SVG parse model | Shared fragment parser path | It preserves the authored SVG root without changing document HTML behavior. | Missing one SVG call site would leave inconsistent behavior. |
+
+### D2 — No shared markup classifier; the existing extension dispatch stays, with its fall-through made explicit
+
+Ruling on A2 (a-F3 against b-F1). No `classifyMarkup` helper and no markup-kind type enter `libraries/dom-utils.ts`. That module imports only `parse5` and `./halt` and carries no filename or path vocabulary in any of its exports, so an extension-to-kind map seats a new concern there rather than reusing one; both passes already dispatch on extension in the script layer, which is where this codebase keeps that knowledge (a-C3). b-C1's determinism concern is real and is answered at its one live site: `re-salt-inner-content-hashes.ts:rewriteTextRefs` is a fall-through ternary whose final branch sends every non-`.css`/`.js`/`.html` text asset to `rewriteSvgRefs`, reaching only `.svg` because both callers pre-filter. That branch becomes an explicit `.endsWith(".svg")` test with a terminal throw. Losing option: a closed classifier in the shared DOM layer raising on unsupported extensions.
+
+### D3 — Only the two SVG write sites change parser; the three read-only `.svg` parses are untouched
+
+Ruling on A5 (a-F1, contested by b-C2). `hash-css-classes.ts:rewriteSvgClasses` and `re-salt-inner-content-hashes.ts:rewriteSvgRefs` are the only functions whose parsed `.svg` tree is serialized back to disk. The other three parses discard their tree — the class-token counting walk in `hash-css-classes.ts:hashCssClasses`, the residual scan in `verify-post-anonymization.ts:htmlResiduals`, and the inline-style scan in `permute-non-semantic-dom.ts` — and the wrapper nodes parse5 injects carry no attributes, no `class`, and no `style`, so all three return identical results under either parser (a-C1). The grill-locked smallest-safe-change default recorded in `planning/plan.md` `## Addendum Log` is the tiebreak. Losing option: b-C2's routing of every SVG DOM traversal through the fragment parser.
+
+### D4 — Root preservation is enforced at the producing pass, by parameterizing `serializeHtmlChecked`'s re-parse
+
+Ruling on A6 (a-F4, contested by b-C2's "serialize the fragment through `serializeHtml`"). `dom-utils.ts:serializeHtmlChecked` is this codebase's structural-integrity gate: it re-parses `source`, compares canonical trees, compares structural signatures, and halts through `haltStructuralIntegrity` with the producing pass name and the file path. The SVG path is the only mutation path that bypasses it, which is exactly why the promotion shipped unhalted (a-C4). It cannot be reused unchanged, because it re-parses `source` with `parseHtml` internally and would report a permanent `html.open 0->1` delta against a fragment-parsed tree; one new field on the existing `options` object carrying the parse function fixes that without a second serializer. Both SVG writers then route through it with `policy: { kind: "tree-identical" }`, which both satisfy — neither adds nor removes nodes, they rewrite `class` values, `style` text, and reference attributes only. Losing option: leaving the SVG path on plain `serializeHtml` with verifier-only enforcement, which catches a future promoting pass at the end of the pipeline with no producing-pass attribution.
+
+### D5 — The verifier check is absolute, `.svg`-scoped, and named `svg_root_preserved`
+
+Ruling on A3 (a-F5 against b-F3). `verify-post-anonymization.ts:verifyPostAnonymization` receives only `distPath` and runs after the dist is rewritten, so no pre-anonymization image exists to diff against; the check is therefore absolute — a `.svg` file must have `svg` as its root element and no top-level `html`/`head`/`body` (a-C5). b-C3's authored-root descriptor derived from the earliest source-located element is declined on mechanism: `dom-utils.ts:HtmlNode` declares six fields and no `sourceCodeLocation`, so that derivation requires widening the shared node type across the skill — the same cost b-F1 was refused for — and it requires the verifier to keep parsing `.svg` with the promoting parser so authored wrappers stay distinguishable. `dom-utils.ts:collectStructuralSignature` already scans raw source for `html`/`head`/`body` open and close counts with comment and raw-text awareness, which answers the wrapper half off a string with no parse at all. b-C3's shape is adopted in full: the check stays separate from `html_structure_intact` and carries expected and actual in its failure context, which the per-check `contexts` map in `verifyPostAnonymization` already supports. The name stays `svg_root_preserved` because `markup_root_type_preserved` promises the kind map D2 declines. Losing option: `markup_root_type_preserved` with a source-located authored-root descriptor helper.
+
+### D6 — The regression lands by rewriting the existing structural test in place, plus one negative case in the same file
+
+Ruling on A4 (a-F6 against b-F4), merged. `test/structural-integrity.test.ts` currently contains `test("standalone svg keeps the existing unchecked serialization behavior")`, which runs the full pipeline and asserts the corrupt output byte-for-byte including the literal `<html><head></head><body>` wrapper; leaving it makes the suite assert the bug and the fix at once (a-C6). It is rewritten in place into the positive contract. b-C4's two additions are adopted: `test("standalone svg executable inline scripts halt with path attribution")` is preserved unchanged — it halts inside the class-construction scan and never reads the wrapper — and a focused negative verifier case is added, which was already a-C5's own `Verify` clause. Both cases stay in `structural-integrity.test.ts`; no new test file, since `test/_fixtures/build-dist-fixture.ts:buildDistFixture` is already imported there. The `.claude/docs/reference-index.md` row describing that file as covering "preserved unchecked SVG behavior" is corrected in the same change.
+
+### D7 — Prolog, DOCTYPE, and CDATA fidelity are fenced out of scope
+
+Ruling on A7 (a-F7, adopted by slot B). Fragment parsing does not deliver byte fidelity, and three mutations survive it: an XML prolog becomes a bogus comment under both parsers, a `<!DOCTYPE svg PUBLIC …>` is dropped by the fragment parser, and `<![CDATA[…]]>` inside `<style>` is unwrapped to bare text. The first two are inert for browser rendering; the CDATA unwrap corrupts strict XML parsing only when the inlined CSS itself contains `<` or `&` (a-C7). This leaf's acceptance is render correctness, not byte fidelity, and an XML serializer is a new abstraction with no precedent in this skill, so the three are declared rather than fixed.
+
+## Ground First
+
+- [ ] `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` — `parseHtml`, `parseHtmlFragment`, `serializeHtml`, `serializeHtmlChecked`, `collectStructuralSignature`, `HtmlNode`. The `options` object on `serializeHtmlChecked` is the D4 edit point; `collectStructuralSignature` is the D5 mechanism.
+- [ ] `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts` — `rewriteSvgClasses` (the D1/D4 edit point) and `hashCssClasses` (the read-only `.svg` walk D3 leaves alone).
+- [ ] `.claude/skills/dev-anonymize-dom/scripts/re-salt-inner-content-hashes.ts` — `rewriteSvgRefs` (the D1/D4 edit point) and `rewriteTextRefs` (the D2 fall-through).
+- [ ] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts` — `verifyPostAnonymization`'s `checks` object and `contexts` map, `htmlStructureIntact`, `htmlResiduals`. The `checks` insertion order decides which failure `haltPipelineFailed` names.
+- [ ] `.claude/skills/dev-anonymize-dom/libraries/halt.ts` — `haltPipelineFailed` sets `failedPass: "validation"` and `errorCode: "VERIFY_FAILED"`, and puts the check name in `errorContext.reason`. Assertions must match that, not a `PIPELINE_FAILED` code.
+- [ ] `.claude/skills/dev-anonymize-dom/test/structural-integrity.test.ts` — the two standalone-SVG tests, and the `buildDistFixture` import already present.
+
+## Execution Packets
+
+### Packet P1 — Fragment-parse both SVG writers and put them behind the checked serializer
+
+grade: contract
+Basis: D1, D2, D3, D4, D6
+
+#### Context
+
+Today `rewriteSvgClasses` and `rewriteSvgRefs` parse a standalone `.svg` with `parseHtml` (`parse5.parse`), which promotes the fragment into a full HTML document, and serialize the result with plain `serializeHtml`. The promoted wrapper is written to disk, and browsers refuse to render the file. `serializeHtmlChecked` — the gate that would have caught the reparenting on an HTML page — is never called on this path. This packet swaps the parse, routes both writers through the gate, and rewrites the one test that currently asserts the corrupt bytes.
+
+#### Ground first
+
+- [ ] `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` — `serializeHtmlChecked` re-parses `source` with `parseHtml` on its first line (`canonicalElements(parseHtml(source), options.policy, true)`); that call is what must become injectable.
+- [ ] `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts` — `rewriteSvgClasses` and, directly below it, `rewriteHtmlClassesChecked`, which is the shape the SVG writer should end up matching.
+- [ ] `.claude/skills/dev-anonymize-dom/scripts/re-salt-inner-content-hashes.ts` — `rewriteSvgRefs`, `rewriteHtmlRefsChecked`, and `rewriteTextRefs`.
+- [ ] `.claude/skills/dev-anonymize-dom/test/structural-integrity.test.ts` — the existing `standalone svg keeps the existing unchecked serialization behavior` test body, whose fixture and report-derived class mapping the rewritten test reuses.
+
+#### Checklist
+
+- [ ] In `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts`, add a `parseSource` field to the `options` parameter of `serializeHtmlChecked`, typed `(source: string) => HtmlNode`, and use it in place of the internal `parseHtml(source)` call. Before shape: `options: { passName: string; pagePath: string; policy: HtmlMutationPolicy }` with `canonicalElements(parseHtml(source), ...)`. After shape: `options: { passName: string; pagePath: string; policy: HtmlMutationPolicy; parseSource: (source: string) => HtmlNode }` with `canonicalElements(options.parseSource(source), ...)`.
+- [ ] In `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts`, pass `parseSource: parseHtml` in the existing `serializeHtmlChecked` call inside `rewriteHtmlClassesChecked`, so HTML behavior is unchanged.
+- [ ] In `.claude/skills/dev-anonymize-dom/scripts/re-salt-inner-content-hashes.ts`, pass `parseSource: parseHtml` in the existing `serializeHtmlChecked` call inside `rewriteHtmlRefsChecked`, so HTML behavior is unchanged.
+- [ ] In `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts`, change `rewriteSvgClasses` to parse with `parseHtmlFragment` and to return `serializeHtmlChecked(source, document, { passName: "hash-css-classes", pagePath: svgPath, policy: { kind: "tree-identical" }, parseSource: parseHtmlFragment })` in place of `serializeHtml(document)`. Add `parseHtmlFragment` to that file's `../libraries/dom-utils` import.
+- [ ] In `.claude/skills/dev-anonymize-dom/scripts/re-salt-inner-content-hashes.ts`, change `rewriteSvgRefs` to parse with `parseHtmlFragment` and to return `serializeHtmlChecked(source, document, { passName: "re-salt-inner-content-hashes", pagePath: <dist-relative path>, policy: { kind: "tree-identical" }, parseSource: parseHtmlFragment })`. `rewriteSvgRefs` takes no path today, so give it the same `pagePath` argument `rewriteHtmlRefsChecked` receives and pass it from `rewriteTextRefs`. Add `parseHtmlFragment` to that file's `../libraries/dom-utils` import.
+- [ ] In `.claude/skills/dev-anonymize-dom/scripts/re-salt-inner-content-hashes.ts`, replace the final fall-through branch of `rewriteTextRefs` with an explicit `filePath.endsWith(".svg")` test whose else-branch throws naming the unsupported extension. Before shape: `: rewriteSvgRefs(source, mapping)`. After shape: `: filePath.endsWith(".svg") ? rewriteSvgRefs(...) : (() => { throw new Error(\`unsupported text asset extension: ${filePath}\`) })()`, or an equivalent statement form matching the file's style.
+- [ ] In `.claude/skills/dev-anonymize-dom/test/structural-integrity.test.ts`, replace the body and name of `test("standalone svg keeps the existing unchecked serialization behavior")` with the authored source in `#### Acceptance` below.
+- [ ] Leave `.claude/skills/dev-anonymize-dom/test/structural-integrity.test.ts` test `standalone svg executable inline scripts halt with path attribution` byte-identical.
+
+#### Constraints
+
+- Do not add a classifier, a markup-kind type, or a root-element sniff to `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` (D2).
+- Do not change the three read-only `.svg` parses: the `.svg` branch of `hashCssClasses`, `htmlResiduals`, and `inlineStyleSources` in `permute-non-semantic-dom.ts` (D3).
+- Do not add an XML serializer or any new parsing dependency (D1, D7).
+- Do not alter HTML document rename or hashing semantics; both checked HTML writers keep `parseSource: parseHtml`.
+- Advisory quality constraint (`advisory-quality-standards.md` Tier 1, Signature width): `serializeHtmlChecked` keeps three declared parameters — the new field goes inside the existing `options` object, not as a fourth parameter.
+- Advisory quality constraint (`advisory-quality-standards.md` Tier 1, DRY): the two SVG writers each gain one `serializeHtmlChecked` call; do not extract a shared wrapper for two call sites.
+
+#### Acceptance
+
+Authored test, file `.claude/skills/dev-anonymize-dom/test/structural-integrity.test.ts`, replacing the existing standalone-SVG behavior test verbatim:
+
+```ts
+test("standalone svg keeps its authored svg root through the full pipeline", async () => {
+  const fixture = await buildDistFixture("standalone-svg-root-preserved", "seed-svg");
+  const svgPath = `${fixture.distPath}/icon.svg`;
+  await writeFile(svgPath, "<svg class=\"icon\"><style>.icon{display:block}</style></svg>");
+  await runPipeline(fixture.handoffPath);
+  const report = JSON.parse(await readFile(`${fixture.root}/07-build/anonymizer-report.json`, "utf8")) as {
+    class_hash_prefix: string;
+    class_token_snapshot: string[];
+  };
+  const mappedClass = `_${report.class_hash_prefix}_${report.class_token_snapshot.indexOf("icon").toString(36)}`;
+  expect(await readFile(svgPath, "utf8")).toBe(`<svg class="${mappedClass}"><style>.${mappedClass}{display:block}</style></svg>`);
+});
+```
+
+- Synthesis probe (run during synthesis, body executed, assertion red as expected): `bun test ./.claude/skills/dev-anonymize-dom/test/structural-integrity.test.ts -t "standalone svg keeps its authored svg root"`. Observed pre-implementation: received `<html><head></head><body><svg class="_030b762d_0">…</body></html>` against the expected SVG-rooted string.
+- Gate: `bun test ./.claude/skills/dev-anonymize-dom/test/structural-integrity.test.ts` green, with the authored test present under that exact name.
+- Gate: `bun test ./.claude/skills/dev-anonymize-dom/test/` green — `css-class-rewrite-correctness.test.ts`, `idempotency.test.ts`, `output-determinism.test.ts`, and `inline-script-rewrite.test.ts` prove HTML semantics and SVG idempotency are unchanged.
+- Gate: `bun run hooks:typecheck` clean — this is what proves every `serializeHtmlChecked` call site was updated for the new required field.
+- Reader-judged clause (this is why the packet is not `machine-covered`): that the `rewriteTextRefs` throw message and the `pagePath` threading match this file's existing style rather than merely compiling.
+
+#### Done
+
+Both SVG write paths parse with `parseHtmlFragment` and serialize through `serializeHtmlChecked`, a standalone `.svg` leaves the pipeline SVG-rooted with only its contracted renames, the HTML paths are byte-unchanged, and the test that asserted the wrapper now asserts its absence.
+
+### Packet P2 — Fail post-anonymization verification on a promoted SVG root
+
+grade: contract
+Basis: D5, D6
+after: P1
+
+#### Context
+
+P1 stops the pipeline from producing a promoted root. This packet makes a promoted root detectable, so a future pass that reintroduces one is caught by the verifier rather than by a browser. `verifyPostAnonymization` already walks every `.svg` under `distPath` and already carries a per-check failure-context map; the check is absolute because the verifier receives only the finished dist and has no pre-anonymization image to diff against.
+
+#### Ground first
+
+- [ ] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts` — the `checks` object in `verifyPostAnonymization`, its `contexts` map, the `CheckResult` type, and `htmlResiduals`'s existing `listFiles(distPath, [])` filter for `.svg`, which is the file walk to reuse.
+- [ ] `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` — `collectStructuralSignature` returns `open`/`close` counts for `html`, `head`, and `body` off raw source, and `parseHtmlFragment` yields a node whose first element child is the authored root.
+- [ ] `.claude/skills/dev-anonymize-dom/libraries/halt.ts` — `haltPipelineFailed(reason, context)` throws `errorCode: "VERIFY_FAILED"` with the check name in `errorContext.reason`.
+- [ ] `.claude/docs/reference-index.md` line 99 — the `structural-integrity.test.ts` row still claims "preserved unchecked SVG behavior".
+
+#### Checklist
+
+- [ ] In `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`, add a `svgRootPreserved` function returning `CheckResult`, reading each `.svg` under `distPath` with the same `listFiles(distPath, []).filter((value) => value.endsWith(".svg"))` walk `htmlResiduals` uses. It fails when `collectStructuralSignature(source)` reports any nonzero `open.html`, `open.head`, or `open.body`, or when the first element child of `parseHtmlFragment(source)` has a `tagName` other than `svg`.
+- [ ] In `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`, populate that check's `context` with `{ path: <dist-relative path>, expected_root: "svg", actual_root: <observed root tag or the wrapper tag found> }`.
+- [ ] In `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`, add `svg_root_preserved` to the `checks` object immediately after `stylesheets_resolvable`, and add its `CheckResult.context` to the `contexts` map beside `html_structure_intact` and `stylesheets_resolvable`.
+- [ ] In `.claude/skills/dev-anonymize-dom/test/structural-integrity.test.ts`, add the authored negative test in `#### Acceptance` below, importing `verifyPostAnonymization` from `../scripts/verify-post-anonymization`.
+- [ ] In `.claude/docs/reference-index.md`, rewrite the `structural-integrity.test.ts` row's description so "preserved unchecked SVG behavior" becomes SVG root preservation and promoted-root verifier rejection, and add `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` to that row's reference column.
+
+#### Constraints
+
+- Do not merge the result into `html_structure_intact`; it stays a separately named check (D5).
+- Do not name the check `markup_root_type_preserved` and do not add a markup-kind descriptor or a source-location helper (D2, D5).
+- Do not change `htmlResiduals`'s own `parseHtml` call on `.svg` files (D3).
+- Do not extend `HtmlNode` in `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` with `sourceCodeLocation` (D5).
+- Advisory quality constraint (`advisory-quality-standards.md` Tier 1, Complexity and Function size): `svgRootPreserved` stays at or under cyclomatic complexity 10 and 50 physical lines; the two failure conditions are one predicate each.
+- Advisory quality constraint (`advisory-quality-standards.md` Tier 1, Dead code): the new check is referenced from the `checks` object and the `contexts` map in the same change; no new export leaves the module unused.
+
+#### Acceptance
+
+Authored test, appended to `.claude/skills/dev-anonymize-dom/test/structural-integrity.test.ts`:
+
+```ts
+test("post-anonymization verification rejects a promoted svg root", async () => {
+  const fixture = await buildDistFixture("promoted-svg-root", "seed-svg-promoted");
+  await writeFile(`${fixture.distPath}/icon.svg`, "<svg class=\"icon\"></svg>");
+  await runPipeline(fixture.handoffPath);
+  await writeFile(`${fixture.distPath}/icon.svg`, "<html><head></head><body><svg></svg></body></html>");
+  let halt: AnonymizerHaltError | undefined;
+  try {
+    await verifyPostAnonymization(fixture.distPath, {
+      artifactRoot: `${fixture.root}/07-build`,
+      ledgerPath: fixture.ledgerPath,
+    });
+  } catch (error) {
+    if (error instanceof AnonymizerHaltError) halt = error;
+    else throw error;
+  }
+  expect(halt?.errorCode).toBe("VERIFY_FAILED");
+  expect(halt?.errorContext.reason).toBe("svg_root_preserved");
+  expect(halt?.errorContext.path).toBe("icon.svg");
+});
+```
+
+- Synthesis probe (run during synthesis, body executed, assertion red as expected): `bun test ./.claude/skills/dev-anonymize-dom/test/structural-integrity.test.ts -t "post-anonymization verification rejects a promoted svg root"`. Observed pre-implementation: `halt?.errorCode` was `undefined` — the verifier does not currently reject a promoted root at all.
+- Gate: `bun test ./.claude/skills/dev-anonymize-dom/test/` green.
+- Gate: `bun run hooks:typecheck` clean.
+- Reader-judged clause (this is why the packet is not `machine-covered`): that the corrected `.claude/docs/reference-index.md` row describes the test file's new coverage accurately, which no command decides.
+
+#### Done
+
+`verifyPostAnonymization` fails with `svg_root_preserved` and a `{path, expected_root, actual_root}` context when any `.svg` in the dist carries a document wrapper or a non-`svg` root, the negative case is covered end-to-end, and the reference index no longer documents the defect as intended behavior.
+
+## Constraints
+
+- Sibling boundaries (adopted from slot B's `## Outside Frame`, alignment row A9): no change to `contrast-core.ts`, stylesheet resolution, carrier reservation, SVG synthesis, `brand-identity-wiring`, HTML hashing semantics, or network behavior; no favicon-specific handling; no content sniffing.
+- Byte fidelity for SVG output is explicitly not claimed (D7). An XML prolog becomes a bogus comment, an SVG DOCTYPE is dropped, and `<![CDATA[…]]>` inside `<style>` is unwrapped. Follow-up, unowned and not part of this leaf: an SVG whose inlined CSS contains `<` or `&` is corrupted by the CDATA unwrap.
+- The local in-place network repair already applied to the anonymizer is superseded by this leaf, not built on.
+- `advisory-quality-standards.md` precedence: every quality constraint named inside a packet is advisory. It never overrides a packet's acceptance gate, and a measured exceedance becomes a required fix only on explicit operator promotion of its `AQ-` ID.
+
+## Verification
+
+- Mid-cycle, after each packet: `bun run quality:maintainer:diff`.
+- P1 boundary: `bun test ./.claude/skills/dev-anonymize-dom/test/` and `bun run hooks:typecheck`.
+- P2 boundary: the same two commands, plus `bun run hooks:verify` at first `C-ready`.
+- Full quality gate at first `C-ready` and again at merge.
+- Walk-through: build a fixture dist containing `icon.svg` with a `class` attribute and an inline `<style>`, run `runPipeline` against its handoff, then open the written `icon.svg`. Expected observable result: the file starts with `<svg` and contains no `<html>`, `<head>`, or `<body>`, and both the attribute and the stylesheet selector carry the same mapped class token from `anonymizer-report.json`. Before this change the same walk-through produced `<html><head></head><body><svg class="_030b762d_0">…</body></html>`, observed during this synthesis.
+
+## Acceptance Criteria
+
+- A standalone `.svg` asset processed by the anonymizer serializes back out SVG-rooted, with no injected `<html>/<head>/<body>` wrapper, carrying only the contracted token renames.
+- Both markup-rewriting passes parse a `.svg` identically; neither promotes a non-document input to an HTML document.
+- Both SVG write paths halt through `serializeHtmlChecked` with producing-pass attribution when their mutation is not tree-identical.
+- The post-anonymization validation stage fails with the named `svg_root_preserved` check, carrying the offending path and both root descriptors, when a processed `.svg` carries a document wrapper or a non-`svg` root.
+- `structural-integrity.test.ts` exercises an SVG asset end-to-end for root preservation and covers the verifier's negative case, and no test in the suite asserts the promoted wrapper.
+- Existing HTML document rename semantics are unchanged: `css-class-rewrite-correctness.test.ts`, `idempotency.test.ts`, `output-determinism.test.ts`, and `inline-script-rewrite.test.ts` stay green.
+
+## Done Means
+
+Both packets are complete with their gates green, `bun run hooks:typecheck` and `bun run hooks:verify` clean, the reference-index row corrected, and the walk-through above producing SVG-rooted output.
+
+## Risks And Open Questions
+
+- `serializeHtmlChecked`'s new required `parseSource` field is a breaking signature change for every existing call site. `bun run hooks:typecheck` is the mechanism that proves none was missed; that is why it is a gate on P1 rather than a closing formality.
+- `rewriteSvgRefs` currently takes no path argument. Threading `pagePath` into it from `rewriteTextRefs` is required for the halt attribution D4 buys, and it is the one signature change in P1 that is not purely local.
+- `collectStructuralSignature` is a raw-source scanner, so an `.svg` containing the literal text `<body>` inside a comment or a raw-text element is handled by its existing comment and raw-text awareness — covered by `test("structural scanner ignores tag-like text in comments and raw-text elements")`, which stays green as the guard.
+- Open, not blocking: the CDATA unwrap named in D7 has no owning issue. It needs one only if a real site ships SVG with `<` or `&` inside inlined CSS.
+
+## Grounding Anchors
+
+- `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` - `parseHtml` is `parse5.parse` (promoting); `parseHtmlFragment` already exported and unused; `serializeHtmlChecked` re-parses `source` internally; `collectStructuralSignature` scans raw source for structural tags; `HtmlNode` declares no `sourceCodeLocation`.
+- `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts` - `rewriteSvgClasses` parses SVG via `parseHtml` and serializes unchecked; `hashCssClasses` also parses `.svg` in the class-token collection walk.
+- `.claude/skills/dev-anonymize-dom/scripts/re-salt-inner-content-hashes.ts` - `rewriteSvgRefs` is the second rewrite pass; `rewriteTextRefs` reaches it through a fall-through ternary branch.
+- `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts` - `htmlResiduals` parses `.svg` with `parseHtml`; `verifyPostAnonymization` has no root-preservation check and carries a per-check `contexts` map.
+- `.claude/skills/dev-anonymize-dom/libraries/halt.ts` - `haltPipelineFailed` sets `VERIFY_FAILED` with the check name in `errorContext.reason`, not `PIPELINE_FAILED`.
+- `.claude/skills/dev-anonymize-dom/test/structural-integrity.test.ts` - the standalone-SVG behavior test asserts the promoted wrapper byte-for-byte; the inline-script halt test is independent of it.
+- `.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts` - `buildDistFixture` and `structuralFixtureHtml` are the hermetic fixture conventions both authored tests reuse.
+- `.claude/docs/reference-index.md` - line 99 documents `structural-integrity.test.ts` as covering "preserved unchecked SVG behavior".
+
+## Doc/Code Tensions
+
+- The anonymizer is documented as a structure-preserving token-rename transform (reference-index row, skill naming), but both rewrite passes and the verifier's own SVG reads apply a full-document HTML parse that promotes non-document markup — the stated contract is violated for a whole input class. D1 and D4 close it for the rewrite passes; D3 leaves the verifier's own read on the promoting parser deliberately, since its scans are attribute-only.
+- `.claude/docs/reference-index.md` line 99 indexes `structural-integrity.test.ts` as covering "preserved unchecked SVG behavior": the suite locks in the promoting SVG path rather than guarding against it. D6 corrects both the test and the row.
+- `planning/a.md` a-C5 and a-C6 both state the verifier halt as `PIPELINE_FAILED`. The live `libraries/halt.ts` emits `VERIFY_FAILED` with the check name in `errorContext.reason`. The packets use the live code; the positions' wording is the drift.
+
+## Review Addendum
+
+None yet; this plan has not been executed.
 
 ## Addendum Log
 
-- 2026-08-23 — Seeded during series materialization (anonymizer-pipeline-integrity).
+- 2026-08-23 materialized from series `anonymizer-pipeline-integrity` (batch 1 of the 2026-08-23 consolidation proposal); seed `issues/open/anonymizer-document-assumption.md` is this leaf's mandatory planning input. Zero-question grill: brief resolves scope, triggers, acceptance, non-goals, and risk posture; fail-closed defaults recorded — inspector_2 judge, merge_hold no, smallest-safe-change on, decline-new-stores on, park-on-doubt on.
+- 2026-08-23 — Unified synthesis (`unified.synthesize`, slot A). D1 placed verbatim from `decisions-merge` (alignment row A1). Rulings: A2 → D2 slot A with a conceded amendment from b-C1; A5 → D3 slot A on the recorded smallest-safe-change grill default; A6 → D4 slot A; A3 → D5 merged (slot A's absolute shape, slot B's failure-context shape and separation); A4 → D6 merged; A7 → D7 slot A, adopted by slot B. Rows A8 and A9 recorded out-of-scope; A9's scope fences are carried into `## Constraints`. No `agree` row was vetoed and no cross-row interaction required reopening one. Both packets passed `## Executability Check`: each authored test body executed non-interactively in the pre-implementation tree and failed on assertion only. `issues/precedents.md` is absent, so the precedent duty recorded no entry. Judgment performed in this pane — no tier spawn API is installed here — so no ledger child row.

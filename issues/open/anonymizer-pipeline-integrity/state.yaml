@@ -2,7 +2,7 @@ series: anonymizer-pipeline-integrity
 created: '2026-08-23'
 leaves:
   anonymizer-document-assumption:
-    phase: P-draft
+    phase: P-synth
     created: '2026-08-23'
     inspector_2: judge
     merge_hold: 'no'
