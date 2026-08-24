@@ -20,6 +20,7 @@ Validate anonymized output before success artifacts are trusted by audit or depl
 | `primitive_classes_absent` | Fails when HTML/SVG class attributes retain configured primitive class prefixes. |
 | `html_structure_intact` | Fails when HTML structure is invalid, unbalanced, missing direct `head` or `body` elements, or places a page container under `head`. |
 | `stylesheets_resolvable` | Fails when a page has no CSS source or any stylesheet reference is unresolvable. |
+| `svg_root_preserved` | Fails when an SVG file has an HTML, `head`, or `body` wrapper, or a root element other than `svg`. |
 | `summary_schema_valid` | Fails when the required summary artifact is missing or invalid while success artifacts are required. |
 | `report_schema_valid` | Fails when the required report artifact is missing or invalid while success artifacts are required. |
 | `failure_schema_valid_when_present` | Fails when a present failure artifact does not validate against its schema. |
@@ -27,7 +28,7 @@ Validate anonymized output before success artifacts are trusted by audit or depl
 
 ### Stylesheet contract
 
-Every local `<link rel="stylesheet">` `href` must resolve to a file beneath `dist`; an `href` resolving outside `dist` fails. Remote and protocol-relative `href` values satisfy source presence and are never filesystem-verified. A page with no non-whitespace `<style>` and no stylesheet link fails as styleless. The styleless detail is `no applied inline style or stylesheet link`. An unresolvable detail lists every failing original `href` in document order, with original spelling preserved rather than the resolved absolute path.
+Every local `<link rel="stylesheet">` `href` must resolve to a file beneath `dist`; an `href` resolving outside `dist` fails. Remote and protocol-relative `href` values satisfy source presence and are never filesystem-verified. A page with no non-whitespace `<style>` and no stylesheet link fails as styleless. The styleless detail is `no applied inline style or stylesheet link`. An unresolvable failure uses the detail prefix `unresolvable stylesheet hrefs: ` and lists every failing original `href` in document order, with original spelling preserved rather than the resolved absolute path.
 
 ### CSS delivery modes
 

@@ -9,11 +9,13 @@ const STYLE_ELEMENTS = /<style\b[^>]*>[\s\S]*?<\/style>/g;
 const STYLESHEET_LINKS = /<link\b[^>]*rel="stylesheet"[^>]*>/g;
 const FIRST_LINK_HREF = /(<link\b[^>]*rel="stylesheet"[^>]*href=")[^"]+/;
 const DANGLING_LINK = "<link rel=\"stylesheet\" href=\"/missing.css\">";
+const SECOND_DANGLING_LINK = "<link rel=\"stylesheet\" href=\"/missing-second.css\">";
 
 const stripStyles = (html: string): string => html.replace(STYLE_ELEMENTS, "");
 const stripLinks = (html: string): string => html.replace(STYLESHEET_LINKS, "");
-const addDanglingLink = (html: string): string => html.replace("</head>", `${DANGLING_LINK}</head>`);
-const danglingOnly = (html: string): string => stripLinks(html).replace("</head>", `${DANGLING_LINK}</head>`);
+const addDanglingLink = (html: string): string => html.replace("</head>", `${DANGLING_LINK}${SECOND_DANGLING_LINK}</head>`);
+const danglingOnly = (html: string): string => stripStyles(stripLinks(html)).replace("</head>", `${DANGLING_LINK}</head>`);
+const inlinePlusDangling = (html: string): string => stripLinks(html).replace("</head>", `${DANGLING_LINK}</head>`);
 const remoteOnly = (html: string): string =>
   stripLinks(html).replace("</head>", "<link rel=\"stylesheet\" href=\"https://cdn.example.com/site.css\"></head>");
 const traversal = (html: string): string => html.replace(FIRST_LINK_HREF, "$1../../outside.css");
@@ -64,20 +66,20 @@ test("sole dangling local link fails and names the href", async () => {
   const fixture = await prepare("stylesheet-dangling-sole", danglingOnly);
   const halt = await haltOf(fixture);
   expect(halt.errorContext.reason).toBe("stylesheets_resolvable");
-  expect(halt.errorContext.detail).toContain("/missing.css");
+  expect(halt.errorContext.detail).toBe("unresolvable stylesheet hrefs: /missing.css");
 });
 
 test("dangling link beside a resolving link still fails", async () => {
   const fixture = await prepare("stylesheet-mixed", addDanglingLink);
   const halt = await haltOf(fixture);
   expect(halt.errorContext.reason).toBe("stylesheets_resolvable");
-  expect(halt.errorContext.detail).toContain("/missing.css");
+  expect(halt.errorContext.detail).toBe("unresolvable stylesheet hrefs: /missing.css, /missing-second.css");
 });
 
 test("inline style does not excuse a dangling link", async () => {
-  const fixture = await prepare("stylesheet-inline-plus-dangling", danglingOnly);
+  const fixture = await prepare("stylesheet-inline-plus-dangling", inlinePlusDangling);
   const halt = await haltOf(fixture);
-  expect(halt.errorContext.detail).toContain("/missing.css");
+  expect(halt.errorContext.detail).toBe("unresolvable stylesheet hrefs: /missing.css");
 });
 
 test("local href escaping dist stays a failure naming the reference", async () => {
@@ -85,5 +87,5 @@ test("local href escaping dist stays a failure naming the reference", async () =
   await writeFile(`${fixture.root}/outside.css`, "body{display:block}");
   const halt = await haltOf(fixture);
   expect(halt.errorContext.reason).toBe("stylesheets_resolvable");
-  expect(halt.errorContext.detail).toContain("../../outside.css");
+  expect(halt.errorContext.detail).toBe("unresolvable stylesheet hrefs: ../../outside.css");
 });
