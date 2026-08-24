@@ -19,10 +19,11 @@ leaves:
     merge_hold: 'no'
     packet_contract: execution-packets/v2
   lossy-annotation-summary:
-    phase: I-synth
+    phase: I-ready
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
+    packet_contract: execution-packets/v2
   page-kind-propagation:
     phase: P-draft
     created: '2026-08-24'
