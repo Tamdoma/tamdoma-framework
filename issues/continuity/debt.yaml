@@ -32,3 +32,11 @@ debt:
     description: A pair-orchestrator bench that spends its retry budget stays retry-exhausted after the blocking condition is repaired, because the bench resume key is the run-status state fingerprint and the repair lands in a sibling artifact (planning/alignment.yaml) that the fingerprint does not cover. satellite-render-fidelity/satellite-layout-uniformity recorded adopt/adopt/out-of-scope on rows A6/A8/A10, satisfying unansweredAlignmentRefusal, yet planning.synthesize still reports retry-exhausted. Benches are in-process state (runtime.operational.benched), so rotating the driver is the only clear. Recurs for any lane whose fix is an artifact edit rather than a run-status transition.
     owner: issue-master
     recorded: '2026-08-24'
+  - slug: shared-modules-imported-but-absent
+    description: shared/annotation-fingerprint and shared/html-entities are imported by integrations/lens/commands/resolve.ts, integrations/lens/closure-proof.ts, .claude/skills/design-create-mockup/scripts/verify-refine-fixtures.ts and .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/mockup-extractor.ts, but shared/ does not exist on disk and git ls-files shared/ is empty. Verified on main at 708f1a6e. Any lane whose acceptance gate runs bun run test:integrations or a fingerprint typecheck therefore fails for reasons outside its own diff. satellite-producer-contracts/lossy-annotation-summary opened this same block twice (09ed3282 at 21:37Z, 8f09589f at 21:48Z); both released with house-rule-debt. Slot A recorded the same finding independently in its planning position. Recurs per lane until shared/ is restored or the importers are repointed.
+    owner: issue-master
+    recorded: '2026-08-24'
+  - slug: framework-verify-core-red-from-untracked-lens-test
+    description: test file untracked on main takes test:integrations to 220 pass / 5 fail
+    owner: issue-master
+    recorded: '2026-08-25'
