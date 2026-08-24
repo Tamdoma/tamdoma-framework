@@ -269,3 +269,33 @@ rows:
     outcome: settled-without-progress
     dispatched_at: '2026-08-24T10:26:36.082Z'
     verified_at: '2026-08-24T10:48:41.237Z'
+  - step: check-review-a
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 207964
+    input_tokens: 2
+    cache_read_tokens: 207147
+    cache_creation_tokens: 815
+    output_tokens: 2197
+    dispatched_at: '2026-08-24T10:50:39.290Z'
+    verified_at: '2026-08-24T10:56:18.558Z'
+  - step: check-review
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0
+    task_bytes: 4100
+    spawned_at: '2026-08-24T11:00:39.197Z'
+    settled_at: '2026-08-24T11:00:42.778Z'
+  - check: overlap
+    slot_a_findings: 7
+    slot_b_findings: 0
+    matched: 0
+    found: 7
+    estimated_remaining: null
+    floor: 0.5
+    verdict: insufficient
+    recorded_at: '2026-08-24T11:07:26Z'

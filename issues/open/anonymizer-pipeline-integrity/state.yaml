@@ -19,9 +19,12 @@ leaves:
     packet_contract: execution-packets/v2
     review_rounds: 2
   anonymize-stylesheet-invariant:
-    phase: C-ready
+    phase: D-merge
     created: '2026-08-23'
     inspector_2: judge
     merge_hold: 'no'
+    merge_candidate:
+      status: recorded
+      commit: 47e64e7d9d2ef68a22046e09253dc97c3ba55727
     packet_contract: execution-packets/v2
     review_rounds: 2
