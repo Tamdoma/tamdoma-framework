@@ -1,0 +1,70 @@
+protocol: token-ledger/v5
+rows:
+  - step: unified-position
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 2.007319
+    task_bytes: 10051
+    spawned_at: '2026-08-24T20:16:03.788Z'
+    settled_at: '2026-08-24T20:21:59.581Z'
+  - step: planning-rebuttal-round1
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.114344
+    task_bytes: 6992
+    spawned_at: '2026-08-24T20:38:17.345Z'
+    settled_at: '2026-08-24T20:39:15.868Z'
+  - step: planning-synthesize
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 180536
+    input_tokens: 2
+    cache_read_tokens: 180191
+    cache_creation_tokens: 343
+    output_tokens: 164
+    outcome: settled-without-progress
+    dispatched_at: '2026-08-24T22:01:37.333Z'
+    verified_at: '2026-08-24T22:01:59.921Z'
+  - step: planning-synthesize
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 202198
+    input_tokens: 2
+    cache_read_tokens: 201974
+    cache_creation_tokens: 222
+    output_tokens: 142
+    outcome: settled-without-progress
+    dispatched_at: '2026-08-24T22:02:04.729Z'
+    verified_at: '2026-08-24T22:03:19.714Z'
+  - step: planning-synthesize
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 202198
+    input_tokens: 2
+    cache_read_tokens: 201974
+    cache_creation_tokens: 222
+    output_tokens: 142
+    outcome: settled-without-progress
+    dispatched_at: '2026-08-24T22:02:05.058Z'
+    verified_at: '2026-08-24T22:03:20.356Z'
+  - step: planning-synthesize
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 209106
+    input_tokens: 2
+    cache_read_tokens: 202338
+    cache_creation_tokens: 6766
+    output_tokens: 157
+    outcome: settled-without-progress
+    dispatched_at: '2026-08-24T22:02:04.359Z'
+    verified_at: '2026-08-24T22:03:21.767Z'

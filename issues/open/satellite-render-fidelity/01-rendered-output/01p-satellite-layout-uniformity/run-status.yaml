@@ -1,3 +1,9 @@
-protocol: completion-records/v2
-next_step: unified.position.a
-records: {}
+protocol: completion-records/v6
+next_step: operator.answers.wait
+records:
+  unified.position.a: complete
+  unified.position.b: complete
+  unified.align: split
+  planning.rebuttal.round1.a: complete
+  planning.rebuttal.round1.b: complete
+  planning.rebuttal.round2.classify: not-required
