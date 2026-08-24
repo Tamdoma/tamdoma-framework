@@ -25,7 +25,7 @@ import {
   readRunStatusByTargetRequest,
   resolveRunStatusTarget
 } from '../run-status-store';
-import { clearStaleMergeCandidate, reconcileMergeTarget } from '../merge-status-reconciliation';
+import { reconcileMergeTarget } from '../merge-status-reconciliation';
 import {
   assertPhaseTransitionKeepsRunStatusDrivable,
   migrateAllRunStatuses,
@@ -76,7 +76,6 @@ import {
   PACKET_RESTORE_AND_VERIFY_USAGE,
   PACKET_SNAPSHOT_USAGE,
   PACKETS_USAGE,
-  MERGE_CANDIDATE_CLEAR_USAGE,
   PAUSE_FLAG_PATH_USAGE,
   STATUS_MIGRATE_USAGE,
   STATUS_READ_USAGE,
@@ -385,14 +384,6 @@ export function runReconcileMergeCli(args: string[], context: CliContext): CliOu
   return handledCliOutcome();
 }
 
-export function runMergeCandidateClearCli(args: string[], context: CliContext): CliOutcome {
-  if (args[0] !== 'merge-candidate-clear') return UNHANDLED_CLI_OUTCOME;
-  const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, MERGE_CANDIDATE_CLEAR_USAGE);
-  const result = clearStaleMergeCandidate(resolveRunStatusTarget({ execRoot: context.execRoot, locator }));
-  context.log(JSON.stringify(result));
-  return handledCliOutcome(result.outcome === 'cleared' ? 0 : 1);
-}
-
 export function runStatusWriteCli(args: string[], context: CliContext): CliOutcome {
   if (args[0] !== 'status-write') return UNHANDLED_CLI_OUTCOME;
   const {
@@ -499,7 +490,6 @@ export function runStatusCli(args: string[], context: CliContext): CliOutcome {
     runStatusMigrateCli(args, context),
     runStatusMigrateAllCli(args, context),
     runReconcileMergeCli(args, context),
-    runMergeCandidateClearCli(args, context),
     runStatusWriteCli(args, context),
     runStatusRecordCli(args, context),
     runStatusVerdictCli(args, context),

@@ -27,9 +27,6 @@ export const STATUS_MIGRATE_USAGE =
 export const STATUS_RECONCILE_MERGE_USAGE =
   'Usage: lifecycle.ts reconcile-merge <slug> OR lifecycle.ts reconcile-merge issue <slug> OR lifecycle.ts reconcile-merge series <series> <leaf>';
 
-export const MERGE_CANDIDATE_CLEAR_USAGE =
-  'Usage: lifecycle.ts merge-candidate-clear <slug> OR lifecycle.ts merge-candidate-clear issue <slug> OR lifecycle.ts merge-candidate-clear series <series> <leaf>';
-
 export const STATUS_WRITE_USAGE =
   'Usage: lifecycle.ts status-write <slug> <next-step> OR lifecycle.ts status-write issue <slug> <next-step> OR lifecycle.ts status-write series <series> <leaf> <next-step>';
 
