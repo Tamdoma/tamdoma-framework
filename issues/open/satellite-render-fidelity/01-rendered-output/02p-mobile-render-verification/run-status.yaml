@@ -1,5 +1,5 @@
 protocol: completion-records/v6
-next_step: implementation.position.b
+next_step: implementation.synthesize
 records:
   unified.position.a: complete
   unified.position.b: complete
@@ -11,3 +11,9 @@ records:
   planning.rebuttal.round2.b: complete
   planning.synthesize: complete
   implementation.position.a: complete
+  implementation.position.b: complete
+  implementation.rebuttal.round1.a: complete
+  implementation.rebuttal.round1.b: complete
+  implementation.rebuttal.round2.classify: required
+  implementation.rebuttal.round2.a: complete
+  implementation.rebuttal.round2.b: complete
