@@ -12,7 +12,7 @@ leaves:
     inspector_2: judge
     merge_hold: 'no'
   research-artifact-reachability:
-    phase: P-synth
+    phase: I-synth
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
