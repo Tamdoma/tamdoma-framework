@@ -2,12 +2,12 @@ series: satellite-render-fidelity
 created: '2026-08-24'
 leaves:
   satellite-layout-uniformity:
-    phase: P-synth
+    phase: I-draft
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
   mobile-render-verification:
-    phase: P-synth
+    phase: I-draft
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
